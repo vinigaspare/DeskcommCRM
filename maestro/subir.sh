@@ -8,7 +8,9 @@
 #   bash maestro/subir.sh
 #
 # Precisa de:
-#   .env.segredos  SUPABASE_SERVICE_ROLE_KEY e SUPABASE_DB_URL (Session pooler)
+#   .env.segredos  SUPABASE_SERVICE_ROLE_KEY e SUPABASE_DB_URL (Session pooler);
+#                  opcional ANTHROPIC_API_KEY, OPENAI_API_KEY ou OPENROUTER_API_KEY,
+#                  que vira a chave de IA da plataforma (empresa sem chave própria usa esta)
 #   .env.maestro   DOMAIN, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
 #                  OWNER_EMAIL e o que mais quiser fixar (APP_NAME, MAESTRO_APP_PORT...)
 #
@@ -40,6 +42,9 @@ while IFS= read -r linha || [ -n "$linha" ]; do
   case "$linha" in
     SUPABASE_SERVICE_ROLE_KEY=*) SUPABASE_SERVICE_ROLE_KEY="${linha#*=}" ;;
     SUPABASE_DB_URL=*)           SUPABASE_DB_URL="${linha#*=}" ;;
+    ANTHROPIC_API_KEY=*)         ANTHROPIC_API_KEY="${linha#*=}" ;;
+    OPENAI_API_KEY=*)            OPENAI_API_KEY="${linha#*=}" ;;
+    OPENROUTER_API_KEY=*)        OPENROUTER_API_KEY="${linha#*=}" ;;
   esac
 done < .env.segredos
 export SUPABASE_SERVICE_ROLE_KEY SUPABASE_DB_URL
