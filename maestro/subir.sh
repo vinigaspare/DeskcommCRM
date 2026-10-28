@@ -1,0 +1,222 @@
+#!/usr/bin/env bash
+# Sobe o CRM num servidor que já tem Caddy do sistema nas portas 80/443.
+# Faz o mesmo que hostgator-setup-kit/install.sh (segredos, .env, baseline,
+# primeiro dono, stack, cron do drain), menos a parte do proxy, que trava
+# quando as portas são de um processo do host.
+#
+# Uso (na raiz do clone, como o usuário dono da pasta):
+#   bash maestro/subir.sh
+#
+# Precisa de:
+#   .env.segredos  SUPABASE_SERVICE_ROLE_KEY e SUPABASE_DB_URL (Session pooler)
+#   .env.maestro   DOMAIN, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
+#                  OWNER_EMAIL e o que mais quiser fixar (APP_NAME, MAESTRO_APP_PORT...)
+#
+# Idempotente: segredos já gerados e o schema já aplicado são mantidos.
+set -euo pipefail
+
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$PROJECT_DIR"
+COLOR=1; [ -t 1 ] || COLOR=0
+export DESKCOMM_IDIOMA_CLI="${DESKCOMM_IDIOMA_CLI:-pt-BR}"
+# shellcheck source=/dev/null
+source hostgator-setup-kit/_common.sh
+
+COMPOSE_ARGS=(-f docker-compose.prod.yml -f maestro/compose.maestro.yml --env-file .env)
+dc() { docker compose "${COMPOSE_ARGS[@]}" "$@"; }
+
+[ -f .env.segredos ] || die "falta .env.segredos (service_role e connection string do Supabase)"
+[ -f .env.maestro ]  || die "falta .env.maestro (domínio, URL e anon key do Supabase, e-mail do dono)"
+
+# ── 1. Carrega o que já existe: .env anterior, depois as fontes nossas ──────
+# .env e .env.maestro saem com aspas simples (envq) e podem ser sourceados.
+# .env.segredos vem cru do comando que o dono roda (a senha do banco pode ter
+# $, & ou aspas), então é lido linha a linha, sem passar pelo shell.
+set -a
+[ -f .env ] && source .env
+source .env.maestro
+set +a
+while IFS= read -r linha || [ -n "$linha" ]; do
+  case "$linha" in
+    SUPABASE_SERVICE_ROLE_KEY=*) SUPABASE_SERVICE_ROLE_KEY="${linha#*=}" ;;
+    SUPABASE_DB_URL=*)           SUPABASE_DB_URL="${linha#*=}" ;;
+  esac
+done < .env.segredos
+export SUPABASE_SERVICE_ROLE_KEY SUPABASE_DB_URL
+
+for v in DOMAIN NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY OWNER_EMAIL \
+         SUPABASE_SERVICE_ROLE_KEY SUPABASE_DB_URL; do
+  [ -n "${!v:-}" ] || die "falta $v"
+done
+
+# ── 2. Segredos (mesma lista do install.sh; só gera o que falta) ────────────
+gen_hex() { openssl rand -hex 32; }
+gen_b64() { openssl rand -base64 32; }
+: "${INTERNAL_SECRET:=$(gen_hex)}"
+: "${INTERNAL_CRON_SECRET:=$(gen_hex)}"
+: "${NUVEMSHOP_OAUTH_ENCRYPTION_KEY:=$(gen_hex)}"
+: "${CPF_ENCRYPTION_KEY:=$(gen_b64)}"
+: "${AI_CRED_AES_KEY:=$(gen_b64)}"
+: "${WAHA_BYO_ENCRYPTION_KEY:=$(gen_b64)}"
+: "${IMPERSONATE_COOKIE_SECRET:=$(gen_hex)}"
+: "${LGPD_SIGNING_KEY:=$(gen_hex)}"
+: "${WAHA_HMAC_SECRET:=$(gen_hex)}"
+: "${SRH_TOKEN:=$(gen_hex)}"
+: "${WAHA_API_KEY:=$(gen_hex)}"
+: "${WACALLS_ADMIN_USER:=deskcomm}"
+: "${WACALLS_ADMIN_PASSWORD:=$(gen_hex)}"
+: "${WACALLS_API_TOKEN:=$(gen_hex)}"
+: "${OWNER_PASSWORD:=$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)}"
+WAHA_API_KEY_SHA512="$(printf '%s' "$WAHA_API_KEY" | openssl dgst -sha512 -hex | awk '{print $NF}')"
+
+: "${APP_NAME:=CRM Teste}"
+: "${APP_LOCALE:=pt-BR}"
+: "${AI_PROVIDER:=anthropic}"
+: "${MAESTRO_APP_PORT:=3100}"
+: "${APP_IMAGE:=ghcr.io/melgarafael/deskcommcrm:stable}"
+: "${WORKER_IMAGE:=ghcr.io/melgarafael/deskcomm-worker:stable}"
+: "${SCHEDULER_IMAGE:=ghcr.io/melgarafael/deskcomm-scheduler:stable}"
+: "${WAHA_IMAGE:=devlikeapro/waha:latest-2026.7.2}"
+
+# ── 3. Escreve o .env (600) ─────────────────────────────────────────────────
+envq() { printf "%s='%s'\n" "$1" "${2//\'/\'\\\'\'}"; }
+umask 077
+{
+  printf '# Gerado por maestro/subir.sh. Segredos: não versionar.\n'
+  envq NODE_ENV production
+  envq DOMAIN "$DOMAIN"
+  envq ACME_EMAIL "$OWNER_EMAIL"
+  envq REVERSE_PROXY host
+  envq MAESTRO_APP_PORT "$MAESTRO_APP_PORT"
+  envq NEXT_PUBLIC_APP_URL "https://${DOMAIN}"
+  envq NEXT_PUBLIC_ADMIN_URL "https://${DOMAIN}"
+  envq NEXT_PUBLIC_SUPABASE_URL "$NEXT_PUBLIC_SUPABASE_URL"
+  envq NEXT_PUBLIC_SUPABASE_ANON_KEY "$NEXT_PUBLIC_SUPABASE_ANON_KEY"
+  envq SUPABASE_SERVICE_ROLE_KEY "$SUPABASE_SERVICE_ROLE_KEY"
+  envq SUPABASE_DB_URL "$SUPABASE_DB_URL"
+  envq SINGLE_SERVER 0
+  envq APP_NAME "$APP_NAME"
+  envq APP_LOCALE "$APP_LOCALE"
+  envq DESKCOMM_IDIOMA_CLI "$DESKCOMM_IDIOMA_CLI"
+  envq APP_LOGO_URL "${APP_LOGO_URL:-}"
+  envq APP_ACCENT_HEX "${APP_ACCENT_HEX:-}"
+  envq SUPPORT_EMAIL "${SUPPORT_EMAIL:-}"
+  envq OWNER_EMAIL "$OWNER_EMAIL"
+  envq OWNER_PASSWORD "$OWNER_PASSWORD"
+  envq APP_IMAGE "$APP_IMAGE"
+  envq WORKER_IMAGE "$WORKER_IMAGE"
+  envq SCHEDULER_IMAGE "$SCHEDULER_IMAGE"
+  envq APP_PULL_POLICY missing
+  envq WORKER_PULL_POLICY missing
+  envq SCHEDULER_PULL_POLICY missing
+  envq COMPOSE_PROFILES ""
+  envq AI_PROVIDER "$AI_PROVIDER"
+  envq ANTHROPIC_API_KEY "${ANTHROPIC_API_KEY:-}"
+  envq OPENAI_API_KEY "${OPENAI_API_KEY:-}"
+  envq OPENROUTER_API_KEY "${OPENROUTER_API_KEY:-}"
+  envq AI_GATEWAY_API_KEY "${AI_GATEWAY_API_KEY:-}"
+  envq INTERNAL_AGENT_RUN_STUB false
+  envq INTERNAL_SECRET "$INTERNAL_SECRET"
+  envq INTERNAL_CRON_SECRET "$INTERNAL_CRON_SECRET"
+  envq NUVEMSHOP_ENABLED false
+  envq NUVEMSHOP_OAUTH_ENCRYPTION_KEY "$NUVEMSHOP_OAUTH_ENCRYPTION_KEY"
+  envq CPF_ENCRYPTION_KEY "$CPF_ENCRYPTION_KEY"
+  envq AI_CRED_AES_KEY "$AI_CRED_AES_KEY"
+  envq IMPERSONATE_COOKIE_SECRET "$IMPERSONATE_COOKIE_SECRET"
+  envq LGPD_SIGNING_KEY "$LGPD_SIGNING_KEY"
+  envq SRH_TOKEN "$SRH_TOKEN"
+  envq UPSTASH_REDIS_REST_URL "http://srh:80"
+  envq UPSTASH_REDIS_REST_TOKEN "$SRH_TOKEN"
+  envq WAHA_IMAGE "$WAHA_IMAGE"
+  envq WAHA_API_BASE_URL "http://waha:3000"
+  envq WAHA_WEBHOOK_BASE_URL "http://app:3000"
+  envq WAHA_API_KEY "$WAHA_API_KEY"
+  envq WAHA_API_KEY_SHA512 "$WAHA_API_KEY_SHA512"
+  envq WAHA_BYO_ENCRYPTION_KEY "$WAHA_BYO_ENCRYPTION_KEY"
+  envq WAHA_HMAC_SECRET "$WAHA_HMAC_SECRET"
+  envq WAHA_DEFAULT_ENGINE "${WAHA_DEFAULT_ENGINE:-NOWEB}"
+  envq WAHA_WEBHOOK_REQUIRE_SIGNATURE "${WAHA_WEBHOOK_REQUIRE_SIGNATURE:-false}"
+  envq WHATSAPP_RESTART_ALL_SESSIONS True
+  envq WACALLS_ADMIN_USER "$WACALLS_ADMIN_USER"
+  envq WACALLS_ADMIN_PASSWORD "$WACALLS_ADMIN_PASSWORD"
+  envq WACALLS_API_TOKEN "$WACALLS_API_TOKEN"
+  envq SHUTDOWN_GRACE_MS 30000
+  envq WORKER_STOP_GRACE_PERIOD 40s
+  envq SMTP_HOST "${SMTP_HOST:-}"
+  envq SMTP_PORT "${SMTP_PORT:-587}"
+  envq SMTP_SECURITY "${SMTP_SECURITY:-starttls}"
+  envq SMTP_USERNAME "${SMTP_USERNAME:-}"
+  envq SMTP_PASSWORD "${SMTP_PASSWORD:-}"
+  envq SMTP_FROM_EMAIL "${SMTP_FROM_EMAIL:-}"
+  envq SMTP_FROM_NAME "${SMTP_FROM_NAME:-}"
+  envq RESEND_API_KEY "${RESEND_API_KEY:-}"
+  envq RESEND_FROM_EMAIL "${RESEND_FROM_EMAIL:-}"
+} > .env.tmp
+mv .env.tmp .env
+chmod 600 .env
+c_grn "✓ .env escrito"
+
+# ── 4. Extensões e schema (baseline) ────────────────────────────────────────
+psql_run -c "create extension if not exists vector with schema public; create extension if not exists citext with schema public; create extension if not exists pg_trgm with schema public;" >/dev/null \
+  && c_grn "✓ extensões habilitadas"
+tem_schema="$(pg_container postgres:17-alpine psql "$(url_do_schema)" -tAc \
+  "select 1 from information_schema.tables where table_schema='public' and table_name='organizations' limit 1" | tr -d '[:space:]' || true)"
+if [ "$tem_schema" != "1" ]; then
+  pg_container -i -v "$PROJECT_DIR/supabase/baseline.sql:/baseline.sql:ro" \
+    postgres:17-alpine psql "$(url_do_schema)" -v ON_ERROR_STOP=1 -f /baseline.sql \
+    > baseline-apply.log 2>&1 || { tail -5 baseline-apply.log; die "baseline falhou (log: baseline-apply.log)"; }
+  c_grn "✓ schema aplicado"
+else
+  c_dim "• schema já existe, mantido"
+fi
+n_tab="$(pg_container postgres:17-alpine psql "$(url_do_schema)" -tAc \
+  "select count(*) from information_schema.tables where table_schema='public'" | tr -d '[:space:]')"
+c_grn "✓ $n_tab tabelas no schema public"
+
+# ── 5. Primeiro dono e organização dele (mesma SQL do install.sh) ──────────
+curl -fsS -X POST "${NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users" \
+  -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+  -H "Content-Type: application/json" \
+  -d "{\"email\":\"${OWNER_EMAIL}\",\"password\":\"${OWNER_PASSWORD}\",\"email_confirm\":true,\"user_metadata\":{\"locale\":\"${APP_LOCALE}\"}}" \
+  >/dev/null 2>&1 || true
+psql_run >/dev/null <<SQL
+do \$\$
+declare v_org uuid; v_uid uuid;
+begin
+  select id into v_uid from auth.users where email = '${OWNER_EMAIL}';
+  if v_uid is null then raise exception 'dono não encontrado no auth.users'; end if;
+  select id into v_org from public.organizations where slug='minha-empresa';
+  if v_org is null then
+    insert into public.organizations (slug, display_name, legal_name, locale, created_by)
+    values ('minha-empresa','Minha Empresa','Minha Empresa','${APP_LOCALE}', v_uid)
+    returning id into v_org;
+  end if;
+  insert into public.user_organizations (user_id, organization_id, role, accepted_at)
+  values (v_uid, v_org, 'admin', now())
+  on conflict (user_id, organization_id) do update set role='admin', revoked_at=null;
+  if not exists (select 1 from public.platform_admins where user_id=v_uid and revoked_at is null) then
+    insert into public.platform_admins (user_id, granted_by, scope, mfa_required, reason)
+    values (v_uid, v_uid, 'full', false, 'Bootstrap inicial (maestro/subir.sh)');
+  end if;
+end \$\$;
+SQL
+c_grn "✓ dono criado e promovido a super-admin"
+
+# ── 6. Sobe a stack ─────────────────────────────────────────────────────────
+dc pull --quiet --ignore-pull-failures || true
+dc up -d
+c_dim "• aguardando o app ficar saudável"
+for _ in $(seq 1 60); do
+  estado="$(docker inspect --format '{{.State.Health.Status}}' "$(dc ps -q app)" 2>/dev/null || true)"
+  [ "$estado" = healthy ] && break
+  sleep 5
+done
+[ "${estado:-}" = healthy ] || { dc ps; die "app não ficou saudável em 5 minutos (dc logs app)"; }
+c_grn "✓ app saudável em 127.0.0.1:${MAESTRO_APP_PORT}"
+
+# ── 7. Chaves de cifra no banco e cron do drain de eventos ─────────────────
+ensure_encryption_key .env
+marcar_segredo_do_cron_como_novo
+setup_event_log_drain_cron
+
+c_grn "✓ pronto: https://${DOMAIN} (a senha do dono está no OWNER_PASSWORD do .env)"

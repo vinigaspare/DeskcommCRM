@@ -1,0 +1,16 @@
+# Ajuste nosso por cima do docker-compose.prod.yml para servidor que já tem um
+# Caddy do sistema (systemd) nas portas 80/443, como o VPS Maestro.
+#
+#   docker compose -f docker-compose.prod.yml -f maestro/compose.maestro.yml --env-file .env up -d
+#
+# - O app escuta só em 127.0.0.1:${MAESTRO_APP_PORT}; o Caddy do host faz o HTTPS.
+# - O Caddy do projeto não sobe (mesmo truque de profile do docker-compose.npm.yml).
+# Fica fora das pastas do upstream para o merge semanal não ter conflito.
+
+services:
+  app:
+    ports:
+      - "127.0.0.1:${MAESTRO_APP_PORT:-3100}:3000"
+
+  caddy:
+    profiles: ["caddy-nao-usado-com-proxy-do-host"]

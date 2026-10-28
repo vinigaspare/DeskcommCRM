@@ -1,0 +1,6 @@
+# Trecho para o /etc/caddy/Caddyfile do servidor (Caddy do sistema).
+# Troque o domínio e a porta se o .env.maestro usar outros.
+crm-teste.maestroestrategia.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3100
+}
