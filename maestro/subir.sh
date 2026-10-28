@@ -77,6 +77,8 @@ WAHA_API_KEY_SHA512="$(printf '%s' "$WAHA_API_KEY" | openssl dgst -sha512 -hex |
 : "${WORKER_IMAGE:=ghcr.io/melgarafael/deskcomm-worker:stable}"
 : "${SCHEDULER_IMAGE:=ghcr.io/melgarafael/deskcomm-scheduler:stable}"
 : "${WAHA_IMAGE:=devlikeapro/waha:latest-2026.7.2}"
+# As funções do kit (cron do drain) leem estas do ambiente, não do .env.
+export NEXT_PUBLIC_APP_URL="https://${DOMAIN}" INTERNAL_SECRET INTERNAL_CRON_SECRET
 
 # ── 3. Escreve o .env (600) ─────────────────────────────────────────────────
 envq() { printf "%s='%s'\n" "$1" "${2//\'/\'\\\'\'}"; }
