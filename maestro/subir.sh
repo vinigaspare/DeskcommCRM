@@ -242,6 +242,18 @@ ensure_encryption_key .env
 marcar_segredo_do_cron_como_novo
 setup_event_log_drain_cron
 
+# Google Agenda: o scheduler do kit manda a marcação ao Google a cada 5 minutos,
+# e o link do Meet só nasce depois desse envio. Cliente que pede o link logo
+# depois de marcar esperava até 5 minutos e o sentimento lia a cobrança como
+# irritação (29/10/2026). O cron do host roda o mesmo envio a cada minuto; o
+# envio reivindica cada compromisso, então rodar junto com o scheduler não duplica.
+url_push="${NEXT_PUBLIC_APP_URL}/api/v1/cron/agenda-google-push"
+linha_push="* * * * * curl -fsS -H @\"${PWD}/.env.cron-drain\" \"${url_push}\" >/dev/null 2>&1 # maestro:${PWD}:google-push"
+if ! crontab -l 2>/dev/null | grep -qF -e "$url_push"; then
+  { crontab -l 2>/dev/null || true; printf '%s\n' "$linha_push"; } | crontab -
+fi
+c_grn "✓ envio ao Google Agenda a cada minuto (link do Meet sai em até 1 minuto)"
+
 # ── 8. WhatsApp depois da subida: só confere, nunca reinicia ───────────────
 # Recriar app e worker não mexe nas sessões do WAHA (nenhuma rotina automática
 # chama stop/start). Quem reinicia é o botão Reconectar, e um relogin seguido
