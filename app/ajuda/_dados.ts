@@ -1,0 +1,54 @@
+/**
+ * NAUTILUS: A LEITURA DA CENTRAL DE AJUDA PÚBLICA.
+ *
+ * Quem lê é o VISITANTE, sem sessão: a organização vem do endereço
+ * (`/ajuda/<slug>`) e só sai o que está publicado. Empresa parada (suspensa,
+ * redigida, arquivada) não tem central no ar.
+ */
+import { normalizarIdioma, type Idioma } from "@/lib/i18n/idiomas";
+import { ehOperante } from "@/lib/organizacao/operante";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export interface EmpresaDaCentral {
+  id: string;
+  slug: string;
+  nome: string;
+  idioma: Idioma;
+}
+
+export interface ArtigoPublico {
+  titulo: string;
+  slug: string;
+  categoria: string;
+  corpo: string;
+  publicado_em: string | null;
+}
+
+export async function empresaDaCentral(slug: string): Promise<EmpresaDaCentral | null> {
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
+  const { data } = await createAdminClient()
+    .from("organizations")
+    .select("id, slug, display_name, legal_name, status, locale")
+    .eq("slug", slug)
+    .maybeSingle();
+  const o = data as {
+    id: string;
+    slug: string;
+    display_name: string | null;
+    legal_name: string | null;
+    status: string | null;
+    locale: string | null;
+  } | null;
+  if (!o || !ehOperante(o.status)) return null;
+  return { id: o.id, slug: o.slug, nome: o.display_name ?? o.legal_name ?? o.slug, idioma: normalizarIdioma(o.locale) };
+}
+
+export async function artigosPublicados(organizationId: string): Promise<ArtigoPublico[]> {
+  const { data } = await createAdminClient()
+    .from("help_articles")
+    .select("titulo, slug, categoria, corpo, publicado_em")
+    .eq("organization_id", organizationId)
+    .eq("publicado", true)
+    .order("titulo", { ascending: true });
+  return (data ?? []) as ArtigoPublico[];
+}

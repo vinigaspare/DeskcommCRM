@@ -16,6 +16,7 @@ import { useEtapas, useFunis } from "@/hooks/campanhas/useDestinoDaCampanha";
 import { useMacros, useSalvarMacros } from "@/hooks/inbox/useMacros";
 import { useTeamMembers } from "@/hooks/team/useTeamMembers";
 import { MAX_PASSOS, macrosEntradaSchema, type Macro, type TipoDePasso } from "@/lib/macros/regras";
+import { randomId } from "@/lib/random-id";
 import { Trash } from "@/lib/ui/icons";
 
 const TIPOS: TipoDePasso[] = ["mensagem", "nota", "etiqueta", "etapa", "transferir", "encerrar"];
@@ -121,7 +122,7 @@ export function MacrosForm() {
         <Button
           type="button"
           variant="outline"
-          onClick={() => setMacros((ms) => [...ms, { id: crypto.randomUUID(), nome: "", passos: [] }])}
+          onClick={() => setMacros((ms) => [...ms, { id: randomId(), nome: "", passos: [] }])}
         >
           {t("Nova macro")}
         </Button>

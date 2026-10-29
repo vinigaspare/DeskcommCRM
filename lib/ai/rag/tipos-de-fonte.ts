@@ -85,6 +85,15 @@ export const TIPOS_DE_FONTE = [
     comoChega:
       "Entra sozinho: os produtos vêm da sincronização com a sua loja, não de conteúdo digitado aqui.",
   },
+  // Nautilus: os artigos publicados da central de ajuda da empresa.
+  {
+    id: "central_de_ajuda",
+    rotulo: "Central de ajuda",
+    oQueE: "Os artigos publicados na central de ajuda da empresa, os mesmos que o cliente lê na página pública.",
+    comoSePreenche: "automatico",
+    comoChega:
+      "Entra sozinha: cada artigo publicado em Configurações › Central de ajuda vira material, e a fonte se atualiza a cada artigo salvo.",
+  },
 ] as const satisfies readonly TipoDeFonte[];
 // `as const satisfies` e não anotação de tipo: a anotação apagaria os literais e
 // `TipoDeFonteId` viraria `string`, deixando o compilador aceitar qualquer texto
@@ -126,6 +135,8 @@ export function canonizarTipoDeFonte(bruto: string): TipoDeFonteId | null {
     case "catalog":
     case "nuvemshop_catalog":
       return "catalogo";
+    case "central_de_ajuda":
+      return "central_de_ajuda";
     default:
       return null;
   }

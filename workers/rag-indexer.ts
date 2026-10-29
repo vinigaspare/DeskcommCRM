@@ -34,6 +34,7 @@
  * fonte confiável — e nunca de conteúdo de usuário (CLAUDE.md §multi-tenancy).
  */
 
+import { textoParaIa } from "@/lib/central-de-ajuda/regras";
 import { embedTexts, SemChaveDeEmbeddingError } from "@/lib/ai/embed";
 import {
   FamiliaDaBaseIlegivelError,
@@ -237,6 +238,29 @@ async function pedacosDeDocumento(fonte: FonteRow): Promise<Pedaco[]> {
   }));
 }
 
+/**
+ * Nautilus: a central de ajuda. SEMPRE todos os artigos publicados, pelo mesmo
+ * motivo do catálogo: a versão nova substitui a anterior, e uma versão com um
+ * artigo só apagaria os outros do acervo.
+ */
+async function pedacosDaCentralDeAjuda(fonte: FonteRow): Promise<Pedaco[]> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("help_articles")
+    .select("titulo, slug, categoria, corpo")
+    .eq("organization_id", fonte.organization_id)
+    .eq("publicado", true)
+    .order("titulo", { ascending: true });
+  if (error) throw new Error(`artigos_da_central: ${error.message}`);
+  const pedacos: Pedaco[] = [];
+  for (const a of (data ?? []) as Array<{ titulo: string; slug: string; categoria: string; corpo: string }>) {
+    for (const c of chunkText(textoParaIa(a), { maxChars: 1600, overlapChars: 200 })) {
+      pedacos.push({ content: c, metadata: { source_type: "central_de_ajuda", artigo: a.titulo, slug: a.slug } });
+    }
+  }
+  return pedacos;
+}
+
 /** Catálogo: os produtos já sincronizados desta organização. */
 async function pedacosDeCatalogo(fonte: FonteRow): Promise<Pedaco[]> {
   // SEMPRE a loja INTEIRA, e isso é o invariante desta fonte: cada indexação
@@ -435,6 +459,9 @@ export async function indexarFonte(
         break;
       case "catalogo":
         pedacos = await pedacosDeCatalogo(fonte);
+        break;
+      case "central_de_ajuda":
+        pedacos = await pedacosDaCentralDeAjuda(fonte);
         break;
       case "conversas":
         // A ingestão anonimizada tem pipeline próprio (cron

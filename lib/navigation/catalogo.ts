@@ -982,6 +982,16 @@ export const NAV_CATALOG = [
     minRole: "manager",
   },
   {
+    // Nautilus: artigos que o cliente lê na página pública e a IA consulta.
+    href: "/app/settings/central-de-ajuda",
+    label: "Central de ajuda",
+    description: "Artigos públicos para o cliente, que a IA também usa para responder.",
+    icon: "BookOpen",
+    group: "organizacao",
+    section: "Sua empresa",
+    minRole: "manager",
+  },
+  {
     // A porta do freio POR EMPRESA do passo `ai_decide` (issue #2367). O #2228
     // criou o passo e o deixou opcional POR REGRA; sem esta tela, desligar de
     // uma vez todos os `ai_decide` de uma organização só existiria como

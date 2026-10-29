@@ -1388,6 +1388,9 @@ export const AUDIT_ACTIONS = [
   // Nautilus: visões salvas por pessoa (nunca o conteúdo dos filtros).
   "saved_view.saved",
   "saved_view.deleted",
+  // Nautilus: central de ajuda (o texto do artigo nunca entra no payload).
+  "help_article.saved",
+  "help_article.deleted",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

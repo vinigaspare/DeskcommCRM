@@ -36,6 +36,10 @@ export const PUBLIC_PATHS: RegExp[] = [
   /^\/500$/,
   /^\/503$/,
   /^\/api\/v1\/health$/,
+  // Nautilus: a central de ajuda pública da empresa. Quem lê é o visitante, sem
+  // sessão; a página resolve a organização pelo slug do endereço e só mostra o
+  // que está publicado (`app/ajuda/_dados.ts`). Dois níveis no máximo.
+  /^\/ajuda\/[a-z0-9-]+(\/[a-z0-9-]+)?$/,
   /^\/api\/v1\/webhooks\//,
   /^\/api\/v1\/cron\//,
   // Landing page de captura de clique do Google Ads (migration 0306). Quem

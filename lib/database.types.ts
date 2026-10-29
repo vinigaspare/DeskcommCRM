@@ -9129,6 +9129,60 @@ export type Database = {
           },
         ];
       };
+      help_articles: {
+        Row: {
+          categoria: string;
+          corpo: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          organization_id: string;
+          publicado: boolean;
+          publicado_em: string | null;
+          slug: string;
+          titulo: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          categoria?: string;
+          corpo?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          organization_id: string;
+          publicado?: boolean;
+          publicado_em?: string | null;
+          slug: string;
+          titulo: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          categoria?: string;
+          corpo?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          organization_id?: string;
+          publicado?: boolean;
+          publicado_em?: string | null;
+          slug?: string;
+          titulo?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "help_articles_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       idempotency_keys: {
         Row: {
           created_at: string;
