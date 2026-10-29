@@ -6,6 +6,7 @@ import { apiClient } from "@/lib/api/client";
 import { useRealtimeChannel } from "@/hooks/realtime/useRealtimeChannel";
 import { useRefetchDeSeguranca, type RefetchDeSeguranca } from "@/hooks/realtime/useRefetchDeSeguranca";
 import type { TimelineItemView } from "@/lib/types/contacts";
+import { juntaComMensagens } from "@/lib/leads/linha-do-tempo-com-mensagens";
 
 /**
  * A timeline do dossiê, viva.
@@ -43,6 +44,12 @@ export interface TimelineAoVivo {
   seguranca: RefetchDeSeguranca;
 }
 
+/** Nautilus: as mensagens do negócio no formato da linha do tempo. */
+async function fetchMensagens(leadId: string): Promise<TimelineItemView[]> {
+  const res = await apiClient.get<{ data: TimelineItemView[] }>(`/api/v1/leads/${leadId}/mensagens`);
+  return res.data;
+}
+
 async function fetchTimeline(leadId: string): Promise<TimelineItemView[]> {
   const res = await apiClient.get<{ data: TimelineItemView[] }>(
     `/api/v1/leads/${leadId}/timeline`,
@@ -77,15 +84,27 @@ export function useLeadTimeline(
     enabled: !!leadId,
   });
 
+  // Nautilus: a conversa entra na mesma linha do tempo. Consulta à parte e
+  // sem realtime (a mensagem nova chega na renovação de 60 s ou junto com a
+  // próxima atividade); se ela falhar, a linha do tempo segue só com as
+  // atividades, como antes.
+  const mensagens = useQuery({
+    queryKey: ["timeline-mensagens", leadId],
+    queryFn: () => fetchMensagens(leadId as string),
+    enabled: !!leadId,
+    refetchInterval: 60_000,
+  });
+
   const onChange = useCallback(
     (payload: unknown) => {
       qc.invalidateQueries({ queryKey });
+      qc.invalidateQueries({ queryKey: ["timeline-mensagens", leadId] });
       const id = idDoEvento(payload);
       if (!id || recebidos.current.has(id)) return;
       recebidos.current.add(id);
       setChegouAoVivo(new Set(recebidos.current));
     },
-    [qc, queryKey],
+    [qc, queryKey, leadId],
   );
 
   // O EIXO É O LEAD, e o comentário anterior aqui dizia o contrário com um
@@ -133,7 +152,7 @@ export function useLeadTimeline(
   });
 
   return {
-    itens: query.data ?? [],
+    itens: juntaComMensagens(query.data ?? [], mensagens.data ?? []),
     isLoading: query.isLoading,
     isError: query.isError,
     chegouAoVivo,

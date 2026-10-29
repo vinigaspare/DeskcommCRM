@@ -13,6 +13,7 @@ import {
 } from "@/lib/leads/activity-vocabulary";
 import { agrupaTimeline, ehBlocoColapsavel, ehBlocoDeDia } from "@/lib/leads/timeline-grouping";
 import type { TimelineItemView } from "@/lib/types/contacts";
+import { rotuloDaMensagem } from "@/lib/leads/linha-do-tempo-com-mensagens";
 
 interface Props {
   itens: TimelineItemView[];
@@ -67,7 +68,7 @@ function Linha({ item, aoVivo }: { item: TimelineItemView; aoVivo?: boolean }) {
       <Marcador item={item} />
       <div className="min-w-0 flex-1">
         <p className="text-xs text-text">
-          {t(activityLabel(item.type))}
+          {t(rotuloDaMensagem(item.type) ?? activityLabel(item.type))}
           {aoVivo && (
             // O que chegou AGORA fica marcado: sem isto ele entraria na lista
             // idêntico ao resto e a chegada seria indistinguível do histórico.

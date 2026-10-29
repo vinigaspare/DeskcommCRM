@@ -13625,6 +13625,8 @@ export const DICIONARIO: Traducoes = {
   "Pronto, sua reunião ficou marcada para": { es: "Listo, tu reunión quedó programada para el" },
   "O link da sala do Google Meet é este:": { es: "Este es el enlace de la sala de Google Meet:" },
   "O horário da sua reunião mudou, agora é": { es: "El horario de tu reunión cambió, ahora es el" },
+  // Nautilus: as mensagens na linha do tempo do negócio.
+  "Mensagem do cliente": { es: "Mensaje del cliente" },
   // Nautilus: as macros da Inbox.
   "+ Acrescentar passo": { es: "+ Agregar paso" },
   "Acrescentar passo": { es: "Agregar paso" },
