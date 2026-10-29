@@ -460,7 +460,14 @@ async function executarCriacaoDeAgendamento(
       status: tipo.requires_confirmation ? "pending" : "confirmed",
       owner_user_id: donoId,
       contact_id: input.contact_id ?? null,
-      conversation_id: booking?.boundary.conversation_id ?? input.conversation_id ?? null,
+      // Marcação feita pelo agente no meio do atendimento: a conversa vem da
+      // fronteira do turno, como no caminho de serviço acima. Sem isto o
+      // compromisso de tipo comum nascia sem conversa (Nautilus, 29/10/2026).
+      conversation_id:
+        booking?.boundary.conversation_id ??
+        conversaDaFronteira(ctx.organization_id, input.contact_id) ??
+        input.conversation_id ??
+        null,
       meeting_delivery: delivery as unknown as Json,
       location_kind: tipo.location_kind,
       location_details:
@@ -1295,4 +1302,12 @@ async function alteraComRevisao(supabase:SB,ctx:HandlerCtx,id:string,revision:nu
     conflito ? "Este compromisso mudou. Atualize os dados antes de confirmar novamente." : error.message.includes("service_human_confirmation_required") ? "A confirmação deste serviço depende da equipe. A reserva continua aguardando." : "Não foi possível alterar este compromisso. Confira a presença, o horário e a mensagem vinculada.");
   const row = data as Record<string,unknown>;
   return row.service_occurrence_id ? reciboDoServico(row) : row;
+}
+
+/** A conversa do turno em curso, só quando é da mesma empresa e do mesmo contato. */
+function conversaDaFronteira(organizationId: string, contactId: string | null | undefined): string | null {
+  const fronteira = currentExecutionBoundary();
+  if (!fronteira || !contactId) return null;
+  if (fronteira.organization_id !== organizationId || fronteira.contact_id !== contactId) return null;
+  return fronteira.conversation_id;
 }
