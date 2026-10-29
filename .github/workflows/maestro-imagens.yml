@@ -10,10 +10,21 @@
 #
 # Publica em ghcr.io/vinigaspare/nautilus-{app,worker,scheduler} com as tags
 # <sha curto> e latest. O servidor fixa o sha no .env.maestro (APP_IMAGE etc.).
+#
+# Com `-f artefato=true`, cada imagem também sai como artefato (.tar.gz, 1 dia).
+# O servidor baixa o artefato por um endereço assinado de uso único, sem token
+# do GitHub guardado nele:
+#
+#   gh workflow run maestro-imagens -R vinigaspare/crm-whatsapp-saas -f artefato=true
 name: maestro-imagens
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      artefato:
+        description: "Também salvar cada imagem como artefato para o servidor baixar"
+        type: boolean
+        default: false
 
 concurrency:
   group: maestro-imagens
@@ -71,3 +82,18 @@ jobs:
             APP_VERSION=${{ steps.ver.outputs.sha }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+      - name: Imagem como artefato
+        if: ${{ inputs.artefato }}
+        run: |
+          docker pull "${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ matrix.name }}:${{ steps.ver.outputs.sha }}"
+          docker save "${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ matrix.name }}:${{ steps.ver.outputs.sha }}" | gzip -1 > "${{ matrix.name }}.tar.gz"
+          ls -lh "${{ matrix.name }}.tar.gz"
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ inputs.artefato }}
+        with:
+          name: ${{ matrix.name }}-${{ steps.ver.outputs.sha }}
+          path: ${{ matrix.name }}.tar.gz
+          retention-days: 1
+          compression-level: 0
