@@ -58,8 +58,9 @@ import type {
   MotivoDoAviso as MotivoDoAvisoDaPassagem,
   OrigemDaPassagem,
 } from "@/lib/escalacao/passagem";
-import type { QuemPodeAssumir } from "@/lib/escalacao/disponibilidade";
+import { primeiraVoltaDoPlantao, type QuemPodeAssumir } from "@/lib/escalacao/disponibilidade";
 import { logger } from "@/lib/logger";
+import { availabilityScheduleSchema } from "@/lib/schemas/routing";
 
 /** Ator do envio — é o automático falando, não uma pessoa. */
 const ATOR_DO_AVISO = "handoff-orchestrator";
@@ -329,10 +330,18 @@ async function quemPodeAssumir(
   try {
     const agora = new Date();
     const roster = await carregarRosterDeAtendimento(admin, organizationId, agora);
-    return {
-      total: roster.length,
-      disponiveis: roster.filter((a) => podeAssumirAgora(a, agora)).length,
-    };
+    const disponiveis = roster.filter((a) => podeAssumirAgora(a, agora)).length;
+    // Nautilus: com ninguém de plantão, o aviso diz quando a equipe volta.
+    const voltaEm =
+      disponiveis === 0
+        ? primeiraVoltaDoPlantao(
+            roster
+              .filter((a) => a.disponivel && a.capacidade !== null)
+              .map((a) => availabilityScheduleSchema.parse(a.agenda ?? {})),
+            agora,
+          )
+        : null;
+    return voltaEm ? { total: roster.length, disponiveis, voltaEm } : { total: roster.length, disponiveis };
   } catch (err) {
     logger.warn("[handoff-orchestrator] disponibilidade não lida — aviso sem prazo", {
       organization_id: organizationId,

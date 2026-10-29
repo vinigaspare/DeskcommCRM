@@ -51,7 +51,7 @@
 
 import { createHash } from "node:crypto";
 
-import type { QuemPodeAssumir } from "./disponibilidade";
+import type { QuemPodeAssumir, VoltaDoPlantao } from "./disponibilidade";
 
 /**
  * Por que a IA está saindo de campo. É o mesmo vocabulário de
@@ -122,25 +122,27 @@ const ABERTURAS: Record<MotivoDoAviso, readonly string[]> = {
   // Quem pediu para parar não quer ouvir sobre atendente. Confirma o que ele
   // pediu, diz que uma pessoa vai conferir, e para. Responder ao pedido de
   // parada é padrão de mensageria (a confirmação de opt-out), não insistência.
+  // Nautilus: estilo do WhatsApp, sem ponto. Cada ideia fecha na própria
+  // linha (o fecho vem na linha de baixo, ver `SEPARADOR`).
   suspeita_de_opt_out: [
-    "Entendi. Vou parar de te enviar mensagens automáticas por aqui.",
-    "Certo, anotado: não mando mais nada automático para este número.",
-    "Ok! Encerro os envios automáticos deste canal agora mesmo.",
+    "Entendi, vou parar de te enviar mensagens automáticas por aqui",
+    "Certo, anotado: não mando mais nada automático para este número",
+    "Ok, encerro os envios automáticos deste canal agora mesmo",
   ],
   pediu_humano: [
-    "Claro! Já estou chamando alguém da equipe para falar com você.",
-    "Sem problema. Acabei de acionar uma pessoa do time para continuar daqui.",
-    "Perfeito. Passei sua conversa para um atendente humano agora.",
+    "Claro, já estou chamando alguém da equipe para falar com você",
+    "Sem problema, acabei de acionar uma pessoa do time para continuar daqui",
+    "Perfeito, passei sua conversa para um atendente da equipe agora",
   ],
   orcamento_de_ia: [
-    "Vou passar seu atendimento para uma pessoa da equipe.",
-    "A partir daqui quem continua com você é alguém do time.",
-    "Estou transferindo esta conversa para um atendente humano.",
+    "Vou passar seu atendimento para uma pessoa da equipe",
+    "A partir daqui quem continua com você é alguém do time",
+    "Estou transferindo esta conversa para um atendente humano",
   ],
   outro: [
-    "Esse caso é melhor resolvido por uma pessoa. Já acionei o time.",
-    "Prefiro não arriscar aqui: passei seu pedido para um atendente humano.",
-    "Vou pedir ajuda de alguém da equipe para cuidar disso com você.",
+    "Esse caso fica melhor com uma pessoa, já acionei o time",
+    "Para não te passar nada errado, deixei isso com um atendente do time",
+    "Vou pedir ajuda de alguém da equipe para cuidar disso com você",
   ],
 };
 
@@ -148,23 +150,34 @@ const ABERTURAS: Record<MotivoDoAviso, readonly string[]> = {
 const FECHOS = {
   /** Ninguém configurado, ou leitura falhou: NADA de prazo. */
   sem_equipe: [
-    "Seu pedido ficou registrado e a equipe responde assim que possível.",
-    "Deixei tudo anotado; retornamos para você assim que der.",
-    "Já registrei aqui, e alguém te responde na primeira oportunidade.",
+    "Seu pedido ficou registrado e a equipe responde assim que possível",
+    "Deixei tudo anotado e retornamos para você assim que der",
+    "Já registrei aqui, e alguém te responde na primeira oportunidade",
   ],
   /** Tem equipe, ninguém elegível agora: nada de prazo curto. */
   fora_de_expediente: [
-    "No momento ninguém está disponível, mas seu pedido ficou registrado.",
-    "Agora não tem ninguém livre; deixei sua solicitação anotada para o time.",
-    "Não há atendente disponível neste instante; sua conversa entrou na fila.",
+    "No momento ninguém está disponível, mas seu pedido ficou registrado",
+    "Agora não tem ninguém livre, mas deixei seu pedido anotado para o time",
+    "Não há atendente disponível neste instante, sua conversa entrou na fila",
   ],
   /** Há gente elegível: pode convidar a aguardar. */
   com_equipe: [
-    "É só aguardar um instante aqui na conversa.",
-    "Fica por aqui que já te respondem.",
-    "Aguarde só um momento nesta conversa, por favor.",
+    "É só aguardar um instante aqui na conversa",
+    "Fica por aqui que já te respondem",
+    "Aguarde só um momento nesta conversa, por favor",
   ],
 } as const;
+
+/**
+ * Nautilus: ninguém de plantão, mas se sabe quando o primeiro volta. A hora
+ * entra no lugar de `{quando}` ("amanhã às 08:00"). Sem prazo curto, como o
+ * fecho de expediente: é a hora de início do plantão, não a da resposta.
+ */
+const FECHOS_DE_VOLTA = [
+  "Agora não tem ninguém de plantão, a equipe volta {quando} e te responde por aqui",
+  "O time está fora neste momento, mas alguém segue com você {quando}",
+  "Seu pedido ficou anotado e a equipe retoma a conversa {quando}",
+] as const;
 
 /**
  * OS MESMOS avisos em espanhol. O cliente lê a frase no idioma da ORGANIZAÇÃO
@@ -198,6 +211,12 @@ const ABERTURAS_ES: Record<MotivoDoAviso, readonly string[]> = {
     "Voy a pedir ayuda a alguien del equipo para que lo vea contigo.",
   ],
 };
+
+const FECHOS_DE_VOLTA_ES = [
+  "Ahora no hay nadie de turno, el equipo vuelve {quando} y te responde por aquí",
+  "El equipo no está en este momento, pero alguien sigue contigo {quando}",
+  "Tu consulta quedó anotada y el equipo retoma la conversación {quando}",
+] as const;
 
 const FECHOS_ES = {
   sem_equipe: [
@@ -270,23 +289,52 @@ interface TextosDoAviso {
   aberturas: Record<MotivoDoAviso, readonly string[]>;
   fechos: { sem_equipe: readonly string[]; fora_de_expediente: readonly string[]; com_equipe: readonly string[] };
   fechoDoOptOut: string;
+  /** Nautilus: o que liga abertura e fecho. Em português, quebra de linha. */
+  separador: string;
+  /** Nautilus: fechos com a hora de volta. Idioma sem eles usa o de expediente. */
+  fechosDeVolta?: readonly string[];
+  /** Nautilus: "amanhã às 08:00" no idioma do aviso. */
+  quando?: (volta: VoltaDoPlantao) => string;
+}
+
+const DIAS_PT = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"] as const;
+const DIAS_ES = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"] as const;
+
+function quandoPt(v: VoltaDoPlantao): string {
+  if (v.diasAFrente === 0) return `hoje às ${v.inicio}`;
+  if (v.diasAFrente === 1) return `amanhã às ${v.inicio}`;
+  const dia = DIAS_PT[v.dow]!;
+  return `${v.dow === 0 || v.dow === 6 ? "no" : "na"} ${dia} às ${v.inicio}`;
+}
+
+function quandoEs(v: VoltaDoPlantao): string {
+  if (v.diasAFrente === 0) return `hoy a las ${v.inicio}`;
+  if (v.diasAFrente === 1) return `mañana a las ${v.inicio}`;
+  return `el ${DIAS_ES[v.dow]!} a las ${v.inicio}`;
 }
 
 const TEXTOS: Record<"pt" | "es" | "tr", TextosDoAviso> = {
   pt: {
     aberturas: ABERTURAS,
     fechos: FECHOS,
-    fechoDoOptOut: "Encaminhei seu pedido para uma pessoa da equipe confirmar.",
+    fechoDoOptOut: "Encaminhei seu pedido para uma pessoa da equipe confirmar",
+    separador: "\n",
+    fechosDeVolta: FECHOS_DE_VOLTA,
+    quando: quandoPt,
   },
   es: {
     aberturas: ABERTURAS_ES,
     fechos: FECHOS_ES,
     fechoDoOptOut: "Le pasé tu pedido a una persona del equipo para que lo confirme.",
+    separador: " ",
+    fechosDeVolta: FECHOS_DE_VOLTA_ES,
+    quando: quandoEs,
   },
   tr: {
     aberturas: ABERTURAS_TR,
     fechos: FECHOS_TR,
     fechoDoOptOut: "Talebinizi onaylaması için ekibimizden birine ilettim.",
+    separador: " ",
   },
 };
 
@@ -340,15 +388,18 @@ export function textoDoAviso(
     // Sem fecho de expediente: quem pediu para parar não está esperando
     // atendimento, então "aguarde um instante" seria a resposta errada à
     // pergunta que ele fez.
-    return `${abertura} ${textos.fechoDoOptOut}`;
+    return `${abertura}${textos.separador}${textos.fechoDoOptOut}`;
   }
 
+  const volta = quem?.voltaEm ?? null;
   const fecho =
     quem === null || quem.total === 0
       ? variante(leadId, textos.fechos.sem_equipe)
       : quem.disponiveis === 0
-        ? variante(leadId, textos.fechos.fora_de_expediente)
+        ? volta && textos.fechosDeVolta && textos.quando
+          ? variante(leadId, textos.fechosDeVolta).replace("{quando}", textos.quando(volta))
+          : variante(leadId, textos.fechos.fora_de_expediente)
         : variante(leadId, textos.fechos.com_equipe);
 
-  return `${abertura} ${fecho}`;
+  return `${abertura}${textos.separador}${fecho}`;
 }

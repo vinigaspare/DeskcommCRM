@@ -110,6 +110,33 @@ export function isWithinSchedule(
  * e o roteador têm de dizer a mesma coisa sobre a mesma pessoa. Antes não
  * diziam — a tela lia presença e o roteador lia a jornada.
  */
+/**
+ * Nautilus: quando começa o PRÓXIMO plantão desta agenda, a partir de `now`.
+ *
+ * Serve ao aviso que o cliente lê quando ninguém está de plantão: "a equipe
+ * volta amanhã às 08:00" diz mais que "agora não tem ninguém". Devolve o dia
+ * da semana local, quantos dias à frente e a hora de início, sem montar `Date`
+ * (o fuso já está no `localMoment`, e a frase só precisa do dia e da hora).
+ * `null` para agenda sem janela, que é "sempre de plantão", e não tem volta.
+ */
+export function proximoInicioDoPlantao(
+  schedule: Pick<AvailabilitySchedule, "timezone" | "windows"> | null | undefined,
+  now: Date,
+): { diasAFrente: number; dow: number; inicio: string } | null {
+  const windows = schedule?.windows ?? [];
+  if (windows.length === 0) return null;
+  const { dow, hhmm } = localMoment(now, schedule?.timezone || "America/Sao_Paulo");
+  for (let dias = 0; dias <= 7; dias++) {
+    const dia = (dow + dias) % 7;
+    const inicios = windows
+      .filter((w) => w.dow === dia && (dias > 0 || w.start > hhmm))
+      .map((w) => w.start)
+      .sort();
+    if (inicios.length > 0) return { diasAFrente: dias, dow: dia, inicio: inicios[0]! };
+  }
+  return null;
+}
+
 export function estaDePlantao(
   input: { isAvailable: boolean; schedule?: Pick<AvailabilitySchedule, "timezone" | "windows"> | null },
   now: Date,
