@@ -194,6 +194,17 @@ n_tab="$(pg_container postgres:17-alpine psql "$(url_do_schema)" -tAc \
   "select count(*) from information_schema.tables where table_schema='public'" | tr -d '[:space:]')"
 c_grn "✓ $n_tab tabelas no schema public"
 
+# Nautilus: empresa nova nasce com o Claude Haiku 5.5 como modelo padrão
+# (forecast de custos, 29/10/2026); o Sonnet fica para plano mais caro, por
+# empresa. O baseline do Deskcomm remarca o Sonnet 5 a cada reaplicação, por
+# isso este passo roda depois dele, sempre. Só muda o catálogo: a empresa que
+# já existe segue com o padrão que tem.
+pg_container postgres:17-alpine psql "$(url_do_schema)" -v ON_ERROR_STOP=1 -qtAc \
+  "update public.ai_models set is_default_for_provider = false where provider = 'anthropic' and is_default_for_provider and model_id <> 'claude-haiku-5-5';
+   update public.ai_models set is_default_for_provider = true where provider = 'anthropic' and model_id = 'claude-haiku-5-5' and deprecated_at is null;" >/dev/null \
+  && c_grn "✓ modelo padrão de empresa nova: claude-haiku-5-5" \
+  || c_ylw "⚠ não consegui marcar o Haiku como padrão de empresa nova"
+
 # ── 5. Primeiro dono e organização dele (mesma SQL do install.sh) ──────────
 curl -fsS -X POST "${NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users" \
   -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
