@@ -17,7 +17,22 @@ describe("o texto do compromisso", () => {
     expect(texto).not.toMatch(/link/i);
     expect(texto).not.toMatch(/meet/i);
     expect(texto).toMatch(/compromisso/i);
-    expect(texto).toContain("America/Sao_Paulo");
+  });
+
+  it("Nautilus: o fuso de Brasília não aparece em nome técnico; outro fuso aparece", () => {
+    const sp = textoDoCompromisso({ startsAt: EM, timeZone: "America/Sao_Paulo", url: null, idioma: "pt-BR" });
+    const lisboa = textoDoCompromisso({ startsAt: EM, timeZone: "Europe/Lisbon", url: null, idioma: "pt-BR" });
+    expect(sp).not.toContain("America/Sao_Paulo");
+    expect(lisboa).toContain("Europe/Lisbon");
+  });
+
+  it("Nautilus: estilo de WhatsApp, com dia e hora escritos e o link na própria linha", () => {
+    const url = "https://meet.google.com/abc-defg-hij";
+    const texto = textoDoCompromisso({ startsAt: EM, timeZone: "America/Sao_Paulo", url, idioma: "pt-BR" });
+    expect(texto).toBe(
+      `Pronto, sua reunião ficou marcada para quinta-feira, 24/09, às 11:30\nO link da sala do Google Meet é este:\n${url}`,
+    );
+    expect(texto.replace(url, "")).not.toContain(".");
   });
 
   it("⛔ CONTROLE: COM link, o link continua saindo", () => {

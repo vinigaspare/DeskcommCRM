@@ -2,6 +2,9 @@ import { tagDeIdioma } from "@/lib/i18n/datas";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
+/** O fuso que não precisa ser dito: o de Brasília, o da maioria dos clientes. */
+const FUSO_DE_BRASILIA = "America/Sao_Paulo";
+
 /** Por que esta entrega está saindo. Viaja no `payload` do job. */
 export type MotivoDaEntrega = "primeiro_envio" | "remarcado";
 
@@ -42,20 +45,34 @@ export function textoDoCompromisso({
   url: string | null;
   idioma: Idioma;
 }): string {
-  const quando = new Intl.DateTimeFormat(tagDeIdioma(idioma), {
-    dateStyle: "short",
-    timeStyle: "short",
+  // Nautilus: o texto sai no estilo do WhatsApp (sem ponto, uma ideia por
+  // linha) e com o dia escrito como gente escreve, "sexta-feira, 30/10, às
+  // 15:00". O fuso em nome IANA ("America/Sao_Paulo") só aparece quando não é o
+  // de Brasília, que é o de quase todo cliente: para quem recebe, era ruído.
+  const etiqueta = tagDeIdioma(idioma);
+  const dia = new Intl.DateTimeFormat(etiqueta, {
+    weekday: "long",
+    day: "2-digit",
+    month: "2-digit",
     timeZone,
   }).format(new Date(startsAt));
+  const hora = new Intl.DateTimeFormat(etiqueta, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+  }).format(new Date(startsAt));
+  const fuso = timeZone === FUSO_DE_BRASILIA ? "" : ` (${timeZone})`;
+  const quando = `${dia}, ${traduzir("às", idioma)} ${hora}${fuso}`;
 
   const abertura =
     motivo === "remarcado"
       ? url
-        ? traduzir("O horário da sua reunião mudou. Agora é", idioma)
-        : traduzir("O horário do seu compromisso mudou. Agora é", idioma)
+        ? traduzir("O horário da sua reunião mudou, agora é", idioma)
+        : traduzir("O horário do seu compromisso mudou, agora é", idioma)
       : url
-        ? traduzir("Sua reunião está marcada para", idioma)
+        ? traduzir("Pronto, sua reunião ficou marcada para", idioma)
         : traduzir("Seu compromisso está marcado para", idioma);
-  const link = url ? ` ${traduzir("Link do Google Meet:", idioma)} ${url}` : "";
-  return `${abertura} ${quando} (${timeZone}).${link}`;
+  const link = url ? `\n${traduzir("O link da sala do Google Meet é este:", idioma)}\n${url}` : "";
+  return `${abertura} ${quando}${link}`;
 }
