@@ -201,15 +201,17 @@ declare v_org uuid; v_uid uuid;
 begin
   select id into v_uid from auth.users where email = '${OWNER_EMAIL}';
   if v_uid is null then raise exception 'dono não encontrado no auth.users'; end if;
-  select id into v_org from public.organizations where slug='minha-empresa';
-  if v_org is null then
+  -- A empresa inicial só nasce na PRIMEIRA instalação. Procurar pelo slug
+  -- 'minha-empresa' não basta: renomeada pela tela, a re-execução não a acha e
+  -- criava outra (aconteceu em 28/10/2026). O dono já ter qualquer empresa é o
+  -- sinal de que a instalação existe.
+  if not exists (select 1 from public.user_organizations where user_id=v_uid and revoked_at is null) then
     insert into public.organizations (slug, display_name, legal_name, locale, created_by)
     values ('minha-empresa','Minha Empresa','Minha Empresa','${APP_LOCALE}', v_uid)
     returning id into v_org;
+    insert into public.user_organizations (user_id, organization_id, role, accepted_at)
+    values (v_uid, v_org, 'admin', now());
   end if;
-  insert into public.user_organizations (user_id, organization_id, role, accepted_at)
-  values (v_uid, v_org, 'admin', now())
-  on conflict (user_id, organization_id) do update set role='admin', revoked_at=null;
   if not exists (select 1 from public.platform_admins where user_id=v_uid and revoked_at is null) then
     insert into public.platform_admins (user_id, granted_by, scope, mfa_required, reason)
     values (v_uid, v_uid, 'full', false, 'Bootstrap inicial (maestro/subir.sh)');
