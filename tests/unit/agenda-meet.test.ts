@@ -108,10 +108,11 @@ it("mensagem determinística usa texto e data do destinatário", async () => {
   const { meetingDeliveryBody } = await import("@/lib/agent-engine/agent/meet-delivery");
   const at = "2030-01-02T13:05:00Z",
     url = "https://meet.google.com/abc-defg-hij";
+  // Nautilus: texto no estilo do WhatsApp (ver lib/agenda/texto-do-compromisso.ts).
   expect(meetingDeliveryBody(at, "UTC", url, "es")).toBe(
-    `Tu reunión está programada para 2/1/30, 13:05 (UTC). Enlace de Google Meet: ${url}`,
+    `Listo, tu reunión quedó programada para el miércoles, 02/01, a las 13:05 (UTC)\nEste es el enlace de la sala de Google Meet:\n${url}`,
   );
   expect(meetingDeliveryBody(at, "America/Sao_Paulo", url, "pt-BR")).toBe(
-    `Sua reunião está marcada para 02/01/2030, 10:05 (America/Sao_Paulo). Link do Google Meet: ${url}`,
+    `Pronto, sua reunião ficou marcada para quarta-feira, 02/01, às 10:05\nO link da sala do Google Meet é este:\n${url}`,
   );
 });

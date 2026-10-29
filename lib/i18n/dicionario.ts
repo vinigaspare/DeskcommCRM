@@ -13519,6 +13519,10 @@ export const DICIONARIO: Traducoes = {
   "O envio atingiu uma janela ou limite do canal. Aguarde a liberação antes de tentar novamente.": { es: "El envío alcanzó una ventana o un límite del canal. Espera a que se habilite antes de intentarlo de nuevo." },
   "Uma regra de envio impediu a mensagem. Confira o aviso na Central antes de tentar novamente.": { es: "Una regla de envío bloqueó el mensaje. Revisa el aviso en la Central antes de intentarlo de nuevo." },
   "Sua reunião está marcada para": { es: "Tu reunión está programada para" },
+  "Pronto, sua reunião ficou marcada para": { es: "Listo, tu reunión quedó programada para el" },
+  "O link da sala do Google Meet é este:": { es: "Este es el enlace de la sala de Google Meet:" },
+  "O horário da sua reunião mudou, agora é": { es: "El horario de tu reunión cambió, ahora es el" },
+  "O horário do seu compromisso mudou, agora é": { es: "El horario de tu compromiso cambió, ahora es el" },
   "Link do Google Meet:": { es: "Enlace de Google Meet:" },
 
 
