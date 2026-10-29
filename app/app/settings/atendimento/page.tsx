@@ -28,6 +28,7 @@ import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
 import { telefoneDeFichaVaziaLigado } from "@/lib/schemas/settings";
 import { AssinaturaForm } from "./_assinatura-form";
 import { CsatForm } from "./_csat-form";
+import { MacrosForm } from "./_macros-form";
 import { configCsat } from "@/lib/csat/config";
 import { ChannelRoutingForm } from "./_channels-form";
 import { AtendimentoForm } from "./_form";
@@ -93,6 +94,7 @@ export default async function AtendimentoSettingsPage() {
       <ChannelRoutingForm initial={channels} />
       <AssinaturaForm initial={assinaturaInicial} />
       <CsatForm initial={configCsat(settings as Record<string, unknown>)} />
+      <MacrosForm />
       <TelefoneDeFichaVazia
         ligada={telefoneDeFichaVazia}
         idioma={idioma}

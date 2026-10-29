@@ -1,5 +1,5 @@
 "use client";
-import { useState, type RefObject } from "react";
+import { useState, type ReactNode, type RefObject } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import Link from "next/link";
 import {
@@ -58,6 +58,12 @@ interface Props {
   onBuscar?: () => void;
   buscaAberta?: boolean;
   botaoBuscaRef?: RefObject<HTMLButtonElement | null>;
+  /**
+   * Nautilus: ações que o `InboxLayout` encaixa na barra (hoje, o botão de
+   * macros). Vem pronto de fora porque lê por React Query, e o cabeçalho
+   * montado sozinho nos testes não tem provedor.
+   */
+  acoesExtras?: ReactNode;
   /** Seleciona outra conversa no Inbox — a aba Número do Transferir abre a do outro número. */
   onAbrirConversa?: (id: string) => void;
 }
@@ -94,6 +100,7 @@ export function ConversationHeader({
   onBuscar,
   buscaAberta,
   botaoBuscaRef,
+  acoesExtras,
 }: Props) {
   const t = useT();
   const { user, activeOrg } = useAuth();
@@ -510,6 +517,7 @@ export function ConversationHeader({
             {t("Transferir")}
           </Button>
         )}
+        {!encerrada && acoesExtras}
         {!encerrada && (
           <SnoozeButton
             conversationId={conversation.id}

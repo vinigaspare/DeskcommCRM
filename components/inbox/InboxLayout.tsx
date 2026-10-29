@@ -1,4 +1,5 @@
 "use client";
+import { BotaoDeMacros } from "@/components/inbox/BotaoDeMacros";
 import { useCallback, useEffect, useMemo, useRef, useState, startTransition } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -1060,6 +1061,18 @@ export function InboxLayout({
               }
               buscaAberta={buscaAberta}
               botaoBuscaRef={botaoBuscaRef}
+              acoesExtras={
+                <BotaoDeMacros
+                  conversa={{
+                    id: selectedConversation.id,
+                    contact_id: selectedConversation.contact_id,
+                    contato: {
+                      name: selectedConversation.contacts?.name ?? null,
+                      displayName: selectedConversation.contacts?.display_name,
+                    },
+                  }}
+                />
+              }
             />
             {buscaAberta && (
               <div className="flex items-center gap-2 border-b border-border px-4 py-1.5">
