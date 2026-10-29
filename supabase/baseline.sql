@@ -66315,3 +66315,37 @@ drop trigger if exists trg_scheduled_messages_updated_at on public.scheduled_mes
 create trigger trg_scheduled_messages_updated_at
   before update on public.scheduled_messages
   for each row execute function public.fn_set_updated_at();
+
+-- ---- visões salvas por pessoa (migration 9902) ----
+-- O porquê inteiro está no cabeçalho da migration. Não cria função, então pode
+-- ficar depois da VARREDURA anon; e a tabela é server-only (sem grant para
+-- authenticated), então as travas de suporte não lhe dão policy.
+create table if not exists public.saved_views (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  tela text not null,
+  nome text not null,
+  filtros jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint saved_views_tela_conhecida check (tela in ('inbox', 'funil')),
+  constraint saved_views_nome_tamanho check (char_length(btrim(nome)) between 1 and 60),
+  constraint saved_views_filtros_objeto check (jsonb_typeof(filtros) = 'object'),
+  constraint saved_views_filtros_tamanho check (octet_length(filtros::text) <= 4000)
+);
+
+create unique index if not exists saved_views_nome_por_pessoa_uk
+  on public.saved_views (organization_id, user_id, tela, lower(btrim(nome)));
+
+comment on table public.saved_views is
+  'Visões salvas por pessoa (Nautilus): combinação de filtros com nome, por tela (inbox, funil). Server-only: RLS sem policies; a rota /api/v1/visoes-salvas filtra organização e pessoa pela sessão.';
+
+alter table public.saved_views enable row level security;
+revoke all on table public.saved_views from anon, authenticated, service_role;
+grant select, insert, update, delete on table public.saved_views to service_role;
+
+drop trigger if exists trg_saved_views_updated_at on public.saved_views;
+create trigger trg_saved_views_updated_at
+  before update on public.saved_views
+  for each row execute function public.fn_set_updated_at();

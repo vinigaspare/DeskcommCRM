@@ -12924,6 +12924,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      saved_views: {
+        Row: {
+          created_at: string;
+          filtros: Json;
+          id: string;
+          nome: string;
+          organization_id: string;
+          tela: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          filtros?: Json;
+          id?: string;
+          nome: string;
+          organization_id: string;
+          tela: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          filtros?: Json;
+          id?: string;
+          nome?: string;
+          organization_id?: string;
+          tela?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "saved_views_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       scheduled_messages: {
         Row: {
           body: string;

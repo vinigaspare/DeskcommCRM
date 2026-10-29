@@ -1,0 +1,112 @@
+"use client";
+/**
+ * NAUTILUS: O SELETOR "VISÕES" — salvar a combinação de filtros com nome e voltar
+ * a ela num clique. Serve à Inbox e ao funil; quem diz o que salvar e como
+ * aplicar é a tela (`filtrosAtuais` e `aoAplicar`), que valida o que volta.
+ */
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useT } from "@/hooks/i18n/useT";
+import { useVisoesSalvas } from "@/hooks/visoes/useVisoesSalvas";
+import { Funnel, X } from "@/lib/ui/icons";
+import type { TelaComVisao } from "@/lib/visoes-salvas/regras";
+
+interface Props {
+  tela: TelaComVisao;
+  filtrosAtuais: () => Record<string, unknown>;
+  aoAplicar: (filtros: Record<string, unknown>) => void;
+}
+
+export function VisoesSalvas({ tela, filtrosAtuais, aoAplicar }: Props) {
+  const t = useT();
+  const { lista, salvar, apagar } = useVisoesSalvas(tela);
+  const [aberto, setAberto] = useState(false);
+  const [nome, setNome] = useState("");
+  const visoes = lista.data ?? [];
+
+  function gravar() {
+    const limpo = nome.trim();
+    if (!limpo) return;
+    salvar.mutate(
+      { nome: limpo, filtros: filtrosAtuais() },
+      {
+        onSuccess: () => {
+          toast.success(`${t("Visão salva")}: ${limpo}`);
+          setNome("");
+        },
+      },
+    );
+  }
+
+  return (
+    <Popover open={aberto} onOpenChange={setAberto}>
+      <PopoverTrigger asChild>
+        <Button type="button" size="sm" variant="outline" className="flex shrink-0 items-center gap-1">
+          <Funnel size={12} aria-hidden />
+          {t("Visões")}
+          {visoes.length > 0 ? <span className="text-muted-foreground">({visoes.length})</span> : null}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72 space-y-3">
+        <div className="space-y-1">
+          <p className="text-sm font-medium">{t("Visões salvas")}</p>
+          {visoes.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              {t("Nenhuma ainda. Monte os filtros e salve com um nome para voltar a eles num clique.")}
+            </p>
+          ) : (
+            <ul className="max-h-60 space-y-0.5 overflow-y-auto" aria-label={t("Visões salvas")}>
+              {visoes.map((v) => (
+                <li key={v.id} className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    className="min-w-0 flex-1 truncate rounded-md px-2 py-1 text-left text-sm hover:bg-muted"
+                    onClick={() => {
+                      aoAplicar(v.filtros ?? {});
+                      setAberto(false);
+                    }}
+                  >
+                    {v.nome}
+                  </button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="size-6 shrink-0"
+                    disabled={apagar.isPending}
+                    aria-label={`${t("Apagar visão")} ${v.nome}`}
+                    onClick={() => apagar.mutate(v.id)}
+                  >
+                    <X size={12} aria-hidden />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <form
+          className="flex items-center gap-2 border-t pt-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            gravar();
+          }}
+        >
+          <Input
+            aria-label={t("Nome da visão")}
+            placeholder={t("Salvar os filtros atuais como…")}
+            maxLength={60}
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+          />
+          <Button type="submit" size="sm" disabled={!nome.trim() || salvar.isPending}>
+            {t("Salvar")}
+          </Button>
+        </form>
+      </PopoverContent>
+    </Popover>
+  );
+}

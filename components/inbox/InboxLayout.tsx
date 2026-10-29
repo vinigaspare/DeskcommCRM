@@ -1,5 +1,7 @@
 "use client";
 import { BotaoDeMacros } from "@/components/inbox/BotaoDeMacros";
+import { VisoesSalvas } from "@/components/visoes/VisoesSalvas";
+import { filtrosDaInboxParaSalvar, filtrosDaInboxSalvos } from "@/lib/visoes-salvas/regras";
 import { useCallback, useEffect, useMemo, useRef, useState, startTransition } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -953,6 +955,14 @@ export function InboxLayout({
       >
         <BotaoIniciarConversa />
         <InboxFilters value={filterValue} onChange={setFilterValue} />
+        {/* Nautilus: as visões salvas de quem está logado. */}
+        <div className="flex justify-end px-3 pb-2">
+          <VisoesSalvas
+            tela="inbox"
+            filtrosAtuais={() => filtrosDaInboxParaSalvar(filterValue)}
+            aoAplicar={(f) => setFilterValue(filtrosDaInboxSalvos(f))}
+          />
+        </div>
         {podeAgirEmLote && (
           <BarraDeAcoesEmLote
             quantidade={selecao.quantidade}

@@ -1385,6 +1385,9 @@ export const AUDIT_ACTIONS = [
   "settings.csat_updated",
   // Nautilus: o cadastro das macros da Inbox (nomes e tipos de passo, sem texto).
   "settings.macros_updated",
+  // Nautilus: visões salvas por pessoa (nunca o conteúdo dos filtros).
+  "saved_view.saved",
+  "saved_view.deleted",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

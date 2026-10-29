@@ -23,6 +23,8 @@ import { marcadoresDoCard } from "@/lib/kanban/marcadores-do-card";
 import { OwnerBadge } from "./OwnerBadge";
 import {
   agentOwnerFilter,
+  filtersFromParams,
+  filtersToParams,
   marcadoresDoFiltro,
   parseAgentOwnerFilter,
   type LeadFilters,
@@ -30,6 +32,7 @@ import {
 import { categoriaDoMotivo } from "@/lib/leads/motivos-de-perda-do-funil";
 import { rotuloDoMotivoDePerda } from "@/lib/schemas/leads";
 import { cn } from "@/lib/utils";
+import { VisoesSalvas } from "@/components/visoes/VisoesSalvas";
 
 interface FilterBarProps {
   filters: LeadFilters;
@@ -396,6 +399,19 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
           {t("Limpar filtros")}
         </Button>
       )}
+      {/* Nautilus: as visões salvas de quem está logado. Guardam a mesma string
+          dos links do funil e voltam pelo mesmo `filtersFromParams`. */}
+      <div className="ml-auto">
+        <VisoesSalvas
+          tela="funil"
+          filtrosAtuais={() => ({ qs: filtersToParams(filters) })}
+          aoAplicar={(f) => {
+            const aplicados = filtersFromParams(new URLSearchParams(typeof f.qs === "string" ? f.qs : ""));
+            setSearchInput(aplicados.search ?? "");
+            onChange(aplicados);
+          }}
+        />
+      </div>
     </div>
   );
 }

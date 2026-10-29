@@ -13625,6 +13625,16 @@ export const DICIONARIO: Traducoes = {
   "Pronto, sua reunião ficou marcada para": { es: "Listo, tu reunión quedó programada para el" },
   "O link da sala do Google Meet é este:": { es: "Este es el enlace de la sala de Google Meet:" },
   "O horário da sua reunião mudou, agora é": { es: "El horario de tu reunión cambió, ahora es el" },
+  // Nautilus: as visões salvas.
+  "Visões": { es: "Vistas" },
+  "Visões salvas": { es: "Vistas guardadas" },
+  "Nenhuma ainda. Monte os filtros e salve com um nome para voltar a eles num clique.": { es: "Ninguna todavía. Arma los filtros y guárdalos con un nombre para volver a ellos en un clic." },
+  "Apagar visão": { es: "Eliminar vista" },
+  "Nome da visão": { es: "Nombre de la vista" },
+  "Salvar os filtros atuais como…": { es: "Guardar los filtros actuales como…" },
+  "Visão salva": { es: "Vista guardada" },
+  "Visão não encontrada.": { es: "Vista no encontrada." },
+  "Você já tem 30 visões nesta tela. Apague uma antes de salvar outra.": { es: "Ya tienes 30 vistas en esta pantalla. Elimina una antes de guardar otra." },
   // Nautilus: as mensagens na linha do tempo do negócio.
   "Mensagem do cliente": { es: "Mensaje del cliente" },
   // Nautilus: as macros da Inbox.
