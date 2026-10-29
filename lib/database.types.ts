@@ -7468,6 +7468,86 @@ export type Database = {
           },
         ];
       };
+      csat_surveys: {
+        Row: {
+          answer_message_id: string | null;
+          answered_at: string | null;
+          attendant_user_id: string | null;
+          closed_by: string | null;
+          contact_id: string;
+          conversation_id: string;
+          created_at: string;
+          error_message: string | null;
+          id: string;
+          organization_id: string;
+          question_message_id: string;
+          score: number | null;
+          sent_at: string;
+          service_revision: number;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer_message_id?: string | null;
+          answered_at?: string | null;
+          attendant_user_id?: string | null;
+          closed_by?: string | null;
+          contact_id: string;
+          conversation_id: string;
+          created_at?: string;
+          error_message?: string | null;
+          id?: string;
+          organization_id: string;
+          question_message_id?: string;
+          score?: number | null;
+          sent_at?: string;
+          service_revision: number;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          answer_message_id?: string | null;
+          answered_at?: string | null;
+          attendant_user_id?: string | null;
+          closed_by?: string | null;
+          contact_id?: string;
+          conversation_id?: string;
+          created_at?: string;
+          error_message?: string | null;
+          id?: string;
+          organization_id?: string;
+          question_message_id?: string;
+          score?: number | null;
+          sent_at?: string;
+          service_revision?: number;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "csat_surveys_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "csat_surveys_conversation_id_fkey";
+            columns: ["conversation_id"];
+            isOneToOne: false;
+            referencedRelation: "conversations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "csat_surveys_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       demanda_conversas: {
         Row: {
           conversation_id: string;

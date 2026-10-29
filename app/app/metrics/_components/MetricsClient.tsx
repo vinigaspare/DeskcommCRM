@@ -10,6 +10,7 @@ import { formatarDuracao } from "@/lib/metrics/canais";
 import { WarningOctagon } from "@/lib/ui/icons";
 import { AtritoPanel } from "./AtritoPanel";
 import { CanaisPanel } from "./CanaisPanel";
+import { CsatPanel } from "./CsatPanel";
 import { MetaDoMesPanel, type EstadoDaMeta } from "./MetaDoMesPanel";
 import { PerdasPanel } from "./PerdasPanel";
 import { PrevisaoPanel } from "./PrevisaoPanel";
@@ -158,6 +159,16 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
           Não filtra por atendente — atrito é propriedade do sistema, e quebrá-lo
           por pessoa convida a otimização local que degrada o todo. */}
       <AtritoPanel podeEditarRegua={canCompare} />
+
+      {/* Nautilus: a nota que o cliente deu ao encerrar. Atendente vê a dele;
+          gerente vê a empresa e a quebra por atendente (a rota decide). */}
+      <CsatPanel
+        nomes={
+          new Map(
+            (team.data?.data ?? []).map((m) => [m.user_id, m.full_name ?? m.email ?? ""] as [string, string]),
+          )
+        }
+      />
 
       {/* Relatório "Perdas" (#1537): manager+, porque é o funil inteiro — o
           mesmo critério do /metrics para quem compara. */}

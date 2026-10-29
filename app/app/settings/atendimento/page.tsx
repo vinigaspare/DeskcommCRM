@@ -27,6 +27,8 @@ import { configAssinatura } from "@/lib/messaging/assinatura";
 import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
 import { telefoneDeFichaVaziaLigado } from "@/lib/schemas/settings";
 import { AssinaturaForm } from "./_assinatura-form";
+import { CsatForm } from "./_csat-form";
+import { configCsat } from "@/lib/csat/config";
 import { ChannelRoutingForm } from "./_channels-form";
 import { AtendimentoForm } from "./_form";
 import { TelefoneDeFichaVazia } from "./_telefoneDeFichaVazia";
@@ -90,6 +92,7 @@ export default async function AtendimentoSettingsPage() {
       />
       <ChannelRoutingForm initial={channels} />
       <AssinaturaForm initial={assinaturaInicial} />
+      <CsatForm initial={configCsat(settings as Record<string, unknown>)} />
       <TelefoneDeFichaVazia
         ligada={telefoneDeFichaVazia}
         idioma={idioma}

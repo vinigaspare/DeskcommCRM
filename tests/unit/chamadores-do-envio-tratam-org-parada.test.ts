@@ -22,6 +22,7 @@ const CHAMADORES: Record<string, string> = {
   "lib/campanhas/rodada.ts": TRATA, // registrarExcecaoDoEnvio, tests/unit/suspensao-nao-dispara-campanha.test.ts
   "lib/prospecting/worker.ts": TRATA, // tests/unit/prospecting-worker.test.ts
   "lib/followup/enviar-texto-fixo.ts": TRATA, // lib/followup/enviar-texto-fixo.test.ts
+  "lib/csat/enviar.ts": "pergunta: o ApiError da org parada vira failed na pesquisa e o encerramento segue; agradecimento: cortesia de um instante, sem fila nem estado que sobreviva",
   "lib/mensagens-agendadas/rodada.ts": TRATA, // idsDeOrgsParadas antes do envio; OrgNaoOperanteError da corrida cai no catch de ApiError e vira failed
   "lib/agent-engine/edge/crm/send-message.ts":
     "propaga o 403 como ApiError; sendWithLedger relança a suspensão e o agent-worker encerra o job terminal",

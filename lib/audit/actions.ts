@@ -1381,6 +1381,8 @@ export const AUDIT_ACTIONS = [
   "conversation.message_scheduled",
   "conversation.scheduled_message_cancelled",
   "cron.scheduled_messages",
+  // Nautilus: ligar, desligar ou trocar os textos da pesquisa de satisfação.
+  "settings.csat_updated",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

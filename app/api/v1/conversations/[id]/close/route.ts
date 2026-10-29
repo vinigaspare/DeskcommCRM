@@ -17,6 +17,8 @@ import type { Conversation } from "@/lib/types/messaging";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { ApiError } from "@/lib/api/types";
 import { exigirControleDaConversa } from "@/lib/inbox/controle-da-conversa";
+import { enviarPesquisaAoEncerrar } from "@/lib/csat/enviar";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +78,22 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
     resourceId: conv.id,
     requestId,
   });
+
+  // Nautilus: a pesquisa de satisfação, quando a empresa ligou. Depois do
+  // encerramento e fora do caminho dele: falha aqui nunca desfaz o encerrar.
+  try {
+    await enviarPesquisaAoEncerrar(createAdminClient(), {
+      organizationId: conv.organization_id,
+      conversationId: conv.id,
+      closedBy: user.id,
+      attendantUserId: visible.assigned_to_user_id ?? null,
+    });
+  } catch (err) {
+    logger.warn("[close] pesquisa de satisfação não saiu", {
+      conversation_id: conv.id,
+      error: (err instanceof Error ? err.message : String(err)).slice(0, 160),
+    });
+  }
 
   return ok(conv, { requestId });
 }

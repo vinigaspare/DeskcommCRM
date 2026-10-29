@@ -59,6 +59,7 @@ import { origemDoNegocioPeloCanal } from "@/lib/channels/origem-do-negocio";
 import { autorizarContatoParaIA } from "@/lib/ai/elegibilidade/autorizacao";
 import { casarCampanha, lerCampanhas } from "@/lib/ai/elegibilidade/campanha";
 import { lerPessoalDoContato } from "@/lib/contacts/contato-pessoal";
+import { respostaDePesquisa } from "@/lib/csat/enviar";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -164,6 +165,16 @@ export async function aplicarEfeitosPosEntrada(
   // ainda bloqueia (a ordem 1-2-3 do cabeçalho não muda).
   if (await ehContatoPessoal(admin, entrada)) {
     logger.info("[pos-entrada] efeitos pulados: contato pessoal", {
+      organizationId: entrada.organizationId,
+      origem: entrada.origem,
+    });
+    return;
+  }
+  // Nautilus: a nota da pesquisa de satisfação (gravada pelo gatilho da
+  // migration 9901, que também impediu a reabertura) não é conversa nova: sem
+  // demanda, sem campanha, sem follow-up e sem IA. Só o agradecimento.
+  if (await respostaDePesquisa(admin, entrada)) {
+    logger.info("[pos-entrada] nota da pesquisa de satisfação: efeitos pulados", {
       organizationId: entrada.organizationId,
       origem: entrada.origem,
     });
