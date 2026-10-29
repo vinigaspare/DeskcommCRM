@@ -64,6 +64,13 @@ const DIR = join(process.cwd(), ".github/workflows");
  * que desliga um job de entrega fica visível em code review.
  */
 const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string }> = {
+  // --- Nautilus (fork): imagens próprias, disparo manual ----------------------
+  "maestro-imagens.yml::build": {
+    condicao: null,
+    efeito:
+      "Monta as imagens nautilus-* do fork. Sem ele, o servidor da Maestro não recebe " +
+      "mudança de código nenhuma (o deploy baixa estas imagens como artefato).",
+  },
   // --- a cadeia que leva o conserto até a VPS ---------------------------------
   "release.yml::abrir-pr-de-release": {
     condicao: "github.event_name == 'workflow_dispatch'",

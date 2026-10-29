@@ -52,6 +52,9 @@ const DIR = join(process.cwd(), ".github/workflows");
  * acrescente, e acrescentar sem razão é visível em code review.
  */
 const ESCRITA_JUSTIFICADA: Record<string, string> = {
+  // Nautilus (fork): monta as imagens próprias que o servidor da Maestro roda.
+  "maestro-imagens.yml::packages: write":
+    "publica nautilus-app, nautilus-worker e nautilus-scheduler no GHCR do fork; disparo manual",
   "publish-image.yml::packages: write":
     "publica a imagem do app no GHCR — é o artefato que o self-hoster instala",
   "vigia-de-colisao.yml::pull-requests: write":
