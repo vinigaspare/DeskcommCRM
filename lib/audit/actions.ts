@@ -1375,6 +1375,12 @@ export const AUDIT_ACTIONS = [
   // sugestão, e quando". A fila guarda o usuário, mas a trilha é o rastro que a
   // organização consulta, e só ela tem o mesmo formato das outras ações de contato.
   "contact.duplicate_dismissed",
+  // Nautilus: a mensagem agendada pelo atendente. Agendar e cancelar são
+  // decisões de uma pessoa; a rodada audita só quando enviou, cancelou ou falhou.
+  // O texto da mensagem nunca entra no payload.
+  "conversation.message_scheduled",
+  "conversation.scheduled_message_cancelled",
+  "cron.scheduled_messages",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

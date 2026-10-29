@@ -18,6 +18,8 @@ import { AudioRecorder } from "@/components/inbox/composer/AudioRecorder";
 import { ReplyReviewPanel } from "@/components/inbox/composer/ReplyReviewPanel";
 import { DraftReplyButton } from "@/components/inbox/composer/DraftReplyButton";
 import { EmojiButton } from "@/components/inbox/composer/EmojiButton";
+import { AgendarMensagem } from "@/components/inbox/composer/AgendarMensagem";
+import { MensagensAgendadas } from "@/components/inbox/composer/MensagensAgendadas";
 import { anexoLevaLegenda, indiceDaLegenda } from "@/components/inbox/media/legenda-do-anexo";
 import {
   MentionMenu,
@@ -149,6 +151,12 @@ interface Props {
    * de auth só por causa de uma preferência de tela.
    */
   usuarioId?: string | null;
+  /**
+   * Nautilus: liga o relógio de agendar envio e a faixa das mensagens agendadas.
+   * Vem de fora (o `InboxLayout` liga) porque os dois leem a rota por React
+   * Query, e o compositor montado sozinho nos testes não tem provedor.
+   */
+  comAgendamento?: boolean;
 }
 
 export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
@@ -169,6 +177,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     onCancelarResposta,
     rascunho = null,
     usuarioId = null,
+    comAgendamento = false,
   },
   ref,
 ) {
@@ -767,6 +776,12 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           mode === "note" && "border-warning/40 bg-warning-bg",
         )}
       >
+        {/* Nautilus: o que este atendimento já tem agendado para sair. */}
+        {comAgendamento && mode === "reply" && (
+          <div className="mb-2 empty:hidden">
+            <MensagensAgendadas conversationId={conversationId} />
+          </div>
+        )}
         {/* O BLOCO DA ASSISTÊNCIA SÓ COM SUGESTÃO (issue #3027): sem rascunho
             para mostrar, ele não é montado e não ocupa faixa nenhuma; o botão de
             ícone (`DraftReplyButton`), que é o mesmo gesto, fica na linha de
@@ -1040,6 +1055,20 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             disabled={mode === "note" ? isDisabled : respostaBarrada}
             aria-label={t("Mensagem")}
           />
+          {comAgendamento && mode === "reply" && text.trim() && (
+            <AgendarMensagem
+              conversationId={conversationId}
+              disabled={envioBarrado}
+              corpo={() => {
+                const legivel = text.trim();
+                return legivel ? interpolateTemplate(legivel, contato) : null;
+              }}
+              onAgendada={() => {
+                setText("");
+                requestAnimationFrame(() => autoresize());
+              }}
+            />
+          )}
           {text.trim() || mode === "note" ? (
             <Button
               type="button"

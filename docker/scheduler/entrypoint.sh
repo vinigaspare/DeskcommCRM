@@ -69,6 +69,9 @@ CRONS="
 # número: é o cron que dá a cadência base, e o ritmo da campanha e do canal
 # (channel_knobs + pacing_ledger) só sabem torná-la mais lenta.
 * * * * *|45|api/v1/cron/campaign-worker
+# A MENSAGEM AGENDADA PELO ATENDENTE (Nautilus). Minuto a minuto porque quem
+# agenda escolhe o minuto. Barata: só lê o que já venceu e ainda não saiu.
+* * * * *|45|api/v1/cron/scheduled-messages
 */5 * * * *|60|api/v1/cron/webhook-log-retention
 */5 * * * *|45|api/v1/cron/channel-health
 # A JANELA DE MANUTENÇÃO (#2388). Minuto a minuto porque o que ela decide é a

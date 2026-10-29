@@ -66140,3 +66140,63 @@ update public.agent_inbox_items as aviso
 create unique index if not exists inbox_task_reminder_ocasiao_unique
   on public.agent_inbox_items (organization_id, ref_id, kind, para_user_id, task_reminder_due_at)
   where ref_kind = 'task' and task_reminder_due_at is not null and status <> 'resolved';
+
+-- ---- mensagem agendada pelo atendente (migration 9900) ----
+-- O porquê inteiro está no cabeçalho da migration. Não cria função, então pode
+-- ficar depois da VARREDURA anon; e a tabela é server-only (sem grant para
+-- authenticated), então as travas de suporte não lhe dão policy.
+create table if not exists public.scheduled_messages (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  contact_id uuid not null references public.contacts(id) on delete cascade,
+  body text not null,
+  send_at timestamptz not null,
+  cancel_if_replied boolean not null default true,
+  status text not null default 'pending',
+  created_by uuid not null references auth.users(id) on delete cascade,
+  -- O id da mensagem que vai nascer no envio. Chave de idempotência do envio.
+  message_id uuid not null default gen_random_uuid(),
+  sending_at timestamptz,
+  sent_at timestamptz,
+  cancelled_at timestamptz,
+  cancelled_by uuid references auth.users(id) on delete set null,
+  cancel_reason text,
+  error_message text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint scheduled_messages_status_conhecido
+    check (status in ('pending', 'sending', 'sent', 'cancelled', 'failed')),
+  constraint scheduled_messages_motivo_conhecido
+    check (cancel_reason is null or cancel_reason in ('atendente', 'cliente_respondeu', 'sem_acesso')),
+  constraint scheduled_messages_corpo_tamanho
+    check (char_length(body) between 1 and 4096)
+);
+
+create unique index if not exists scheduled_messages_message_id_uk
+  on public.scheduled_messages (message_id);
+
+-- A rodada: só o que está para sair, em ordem de horário.
+create index if not exists scheduled_messages_vencidas_idx
+  on public.scheduled_messages (send_at)
+  where status in ('pending', 'sending');
+
+-- A tela: as agendadas de uma conversa.
+create index if not exists scheduled_messages_conversa_idx
+  on public.scheduled_messages (organization_id, conversation_id, status);
+
+comment on table public.scheduled_messages is
+  'Mensagem que o atendente agendou no Inbox para sair num dia e hora. Enviada pela rodada cron/scheduled-messages em nome de quem agendou. Server-only: RLS ligada sem policies; a tela usa as rotas /api/v1/conversations/[id]/scheduled-messages.';
+comment on column public.scheduled_messages.cancel_if_replied is
+  'Ligado: se o cliente escrever depois do agendamento (conversations.last_inbound_at > created_at), a mensagem é cancelada com cancel_reason = cliente_respondeu em vez de sair.';
+comment on column public.scheduled_messages.message_id is
+  'Id da mensagem que nasce no envio (internalMessageId do sendMessageHandler). Repetir o envio relê a mensagem em vez de mandar de novo.';
+
+alter table public.scheduled_messages enable row level security;
+revoke all on table public.scheduled_messages from anon, authenticated, service_role;
+grant select, insert, update, delete on table public.scheduled_messages to service_role;
+
+drop trigger if exists trg_scheduled_messages_updated_at on public.scheduled_messages;
+create trigger trg_scheduled_messages_updated_at
+  before update on public.scheduled_messages
+  for each row execute function public.fn_set_updated_at();

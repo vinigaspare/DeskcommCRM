@@ -12844,6 +12844,92 @@ export type Database = {
         };
         Relationships: [];
       };
+      scheduled_messages: {
+        Row: {
+          body: string;
+          cancel_if_replied: boolean;
+          cancel_reason: string | null;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          contact_id: string;
+          conversation_id: string;
+          created_at: string;
+          created_by: string;
+          error_message: string | null;
+          id: string;
+          message_id: string;
+          organization_id: string;
+          send_at: string;
+          sending_at: string | null;
+          sent_at: string | null;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          cancel_if_replied?: boolean;
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          contact_id: string;
+          conversation_id: string;
+          created_at?: string;
+          created_by: string;
+          error_message?: string | null;
+          id?: string;
+          message_id?: string;
+          organization_id: string;
+          send_at: string;
+          sending_at?: string | null;
+          sent_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          body?: string;
+          cancel_if_replied?: boolean;
+          cancel_reason?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          contact_id?: string;
+          conversation_id?: string;
+          created_at?: string;
+          created_by?: string;
+          error_message?: string | null;
+          id?: string;
+          message_id?: string;
+          organization_id?: string;
+          send_at?: string;
+          sending_at?: string | null;
+          sent_at?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "scheduled_messages_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "scheduled_messages_conversation_id_fkey";
+            columns: ["conversation_id"];
+            isOneToOne: false;
+            referencedRelation: "conversations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "scheduled_messages_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       send_ledger: {
         Row: {
           body_hash: string;
