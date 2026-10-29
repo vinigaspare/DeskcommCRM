@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -59,10 +59,19 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
   const { data: members } = useAssignableMembers(true);
   const { data: agents } = useAssignableAgents(true);
   const [searchInput, setSearchInput] = useState(filters.search ?? "");
+  // Nautilus: a busca que chega por uma visão salva já foi aplicada junto com os
+  // outros filtros. Sem esta marca, o atraso abaixo regravava a busca sobre os
+  // filtros de ANTES (a URL nova ainda não tinha chegado) e apagava o resto da
+  // visão: medido no funil, a visão "abertos + Clínica" voltava só com "Clínica".
+  const buscaDaVisao = useRef<string | null>(null);
 
   // Debounce search 250ms
   useEffect(() => {
     const t = setTimeout(() => {
+      if (buscaDaVisao.current !== null && buscaDaVisao.current === searchInput) {
+        buscaDaVisao.current = null;
+        return;
+      }
       if ((filters.search ?? "") !== searchInput) {
         onChange({ ...filters, search: searchInput });
       }
@@ -407,6 +416,7 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
           filtrosAtuais={() => ({ qs: filtersToParams(filters) })}
           aoAplicar={(f) => {
             const aplicados = filtersFromParams(new URLSearchParams(typeof f.qs === "string" ? f.qs : ""));
+            buscaDaVisao.current = aplicados.search ?? "";
             setSearchInput(aplicados.search ?? "");
             onChange(aplicados);
           }}
