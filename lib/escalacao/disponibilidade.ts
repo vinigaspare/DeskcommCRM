@@ -24,8 +24,8 @@
  * (pg) formam sobre `buildLeadActivityRow`: dois leitores, uma regra.
  */
 import { ROLE_RANK, type Role } from "@/lib/auth/types";
-import { isAttendantEligible, OPEN_LOAD_STATUSES } from "@/lib/routing/eligibility";
-import { availabilityScheduleSchema } from "@/lib/schemas/routing";
+import { isAttendantEligible, OPEN_LOAD_STATUSES, proximoInicioDoPlantao } from "@/lib/routing/eligibility";
+import { availabilityScheduleSchema, type AvailabilitySchedule } from "@/lib/schemas/routing";
 
 import type { Queryable } from "../agent-engine/queue/queue";
 
@@ -34,6 +34,44 @@ export interface QuemPodeAssumir {
   disponiveis: number;
   /** Membros agent+ da organização, configurados ou não. */
   total: number;
+  /**
+   * Nautilus: quando o primeiro atendente ligado volta ao plantão. Só é lido
+   * quando `disponiveis` é 0; ausente ou `null` = não se sabe, e o aviso não
+   * promete hora.
+   */
+  voltaEm?: VoltaDoPlantao | null;
+}
+
+export interface VoltaDoPlantao {
+  diasAFrente: number;
+  /** Dia da semana local, 0 = domingo. */
+  dow: number;
+  /** "HH:MM" local. */
+  inicio: string;
+}
+
+/**
+ * A volta mais próxima entre as agendas de quem está ligado (disponível e com
+ * capacidade). Quem desligou o próprio plantão não conta: prometer a volta de
+ * quem não vai voltar é o defeito que `fraseDeExpectativa` evita.
+ */
+export function primeiraVoltaDoPlantao(
+  agendas: ReadonlyArray<Pick<AvailabilitySchedule, "timezone" | "windows"> | null | undefined>,
+  now: Date,
+): VoltaDoPlantao | null {
+  let melhor: VoltaDoPlantao | null = null;
+  for (const agenda of agendas) {
+    const volta = proximoInicioDoPlantao(agenda, now);
+    if (!volta) continue;
+    if (
+      !melhor ||
+      volta.diasAFrente < melhor.diasAFrente ||
+      (volta.diasAFrente === melhor.diasAFrente && volta.inicio < melhor.inicio)
+    ) {
+      melhor = volta;
+    }
+  }
+  return melhor;
 }
 
 interface LinhaDeDisponibilidade {
@@ -79,6 +117,7 @@ export async function quemPodeAssumirAgora(
     (r) => ROLE_RANK[r.role as Role] !== undefined && ROLE_RANK[r.role as Role] >= ROLE_RANK.agent,
   );
 
+  const ligados = atendentes.filter((r) => r.capacity !== null);
   const disponiveis = atendentes.filter((r) => {
     // capacity null = quem nunca configurou disponibilidade, ou está offline (o
     // LEFT JOIN só traz a linha quando `is_available`). O worker de roteamento
@@ -96,7 +135,16 @@ export async function quemPodeAssumirAgora(
     );
   }).length;
 
-  return { disponiveis, total: atendentes.length };
+  const voltaEm =
+    disponiveis === 0
+      ? primeiraVoltaDoPlantao(
+          ligados.map((r) => availabilityScheduleSchema.parse(r.schedule ?? {})),
+          now,
+        )
+      : null;
+
+  // Só entra quando há volta: quem lê o resultado antes desta mudança segue igual.
+  return voltaEm ? { disponiveis, total: atendentes.length, voltaEm } : { disponiveis, total: atendentes.length };
 }
 
 /**
