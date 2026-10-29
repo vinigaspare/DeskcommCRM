@@ -226,4 +226,20 @@ ensure_encryption_key .env
 marcar_segredo_do_cron_como_novo
 setup_event_log_drain_cron
 
+# ── 8. WhatsApp depois da subida: só confere, nunca reinicia ───────────────
+# Recriar app e worker não mexe nas sessões do WAHA (nenhuma rotina automática
+# chama stop/start). Quem reinicia é o botão Reconectar, e um relogin seguido
+# de envio para contato novo já levou o WhatsApp a desvincular o aparelho
+# (trava antispam "reachout timelock", 28/10/2026). Por isso aqui só se lê.
+sessoes="$(dc exec -T app sh -c "wget -qO- --header=\"X-Api-Key: ${WAHA_API_KEY}\" 'http://waha:3000/api/sessions?all=true'" 2>/dev/null || true)"
+if [ -n "$sessoes" ]; then
+  printf '%s' "$sessoes" | python3 -c '
+import sys, json
+for s in json.load(sys.stdin):
+    print(("✓" if s.get("status") == "WORKING" else "⚠"), "WhatsApp", s.get("name"), s.get("status"))
+' || c_ylw "⚠ não consegui ler as sessões do WAHA"
+else
+  c_ylw "⚠ não consegui ler as sessões do WAHA"
+fi
+
 c_grn "✓ pronto: https://${DOMAIN} (a senha do dono está no OWNER_PASSWORD do .env)"
