@@ -1,0 +1,73 @@
+# Imagens da Nautilus CRM, montadas a partir do NOSSO código (fork do DeskcommCRM).
+#
+# As automações herdadas do upstream (ci, e2e, perf, release, publish-image...)
+# ficam desligadas pela configuração do repositório (gh workflow disable), sem
+# editar os arquivos delas, para o merge semanal do upstream não ter conflito.
+# Repositório privado gasta minutos do plano: por isso só amd64 (o VPS é amd64),
+# só as três imagens que o servidor roda, e disparo manual.
+#
+#   gh workflow run maestro-imagens -R vinigaspare/crm-whatsapp-saas
+#
+# Publica em ghcr.io/vinigaspare/nautilus-{app,worker,scheduler} com as tags
+# <sha curto> e latest. O servidor fixa o sha no .env.maestro (APP_IMAGE etc.).
+name: maestro-imagens
+
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: maestro-imagens
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: nautilus-app
+            dockerfile: Dockerfile
+          - name: nautilus-worker
+            dockerfile: Dockerfile.worker
+          - name: nautilus-scheduler
+            dockerfile: Dockerfile.scheduler
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Login no GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Versão
+        id: ver
+        run: echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build e push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ matrix.name }}:${{ steps.ver.outputs.sha }}
+            ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ matrix.name }}:latest
+          labels: |
+            org.opencontainers.image.title=${{ matrix.name }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          build-args: |
+            APP_VERSION=${{ steps.ver.outputs.sha }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
