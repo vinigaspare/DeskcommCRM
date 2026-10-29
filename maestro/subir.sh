@@ -11,6 +11,7 @@
 #   .env.segredos  SUPABASE_SERVICE_ROLE_KEY e SUPABASE_DB_URL (Session pooler);
 #                  opcional ANTHROPIC_API_KEY, OPENAI_API_KEY ou OPENROUTER_API_KEY,
 #                  que vira a chave de IA da plataforma (empresa sem chave própria usa esta)
+#                  e opcional GOOGLE_CALENDAR_CLIENT_ID e GOOGLE_CALENDAR_CLIENT_SECRET (Google Agenda)
 #   .env.maestro   DOMAIN, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
 #                  OWNER_EMAIL e o que mais quiser fixar (APP_NAME, MAESTRO_APP_PORT...)
 #
@@ -45,6 +46,8 @@ while IFS= read -r linha || [ -n "$linha" ]; do
     ANTHROPIC_API_KEY=*)         ANTHROPIC_API_KEY="${linha#*=}" ;;
     OPENAI_API_KEY=*)            OPENAI_API_KEY="${linha#*=}" ;;
     OPENROUTER_API_KEY=*)        OPENROUTER_API_KEY="${linha#*=}" ;;
+    GOOGLE_CALENDAR_CLIENT_ID=*)     GOOGLE_CALENDAR_CLIENT_ID="${linha#*=}" ;;
+    GOOGLE_CALENDAR_CLIENT_SECRET=*) GOOGLE_CALENDAR_CLIENT_SECRET="${linha#*=}" ;;
   esac
 done < .env.segredos
 export SUPABASE_SERVICE_ROLE_KEY SUPABASE_DB_URL
@@ -121,6 +124,8 @@ umask 077
   envq ANTHROPIC_API_KEY "${ANTHROPIC_API_KEY:-}"
   envq OPENAI_API_KEY "${OPENAI_API_KEY:-}"
   envq OPENROUTER_API_KEY "${OPENROUTER_API_KEY:-}"
+  envq GOOGLE_CALENDAR_CLIENT_ID "${GOOGLE_CALENDAR_CLIENT_ID:-}"
+  envq GOOGLE_CALENDAR_CLIENT_SECRET "${GOOGLE_CALENDAR_CLIENT_SECRET:-}"
   envq AI_GATEWAY_API_KEY "${AI_GATEWAY_API_KEY:-}"
   envq INTERNAL_AGENT_RUN_STUB false
   envq INTERNAL_SECRET "$INTERNAL_SECRET"
