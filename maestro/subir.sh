@@ -174,7 +174,16 @@ if [ "$tem_schema" != "1" ]; then
     > baseline-apply.log 2>&1 || { tail -5 baseline-apply.log; die "baseline falhou (log: baseline-apply.log)"; }
   c_grn "✓ schema aplicado"
 else
-  c_dim "• schema já existe, mantido"
+  # Instalação existente: o baseline do upstream é idempotente e carrega no fim
+  # o apêndice das migrations novas. Mesma rotina do update.sh do kit, que
+  # ignora os erros esperados ("já existe") e só acusa o que não é esperado.
+  if reaplicar_baseline "$PROJECT_DIR/supabase/baseline.sql" "$PROJECT_DIR/baseline-apply.log"; then
+    c_grn "✓ schema atualizado (baseline reaplicado)"
+  else
+    c_ylw "⚠ erros inesperados ao reaplicar o baseline (log: baseline-apply.log):"
+    listar_erros_do_banco "$BASELINE_INESPERADO" 20
+    die "pare aqui e leia o log antes de subir a versão nova"
+  fi
 fi
 n_tab="$(pg_container postgres:17-alpine psql "$(url_do_schema)" -tAc \
   "select count(*) from information_schema.tables where table_schema='public'" | tr -d '[:space:]')"
