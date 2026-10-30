@@ -78,3 +78,24 @@ describe("o banco: migration 9901 × baseline", () => {
     expect(baseline).toMatch(/m\.direction <> 'inbound' or m\.service_revision is not null then return/);
   });
 });
+
+describe("todo caminho de encerrar manda a pesquisa", () => {
+  const RAIZ = join(__dirname, "..", "..");
+  const ler = (arquivo: string) => readFileSync(join(RAIZ, arquivo), "utf8");
+
+  it("o botão: a rota [id]/close chama a pesquisa", () => {
+    expect(ler("app/api/v1/conversations/[id]/close/route.ts")).toContain("enviarPesquisaAoEncerrar(");
+  });
+
+  it("o lote encerra pela própria rota [id]/close, então herda a pesquisa", () => {
+    const lote = ler("app/api/v1/conversations/bulk/route.ts");
+    expect(lote).toMatch(/case "close":\s*return fecharUmaConversa\(requestDoItem\(id, "\/close"/);
+  });
+
+  it("a API pública (PATCH status=closed) manda em nome de quem encerrou ou do dono", () => {
+    const handler = ler("app/api/v1/conversations/_handler.ts");
+    const trecho = handler.slice(handler.indexOf('if (input.status === "closed") {'));
+    expect(trecho).toContain('ctx.actor.type === "user" ? ctx.actor.id : donoAntes');
+    expect(trecho).toContain("enviarPesquisaAoEncerrar(");
+  });
+});

@@ -21,6 +21,8 @@ import { normalizarTermoDeBusca } from "@/lib/inbox/termo-de-busca";
 import { ORDEM_DA_ESPERA, ehAFila } from "@/lib/inbox/comando-da-conversa";
 import { aplicarMarcadores } from "@/lib/inbox/marcador-da-conversa";
 import { exigirControleDaConversa } from "@/lib/inbox/controle-da-conversa";
+import { enviarPesquisaAoEncerrar } from "@/lib/csat/enviar";
+import { logger } from "@/lib/logger";
 
 /**
  * Prepara o termo digitado para viajar dentro de um `or=` do PostgREST.
@@ -656,6 +658,30 @@ export async function patchConversationHandler(
   }
 
   const conv = data as unknown as Conversation;
+
+  // Nautilus: encerrar pela API pública também manda a pesquisa de satisfação,
+  // como o botão (`[id]/close`). A pergunta sai em nome de uma pessoa: quem
+  // encerrou, ou o dono da conversa quando quem encerrou é integração ou IA.
+  // Sem nenhum dos dois, não há em nome de quem perguntar e a pesquisa não sai.
+  if (input.status === "closed") {
+    const donoAntes = observed?.assigned_to_user_id ?? null;
+    const emNomeDe = ctx.actor.type === "user" ? ctx.actor.id : donoAntes;
+    if (emNomeDe) {
+      try {
+        await enviarPesquisaAoEncerrar(createAdminClient(), {
+          organizationId: ctx.organization_id,
+          conversationId,
+          closedBy: emNomeDe,
+          attendantUserId: donoAntes,
+        });
+      } catch (err) {
+        logger.warn("[conversations.patch] pesquisa de satisfação não saiu", {
+          conversation_id: conversationId,
+          error: (err instanceof Error ? err.message : String(err)).slice(0, 160),
+        });
+      }
+    }
+  }
 
   const a = actorAuditPayload(ctx.actor);
 
