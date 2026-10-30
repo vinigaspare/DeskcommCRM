@@ -316,7 +316,12 @@ export function ChatDaEquipeClient() {
                     <FotoDaPessoa
                       nome={p.full_name}
                       url={p.avatar_url}
-                      className="h-6 w-6 text-[10px]"
+                      // Na linha selecionada o fundo é da cor de destaque: as iniciais
+                      // ganham fundo próprio para não sumirem.
+                      className={cn(
+                        "h-6 w-6 text-[10px]",
+                        aberta && "[&_span]:bg-background [&_span]:text-foreground",
+                      )}
                     />
                     <span className="truncate">{rotuloDoAtendente(p.full_name, t)}</span>
                     {naoLidas > 0 && (
@@ -342,7 +347,14 @@ export function ChatDaEquipeClient() {
         )}
         aria-label={canal ? titulo : t("Canal")}
       >
-        {canal ? (
+        {/* Abrindo a direta pela primeira vez: o canal anterior sai da frente na
+            hora. Sem isso, quem digitasse durante a criação mandaria a mensagem
+            no canal que ainda estava na tela. */}
+        {abrirDireta.isPending ? (
+          <div className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
+            {t("Abrindo a conversa…")}
+          </div>
+        ) : canal ? (
           <>
             <header className="flex items-center gap-2 border-b border-border px-3 py-2">
               <Button

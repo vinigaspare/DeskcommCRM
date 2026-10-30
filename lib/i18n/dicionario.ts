@@ -18781,6 +18781,7 @@ export const DICIONARIO: Traducoes = {
   // Nautilus: a conversa direta e a foto da equipe.
   "Canais e mensagens diretas": { es: "Canales y mensajes directos" },
   "Mensagens diretas": { es: "Mensajes directos" },
+  "Abrindo a conversa…": { es: "Abriendo la conversación…" },
   "Ninguém mais na equipe por enquanto.": { es: "Nadie más en el equipo por ahora." },
   "Conversa direta, só vocês dois veem.": { es: "Conversación directa, solo ustedes dos la ven." },
   "Nada por aqui ainda. Comece a conversa.": { es: "Nada por aquí todavía. Empieza la conversación." },
