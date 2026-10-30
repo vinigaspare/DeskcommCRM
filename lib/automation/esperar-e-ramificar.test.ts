@@ -314,7 +314,7 @@ type Linha = Record<string, unknown>;
 
 /** O mínimo do supabase-js que a rodada usa, sobre tabelas em memória. */
 function bancoEmMemoria(tabelas: Record<string, Linha[]>): SupabaseClient {
-  class Consulta implements PromiseLike<{ data: unknown; error: null }> {
+  class Consulta {
     private filtros: Array<(l: Linha) => boolean> = [];
     private mudanca: Linha | null = null;
     private limite = Infinity;

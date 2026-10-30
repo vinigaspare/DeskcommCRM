@@ -51,8 +51,9 @@ export interface NavMetadata {
    * uma pessoa (`awaiting_human`) — quem desenha é `ContadorDeCasos`. `fila`:
    * conversas que esperam uma pessoa (a aba Fila do Inbox) — `ContadorDaFila`.
    * Zero não desenha nada: número que nunca some ensina a ignorar o número.
+   * `equipe`: mensagens do chat da equipe que a pessoa não leu — `ContadorDoChat`.
    */
-  contador?: "casos" | "fila";
+  contador?: "casos" | "fila" | "equipe";
   /**
    * A porta de um MÓDULO OPCIONAL da instalação (`lib/instalacao/modulos.ts`).
    * Com o módulo desligado ela some do menu, do hub e do ⌘K — para todo papel.
@@ -178,6 +179,18 @@ export const NAV_CATALOG = [
     contador: "fila",
   },
   {
+    // Nautilus: o chat interno da equipe, para falar do cliente dentro do CRM e
+    // não no WhatsApp pessoal. agent+ porque é o mesmo grupo que a menção alcança.
+    href: "/app/equipe",
+    label: "Chat da equipe",
+    description: "Canais da equipe e conversas em fio, com menção a colega.",
+    icon: "ChatsCircle",
+    group: "atendimento",
+    minRole: "agent",
+    sidebar: true,
+    contador: "equipe",
+  },
+  {
     href: "/app/radar",
     label: "Radar",
     description: "Quem esfriou e ainda está aberto — o que corre risco de morrer sem resposta.",
@@ -214,7 +227,9 @@ export const NAV_CATALOG = [
     description: "Scripts salvos para responder mais rápido, seus ou da equipe.",
     icon: "FileText",
     group: "atendimento",
-    sidebar: true,
+    // Nautilus (30/10/2026): saiu do menu lateral para o Chat da equipe caber
+    // no teto de 15 portas (decisão do Vinicius). Continua no ⌘K e no atalho
+    // do campo da Inbox, que é onde a equipe usa as respostas no dia a dia.
   },
 
   // ---- CRM — o funil ----

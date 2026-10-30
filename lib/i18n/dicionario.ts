@@ -18731,6 +18731,53 @@ export const DICIONARIO: Traducoes = {
   "Grupo que não pertence a esta organização.": {
     es: "Grupo que no pertenece a esta organización.",
   },
+  // Nautilus: o chat da equipe.
+  "Chat da equipe": { es: "Chat del equipo" },
+  "Canais da equipe e conversas em fio, com menção a colega.": {
+    es: "Canales del equipo y conversaciones en hilo, con mención a compañeros.",
+  },
+  "Conversa da equipe toda.": { es: "Conversación de todo el equipo." },
+  "1 mensagem não lida da equipe": { es: "1 mensaje no leído del equipo" },
+  "mensagens não lidas da equipe": { es: "mensajes no leídos del equipo" },
+  "Você foi mencionado no chat da equipe": { es: "Te mencionaron en el chat del equipo" },
+  "Novo canal": { es: "Nuevo canal" },
+  "Criar canal": { es: "Crear canal" },
+  "Nome do canal": { es: "Nombre del canal" },
+  "Fica assim:": { es: "Queda así:" },
+  "Um assunto por canal: vendas, pós-venda, plantão.": { es: "Un tema por canal: ventas, posventa, guardia." },
+  "Ver arquivados": { es: "Ver archivados" },
+  "Esconder arquivados": { es: "Ocultar archivados" },
+  "Nenhum canal arquivado.": { es: "Ningún canal archivado." },
+  "Nenhum canal ativo. Crie um para a equipe conversar.": {
+    es: "Ningún canal activo. Crea uno para que el equipo converse.",
+  },
+  "Escolha um canal para conversar.": { es: "Elige un canal para conversar." },
+  "Voltar aos canais": { es: "Volver a los canales" },
+  "Nada por aqui ainda. Escreva a primeira mensagem do canal.": {
+    es: "Nada por aquí todavía. Escribe el primer mensaje del canal.",
+  },
+  "Ver mensagens anteriores": { es: "Ver mensajes anteriores" },
+  "Mensagem em": { es: "Mensaje en" },
+  "Canal arquivado": { es: "Canal archivado" },
+  "Este canal está arquivado. O histórico fica, mas ninguém escreve nele.": {
+    es: "Este canal está archivado. El historial se queda, pero nadie escribe en él.",
+  },
+  "Este canal está arquivado. Desarquive para conversar nele.": {
+    es: "Este canal está archivado. Desarchívalo para conversar en él.",
+  },
+  "Conversa em fio": { es: "Conversación en hilo" },
+  "Fechar o fio": { es: "Cerrar el hilo" },
+  "Responder no fio": { es: "Responder en el hilo" },
+  "1 resposta": { es: "1 respuesta" },
+  "última": { es: "última" },
+  "Já existe um canal com esse nome.": { es: "Ya existe un canal con ese nombre." },
+  "Já existe um canal ativo com esse nome.": { es: "Ya existe un canal activo con ese nombre." },
+  "A empresa já tem 30 canais. Arquive um antes de criar outro.": {
+    es: "La empresa ya tiene 30 canales. Archiva uno antes de crear otro.",
+  },
+  "Só quem criou o canal ou um gerente pode arquivá-lo.": {
+    es: "Solo quien creó el canal o un gerente puede archivarlo.",
+  },
 };
 
 /**

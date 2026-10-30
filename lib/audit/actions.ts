@@ -1419,6 +1419,11 @@ export const AUDIT_ACTIONS = [
   "cron.email_inbound",
   // Nautilus: a rodada que retoma as automações paradas num passo "esperar".
   "cron.automation_waits",
+  // Nautilus: o chat da equipe (canal e se foi resposta, nunca o texto).
+  "team_chat.channel_created",
+  "team_chat.channel_archived",
+  "team_chat.channel_unarchived",
+  "team_chat.message_posted",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

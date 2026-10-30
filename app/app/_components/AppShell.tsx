@@ -8,6 +8,7 @@ import { useSinalDePresenca } from "@/hooks/atendimento/useSinalDePresenca";
 import { useInboundMessageAlerts } from "@/hooks/notifications/useInboundMessageAlerts";
 import { useInboundCallAlerts } from "@/hooks/calls/useInboundCallAlerts";
 import { useCrmAlerts } from "@/hooks/notifications/useCrmAlerts";
+import { AvisoDeMencaoDoChat } from "@/hooks/chat-da-equipe/useAvisoDeMencaoDoChat";
 import { useNotifyOpenFromServiceWorker } from "@/lib/notifications/notify_open";
 import { ensureNotifyServiceWorker } from "@/lib/notifications/service_worker";
 import { estiloDaReserva, useOcupacaoDoRodape } from "@/lib/ui/rodape-ocupado";
@@ -65,6 +66,8 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
     */
     <div className="flex min-h-[calc(100dvh-var(--faixas-de-cima,0px))] w-full bg-background">
       <BarraDeProgressoNavegacao />
+      {/* Nautilus: menção no chat da equipe. Só quem atende está no chat (agent+). */}
+      <AvisoDeMencaoDoChat ativo={podeAtender} />
       <div className="hidden md:block">
         <Sidebar collapsed={sidebarCollapsed} />
       </div>

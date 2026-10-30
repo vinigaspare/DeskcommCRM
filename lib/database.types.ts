@@ -13732,6 +13732,147 @@ export type Database = {
         };
         Relationships: [];
       };
+      team_chat_channels: {
+        Row: {
+          arquivado_em: string | null;
+          arquivado_por: string | null;
+          created_at: string;
+          criado_por: string | null;
+          descricao: string | null;
+          id: string;
+          nome: string;
+          organization_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          arquivado_em?: string | null;
+          arquivado_por?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          descricao?: string | null;
+          id?: string;
+          nome: string;
+          organization_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          arquivado_em?: string | null;
+          arquivado_por?: string | null;
+          created_at?: string;
+          criado_por?: string | null;
+          descricao?: string | null;
+          id?: string;
+          nome?: string;
+          organization_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "team_chat_channels_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      team_chat_messages: {
+        Row: {
+          autor_id: string | null;
+          autor_nome: string | null;
+          canal_id: string;
+          corpo: string;
+          created_at: string;
+          id: string;
+          mencionados: string[];
+          organization_id: string;
+          resposta_a: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          autor_id?: string | null;
+          autor_nome?: string | null;
+          canal_id: string;
+          corpo: string;
+          created_at?: string;
+          id?: string;
+          mencionados?: string[];
+          organization_id: string;
+          resposta_a?: string | null;
+        };
+        Update: {
+          autor_id?: string | null;
+          autor_nome?: string | null;
+          canal_id?: string;
+          corpo?: string;
+          created_at?: string;
+          id?: string;
+          mencionados?: string[];
+          organization_id?: string;
+          resposta_a?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "team_chat_messages_canal_id_fkey";
+            columns: ["canal_id"];
+            isOneToOne: false;
+            referencedRelation: "team_chat_channels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "team_chat_messages_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "team_chat_messages_resposta_a_fkey";
+            columns: ["resposta_a"];
+            isOneToOne: false;
+            referencedRelation: "team_chat_messages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      team_chat_reads: {
+        Row: {
+          canal_id: string;
+          lido_ate: string;
+          organization_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          canal_id: string;
+          lido_ate?: string;
+          organization_id: string;
+          user_id: string;
+        };
+        Update: {
+          canal_id?: string;
+          lido_ate?: string;
+          organization_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "team_chat_reads_canal_id_fkey";
+            columns: ["canal_id"];
+            isOneToOne: false;
+            referencedRelation: "team_chat_channels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "team_chat_reads_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       team_invites: {
         Row: {
           accepted_at: string | null;
