@@ -100,6 +100,8 @@
 
     var aberto = false;
     var vistas = {};
+    // Textos já desenhados na hora do envio, à espera do id do servidor.
+    var pendentes = [];
     var relogio = null;
 
     function abrir(v) {
@@ -157,6 +159,7 @@
     function mostrarConversa() {
       corpo.innerHTML = "";
       vistas = {};
+      pendentes = [];
       rodape.style.display = "flex";
       rodape.innerHTML = "";
       var campo = el("textarea", { placeholder: "Escreva sua mensagem", rows: "1", maxlength: "4000" });
@@ -167,12 +170,28 @@
         var texto = campo.value.trim();
         if (!texto) return;
         campo.value = "";
-        enviar.disabled = true;
+        // Aparece na hora: o servidor ainda abre negócio e chama o agente antes
+        // de responder, e esperar por isso parece o widget travado.
+        var bolhaNova = el("div", { class: "msg visitante", texto: texto });
+        corpo.appendChild(bolhaNova);
+        corpo.scrollTop = corpo.scrollHeight;
+        pendentes.push(texto);
         pedir("POST", "/mensagens", { texto: texto }).then(function (res) {
-          enviar.disabled = false;
           if (res.status === 401) { gravarSegredo(null); mostrarFormulario(); return; }
-          buscar();
-        }).catch(function () { enviar.disabled = false; campo.value = texto; });
+          if (res.status !== 201) {
+            bolhaNova.remove();
+            pendentes.splice(pendentes.indexOf(texto), 1);
+            campo.value = texto;
+            return;
+          }
+          if (res.corpo.id) vistas[res.corpo.id] = true;
+          var i = pendentes.indexOf(texto);
+          if (i >= 0) pendentes.splice(i, 1);
+        }).catch(function () {
+          bolhaNova.remove();
+          pendentes.splice(pendentes.indexOf(texto), 1);
+          campo.value = texto;
+        });
       }
       enviar.addEventListener("click", mandar);
       campo.addEventListener("keydown", function (ev) {
@@ -196,6 +215,8 @@
         (res.corpo.mensagens || []).forEach(function (m) {
           if (vistas[m.id]) return;
           vistas[m.id] = true;
+          var p = m.de === "visitante" ? pendentes.indexOf(m.texto) : -1;
+          if (p >= 0) { pendentes.splice(p, 1); return; }
           novas = true;
           corpo.appendChild(el("div", { class: "msg " + (m.de === "visitante" ? "visitante" : "empresa"), texto: m.texto }));
         });
