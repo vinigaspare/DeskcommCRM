@@ -38,6 +38,7 @@ import { useContactTagVocabulary } from "@/hooks/contacts/useContactTagVocabular
 import { useDeleteContact, mensagemDeBloqueioPorVinculo } from "@/hooks/contacts/useDeleteContact";
 import type { ContactOrderBy } from "@/lib/schemas/contacts";
 import type { Contact } from "@/lib/types/contacts";
+import type { ColunaDosContatos } from "@/lib/visoes-salvas/regras";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
 import { useConversaNovaComEscolhaDeCanal } from "@/components/channels/SeletorDeCanalParaConversa";
@@ -57,6 +58,8 @@ interface Props {
   selecionados?: Set<string>;
   onAlternarSelecao?: (id: string) => void;
   onSelecionarTodosVisiveis?: () => void;
+  /** Nautilus: colunas que a pessoa escondeu. O nome e as ações ficam sempre. */
+  colunasOcultas?: readonly ColunaDosContatos[];
 }
 
 function displayName(c: Contact, t: (texto: string) => string = (texto) => texto): string {
@@ -128,7 +131,9 @@ export function ContactsTable({
   selecionados,
   onAlternarSelecao,
   onSelecionarTodosVisiveis,
+  colunasOcultas = [],
 }: Props) {
+  const mostra = (coluna: ColunaDosContatos) => !colunasOcultas.includes(coluna);
   const localeDaData = useLocaleDeData();
   const t = useT();
   const orgAtiva = useActiveOrg();
@@ -244,29 +249,35 @@ export function ContactsTable({
             orderDir={orderDir}
             onSort={onSort}
           />
-          <SortableHead
-            label={t("Email")}
-            column="email"
-            orderBy={orderBy}
-            orderDir={orderDir}
-            onSort={onSort}
-          />
-          <SortableHead
-            label={t("Telefone")}
-            column="phone_number"
-            orderBy={orderBy}
-            orderDir={orderDir}
-            onSort={onSort}
-          />
-          <TableHead>{t("Tags")}</TableHead>
-          <SortableHead
-            label={t("Última atividade")}
-            column="last_activity_at"
-            orderBy={orderBy}
-            orderDir={orderDir}
-            onSort={onSort}
-          />
-          <TableHead>{t("Status")}</TableHead>
+          {mostra("email") && (
+            <SortableHead
+              label={t("Email")}
+              column="email"
+              orderBy={orderBy}
+              orderDir={orderDir}
+              onSort={onSort}
+            />
+          )}
+          {mostra("telefone") && (
+            <SortableHead
+              label={t("Telefone")}
+              column="phone_number"
+              orderBy={orderBy}
+              orderDir={orderDir}
+              onSort={onSort}
+            />
+          )}
+          {mostra("etiquetas") && <TableHead>{t("Tags")}</TableHead>}
+          {mostra("ultima_atividade") && (
+            <SortableHead
+              label={t("Última atividade")}
+              column="last_activity_at"
+              orderBy={orderBy}
+              orderDir={orderDir}
+              onSort={onSort}
+            />
+          )}
+          {mostra("status") && <TableHead>{t("Status")}</TableHead>}
           <TableHead className="w-[88px]">
             <span className="sr-only">{t("Ações")}</span>
           </TableHead>
@@ -301,30 +312,39 @@ export function ContactsTable({
                 {displayName(c)}
               </Link>
             </TableCell>
-            <TableCell className="text-muted-foreground max-md:hidden">
-              {c.email ?? "—"}
-            </TableCell>
-            <TableCell
-              className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
-            >
-              {c.phone_number ? phoneForDisplay(c.phone_number) : "—"}
-            </TableCell>
-            <TableCell className="max-md:hidden">
-              <div className="flex flex-wrap gap-1">
-                {c.tags.length === 0
-                  ? <span className="text-muted-foreground text-xs">—</span>
-                  : c.tags.map((tag) => (
-                      <ChipDeEtiqueta key={tag} tag={tag} />
-                    ))}
-              </div>
-            </TableCell>
-            <TableCell
-              className={`text-muted-foreground text-sm max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
-            >
-              {c.last_activity_at
-                ? formatUltimaAtividade(c.last_activity_at, localeDaData)
-                : "—"}
-            </TableCell>
+            {mostra("email") && (
+              <TableCell className="text-muted-foreground max-md:hidden">
+                {c.email ?? "—"}
+              </TableCell>
+            )}
+            {mostra("telefone") && (
+              <TableCell
+                className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
+              >
+                {c.phone_number ? phoneForDisplay(c.phone_number) : "—"}
+              </TableCell>
+            )}
+            {mostra("etiquetas") && (
+              <TableCell className="max-md:hidden">
+                <div className="flex flex-wrap gap-1">
+                  {c.tags.length === 0
+                    ? <span className="text-muted-foreground text-xs">—</span>
+                    : c.tags.map((tag) => (
+                        <ChipDeEtiqueta key={tag} tag={tag} />
+                      ))}
+                </div>
+              </TableCell>
+            )}
+            {mostra("ultima_atividade") && (
+              <TableCell
+                className={`text-muted-foreground text-sm max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
+              >
+                {c.last_activity_at
+                  ? formatUltimaAtividade(c.last_activity_at, localeDaData)
+                  : "—"}
+              </TableCell>
+            )}
+            {mostra("status") && (
             <TableCell className="max-md:min-w-0 max-md:flex-1 max-md:p-0">
               <div className="flex flex-wrap gap-1">
                 {c.is_anonymized && <Badge variant="destructive">{t("Anonimizado")}</Badge>}
@@ -351,6 +371,7 @@ export function ContactsTable({
                 )}
               </div>
             </TableCell>
+            )}
             <TableCell className="max-md:p-0">
               <div className="flex items-center justify-end gap-0.5">
                 {c.conversa ? (

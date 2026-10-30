@@ -13970,6 +13970,8 @@ export const DICIONARIO: Traducoes = {
   "Dia e hora": { es: "Día y hora" },
   "Cancelar se o cliente responder antes": { es: "Cancelar si el cliente responde antes" },
   "Repetir toda semana": { es: "Repetir cada semana" },
+  "Colunas": { es: "Columnas" },
+  "Colunas visíveis": { es: "Columnas visibles" },
   "Sai no mesmo dia e hora toda semana, até você cancelar.": {
     es: "Sale el mismo día y hora cada semana, hasta que la canceles.",
   },

@@ -5,7 +5,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { filtersFromParams, filtersToParams } from "@/lib/kanban/filters";
-import { filtrosDaInboxParaSalvar, filtrosDaInboxSalvos, visaoEntradaSchema } from "@/lib/visoes-salvas/regras";
+import {
+  FILTROS_PADRAO_DOS_CONTATOS,
+  TELAS_COM_VISAO,
+  filtrosDaInboxParaSalvar,
+  filtrosDaInboxSalvos,
+  filtrosDosContatosParaSalvar,
+  filtrosDosContatosSalvos,
+  visaoEntradaSchema,
+} from "@/lib/visoes-salvas/regras";
 
 /**
  * Nautilus: as visões salvas. A tela nunca confia no que volta do banco: lê
@@ -75,7 +83,7 @@ describe("o cadastro", () => {
   it("⛔ recusa tela desconhecida, nome vazio e filtros que não são objeto", () => {
     const ok = { tela: "inbox", nome: "Minhas não lidas", filtros: { tab: "mine" } };
     expect(visaoEntradaSchema.safeParse(ok).success).toBe(true);
-    expect(visaoEntradaSchema.safeParse({ ...ok, tela: "contatos" }).success).toBe(false);
+    expect(visaoEntradaSchema.safeParse({ ...ok, tela: "agenda" }).success).toBe(false);
     expect(visaoEntradaSchema.safeParse({ ...ok, nome: "  " }).success).toBe(false);
     expect(visaoEntradaSchema.safeParse({ ...ok, filtros: "tab=mine" }).success).toBe(false);
     expect(visaoEntradaSchema.safeParse({ ...ok, filtros: { q: "x".repeat(5000) } }).success).toBe(false);
@@ -88,5 +96,54 @@ describe("o banco: migration 9902 × baseline", () => {
     const migration = readFileSync(join(raiz, "supabase/migrations/20261030000000_9902_visoes_salvas.sql"), "utf8");
     const baseline = readFileSync(join(raiz, "supabase/baseline.sql"), "utf8");
     expect(baseline.includes(migration.split("\n").slice(2).join("\n"))).toBe(true);
+  });
+});
+
+describe("visões em Contatos", () => {
+  const ORIGENS = ["manual", "whatsapp", "meta_ads"];
+
+  it("ida e volta: o que se salva é o que volta", () => {
+    const filtros = {
+      search: "maria",
+      tags: ["vip", "clinica"],
+      tagMode: "ou" as const,
+      source: "meta_ads",
+      soPessoais: false,
+      orderBy: "display_name" as const,
+      orderDir: "asc" as const,
+      limit: 50 as const,
+      colunasOcultas: ["email" as const, "status" as const],
+    };
+    expect(filtrosDosContatosSalvos(filtrosDosContatosParaSalvar(filtros), ORIGENS)).toEqual(filtros);
+  });
+
+  it("visão vazia volta ao padrão da tela", () => {
+    expect(filtrosDosContatosSalvos({}, ORIGENS)).toEqual(FILTROS_PADRAO_DOS_CONTATOS);
+  });
+
+  it("⛔ campo estragado ou que deixou de existir cai no padrão, sem quebrar", () => {
+    const v = filtrosDosContatosSalvos(
+      {
+        orderBy: "senha",
+        orderDir: "lado",
+        limit: 1000,
+        source: "origem-que-saiu",
+        colunasOcultas: ["nome", "email", 42],
+        tags: "vip",
+        soPessoais: "sim",
+      },
+      ORIGENS,
+    );
+    expect(v.orderBy).toBe("last_activity_at");
+    expect(v.orderDir).toBe("desc");
+    expect(v.limit).toBe(25);
+    expect(v.source).toBeUndefined();
+    expect(v.colunasOcultas).toEqual(["email"]);
+    expect(v.tags).toEqual([]);
+    expect(v.soPessoais).toBe(false);
+  });
+
+  it("o banco aceita a tela contatos (9911)", () => {
+    expect(TELAS_COM_VISAO).toContain("contatos");
   });
 });

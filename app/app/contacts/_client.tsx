@@ -35,6 +35,32 @@ import { useActiveOrg, usePermission } from "@/hooks/auth/AuthProvider";
 import { MergeDialog } from "@/components/contacts/MergeDialog";
 import { EmptyContacts } from "@/components/empty";
 import type { ContactOrderBy } from "@/lib/schemas/contacts";
+import { VisoesSalvas } from "@/components/visoes/VisoesSalvas";
+import {
+  COLUNAS_DOS_CONTATOS,
+  filtrosDosContatosParaSalvar,
+  filtrosDosContatosSalvos,
+  type ColunaDosContatos,
+} from "@/lib/visoes-salvas/regras";
+
+/** Nautilus: o nome de cada coluna que dá para esconder na tabela. */
+const ROTULO_DA_COLUNA: Record<ColunaDosContatos, string> = {
+  email: "Email",
+  telefone: "Telefone",
+  etiquetas: "Tags",
+  ultima_atividade: "Última atividade",
+  status: "Status",
+};
+const CHAVE_DAS_COLUNAS = "nautilus:contatos:colunas-ocultas";
+
+function colunasGuardadas(): ColunaDosContatos[] {
+  try {
+    const cru = JSON.parse(window.localStorage.getItem(CHAVE_DAS_COLUNAS) ?? "[]") as unknown;
+    return Array.isArray(cru) ? COLUNAS_DOS_CONTATOS.filter((c) => cru.includes(c)) : [];
+  } catch {
+    return [];
+  }
+}
 
 const SOURCE_OPTIONS = [
   { value: undefined, label: "Todas as origens" },
@@ -74,6 +100,18 @@ export function ContactsListClient() {
   const [orderBy, setOrderBy] = useState<ContactOrderBy>("last_activity_at");
   const [orderDir, setOrderDir] = useState<"asc" | "desc">("desc");
   const [limit, setLimit] = useState<number>(25);
+  // Nautilus: as colunas escondidas valem para esta pessoa neste navegador e
+  // também entram na visão salva.
+  const [colunasOcultas, setColunasOcultas] = useState<ColunaDosContatos[]>([]);
+  useEffect(() => setColunasOcultas(colunasGuardadas()), []);
+  const mudarColunas = useCallback((proximas: ColunaDosContatos[]) => {
+    setColunasOcultas(proximas);
+    try {
+      window.localStorage.setItem(CHAVE_DAS_COLUNAS, JSON.stringify(proximas));
+    } catch {
+      // Sem armazenamento (janela privada): vale só até recarregar.
+    }
+  }, []);
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
@@ -391,6 +429,72 @@ export function ContactsListClient() {
           </DropdownMenuContent>
         </DropdownMenu>
 
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm">
+              {t("Colunas")}
+              {colunasOcultas.length > 0 ? (
+                <span className="ml-1 text-muted-foreground">
+                  ({COLUNAS_DOS_CONTATOS.length - colunasOcultas.length + 1})
+                </span>
+              ) : null}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuLabel>{t("Colunas visíveis")}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {COLUNAS_DOS_CONTATOS.map((coluna) => (
+              <DropdownMenuCheckboxItem
+                key={coluna}
+                checked={!colunasOcultas.includes(coluna)}
+                onCheckedChange={(ligada) =>
+                  mudarColunas(
+                    ligada
+                      ? colunasOcultas.filter((c) => c !== coluna)
+                      : COLUNAS_DOS_CONTATOS.filter((c) => c === coluna || colunasOcultas.includes(c)),
+                  )
+                }
+                onSelect={(e) => e.preventDefault()}
+              >
+                {t(ROTULO_DA_COLUNA[coluna])}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <VisoesSalvas
+          tela="contatos"
+          filtrosAtuais={() =>
+            filtrosDosContatosParaSalvar({
+              search,
+              tags,
+              tagMode,
+              source,
+              soPessoais,
+              orderBy,
+              orderDir,
+              limit: limit as 25 | 50 | 100,
+              colunasOcultas,
+            })
+          }
+          aoAplicar={(bruto) => {
+            const v = filtrosDosContatosSalvos(
+              bruto,
+              SOURCE_OPTIONS.flatMap((s) => (s.value ? [s.value] : [])),
+            );
+            setSearchInput(v.search);
+            setSearch(v.search);
+            setTags(v.tags);
+            setTagMode(v.tagMode);
+            setSource(v.source);
+            setSoPessoais(v.soPessoais);
+            setOrderBy(v.orderBy);
+            setOrderDir(v.orderDir);
+            setLimit(v.limit);
+            mudarColunas(v.colunasOcultas);
+          }}
+        />
+
         {(search || tags.length > 0 || source || soPessoais) && (
           <Button
             variant="ghost"
@@ -468,6 +572,7 @@ export function ContactsListClient() {
               orderBy={orderBy}
               orderDir={orderDir}
               onSort={handleSort}
+              colunasOcultas={colunasOcultas}
               // Sem `contact.update` não há barra, então as caixas seriam um
               // controle que marca e não leva a nada: a tabela só as desenha
               // quando recebe `onAlternarSelecao`.

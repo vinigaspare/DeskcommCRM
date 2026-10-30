@@ -1,6 +1,6 @@
 import { requireSupportWrite } from "@/lib/impersonate/support";
 /**
- * GET  /api/v1/visoes-salvas?tela=inbox|funil — as visões de QUEM PEDIU, nesta empresa.
+ * GET  /api/v1/visoes-salvas?tela=inbox|funil|contatos — as visões de QUEM PEDIU, nesta empresa.
  * POST /api/v1/visoes-salvas — salva a visão; com o mesmo nome, substitui os filtros.
  *
  * Nautilus. A tabela é server-only: o cliente de serviço só toca as linhas da

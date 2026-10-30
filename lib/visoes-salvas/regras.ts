@@ -11,8 +11,9 @@ import { z } from "zod";
 
 import type { InboxFiltersValue, InboxTab } from "@/components/inbox/InboxFilters";
 import { MODOS_DE_ETIQUETA } from "@/lib/inbox/marcador-da-conversa";
+import { CONTACT_ORDER_BY } from "@/lib/schemas/contacts";
 
-export const TELAS_COM_VISAO = ["inbox", "funil"] as const;
+export const TELAS_COM_VISAO = ["inbox", "funil", "contatos"] as const;
 export type TelaComVisao = (typeof TELAS_COM_VISAO)[number];
 
 /** Visões por pessoa em cada tela. Mais que isso deixa de ser atalho. */
@@ -81,5 +82,87 @@ export function filtrosDaInboxParaSalvar(v: InboxFiltersValue): Record<string, u
   if (v.tag && (typeof v.tag === "string" || v.tag.length > 0)) saida.tag = typeof v.tag === "string" ? v.tag : [...v.tag];
   if (v.tagMode) saida.tagMode = v.tagMode;
   if (v.assigned_to) saida.assigned_to = v.assigned_to;
+  return saida;
+}
+
+// ---------------------------------------------------------------------------
+// Contatos
+// ---------------------------------------------------------------------------
+
+/** As colunas da tabela de Contatos que dá para esconder. O nome fica sempre. */
+export const COLUNAS_DOS_CONTATOS = ["email", "telefone", "etiquetas", "ultima_atividade", "status"] as const;
+export type ColunaDosContatos = (typeof COLUNAS_DOS_CONTATOS)[number];
+
+export const TAMANHOS_DE_PAGINA_DOS_CONTATOS = [25, 50, 100] as const;
+
+export interface FiltrosDosContatos {
+  search: string;
+  tags: string[];
+  tagMode?: (typeof MODOS_DE_ETIQUETA)[number];
+  source?: string;
+  soPessoais: boolean;
+  orderBy: (typeof CONTACT_ORDER_BY)[number];
+  orderDir: "asc" | "desc";
+  limit: (typeof TAMANHOS_DE_PAGINA_DOS_CONTATOS)[number];
+  colunasOcultas: ColunaDosContatos[];
+}
+
+export const FILTROS_PADRAO_DOS_CONTATOS: FiltrosDosContatos = {
+  search: "",
+  tags: [],
+  soPessoais: false,
+  orderBy: "last_activity_at",
+  orderDir: "desc",
+  limit: 25,
+  colunasOcultas: [],
+};
+
+/**
+ * Os filtros de Contatos que a visão guardou, lidos campo a campo. A origem só
+ * volta se ainda for uma das que a tela oferece (`origensValidas`).
+ */
+export function filtrosDosContatosSalvos(
+  bruto: Record<string, unknown>,
+  origensValidas: readonly string[],
+): FiltrosDosContatos {
+  const tags = Array.isArray(bruto.tags)
+    ? bruto.tags.filter((t): t is string => typeof t === "string" && t.length > 0 && t.length <= 60).slice(0, 20)
+    : [];
+  const modo = MODOS_DE_ETIQUETA.includes(bruto.tagMode as (typeof MODOS_DE_ETIQUETA)[number])
+    ? (bruto.tagMode as (typeof MODOS_DE_ETIQUETA)[number])
+    : undefined;
+  const ordem = CONTACT_ORDER_BY.includes(bruto.orderBy as (typeof CONTACT_ORDER_BY)[number])
+    ? (bruto.orderBy as (typeof CONTACT_ORDER_BY)[number])
+    : FILTROS_PADRAO_DOS_CONTATOS.orderBy;
+  const limite = TAMANHOS_DE_PAGINA_DOS_CONTATOS.includes(bruto.limit as 25 | 50 | 100)
+    ? (bruto.limit as 25 | 50 | 100)
+    : FILTROS_PADRAO_DOS_CONTATOS.limit;
+  const ocultas = Array.isArray(bruto.colunasOcultas)
+    ? COLUNAS_DOS_CONTATOS.filter((c) => (bruto.colunasOcultas as unknown[]).includes(c))
+    : [];
+  const origem = typeof bruto.source === "string" && origensValidas.includes(bruto.source) ? bruto.source : undefined;
+  return {
+    search: texto(bruto.search, 200) ?? "",
+    tags,
+    ...(modo && tags.length > 1 ? { tagMode: modo } : {}),
+    ...(origem ? { source: origem } : {}),
+    soPessoais: bruto.soPessoais === true,
+    orderBy: ordem,
+    orderDir: bruto.orderDir === "asc" ? "asc" : bruto.orderDir === "desc" ? "desc" : FILTROS_PADRAO_DOS_CONTATOS.orderDir,
+    limit: limite,
+    colunasOcultas: ocultas,
+  };
+}
+
+/** O que Contatos guarda: só o que difere do padrão da tela. */
+export function filtrosDosContatosParaSalvar(v: FiltrosDosContatos): Record<string, unknown> {
+  const saida: Record<string, unknown> = { orderBy: v.orderBy, orderDir: v.orderDir };
+  if (v.search.trim()) saida.search = v.search.trim();
+  if (v.tags.length > 0) saida.tags = [...v.tags];
+  if (v.tagMode && v.tags.length > 1) saida.tagMode = v.tagMode;
+  if (v.source) saida.source = v.source;
+  if (v.soPessoais) saida.soPessoais = true;
+  if (v.limit !== FILTROS_PADRAO_DOS_CONTATOS.limit) saida.limit = v.limit;
+  if (v.colunasOcultas.length > 0) saida.colunasOcultas = [...v.colunasOcultas];
   return saida;
 }

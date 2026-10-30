@@ -70216,3 +70216,15 @@ comment on column public.scheduled_messages.serie_id is
   'Id da primeira mensagem da série semanal. null na mensagem que sai uma vez só.';
 
 notify pgrst, 'reload schema';
+
+-- ---- visões salvas em Contatos (migration 9911) ----
+-- Espelho de supabase/migrations/20261030170100_9911_visoes_salvas_em_contatos.sql, da linha 3 em diante.
+alter table public.saved_views
+  drop constraint if exists saved_views_tela_conhecida;
+alter table public.saved_views
+  add constraint saved_views_tela_conhecida check (tela in ('inbox', 'funil', 'contatos'));
+
+comment on table public.saved_views is
+  'Visões salvas por pessoa (Nautilus): combinação de filtros com nome, por tela (inbox, funil, contatos). Server-only: RLS sem policies; a rota /api/v1/visoes-salvas filtra organização e pessoa pela sessão.';
+
+notify pgrst, 'reload schema';
