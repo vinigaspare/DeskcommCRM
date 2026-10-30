@@ -13971,6 +13971,11 @@ export const DICIONARIO: Traducoes = {
   "Colunas visíveis": { es: "Columnas visibles" },
   "Depois dos dois caminhos": { es: "Después de los dos caminos" },
   "passos": { es: "pasos" },
+  "Abrir em página": { es: "Abrir en página" },
+  "Ver no funil": { es: "Ver en el embudo" },
+  "Não deu para abrir este negócio. Ele pode ter sido excluído ou mudado de funil.": {
+    es: "No se pudo abrir este negocio. Puede haber sido eliminado o cambiado de embudo.",
+  },
   "A automação para aqui e continua sozinha depois do tempo escolhido. De 1 minuto a 30 dias.": {
     es: "La automatización se detiene aquí y sigue sola después del tiempo elegido. De 1 minuto a 30 días.",
   },

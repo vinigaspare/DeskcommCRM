@@ -36,6 +36,8 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+vi.mock("./_pagina", () => ({ PaginaDoNegocio: () => null }));
+
 import LeadPage from "./page";
 
 /** O `.eq().eq().maybeSingle()` da consulta — o mesmo objeto em toda a corrente. */
@@ -58,13 +60,16 @@ function prepararSessao() {
 }
 
 describe("#3062 — a rota estável do negócio", () => {
-  it("redireciona para o quadro do funil COM o negócio no `?lead=`", async () => {
+  it("Nautilus: abre a página própria do negócio, com o funil dele, sem redirecionar", async () => {
     prepararSessao();
     maybeSingleMock.mockResolvedValue({ data: { id: "l-1", pipeline_id: "p-1" } });
 
-    await LeadPage({ params: Promise.resolve({ id: "l-1" }) });
+    const pagina = (await LeadPage({ params: Promise.resolve({ id: "l-1" }) })) as {
+      props: { leadId: string; pipelineId: string };
+    };
 
-    expect(redirectMock).toHaveBeenCalledWith("/app/pipelines/p-1?lead=l-1");
+    expect(pagina.props).toEqual({ leadId: "l-1", pipelineId: "p-1" });
+    expect(redirectMock).not.toHaveBeenCalled();
     expect(notFoundMock).not.toHaveBeenCalled();
   });
 

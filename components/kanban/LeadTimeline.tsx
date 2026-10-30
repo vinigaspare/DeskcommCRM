@@ -13,7 +13,7 @@ import {
 } from "@/lib/leads/activity-vocabulary";
 import { agrupaTimeline, ehBlocoColapsavel, ehBlocoDeDia } from "@/lib/leads/timeline-grouping";
 import type { TimelineItemView } from "@/lib/types/contacts";
-import { rotuloDaMensagem } from "@/lib/leads/linha-do-tempo-com-mensagens";
+import { contagemDoBloco, rotuloDaMensagem } from "@/lib/leads/linha-do-tempo-com-mensagens";
 
 interface Props {
   itens: TimelineItemView[];
@@ -151,7 +151,7 @@ export function LeadTimeline({ itens, chegouAoVivo, isLoading, isError }: Props)
                     alguém fez aquilo. */}
                 <span aria-hidden className="mt-1 h-2 w-0.5 shrink-0 bg-border" />
                 <span className="first-letter:uppercase">{b.rotulo}</span>
-                <span className="text-text-muted">· {b.itens.length} {t("ações")}</span>
+                <span className="text-text-muted">· <ContagemDoBloco itens={b.itens} /></span>
                 <span aria-hidden className="ml-auto text-[10px]">
                   {aberto ? "−" : "+"}
                 </span>
@@ -196,7 +196,7 @@ export function LeadTimeline({ itens, chegouAoVivo, isLoading, isError }: Props)
             >
               <Marcador item={primeiro} />
               <span>
-                {nome} · {b.itens.length} {t("ações")}
+                {nome} · <ContagemDoBloco itens={b.itens} />
               </span>
               <span aria-hidden className="ml-auto text-[10px]">
                 {aberto ? "−" : "+"}
@@ -214,4 +214,14 @@ export function LeadTimeline({ itens, chegouAoVivo, isLoading, isError }: Props)
       })}
     </ul>
   );
+}
+
+/** Nautilus: "3 mensagens e 2 ações", "1 mensagem", "4 ações". */
+function ContagemDoBloco({ itens }: { itens: ReadonlyArray<{ type: string }> }) {
+  const t = useT();
+  const { mensagens, acoes } = contagemDoBloco(itens);
+  const textoDasMensagens =
+    mensagens === 0 ? null : `${mensagens} ${mensagens === 1 ? t("mensagem") : t("mensagens")}`;
+  const textoDasAcoes = acoes === 0 ? null : `${acoes} ${acoes === 1 ? t("ação") : t("ações")}`;
+  return <>{[textoDasMensagens, textoDasAcoes].filter(Boolean).join(` ${t("e")} `)}</>;
 }

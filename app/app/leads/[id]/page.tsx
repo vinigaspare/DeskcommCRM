@@ -1,5 +1,11 @@
 /**
- * A URL ESTÁVEL DE UM LEAD.
+ * A URL ESTÁVEL DE UM LEAD — e, no Nautilus, a PÁGINA PRÓPRIA DO NEGÓCIO.
+ *
+ * Nautilus: em vez de jogar no quadro, a URL estável abre o dossiê em tela cheia
+ * (`PaginaDoNegocio`), com "Ver no funil" para o quadro com `?lead=`. Quem já
+ * apontava para cá (tarefas, atividades, captação, compras, conversões) passa a
+ * cair na página. O texto abaixo é de quando ela redirecionava; o filtro por
+ * organização e o `notFound()` seguem iguais.
  *
  * O dossiê do lead só abria por clique dentro do quadro, o que significa que
  * nenhuma outra tela do produto conseguia apontar para um lead: o histórico de
@@ -16,10 +22,12 @@
  * certa tanto para "não existe" quanto para "não é seu" — sem revelar a
  * diferença entre os dois.
  */
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
+
+import { PaginaDoNegocio } from "./_pagina";
 
 export const dynamic = "force-dynamic";
 
@@ -46,5 +54,5 @@ export default async function LeadPage({
     .maybeSingle();
 
   if (!lead?.pipeline_id) notFound();
-  redirect(`/app/pipelines/${lead.pipeline_id}?lead=${lead.id}`);
+  return <PaginaDoNegocio leadId={lead.id} pipelineId={lead.pipeline_id} />;
 }

@@ -116,3 +116,15 @@ export function rotuloDaMensagem(tipo: string): string | null {
   if (tipo === TIPO_MENSAGEM_ENVIADA) return "Mensagem enviada";
   return null;
 }
+
+/**
+ * Nautilus: quantas mensagens e quantas ações há num bloco da linha do tempo,
+ * para o rótulo do bloco não chamar mensagem de "ação".
+ */
+export function contagemDoBloco(itens: ReadonlyArray<{ type: string }>): { mensagens: number; acoes: number } {
+  let mensagens = 0;
+  for (const it of itens) {
+    if (it.type === TIPO_MENSAGEM_RECEBIDA || it.type === TIPO_MENSAGEM_ENVIADA) mensagens++;
+  }
+  return { mensagens, acoes: itens.length - mensagens };
+}

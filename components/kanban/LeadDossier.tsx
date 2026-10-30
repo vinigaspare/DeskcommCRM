@@ -1,6 +1,7 @@
 "use client";
 
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { useT } from "@/hooks/i18n/useT";
@@ -50,6 +51,12 @@ interface Props {
    * Ausente = nenhum botão, que é o comportamento de antes da entrega.
    */
   atalhos?: AtalhoDoCard[];
+  /**
+   * Nautilus: `pagina` desenha o mesmo dossiê como a página própria do negócio
+   * (`/app/leads/[id]`), sem a gaveta lateral e com a linha do tempo aberta ao
+   * lado no desktop. O padrão é a gaveta do quadro.
+   */
+  modo?: "lateral" | "pagina";
 }
 
 function formatValor(cents: number | null, currency: string | null): string {
@@ -108,7 +115,9 @@ export function LeadDossier({
   etapas,
   onMudarEtapa,
   atalhos,
+  modo = "lateral",
 }: Props) {
+  const ehPagina = modo === "pagina";
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
   // Sem prop, nenhum botão: quem abre o dossiê TEM o funil em mão (o quadro, a
@@ -175,23 +184,8 @@ export function LeadDossier({
     isError: timeline.isError,
   };
 
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-md"
-        // Observável pelo mesmo motivo do board: "a assinatura morreu" e "nada
-        // aconteceu" têm a mesma aparência, que é silêncio.
-        data-realtime-status={timeline.realtimeStatus.toLowerCase()}
-        // Observável como no board: "a entrega morreu" e "nada aconteceu"
-        // têm a mesma aparência, e no dossiê a segunda é ainda mais crível —
-        // negócio sem novidade é um estado normal.
-        data-refetch-divergencias={timeline.seguranca.divergencias}
-      >
-        <SheetHeader className="pb-3">
-          <SheetTitle className="text-base leading-6">{lead.title}</SheetTitle>
-        </SheetHeader>
-
+  const cabecalho = (
+    <>
         {/* ① cabeçalho vivo */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border pb-3 text-xs">
           <span className="font-medium tabular-nums text-text">
@@ -262,6 +256,11 @@ export function LeadDossier({
           lead={lead}
           contactId={lead.contact_id}
         />
+    </>
+  );
+
+  const corpo = (
+    <>
 
         <ConversaNoDossie
           conversa={lead.conversa}
@@ -320,6 +319,20 @@ export function LeadDossier({
           aberto={open}
         />
 
+        {/* Nautilus: na página, as propostas ficam na coluna principal e a
+            linha do tempo vai para a coluna do lado. */}
+        {ehPagina && (
+          <PropostasDoNegocio
+            leadId={lead.id}
+            pipelineId={pipelineId}
+            podeCriar={podeCriarProposta}
+          />
+        )}
+    </>
+  );
+
+  const linhaDoTempo = (
+    <>
         {/* ③ Linha do tempo — a CONSULTA, por último. Recolhida, mostra as três
             entradas mais recentes e o "ver tudo" (pedido do autor): a seção
             fecha sem deixar a pergunta "e o que aconteceu por último?" sem
@@ -352,11 +365,61 @@ export function LeadDossier({
 
         {/* N1 — seção "Propostas", depois da linha do tempo. Some sozinha
             (null) quando a capacidade está desligada — ver PropostasDoNegocio. */}
-        <PropostasDoNegocio
-          leadId={lead.id}
-          pipelineId={pipelineId}
-          podeCriar={podeCriarProposta}
-        />
+        {!ehPagina && (
+          <PropostasDoNegocio
+            leadId={lead.id}
+            pipelineId={pipelineId}
+            podeCriar={podeCriarProposta}
+          />
+        )}
+    </>
+  );
+
+  if (ehPagina) {
+    return (
+      <div
+        className="flex flex-col gap-4"
+        data-realtime-status={timeline.realtimeStatus.toLowerCase()}
+        data-refetch-divergencias={timeline.seguranca.divergencias}
+      >
+        <h1 className="text-xl font-semibold text-text">{lead.title}</h1>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+          <div className="flex min-w-0 flex-col">
+            {cabecalho}
+            {corpo}
+          </div>
+          <aside className="flex min-w-0 flex-col lg:border-l lg:border-border lg:pl-6">{linhaDoTempo}</aside>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="right"
+        className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-md"
+        // Observável pelo mesmo motivo do board: "a assinatura morreu" e "nada
+        // aconteceu" têm a mesma aparência, que é silêncio.
+        data-realtime-status={timeline.realtimeStatus.toLowerCase()}
+        // Observável como no board: "a entrega morreu" e "nada aconteceu"
+        // têm a mesma aparência, e no dossiê a segunda é ainda mais crível —
+        // negócio sem novidade é um estado normal.
+        data-refetch-divergencias={timeline.seguranca.divergencias}
+      >
+        <SheetHeader className="pb-3">
+          <SheetTitle className="text-base leading-6">{lead.title}</SheetTitle>
+          {/* Nautilus: a página própria do negócio, para quem quer espaço. */}
+          <Link
+            href={`/app/leads/${lead.id}`}
+            className="text-xs text-text-muted underline-offset-2 hover:text-text hover:underline"
+          >
+            {t("Abrir em página")}
+          </Link>
+        </SheetHeader>
+        {cabecalho}
+        {corpo}
+        {linhaDoTempo}
       </SheetContent>
     </Sheet>
   );

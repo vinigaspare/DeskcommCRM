@@ -5,6 +5,7 @@ import { agrupaTimeline } from "@/lib/leads/timeline-grouping";
 import {
   PAGINA_DE_ATIVIDADES,
   TIPO_MENSAGEM_ENVIADA,
+  contagemDoBloco,
   TIPO_MENSAGEM_RECEBIDA,
   atorDaMensagem,
   juntaComMensagens,
@@ -131,5 +132,21 @@ describe("rótulo", () => {
     expect(rotuloDaMensagem(TIPO_MENSAGEM_RECEBIDA)).toBe("Mensagem do cliente");
     expect(rotuloDaMensagem(TIPO_MENSAGEM_ENVIADA)).toBe("Mensagem enviada");
     expect(rotuloDaMensagem("stage_changed")).toBeNull();
+  });
+});
+
+describe("o rótulo do bloco conta mensagens e ações à parte", () => {
+  it("separa as duas contagens", () => {
+    expect(
+      contagemDoBloco([
+        { type: TIPO_MENSAGEM_RECEBIDA },
+        { type: TIPO_MENSAGEM_ENVIADA },
+        { type: "stage_changed" },
+      ]),
+    ).toEqual({ mensagens: 2, acoes: 1 });
+  });
+
+  it("⛔ CONTROLE: só atividades não viram mensagem", () => {
+    expect(contagemDoBloco([{ type: "note_added" }, { type: "tag_added" }])).toEqual({ mensagens: 0, acoes: 2 });
   });
 });
