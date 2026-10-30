@@ -25,11 +25,12 @@ import { createClient } from "@/lib/supabase/server";
 import { loadChannelRoutingSettings } from "@/lib/routing/channel-policies";
 import { configAssinatura } from "@/lib/messaging/assinatura";
 import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
-import { telefoneDeFichaVaziaLigado } from "@/lib/schemas/settings";
+import { regrasDeCliente, telefoneDeFichaVaziaLigado } from "@/lib/schemas/settings";
 import { AssinaturaForm } from "./_assinatura-form";
 import { CsatForm } from "./_csat-form";
 import { MacrosForm } from "./_macros-form";
 import { configCsat } from "@/lib/csat/config";
+import { ClientePelaVenda } from "./_clientePelaVenda";
 import { ChannelRoutingForm } from "./_channels-form";
 import { AtendimentoForm } from "./_form";
 import { TelefoneDeFichaVazia } from "./_telefoneDeFichaVazia";
@@ -73,6 +74,10 @@ export default async function AtendimentoSettingsPage() {
   // (`telefoneDeFichaVaziaLigado`): a tela não pode mostrar ligado o que o
   // `proporDadoDoContato` lê como desligado.
   const telefoneDeFichaVazia = telefoneDeFichaVaziaLigado({ crm: settings.crm });
+  // #3644 — as duas chaves da regra da venda, lidas pela MESMA régua que o
+  // nascimento do lead aplica (`regrasDeCliente`): a tela não pode mostrar
+  // ligado o que o roteamento lê como desligado.
+  const venda = regrasDeCliente({ crm: settings.crm });
 
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
@@ -97,6 +102,12 @@ export default async function AtendimentoSettingsPage() {
       <MacrosForm />
       <TelefoneDeFichaVazia
         ligada={telefoneDeFichaVazia}
+        idioma={idioma}
+        podeMudar={podeAdministrarEmpresa(user, activeOrg)}
+      />
+      <ClientePelaVenda
+        ligada={venda.pelaVenda}
+        posVendaDias={venda.posVendaDias}
         idioma={idioma}
         podeMudar={podeAdministrarEmpresa(user, activeOrg)}
       />
