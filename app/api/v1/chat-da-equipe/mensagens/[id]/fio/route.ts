@@ -11,7 +11,7 @@ import { type NextRequest } from "next/server";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
-import type { MensagemDoChat } from "@/lib/chat-da-equipe/regras";
+import { mensagemParaTela, type MensagemDoChat } from "@/lib/chat-da-equipe/regras";
 import { COLUNAS_DA_MENSAGEM, canalDaEmpresa } from "@/lib/chat-da-equipe/servidor";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -65,8 +65,8 @@ export async function GET(_req: NextRequest, { params }: RouteParams): Promise<R
 
   return ok(
     {
-      mensagem: { ...raiz, mencionados: raiz.mencionados ?? [] },
-      respostas: ((respostas ?? []) as MensagemDoChat[]).map((r) => ({ ...r, mencionados: r.mencionados ?? [] })),
+      mensagem: mensagemParaTela(raiz),
+      respostas: ((respostas ?? []) as MensagemDoChat[]).map((r) => mensagemParaTela(r)),
     },
     { requestId },
   );

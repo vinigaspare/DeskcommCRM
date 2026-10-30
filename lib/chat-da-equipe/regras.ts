@@ -25,6 +25,11 @@ export const CANAL_PADRAO = "geral";
 /** Teto de mensagens lidas para contar as não lidas: acima disso o menu já diz 99+. */
 export const TETO_DA_CONTAGEM = 1000;
 
+/** Arquivos por mensagem e tamanho de cada um. O mesmo número do bucket e do CHECK da 9909. */
+export const MAX_ANEXOS = 5;
+export const TAMANHO_MAXIMO_DO_ANEXO = 10 * 1024 * 1024;
+export const BUCKET_DOS_ANEXOS = "team-chat-files";
+
 /** `canal` tem nome e é da equipe toda; `direta` é a conversa de duas pessoas. */
 export type TipoDoCanal = "canal" | "direta";
 
@@ -57,6 +62,27 @@ export interface MensagemDoChat {
   corpo: string;
   mencionados: string[];
   created_at: string;
+  /** Preenchido quando o autor mudou o texto: a tela mostra "editada". */
+  editada_em?: string | null;
+  /** Apagar é marcar: corpo vazio, sem menções nem anexos, e o fio continua. */
+  apagada_em?: string | null;
+  anexos?: AnexoNaTela[];
+}
+
+/** O anexo como o banco guarda. O caminho nunca sai para a tela. */
+export interface AnexoGuardado {
+  caminho: string;
+  nome: string;
+  tipo: string;
+  tamanho: number;
+}
+
+/** O anexo como a tela recebe: baixa pela rota, pelo índice. */
+export interface AnexoNaTela {
+  nome: string;
+  tipo: string;
+  tamanho: number;
+  imagem: boolean;
 }
 
 /** Mensagem do canal com o resumo do fio dela. */
@@ -114,6 +140,10 @@ export const canalAlteracaoSchema = z.object({
 
 export const diretaEntradaSchema = z.object({
   com: z.string().uuid(),
+});
+
+export const edicaoSchema = z.object({
+  corpo: z.string().trim().max(4000),
 });
 
 export const mensagemEntradaSchema = z.object({
@@ -219,4 +249,80 @@ export function enxergaCanal(canal: Pick<CanalDoChat, "tipo" | "pessoa_a" | "pes
 export function outraPessoa(canal: Pick<CanalDoChat, "tipo" | "pessoa_a" | "pessoa_b">, userId: string): string | null {
   if (canal.tipo !== "direta") return null;
   return canal.pessoa_a?.toLowerCase() === userId.toLowerCase() ? canal.pessoa_b : canal.pessoa_a;
+}
+
+/** Só o autor edita, e mensagem apagada não volta a ter texto. */
+export function podeEditar(m: Pick<MensagemDoChat, "autor_id" | "apagada_em">, userId: string): boolean {
+  return !m.apagada_em && !!m.autor_id && m.autor_id.toLowerCase() === userId.toLowerCase();
+}
+
+/** O autor apaga a sua; gerente e acima apagam a de qualquer um da empresa. */
+export function podeApagar(
+  m: Pick<MensagemDoChat, "autor_id" | "apagada_em">,
+  userId: string,
+  gerente: boolean,
+): boolean {
+  if (m.apagada_em) return false;
+  return gerente || (!!m.autor_id && m.autor_id.toLowerCase() === userId.toLowerCase());
+}
+
+const IMAGENS: ReadonlyArray<{ tipo: string; ext: string; casa: (b: Uint8Array) => boolean }> = [
+  { tipo: "image/png", ext: "png", casa: (b) => [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((x, i) => b[i] === x) },
+  { tipo: "image/jpeg", ext: "jpg", casa: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+  { tipo: "image/gif", ext: "gif", casa: (b) => String.fromCharCode(...b.slice(0, 6)) === "GIF87a" || String.fromCharCode(...b.slice(0, 6)) === "GIF89a" },
+  { tipo: "image/webp", ext: "webp", casa: (b) => String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP" },
+];
+
+/**
+ * O tipo do anexo, decidido pelos BYTES, nunca pelo que o navegador disse.
+ *
+ * Imagem (PNG, JPEG, GIF, WEBP) e PDF são reconhecidos pela assinatura; o
+ * resto vira arquivo comum, guardado como `.bin` e sempre baixado, nunca
+ * aberto no navegador. É isso que impede um HTML ou SVG anexado de rodar
+ * script na origem do CRM.
+ */
+export function tipoDoAnexo(bytes: Uint8Array): { tipo: string; ext: string; imagem: boolean } {
+  for (const i of IMAGENS) if (bytes.length >= 12 && i.casa(bytes)) return { tipo: i.tipo, ext: i.ext, imagem: true };
+  if (String.fromCharCode(...bytes.slice(0, 5)) === "%PDF-") return { tipo: "application/pdf", ext: "pdf", imagem: false };
+  return { tipo: "application/octet-stream", ext: "bin", imagem: false };
+}
+
+export function ehImagemDoChat(tipo: string): boolean {
+  return IMAGENS.some((i) => i.tipo === tipo);
+}
+
+/** O nome que a tela mostra e o download sugere: sem pasta, sem caractere de controle, até 120. */
+export function nomeSeguroDoArquivo(nome: string): string {
+  const base = nome.split(/[\\/]/).pop() ?? "";
+  const limpo = base.replace(/[\u0000-\u001f\u007f"<>|:*?]/g, "").trim();
+  return (limpo || "arquivo").slice(0, 120);
+}
+
+/** O caminho é DESTA empresa e deste canal, na forma que a rota gera? */
+export function anexoPertenceAoCanal(caminho: string, orgId: string, canalId: string): boolean {
+  const prefixo = `${orgId.toLowerCase()}/${canalId.toLowerCase()}/`;
+  return (
+    caminho.startsWith(prefixo) &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|gif|webp|pdf|bin)$/.test(caminho.slice(prefixo.length))
+  );
+}
+
+/** A mensagem como a tela recebe: anexos sem o caminho, apagada sem conteúdo. */
+export function mensagemParaTela<T extends { anexos?: unknown; apagada_em?: string | null; corpo: string; mencionados?: string[] | null }>(
+  m: T,
+): Omit<T, "anexos"> & { anexos: AnexoNaTela[]; mencionados: string[] } {
+  const guardados = Array.isArray(m.anexos) ? (m.anexos as AnexoGuardado[]) : [];
+  return {
+    ...m,
+    corpo: m.apagada_em ? "" : m.corpo,
+    mencionados: m.apagada_em ? [] : (m.mencionados ?? []),
+    anexos: m.apagada_em
+      ? []
+      : guardados.map((a) => ({ nome: a.nome, tipo: a.tipo, tamanho: a.tamanho, imagem: ehImagemDoChat(a.tipo) })),
+  };
+}
+
+/** O endereço de um anexo, pelo índice na mensagem. */
+export function enderecoDoAnexo(mensagemId: string, indice: number): string {
+  return `/api/v1/chat-da-equipe/mensagens/${mensagemId}/anexos/${indice}`;
 }

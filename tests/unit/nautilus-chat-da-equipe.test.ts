@@ -14,9 +14,15 @@ import {
   mencionadosDoCorpo,
   mensagemEntradaSchema,
   normalizarNomeDoCanal,
+  anexoPertenceAoCanal,
+  mensagemParaTela,
+  nomeSeguroDoArquivo,
   outraPessoa,
   parDaDireta,
+  podeApagar,
+  podeEditar,
   resumoDosFios,
+  tipoDoAnexo,
 } from "@/lib/chat-da-equipe/regras";
 import { montarMencao } from "@/lib/notifications/mentions";
 
@@ -146,7 +152,10 @@ function consulta(tabela: string) {
   const executar = () => {
     if (acao.tipo === "insert") {
       const nova: Linha = { id: crypto.randomUUID(), created_at: agora(), ...acao.dados };
-      if (tabela === "team_chat_messages") nova.mencionados ??= [];
+      if (tabela === "team_chat_messages") {
+        nova.mencionados ??= [];
+        nova.anexos ??= [];
+      }
       if (tabela === "team_chat_channels") {
         nova.tipo ??= "canal";
         nova.pessoa_a ??= null;
@@ -244,7 +253,20 @@ vi.mock("@/lib/auth/require-role", () => ({
 vi.mock("@/lib/impersonate/support", () => ({ requireSupportWrite: async () => null }));
 vi.mock("@/lib/audit", () => ({ audit: async () => undefined }));
 vi.mock("@/lib/notifications/web_push", () => ({ enviarPushAoUsuario: (...a: unknown[]) => push(...a) }));
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: consulta }) }));
+const arquivosDoBucket = new Map<string, Uint8Array>();
+const armazenamento = {
+  from: () => ({
+    upload: async (caminho: string, bytes: Uint8Array) => (arquivosDoBucket.set(caminho, bytes), { error: null }),
+    download: async (caminho: string) => {
+      const bytes = arquivosDoBucket.get(caminho);
+      return bytes
+        ? { data: new Blob([bytes as Uint8Array<ArrayBuffer>]), error: null }
+        : { data: null, error: { message: "nada" } };
+    },
+    remove: async (caminhos: string[]) => (caminhos.forEach((c) => arquivosDoBucket.delete(c)), { error: null }),
+  }),
+};
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: consulta, storage: armazenamento }) }));
 
 const canaisRota = await import("@/app/api/v1/chat-da-equipe/canais/route");
 const canalRota = await import("@/app/api/v1/chat-da-equipe/canais/[id]/route");
@@ -253,6 +275,9 @@ const lidoRota = await import("@/app/api/v1/chat-da-equipe/canais/[id]/lido/rout
 const fioRota = await import("@/app/api/v1/chat-da-equipe/mensagens/[id]/fio/route");
 const naoLidasRota = await import("@/app/api/v1/chat-da-equipe/nao-lidas/route");
 const diretasRota = await import("@/app/api/v1/chat-da-equipe/diretas/route");
+const mensagemRota = await import("@/app/api/v1/chat-da-equipe/mensagens/[id]/route");
+const anexosRota = await import("@/app/api/v1/chat-da-equipe/canais/[id]/anexos/route");
+const baixarRota = await import("@/app/api/v1/chat-da-equipe/mensagens/[id]/anexos/[n]/route");
 
 const URL_BASE = "http://teste.local/api/v1/chat-da-equipe";
 const pedido = (caminho: string, corpo?: unknown, metodo = corpo === undefined ? "GET" : "POST") =>
@@ -280,6 +305,7 @@ beforeEach(() => {
     { organization_id: BETA, user_id: BIA, role: "agent", revoked_at: null, created_at: "2026-01-01T00:00:00Z" },
   ];
   push.mockClear();
+  arquivosDoBucket.clear();
 });
 
 async function canalDaAlfa(nome = "vendas") {
@@ -393,7 +419,10 @@ describe("⛔ isolamento: a Beta não alcança o chat da Alfa", () => {
 
   it("toda consulta às tabelas do chat leva o organization_id da sessão", () => {
     const raiz = join(__dirname, "..", "..");
-    const arquivos: string[] = [join(raiz, "lib/chat-da-equipe/servidor.ts")];
+    const arquivos: string[] = [
+      join(raiz, "lib/chat-da-equipe/servidor.ts"),
+      join(raiz, "lib/chat-da-equipe/publicar.ts"),
+    ];
     const andar = (dir: string) => {
       for (const nome of readdirSync(dir)) {
         const p = join(dir, nome);
@@ -561,5 +590,191 @@ describe("o banco: migration 9908 × baseline", () => {
     expect(baseline.includes(migration.split("\n").slice(2).join("\n"))).toBe(true);
     expect(migration).toContain("values ('team-photos', 'team-photos', false, 2097152");
     expect(migration).not.toMatch(/create policy/i);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Editar, apagar e anexar (migration 9909)
+// ---------------------------------------------------------------------------
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1, 2, 3]);
+const PDF = new TextEncoder().encode("%PDF-1.7\n1 0 obj\n");
+const HTML = new TextEncoder().encode("<html><script>alert(1)</script></html>");
+
+describe("editar, apagar e anexar: regras", () => {
+  it("o tipo sai dos bytes: imagem e PDF reconhecidos, o resto vira .bin", () => {
+    expect(tipoDoAnexo(PNG)).toEqual({ tipo: "image/png", ext: "png", imagem: true });
+    expect(tipoDoAnexo(PDF)).toEqual({ tipo: "application/pdf", ext: "pdf", imagem: false });
+    expect(tipoDoAnexo(HTML)).toEqual({ tipo: "application/octet-stream", ext: "bin", imagem: false });
+  });
+
+  it("o nome perde pasta e caractere perigoso; o caminho só vale nesta empresa e neste canal", () => {
+    expect(nomeSeguroDoArquivo("../../etc/pass<wd>.txt")).toBe("passwd.txt");
+    expect(nomeSeguroDoArquivo("")).toBe("arquivo");
+    const caminho = `${ALFA}/c1/0f0f0f0f-0000-4000-8000-000000000001.png`;
+    expect(anexoPertenceAoCanal(caminho, ALFA, "c1")).toBe(true);
+    expect(anexoPertenceAoCanal(caminho, BETA, "c1")).toBe(false);
+    expect(anexoPertenceAoCanal(`${ALFA}/c1/../c2/x.png`, ALFA, "c1")).toBe(false);
+  });
+
+  it("só o autor edita; o autor ou o gerente apaga; apagada não se mexe mais", () => {
+    const m = { autor_id: ANA, apagada_em: null };
+    expect(podeEditar(m, ANA)).toBe(true);
+    expect(podeEditar(m, BRUNO)).toBe(false);
+    expect(podeApagar(m, BRUNO, false)).toBe(false);
+    expect(podeApagar(m, GERENTE, true)).toBe(true);
+    expect(podeEditar({ ...m, apagada_em: "2026-10-30T12:00:00Z" }, ANA)).toBe(false);
+    expect(podeApagar({ ...m, apagada_em: "2026-10-30T12:00:00Z" }, GERENTE, true)).toBe(false);
+  });
+
+  it("a tela nunca recebe o caminho; mensagem apagada sai sem texto, menção e anexo", () => {
+    const guardada = {
+      corpo: "segredo",
+      mencionados: [BRUNO],
+      anexos: [{ caminho: `${ALFA}/c1/x.png`, nome: "a.png", tipo: "image/png", tamanho: 10 }],
+    };
+    expect(mensagemParaTela({ ...guardada, apagada_em: null }).anexos).toEqual([
+      { nome: "a.png", tipo: "image/png", tamanho: 10, imagem: true },
+    ]);
+    expect(mensagemParaTela({ ...guardada, apagada_em: "2026-10-30T12:00:00Z" })).toMatchObject({
+      corpo: "",
+      mencionados: [],
+      anexos: [],
+    });
+  });
+});
+
+const comMensagem = (id: string) => ({ params: Promise.resolve({ id }) });
+const comAnexo = (id: string, n: number) => ({ params: Promise.resolve({ id, n: String(n) }) });
+function anexar(canalId: string, arquivos: Array<{ bytes: Uint8Array; nome: string }>, corpo = "", resposta?: string) {
+  const form = new FormData();
+  for (const a of arquivos) form.append("file", new File([a.bytes as Uint8Array<ArrayBuffer>], a.nome));
+  form.append("corpo", corpo);
+  if (resposta) form.append("resposta_a", resposta);
+  return anexosRota.POST(new NextRequest(`${URL_BASE}/canais/${canalId}/anexos`, { method: "POST", body: form }), comId(canalId));
+}
+const editar = (id: string, corpo: string) =>
+  mensagemRota.PATCH(pedido(`/mensagens/${id}`, { corpo }, "PATCH"), comMensagem(id));
+const apagar = (id: string) => mensagemRota.DELETE(pedido(`/mensagens/${id}`, undefined, "DELETE"), comMensagem(id));
+const baixar = (id: string, n: number) => baixarRota.GET(pedido(`/mensagens/${id}/anexos/${n}`), comAnexo(id, n));
+
+describe("editar e apagar: rotas", () => {
+  it("o autor edita (fica 'editada' e a menção é recalculada); colega e gerente não editam a dele", async () => {
+    const id = await canalDaAlfa();
+    const m = await json(await mensagensRota.POST(pedido(`/canais/${id}/mensagens`, { corpo: "rascunho" }), comId(id)));
+    const mid = m.body.data.id as string;
+    const corpo = `agora com ${montarMencao({ id: BRUNO, nome: "Bruno" })}`;
+    const r = await json(await editar(mid, corpo));
+    expect(r.status).toBe(200);
+    expect(r.body.data.editada_em).toBeTruthy();
+    expect(r.body.data.mencionados).toEqual([BRUNO]);
+    expect((await editar(mid, "")).status).toBe(422);
+    como(BRUNO, ALFA);
+    expect((await editar(mid, "invadi")).status).toBe(403);
+    como(GERENTE, ALFA, "manager");
+    expect((await editar(mid, "invadi")).status).toBe(403);
+  });
+
+  it("apagar vira 'mensagem apagada', o fio continua e a contagem ignora; colega não apaga a dos outros, gerente apaga", async () => {
+    const id = await canalDaAlfa();
+    const raiz = await json(await mensagensRota.POST(pedido(`/canais/${id}/mensagens`, { corpo: "raiz" }), comId(id)));
+    const rid = raiz.body.data.id as string;
+    como(BRUNO, ALFA);
+    const resp = await json(
+      await mensagensRota.POST(pedido(`/canais/${id}/mensagens`, { corpo: "resposta", resposta_a: rid }), comId(id)),
+    );
+    expect((await apagar(rid)).status).toBe(403);
+    como(ANA, ALFA);
+    expect((await apagar(rid)).status).toBe(200);
+
+    const fio = await json(await fioRota.GET(pedido(`/mensagens/${rid}/fio`), comId(rid)));
+    expect(fio.body.data.mensagem).toMatchObject({ corpo: "", anexos: [] });
+    expect(fio.body.data.mensagem.apagada_em).toBeTruthy();
+    expect(fio.body.data.respostas.map((r: { corpo: string }) => r.corpo)).toEqual(["resposta"]);
+    expect((await editar(rid, "volta")).status).toBe(403);
+
+    como(GERENTE, ALFA, "manager");
+    expect((await apagar(resp.body.data.id)).status).toBe(200);
+    expect((await json(await naoLidasRota.GET(pedido("/nao-lidas")))).body.data.total).toBe(0);
+  });
+});
+
+describe("anexos: rotas", () => {
+  it("imagem, PDF e arquivo comum sobem; imagem abre, o resto baixa; a tela não vê o caminho", async () => {
+    const id = await canalDaAlfa();
+    const r = await json(
+      await anexar(id, [
+        { bytes: PNG, nome: "foto.png" },
+        { bytes: PDF, nome: "proposta.pdf" },
+        { bytes: HTML, nome: "pagina.html" },
+      ]),
+    );
+    expect(r.status).toBe(201);
+    expect(r.body.data.corpo).toBe("");
+    expect(r.body.data.anexos.map((a: { tipo: string; imagem: boolean }) => [a.tipo, a.imagem])).toEqual([
+      ["image/png", true],
+      ["application/pdf", false],
+      ["application/octet-stream", false],
+    ]);
+    expect(JSON.stringify(r.body.data.anexos)).not.toContain("caminho");
+    expect(JSON.stringify(r.body.data.anexos)).not.toContain(ALFA);
+    expect([...arquivosDoBucket.keys()].every((c) => c.startsWith(`${ALFA}/${id}/`))).toBe(true);
+    expect([...arquivosDoBucket.keys()].some((c) => c.endsWith(".bin"))).toBe(true);
+
+    const mid = r.body.data.id as string;
+    const img = await baixar(mid, 0);
+    expect(img.status).toBe(200);
+    expect(img.headers.get("content-type")).toBe("image/png");
+    expect(img.headers.get("content-disposition")).toMatch(/^inline/);
+    const html = await baixar(mid, 2);
+    expect(html.headers.get("content-type")).toBe("application/octet-stream");
+    expect(html.headers.get("content-disposition")).toMatch(/^attachment/);
+    expect(html.headers.get("x-content-type-options")).toBe("nosniff");
+    expect((await baixar(mid, 9)).status).toBe(404);
+  });
+
+  it("⛔ mais de 5 arquivos ou acima de 10 MB é recusado, e nada sobe", async () => {
+    const id = await canalDaAlfa();
+    const seis = Array.from({ length: 6 }, (_, i) => ({ bytes: PNG, nome: `f${i}.png` }));
+    expect((await anexar(id, seis)).status).toBe(422);
+    const grande = new Uint8Array(10 * 1024 * 1024 + 1);
+    expect((await anexar(id, [{ bytes: grande, nome: "grande.bin" }])).status).toBe(413);
+    expect(arquivosDoBucket.size).toBe(0);
+  });
+
+  it("apagar a mensagem tira os arquivos do bucket e o link passa a dar 404", async () => {
+    const id = await canalDaAlfa();
+    const r = await json(await anexar(id, [{ bytes: PNG, nome: "foto.png" }], "olha"));
+    const mid = r.body.data.id as string;
+    expect(arquivosDoBucket.size).toBe(1);
+    expect((await apagar(mid)).status).toBe(200);
+    expect(arquivosDoBucket.size).toBe(0);
+    expect((await baixar(mid, 0)).status).toBe(404);
+  });
+});
+
+describe("⛔ isolamento de editar, apagar e anexo: a Beta e o terceiro da direta não alcançam", () => {
+  it("a Bia, da Beta: não edita, não apaga, não baixa e não anexa no canal da Alfa", async () => {
+    const id = await canalDaAlfa();
+    const r = await json(await anexar(id, [{ bytes: PNG, nome: "foto.png" }], "da Alfa"));
+    const mid = r.body.data.id as string;
+    como(BIA, BETA);
+    expect((await editar(mid, "invadi")).status).toBe(404);
+    expect((await apagar(mid)).status).toBe(404);
+    expect((await baixar(mid, 0)).status).toBe(404);
+    expect((await anexar(id, [{ bytes: PNG, nome: "x.png" }])).status).toBe(404);
+    expect(arquivosDoBucket.size).toBe(1);
+  });
+
+  it("o gerente da Alfa, fora da conversa direta: não baixa, não apaga e não anexa nela", async () => {
+    const id = await diretaAnaBruno();
+    const r = await json(await anexar(id, [{ bytes: PDF, nome: "contrato.pdf" }]));
+    const mid = r.body.data.id as string;
+    como(BRUNO, ALFA);
+    expect((await baixar(mid, 0)).status).toBe(200);
+    como(GERENTE, ALFA, "manager");
+    expect((await baixar(mid, 0)).status).toBe(404);
+    expect((await apagar(mid)).status).toBe(404);
+    expect((await anexar(id, [{ bytes: PNG, nome: "x.png" }])).status).toBe(404);
   });
 });

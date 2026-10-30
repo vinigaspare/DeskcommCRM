@@ -28,7 +28,10 @@ import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import {
   normalizarNomeDoCanal,
   outraPessoa,
+  podeApagar,
+  podeEditar,
   type MensagemComFio,
+  type MensagemDoChat as Mensagem,
 } from "@/lib/chat-da-equipe/regras";
 import { rotuloDoAtendente } from "@/lib/users/rotulo-do-atendente";
 import { Archive, CaretLeft, Plus, X } from "@/lib/ui/icons";
@@ -69,13 +72,24 @@ export function ChatDaEquipeClient() {
   );
   const colegas = (membros.data ?? [])
     .filter((m) => m.user_id !== eu.id)
-    .toSorted((a, b) => rotuloDoAtendente(a.full_name, t).localeCompare(rotuloDoAtendente(b.full_name, t)));
+    .toSorted((a, b) =>
+      rotuloDoAtendente(a.full_name, t).localeCompare(rotuloDoAtendente(b.full_name, t)),
+    );
 
   const pagina = useMensagensDoCanal(canalId);
   const canal = pagina.data?.canal ?? canalDaLista;
   const arquivado = !!canal?.arquivado_em;
   const fio = useFioDaMensagem(fioId);
-  const { criarCanal, arquivarCanal, abrirDireta, enviar, marcarLido } = useAcoesDoChat();
+  const {
+    criarCanal,
+    arquivarCanal,
+    abrirDireta,
+    enviar,
+    enviarComAnexos,
+    editar,
+    apagar,
+    marcarLido,
+  } = useAcoesDoChat();
   const direta = canal?.tipo === "direta";
   const com = canal ? outraPessoa(canal, eu.id) : null;
   const nomeDeCom = com ? rotuloDoAtendente(pessoas.get(com)?.nome ?? null, t) : "";
@@ -170,6 +184,50 @@ export function ChatDaEquipeClient() {
     } catch {
       return false;
     }
+  }
+
+  async function mandarComAnexos(
+    corpo: string,
+    arquivos: File[],
+    respostaA?: string,
+  ): Promise<boolean> {
+    if (!canalId) return false;
+    try {
+      await enviarComAnexos.mutateAsync({
+        canalId,
+        corpo,
+        arquivos,
+        resposta_a: respostaA ?? null,
+      });
+      if (respostaA) void pagina.refetch();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Editar e apagar valem no canal, no fio e na direta. Quem vê decide o botão;
+  // a rota confere de novo (autor edita; autor ou gerente apaga).
+  const gerente = !!lista.data?.gerencia;
+  function acoesDe(m: Mensagem) {
+    return {
+      onEditar:
+        !arquivado && podeEditar(m, eu.id)
+          ? async (corpo: string) => {
+              try {
+                await editar.mutateAsync({ mensagemId: m.id, corpo });
+                return true;
+              } catch {
+                return false;
+              }
+            }
+          : undefined,
+      onApagar: podeApagar(m, eu.id, gerente)
+        ? async () => {
+            await apagar.mutateAsync(m.id).catch(() => undefined);
+          }
+        : undefined,
+    };
   }
 
   async function mandarNoFio(corpo: string): Promise<boolean> {
@@ -443,6 +501,7 @@ export function ChatDaEquipeClient() {
                   destacada={m.id === fio.data?.mensagem.id}
                   foto={pessoas.get(m.autor_id ?? "")?.foto}
                   onAbrirFio={() => irPara(canal.id, m.id)}
+                  {...acoesDe(m)}
                 />
               ))}
             </div>
@@ -455,8 +514,9 @@ export function ChatDaEquipeClient() {
                     : `${t("Mensagem em")} #${canal.nome}`
               }
               desabilitado={arquivado}
-              enviando={enviar.isPending}
+              enviando={enviar.isPending || enviarComAnexos.isPending}
               onEnviar={mandarNoCanal}
+              onEnviarComAnexos={(corpo, arquivos) => mandarComAnexos(corpo, arquivos)}
               mencionaveis={direta && com ? [com] : undefined}
             />
           </>
@@ -498,6 +558,7 @@ export function ChatDaEquipeClient() {
                 <MensagemDoChat
                   mensagem={fio.data.mensagem}
                   foto={pessoas.get(fio.data.mensagem.autor_id ?? "")?.foto}
+                  {...acoesDe(fio.data.mensagem)}
                 />
                 <p className="mx-3 my-2 border-b border-border pb-1 text-xs text-muted-foreground">
                   {fio.data.respostas.length === 1
@@ -509,6 +570,7 @@ export function ChatDaEquipeClient() {
                     key={r.id}
                     mensagem={r}
                     foto={pessoas.get(r.autor_id ?? "")?.foto}
+                    {...acoesDe(r)}
                   />
                 ))}
               </>
@@ -517,8 +579,13 @@ export function ChatDaEquipeClient() {
           <CampoDaMensagem
             placeholder={arquivado ? t("Canal arquivado") : t("Responder no fio")}
             desabilitado={arquivado || !fio.data}
-            enviando={enviar.isPending}
+            enviando={enviar.isPending || enviarComAnexos.isPending}
             onEnviar={mandarNoFio}
+            onEnviarComAnexos={(corpo, arquivos) =>
+              fio.data
+                ? mandarComAnexos(corpo, arquivos, fio.data.mensagem.id)
+                : Promise.resolve(false)
+            }
             mencionaveis={direta && com ? [com] : undefined}
           />
         </aside>

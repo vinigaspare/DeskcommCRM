@@ -15,15 +15,18 @@ import {
   enxergaCanal,
   marcoDeLeitura,
   outraPessoa,
+  type AnexoGuardado,
   type CanalComContagem,
   type CanalDoChat,
   type MencaoNaoLida,
+  type MensagemDoChat,
 } from "./regras";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
 export const COLUNAS_DO_CANAL = "id, tipo, nome, descricao, criado_por, arquivado_em, created_at, pessoa_a, pessoa_b";
-export const COLUNAS_DA_MENSAGEM = "id, canal_id, resposta_a, autor_id, autor_nome, corpo, mencionados, created_at";
+export const COLUNAS_DA_MENSAGEM =
+  "id, canal_id, resposta_a, autor_id, autor_nome, corpo, mencionados, created_at, editada_em, apagada_em, anexos";
 
 export interface MembroDaEmpresa {
   user_id: string;
@@ -163,7 +166,7 @@ export async function contagemDaPessoa(
 
   const { data: recentes, error: erroMensagens } = await admin
     .from("team_chat_messages")
-    .select("id, canal_id, resposta_a, autor_id, autor_nome, corpo, mencionados, created_at")
+    .select("id, canal_id, resposta_a, autor_id, autor_nome, corpo, mencionados, created_at, apagada_em")
     .eq("organization_id", orgId)
     .in(
       "canal_id",
@@ -182,8 +185,12 @@ export async function contagemDaPessoa(
     corpo: string;
     mencionados: string[] | null;
     created_at: string;
+    apagada_em?: string | null;
   }>;
-  const normalizadas = mensagens.map((m) => ({ ...m, mencionados: m.mencionados ?? [] }));
+  // Mensagem apagada não conta como não lida nem acende aviso.
+  const normalizadas = mensagens
+    .filter((m) => !m.apagada_em)
+    .map((m) => ({ ...m, mencionados: m.mencionados ?? [] }));
   const contagem = contarNaoLidas(normalizadas, marcos, userId);
 
   const porId = new Map(canais.map((c) => [c.id, c]));
@@ -224,4 +231,35 @@ export async function contagemDaPessoa(
     total: comContagem.reduce((soma, c) => soma + c.nao_lidas, 0),
     mencoes,
   };
+}
+
+export interface MensagemComCanal {
+  mensagem: Omit<MensagemDoChat, "anexos"> & { anexos: AnexoGuardado[] };
+  canal: CanalDoChat;
+}
+
+/**
+ * Uma mensagem desta empresa, num canal que esta pessoa enxerga, ou `null`.
+ *
+ * É a porta de editar, apagar e baixar anexo: outra empresa, conversa direta
+ * de outra dupla e id inventado dão o mesmo `null` (a rota responde 404).
+ */
+export async function mensagemVisivel(
+  admin: Admin,
+  orgId: string,
+  mensagemId: string,
+  userId: string,
+): Promise<MensagemComCanal | null> {
+  const { data } = await admin
+    .from("team_chat_messages")
+    .select(COLUNAS_DA_MENSAGEM)
+    .eq("organization_id", orgId)
+    .eq("id", mensagemId)
+    .maybeSingle();
+  if (!data) return null;
+  const linha = data as unknown as Omit<MensagemDoChat, "anexos"> & { anexos: unknown };
+  const canal = await canalDaEmpresa(admin, orgId, linha.canal_id, userId);
+  if (!canal) return null;
+  const anexos: AnexoGuardado[] = Array.isArray(linha.anexos) ? (linha.anexos as AnexoGuardado[]) : [];
+  return { mensagem: { ...linha, mencionados: linha.mencionados ?? [], anexos }, canal };
 }
