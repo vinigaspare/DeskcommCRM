@@ -147,7 +147,7 @@ export function ChatDaEquipeClient() {
   const podeArquivar = !!canal && (lista.data?.gerencia || canal.criado_por === eu.id);
 
   return (
-    <div className="flex h-[calc(100dvh-8rem)] min-h-[420px] overflow-hidden rounded-lg border border-border bg-background md:m-6 md:h-[calc(100dvh-7rem)]">
+    <div className="flex h-[calc(100dvh-8rem)] min-h-[420px] overflow-hidden rounded-lg border border-border bg-background md:h-[calc(100dvh-7rem)]">
       {/* ---- Canais ---- */}
       <aside
         className={cn(
@@ -237,7 +237,12 @@ export function ChatDaEquipeClient() {
 
       {/* ---- Conversa do canal ---- */}
       <section
-        className={cn("min-w-0 flex-1 flex-col", canalNaUrl && !fioId ? "flex" : "hidden md:flex")}
+        className={cn(
+          "min-w-0 flex-1 flex-col",
+          // Com o fio aberto, a conversa do canal só fica ao lado em tela larga;
+          // abaixo disso o fio toma o lugar dela, e o X do fio volta.
+          fioId ? "hidden xl:flex" : canalNaUrl ? "flex" : "hidden md:flex",
+        )}
         aria-label={canal ? `# ${canal.nome}` : t("Canal")}
       >
         {canal ? (
@@ -325,7 +330,7 @@ export function ChatDaEquipeClient() {
       {/* ---- Fio ---- */}
       {fioId && (
         <aside
-          className="flex w-full min-w-0 flex-col border-l border-border md:w-96"
+          className="flex min-w-0 flex-1 flex-col border-l border-border xl:w-96 xl:flex-none"
           aria-label={t("Conversa em fio")}
         >
           <header className="flex items-center justify-between border-b border-border px-3 py-2">
