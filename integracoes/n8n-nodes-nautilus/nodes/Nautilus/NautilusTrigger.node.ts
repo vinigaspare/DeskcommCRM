@@ -61,7 +61,10 @@ export class NautilusTrigger implements INodeType {
       .split(",")
       .map((e) => e.trim())
       .filter(Boolean);
-    if (filtro.length && !filtro.includes(String(corpo.event ?? ""))) return { workflowData: [] };
+    // Evento fora do filtro: responde 200 (o CRM não precisa reenviar) sem abrir execução.
+    if (filtro.length && !filtro.includes(String(corpo.event ?? ""))) {
+      return { webhookResponse: { ignorado: true, motivo: "evento fora do filtro" } };
+    }
     return { workflowData: [this.helpers.returnJsonArray([corpo])] };
   }
 }

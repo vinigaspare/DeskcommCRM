@@ -24,7 +24,15 @@ const campos: INodeProperties[] = [
   { displayName: "Nome", name: "nome", type: "string", default: "", description: "Usado se o contato ainda não existe", displayOptions: quando("conversa", "abrir") },
   { displayName: "ID do canal", name: "canalId", type: "string", default: "", description: "Vazio usa o canal padrão da empresa", displayOptions: quando("conversa", "abrir") },
   // Mensagem › Enviar
-  { displayName: "ID da conversa", name: "conversaId", type: "string", default: "", required: true, displayOptions: quando("mensagem", "enviar") },
+  {
+    displayName: "ID da conversa",
+    name: "conversaId",
+    type: "string",
+    default: "",
+    required: true,
+    description: "Depois de \"Abrir com contato\", use {{ $json.conversation_id }}",
+    displayOptions: quando("mensagem", "enviar"),
+  },
   { displayName: "Texto", name: "texto", type: "string", typeOptions: { rows: 4 }, default: "", required: true, displayOptions: quando("mensagem", "enviar") },
   {
     displayName: "Chave de idempotência",
@@ -113,10 +121,23 @@ export class Nautilus implements INodeType {
           body: r.body,
           headers: r.headers,
           json: true,
+          // O erro da API vem no corpo ({ error: { code, message, details } });
+          // sem isto o n8n só diria "Your request is invalid".
+          ignoreHttpStatusErrors: true,
+          returnFullResponse: true,
         };
-        const resposta = (r.semToken
+        const completa = (r.semToken
           ? await this.helpers.httpRequest(opcoes)
-          : await this.helpers.httpRequestWithAuthentication.call(this, "nautilusApi", opcoes)) as IDataObject;
+          : await this.helpers.httpRequestWithAuthentication.call(this, "nautilusApi", opcoes)) as {
+          statusCode: number;
+          body: IDataObject;
+        };
+        const resposta = completa.body ?? {};
+        if (completa.statusCode >= 400) {
+          const erro = (resposta.error ?? {}) as IDataObject;
+          const detalhes = erro.details ? ` ${JSON.stringify(erro.details)}` : "";
+          throw new Error(`${completa.statusCode} ${String(erro.code ?? "erro")}: ${String(erro.message ?? "o CRM recusou")}${detalhes}`);
+        }
         const dados = (resposta?.data ?? resposta) as IDataObject | IDataObject[];
         for (const d of Array.isArray(dados) ? dados : [dados]) saida.push({ json: d, pairedItem: { item: i } });
       } catch (erro) {
