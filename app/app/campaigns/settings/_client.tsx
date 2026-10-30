@@ -40,6 +40,8 @@ import { useT } from "@/hooks/i18n/useT";
 import { useTelefoneExemplo } from "@/hooks/contacts/useTelefoneExemplo";
 import { ArrowBendUpLeft } from "@/lib/ui/icons";
 
+import { DominiosDeEmail } from "../_components/DominiosDeEmail";
+
 export function ConfiguracaoDeCampanhas() {
   const t = useT();
   return (
@@ -61,6 +63,7 @@ export function ConfiguracaoDeCampanhas() {
       </header>
 
       <Padroes />
+      <DominiosDeEmail />
       <TextosSalvos />
       <ListaDeExclusao />
     </div>

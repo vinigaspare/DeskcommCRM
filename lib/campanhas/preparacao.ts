@@ -45,8 +45,10 @@ import { hashDoEndereco, hashesExcluidos } from "./exclusoes";
 import {
   classificarAudiencia,
   contarExclusoes,
+  enderecoDoCandidato,
   type CandidatoDaAudiencia,
 } from "./elegibilidade";
+import { hashDoEmail } from "@/lib/email-marketing/descadastro";
 import {
   camposDoNegocioUsados,
   resolverValoresDaCampanha,
@@ -55,7 +57,7 @@ import {
 } from "./modelo";
 import type { DefinicaoDoModelo } from "./modelo-da-conexao";
 import { renderizar } from "./renderizador";
-import type { MotivoDeExclusao } from "./tipos";
+import type { CanalDaCampanha, MotivoDeExclusao } from "./tipos";
 
 /**
  * O modelo aprovado de uma campanha oficial, já conferido
@@ -95,6 +97,7 @@ export async function preverAudiencia(
     /** Campanha a ignorar na conta de "já em campanha" (a que está sendo editada). */
     campanhaId?: string;
     modelo?: ModeloPreparado;
+    canal?: CanalDaCampanha;
   },
 ): Promise<
   ResumoDoSnapshot & {
@@ -126,6 +129,8 @@ async function classificar(
     agora: Date;
     campanhaId?: string;
     modelo?: ModeloPreparado;
+    /** Nautilus (9912): no e-mail, o endereço é o e-mail e a lista de bloqueio é `email_descadastros`. */
+    canal?: CanalDaCampanha;
   },
 ): Promise<{
   linhas: ReturnType<typeof classificarAudiencia>;
@@ -149,19 +154,25 @@ async function classificar(
   const candidatos = recusaramNaPlataforma.size
     ? lidos.map((c) => (recusaramNaPlataforma.has(c.contactId) ? { ...c, recusouMarketing: true } : c))
     : lidos;
+  const canal = entrada.canal ?? "whatsapp";
   const jaEmCampanha = await contatosJaEmCampanha(
     admin,
     entrada.organizationId,
     entrada.campanhaId,
+    canal,
   );
-  const suprimidos = await hashesExcluidos(admin, entrada.organizationId);
+  const suprimidos =
+    canal === "email"
+      ? await hashesDescadastrados(admin, entrada.organizationId)
+      : await hashesExcluidos(admin, entrada.organizationId);
   const valoresDoModelo = new Map<string, Record<string, string>>();
   return {
     linhas: classificarAudiencia(candidatos, {
       excluidosAMao: new Set(entrada.filtro.excluir_contatos),
       jaEmCampanha,
       suprimidos,
-      hashDoEndereco,
+      hashDoEndereco: canal === "email" ? hashDoEmail : hashDoEndereco,
+      canal,
       renderizar: modelo
         ? (c: CandidatoDaAudiencia) => {
             const r = resolverValoresDaCampanha(modelo.contrato, modelo.variaveis, {
@@ -198,6 +209,7 @@ export async function prepararCampanha(
     contentVersion: number;
     agora: Date;
     modelo?: ModeloPreparado;
+    canal?: CanalDaCampanha;
   },
 ): Promise<ResumoDoSnapshot> {
   const filtro = filtroDeAudienciaSchema.safeParse(entrada.filtro);
@@ -212,7 +224,9 @@ export async function prepararCampanha(
     agora: entrada.agora,
     campanhaId: entrada.campanhaId,
     ...(entrada.modelo ? { modelo: entrada.modelo } : {}),
+    ...(entrada.canal ? { canal: entrada.canal } : {}),
   });
+  const canal = entrada.canal ?? "whatsapp";
 
   // Reconstrução limpa: a rota só chega aqui quando nada saiu, então apagar a
   // lista anterior não apaga histórico de envio nenhum.
@@ -230,11 +244,13 @@ export async function prepararCampanha(
     contact_id: l.candidato.contactId,
     // Endereço só de quem vai receber: o excluído não precisa dele, e guardar
     // telefone que ninguém vai usar é PII sem finalidade.
-    recipient_address: l.elegivel ? l.candidato.telefone : null,
+    recipient_address: l.elegivel ? enderecoDoCandidato(l.candidato, canal) : null,
     status: l.elegivel ? "pending" : "skipped",
     eligibility_status: l.elegivel ? "eligible" : "excluded",
     exclusion_reason: l.motivo,
-    rendered_body: l.corpo,
+    // No e-mail o texto é montado no envio (layout, link de descadastro); aqui só
+    // valeu para conferir as variáveis.
+    rendered_body: canal === "email" ? null : l.corpo,
     content_version: entrada.contentVersion,
     // Com modelo, os valores de cada variável ficam congelados aqui: é o que o
     // despacho manda, e o que a LGPD apaga junto (`fn_redigir_campanhas_do_contato_anonimizado`).
@@ -265,4 +281,21 @@ export async function prepararCampanha(
 export function filtroGuardado(valor: unknown): FiltroDeAudiencia {
   const r = filtroDeAudienciaSchema.safeParse(valor);
   return r.success ? r.data : FILTRO_VAZIO;
+}
+
+/** Nautilus (9912): os hashes da lista de descadastro de e-mail da empresa. */
+async function hashesDescadastrados(admin: SupabaseClient, organizationId: string): Promise<Set<string>> {
+  const saida = new Set<string>();
+  const PAGINA = 1000;
+  for (let de = 0; ; de += PAGINA) {
+    const { data, error } = await admin
+      .from("email_descadastros")
+      .select("email_hash")
+      .eq("organization_id", organizationId)
+      .order("id")
+      .range(de, de + PAGINA - 1);
+    if (error) throw new Error(`preparação: descadastros — ${error.message}`);
+    for (const r of data ?? []) saida.add((r as { email_hash: string }).email_hash);
+    if ((data ?? []).length < PAGINA) return saida;
+  }
 }

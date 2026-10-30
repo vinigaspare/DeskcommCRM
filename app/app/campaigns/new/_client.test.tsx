@@ -38,6 +38,11 @@ vi.mock("@/hooks/channels/useChannelSessions", () => ({
   useChannelSessions: () => ({ data: [], isLoading: false }),
   channelLabel: (c: { display_name?: string | null }) => c.display_name ?? "Número sem nome",
 }));
+// Nautilus (9912): o canal e-mail do formulário (aqui fica no WhatsApp).
+vi.mock("@/hooks/email/useDominiosDeEmail", () => ({
+  useDominiosDeEmail: () => ({ data: [], isLoading: false }),
+}));
+vi.mock("@/hooks/auth/AuthProvider", () => ({ useActiveOrg: () => ({ name: "Empresa Teste" }) }));
 vi.mock("@/hooks/campanhas/useDestinoDaCampanha", () => ({
   useFunis: () => ({ data: [], isLoading: false }),
   useEtapas: () => ({ data: [], isLoading: false }),

@@ -1117,6 +1117,15 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "placeholder do campo de URL de redirecionamento do webhook: mesma natureza — amostra de formato, não destino que o produto busca.",
   },
+  "suaempresa.com.br": {
+    categoria: "AMOSTRA",
+    motivo:
+      "Nautilus (9912): placeholder do campo de domínio de envio em Campanhas › Configuração › E-mail de campanhas, e o exemplo da mensagem de formato. O produto não fala com o host; é o formato que a empresa digita.",
+  },
+  "tuempresa.com": {
+    categoria: "AMOSTRA",
+    motivo: "Nautilus (9912): a tradução em espanhol do placeholder `suaempresa.com.br`.",
+  },
   "mi-gateway.ejemplo.com": {
     categoria: "AMOSTRA",
     motivo:
@@ -1461,6 +1470,9 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // Decisão escrita (spec 24, auditoria de site): assinatura de HTML do
       // Wix no raio-X — nunca chamada, nunca exibida.
       "static.wixstatic.com",
+      // Nautilus (9912): o placeholder do domínio de envio de e-mail (e a tradução, abaixo).
+      "suaempresa.com.br",
+      "tuempresa.com",
       "tusitio.com",
       // Exemplo de link do WhatsApp gerado pela tela de Conversões (#924). Está
       // aqui, e não em FORNECEDOR, porque o produto NÃO fala com esse host: quem

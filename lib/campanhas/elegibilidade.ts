@@ -25,7 +25,13 @@
  * produto. A campanha não cria régua concorrente: lê as que existem.
  */
 import type { CamposPersonalizados } from "./renderizador";
-import type { MotivoDeExclusao, StatusDoDestinatario } from "./tipos";
+import type { CanalDaCampanha, MotivoDeExclusao, StatusDoDestinatario } from "./tipos";
+
+/** O endereço de envio do canal: o telefone, ou o e-mail em minúsculas. */
+export function enderecoDoCandidato(c: ContatoParaDecidir, canal: CanalDaCampanha): string | null {
+  if (canal === "email") return c.email ? c.email.trim().toLowerCase() : null;
+  return c.telefone ? c.telefone.trim() : null;
+}
 
 /** O que se sabe do destinatário na hora de decidir. Nada além disto importa. */
 export interface ContatoParaDecidir {
@@ -37,7 +43,11 @@ export interface ContatoParaDecidir {
   anonimizado: boolean;
   /** `consent.marketing.declined_at` — recusa REGISTRADA, diferente de ausência. */
   recusouMarketing: boolean;
+  /** Nautilus (9912): `contacts.email`, o endereço da campanha de e-mail. */
+  email?: string | null;
 }
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** O telefone que o canal aceita: E.164 com `+`, o mesmo CHECK de `contacts.phone_number`. */
 const E164 = /^\+\d{8,15}$/;
@@ -50,11 +60,20 @@ const E164 = /^\+\d{8,15}$/;
  * alguém que pediu para parar, e trocar isso na tela seria mentir sobre o
  * motivo de não ter recebido.
  */
-export function motivoParaExcluir(c: ContatoParaDecidir): MotivoDeExclusao | null {
+export function motivoParaExcluir(
+  c: ContatoParaDecidir,
+  canal: CanalDaCampanha = "whatsapp",
+): MotivoDeExclusao | null {
   if (c.bloqueado) return "opt_out";
   if (c.pessoal) return "contato_pessoal";
   if (c.anonimizado) return "anonimizado";
   if (c.recusouMarketing) return "recusou_marketing";
+  if (canal === "email") {
+    const email = c.email?.trim().toLowerCase() ?? "";
+    if (email === "") return "sem_email";
+    if (email.length > 254 || !EMAIL.test(email)) return "email_invalido";
+    return null;
+  }
   const telefone = c.telefone?.trim() ?? "";
   if (telefone === "") return "sem_telefone";
   if (!E164.test(telefone)) return "telefone_invalido";
@@ -105,6 +124,11 @@ export interface ContextoDaClassificacao {
   suprimidos: ReadonlySet<string>;
   /** O hash de um endereço — injetado para esta função continuar pura. */
   hashDoEndereco: (endereco: string) => string;
+  /**
+   * Nautilus (9912): o canal decide o endereço (telefone ou e-mail) e o nome da
+   * lista de bloqueio (`suprimidos` traz os hashes de `email_descadastros`).
+   */
+  canal?: CanalDaCampanha;
   /** Renderiza o texto e diz o que faltou. Injetado para esta função ficar pura. */
   renderizar: (c: CandidatoDaAudiencia) => { texto: string; faltando: string[] };
 }
@@ -145,7 +169,8 @@ export function classificarAudiencia(
       excluir("excluido_manualmente");
       continue;
     }
-    const pessoal = motivoParaExcluir(candidato);
+    const canal = ctx.canal ?? "whatsapp";
+    const pessoal = motivoParaExcluir(candidato, canal);
     if (pessoal) {
       excluir(pessoal);
       continue;
@@ -154,9 +179,9 @@ export function classificarAudiencia(
       excluir("ja_em_campanha");
       continue;
     }
-    const endereco = candidato.telefone!.trim();
+    const endereco = enderecoDoCandidato(candidato, canal)!;
     if (ctx.suprimidos.has(ctx.hashDoEndereco(endereco))) {
-      excluir("suprimido");
+      excluir(canal === "email" ? "descadastrado_do_email" : "suprimido");
       continue;
     }
     if (enderecosVistos.has(endereco)) {

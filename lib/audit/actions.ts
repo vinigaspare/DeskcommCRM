@@ -1430,6 +1430,9 @@ export const AUDIT_ACTIONS = [
   "team_chat.message_deleted",
   "profile.photo_updated",
   "profile.photo_removed",
+  // Nautilus: e-mail de campanha pelo Resend (domínio, webhook, descadastro manual).
+  "email.dominio_conectado",
+  "email.webhook_cadastrado",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

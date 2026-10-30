@@ -39,6 +39,9 @@ import {
   type EscolhaDoModelo,
 } from "../_components/ModeloDaCampanha";
 import { VelocidadeDaCampanha, type Velocidade } from "../_components/VelocidadeDaCampanha";
+import { CONTEUDO_VAZIO, EditorDeEmail, conteudoPronto, type ConteudoDoEmail } from "../_components/EditorDeEmail";
+import { useDominiosDeEmail } from "@/hooks/email/useDominiosDeEmail";
+import { useActiveOrg } from "@/hooks/auth/AuthProvider";
 
 export function NovaCampanha() {
   const t = useT();
@@ -69,6 +72,16 @@ export function NovaCampanha() {
   const [etapaDoPublico, setEtapaDoPublico] = useState("");
   const [modelo, setModelo] = useState<EscolhaDoModelo | null>(null);
   const [velocidade, setVelocidade] = useState<Velocidade>("gradual");
+  // Nautilus (9912): a campanha de e-mail.
+  const [tipo, setTipo] = useState<"whatsapp" | "email">("whatsapp");
+  const ehEmail = tipo === "email";
+  const [dominioId, setDominioId] = useState("");
+  const [remetente, setRemetente] = useState("contato");
+  const [nomeRemetente, setNomeRemetente] = useState("");
+  const [conteudoEmail, setConteudoEmail] = useState<ConteudoDoEmail>(CONTEUDO_VAZIO);
+  const dominios = useDominiosDeEmail(ehEmail);
+  const orgAtiva = useActiveOrg();
+  const dominioEscolhido = (dominios.data ?? []).find((d) => d.id === dominioId) ?? null;
 
   // O que o número escolhido aceita: texto livre (QR) ou modelo aprovado
   // (oficial). Quem decide é o servidor, pela capability do canal.
@@ -112,14 +125,41 @@ export function NovaCampanha() {
     filtro.etapas.length > 0 ||
     filtro.sem_interacao_ha_dias !== null;
 
+  const remetenteValido = /^[a-z0-9]([a-z0-9._-]{0,62}[a-z0-9])?$/.test(remetente.trim().toLowerCase());
   const podeSalvar =
     nome.trim() !== "" &&
-    canal !== "" &&
-    (ehOficial ? modeloPronto : texto.trim() !== "") &&
+    (ehEmail
+      ? dominioId !== "" && remetenteValido && conteudoPronto(conteudoEmail)
+      : canal !== "" && (ehOficial ? modeloPronto : texto.trim() !== "")) &&
     temCriterio &&
     (baseLegal !== "legitimate_interest" || liaRef.trim() !== "");
 
   async function salvar() {
+    if (ehEmail) {
+      const criadaEmail = await criar.mutateAsync({
+        name: nome.trim(),
+        canal: "email",
+        email: {
+          dominio_id: dominioId,
+          remetente: remetente.trim().toLowerCase(),
+          nome: nomeRemetente.trim() || null,
+          assunto: conteudoEmail.assunto.trim(),
+          pre_cabecalho: conteudoEmail.preCabecalho.trim() || null,
+          formato: conteudoEmail.formato,
+          html: conteudoEmail.formato === "html" ? conteudoEmail.html : null,
+        },
+        message_body: conteudoEmail.formato === "simples" ? conteudoEmail.texto.trim() : null,
+        base_legal: baseLegal,
+        lia_ref: liaRef.trim() || null,
+        audience_filter: filtro,
+        janela_inicio_hora: janelaInicio ? Number(janelaInicio) : null,
+        janela_fim_hora: janelaFim ? Number(janelaFim) : null,
+        teto_diario: tetoDiario ? Number(tetoDiario) : null,
+        teto_horario: tetoHorario ? Number(tetoHorario) : null,
+      });
+      router.push(`/app/campaigns/${criadaEmail.id}`);
+      return;
+    }
     const criada = await criar.mutateAsync({
       name: nome.trim(),
       channel_session_id: canal,
@@ -169,6 +209,68 @@ export function NovaCampanha() {
             placeholder={t("Ex.: Reativação de clientes parados")}
           />
         </div>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">{t("Enviar por")}</legend>
+          <div className="flex gap-4">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="radio" name="tipo" checked={!ehEmail} onChange={() => setTipo("whatsapp")} />
+              {t("WhatsApp")}
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="radio" name="tipo" checked={ehEmail} onChange={() => setTipo("email")} />
+              {t("E-mail")}
+            </label>
+          </div>
+        </fieldset>
+        {ehEmail ? (
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <Label htmlFor="dominio">{t("Domínio de envio")}</Label>
+              <select
+                id="dominio"
+                className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
+                value={dominioId}
+                onChange={(e) => setDominioId(e.target.value)}
+              >
+                <option value="">{t("Escolha um domínio")}</option>
+                {(dominios.data ?? []).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.dominio}
+                    {d.status === "verified" ? "" : ` (${t("aguardando o DNS")})`}
+                  </option>
+                ))}
+              </select>
+              {dominios.data?.length === 0 && (
+                <p className="text-sm text-warning-fg">
+                  {t("Nenhum domínio cadastrado. Adicione em Campanhas › Configuração › E-mail de campanhas.")}
+                </p>
+              )}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="remetente">{t("Endereço do remetente")}</Label>
+                <div className="flex items-center gap-1">
+                  <Input id="remetente" value={remetente} onChange={(e) => setRemetente(e.target.value)} />
+                  <span className="shrink-0 text-sm text-muted-foreground">@{dominioEscolhido?.dominio ?? "…"}</span>
+                </div>
+                {!remetenteValido && (
+                  <p className="text-sm text-destructive">{t("Use só letras, números, ponto, hífen ou sublinhado.")}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="nome-remetente">{t("Nome que aparece (opcional)")}</Label>
+                <Input
+                  id="nome-remetente"
+                  value={nomeRemetente}
+                  maxLength={80}
+                  onChange={(e) => setNomeRemetente(e.target.value)}
+                  placeholder={orgAtiva?.name ?? ""}
+                />
+              </div>
+            </div>
+          </div>
+        ) : (
+        <>
         <div className="space-y-2">
           <Label htmlFor="canal">{t("Enviar pelo número")}</Label>
           <select
@@ -234,6 +336,8 @@ export function NovaCampanha() {
               </p>
             )}
           </fieldset>
+        )}
+        </>
         )}
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">{t("Base legal do envio")}</legend>
@@ -368,7 +472,12 @@ export function NovaCampanha() {
             onClick={() =>
               previa.mutate({
                 audience_filter: filtro,
-                message_body: ehOficial ? "" : texto,
+                ...(ehEmail ? { canal: "email" as const } : {}),
+                message_body: ehEmail
+                  ? [conteudoEmail.assunto, conteudoEmail.preCabecalho, conteudoEmail.formato === "html" ? conteudoEmail.html : conteudoEmail.texto].join("\n")
+                  : ehOficial
+                    ? ""
+                    : texto,
                 ...(ehOficial && modelo
                   ? {
                       modelo: {
@@ -410,8 +519,14 @@ export function NovaCampanha() {
       </Card>
 
       <Card className="space-y-4 p-4">
-        <h2 className="font-medium">{t("Mensagem")}</h2>
-        {ehOficial ? (
+        <h2 className="font-medium">{ehEmail ? t("E-mail") : t("Mensagem")}</h2>
+        {ehEmail ? (
+          <EditorDeEmail
+            valor={conteudoEmail}
+            onChange={setConteudoEmail}
+            nomeDaEmpresa={nomeRemetente.trim() || orgAtiva?.name || t("Sua empresa")}
+          />
+        ) : ehOficial ? (
           <ModeloDaCampanha
             channelSessionId={canal}
             provider={providerDoCanal}
@@ -454,6 +569,7 @@ export function NovaCampanha() {
         )}
       </Card>
 
+      {!ehEmail && (
       <Card className="space-y-4 p-4">
         <h2 className="font-medium">{t("Quem responder")}</h2>
         <p className="text-sm text-muted-foreground">
@@ -523,17 +639,20 @@ export function NovaCampanha() {
           </p>
         </div>
       </Card>
+      )}
 
       <Card className="space-y-4 p-4">
         <h2 className="font-medium">{t("Ritmo desta campanha")}</h2>
-        {canal && <VelocidadeDaCampanha valor={velocidade} onChange={setVelocidade} ehOficial={ehOficial} />}
+        {canal && !ehEmail && <VelocidadeDaCampanha valor={velocidade} onChange={setVelocidade} ehOficial={ehOficial} />}
         <p className="text-sm text-muted-foreground">
-          {t(
-            "Em branco, vale o ritmo do número (Conexões › Proteção de envio). O que você puser aqui só pode deixar mais devagar.",
-          )}
+          {ehEmail
+            ? t("O e-mail sai em lotes de até 100 por minuto. Em branco, sem teto e a qualquer hora.")
+            : t(
+                "Em branco, vale o ritmo do número (Conexões › Proteção de envio). O que você puser aqui só pode deixar mais devagar.",
+              )}
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
-          {!rapida && (
+          {!rapida && !ehEmail && (
             <div className="space-y-2">
               <Label htmlFor="intervalo">{t("Intervalo mínimo entre mensagens (segundos)")}</Label>
               <Input

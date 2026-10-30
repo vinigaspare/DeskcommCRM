@@ -47,6 +47,11 @@ export const PUBLIC_PATHS: RegExp[] = [
   // Nautilus: a especificação da API pública. Descreve as rotas, não dá acesso
   // a nenhuma; o n8n e qualquer cliente de API leem daqui. Só este caminho.
   /^\/api\/v1\/openapi\.json$/,
+  // Nautilus: o descadastro dos e-mails de campanha. Quem chega é a pessoa que
+  // recebeu o e-mail, ou o programa de e-mail dela (clique único, RFC 8058):
+  // nenhum dos dois tem sessão. O token assinado é conferido dentro da rota.
+  /^\/api\/v1\/email\/descadastro$/,
+  /^\/descadastro\/[A-Za-z0-9_.-]+$/,
   /^\/api\/v1\/cron\//,
   // Landing page de captura de clique do Google Ads (migration 0306). Quem
   // chega aqui é o NAVEGADOR de quem clicou no anúncio — nunca tem, e não

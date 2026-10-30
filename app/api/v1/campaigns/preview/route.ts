@@ -74,6 +74,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     const resumo = await preverAudiencia(admin, {
       organizationId: authz.org.orgId,
       filtro: parsed.data.audience_filter,
+      ...(parsed.data.canal ? { canal: parsed.data.canal } : {}),
       corpo: parsed.data.message_body,
       agora: new Date(),
       campanhaId: parsed.data.campaign_id,

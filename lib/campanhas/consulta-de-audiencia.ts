@@ -63,6 +63,8 @@ interface LinhaDeContato {
   name: string | null;
   display_name: string | null;
   phone_number: string | null;
+  /** Nautilus (9912): o endereço da campanha de e-mail. */
+  email: string | null;
   is_blocked: boolean;
   is_personal: boolean;
   is_anonymized: boolean;
@@ -72,7 +74,7 @@ interface LinhaDeContato {
 }
 
 /** As colunas de sempre, mais os campos personalizados quando o TEXTO os usa. */
-const COLUNAS_DO_CONTATO = "id, name, display_name, phone_number, is_blocked, is_personal, is_anonymized, consent";
+const COLUNAS_DO_CONTATO = "id, name, display_name, phone_number, email, is_blocked, is_personal, is_anonymized, consent";
 
 /**
  * Os candidatos do recorte, e o recibo de truncamento.
@@ -300,6 +302,7 @@ export async function buscarCandidatos(
       contactId: l.id,
       nome: nomeDoContato(l),
       telefone: l.phone_number,
+      email: l.email,
       bloqueado: l.is_blocked,
       pessoal: l.is_personal === true,
       anonimizado: l.is_anonymized,
@@ -429,11 +432,17 @@ export async function contatosJaEmCampanha(
   admin: SupabaseClient,
   organizationId: string,
   exceto?: string,
+  /**
+   * Nautilus (9912): só as campanhas do MESMO canal comprometem o contato — estar
+   * numa campanha de WhatsApp não tira ninguém de uma de e-mail.
+   */
+  canal: "whatsapp" | "email" = "whatsapp",
 ): Promise<Set<string>> {
   let vivas = admin
     .from("campaigns")
     .select("id")
     .eq("organization_id", organizationId)
+    .eq("canal", canal)
     .in("status", CAMPANHAS_VIVAS);
   if (exceto) vivas = vivas.neq("id", exceto);
   const { data: campanhas, error } = await vivas;

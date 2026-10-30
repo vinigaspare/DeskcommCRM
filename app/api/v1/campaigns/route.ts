@@ -35,7 +35,7 @@ export const dynamic = "force-dynamic";
 const COLUNAS_DA_LISTA =
   "id, name, status, channel_session_id, snapshot_total, snapshot_eligible, snapshot_excluded, " +
   "scheduled_at, started_at, completed_at, cancelled_at, created_at, created_by, " +
-  "pipeline_id, stage_id, agent_id, message_mode, provider_template_name";
+  "pipeline_id, stage_id, agent_id, message_mode, provider_template_name, canal, email_assunto";
 
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
@@ -112,9 +112,69 @@ export async function POST(req: NextRequest): Promise<Response> {
   // perde: `org.orgId` vem do `requireRole()` acima, nunca do corpo, e entra
   // explicitamente em toda consulta abaixo.
   const supabase = createAdminClient();
+
+  // ═══ Nautilus (9912): a campanha de e-mail ═══
+  // Sem número, sem modelo e sem rajada: sai pelo Resend da plataforma, do
+  // domínio da empresa. O domínio é conferido CONTRA A ORGANIZAÇÃO aqui; a
+  // verificação do DNS é exigida ao preparar e a cada rodada.
+  if (entrada.canal === "email" && entrada.email) {
+    const e = entrada.email;
+    const { data: dominio } = await supabase
+      .from("email_dominios")
+      .select("id")
+      .eq("organization_id", org.orgId)
+      .eq("id", e.dominio_id)
+      .maybeSingle();
+    if (!dominio) {
+      return fail("email_dominio_invalido", t("Escolha um domínio de envio desta empresa."), 409, { requestId });
+    }
+    const { data: criadaEmail, error: erroEmail } = await supabase
+      .from("campaigns")
+      .insert({
+        organization_id: org.orgId,
+        canal: "email",
+        name: entrada.name,
+        description: entrada.description ?? null,
+        channel_session_id: null,
+        message_body: e.formato === "html" ? null : (entrada.message_body ?? null),
+        email_formato: e.formato,
+        email_html: e.formato === "html" ? (e.html ?? null) : null,
+        email_assunto: e.assunto,
+        email_pre_cabecalho: e.pre_cabecalho ?? null,
+        email_dominio_id: e.dominio_id,
+        email_remetente: e.remetente,
+        email_nome: e.nome ?? null,
+        base_legal: entrada.base_legal,
+        lia_ref: entrada.lia_ref ?? null,
+        audience_filter: entrada.audience_filter ?? FILTRO_VAZIO,
+        janela_inicio_hora: entrada.janela_inicio_hora ?? null,
+        janela_fim_hora: entrada.janela_fim_hora ?? null,
+        teto_diario: entrada.teto_diario ?? null,
+        teto_horario: entrada.teto_horario ?? null,
+        velocidade: "gradual",
+        created_by: user.id,
+      })
+      .select(COLUNAS_DA_LISTA)
+      .single();
+    if (erroEmail || !criadaEmail) {
+      return fail("internal_error", erroEmail?.message ?? t("Não foi possível criar a campanha."), 500, { requestId });
+    }
+    void audit({
+      action: "campaign.created",
+      actorUserId: user.id,
+      organizationId: org.orgId,
+      resourceType: "campaign",
+      resourceId: (criadaEmail as unknown as { id: string }).id,
+      requestId,
+      metadata: { base_legal: entrada.base_legal, canal: "email", formato: e.formato },
+    });
+    return ok(criadaEmail, { requestId, status: 201 });
+  }
+  const numeroPrincipal = entrada.channel_session_id!;
+
   // A conexão é conferida CONTRA A ORGANIZAÇÃO: a FK composta da 0375 recusaria
   // o número de outro tenant, mas a recusa do banco chegaria como erro genérico.
-  const canal = await lerModoDoCanal(supabase, org.orgId, entrada.channel_session_id);
+  const canal = await lerModoDoCanal(supabase, org.orgId, numeroPrincipal);
   if (!canal.existe) {
     return fail(
       "campanha_canal_indisponivel",
@@ -127,7 +187,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   // no oficial (migration 0710). O modelo escolhido é conferido inteiro aqui.
   const conteudo = await decidirConteudo(supabase, {
     organizationId: org.orgId,
-    channelSessionId: entrada.channel_session_id,
+    channelSessionId: numeroPrincipal,
     extras: entrada.channel_session_ids ?? [],
     modoDoCanal: canal.modo,
     pedido: entrada,
@@ -182,7 +242,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       await gravarPool(supabase, {
         organizationId: org.orgId,
         campanhaId: criada.id,
-        principal: entrada.channel_session_id,
+        principal: numeroPrincipal,
         extras: entrada.channel_session_ids ?? [],
       });
     } catch {

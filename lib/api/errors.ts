@@ -354,6 +354,11 @@ export const ApiErrorCodes = {
   campanha_modelo_variaveis: "campanha_modelo_variaveis", // 422: variável sem origem, ou origem que não serve
   // Migration 0711: envio rápido (rajada) só pelo número oficial, com modelo aprovado.
   campanha_velocidade_do_canal: "campanha_velocidade_do_canal", // 422: envio rápido pedido num número por QR
+  // Nautilus (9912): campanha de e-mail pelo Resend da plataforma.
+  campanha_envio_falhou: "campanha_envio_falhou", // 502: o serviço de e-mail recusou o envio de teste
+  email_nao_configurado: "email_nao_configurado", // 503: a instalação não tem a chave do Resend
+  email_dominio_invalido: "email_dominio_invalido", // 422/409: domínio fora do formato, de outra empresa ou recusado
+  email_dominio_nao_verificado: "email_dominio_nao_verificado", // 409: o domínio ainda não passou na verificação do DNS
 
   // 500 / upstream
   internal_error: "internal_error",

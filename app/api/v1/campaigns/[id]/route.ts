@@ -32,7 +32,8 @@ const COLUNAS =
   "snapshot_excluded, scheduled_at, prepared_at, started_at, paused_at, completed_at, " +
   "cancelled_at, failure_code, failure_detail, intervalo_segundos, janela_inicio_hora, janela_fim_hora, " +
   "teto_diario, teto_horario, pipeline_id, stage_id, agent_id, created_at, created_by, " +
-  "message_mode, provider_template_name, provider_template_language, provider_template_variables, velocidade, split_messages";
+  "message_mode, provider_template_name, provider_template_language, provider_template_variables, velocidade, split_messages, " +
+  "canal, email_assunto, email_pre_cabecalho, email_formato, email_html, email_dominio_id, email_remetente, email_nome";
 
 export async function GET(
   _req: NextRequest,
@@ -170,6 +171,42 @@ export async function PATCH(
   if (entrada.message_body !== undefined && entrada.message_body !== campanha.message_body) {
     mudanca.content_version = campanha.content_version + 1;
   }
+  if (campanha.canal !== "email" && (entrada.message_body ?? "").length > 4096) {
+    return fail("validation_failed", t("A mensagem de WhatsApp vai até 4096 caracteres."), 422, { requestId });
+  }
+
+  // ═══ Nautilus (9912): o conteúdo e o remetente da campanha de e-mail ═══
+  if (campanha.canal === "email" && entrada.email) {
+    const e = entrada.email;
+    if (e.dominio_id !== undefined && e.dominio_id !== campanha.email_dominio_id) {
+      const { data: dominio } = await supabase
+        .from("email_dominios")
+        .select("id")
+        .eq("organization_id", authz.org.orgId)
+        .eq("id", e.dominio_id)
+        .maybeSingle();
+      if (!dominio) {
+        return fail("email_dominio_invalido", t("Escolha um domínio de envio desta empresa."), 409, { requestId });
+      }
+    }
+    const colunas: Record<string, string> = {
+      dominio_id: "email_dominio_id",
+      remetente: "email_remetente",
+      nome: "email_nome",
+      assunto: "email_assunto",
+      pre_cabecalho: "email_pre_cabecalho",
+      formato: "email_formato",
+      html: "email_html",
+    };
+    let mudouConteudo = false;
+    for (const [campo, coluna] of Object.entries(colunas)) {
+      const valor = (e as Record<string, unknown>)[campo];
+      if (valor === undefined) continue;
+      mudanca[coluna] = valor;
+      if (valor !== (campanha as unknown as Record<string, unknown>)[coluna]) mudouConteudo = true;
+    }
+    if (mudouConteudo && mudanca.content_version === undefined) mudanca.content_version = campanha.content_version + 1;
+  }
 
   // ═══ O conteúdo segue o que o número aceita (migration 0710) ═══
   //
@@ -187,8 +224,9 @@ export async function PATCH(
       "provider_template_variables",
     ] as const
   ).some((campo) => entrada[campo] !== undefined);
-  if (tocaConteudo) {
-    const canalAlvo = entrada.channel_session_id ?? campanha.channel_session_id;
+  // O e-mail não tem número nem modelo: nada disto vale para ele.
+  if (tocaConteudo && campanha.canal !== "email") {
+    const canalAlvo = (entrada.channel_session_id ?? campanha.channel_session_id)!;
     const canal = await lerModoDoCanal(supabase, authz.org.orgId, canalAlvo);
     if (!canal.existe) {
       return fail(

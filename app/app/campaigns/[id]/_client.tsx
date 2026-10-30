@@ -14,6 +14,8 @@
  * É a pergunta que o operador faz primeiro quando 500 viram 80. Sem o motivo ao
  * lado do número, ele conclui que o sistema comeu a lista.
  */
+import { useDominiosDeEmail } from "@/hooks/email/useDominiosDeEmail";
+import { montarEmail } from "@/lib/email-marketing/conteudo";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -182,9 +184,10 @@ export function DetalheDaCampanha({ id }: { id: string }) {
 
       {testando && (
         <TesteDaCampanha
+          ehEmail={c.canal === "email"}
           onCancelar={() => setTestando(false)}
-          onEnviar={(contactId) => {
-            acao.mutate({ acao: "testar", corpo: { contact_id: contactId } });
+          onEnviar={(contactId, para) => {
+            acao.mutate({ acao: "testar", corpo: { contact_id: contactId, ...(para ? { para } : {}) } });
             setTestando(false);
           }}
           enviando={acao.isPending}
@@ -195,7 +198,15 @@ export function DetalheDaCampanha({ id }: { id: string }) {
         <Numero titulo={t("Na lista")} valor={c.snapshot_eligible} />
         <Numero titulo={t("Enviadas")} valor={m?.contagem.enviados ?? 0} />
         <Numero titulo={t("Entregues")} valor={m?.contagem.entregues ?? 0} />
-        <Numero titulo={t("Responderam")} valor={m?.contagem.responderam ?? 0} />
+        {c.canal === "email" ? (
+          <>
+            <Numero titulo={t("Abertos")} valor={m?.contagem.lidos ?? 0} />
+            <Numero titulo={t("Clicaram")} valor={m?.email?.clicados ?? 0} />
+            <Numero titulo={t("Devolvidos")} valor={m?.email?.devolvidos ?? 0} />
+          </>
+        ) : (
+          <Numero titulo={t("Responderam")} valor={m?.contagem.responderam ?? 0} />
+        )}
       </div>
 
       {m && (
@@ -222,15 +233,17 @@ export function DetalheDaCampanha({ id }: { id: string }) {
         </Card>
       )}
 
-      <DestinoDaCampanha campanha={c} />
+      {c.canal !== "email" && <DestinoDaCampanha campanha={c} />}
 
-      <NumerosDaCampanha campanha={c} />
+      {c.canal !== "email" && <NumerosDaCampanha campanha={c} />}
 
       <RitmoDaCampanha campanha={c} />
 
       <Card className="space-y-2 p-4">
-        <h2 className="font-medium">{t("Mensagem")}</h2>
-        {c.message_mode === "template" ? (
+        <h2 className="font-medium">{c.canal === "email" ? t("E-mail") : t("Mensagem")}</h2>
+        {c.canal === "email" ? (
+          <EmailNoDetalhe campanha={c} />
+        ) : c.message_mode === "template" ? (
           <ModeloDaCampanhaNoDetalhe campanha={c} />
         ) : (
           <p className="text-sm whitespace-pre-wrap">{c.message_body}</p>
@@ -314,16 +327,20 @@ export function DetalheDaCampanha({ id }: { id: string }) {
  * contato do CRM. Número digitado à mão criaria cadastro fantasma a cada teste.
  */
 function TesteDaCampanha({
+  ehEmail,
   onCancelar,
   onEnviar,
   enviando,
 }: {
+  ehEmail?: boolean;
   onCancelar: () => void;
-  onEnviar: (contactId: string) => void;
+  onEnviar: (contactId: string, para?: string) => void;
   enviando: boolean;
 }) {
   const t = useT();
   const [busca, setBusca] = useState("");
+  const [para, setPara] = useState("");
+  const paraValido = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(para.trim());
   const contatos = useContactList({ search: busca || undefined, limit: 10 });
   const encontrados = contatos.data?.pages.flatMap((p) => p.data) ?? [];
 
@@ -331,10 +348,21 @@ function TesteDaCampanha({
     <Card className="space-y-3 p-4">
       <h2 className="font-medium">{t("Enviar teste")}</h2>
       <p className="text-sm text-muted-foreground">
-        {t(
-          "Sai pelo mesmo número e com o mesmo texto do envio real — inclusive o horário da saudação. Não entra nos números da campanha.",
-        )}
+        {ehEmail
+          ? t("O teste vai para o e-mail que você digitar, com os dados do contato escolhido. Não entra nos números da campanha.")
+          : t(
+              "Sai pelo mesmo número e com o mesmo texto do envio real — inclusive o horário da saudação. Não entra nos números da campanha.",
+            )}
       </p>
+      {ehEmail && (
+        <Input
+          type="email"
+          value={para}
+          onChange={(e) => setPara(e.target.value)}
+          placeholder={t("E-mail que recebe o teste")}
+          aria-label={t("E-mail que recebe o teste")}
+        />
+      )}
       <Input
         value={busca}
         onChange={(e) => setBusca(e.target.value)}
@@ -345,7 +373,12 @@ function TesteDaCampanha({
         {encontrados.slice(0, 8).map((c) => (
           <div key={c.id} className="flex items-center justify-between gap-2 py-2 text-sm">
             <span className="min-w-0 truncate">{rotuloDoContato(c, t)}</span>
-            <Button size="sm" variant="outline" disabled={enviando} onClick={() => onEnviar(c.id)}>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={enviando || (ehEmail && !paraValido)}
+              onClick={() => onEnviar(c.id, ehEmail ? para.trim() : undefined)}
+            >
               {t("Enviar para este")}
             </Button>
           </div>
@@ -422,7 +455,7 @@ function NumerosDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
         )}
       </p>
       <ul className="text-sm">
-        {[campanha.channel_session_id, ...extras].map((id) => (
+        {[campanha.channel_session_id, ...extras].filter((x): x is string => !!x).map((id) => (
           <li key={id}>• {nome(id)}</li>
         ))}
       </ul>
@@ -616,4 +649,46 @@ const ROTULO_DO_DESTINATARIO: Record<string, string> = {
 function rotuloDoMotivo(motivo: string | null): string {
   if (!motivo) return "Fora da lista";
   return (TEXTO_DA_EXCLUSAO as Record<string, string>)[motivo] ?? motivo;
+}
+
+/** Nautilus (9912): o remetente, o assunto e a prévia do e-mail da campanha. */
+function EmailNoDetalhe({ campanha }: { campanha: CampanhaDetalhada }) {
+  const t = useT();
+  const dominios = useDominiosDeEmail(true);
+  const dominio = (dominios.data ?? []).find((d) => d.id === campanha.email_dominio_id);
+  const previa = montarEmail({
+    campanha: {
+      formato: campanha.email_formato ?? "simples",
+      assunto: campanha.email_assunto ?? "",
+      preCabecalho: campanha.email_pre_cabecalho ?? null,
+      texto: campanha.message_body,
+      html: campanha.email_html ?? null,
+    },
+    valores: { nome: "Maria Silva" },
+    marca: { nome: campanha.email_nome || t("Sua empresa") },
+    linkDescadastro: "#",
+    quando: { agora: new Date(), fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Sao_Paulo" },
+  });
+  return (
+    <div className="space-y-2 text-sm">
+      <p>
+        <span className="text-muted-foreground">{t("De")}: </span>
+        {campanha.email_nome ? `${campanha.email_nome} ` : ""}
+        &lt;{campanha.email_remetente}@{dominio?.dominio ?? "…"}&gt;
+        {dominio && dominio.status !== "verified" && (
+          <span className="ml-2 text-warning-fg">{t("domínio aguardando o DNS")}</span>
+        )}
+      </p>
+      <p>
+        <span className="text-muted-foreground">{t("Assunto")}: </span>
+        {previa.assunto}
+      </p>
+      <iframe
+        title={t("Prévia do e-mail")}
+        sandbox=""
+        className="h-[420px] w-full rounded-md border border-border bg-white"
+        srcDoc={previa.html}
+      />
+    </div>
+  );
 }

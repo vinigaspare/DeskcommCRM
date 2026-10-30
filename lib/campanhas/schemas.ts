@@ -7,7 +7,8 @@ import { z } from "zod";
 
 import { filtroDeAudienciaSchema } from "./audiencia";
 import { variaveisDaCampanhaSchema } from "./modelo";
-import { MODOS_DA_MENSAGEM, VELOCIDADES_DA_CAMPANHA } from "./tipos";
+import { CANAIS_DA_CAMPANHA, MODOS_DA_MENSAGEM, VELOCIDADES_DA_CAMPANHA } from "./tipos";
+import { FORMATOS_DE_EMAIL } from "@/lib/email-marketing/conteudo";
 
 /**
  * O ritmo próprio. Todos opcionais e anuláveis: `null` devolve a decisão ao
@@ -35,11 +36,37 @@ export const ritmoSchema = z.object({
   split_messages: z.boolean().optional(),
 });
 
+/**
+ * Nautilus (migration 9912): a campanha de e-mail. Sai pelo Resend da
+ * plataforma, do domínio verificado da empresa (`dominio_id`), com o endereço
+ * `remetente@dominio`. `simples` usa `message_body` (o editor do CRM); `html`
+ * usa o HTML colado.
+ */
+export const emailDaCampanhaSchema = z
+  .object({
+    dominio_id: z.string().uuid(),
+    remetente: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z0-9]([a-z0-9._-]{0,62}[a-z0-9])?$/, "Use só letras, números, ponto, hífen ou sublinhado."),
+    nome: z.string().trim().max(80).nullable().optional(),
+    assunto: z.string().trim().max(200).default(""),
+    pre_cabecalho: z.string().trim().max(200).nullable().optional(),
+    formato: z.enum(FORMATOS_DE_EMAIL).default("simples"),
+    html: z.string().max(400_000).nullable().optional(),
+  });
+
 const baseDaCampanha = {
   name: z.string().trim().min(1).max(160),
   description: z.string().trim().max(4000).nullable().optional(),
-  channel_session_id: z.string().uuid(),
-  message_body: z.string().trim().max(4096).nullable().optional(),
+  /** Nautilus: `whatsapp` (o de sempre) ou `email`. Ausente = `whatsapp`. */
+  canal: z.enum(CANAIS_DA_CAMPANHA).optional(),
+  /** Exigido no canal WhatsApp (refine abaixo); o e-mail não usa número. */
+  channel_session_id: z.string().uuid().optional(),
+  /** Até 4096 no WhatsApp (refine abaixo); o texto do e-mail vai até 20000. */
+  message_body: z.string().trim().max(20_000).nullable().optional(),
+  email: emailDaCampanhaSchema.optional(),
   /**
    * Migration 0710 (#1330, fatia 4). Ausente = `text`, que é o que toda campanha
    * anterior é. A rota confere contra o número: o modo é o que o canal aceita
@@ -70,6 +97,18 @@ const baseDaCampanha = {
 export const criarCampanhaSchema = z
   .object({ ...baseDaCampanha })
   .merge(ritmoSchema)
+  .refine((c) => (c.canal ?? "whatsapp") !== "whatsapp" || !!c.channel_session_id, {
+    message: "Escolha o número de WhatsApp da campanha.",
+    path: ["channel_session_id"],
+  })
+  .refine((c) => (c.canal ?? "whatsapp") !== "email" || !!c.email, {
+    message: "Escolha o domínio e o remetente do e-mail.",
+    path: ["email"],
+  })
+  .refine((c) => (c.canal ?? "whatsapp") !== "whatsapp" || (c.message_body ?? "").length <= 4096, {
+    message: "A mensagem de WhatsApp vai até 4096 caracteres.",
+    path: ["message_body"],
+  })
   .refine(
     (c) => c.base_legal !== "legitimate_interest" || (c.lia_ref ?? "").trim() !== "",
     {
@@ -96,8 +135,9 @@ export const editarCampanhaSchema = z
   .object({
     name: baseDaCampanha.name.optional(),
     description: baseDaCampanha.description,
-    channel_session_id: baseDaCampanha.channel_session_id.optional(),
+    channel_session_id: baseDaCampanha.channel_session_id,
     message_body: baseDaCampanha.message_body,
+    email: emailDaCampanhaSchema.partial().optional(),
     message_mode: baseDaCampanha.message_mode,
     provider_template_name: baseDaCampanha.provider_template_name,
     provider_template_language: baseDaCampanha.provider_template_language,
@@ -114,7 +154,9 @@ export const editarCampanhaSchema = z
 
 export const previaSchema = z.object({
   audience_filter: filtroDeAudienciaSchema,
-  message_body: z.string().max(4096).default(""),
+  /** Nautilus (9912): no e-mail o corpo traz assunto + corpo (ou HTML), até 400 mil. */
+  canal: z.enum(CANAIS_DA_CAMPANHA).optional(),
+  message_body: z.string().max(400_000).default(""),
   campaign_id: z.string().uuid().optional(),
   /**
    * Com modelo, quem sai por `variavel_ausente` é decidido pelo MAPA de
@@ -152,7 +194,11 @@ export const criarExclusaoSchema = z.object({
 });
 
 export const agendarSchema = z.object({ scheduled_at: z.string().datetime() });
-export const testarSchema = z.object({ contact_id: z.string().uuid() });
+export const testarSchema = z.object({
+  contact_id: z.string().uuid(),
+  /** Nautilus (9912): na campanha de e-mail, o endereço que recebe o teste. */
+  para: z.string().trim().email().max(254).optional(),
+});
 
 export const listarCampanhasSchema = z.object({
   status: z.string().trim().max(20).optional(),

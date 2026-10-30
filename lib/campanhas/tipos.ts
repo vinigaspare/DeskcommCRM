@@ -99,6 +99,10 @@ export const MOTIVOS_DE_EXCLUSAO = [
   "suprimido",
   /** Spec 21: o contato virou pessoal e saiu da campanha com a saída própria. */
   "contato_pessoal",
+  /** Nautilus (9912): os vetos próprios da campanha de e-mail. */
+  "sem_email",
+  "email_invalido",
+  "descadastrado_do_email",
 ] as const;
 
 export type MotivoDeExclusao = (typeof MOTIVOS_DE_EXCLUSAO)[number];
@@ -116,4 +120,11 @@ export const TEXTO_DA_EXCLUSAO: Record<MotivoDeExclusao, string> = {
   ja_em_campanha: "Já está em outra campanha ainda não concluída",
   suprimido: "Está na lista de exclusão de campanhas",
   contato_pessoal: "Contato marcado como pessoal",
+  sem_email: "Sem e-mail no cadastro",
+  email_invalido: "E-mail fora do formato de envio",
+  descadastrado_do_email: "Pediu para não receber e-mails desta empresa",
 };
+
+/** Nautilus (migration 9912): por onde a campanha sai. */
+export const CANAIS_DA_CAMPANHA = ["whatsapp", "email"] as const;
+export type CanalDaCampanha = (typeof CANAIS_DA_CAMPANHA)[number];

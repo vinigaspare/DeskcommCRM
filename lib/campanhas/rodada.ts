@@ -52,6 +52,11 @@ import { logger } from "@/lib/logger";
 import { OrgNaoOperanteError, STATUS_OPERANTE, ehOperante, statusDaOrgEmbutida } from "@/lib/organizacao/operante";
 
 import { baloesDaCampanha, enviarEmBaloes, pausaEntreBaloes } from "./baloes";
+import {
+  COLUNAS_DA_CAMPANHA_DE_EMAIL,
+  rodarCampanhaDeEmail,
+  type CampanhaDeEmailRow,
+} from "@/lib/email-marketing/rodada";
 import { motivoParaExcluir, recusouMarketing, statusDaSaida } from "./elegibilidade";
 import { hashDoEndereco } from "./exclusoes";
 import type { ConteudoDoEnvio } from "./modelo";
@@ -93,6 +98,8 @@ interface CampanhaRow {
   organization_id: string;
   /** O número PRINCIPAL. O pool efetivo inclui os vinculados (migration 0377). */
   channel_session_id: string;
+  /** Nautilus (9912): `email` sai por `lib/email-marketing/rodada.ts`, sem número. */
+  canal?: string;
   name: string;
   message_body: string | null;
   content_version: number;
@@ -116,7 +123,7 @@ interface CampanhaRow {
 const COLUNAS_DA_CAMPANHA =
   "id, organization_id, channel_session_id, name, message_body, content_version, " +
   "intervalo_segundos, janela_inicio_hora, janela_fim_hora, teto_diario, teto_horario, " +
-  "message_mode, provider_template_name, provider_template_language, velocidade, split_messages, started_at, paused_at";
+  "message_mode, provider_template_name, provider_template_language, velocidade, split_messages, started_at, paused_at, canal";
 
 /**
  * O status da organização embutido com `!inner` no `select`, e filtrado na
@@ -176,6 +183,23 @@ export async function rodarUmaRodadaDeCampanha(
   const detalhes: string[] = [];
 
   for (const campanha of emExecucao) {
+    // Nautilus (9912): e-mail não ocupa número nem entra no rodízio.
+    if (campanha.canal === "email") {
+      try {
+        const r = await rodarUmaCampanhaDeEmail(admin, campanha.id, agora);
+        total.enviadas += r.enviadas;
+        total.pulados += r.pulados;
+        total.concluidas += r.concluidas;
+        detalhes.push(`${campanha.id.slice(0, 8)}:${r.detalhe}`);
+      } catch (err) {
+        logger.warn("[campanha] rodada de e-mail falhou", {
+          campanha: campanha.id,
+          motivo: err instanceof Error ? err.message : String(err),
+        });
+        detalhes.push(`${campanha.id.slice(0, 8)}:erro`);
+      }
+      continue;
+    }
     // Um número, uma mensagem por rodada. A campanha mais antiga do número ganha
     // a vez: sem isso, a última criada poderia monopolizar a fila para sempre.
     if (principaisOcupados.has(campanha.channel_session_id)) continue;
@@ -969,4 +993,17 @@ async function pausarPorFalha(
     })
     .eq("id", campanhaId)
     .eq("status", "running");
+}
+
+/** Nautilus (9912): carrega as colunas do e-mail e roda o lote da campanha. */
+async function rodarUmaCampanhaDeEmail(admin: SupabaseClient, campanhaId: string, agora: Date) {
+  const { data, error } = await admin
+    .from("campaigns")
+    .select(COLUNAS_DA_CAMPANHA_DE_EMAIL)
+    .eq("id", campanhaId)
+    .eq("status", "running")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return { enviadas: 0, pulados: 0, concluidas: 0, detalhe: "nao_esta_rodando" };
+  return rodarCampanhaDeEmail(admin, data as unknown as CampanhaDeEmailRow, agora);
 }

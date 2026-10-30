@@ -18,7 +18,11 @@ export interface CampanhaDaLista {
   id: string;
   name: string;
   status: StatusDaCampanha;
-  channel_session_id: string;
+  /** `null` na campanha de e-mail (migration 9912). */
+  channel_session_id: string | null;
+  /** Nautilus (9912): `whatsapp` ou `email`. */
+  canal?: "whatsapp" | "email";
+  email_assunto?: string | null;
   snapshot_total: number;
   snapshot_eligible: number;
   snapshot_excluded: number;
@@ -62,6 +66,13 @@ export interface CampanhaDetalhada extends CampanhaDaLista {
   velocidade?: "gradual" | "rapida";
   /** Migration 0765: texto sai em balões, um por parágrafo. */
   split_messages?: boolean;
+  /** Nautilus (9912): a campanha de e-mail. */
+  email_pre_cabecalho?: string | null;
+  email_formato?: "simples" | "html" | null;
+  email_html?: string | null;
+  email_dominio_id?: string | null;
+  email_remetente?: string | null;
+  email_nome?: string | null;
 }
 
 export interface Destinatario {
@@ -87,6 +98,8 @@ export interface Metricas {
   taxas: TaxasDaCampanha;
   progresso: number;
   parcial: boolean;
+  /** Nautilus (9912): só a campanha de e-mail tem estes eventos. */
+  email?: { clicados: number; devolvidos: number; spam: number };
 }
 
 export interface PreviaDaAudiencia {

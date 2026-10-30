@@ -40,7 +40,7 @@ export async function GET(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("campaign_recipients")
-    .select("status, eligibility_status, sent_at, delivered_at, read_at, replied_at, opted_out_at")
+    .select("status, eligibility_status, sent_at, delivered_at, read_at, replied_at, opted_out_at, clicked_at, bounced_at, complained_at")
     .eq("organization_id", authz.org.orgId)
     .eq("campaign_id", id)
     .limit(TETO);
@@ -54,6 +54,9 @@ export async function GET(
     read_at: string | null;
     replied_at: string | null;
     opted_out_at: string | null;
+    clicked_at: string | null;
+    bounced_at: string | null;
+    complained_at: string | null;
   }>;
 
   if (linhas.length === 0) {
@@ -92,6 +95,12 @@ export async function GET(
       contagem: c,
       taxas: taxasDaCampanha(c),
       progresso: progresso(c),
+      // Nautilus (9912): os eventos que só o e-mail tem (webhook do Resend).
+      email: {
+        clicados: linhas.filter((l) => l.clicked_at !== null).length,
+        devolvidos: linhas.filter((l) => l.bounced_at !== null).length,
+        spam: linhas.filter((l) => l.complained_at !== null).length,
+      },
       parcial: linhas.length >= TETO,
     },
     { requestId },

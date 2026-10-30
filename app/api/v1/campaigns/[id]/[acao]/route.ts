@@ -14,6 +14,7 @@
  * português): `acao` é validada contra um mapa fechado, então nenhuma URL
  * inventada chega ao banco.
  */
+import { testarEmailAcao } from "@/lib/email-marketing/teste";
 import { randomUUID } from "node:crypto";
 
 import type { NextRequest } from "next/server";
@@ -133,9 +134,23 @@ export async function POST(
       if (!parsed.success) {
         return fail("validation_failed", t("Escolha um contato para o teste."), 422, { requestId });
       }
+      if (campanha.canal === "email") {
+        if (!parsed.data.para) {
+          return fail("validation_failed", t("Escreva o e-mail que recebe o teste."), 422, { requestId });
+        }
+        const { data: org } = await admin.from("organizations").select("timezone").eq("id", authz.org.orgId).maybeSingle();
+        desfecho = await testarEmailAcao(admin, campanha, {
+          contactId: parsed.data.contact_id,
+          para: parsed.data.para,
+          agora,
+          fuso: (org as { timezone?: string | null } | null)?.timezone || "America/Sao_Paulo",
+        });
+        acaoAuditada = "campaign.test_sent";
+        break;
+      }
       // O fuso é o do NÚMERO (channel_knobs), que é o mesmo que a janela de
       // envio usa — a saudação do teste tem de ser a que o destinatário veria.
-      const knobs = await knobsDoCanal(admin, authz.org.orgId, campanha.channel_session_id);
+      const knobs = await knobsDoCanal(admin, authz.org.orgId, campanha.channel_session_id!);
       desfecho = await testarAcao(admin, campanha, parsed.data.contact_id, agora, knobs.timezone);
       acaoAuditada = "campaign.test_sent";
       break;

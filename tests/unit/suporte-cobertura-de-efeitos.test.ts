@@ -51,6 +51,9 @@ it("todo handler mutante do app declara guarda de suporte ou é infraestrutura i
   // seria um no-op que devolve 503 quando o GoTrue oscila.
   if(path==="app/api/v1/tenants/provision/route.ts")continue;
   if(path.includes("/impersonate"))continue; // início/fim autenticam a posse e têm contrato próprio
+  // Nautilus (9912): o descadastro do e-mail é público por token assinado (quem
+  // chama é quem recebeu o e-mail, ou o programa de e-mail dele), sem sessão.
+  if(path==="app/api/v1/email/descadastro/route.ts")continue;
   const source=ts.createSourceFile(path,readFileSync(path,"utf8"),ts.ScriptTarget.Latest,true);
   // DUAS FORMAS de exportar um handler, e o gate precisa das duas. A varredura
   // só enxergava `export async function POST`; `export const PATCH = async () => {}`

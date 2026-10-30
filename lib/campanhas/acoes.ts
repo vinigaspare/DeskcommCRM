@@ -14,6 +14,8 @@
  */
 import { randomUUID } from "node:crypto";
 
+import type { FormatoDeEmail } from "@/lib/email-marketing/conteudo";
+import { dominioVerificado } from "@/lib/email-marketing/dominios";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { ApiErrorCode } from "@/lib/api/errors";
@@ -38,15 +40,35 @@ import {
 import { conferirModeloDaCampanha } from "./modelo-da-conexao";
 import type { ModeloPreparado } from "./preparacao";
 import { renderizar } from "./renderizador";
-import type { ModoDaMensagem, StatusDaCampanha, VelocidadeDaCampanha } from "./tipos";
+import type { CanalDaCampanha, ModoDaMensagem, StatusDaCampanha, VelocidadeDaCampanha } from "./tipos";
+
+/**
+ * Nautilus (9912): o texto que a preparação confere numa campanha de e-mail.
+ * Assunto, pré-cabeçalho e corpo juntos: uma variável sem valor em QUALQUER um
+ * deles tira a pessoa da lista, como no WhatsApp.
+ */
+export function textoDoEmailParaConferir(c: Pick<CampanhaCarregada, "email_assunto" | "email_pre_cabecalho" | "email_formato" | "email_html" | "message_body">): string {
+  const corpo = c.email_formato === "html" ? (c.email_html ?? "") : (c.message_body ?? "");
+  return [c.email_assunto ?? "", c.email_pre_cabecalho ?? "", corpo].join("\n");
+}
 
 export interface CampanhaCarregada {
   id: string;
   organization_id: string;
   name: string;
   status: StatusDaCampanha;
-  channel_session_id: string;
+  /** `null` só no canal e-mail (migration 9912). */
+  channel_session_id: string | null;
   message_body: string | null;
+  /** Nautilus (9912): `whatsapp` ou `email`. */
+  canal: CanalDaCampanha;
+  email_assunto: string | null;
+  email_pre_cabecalho: string | null;
+  email_formato: FormatoDeEmail | null;
+  email_html: string | null;
+  email_dominio_id: string | null;
+  email_remetente: string | null;
+  email_nome: string | null;
   base_legal: string;
   lia_ref: string | null;
   audience_filter: unknown;
@@ -77,7 +99,8 @@ const COLUNAS =
   "id, organization_id, name, status, channel_session_id, message_body, base_legal, lia_ref, " +
   "audience_filter, audience_version, content_version, scheduled_at, description, " +
   "intervalo_segundos, janela_inicio_hora, janela_fim_hora, teto_diario, teto_horario, " +
-  "message_mode, provider_template_name, provider_template_language, provider_template_variables, velocidade, split_messages";
+  "message_mode, provider_template_name, provider_template_language, provider_template_variables, velocidade, split_messages, " +
+  "canal, email_assunto, email_pre_cabecalho, email_formato, email_html, email_dominio_id, email_remetente, email_nome";
 
 export async function carregarCampanha(
   admin: SupabaseClient,
@@ -117,7 +140,17 @@ function recusaDeTransicao(de: StatusDaCampanha, para: StatusDaCampanha): Recusa
 
 /** O que toda campanha precisa ter antes de qualquer envio — inclusive o de teste. */
 function faltaParaEnviar(c: CampanhaCarregada): Recusa | null {
-  if (c.message_mode === "template") {
+  if (c.canal === "email") {
+    const conteudo = c.email_formato === "html" ? c.email_html : c.message_body;
+    if ((c.email_assunto ?? "").trim() === "" || (conteudo ?? "").trim() === "") {
+      return {
+        ok: false,
+        codigo: "campanha_conteudo_invalido",
+        mensagem: "Escreva o assunto e o e-mail antes de preparar a campanha.",
+        status: 422,
+      };
+    }
+  } else if (c.message_mode === "template") {
     if ((c.provider_template_name ?? "").trim() === "" || (c.provider_template_language ?? "").trim() === "") {
       return {
         ok: false,
@@ -171,7 +204,8 @@ export async function modeloDaCampanha(
     admin,
     {
       organizationId: c.organization_id,
-      channelSessionId: c.channel_session_id,
+      // Modelo só existe no canal WhatsApp, que sempre tem número (CHECK da 9912).
+      channelSessionId: c.channel_session_id!,
       name: c.provider_template_name ?? "",
       language: c.provider_template_language ?? "",
     },
@@ -203,6 +237,14 @@ export async function prepararAcao(
 ): Promise<Desfecho<{ resumo: { total: number; elegiveis: number; excluidos: number } }>> {
   const recusa = recusaDeTransicao(c.status, "preparing") ?? faltaParaEnviar(c);
   if (recusa) return recusa;
+  if (c.canal === "email" && !(c.email_dominio_id && (await dominioVerificado(admin, c.organization_id, c.email_dominio_id)))) {
+    return {
+      ok: false,
+      codigo: "email_dominio_nao_verificado",
+      mensagem: "O domínio de envio ainda não está verificado. Confira os registros DNS em Campanhas › Configuração › E-mail de campanhas.",
+      status: 409,
+    };
+  }
   const doModelo = await modeloDaCampanha(admin, c);
   if (!doModelo.ok) return doModelo;
   if (await jaEnviou(admin, c.id)) {
@@ -235,9 +277,10 @@ export async function prepararAcao(
       campanhaId: c.id,
       organizationId: c.organization_id,
       filtro: c.audience_filter,
-      corpo: c.message_body ?? "",
+      corpo: c.canal === "email" ? textoDoEmailParaConferir(c) : (c.message_body ?? ""),
       contentVersion: c.content_version,
       agora,
+      canal: c.canal,
       ...(doModelo.modelo ? { modelo: doModelo.modelo } : {}),
     });
     if (resumo.total === 0) {
@@ -439,6 +482,15 @@ export async function duplicarAcao(
       teto_horario: c.teto_horario,
       velocidade: c.velocidade,
       split_messages: c.split_messages,
+      // Nautilus (9912): a cópia de uma campanha de e-mail continua de e-mail.
+      canal: c.canal,
+      email_assunto: c.email_assunto,
+      email_pre_cabecalho: c.email_pre_cabecalho,
+      email_formato: c.email_formato,
+      email_html: c.email_html,
+      email_dominio_id: c.email_dominio_id,
+      email_remetente: c.email_remetente,
+      email_nome: c.email_nome,
       created_by: autorId,
       // Nada de destinatário, resultado, agenda ou carimbo de execução: a cópia
       // é uma INTENÇÃO nova, e herdar números faria a tela mostrar entrega de
@@ -572,7 +624,8 @@ export async function testarAcao(
     conteudo = { type: "text", body: render.texto };
   }
 
-  const boundary = await beginServiceAtOrigin(admin, c.organization_id, linha.id, c.channel_session_id);
+  // `testarAcao` é do WhatsApp (o e-mail testa por `testarEmailAcao`): tem número.
+  const boundary = await beginServiceAtOrigin(admin, c.organization_id, linha.id, c.channel_session_id!);
   // O teste divide como a rodada divide (`baloes.ts`): quem testa precisa ver
   // no aparelho os mesmos balões que o destinatário vai receber.
   const baloes = conteudo.type === "text" ? baloesDaCampanha(conteudo.body, c.split_messages === true) : [conteudo.body];

@@ -17,6 +17,7 @@
  * voltar ao rascunho — e isso só vale enquanto nada saiu. O RITMO é a exceção, e
  * ele se edita na própria tela de detalhe, com a campanha em pé.
  */
+import { EdicaoDeEmail } from "./_email";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -77,7 +78,7 @@ export function EditarCampanha({ id }: { id: string }) {
     if (!c || carregado) return;
     const f = (c.audience_filter ?? {}) as Record<string, unknown>;
     setNome(c.name);
-    setCanal(c.channel_session_id);
+    setCanal(c.channel_session_id ?? "");
     setBaseLegal(c.base_legal === "legitimate_interest" ? "legitimate_interest" : "consent");
     setLiaRef(c.lia_ref ?? "");
     setComAlgumaTag(juntar(f.com_alguma_tag));
@@ -138,6 +139,8 @@ export function EditarCampanha({ id }: { id: string }) {
       </div>
     );
   }
+
+  if (c.status === "draft" && c.canal === "email") return <EdicaoDeEmail id={id} campanha={c} />;
 
   if (c.status !== "draft") {
     return (

@@ -4175,6 +4175,10 @@ export type Database = {
       };
       campaign_recipients: {
         Row: {
+          email_id: string | null;
+          clicked_at: string | null;
+          bounced_at: string | null;
+          complained_at: string | null;
           attempt_count: number;
           campaign_id: string;
           cancelled_at: string | null;
@@ -4207,6 +4211,10 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          email_id?: string | null;
+          clicked_at?: string | null;
+          bounced_at?: string | null;
+          complained_at?: string | null;
           attempt_count?: number;
           campaign_id: string;
           cancelled_at?: string | null;
@@ -4238,6 +4246,10 @@ export type Database = {
           variables?: NonNullable<Json>;
         };
         Update: {
+          email_id?: string | null;
+          clicked_at?: string | null;
+          bounced_at?: string | null;
+          complained_at?: string | null;
           attempt_count?: number;
           campaign_id?: string;
           cancelled_at?: string | null;
@@ -4409,12 +4421,20 @@ export type Database = {
       };
       campaigns: {
         Row: {
+          canal: string;
+          email_assunto: string | null;
+          email_pre_cabecalho: string | null;
+          email_formato: string | null;
+          email_html: string | null;
+          email_dominio_id: string | null;
+          email_remetente: string | null;
+          email_nome: string | null;
           agent_id: string | null;
           audience_filter: NonNullable<Json>;
           audience_version: number;
           base_legal: string;
           cancelled_at: string | null;
-          channel_session_id: string;
+          channel_session_id: string | null;
           completed_at: string | null;
           content_version: number;
           created_at: string;
@@ -4454,12 +4474,20 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          canal?: string;
+          email_assunto?: string | null;
+          email_pre_cabecalho?: string | null;
+          email_formato?: string | null;
+          email_html?: string | null;
+          email_dominio_id?: string | null;
+          email_remetente?: string | null;
+          email_nome?: string | null;
           agent_id?: string | null;
           audience_filter?: NonNullable<Json>;
           audience_version?: number;
           base_legal: string;
           cancelled_at?: string | null;
-          channel_session_id: string;
+          channel_session_id?: string | null;
           completed_at?: string | null;
           content_version?: number;
           created_at?: string;
@@ -4498,6 +4526,14 @@ export type Database = {
           velocidade?: string;
         };
         Update: {
+          canal?: string;
+          email_assunto?: string | null;
+          email_pre_cabecalho?: string | null;
+          email_formato?: string | null;
+          email_html?: string | null;
+          email_dominio_id?: string | null;
+          email_remetente?: string | null;
+          email_nome?: string | null;
           agent_id?: string | null;
           audience_filter?: NonNullable<Json>;
           audience_version?: number;
@@ -5938,6 +5974,81 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      email_descadastros: {
+        Row: {
+          campaign_id: string | null;
+          created_at: string;
+          email_hash: string;
+          email_mascarado: string;
+          id: string;
+          motivo: string;
+          organization_id: string;
+        };
+        Insert: {
+          campaign_id?: string | null;
+          created_at?: string;
+          email_hash: string;
+          email_mascarado: string;
+          id?: string;
+          motivo: string;
+          organization_id: string;
+        };
+        Update: {
+          campaign_id?: string | null;
+          created_at?: string;
+          email_hash?: string;
+          email_mascarado?: string;
+          id?: string;
+          motivo?: string;
+          organization_id?: string;
+        };
+        Relationships: [];
+      };
+      email_dominios: {
+        Row: {
+          conferido_em: string | null;
+          created_at: string;
+          created_by: string | null;
+          dominio: string;
+          id: string;
+          organization_id: string;
+          regiao: string | null;
+          registros: Json;
+          resend_domain_id: string;
+          status: string;
+          updated_at: string;
+          verificado_em: string | null;
+        };
+        Insert: {
+          conferido_em?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          dominio: string;
+          id?: string;
+          organization_id: string;
+          regiao?: string | null;
+          registros?: Json;
+          resend_domain_id: string;
+          status?: string;
+          updated_at?: string;
+          verificado_em?: string | null;
+        };
+        Update: {
+          conferido_em?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          dominio?: string;
+          id?: string;
+          organization_id?: string;
+          regiao?: string | null;
+          registros?: Json;
+          resend_domain_id?: string;
+          status?: string;
+          updated_at?: string;
+          verificado_em?: string | null;
+        };
+        Relationships: [];
       };
       contacts: {
         Row: {
