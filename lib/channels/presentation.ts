@@ -16,6 +16,8 @@ export function channelBrand(
     // Nautilus: o chat do site.
     case "site":
       return "site";
+    case "email":
+      return "email";
     default:
       return "unknown";
   }

@@ -52,7 +52,7 @@
  * resíduo de falso-positivo ACEITO — congelado, não escondido. Regressão reprova o CI.
  */
 import { TOOL_CATALOG, catalogEntry } from '@/lib/mcp/tools/catalog';
-import { CHANNEL_CAPABILITIES, CHANNEL_PROVIDER_SITE } from '@/lib/channels/capabilities';
+import { CHANNEL_CAPABILITIES, CHANNEL_PROVIDER_EMAIL, CHANNEL_PROVIDER_SITE } from '@/lib/channels/capabilities';
 
 /** Categoria da regra que pegou o termo — vai ao trace (rótulo nosso, nunca o corpo). */
 export type CategoriaVazamento = 'snake_case' | 'tool' | 'papel' | 'arquitetura' | 'erro_cru';
@@ -134,10 +134,12 @@ const PALAVRAS_ARQUITETURA = [
  * mentindo. `lib/channels/capabilities.ts` importa só tipos — não arrasta peso
  * para dentro deste módulo puro.
  */
-// Nautilus: o provider do chat do site tem o nome de uma palavra comum do
-// português ("pelo site"). Como vocabulário interno ele barraria fala legítima,
+// Nautilus: os providers do chat do site e do e-mail têm nome de palavra comum
+// ("pelo site", "por email"). Como vocabulário interno ele barraria fala legítima,
 // e não é segredo de arquitetura nenhum: fica de fora da lista.
-const PROVIDERES_DE_CANAL = Object.keys(CHANNEL_CAPABILITIES).filter((p) => p !== CHANNEL_PROVIDER_SITE);
+const PROVIDERES_DE_CANAL = Object.keys(CHANNEL_CAPABILITIES).filter(
+  (p) => p !== CHANNEL_PROVIDER_SITE && p !== CHANNEL_PROVIDER_EMAIL,
+);
 
 /**
  * (C) PAPEL/PERMISSÃO — o vocabulário de controle de acesso. Nenhuma destas é palavra

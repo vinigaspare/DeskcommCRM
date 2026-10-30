@@ -108,8 +108,8 @@ describe("o banco: migration 9904 × baseline", () => {
   });
 
   it("os três CHECKs aceitam site no bloco único do baseline", () => {
-    expect(baseline).toContain("'datafy'::text, 'site'::text]");
+    expect(baseline).toContain("'datafy'::text, 'site'::text");
     expect(baseline).toContain("(provider = 'site')");
-    expect(baseline).toContain("check (channel in ('whatsapp', 'instagram', 'facebook', 'site'))");
+    expect(baseline).toMatch(/check \(channel in \('whatsapp', 'instagram', 'facebook', 'site'/);
   });
 });

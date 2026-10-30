@@ -72,6 +72,9 @@ CRONS="
 # A MENSAGEM AGENDADA PELO ATENDENTE (Nautilus). Minuto a minuto porque quem
 # agenda escolhe o minuto. Barata: só lê o que já venceu e ainda não saiu.
 * * * * *|45|api/v1/cron/scheduled-messages
+# O E-MAIL (Nautilus). Minuto a minuto: o cliente que escreve espera resposta
+# rápida, e a rodada só lê o que chegou depois da última leitura de cada caixa.
+* * * * *|55|api/v1/cron/email-inbound
 */5 * * * *|60|api/v1/cron/webhook-log-retention
 */5 * * * *|45|api/v1/cron/channel-health
 # A JANELA DE MANUTENÇÃO (#2388). Minuto a minuto porque o que ela decide é a

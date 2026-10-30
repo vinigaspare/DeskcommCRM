@@ -9428,14 +9428,20 @@ alter table public.channel_sessions
   add column if not exists datafy_waba_id text,
   add column if not exists datafy_token_encrypted bytea;
 
+-- Nautilus (migration 9905): a caixa de e-mail conectada por IMAP/SMTP. Aqui,
+-- antes do CHECK de referência que exige `email_address` para o provider.
+alter table public.channel_sessions
+  add column if not exists email_address text,
+  add column if not exists email_password_encrypted bytea;
+
 alter table public.channel_sessions
   drop constraint if exists channel_sessions_provider_check;
 
 alter table public.channel_sessions
   add constraint channel_sessions_provider_check
-  -- 'wacalls' (0233), 'zernio_social' (0368), 'datafy' (0387) e 'site' (9904,
-  -- Nautilus) somados AQUI — UM bloco só por constraint.
-  check (provider = any (array['waha'::text, 'meta_cloud'::text, 'zernio'::text, 'wacalls'::text, 'zernio_social'::text, 'datafy'::text, 'site'::text]));
+  -- 'wacalls' (0233), 'zernio_social' (0368), 'datafy' (0387), 'site' (9904) e
+  -- 'email' (9905), os dois últimos do Nautilus, somados AQUI — UM bloco só.
+  check (provider = any (array['waha'::text, 'meta_cloud'::text, 'zernio'::text, 'wacalls'::text, 'zernio_social'::text, 'datafy'::text, 'site'::text, 'email'::text]));
 
 alter table public.channel_sessions
   drop constraint if exists channel_sessions_provider_ref_check;
@@ -9451,7 +9457,9 @@ alter table public.channel_sessions
     (provider = 'datafy'     and datafy_phone_number_id is not null) or
     -- 'site' (9904, Nautilus): o chat do site endereça pela chave pública
     -- `webhook_path_token`, que toda sessão já tem; não há coluna própria.
-    (provider = 'site')
+    (provider = 'site') or
+    -- 'email' (9905, Nautilus): a caixa conectada endereça pelo próprio endereço.
+    (provider = 'email'      and email_address         is not null)
   );
 
 comment on column public.channel_sessions.zernio_account_id is
@@ -35371,9 +35379,9 @@ comment on column public.contacts.social_identity is
 -- apêndice não tocava constraint nenhuma, e toda VPS de cliente batia 23514 na
 -- primeira conexão de rede social.
 alter table public.conversations drop constraint if exists conversations_channel_check;
--- 'site' (9904, Nautilus): o chat do site.
+-- 'site' (9904) e 'email' (9905), do Nautilus: o chat do site e o e-mail.
 alter table public.conversations add constraint conversations_channel_check
-  check (channel in ('whatsapp', 'instagram', 'facebook', 'site'));
+  check (channel in ('whatsapp', 'instagram', 'facebook', 'site', 'email'));
 
 
 -- APÊNDICE 20260921030100_0369_prospeccao_nativa.sql

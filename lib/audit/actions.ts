@@ -1394,6 +1394,10 @@ export const AUDIT_ACTIONS = [
   // Nautilus: o chat do site (criar o canal e trocar a aparência).
   "site_chat.created",
   "site_chat.updated",
+  // Nautilus: o e-mail como canal (conectar e desconectar a caixa; rodada de leitura).
+  "email_channel.connected",
+  "email_channel.disconnected",
+  "cron.email_inbound",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

@@ -49,6 +49,8 @@ const FONTE: Record<ProviderDeMensagem, FonteDeTemplates | null> = {
   datafy: "graph",
   // Nautilus: o chat do site manda texto livre a qualquer hora, sem modelo.
   site: null,
+  // Nautilus: o e-mail também não usa modelo aprovado.
+  email: null,
 };
 
 /** `null` quando este canal não trabalha com definições aprovadas. */

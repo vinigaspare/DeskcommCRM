@@ -23,11 +23,13 @@
 import { describe, expect, it } from "vitest";
 
 import { detectarVazamentoInterno } from "@/lib/agent-engine/guardrails/vazamento-interno";
-import { CHANNEL_CAPABILITIES, CHANNEL_PROVIDER_SITE } from "@/lib/channels/capabilities";
+import { CHANNEL_CAPABILITIES, CHANNEL_PROVIDER_EMAIL, CHANNEL_PROVIDER_SITE } from "@/lib/channels/capabilities";
 
 // Nautilus: o provider do chat do site é a palavra comum "site" e fica de fora
 // do detector de propósito (ver `vazamento-interno.ts`); o teste abaixo prova.
-const PROVIDERS = Object.keys(CHANNEL_CAPABILITIES).filter((p) => p !== CHANNEL_PROVIDER_SITE);
+const PROVIDERS = Object.keys(CHANNEL_CAPABILITIES).filter(
+  (p) => p !== CHANNEL_PROVIDER_SITE && p !== CHANNEL_PROVIDER_EMAIL,
+);
 
 describe("nome de provider de canal é vazamento", () => {
   /**
@@ -41,6 +43,7 @@ describe("nome de provider de canal é vazamento", () => {
 
   it("⛔ CONTROLE: a palavra comum do chat do site não é barrada", () => {
     expect(detectarVazamentoInterno("Recebi sua mensagem pelo site e já te respondo").achou).toBe(false);
+    expect(detectarVazamentoInterno("Te mando os detalhes por email ainda hoje").achou).toBe(false);
   });
 
   it.each(PROVIDERS)("barra o nome do provider: %s", (p) => {

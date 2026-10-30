@@ -19,6 +19,7 @@ import {
   type ChannelSession,
 } from "@/hooks/channels/useChannelSessions";
 import {
+  CHANNEL_PROVIDER_EMAIL,
   CHANNEL_PROVIDER_SITE,
   CHANNEL_PROVIDER_SOCIAL,
   DEFAULT_CHANNEL_PROVIDER,
@@ -231,7 +232,10 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
   // social aqui (como a tela já faz) evita um botão que pede ids que ninguém vê.
   // Nautilus: o chat do site também fica fora, com tela própria em Configurações.
   const list = (sessions ?? []).filter(
-    (session) => session.provider !== CHANNEL_PROVIDER_SOCIAL && session.provider !== CHANNEL_PROVIDER_SITE,
+    (session) =>
+      session.provider !== CHANNEL_PROVIDER_SOCIAL &&
+      session.provider !== CHANNEL_PROVIDER_SITE &&
+      session.provider !== CHANNEL_PROVIDER_EMAIL,
   );
   /** Alvo de cada botão de lote — os dois só existem quando têm o que fazer. */
   const paraPausar = list.filter((c) => !canalDesativado(c.metadata));

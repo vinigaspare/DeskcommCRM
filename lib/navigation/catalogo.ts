@@ -999,7 +999,17 @@ export const NAV_CATALOG = [
     group: "organizacao",
     section: "Sua empresa",
     minRole: "manager",
+  },  {
+    // Nautilus: a caixa de e-mail da empresa como canal de atendimento.
+    href: "/app/settings/email",
+    label: "E-mail",
+    description: "Conecte a caixa de e-mail da empresa e responda os e-mails junto com o WhatsApp.",
+    icon: "PaperPlaneTilt",
+    group: "organizacao",
+    section: "Sua empresa",
+    minRole: "manager",
   },
+
 
   {
     // A porta do freio POR EMPRESA do passo `ai_decide` (issue #2367). O #2228

@@ -5039,6 +5039,8 @@ export type Database = {
           datafy_token_encrypted: string | null;
           datafy_waba_id: string | null;
           display_name: string | null;
+          email_address: string | null;
+          email_password_encrypted: string | null;
           engine: string;
           id: string;
           is_warmup_complete: boolean | null;
@@ -5079,6 +5081,8 @@ export type Database = {
           datafy_token_encrypted?: string | null;
           datafy_waba_id?: string | null;
           display_name?: string | null;
+          email_address?: string | null;
+          email_password_encrypted?: string | null;
           engine?: string;
           id?: string;
           is_warmup_complete?: never;
@@ -5118,6 +5122,8 @@ export type Database = {
           datafy_token_encrypted?: string | null;
           datafy_waba_id?: string | null;
           display_name?: string | null;
+          email_address?: string | null;
+          email_password_encrypted?: string | null;
           engine?: string;
           id?: string;
           is_warmup_complete?: never;

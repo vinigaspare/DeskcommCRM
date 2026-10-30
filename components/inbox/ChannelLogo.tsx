@@ -1,6 +1,6 @@
 "use client";
 
-import { ChatCircle, Globe, InstagramLogo, MessengerLogo, WhatsappLogo } from "@/lib/ui/icons";
+import { ChatCircle, EnvelopeSimple, Globe, InstagramLogo, MessengerLogo, WhatsappLogo } from "@/lib/ui/icons";
 import { channelBrand } from "@/lib/channels/presentation";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,7 @@ const brands = {
   messenger: { Icon: MessengerLogo, label: "Messenger", color: "text-[#0866ff] dark:text-[#60a5fa]" },
   // Nautilus: o chat do site.
   site: { Icon: Globe, label: "Chat do site", color: "text-primary" },
+  email: { Icon: EnvelopeSimple, label: "E-mail", color: "text-primary" },
   unknown: { Icon: ChatCircle, label: "Canal", color: "text-muted-foreground" },
 };
 
@@ -22,7 +23,8 @@ export function ChannelLogo({ channel, size = 18, className }: {
 }) {
   const t = useT();
   const { Icon, label, color } = brands[channelBrand(channel)];
-  const name = label === "Canal" ? t("Canal") : label === "Chat do site" ? t("Chat do site") : label;
+  const name =
+    label === "Canal" ? t("Canal") : label === "Chat do site" ? t("Chat do site") : label === "E-mail" ? t("E-mail") : label;
   return <span role="img" aria-label={name} title={name} className={cn("inline-flex shrink-0 items-center justify-center", color, className)}>
     <Icon size={size} weight="fill" aria-hidden />
   </span>;

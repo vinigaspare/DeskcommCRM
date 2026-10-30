@@ -69,8 +69,16 @@ export const ORIGEM_DO_CHAT_DO_SITE: OrigemDoNascimento = {
   motivo: "primeira mensagem recebida no chat do site",
 };
 
+/** Nautilus: o negócio que nasce de um e-mail recebido. */
+export const ORIGEM_DO_EMAIL: OrigemDoNascimento = {
+  rotulo: "E-mail",
+  source: "email",
+  motivo: "primeiro e-mail recebido",
+};
+
 export function origemDoNegocioPeloCanal(canal: string | null | undefined): OrigemDoNascimento {
   if (canal === "site") return ORIGEM_DO_CHAT_DO_SITE;
+  if (canal === "email") return ORIGEM_DO_EMAIL;
   const rede = SOCIAL_NETWORKS.find((r) => r.inbox && r.id === canal);
   if (!rede) return ORIGEM_DO_WHATSAPP;
   return {

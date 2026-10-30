@@ -74,6 +74,20 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
   //
   // O detalhe que engana: mandar um template NÃO abre a janela. Só o cliente
   // abre, respondendo. Quem ler o 200 como "enviado" acha que funciona.
+  // Nautilus: o e-mail pela caixa da empresa. Texto livre a qualquer hora, sem
+  // risco de banimento; o intervalo mínimo poupa o limite de envio do provedor.
+  email: {
+    freeformOutsideWindow: true,
+    requiresTemplates: false,
+    canManageTemplates: false,
+    banRisk: false,
+    minIntervalMs: 2000,
+    voiceNote: "server-convert",
+    groups: "none",
+    costPerMessage: false,
+    alteraMensagemEnviada: false,
+    phonebook: false,
+  },
   // Nautilus: o chat do site. Sem janela nem modelo (o visitante lê no widget
   // quando quiser), sem risco de banimento, sem grupo e sem agenda de aparelho.
   site: {
@@ -170,6 +184,11 @@ export const CHANNEL_PROVIDER_WACALLS: ChannelProvider = "wacalls";
  * a resposta fica gravada para o widget buscar; não há telefone nem janela.
  */
 export const CHANNEL_PROVIDER_SITE: ChannelProvider = "site";
+/**
+ * Nautilus: o e-mail. A empresa conecta a própria caixa (IMAP para ler, SMTP
+ * para responder); não há telefone nem janela.
+ */
+export const CHANNEL_PROVIDER_EMAIL: ChannelProvider = "email";
 
 /**
  * O provider em que o NÚMERO é a conexão: pareado por QR, a linha só vira
@@ -202,6 +221,7 @@ export const PROVIDERS_DE_MENSAGEM = [
   "zernio_social",
   "datafy",
   "site",
+  "email",
 ] as const satisfies readonly ProviderDeMensagem[];
 
 /**
@@ -223,7 +243,7 @@ export const PROVIDERS_DE_TELEFONE = [
   "meta_cloud",
   "zernio",
   "datafy",
-] as const satisfies readonly Exclude<(typeof PROVIDERS_DE_MENSAGEM)[number], "zernio_social" | "site">[];
+] as const satisfies readonly Exclude<(typeof PROVIDERS_DE_MENSAGEM)[number], "zernio_social" | "site" | "email">[];
 
 /**
  * `true` quando a linha de `channel_sessions` é um canal de mensagem.

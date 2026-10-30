@@ -45,6 +45,8 @@ export const CANAIS_DE_CONVERSA = [
   // Nautilus: o chat do site (migration 9904). Também escrito à mão: não é rede
   // social nem passa pelo intermediário.
   "site",
+  // Nautilus: o e-mail (migration 9905).
+  "email",
 ] as const satisfies readonly string[];
 
 export type CanalDeConversa = (typeof CANAIS_DE_CONVERSA)[number];
