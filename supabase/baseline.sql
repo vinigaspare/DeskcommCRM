@@ -70194,7 +70194,7 @@ on conflict (id) do update
 notify pgrst, 'reload schema';
 
 -- ---- mensagem agendada que se repete (migration 9910) ----
--- Espelho de supabase/migrations/20261030170000_9910_mensagem_agendada_que_se_repete.sql, da linha 3 em diante.
+-- Espelho de supabase/migrations/20261030200000_9910_mensagem_agendada_que_se_repete.sql, da linha 3 em diante.
 alter table public.scheduled_messages
   add column if not exists repeticao text,
   add column if not exists serie_id uuid;
@@ -70218,7 +70218,7 @@ comment on column public.scheduled_messages.serie_id is
 notify pgrst, 'reload schema';
 
 -- ---- visões salvas em Contatos (migration 9911) ----
--- Espelho de supabase/migrations/20261030170100_9911_visoes_salvas_em_contatos.sql, da linha 3 em diante.
+-- Espelho de supabase/migrations/20261030200100_9911_visoes_salvas_em_contatos.sql, da linha 3 em diante.
 alter table public.saved_views
   drop constraint if exists saved_views_tela_conhecida;
 alter table public.saved_views

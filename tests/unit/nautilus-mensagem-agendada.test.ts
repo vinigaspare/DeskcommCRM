@@ -93,7 +93,7 @@ describe("a rodada e a série (amarração no código)", () => {
   const raiz = join(__dirname, "..", "..");
   const rodada = readFileSync(join(raiz, "lib/mensagens-agendadas/rodada.ts"), "utf8");
   const migration = readFileSync(
-    join(raiz, "supabase/migrations/20261030170000_9910_mensagem_agendada_que_se_repete.sql"),
+    join(raiz, "supabase/migrations/20261030200000_9910_mensagem_agendada_que_se_repete.sql"),
     "utf8",
   );
   const baseline = readFileSync(join(raiz, "supabase/baseline.sql"), "utf8");
