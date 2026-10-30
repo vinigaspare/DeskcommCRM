@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CampoDaMensagem } from "@/components/chat-da-equipe/CampoDaMensagem";
 import { MensagemDoChat } from "@/components/chat-da-equipe/MensagemDoChat";
+import { FotoDaPessoa } from "@/components/equipe/FotoDaPessoa";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,16 +24,23 @@ import {
   useMensagensDoCanal,
 } from "@/hooks/chat-da-equipe/useChatDaEquipe";
 import { useT } from "@/hooks/i18n/useT";
-import { normalizarNomeDoCanal, type MensagemComFio } from "@/lib/chat-da-equipe/regras";
+import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
+import {
+  normalizarNomeDoCanal,
+  outraPessoa,
+  type MensagemComFio,
+} from "@/lib/chat-da-equipe/regras";
+import { rotuloDoAtendente } from "@/lib/users/rotulo-do-atendente";
 import { Archive, CaretLeft, Plus, X } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
 /**
  * Nautilus: a tela do chat da equipe.
  *
- * Três colunas no computador (canais, conversa do canal, fio aberto) e uma por
- * vez no celular. O canal e o fio abertos moram no endereço (`?canal=&fio=`),
- * que é o mesmo link que o aviso de menção abre.
+ * Três colunas no computador (canais e mensagens diretas, conversa aberta, fio
+ * aberto) e uma por vez no celular. O canal e o fio abertos moram no endereço
+ * (`?canal=&fio=`), que é o mesmo link que o aviso de menção abre. A conversa
+ * direta é um canal de duas pessoas: abre pela lista de colegas, com a foto.
  */
 export function ChatDaEquipeClient() {
   const t = useT();
@@ -46,16 +54,38 @@ export function ChatDaEquipeClient() {
   const [verArquivados, setVerArquivados] = useState(false);
   const [criando, setCriando] = useState(false);
   const lista = useCanaisDoChat(verArquivados);
-  const canais = lista.data?.canais ?? [];
+  const todos = lista.data?.canais ?? [];
+  const canais = todos.filter((c) => c.tipo !== "direta");
+  const diretas = todos.filter((c) => c.tipo === "direta");
   const arquivados = lista.data?.arquivados ?? [];
-  const canalId = canalNaUrl ?? canais[0]?.id ?? null;
-  const canalDaLista = canais.find((c) => c.id === canalId) ?? arquivados.find((c) => c.id === canalId) ?? null;
+  const canalId = canalNaUrl ?? todos.find((c) => c.tipo !== "direta")?.id ?? null;
+  const canalDaLista =
+    todos.find((c) => c.id === canalId) ?? arquivados.find((c) => c.id === canalId) ?? null;
+
+  // Os colegas, com nome e foto: a lista das diretas e a foto de cada mensagem.
+  const membros = useAssignableMembers(true);
+  const pessoas = new Map(
+    (membros.data ?? []).map((m) => [m.user_id, { nome: m.full_name, foto: m.avatar_url ?? null }]),
+  );
+  const colegas = (membros.data ?? [])
+    .filter((m) => m.user_id !== eu.id)
+    .toSorted((a, b) => rotuloDoAtendente(a.full_name, t).localeCompare(rotuloDoAtendente(b.full_name, t)));
 
   const pagina = useMensagensDoCanal(canalId);
   const canal = pagina.data?.canal ?? canalDaLista;
   const arquivado = !!canal?.arquivado_em;
   const fio = useFioDaMensagem(fioId);
-  const { criarCanal, arquivarCanal, enviar, marcarLido } = useAcoesDoChat();
+  const { criarCanal, arquivarCanal, abrirDireta, enviar, marcarLido } = useAcoesDoChat();
+  const direta = canal?.tipo === "direta";
+  const com = canal ? outraPessoa(canal, eu.id) : null;
+  const nomeDeCom = com ? rotuloDoAtendente(pessoas.get(com)?.nome ?? null, t) : "";
+  const titulo = direta ? nomeDeCom : canal ? `# ${canal.nome}` : "";
+
+  function conversarCom(userId: string) {
+    const ja = diretas.find((d) => d.com === userId);
+    if (ja) return irPara(ja.id, null);
+    abrirDireta.mutate(userId, { onSuccess: (nova) => irPara(nova.id, null) });
+  }
 
   function irPara(novoCanal: string | null, novoFio: string | null) {
     const q = new URLSearchParams();
@@ -66,7 +96,11 @@ export function ChatDaEquipeClient() {
   }
 
   // Páginas mais antigas, pedidas pelo botão, ficam guardadas por canal.
-  const [anteriores, setAnteriores] = useState<{ canalId: string; mensagens: MensagemComFio[]; temMais: boolean }>({
+  const [anteriores, setAnteriores] = useState<{
+    canalId: string;
+    mensagens: MensagemComFio[];
+    temMais: boolean;
+  }>({
     canalId: "",
     mensagens: [],
     temMais: true,
@@ -80,7 +114,8 @@ export function ChatDaEquipeClient() {
     const ids = new Set(recentes.map((m) => m.id));
     return [...antigasDoCanal.filter((m) => !ids.has(m.id)), ...recentes];
   }, [pagina.data, antigasDoCanal]);
-  const temMais = anteriores.canalId === canalId ? anteriores.temMais : (pagina.data?.tem_mais ?? false);
+  const temMais =
+    anteriores.canalId === canalId ? anteriores.temMais : (pagina.data?.tem_mais ?? false);
   const [buscandoAnteriores, setBuscandoAnteriores] = useState(false);
 
   async function verAnteriores() {
@@ -89,7 +124,11 @@ export function ChatDaEquipeClient() {
     setBuscandoAnteriores(true);
     try {
       const mais = await buscarMensagensAnteriores(canalId, primeira.created_at);
-      setAnteriores({ canalId, mensagens: [...mais.mensagens, ...antigasDoCanal], temMais: mais.tem_mais });
+      setAnteriores({
+        canalId,
+        mensagens: [...mais.mensagens, ...antigasDoCanal],
+        temMais: mais.tem_mais,
+      });
     } finally {
       setBuscandoAnteriores(false);
     }
@@ -144,7 +183,7 @@ export function ChatDaEquipeClient() {
     }
   }
 
-  const podeArquivar = !!canal && (lista.data?.gerencia || canal.criado_por === eu.id);
+  const podeArquivar = !!canal && !direta && (lista.data?.gerencia || canal.criado_por === eu.id);
 
   return (
     <div className="flex h-[calc(100dvh-8rem)] min-h-[420px] overflow-hidden rounded-lg border border-border bg-background md:h-[calc(100dvh-7rem)]">
@@ -154,16 +193,23 @@ export function ChatDaEquipeClient() {
           "w-full shrink-0 flex-col border-r border-border md:flex md:w-60",
           canalNaUrl ? "hidden" : "flex",
         )}
-        aria-label={t("Canais")}
+        aria-label={t("Canais e mensagens diretas")}
       >
         <div className="flex items-center justify-between px-3 py-3">
           <h1 className="text-sm font-semibold">{t("Chat da equipe")}</h1>
-          <Button size="icon" variant="ghost" aria-label={t("Novo canal")} onClick={() => setCriando(true)}>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={t("Novo canal")}
+            onClick={() => setCriando(true)}
+          >
             <Plus size={16} aria-hidden />
           </Button>
         </div>
         <nav className="flex-1 overflow-y-auto px-2 pb-3">
-          {lista.isLoading && <p className="px-2 text-xs text-muted-foreground">{t("Carregando…")}</p>}
+          {lista.isLoading && (
+            <p className="px-2 text-xs text-muted-foreground">{t("Carregando…")}</p>
+          )}
           <ul className="space-y-0.5">
             {canais.map((c) => (
               <li key={c.id}>
@@ -174,7 +220,9 @@ export function ChatDaEquipeClient() {
                   aria-current={c.id === canalId ? "page" : undefined}
                   className={cn(
                     "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm",
-                    c.id === canalId ? "bg-accent text-accent-foreground" : "hover:bg-surface-elevated",
+                    c.id === canalId
+                      ? "bg-accent text-accent-foreground"
+                      : "hover:bg-surface-elevated",
                     c.nao_lidas > 0 && c.id !== canalId && "font-semibold",
                   )}
                 >
@@ -213,7 +261,9 @@ export function ChatDaEquipeClient() {
           {verArquivados && (
             <ul className="mt-1 space-y-0.5">
               {arquivados.length === 0 && (
-                <li className="px-2 text-xs text-muted-foreground">{t("Nenhum canal arquivado.")}</li>
+                <li className="px-2 text-xs text-muted-foreground">
+                  {t("Nenhum canal arquivado.")}
+                </li>
               )}
               {arquivados.map((c) => (
                 <li key={c.id}>
@@ -232,6 +282,53 @@ export function ChatDaEquipeClient() {
               ))}
             </ul>
           )}
+
+          <h2 className="mt-5 px-2 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {t("Mensagens diretas")}
+          </h2>
+          {membros.isLoading && (
+            <p className="px-2 text-xs text-muted-foreground">{t("Carregando…")}</p>
+          )}
+          {!membros.isLoading && colegas.length === 0 && (
+            <p className="px-2 text-xs text-muted-foreground">
+              {t("Ninguém mais na equipe por enquanto.")}
+            </p>
+          )}
+          <ul className="space-y-0.5">
+            {colegas.map((p) => {
+              const conversa = diretas.find((d) => d.com === p.user_id);
+              const aberta = !!conversa && conversa.id === canalId;
+              const naoLidas = conversa && !aberta ? conversa.nao_lidas : 0;
+              return (
+                <li key={p.user_id}>
+                  <button
+                    type="button"
+                    data-testid="direta-do-chat"
+                    disabled={abrirDireta.isPending}
+                    onClick={() => conversarCom(p.user_id)}
+                    aria-current={aberta ? "page" : undefined}
+                    className={cn(
+                      "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm",
+                      aberta ? "bg-accent text-accent-foreground" : "hover:bg-surface-elevated",
+                      naoLidas > 0 && "font-semibold",
+                    )}
+                  >
+                    <FotoDaPessoa
+                      nome={p.full_name}
+                      url={p.avatar_url}
+                      className="h-6 w-6 text-[10px]"
+                    />
+                    <span className="truncate">{rotuloDoAtendente(p.full_name, t)}</span>
+                    {naoLidas > 0 && (
+                      <span className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-semibold text-white tabular-nums">
+                        {naoLidas > 99 ? "99+" : naoLidas}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </nav>
       </aside>
 
@@ -243,7 +340,7 @@ export function ChatDaEquipeClient() {
           // abaixo disso o fio toma o lugar dela, e o X do fio volta.
           fioId ? "hidden xl:flex" : canalNaUrl ? "flex" : "hidden md:flex",
         )}
-        aria-label={canal ? `# ${canal.nome}` : t("Canal")}
+        aria-label={canal ? titulo : t("Canal")}
       >
         {canal ? (
           <>
@@ -257,10 +354,24 @@ export function ChatDaEquipeClient() {
               >
                 <CaretLeft size={16} aria-hidden />
               </Button>
+              {direta && (
+                <FotoDaPessoa
+                  nome={pessoas.get(com ?? "")?.nome}
+                  url={pessoas.get(com ?? "")?.foto}
+                />
+              )}
               <div className="min-w-0 flex-1">
-                <h2 className="truncate text-sm font-semibold"># {canal.nome}</h2>
-                {canal.descricao && (
-                  <p className="truncate text-xs text-muted-foreground">{t(canal.descricao)}</p>
+                <h2 className="truncate text-sm font-semibold" data-testid="titulo-da-conversa">
+                  {titulo}
+                </h2>
+                {direta ? (
+                  <p className="truncate text-xs text-muted-foreground">
+                    {t("Conversa direta, só vocês dois veem.")}
+                  </p>
+                ) : (
+                  canal.descricao && (
+                    <p className="truncate text-xs text-muted-foreground">{t(canal.descricao)}</p>
+                  )
                 )}
               </div>
               {podeArquivar && (
@@ -292,15 +403,24 @@ export function ChatDaEquipeClient() {
             <div ref={rolagem} className="flex-1 space-y-0.5 overflow-y-auto py-2">
               {temMais && mensagens.length > 0 && (
                 <div className="px-3 pb-2 text-center">
-                  <Button size="sm" variant="ghost" disabled={buscandoAnteriores} onClick={() => void verAnteriores()}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={buscandoAnteriores}
+                    onClick={() => void verAnteriores()}
+                  >
                     {t("Ver mensagens anteriores")}
                   </Button>
                 </div>
               )}
-              {pagina.isLoading && <p className="px-3 text-xs text-muted-foreground">{t("Carregando…")}</p>}
+              {pagina.isLoading && (
+                <p className="px-3 text-xs text-muted-foreground">{t("Carregando…")}</p>
+              )}
               {!pagina.isLoading && mensagens.length === 0 && (
                 <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-                  {t("Nada por aqui ainda. Escreva a primeira mensagem do canal.")}
+                  {direta
+                    ? t("Nada por aqui ainda. Comece a conversa.")
+                    : t("Nada por aqui ainda. Escreva a primeira mensagem do canal.")}
                 </p>
               )}
               {mensagens.map((m) => (
@@ -309,20 +429,30 @@ export function ChatDaEquipeClient() {
                   mensagem={m}
                   fio={{ respostas: m.respostas, ultima_resposta_em: m.ultima_resposta_em }}
                   destacada={m.id === fio.data?.mensagem.id}
+                  foto={pessoas.get(m.autor_id ?? "")?.foto}
                   onAbrirFio={() => irPara(canal.id, m.id)}
                 />
               ))}
             </div>
             <CampoDaMensagem
-              placeholder={arquivado ? t("Canal arquivado") : `${t("Mensagem em")} #${canal.nome}`}
+              placeholder={
+                arquivado
+                  ? t("Canal arquivado")
+                  : direta
+                    ? `${t("Mensagem para")} ${nomeDeCom}`
+                    : `${t("Mensagem em")} #${canal.nome}`
+              }
               desabilitado={arquivado}
               enviando={enviar.isPending}
               onEnviar={mandarNoCanal}
+              mencionaveis={direta && com ? [com] : undefined}
             />
           </>
         ) : (
           <div className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
-            {lista.isLoading ? t("Carregando…") : t("Escolha um canal para conversar.")}
+            {lista.isLoading
+              ? t("Carregando…")
+              : t("Escolha um canal ou um colega para conversar.")}
           </div>
         )}
       </section>
@@ -335,23 +465,39 @@ export function ChatDaEquipeClient() {
         >
           <header className="flex items-center justify-between border-b border-border px-3 py-2">
             <h2 className="text-sm font-semibold">{t("Conversa em fio")}</h2>
-            <Button size="icon" variant="ghost" aria-label={t("Fechar o fio")} onClick={() => irPara(canalId, null)}>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={t("Fechar o fio")}
+              onClick={() => irPara(canalId, null)}
+            >
               <X size={16} aria-hidden />
             </Button>
           </header>
           <div className="flex-1 overflow-y-auto py-2">
-            {fio.isLoading && <p className="px-3 text-xs text-muted-foreground">{t("Carregando…")}</p>}
-            {fio.isError && <p className="px-3 text-xs text-muted-foreground">{t("Mensagem não encontrada.")}</p>}
+            {fio.isLoading && (
+              <p className="px-3 text-xs text-muted-foreground">{t("Carregando…")}</p>
+            )}
+            {fio.isError && (
+              <p className="px-3 text-xs text-muted-foreground">{t("Mensagem não encontrada.")}</p>
+            )}
             {fio.data && (
               <>
-                <MensagemDoChat mensagem={fio.data.mensagem} />
+                <MensagemDoChat
+                  mensagem={fio.data.mensagem}
+                  foto={pessoas.get(fio.data.mensagem.autor_id ?? "")?.foto}
+                />
                 <p className="mx-3 my-2 border-b border-border pb-1 text-xs text-muted-foreground">
                   {fio.data.respostas.length === 1
                     ? t("1 resposta")
                     : `${fio.data.respostas.length} ${t("respostas")}`}
                 </p>
                 {fio.data.respostas.map((r) => (
-                  <MensagemDoChat key={r.id} mensagem={r} />
+                  <MensagemDoChat
+                    key={r.id}
+                    mensagem={r}
+                    foto={pessoas.get(r.autor_id ?? "")?.foto}
+                  />
                 ))}
               </>
             )}
@@ -361,6 +507,7 @@ export function ChatDaEquipeClient() {
             desabilitado={arquivado || !fio.data}
             enviando={enviar.isPending}
             onEnviar={mandarNoFio}
+            mencionaveis={direta && com ? [com] : undefined}
           />
         </aside>
       )}
@@ -407,7 +554,9 @@ function NovoCanal({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("Novo canal")}</DialogTitle>
-          <DialogDescription>{t("Um assunto por canal: vendas, pós-venda, plantão.")}</DialogDescription>
+          <DialogDescription>
+            {t("Um assunto por canal: vendas, pós-venda, plantão.")}
+          </DialogDescription>
         </DialogHeader>
         <form
           className="space-y-3"
@@ -418,7 +567,12 @@ function NovoCanal({
         >
           <label className="block space-y-1 text-sm">
             <span>{t("Nome do canal")}</span>
-            <Input value={nome} maxLength={40} onChange={(e) => setNome(e.target.value)} autoFocus />
+            <Input
+              value={nome}
+              maxLength={40}
+              onChange={(e) => setNome(e.target.value)}
+              autoFocus
+            />
             {nome && normalizado !== nome && (
               <span className="block text-xs text-muted-foreground">
                 {t("Fica assim:")} #{normalizado || "…"}
@@ -427,7 +581,11 @@ function NovoCanal({
           </label>
           <label className="block space-y-1 text-sm">
             <span>{t("Para que serve (opcional)")}</span>
-            <Input value={descricao} maxLength={200} onChange={(e) => setDescricao(e.target.value)} />
+            <Input
+              value={descricao}
+              maxLength={200}
+              onChange={(e) => setDescricao(e.target.value)}
+            />
           </label>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onFechar}>

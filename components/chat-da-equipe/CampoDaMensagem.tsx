@@ -15,6 +15,8 @@ interface Props {
   enviando?: boolean;
   /** Recebe o corpo já com as menções gravadas; devolve se deu certo, para limpar o campo. */
   onEnviar: (corpo: string) => Promise<boolean>;
+  /** Na conversa direta, só estas pessoas aparecem no `@`. */
+  mencionaveis?: readonly string[];
 }
 
 /**
@@ -23,7 +25,7 @@ interface Props {
  * A menção é a MESMA da nota interna: `@` abre a lista de colegas, o campo
  * mostra o nome e o id entra no corpo só na hora de mandar (`embutirMencoes`).
  */
-export function CampoDaMensagem({ placeholder, desabilitado, enviando, onEnviar }: Props) {
+export function CampoDaMensagem({ placeholder, desabilitado, enviando, onEnviar, mencionaveis }: Props) {
   const t = useT();
   const eu = useUser();
   const ta = useRef<HTMLTextAreaElement>(null);
@@ -35,7 +37,9 @@ export function CampoDaMensagem({ placeholder, desabilitado, enviando, onEnviar 
 
   const gatilho = !dispensada && !desabilitado ? resolverMencao(texto, caret) : null;
   const membros = useAssignableMembers(gatilho !== null);
-  const colegas = (membros.data ?? []).filter((m) => m.user_id !== eu.id);
+  const colegas = (membros.data ?? []).filter(
+    (m) => m.user_id !== eu.id && (!mencionaveis || mencionaveis.includes(m.user_id)),
+  );
   const opcoes = gatilho ? opcoesDeMencao(colegas, gatilho.query, t) : [];
   const opcaoAtual = opcoes[indice] ?? opcoes[0];
 

@@ -40,7 +40,9 @@ export async function updateProfile(input: ProfileInput): Promise<UpdateProfileR
       // de idioma lê a preferência primeiro e só cai na empresa se ela faltar.
       locale: parsed.data.locale === SEM_PREFERENCIA_DE_IDIOMA ? null : parsed.data.locale,
       timezone: parsed.data.timezone,
-      avatar_url: parsed.data.avatar_url ?? null,
+      // Nautilus: a foto tem rota própria (`/api/v1/perfil/foto`). Quem não manda
+      // `avatar_url` não está mexendo nela, e o salvar não pode apagar o link.
+      ...(parsed.data.avatar_url !== undefined ? { avatar_url: parsed.data.avatar_url } : {}),
     },
   });
   // #3696: o `getUser` vai para o cache curto; outra sessão da pessoa leria o metadata velho.

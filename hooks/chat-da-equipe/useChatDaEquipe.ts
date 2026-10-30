@@ -142,11 +142,18 @@ export function useAcoesDoChat() {
     },
   });
 
+  const abrirDireta = useMutation({
+    mutationFn: async (com: string) =>
+      (await apiClient.post<{ data: CanalComContagem }>("/api/v1/chat-da-equipe/diretas", { com })).data,
+    onError: showApiError,
+    onSuccess: recontar,
+  });
+
   const marcarLido = useMutation({
     mutationFn: async (canalId: string) =>
       apiClient.post<unknown>(`/api/v1/chat-da-equipe/canais/${canalId}/lido`, {}),
     onSuccess: recontar,
   });
 
-  return { criarCanal, arquivarCanal, enviar, marcarLido };
+  return { criarCanal, arquivarCanal, abrirDireta, enviar, marcarLido };
 }

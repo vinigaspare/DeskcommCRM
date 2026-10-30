@@ -13740,8 +13740,11 @@ export type Database = {
           criado_por: string | null;
           descricao: string | null;
           id: string;
-          nome: string;
+          nome: string | null;
           organization_id: string;
+          pessoa_a: string | null;
+          pessoa_b: string | null;
+          tipo: string;
           updated_at: string;
         };
         ComputedFields: never;
@@ -13752,8 +13755,11 @@ export type Database = {
           criado_por?: string | null;
           descricao?: string | null;
           id?: string;
-          nome: string;
+          nome?: string | null;
           organization_id: string;
+          pessoa_a?: string | null;
+          pessoa_b?: string | null;
+          tipo?: string;
           updated_at?: string;
         };
         Update: {
@@ -13763,8 +13769,11 @@ export type Database = {
           criado_por?: string | null;
           descricao?: string | null;
           id?: string;
-          nome?: string;
+          nome?: string | null;
           organization_id?: string;
+          pessoa_a?: string | null;
+          pessoa_b?: string | null;
+          tipo?: string;
           updated_at?: string;
         };
         Relationships: [

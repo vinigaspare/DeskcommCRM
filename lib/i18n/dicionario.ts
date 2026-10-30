@@ -18778,6 +18778,28 @@ export const DICIONARIO: Traducoes = {
   "Só quem criou o canal ou um gerente pode arquivá-lo.": {
     es: "Solo quien creó el canal o un gerente puede archivarlo.",
   },
+  // Nautilus: a conversa direta e a foto da equipe.
+  "Canais e mensagens diretas": { es: "Canales y mensajes directos" },
+  "Mensagens diretas": { es: "Mensajes directos" },
+  "Ninguém mais na equipe por enquanto.": { es: "Nadie más en el equipo por ahora." },
+  "Conversa direta, só vocês dois veem.": { es: "Conversación directa, solo ustedes dos la ven." },
+  "Nada por aqui ainda. Comece a conversa.": { es: "Nada por aquí todavía. Empieza la conversación." },
+  "Mensagem para": { es: "Mensaje para" },
+  "Escolha um canal ou um colega para conversar.": { es: "Elige un canal o un compañero para conversar." },
+  "Conversa direta não se arquiva.": { es: "La conversación directa no se archiva." },
+  "Escolha um colega para conversar.": { es: "Elige un compañero para conversar." },
+  "Pessoa não encontrada.": { es: "Persona no encontrada." },
+  "Nova mensagem direta": { es: "Nuevo mensaje directo" },
+  "Mensagem direta": { es: "Mensaje directo" },
+  Foto: { es: "Foto" },
+  "JPG ou PNG, até 2 MB. Aparece para a sua equipe.": { es: "JPG o PNG, hasta 2 MB. La ve tu equipo." },
+  "Trocar foto": { es: "Cambiar foto" },
+  "Enviar foto": { es: "Subir foto" },
+  "Foto atualizada.": { es: "Foto actualizada." },
+  "Foto removida.": { es: "Foto eliminada." },
+  "Não consegui trocar a foto.": { es: "No pude cambiar la foto." },
+  "A foto precisa ter até 2 MB.": { es: "La foto debe tener hasta 2 MB." },
+  "Muitas trocas de foto. Espere alguns minutos.": { es: "Demasiados cambios de foto. Espera unos minutos." },
 };
 
 /**

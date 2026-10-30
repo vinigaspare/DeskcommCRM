@@ -5,6 +5,7 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  * Nautilus. Quem criou o canal arquiva; gerente e acima arquivam qualquer um.
  * Arquivado some da lista e não recebe mensagem, mas o histórico fica. Voltar
  * esbarra no nome: se um canal ativo já usa o mesmo, o pedido é recusado.
+ * Conversa direta não se arquiva: ela é das duas pessoas, não de quem criou.
  */
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
@@ -38,8 +39,11 @@ export async function PATCH(req: NextRequest, { params }: RouteParams): Promise<
   if (!parsed.success) return fail("validation_failed", t("Dados inválidos."), 422, { requestId });
   const admin = createAdminClient();
 
-  const canal = await canalDaEmpresa(admin, authz.org.orgId, id);
+  const canal = await canalDaEmpresa(admin, authz.org.orgId, id, authz.user.id);
   if (!canal) return fail("not_found", t("Canal não encontrado."), 404, { requestId });
+  if (canal.tipo === "direta") {
+    return fail("validation_failed", t("Conversa direta não se arquiva."), 422, { requestId });
+  }
   if (canal.criado_por !== authz.user.id && !roleAtLeast(authz.org.role, "manager")) {
     return fail("forbidden", t("Só quem criou o canal ou um gerente pode arquivá-lo."), 403, { requestId });
   }

@@ -6,6 +6,8 @@ export interface AssignableMember {
   user_id: string;
   role: string;
   full_name: string | null;
+  /** A foto do perfil (Nautilus); nulo sem foto. Ausente em resposta antiga. */
+  avatar_url?: string | null;
 }
 
 /** G3-01: destinos válidos de transferência (membros ativos agent+ da org). */

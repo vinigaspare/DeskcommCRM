@@ -29,6 +29,7 @@ const TIMEZONES = FUSOS_OFERECIDOS.map((f) => f.codigo);
 interface Props {
   email: string;
   initialFullName: string | null;
+  /** Não se edita mais aqui: a foto tem campo próprio (`_foto.tsx`). */
   initialAvatarUrl: string | null;
   initialLocale: Locale | typeof SEM_PREFERENCIA_DE_IDIOMA;
   initialTimezone: string;
@@ -37,7 +38,6 @@ interface Props {
 export function ProfileForm({
   email,
   initialFullName,
-  initialAvatarUrl,
   initialLocale,
   initialTimezone,
 }: Props) {
@@ -45,7 +45,6 @@ export function ProfileForm({
   const [fullName, setFullName] = useState(initialFullName ?? "");
   const [locale, setLocale] = useState<Locale | typeof SEM_PREFERENCIA_DE_IDIOMA>(initialLocale);
   const [timezone, setTimezone] = useState(initialTimezone);
-  const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl ?? "");
   const [isPending, startTransition] = useTransition();
 
   function handleSubmit(e: React.FormEvent) {
@@ -54,7 +53,6 @@ export function ProfileForm({
       full_name: fullName || null,
       locale,
       timezone,
-      avatar_url: avatarUrl || null,
     });
     if (!parsed.success) {
       toast.error(t("Dados inválidos."));
@@ -124,19 +122,6 @@ export function ProfileForm({
               </SelectContent>
             </Select>
           </div>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="avatar_url">{t("Avatar URL")}</Label>
-          <Input
-            id="avatar_url"
-            type="url"
-            placeholder="https://…"
-            value={avatarUrl}
-            onChange={(e) => setAvatarUrl(e.target.value)}
-          />
-          <p className="text-xs text-muted-foreground">
-            {t("Upload de arquivo — em breve. Cole uma URL pública.")}
-          </p>
         </div>
         <div className="flex sm:justify-end">
           <Button type="submit" disabled={isPending} className="w-full sm:w-auto">

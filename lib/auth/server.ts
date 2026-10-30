@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { fotoDoPerfil } from "@/lib/equipe/foto";
 import { combinarInterfaces } from "@/lib/navigation/interface";
 /**
  * Server-side auth helpers — load AuthUser, resolve active org, gate routes.
@@ -446,7 +447,8 @@ export const loadAuthUser = cache(async (): Promise<AuthUser | null> => {
   if (!leituraDoSuporte.ok) throw leituraDoSuporte.erro;
   const support = leituraDoSuporte.contexto;
   const fullName = (user.user_metadata?.full_name as string | undefined) ?? null;
-  const avatarUrl = (user.user_metadata?.avatar_url as string | undefined) ?? null;
+  // A foto que a pessoa subiu (caminho no bucket privado) vence o link colado no perfil.
+  const avatarUrl = fotoDoPerfil(user.id, user.user_metadata);
   const locale = (user.user_metadata?.locale as string | undefined) ?? null;
   // A cadeia inteira num lugar só: pessoa → organização ativa → padrão. Quem
   // consome pede `idioma` e não precisa saber que existe uma ordem.

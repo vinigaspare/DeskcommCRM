@@ -1424,6 +1424,10 @@ export const AUDIT_ACTIONS = [
   "team_chat.channel_archived",
   "team_chat.channel_unarchived",
   "team_chat.message_posted",
+  // Nautilus: a conversa direta (o par, nunca o texto) e a foto do perfil.
+  "team_chat.direct_opened",
+  "profile.photo_updated",
+  "profile.photo_removed",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

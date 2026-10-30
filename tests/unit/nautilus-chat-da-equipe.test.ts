@@ -9,10 +9,13 @@ import {
   canalEntradaSchema,
   contarNaoLidas,
   enderecoDoChat,
+  enxergaCanal,
   marcoDeLeitura,
   mencionadosDoCorpo,
   mensagemEntradaSchema,
   normalizarNomeDoCanal,
+  outraPessoa,
+  parDaDireta,
   resumoDosFios,
 } from "@/lib/chat-da-equipe/regras";
 import { montarMencao } from "@/lib/notifications/mentions";
@@ -145,11 +148,28 @@ function consulta(tabela: string) {
       const nova: Linha = { id: crypto.randomUUID(), created_at: agora(), ...acao.dados };
       if (tabela === "team_chat_messages") nova.mencionados ??= [];
       if (tabela === "team_chat_channels") {
+        nova.tipo ??= "canal";
+        nova.pessoa_a ??= null;
+        nova.pessoa_b ??= null;
         nova.arquivado_em ??= null;
         nova.descricao ??= null;
-        const repetido = linhas().some(
-          (l) => l.organization_id === nova.organization_id && l.nome === nova.nome && l.arquivado_em === null,
-        );
+        // Os dois índices únicos: nome entre os canais ativos, par entre as diretas.
+        const repetido =
+          nova.tipo === "direta"
+            ? linhas().some(
+                (l) =>
+                  l.organization_id === nova.organization_id &&
+                  l.tipo === "direta" &&
+                  l.pessoa_a === nova.pessoa_a &&
+                  l.pessoa_b === nova.pessoa_b,
+              )
+            : linhas().some(
+                (l) =>
+                  l.organization_id === nova.organization_id &&
+                  l.tipo === "canal" &&
+                  l.nome === nova.nome &&
+                  l.arquivado_em === null,
+              );
         if (repetido) return { data: null, error: { code: "23505", message: "dup" } };
       }
       linhas().push(nova);
@@ -232,6 +252,7 @@ const mensagensRota = await import("@/app/api/v1/chat-da-equipe/canais/[id]/mens
 const lidoRota = await import("@/app/api/v1/chat-da-equipe/canais/[id]/lido/route");
 const fioRota = await import("@/app/api/v1/chat-da-equipe/mensagens/[id]/fio/route");
 const naoLidasRota = await import("@/app/api/v1/chat-da-equipe/nao-lidas/route");
+const diretasRota = await import("@/app/api/v1/chat-da-equipe/diretas/route");
 
 const URL_BASE = "http://teste.local/api/v1/chat-da-equipe";
 const pedido = (caminho: string, corpo?: unknown, metodo = corpo === undefined ? "GET" : "POST") =>
@@ -411,5 +432,134 @@ describe("o banco: migration 9907 × baseline", () => {
       expect(migration).toContain(`revoke all on table public.${tabela} from anon, authenticated, service_role;`);
       expect(migration).not.toMatch(new RegExp(`grant [^;]* on table public\\.${tabela} to [^;]*authenticated`));
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Conversa direta (migration 9908)
+// ---------------------------------------------------------------------------
+
+describe("a conversa direta: regras", () => {
+  it("o par fica em ordem, então a mesma dupla é uma conversa só", () => {
+    expect(parDaDireta(BRUNO, ANA)).toEqual(parDaDireta(ANA, BRUNO));
+    expect(parDaDireta(BRUNO, ANA)).toEqual({ pessoa_a: ANA, pessoa_b: BRUNO });
+  });
+
+  it("só as duas pessoas enxergam; canal da equipe todo mundo enxerga", () => {
+    const direta = { tipo: "direta" as const, pessoa_a: ANA, pessoa_b: BRUNO };
+    expect(enxergaCanal(direta, ANA)).toBe(true);
+    expect(enxergaCanal(direta, BRUNO)).toBe(true);
+    expect(enxergaCanal(direta, GERENTE)).toBe(false);
+    expect(enxergaCanal({ tipo: "canal", pessoa_a: null, pessoa_b: null }, GERENTE)).toBe(true);
+    expect(outraPessoa(direta, ANA)).toBe(BRUNO);
+    expect(outraPessoa(direta, BRUNO)).toBe(ANA);
+  });
+});
+
+async function diretaAnaBruno() {
+  como(ANA, ALFA);
+  const r = await json(await diretasRota.POST(pedido("/diretas", { com: BRUNO })));
+  expect(r.status).toBe(201);
+  return r.body.data.id as string;
+}
+
+describe("a conversa direta: rotas", () => {
+  it("abrir de novo, por qualquer um dos dois, devolve a mesma conversa", async () => {
+    const id = await diretaAnaBruno();
+    const deNovo = await json(await diretasRota.POST(pedido("/diretas", { com: BRUNO })));
+    expect(deNovo.status).toBe(200);
+    expect(deNovo.body.data.id).toBe(id);
+    como(BRUNO, ALFA);
+    const doOutroLado = await json(await diretasRota.POST(pedido("/diretas", { com: ANA })));
+    expect(doOutroLado.body.data.id).toBe(id);
+    expect(doOutroLado.body.data.com).toBe(ANA);
+    expect(banco.team_chat_channels?.filter((c) => c.tipo === "direta")).toHaveLength(1);
+  });
+
+  it("⛔ consigo mesmo não abre; com quem não é da empresa dá 404", async () => {
+    como(ANA, ALFA);
+    expect((await diretasRota.POST(pedido("/diretas", { com: ANA }))).status).toBe(422);
+    expect((await diretasRota.POST(pedido("/diretas", { com: BIA }))).status).toBe(404);
+    expect((await diretasRota.POST(pedido("/diretas", { com: "nao-e-id" }))).status).toBe(422);
+  });
+
+  it("abrir a direta primeiro não impede o #geral de nascer, e a lista traz a direta com a outra pessoa", async () => {
+    const id = await diretaAnaBruno();
+    const lista = await json(await canaisRota.GET(pedido("/canais")));
+    const canais = lista.body.data.canais as Array<{ id: string; tipo: string; nome: string | null; com: string | null }>;
+    expect(canais.filter((c) => c.tipo === "canal").map((c) => c.nome)).toEqual(["geral"]);
+    expect(canais.find((c) => c.id === id)).toMatchObject({ tipo: "direta", nome: null, com: BRUNO });
+  });
+
+  it("toda mensagem avisa a outra pessoa; o @ só alcança quem está na conversa", async () => {
+    const id = await diretaAnaBruno();
+    const corpo = `oi ${montarMencao({ id: GERENTE, nome: "Gerente" })}`;
+    const r = await json(await mensagensRota.POST(pedido(`/canais/${id}/mensagens`, { corpo }), comId(id)));
+    expect(r.status).toBe(201);
+    expect(r.body.data.mencionados).toEqual([]);
+    await Promise.resolve();
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push.mock.calls[0]?.[1]).toBe(BRUNO);
+    expect((push.mock.calls[0]?.[2] as { href: string }).href).toBe(`/app/equipe?canal=${id}`);
+
+    como(BRUNO, ALFA);
+    const naoLidas = await json(await naoLidasRota.GET(pedido("/nao-lidas")));
+    expect(naoLidas.body.data.total).toBe(1);
+    expect(naoLidas.body.data.mencoes).toHaveLength(1);
+    expect(naoLidas.body.data.mencoes[0]).toMatchObject({ canal_id: id, direta: true });
+    expect((await lidoRota.POST(pedido(`/canais/${id}/lido`, {}), comId(id))).status).toBe(200);
+    expect((await json(await naoLidasRota.GET(pedido("/nao-lidas")))).body.data.total).toBe(0);
+  });
+
+  it("⛔ conversa direta não se arquiva", async () => {
+    const id = await diretaAnaBruno();
+    como(GERENTE, ALFA, "manager");
+    // Nem o gerente: para ele a conversa nem existe.
+    expect((await canalRota.PATCH(pedido(`/canais/${id}`, { arquivado: true }, "PATCH"), comId(id))).status).toBe(404);
+    como(ANA, ALFA);
+    expect((await canalRota.PATCH(pedido(`/canais/${id}`, { arquivado: true }, "PATCH"), comId(id))).status).toBe(422);
+  });
+});
+
+describe("⛔ isolamento da conversa direta: o terceiro da Alfa e a Beta não alcançam", () => {
+  for (const [quem, userId, orgId] of [
+    ["o gerente da mesma empresa", GERENTE, ALFA],
+    ["a Bia, da Beta", BIA, BETA],
+  ] as const) {
+    it(`${quem}: nem lista, nem lê, nem escreve, nem abre o fio, nem marca como lido`, async () => {
+      const id = await diretaAnaBruno();
+      const msg = await json(
+        await mensagensRota.POST(pedido(`/canais/${id}/mensagens`, { corpo: "só entre nós" }), comId(id)),
+      );
+      const mid = msg.body.data.id as string;
+
+      como(userId, orgId, userId === GERENTE ? "manager" : "agent");
+      const lista = await json(await canaisRota.GET(pedido("/canais?arquivados=1")));
+      expect(lista.body.data.canais.map((c: { id: string }) => c.id)).not.toContain(id);
+      expect(lista.body.data.arquivados.map((c: { id: string }) => c.id)).not.toContain(id);
+      expect((await mensagensRota.GET(pedido(`/canais/${id}/mensagens`), comId(id))).status).toBe(404);
+      expect((await mensagensRota.POST(pedido(`/canais/${id}/mensagens`, { corpo: "entrei" }), comId(id))).status).toBe(
+        404,
+      );
+      expect((await lidoRota.POST(pedido(`/canais/${id}/lido`, {}), comId(id))).status).toBe(404);
+      expect((await fioRota.GET(pedido(`/mensagens/${mid}/fio`), comId(mid))).status).toBe(404);
+      expect((await json(await naoLidasRota.GET(pedido("/nao-lidas")))).body.data.total).toBe(0);
+      expect(banco.team_chat_messages?.filter((m) => m.canal_id === id)).toHaveLength(1);
+    });
+  }
+});
+
+describe("o banco: migration 9908 × baseline", () => {
+  it("o corpo da migration está no baseline, e o bucket da foto nasce privado", () => {
+    const raiz = join(__dirname, "..", "..");
+    const migration = readFileSync(
+      join(raiz, "supabase/migrations/20261030160000_9908_conversa_direta_e_foto_da_equipe.sql"),
+      "utf8",
+    );
+    const baseline = readFileSync(join(raiz, "supabase/baseline.sql"), "utf8");
+    expect(migration.startsWith("-- manifest: ")).toBe(true);
+    expect(baseline.includes(migration.split("\n").slice(2).join("\n"))).toBe(true);
+    expect(migration).toContain("values ('team-photos', 'team-photos', false, 2097152");
+    expect(migration).not.toMatch(/create policy/i);
   });
 });

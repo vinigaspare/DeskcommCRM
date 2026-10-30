@@ -3,7 +3,8 @@
  *
  * As três tabelas são server-only: quem chega aqui já passou por `requireRole`,
  * e TODA consulta leva o `organization_id` da sessão. É esse filtro que faz a
- * Beta não ver canal da Alfa, nem por id.
+ * Beta não ver canal da Alfa, nem por id. A conversa direta tem um filtro a
+ * mais, o par: o terceiro colega da mesma empresa também recebe 404.
  */
 import type { createAdminClient } from "@/lib/supabase/admin";
 
@@ -11,7 +12,9 @@ import {
   CANAL_PADRAO,
   TETO_DA_CONTAGEM,
   contarNaoLidas,
+  enxergaCanal,
   marcoDeLeitura,
+  outraPessoa,
   type CanalComContagem,
   type CanalDoChat,
   type MencaoNaoLida,
@@ -19,7 +22,7 @@ import {
 
 type Admin = ReturnType<typeof createAdminClient>;
 
-export const COLUNAS_DO_CANAL = "id, nome, descricao, criado_por, arquivado_em, created_at";
+export const COLUNAS_DO_CANAL = "id, tipo, nome, descricao, criado_por, arquivado_em, created_at, pessoa_a, pessoa_b";
 export const COLUNAS_DA_MENSAGEM = "id, canal_id, resposta_a, autor_id, autor_nome, corpo, mencionados, created_at";
 
 export interface MembroDaEmpresa {
@@ -39,15 +42,26 @@ export async function membrosDaEmpresa(admin: Admin, orgId: string): Promise<Mem
   return (data ?? []) as MembroDaEmpresa[];
 }
 
-/** Um canal ATIVO desta empresa, ou `null` (de outra empresa e inexistente dão o mesmo). */
-export async function canalDaEmpresa(admin: Admin, orgId: string, canalId: string): Promise<CanalDoChat | null> {
+/**
+ * Um canal desta empresa que esta pessoa enxerga, ou `null`.
+ *
+ * De outra empresa, inexistente e conversa direta de outra dupla dão o mesmo
+ * `null`: a rota responde 404 sem dizer que existe.
+ */
+export async function canalDaEmpresa(
+  admin: Admin,
+  orgId: string,
+  canalId: string,
+  userId: string,
+): Promise<CanalDoChat | null> {
   const { data } = await admin
     .from("team_chat_channels")
     .select(COLUNAS_DO_CANAL)
     .eq("organization_id", orgId)
     .eq("id", canalId)
     .maybeSingle();
-  return (data as CanalDoChat | null) ?? null;
+  const canal = (data as CanalDoChat | null) ?? null;
+  return canal && enxergaCanal(canal, userId) ? canal : null;
 }
 
 /**
@@ -61,7 +75,8 @@ export async function garantirCanalPadrao(admin: Admin, orgId: string, userId: s
   const { count } = await admin
     .from("team_chat_channels")
     .select("id", { count: "exact", head: true })
-    .eq("organization_id", orgId);
+    .eq("organization_id", orgId)
+    .eq("tipo", "canal");
   if ((count ?? 0) > 0) return;
   await admin.from("team_chat_channels").insert({
     organization_id: orgId,
@@ -78,7 +93,11 @@ export interface ContagemDaPessoa {
 }
 
 /**
- * Os canais ativos com as não lidas de quem pediu, e as menções ainda não lidas.
+ * Os canais ativos e as conversas diretas de quem pediu, com as não lidas, e
+ * as menções ainda não lidas.
+ *
+ * Na conversa direta toda mensagem é para a pessoa: conta como menção no
+ * número e entra na lista do aviso.
  *
  * Uma leitura só das mensagens recentes (desde o marco mais antigo, até o teto),
  * e a conta sai de `contarNaoLidas`. Passando do teto, a contagem fica por baixo,
@@ -89,13 +108,32 @@ export async function contagemDaPessoa(
   orgId: string,
   userId: string,
 ): Promise<ContagemDaPessoa> {
-  const [{ data: canaisRaw, error: erroCanais }, { data: leituras }, { data: vinculo }] = await Promise.all([
+  const [
+    { data: canaisRaw, error: erroCanais },
+    { data: diretasA, error: erroA },
+    { data: diretasB, error: erroB },
+    { data: leituras },
+    { data: vinculo },
+  ] = await Promise.all([
     admin
       .from("team_chat_channels")
       .select(COLUNAS_DO_CANAL)
       .eq("organization_id", orgId)
+      .eq("tipo", "canal")
       .is("arquivado_em", null)
       .order("nome", { ascending: true }),
+    admin
+      .from("team_chat_channels")
+      .select(COLUNAS_DO_CANAL)
+      .eq("organization_id", orgId)
+      .eq("tipo", "direta")
+      .eq("pessoa_a", userId),
+    admin
+      .from("team_chat_channels")
+      .select(COLUNAS_DO_CANAL)
+      .eq("organization_id", orgId)
+      .eq("tipo", "direta")
+      .eq("pessoa_b", userId),
     admin.from("team_chat_reads").select("canal_id, lido_ate").eq("organization_id", orgId).eq("user_id", userId),
     admin
       .from("user_organizations")
@@ -105,8 +143,13 @@ export async function contagemDaPessoa(
       .is("revoked_at", null)
       .maybeSingle(),
   ]);
-  if (erroCanais) throw new Error(erroCanais.message);
-  const canais = (canaisRaw ?? []) as CanalDoChat[];
+  const erro = erroCanais ?? erroA ?? erroB;
+  if (erro) throw new Error(erro.message);
+  const canais = [
+    ...((canaisRaw ?? []) as CanalDoChat[]),
+    ...((diretasA ?? []) as CanalDoChat[]),
+    ...((diretasB ?? []) as CanalDoChat[]),
+  ];
   if (canais.length === 0) return { canais: [], total: 0, mencoes: [] };
 
   const lidoAte = new Map(
@@ -143,14 +186,15 @@ export async function contagemDaPessoa(
   const normalizadas = mensagens.map((m) => ({ ...m, mencionados: m.mencionados ?? [] }));
   const contagem = contarNaoLidas(normalizadas, marcos, userId);
 
-  const nomeDoCanal = new Map(canais.map((c) => [c.id, c.nome]));
+  const porId = new Map(canais.map((c) => [c.id, c]));
+  const ehDireta = (canalId: string) => porId.get(canalId)?.tipo === "direta";
   const mencoes: MencaoNaoLida[] = normalizadas
     .filter((m) => {
       const marco = marcos.get(m.canal_id);
       return (
         !!marco &&
         m.autor_id !== userId &&
-        m.mencionados.includes(userId) &&
+        (ehDireta(m.canal_id) || m.mencionados.includes(userId)) &&
         Date.parse(m.created_at) > Date.parse(marco)
       );
     })
@@ -158,14 +202,23 @@ export async function contagemDaPessoa(
     .map((m) => ({
       id: m.id,
       canal_id: m.canal_id,
-      canal_nome: nomeDoCanal.get(m.canal_id) ?? "",
+      canal_nome: porId.get(m.canal_id)?.nome ?? "",
+      direta: ehDireta(m.canal_id),
       resposta_a: m.resposta_a,
       autor_nome: m.autor_nome,
       corpo: m.corpo,
       created_at: m.created_at,
     }));
 
-  const comContagem = canais.map((c) => ({ ...c, ...(contagem.get(c.id) ?? { nao_lidas: 0, mencoes: 0 }) }));
+  const comContagem = canais.map((c) => {
+    const conta = contagem.get(c.id) ?? { nao_lidas: 0, mencoes: 0 };
+    return {
+      ...c,
+      nao_lidas: conta.nao_lidas,
+      mencoes: c.tipo === "direta" ? conta.nao_lidas : conta.mencoes,
+      com: outraPessoa(c, userId),
+    };
+  });
   return {
     canais: comContagem,
     total: comContagem.reduce((soma, c) => soma + c.nao_lidas, 0),

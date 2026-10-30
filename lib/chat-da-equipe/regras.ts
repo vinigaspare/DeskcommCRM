@@ -25,18 +25,27 @@ export const CANAL_PADRAO = "geral";
 /** Teto de mensagens lidas para contar as não lidas: acima disso o menu já diz 99+. */
 export const TETO_DA_CONTAGEM = 1000;
 
+/** `canal` tem nome e é da equipe toda; `direta` é a conversa de duas pessoas. */
+export type TipoDoCanal = "canal" | "direta";
+
 export interface CanalDoChat {
   id: string;
-  nome: string;
+  tipo: TipoDoCanal;
+  /** Nulo na conversa direta: quem ela é sai do par. */
+  nome: string | null;
   descricao: string | null;
   criado_por: string | null;
   arquivado_em: string | null;
   created_at: string;
+  pessoa_a: string | null;
+  pessoa_b: string | null;
 }
 
 export interface CanalComContagem extends CanalDoChat {
   nao_lidas: number;
   mencoes: number;
+  /** Na conversa direta, a outra pessoa (para quem pediu a lista). */
+  com: string | null;
 }
 
 export interface MensagemDoChat {
@@ -61,6 +70,8 @@ export interface MencaoNaoLida {
   id: string;
   canal_id: string;
   canal_nome: string;
+  /** Mensagem de conversa direta: todas avisam, não só a menção. */
+  direta: boolean;
   resposta_a: string | null;
   autor_nome: string | null;
   corpo: string;
@@ -99,6 +110,10 @@ export const canalEntradaSchema = z.object({
 
 export const canalAlteracaoSchema = z.object({
   arquivado: z.boolean(),
+});
+
+export const diretaEntradaSchema = z.object({
+  com: z.string().uuid(),
 });
 
 export const mensagemEntradaSchema = z.object({
@@ -182,4 +197,26 @@ export function enderecoDoChat(canalId: string, fioId?: string | null): string {
   const params = new URLSearchParams({ canal: canalId });
   if (fioId) params.set("fio", fioId);
   return `/app/equipe?${params.toString()}`;
+}
+
+/**
+ * O par da conversa direta, em ordem. É a ordem que faz a mesma dupla ter uma
+ * conversa só: (Ana, Bruno) e (Bruno, Ana) viram a mesma linha no índice único.
+ */
+export function parDaDireta(eu: string, outra: string): { pessoa_a: string; pessoa_b: string } {
+  const [a, b] = [eu.toLowerCase(), outra.toLowerCase()].sort();
+  return { pessoa_a: a!, pessoa_b: b! };
+}
+
+/** Canal da equipe: todos da empresa. Conversa direta: só as duas pessoas. */
+export function enxergaCanal(canal: Pick<CanalDoChat, "tipo" | "pessoa_a" | "pessoa_b">, userId: string): boolean {
+  if (canal.tipo !== "direta") return true;
+  const eu = userId.toLowerCase();
+  return canal.pessoa_a?.toLowerCase() === eu || canal.pessoa_b?.toLowerCase() === eu;
+}
+
+/** Na conversa direta, quem é a outra pessoa para quem está olhando. */
+export function outraPessoa(canal: Pick<CanalDoChat, "tipo" | "pessoa_a" | "pessoa_b">, userId: string): string | null {
+  if (canal.tipo !== "direta") return null;
+  return canal.pessoa_a?.toLowerCase() === userId.toLowerCase() ? canal.pessoa_b : canal.pessoa_a;
 }

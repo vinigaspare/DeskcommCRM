@@ -12,8 +12,9 @@ import { useNaoLidasDoChat } from "./useChatDaEquipe";
  *
  * Sai da mesma consulta do número do menu. A primeira leitura só aprende o que
  * já estava lá (abrir o CRM não dispara aviso de menção antiga); daí em diante,
- * cada menção nova vira um aviso, uma vez. Quem já está com aquele canal aberto
- * não recebe: a mensagem está na frente dele.
+ * cada menção nova vira um aviso, uma vez. Na conversa direta, toda mensagem
+ * nova avisa. Quem já está com aquele canal aberto não recebe: a mensagem está
+ * na frente dele.
  */
 export function useAvisoDeMencaoDoChat(ativo: boolean): void {
   const { data } = useNaoLidasDoChat(ativo);
@@ -34,6 +35,18 @@ export function useAvisoDeMencaoDoChat(ativo: boolean): void {
       vistas.current.add(m.id);
       if (m.canal_id === canalAberto) continue;
       const legivel = textoLegivelDeMencao(m.corpo);
+      if (m.direta) {
+        entregarAviso({
+          category: "mention",
+          kind: "mention",
+          title: "Nova mensagem direta",
+          body: m.autor_nome ? `${m.autor_nome}: ${legivel}` : legivel,
+          corpoSemPrevia: m.autor_nome ?? "Mensagem direta",
+          tag: `equipe:${m.id}`,
+          href: enderecoDoChat(m.canal_id, m.resposta_a ?? null),
+        });
+        continue;
+      }
       entregarAviso({
         category: "mention",
         kind: "mention",

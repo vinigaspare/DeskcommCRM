@@ -30,7 +30,7 @@ export async function POST(_req: NextRequest, { params }: RouteParams): Promise<
   const { id } = await params;
   const admin = createAdminClient();
 
-  const canal = await canalDaEmpresa(admin, authz.org.orgId, id);
+  const canal = await canalDaEmpresa(admin, authz.org.orgId, id, authz.user.id);
   if (!canal) return fail("not_found", traduzir("Canal não encontrado.", authz.user.idioma), 404, { requestId });
 
   const lidoAte = new Date().toISOString();

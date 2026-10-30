@@ -2,6 +2,7 @@ import { requireAuth } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { SEM_PREFERENCIA_DE_IDIOMA } from "@/lib/schemas/settings";
+import { CampoDaFoto } from "./_foto";
 import { ProfileForm } from "./_form";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +35,7 @@ export default async function ProfilePage() {
           {traduzir("Informações pessoais. Email só pode ser trocado em breve.", idioma)}
         </p>
       </header>
+      <CampoDaFoto nome={meta.full_name ?? user.email} fotoInicial={meta.avatar_url} />
       <ProfileForm
         email={user.email}
         initialFullName={meta.full_name}

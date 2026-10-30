@@ -38,6 +38,7 @@ export async function GET(req: NextRequest): Promise<Response> {
         .from("team_chat_channels")
         .select(COLUNAS_DO_CANAL)
         .eq("organization_id", authz.org.orgId)
+        .eq("tipo", "canal")
         .not("arquivado_em", "is", null)
         .order("arquivado_em", { ascending: false })
         .limit(100);
@@ -81,6 +82,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     .from("team_chat_channels")
     .select("id, nome")
     .eq("organization_id", authz.org.orgId)
+    .eq("tipo", "canal")
     .is("arquivado_em", null);
   if (erroDeLeitura) return fail("internal_error", "Erro ao criar o canal.", 500, { requestId });
   const linhas = (ativos ?? []) as Array<{ id: string; nome: string }>;
@@ -115,5 +117,5 @@ export async function POST(req: NextRequest): Promise<Response> {
     requestId,
     metadata: { nome },
   });
-  return ok({ ...canal, nao_lidas: 0, mencoes: 0 }, { requestId, status: 201 });
+  return ok({ ...canal, nao_lidas: 0, mencoes: 0, com: null }, { requestId, status: 201 });
 }

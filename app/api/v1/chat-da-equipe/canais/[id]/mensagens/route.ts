@@ -9,7 +9,9 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  * Nautilus. Canal de outra empresa devolve 404, sem dizer que existe. A menção
  * a colega (`@[Nome](mencao:<id>)`) só vale para membro desta empresa, e quem
  * foi mencionado recebe o aviso no celular (o sino da tela vem da contagem).
- * A auditoria guarda canal e se foi resposta, nunca o texto.
+ * Na conversa direta, a outra pessoa recebe o aviso de toda mensagem, e só as
+ * duas podem ser mencionadas. A auditoria guarda canal e se foi resposta,
+ * nunca o texto.
  */
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
@@ -22,6 +24,7 @@ import {
   enderecoDoChat,
   mencionadosDoCorpo,
   mensagemEntradaSchema,
+  outraPessoa,
   resumoDosFios,
   type MensagemDoChat,
 } from "@/lib/chat-da-equipe/regras";
@@ -45,7 +48,7 @@ export async function GET(req: NextRequest, { params }: RouteParams): Promise<Re
   const { id } = await params;
   const admin = createAdminClient();
 
-  const canal = await canalDaEmpresa(admin, authz.org.orgId, id);
+  const canal = await canalDaEmpresa(admin, authz.org.orgId, id, authz.user.id);
   if (!canal) return fail("not_found", traduzir("Canal não encontrado.", authz.user.idioma), 404, { requestId });
 
   const antes = new URL(req.url).searchParams.get("antes");
@@ -114,7 +117,7 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<R
   const respostaA = parsed.data.resposta_a ?? null;
   const admin = createAdminClient();
 
-  const canal = await canalDaEmpresa(admin, authz.org.orgId, id);
+  const canal = await canalDaEmpresa(admin, authz.org.orgId, id, authz.user.id);
   if (!canal) return fail("not_found", t("Canal não encontrado."), 404, { requestId });
   if (canal.arquivado_em) {
     return fail("state_conflict", t("Este canal está arquivado. Desarquive para conversar nele."), 409, {
@@ -138,13 +141,19 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<R
     fio = o.resposta_a ?? o.id;
   }
 
+  // Na conversa direta só as duas pessoas podem ser citadas: o terceiro não
+  // enxerga a conversa, e um aviso para ele abriria uma tela de 404.
   let membros: string[];
   try {
-    membros = (await membrosDaEmpresa(admin, authz.org.orgId)).map((m) => m.user_id);
+    membros =
+      canal.tipo === "direta"
+        ? [canal.pessoa_a, canal.pessoa_b].filter((p): p is string => !!p)
+        : (await membrosDaEmpresa(admin, authz.org.orgId)).map((m) => m.user_id);
   } catch {
     return fail("internal_error", "Erro ao mandar a mensagem.", 500, { requestId });
   }
   const mencionados = mencionadosDoCorpo(corpo, membros, authz.user.id);
+  const outra = outraPessoa(canal, authz.user.id);
 
   const { data, error } = await admin
     .from("team_chat_messages")
@@ -183,22 +192,36 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<R
     resourceType: "team_chat_message",
     resourceId: mensagem.id,
     requestId,
-    metadata: { canal_id: id, resposta: fio !== null, mencoes: mencionados.length },
+    metadata: { canal_id: id, resposta: fio !== null, mencoes: mencionados.length, direta: canal.tipo === "direta" },
   });
 
-  if (mencionados.length > 0) {
+  const avisados = [...new Set(outra ? [outra, ...mencionados] : mencionados)];
+  if (avisados.length > 0) {
     const legivel = textoLegivelDeMencao(corpo);
     const autor = authz.user.full_name?.trim() || null;
     void Promise.all(
-      mencionados.map((userId) =>
-        enviarPushAoUsuario(authz.org.orgId, userId, {
-          title: `#${canal.nome}`,
-          body: truncar(autor ? `${autor}: ${legivel}` : legivel),
-          // Na tela bloqueada sem prévia: só que alguém citou a pessoa no canal.
-          corpoSemPrevia: autor ? `${autor} mencionou você` : "Você foi mencionado",
-          tag: `equipe:${id}`,
-          href: enderecoDoChat(id, fio),
-        }).catch(() => undefined),
+      avisados.map((userId) =>
+        enviarPushAoUsuario(
+          authz.org.orgId,
+          userId,
+          outra
+            ? {
+                title: autor ?? "Mensagem direta",
+                body: truncar(legivel),
+                // Na tela bloqueada sem prévia: só quem mandou.
+                corpoSemPrevia: autor ? `Mensagem direta de ${autor}` : "Nova mensagem direta",
+                tag: `equipe:${id}`,
+                href: enderecoDoChat(id, fio),
+              }
+            : {
+                title: `#${canal.nome}`,
+                body: truncar(autor ? `${autor}: ${legivel}` : legivel),
+                // Na tela bloqueada sem prévia: só que alguém citou a pessoa no canal.
+                corpoSemPrevia: autor ? `${autor} mencionou você` : "Você foi mencionado",
+                tag: `equipe:${id}`,
+                href: enderecoDoChat(id, fio),
+              },
+        ).catch(() => undefined),
       ),
     );
   }

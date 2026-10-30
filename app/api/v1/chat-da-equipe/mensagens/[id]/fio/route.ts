@@ -3,7 +3,8 @@
  * respostas no fio dela, da mais antiga para a mais nova.
  *
  * Nautilus. Pedido com o id de uma resposta abre o fio inteiro a que ela
- * pertence. Mensagem de outra empresa devolve 404.
+ * pertence. Mensagem de outra empresa, ou de conversa direta de outra dupla,
+ * devolve 404.
  */
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
@@ -11,7 +12,7 @@ import { type NextRequest } from "next/server";
 import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import type { MensagemDoChat } from "@/lib/chat-da-equipe/regras";
-import { COLUNAS_DA_MENSAGEM } from "@/lib/chat-da-equipe/servidor";
+import { COLUNAS_DA_MENSAGEM, canalDaEmpresa } from "@/lib/chat-da-equipe/servidor";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -51,6 +52,7 @@ export async function GET(_req: NextRequest, { params }: RouteParams): Promise<R
     if (!data) return naoEncontrada();
     raiz = data as MensagemDoChat;
   }
+  if (!(await canalDaEmpresa(admin, authz.org.orgId, raiz.canal_id, authz.user.id))) return naoEncontrada();
 
   const { data: respostas, error } = await admin
     .from("team_chat_messages")

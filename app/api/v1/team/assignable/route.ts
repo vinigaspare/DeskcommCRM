@@ -4,7 +4,8 @@
  *
  * Exceção deliberada e MÍNIMA à matriz spec 13 §4 (team read = manager+): um
  * agent precisa escolher o destino pra transferir (decisão G1-06d). Exposto o
- * mínimo — user_id, nome e role. Sem e-mail, sem last_sign_in (LGPD/PII).
+ * mínimo — user_id, nome, role e a foto (o endereço que confere a empresa, ver
+ * `lib/equipe/foto.ts`). Sem e-mail, sem last_sign_in (LGPD/PII).
  */
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
@@ -14,6 +15,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isServiceRoleConfigured } from "@/lib/audit";
+import { fotoDoPerfil } from "@/lib/equipe/foto";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +23,7 @@ interface AssignableMember {
   user_id: string;
   role: string;
   full_name: string | null;
+  avatar_url: string | null;
 }
 
 export async function GET(_req: NextRequest): Promise<Response> {
@@ -46,7 +49,7 @@ export async function GET(_req: NextRequest): Promise<Response> {
   const memberships = (rows ?? []) as Array<{ user_id: string; role: string }>;
 
   if (!isServiceRoleConfigured() || memberships.length === 0) {
-    const degraded: AssignableMember[] = memberships.map((m) => ({ ...m, full_name: null }));
+    const degraded: AssignableMember[] = memberships.map((m) => ({ ...m, full_name: null, avatar_url: null }));
     return ok(degraded, { requestId });
   }
 
@@ -57,6 +60,7 @@ export async function GET(_req: NextRequest): Promise<Response> {
       return {
         ...m,
         full_name: (userRes?.user?.user_metadata?.full_name as string | undefined) ?? null,
+        avatar_url: fotoDoPerfil(m.user_id, userRes?.user?.user_metadata),
       };
     }),
   );
