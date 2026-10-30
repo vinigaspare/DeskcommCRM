@@ -40,6 +40,9 @@ export const PUBLIC_PATHS: RegExp[] = [
   // sessão; a página resolve a organização pelo slug do endereço e só mostra o
   // que está publicado (`app/ajuda/_dados.ts`). Dois níveis no máximo.
   /^\/ajuda\/[a-z0-9-]+(\/[a-z0-9-]+)?$/,
+  // Nautilus: a página estática de teste do chat do site (`public/site-chat/`).
+  // O `.js` do widget já passa pelo matcher do proxy; o `.html` não passa.
+  /^\/site-chat\/teste\.html$/,
   /^\/api\/v1\/webhooks\//,
   /^\/api\/v1\/cron\//,
   // Landing page de captura de clique do Google Ads (migration 0306). Quem

@@ -9433,9 +9433,9 @@ alter table public.channel_sessions
 
 alter table public.channel_sessions
   add constraint channel_sessions_provider_check
-  -- 'wacalls' (0233), 'zernio_social' (0368) e 'datafy' (0387) somados AQUI —
-  -- UM bloco só por constraint (não duplicar drop+add por migration).
-  check (provider = any (array['waha'::text, 'meta_cloud'::text, 'zernio'::text, 'wacalls'::text, 'zernio_social'::text, 'datafy'::text]));
+  -- 'wacalls' (0233), 'zernio_social' (0368), 'datafy' (0387) e 'site' (9904,
+  -- Nautilus) somados AQUI — UM bloco só por constraint.
+  check (provider = any (array['waha'::text, 'meta_cloud'::text, 'zernio'::text, 'wacalls'::text, 'zernio_social'::text, 'datafy'::text, 'site'::text]));
 
 alter table public.channel_sessions
   drop constraint if exists channel_sessions_provider_ref_check;
@@ -9448,7 +9448,10 @@ alter table public.channel_sessions
     -- é o mesmo intermediário, com outra superfície de canal.
     (provider in ('zernio', 'zernio_social') and zernio_account_id is not null) or
     (provider = 'wacalls'    and wacalls_session_id    is not null) or
-    (provider = 'datafy'     and datafy_phone_number_id is not null)
+    (provider = 'datafy'     and datafy_phone_number_id is not null) or
+    -- 'site' (9904, Nautilus): o chat do site endereça pela chave pública
+    -- `webhook_path_token`, que toda sessão já tem; não há coluna própria.
+    (provider = 'site')
   );
 
 comment on column public.channel_sessions.zernio_account_id is
@@ -35368,8 +35371,9 @@ comment on column public.contacts.social_identity is
 -- apêndice não tocava constraint nenhuma, e toda VPS de cliente batia 23514 na
 -- primeira conexão de rede social.
 alter table public.conversations drop constraint if exists conversations_channel_check;
+-- 'site' (9904, Nautilus): o chat do site.
 alter table public.conversations add constraint conversations_channel_check
-  check (channel in ('whatsapp', 'instagram', 'facebook'));
+  check (channel in ('whatsapp', 'instagram', 'facebook', 'site'));
 
 
 -- APÊNDICE 20260921030100_0369_prospeccao_nativa.sql
@@ -66390,3 +66394,30 @@ drop trigger if exists trg_help_articles_updated_at on public.help_articles;
 create trigger trg_help_articles_updated_at
   before update on public.help_articles
   for each row execute function public.fn_set_updated_at();
+
+-- ---- chat do site: visitantes (migration 9904) ----
+-- As três CHECKs da 9904 mudaram no bloco único de cada uma, mais acima. Aqui
+-- fica só a tabela, que não cria função e pode vir depois da VARREDURA anon.
+create table if not exists public.site_chat_visitors (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  channel_session_id uuid not null references public.channel_sessions(id) on delete cascade,
+  contact_id uuid not null references public.contacts(id) on delete cascade,
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  -- sha256 do segredo do navegador. O segredo em si nunca é gravado.
+  token_hash text not null,
+  created_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now()
+);
+
+create unique index if not exists site_chat_visitors_token_uk
+  on public.site_chat_visitors (token_hash);
+create index if not exists site_chat_visitors_conversa_idx
+  on public.site_chat_visitors (organization_id, conversation_id);
+
+comment on table public.site_chat_visitors is
+  'Chat do site (Nautilus): o navegador do visitante ligado à conversa pelo hash de um segredo que só ele guarda. Server-only: RLS sem policies; a rota pública /api/v1/webhooks/site/[chave] confere o segredo.';
+
+alter table public.site_chat_visitors enable row level security;
+revoke all on table public.site_chat_visitors from anon, authenticated, service_role;
+grant select, insert, update, delete on table public.site_chat_visitors to service_role;

@@ -13,6 +13,9 @@ export function channelBrand(
       if (session.social_platform === "instagram") return "instagram";
       if (session.social_platform === "facebook") return "messenger";
       return "unknown";
+    // Nautilus: o chat do site.
+    case "site":
+      return "site";
     default:
       return "unknown";
   }

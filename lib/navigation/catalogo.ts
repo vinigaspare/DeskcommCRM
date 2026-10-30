@@ -990,7 +990,17 @@ export const NAV_CATALOG = [
     group: "organizacao",
     section: "Sua empresa",
     minRole: "manager",
+  },  {
+    // Nautilus: a janela de conversa no site da empresa, que chega na Inbox.
+    href: "/app/settings/chat-do-site",
+    label: "Chat do site",
+    description: "Uma janela de conversa no site da empresa, atendida junto com o WhatsApp.",
+    icon: "Inbox",
+    group: "organizacao",
+    section: "Sua empresa",
+    minRole: "manager",
   },
+
   {
     // A porta do freio POR EMPRESA do passo `ai_decide` (issue #2367). O #2228
     // criou o passo e o deixou opcional POR REGRA; sem esta tela, desligar de

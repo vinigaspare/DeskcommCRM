@@ -40,7 +40,9 @@ export async function empresaDaCentral(slug: string): Promise<EmpresaDaCentral |
     locale: string | null;
   } | null;
   if (!o || !ehOperante(o.status)) return null;
-  return { id: o.id, slug: o.slug, nome: o.display_name ?? o.legal_name ?? o.slug, idioma: normalizarIdioma(o.locale) };
+  // O nome que a EMPRESA usa na página: o de exibição, senão a razão social.
+  const nome = [o.display_name, o.legal_name].find((v) => v && v.trim()) ?? o.slug;
+  return { id: o.id, slug: o.slug, nome, idioma: normalizarIdioma(o.locale) };
 }
 
 export async function artigosPublicados(organizationId: string): Promise<ArtigoPublico[]> {

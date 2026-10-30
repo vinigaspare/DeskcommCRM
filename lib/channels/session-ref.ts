@@ -15,7 +15,9 @@ export type ChannelSessionRef =
   | { provider: "waha"; waha_session_name: string }
   | { provider: "meta_cloud"; meta_phone_number_id: string }
   | { provider: "zernio" | "zernio_social"; zernio_account_id: string }
-  | { provider: "datafy"; datafy_phone_number_id: string };
+  | { provider: "datafy"; datafy_phone_number_id: string }
+  // Nautilus: o chat do site não tem endereço no provedor (ver o CHECK da 9904).
+  | { provider: "site" };
 
 /**
  * Colunas que um `select` do PostgREST precisa trazer para `resolveSessionRef`
@@ -41,5 +43,8 @@ export function resolveSessionRef(session: ChannelSessionRef): string {
     case "zernio_social":
     case "zernio":
       return session.zernio_account_id;
+    // O widget lê pela conversa; a sessão não tem endereço de transporte.
+    case "site":
+      return "site";
   }
 }

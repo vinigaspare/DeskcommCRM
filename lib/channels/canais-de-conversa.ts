@@ -42,6 +42,9 @@ import { SOCIAL_NETWORKS } from "./social/catalog";
 export const CANAIS_DE_CONVERSA = [
   "whatsapp",
   ...SOCIAL_NETWORKS.filter((rede) => rede.inbox).map((rede) => rede.id),
+  // Nautilus: o chat do site (migration 9904). Também escrito à mão: não é rede
+  // social nem passa pelo intermediário.
+  "site",
 ] as const satisfies readonly string[];
 
 export type CanalDeConversa = (typeof CANAIS_DE_CONVERSA)[number];

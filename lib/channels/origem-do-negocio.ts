@@ -62,7 +62,15 @@ export const ORIGEM_DO_WHATSAPP_OPERADOR: OrigemDoNascimento = {
   motivo: "primeira mensagem enviada pelo celular",
 };
 
+/** Nautilus: o negócio que nasce de uma conversa do chat do site. */
+export const ORIGEM_DO_CHAT_DO_SITE: OrigemDoNascimento = {
+  rotulo: "Chat do site",
+  source: "site",
+  motivo: "primeira mensagem recebida no chat do site",
+};
+
 export function origemDoNegocioPeloCanal(canal: string | null | undefined): OrigemDoNascimento {
+  if (canal === "site") return ORIGEM_DO_CHAT_DO_SITE;
   const rede = SOCIAL_NETWORKS.find((r) => r.inbox && r.id === canal);
   if (!rede) return ORIGEM_DO_WHATSAPP;
   return {

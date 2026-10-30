@@ -1391,6 +1391,9 @@ export const AUDIT_ACTIONS = [
   // Nautilus: central de ajuda (o texto do artigo nunca entra no payload).
   "help_article.saved",
   "help_article.deleted",
+  // Nautilus: o chat do site (criar o canal e trocar a aparência).
+  "site_chat.created",
+  "site_chat.updated",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */
