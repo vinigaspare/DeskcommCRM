@@ -13788,11 +13788,15 @@ export type Database = {
       };
       team_chat_messages: {
         Row: {
+          anexos: Json;
+          apagada_em: string | null;
+          apagada_por: string | null;
           autor_id: string | null;
           autor_nome: string | null;
           canal_id: string;
           corpo: string;
           created_at: string;
+          editada_em: string | null;
           id: string;
           mencionados: string[];
           organization_id: string;
@@ -13800,22 +13804,30 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          anexos?: Json;
+          apagada_em?: string | null;
+          apagada_por?: string | null;
           autor_id?: string | null;
           autor_nome?: string | null;
           canal_id: string;
           corpo: string;
           created_at?: string;
+          editada_em?: string | null;
           id?: string;
           mencionados?: string[];
           organization_id: string;
           resposta_a?: string | null;
         };
         Update: {
+          anexos?: Json;
+          apagada_em?: string | null;
+          apagada_por?: string | null;
           autor_id?: string | null;
           autor_nome?: string | null;
           canal_id?: string;
           corpo?: string;
           created_at?: string;
+          editada_em?: string | null;
           id?: string;
           mencionados?: string[];
           organization_id?: string;

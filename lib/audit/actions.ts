@@ -1426,6 +1426,8 @@ export const AUDIT_ACTIONS = [
   "team_chat.message_posted",
   // Nautilus: a conversa direta (o par, nunca o texto) e a foto do perfil.
   "team_chat.direct_opened",
+  "team_chat.message_edited",
+  "team_chat.message_deleted",
   "profile.photo_updated",
   "profile.photo_removed",
 ] as const;

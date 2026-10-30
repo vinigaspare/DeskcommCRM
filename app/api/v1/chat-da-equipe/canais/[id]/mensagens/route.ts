@@ -6,33 +6,25 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  * POST /api/v1/chat-da-equipe/canais/[id]/mensagens — manda mensagem no canal
  *      (`{ corpo }`) ou responde no fio (`{ corpo, resposta_a }`).
  *
- * Nautilus. Canal de outra empresa devolve 404, sem dizer que existe. A menção
- * a colega (`@[Nome](mencao:<id>)`) só vale para membro desta empresa, e quem
- * foi mencionado recebe o aviso no celular (o sino da tela vem da contagem).
- * Na conversa direta, a outra pessoa recebe o aviso de toda mensagem, e só as
- * duas podem ser mencionadas. A auditoria guarda canal e se foi resposta,
- * nunca o texto.
+ * Nautilus. Canal de outra empresa devolve 404, sem dizer que existe. A regra
+ * de quem pode escrever, de menção e de aviso mora em `publicarMensagem`
+ * (`lib/chat-da-equipe/publicar.ts`), a mesma da rota de anexos.
  */
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 
-import { audit } from "@/lib/audit";
 import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import {
   MENSAGENS_POR_PAGINA,
-  enderecoDoChat,
-  mencionadosDoCorpo,
   mensagemEntradaSchema,
-  outraPessoa,
+  mensagemParaTela,
   resumoDosFios,
   type MensagemDoChat,
 } from "@/lib/chat-da-equipe/regras";
-import { COLUNAS_DA_MENSAGEM, canalDaEmpresa, membrosDaEmpresa } from "@/lib/chat-da-equipe/servidor";
+import { publicarMensagem } from "@/lib/chat-da-equipe/publicar";
+import { COLUNAS_DA_MENSAGEM, canalDaEmpresa } from "@/lib/chat-da-equipe/servidor";
 import { traduzir } from "@/lib/i18n/dicionario";
-import { textoLegivelDeMencao } from "@/lib/notifications/mentions";
-import { truncar } from "@/lib/notifications/push_payload";
-import { enviarPushAoUsuario } from "@/lib/notifications/web_push";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -86,8 +78,7 @@ export async function GET(req: NextRequest, { params }: RouteParams): Promise<Re
     {
       canal,
       mensagens: pagina.map((m) => ({
-        ...m,
-        mencionados: m.mencionados ?? [],
+        ...mensagemParaTela(m),
         ...(fios.get(m.id) ?? { respostas: 0, ultima_resposta_em: null }),
       })),
       tem_mais: temMais,
@@ -103,128 +94,21 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<R
   const requestId = randomUUID();
   const authz = await requireRole("agent", { requestId, resource: "team_chat" });
   if (!authz.ok) return authz.response;
-  const t = (texto: string) => traduzir(texto, authz.user.idioma);
   const { id } = await params;
 
   const parsed = mensagemEntradaSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return fail("validation_failed", t("Dados inválidos."), 422, {
+    return fail("validation_failed", traduzir("Dados inválidos.", authz.user.idioma), 422, {
       requestId,
       details: parsed.error.flatten().fieldErrors as Record<string, unknown>,
     });
   }
-  const { corpo } = parsed.data;
-  const respostaA = parsed.data.resposta_a ?? null;
-  const admin = createAdminClient();
 
-  const canal = await canalDaEmpresa(admin, authz.org.orgId, id, authz.user.id);
-  if (!canal) return fail("not_found", t("Canal não encontrado."), 404, { requestId });
-  if (canal.arquivado_em) {
-    return fail("state_conflict", t("Este canal está arquivado. Desarquive para conversar nele."), 409, {
-      requestId,
-    });
-  }
-
-  // A resposta vai no fio de uma mensagem DO CANAL, desta empresa e deste canal.
-  // Resposta a resposta vira resposta no mesmo fio: um nível só.
-  let fio: string | null = null;
-  if (respostaA) {
-    const { data: original } = await admin
-      .from("team_chat_messages")
-      .select("id, resposta_a")
-      .eq("organization_id", authz.org.orgId)
-      .eq("canal_id", id)
-      .eq("id", respostaA)
-      .maybeSingle();
-    if (!original) return fail("not_found", t("Mensagem não encontrada."), 404, { requestId });
-    const o = original as { id: string; resposta_a: string | null };
-    fio = o.resposta_a ?? o.id;
-  }
-
-  // Na conversa direta só as duas pessoas podem ser citadas: o terceiro não
-  // enxerga a conversa, e um aviso para ele abriria uma tela de 404.
-  let membros: string[];
-  try {
-    membros =
-      canal.tipo === "direta"
-        ? [canal.pessoa_a, canal.pessoa_b].filter((p): p is string => !!p)
-        : (await membrosDaEmpresa(admin, authz.org.orgId)).map((m) => m.user_id);
-  } catch {
-    return fail("internal_error", "Erro ao mandar a mensagem.", 500, { requestId });
-  }
-  const mencionados = mencionadosDoCorpo(corpo, membros, authz.user.id);
-  const outra = outraPessoa(canal, authz.user.id);
-
-  const { data, error } = await admin
-    .from("team_chat_messages")
-    .insert({
-      organization_id: authz.org.orgId,
-      canal_id: id,
-      resposta_a: fio,
-      autor_id: authz.user.id,
-      autor_nome: authz.user.full_name ?? null,
-      corpo,
-      mencionados,
-    })
-    .select(COLUNAS_DA_MENSAGEM)
-    .single();
-  if (error || !data) return fail("internal_error", "Erro ao mandar a mensagem.", 500, { requestId });
-  const mensagem = data as MensagemDoChat;
-
-  // Quem escreve leu o canal até aqui: a própria mensagem não acende o menu.
-  void admin
-    .from("team_chat_reads")
-    .upsert(
-      {
-        organization_id: authz.org.orgId,
-        canal_id: id,
-        user_id: authz.user.id,
-        lido_ate: mensagem.created_at,
-      },
-      { onConflict: "canal_id,user_id" },
-    )
-    .then(() => undefined);
-
-  void audit({
-    action: "team_chat.message_posted",
-    actorUserId: authz.user.id,
-    organizationId: authz.org.orgId,
-    resourceType: "team_chat_message",
-    resourceId: mensagem.id,
-    requestId,
-    metadata: { canal_id: id, resposta: fio !== null, mencoes: mencionados.length, direta: canal.tipo === "direta" },
-  });
-
-  const avisados = [...new Set(outra ? [outra, ...mencionados] : mencionados)];
-  if (avisados.length > 0) {
-    const legivel = textoLegivelDeMencao(corpo);
-    const autor = authz.user.full_name?.trim() || null;
-    void Promise.all(
-      avisados.map((userId) =>
-        enviarPushAoUsuario(
-          authz.org.orgId,
-          userId,
-          outra
-            ? {
-                title: autor ?? "Mensagem direta",
-                body: truncar(legivel),
-                // Na tela bloqueada sem prévia: só quem mandou.
-                corpoSemPrevia: autor ? `Mensagem direta de ${autor}` : "Nova mensagem direta",
-                tag: `equipe:${id}`,
-                href: enderecoDoChat(id, fio),
-              }
-            : {
-                title: `#${canal.nome}`,
-                body: truncar(autor ? `${autor}: ${legivel}` : legivel),
-                // Na tela bloqueada sem prévia: só que alguém citou a pessoa no canal.
-                corpoSemPrevia: autor ? `${autor} mencionou você` : "Você foi mencionado",
-                tag: `equipe:${id}`,
-                href: enderecoDoChat(id, fio),
-              },
-        ).catch(() => undefined),
-      ),
-    );
-  }
-
-  return ok({ ...mensagem, respostas: 0, ultima_resposta_em: null }, { requestId, status: 201 });
+  const r = await publicarMensagem(
+    createAdminClient(),
+    { orgId: authz.org.orgId, userId: authz.user.id, nome: authz.user.full_name ?? null, idioma: authz.user.idioma },
+    { canalId: id, corpo: parsed.data.corpo, respostaA: parsed.data.resposta_a ?? null, requestId },
+  );
+  if ("recusa" in r) return r.recusa;
+  return ok({ ...mensagemParaTela(r.mensagem), respostas: 0, ultima_resposta_em: null }, { requestId, status: 201 });
 }

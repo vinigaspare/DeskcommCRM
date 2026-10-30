@@ -18782,6 +18782,23 @@ export const DICIONARIO: Traducoes = {
   "Canais e mensagens diretas": { es: "Canales y mensajes directos" },
   "Mensagens diretas": { es: "Mensajes directos" },
   "Abrindo a conversa…": { es: "Abriendo la conversación…" },
+  // Nautilus: editar, apagar e anexar no chat da equipe.
+  "Cada arquivo pode ter até 10 MB.": { es: "Cada archivo puede tener hasta 10 MB." },
+  "No máximo 5 arquivos por mensagem.": { es: "Como máximo 5 archivos por mensaje." },
+  "Só quem escreveu pode editar a mensagem.": { es: "Solo quien escribió puede editar el mensaje." },
+  "A mensagem não pode ficar vazia. Para tirar, apague.": {
+    es: "El mensaje no puede quedar vacío. Para quitarlo, bórralo.",
+  },
+  "Só quem escreveu ou um gerente pode apagar a mensagem.": {
+    es: "Solo quien escribió o un gerente puede borrar el mensaje.",
+  },
+  "Mensagem apagada": { es: "Mensaje borrado" },
+  "Apagar esta mensagem?": { es: "¿Borrar este mensaje?" },
+  "Abrir imagem": { es: "Abrir imagen" },
+  "Arquivos para mandar": { es: "Archivos para enviar" },
+  Tirar: { es: "Quitar" },
+  "Anexar arquivo": { es: "Adjuntar archivo" },
+  "Não consegui mandar o arquivo.": { es: "No pude enviar el archivo." },
   "Ninguém mais na equipe por enquanto.": { es: "Nadie más en el equipo por ahora." },
   "Conversa direta, só vocês dois veem.": { es: "Conversación directa, solo ustedes dos la ven." },
   "Nada por aqui ainda. Comece a conversa.": { es: "Nada por aquí todavía. Empieza la conversación." },

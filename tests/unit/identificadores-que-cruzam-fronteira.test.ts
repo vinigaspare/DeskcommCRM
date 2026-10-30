@@ -185,6 +185,10 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   // Nautilus: a foto do perfil (`team-photos`). O caminho é gerado aqui
   // (`${userId}/uuid.jpg|png`), userId da sessão e extensão pela ASSINATURA dos bytes.
   { arquivo: "app/api/v1/perfil/foto/route.ts", fronteira: "storage.chave-de-objeto" },
+  // Nautilus: anexo do chat da equipe (`team-chat-files`). Caminho gerado aqui
+  // (`${orgId}/${canalId}/uuid.<ext>`), org da sessão, canal conferido e extensão
+  // decidida pelos BYTES (`tipoDoAnexo`); o nome do arquivo nunca entra na chave.
+  { arquivo: "app/api/v1/chat-da-equipe/canais/[id]/anexos/route.ts", fronteira: "storage.chave-de-objeto" },
   // #3635: o upload do cabeçalho saiu da rota do parceiro para `lib/` quando o
   // canal oficial direto passou a gerenciar modelo pela tela — a lógica é a
   // mesma, e as duas rotas (`partner/templates/media` e `templates/media`) são só

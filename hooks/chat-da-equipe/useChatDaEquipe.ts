@@ -149,11 +149,49 @@ export function useAcoesDoChat() {
     onSuccess: recontar,
   });
 
+  // Mensagem com arquivo: multipart, fora do `apiClient` (que só manda JSON).
+  const enviarComAnexos = useMutation({
+    mutationFn: async (args: { canalId: string; corpo: string; arquivos: File[]; resposta_a?: string | null }) => {
+      const form = new FormData();
+      for (const f of args.arquivos) form.append("file", f);
+      form.append("corpo", args.corpo);
+      if (args.resposta_a) form.append("resposta_a", args.resposta_a);
+      const res = await fetch(`/api/v1/chat-da-equipe/canais/${args.canalId}/anexos`, { method: "POST", body: form });
+      const json = (await res.json().catch(() => null)) as { data?: MensagemComFio; error?: { message?: string } } | null;
+      if (!res.ok || !json?.data) throw new Error(json?.error?.message ?? "Não consegui mandar o arquivo.");
+      return json.data;
+    },
+    onError: showApiError,
+    onSuccess: (_m, args) => {
+      void qc.invalidateQueries({ queryKey: chavesDoChat.mensagens(args.canalId) });
+      if (args.resposta_a) void qc.invalidateQueries({ queryKey: chavesDoChat.fio(args.resposta_a) });
+    },
+  });
+
+  // Editar e apagar mexem numa mensagem que pode estar no canal ou no fio: relê os dois.
+  const releTudo = () => void qc.invalidateQueries({ queryKey: [RAIZ] });
+
+  const editar = useMutation({
+    mutationFn: async (args: { mensagemId: string; corpo: string }) =>
+      (await apiClient.patch<{ data: MensagemDoChat }>(`/api/v1/chat-da-equipe/mensagens/${args.mensagemId}`, {
+        corpo: args.corpo,
+      })).data,
+    onError: showApiError,
+    onSuccess: releTudo,
+  });
+
+  const apagar = useMutation({
+    mutationFn: async (mensagemId: string) =>
+      (await apiClient.delete<{ data: MensagemDoChat }>(`/api/v1/chat-da-equipe/mensagens/${mensagemId}`)).data,
+    onError: showApiError,
+    onSuccess: releTudo,
+  });
+
   const marcarLido = useMutation({
     mutationFn: async (canalId: string) =>
       apiClient.post<unknown>(`/api/v1/chat-da-equipe/canais/${canalId}/lido`, {}),
     onSuccess: recontar,
   });
 
-  return { criarCanal, arquivarCanal, abrirDireta, enviar, marcarLido };
+  return { criarCanal, arquivarCanal, abrirDireta, enviar, enviarComAnexos, editar, apagar, marcarLido };
 }
