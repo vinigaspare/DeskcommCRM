@@ -328,7 +328,6 @@ export function caminhoNoSchema(caminho: Caminho): Array<string | number> {
 
 export const PROBLEMAS_DO_FLUXO = {
   esperaSemNada: "Depois de uma espera precisa vir pelo menos um passo: esperar no fim não faz nada.",
-  seForaDoFim: "A ramificação é o último passo do caminho: o que vem depois fica dentro do sim ou do não.",
   seVazio: "Ponha pelo menos um passo no sim ou no não.",
   esperaInvalida: "A espera vai de 1 minuto a 30 dias.",
   passosDemais: "Uma automação tem no máximo 30 passos, contando os de dentro das ramificações.",
@@ -337,8 +336,9 @@ export const PROBLEMAS_DO_FLUXO = {
 
 /**
  * A forma da árvore (Nautilus): o que o tipo de cada passo não consegue dizer
- * sozinho. A ramificação fecha o caminho em que está, a espera precisa de um
- * passo depois, e o tamanho e a profundidade têm teto.
+ * sozinho. A espera precisa de um passo depois (na mesma lista ou depois do
+ * "se" que a contém), e o tamanho e a profundidade têm teto. O que vem depois
+ * de um "se" é a junção dos dois caminhos.
  */
 function formaDoFluxo(
   acoes: ReadonlyArray<{ type: string; config?: unknown }>,
@@ -346,31 +346,34 @@ function formaDoFluxo(
 ): void {
   let passos = 0;
   const lista = acoes as ReadonlyArray<{ type: string; config?: Record<string, unknown> }>;
-  const conferirLista = (itens: ReadonlyArray<{ type: string; config?: Record<string, unknown> }>, prefixo: Caminho) => {
+  /** `temDepois`: há passo depois desta lista (a junção de algum "se" de cima). */
+  const conferirLista = (
+    itens: ReadonlyArray<{ type: string; config?: Record<string, unknown> }>,
+    prefixo: Caminho,
+    temDepois: boolean,
+  ) => {
     for (const [i, acao] of itens.entries()) {
       const caminho = [...prefixo, i];
       const path = caminhoNoSchema(caminho);
       const ultimo = i === itens.length - 1;
       if (acao.type === PASSO_SE) {
-        if (!ultimo) ctx.addIssue({ code: "custom", path, message: PROBLEMAS_DO_FLUXO.seForaDoFim });
         const { sim, nao } = caminhosDoSe(acao);
+        const depoisDoSe = !ultimo || temDepois;
+        conferirLista(sim as typeof itens, [...caminho, "sim"], depoisDoSe);
+        conferirLista(nao as typeof itens, [...caminho, "nao"], depoisDoSe);
         if (sim.length === 0 && nao.length === 0) ctx.addIssue({ code: "custom", path, message: PROBLEMAS_DO_FLUXO.seVazio });
         if ((caminho.length + 1) / 2 > PROFUNDIDADE_MAXIMA) {
           ctx.addIssue({ code: "custom", path, message: PROBLEMAS_DO_FLUXO.fundoDemais });
         }
       }
-      if (acao.type === PASSO_ESPERAR && ultimo) {
+      if (acao.type === PASSO_ESPERAR && ultimo && !temDepois) {
         ctx.addIssue({ code: "custom", path, message: PROBLEMAS_DO_FLUXO.esperaSemNada });
       }
     }
   };
-  conferirLista(lista, []);
-  cadaPasso(lista, (acao, caminho) => {
+  conferirLista(lista, [], false);
+  cadaPasso(lista, () => {
     passos++;
-    if (acao.type !== PASSO_SE) return;
-    const { sim, nao } = caminhosDoSe(acao);
-    conferirLista(sim as typeof lista, [...caminho, "sim"]);
-    conferirLista(nao as typeof lista, [...caminho, "nao"]);
   });
   if (passos > MAXIMO_DE_PASSOS) ctx.addIssue({ code: "custom", path: [], message: PROBLEMAS_DO_FLUXO.passosDemais });
 }

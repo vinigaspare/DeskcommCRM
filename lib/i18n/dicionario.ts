@@ -13821,7 +13821,6 @@ export const DICIONARIO: Traducoes = {
   "Se não": { es: "Si no" },
   "Esperar um tempo antes do próximo passo": { es: "Esperar un tiempo antes del próximo paso" },
   "Seguir por um caminho se as condições valerem, e por outro se não": { es: "Seguir por un camino si las condiciones se cumplen, y por otro si no" },
-  "Esta automação tem espera ou ramificação (sim ou não). Os passos dela se editam pelo desenho; aqui você muda o nome, o gatilho e as condições.": { es: "Esta automatización tiene espera o ramificación (sí o no). Sus pasos se editan en el diseño; aquí cambias el nombre, el disparador y las condiciones." },
   "Abrir o desenho": { es: "Abrir el diseño" },
   "Se: as condições valeram, seguiu pelo sim": { es: "Si: las condiciones se cumplieron, siguió por el sí" },
   "Se: as condições não valeram, seguiu pelo não": { es: "Si: las condiciones no se cumplieron, siguió por el no" },
@@ -13834,9 +13833,7 @@ export const DICIONARIO: Traducoes = {
   "Escolha minutos, horas ou dias.": { es: "Elige minutos, horas o días." },
   "Complete as condições da ramificação: campo, operador e valor.": { es: "Completa las condiciones de la ramificación: campo, operador y valor." },
   "Escolha se valem todas as condições ou qualquer uma.": { es: "Elige si valen todas las condiciones o cualquiera." },
-  "Ligue a partir da saída sim ou da saída não da ramificação.": { es: "Conecta desde la salida sí o la salida no de la ramificación." },
   "Depois de uma espera precisa vir pelo menos um passo: esperar no fim não faz nada.": { es: "Después de una espera debe venir al menos un paso: esperar al final no hace nada." },
-  "A ramificação é o último passo do caminho: o que vem depois fica dentro do sim ou do não.": { es: "La ramificación es el último paso del camino: lo que viene después queda dentro del sí o del no." },
   "Ponha pelo menos um passo no sim ou no não.": { es: "Pon al menos un paso en el sí o en el no." },
   "No máximo três ramificações uma dentro da outra.": { es: "Como máximo tres ramificaciones una dentro de otra." },
   "A automação foi pausada ou apagada durante a espera, então os passos seguintes não rodaram.": { es: "La automatización fue pausada o eliminada durante la espera, así que los pasos siguientes no se ejecutaron." },
@@ -13972,6 +13969,18 @@ export const DICIONARIO: Traducoes = {
   "Repetir toda semana": { es: "Repetir cada semana" },
   "Colunas": { es: "Columnas" },
   "Colunas visíveis": { es: "Columnas visibles" },
+  "Depois dos dois caminhos": { es: "Después de los dos caminos" },
+  "passos": { es: "pasos" },
+  "A automação para aqui e continua sozinha depois do tempo escolhido. De 1 minuto a 30 dias.": {
+    es: "La automatización se detiene aquí y sigue sola después del tiempo elegido. De 1 minuto a 30 días.",
+  },
+  "O que vai dentro de cada caminho se edita pelo desenho. O passo seguinte roda depois de qualquer um dos dois.": {
+    es: "Lo que va dentro de cada camino se edita en el diseño. El paso siguiente se ejecuta después de cualquiera de los dos.",
+  },
+  "depois": { es: "después" },
+  "Ligue a partir da saída sim, da saída não ou da saída depois da ramificação.": {
+    es: "Conecta desde la salida sí, la salida no o la salida después de la ramificación.",
+  },
   "Sai no mesmo dia e hora toda semana, até você cancelar.": {
     es: "Sale el mismo día y hora cada semana, hasta que la canceles.",
   },

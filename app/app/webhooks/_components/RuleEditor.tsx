@@ -22,7 +22,12 @@ import {
 } from "@/components/ui/select";
 import { Plus, Trash, CaretUp, CaretDown } from "@/lib/ui/icons";
 import { acoesQueFechamLaco, createAutomationRuleSchema, TRIGGER_EVENTS } from "@/lib/schemas/webhooks";
-import { temPassoDeFluxo } from "@/lib/automation/passos";
+import {
+  PASSO_ESPERAR,
+  PASSO_SE,
+  caminhosDoSe,
+  type AcaoCrua,
+} from "@/lib/automation/passos";
 import {
   DIAS_MAX,
   DIAS_MIN,
@@ -962,27 +967,20 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
 
           <section className="space-y-3">
             <h3 className="text-lg font-semibold text-text">{t("ENTÃO")}</h3>
-            {/* Nautilus: espera e ramificação só se desenham no designer. Aqui a
-                lista não os representa, então não deixa editar: o salvar daqui
-                manda os passos como estão. */}
-            {temPassoDeFluxo(actions) ? (
-              <div role="note" className="space-y-2 rounded-sm border border-border bg-muted p-3 text-sm text-text-muted">
-                <p>
-                  {t(
-                    "Esta automação tem espera ou ramificação (sim ou não). Os passos dela se editam pelo desenho; aqui você muda o nome, o gatilho e as condições.",
-                  )}
-                </p>
-                {rule ? (
-                  <Button asChild type="button" variant="secondary" size="sm">
-                    <Link href={`/app/webhooks/automacoes/${rule.id}`}>{t("Abrir o desenho")}</Link>
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-            {temPassoDeFluxo(actions) ? null : actions.map((action, idx) => (
+            {/* Nautilus: a espera se edita aqui mesmo. O "se" aparece como um passo
+                da lista, com o resumo dos dois caminhos: ele se move e se remove
+                inteiro, e o que vai dentro dos caminhos se edita pelo desenho. O
+                salvar daqui manda os caminhos como estão. */}
+            {actions.map((action, idx) => (
               <div key={idx} className="space-y-3 rounded-sm border border-border p-3">
                 <div className="flex items-center justify-between">
-                  <p className="font-medium text-text">{t(ACTION_LABELS[action.type])}</p>
+                  <p className="font-medium text-text">
+                    {(action.type as string) === PASSO_ESPERAR
+                      ? t("Esperar")
+                      : (action.type as string) === PASSO_SE
+                        ? t("Se (sim ou não)")
+                        : t(ACTION_LABELS[action.type])}
+                  </p>
                   <div className="flex items-center gap-1">
                     <Button
                       type="button"
@@ -1015,18 +1013,37 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
                     </Button>
                   </div>
                 </div>
-                <ActionConfigForm
-                  action={action}
-                  onChange={(next) =>
-                    setActions((prev) => prev.map((a, i) => (i === idx ? next : a)))
-                  }
-                />
+                {(action.type as string) === PASSO_ESPERAR ? (
+                  <EsperaNaLista
+                    config={(action as { config: Record<string, unknown> }).config}
+                    onChange={(config) =>
+                      setActions((prev) =>
+                        prev.map((a, i) => (i === idx ? ({ type: PASSO_ESPERAR, config } as unknown as ActionItem) : a)),
+                      )
+                    }
+                  />
+                ) : (action.type as string) === PASSO_SE ? (
+                  <ResumoDoSe acao={action as unknown as AcaoCrua} ruleId={rule?.id ?? null} />
+                ) : (
+                  <ActionConfigForm
+                    action={action}
+                    onChange={(next) =>
+                      setActions((prev) => prev.map((a, i) => (i === idx ? next : a)))
+                    }
+                  />
+                )}
               </div>
             ))}
-            {temPassoDeFluxo(actions) ? null : (
             <Select
               value=""
-              onValueChange={(v) => addAction(v as ActionType)}
+              onValueChange={(v) =>
+                v === PASSO_ESPERAR
+                  ? setActions((prev) => [
+                      ...prev,
+                      { type: PASSO_ESPERAR, config: { quantidade: 1, unidade: "dias" } } as unknown as ActionItem,
+                    ])
+                  : addAction(v as ActionType)
+              }
               disabled={actions.length >= 10}
             >
               <SelectTrigger>
@@ -1042,9 +1059,9 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
                       {t(ACTION_LABELS[actionType])}
                     </SelectItem>
                   ))}
+                <SelectItem value={PASSO_ESPERAR}>{t("Esperar")}</SelectItem>
               </SelectContent>
             </Select>
-            )}
           </section>
 
           {!isEdit ? (
@@ -1064,5 +1081,69 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+/** Nautilus: a espera editada na lista, com os mesmos limites do desenho. */
+function EsperaNaLista({
+  config,
+  onChange,
+}: {
+  config: Record<string, unknown>;
+  onChange: (config: Record<string, unknown>) => void;
+}) {
+  const t = useT();
+  const quantidade = typeof config.quantidade === "number" ? config.quantidade : NaN;
+  const unidade = typeof config.unidade === "string" ? config.unidade : "dias";
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        <Input
+          type="number"
+          min={1}
+          className="w-24"
+          value={Number.isNaN(quantidade) ? "" : String(quantidade)}
+          onChange={(e) =>
+            onChange({ ...config, quantidade: e.target.value === "" ? NaN : Number(e.target.value) })
+          }
+          aria-label={t("Quanto tempo")}
+        />
+        <Select value={unidade} onValueChange={(v) => onChange({ ...config, unidade: v })}>
+          <SelectTrigger className="flex-1" aria-label={t("Unidade")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="minutos">{t("minutos")}</SelectItem>
+            <SelectItem value="horas">{t("horas")}</SelectItem>
+            <SelectItem value="dias">{t("dias")}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <p className="text-xs text-text-muted">
+        {t("A automação para aqui e continua sozinha depois do tempo escolhido. De 1 minuto a 30 dias.")}
+      </p>
+    </div>
+  );
+}
+
+/** Nautilus: o "se" na lista é um resumo; os caminhos se editam pelo desenho. */
+function ResumoDoSe({ acao, ruleId }: { acao: AcaoCrua; ruleId: string | null }) {
+  const t = useT();
+  const { sim, nao } = caminhosDoSe(acao);
+  const passos = (n: number) => `${n} ${n === 1 ? t("passo") : t("passos")}`;
+  return (
+    <div className="space-y-2 text-sm text-text-muted">
+      <p>
+        {t("Sim")}: {passos(sim.length)} · {t("Não")}: {passos(nao.length)}
+      </p>
+      <p className="text-xs">
+        {t("O que vai dentro de cada caminho se edita pelo desenho. O passo seguinte roda depois de qualquer um dos dois.")}
+      </p>
+      {ruleId ? (
+        <Button asChild type="button" variant="secondary" size="sm">
+          <Link href={`/app/webhooks/automacoes/${ruleId}`}>{t("Abrir o desenho")}</Link>
+        </Button>
+      ) : null}
+    </div>
   );
 }

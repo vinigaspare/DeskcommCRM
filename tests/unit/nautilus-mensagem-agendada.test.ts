@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { atalhosDeHorario, paraCampoLocal } from "@/components/inbox/composer/AgendarMensagem";
@@ -87,8 +90,6 @@ describe("a série semanal", () => {
 });
 
 describe("a rodada e a série (amarração no código)", () => {
-  const { readFileSync } = require("node:fs") as typeof import("node:fs");
-  const { join } = require("node:path") as typeof import("node:path");
   const raiz = join(__dirname, "..", "..");
   const rodada = readFileSync(join(raiz, "lib/mensagens-agendadas/rodada.ts"), "utf8");
   const migration = readFileSync(

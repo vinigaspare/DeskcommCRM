@@ -34,8 +34,11 @@ import type { EventRow } from "@/lib/event-log/dispatcher";
 
 import {
   PROBLEMAS,
+  RECUSAS_DE_LIGACAO,
+  SAIDA_DEPOIS,
   desenhoDaRegra,
   inserirDepois,
+  ligar,
   organizar,
   percorrer,
   validarDesenho,
@@ -130,8 +133,14 @@ describe("schema: a forma da árvore", () => {
     expect(dentro.find((i) => i.message === PROBLEMAS_DO_FLUXO.esperaSemNada)?.path).toEqual(["actions", 0, "config", "sim", 1]);
   });
 
-  it("a ramificação fecha o caminho: passo depois dela é recusado", () => {
-    expect(recusa([se([tag("a")], []), tag("b")]).map((i) => i.message)).toContain(PROBLEMAS_DO_FLUXO.seForaDoFim);
+  it("passo depois da ramificação é a junção dos dois caminhos e é aceito", () => {
+    expect(createAutomationRuleSchema.safeParse(regra([se([tag("a")], [tag("b")]), tag("depois")])).success).toBe(true);
+  });
+
+  it("espera no fim de um caminho vale quando há junção depois do 'se'", () => {
+    expect(createAutomationRuleSchema.safeParse(regra([se([tag("a"), esperar(1)], []), tag("depois")])).success).toBe(true);
+    // ⛔ CONTROLE: sem a junção, a mesma espera não faz nada e é recusada.
+    expect(recusa([se([tag("a"), esperar(1)], [])]).map((i) => i.message)).toContain(PROBLEMAS_DO_FLUXO.esperaSemNada);
   });
 
   it("ramificação com os dois caminhos vazios é recusada", () => {
@@ -224,6 +233,50 @@ describe("desenho com ramificação", () => {
     expect(novo.ligacoes).toContainEqual(expect.objectContaining({ source: seId, target: "acao-9", saida: "nao" }));
   });
 
+  it("a junção: abrir e salvar devolve o passo depois do 'se', ligado na saída comum dele", () => {
+    const comJuncao: RegraGravada = {
+      ...gravada,
+      actions: [se([tag("a"), tag("a2")], [tag("b")]), tag("depois")] as RegraGravada["actions"],
+    };
+    const d = desenhoDaRegra(comJuncao);
+    const p = percorrer(d);
+    const seId = p.porCaminho.get("0")!.id;
+    const depois = p.porCaminho.get("1")!;
+    expect(d.ligacoes).toContainEqual(expect.objectContaining({ source: seId, target: depois.id }));
+    expect(d.ligacoes.find((l) => l.target === depois.id)?.saida).toBeUndefined();
+    const r = validarDesenho({ nome: "J", desenho: d, regraGravada: comJuncao });
+    expect(r.problemas).toEqual([]);
+    expect(r.ok && r.corpo.actions).toEqual(comJuncao.actions);
+  });
+
+  it("ligar pela alça 'depois' do 'se' cria a junção; sem alça nenhuma é recusado", () => {
+    const d = desenhoDaRegra({ ...gravada, actions: [se([tag("a")], [tag("b")])] as RegraGravada["actions"] });
+    const nova = { id: "acao-9", type: "acao" as const, position: { x: 0, y: 0 }, data: { kind: "acao" as const, acao: tag("c") } };
+    const comCaixa = { ...d, caixas: [...d.caixas, nova] };
+    const seId = percorrer(d).porCaminho.get("0")!.id;
+    expect(ligar(comCaixa, seId, "acao-9", null)).toEqual({ ok: false, recusa: RECUSAS_DE_LIGACAO.seSemSaida });
+    const r = ligar(comCaixa, seId, "acao-9", SAIDA_DEPOIS);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(percorrer(r.desenho).porCaminho.get("1")?.id).toBe("acao-9");
+  });
+
+  it("caixa nova depois de um 'se' com as duas saídas ocupadas entra na junção", () => {
+    const d = desenhoDaRegra({ ...gravada, actions: [se([tag("a")], [tag("b")])] as RegraGravada["actions"] });
+    const seId = percorrer(d).porCaminho.get("0")!.id;
+    const novo = inserirDepois(d, seId, { id: "acao-9", type: "acao", position: { x: 0, y: 0 }, data: { kind: "acao", acao: tag("c") } });
+    expect(percorrer(novo).porCaminho.get("1")?.id).toBe("acao-9");
+  });
+
+  it("organizar põe a junção abaixo do caminho mais comprido", () => {
+    const d = organizar(
+      desenhoDaRegra({ ...gravada, actions: [se([tag("a"), tag("a2"), tag("a3")], [tag("b")]), tag("depois")] as RegraGravada["actions"] }),
+    );
+    const p = percorrer(d);
+    const pos = (chave: string) => d.caixas.find((c) => c.id === p.porCaminho.get(chave)!.id)!.position;
+    expect(pos("1").y).toBeGreaterThan(pos("0.sim.2").y);
+    expect(pos("1").x).toBe(pos("0").x);
+  });
+
   it("organizar põe o sim à esquerda e o não à direita", () => {
     const d = organizar(desenhoDaRegra(gravada));
     const p = percorrer(d);
@@ -292,6 +345,56 @@ describe("o percurso do motor", () => {
     await executarFluxo(execucao(LEMBRETE, 1), [2], results);
     expect(executados.map((e) => e.config)).toEqual([{ tags: ["respondeu"] }]);
     expect(results[0]).toMatchObject({ type: "se", detail: { saida: "sim" } });
+  });
+
+  it("a junção roda depois do caminho escolhido, qualquer que seja", async () => {
+    const acoes = [se([tag("respondeu")], [tag("sem-resposta")]), tag("depois")];
+    for (const [mensagens, esperado] of [[1, "respondeu"], [0, "sem-resposta"]] as const) {
+      executados.splice(0);
+      const results: ActionResultDetail[] = [];
+      expect(await executarFluxo(execucao(acoes, mensagens), [0], results)).toEqual({ tipo: "fim" });
+      expect(executados.map((e) => e.config)).toEqual([{ tags: [esperado] }, { tags: ["depois"] }]);
+      expect(results.at(-1)?.detail?.caminho).toBe("1");
+    }
+  });
+
+  it("caminho escolhido vazio vai direto para a junção", async () => {
+    const results: ActionResultDetail[] = [];
+    await executarFluxo(execucao([se([tag("respondeu")], []), tag("depois")], 0), [0], results);
+    expect(executados.map((e) => e.config)).toEqual([{ tags: ["depois"] }]);
+  });
+
+  it("espera dentro de um caminho: a retomada termina o caminho e sobe para a junção", async () => {
+    const acoes = [se([], [tag("antes"), esperar(1), tag("depois-da-espera")]), tag("juncao")];
+    const results: ActionResultDetail[] = [];
+    const parou = await executarFluxo(execucao(acoes, 0), [0], results);
+    expect(parou).toEqual({ tipo: "espera", caminho: [0, "nao", 2], ate: "2026-10-31T12:00:00.000Z" });
+    executados.splice(0);
+    const fim = await executarFluxo(execucao(acoes, 0), [0, "nao", 2], []);
+    expect(fim).toEqual({ tipo: "fim" });
+    expect(executados.map((e) => e.config)).toEqual([{ tags: ["depois-da-espera"] }, { tags: ["juncao"] }]);
+  });
+
+  it("espera no fim de um caminho: a retomada vai direto para a junção", async () => {
+    const acoes = [se([], [tag("antes"), esperar(1)]), tag("juncao")];
+    const parou = await executarFluxo(execucao(acoes, 0), [0], []);
+    expect(parou).toMatchObject({ tipo: "espera", caminho: [0, "nao", 2] });
+    executados.splice(0);
+    await executarFluxo(execucao(acoes, 0), [0, "nao", 2], []);
+    expect(executados.map((e) => e.config)).toEqual([{ tags: ["juncao"] }]);
+  });
+
+  it("a pré-checagem inclui a junção só quando algum caminho chega nela sem esperar", () => {
+    expect(acoesQueRodamAgora([se([tag("a")], [esperar(1), tag("b")]), tag("j")], [0]).map((a) => a.config)).toEqual([
+      { tags: ["a"] },
+      { tags: ["j"] },
+    ]);
+    expect(acoesQueRodamAgora([se([esperar(1), tag("a")], [esperar(1), tag("b")]), tag("j")], [0])).toEqual([]);
+    // De dentro de um caminho, sobe para a junção.
+    expect(acoesQueRodamAgora([se([], [tag("x")]), tag("j")], [0, "nao", 0]).map((a) => a.config)).toEqual([
+      { tags: ["x"] },
+      { tags: ["j"] },
+    ]);
   });
 
   it("a pré-checagem de envio só olha o que roda agora, nos dois lados do 'se'", () => {

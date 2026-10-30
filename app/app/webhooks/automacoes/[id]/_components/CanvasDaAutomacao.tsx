@@ -57,6 +57,7 @@ import {
   percorrer,
   proximoId,
   validarDesenho,
+  SAIDA_DEPOIS,
   type AcaoDaRegra,
   type CaixaDoDesenho,
   type DadosDaCaixa,
@@ -94,8 +95,17 @@ function paraNos(desenho: Desenho): NoDaAutomacao[] {
   return desenho.caixas.map((c) => ({ id: c.id, type: c.type, position: c.position, data: c.data }));
 }
 function paraLigacoes(desenho: Desenho): Edge[] {
-  // A saída do "se" é a alça de onde a ligação sai (`sourceHandle`).
-  return desenho.ligacoes.map((l) => ({ id: l.id, source: l.source, target: l.target, sourceHandle: l.saida ?? null }));
+  // A saída do "se" é a alça de onde a ligação sai (`sourceHandle`). A ligação
+  // comum de um "se" sai da alça "depois".
+  const ses = new Set(
+    desenho.caixas.filter((c) => c.data.kind === "acao" && c.data.acao.type === PASSO_SE).map((c) => c.id),
+  );
+  return desenho.ligacoes.map((l) => ({
+    id: l.id,
+    source: l.source,
+    target: l.target,
+    sourceHandle: l.saida ?? (ses.has(l.source) ? SAIDA_DEPOIS : null),
+  }));
 }
 const saidaDaAlca = (alca: string | null | undefined): SaidaDoSe | undefined =>
   alca === "sim" || alca === "nao" ? alca : undefined;
@@ -221,7 +231,9 @@ export function CanvasDaAutomacao({ regra }: Props) {
                 ? t("sim")
                 : l.sourceHandle === "nao"
                   ? t("não")
-                  : undefined,
+                  : l.sourceHandle === SAIDA_DEPOIS
+                    ? t("depois")
+                    : undefined,
           selected: l.id === ligacaoSelecionada,
         };
       }),
@@ -302,7 +314,12 @@ export function CanvasDaAutomacao({ regra }: Props) {
 
   const onConnect = useCallback(
     (conexao: Connection) => {
-      const r = ligar(desenho, conexao.source, conexao.target, saidaDaAlca(conexao.sourceHandle));
+      const r = ligar(
+        desenho,
+        conexao.source,
+        conexao.target,
+        conexao.sourceHandle === SAIDA_DEPOIS ? SAIDA_DEPOIS : saidaDaAlca(conexao.sourceHandle),
+      );
       if (!r.ok) {
         if (r.recusa) toast.error(t(r.recusa));
         return;

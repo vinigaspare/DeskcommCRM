@@ -8,7 +8,7 @@ import { GATILHO_DE_DATA_DO_FUNIL } from "@/lib/automation/gatilho-de-data-do-fu
 import { GATILHO_ETAPA_PARADA, GATILHO_SILENCIO } from "@/lib/automation/gatilhos-de-tempo";
 import { OPERADORES_SEM_VALOR } from "@/lib/automation/conditions";
 import { PASSO_ESPERAR, PASSO_SE, textoDaEspera } from "@/lib/automation/passos";
-import type { DadosDaCaixa, ExtrasDaTela, TipoDeCaixa } from "@/lib/automation/desenho-da-regra";
+import { SAIDA_DEPOIS, type DadosDaCaixa, type ExtrasDaTela, type TipoDeCaixa } from "@/lib/automation/desenho-da-regra";
 import { camposDoFunil } from "@/lib/leads/campos-do-funil";
 import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
@@ -292,13 +292,22 @@ export function CaixaDaAutomacao({ id, data, selected }: NodeProps<NoDaAutomacao
         </p>
       )}
       {ehSe ? (
-        // Nautilus: o "se" não tem saída comum, só as duas dele. O id da alça é
-        // a saída que a ligação leva (`LigacaoDoDesenho.saida`).
+        // Nautilus: o "se" tem as duas saídas dele e, do lado, a saída "depois"
+        // (o passo que roda quando qualquer um dos dois caminhos acaba). O id da
+        // alça é a saída que a ligação leva (`LigacaoDoDesenho.saida`); a
+        // "depois" é a ligação comum, sem saída.
         <div className="relative flex border-t border-border/60 text-xs font-medium">
           <span className="flex-1 py-1 text-center text-success-fg">{t("Sim")}</span>
           <span className="flex-1 border-l border-border/60 py-1 text-center text-error-fg">{t("Não")}</span>
           <Handle id="sim" type="source" position={Position.Bottom} style={{ left: "25%" }} />
           <Handle id="nao" type="source" position={Position.Bottom} style={{ left: "75%" }} />
+          <Handle
+            id={SAIDA_DEPOIS}
+            type="source"
+            position={Position.Right}
+            title={t("Depois dos dois caminhos")}
+            aria-label={t("Depois dos dois caminhos")}
+          />
         </div>
       ) : (
         <Handle type="source" position={Position.Bottom} />

@@ -374,7 +374,8 @@ export function desenhoDaRegra(regra: RegraGravada | null): Desenho {
     }
   }
   // As ações viram caixas em fila; o "se" abre os dois caminhos dele, cada um
-  // ligado na saída certa. Os ids seguem a ordem de leitura da árvore.
+  // ligado na saída certa, e o que vem depois dele sai da ligação comum do "se"
+  // (a junção). Os ids seguem a ordem de leitura da árvore.
   let contador = 0;
   const montar = (acoes: readonly AcaoDaRegra[], origem: string, saida?: SaidaDoSe) => {
     let anteriorDaFila = origem;
@@ -395,7 +396,6 @@ export function desenhoDaRegra(regra: RegraGravada | null): Desenho {
         const { sim, nao } = caminhosDoSe(acao);
         montar(sim as AcaoDaRegra[], id, "sim");
         montar(nao as AcaoDaRegra[], id, "nao");
-        return;
       }
     }
   };
@@ -542,7 +542,7 @@ export function percorrer(desenho: Desenho): Percurso {
           if (no.sim.length === 0 && no.nao.length === 0) {
             problemas.push({ caixa: atual.id, mensagem: PROBLEMAS.seSemCaminho });
           }
-          break;
+          // Segue pela ligação comum do "se": o passo depois dos dois caminhos.
         }
       }
       const seguinte = saidaDe(desenho, atual.id);
@@ -735,11 +735,14 @@ export function proximoId(ids: string[], prefixo: string): string {
   return `${prefixo}-${maior + 1}`;
 }
 
-/** A saída de um "se" em que a caixa nova entra: a primeira livre, ou o sim. */
-function saidaParaInserir(desenho: Desenho, se: CaixaDoDesenho): SaidaDoSe {
+/**
+ * A saída de um "se" em que a caixa nova entra: a primeira livre (sim, depois
+ * não). Com as duas ocupadas, entra depois dos dois caminhos (a junção).
+ */
+function saidaParaInserir(desenho: Desenho, se: CaixaDoDesenho): SaidaDoSe | undefined {
   if (!saidaDe(desenho, se.id, "sim")) return "sim";
   if (!saidaDe(desenho, se.id, "nao")) return "nao";
-  return "sim";
+  return undefined;
 }
 
 /**
@@ -748,8 +751,9 @@ function saidaParaInserir(desenho: Desenho, se: CaixaDoDesenho): SaidaDoSe {
  * sempre logo depois do gatilho, e uma ação nunca entra entre o gatilho e as
  * condições (elas deixariam de vir antes de qualquer ação).
  *
- * Depois de um "se", a caixa entra na primeira saída livre (sim, depois não). Um
- * "se" novo no meio da fila leva o resto da fila para o caminho "sim" dele.
+ * Depois de um "se", a caixa entra na primeira saída livre (sim, depois não) e,
+ * com as duas ocupadas, depois dos dois caminhos. Um "se" novo no meio da fila
+ * leva o resto da fila para o caminho "sim" dele.
  */
 export function inserirDepois(desenho: Desenho, ancoraId: string | null, nova: CaixaDoDesenho): Desenho {
   const percurso = percorrer(desenho);
@@ -807,11 +811,14 @@ export function excluirLigacao(desenho: Desenho, id: string): Desenho {
   return { caixas: desenho.caixas, ligacoes: desenho.ligacoes.filter((l) => l.id !== id) };
 }
 
+/** A alça do "se" que leva ao passo depois dos dois caminhos (ligação sem `saida`). */
+export const SAIDA_DEPOIS = "depois" as const;
+
 export const RECUSAS_DE_LIGACAO = {
   noGatilho: "O gatilho não recebe ligações: ele é o começo da automação.",
   condicoesDepoisDoGatilho: "As condições vêm logo depois do gatilho: elas são conferidas antes de qualquer ação.",
   circulo: "Essa ligação fecharia um círculo: as ações rodam uma vez, em ordem.",
-  seSemSaida: "Ligue a partir da saída sim ou da saída não da ramificação.",
+  seSemSaida: "Ligue a partir da saída sim, da saída não ou da saída depois da ramificação.",
 } as const;
 export const AVISO_LIGACAO_TROCADA =
   "Cada caixa vem de um lugar só: a ligação anterior desta caixa foi trocada pela nova.";
@@ -833,20 +840,21 @@ function alcanca(desenho: Desenho, de: string, ate: string): boolean {
  * Liga a saída de uma caixa à entrada de outra, mantendo a fila uma fila: cada
  * caixa tem UMA saída e UMA entrada, então ligar troca a anterior — e avisa
  * quando a troca foi da entrada, que a pessoa não estava olhando. Um "se" tem
- * duas saídas (`saida`), e cada uma também leva a um lugar só.
+ * três saídas: sim, não e `depois` (a ligação comum, o passo depois dos dois
+ * caminhos), e cada uma também leva a um lugar só.
  */
 export function ligar(
   desenho: Desenho,
   origem: string,
   destino: string,
-  saida?: SaidaDoSe | null,
+  saida?: SaidaDoSe | typeof SAIDA_DEPOIS | null,
 ): { ok: true; desenho: Desenho; aviso: string | null } | { ok: false; recusa: string | null } {
   if (origem === destino) return { ok: false, recusa: null };
   const de = caixaDe(desenho, origem);
   const para = caixaDe(desenho, destino);
   if (!de || !para) return { ok: false, recusa: null };
-  const saidaDaLigacao = ehSe(de) ? (saida ?? undefined) : undefined;
-  if (ehSe(de) && !saidaDaLigacao) return { ok: false, recusa: RECUSAS_DE_LIGACAO.seSemSaida };
+  if (ehSe(de) && !saida) return { ok: false, recusa: RECUSAS_DE_LIGACAO.seSemSaida };
+  const saidaDaLigacao = ehSe(de) && saida !== SAIDA_DEPOIS ? (saida ?? undefined) : undefined;
   if (para.data.kind === "gatilho") return { ok: false, recusa: RECUSAS_DE_LIGACAO.noGatilho };
   if (para.data.kind === "condicoes" && de.data.kind !== "gatilho") {
     return { ok: false, recusa: RECUSAS_DE_LIGACAO.condicoesDepoisDoGatilho };
@@ -898,7 +906,9 @@ export function organizar(desenho: Desenho, alturas?: ReadonlyMap<string, number
     y += altura(c.id) + ESPACO_VERTICAL;
   }
   // `centro` em colunas; x da caixa = centro × COLUNA.
-  const posicionar = (nos: readonly NoDoPercurso[], centro: number, topo: number) => {
+  // Devolve onde o caminho termina: o passo depois de um "se" fica abaixo do
+  // mais comprido dos dois caminhos, de volta ao centro.
+  const posicionar = (nos: readonly NoDoPercurso[], centro: number, topo: number): number => {
     let yAtual = topo;
     for (const no of nos) {
       posicoes.set(no.caixa.id, { x: Math.round(centro * COLUNA), y: yAtual });
@@ -907,10 +917,12 @@ export function organizar(desenho: Desenho, alturas?: ReadonlyMap<string, number
         const ls = largura(no.sim ?? []);
         const ln = largura(no.nao ?? []);
         const esquerda = centro - (ls + ln) / 2;
-        posicionar(no.sim ?? [], esquerda + ls / 2, yAtual);
-        posicionar(no.nao ?? [], esquerda + ls + ln / 2, yAtual);
+        const fimSim = posicionar(no.sim ?? [], esquerda + ls / 2, yAtual);
+        const fimNao = posicionar(no.nao ?? [], esquerda + ls + ln / 2, yAtual);
+        yAtual = Math.max(fimSim, fimNao);
       }
     }
+    return yAtual;
   };
   posicionar(percurso.arvore, 0, y);
   const menorX = Math.min(0, ...[...posicoes.values()].map((p) => p.x));

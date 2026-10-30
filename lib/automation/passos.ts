@@ -9,9 +9,9 @@
  *   `automation_rule_waits` e a rodada `cron/automation-waits` retoma na hora
  *   marcada, com os dados do lead e do contato relidos naquele momento.
  * - `se` ({ combinar, condicoes, sim, nao }): confere as condições e segue por
- *   UM dos dois caminhos. É sempre o ÚLTIMO passo da lista em que está: o que
- *   vem depois mora dentro de `sim` ou de `nao`. Sem junção de caminhos, a
- *   árvore não precisa de grafo nem de coluna nova.
+ *   UM dos dois caminhos. O passo que vem DEPOIS do "se" na mesma lista é a
+ *   junção: roda quando o caminho escolhido acaba, seja ele qual for. Assim a
+ *   árvore continua uma árvore, sem grafo nem coluna nova.
  *
  * Tudo que lia `actions` como lista plana (laço de lead, rodízio, segredo do
  * webhook, funil citado) passa a descer pelos caminhos com `cadaAcao`. Um passo

@@ -8,7 +8,8 @@
  * passam pelos MESMOS executores e pela MESMA trava de laço de antes.
  *
  * Cada resultado ganha `detail.caminho` ("2.sim.0"): é por ele que a Atividade
- * sabe de que ramo veio cada linha.
+ * sabe de que ramo veio cada linha. Quando o caminho do "se" acaba, a execução
+ * sobe e segue no passo seguinte ao "se" (a junção dos dois caminhos).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -104,7 +105,7 @@ async function executarAcao(exec: ExecucaoDoFluxo, acao: AcaoCrua, indice: numbe
         context: exec.context,
         requestId: exec.row.id,
         // O índice na leitura em ordem da árvore: único entre os ramos, e igual
-        // ao de antes para as ações de topo (o "se" é sempre o último). Compõe o
+        // ao de antes para as ações de topo que vêm antes de um "se". Compõe o
         // id da entrega do webhook (#1529).
         actionIndex: indice,
         ruleActions: exec.acoes as Array<{ type: string; config?: Record<string, unknown> }>,
@@ -157,14 +158,28 @@ export async function executarFluxo(
       // afirma nada: segue pelo "não", o caminho de quem não atendeu.
       const saida = condicoes.length > 0 && evaluateConditions(grupo, exec.context) ? "sim" : "nao";
       results.push({ type: PASSO_SE, status: "success", detail: { caminho: chave, saida } });
-      if (caminhosDoSe(acao)[saida].length === 0) return { tipo: "fim" };
-      // O "se" é o último da lista: o resto da execução é o caminho escolhido.
+      // Caminho escolhido vazio: segue direto para o que vem depois do "se".
+      if (caminhosDoSe(acao)[saida].length === 0) continue;
+      // O caminho escolhido roda e, quando acaba, a subida abaixo continua no
+      // passo seguinte a este "se" (a junção dos dois caminhos).
       return executarFluxo(exec, [...caminho, saida, 0], results);
     }
 
     results.push(comCaminho(await executarAcao(exec, acao, ordem.get(chave) ?? i), chave));
   }
-  return { tipo: "fim" };
+  return executarFluxo(exec, ...depoisDoCaminho(prefixo), results);
+}
+
+/**
+ * Acabou a lista de um caminho do "se": o próximo passo é o que vem depois do
+ * "se" na lista de cima. No topo não há de onde subir, e a execução termina.
+ * Devolve os argumentos de `executarFluxo` (o caminho), ou um caminho que não
+ * existe quando é o fim.
+ */
+function depoisDoCaminho(prefixo: Caminho): [Caminho] {
+  if (prefixo.length < 2) return [[]];
+  const indiceDoSe = prefixo[prefixo.length - 2] as number;
+  return [[...prefixo.slice(0, -2), indiceDoSe + 1]];
 }
 
 /**
@@ -174,22 +189,41 @@ export async function executarFluxo(
  * mensagem que só sai daqui a dois dias não pode segurar o evento de agora.
  */
 export function acoesQueRodamAgora(acoes: ReadonlyArray<AcaoCrua>, desde: Caminho): AcaoCrua[] {
-  const alvo = listaDoCaminho(acoes, desde);
-  if (!alvo) return [];
-  const prefixo = desde.slice(0, -1);
   const saida: AcaoCrua[] = [];
-  for (let i = alvo.indice; i < alvo.lista.length; i++) {
-    const acao = alvo.lista[i]!;
-    if (acao.type === PASSO_ESPERAR) break;
-    if (acao.type === PASSO_SE) {
-      for (const lado of ["sim", "nao"] as const) {
-        if (caminhosDoSe(acao)[lado].length) saida.push(...acoesQueRodamAgora(acoes, [...prefixo, i, lado, 0]));
-      }
-      break;
-    }
-    saida.push(acao);
+  let caminho: Caminho = desde;
+  // Sobe de caminho em caminho até o topo, ou até uma espera parar tudo.
+  for (;;) {
+    const alvo = listaDoCaminho(acoes, caminho);
+    if (!alvo) return saida;
+    const { acoes: daLista, esperou } = agoraNaLista(alvo.lista, alvo.indice);
+    saida.push(...daLista);
+    const prefixo = caminho.slice(0, -1);
+    if (esperou || prefixo.length < 2) return saida;
+    [caminho] = depoisDoCaminho(prefixo);
   }
-  return saida;
+}
+
+/** As ações de uma lista até a primeira espera; `esperou` diz se ela parou ali. */
+function agoraNaLista(lista: ReadonlyArray<AcaoCrua>, desde: number): { acoes: AcaoCrua[]; esperou: boolean } {
+  const acoes: AcaoCrua[] = [];
+  for (let i = desde; i < lista.length; i++) {
+    const acao = lista[i]!;
+    if (acao.type === PASSO_ESPERAR) return { acoes, esperou: true };
+    if (acao.type === PASSO_SE) {
+      // Ainda não se sabe qual caminho vai: entram os dois. O que vem depois do
+      // "se" só roda agora se algum dos dois chega até lá sem esperar.
+      let algumSemEspera = false;
+      for (const lado of ["sim", "nao"] as const) {
+        const r = agoraNaLista(caminhosDoSe(acao)[lado], 0);
+        acoes.push(...r.acoes);
+        if (!r.esperou) algumSemEspera = true;
+      }
+      if (!algumSemEspera) return { acoes, esperou: true };
+      continue;
+    }
+    acoes.push(acao);
+  }
+  return { acoes, esperou: false };
 }
 
 /** Guarda a execução parada numa espera. Devolve o erro, se houve, para quem chamou registrar. */
