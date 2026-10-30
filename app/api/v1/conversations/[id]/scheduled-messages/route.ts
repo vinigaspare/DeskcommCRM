@@ -16,19 +16,21 @@ import { audit } from "@/lib/audit";
 import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
-import { TAMANHO_MAXIMO, validarHorario } from "@/lib/mensagens-agendadas/regras";
+import { REPETICOES, TAMANHO_MAXIMO, validarHorario } from "@/lib/mensagens-agendadas/regras";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 const COLUNAS_DA_AGENDADA =
-  "id, conversation_id, body, send_at, status, cancel_if_replied, error_message, created_by, created_at";
+  "id, conversation_id, body, send_at, status, cancel_if_replied, error_message, created_by, created_at, repeticao";
 
 const Corpo = z.object({
   body: z.string().trim().min(1).max(TAMANHO_MAXIMO),
   send_at: z.string().datetime({ offset: true }),
   cancel_if_replied: z.boolean().optional().default(true),
+  /** Nautilus: `semanal` cria a próxima 7 dias depois de cada envio. */
+  repeticao: z.enum(REPETICOES).nullable().optional().default(null),
 });
 
 interface RouteParams {
@@ -109,6 +111,7 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<R
       send_at: sendAt.toISOString(),
       cancel_if_replied: parsed.data.cancel_if_replied,
       created_by: user.id,
+      repeticao: parsed.data.repeticao,
     })
     .select(COLUNAS_DA_AGENDADA)
     .single();
@@ -121,7 +124,12 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<R
     resourceType: "scheduled_message",
     resourceId: (data as { id: string }).id,
     requestId,
-    metadata: { conversation_id: id, send_at: sendAt.toISOString(), cancel_if_replied: parsed.data.cancel_if_replied },
+    metadata: {
+      conversation_id: id,
+      send_at: sendAt.toISOString(),
+      cancel_if_replied: parsed.data.cancel_if_replied,
+      repeticao: parsed.data.repeticao,
+    },
   });
   return ok(data, { requestId, status: 201 });
 }

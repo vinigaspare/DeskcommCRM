@@ -20,7 +20,7 @@ import { ApiError } from "@/lib/api/types";
 import { logger } from "@/lib/logger";
 import { idsDeOrgsParadas, OrgNaoOperanteError } from "@/lib/organizacao/operante";
 
-import { decidirNoDisparo, PRESA_EM_ENVIO_MS } from "./regras";
+import { decidirNoDisparo, PRESA_EM_ENVIO_MS, proximaDaSerie } from "./regras";
 
 const PAPEIS_QUE_ENVIAM = new Set(["agent", "manager", "admin"]);
 
@@ -33,10 +33,15 @@ interface Agendada {
   created_by: string;
   message_id: string;
   created_at: string;
+  contact_id: string;
+  send_at: string;
+  repeticao: string | null;
+  serie_id: string | null;
 }
 
 const COLUNAS =
-  "id, organization_id, conversation_id, body, cancel_if_replied, created_by, message_id, created_at";
+  "id, organization_id, conversation_id, body, cancel_if_replied, created_by, message_id, created_at, " +
+  "contact_id, send_at, repeticao, serie_id";
 
 export interface ResultadoDaRodada {
   enviadas: number;
@@ -79,8 +84,14 @@ export async function rodarMensagensAgendadas(
       const desfecho = paradas.has(linha.organization_id)
         ? await encerrarPorOrgParada(admin, linha)
         : await despachar(admin, linha, agora);
+      // A semanal segue depois de sair, e também quando o cliente respondeu
+      // (a desta semana perdeu o sentido, a da próxima não). Falha, falta de
+      // acesso e empresa parada encerram a série.
+      if (linha.repeticao === "semanal" && (desfecho === "enviada" || desfecho === "cliente_respondeu")) {
+        await agendarProximaDaSerie(admin, linha, agora);
+      }
       if (desfecho === "enviada") r.enviadas++;
-      else if (desfecho === "cancelada") r.canceladas++;
+      else if (desfecho === "cancelada" || desfecho === "cliente_respondeu") r.canceladas++;
       else r.falhas++;
     } catch (err) {
       // Erro de infraestrutura (banco fora, por exemplo): na primeira vez a
@@ -102,6 +113,32 @@ export async function rodarMensagensAgendadas(
     }
   }
   return r;
+}
+
+/**
+ * A próxima ocorrência da série semanal. O índice único `(serie_id, send_at)`
+ * segura a rodada repetida: a segunda tentativa de criar a mesma cai no 23505 e
+ * é ignorada. Falhar aqui não desfaz o envio que já aconteceu; a série para e o
+ * motivo vai para o log.
+ */
+async function agendarProximaDaSerie(admin: SupabaseClient, linha: Agendada, agora: Date): Promise<void> {
+  const { error } = await admin.from("scheduled_messages").insert({
+    organization_id: linha.organization_id,
+    conversation_id: linha.conversation_id,
+    contact_id: linha.contact_id,
+    body: linha.body,
+    send_at: proximaDaSerie(linha.send_at, agora).toISOString(),
+    cancel_if_replied: linha.cancel_if_replied,
+    created_by: linha.created_by,
+    repeticao: linha.repeticao,
+    serie_id: linha.serie_id ?? linha.id,
+  });
+  if (error && error.code !== "23505") {
+    logger.warn("[scheduled-messages] a próxima da série não foi criada", {
+      scheduled_message_id: linha.id,
+      error: error.message.slice(0, 200),
+    });
+  }
 }
 
 async function encerrarPorOrgParada(admin: SupabaseClient, linha: Agendada): Promise<"falhou"> {
@@ -135,7 +172,7 @@ async function despachar(
   admin: SupabaseClient,
   linha: Agendada,
   agora: Date,
-): Promise<"enviada" | "cancelada" | "falhou"> {
+): Promise<"enviada" | "cancelada" | "cliente_respondeu" | "falhou"> {
   const encerrar = (campos: Record<string, unknown>) =>
     admin
       .from("scheduled_messages")
@@ -171,7 +208,7 @@ async function despachar(
   });
   if (decisao === "cliente_respondeu") {
     await encerrar({ status: "cancelled", cancelled_at: agora.toISOString(), cancel_reason: "cliente_respondeu" });
-    return "cancelada";
+    return "cliente_respondeu";
   }
 
   try {

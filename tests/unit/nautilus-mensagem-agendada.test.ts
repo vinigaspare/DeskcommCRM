@@ -6,6 +6,7 @@ import {
   ANTECEDENCIA_MINIMA_MS,
   HORIZONTE_MAXIMO_MS,
   decidirNoDisparo,
+  proximaDaSerie,
   validarHorario,
 } from "@/lib/mensagens-agendadas/regras";
 
@@ -69,5 +70,48 @@ describe("os atalhos do relógio", () => {
   it("numa segunda, a segunda do atalho é a da semana seguinte", () => {
     const segunda = new Date(2026, 10, 2, 8, 0, 0);
     expect(paraCampoLocal(atalhosDeHorario(segunda)[2]!.quando)).toBe("2026-11-09T09:00");
+  });
+});
+
+describe("a série semanal", () => {
+  it("a próxima é 7 dias depois, no mesmo horário", () => {
+    const saiu = "2026-10-29T12:00:00.000Z";
+    expect(proximaDaSerie(saiu, new Date("2026-10-29T12:00:30Z")).toISOString()).toBe("2026-11-05T12:00:00.000Z");
+  });
+
+  it("⛔ rodada atrasada não solta as semanas perdidas: pula para a primeira à frente", () => {
+    const saiu = "2026-10-01T12:00:00.000Z";
+    const agora = new Date("2026-10-20T08:00:00Z");
+    expect(proximaDaSerie(saiu, agora).toISOString()).toBe("2026-10-22T12:00:00.000Z");
+  });
+});
+
+describe("a rodada e a série (amarração no código)", () => {
+  const { readFileSync } = require("node:fs") as typeof import("node:fs");
+  const { join } = require("node:path") as typeof import("node:path");
+  const raiz = join(__dirname, "..", "..");
+  const rodada = readFileSync(join(raiz, "lib/mensagens-agendadas/rodada.ts"), "utf8");
+  const migration = readFileSync(
+    join(raiz, "supabase/migrations/20261030170000_9910_mensagem_agendada_que_se_repete.sql"),
+    "utf8",
+  );
+  const baseline = readFileSync(join(raiz, "supabase/baseline.sql"), "utf8");
+
+  it("a semanal segue depois de sair e quando o cliente respondeu, e só nesses dois casos", () => {
+    expect(rodada).toContain(
+      'linha.repeticao === "semanal" && (desfecho === "enviada" || desfecho === "cliente_respondeu")',
+    );
+  });
+
+  it("a próxima fica na mesma série (a primeira é a dona da série)", () => {
+    expect(rodada).toContain("serie_id: linha.serie_id ?? linha.id");
+  });
+
+  it("o índice único segura a rodada repetida", () => {
+    expect(migration).toMatch(/unique index if not exists scheduled_messages_serie_ocorrencia_uk[\s\S]*\(serie_id, send_at\)/);
+  });
+
+  it("o corpo da 9910 está no baseline, sem diferença", () => {
+    expect(baseline).toContain(migration.split("\n").slice(2).join("\n"));
   });
 });

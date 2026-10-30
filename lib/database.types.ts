@@ -13307,6 +13307,8 @@ export type Database = {
           error_message: string | null;
           id: string;
           message_id: string;
+          repeticao: string | null;
+          serie_id: string | null;
           organization_id: string;
           send_at: string;
           sending_at: string | null;
@@ -13328,6 +13330,8 @@ export type Database = {
           error_message?: string | null;
           id?: string;
           message_id?: string;
+          repeticao?: string | null;
+          serie_id?: string | null;
           organization_id: string;
           send_at: string;
           sending_at?: string | null;
@@ -13348,6 +13352,8 @@ export type Database = {
           error_message?: string | null;
           id?: string;
           message_id?: string;
+          repeticao?: string | null;
+          serie_id?: string | null;
           organization_id?: string;
           send_at?: string;
           sending_at?: string | null;

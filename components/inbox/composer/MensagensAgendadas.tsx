@@ -54,6 +54,9 @@ export function MensagensAgendadas({ conversationId }: { conversationId: string 
                   : m.status === "sending"
                     ? t("Saindo agora")
                     : `${t("Agendada para")} ${quando}`}
+                {!falhou && m.repeticao === "semanal" && (
+                  <span className="font-normal text-muted-foreground"> · {t("toda semana")}</span>
+                )}
               </p>
               <p className="truncate text-muted-foreground" title={m.body}>
                 {m.body}

@@ -60,6 +60,7 @@ export function AgendarMensagem({ conversationId, corpo, disabled, onAgendada }:
   const [aberto, setAberto] = useState(false);
   const [quando, setQuando] = useState("");
   const [cancelarSeResponder, setCancelarSeResponder] = useState(true);
+  const [repetirToda, setRepetirToda] = useState(false);
 
   const abrir = (v: boolean) => {
     setAberto(v);
@@ -71,7 +72,12 @@ export function AgendarMensagem({ conversationId, corpo, disabled, onAgendada }:
     const data = quando ? new Date(quando) : null;
     if (!body || !data || Number.isNaN(data.getTime())) return;
     agendar.mutate(
-      { body, send_at: data.toISOString(), cancel_if_replied: cancelarSeResponder },
+      {
+        body,
+        send_at: data.toISOString(),
+        cancel_if_replied: cancelarSeResponder,
+        repeticao: repetirToda ? "semanal" : null,
+      },
       {
         onSuccess: () => {
           toast.success(
@@ -85,6 +91,7 @@ export function AgendarMensagem({ conversationId, corpo, disabled, onAgendada }:
           );
           setAberto(false);
           setQuando("");
+          setRepetirToda(false);
           onAgendada();
         },
       },
@@ -141,6 +148,21 @@ export function AgendarMensagem({ conversationId, corpo, disabled, onAgendada }:
             onCheckedChange={setCancelarSeResponder}
           />
         </div>
+        <div className="flex items-center justify-between gap-3">
+          <Label htmlFor={`agendar-repete-${conversationId}`} className="text-sm font-normal">
+            {t("Repetir toda semana")}
+          </Label>
+          <Switch
+            id={`agendar-repete-${conversationId}`}
+            checked={repetirToda}
+            onCheckedChange={setRepetirToda}
+          />
+        </div>
+        {repetirToda && (
+          <p className="text-xs text-muted-foreground">
+            {t("Sai no mesmo dia e hora toda semana, até você cancelar.")}
+          </p>
+        )}
         <Button
           type="button"
           className="w-full"

@@ -13969,6 +13969,11 @@ export const DICIONARIO: Traducoes = {
   "Segunda às 9h": { es: "El lunes a las 9h" },
   "Dia e hora": { es: "Día y hora" },
   "Cancelar se o cliente responder antes": { es: "Cancelar si el cliente responde antes" },
+  "Repetir toda semana": { es: "Repetir cada semana" },
+  "Sai no mesmo dia e hora toda semana, até você cancelar.": {
+    es: "Sale el mismo día y hora cada semana, hasta que la canceles.",
+  },
+  "toda semana": { es: "cada semana" },
   "Mensagens agendadas": { es: "Mensajes programados" },
   "Saindo agora": { es: "Enviándose ahora" },
   "Agendada para": { es: "Programado para el" },

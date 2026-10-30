@@ -15,6 +15,8 @@ export interface MensagemAgendada {
   error_message: string | null;
   created_by: string;
   created_at: string;
+  /** `semanal`: ao sair, a próxima nasce 7 dias depois. */
+  repeticao: "semanal" | null;
 }
 
 const chave = (conversationId: string | null) => ["scheduled-messages", conversationId] as const;
@@ -39,7 +41,12 @@ export function useMensagensAgendadas(conversationId: string | null) {
 export function useAgendarMensagem(conversationId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (args: { body: string; send_at: string; cancel_if_replied: boolean }) =>
+    mutationFn: (args: {
+      body: string;
+      send_at: string;
+      cancel_if_replied: boolean;
+      repeticao: "semanal" | null;
+    }) =>
       apiClient.post<{ data: MensagemAgendada }>(
         `/api/v1/conversations/${conversationId}/scheduled-messages`,
         args,

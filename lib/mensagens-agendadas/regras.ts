@@ -48,3 +48,22 @@ export function decidirNoDisparo(input: {
     ? "cliente_respondeu"
     : "enviar";
 }
+
+/** As repetições que o atendente pode escolher. `null` = sai uma vez só. */
+export const REPETICOES = ["semanal"] as const;
+export type Repeticao = (typeof REPETICOES)[number];
+
+const SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * O horário da próxima da série semanal: o mesmo dia da semana e a mesma hora,
+ * 7 dias depois da que acabou de sair. Se a rodada atrasou mais de uma semana
+ * (servidor parado), pula para a primeira semana que ainda está à frente, em vez
+ * de soltar de uma vez as ocorrências perdidas.
+ */
+export function proximaDaSerie(sendAt: string, agora: Date): Date {
+  let proxima = new Date(sendAt).getTime() + SEMANA_MS;
+  const minimo = agora.getTime() + ANTECEDENCIA_MINIMA_MS;
+  while (proxima < minimo) proxima += SEMANA_MS;
+  return new Date(proxima);
+}

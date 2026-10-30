@@ -70192,3 +70192,27 @@ on conflict (id) do update
       allowed_mime_types = excluded.allowed_mime_types;
 
 notify pgrst, 'reload schema';
+
+-- ---- mensagem agendada que se repete (migration 9910) ----
+-- Espelho de supabase/migrations/20261030170000_9910_mensagem_agendada_que_se_repete.sql, da linha 3 em diante.
+alter table public.scheduled_messages
+  add column if not exists repeticao text,
+  add column if not exists serie_id uuid;
+
+alter table public.scheduled_messages
+  drop constraint if exists scheduled_messages_repeticao_conhecida;
+alter table public.scheduled_messages
+  add constraint scheduled_messages_repeticao_conhecida
+  check (repeticao is null or repeticao = 'semanal');
+
+-- Uma ocorrência por série e horário: a rodada repetida não duplica a próxima.
+create unique index if not exists scheduled_messages_serie_ocorrencia_uk
+  on public.scheduled_messages (serie_id, send_at)
+  where serie_id is not null;
+
+comment on column public.scheduled_messages.repeticao is
+  'null = sai uma vez. semanal = ao sair (ou ser cancelada porque o cliente respondeu), a rodada cria a próxima 7 dias depois, na mesma serie_id.';
+comment on column public.scheduled_messages.serie_id is
+  'Id da primeira mensagem da série semanal. null na mensagem que sai uma vez só.';
+
+notify pgrst, 'reload schema';
