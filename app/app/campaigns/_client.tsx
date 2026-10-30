@@ -89,7 +89,7 @@ export function ListaDeCampanhas() {
             icon={Megaphone}
             headline={t("Nenhuma campanha ainda.")}
             subcopy={t(
-              "Uma campanha fala com uma lista de contatos que você escolhe, no ritmo do número — nunca em rajada.",
+              "Uma campanha fala com uma lista de contatos que você escolhe: no WhatsApp, no ritmo do número e nunca em rajada; no e-mail, do domínio da sua empresa.",
             )}
             primary={{ label: t("Nova campanha"), href: "/app/campaigns/new" }}
           />

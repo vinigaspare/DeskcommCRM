@@ -13974,6 +13974,9 @@ export const DICIONARIO: Traducoes = {
   "Abrir em página": { es: "Abrir en página" },
   "Ver no funil": { es: "Ver en el embudo" },
   // Nautilus (9912): campanha de e-mail pelo Resend.
+  "O e-mail sai em lotes de até 100 por minuto, dentro da janela e dos tetos da campanha.": {
+    es: "El correo sale en lotes de hasta 100 por minuto, dentro de la ventana y los topes de la campaña.",
+  },
   "Clicaram": { es: "Hicieron clic" },
   "Devolvidos": { es: "Rebotados" },
   "O teste vai para o e-mail que você digitar, com os dados do contato escolhido. Não entra nos números da campanha.": { es: "La prueba va al correo que escribas, con los datos del contacto elegido. No entra en los números de la campaña." },
@@ -16461,8 +16464,8 @@ export const DICIONARIO: Traducoes = {
   "Sem nenhuma destas etiquetas": { es: "Sin ninguna de estas etiquetas" },
   "separe por vírgula": { es: "separe por coma" },
   "Último problema": { es: "Último problema" },
-  "Uma campanha fala com uma lista de contatos que você escolhe, no ritmo do número — nunca em rajada.": {
-    es: "Una campaña habla con una lista de contactos que eliges, al ritmo del número — nunca en ráfaga.",
+  "Uma campanha fala com uma lista de contatos que você escolhe: no WhatsApp, no ritmo do número e nunca em rajada; no e-mail, do domínio da sua empresa.": {
+    es: "Una campaña habla con una lista de contactos que eliges: en WhatsApp, al ritmo del número y nunca en ráfaga; en correo, desde el dominio de tu empresa.",
   },
   "Ver quantas pessoas": { es: "Ver cuántas personas" },
   "Você pode usar:": { es: "Puedes usar:" },

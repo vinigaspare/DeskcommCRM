@@ -159,7 +159,9 @@ export function DetalheDaCampanha({ id }: { id: string }) {
                         "{n}",
                         String(minutosParaEnviar(c.snapshot_eligible ?? 0, "rapida")),
                       )
-                    : t("O envio segue o ritmo do número e pode levar horas.")
+                    : c.canal === "email"
+                      ? t("O e-mail sai em lotes de até 100 por minuto, dentro da janela e dos tetos da campanha.")
+                      : t("O envio segue o ritmo do número e pode levar horas.")
                 }`
               : t(
                   "Cancelar é definitivo: quem ainda não recebeu não recebe mais, e a campanha não volta a rodar.",
@@ -483,6 +485,8 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
   const [emBaloes, setEmBaloes] = useState(campanha.split_messages === true);
   const ehOficial = campanha.message_mode === "template";
   const rapida = ehOficial && velocidade === "rapida";
+  // Nautilus (9912): no e-mail não há número, intervalo, velocidade nem balões.
+  const ehEmail = campanha.canal === "email";
 
   const encerrada = campanha.status === "completed" || campanha.status === "cancelled";
   if (encerrada) return null;
@@ -492,14 +496,18 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
       <div>
         <h2 className="font-medium">{t("Ritmo desta campanha")}</h2>
         <p className="text-sm text-muted-foreground">
-          {t(
-            "Em branco, vale o ritmo do número (Conexões › Proteção de envio). O que você puser aqui só pode deixar mais devagar.",
-          )}
+          {ehEmail
+            ? t("O e-mail sai em lotes de até 100 por minuto. Em branco, sem teto e a qualquer hora.")
+            : t(
+                "Em branco, vale o ritmo do número (Conexões › Proteção de envio). O que você puser aqui só pode deixar mais devagar.",
+              )}
         </p>
       </div>
-      <VelocidadeDaCampanha valor={velocidade} onChange={setVelocidade} ehOficial={ehOficial} nome="r-velocidade" />
+      {!ehEmail && (
+        <VelocidadeDaCampanha valor={velocidade} onChange={setVelocidade} ehOficial={ehOficial} nome="r-velocidade" />
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
-        {!rapida && (
+        {!rapida && !ehEmail && (
           <CampoDeRitmo
             id="r-intervalo"
             rotulo={t("Intervalo mínimo entre mensagens (segundos)")}
@@ -519,8 +527,8 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
           valor={tetoHora}
           onChange={setTetoHora}
         />
-        {/* Na rápida, sem o intervalo, os tetos já ocupam a linha inteira. */}
-        {!rapida && <div />}
+        {/* Na rápida (e no e-mail), sem o intervalo, os tetos já ocupam a linha inteira. */}
+        {!rapida && !ehEmail && <div />}
         <CampoDeRitmo
           id="r-inicio"
           rotulo={t("Enviar só a partir das (hora)")}
@@ -535,7 +543,7 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
         />
       </div>
       {/* Modelo aprovado sai como a plataforma aprovou: nunca se divide. */}
-      {!ehOficial && (
+      {!ehOficial && !ehEmail && (
         <div className="flex items-start gap-3">
           <Switch id="r-baloes" checked={emBaloes} onCheckedChange={setEmBaloes} />
           <div className="space-y-1">
@@ -555,13 +563,13 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
           onClick={() =>
             editar.mutate({
               // Na rápida o intervalo não vale: a rajada tem o próprio espaçamento.
-              intervalo_segundos: rapida ? null : numero(intervalo),
+              ...(ehEmail ? {} : { intervalo_segundos: rapida ? null : numero(intervalo) }),
               ...(ehOficial ? { velocidade: rapida ? "rapida" : "gradual" } : {}),
               teto_diario: numero(tetoDia),
               teto_horario: numero(tetoHora),
               janela_inicio_hora: numero(inicio),
               janela_fim_hora: numero(fim),
-              ...(ehOficial ? {} : { split_messages: emBaloes }),
+              ...(ehOficial || ehEmail ? {} : { split_messages: emBaloes }),
             })
           }
         >
