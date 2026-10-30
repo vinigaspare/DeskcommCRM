@@ -44,6 +44,9 @@ export const PUBLIC_PATHS: RegExp[] = [
   // O `.js` do widget já passa pelo matcher do proxy; o `.html` não passa.
   /^\/site-chat\/teste\.html$/,
   /^\/api\/v1\/webhooks\//,
+  // Nautilus: a especificação da API pública. Descreve as rotas, não dá acesso
+  // a nenhuma; o n8n e qualquer cliente de API leem daqui. Só este caminho.
+  /^\/api\/v1\/openapi\.json$/,
   /^\/api\/v1\/cron\//,
   // Landing page de captura de clique do Google Ads (migration 0306). Quem
   // chega aqui é o NAVEGADOR de quem clicou no anúncio — nunca tem, e não

@@ -1,0 +1,25 @@
+{
+  "name": "n8n-nodes-nautilus",
+  "version": "0.1.0",
+  "description": "Nodes do n8n para o Nautilus CRM: contatos, conversas, mensagens, negócios e o aviso das automações.",
+  "license": "MIT",
+  "keywords": ["n8n-community-node-package", "nautilus", "crm", "whatsapp"],
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc && cp nodes/Nautilus/nautilus.svg dist/nodes/Nautilus/",
+    "typecheck": "tsc --noEmit"
+  },
+  "files": ["dist"],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": ["dist/credentials/NautilusApi.credentials.js"],
+    "nodes": ["dist/nodes/Nautilus/Nautilus.node.js", "dist/nodes/Nautilus/NautilusTrigger.node.js"]
+  },
+  "devDependencies": {
+    "n8n-workflow": "2.16.0",
+    "typescript": "5.6.3"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

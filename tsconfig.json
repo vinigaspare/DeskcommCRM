@@ -42,6 +42,7 @@
     ".next",
     "dist",
     "scripts/**",
+    "integracoes/**",
     "**/*.test.ts",
     "**/*.test.tsx",
     "tests/**"
