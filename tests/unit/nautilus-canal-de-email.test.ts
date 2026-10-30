@@ -8,7 +8,7 @@ import { capabilitiesOf, CHANNEL_PROVIDER_EMAIL, PROVIDERS_DE_MENSAGEM, PROVIDER
 import { CANAIS_DE_CONVERSA } from "@/lib/channels/canais-de-conversa";
 import { assuntoDaResposta } from "@/lib/channels/email/adapter";
 import { conexaoSchema, lerConfigDaCaixa, MODELOS_DE_CAIXA } from "@/lib/channels/email/caixa";
-import { ehRespostaAutomatica, textoNovoDoEmail } from "@/lib/channels/email/entrada";
+import { ehEmailAutomatico, textoNovoDoEmail } from "@/lib/channels/email/entrada";
 import { getAdapter } from "@/lib/channels";
 import { origemDoNegocioPeloCanal } from "@/lib/channels/origem-do-negocio";
 import { channelBrand } from "@/lib/channels/presentation";
@@ -54,16 +54,35 @@ describe("o texto novo de uma resposta", () => {
   });
 });
 
-describe("resposta automática não vira conversa", () => {
+describe("e-mail automático não vira conversa", () => {
   const h = (pares: Record<string, string>) => ({ headers: new Map(Object.entries(pares)) }) as never;
   it("auto-submitted e precedence de lista ou automático são pulados", () => {
-    expect(ehRespostaAutomatica(h({ "auto-submitted": "auto-replied" }))).toBe(true);
-    expect(ehRespostaAutomatica(h({ precedence: "bulk" }))).toBe(true);
-    expect(ehRespostaAutomatica(h({ "x-autoreply": "yes" }))).toBe(true);
+    expect(ehEmailAutomatico(h({ "auto-submitted": "auto-replied" }))).toBe(true);
+    expect(ehEmailAutomatico(h({ precedence: "bulk" }))).toBe(true);
+    expect(ehEmailAutomatico(h({ "x-autoreply": "yes" }))).toBe(true);
   });
-  it("⛔ CONTROLE: e-mail comum passa", () => {
-    expect(ehRespostaAutomatica(h({ "auto-submitted": "no" }))).toBe(false);
-    expect(ehRespostaAutomatica(h({}))).toBe(false);
+  it("newsletter e lista (List-Unsubscribe, List-Id) são pulados", () => {
+    expect(ehEmailAutomatico(h({ "list-unsubscribe": "<https://x/sair>" }))).toBe(true);
+    expect(ehEmailAutomatico(h({ "list-id": "<turma.exemplo.com>" }))).toBe(true);
+  });
+  it("disparo por plataforma é pulado: o alerta de lead pelo Resend chega com Feedback-ID e X-SES-Outgoing", () => {
+    expect(ehEmailAutomatico(h({ "feedback-id": ":1.sa-east-1.abc:AmazonSES" }))).toBe(true);
+    expect(ehEmailAutomatico(h({ "x-ses-outgoing": "2026.10.30-23.249.215.54" }))).toBe(true);
+    expect(ehEmailAutomatico(h({ "x-sg-eid": "abc" }))).toBe(true);
+  });
+  it("remetente não responda é pulado", () => {
+    expect(ehEmailAutomatico(h({}), "noreply@banco.com")).toBe(true);
+    expect(ehEmailAutomatico(h({}), "no-reply@hotmart.com")).toBe(true);
+    expect(ehEmailAutomatico(h({}), "nao-responda@loja.com.br")).toBe(true);
+    expect(ehEmailAutomatico(h({}), "mailer-daemon@googlemail.com")).toBe(true);
+    expect(ehEmailAutomatico(h({}), "notifications@github.com")).toBe(true);
+  });
+  it("⛔ CONTROLE: e-mail de gente passa", () => {
+    expect(ehEmailAutomatico(h({ "auto-submitted": "no" }), "cliente@gmail.com")).toBe(false);
+    expect(ehEmailAutomatico(h({}), "vinicius.gasparetto@v4company.com")).toBe(false);
+    expect(ehEmailAutomatico(h({}), "noreen@empresa.com")).toBe(false);
+    expect(ehEmailAutomatico(h({}), "alertacompras@empresa.com")).toBe(false);
+    expect(ehEmailAutomatico(h({}))).toBe(false);
   });
 });
 

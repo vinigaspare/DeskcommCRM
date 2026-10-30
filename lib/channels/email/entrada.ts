@@ -41,12 +41,28 @@ export function textoNovoDoEmail(texto: string): string {
   return saida.join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, TAMANHO_MAXIMO_DO_CORPO);
 }
 
-/** Resposta automática ("estou de férias") não é conversa: não abre negócio nem acorda a IA. */
-export function ehRespostaAutomatica(m: Pick<ParsedMail, "headers">): boolean {
+/**
+ * E-mail que nenhuma pessoa escreveu não é conversa: não abre negócio nem acorda
+ * a IA. Pula três famílias:
+ * - resposta automática ("estou de férias"): `Auto-Submitted`, `Precedence`, `X-Autoreply`;
+ * - newsletter e lista: `List-Unsubscribe`, `List-Id`, `List-Post`;
+ * - disparo por plataforma (alerta de sistema, aviso de cobrança, notificação):
+ *   os cabeçalhos que SES/Resend, SendGrid, Mailgun e Mailchimp carimbam, e o
+ *   remetente "não responda".
+ * Gmail, Outlook e Workspace de gente não põem nenhum desses.
+ */
+const CABECALHOS_DE_LISTA = ["list-unsubscribe", "list-id", "list-post"];
+const CABECALHOS_DE_DISPARO = ["feedback-id", "x-ses-outgoing", "x-sg-eid", "x-mailgun-sid", "x-mc-user", "x-campaign", "x-csa-complaints"];
+const REMETENTE_AUTOMATICO =
+  /^(no-?reply|do-?not-?reply|nao-?responda|mailer-daemon|postmaster|bounces?|notifica(coes|cao|tions?)|alertas?)([+._-]|$)/i;
+
+export function ehEmailAutomatico(m: Pick<ParsedMail, "headers">, remetente?: string | null): boolean {
   const auto = String(m.headers.get("auto-submitted") ?? "").toLowerCase();
   if (auto && auto !== "no") return true;
   const precedencia = String(m.headers.get("precedence") ?? "").toLowerCase();
-  return ["bulk", "junk", "list", "auto_reply"].includes(precedencia) || m.headers.has("x-autoreply");
+  if (["bulk", "junk", "list", "auto_reply"].includes(precedencia) || m.headers.has("x-autoreply")) return true;
+  if ([...CABECALHOS_DE_LISTA, ...CABECALHOS_DE_DISPARO].some((c) => m.headers.has(c))) return true;
+  return REMETENTE_AUTOMATICO.test((remetente ?? "").split("@")[0] ?? "");
 }
 
 export interface ResultadoDaLeitura {
@@ -113,7 +129,7 @@ export async function lerCaixa(admin: SupabaseClient, caixa: CaixaConectada): Pr
   return r;
 }
 
-/** Um e-mail para dentro do CRM. `false` = pulado (próprio, sem remetente, automático ou repetido). */
+/** Um e-mail para dentro do CRM. `false` = pulado (próprio, sem remetente, automático, de lista ou repetido). */
 export async function receberEmail(
   admin: SupabaseClient,
   caixa: CaixaConectada,
@@ -122,7 +138,7 @@ export async function receberEmail(
   const remetente = m.from?.value?.[0];
   const email = remetente?.address?.trim().toLowerCase();
   if (!email || email === caixa.endereco.toLowerCase()) return false;
-  if (ehRespostaAutomatica(m)) return false;
+  if (ehEmailAutomatico(m, email)) return false;
   const org = caixa.organizationId;
   const messageId = (m.messageId ?? "").trim();
   const assunto = (m.subject ?? "").trim().slice(0, 300);

@@ -17,6 +17,7 @@ import { audit } from "@/lib/audit";
 import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { CHANNEL_PROVIDER_EMAIL } from "@/lib/channels/capabilities";
+import { fecharAvisoDePausaDoCanalArquivado } from "@/lib/channels/central-de-pausa";
 import { conexaoSchema, lerConfigDaCaixa, MODELOS_DE_CAIXA, testarCaixa } from "@/lib/channels/email/caixa";
 import { lerLimiteEstourado } from "@/lib/cobranca/limites";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -160,12 +161,15 @@ export async function DELETE(): Promise<Response> {
   if (!authz.ok) return authz.response;
   const caixa = await caixaDaEmpresa(authz.org.orgId);
   if (!caixa) return ok({ caixa: null }, { requestId });
-  const { error } = await createAdminClient()
+  const admin = createAdminClient();
+  const { error } = await admin
     .from("channel_sessions")
     .update({ archived_at: new Date().toISOString(), status: "STOPPED", email_password_encrypted: null })
     .eq("organization_id", authz.org.orgId)
     .eq("id", caixa.id);
   if (error) return fail("internal_error", error.message, 500, { requestId });
+  // Caixa pausada e depois desconectada não deixa o aviso de pausa aberto (#2389).
+  await fecharAvisoDePausaDoCanalArquivado(admin, { id: caixa.id, organization_id: authz.org.orgId });
   void audit({
     action: "email_channel.disconnected",
     actorUserId: authz.user.id,
