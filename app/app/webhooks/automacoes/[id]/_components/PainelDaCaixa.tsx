@@ -30,8 +30,15 @@ import {
   type TelaDoGatilho,
 } from "@/lib/automation/desenho-da-regra";
 import { camposDeDataDoNegocio } from "@/lib/leads/campos-do-funil";
+import { PASSO_ESPERAR, PASSO_SE } from "@/lib/automation/passos";
 import { ActionConfigForm, type ActionItem } from "@/app/app/webhooks/_components/ActionConfigForm";
-import { CURATED_FIELDS, OP_LABELS, type Op } from "@/app/app/webhooks/_components/RuleEditor";
+import {
+  CAMPOS_DO_FLUXO,
+  CURATED_FIELDS,
+  OP_LABELS,
+  type CuratedField,
+  type Op,
+} from "@/app/app/webhooks/_components/RuleEditor";
 import { ACTION_LABELS, TRIGGER_LABELS, type ActionType, type TriggerEvent } from "@/app/app/webhooks/_components/labels";
 
 import { VISUAL_DAS_CONDICOES, VISUAL_DO_GATILHO, visualDaAcao, type VisualDaCaixa } from "./visual";
@@ -291,15 +298,9 @@ export function PainelDasCondicoes({
   onLinhas: (linhas: LinhaDeCondicao[]) => void;
 }) {
   const t = useT();
-  const { data: funisRes } = usePipelines();
-  const padrao = funisRes?.data?.find((p) => p.is_default) ?? funisRes?.data?.[0] ?? null;
-  const { data: quadro } = usePipelineStages(padrao?.id ?? null);
-  const etapas = quadro?.data?.stages ?? [];
   const campos = evento ? (CURATED_FIELDS[evento as TriggerEvent] ?? []) : [];
   const linhas = dados.linhas;
   const grupoPreservado = dados.grupoPreservado;
-  const mudar = (i: number, patch: Partial<LinhaDeCondicao>) =>
-    onLinhas(linhas.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
   /**
    * #2727 — o desenho NÃO edita a regra que não sabe representar.
@@ -356,6 +357,36 @@ export function PainelDasCondicoes({
       {!evento ? (
         <p className="text-sm text-text-muted">{t("Escolha o gatilho primeiro: cada gatilho tem os seus campos.")}</p>
       ) : null}
+      <EditorDeLinhas linhas={linhas} campos={campos} habilitado={Boolean(evento)} onLinhas={onLinhas} />
+    </div>
+  );
+}
+
+/**
+ * As linhas de condição (campo, operador, valor), com adicionar e remover. É a
+ * mesma edição na caixa de condições e no "se" (Nautilus): a lista de campos é
+ * que muda.
+ */
+function EditorDeLinhas({
+  linhas,
+  campos,
+  habilitado,
+  onLinhas,
+}: {
+  linhas: LinhaDeCondicao[];
+  campos: CuratedField[];
+  habilitado: boolean;
+  onLinhas: (linhas: LinhaDeCondicao[]) => void;
+}) {
+  const t = useT();
+  const { data: funisRes } = usePipelines();
+  const padrao = funisRes?.data?.find((p) => p.is_default) ?? funisRes?.data?.[0] ?? null;
+  const { data: quadro } = usePipelineStages(padrao?.id ?? null);
+  const etapas = quadro?.data?.stages ?? [];
+  const mudar = (i: number, patch: Partial<LinhaDeCondicao>) =>
+    onLinhas(linhas.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  return (
+    <>
       {linhas.map((linha, i) => {
         // Linha nova começa na lista; só cai no modo avançado sozinha quando o
         // campo gravado não está na lista curada — a mesma regra do editor em lista.
@@ -415,7 +446,17 @@ export function PainelDasCondicoes({
               {/* `esta vazio`/`esta preenchido` perguntam pelo CAMPO, não por um
                   texto: sem valor a pedir, o campo de valor não é desenhado — a
                   mesma decisão do formulário em `RuleEditor` (#2727). */}
-              {OPERADORES_SEM_VALOR.has(linha.op) ? null : curado?.kind === "stage" && !avancado ? (
+              {OPERADORES_SEM_VALOR.has(linha.op) ? null : curado?.kind === "sim_nao" && !avancado ? (
+                <Select value={linha.value} onValueChange={(v) => mudar(i, { value: v })}>
+                  <SelectTrigger className="flex-1" aria-label={t("Valor")}>
+                    <SelectValue placeholder={t("Valor")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="sim">{t("sim")}</SelectItem>
+                    <SelectItem value="nao">{t("não")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              ) : curado?.kind === "stage" && !avancado ? (
                 <Select value={linha.value} onValueChange={(v) => mudar(i, { value: v })}>
                   <SelectTrigger className="flex-1" aria-label={t("Etapa")}>
                     <SelectValue placeholder={t("Etapa")} />
@@ -453,14 +494,14 @@ export function PainelDasCondicoes({
         variant="secondary"
         size="sm"
         onClick={() => onLinhas([...linhas, { field: "", op: "eq", value: "" }])}
-        disabled={!evento || linhas.length >= MAXIMO_DE_CONDICOES}
+        disabled={!habilitado || linhas.length >= MAXIMO_DE_CONDICOES}
       >
         <Plus size={14} aria-hidden /> {t("Adicionar condição")}
       </Button>
       <p className="text-xs text-text-muted">
         {t("Linhas sem campo, ou sem valor quando o operador pede um, são descartadas ao salvar. No máximo 10.")}
       </p>
-    </div>
+    </>
   );
 }
 
@@ -481,6 +522,12 @@ export function PainelDaAcao({
 }) {
   const t = useT();
   const visual = visualDaAcao(acao.type);
+  if (acao.type === PASSO_ESPERAR) {
+    return <PainelDaEspera acao={acao} problemas={problemas} etapa={etapa} onAcao={onAcao} />;
+  }
+  if (acao.type === PASSO_SE) {
+    return <PainelDoSe acao={acao} problemas={problemas} etapa={etapa} evento={evento} onAcao={onAcao} />;
+  }
   if (acao.type === "ai_decide") {
     const opcoes = Array.isArray(acao.config.opcoes)
       ? (acao.config.opcoes as Array<{ id?: unknown; rotulo?: unknown; acao?: { type?: unknown } | null }>)
@@ -540,6 +587,120 @@ export function PainelDaAcao({
           {t("Esta ação não existe nesta instalação. Exclua a caixa ou escolha outra ação.")}
         </p>
       )}
+    </div>
+  );
+}
+
+/* ───────────────────────── esperar e "se" (Nautilus) ───────────────────────── */
+
+function PainelDaEspera({
+  acao,
+  problemas,
+  etapa,
+  onAcao,
+}: {
+  acao: AcaoDaRegra;
+  problemas?: ProblemaDoDesenho[];
+  etapa?: string;
+  onAcao: (acao: AcaoDaRegra) => void;
+}) {
+  const t = useT();
+  const quantidade = typeof acao.config.quantidade === "number" ? acao.config.quantidade : NaN;
+  const unidade = typeof acao.config.unidade === "string" ? acao.config.unidade : "dias";
+  const mudar = (patch: Record<string, unknown>) => onAcao({ type: acao.type, config: { ...acao.config, ...patch } });
+  return (
+    <div className="space-y-4">
+      <Cabecalho visual={visualDaAcao(acao.type)} titulo={t("Esperar")} etapa={etapa} />
+      <Problemas lista={problemas} />
+      <p className="text-sm text-text-muted">
+        {t(
+          "A automação para aqui e continua sozinha depois do tempo escolhido, com os dados do lead e do contato daquele momento. De 1 minuto a 30 dias.",
+        )}
+      </p>
+      <div className="flex gap-2">
+        <Input
+          type="number"
+          min={1}
+          className="w-24"
+          value={Number.isNaN(quantidade) ? "" : String(quantidade)}
+          onChange={(e) => mudar({ quantidade: e.target.value === "" ? NaN : Number(e.target.value) })}
+          aria-label={t("Quanto tempo")}
+        />
+        <Select value={unidade} onValueChange={(v) => mudar({ unidade: v })}>
+          <SelectTrigger className="flex-1" aria-label={t("Unidade")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="minutos">{t("minutos")}</SelectItem>
+            <SelectItem value="horas">{t("horas")}</SelectItem>
+            <SelectItem value="dias">{t("dias")}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <p className="text-xs text-text-muted">
+        {t(
+          "Se a automação for pausada enquanto alguém espera, essa pessoa não segue: a Atividade mostra que a regra foi desligada.",
+        )}
+      </p>
+    </div>
+  );
+}
+
+function PainelDoSe({
+  acao,
+  problemas,
+  etapa,
+  evento,
+  onAcao,
+}: {
+  acao: AcaoDaRegra;
+  problemas?: ProblemaDoDesenho[];
+  etapa?: string;
+  evento: string;
+  onAcao: (acao: AcaoDaRegra) => void;
+}) {
+  const t = useT();
+  const campos = [...CAMPOS_DO_FLUXO, ...(evento ? (CURATED_FIELDS[evento as TriggerEvent] ?? []) : [])];
+  const linhas = (Array.isArray(acao.config.condicoes) ? (acao.config.condicoes as LinhaDeCondicao[]) : []).map((l) => ({
+    field: l.field ?? "",
+    op: l.op ?? "eq",
+    value: l.value ?? "",
+    ...(l.avancado !== undefined ? { avancado: l.avancado } : {}),
+  }));
+  const combinar = acao.config.combinar === "qualquer" ? "qualquer" : "todas";
+  const mudar = (patch: Record<string, unknown>) => onAcao({ type: acao.type, config: { ...acao.config, ...patch } });
+  return (
+    <div className="space-y-4">
+      <Cabecalho visual={visualDaAcao(acao.type)} titulo={t("Se")} etapa={etapa} />
+      <Problemas lista={problemas} />
+      <p className="text-sm text-text-muted">
+        {t(
+          "Confere as condições na hora em que a automação chega aqui. Se valerem, segue pela saída sim; se não, pela saída não. Ligue os próximos passos em cada saída.",
+        )}
+      </p>
+      <div className="space-y-1">
+        <Label>{t("Combinar")}</Label>
+        <Select value={combinar} onValueChange={(v) => mudar({ combinar: v })}>
+          <SelectTrigger aria-label={t("Combinar")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todas">{t("Todas as condições precisam valer")}</SelectItem>
+            <SelectItem value="qualquer">{t("Basta qualquer uma valer")}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <EditorDeLinhas
+        linhas={linhas}
+        campos={campos}
+        habilitado
+        onLinhas={(novas) =>
+          mudar({
+            // `avancado` é só da tela; o schema o descarta ao salvar.
+            condicoes: novas.map((l) => ({ ...l, value: OPERADORES_SEM_VALOR.has(l.op) ? "" : l.value })),
+          })
+        }
+      />
     </div>
   );
 }

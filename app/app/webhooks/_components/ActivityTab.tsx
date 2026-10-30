@@ -32,8 +32,17 @@ import {
 import { ACTION_LABELS, type ActionType } from "./labels";
 import { useT } from "@/hooks/i18n/useT";
 
-function actionLabel(type: string, t: (texto: string) => string): string {
-  return t(ACTION_LABELS[type as ActionType] ?? type);
+function actionLabel(action: AutomationRuleRunActionResult, t: (texto: string) => string): string {
+  // Nautilus: os passos de fluxo dizem o que fizeram, não só o nome.
+  const detail = action.detail ?? {};
+  if (action.type === "esperar") {
+    const espera = typeof detail.espera === "string" ? ` ${t(detail.espera)}` : "";
+    return `${t("Esperar")}${espera}`;
+  }
+  if (action.type === "se") {
+    return detail.saida === "sim" ? t("Se: as condições valeram, seguiu pelo sim") : t("Se: as condições não valeram, seguiu pelo não");
+  }
+  return t(ACTION_LABELS[action.type as ActionType] ?? action.type);
 }
 
 function relativeCreatedAt(iso: string, locale: Locale): string {
@@ -45,7 +54,7 @@ function statusBadgeVariant(
 ): "success" | "error" | "warning" | "info" {
   if (status === "success") return "success";
   if (status === "failed") return "error";
-  if (status === "adiado") return "info";
+  if (status === "adiado" || status === "aguardando") return "info";
   return "warning";
 }
 
@@ -58,6 +67,7 @@ function statusBadgeLabel(status: AutomationRuleRunRow["status"], t: (texto: str
   // causa — o relógio — que muitas vezes não é a certa. A causa exata aparece
   // na linha da ação, logo abaixo, onde ela pode ser específica.
   if (status === "adiado") return t("Aguardando envio");
+  if (status === "aguardando") return t("Esperando");
   return t("Parcial");
 }
 
@@ -165,6 +175,13 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
      lib/automation/engine.ts, no run que registra a decisão de não rodar. */
   uma_vez_por_contato:
     "Esta automação está configurada para rodar no máximo uma vez por contato, e este contato já passou por ela. Nada foi enviado agora e nada será.",
+  /* Nautilus — por que uma execução parada numa espera não continuou. Nascem
+     em lib/automation/esperas.ts, no fechamento da espera. */
+  regra_desligada: "A automação foi pausada ou apagada durante a espera, então os passos seguintes não rodaram.",
+  empresa_parada: "A empresa estava parada quando a espera terminou, então os passos seguintes não rodaram.",
+  contato_pessoal: "O contato foi marcado como pessoal durante a espera, então os passos seguintes não rodaram.",
+  execucao_interrompida:
+    "A continuação foi interrompida no meio. Para não mandar nada repetido, os passos seguintes não rodaram de novo.",
   // #1528 — o motor pula atribuir/mover nos gatilhos do trigger (laço).
   acao_fecharia_laco:
     "Neste gatilho esta ação não roda: atribuir responsável ou mover o lead dispararia a automação de novo, sem fim. Abra a automação e tire a ação.",
@@ -312,7 +329,8 @@ function detalheTecnicoDe(action: AutomationRuleRunActionResult): string | null 
 }
 
 function horarioDeRetorno(action: AutomationRuleRunActionResult, idioma: string): string | null {
-  const retryAt = action.detail?.retry_at;
+  // Nautilus: a espera guarda a hora de continuar em `retomar_em`.
+  const retryAt = action.detail?.retry_at ?? (action.type === "esperar" ? action.detail?.retomar_em : undefined);
   if (typeof retryAt !== "string") return null;
   const quando = new Date(retryAt);
   if (Number.isNaN(quando.getTime())) return null;
@@ -340,7 +358,8 @@ function ActionLine({ action, run }: { action: AutomationRuleRunActionResult; ru
   // chegam em `action.error` como CÓDIGO, o ramo de falha imprime `error` cru, e
   // o mapa de frases logo acima nunca era consultado. Escrever as frases e não
   // ligá-las é o mesmo que não tê-las.
-  const explicacao = explicacaoDe(action, t);
+  const esperando = action.type === "esperar" && action.status === "postponed";
+  const explicacao = esperando ? t("A automação está parada aqui e continua sozinha.") : explicacaoDe(action, t);
   const detalheTecnico = detalheTecnicoDe(action);
   const retorno = horarioDeRetorno(action, tagDoIdioma);
 
@@ -348,7 +367,7 @@ function ActionLine({ action, run }: { action: AutomationRuleRunActionResult; ru
     <div className="space-y-1">
       <div className="flex items-center gap-2 text-sm">
         {icon}
-        <span>{actionLabel(action.type, t)}</span>
+        <span>{actionLabel(action, t)}</span>
       </div>
       {action.status === "failed" ? (
         // `action.error` é texto de fora (resposta do webhook externo) — sem
@@ -395,7 +414,7 @@ function ActionLine({ action, run }: { action: AutomationRuleRunActionResult; ru
         <div className="ml-6 rounded-sm bg-muted px-2 py-1.5">
           <p className="break-words text-xs text-muted-foreground">
             {explicacao}
-            {retorno ? ` ${t("Nova tentativa em")} ${retorno}.` : null}
+            {retorno ? ` ${esperando ? t("Continua em") : t("Nova tentativa em")} ${retorno}.` : null}
           </p>
           {detalheTecnico ? (
             <p className="break-words text-[11px] text-muted-foreground">

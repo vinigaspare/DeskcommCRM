@@ -18,6 +18,13 @@
  * caixa tem uma entrada e uma saída. O passo `ai_decide` (que hoje só nasce
  * pela API) entra aqui como uma ação opaca: o desenho o mostra, mantém a
  * posição dele na fila e o devolve byte a byte, sem editar.
+ *
+ * Nautilus: a fila ganhou dois passos (`lib/automation/passos.ts`). "Esperar" é
+ * uma caixa comum. "Se" tem DUAS saídas, sim e não (a ligação guarda qual em
+ * `saida`), e não tem saída comum: o que vem depois dele mora num dos dois
+ * caminhos. Assim a fila vira uma árvore, e `percorrer` anda por ela inteira.
+ * Os caminhos do "se" não ficam nos dados da caixa: saem das ligações ao salvar
+ * (`corpoDoDesenho`) e voltam a ser ligações ao abrir (`desenhoDaRegra`).
  */
 import { configAoSalvarDaTela } from "@/lib/automation/config-ao-salvar";
 import {
@@ -38,6 +45,15 @@ import {
   createAutomationRuleSchema,
   type CreateAutomationRuleInput,
 } from "@/lib/schemas/webhooks";
+import {
+  MAXIMO_DE_PASSOS,
+  PASSO_ESPERAR,
+  PASSO_SE,
+  caminhosDoSe,
+  chaveDoCaminho,
+  type Caminho,
+  type SaidaDoSe,
+} from "@/lib/automation/passos";
 import {
   contarCondicoes,
   ehCondicaoDeCampo,
@@ -148,7 +164,8 @@ export type CaixaDoDesenho = {
   position: { x: number; y: number };
   data: DadosDaCaixa;
 };
-export type LigacaoDoDesenho = { id: string; source: string; target: string };
+/** `saida` só existe na ligação que sai de um "se": é o caminho que ela leva. */
+export type LigacaoDoDesenho = { id: string; source: string; target: string; saida?: SaidaDoSe };
 export type Desenho = { caixas: CaixaDoDesenho[]; ligacoes: LigacaoDoDesenho[] };
 
 /** O que a API devolve de uma regra gravada — só os campos que o desenho lê. */
@@ -202,6 +219,8 @@ export const PROBLEMAS = {
   campoGrandeDemais: "Um campo desta ação passou do tamanho permitido.",
   acaoIncompleta: "Revise os campos desta ação.",
   passoDaIaInvalido: "Este passo “a IA decide” está incompleto. Hoje ele só se corrige pela API.",
+  passosDemais: "Uma automação tem no máximo 30 passos, contando os de dentro das ramificações.",
+  seSemCaminho: "Ligue pelo menos um passo na saída sim ou na saída não.",
 } as const;
 
 /** A frase por campo da ação recusado pelo schema — o que a pessoa precisa fazer. */
@@ -223,6 +242,10 @@ export const PROBLEMA_DO_CAMPO: Record<string, string> = {
   atribuir_a: "Escolha quem recebe a tarefa.",
   prioridade: "Escolha a prioridade.",
   plano_id: "Escolha o plano de tarefas.",
+  quantidade: "A espera vai de 1 minuto a 30 dias.",
+  unidade: "Escolha minutos, horas ou dias.",
+  condicoes: "Complete as condições da ramificação: campo, operador e valor.",
+  combinar: "Escolha se valem todas as condições ou qualquer uma.",
 };
 
 /* ───────────────────────── gatilho ───────────────────────── */
@@ -350,12 +373,40 @@ export function desenhoDaRegra(regra: RegraGravada | null): Desenho {
       ligar(ID_DAS_CONDICOES);
     }
   }
-  (regra?.actions ?? []).forEach((acao, i) => {
-    const id = `acao-${i + 1}`;
-    caixas.push({ id, type: "acao", position: { x: 0, y: 0 }, data: { kind: "acao", acao } });
-    ligar(id);
-  });
+  // As ações viram caixas em fila; o "se" abre os dois caminhos dele, cada um
+  // ligado na saída certa. Os ids seguem a ordem de leitura da árvore.
+  let contador = 0;
+  const montar = (acoes: readonly AcaoDaRegra[], origem: string, saida?: SaidaDoSe) => {
+    let anteriorDaFila = origem;
+    let saidaDaAnterior = saida;
+    for (const acao of acoes) {
+      const id = `acao-${++contador}`;
+      const ehSe = acao.type === PASSO_SE;
+      caixas.push({ id, type: "acao", position: { x: 0, y: 0 }, data: { kind: "acao", acao: ehSe ? semCaminhos(acao) : acao } });
+      ligacoes.push({
+        id: `ligacao-${ligacoes.length + 1}`,
+        source: anteriorDaFila,
+        target: id,
+        ...(saidaDaAnterior ? { saida: saidaDaAnterior } : {}),
+      });
+      anteriorDaFila = id;
+      saidaDaAnterior = undefined;
+      if (ehSe) {
+        const { sim, nao } = caminhosDoSe(acao);
+        montar(sim as AcaoDaRegra[], id, "sim");
+        montar(nao as AcaoDaRegra[], id, "nao");
+        return;
+      }
+    }
+  };
+  montar(regra?.actions ?? [], anterior);
   return { caixas, ligacoes };
+}
+
+/** O "se" como a caixa o guarda: sem os caminhos, que moram nas ligações. */
+function semCaminhos(acao: AcaoDaRegra): AcaoDaRegra {
+  const { sim: _sim, nao: _nao, ...config } = acao.config;
+  return { type: acao.type, config };
 }
 
 /* ───────────────────────── a volta da tela ───────────────────────── */
@@ -380,39 +431,67 @@ export type CaixaNaTela = {
 /** Os nós do canvas de volta ao desenho: só a regra — sem o que é de tela nem os problemas da última gravação. */
 export function desenhoDaTela(
   nos: readonly CaixaNaTela[],
-  ligacoes: readonly LigacaoDoDesenho[],
+  ligacoes: ReadonlyArray<Pick<LigacaoDoDesenho, "id" | "source" | "target"> & { saida?: SaidaDoSe | undefined }>,
 ): Desenho {
   return {
     caixas: nos.map((n) => {
       const { etapa: _etapa, eventoDaRegra: _eventoDaRegra, problemas: _problemas, ...data } = n.data;
       return { id: n.id, type: n.type ?? n.data.kind, position: n.position, data: data as DadosDaCaixa };
     }),
-    ligacoes: ligacoes.map((l) => ({ id: l.id, source: l.source, target: l.target })),
+    ligacoes: ligacoes.map((l) => ({
+      id: l.id,
+      source: l.source,
+      target: l.target,
+      ...(l.saida ? { saida: l.saida } : {}),
+    })),
   };
 }
 
 /* ───────────────────────── o percurso da fila ───────────────────────── */
 
+/** Um passo na árvore: a caixa e, se ela é um "se", os dois caminhos. */
+export type NoDoPercurso = {
+  caixa: CaixaDoDesenho;
+  caminho: Caminho;
+  sim?: NoDoPercurso[];
+  nao?: NoDoPercurso[];
+};
+
 export type Percurso = {
   gatilho: CaixaDoDesenho | null;
   condicoes: CaixaDoDesenho | null;
-  /** As ações na ordem em que rodam. */
+  /** As ações na ordem de leitura da árvore (o "sim" antes do "não"). */
   acoes: CaixaDoDesenho[];
-  /** Tudo que está na fila, na ordem (inclui condições fora do lugar). */
+  /** A árvore das ações, a partir do gatilho (ou das condições). */
+  arvore: NoDoPercurso[];
+  /** O caminho de cada ação ("2.sim.0" → caixa): é como a recusa do schema acha a caixa. */
+  porCaminho: Map<string, CaixaDoDesenho>;
+  /** Tudo que está ligado à automação, na ordem (inclui condições fora do lugar). */
   fila: CaixaDoDesenho[];
   /** Problemas de FORMA — os de conteúdo vêm do schema, em `validarDesenho`. */
   problemas: ProblemaDoDesenho[];
 };
 
-const saidaDe = (d: Desenho, id: string) => d.ligacoes.find((l) => l.source === id);
+const ehSe = (c: CaixaDoDesenho | undefined) => c?.data.kind === "acao" && c.data.acao.type === PASSO_SE;
+const saidaDe = (d: Desenho, id: string, saida?: SaidaDoSe) =>
+  d.ligacoes.find((l) => l.source === id && (l.saida ?? undefined) === saida);
 const caixaDe = (d: Desenho, id: string) => d.caixas.find((c) => c.id === id);
 
 /** Anda pela fila a partir do gatilho e diz o que está fora do formato. */
 export function percorrer(desenho: Desenho): Percurso {
   const problemas: ProblemaDoDesenho[] = [];
+  const porCaminho = new Map<string, CaixaDoDesenho>();
   const gatilho = desenho.caixas.find((c) => c.data.kind === "gatilho") ?? null;
   if (!gatilho) {
-    return { gatilho: null, condicoes: null, acoes: [], fila: [], problemas: [{ caixa: null, mensagem: PROBLEMAS.semGatilho }] };
+    return {
+      gatilho: null,
+      condicoes: null,
+      acoes: [],
+      arvore: [],
+      porCaminho,
+      fila: [],
+      problemas: [{ caixa: null, mensagem: PROBLEMAS.semGatilho }],
+    };
   }
   for (const c of desenho.caixas) {
     if (desenho.ligacoes.filter((l) => l.target === c.id).length > 1) {
@@ -432,28 +511,75 @@ export function percorrer(desenho: Desenho): Percurso {
     ligacao = saidaDe(desenho, proxima.id);
     proxima = ligacao ? caixaDe(desenho, ligacao.target) : undefined;
   }
-  while (proxima) {
-    if (vistas.has(proxima.id)) {
-      problemas.push({ caixa: proxima.id, mensagem: PROBLEMAS.circulo });
-      break;
+
+  /** Uma fila de passos a partir de `primeira`, com o prefixo de caminho dela. */
+  const andar = (primeira: CaixaDoDesenho | undefined, prefixo: Caminho): NoDoPercurso[] => {
+    const nos: NoDoPercurso[] = [];
+    let atual = primeira;
+    while (atual) {
+      if (vistas.has(atual.id)) {
+        problemas.push({ caixa: atual.id, mensagem: PROBLEMAS.circulo });
+        break;
+      }
+      vistas.add(atual.id);
+      fila.push(atual);
+      if (atual.data.kind === "condicoes") {
+        problemas.push({ caixa: atual.id, mensagem: PROBLEMAS.condicoesForaDoLugar });
+      } else if (atual.data.kind !== "acao") break;
+      if (atual.data.kind === "acao") {
+        const caminho: Caminho = [...prefixo, nos.length];
+        const no: NoDoPercurso = { caixa: atual, caminho };
+        acoes.push(atual);
+        porCaminho.set(chaveDoCaminho(caminho), atual);
+        nos.push(no);
+        if (ehSe(atual)) {
+          const destino = (saida: SaidaDoSe) => {
+            const l = saidaDe(desenho, atual!.id, saida);
+            return l ? caixaDe(desenho, l.target) : undefined;
+          };
+          no.sim = andar(destino("sim"), [...caminho, "sim"]);
+          no.nao = andar(destino("nao"), [...caminho, "nao"]);
+          if (no.sim.length === 0 && no.nao.length === 0) {
+            problemas.push({ caixa: atual.id, mensagem: PROBLEMAS.seSemCaminho });
+          }
+          break;
+        }
+      }
+      const seguinte = saidaDe(desenho, atual.id);
+      atual = seguinte ? caixaDe(desenho, seguinte.target) : undefined;
     }
-    vistas.add(proxima.id);
-    fila.push(proxima);
-    if (proxima.data.kind === "condicoes") problemas.push({ caixa: proxima.id, mensagem: PROBLEMAS.condicoesForaDoLugar });
-    else if (proxima.data.kind === "acao") acoes.push(proxima);
-    else break;
-    ligacao = saidaDe(desenho, proxima.id);
-    proxima = ligacao ? caixaDe(desenho, ligacao.target) : undefined;
-  }
+    return nos;
+  };
+
+  const arvore = andar(proxima, []);
   for (const c of desenho.caixas) {
     if (!vistas.has(c.id)) problemas.push({ caixa: c.id, mensagem: PROBLEMAS.foraDaAutomacao });
   }
   if (acoes.length === 0) problemas.push({ caixa: (condicoes ?? gatilho).id, mensagem: PROBLEMAS.semAcao });
-  if (acoes.length > MAXIMO_DE_ACOES) problemas.push({ caixa: acoes[MAXIMO_DE_ACOES]!.id, mensagem: PROBLEMAS.acoesDemais });
-  return { gatilho, condicoes, acoes, fila, problemas };
+  if (arvore.length > MAXIMO_DE_ACOES) problemas.push({ caixa: arvore[MAXIMO_DE_ACOES]!.caixa.id, mensagem: PROBLEMAS.acoesDemais });
+  if (acoes.length > MAXIMO_DE_PASSOS) problemas.push({ caixa: acoes[MAXIMO_DE_PASSOS]!.id, mensagem: PROBLEMAS.passosDemais });
+  return { gatilho, condicoes, acoes, arvore, porCaminho, fila, problemas };
 }
 
 /* ───────────────────────── desenho → corpo da API ───────────────────────── */
+
+/** A árvore de volta à lista de passos: o "se" leva os caminhos dentro da config. */
+function passosDaArvore(nos: readonly NoDoPercurso[]): AcaoDaRegra[] {
+  return nos.map((no) => {
+    const acao = (no.caixa.data as DadosDaAcao).acao;
+    if (acao.type !== PASSO_SE) return acao;
+    // As linhas do "se" seguem a régua da caixa de condições: sem campo, ou sem
+    // valor quando o operador pede um, a linha é descartada (#2727).
+    const linhas = Array.isArray(acao.config.condicoes) ? (acao.config.condicoes as LinhaDeCondicao[]) : [];
+    const condicoes = linhas
+      .filter((c) => c.field?.trim() && (OPERADORES_SEM_VALOR.has(c.op) || c.value?.trim()))
+      .map((c) => ({ field: c.field.trim(), op: c.op, value: OPERADORES_SEM_VALOR.has(c.op) ? "" : c.value.trim() }));
+    return {
+      type: acao.type,
+      config: { ...acao.config, condicoes, sim: passosDaArvore(no.sim ?? []), nao: passosDaArvore(no.nao ?? []) },
+    };
+  });
+}
 
 /**
  * O corpo que o designer manda — o MESMO do editor de hoje: condições
@@ -490,15 +616,31 @@ export function corpoDoDesenho(
     name: entrada.nome,
     trigger_event: evento,
     conditions,
-    actions: percurso.acoes.map((c) => (c.data as DadosDaAcao).acao),
+    actions: passosDaArvore(percurso.arvore),
     trigger_config: gatilho ? triggerConfigDaTela(evento, gatilho.tela, entrada.regraGravada) : {},
   };
 }
 
 type Recusa = { path: ReadonlyArray<PropertyKey>; code: string; message: string };
 
+/**
+ * `["actions", 2, "config", "sim", 0, "config", "template"]` → o caminho do passo
+ * (`[2, "sim", 0]`) e o resto (`["config", "template"]`).
+ */
+function passoDaRecusa(path: ReadonlyArray<PropertyKey>): { caminho: Caminho; resto: PropertyKey[] } | null {
+  const primeiro = path[1];
+  if (typeof primeiro !== "number") return null;
+  const caminho: Array<number | SaidaDoSe> = [primeiro];
+  let k = 2;
+  while (path[k] === "config" && (path[k + 1] === "sim" || path[k + 1] === "nao") && typeof path[k + 2] === "number") {
+    caminho.push(path[k + 1] as SaidaDoSe, path[k + 2] as number);
+    k += 3;
+  }
+  return { caminho, resto: path.slice(k) as PropertyKey[] };
+}
+
 function problemaDaRecusa(recusa: Recusa, percurso: Percurso): ProblemaDoDesenho | null {
-  const [raiz, indice, ...resto] = recusa.path;
+  const [raiz, indice] = recusa.path;
   const gatilho = percurso.gatilho?.id ?? null;
   if (raiz === "name") return { caixa: null, mensagem: PROBLEMAS.semNome };
   if (raiz === "trigger_event") return { caixa: gatilho, mensagem: PROBLEMAS.semEvento };
@@ -513,10 +655,15 @@ function problemaDaRecusa(recusa: Recusa, percurso: Percurso): ProblemaDoDesenho
     };
   }
   if (raiz === "actions") {
-    // Quantidade e laço já saíram do percurso, com a caixa certa marcada.
-    if (typeof indice !== "number") return null;
-    const caixa = percurso.acoes[indice];
+    // Quantidade, teto de passos e laço já saíram do percurso, com a caixa certa marcada.
+    const passo = passoDaRecusa(recusa.path);
+    if (!passo) return null;
+    const caixa = percurso.porCaminho.get(chaveDoCaminho(passo.caminho));
     if (!caixa) return null;
+    const { resto } = passo;
+    // A forma da árvore (espera no fim, "se" fora do fim) é recusa do PASSO,
+    // escrita em português no schema.
+    if (resto.length === 0 && recusa.code === "custom") return { caixa: caixa.id, mensagem: recusa.message };
     const acao = (caixa.data as DadosDaAcao).acao;
     if (acao.type === "ai_decide") {
       // O rodízio escondido numa opção da IA tem frase própria (#2041); o resto
@@ -526,7 +673,10 @@ function problemaDaRecusa(recusa: Recusa, percurso: Percurso): ProblemaDoDesenho
     }
     const campo = resto.find((p): p is string => typeof p === "string" && p !== "config");
     if (campo === undefined || campo === "type") return { caixa: caixa.id, mensagem: PROBLEMAS.acaoDesconhecida };
-    if (recusa.code === "too_big" && campo !== "tags" && campo !== "vence_em_dias") {
+    if (recusa.code === "custom" && (acao.type === PASSO_ESPERAR || acao.type === PASSO_SE)) {
+      return { caixa: caixa.id, mensagem: recusa.message };
+    }
+    if (recusa.code === "too_big" && campo !== "tags" && campo !== "vence_em_dias" && campo !== "quantidade" && campo !== "condicoes") {
       return { caixa: caixa.id, mensagem: PROBLEMAS.campoGrandeDemais };
     }
     return { caixa: caixa.id, mensagem: PROBLEMA_DO_CAMPO[campo] ?? PROBLEMAS.acaoIncompleta };
@@ -585,11 +735,21 @@ export function proximoId(ids: string[], prefixo: string): string {
   return `${prefixo}-${maior + 1}`;
 }
 
+/** A saída de um "se" em que a caixa nova entra: a primeira livre, ou o sim. */
+function saidaParaInserir(desenho: Desenho, se: CaixaDoDesenho): SaidaDoSe {
+  if (!saidaDe(desenho, se.id, "sim")) return "sim";
+  if (!saidaDe(desenho, se.id, "nao")) return "nao";
+  return "sim";
+}
+
 /**
  * Põe a caixa nova na fila logo depois da âncora, já ligada — o gesto do
  * clique na paleta. Sem âncora válida, entra no fim da fila. Condições entram
  * sempre logo depois do gatilho, e uma ação nunca entra entre o gatilho e as
  * condições (elas deixariam de vir antes de qualquer ação).
+ *
+ * Depois de um "se", a caixa entra na primeira saída livre (sim, depois não). Um
+ * "se" novo no meio da fila leva o resto da fila para o caminho "sim" dele.
  */
 export function inserirDepois(desenho: Desenho, ancoraId: string | null, nova: CaixaDoDesenho): Desenho {
   const percurso = percorrer(desenho);
@@ -602,27 +762,42 @@ export function inserirDepois(desenho: Desenho, ancoraId: string | null, nova: C
   }
   const caixas = [...desenho.caixas, nova];
   if (!ancora) return { caixas, ligacoes: desenho.ligacoes };
-  const antiga = saidaDe(desenho, ancora.id);
+  const saidaDaAncora = ehSe(ancora) ? saidaParaInserir(desenho, ancora) : undefined;
+  const antiga = saidaDe(desenho, ancora.id, saidaDaAncora);
   const ids = desenho.ligacoes.map((l) => l.id);
   const primeira = proximoId(ids, "ligacao");
   const ligacoes = desenho.ligacoes.filter((l) => l !== antiga);
-  ligacoes.push({ id: primeira, source: ancora.id, target: nova.id });
-  if (antiga) ligacoes.push({ id: proximoId([...ids, primeira], "ligacao"), source: nova.id, target: antiga.target });
+  ligacoes.push({ id: primeira, source: ancora.id, target: nova.id, ...(saidaDaAncora ? { saida: saidaDaAncora } : {}) });
+  if (antiga) {
+    ligacoes.push({
+      id: proximoId([...ids, primeira], "ligacao"),
+      source: nova.id,
+      target: antiga.target,
+      ...(ehSe(nova) ? { saida: "sim" as const } : {}),
+    });
+  }
   return { caixas, ligacoes };
 }
 
 /**
  * Tira a caixa e fecha a fila — como remover um item da lista no editor de
  * hoje: o que vinha antes passa a ligar no que vinha depois. O gatilho não sai.
+ * Num "se", o que continua é o caminho "sim" (ou o "não", se o sim está vazio);
+ * o outro caminho fica solto, e o salvar aponta.
  */
 export function excluirCaixa(desenho: Desenho, id: string): Desenho {
   const caixa = caixaDe(desenho, id);
   if (!caixa || caixa.data.kind === "gatilho") return desenho;
   const entrada = desenho.ligacoes.find((l) => l.target === id);
-  const saida = saidaDe(desenho, id);
+  const saida = ehSe(caixa) ? (saidaDe(desenho, id, "sim") ?? saidaDe(desenho, id, "nao")) : saidaDe(desenho, id);
   const ligacoes = desenho.ligacoes.filter((l) => l.source !== id && l.target !== id);
   if (entrada && saida && entrada.source !== saida.target) {
-    ligacoes.push({ id: proximoId(desenho.ligacoes.map((l) => l.id), "ligacao"), source: entrada.source, target: saida.target });
+    ligacoes.push({
+      id: proximoId(desenho.ligacoes.map((l) => l.id), "ligacao"),
+      source: entrada.source,
+      target: saida.target,
+      ...(entrada.saida ? { saida: entrada.saida } : {}),
+    });
   }
   return { caixas: desenho.caixas.filter((c) => c.id !== id), ligacoes };
 }
@@ -636,6 +811,7 @@ export const RECUSAS_DE_LIGACAO = {
   noGatilho: "O gatilho não recebe ligações: ele é o começo da automação.",
   condicoesDepoisDoGatilho: "As condições vêm logo depois do gatilho: elas são conferidas antes de qualquer ação.",
   circulo: "Essa ligação fecharia um círculo: as ações rodam uma vez, em ordem.",
+  seSemSaida: "Ligue a partir da saída sim ou da saída não da ramificação.",
 } as const;
 export const AVISO_LIGACAO_TROCADA =
   "Cada caixa vem de um lugar só: a ligação anterior desta caixa foi trocada pela nova.";
@@ -656,25 +832,36 @@ function alcanca(desenho: Desenho, de: string, ate: string): boolean {
 /**
  * Liga a saída de uma caixa à entrada de outra, mantendo a fila uma fila: cada
  * caixa tem UMA saída e UMA entrada, então ligar troca a anterior — e avisa
- * quando a troca foi da entrada, que a pessoa não estava olhando.
+ * quando a troca foi da entrada, que a pessoa não estava olhando. Um "se" tem
+ * duas saídas (`saida`), e cada uma também leva a um lugar só.
  */
 export function ligar(
   desenho: Desenho,
   origem: string,
   destino: string,
+  saida?: SaidaDoSe | null,
 ): { ok: true; desenho: Desenho; aviso: string | null } | { ok: false; recusa: string | null } {
   if (origem === destino) return { ok: false, recusa: null };
   const de = caixaDe(desenho, origem);
   const para = caixaDe(desenho, destino);
   if (!de || !para) return { ok: false, recusa: null };
+  const saidaDaLigacao = ehSe(de) ? (saida ?? undefined) : undefined;
+  if (ehSe(de) && !saidaDaLigacao) return { ok: false, recusa: RECUSAS_DE_LIGACAO.seSemSaida };
   if (para.data.kind === "gatilho") return { ok: false, recusa: RECUSAS_DE_LIGACAO.noGatilho };
   if (para.data.kind === "condicoes" && de.data.kind !== "gatilho") {
     return { ok: false, recusa: RECUSAS_DE_LIGACAO.condicoesDepoisDoGatilho };
   }
   if (alcanca(desenho, destino, origem)) return { ok: false, recusa: RECUSAS_DE_LIGACAO.circulo };
   const trocouEntrada = desenho.ligacoes.some((l) => l.target === destino && l.source !== origem);
-  const ligacoes = desenho.ligacoes.filter((l) => l.source !== origem && l.target !== destino);
-  ligacoes.push({ id: proximoId(desenho.ligacoes.map((l) => l.id), "ligacao"), source: origem, target: destino });
+  const ligacoes = desenho.ligacoes.filter(
+    (l) => !(l.source === origem && (l.saida ?? undefined) === saidaDaLigacao) && l.target !== destino,
+  );
+  ligacoes.push({
+    id: proximoId(desenho.ligacoes.map((l) => l.id), "ligacao"),
+    source: origem,
+    target: destino,
+    ...(saidaDaLigacao ? { saida: saidaDaLigacao } : {}),
+  });
   return { ok: true, desenho: { caixas: desenho.caixas, ligacoes }, aviso: trocouEntrada ? AVISO_LIGACAO_TROCADA : null };
 }
 
@@ -683,12 +870,22 @@ export function ligar(
 export const LARGURA_DA_CAIXA = 224;
 const ALTURA_ESTIMADA = 88;
 const ESPACO_VERTICAL = 56;
-const COLUNA_SOLTA = -(LARGURA_DA_CAIXA + 120);
+const COLUNA = LARGURA_DA_CAIXA + 48;
+
+/** Quantas colunas um caminho ocupa: um "se" põe o sim e o não lado a lado. */
+function largura(nos: readonly NoDoPercurso[]): number {
+  let maior = 1;
+  for (const no of nos) {
+    if (no.sim || no.nao) maior = Math.max(maior, largura(no.sim ?? []) + largura(no.nao ?? []));
+  }
+  return maior;
+}
 
 /**
- * Uma coluna: a fila de cima para baixo, na ordem em que roda. O que está fora
- * da fila vai para uma coluna à esquerda, para ninguém confundir com a ordem.
- * `alturas` vem do DOM quando o canvas já mediu; sem ela, uma estimativa.
+ * De cima para baixo, na ordem em que roda. Num "se", o caminho sim vai para a
+ * esquerda e o não para a direita. O que está fora da automação vai para uma
+ * coluna à esquerda de tudo, para ninguém confundir com a ordem. `alturas` vem
+ * do DOM quando o canvas já mediu; sem ela, uma estimativa.
  */
 export function organizar(desenho: Desenho, alturas?: ReadonlyMap<string, number>): Desenho {
   const percurso = percorrer(desenho);
@@ -696,13 +893,32 @@ export function organizar(desenho: Desenho, alturas?: ReadonlyMap<string, number
   const posicoes = new Map<string, { x: number; y: number }>();
   let y = 0;
   for (const c of percurso.fila) {
+    if (c.data.kind === "acao") break;
     posicoes.set(c.id, { x: 0, y });
     y += altura(c.id) + ESPACO_VERTICAL;
   }
+  // `centro` em colunas; x da caixa = centro × COLUNA.
+  const posicionar = (nos: readonly NoDoPercurso[], centro: number, topo: number) => {
+    let yAtual = topo;
+    for (const no of nos) {
+      posicoes.set(no.caixa.id, { x: Math.round(centro * COLUNA), y: yAtual });
+      yAtual += altura(no.caixa.id) + ESPACO_VERTICAL;
+      if (no.sim || no.nao) {
+        const ls = largura(no.sim ?? []);
+        const ln = largura(no.nao ?? []);
+        const esquerda = centro - (ls + ln) / 2;
+        posicionar(no.sim ?? [], esquerda + ls / 2, yAtual);
+        posicionar(no.nao ?? [], esquerda + ls + ln / 2, yAtual);
+      }
+    }
+  };
+  posicionar(percurso.arvore, 0, y);
+  const menorX = Math.min(0, ...[...posicoes.values()].map((p) => p.x));
+  const colunaSolta = menorX - (LARGURA_DA_CAIXA + 120);
   let ySolta = 0;
   for (const c of desenho.caixas) {
     if (posicoes.has(c.id)) continue;
-    posicoes.set(c.id, { x: COLUNA_SOLTA, y: ySolta });
+    posicoes.set(c.id, { x: colunaSolta, y: ySolta });
     ySolta += altura(c.id) + ESPACO_VERTICAL;
   }
   return {

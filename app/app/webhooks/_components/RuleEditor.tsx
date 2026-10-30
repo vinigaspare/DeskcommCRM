@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Plus, Trash, CaretUp, CaretDown } from "@/lib/ui/icons";
 import { acoesQueFechamLaco, createAutomationRuleSchema, TRIGGER_EVENTS } from "@/lib/schemas/webhooks";
+import { temPassoDeFluxo } from "@/lib/automation/passos";
 import {
   DIAS_MAX,
   DIAS_MIN,
@@ -81,7 +83,8 @@ export interface CuratedField {
   value: string;
   label: string;
   op: Op;
-  kind?: "stage";
+  /** `sim_nao` (Nautilus): o valor é "sim" ou "nao", escolhido numa lista. */
+  kind?: "stage" | "sim_nao";
   /**
    * O campo guarda uma LISTA (tags). Em lista, `contains` é pertinência — a tag
    * inteira, sem diferenciar caixa (decisão do dono, #956) —, e chamar isso de
@@ -143,6 +146,20 @@ const AGENDAMENTO_FIELDS: CuratedField[] = [
 
 // A etapa de destino lista as etapas de todos os funis, agrupadas
 // (`EtapaDeQualquerFunil`); antes, só as do funil padrão.
+/**
+ * Nautilus: os campos que só existem dentro de um "se" (a ramificação), porque
+ * dependem de tempo ter passado desde o gatilho. O motor os calcula na hora
+ * (`lib/automation/fluxo.ts`).
+ */
+export const CAMPOS_DO_FLUXO: CuratedField[] = [
+  {
+    value: "fluxo.cliente_respondeu",
+    label: "O cliente respondeu desde o começo da automação",
+    op: "eq",
+    kind: "sim_nao",
+  },
+];
+
 export const CURATED_FIELDS: Record<TriggerEvent, CuratedField[]> = {
   "lead.created": LEAD_FIELDS,
   "lead.stage_changed": [...LEAD_FIELDS, STAGE_FIELD],
@@ -945,7 +962,24 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
 
           <section className="space-y-3">
             <h3 className="text-lg font-semibold text-text">{t("ENTÃO")}</h3>
-            {actions.map((action, idx) => (
+            {/* Nautilus: espera e ramificação só se desenham no designer. Aqui a
+                lista não os representa, então não deixa editar: o salvar daqui
+                manda os passos como estão. */}
+            {temPassoDeFluxo(actions) ? (
+              <div role="note" className="space-y-2 rounded-sm border border-border bg-muted p-3 text-sm text-text-muted">
+                <p>
+                  {t(
+                    "Esta automação tem espera ou ramificação (sim ou não). Os passos dela se editam pelo desenho; aqui você muda o nome, o gatilho e as condições.",
+                  )}
+                </p>
+                {rule ? (
+                  <Button asChild type="button" variant="secondary" size="sm">
+                    <Link href={`/app/webhooks/automacoes/${rule.id}`}>{t("Abrir o desenho")}</Link>
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+            {temPassoDeFluxo(actions) ? null : actions.map((action, idx) => (
               <div key={idx} className="space-y-3 rounded-sm border border-border p-3">
                 <div className="flex items-center justify-between">
                   <p className="font-medium text-text">{t(ACTION_LABELS[action.type])}</p>
@@ -989,6 +1023,7 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
                 />
               </div>
             ))}
+            {temPassoDeFluxo(actions) ? null : (
             <Select
               value=""
               onValueChange={(v) => addAction(v as ActionType)}
@@ -1009,6 +1044,7 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
                   ))}
               </SelectContent>
             </Select>
+            )}
           </section>
 
           {!isEdit ? (

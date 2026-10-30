@@ -6,10 +6,19 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
 import { ACTION_LABELS, type ActionType } from "@/app/app/webhooks/_components/labels";
 
-import { ACOES_DA_PALETA, VISUAL_DAS_CONDICOES, VISUAL_DA_ACAO, type VisualDaCaixa } from "./visual";
+import type { PassoDeFluxo } from "@/lib/automation/passos";
+
+import {
+  ACOES_DA_PALETA,
+  VISUAL_DAS_CONDICOES,
+  VISUAL_DA_ACAO,
+  VISUAL_DA_ESPERA,
+  VISUAL_DO_SE,
+  type VisualDaCaixa,
+} from "./visual";
 
 export const DND_DA_AUTOMACAO = "application/x-automacao-caixa";
-export type ItemDaPaleta = ActionType | "condicoes";
+export type ItemDaPaleta = ActionType | "condicoes" | PassoDeFluxo;
 
 interface Props {
   evento: string;
@@ -68,6 +77,10 @@ export function PaletaDaAutomacao({ evento, temCondicoes, onAdd, variant = "desk
         t("Condições"),
         temCondicoes ? t("As condições ficam numa caixa só, e ela já está no desenho.") : null,
       )}
+      {/* Nautilus: os dois passos que mudam o caminho, e não o cliente. */}
+      <h2 className="px-1 pb-1 pt-3 text-xs font-medium uppercase tracking-wide text-text-muted">{t("Fluxo")}</h2>
+      {item("esperar", VISUAL_DA_ESPERA, t("Esperar um tempo antes do próximo passo"), null)}
+      {item("se", VISUAL_DO_SE, t("Seguir por um caminho se as condições valerem, e por outro se não"), null)}
       <h2 className="px-1 pb-1 pt-3 text-xs font-medium uppercase tracking-wide text-text-muted">{t("Ações")}</h2>
       {ACOES_DA_PALETA.map((tipo) =>
         item(

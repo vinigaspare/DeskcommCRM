@@ -78,7 +78,8 @@ export interface AutomationRuleRunActionResult {
 }
 
 /** Espelha o CHECK de `automation_rule_runs.status` (migrations 0038 e 0175). */
-export type AutomationRunStatus = "success" | "failed" | "partial" | "adiado";
+/** `aguardando` (Nautilus): a execução está parada num passo "esperar". */
+export type AutomationRunStatus = "success" | "failed" | "partial" | "adiado" | "aguardando";
 
 export interface AutomationRuleRunRow {
   id: string;

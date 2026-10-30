@@ -1,4 +1,5 @@
 import { chaveDeNome, slugDeNome } from "@/lib/leads/stage-editing";
+import { cadaAcao, type AcaoCrua } from "@/lib/automation/passos";
 
 /**
  * As regras da edição dos FUNIS, sem tocar no banco.
@@ -321,7 +322,9 @@ export function regrasQueApontamPara(regras: RegraDeAutomacao[], pipelineId: str
   const nomes: string[] = [];
   for (const regra of regras) {
     if (!regra.is_active || !Array.isArray(regra.actions)) continue;
-    const cita = regra.actions.some((acao) => {
+    // Nautilus: `cadaAcao` desce nos caminhos do "se"; um mover dentro de uma
+    // ramificação cita o funil como um de topo.
+    const cita = cadaAcao(regra.actions as AcaoCrua[]).some((acao) => {
       const config = (acao as { config?: unknown } | null)?.config;
       if (!config || typeof config !== "object") return false;
       return (config as { pipeline_id?: unknown }).pipeline_id === pipelineId;

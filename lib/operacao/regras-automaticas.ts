@@ -20,6 +20,7 @@
  * ação — o suficiente para dizer "esta regra manda mensagem e aplica marcador",
  * que é o que alguém precisa saber para decidir se liga.
  */
+import { cadaPasso, type AcaoCrua } from "@/lib/automation/passos";
 import { ApiError } from "@/lib/api/types";
 import { audit } from "@/lib/audit";
 import { contarCondicoes, type Conditions } from "@/lib/automation/conditions";
@@ -50,9 +51,9 @@ const COLUNAS =
   "last_change_actor_kind, last_change_at";
 
 function semConfig(linha: Record<string, unknown>): RegraVisivel {
-  const acoes = Array.isArray(linha.actions)
-    ? (linha.actions as Array<{ type?: unknown }>).map((a) => String(a?.type ?? "desconhecida"))
-    : [];
+  // Nautilus: os passos de dentro das ramificações também contam, só o tipo.
+  const acoes: string[] = [];
+  if (Array.isArray(linha.actions)) cadaPasso(linha.actions as AcaoCrua[], (a) => acoes.push(String(a.type)));
   // `conditions` é a lista antiga OU um grupo `{all|any}` (#2727). Contar por
   // `.length` devolvia 0 para `{any:[…]}` — um objeto não tem comprimento —, e a
   // tela dizia "sem condições" para uma regra com duas.

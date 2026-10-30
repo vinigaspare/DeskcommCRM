@@ -75,6 +75,9 @@ CRONS="
 # O E-MAIL (Nautilus). Minuto a minuto: o cliente que escreve espera resposta
 # rápida, e a rodada só lê o que chegou depois da última leitura de cada caixa.
 * * * * *|55|api/v1/cron/email-inbound
+# A ESPERA DAS AUTOMAÇÕES (Nautilus). Minuto a minuto porque a espera mais curta
+# é de um minuto. Barata: só lê o que já venceu.
+* * * * *|55|api/v1/cron/automation-waits
 */5 * * * *|60|api/v1/cron/webhook-log-retention
 */5 * * * *|45|api/v1/cron/channel-health
 # A JANELA DE MANUTENÇÃO (#2388). Minuto a minuto porque o que ela decide é a

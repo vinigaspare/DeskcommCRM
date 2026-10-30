@@ -6,6 +6,8 @@ import {
   EnvelopeSimple,
   FlowArrow,
   Funnel,
+  GitBranch,
+  ClockCountdown,
   Kanban,
   ListChecks,
   PaperPlaneTilt,
@@ -44,6 +46,14 @@ export const VISUAL_DO_GATILHO: VisualDaCaixa = { icon: Play, paleta: "Gatilho",
 export const VISUAL_DAS_CONDICOES: VisualDaCaixa = { icon: Funnel, paleta: "Condições", ...AVISO };
 /** O passo que hoje só nasce pela API: aparece, mas não está na paleta. */
 export const VISUAL_DA_IA: VisualDaCaixa = { icon: Brain, paleta: "A IA decide", ...ACCENT_SOLIDO };
+/** Nautilus: os dois passos de fluxo. A espera é neutra (não faz nada, só segura). */
+export const VISUAL_DA_ESPERA: VisualDaCaixa = {
+  icon: ClockCountdown,
+  paleta: "Esperar",
+  chipClassName: "bg-muted text-text-muted",
+  borderClassName: "border-l-border",
+};
+export const VISUAL_DO_SE: VisualDaCaixa = { icon: GitBranch, paleta: "Se (sim ou não)", ...AVISO };
 
 export const VISUAL_DA_ACAO: Record<ActionType, VisualDaCaixa> = {
   create_or_move_lead: { icon: Kanban, paleta: "Criar/mover lead", ...INFO },
@@ -69,5 +79,7 @@ export const ACOES_DA_PALETA = Object.keys(ACTION_LABELS) as ActionType[];
 
 export function visualDaAcao(tipo: string): VisualDaCaixa {
   if (tipo === "ai_decide") return VISUAL_DA_IA;
+  if (tipo === "esperar") return VISUAL_DA_ESPERA;
+  if (tipo === "se") return VISUAL_DO_SE;
   return VISUAL_DA_ACAO[tipo as ActionType] ?? { icon: Play, paleta: tipo, ...AVISO };
 }

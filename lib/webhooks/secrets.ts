@@ -88,5 +88,17 @@ async function cifrarAcao(admin: SupabaseClient, action: RuleActionInput): Promi
     }
     return { ...action, config: { ...restConfig, opcoes } };
   }
+  // Nautilus: desce nos dois caminhos do "se", pelo mesmo motivo do `ai_decide`:
+  // um `call_webhook` dentro de uma ramificação é tão gravável quanto um de topo.
+  if (action.type === "se") {
+    const caminhos: Record<string, RuleActionInput[]> = {};
+    for (const saida of ["sim", "nao"] as const) {
+      const lista = Array.isArray(restConfig[saida]) ? (restConfig[saida] as RuleActionInput[]) : [];
+      const cifradas = await encryptRuleActionSecrets(admin, lista);
+      if (cifradas === null) return null;
+      caminhos[saida] = cifradas;
+    }
+    return { ...action, config: { ...restConfig, ...caminhos } };
+  }
   return { ...action, config: restConfig };
 }

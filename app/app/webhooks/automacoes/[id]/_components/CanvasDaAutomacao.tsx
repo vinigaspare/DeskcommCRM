@@ -46,7 +46,6 @@ import {
 import { acoesQueFechamLaco, MENSAGEM_DO_LACO_DE_LEAD } from "@/lib/schemas/webhooks";
 import {
   ID_DAS_CONDICOES,
-  MAXIMO_DE_ACOES,
   PROBLEMAS,
   desenhoDaRegra,
   desenhoDaTela,
@@ -66,6 +65,14 @@ import {
   type RegraGravada,
 } from "@/lib/automation/desenho-da-regra";
 import { defaultActionConfig } from "@/app/app/webhooks/_components/ActionConfigForm";
+import {
+  MAXIMO_DE_PASSOS,
+  PASSO_ESPERAR,
+  PASSO_SE,
+  caminhoDaChave,
+  ehPassoDeFluxo,
+  type SaidaDoSe,
+} from "@/lib/automation/passos";
 import { ACTION_LABELS, type ActionType } from "@/app/app/webhooks/_components/labels";
 
 import { CaixaDaAutomacao, type NoDaAutomacao } from "./CaixaDaAutomacao";
@@ -87,14 +94,26 @@ function paraNos(desenho: Desenho): NoDaAutomacao[] {
   return desenho.caixas.map((c) => ({ id: c.id, type: c.type, position: c.position, data: c.data }));
 }
 function paraLigacoes(desenho: Desenho): Edge[] {
-  return desenho.ligacoes.map((l) => ({ id: l.id, source: l.source, target: l.target }));
+  // A saída do "se" é a alça de onde a ligação sai (`sourceHandle`).
+  return desenho.ligacoes.map((l) => ({ id: l.id, source: l.source, target: l.target, sourceHandle: l.saida ?? null }));
+}
+const saidaDaAlca = (alca: string | null | undefined): SaidaDoSe | undefined =>
+  alca === "sim" || alca === "nao" ? alca : undefined;
+/** O passo novo do fluxo, já preenchido com o caso mais comum. */
+function passoNovo(tipo: typeof PASSO_ESPERAR | typeof PASSO_SE): AcaoDaRegra {
+  return tipo === PASSO_ESPERAR
+    ? { type: PASSO_ESPERAR, config: { quantidade: 1, unidade: "dias" } }
+    : {
+        type: PASSO_SE,
+        config: { combinar: "todas", condicoes: [{ field: "fluxo.cliente_respondeu", op: "eq", value: "sim" }] },
+      };
 }
 /** A "versão salva" para o aviso de alterações: nome, dados e ligações — nunca posição. */
 function retrato(nome: string, desenho: Desenho): string {
   return JSON.stringify({
     nome,
     caixas: desenho.caixas.map((c) => [c.id, c.data]),
-    ligacoes: desenho.ligacoes.map((l) => [l.source, l.target]).sort(),
+    ligacoes: desenho.ligacoes.map((l) => [l.source, l.target, l.saida ?? ""]).sort(),
   });
 }
 
@@ -141,14 +160,23 @@ export function CanvasDaAutomacao({ regra }: Props) {
   const atualizar = useUpdateAutomationRule();
   const salvando = criar.isPending || atualizar.isPending;
 
-  const desenho = useMemo(() => desenhoDaTela(nos, ligacoes), [nos, ligacoes]);
+  const desenho = useMemo(
+    () => desenhoDaTela(nos, ligacoes.map((l) => ({ id: l.id, source: l.source, target: l.target, saida: saidaDaAlca(l.sourceHandle) }))),
+    [nos, ligacoes],
+  );
   const percurso = useMemo(() => percorrer(desenho), [desenho]);
   const evento = percurso.gatilho?.data.kind === "gatilho" ? percurso.gatilho.data.evento : "";
   const sujo = retrato(nome, desenho) !== salvo;
 
   const tituloDaAcao = useCallback(
     (acao: AcaoDaRegra) =>
-      acao.type === "ai_decide" ? t("A IA decide") : t(ACTION_LABELS[acao.type as ActionType] ?? acao.type),
+      acao.type === "ai_decide"
+        ? t("A IA decide")
+        : acao.type === PASSO_ESPERAR
+          ? t("Esperar")
+          : acao.type === PASSO_SE
+            ? t("Se")
+            : t(ACTION_LABELS[acao.type as ActionType] ?? acao.type),
     [t],
   );
   const tituloDaCaixa = useCallback(
@@ -164,7 +192,13 @@ export function CanvasDaAutomacao({ regra }: Props) {
       if (c.data.kind === "gatilho") m.set(c.id, t("Quando"));
       else if (c.data.kind === "condicoes") m.set(c.id, c === percurso.condicoes ? t("Se") : t("Fora do lugar"));
     }
-    percurso.acoes.forEach((c, i) => m.set(c.id, `${t("Então")} · ${t("Ação")} ${i + 1}`));
+    // No topo, "Então · Ação n"; dentro de um caminho do "se", a saída e a posição.
+    for (const [chave, c] of percurso.porCaminho) {
+      const caminho = caminhoDaChave(chave) ?? [];
+      const posicao = Number(caminho[caminho.length - 1] ?? 0) + 1;
+      const saida = caminho[caminho.length - 2];
+      m.set(c.id, saida === undefined ? `${t("Então")} · ${t("Ação")} ${posicao}` : `${saida === "sim" ? t("Se sim") : t("Se não")} · ${posicao}`);
+    }
     for (const c of desenho.caixas) if (!m.has(c.id)) m.set(c.id, t("Fora da automação"));
     return m;
   }, [percurso, desenho, t]);
@@ -180,7 +214,14 @@ export function CanvasDaAutomacao({ regra }: Props) {
         return {
           ...l,
           type: "smoothstep" as const,
-          label: origem?.data.kind === "condicoes" ? t("se atender") : undefined,
+          label:
+            origem?.data.kind === "condicoes"
+              ? t("se atender")
+              : l.sourceHandle === "sim"
+                ? t("sim")
+                : l.sourceHandle === "nao"
+                  ? t("não")
+                  : undefined,
           selected: l.id === ligacaoSelecionada,
         };
       }),
@@ -230,8 +271,8 @@ export function CanvasDaAutomacao({ regra }: Props) {
         toast.error(t(MENSAGEM_DO_LACO_DE_LEAD));
         return;
       }
-      if (tipo !== "condicoes" && !posicao && percurso.acoes.length >= MAXIMO_DE_ACOES) {
-        toast.error(t(PROBLEMAS.acoesDemais));
+      if (tipo !== "condicoes" && !posicao && percurso.acoes.length >= MAXIMO_DE_PASSOS) {
+        toast.error(t(PROBLEMAS.passosDemais));
         return;
       }
       const id = tipo === "condicoes" ? ID_DAS_CONDICOES : proximoId(desenho.caixas.map((c) => c.id), "acao");
@@ -242,7 +283,10 @@ export function CanvasDaAutomacao({ regra }: Props) {
               id,
               type: "acao",
               position: posicao ?? { x: 0, y: 0 },
-              data: { kind: "acao", acao: defaultActionConfig(tipo) as unknown as AcaoDaRegra },
+              data: {
+                kind: "acao",
+                acao: ehPassoDeFluxo(tipo) ? passoNovo(tipo) : (defaultActionConfig(tipo) as unknown as AcaoDaRegra),
+              },
             };
       setNoSelecionado(id);
       setLigacaoSelecionada(null);
@@ -258,7 +302,7 @@ export function CanvasDaAutomacao({ regra }: Props) {
 
   const onConnect = useCallback(
     (conexao: Connection) => {
-      const r = ligar(desenho, conexao.source, conexao.target);
+      const r = ligar(desenho, conexao.source, conexao.target, saidaDaAlca(conexao.sourceHandle));
       if (!r.ok) {
         if (r.recusa) toast.error(t(r.recusa));
         return;

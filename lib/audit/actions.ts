@@ -1417,6 +1417,8 @@ export const AUDIT_ACTIONS = [
   "email_channel.connected",
   "email_channel.disconnected",
   "cron.email_inbound",
+  // Nautilus: a rodada que retoma as automações paradas num passo "esperar".
+  "cron.automation_waits",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

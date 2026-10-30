@@ -7,6 +7,7 @@ import { apiClient } from "@/lib/api/client";
 import { GATILHO_DE_DATA_DO_FUNIL } from "@/lib/automation/gatilho-de-data-do-funil";
 import { GATILHO_ETAPA_PARADA, GATILHO_SILENCIO } from "@/lib/automation/gatilhos-de-tempo";
 import { OPERADORES_SEM_VALOR } from "@/lib/automation/conditions";
+import { PASSO_ESPERAR, PASSO_SE, textoDaEspera } from "@/lib/automation/passos";
 import type { DadosDaCaixa, ExtrasDaTela, TipoDeCaixa } from "@/lib/automation/desenho-da-regra";
 import { camposDoFunil } from "@/lib/leads/campos-do-funil";
 import { cn } from "@/lib/utils";
@@ -16,7 +17,7 @@ import type { FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { usePipelineStages, usePipelines, useWebhookSources } from "@/hooks/webhooks/useWebhookSources";
 import type { PlanoDeTarefas } from "@/lib/tarefas/plano";
-import { CURATED_FIELDS, OP_LABELS, type Op } from "@/app/app/webhooks/_components/RuleEditor";
+import { CAMPOS_DO_FLUXO, CURATED_FIELDS, OP_LABELS, type Op } from "@/app/app/webhooks/_components/RuleEditor";
 import { ACTION_LABELS, TRIGGER_LABELS, type ActionType, type TriggerEvent } from "@/app/app/webhooks/_components/labels";
 
 import { VISUAL_DAS_CONDICOES, VISUAL_DO_GATILHO, visualDaAcao } from "./visual";
@@ -133,6 +134,23 @@ function DescricaoDaAcao({ tipo, config }: { tipo: string; config: Record<string
   return <>{tipo}</>;
 }
 
+/** Nautilus: a frase do "se" — a primeira condição, e quantas mais. */
+function DescricaoDoSe({ config, evento }: { config: Record<string, unknown>; evento: string }) {
+  const t = useT();
+  const condicoes = Array.isArray(config.condicoes)
+    ? (config.condicoes as Array<{ field?: string; op?: string; value?: string }>)
+    : [];
+  const primeira = condicoes[0];
+  if (!primeira?.field) return <>{t("Escolha as condições")}</>;
+  const campo = [...(CURATED_FIELDS[evento as TriggerEvent] ?? []), ...CAMPOS_DO_FLUXO].find((c) => c.value === primeira.field);
+  const op = primeira.op ? t(campo?.lista && primeira.op === "contains" ? "tem a tag" : OP_LABELS[primeira.op as Op]) : "";
+  const valor = campo?.kind === "sim_nao" ? (primeira.value === "sim" ? t("sim") : t("não")) : (primeira.value ?? "");
+  const alvo = `${campo ? t(campo.label) : primeira.field} ${op}`;
+  const frase = OPERADORES_SEM_VALOR.has(primeira.op as Op) ? alvo : `${alvo} “${valor}”`;
+  const juncao = config.combinar === "qualquer" ? t("ou") : t("e");
+  return <>{condicoes.length > 1 ? `${frase} ${juncao} +${condicoes.length - 1}` : frase}</>;
+}
+
 function DescricaoDoGatilho({ dados }: { dados: Extract<DadosDaCaixa, { kind: "gatilho" }> }) {
   const t = useT();
   const { data: fontes } = useWebhookSources();
@@ -202,7 +220,12 @@ export function CaixaDaAutomacao({ id, data, selected }: NodeProps<NoDaAutomacao
         ? t("Condições")
         : data.acao.type === "ai_decide"
           ? t("A IA decide")
-          : t(ACTION_LABELS[data.acao.type as ActionType] ?? data.acao.type);
+          : data.acao.type === PASSO_ESPERAR
+            ? t("Esperar")
+            : data.acao.type === PASSO_SE
+              ? t("Se")
+              : t(ACTION_LABELS[data.acao.type as ActionType] ?? data.acao.type);
+  const ehSe = data.kind === "acao" && data.acao.type === PASSO_SE;
   const opcoes =
     data.kind === "acao" && data.acao.type === "ai_decide" && Array.isArray(data.acao.config.opcoes)
       ? (data.acao.config.opcoes as Array<{ rotulo?: unknown; acao?: { type?: unknown } | null }>)
@@ -236,6 +259,10 @@ export function CaixaDaAutomacao({ id, data, selected }: NodeProps<NoDaAutomacao
               <DescricaoDasCondicoes dados={data} evento={data.eventoDaRegra ?? ""} />
             ) : data.acao.type === "ai_decide" ? (
               t("Hoje este passo só se edita pela API")
+            ) : data.acao.type === PASSO_ESPERAR ? (
+              `${t("Por")} ${t(textoDaEspera(data.acao.config))}`
+            ) : data.acao.type === PASSO_SE ? (
+              <DescricaoDoSe config={data.acao.config} evento={data.eventoDaRegra ?? ""} />
             ) : (
               <DescricaoDaAcao tipo={data.acao.type} config={data.acao.config} />
             )}
@@ -264,7 +291,18 @@ export function CaixaDaAutomacao({ id, data, selected }: NodeProps<NoDaAutomacao
           {problemas.length > 1 ? ` (+${problemas.length - 1})` : ""}
         </p>
       )}
-      <Handle type="source" position={Position.Bottom} />
+      {ehSe ? (
+        // Nautilus: o "se" não tem saída comum, só as duas dele. O id da alça é
+        // a saída que a ligação leva (`LigacaoDoDesenho.saida`).
+        <div className="relative flex border-t border-border/60 text-xs font-medium">
+          <span className="flex-1 py-1 text-center text-success-fg">{t("Sim")}</span>
+          <span className="flex-1 border-l border-border/60 py-1 text-center text-error-fg">{t("Não")}</span>
+          <Handle id="sim" type="source" position={Position.Bottom} style={{ left: "25%" }} />
+          <Handle id="nao" type="source" position={Position.Bottom} style={{ left: "75%" }} />
+        </div>
+      ) : (
+        <Handle type="source" position={Position.Bottom} />
+      )}
     </div>
   );
 }

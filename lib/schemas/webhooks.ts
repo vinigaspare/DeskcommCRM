@@ -9,7 +9,21 @@
 import { z } from "zod";
 import { webhookFormFieldsSchema } from "@/lib/webhooks/formulario";
 
-import { conditionsSchema } from "@/lib/automation/conditions";
+import { conditionSchema as condicaoDeCampoSchema, conditionsSchema, MAXIMO_DE_CONDICOES } from "@/lib/automation/conditions";
+import {
+  ESPERA_MAXIMA_EM_MINUTOS,
+  MAXIMO_DE_PASSOS,
+  MAXIMO_POR_CAMINHO,
+  PASSO_ESPERAR,
+  PASSO_SE,
+  PROFUNDIDADE_MAXIMA,
+  UNIDADES_DA_ESPERA,
+  cadaAcao,
+  cadaPasso,
+  caminhosDoSe,
+  minutosDaEspera,
+  type Caminho,
+} from "@/lib/automation/passos";
 import {
   GATILHO_DE_DATA_DO_FUNIL,
   configDoGatilhoDeData,
@@ -183,7 +197,9 @@ export function acoesQueFechamLaco(
 ): string[] {
   if (!triggerEvent || !(GATILHOS_DO_TRIGGER_DE_LEAD as readonly string[]).includes(triggerEvent)) return [];
   const fecham: string[] = [];
-  for (const acao of actions ?? []) {
+  // Nautilus: desce pelos caminhos do "se" (`cadaAcao`). Um mover escondido no
+  // "não" de uma ramificação fecha o laço tanto quanto um de topo.
+  for (const acao of cadaAcao(actions)) {
     // A EXCEÇÃO #2769: a porta do ganho. Em `lead.won`, `create_or_move_lead`
     // declarada NA PRÓPRIA regra é a continuação do negócio para o funil de
     // pós-venda — ela cria um card NOVO e não escreve no negócio ganho, então o
@@ -277,24 +293,91 @@ function umRodizioPorRegra(
   ctx: z.RefinementCtx,
 ): void {
   let rodizios = 0;
-  for (const [indice, acao] of acoes.entries()) {
+  // Nautilus: a contagem vale para a árvore inteira. Um rodízio no "sim" e outro
+  // no "não" andariam pela mesma fila da regra, como dois no topo.
+  cadaPasso(acoes as ReadonlyArray<{ type: string; config?: Record<string, unknown> }>, (acao, caminho) => {
+    const indice = caminhoNoSchema(caminho);
     if (acao.type === "ai_decide") {
       const opcoes = (acao.config as { opcoes?: Array<{ acao?: { type: string; config?: unknown } }> }).opcoes ?? [];
       for (const [k, opcao] of opcoes.entries()) {
         if (opcao.acao && ehRodizio(opcao.acao)) {
           ctx.addIssue({
             code: "custom",
-            path: [indice, "config", "opcoes", k, "acao", "config", "modo"],
+            path: [...indice, "config", "opcoes", k, "acao", "config", "modo"],
             message: MENSAGEM_DO_RODIZIO_FORA_DO_LUGAR,
           });
         }
       }
-      continue;
+      return;
     }
     if (ehRodizio(acao) && ++rodizios > 1) {
-      ctx.addIssue({ code: "custom", path: [indice, "config", "modo"], message: MENSAGEM_DO_RODIZIO_FORA_DO_LUGAR });
+      ctx.addIssue({ code: "custom", path: [...indice, "config", "modo"], message: MENSAGEM_DO_RODIZIO_FORA_DO_LUGAR });
     }
+  });
+}
+
+/** O caminho de um passo como o Zod o escreve: `[2, "sim", 0]` → `[2, "config", "sim", 0]`. */
+export function caminhoNoSchema(caminho: Caminho): Array<string | number> {
+  const path: Array<string | number> = [];
+  for (const parte of caminho) {
+    if (typeof parte === "number") path.push(parte);
+    else path.push("config", parte);
   }
+  return path;
+}
+
+export const PROBLEMAS_DO_FLUXO = {
+  esperaSemNada: "Depois de uma espera precisa vir pelo menos um passo: esperar no fim não faz nada.",
+  seForaDoFim: "A ramificação é o último passo do caminho: o que vem depois fica dentro do sim ou do não.",
+  seVazio: "Ponha pelo menos um passo no sim ou no não.",
+  esperaInvalida: "A espera vai de 1 minuto a 30 dias.",
+  passosDemais: "Uma automação tem no máximo 30 passos, contando os de dentro das ramificações.",
+  fundoDemais: "No máximo três ramificações uma dentro da outra.",
+} as const;
+
+/**
+ * A forma da árvore (Nautilus): o que o tipo de cada passo não consegue dizer
+ * sozinho. A ramificação fecha o caminho em que está, a espera precisa de um
+ * passo depois, e o tamanho e a profundidade têm teto.
+ */
+function formaDoFluxo(
+  acoes: ReadonlyArray<{ type: string; config?: unknown }>,
+  ctx: z.RefinementCtx,
+): void {
+  let passos = 0;
+  const lista = acoes as ReadonlyArray<{ type: string; config?: Record<string, unknown> }>;
+  const conferirLista = (itens: ReadonlyArray<{ type: string; config?: Record<string, unknown> }>, prefixo: Caminho) => {
+    for (const [i, acao] of itens.entries()) {
+      const caminho = [...prefixo, i];
+      const path = caminhoNoSchema(caminho);
+      const ultimo = i === itens.length - 1;
+      if (acao.type === PASSO_SE) {
+        if (!ultimo) ctx.addIssue({ code: "custom", path, message: PROBLEMAS_DO_FLUXO.seForaDoFim });
+        const { sim, nao } = caminhosDoSe(acao);
+        if (sim.length === 0 && nao.length === 0) ctx.addIssue({ code: "custom", path, message: PROBLEMAS_DO_FLUXO.seVazio });
+        if ((caminho.length + 1) / 2 > PROFUNDIDADE_MAXIMA) {
+          ctx.addIssue({ code: "custom", path, message: PROBLEMAS_DO_FLUXO.fundoDemais });
+        }
+      }
+      if (acao.type === PASSO_ESPERAR && ultimo) {
+        ctx.addIssue({ code: "custom", path, message: PROBLEMAS_DO_FLUXO.esperaSemNada });
+      }
+    }
+  };
+  conferirLista(lista, []);
+  cadaPasso(lista, (acao, caminho) => {
+    passos++;
+    if (acao.type !== PASSO_SE) return;
+    const { sim, nao } = caminhosDoSe(acao);
+    conferirLista(sim as typeof lista, [...caminho, "sim"]);
+    conferirLista(nao as typeof lista, [...caminho, "nao"]);
+  });
+  if (passos > MAXIMO_DE_PASSOS) ctx.addIssue({ code: "custom", path: [], message: PROBLEMAS_DO_FLUXO.passosDemais });
+}
+
+function regrasDaLista(acoes: ReadonlyArray<{ type: string; config?: unknown }>, ctx: z.RefinementCtx): void {
+  umRodizioPorRegra(acoes, ctx);
+  formaDoFluxo(acoes, ctx);
 }
 
 /**
@@ -572,7 +655,59 @@ export const aiDecideSchema = z.object({
   }),
 });
 
-export const actionSchema = z.discriminatedUnion("type", [...acoesFixas, aiDecideSchema]);
+/** Nautilus: a espera. 1 minuto a 30 dias, conferido em minutos. */
+export const esperarSchema = z.object({
+  type: z.literal(PASSO_ESPERAR),
+  config: z
+    .strictObject({
+      quantidade: z.number().int().min(1).max(ESPERA_MAXIMA_EM_MINUTOS),
+      unidade: z.enum(UNIDADES_DA_ESPERA),
+    })
+    .superRefine((config, ctx) => {
+      if (minutosDaEspera(config) === null) {
+        ctx.addIssue({ code: "custom", path: ["quantidade"], message: PROBLEMAS_DO_FLUXO.esperaInvalida });
+      }
+    }),
+});
+
+type AcaoFixa = z.infer<typeof acaoAlvoSchema>;
+type PassoEsperar = z.infer<typeof esperarSchema>;
+export interface PassoSe {
+  type: typeof PASSO_SE;
+  config: {
+    combinar: "todas" | "qualquer";
+    condicoes: Array<z.infer<typeof condicaoDeCampoSchema>>;
+    sim: PassoDaRegra[];
+    nao: PassoDaRegra[];
+  };
+}
+/** Um passo da regra: ação fixa, a IA decide, esperar ou "se". */
+export type PassoDaRegra = AcaoFixa | z.infer<typeof aiDecideSchema> | PassoEsperar | PassoSe;
+
+/** Um caminho do "se". Preguiçoso porque a lista contém o próprio union. */
+const caminhoDoSeSchema: z.ZodType<PassoDaRegra[]> = z.lazy(() => z.array(actionSchema).max(MAXIMO_POR_CAMINHO));
+
+/**
+ * Nautilus: a ramificação. Confere as condições (todas, ou qualquer uma) sobre
+ * os dados do momento e segue pelo `sim` ou pelo `nao`. Condições com o mesmo
+ * formato das do topo, e o mesmo avaliador.
+ */
+export const seSchema = z.object({
+  type: z.literal(PASSO_SE),
+  config: z.object({
+    combinar: z.enum(["todas", "qualquer"]),
+    condicoes: z.array(condicaoDeCampoSchema).min(1).max(MAXIMO_DE_CONDICOES),
+    sim: caminhoDoSeSchema,
+    nao: caminhoDoSeSchema,
+  }),
+});
+
+export const actionSchema: z.ZodType<PassoDaRegra> = z.discriminatedUnion("type", [
+  ...acoesFixas,
+  aiDecideSchema,
+  esperarSchema,
+  seSchema,
+]);
 
 export const createWebhookSourceSchema = z.object({
   name: z.string().min(1).max(120),
@@ -625,7 +760,7 @@ export const createAutomationRuleSchema = z
     name: z.string().min(1).max(120),
     trigger_event: z.enum(TRIGGER_EVENTS),
     conditions: conditionsSchema.default([]),
-    actions: z.array(actionSchema).min(1).max(10).superRefine(umRodizioPorRegra),
+    actions: z.array(actionSchema).min(1).max(10).superRefine(regrasDaLista),
     /**
      * O que o gatilho precisa saber além do nome dele (#989).
      *
@@ -736,7 +871,7 @@ export const updateAutomationRuleSchema = z
     name: z.string().min(1).max(120).optional(),
     trigger_event: z.enum(TRIGGER_EVENTS).optional(),
     conditions: conditionsSchema.optional(),
-    actions: z.array(actionSchema).min(1).max(10).superRefine(umRodizioPorRegra).optional(),
+    actions: z.array(actionSchema).min(1).max(10).superRefine(regrasDaLista).optional(),
     trigger_config: z.record(z.string(), z.unknown()).optional(),
     is_active: z.boolean().optional(),
   })

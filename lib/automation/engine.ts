@@ -26,12 +26,12 @@ import type { EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { evaluateConditions, type Conditions } from "@/lib/automation/conditions";
 import { hidratarCamposDoFunil } from "@/lib/automation/campos-do-render";
 import { getAction } from "@/lib/automation/actions";
-import { falhaDeExecucaoParaRecibo, resultadosParaRecibo } from "@/lib/automation/resultado-para-recibo";
+import { resultadosParaRecibo } from "@/lib/automation/resultado-para-recibo";
+import { acoesQueRodamAgora, executarFluxo, gravarEspera, type DesfechoDoFluxo } from "@/lib/automation/fluxo";
 import type { ActionResultDetail } from "@/lib/automation/types";
 import { audit } from "@/lib/audit";
 import { regraDoEvento } from "@/lib/automation/gatilho-de-data-do-funil";
 import {
-  acoesQueFechamLaco,
   ENTIDADE_ESPERADA_POR_GATILHO,
   GATILHOS_DO_TRIGGER_DE_LEAD,
 } from "@/lib/schemas/webhooks";
@@ -415,6 +415,19 @@ export function statusDoRun(
 }
 
 /**
+ * Nautilus: o estado de uma execução que pode ter parado numa espera. Parada,
+ * ela é `aguardando` (ou `partial`, se algo antes da espera falhou: quem lê
+ * precisa saber que algo quebrou). Terminada, vale `statusDoRun` sobre tudo.
+ */
+export function statusDaExecucao(
+  results: readonly ActionResultDetail[],
+  desfecho: DesfechoDoFluxo,
+): "success" | "partial" | "failed" | "adiado" | "aguardando" {
+  if (desfecho.tipo !== "espera") return statusDoRun(results);
+  return results.some((r) => r.status === "failed" || r.status === "skipped") ? "partial" : "aguardando";
+}
+
+/**
  * Verdadeiro quando o evento é de um contato pessoal (spec 21, caminho 8).
  *
  * Fail-open de propósito: sem conseguir resolver o contato, a regra segue o
@@ -582,7 +595,9 @@ export async function runAutomationForEvent(
   // Pré-checagem de postpone (throttle etc.): all-or-nothing ANTES de executar
   // qualquer ação — reexecução parcial no retry seria pior que atraso.
   for (const rule of applicable) {
-    for (const action of rule.actions ?? []) {
+    // Nautilus: só o que roda AGORA (até a primeira espera de cada caminho). Uma
+    // mensagem depois de "esperar 2 dias" é conferida quando a espera vencer.
+    for (const action of acoesQueRodamAgora(rule.actions ?? [], [0])) {
       const executor = getAction(action.type);
       if (!executor?.postponeUntil) continue;
       const until = await executor.postponeUntil(
@@ -640,43 +655,23 @@ export async function runAutomationForEvent(
 
   for (const rule of paraExecutar) {
     const results: ActionResultDetail[] = [];
-    // O índice é o da lista INTEIRA — a posição do resultado em
-    // `actions_result` e parte do id da entrega do webhook (#1529).
-    for (const [indiceDaAcao, action] of (rule.actions ?? []).entries()) {
-      const executor = getAction(action.type);
-      if (!executor) {
-        results.push({ type: action.type, status: "failed", error: "unknown_action" });
-        continue;
-      }
-      // Defesa em profundidade do veto de #1528: a regra pode ter chegado por
-      // outra porta que não o schema (SQL, import). Regravar o lead aqui
-      // reemitiria o próprio gatilho, sem marca de anti-laço.
-      if (acoesQueFechamLaco(row.event_type, [action]).length) {
-        results.push({ type: action.type, status: "skipped", error: "acao_fecharia_laco" });
-        continue;
-      }
-      try {
-        results.push(
-          await executor.execute(
-            {
-              admin,
-              serviceBoundaries,
-              organizationId: row.organization_id,
-              ruleId: rule.id,
-              ruleName: rule.name,
-              event: row,
-              context,
-              requestId: row.id,
-              actionIndex: indiceDaAcao,
-              ruleActions: rule.actions ?? [],
-            },
-            action.config ?? {},
-          ),
-        );
-      } catch (err) {
-        results.push(falhaDeExecucaoParaRecibo(action.type, err));
-      }
-    }
+    // Nautilus: a lista virou árvore (espera e "se"), e quem anda por ela é
+    // `executarFluxo`. As ações passam pelos mesmos executores e pela mesma
+    // trava de laço; o desfecho diz se a execução terminou ou parou numa espera.
+    const inicio = row.created_at ?? new Date().toISOString();
+    const desfecho = await executarFluxo(
+      {
+        admin,
+        serviceBoundaries,
+        row,
+        rule: { id: rule.id, name: rule.name },
+        acoes: rule.actions ?? [],
+        context,
+        inicio,
+      },
+      [0],
+      results,
+    );
 
     // ═══ O AGREGADOR TAMBÉM PRECISA DIZER A VERDADE ═══
     //
@@ -714,7 +709,7 @@ export async function runAutomationForEvent(
     // (A regra em si vive em `statusDoRun`, porque o registro da decisão de
     // bloqueio por contato — #2974 — também precisa dela: duas cópias da mesma
     // régua divergem no primeiro conserto que só um lado recebe.)
-    const status = statusDoRun(results);
+    const status = statusDaExecucao(results, desfecho);
     const { data: runRow, error: runErr } = await admin
       .from("automation_rule_runs")
       .insert({
@@ -731,6 +726,26 @@ export async function runAutomationForEvent(
       .select("id")
       .maybeSingle();
     if (runErr) logger.error("[automation.engine] run insert failed", { error: runErr.message });
+
+    if (desfecho.tipo === "espera") {
+      const erroDaEspera = await gravarEspera(admin, {
+        row,
+        ruleId: rule.id,
+        runId: (runRow as { id?: string } | null)?.id ?? null,
+        contactId: contatoIdDoEvento,
+        acoes: rule.actions ?? [],
+        caminho: desfecho.caminho,
+        ate: desfecho.ate,
+        inicio,
+      });
+      if (erroDaEspera) {
+        logger.error("[automation.engine] não foi possível guardar a espera", {
+          rule_id: rule.id,
+          organization_id: row.organization_id,
+          error: erroDaEspera,
+        });
+      }
+    }
 
     // Audit só em falha/partial (spec §9) — não inflar audit em toda run.
     if (status !== "success") {
