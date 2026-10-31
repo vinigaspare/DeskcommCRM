@@ -10,6 +10,7 @@
  * do menu (teste em menu-novo.test.ts).
  */
 import type { NavDestination } from "@/lib/navigation/registry";
+import { House } from "@/lib/ui/icons";
 
 export type IdDoGrupoNovo =
   | "inicio"
@@ -40,8 +41,7 @@ export interface DefinicaoDoGrupoNovo {
 export const MAXIMO_DE_ABAS = 6;
 
 export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
-  // Início ainda é o Radar: a tela "o que fazer hoje" de verdade é a Etapa 5.
-  { id: "inicio", label: "Início", hrefs: ["/app/radar"] },
+  { id: "inicio", label: "Início", hrefs: ["/app/inicio", "/app/radar"] },
   {
     id: "conversas",
     label: "Conversas",
@@ -136,9 +136,23 @@ export interface GrupoNovo {
   semAbas: boolean;
 }
 
+/**
+ * Telas que só existem na interface nova e não estão no catálogo do menu de
+ * hoje. Todo papel logado as vê; os dados de cada uma passam pela RLS.
+ */
+export const TELAS_DA_INTERFACE_NOVA: readonly NavDestination[] = [
+  {
+    href: "/app/inicio",
+    label: "Hoje",
+    description: "O que precisa de você hoje.",
+    icon: House,
+    group: "atendimento",
+  },
+];
+
 /** Monta o menu a partir dos destinos que este usuário já pode ver. */
 export function montarMenuNovo(visiveis: readonly NavDestination[]): GrupoNovo[] {
-  const porHref = new Map(visiveis.map((d) => [d.href, d]));
+  const porHref = new Map([...TELAS_DA_INTERFACE_NOVA, ...visiveis].map((d) => [d.href, d]));
   const usados = new Set<string>();
   const grupos: GrupoNovo[] = [];
   for (const g of GRUPOS_NOVOS) {

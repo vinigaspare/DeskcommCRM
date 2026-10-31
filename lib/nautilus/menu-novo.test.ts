@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { NAV_DESTINATIONS } from "@/lib/navigation/registry";
 
-import { GRUPOS_NOVOS, MAXIMO_DE_ABAS, abaDaPagina, abasVisiveis, grupoDaPagina, montarMenuNovo } from "./menu-novo";
+import { GRUPOS_NOVOS, MAXIMO_DE_ABAS, TELAS_DA_INTERFACE_NOVA, abaDaPagina, abasVisiveis, grupoDaPagina, montarMenuNovo } from "./menu-novo";
 
 describe("menu da interface nova", () => {
   const menu = montarMenuNovo(NAV_DESTINATIONS);
@@ -10,18 +10,21 @@ describe("menu da interface nova", () => {
   it("nenhum destino do catálogo some: cada um mora em exatamente um grupo", () => {
     const todos = menu.flatMap((g) => g.itens.map((d) => d.href));
     expect(new Set(todos).size).toBe(todos.length);
-    expect(new Set(todos)).toEqual(new Set(NAV_DESTINATIONS.map((d) => d.href)));
+    expect(new Set(todos)).toEqual(
+      new Set([...NAV_DESTINATIONS, ...TELAS_DA_INTERFACE_NOVA].map((d) => d.href)),
+    );
   });
 
   it("todo href nomeado num grupo existe no catálogo", () => {
-    const catalogo = new Set(NAV_DESTINATIONS.map((d) => d.href));
+    const catalogo = new Set([...NAV_DESTINATIONS, ...TELAS_DA_INTERFACE_NOVA].map((d) => d.href));
     for (const g of GRUPOS_NOVOS) for (const h of g.hrefs) expect(catalogo.has(h), h).toBe(true);
   });
 
   it("respeita o que o papel vê: grupo sem destino visível não aparece", () => {
     const soInbox = montarMenuNovo(NAV_DESTINATIONS.filter((d) => d.href === "/app/inbox"));
-    expect(soInbox.map((g) => g.id)).toEqual(["conversas"]);
-    expect(soInbox[0]!.href).toBe("/app/inbox");
+    expect(soInbox.map((g) => g.id)).toEqual(["inicio", "conversas"]);
+    expect(soInbox[0]!.href).toBe("/app/inicio");
+    expect(soInbox[1]!.href).toBe("/app/inbox");
   });
 
   it("acha o grupo e a aba da página aberta", () => {
