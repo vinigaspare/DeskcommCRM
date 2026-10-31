@@ -7,6 +7,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { SidebarContent } from "@/components/shell/Sidebar";
 import { DotsThree, List } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
+import { MenuNovoNaGaveta, useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 
 /**
  * A gaveta de navegação do celular.
@@ -45,6 +46,7 @@ import { cn } from "@/lib/utils";
 export function GavetaDeNavegacao({ comoAba = false }: { comoAba?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const interfaceNova = useInterfaceNova();
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -80,11 +82,16 @@ export function GavetaDeNavegacao({ comoAba = false }: { comoAba?: boolean }) {
         className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-0 p-0 sm:max-w-xs [&_a]:min-h-11 [&_h2>button]:min-h-11"
       >
         <SheetTitle className="sr-only">{t("Navegação principal")}</SheetTitle>
-        <SidebarContent
-          collapsed={false}
-          showCollapseControl={false}
-          onNavigate={() => setOpen(false)}
-        />
+        {/* Nautilus: com a interface nova ligada, a gaveta mostra o menu novo. */}
+        {interfaceNova ? (
+          <MenuNovoNaGaveta onNavigate={() => setOpen(false)} />
+        ) : (
+          <SidebarContent
+            collapsed={false}
+            showCollapseControl={false}
+            onNavigate={() => setOpen(false)}
+          />
+        )}
       </SheetContent>
     </Sheet>
   );

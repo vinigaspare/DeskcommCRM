@@ -4,7 +4,6 @@ import { useT } from "@/hooks/i18n/useT";
 import * as React from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +30,7 @@ import { showApiError } from "@/components/feedback/ApiErrorToast";
 import type { GrupoDeRespostas, MessageTemplate } from "@/hooks/inbox/useMessageTemplates";
 import { lerRespostaRapida } from "@/lib/inbox/resposta-rapida";
 import { useUploadTemplateMedia } from "@/hooks/templates/useUploadTemplateMedia";
+import { X } from "@/lib/ui/icons";
 import {
   MAXIMO_DE_MIDIAS,
   TAMANHO_MAXIMO_DA_MIDIA,

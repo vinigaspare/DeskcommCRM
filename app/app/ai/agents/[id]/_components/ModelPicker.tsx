@@ -2,7 +2,6 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 
-import { Check, ChevronDown, DollarSign } from "lucide-react";
 
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
@@ -16,6 +15,7 @@ import { formatarDolaresPorMilhao } from "@/lib/ai/catalogo/preco-do-modelo";
 import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
+import { Check, CaretDown, CurrencyDollar } from "@/lib/ui/icons";
 
 /**
  * Derivado de `lib/ai/pontos/provedores.ts` — a mesma lista única da tela de
@@ -119,7 +119,7 @@ function PrecoDoModelo({ modelo }: { modelo: ModelOption }) {
           data-testid="preco-do-modelo"
           className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
         >
-          <DollarSign className="size-3.5" aria-hidden="true" />
+          <CurrencyDollar className="size-3.5" aria-hidden="true" />
         </span>
       </TooltipTrigger>
       <TooltipContent side="left">
@@ -215,7 +215,7 @@ export function ModelPicker({ provider, value, onChange, disabled, id, placehold
                 {rotuloDoGatilho ??
                   (query.isLoading ? t("Carregando…") : (placeholder ?? t("Selecione um modelo")))}
               </span>
-              <ChevronDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
+              <CaretDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
             </button>
           </PopoverTrigger>
           <PopoverContent

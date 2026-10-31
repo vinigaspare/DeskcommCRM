@@ -1,0 +1,102 @@
+/*
+ * NAUTILUS: INTERFACE NOVA, direção A "clara e arejada" (Etapa 3, primeira leva).
+ *
+ * Só vale para a empresa com `settings.interface_nova = true`: todo seletor
+ * depende do marcador `[data-interface-nova]` que o `/app/layout` emite (teste
+ * em lib/nautilus/interface-nova.test.ts). Quem não ligou vê a interface de
+ * hoje, byte a byte.
+ *
+ * O que muda: neutros frios no lugar do bege, a fonte Atkinson Hyperlegible
+ * Next, cantos mais suaves e as cores de estado afinadas para os dois modos. O que NÃO muda: a rampa
+ * de accent (`--color-accent-*`), que continua sendo a cor de cada empresa.
+ * A especificidade `html:has(...)[data-theme]` vence o `[data-theme]` do
+ * globals.css sem `!important`.
+ */
+
+html:has([data-interface-nova]) {
+  --font-atkinson: var(--font-atkinson-next);
+  /* Cantos mais suaves (direção A): botão e campo 6px, cartão 12px. */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+html:has([data-interface-nova])[data-theme="light"] {
+  --color-bg: #f6f7f8;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #f1f3f5;
+  --color-overlay: rgba(16, 20, 26, 0.42);
+  --color-text: #16191d;
+  --color-text-muted: #59626b;
+  --color-text-subtle: #6f7882;
+  --color-border: #e3e7eb;
+  --color-border-strong: #cfd5db;
+  --color-neutral-50: #f6f7f8;
+  --color-neutral-100: #f1f3f5;
+  --color-neutral-200: #e3e7eb;
+  --color-neutral-300: #cfd5db;
+  --color-neutral-400: #a4acb4;
+  --color-neutral-500: #6f7882;
+  --color-neutral-600: #59626b;
+  --color-neutral-700: #424a52;
+  --color-neutral-800: #2a3036;
+  --color-neutral-900: #16191d;
+  --color-neutral-950: #0b0d10;
+  --color-success: #1d7a4f;
+  --color-success-bg: rgba(29, 122, 79, 0.1);
+  --color-success-fg: #17643f;
+  --color-warning: #a2610b;
+  --color-warning-bg: rgba(162, 97, 11, 0.1);
+  --color-warning-fg: #82500d;
+  --color-error: #b4322b;
+  --color-error-bg: rgba(180, 50, 43, 0.09);
+  --color-error-fg: #962a24;
+  --color-info: #2f6aa8;
+  --color-info-bg: rgba(47, 106, 168, 0.1);
+  --color-info-fg: #255688;
+  --color-ia: #6a4fd6;
+  --color-ia-soft: #efecfb;
+  --shadow-xs: 0 1px 2px 0 rgba(16, 24, 32, 0.04);
+  --shadow-sm: 0 1px 2px 0 rgba(16, 24, 32, 0.06), 0 1px 1px 0 rgba(16, 24, 32, 0.03);
+  --shadow-md: 0 4px 12px -2px rgba(16, 24, 32, 0.07), 0 2px 4px -1px rgba(16, 24, 32, 0.04);
+  --shadow-lg: 0 12px 32px -6px rgba(16, 24, 32, 0.11), 0 4px 12px -2px rgba(16, 24, 32, 0.06);
+  --shadow-xl: 0 24px 48px -12px rgba(16, 24, 32, 0.17), 0 8px 16px -4px rgba(16, 24, 32, 0.08);
+}
+
+html:has([data-interface-nova])[data-theme="dark"] {
+  --color-bg: #0f1215;
+  --color-surface: #171b1f;
+  --color-surface-elevated: #1e2328;
+  --color-overlay: rgba(0, 0, 0, 0.6);
+  --color-text: #e8ecef;
+  --color-text-muted: #a3acb5;
+  --color-text-subtle: #8a949e;
+  --color-border: #2a3036;
+  --color-border-strong: #3a424a;
+  --color-neutral-50: #e8ecef;
+  --color-neutral-100: #cfd6dc;
+  --color-neutral-200: #a3acb5;
+  --color-neutral-300: #8a949e;
+  --color-neutral-400: #66707a;
+  --color-neutral-500: #3a424a;
+  --color-neutral-600: #2a3036;
+  --color-neutral-700: #1e2328;
+  --color-neutral-800: #171b1f;
+  --color-neutral-900: #0f1215;
+  --color-neutral-950: #080a0c;
+  --color-success: #4cc38a;
+  --color-success-bg: rgba(76, 195, 138, 0.16);
+  --color-success-fg: #7dd8ab;
+  --color-warning: #e0a64a;
+  --color-warning-bg: rgba(224, 166, 74, 0.16);
+  --color-warning-fg: #ebbf78;
+  --color-error: #ef7a72;
+  --color-error-bg: rgba(239, 122, 114, 0.16);
+  --color-error-fg: #f4a19b;
+  --color-info: #6fa8e6;
+  --color-info-bg: rgba(111, 168, 230, 0.16);
+  --color-info-fg: #9cc3ee;
+  --color-ia: #a593ff;
+  --color-ia-soft: #231f38;
+}

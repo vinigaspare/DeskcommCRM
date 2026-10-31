@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+
+import { NAV_DESTINATIONS } from "@/lib/navigation/registry";
+
+import { GRUPOS_NOVOS, MAXIMO_DE_ABAS, abaDaPagina, abasVisiveis, grupoDaPagina, montarMenuNovo } from "./menu-novo";
+
+describe("menu da interface nova", () => {
+  const menu = montarMenuNovo(NAV_DESTINATIONS);
+
+  it("nenhum destino do catálogo some: cada um mora em exatamente um grupo", () => {
+    const todos = menu.flatMap((g) => g.itens.map((d) => d.href));
+    expect(new Set(todos).size).toBe(todos.length);
+    expect(new Set(todos)).toEqual(new Set(NAV_DESTINATIONS.map((d) => d.href)));
+  });
+
+  it("todo href nomeado num grupo existe no catálogo", () => {
+    const catalogo = new Set(NAV_DESTINATIONS.map((d) => d.href));
+    for (const g of GRUPOS_NOVOS) for (const h of g.hrefs) expect(catalogo.has(h), h).toBe(true);
+  });
+
+  it("respeita o que o papel vê: grupo sem destino visível não aparece", () => {
+    const soInbox = montarMenuNovo(NAV_DESTINATIONS.filter((d) => d.href === "/app/inbox"));
+    expect(soInbox.map((g) => g.id)).toEqual(["conversas"]);
+    expect(soInbox[0]!.href).toBe("/app/inbox");
+  });
+
+  it("acha o grupo e a aba da página aberta", () => {
+    expect(grupoDaPagina("/app/leads/123", menu)?.id).toBe("clientes");
+    expect(grupoDaPagina("/app/ai/agents/abc", menu)?.id).toBe("ia");
+    expect(grupoDaPagina("/app/ai/evolution", menu)?.id).toBe("resultados");
+    expect(grupoDaPagina("/app/settings/marca", menu)?.id).toBe("ajustes");
+    expect(grupoDaPagina("/app/agenda/avisos", menu)?.id).toBe("agenda");
+    const clientes = menu.find((g) => g.id === "clientes")!;
+    expect(abaDaPagina("/app/tasks/planos", clientes)).toBe("/app/tasks/planos");
+    expect(abaDaPagina("/app/tasks", clientes)).toBe("/app/tasks");
+    expect(abaDaPagina("/app/pipelines/abc", clientes)).toBe("/app/kanban");
+    expect(abaDaPagina("/app/leads/abc", clientes)).toBe("/app/kanban");
+  });
+
+  it("limita as abas e sempre mostra a tela aberta", () => {
+    const ia = menu.find((g) => g.id === "ia")!;
+    expect(abasVisiveis(ia, "/app/ai/agents")).toHaveLength(MAXIMO_DE_ABAS);
+    const ultima = ia.itens.at(-1)!.href;
+    const abas = abasVisiveis(ia, ultima);
+    expect(abas).toHaveLength(MAXIMO_DE_ABAS + 1);
+    expect(abas.at(-1)!.href).toBe(ultima);
+    const ajustes = menu.find((g) => g.id === "ajustes")!;
+    expect(abasVisiveis(ajustes, "/app/settings/marca").map((d) => d.href)).toEqual(["/app/settings/marca"]);
+    expect(abasVisiveis(ajustes, null)).toEqual([]);
+  });
+
+  it("dá nome de gente para a tela técnica", () => {
+    const divulgar = menu.find((g) => g.id === "divulgar")!;
+    expect(divulgar.itens.find((d) => d.href === "/app/webhooks")?.label).toBe("Automações");
+  });
+});

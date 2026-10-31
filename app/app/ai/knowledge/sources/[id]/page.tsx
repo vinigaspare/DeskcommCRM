@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -8,6 +7,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { lerConteudoDoMaterial } from "@/lib/ai/knowledge/conteudo-do-material";
 import { TIPO_DE_FONTE_POR_ID } from "@/lib/ai/rag/tipos-de-fonte";
 import { createClient } from "@/lib/supabase/server";
+import { ArrowLeft } from "@/lib/ui/icons";
 
 export const dynamic = "force-dynamic";
 

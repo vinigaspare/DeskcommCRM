@@ -3,10 +3,10 @@
 import * as React from "react";
 import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { cva, type VariantProps } from "class-variance-authority";
-import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
+import { X } from "@/lib/ui/icons";
 
 const Sheet = SheetPrimitive.Root;
 

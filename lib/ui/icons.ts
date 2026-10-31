@@ -165,4 +165,11 @@ export {
   // erro de compilação na primeira tela que precisasse dos dois.
   ShoppingCart,
   LinkSimple as LinkIcon,
+  // Nautilus: substitutos do lucide-react que sobrava em 14 arquivos (Etapa 3
+  // da repaginação): um jogo de ícones só, a família Phosphor.
+  ArrowLeft,
+  Circle,
+  CurrencyDollar,
+  ChatText,
+  Package,
 } from "@phosphor-icons/react/dist/ssr";

@@ -24,3 +24,18 @@ O script é idempotente: roda de novo sem gerar segredos novos e sem reaplicar o
 docker compose -f docker-compose.prod.yml -f maestro/compose.maestro.yml --env-file .env ps
 docker compose -f docker-compose.prod.yml -f maestro/compose.maestro.yml --env-file .env logs -f app
 ```
+
+## Merge semanal do upstream (regra desde 31/10/2026)
+
+A interface agora é do Nautilus. Na repaginação (plano no vault, "Nautilus CRM - Plano de Repaginação da Interface"), o merge semanal do DeskcommCRM passa a trazer só segurança, servidor e banco.
+
+| Vem do upstream | Fica com o Nautilus em conflito |
+|---|---|
+| `supabase/migrations/`, `lib/` de servidor, `app/api/`, `worker/`, correções de segurança, dependências | `app/globals.css`, `app/interface-nova.css`, `components/ui/`, `components/shell/`, `components/inbox/`, `components/kanban/`, `lib/navigation/`, `app/app/**/page.tsx` e `_client.tsx` de tela já repaginada |
+
+1. `git fetch upstream` e `git merge upstream/main` numa branch própria.
+2. Conflito em arquivo da coluna da direita: manter o nosso (`git checkout --ours <arquivo>`) e reaplicar à mão só a correção de comportamento que vier junto, se houver.
+3. Tela nova do upstream entra, mas só aparece na interface nova depois de repaginada.
+4. Rodar `pnpm gov:verify` antes de juntar na `main`.
+
+A interface nova liga por empresa com `organizations.settings.interface_nova = true` (`lib/nautilus/interface-nova.ts`). Sem a chave, a empresa vê a interface de hoje.

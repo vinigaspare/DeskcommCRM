@@ -19013,6 +19013,16 @@ export const DICIONARIO: Traducoes = {
   "O evento não trouxe um comentário para responder. Esta ação só funciona com o gatilho de comentário no Instagram.": { es: "El evento no trajo un comentario para responder. Esta acción solo funciona con el disparador de comentario en Instagram." },
   "Não havia para quem mandar a DM: o evento não trouxe a conta do Instagram de quem comentou ou escreveu.": { es: "No había a quién enviar el DM: el evento no trajo la cuenta de Instagram de quien comentó o escribió." },
   "A Meta derrubou o acesso desta conta. Conecte de novo em Configurações › Instagram.": { es: "Meta cortó el acceso de esta cuenta. Conéctala de nuevo en Configuración › Instagram." },
+  // Nautilus: o menu da interface nova (lib/nautilus/menu-novo.ts).
+  "Menu principal": { es: "Menú principal" },
+  "Telas de": { es: "Pantallas de" },
+  "Divulgar": { es: "Difundir" },
+  "Resultados": { es: "Resultados" },
+  "Ajustes": { es: "Ajustes" },
+  "Tudo de Clientes": { es: "Todo de Clientes" },
+  "Tudo de IA": { es: "Todo de IA" },
+  "Tudo de Resultados": { es: "Todo de Resultados" },
+  "Todos os ajustes": { es: "Todos los ajustes" },
   // Nautilus (9916): botões e link rastreado do Instagram.
   "Clique em botão do Instagram": { es: "Clic en botón de Instagram" },
   "Clicou no link (botão de link)": { es: "Hizo clic en el enlace (botón de enlace)" },

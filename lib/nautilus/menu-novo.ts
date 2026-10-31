@@ -1,0 +1,204 @@
+/**
+ * NAUTILUS: O MENU DA INTERFACE NOVA (Etapa 4 da repaginação, direção A).
+ *
+ * Os mesmos destinos do catálogo (`lib/navigation/catalogo.ts`), reagrupados
+ * pelo trabalho do dia: Início, Conversas, Clientes, Divulgar, IA, Agenda e
+ * Resultados no trilho, e Ajustes no rodapé. Quem decide O QUE cada papel vê
+ * continua sendo `destinosDaInterface` (papel, perfil de interface, módulos e
+ * capacidades): este módulo só recebe a lista já filtrada e decide ONDE cada
+ * destino mora. Destino que nenhum grupo nomeia cai em Ajustes, para nada sumir
+ * do menu (teste em menu-novo.test.ts).
+ */
+import type { NavDestination } from "@/lib/navigation/registry";
+
+export type IdDoGrupoNovo =
+  | "inicio"
+  | "conversas"
+  | "clientes"
+  | "divulgar"
+  | "ia"
+  | "agenda"
+  | "resultados"
+  | "ajustes";
+
+export interface DefinicaoDoGrupoNovo {
+  id: IdDoGrupoNovo;
+  label: string;
+  /** Destinos do grupo, na ordem em que aparecem nas abas. */
+  hrefs: readonly string[];
+  /** Rotas que pertencem ao grupo sem estar nas abas (detalhe, criação). */
+  prefixos?: readonly string[];
+  /** Página com tudo do grupo, quando as abas não cabem tudo. */
+  hub?: { href: string; label: string };
+  /** Nome da tela no menu novo, quando o do catálogo é técnico demais. */
+  rotulos?: Readonly<Record<string, string>>;
+  /** Ajustes não lista abas: o índice de ajustes já é a lista. */
+  semAbas?: boolean;
+}
+
+/** Quantas abas o grupo mostra antes do "Tudo de...". A tela aberta sempre aparece. */
+export const MAXIMO_DE_ABAS = 6;
+
+export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
+  // Início ainda é o Radar: a tela "o que fazer hoje" de verdade é a Etapa 5.
+  { id: "inicio", label: "Início", hrefs: ["/app/radar"] },
+  {
+    id: "conversas",
+    label: "Conversas",
+    hrefs: ["/app/inbox", "/app/equipe", "/app/templates", "/app/connections", "/app/integrations/nuvemshop"],
+  },
+  {
+    id: "clientes",
+    label: "Clientes",
+    hrefs: [
+      "/app/kanban",
+      "/app/contacts",
+      "/app/companies",
+      "/app/people",
+      "/app/tasks",
+      "/app/proposals",
+      "/app/products",
+      "/app/comandas",
+      "/app/calls",
+      "/app/prospecting",
+      "/app/tasks/planos",
+      "/app/imports",
+      "/app/settings/tenant/pipelines",
+    ],
+    prefixos: ["/app/pipelines", "/app/leads", "/app/crm"],
+    hub: { href: "/app/crm", label: "Tudo de Clientes" },
+  },
+  { id: "divulgar", label: "Divulgar", hrefs: ["/app/campaigns", "/app/webhooks"], rotulos: { "/app/webhooks": "Automações" } },
+  {
+    id: "ia",
+    label: "IA",
+    hrefs: [
+      "/app/ai/agents",
+      "/app/ai/cases",
+      "/app/ai/inbox",
+      "/app/ai/followups",
+      "/app/ai/knowledge/sources",
+      "/app/ai/atendimento",
+      "/app/ai/proposals",
+      "/app/ai/usage",
+      "/app/ai/memory",
+      "/app/ai/skills",
+      "/app/ai/routers",
+      "/app/ai/runs",
+      "/app/ai/credentials",
+      "/app/ai/providers",
+      "/app/ai/cases/avisos",
+    ],
+    prefixos: ["/app/ai"],
+    hub: { href: "/app/ai", label: "Tudo de IA" },
+  },
+  { id: "agenda", label: "Agenda", hrefs: ["/app/agenda", "/app/settings/tenant/agenda", "/app/agenda/avisos"] },
+  {
+    id: "resultados",
+    label: "Resultados",
+    hrefs: [
+      "/app/metrics",
+      "/app/activities",
+      "/app/ads/meta",
+      "/app/faturamento",
+      "/app/honorarios",
+      "/app/ai/evolution",
+      "/app/audit",
+    ],
+    prefixos: ["/app/analise"],
+    hub: { href: "/app/analise", label: "Tudo de Resultados" },
+  },
+  // Ajustes recolhe o grupo Organização inteiro e qualquer destino sem casa.
+  { id: "ajustes", label: "Ajustes", hrefs: [], prefixos: ["/app/settings", "/app/team", "/app/lgpd", "/app/extensions", "/app/integracao-dados"], hub: { href: "/app/settings", label: "Todos os ajustes" }, semAbas: true },
+] as const;
+
+export const GRUPOS_NO_TRILHO: readonly IdDoGrupoNovo[] = [
+  "inicio",
+  "conversas",
+  "clientes",
+  "divulgar",
+  "ia",
+  "agenda",
+  "resultados",
+];
+
+/** As quatro abas do celular; a quinta é "Mais", com o menu inteiro. */
+export const GRUPOS_NA_BARRA_DO_CELULAR: readonly IdDoGrupoNovo[] = ["inicio", "conversas", "clientes", "agenda"];
+
+export interface GrupoNovo {
+  id: IdDoGrupoNovo;
+  label: string;
+  /** Para onde o trilho leva: o primeiro destino visível do grupo, ou o hub. */
+  href: string;
+  itens: NavDestination[];
+  hub?: { href: string; label: string };
+  prefixos: readonly string[];
+  semAbas: boolean;
+}
+
+/** Monta o menu a partir dos destinos que este usuário já pode ver. */
+export function montarMenuNovo(visiveis: readonly NavDestination[]): GrupoNovo[] {
+  const porHref = new Map(visiveis.map((d) => [d.href, d]));
+  const usados = new Set<string>();
+  const grupos: GrupoNovo[] = [];
+  for (const g of GRUPOS_NOVOS) {
+    const itens = g.hrefs
+      .map((h) => porHref.get(h))
+      .filter((d): d is NavDestination => d !== undefined)
+      .map((d) => (g.rotulos?.[d.href] ? { ...d, label: g.rotulos[d.href]! } : d));
+    for (const d of itens) usados.add(d.href);
+    grupos.push({ id: g.id, label: g.label, href: "", itens, hub: g.hub, prefixos: g.prefixos ?? [], semAbas: !!g.semAbas });
+  }
+  const ajustes = grupos.find((g) => g.id === "ajustes")!;
+  for (const d of visiveis) if (!usados.has(d.href)) ajustes.itens.push(d);
+  return grupos
+    .map((g) => ({ ...g, href: g.itens[0]?.href ?? g.hub?.href ?? "" }))
+    .filter((g) => g.itens.length > 0);
+}
+
+function casa(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** O grupo da página aberta: o destino mais específico vence, depois os prefixos. */
+export function grupoDaPagina(pathname: string, menu: readonly GrupoNovo[]): GrupoNovo | null {
+  let melhor: { g: GrupoNovo; n: number } | null = null;
+  for (const g of menu) {
+    for (const d of g.itens) if (casa(pathname, d.href) && (!melhor || d.href.length > melhor.n)) melhor = { g, n: d.href.length };
+  }
+  if (melhor) return melhor.g;
+  for (const g of menu) {
+    if (g.hub && casa(pathname, g.hub.href)) return g;
+    if (g.prefixos.some((p) => casa(pathname, p))) return g;
+  }
+  return null;
+}
+
+/** A aba ativa dentro do grupo: o destino mais específico que casa com a página. */
+export function abaDaPagina(pathname: string, grupo: GrupoNovo | null): string | null {
+  if (!grupo) return null;
+  let melhor: string | null = null;
+  for (const d of grupo.itens) if (casa(pathname, d.href) && (!melhor || d.href.length > melhor.length)) melhor = d.href;
+  if (melhor) return melhor;
+  // O quadro e a ficha do negócio moram em outro endereço, mas são a aba Funis.
+  for (const [href, apelidos] of Object.entries(APELIDOS_DA_ABA)) {
+    if (grupo.itens.some((d) => d.href === href) && apelidos.some((p) => casa(pathname, p))) return href;
+  }
+  return null;
+}
+
+/** Endereços que acendem uma aba sem começar com o href dela. */
+export const APELIDOS_DA_ABA: Readonly<Record<string, readonly string[]>> = {
+  "/app/kanban": ["/app/pipelines", "/app/leads"],
+};
+
+/**
+ * As abas que o grupo mostra: as primeiras `MAXIMO_DE_ABAS`, mais a tela aberta
+ * se ela ficou de fora. Em Ajustes, só a tela aberta (o índice é o hub).
+ */
+export function abasVisiveis(grupo: GrupoNovo, aba: string | null): NavDestination[] {
+  if (grupo.semAbas) return grupo.itens.filter((d) => d.href === aba);
+  const primeiras = grupo.itens.slice(0, MAXIMO_DE_ABAS);
+  const aberta = aba ? grupo.itens.find((d) => d.href === aba) : undefined;
+  return aberta && !primeiras.includes(aberta) ? [...primeiras, aberta] : primeiras;
+}

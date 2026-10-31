@@ -3,6 +3,12 @@ import { useEffect, type ReactNode } from "react";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
 import { BarraInferior } from "@/components/shell/BarraInferior";
+import {
+  AbasDoGrupo,
+  BarraInferiorNova,
+  ProvedorDaInterfaceNova,
+  TrilhoNovo,
+} from "@/components/nautilus/MenuNovo";
 import { BarraDeProgressoNavegacao } from "@/components/shell/BarraDeProgressoNavegacao";
 import { useSinalDePresenca } from "@/hooks/atendimento/useSinalDePresenca";
 import { useInboundMessageAlerts } from "@/hooks/notifications/useInboundMessageAlerts";
@@ -24,10 +30,12 @@ interface AppShellProps {
    * 403 a cada minuto em nome de ninguém.
    */
   podeAtender: boolean;
+  /** Nautilus: a chave da interface nova da empresa (lib/nautilus/interface-nova.ts). */
+  interfaceNova?: boolean;
   children: ReactNode;
 }
 
-export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellProps) {
+export function AppShell({ sidebarCollapsed, podeAtender, interfaceNova = false, children }: AppShellProps) {
   useInboundMessageAlerts();
   useInboundCallAlerts();
   useCrmAlerts();
@@ -64,12 +72,13 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
       topo ficam ACIMA da casca, e sem o desconto o documento media a tela
       mais a faixa — rolável justo quando o WhatsApp está desconectado.
     */
+    <ProvedorDaInterfaceNova ligada={interfaceNova}>
     <div className="flex min-h-[calc(100dvh-var(--faixas-de-cima,0px))] w-full bg-background">
       <BarraDeProgressoNavegacao />
       {/* Nautilus: menção no chat da equipe. Só quem atende está no chat (agent+). */}
       <AvisoDeMencaoDoChat ativo={podeAtender} />
       <div className="hidden md:block">
-        <Sidebar collapsed={sidebarCollapsed} />
+        {interfaceNova ? <TrilhoNovo /> : <Sidebar collapsed={sidebarCollapsed} />}
       </div>
       {/*
         `min-w-0` é o que permite a coluna de conteúdo ENCOLHER. Um flex item
@@ -92,6 +101,7 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
       */}
       <div className="flex min-h-[calc(100dvh-var(--faixas-de-cima,0px))] min-w-0 flex-1 flex-col">
         <TopBar />
+        {interfaceNova ? <AbasDoGrupo /> : null}
         {/*
           O RODAPÉ DESCONTA O QUE AS PEÇAS FIXAS OCUPAM (issue #1305).
 
@@ -133,7 +143,8 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
         Ela própria se esconde acima de `md` — o mesmo corte em que a barra
         lateral aparece, logo acima.
       */}
-      <BarraInferior />
+      {interfaceNova ? <BarraInferiorNova /> : <BarraInferior />}
     </div>
+    </ProvedorDaInterfaceNova>
   );
 }

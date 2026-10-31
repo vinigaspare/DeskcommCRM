@@ -3,7 +3,6 @@
 import { useT } from "@/hooks/i18n/useT";
 import { useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useRealtimeChannel } from "@/hooks/realtime/useRealtimeChannel";
@@ -25,6 +24,7 @@ import {
 } from "@/components/ai/ChaveDeConhecimento";
 import { StatusDaBase } from "@/components/ai/StatusDaBase";
 import type { AgenteQueUsa } from "@/lib/ai/knowledge/agentes-que-usam";
+import { Plus, ArrowsClockwise } from "@/lib/ui/icons";
 
 export type { AgenteQueUsa };
 
@@ -87,7 +87,7 @@ export function AcervoClient({ initialSources, initialChave, agentes }: Props) {
               disabled={reindexAll.isPending || !estado.pode_indexar}
               data-testid="acervo-reindexar-tudo"
             >
-              <RefreshCw
+              <ArrowsClockwise
                 className={`mr-2 h-4 w-4 ${reindexAll.isPending ? "animate-spin" : ""}`}
                 aria-hidden
               />
