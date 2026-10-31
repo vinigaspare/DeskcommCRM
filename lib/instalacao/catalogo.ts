@@ -31,7 +31,9 @@ export type GrupoDaInstalacao =
   | "fila"
   | "seguranca"
   | "retencao"
-  | "integracao";
+  | "integracao"
+  // Nautilus: o app da Meta do Instagram (9913).
+  | "instagram";
 
 export type NaturezaDoValor = "segredo" | "texto" | "numero" | "liga_desliga";
 
@@ -147,6 +149,36 @@ export const CATALOGO_DA_INSTALACAO: readonly ChaveDaInstalacao[] = [
     rotulo: "E-mail de suporte",
     explicacao: "O endereço que o sistema mostra a quem usa, quando alguém precisa de ajuda.",
     grupo: "email",
+    natureza: "texto",
+    controle: "edita",
+  },
+  // Nautilus: o app da Meta do Instagram (conexão direta pelo login do
+  // Instagram). Os dois saem do quadro do INSTAGRAM na página "Configuração da
+  // API com login do Instagram", não de Configurações → Básico.
+  {
+    chave: "INSTAGRAM_APP_ID",
+    rotulo: "ID do app do Instagram",
+    explicacao:
+      "O número do app da Meta que conecta as contas de Instagram das empresas. Sem ele, ninguém consegue conectar o Instagram.",
+    grupo: "instagram",
+    natureza: "texto",
+    controle: "edita",
+  },
+  {
+    chave: "INSTAGRAM_APP_SECRET",
+    rotulo: "Chave secreta do app do Instagram",
+    explicacao:
+      "Confere que as mensagens do Instagram vieram mesmo da Meta. Com a chave errada, nenhuma mensagem do Direct chega.",
+    grupo: "instagram",
+    natureza: "segredo",
+    controle: "edita",
+  },
+  {
+    chave: "INSTAGRAM_URL_PUBLICA",
+    rotulo: "Endereço público para o Instagram (opcional)",
+    explicacao:
+      "Só quando a Meta precisa chegar por outro endereço que não o do sistema (um teste local, por exemplo). Em branco, vale o endereço do sistema.",
+    grupo: "instagram",
     natureza: "texto",
     controle: "edita",
   },

@@ -48,6 +48,11 @@ const ORDEM: readonly {
     titulo: "WhatsApp",
     resumo: "As senhas que ligam o sistema ao programa que conecta o WhatsApp.",
   },
+  {
+    grupo: "instagram",
+    titulo: "Instagram",
+    resumo: "O app da Meta que conecta o Instagram das empresas ao Direct da Inbox.",
+  },
   { grupo: "banco", titulo: "Banco de dados", resumo: "Onde ficam todos os seus dados." },
   { grupo: "fila", titulo: "Fila de tarefas", resumo: "Controla o ritmo dos envios." },
   { grupo: "ia", titulo: "Inteligência artificial", resumo: "Como o atendimento automático opera." },

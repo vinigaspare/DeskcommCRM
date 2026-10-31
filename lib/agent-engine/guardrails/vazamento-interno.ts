@@ -52,7 +52,12 @@
  * resíduo de falso-positivo ACEITO — congelado, não escondido. Regressão reprova o CI.
  */
 import { TOOL_CATALOG, catalogEntry } from '@/lib/mcp/tools/catalog';
-import { CHANNEL_CAPABILITIES, CHANNEL_PROVIDER_EMAIL, CHANNEL_PROVIDER_SITE } from '@/lib/channels/capabilities';
+import {
+  CHANNEL_CAPABILITIES,
+  CHANNEL_PROVIDER_EMAIL,
+  CHANNEL_PROVIDER_INSTAGRAM,
+  CHANNEL_PROVIDER_SITE,
+} from '@/lib/channels/capabilities';
 
 /** Categoria da regra que pegou o termo — vai ao trace (rótulo nosso, nunca o corpo). */
 export type CategoriaVazamento = 'snake_case' | 'tool' | 'papel' | 'arquitetura' | 'erro_cru';
@@ -135,10 +140,11 @@ const PALAVRAS_ARQUITETURA = [
  * para dentro deste módulo puro.
  */
 // Nautilus: os providers do chat do site e do e-mail têm nome de palavra comum
-// ("pelo site", "por email"). Como vocabulário interno ele barraria fala legítima,
+// ("pelo site", "por email"), e o do Instagram tem o nome da própria rede ("me chama
+// no Instagram"). Como vocabulário interno ele barraria fala legítima,
 // e não é segredo de arquitetura nenhum: fica de fora da lista.
 const PROVIDERES_DE_CANAL = Object.keys(CHANNEL_CAPABILITIES).filter(
-  (p) => p !== CHANNEL_PROVIDER_SITE && p !== CHANNEL_PROVIDER_EMAIL,
+  (p) => p !== CHANNEL_PROVIDER_SITE && p !== CHANNEL_PROVIDER_EMAIL && p !== CHANNEL_PROVIDER_INSTAGRAM,
 );
 
 /**

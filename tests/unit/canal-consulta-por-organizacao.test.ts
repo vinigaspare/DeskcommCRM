@@ -129,10 +129,15 @@ describe("lib/channels: consulta a channel_sessions por identificador do provide
   });
 
   it("quem filtra por identificador do provider filtra organization_id também", () => {
+    // Nautilus (9913): o webhook do login do Instagram é UM para o app inteiro,
+    // e o evento não diz a empresa. A busca pela conta é a única sem empresa, com
+    // índice único parcial por trás e falha fechada (duas linhas = nenhuma).
+    const SEM_EMPRESA_POR_DESENHO = new Set(["lib/channels/instagram/conta.ts"]);
     const faltando = TODAS.filter(
       (c) =>
         c.filtros.some((f) => COLUNAS_DE_REF.includes(f)) &&
-        !c.filtros.includes("organization_id"),
+        !c.filtros.includes("organization_id") &&
+        !SEM_EMPRESA_POR_DESENHO.has(c.arquivo),
     ).map((c) => `${c.arquivo}:${c.linha} (filtros: ${c.filtros.join(", ") || "nenhum"})`);
 
     expect(

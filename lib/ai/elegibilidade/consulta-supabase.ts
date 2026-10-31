@@ -28,6 +28,7 @@ import {
   montarEstadoDeElegibilidade,
   type DecisaoDeElegibilidade,
 } from "./gate";
+import { arrobaDoContato } from "./pre-go-live";
 
 interface ConversaEmbed {
   bot_silenced_until: string | null;
@@ -38,6 +39,8 @@ interface ConversaEmbed {
     ai_opt_out: boolean | null;
     ai_authorized_at: string | null;
     phone_number: string | null;
+    /** Nautilus (9914): de onde sai o @ do contato do Instagram. */
+    source_metadata: unknown;
     /** `contacts.tags` — a régua de contato interno (#2353). */
     tags: string[] | null;
   } | null;
@@ -56,7 +59,7 @@ export async function decidirElegibilidadeDaConversaViaSupabase(
   const { data, error } = await admin
     .from("conversations")
     .select(
-      "bot_silenced_until, assignee_kind, organizations:organization_id(status, settings), contacts:contact_id(force_human, ai_opt_out, ai_authorized_at, phone_number, tags), channel_sessions:channel_session_id(metadata)",
+      "bot_silenced_until, assignee_kind, organizations:organization_id(status, settings), contacts:contact_id(force_human, ai_opt_out, ai_authorized_at, phone_number, source_metadata, tags), channel_sessions:channel_session_id(metadata)",
     )
     .eq("organization_id", input.organizationId)
     .eq("id", input.conversationId)
@@ -76,6 +79,8 @@ export async function decidirElegibilidadeDaConversaViaSupabase(
       aiGateMode: row.channel_sessions?.metadata?.["ai_gate_mode"] ?? null,
       aiTestPhoneNumbers: row.channel_sessions?.metadata?.["ai_test_phone_numbers"] ?? null,
       contactPhoneNumber: row.contacts?.phone_number ?? null,
+      aiTestHandles: row.channel_sessions?.metadata?.["ai_test_handles"] ?? null,
+      contactHandle: arrobaDoContato(row.contacts?.source_metadata),
       forceHuman: row.contacts?.force_human ?? false,
       contactTags: row.contacts?.tags ?? null,
       orgSettings: row.organizations?.settings,

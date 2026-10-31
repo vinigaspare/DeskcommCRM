@@ -5213,6 +5213,10 @@ export type Database = {
           display_name: string | null;
           email_address: string | null;
           email_password_encrypted: string | null;
+          instagram_account_id: string | null;
+          instagram_token_encrypted: string | null;
+          instagram_token_expira_em: string | null;
+          instagram_token_renovado_em: string | null;
           engine: string;
           id: string;
           is_warmup_complete: boolean | null;
@@ -5255,6 +5259,10 @@ export type Database = {
           display_name?: string | null;
           email_address?: string | null;
           email_password_encrypted?: string | null;
+          instagram_account_id?: string | null;
+          instagram_token_encrypted?: string | null;
+          instagram_token_expira_em?: string | null;
+          instagram_token_renovado_em?: string | null;
           engine?: string;
           id?: string;
           is_warmup_complete?: never;
@@ -5296,6 +5304,10 @@ export type Database = {
           display_name?: string | null;
           email_address?: string | null;
           email_password_encrypted?: string | null;
+          instagram_account_id?: string | null;
+          instagram_token_encrypted?: string | null;
+          instagram_token_expira_em?: string | null;
+          instagram_token_renovado_em?: string | null;
           engine?: string;
           id?: string;
           is_warmup_complete?: never;

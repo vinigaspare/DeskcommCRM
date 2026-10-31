@@ -1024,6 +1024,16 @@ export const NAV_CATALOG = [
     section: "Sua empresa",
     minRole: "manager",
   },
+  {
+    // Nautilus: o Instagram da empresa por conexão direta (login do Instagram).
+    href: "/app/settings/instagram",
+    label: "Instagram",
+    description: "Conecte o Instagram da empresa e responda o Direct junto com o WhatsApp.",
+    icon: "InstagramLogo",
+    group: "organizacao",
+    section: "Sua empresa",
+    minRole: "manager",
+  },
 
 
   {

@@ -77,6 +77,7 @@ async function execute(ctx: ActionCtx, config: Record<string, unknown>): Promise
       organizationId: ctx.organizationId,
       channelSessionId: sessionId,
       contactPhoneNumber: contact.phone_number,
+      contactId: contact.id,
     });
     if (!acesso.permite) {
       return { type: TIPO, status: "skipped", detail: { reason: acesso.motivo } };

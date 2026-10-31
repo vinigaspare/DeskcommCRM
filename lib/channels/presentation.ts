@@ -18,6 +18,9 @@ export function channelBrand(
       return "site";
     case "email":
       return "email";
+    // Nautilus: o Instagram por conexão direta.
+    case "instagram":
+      return "instagram";
     default:
       return "unknown";
   }

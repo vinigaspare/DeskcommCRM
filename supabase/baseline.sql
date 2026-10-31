@@ -9607,14 +9607,23 @@ alter table public.channel_sessions
   add column if not exists email_address text,
   add column if not exists email_password_encrypted bytea;
 
+-- Nautilus (migration 9913): o Instagram por conexão direta. Aqui, antes do
+-- CHECK de referência que exige `instagram_account_id` para o provider.
+alter table public.channel_sessions
+  add column if not exists instagram_account_id text,
+  add column if not exists instagram_token_encrypted bytea,
+  add column if not exists instagram_token_expira_em timestamptz,
+  add column if not exists instagram_token_renovado_em timestamptz;
+
 alter table public.channel_sessions
   drop constraint if exists channel_sessions_provider_check;
 
 alter table public.channel_sessions
   add constraint channel_sessions_provider_check
   -- 'wacalls' (0233), 'zernio_social' (0368), 'datafy' (0387), 'site' (9904) e
-  -- 'email' (9905), os dois últimos do Nautilus, somados AQUI — UM bloco só.
-  check (provider = any (array['waha'::text, 'meta_cloud'::text, 'zernio'::text, 'wacalls'::text, 'zernio_social'::text, 'datafy'::text, 'site'::text, 'email'::text]));
+  -- 'email' (9905) e 'instagram' (9913), os três últimos do Nautilus, somados
+  -- AQUI — UM bloco só.
+  check (provider = any (array['waha'::text, 'meta_cloud'::text, 'zernio'::text, 'wacalls'::text, 'zernio_social'::text, 'datafy'::text, 'site'::text, 'email'::text, 'instagram'::text]));
 
 alter table public.channel_sessions
   drop constraint if exists channel_sessions_provider_ref_check;
@@ -9632,8 +9641,17 @@ alter table public.channel_sessions
     -- `webhook_path_token`, que toda sessão já tem; não há coluna própria.
     (provider = 'site') or
     -- 'email' (9905, Nautilus): a caixa conectada endereça pelo próprio endereço.
-    (provider = 'email'      and email_address         is not null)
+    (provider = 'email'      and email_address         is not null) or
+    -- 'instagram' (9913, Nautilus): a conta profissional endereça pelo próprio id.
+    (provider = 'instagram'  and instagram_account_id  is not null)
   );
+
+create unique index if not exists channel_sessions_instagram_conta_ativa
+  on public.channel_sessions (instagram_account_id)
+  where provider = 'instagram' and archived_at is null;
+
+comment on column public.channel_sessions.instagram_account_id is
+  'Id da conta profissional do Instagram (user_id do login do Instagram), o mesmo de entry.id no webhook. Espelhado em lib/channels/session-ref.ts.';
 
 comment on column public.channel_sessions.zernio_account_id is
   'Identificador da conta conectada NO INTERMEDIÁRIO (accountId), não o phone_number_id da Meta. É o que endereça envio e webhook. Espelhado em lib/channels/session-ref.ts.';
@@ -65789,6 +65807,45 @@ drop trigger if exists trg_csat_resposta_antes_de_entrar on public.messages;
 create trigger trg_csat_resposta_antes_de_entrar
   before insert on public.messages
   for each row execute function public.fn_csat_resposta_antes_de_entrar();
+
+-- Nautilus (migration 9914): modo de teste da IA por @ (Instagram). Antes da
+-- varredura de anon, como todo apêndice que cria função.
+create or replace function public.fn_configurar_handles_de_teste_canal(
+  p_org uuid,
+  p_canal uuid,
+  p_handles text[]
+)
+returns integer
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_linhas integer;
+begin
+  if p_handles is null or exists (
+    select 1
+      from unnest(p_handles) as h(handle)
+     where handle is null or handle !~ '^[a-z0-9._]{1,30}$'
+  ) then
+    raise exception 'lista de @ de teste inválida' using errcode = '22023';
+  end if;
+
+  update public.channel_sessions
+     set metadata = jsonb_set(coalesce(metadata, '{}'::jsonb), '{ai_test_handles}', to_jsonb(p_handles), true)
+   where organization_id = p_org
+     and id = p_canal
+     and archived_at is null;
+
+  get diagnostics v_linhas = row_count;
+  return v_linhas;
+end;
+$$;
+
+revoke execute on function public.fn_configurar_handles_de_teste_canal(uuid, uuid, text[])
+  from public, anon, authenticated;
+grant execute on function public.fn_configurar_handles_de_teste_canal(uuid, uuid, text[])
+  to service_role;
 
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --

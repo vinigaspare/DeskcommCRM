@@ -20,6 +20,7 @@ import {
 } from "@/hooks/channels/useChannelSessions";
 import {
   CHANNEL_PROVIDER_EMAIL,
+  CHANNEL_PROVIDER_INSTAGRAM,
   CHANNEL_PROVIDER_SITE,
   CHANNEL_PROVIDER_SOCIAL,
   DEFAULT_CHANNEL_PROVIDER,
@@ -235,7 +236,8 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
     (session) =>
       session.provider !== CHANNEL_PROVIDER_SOCIAL &&
       session.provider !== CHANNEL_PROVIDER_SITE &&
-      session.provider !== CHANNEL_PROVIDER_EMAIL,
+      session.provider !== CHANNEL_PROVIDER_EMAIL &&
+      session.provider !== CHANNEL_PROVIDER_INSTAGRAM,
   );
   /** Alvo de cada botão de lote — os dois só existem quando têm o que fazer. */
   const paraPausar = list.filter((c) => !canalDesativado(c.metadata));

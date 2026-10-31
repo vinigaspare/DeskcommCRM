@@ -132,7 +132,7 @@ describe("o banco: migration 9905 × baseline", () => {
     expect(check).toBeGreaterThan(colunas);
   });
   it("os três CHECKs aceitam email no bloco único", () => {
-    expect(baseline).toContain("'site'::text, 'email'::text]");
+    expect(baseline).toContain("'site'::text, 'email'::text");
     expect(baseline).toContain("check (channel in ('whatsapp', 'instagram', 'facebook', 'site', 'email'))");
   });
 });

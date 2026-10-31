@@ -52,6 +52,11 @@ export const PUBLIC_PATHS: RegExp[] = [
   // nenhum dos dois tem sessão. O token assinado é conferido dentro da rota.
   /^\/api\/v1\/email\/descadastro$/,
   /^\/descadastro\/[A-Za-z0-9_.-]+$/,
+  // Nautilus: a volta do login do Instagram e os dois avisos da Meta (cancelou a
+  // autorização, pediu exclusão de dados). Quem chega é o navegador vindo do
+  // Instagram ou a própria Meta, sem sessão: o `state` e o `signed_request`
+  // assinados são conferidos dentro de cada rota.
+  /^\/api\/v1\/canal-instagram\/(retorno|desautorizar|exclusao-de-dados)$/,
   /^\/api\/v1\/cron\//,
   // Landing page de captura de clique do Google Ads (migration 0306). Quem
   // chega aqui é o NAVEGADOR de quem clicou no anúncio — nunca tem, e não

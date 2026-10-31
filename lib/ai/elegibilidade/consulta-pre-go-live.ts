@@ -1,6 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { lerNumerosDeTeste, numeroPodeTestar, preGoLiveAtivo } from "./pre-go-live";
+import {
+  arrobaDoContato,
+  arrobaPodeTestar,
+  lerArrobasDeTeste,
+  lerNumerosDeTeste,
+  numeroPodeTestar,
+  preGoLiveAtivo,
+} from "./pre-go-live";
 
 export type DecisaoPreGoLive =
   | { ativo: false; permite: true; motivo: "fora_do_pre_go_live" }
@@ -14,7 +21,13 @@ export type DecisaoPreGoLive =
  */
 export async function decidirPreGoLiveDoCanalViaSupabase(
   admin: SupabaseClient,
-  input: { organizationId: string; channelSessionId: string; contactPhoneNumber: string },
+  input: {
+    organizationId: string;
+    channelSessionId: string;
+    contactPhoneNumber: string;
+    /** Nautilus (9914): com o contato, o @ do Instagram também conta como testador. */
+    contactId?: string | null;
+  },
 ): Promise<DecisaoPreGoLive> {
   const { data, error } = await admin
     .from("channel_sessions")
@@ -30,7 +43,21 @@ export async function decidirPreGoLiveDoCanalViaSupabase(
   if (!preGoLiveAtivo(metadata)) {
     return { ativo: false, permite: true, motivo: "fora_do_pre_go_live" };
   }
-  return numeroPodeTestar(input.contactPhoneNumber, lerNumerosDeTeste(metadata))
-    ? { ativo: true, permite: true, motivo: "numero_de_teste" }
-    : { ativo: true, permite: false, motivo: "fora_da_lista_de_teste" };
+  if (numeroPodeTestar(input.contactPhoneNumber, lerNumerosDeTeste(metadata))) {
+    return { ativo: true, permite: true, motivo: "numero_de_teste" };
+  }
+  const arrobas = lerArrobasDeTeste(metadata);
+  if (arrobas.length > 0 && input.contactId) {
+    const { data: contato, error: erroDoContato } = await admin
+      .from("contacts")
+      .select("source_metadata")
+      .eq("organization_id", input.organizationId)
+      .eq("id", input.contactId)
+      .maybeSingle();
+    if (erroDoContato) throw new Error(`pre-go-live: leitura do contato falhou — ${erroDoContato.message}`);
+    if (arrobaPodeTestar(arrobaDoContato((contato as { source_metadata: unknown } | null)?.source_metadata), arrobas)) {
+      return { ativo: true, permite: true, motivo: "numero_de_teste" };
+    }
+  }
+  return { ativo: true, permite: false, motivo: "fora_da_lista_de_teste" };
 }

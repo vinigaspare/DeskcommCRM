@@ -37,6 +37,8 @@
  */
 import {
   AI_GATE_PRE_GO_LIVE,
+  arrobaPodeTestar,
+  lerArrobasDeTeste,
   lerNumerosDeTeste,
   numeroPodeTestar,
 } from "./pre-go-live";
@@ -239,6 +241,10 @@ export function montarEstadoDeElegibilidade(raw: {
   aiGateMode?: unknown;
   aiTestPhoneNumbers?: unknown;
   contactPhoneNumber?: string | null;
+  /** Nautilus (9914): `channel_sessions.metadata.ai_test_handles` cru. */
+  aiTestHandles?: unknown;
+  /** Nautilus (9914): o @ do contato do Instagram, já lido de `source_metadata`. */
+  contactHandle?: string | null;
   forceHuman: unknown;
   /** `contacts.tags` cru (array de `text[]`), para a régua de contato interno (#2353). */
   contactTags?: readonly string[] | null | undefined;
@@ -272,7 +278,9 @@ export function montarEstadoDeElegibilidade(raw: {
     aiAuthorizedAt: autorizadoEm instanceof Date ? autorizadoEm : null,
     preGoLiveAtivo: preGoLive,
     numeroDeTesteAutorizado:
-      preGoLive && numeroPodeTestar(raw.contactPhoneNumber, numerosDeTeste),
+      preGoLive &&
+      (numeroPodeTestar(raw.contactPhoneNumber, numerosDeTeste) ||
+        arrobaPodeTestar(raw.contactHandle, lerArrobasDeTeste({ ai_test_handles: raw.aiTestHandles }))),
     agora: raw.agora,
     ttlMs: raw.ttlMs,
   };

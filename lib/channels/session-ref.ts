@@ -19,7 +19,9 @@ export type ChannelSessionRef =
   // Nautilus: o chat do site não tem endereço no provedor (ver o CHECK da 9904).
   | { provider: "site" }
   // Nautilus: a caixa de e-mail endereça pelo próprio endereço (CHECK da 9905).
-  | { provider: "email"; email_address: string };
+  | { provider: "email"; email_address: string }
+  // Nautilus: a conta do Instagram endereça pelo id da conta profissional (9913).
+  | { provider: "instagram"; instagram_account_id: string };
 
 /**
  * Colunas que um `select` do PostgREST precisa trazer para `resolveSessionRef`
@@ -27,7 +29,7 @@ export type ChannelSessionRef =
  * nomeia coluna de provider, e ela some da feature junto com a decisão.
  */
 export const CHANNEL_SESSION_REF_COLUMNS =
-  "provider, waha_session_name, meta_phone_number_id, zernio_account_id, datafy_phone_number_id, email_address";
+  "provider, waha_session_name, meta_phone_number_id, zernio_account_id, datafy_phone_number_id, email_address, instagram_account_id";
 
 export function resolveSessionRef(session: ChannelSessionRef): string {
   switch (session.provider) {
@@ -50,5 +52,7 @@ export function resolveSessionRef(session: ChannelSessionRef): string {
       return "site";
     case "email":
       return session.email_address;
+    case "instagram":
+      return session.instagram_account_id;
   }
 }

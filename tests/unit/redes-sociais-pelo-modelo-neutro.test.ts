@@ -145,6 +145,7 @@ describe("CONTROLE: os canais que já existiam continuam declarados", () => {
       "datafy",
       "site",
       "email",
+      "instagram",
     ]);
     for (const provider of PROVIDERS_DE_MENSAGEM) {
       const caps = capabilitiesOf(provider);

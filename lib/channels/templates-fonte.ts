@@ -51,6 +51,8 @@ const FONTE: Record<ProviderDeMensagem, FonteDeTemplates | null> = {
   site: null,
   // Nautilus: o e-mail também não usa modelo aprovado.
   email: null,
+  // Nautilus: o Direct do Instagram não tem modelo aprovado; fora das 24 h não sai.
+  instagram: null,
 };
 
 /** `null` quando este canal não trabalha com definições aprovadas. */

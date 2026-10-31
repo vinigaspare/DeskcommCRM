@@ -57,7 +57,8 @@ describe("configuração de acesso da IA", () => {
   });
   it("retorna somente modo e telefones, com escopo de organização e canal ativo", async () => {
     const response = await GET(req(), context());
-    expect((await response.json()).data).toEqual({ mode: "pre_go_live", test_phone_numbers: [telefone] });
+    // Nautilus (9914): a lista por @ do Instagram também volta (vazia aqui).
+    expect((await response.json()).data).toEqual({ mode: "pre_go_live", test_phone_numbers: [telefone], test_handles: [] });
     expect(filters).toEqual({ organization_id: org, id: canal, archived_at: null });
     expect((await GET(req(), context(org))).status).toBe(404);
   });

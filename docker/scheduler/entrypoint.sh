@@ -75,6 +75,9 @@ CRONS="
 # O E-MAIL (Nautilus). Minuto a minuto: o cliente que escreve espera resposta
 # rápida, e a rodada só lê o que chegou depois da última leitura de cada caixa.
 * * * * *|55|api/v1/cron/email-inbound
+# O TOKEN DO INSTAGRAM (Nautilus). Uma vez por dia; a rodada só renova token com
+# 7 dias ou mais, e reserva a linha antes (renovação dupla derruba a conta).
+17 4 * * *|60|api/v1/cron/instagram-tokens
 # A ESPERA DAS AUTOMAÇÕES (Nautilus). Minuto a minuto porque a espera mais curta
 # é de um minuto. Barata: só lê o que já venceu.
 * * * * *|55|api/v1/cron/automation-waits

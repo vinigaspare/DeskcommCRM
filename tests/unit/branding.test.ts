@@ -998,6 +998,21 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "endpoint da API Gemini (visão e tradução). Domínio do fornecedor, sem alternativa que não seja proxy nosso.",
   },
+  "www.instagram.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "Nautilus (9913): o Instagram por conexão direta (`lib/channels/instagram/api.ts`). É contrato da Meta para o login do Instagram: autorizar a conta, trocar o código por token, ler a conta, assinar os eventos e mandar o Direct. O CRM só fala com ele quando a empresa conecta o Instagram.",
+  },
+  "api.instagram.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "Nautilus (9913): o Instagram por conexão direta (`lib/channels/instagram/api.ts`). É contrato da Meta para o login do Instagram: autorizar a conta, trocar o código por token, ler a conta, assinar os eventos e mandar o Direct. O CRM só fala com ele quando a empresa conecta o Instagram.",
+  },
+  "graph.instagram.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "Nautilus (9913): o Instagram por conexão direta (`lib/channels/instagram/api.ts`). É contrato da Meta para o login do Instagram: autorizar a conta, trocar o código por token, ler a conta, assinar os eventos e mandar o Direct. O CRM só fala com ele quando a empresa conecta o Instagram.",
+  },
   "graph.facebook.com": {
     categoria: "FORNECEDOR",
     motivo:

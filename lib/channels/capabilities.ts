@@ -76,6 +76,20 @@ export const CHANNEL_CAPABILITIES: Record<ProviderDeMensagem, ChannelCapabilitie
   // abre, respondendo. Quem ler o 200 como "enviado" acha que funciona.
   // Nautilus: o e-mail pela caixa da empresa. Texto livre a qualquer hora, sem
   // risco de banimento; o intervalo mínimo poupa o limite de envio do provedor.
+  // Nautilus: o Instagram por conexão direta (login do Instagram). Texto livre
+  // só nas 24 h desde a última mensagem da pessoa; sem custo por mensagem.
+  instagram: {
+    freeformOutsideWindow: false,
+    requiresTemplates: false,
+    canManageTemplates: false,
+    banRisk: false,
+    minIntervalMs: 1000,
+    voiceNote: "server-convert",
+    groups: "none",
+    costPerMessage: false,
+    alteraMensagemEnviada: false,
+    phonebook: false,
+  },
   email: {
     freeformOutsideWindow: true,
     requiresTemplates: false,
@@ -191,6 +205,12 @@ export const CHANNEL_PROVIDER_SITE: ChannelProvider = "site";
 export const CHANNEL_PROVIDER_EMAIL: ChannelProvider = "email";
 
 /**
+ * Nautilus: o Instagram pela conexão direta com a Meta. A empresa entra com a
+ * conta profissional; o contato é o @ de quem escreveu, sem telefone.
+ */
+export const CHANNEL_PROVIDER_INSTAGRAM: ChannelProvider = "instagram";
+
+/**
  * O provider em que o NÚMERO é a conexão: pareado por QR, a linha só vira
  * conexão quando um aparelho lê o código. A linha morta (`FAILED`/`STOPPED`)
  * sem número, ali, é QR que ninguém leu e não ocupa a vaga do plano (#3416);
@@ -222,6 +242,7 @@ export const PROVIDERS_DE_MENSAGEM = [
   "datafy",
   "site",
   "email",
+  "instagram",
 ] as const satisfies readonly ProviderDeMensagem[];
 
 /**
@@ -243,7 +264,7 @@ export const PROVIDERS_DE_TELEFONE = [
   "meta_cloud",
   "zernio",
   "datafy",
-] as const satisfies readonly Exclude<(typeof PROVIDERS_DE_MENSAGEM)[number], "zernio_social" | "site" | "email">[];
+] as const satisfies readonly Exclude<(typeof PROVIDERS_DE_MENSAGEM)[number], "zernio_social" | "site" | "email" | "instagram">[];
 
 /**
  * `true` quando a linha de `channel_sessions` é um canal de mensagem.

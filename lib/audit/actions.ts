@@ -1417,6 +1417,9 @@ export const AUDIT_ACTIONS = [
   "email_channel.connected",
   "email_channel.disconnected",
   "cron.email_inbound",
+  "instagram_channel.connected",
+  "instagram_channel.disconnected",
+  "cron.instagram_tokens",
   // Nautilus: a rodada que retoma as automações paradas num passo "esperar".
   "cron.automation_waits",
   // Nautilus: o chat da equipe (canal e se foi resposta, nunca o texto).
