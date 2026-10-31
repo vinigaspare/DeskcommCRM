@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { ComponentType, ReactNode } from "react";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
+import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { DIAS_PARA_PARADO, carregarInicio, saudacao } from "@/lib/nautilus/inicio";
 import { createClient } from "@/lib/supabase/server";
@@ -74,7 +75,7 @@ export default async function InicioPage() {
           rodape={{ href: "/app/inbox", rotulo: t("Abrir conversas") }}
         >
           {d.conversas.itens.map((c) => (
-            <Item key={c.id} href={`/app/inbox?id=${c.id}`} titulo={c.nome || t("Contato sem nome")} detalhe={ha(c.desde)} />
+            <Item key={c.id} href={`/app/inbox?id=${c.id}`} titulo={rotuloParaAEquipe(c.contato, t)} detalhe={ha(c.desde)} />
           ))}
         </Bloco>
 

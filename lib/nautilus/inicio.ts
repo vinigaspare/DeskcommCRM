@@ -37,7 +37,7 @@ export interface ConversaCrua {
   is_group: boolean | null;
   last_inbound_at: string | null;
   last_outbound_at: string | null;
-  contacts: { name: string | null; display_name: string | null; phone_number: string | null } | null;
+  contacts: { name: string | null; display_name: string | null; phone_number: string | null; address_book_name: string | null } | null;
 }
 
 /**
@@ -63,7 +63,7 @@ export interface BlocoDoInicio<T> {
 }
 
 export interface DadosDoInicio {
-  conversas: BlocoDoInicio<{ id: string; nome: string; desde: string }>;
+  conversas: BlocoDoInicio<{ id: string; contato: ConversaCrua["contacts"]; desde: string }>;
   tarefas: BlocoDoInicio<{ id: string; titulo: string; prazo: string | null; atrasada: boolean }>;
   agenda: BlocoDoInicio<{ id: string; titulo: string; inicio: string }>;
   parados: BlocoDoInicio<{ id: string; titulo: string; desde: string }>;
@@ -87,7 +87,7 @@ export async function carregarInicio(
   const [conv, tarefas, agenda, parados, avisos, metas, ganhas] = await Promise.all([
     supabase
       .from("conversations")
-      .select("id, status, is_group, last_inbound_at, last_outbound_at, contacts(name, display_name, phone_number)")
+      .select("id, status, is_group, last_inbound_at, last_outbound_at, contacts(name, display_name, phone_number, address_book_name)")
       .eq("organization_id", orgId)
       .in("status", ["open", "claimed"])
       .order("last_message_at", { ascending: false })
@@ -141,7 +141,6 @@ export async function carregarInicio(
       .gte("closed_at", new Date(`${inicioDoMes}T00:00:00${isoLocalComOffset(agora, fuso).slice(19)}`).toISOString()),
   ]);
 
-  const nomeDoContato = (c: ConversaCrua["contacts"]) => c?.display_name || c?.name || c?.phone_number || "";
   const esperando = conv.error ? null : esperandoResposta((conv.data ?? []) as unknown as ConversaCrua[]);
   const alvos = (metas.data ?? []).map((m) => Number(m.alvo)).filter((n) => Number.isFinite(n));
 
@@ -149,7 +148,7 @@ export async function carregarInicio(
     conversas: esperando
       ? {
           total: esperando.length,
-          itens: esperando.slice(0, LIMITE_POR_BLOCO).map((c) => ({ id: c.id, nome: nomeDoContato(c.contacts), desde: c.last_inbound_at! })),
+          itens: esperando.slice(0, LIMITE_POR_BLOCO).map((c) => ({ id: c.id, contato: c.contacts, desde: c.last_inbound_at! })),
           falhou: false,
         }
       : vazio(),
