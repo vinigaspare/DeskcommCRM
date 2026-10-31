@@ -7,7 +7,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { logger } from "@/lib/logger";
-import { montarContextoDaPergunta, pedidoSchema, responderPergunta } from "@/lib/nautilus/pergunta";
+import { montarContextoDaPergunta, pedidoSchema, responderPergunta, semMarkdown } from "@/lib/nautilus/pergunta";
 import { createClient } from "@/lib/supabase/server";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
 
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       idioma: authz.user.idioma,
     });
     if (!texto) return fail("ai_empty", t("A IA não devolveu resposta. Tente perguntar de outro jeito."), 502, { requestId });
-    return ok({ resposta: texto }, { requestId });
+    return ok({ resposta: semMarkdown(texto) }, { requestId });
   } catch (err) {
     if (err instanceof LlmBudgetExceededError) {
       return fail("ai_budget_exceeded", t("O orçamento de IA do mês acabou. Ajuste em IA > Uso e orçamento."), 402, { requestId });
