@@ -52,6 +52,7 @@ import { ApiError } from "@/lib/api/types";
 import { autorizarCaptacaoParaIA, camposDaCaptacao } from "@/lib/ai/elegibilidade/formulario";
 import { autorizarContatoParaIA } from "@/lib/ai/elegibilidade/autorizacao";
 import { kickLocalPipeline } from "@/lib/dev/kick-local-pipeline";
+import { juntarCadastroAoInstagram } from "@/lib/automation/cadastro-do-instagram";
 import {
   normalizarCamposNumericos,
   webhookFormFieldsSchema,
@@ -690,6 +691,10 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
   // Nasceu neste request? O INSERT já grava o consentimento com a forma certa;
   // a reconciliação abaixo existe só para quem JÁ era contato.
   let contatoNasceuAqui = false;
+  // Nautilus (Fase 6 do Instagram): cadastro que veio do link de uma DM traz o
+  // código do clique em `mdm`; o telefone e o e-mail vão para o contato do
+  // Instagram ANTES da procura abaixo, que então acha esse contato.
+  await juntarCadastroAoInstagram(admin, source.organization_id, payload, { phone: mapped.phone, email: mapped.email });
   if (mapped.phone) {
     /** O que os dois caminhos (telefone e e-mail) devolvem — um tipo só. */
     type ContatoAchado = { data: { id: string; name: string | null } | null };

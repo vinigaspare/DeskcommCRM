@@ -58,3 +58,43 @@ export function lerTokenDoLink(token: string): CargaDoLink | null {
 export function urlDoLinkRastreado(carga: CargaDoLink): string {
   return `${env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}/api/v1/ir/${tokenDoLink(carga)}`;
 }
+
+/**
+ * O CÓDIGO DO CLIQUE que segue para a página de destino como `mdm` (o nome que
+ * as páginas de conteúdo já leem e devolvem no cadastro). Formato
+ * `n.<id do clique sem hífens>.<assinatura>`: o prefixo `n.` não casa o formato
+ * do Motor de DM (`<número>.<número>`), que ignora o que não é dele.
+ */
+const PREFIXO_DO_CODIGO = "nautilus:codigo-do-clique:v1:";
+
+function assinaturaDoCodigo(id: string): string {
+  const segredo = env.INTERNAL_SECRET?.trim() ?? "";
+  if (segredo.length < 16) throw new Error("INTERNAL_SECRET curto demais para assinar o código do clique");
+  return createHmac("sha256", segredo).update(PREFIXO_DO_CODIGO + id, "utf8").digest().subarray(0, 9).toString("base64url");
+}
+
+export function codigoDoClique(cliqueId: string): string {
+  return `n.${cliqueId.replace(/-/g, "")}.${assinaturaDoCodigo(cliqueId)}`;
+}
+
+export function lerCodigoDoClique(codigo: unknown): string | null {
+  if (typeof codigo !== "string") return null;
+  const m = /^n\.([0-9a-f]{32})\.([A-Za-z0-9_-]{12})$/.exec(codigo.trim());
+  if (!m) return null;
+  const h = m[1]!;
+  const id = `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  const esperada = Buffer.from(assinaturaDoCodigo(id), "utf8");
+  const recebida = Buffer.from(m[2]!, "utf8");
+  return esperada.length === recebida.length && timingSafeEqual(esperada, recebida) ? id : null;
+}
+
+/** O destino com o código do clique em `mdm` (substitui um `mdm` que já exista). */
+export function destinoComCodigo(destino: string, codigo: string): string {
+  try {
+    const u = new URL(destino);
+    u.searchParams.set("mdm", codigo);
+    return u.toString();
+  } catch {
+    return destino;
+  }
+}

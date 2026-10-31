@@ -87,3 +87,27 @@ describe("link rastreado", () => {
     expect(sql).toContain("'instagram.dm_received','instagram.button_clicked') and p_entity_kind='contact'");
   });
 });
+
+describe("código do clique que volta no cadastro (Fase 6)", async () => {
+  const { codigoDoClique, destinoComCodigo, lerCodigoDoClique } = await import("@/lib/automation/link-rastreado");
+  const id = "3f2a9c1e-7b44-4d2a-9f10-0a1b2c3d4e5f";
+
+  it("o código volta o mesmo clique e não casa o formato do Motor de DM", () => {
+    const codigo = codigoDoClique(id);
+    expect(codigo).toMatch(/^n\.[0-9a-f]{32}\.[A-Za-z0-9_-]{12}$/);
+    expect(lerCodigoDoClique(codigo)).toBe(id);
+    expect(/^[0-9]{1,18}\.[0-9]{1,18}$/.test(codigo)).toBe(false);
+  });
+
+  it("recusa código adulterado, de outro formato ou ausente", () => {
+    const codigo = codigoDoClique(id);
+    expect(lerCodigoDoClique(codigo.replace(/.$/, (c) => (c === "A" ? "B" : "A")))).toBeNull();
+    expect(lerCodigoDoClique("123.456")).toBeNull();
+    expect(lerCodigoDoClique(undefined)).toBeNull();
+  });
+
+  it("o destino ganha o mdm, trocando um que já exista", () => {
+    expect(destinoComCodigo("https://conteudo.maestroestrategia.com/funcoes", "n.x")).toBe("https://conteudo.maestroestrategia.com/funcoes?mdm=n.x");
+    expect(destinoComCodigo("https://site.com/p?utm_source=ig&mdm=1.2", "n.y")).toBe("https://site.com/p?utm_source=ig&mdm=n.y");
+  });
+});
