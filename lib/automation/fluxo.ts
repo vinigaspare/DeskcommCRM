@@ -81,7 +81,26 @@ async function hidratarFluxo(exec: ExecucaoDoFluxo): Promise<void> {
     if (error) logger.warn("[automation.fluxo] não deu para ler se o cliente respondeu", { error: error.message });
     respondeu = Array.isArray(data) && data.length > 0;
   }
-  exec.context.fluxo = { ...((exec.context.fluxo as object) ?? {}), cliente_respondeu: respondeu ? "sim" : "nao" };
+  // Nautilus (9916): `fluxo.clicou_no_link` ("sim"/"nao"): o contato tocou num
+  // link rastreado DESTA automação desde que a execução começou?
+  let clicou = false;
+  if (typeof contato === "string") {
+    const { data, error } = await exec.admin
+      .from("cliques_em_links")
+      .select("id")
+      .eq("organization_id", exec.row.organization_id)
+      .eq("contact_id", contato)
+      .eq("rule_id", exec.rule.id)
+      .gt("clicado_em", exec.inicio)
+      .limit(1);
+    if (error) logger.warn("[automation.fluxo] não deu para ler se o cliente clicou no link", { error: error.message });
+    clicou = Array.isArray(data) && data.length > 0;
+  }
+  exec.context.fluxo = {
+    ...((exec.context.fluxo as object) ?? {}),
+    cliente_respondeu: respondeu ? "sim" : "nao",
+    clicou_no_link: clicou ? "sim" : "nao",
+  };
 }
 
 async function executarAcao(exec: ExecucaoDoFluxo, acao: AcaoCrua, indice: number): Promise<ActionResultDetail> {

@@ -57,6 +57,9 @@ it("todo handler mutante do app declara guarda de suporte ou é infraestrutura i
   // Nautilus (9913): a volta do login do Instagram e os avisos da Meta são
   // públicos, com `state` ou `signed_request` assinados, sem sessão.
   if(/^app\/api\/v1\/canal-instagram\/(retorno|desautorizar|exclusao-de-dados)\/route\.ts$/.test(path))continue;
+  // Nautilus (9916): o link rastreado é público por token assinado (quem toca
+  // é a pessoa que recebeu a DM), sem sessão.
+  if(path==="app/api/v1/ir/[token]/route.ts")continue;
   const source=ts.createSourceFile(path,readFileSync(path,"utf8"),ts.ScriptTarget.Latest,true);
   // DUAS FORMAS de exportar um handler, e o gate precisa das duas. A varredura
   // só enxergava `export async function POST`; `export const PATCH = async () => {}`

@@ -96,7 +96,8 @@ export type ActionItem =
   | { type: "notify_team"; config: { canal: "whatsapp" } }
   // Nautilus (9915): as ações do Instagram. Mesmos campos do schema da API.
   | { type: "instagram_reply_comment"; config: { respostas: string[] } }
-  | { type: "instagram_send_dm"; config: { mensagem: string } };
+  // Nautilus (9916): imagem opcional e até 3 botões ("abrir link" ou "continuar fluxo").
+  | { type: "instagram_send_dm"; config: ConfigDaDmDoInstagram };
 
 export function defaultActionConfig(type: ActionItem["type"]): ActionItem {
   switch (type) {
@@ -1175,6 +1176,28 @@ function NotifyTeamForm() {
   );
 }
 
+/** Nautilus (9916): um botão da DM. Mesmos campos do `configDaDmDoInstagramSchema`. */
+export type BotaoDaDm = { id: string; titulo: string; tipo: "link" | "fluxo"; url?: string };
+export type ConfigDaDmDoInstagram = { mensagem: string; imagem_url?: string; botoes?: BotaoDaDm[] };
+
+/** Tetos da Meta, os mesmos do schema. */
+export const MAXIMO_DE_BOTOES = 3;
+export const TITULO_DO_BOTAO_MAX = 20;
+export const TEXTO_COM_BOTAO_MAX = 640;
+
+/**
+ * Id curto do botão (6 letras ou números minúsculos), único dentro da ação. É
+ * ele que o gatilho "Clique em botão" guarda: nasce uma vez e não muda quando a
+ * pessoa edita o título ou o tipo.
+ */
+export function novoIdDeBotao(usados: readonly string[]): string {
+  for (;;) {
+    const bytes = crypto.getRandomValues(new Uint8Array(6));
+    const id = Array.from(bytes, (b) => (b % 36).toString(36)).join("");
+    if (!usados.includes(id)) return id;
+  }
+}
+
 /** O teto do schema (`instagram_reply_comment.respostas`). */
 const MAXIMO_DE_RESPOSTAS = 10;
 
@@ -1228,25 +1251,156 @@ function InstagramReplyCommentForm({ config, onChange }: FormProps<{ respostas: 
   );
 }
 
-/** Nautilus (9915): a DM. De comentário sai como resposta privada; do Direct, como DM. */
-function InstagramSendDmForm({ config, onChange }: FormProps<{ mensagem: string }>) {
+/**
+ * Nautilus (9915): a DM. De comentário sai como resposta privada; do Direct, como DM.
+ * Nautilus (9916): imagem opcional (só no Direct) e até 3 botões.
+ */
+function InstagramSendDmForm({ config, onChange }: FormProps<ConfigDaDmDoInstagram>) {
   const t = useT();
+  const id = React.useId();
+  const botoes = config.botoes ?? [];
+  // Campo vazio sai da config: o schema recusa `""` como endereço, e "sem
+  // imagem" e "sem botões" são a ausência da chave.
+  const comBotoes = (lista: BotaoDaDm[]): ConfigDaDmDoInstagram => {
+    const { botoes: _antes, ...resto } = config;
+    return lista.length > 0 ? { ...resto, botoes: lista } : resto;
+  };
+  const trocarBotao = (idx: number, patch: Partial<BotaoDaDm>) =>
+    onChange(
+      comBotoes(
+        botoes.map((b, i) => {
+          if (i !== idx) return b;
+          const novo: BotaoDaDm = { ...b, ...patch };
+          if (novo.tipo === "fluxo" || !novo.url) delete novo.url;
+          return novo;
+        }),
+      ),
+    );
+  const textoLongo = botoes.length > 0 && config.mensagem.length > TEXTO_COM_BOTAO_MAX;
   return (
-    <div className="space-y-1">
-      <Label htmlFor="dm-do-instagram">{t("Mensagem")}</Label>
-      <Textarea
-        id="dm-do-instagram"
-        rows={4}
-        maxLength={1000}
-        value={config.mensagem}
-        onChange={(e) => onChange({ mensagem: e.target.value })}
-        placeholder={t("Oi {{nome}}, aqui está o link que você pediu:")}
-      />
-      <p className="text-xs text-muted-foreground">
-        {t(
-          "Se a regra veio de comentário, sai como resposta privada (uma por comentário, até 7 dias). Se veio do Direct, sai dentro da janela de 24 h.",
-        )}
-      </p>
+    <div className="space-y-4">
+      <div className="space-y-1">
+        <Label htmlFor={`${id}-mensagem`}>{t("Mensagem")}</Label>
+        <Textarea
+          id={`${id}-mensagem`}
+          rows={4}
+          maxLength={1000}
+          value={config.mensagem}
+          onChange={(e) => onChange({ ...config, mensagem: e.target.value })}
+          placeholder={t("Oi {{nome}}, aqui está o link que você pediu:")}
+        />
+        <p className="text-right text-xs text-muted-foreground" data-testid="contador-da-dm">
+          {`${config.mensagem.length}/${botoes.length > 0 ? TEXTO_COM_BOTAO_MAX : 1000}`}
+        </p>
+        {textoLongo ? (
+          <p role="alert" className="text-xs text-error-fg">
+            {t("Com botão, o texto vai até 640 caracteres.")}
+          </p>
+        ) : null}
+        <p className="text-xs text-muted-foreground">
+          {t(
+            "Se a regra veio de comentário, sai como resposta privada (uma por comentário, até 7 dias). Se veio do Direct, sai dentro da janela de 24 h.",
+          )}
+        </p>
+      </div>
+
+      <div className="space-y-1">
+        <Label htmlFor={`${id}-imagem`}>{t("Imagem (endereço https)")}</Label>
+        <Input
+          id={`${id}-imagem`}
+          type="url"
+          inputMode="url"
+          value={config.imagem_url ?? ""}
+          onChange={(e) => {
+            const { imagem_url: _antes, ...resto } = config;
+            const valor = e.target.value.trim();
+            onChange(valor ? { ...resto, imagem_url: valor } : resto);
+          }}
+          placeholder="https://"
+        />
+        <p className="text-xs text-muted-foreground">
+          {t("Sai antes do texto, só na DM do Direct; a resposta privada a comentário leva só texto e botões.")}
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <Label>{t("Botões")}</Label>
+        {botoes.map((botao, idx) => (
+          <div key={botao.id} className="space-y-2 rounded-sm border border-border p-2" data-testid="botao-da-dm">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-0 flex-1 basis-40 space-y-1">
+                <Label htmlFor={`${id}-titulo-${botao.id}`}>{t("Título")}</Label>
+                <Input
+                  id={`${id}-titulo-${botao.id}`}
+                  maxLength={TITULO_DO_BOTAO_MAX}
+                  value={botao.titulo}
+                  onChange={(e) => trocarBotao(idx, { titulo: e.target.value })}
+                />
+                <p className="text-right text-xs text-muted-foreground">
+                  {`${botao.titulo.length}/${TITULO_DO_BOTAO_MAX}`}
+                </p>
+              </div>
+              <div className="w-44 space-y-1">
+                <Label>{t("Tipo")}</Label>
+                <Select value={botao.tipo} onValueChange={(v) => trocarBotao(idx, { tipo: v as BotaoDaDm["tipo"] })}>
+                  <SelectTrigger aria-label={`${t("Tipo do botão")} ${idx + 1}`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="link">{t("Abrir link")}</SelectItem>
+                    <SelectItem value="fluxo">{t("Continuar fluxo")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => onChange(comBotoes(botoes.filter((_, i) => i !== idx)))}
+                aria-label={`${t("Remover botão")} ${idx + 1}`}
+              >
+                <Trash size={16} aria-hidden />
+              </Button>
+            </div>
+            {botao.tipo === "link" ? (
+              <div className="space-y-1">
+                <Label htmlFor={`${id}-url-${botao.id}`}>{t("Endereço do link (https)")}</Label>
+                <Input
+                  id={`${id}-url-${botao.id}`}
+                  type="url"
+                  inputMode="url"
+                  value={botao.url ?? ""}
+                  onChange={(e) => trocarBotao(idx, { url: e.target.value.trim() })}
+                  placeholder="https://"
+                />
+              </div>
+            ) : null}
+          </div>
+        ))}
+        {botoes.length < MAXIMO_DE_BOTOES ? (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              onChange(
+                comBotoes([
+                  ...botoes,
+                  { id: novoIdDeBotao(botoes.map((b) => b.id)), titulo: "", tipo: "link" },
+                ]),
+              )
+            }
+          >
+            <Plus size={14} aria-hidden />
+            {t("Adicionar botão")}
+          </Button>
+        ) : null}
+        <p className="text-xs text-muted-foreground">
+          {t(
+            "Abrir link passa por um link rastreado: o clique conta na condição Clicou no link. Continuar fluxo dispara as automações com o gatilho Clique em botão do Instagram.",
+          )}
+        </p>
+      </div>
     </div>
   );
 }

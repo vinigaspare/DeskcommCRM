@@ -153,6 +153,8 @@ const INSTAGRAM_DM_FIELDS: CuratedField[] = [
   { value: "event.text", label: "Texto da DM", op: "contains" },
   { value: "event.origem", label: "Origem da DM (dm, resposta_story ou mencao_story)", op: "eq" },
 ];
+/** Nautilus (9916): o clique em botão. A automação e o botão já filtram na configuração. */
+const INSTAGRAM_BUTTON_FIELDS: CuratedField[] = [{ value: "event.titulo", label: "Texto do botão", op: "eq" }];
 const CONTACT_FIELDS: CuratedField[] = [
   { value: "contact.tags", label: "Tags do contato", op: "contains", lista: true },
   { value: "contact.name", label: "Nome do contato", op: "contains" },
@@ -186,6 +188,14 @@ export const CAMPOS_DO_FLUXO: CuratedField[] = [
   {
     value: "fluxo.cliente_respondeu",
     label: "O cliente respondeu desde o começo da automação",
+    op: "eq",
+    kind: "sim_nao",
+  },
+  // Nautilus (9916): tocou num botão "abrir link" (rastreado) DESTA automação
+  // desde que a execução começou.
+  {
+    value: "fluxo.clicou_no_link",
+    label: "Clicou no link (botão de link)",
     op: "eq",
     kind: "sim_nao",
   },
@@ -244,6 +254,7 @@ export const CURATED_FIELDS: Record<TriggerEvent, CuratedField[]> = {
   "lead.stage_stale": [...LEAD_FIELDS, STAGE_FIELD],
   "instagram.comment_received": INSTAGRAM_COMMENT_FIELDS,
   "instagram.dm_received": INSTAGRAM_DM_FIELDS,
+  "instagram.button_clicked": INSTAGRAM_BUTTON_FIELDS,
 };
 
 export const OP_LABELS: Record<Op, string> = {
@@ -663,6 +674,7 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
                 umaVezPorContato={umaVezPorContato}
                 onTela={setTelaDoInstagram}
                 onUmaVezPorContato={setUmaVezPorContato}
+                regraAtual={rule ? { id: rule.id, name: name || rule.name, actions } : null}
               />
             ) : null}
 

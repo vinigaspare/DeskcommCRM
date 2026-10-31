@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 import { webhookFormFieldsSchema } from "@/lib/webhooks/formulario";
-import { exigirConfigDosGatilhosDoInstagram } from "@/lib/automation/gatilhos-do-instagram";
+import { configDaDmDoInstagramSchema, exigirConfigDosGatilhosDoInstagram } from "@/lib/automation/gatilhos-do-instagram";
 
 import { conditionSchema as condicaoDeCampoSchema, conditionsSchema, MAXIMO_DE_CONDICOES } from "@/lib/automation/conditions";
 import {
@@ -121,6 +121,8 @@ export const ENTIDADE_ESPERADA_POR_GATILHO = {
   // comentou ou mandou a DM: é a que o motor sabe hidratar sem conversa.
   "instagram.comment_received": "contact",
   "instagram.dm_received": "contact",
+  // Nautilus (9916): clique num botão "continuar fluxo" de uma DM da automação.
+  "instagram.button_clicked": "contact",
 } as const;
 
 export type GatilhoDeAutomacao = keyof typeof ENTIDADE_ESPERADA_POR_GATILHO;
@@ -609,9 +611,11 @@ const acoesFixas = [
   // Nautilus (9915): DM no Instagram. Se a regra veio de comentário, sai como
   // resposta privada ao comentário (uma por comentário, até 7 dias); se veio do
   // Direct, sai como DM dentro da janela de 24 h.
+  // Nautilus (9916): até 3 botões ("abrir link", rastreado, ou "continuar
+  // fluxo", que vira o gatilho `instagram.button_clicked`) e imagem opcional.
   z.object({
     type: z.literal("instagram_send_dm"),
-    config: z.object({ mensagem: z.string().trim().min(1).max(1000) }),
+    config: configDaDmDoInstagramSchema,
   }),
 ] as const;
 

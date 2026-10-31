@@ -447,6 +447,17 @@ export function CanvasDaAutomacao({ regra }: Props) {
           );
         }}
         onTela={(tela) => selecionado.data.kind === "gatilho" && mudarDados(selecionado.id, { kind: "gatilho", evento: selecionado.data.evento, tela })}
+        // Nautilus (9916): as ações como estão no desenho (as dos caminhos do
+        // "se" são caixas também), para o gatilho de botão achar os botões dela.
+        regraAtual={
+          regra
+            ? {
+                id: regra.id,
+                name: nome || regra.name,
+                actions: desenho.caixas.flatMap((c) => (c.data.kind === "acao" ? [c.data.acao] : [])),
+              }
+            : null
+        }
       />
     ) : selecionado.data.kind === "condicoes" ? (
       <PainelDasCondicoes

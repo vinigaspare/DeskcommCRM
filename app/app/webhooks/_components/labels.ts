@@ -71,6 +71,8 @@ export const TRIGGER_LABELS: Record<TriggerEvent, string> = {
   // embaixo, na configuração do gatilho.
   "instagram.comment_received": "Comentário no Instagram",
   "instagram.dm_received": "DM no Instagram",
+  // Nautilus (9916): o toque num botão "continuar fluxo" de uma DM da automação.
+  "instagram.button_clicked": "Clique em botão do Instagram",
 };
 
 export const ACTION_LABELS: Record<ActionType, string> = {
@@ -102,6 +104,8 @@ export const ACTION_LABELS: Record<ActionType, string> = {
 export const MENSAGEM_SO_NO_COMENTARIO = "Esta ação só funciona com o gatilho de comentário no Instagram.";
 export const MENSAGEM_SO_NO_INSTAGRAM = "Esta ação só funciona com os gatilhos do Instagram.";
 
+const GATILHOS_QUE_MANDAM_DM = ["instagram.comment_received", "instagram.dm_received", "instagram.button_clicked"];
+
 /**
  * Nautilus (9915): as ações do Instagram só funcionam nos gatilhos do
  * Instagram, porque é o evento que traz o comentário e a conta que responde.
@@ -113,7 +117,7 @@ export function travaDaAcaoDoInstagram(evento: string, tipo: string): string | n
     return evento === "instagram.comment_received" ? null : MENSAGEM_SO_NO_COMENTARIO;
   }
   if (tipo === "instagram_send_dm") {
-    return evento === "instagram.comment_received" || evento === "instagram.dm_received" ? null : MENSAGEM_SO_NO_INSTAGRAM;
+    return GATILHOS_QUE_MANDAM_DM.includes(evento) ? null : MENSAGEM_SO_NO_INSTAGRAM;
   }
   return null;
 }

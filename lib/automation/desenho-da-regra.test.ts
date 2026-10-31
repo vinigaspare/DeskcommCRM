@@ -564,6 +564,8 @@ describe("os gatilhos do Instagram fecham a volta pelo desenho (9915)", () => {
       posts: [MIDIA_A, MIDIA_B],
       palavras: "guia\nquero o guia",
       origem: "qualquer",
+      regra_id: "",
+      botao_id: "",
     });
     expect(telaDoGatilho(desenho).umaVezPorContato).toBe(true);
 
@@ -618,5 +620,99 @@ describe("os gatilhos do Instagram fecham a volta pelo desenho (9915)", () => {
     expect(resultado.ok).toBe(false);
     if (resultado.ok) return;
     expect(resultado.problemas.map((p) => p.mensagem)).toContain(PROBLEMA_DO_CAMPO.respostas);
+  });
+});
+
+/**
+ * Nautilus (9916): o gatilho de clique em botão guarda a automação e o botão
+ * "continuar fluxo". Abrir e salvar sem mexer devolve o mesmo config; sem a
+ * escolha, a recusa cai na caixa do gatilho com a frase do schema. E a DM com
+ * botões atravessa o desenho byte a byte.
+ */
+describe("o gatilho de botão e a DM com botões fecham a volta pelo desenho (9916)", () => {
+  const REGRA_DO_BOTAO = "33333333-3333-4333-8333-333333333333";
+  const dmComBotoes = {
+    type: "instagram_send_dm",
+    config: {
+      mensagem: "Escolha uma opção",
+      imagem_url: "https://exemplo.com.br/capa.jpg",
+      botoes: [
+        { id: "lnk1", titulo: "Ver site", tipo: "link", url: "https://exemplo.com.br" },
+        { id: "flx1", titulo: "Quero o guia", tipo: "fluxo" },
+      ],
+    },
+  };
+  const regraDoBotao = (trigger_config: Record<string, unknown>): RegraGravada => ({
+    trigger_event: "instagram.button_clicked",
+    trigger_config,
+    conditions: [],
+    actions: [dmComBotoes],
+  });
+  const telaDoGatilho = (desenho: Desenho) => {
+    const caixa = desenho.caixas[0]!;
+    if (caixa.data.kind !== "gatilho") throw new Error("a primeira caixa é o gatilho");
+    return caixa.data.tela;
+  };
+
+  it("⭐ abrir e salvar sem mexer devolve regra_id, botao_id e o limite, e passa no schema", () => {
+    const config = { regra_id: REGRA_DO_BOTAO, botao_id: "flx1", uma_vez_por_contato: true };
+    const regra = regraDoBotao(config);
+    const desenho = desenhoDaRegra(regra);
+    expect(telaDoGatilho(desenho).instagram).toMatchObject({ regra_id: REGRA_DO_BOTAO, botao_id: "flx1" });
+    const corpo = corpoDoDesenho({ nome: "Continua o fluxo", desenho, regraGravada: regra });
+    expect(corpo.trigger_config).toEqual(config);
+    expect(corpo.actions).toEqual(regra.actions);
+    expect(createAutomationRuleSchema.safeParse(corpo).success).toBe(true);
+    expect(validarDesenho({ nome: "Continua o fluxo", desenho, regraGravada: regra }).ok).toBe(true);
+  });
+
+  it("trocar de comentário para botão não arrasta posts nem palavras", () => {
+    const regra: RegraGravada = {
+      trigger_event: "instagram.comment_received",
+      trigger_config: { media_ids: ["17900000000000001"], palavras: ["guia"], uma_vez_por_contato: false },
+      conditions: [],
+      actions: [dmComBotoes],
+    };
+    const desenho = desenhoDaRegra(regra);
+    const caixa = desenho.caixas[0]!;
+    if (caixa.data.kind !== "gatilho") throw new Error("a primeira caixa é o gatilho");
+    caixa.data.evento = "instagram.button_clicked";
+    caixa.data.tela.instagram = { ...caixa.data.tela.instagram, regra_id: REGRA_DO_BOTAO, botao_id: "flx1" };
+    expect(corpoDoDesenho({ nome: "x", desenho, regraGravada: regra }).trigger_config).toEqual({
+      regra_id: REGRA_DO_BOTAO,
+      botao_id: "flx1",
+      uma_vez_por_contato: false,
+    });
+  });
+
+  it("sem automação e botão escolhidos, a recusa cai no gatilho com a frase do schema", () => {
+    const regra = regraDoBotao({});
+    const resultado = validarDesenho({ nome: "x", desenho: desenhoDaRegra(regra), regraGravada: regra });
+    expect(resultado.ok).toBe(false);
+    if (resultado.ok) return;
+    expect(resultado.problemas).toContainEqual({
+      caixa: ID_DO_GATILHO,
+      mensagem: "Escolha a automação e o botão que continuam este fluxo.",
+    });
+  });
+
+  it("botão de link sem endereço e texto longo com botão viram frases na caixa da DM", () => {
+    const regra: RegraGravada = {
+      trigger_event: "instagram.dm_received",
+      trigger_config: {},
+      conditions: [],
+      actions: [
+        {
+          type: "instagram_send_dm",
+          config: { mensagem: "a".repeat(641), botoes: [{ id: "lnk1", titulo: "Ver", tipo: "link" }] },
+        },
+      ],
+    };
+    const resultado = validarDesenho({ nome: "x", desenho: desenhoDaRegra(regra), regraGravada: regra });
+    expect(resultado.ok).toBe(false);
+    if (resultado.ok) return;
+    const frases = resultado.problemas.map((p) => p.mensagem);
+    expect(frases).toContain("Com botão, o texto vai até 640 caracteres.");
+    expect(frases).toContain("O botão de link precisa do endereço (https).");
   });
 });

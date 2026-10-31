@@ -14,8 +14,12 @@
  * comentário de outra pessoa num post da conta é gravado em
  * `instagram_comentarios` (um por `comment_id`: o reenvio da Meta não dispara
  * de novo) e emite `instagram.comment_received`. Os dois são gatilhos das
- * automações (`lib/automation/gatilhos-do-instagram.ts`). Clique em botão fica
- * para a Fase 4: aqui é contado e ignorado.
+ * automações (`lib/automation/gatilhos-do-instagram.ts`).
+ *
+ * Fase 4 (9916): o toque num botão "continuar fluxo" (postback com payload
+ * `nautilus:b:...`) entra na conversa como mensagem recebida (abre a janela de
+ * 24 h, como a Meta faz) e emite `instagram.button_clicked`. Postback de outro
+ * sistema (os botões do Motor de DM, por exemplo) é ignorado.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -26,6 +30,7 @@ import { logger } from "@/lib/logger";
 import { lerPerfilDoContato } from "./api";
 import { contaPeloIdDoInstagram, type ContaConectada } from "./conta";
 import { identidadeDoContato, idExternoDoInstagram } from "./ids";
+import { lerPayloadDoBotao } from "@/lib/automation/gatilhos-do-instagram";
 
 export { identidadeDoContato, idExternoDoInstagram };
 
@@ -52,7 +57,7 @@ export interface MensagemDoWebhook {
     reply_to?: { mid?: string; story?: { id?: string; url?: string } };
     quick_reply?: { payload?: string };
   };
-  postback?: unknown;
+  postback?: { mid?: string; title?: string; payload?: string };
   read?: { mid?: string };
   reaction?: unknown;
 }
@@ -65,6 +70,7 @@ export interface CorpoDoWebhook {
 export interface ResultadoDaEntrada {
   recebidas: number;
   comentarios: number;
+  cliques: number;
   ecos: number;
   lidas: number;
   ignorados: number;
@@ -264,7 +270,7 @@ async function receberMensagem(admin: SupabaseClient, conta: ContaConectada, ev:
 async function emitirEvento(
   admin: SupabaseClient,
   conta: ContaConectada,
-  tipo: "instagram.comment_received" | "instagram.dm_received",
+  tipo: "instagram.comment_received" | "instagram.dm_received" | "instagram.button_clicked",
   contactId: string,
   payload: Record<string, unknown>,
 ): Promise<void> {
@@ -327,6 +333,53 @@ async function receberComentario(admin: SupabaseClient, conta: ContaConectada, m
   return true;
 }
 
+/** Toque num botão "continuar fluxo" de uma automação. `false` = de outro sistema, repetido ou sem autor. */
+async function receberClique(admin: SupabaseClient, conta: ContaConectada, ev: MensagemDoWebhook): Promise<boolean> {
+  const botao = lerPayloadDoBotao(String(ev.postback?.payload ?? ""));
+  const igsid = String(ev.sender?.id ?? "");
+  if (!botao || !igsid || igsid === conta.contaId) return false;
+  const titulo = String(ev.postback?.title ?? "").slice(0, 60);
+  const contato = await contatoDoInstagram(admin, conta, igsid);
+  const conversationId = await conversaDoContato(admin, conta, contato.id, igsid);
+  const enviadoEm = new Date(ev.timestamp ?? Date.now()).toISOString();
+  const mid = ev.postback?.mid ? String(ev.postback.mid) : `${igsid}:${botao.regraId}:${botao.botaoId}:${enviadoEm}`;
+  const { error } = await admin.from("messages").insert({
+    organization_id: conta.organizationId,
+    conversation_id: conversationId,
+    contact_id: contato.id,
+    channel_session_id: conta.id,
+    external_id: idExternoDoInstagram(`clique:${mid}`),
+    direction: "inbound",
+    sent_via: "external_device",
+    status: "delivered",
+    type: "text",
+    body: `[Tocou no botão] ${titulo}`,
+    sent_at: enviadoEm,
+    metadata: { instagram: { botao: { regra_id: botao.regraId, botao_id: botao.botaoId, titulo } } },
+  });
+  if (error?.code === "23505") return false;
+  if (error) throw new Error(`instagram_click_insert_failed: ${error.message}`);
+  await marcarConversaComMensagem(admin, {
+    organizationId: conta.organizationId,
+    conversationId,
+    direction: "inbound",
+    preview: `[Tocou no botão] ${titulo}`,
+    at: enviadoEm,
+    canal: CANAL_DO_INSTAGRAM,
+  });
+  await emitirEvento(admin, conta, "instagram.button_clicked", contato.id, {
+    contact_id: contato.id,
+    conversation_id: conversationId,
+    channel_session_id: conta.id,
+    igsid,
+    regra_id: botao.regraId,
+    botao_id: botao.botaoId,
+    titulo,
+    text: titulo,
+  });
+  return true;
+}
+
 /** "Visto": a mensagem que o CRM mandou foi lida. Só avança o status. */
 async function marcarLida(admin: SupabaseClient, conta: ContaConectada, mid: string): Promise<boolean> {
   const { data } = await admin
@@ -341,7 +394,7 @@ async function marcarLida(admin: SupabaseClient, conta: ContaConectada, mid: str
 }
 
 export async function receberEventoDoInstagram(admin: SupabaseClient, corpo: CorpoDoWebhook): Promise<ResultadoDaEntrada> {
-  const r: ResultadoDaEntrada = { recebidas: 0, comentarios: 0, ecos: 0, lidas: 0, ignorados: 0, contaDesconhecida: 0 };
+  const r: ResultadoDaEntrada = { recebidas: 0, comentarios: 0, cliques: 0, ecos: 0, lidas: 0, ignorados: 0, contaDesconhecida: 0 };
   if (corpo.object !== "instagram") return r;
   const contas = new Map<string, ContaConectada | null>();
   for (const entrada of corpo.entry ?? []) {
@@ -370,6 +423,9 @@ export async function receberEventoDoInstagram(admin: SupabaseClient, corpo: Cor
           const res = await receberMensagem(admin, conta, ev);
           if (res === "recebida") r.recebidas++;
           else if (res === "eco") r.ecos++;
+          else r.ignorados++;
+        } else if (ev.postback) {
+          if (await receberClique(admin, conta, ev)) r.cliques++;
           else r.ignorados++;
         } else if (ev.read?.mid) {
           if (await marcarLida(admin, conta, ev.read.mid)) r.lidas++;

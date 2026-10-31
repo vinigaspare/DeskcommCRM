@@ -6,8 +6,9 @@ import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { apiClient } from "@/lib/api/client";
 import { GATILHO_DE_DATA_DO_FUNIL } from "@/lib/automation/gatilho-de-data-do-funil";
 import { GATILHO_ETAPA_PARADA, GATILHO_SILENCIO } from "@/lib/automation/gatilhos-de-tempo";
-import { GATILHO_DE_COMENTARIO, GATILHO_DE_DM } from "@/lib/automation/gatilhos-do-instagram";
-import { palavrasDoTexto } from "@/lib/automation/tela-do-gatilho-do-instagram";
+import { GATILHO_DE_BOTAO, GATILHO_DE_COMENTARIO, GATILHO_DE_DM } from "@/lib/automation/gatilhos-do-instagram";
+import { botoesDeFluxo, palavrasDoTexto } from "@/lib/automation/tela-do-gatilho-do-instagram";
+import { useAutomationRules } from "@/hooks/webhooks/useAutomationRules";
 import { OPERADORES_SEM_VALOR } from "@/lib/automation/conditions";
 import { PASSO_ESPERAR, PASSO_SE, textoDaEspera } from "@/lib/automation/passos";
 import { SAIDA_DEPOIS, type DadosDaCaixa, type ExtrasDaTela, type TipoDeCaixa } from "@/lib/automation/desenho-da-regra";
@@ -138,7 +139,11 @@ function DescricaoDaAcao({ tipo, config }: { tipo: string; config: Record<string
     }
     case "instagram_send_dm": {
       const texto = cfg(config, "mensagem").trim();
-      return <>{texto ? `“${texto}”` : t("Escreva a mensagem")}</>;
+      // Nautilus (9916): quantos botões a DM leva.
+      const botoes = Array.isArray(config.botoes) ? config.botoes.length : 0;
+      const frase = texto ? `“${texto}”` : t("Escreva a mensagem");
+      if (botoes === 0) return <>{frase}</>;
+      return <>{`${frase} · ${botoes} ${botoes === 1 ? t("botão") : t("botões")}`}</>;
     }
     case "create_task": {
       const titulo = cfg(config, "titulo").trim() || t("Sem título");
@@ -168,6 +173,7 @@ function DescricaoDoSe({ config, evento }: { config: Record<string, unknown>; ev
 
 function DescricaoDoGatilho({ dados }: { dados: Extract<DadosDaCaixa, { kind: "gatilho" }> }) {
   const t = useT();
+  const { data: regras } = useAutomationRules();
   const { data: fontes } = useWebhookSources();
   const { data: funis } = usePipelines();
   const evento = dados.evento as TriggerEvent | "";
@@ -183,6 +189,12 @@ function DescricaoDoGatilho({ dados }: { dados: Extract<DadosDaCaixa, { kind: "g
     detalhe = campo ? `${campo.label} · N = ${dados.tela.data.dias}` : t("Escolha o funil e o campo de data");
   } else if (evento === GATILHO_SILENCIO || evento === GATILHO_ETAPA_PARADA) {
     detalhe = `N = ${dados.tela.tempo.dias}`;
+  } else if (evento === GATILHO_DE_BOTAO) {
+    // Nautilus (9916): o título do botão escolhido, lido da automação que o tem.
+    const { regra_id, botao_id } = dados.tela.instagram;
+    const regraDoBotao = regras?.data?.find((r) => r.id === regra_id);
+    const botao = regraDoBotao ? botoesDeFluxo(regraDoBotao.actions).find((b) => b.id === botao_id) : undefined;
+    detalhe = !regra_id || !botao_id ? t("Escolha a automação e o botão") : botao ? `“${botao.titulo}”` : t("Botão escolhido");
   } else if (evento === GATILHO_DE_COMENTARIO || evento === GATILHO_DE_DM) {
     // Nautilus (9915): de onde vem (posts ou origem) e as palavras, se houver.
     const { posts, palavras, origem } = dados.tela.instagram;

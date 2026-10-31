@@ -7,6 +7,9 @@
  * Controlada: lê `tela` e `umaVezPorContato` e avisa as mudanças. Quem guarda o
  * estado e monta o `trigger_config` é o pai, pelo `triggerConfigDoInstagram`
  * (`lib/automation/tela-do-gatilho-do-instagram.ts`).
+ *
+ * Nautilus (9916): no gatilho de clique em botão, escolhe a automação e o
+ * botão "continuar fluxo" (de uma DM dela) que disparam esta regra.
  */
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -23,13 +26,16 @@ import {
 } from "@/components/ui/select";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import { useAutomationRules } from "@/hooks/webhooks/useAutomationRules";
+import type { AcaoCrua } from "@/lib/automation/passos";
 import {
+  GATILHO_DE_BOTAO,
   GATILHO_DE_COMENTARIO,
   ORIGENS_DA_DM,
   type GatilhoDoInstagram,
   type OrigemDaDm,
 } from "@/lib/automation/gatilhos-do-instagram";
-import { palavrasDoTexto, type TelaDoInstagram } from "@/lib/automation/tela-do-gatilho-do-instagram";
+import { botoesDeFluxo, palavrasDoTexto, type TelaDoInstagram } from "@/lib/automation/tela-do-gatilho-do-instagram";
 import { Check } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
@@ -167,20 +173,121 @@ function SeletorDePosts({ escolhidos, onChange }: { escolhidos: string[]; onChan
   );
 }
 
+/**
+ * A regra que está aberta, com as ações como estão NA TELA (ainda sem salvar).
+ * Entra no lugar da versão gravada na lista: um botão recém-criado nela já pode
+ * ser escolhido. Regra nova não tem id, e por isso não entra.
+ */
+export type RegraAtualNaTela = { id: string; name: string; actions: AcaoCrua[] } | null;
+
+function SeletorDeBotao({
+  tela,
+  regraAtual,
+  onTela,
+}: {
+  tela: TelaDoInstagram;
+  regraAtual: RegraAtualNaTela;
+  onTela: (tela: TelaDoInstagram) => void;
+}) {
+  const t = useT();
+  const { data, isLoading } = useAutomationRules();
+  const gravadas = data?.data ?? [];
+  const regras = [
+    ...gravadas.map((r) => (regraAtual && r.id === regraAtual.id ? { ...r, ...regraAtual } : r)),
+    ...(regraAtual && !gravadas.some((r) => r.id === regraAtual.id) ? [regraAtual] : []),
+  ]
+    .map((r) => ({ id: r.id, name: r.name, botoes: botoesDeFluxo(r.actions) }))
+    .filter((r) => r.botoes.length > 0);
+  const escolhida = regras.find((r) => r.id === tela.regra_id);
+  const botoes = escolhida?.botoes ?? [];
+
+  if (isLoading) return <Skeleton className="h-20 w-full" />;
+  return (
+    <div className="space-y-3">
+      {regras.length === 0 && !tela.regra_id ? (
+        <p className="rounded-sm border border-border bg-muted p-3 text-xs text-text-muted">
+          {t(
+            "Nenhuma automação tem botão Continuar fluxo ainda. Numa automação, use a ação Mandar DM no Instagram com um botão Continuar fluxo, salve, e escolha o botão aqui.",
+          )}
+        </p>
+      ) : null}
+      <div className="space-y-1">
+        <Label>{t("Automação")}</Label>
+        <Select value={tela.regra_id} onValueChange={(v) => onTela({ ...tela, regra_id: v, botao_id: "" })}>
+          <SelectTrigger aria-label={t("Automação")}>
+            <SelectValue placeholder={t("Escolha a automação que mandou a DM")} />
+          </SelectTrigger>
+          <SelectContent>
+            {tela.regra_id && !escolhida ? (
+              <SelectItem value={tela.regra_id}>{t("Automação removida ou sem botão")}</SelectItem>
+            ) : null}
+            {regras.map((r) => (
+              <SelectItem key={r.id} value={r.id}>
+                {r.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-1">
+        <Label>{t("Botão")}</Label>
+        <Select
+          value={tela.botao_id}
+          onValueChange={(v) => onTela({ ...tela, botao_id: v })}
+          disabled={!tela.regra_id}
+        >
+          <SelectTrigger aria-label={t("Botão")}>
+            <SelectValue placeholder={tela.regra_id ? t("Escolha o botão") : t("Escolha a automação primeiro")} />
+          </SelectTrigger>
+          <SelectContent>
+            {tela.botao_id && !botoes.some((b) => b.id === tela.botao_id) ? (
+              <SelectItem value={tela.botao_id}>{t("Botão removido")}</SelectItem>
+            ) : null}
+            {botoes.map((b) => (
+              <SelectItem key={b.id} value={b.id}>
+                {b.titulo}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-text-muted">
+          {t("Só aparecem os botões Continuar fluxo. Quem tocar no botão escolhido dispara esta automação.")}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function ConfigDoGatilhoDoInstagram({
   evento,
   tela,
   umaVezPorContato,
   onTela,
   onUmaVezPorContato,
+  regraAtual = null,
 }: {
   evento: GatilhoDoInstagram;
   tela: TelaDoInstagram;
   umaVezPorContato: boolean;
   onTela: (tela: TelaDoInstagram) => void;
   onUmaVezPorContato: (ligado: boolean) => void;
+  regraAtual?: RegraAtualNaTela;
 }) {
   const t = useT();
+  if (evento === GATILHO_DE_BOTAO) {
+    return (
+      <div className="space-y-4 rounded-sm border border-border p-3" data-testid="config-do-gatilho-do-instagram">
+        <SeletorDeBotao tela={tela} regraAtual={regraAtual} onTela={onTela} />
+        <div className="space-y-1">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={umaVezPorContato} onChange={(e) => onUmaVezPorContato(e.target.checked)} />
+            {t("Rodar no máximo uma vez por pessoa")}
+          </label>
+          <p className="text-xs text-text-muted">{t("Ligado, quem tocar no botão de novo não recebe a sequência outra vez.")}</p>
+        </div>
+      </div>
+    );
+  }
   const ehComentario = evento === GATILHO_DE_COMENTARIO;
   const idDasPalavras = `palavras-do-instagram-${ehComentario ? "comentario" : "dm"}`;
   const quantasPalavras = palavrasDoTexto(tela.palavras).length;

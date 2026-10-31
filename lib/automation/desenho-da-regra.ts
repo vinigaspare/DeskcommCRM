@@ -260,6 +260,9 @@ export const PROBLEMA_DO_CAMPO: Record<string, string> = {
   // Nautilus (9915): as ações do Instagram.
   respostas: "Escreva cada resposta, ou remova a que ficou em branco. São de 1 a 10.",
   mensagem: "Escreva a mensagem.",
+  // Nautilus (9916): a imagem e os botões da DM.
+  imagem_url: "Informe o endereço da imagem, começando com https://.",
+  botoes: "Revise os botões: cada um com título de até 20 caracteres e, no de link, o endereço com https://.",
 };
 
 /* ───────────────────────── gatilho ───────────────────────── */
@@ -697,7 +700,12 @@ function problemaDaRecusa(recusa: Recusa, percurso: Percurso): ProblemaDoDesenho
     }
     const campo = resto.find((p): p is string => typeof p === "string" && p !== "config");
     if (campo === undefined || campo === "type") return { caixa: caixa.id, mensagem: PROBLEMAS.acaoDesconhecida };
-    if (recusa.code === "custom" && (acao.type === PASSO_ESPERAR || acao.type === PASSO_SE)) {
+    // Nautilus (9916): as recusas da DM do Instagram (640 caracteres com botão,
+    // link sem endereço) também são escritas em português no schema.
+    if (
+      recusa.code === "custom" &&
+      (acao.type === PASSO_ESPERAR || acao.type === PASSO_SE || acao.type === "instagram_send_dm")
+    ) {
       return { caixa: caixa.id, mensagem: recusa.message };
     }
     if (recusa.code === "too_big" && campo !== "tags" && campo !== "vence_em_dias" && campo !== "quantidade" && campo !== "condicoes") {

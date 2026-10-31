@@ -33,7 +33,10 @@ import { ehGatilhoDoInstagram } from "@/lib/automation/gatilhos-do-instagram";
 import { camposDeDataDoNegocio } from "@/lib/leads/campos-do-funil";
 import { PASSO_ESPERAR, PASSO_SE } from "@/lib/automation/passos";
 import { ActionConfigForm, type ActionItem } from "@/app/app/webhooks/_components/ActionConfigForm";
-import { ConfigDoGatilhoDoInstagram } from "@/app/app/webhooks/_components/ConfigDoGatilhoDoInstagram";
+import {
+  ConfigDoGatilhoDoInstagram,
+  type RegraAtualNaTela,
+} from "@/app/app/webhooks/_components/ConfigDoGatilhoDoInstagram";
 import {
   CAMPOS_DO_FLUXO,
   CURATED_FIELDS,
@@ -94,11 +97,14 @@ export function PainelDoGatilho({
   etapa,
   onEvento,
   onTela,
+  regraAtual = null,
 }: {
   dados: DadosDoGatilho;
   etapa?: string;
   onEvento: (evento: string) => void;
   onTela: (tela: TelaDoGatilho) => void;
+  /** Nautilus (9916): a automação aberta, para o gatilho de botão poder escolher um botão dela. */
+  regraAtual?: RegraAtualNaTela;
 }) {
   const t = useT();
   const { data: funisRes } = usePipelines();
@@ -169,6 +175,7 @@ export function PainelDoGatilho({
           umaVezPorContato={tela.umaVezPorContato}
           onTela={(instagram) => onTela({ ...tela, instagram })}
           onUmaVezPorContato={(umaVezPorContato) => onTela({ ...tela, umaVezPorContato })}
+          regraAtual={regraAtual}
         />
       ) : null}
 

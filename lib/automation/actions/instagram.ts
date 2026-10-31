@@ -11,12 +11,27 @@
  * resposta pública e uma privada, reservadas em `instagram_comentarios` ANTES
  * de chamar a Meta (duas regras no mesmo comentário não respondem duas vezes);
  * comentário com mais de 7 dias não recebe resposta privada.
+ *
+ * Fase 4 (9916): a DM leva até 3 botões. "Abrir link" passa pelo link
+ * rastreado (`/api/v1/ir/...`, alimenta `fluxo.clicou_no_link`); "continuar
+ * fluxo" é um postback `nautilus:b:<regra>:<botão>`, que volta pelo webhook
+ * como o gatilho `instagram.button_clicked`. A imagem opcional sai antes do
+ * texto, só na DM do Direct: a resposta privada é uma mensagem só.
  */
 import { randomInt } from "node:crypto";
 
-import { ErroDoInstagram, enviarMensagem, respostaPrivada, responderComentario } from "@/lib/channels/instagram/api";
+import {
+  ErroDoInstagram,
+  enviarComBotoes,
+  enviarMensagem,
+  respostaPrivada,
+  responderComentario,
+  type BotaoDeSaida,
+} from "@/lib/channels/instagram/api";
 import { contaPelaSessao } from "@/lib/channels/instagram/conta";
 import { idExternoDoInstagram } from "@/lib/channels/instagram/ids";
+import { configDaDmDoInstagramSchema, payloadDoBotao } from "@/lib/automation/gatilhos-do-instagram";
+import { urlDoLinkRastreado } from "@/lib/automation/link-rastreado";
 import { renderTemplate } from "@/lib/automation/template";
 import type { ActionCtx, ActionExecutor, ActionResultDetail } from "@/lib/automation/types";
 
@@ -114,10 +129,26 @@ async function responderEmPublico(ctx: ActionCtx, config: Record<string, unknown
   }
 }
 
+/** Os botões prontos para a Meta: link rastreado ou postback desta regra. */
+function botoesDeSaida(ctx: ActionCtx, config: Record<string, unknown>, contatoId: string): BotaoDeSaida[] {
+  const lido = configDaDmDoInstagramSchema.safeParse(config);
+  if (!lido.success) return [];
+  return (lido.data.botoes ?? []).map((b): BotaoDeSaida =>
+    b.tipo === "link"
+      ? {
+          tipo: "link",
+          titulo: b.titulo,
+          url: urlDoLinkRastreado({ o: ctx.organizationId, r: ctx.ruleId, b: b.id, c: contatoId, u: b.url! }),
+        }
+      : { tipo: "fluxo", titulo: b.titulo, payload: payloadDoBotao(ctx.ruleId, b.id) },
+  );
+}
+
 async function mandarDm(ctx: ActionCtx, config: Record<string, unknown>): Promise<ActionResultDetail> {
   const tipo = "instagram_send_dm";
   const modelo = typeof config.mensagem === "string" ? config.mensagem : "";
   if (!modelo.trim()) return { type: tipo, status: "failed", error: "missing_config" };
+  const imagem = typeof config.imagem_url === "string" && /^https:\/\//.test(config.imagem_url) ? config.imagem_url : null;
   const guarda = guardaDoContato(ctx);
   if (!guarda.ok) return { type: tipo, status: "skipped", detail: { reason: guarda.motivo } };
   const p = payloadDo(ctx);
@@ -126,6 +157,7 @@ async function mandarDm(ctx: ActionCtx, config: Record<string, unknown>): Promis
   const conta = await contaPelaSessao(ctx.admin, ctx.organizationId, sessao);
   if (!conta) return { type: tipo, status: "failed", error: "instagram_conta_indisponivel" };
   const texto = renderTemplate(modelo, ctx.context).trim();
+  const botoes = botoesDeSaida(ctx, config, guarda.contato.id);
 
   // Veio de comentário: resposta privada, uma por comentário, até 7 dias.
   const commentId = typeof p.comment_id === "string" ? p.comment_id : "";
@@ -135,7 +167,9 @@ async function mandarDm(ctx: ActionCtx, config: Record<string, unknown>): Promis
       return { type: tipo, status: "skipped", detail: { reason: reserva === "antigo" ? "instagram_comentario_antigo" : "instagram_ja_respondido" } };
     }
     try {
-      const mid = await respostaPrivada(conta.token, commentId, texto);
+      const mid = botoes.length
+        ? await enviarComBotoes(conta.token, { comment_id: commentId }, texto, botoes)
+        : await respostaPrivada(conta.token, commentId, texto);
       return { type: tipo, status: "success", detail: { comment_id: commentId, external_id: idExternoDoInstagram(mid) } };
     } catch (err) {
       await devolverReserva(ctx, commentId, "resposta_privada_em");
@@ -148,7 +182,10 @@ async function mandarDm(ctx: ActionCtx, config: Record<string, unknown>): Promis
     (typeof p.igsid === "string" && p.igsid) || guarda.contato.source_metadata?.instagram?.igsid || "";
   if (!igsid) return { type: tipo, status: "skipped", detail: { reason: "instagram_sem_destinatario" } };
   try {
-    const mid = await enviarMensagem(conta.token, igsid, { texto });
+    if (imagem) await enviarMensagem(conta.token, igsid, { anexo: { tipo: "image", url: imagem } });
+    const mid = botoes.length
+      ? await enviarComBotoes(conta.token, { id: igsid }, texto, botoes)
+      : await enviarMensagem(conta.token, igsid, { texto });
     const conversationId = typeof p.conversation_id === "string" ? p.conversation_id : null;
     if (conversationId) {
       // A linha nasce aqui, marcada como da automação; o eco da Meta, com o mesmo

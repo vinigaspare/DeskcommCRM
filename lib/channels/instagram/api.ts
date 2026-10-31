@@ -265,3 +265,36 @@ export async function listarPosts(token: string, limite = 24): Promise<PostDoIns
     publicadoEm: typeof p.timestamp === "string" ? p.timestamp : null,
   }));
 }
+
+export type BotaoDeSaida = { tipo: "link"; titulo: string; url: string } | { tipo: "fluxo"; titulo: string; payload: string };
+
+/**
+ * Texto com até 3 botões (template "button"). `destino` é o id de quem
+ * escreveu, ou o comentário (resposta privada). Botão "fluxo" vira postback: o
+ * toque volta pelo webhook com o `payload`. Limites da Meta: título até 20,
+ * texto até 640.
+ */
+export async function enviarComBotoes(
+  token: string,
+  destino: { id: string } | { comment_id: string },
+  texto: string,
+  botoes: readonly BotaoDeSaida[],
+): Promise<string> {
+  const buttons = botoes.slice(0, 3).map((b) =>
+    b.tipo === "link"
+      ? { type: "web_url", title: b.titulo.slice(0, 20), url: b.url }
+      : { type: "postback", title: b.titulo.slice(0, 20), payload: b.payload },
+  );
+  const d = await lerResposta<{ message_id?: string }>(
+    await fetch(`${GRAPH_DO_INSTAGRAM}/me/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        recipient: destino,
+        message: { attachment: { type: "template", payload: { template_type: "button", text: texto.slice(0, 640), buttons } } },
+      }),
+    }),
+  );
+  if (!d.message_id) throw new ErroDoInstagram("a Meta não devolveu o id da mensagem", null, null, 200);
+  return d.message_id;
+}

@@ -57,6 +57,9 @@ export const PUBLIC_PATHS: RegExp[] = [
   // Instagram ou a própria Meta, sem sessão: o `state` e o `signed_request`
   // assinados são conferidos dentro de cada rota.
   /^\/api\/v1\/canal-instagram\/(retorno|desautorizar|exclusao-de-dados)$/,
+  // Nautilus (9916): o link rastreado dos botões das automações. Quem toca é a
+  // pessoa no celular, sem sessão; o token assinado é conferido na rota.
+  /^\/api\/v1\/ir\/[A-Za-z0-9_.-]+$/,
   /^\/api\/v1\/cron\//,
   // Landing page de captura de clique do Google Ads (migration 0306). Quem
   // chega aqui é o NAVEGADOR de quem clicou no anúncio — nunca tem, e não
