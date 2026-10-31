@@ -1,0 +1,79 @@
+"use client";
+
+/**
+ * NAUTILUS: O COPILOTO AO LADO DA CONVERSA (Etapa 6, direção A).
+ *
+ * Mostra o que o agente de IA anotou nesta conversa: o que aconteceu e o
+ * próximo passo (`GET /api/v1/conversations/:id/copiloto`). Nada aqui é texto
+ * escrito pela tela: sem anotação, o bloco diz que a IA ainda não anotou nada.
+ * Só aparece com a interface nova ligada.
+ */
+import { useQuery } from "@tanstack/react-query";
+
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import { useT } from "@/hooks/i18n/useT";
+import { apiClient } from "@/lib/api/client";
+import type { DadosDoCopiloto } from "@/lib/nautilus/copiloto";
+import { Sparkle } from "@/lib/ui/icons";
+
+export function useCopiloto(conversationId: string | null) {
+  return useQuery({
+    queryKey: ["copiloto", conversationId],
+    enabled: !!conversationId,
+    staleTime: 30_000,
+    queryFn: async () =>
+      (await apiClient.get<{ data: DadosDoCopiloto }>(`/api/v1/conversations/${conversationId}/copiloto`)).data,
+  });
+}
+
+export function Copiloto({ conversationId }: { conversationId: string }) {
+  const t = useT();
+  const tag = useTagDeIdioma();
+  const { data, isLoading, isError } = useCopiloto(conversationId);
+  const vazio = !data?.resumo && !data?.proximo_passo;
+  const quando = data?.anotado_em
+    ? new Date(data.anotado_em).toLocaleString(tag, {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
+  return (
+    <section data-testid="copiloto" aria-labelledby="copiloto-titulo" className="space-y-2">
+      <h3 id="copiloto-titulo" className="flex items-center gap-1.5 text-xs font-semibold text-text">
+        <Sparkle size={14} aria-hidden className="text-[var(--color-ia,var(--color-accent))]" />
+        {t("Copiloto")}
+      </h3>
+      {isLoading ? (
+        <div className="h-20 animate-pulse rounded-lg bg-surface-elevated" aria-hidden />
+      ) : isError ? (
+        <p className="text-xs text-muted-foreground">{t("Não foi possível carregar o Copiloto.")}</p>
+      ) : vazio ? (
+        <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
+          {t("A IA ainda não anotou nada nesta conversa.")}
+        </p>
+      ) : (
+        <div className="space-y-2 rounded-lg bg-[var(--color-ia-soft,var(--color-surface-elevated))] p-3 text-sm">
+          {data?.resumo && (
+            <div>
+              <p className="text-xs font-semibold text-muted-foreground">{t("O que aconteceu")}</p>
+              <p className="mt-0.5 whitespace-pre-wrap break-words">{data.resumo}</p>
+            </div>
+          )}
+          {data?.proximo_passo && (
+            <div>
+              <p className="text-xs font-semibold text-muted-foreground">{t("Próximo passo")}</p>
+              <p className="mt-0.5 whitespace-pre-wrap break-words">{data.proximo_passo}</p>
+            </div>
+          )}
+          {quando && (
+            <p className="text-[11px] text-muted-foreground">
+              {t("Anotado pelo agente de IA em")} {quando}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

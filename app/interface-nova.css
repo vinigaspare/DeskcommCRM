@@ -100,3 +100,9 @@ html:has([data-interface-nova])[data-theme="dark"] {
   --color-ia: #a593ff;
   --color-ia-soft: #231f38;
 }
+
+/* Etapa 6: o topo da conversa mostra só a ação principal até "Mais ações"
+   (components/inbox/ConversationHeader.tsx marca quem fica à vista). */
+html:has([data-interface-nova]) [data-acoes-recolhidas] > :not([data-acao-principal]):not([data-mais-acoes]) {
+  display: none;
+}

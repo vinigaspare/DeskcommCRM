@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { JanelaSelo } from "@/components/inbox/JanelaSelo";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
-import { Phone, ArrowRight, MagnifyingGlass } from "@/lib/ui/icons";
+import { Phone, ArrowRight, MagnifyingGlass, CaretDown, CaretUp } from "@/lib/ui/icons";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
 import { useReleaseConversation } from "@/hooks/inbox/useReleaseConversation";
@@ -47,6 +47,7 @@ import type { ConversationWithContact } from "@/hooks/inbox/useConversationsReal
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
 import { rotuloDoCanalDaConversa } from "@/lib/channels/estado";
+import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 
 interface Props {
   conversation: ConversationWithContact;
@@ -116,6 +117,10 @@ export function ConversationHeader({
   const automaticoDaOrg = useAutomaticoAtivo();
   const [reassignOpen, setReassignOpen] = useState(false);
   const [confirmFecharOpen, setConfirmFecharOpen] = useState(false);
+  // Nautilus (interface nova, Etapa 6): a barra mostra a ação principal e
+  // recolhe o resto atrás de "Mais ações"; nada sai da tela, só fica a um toque.
+  const interfaceNova = useInterfaceNova();
+  const [maisAcoesAbertas, setMaisAcoesAbertas] = useState(false);
   const [confirmArquivarOpen, setConfirmArquivarOpen] = useState(false);
   const [confirmPessoalOpen, setConfirmPessoalOpen] = useState(false);
 
@@ -346,13 +351,16 @@ export function ConversationHeader({
           deixa o último botão fora da máscara quando rolado até o fim. Tudo
           `max-md:` — no computador encolher a janela não é teclado. */}
       <div className="flex min-w-0 flex-col items-end gap-1 max-md:w-full max-md:items-stretch max-md:group-data-[teclado-aberto]/conversa:hidden">
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5 max-md:flex-nowrap max-md:overflow-x-auto max-md:pb-1 max-md:pr-8 max-md:[&>*]:shrink-0 max-md:[mask-image:linear-gradient(to_right,black_calc(100%_-_2rem),transparent)]">
+      <div
+        data-acoes-recolhidas={interfaceNova && !maisAcoesAbertas ? "" : undefined}
+        className="flex min-w-0 flex-wrap items-center gap-1.5 max-md:flex-nowrap max-md:overflow-x-auto max-md:pb-1 max-md:pr-8 max-md:[&>*]:shrink-0 max-md:[mask-image:linear-gradient(to_right,black_calc(100%_-_2rem),transparent)]">
         {/* Primeira da barra e sem rótulo escrito: é ferramenta de LEITURA, não
             ação de atendimento, e não muda de lugar com o estado da conversa.
             Só o ícone porque a barra já quebrou a caixa útil em 1280px uma vez
             (ver o comentário do interruptor abaixo). */}
         {onBuscar && (
           <Button
+            data-acao-principal=""
             ref={botaoBuscaRef}
             size="sm"
             variant="ghost"
@@ -411,6 +419,7 @@ export function ConversationHeader({
             // No celular, a ação que a pessoa veio fazer abre a fileira — sem
             // rolar para achá-la. Só CSS: a ordem do DOM não muda.
             className="max-md:order-first"
+            data-acao-principal=""
             disabled={claim.isPending}
             // O rótulo NÃO muda (é contrato: `inbox-header-nao-trava` e o
             // dicionário de espanhol o citam). O que faltava era a consequência
@@ -538,7 +547,7 @@ export function ConversationHeader({
             {t("Fechar")}
           </Button>
         )}
-        {encerrada && <Button size="sm" variant="outline" disabled={reopen.isPending}
+        {encerrada && <Button size="sm" variant="outline" data-acao-principal="" disabled={reopen.isPending}
           // GUIA CURTA (#3003): o par de "Fechar" precisa da mesma clareza — o
           // rótulo não diz que a conversa volta a ser atendida.
           title={t("Reabre o atendimento desta conversa, que estava encerrada.")}
@@ -619,6 +628,18 @@ export function ConversationHeader({
               {t("Ver contato")}
               <ArrowRight size={12} weight="regular" aria-hidden />
             </Link>
+          </Button>
+        )}
+        {interfaceNova && (
+          <Button
+            size="sm"
+            variant="ghost"
+            data-mais-acoes=""
+            aria-expanded={maisAcoesAbertas}
+            onClick={() => setMaisAcoesAbertas((aberto) => !aberto)}
+          >
+            {maisAcoesAbertas ? t("Menos ações") : t("Mais ações")}
+            {maisAcoesAbertas ? <CaretUp size={12} aria-hidden /> : <CaretDown size={12} aria-hidden />}
           </Button>
         )}
       </div>

@@ -8,12 +8,35 @@ interface Props {
   conversationId: string;
   onDraft: (text: string) => void;
   disabled?: boolean;
+  /** Nautilus (interface nova): botão com o texto escrito, não só o ícone. */
+  rotulado?: boolean;
 }
 
 /** Onda 5.1: botão "Sugerir resposta" — gera rascunho via agente publicado, sem enviar. */
-export function DraftReplyButton({ conversationId, onDraft, disabled }: Props) {
+export function DraftReplyButton({ conversationId, onDraft, disabled, rotulado = false }: Props) {
   const t = useT();
   const mutation = useDraftReply();
+
+  if (rotulado) {
+    return (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="shrink-0"
+        aria-busy={mutation.isPending}
+        disabled={disabled || mutation.isPending}
+        onClick={() => {
+          mutation.mutate(conversationId, {
+            onSuccess: (res) => onDraft(res.data.draft),
+          });
+        }}
+      >
+        <Sparkle size={16} aria-hidden />
+        {mutation.isPending ? t("Escrevendo...") : t("Sugerir resposta")}
+      </Button>
+    );
+  }
 
   return (
     <Button

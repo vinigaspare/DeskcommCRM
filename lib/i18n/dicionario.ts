@@ -19013,6 +19013,15 @@ export const DICIONARIO: Traducoes = {
   "O evento não trouxe um comentário para responder. Esta ação só funciona com o gatilho de comentário no Instagram.": { es: "El evento no trajo un comentario para responder. Esta acción solo funciona con el disparador de comentario en Instagram." },
   "Não havia para quem mandar a DM: o evento não trouxe a conta do Instagram de quem comentou ou escreveu.": { es: "No había a quién enviar el DM: el evento no trajo la cuenta de Instagram de quien comentó o escribió." },
   "A Meta derrubou o acesso desta conta. Conecte de novo em Configurações › Instagram.": { es: "Meta cortó el acceso de esta cuenta. Conéctala de nuevo en Configuración › Instagram." },
+  // Nautilus: a Inbox da interface nova (Copiloto, sugestão da IA, Mais ações).
+  "A IA escreve a resposta e você revisa antes de enviar.": { es: "La IA escribe la respuesta y tú la revisas antes de enviar." },
+  "Menos ações": { es: "Menos acciones" },
+  "Escrevendo...": { es: "Escribiendo..." },
+  "Copiloto": { es: "Copiloto" },
+  "Não foi possível carregar o Copiloto.": { es: "No fue posible cargar el Copiloto." },
+  "A IA ainda não anotou nada nesta conversa.": { es: "La IA todavía no anotó nada en esta conversación." },
+  "O que aconteceu": { es: "Lo que pasó" },
+  "Anotado pelo agente de IA em": { es: "Anotado por el agente de IA el" },
   // Nautilus: o menu da interface nova (lib/nautilus/menu-novo.ts).
   "Menu principal": { es: "Menú principal" },
   "Telas de": { es: "Pantallas de" },
