@@ -6,6 +6,8 @@ import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { apiClient } from "@/lib/api/client";
 import { GATILHO_DE_DATA_DO_FUNIL } from "@/lib/automation/gatilho-de-data-do-funil";
 import { GATILHO_ETAPA_PARADA, GATILHO_SILENCIO } from "@/lib/automation/gatilhos-de-tempo";
+import { GATILHO_DE_COMENTARIO, GATILHO_DE_DM } from "@/lib/automation/gatilhos-do-instagram";
+import { palavrasDoTexto } from "@/lib/automation/tela-do-gatilho-do-instagram";
 import { OPERADORES_SEM_VALOR } from "@/lib/automation/conditions";
 import { PASSO_ESPERAR, PASSO_SE, textoDaEspera } from "@/lib/automation/passos";
 import { SAIDA_DEPOIS, type DadosDaCaixa, type ExtrasDaTela, type TipoDeCaixa } from "@/lib/automation/desenho-da-regra";
@@ -19,6 +21,7 @@ import { usePipelineStages, usePipelines, useWebhookSources } from "@/hooks/webh
 import type { PlanoDeTarefas } from "@/lib/tarefas/plano";
 import { CAMPOS_DO_FLUXO, CURATED_FIELDS, OP_LABELS, type Op } from "@/app/app/webhooks/_components/RuleEditor";
 import { ACTION_LABELS, TRIGGER_LABELS, type ActionType, type TriggerEvent } from "@/app/app/webhooks/_components/labels";
+import { ROTULO_DA_ORIGEM } from "@/app/app/webhooks/_components/ConfigDoGatilhoDoInstagram";
 
 import { VISUAL_DAS_CONDICOES, VISUAL_DO_GATILHO, visualDaAcao } from "./visual";
 
@@ -125,6 +128,18 @@ function DescricaoDaAcao({ tipo, config }: { tipo: string; config: Record<string
     }
     case "call_webhook":
       return <>{cfg(config, "url").trim() || t("Informe o endereço")}</>;
+    // Nautilus (9915): a primeira resposta, e quantas mais são sorteadas com ela.
+    case "instagram_reply_comment": {
+      const respostas = Array.isArray(config.respostas)
+        ? (config.respostas as unknown[]).map(String).filter((r) => r.trim())
+        : [];
+      if (respostas.length === 0) return <>{t("Escreva pelo menos uma resposta")}</>;
+      return <>{respostas.length > 1 ? `“${respostas[0]}” +${respostas.length - 1}` : `“${respostas[0]}”`}</>;
+    }
+    case "instagram_send_dm": {
+      const texto = cfg(config, "mensagem").trim();
+      return <>{texto ? `“${texto}”` : t("Escreva a mensagem")}</>;
+    }
     case "create_task": {
       const titulo = cfg(config, "titulo").trim() || t("Sem título");
       const dias = typeof config.vence_em_dias === "number" ? config.vence_em_dias : 0;
@@ -168,6 +183,17 @@ function DescricaoDoGatilho({ dados }: { dados: Extract<DadosDaCaixa, { kind: "g
     detalhe = campo ? `${campo.label} · N = ${dados.tela.data.dias}` : t("Escolha o funil e o campo de data");
   } else if (evento === GATILHO_SILENCIO || evento === GATILHO_ETAPA_PARADA) {
     detalhe = `N = ${dados.tela.tempo.dias}`;
+  } else if (evento === GATILHO_DE_COMENTARIO || evento === GATILHO_DE_DM) {
+    // Nautilus (9915): de onde vem (posts ou origem) e as palavras, se houver.
+    const { posts, palavras, origem } = dados.tela.instagram;
+    const onde =
+      evento === GATILHO_DE_COMENTARIO
+        ? posts.length === 0
+          ? t("Qualquer post")
+          : `${posts.length} ${posts.length === 1 ? t("post") : t("posts")}`
+        : t(ROTULO_DA_ORIGEM[origem]);
+    const lista = palavrasDoTexto(palavras);
+    detalhe = lista.length ? `${onde} · “${lista.join(", ")}”` : onde;
   }
   return <>{detalhe ? `${rotulo} · ${detalhe}` : rotulo}</>;
 }

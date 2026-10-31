@@ -17,7 +17,10 @@ export type ActionType =
   | "create_task"
   | "apply_task_plan"
   // #2642 — o único destino que não é o lead: a EQUIPE.
-  | "notify_team";
+  | "notify_team"
+  // Nautilus (9915): as duas ações do Instagram.
+  | "instagram_reply_comment"
+  | "instagram_send_dm";
 
 export const TRIGGER_LABELS: Record<TriggerEvent, string> = {
   "lead.created": "Quando entrar um contato novo (webhook)",
@@ -64,6 +67,10 @@ export const TRIGGER_LABELS: Record<TriggerEvent, string> = {
   // funil) ficam embaixo, na configuração da regra.
   "lead.silent_for": "Quando ficar N dias sem mensagem",
   "lead.stage_stale": "Quando um lead ficar N dias na mesma etapa",
+  // Nautilus (9915): os gatilhos do Instagram. Post, palavras e origem ficam
+  // embaixo, na configuração do gatilho.
+  "instagram.comment_received": "Comentário no Instagram",
+  "instagram.dm_received": "DM no Instagram",
 };
 
 export const ACTION_LABELS: Record<ActionType, string> = {
@@ -86,4 +93,27 @@ export const ACTION_LABELS: Record<ActionType, string> = {
   // "WhatsApp" porque quem recebe é o WhatsApp cadastrado em Avisos, e quem
   // lê a lista precisa saber que quem recebe é GENTE DA CASA, não o cliente.
   notify_team: "Mensagem para a equipe (resumo do negócio ganho)",
+  // Nautilus (9915): "(público)" porque a resposta aparece no post, para todo
+  // mundo; a conversa privada é a DM.
+  instagram_reply_comment: "Responder o comentário (público)",
+  instagram_send_dm: "Mandar DM no Instagram",
 };
+
+export const MENSAGEM_SO_NO_COMENTARIO = "Esta ação só funciona com o gatilho de comentário no Instagram.";
+export const MENSAGEM_SO_NO_INSTAGRAM = "Esta ação só funciona com os gatilhos do Instagram.";
+
+/**
+ * Nautilus (9915): as ações do Instagram só funcionam nos gatilhos do
+ * Instagram, porque é o evento que traz o comentário e a conta que responde.
+ * Responder o comentário só existe no gatilho de comentário. Devolve a frase
+ * da trava, ou `null` quando a ação cabe no gatilho.
+ */
+export function travaDaAcaoDoInstagram(evento: string, tipo: string): string | null {
+  if (tipo === "instagram_reply_comment") {
+    return evento === "instagram.comment_received" ? null : MENSAGEM_SO_NO_COMENTARIO;
+  }
+  if (tipo === "instagram_send_dm") {
+    return evento === "instagram.comment_received" || evento === "instagram.dm_received" ? null : MENSAGEM_SO_NO_INSTAGRAM;
+  }
+  return null;
+}

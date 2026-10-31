@@ -30,7 +30,7 @@ import {
   type FollowupFlowPointerRow,
 } from "@/hooks/followup/useFollowupFlows";
 import type { PlanoDeTarefas } from "@/lib/tarefas/plano";
-import { CaretDown, CaretUp, Pause, Play, X } from "@/lib/ui/icons";
+import { CaretDown, CaretUp, Pause, Play, Plus, Trash, X } from "@/lib/ui/icons";
 
 /**
  * #2041 — uma pessoa fixa (a forma de sempre, sem `modo`) ou um rodízio, em que
@@ -93,7 +93,10 @@ export type ActionItem =
   // isso não existe campo de número, de endereço, de pessoa nem de canal: a
   // configuração guarda só o canal, e é o executor que lê o destino
   // cadastrado. Mesmos campos do schema da API.
-  | { type: "notify_team"; config: { canal: "whatsapp" } };
+  | { type: "notify_team"; config: { canal: "whatsapp" } }
+  // Nautilus (9915): as ações do Instagram. Mesmos campos do schema da API.
+  | { type: "instagram_reply_comment"; config: { respostas: string[] } }
+  | { type: "instagram_send_dm"; config: { mensagem: string } };
 
 export function defaultActionConfig(type: ActionItem["type"]): ActionItem {
   switch (type) {
@@ -140,6 +143,11 @@ export function defaultActionConfig(type: ActionItem["type"]): ActionItem {
     // por isso o `config` guarda apenas o canal (o schema exige o literal).
     case "notify_team":
       return { type, config: { canal: "whatsapp" } };
+    // Nautilus (9915): nasce com uma resposta em branco para o campo aparecer.
+    case "instagram_reply_comment":
+      return { type, config: { respostas: [""] } };
+    case "instagram_send_dm":
+      return { type, config: { mensagem: "" } };
   }
 }
 
@@ -1167,6 +1175,82 @@ function NotifyTeamForm() {
   );
 }
 
+/** O teto do schema (`instagram_reply_comment.respostas`). */
+const MAXIMO_DE_RESPOSTAS = 10;
+
+/**
+ * Nautilus (9915): as respostas públicas ao comentário. Uma é sorteada a cada
+ * comentário, para a conta não repetir a mesma frase em todo post.
+ */
+function InstagramReplyCommentForm({ config, onChange }: FormProps<{ respostas: string[] }>) {
+  const t = useT();
+  const respostas = config.respostas.length > 0 ? config.respostas : [""];
+  const trocar = (idx: number, texto: string) =>
+    onChange({ respostas: respostas.map((r, i) => (i === idx ? texto : r)) });
+  const remover = (idx: number) => onChange({ respostas: respostas.filter((_, i) => i !== idx) });
+  const cabeMais = respostas.length < MAXIMO_DE_RESPOSTAS;
+  return (
+    <div className="space-y-2">
+      <Label>{t("Respostas")}</Label>
+      {respostas.map((resposta, idx) => (
+        <div key={idx} className="flex items-start gap-2">
+          <Textarea
+            rows={2}
+            maxLength={1000}
+            value={resposta}
+            onChange={(e) => trocar(idx, e.target.value)}
+            placeholder={t("Te mandei no Direct, {{nome}}!")}
+            aria-label={`${t("Resposta")} ${idx + 1}`}
+          />
+          {respostas.length > 1 ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => remover(idx)}
+              aria-label={`${t("Remover resposta")} ${idx + 1}`}
+            >
+              <Trash size={16} aria-hidden />
+            </Button>
+          ) : null}
+        </div>
+      ))}
+      {cabeMais ? (
+        <Button type="button" variant="secondary" size="sm" onClick={() => onChange({ respostas: [...respostas, ""] })}>
+          <Plus size={14} aria-hidden />
+          {t("Adicionar resposta")}
+        </Button>
+      ) : null}
+      <p className="text-xs text-muted-foreground">
+        {t("Uma resposta é sorteada a cada comentário. Use {{nome}} para o nome.")}
+      </p>
+    </div>
+  );
+}
+
+/** Nautilus (9915): a DM. De comentário sai como resposta privada; do Direct, como DM. */
+function InstagramSendDmForm({ config, onChange }: FormProps<{ mensagem: string }>) {
+  const t = useT();
+  return (
+    <div className="space-y-1">
+      <Label htmlFor="dm-do-instagram">{t("Mensagem")}</Label>
+      <Textarea
+        id="dm-do-instagram"
+        rows={4}
+        maxLength={1000}
+        value={config.mensagem}
+        onChange={(e) => onChange({ mensagem: e.target.value })}
+        placeholder={t("Oi {{nome}}, aqui está o link que você pediu:")}
+      />
+      <p className="text-xs text-muted-foreground">
+        {t(
+          "Se a regra veio de comentário, sai como resposta privada (uma por comentário, até 7 dias). Se veio do Direct, sai dentro da janela de 24 h.",
+        )}
+      </p>
+    </div>
+  );
+}
+
 export function ActionConfigForm({
   action,
   onChange,
@@ -1247,5 +1331,19 @@ export function ActionConfigForm({
       );
     case "notify_team":
       return <NotifyTeamForm />;
+    case "instagram_reply_comment":
+      return (
+        <InstagramReplyCommentForm
+          config={action.config}
+          onChange={(config) => onChange({ type: action.type, config })}
+        />
+      );
+    case "instagram_send_dm":
+      return (
+        <InstagramSendDmForm
+          config={action.config}
+          onChange={(config) => onChange({ type: action.type, config })}
+        />
+      );
   }
 }

@@ -99,3 +99,20 @@ export async function contaDaEmpresa(
   const { data } = await q.limit(1).maybeSingle();
   return montar(admin, data);
 }
+
+/** A conta pela sessão do canal (as automações carregam `channel_session_id` no evento). */
+export async function contaPelaSessao(
+  admin: SupabaseClient,
+  organizationId: string,
+  sessionId: string,
+): Promise<ContaConectada | null> {
+  const { data } = await admin
+    .from("channel_sessions")
+    .select(COLUNAS_DA_CONTA)
+    .eq("organization_id", organizationId)
+    .eq("provider", CHANNEL_PROVIDER_INSTAGRAM)
+    .eq("id", sessionId)
+    .is("archived_at", null)
+    .maybeSingle();
+  return montar(admin, data);
+}

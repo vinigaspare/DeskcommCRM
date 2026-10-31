@@ -21,6 +21,7 @@ import type { ServiceBoundary } from "@/lib/atendimento/fronteira";
  * legado continua recusado: é o mesmo fato que o moveLeadHandler já emite com
  * `crm_lead`, e aceitá-lo entregaria o webhook duas vezes.
  */
+import { eventoCasaComGatilhoDoInstagram } from "./gatilhos-do-instagram";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { evaluateConditions, type Conditions } from "@/lib/automation/conditions";
@@ -551,6 +552,10 @@ export async function runAutomationForEvent(
       typeof configuredSourceId === "string" &&
       configuredSourceId !== webhookSourceId
     ) {
+      return false;
+    }
+    // Nautilus (9915): post, palavra inteira e origem da DM dos gatilhos do Instagram.
+    if (!eventoCasaComGatilhoDoInstagram(row.event_type, rule.trigger_config, (row.payload ?? {}) as Record<string, unknown>)) {
       return false;
     }
     if (!evaluateConditions(rule.conditions ?? [], context)) return false;

@@ -276,6 +276,22 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
     "O servidor recusou o endereço de quem envia. Confira o remetente em Admin › E-mail.",
   dominio_nao_verificado:
     "O domínio do remetente não está verificado na Resend. Verifique o domínio na conta Resend e tente de novo.",
+  /* Nautilus (9915): as ações do Instagram. Nascem em
+     lib/automation/actions/instagram.ts, como `detail.reason` (pulou) ou como
+     `error` (falhou). */
+  instagram_comentario_antigo:
+    "O comentário tem mais de 7 dias, e a Meta não aceita resposta privada depois disso. Nada foi enviado.",
+  instagram_conta_indisponivel:
+    "A conta do Instagram desta automação não está mais conectada. Conecte de novo em Configurações › Instagram.",
+  instagram_erro_da_meta: "O Instagram recusou o envio. Tente de novo em instantes.",
+  instagram_fora_da_janela:
+    "A pessoa não falou com a conta nas últimas 24 h, e a Meta só aceita DM dentro dessa janela. Nada foi enviado.",
+  instagram_ja_respondido: "Este comentário já recebeu resposta, então nada foi enviado de novo.",
+  instagram_sem_comentario:
+    "O evento não trouxe um comentário para responder. Esta ação só funciona com o gatilho de comentário no Instagram.",
+  instagram_sem_destinatario:
+    "Não havia para quem mandar a DM: o evento não trouxe a conta do Instagram de quem comentou ou escreveu.",
+  instagram_token_invalido: "A Meta derrubou o acesso desta conta. Conecte de novo em Configurações › Instagram.",
 };
 
 function explicacaoDe(

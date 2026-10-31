@@ -38,6 +38,12 @@ import {
   configDoSilencio,
   type DirecaoDoSilencio,
 } from "@/lib/automation/gatilhos-de-tempo";
+import { ehGatilhoDoInstagram } from "@/lib/automation/gatilhos-do-instagram";
+import {
+  telaDoInstagram,
+  triggerConfigDoInstagram,
+  type TelaDoInstagram,
+} from "@/lib/automation/tela-do-gatilho-do-instagram";
 import {
   MENSAGEM_DO_LACO_DE_LEAD,
   MENSAGEM_DO_RODIZIO_FORA_DO_LUGAR,
@@ -134,6 +140,11 @@ export type TelaDoGatilho = {
   umaVezPorContato: boolean;
   data: { pipeline_id: string; campo: string; dias: string };
   tempo: { dias: string; direcao: DirecaoDoSilencio; proteger_pela_agenda: boolean };
+  /**
+   * Nautilus (9915): posts, palavras e origem dos gatilhos do Instagram. O
+   * limite por pessoa é o mesmo `umaVezPorContato` acima.
+   */
+  instagram: TelaDoInstagram;
 };
 
 export type AcaoDaRegra = { type: string; config: Record<string, unknown> };
@@ -246,6 +257,9 @@ export const PROBLEMA_DO_CAMPO: Record<string, string> = {
   unidade: "Escolha minutos, horas ou dias.",
   condicoes: "Complete as condições da ramificação: campo, operador e valor.",
   combinar: "Escolha se valem todas as condições ou qualquer uma.",
+  // Nautilus (9915): as ações do Instagram.
+  respostas: "Escreva cada resposta, ou remova a que ficou em branco. São de 1 a 10.",
+  mensagem: "Escreva a mensagem.",
 };
 
 /* ───────────────────────── gatilho ───────────────────────── */
@@ -278,6 +292,7 @@ export function telaDoGatilho(config: unknown): TelaDoGatilho {
       direcao: silencio ? silencio.direcao : "da_equipe",
       proteger_pela_agenda: tempo ? tempo.proteger_pela_agenda : false,
     },
+    instagram: telaDoInstagram(config),
   };
 }
 
@@ -313,6 +328,15 @@ export function triggerConfigDaTela(
         ...(evento === GATILHO_SILENCIO ? { direcao: tela.tempo.direcao } : {}),
         proteger_pela_agenda: tela.tempo.proteger_pela_agenda,
       },
+    });
+  }
+  if (ehGatilhoDoInstagram(evento)) {
+    // As chaves que a tela desenha saem do guardado antes do merge: apagar as
+    // palavras na caixa precisa apagá-las na regra.
+    return triggerConfigDoInstagram({
+      ...base,
+      tela: tela.instagram,
+      umaVezPorContato: tela.umaVezPorContato,
     });
   }
   if (evento === "lead.created") {

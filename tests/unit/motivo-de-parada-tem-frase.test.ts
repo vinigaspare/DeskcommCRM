@@ -152,6 +152,21 @@ const ORIGENS: DeclaracaoDeOrigem[] = [
       "o veredito do destinatário (sem contato, bloqueado, opt-out, sem e-mail, responsável sem e-mail) chega à tela pelo `reason` do resultado; os códigos possíveis são escritos nos retornos de `resolverDestinatario`, no próprio produtor",
     produtor: { arquivo: "lib/automation/actions/send-email.ts" },
   },
+  // Nautilus (9915): as ações do Instagram.
+  {
+    arquivo: "lib/automation/actions/instagram.ts",
+    expressao: "guarda.motivo",
+    porque:
+      "a guarda do contato da DM (sem contato, bloqueado, opt-out) devolve o código como `reason` do resultado; os códigos são os literais de `guardaDoContato`, no próprio produtor",
+    produtor: { arquivo: "lib/automation/actions/instagram.ts" },
+  },
+  {
+    arquivo: "lib/automation/actions/instagram.ts",
+    expressao: 'reserva === "antigo" ? "instagram_comentario_antigo" : "instagram_ja_respondido"',
+    porque:
+      "a reserva da resposta privada escolhe entre comentário antigo (mais de 7 dias) e já respondido; os dois literais estão no próprio produtor",
+    produtor: { arquivo: "lib/automation/actions/instagram.ts" },
+  },
 ];
 
 describe("o mapa de frases e o código que emite os motivos não podem divergir", () => {

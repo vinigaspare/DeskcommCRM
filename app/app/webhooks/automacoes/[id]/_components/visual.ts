@@ -6,7 +6,9 @@ import {
   EnvelopeSimple,
   FlowArrow,
   Funnel,
+  InstagramLogo,
   GitBranch,
+  ChatCircle,
   ClockCountdown,
   Kanban,
   ListChecks,
@@ -72,6 +74,10 @@ export const VISUAL_DA_ACAO: Record<ActionType, VisualDaCaixa> = {
   // duas vizinhas de mensagem. Entrada exigida pelo Record<ActionType, …> da
   // main (o tipo ganhou `notify_team` neste PR).
   notify_team: { icon: UsersThree, paleta: "Mensagem para a equipe", ...SUCESSO },
+  // Nautilus (9915): as duas ações do Instagram. SUCESSO porque enviam, como as
+  // outras de mensagem; o ícone separa o comentário público da conversa.
+  instagram_reply_comment: { icon: ChatCircle, paleta: "Responder comentário", ...SUCESSO },
+  instagram_send_dm: { icon: InstagramLogo, paleta: "DM no Instagram", ...SUCESSO },
 };
 
 /** A ordem da paleta: a mesma do seletor "Adicionar ação" do editor de hoje. */

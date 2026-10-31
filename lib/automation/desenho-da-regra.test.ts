@@ -530,3 +530,93 @@ describe("o limite de uma vez por contato sobrevive ao desenho (#2974)", () => {
     expect(corpoDoDesenho({ nome: "x", desenho: desenhoDaRegra(regra), regraGravada: regra }).trigger_config).toEqual({});
   });
 });
+
+/**
+ * Nautilus (9915): os gatilhos do Instagram pelo desenho. A caixa do gatilho
+ * desenha posts, palavras, origem e o limite por pessoa; abrir e salvar sem
+ * mexer devolve o mesmo `trigger_config`, e apagar na caixa apaga na regra (o
+ * merge do `configAoSalvarDaTela` não pode devolver a chave guardada).
+ */
+describe("os gatilhos do Instagram fecham a volta pelo desenho (9915)", () => {
+  const MIDIA_A = "17900000000000001";
+  const MIDIA_B = "17900000000000002";
+  const dmNoInstagram = { type: "instagram_send_dm", config: { mensagem: "Oi {{nome}}, segue o guia." } };
+  const regraDoInstagram = (trigger_event: string, trigger_config: Record<string, unknown>): RegraGravada => ({
+    trigger_event,
+    trigger_config,
+    conditions: [{ field: "event.text", op: "contains", value: "guia" }],
+    actions: [
+      { type: "instagram_reply_comment", config: { respostas: ["Te mandei no Direct!", "Olha o Direct, {{nome}}"] } },
+      dmNoInstagram,
+    ],
+  });
+  const telaDoGatilho = (desenho: Desenho) => {
+    const caixa = desenho.caixas[0]!;
+    if (caixa.data.kind !== "gatilho") throw new Error("a primeira caixa é o gatilho");
+    return caixa.data.tela;
+  };
+
+  it("⭐ comentário: abrir e salvar sem mexer devolve o mesmo trigger_config, e passa no schema", () => {
+    const config = { media_ids: [MIDIA_A, MIDIA_B], palavras: ["guia", "quero o guia"], uma_vez_por_contato: true };
+    const regra = regraDoInstagram("instagram.comment_received", config);
+    const desenho = desenhoDaRegra(regra);
+    expect(telaDoGatilho(desenho).instagram).toEqual({
+      posts: [MIDIA_A, MIDIA_B],
+      palavras: "guia\nquero o guia",
+      origem: "qualquer",
+    });
+    expect(telaDoGatilho(desenho).umaVezPorContato).toBe(true);
+
+    const corpo = corpoDoDesenho({ nome: "Guia por comentário", desenho, regraGravada: regra });
+    expect(corpo.trigger_config).toEqual(config);
+    expect(corpo.actions).toEqual(regra.actions);
+    expect(createAutomationRuleSchema.safeParse(corpo).success).toBe(true);
+    expect(validarDesenho({ nome: "Guia por comentário", desenho, regraGravada: regra }).ok).toBe(true);
+  });
+
+  it("⭐ DM: origem, palavras e o limite voltam iguais", () => {
+    const config = { palavras: ["preço"], origem: "resposta_story", uma_vez_por_contato: false };
+    const regra = { ...regraDoInstagram("instagram.dm_received", config), actions: [dmNoInstagram] };
+    const desenho = desenhoDaRegra(regra);
+    expect(telaDoGatilho(desenho).instagram.origem).toBe("resposta_story");
+    const corpo = corpoDoDesenho({ nome: "Preço pelo story", desenho, regraGravada: regra });
+    expect(corpo.trigger_config).toEqual(config);
+    expect(createAutomationRuleSchema.safeParse(corpo).success).toBe(true);
+  });
+
+  it("apagar posts e palavras na caixa tira as chaves da regra, sem gravar lista vazia", () => {
+    const regra = regraDoInstagram("instagram.comment_received", {
+      media_ids: [MIDIA_A],
+      palavras: ["guia"],
+      uma_vez_por_contato: true,
+    });
+    const desenho = desenhoDaRegra(regra);
+    const tela = telaDoGatilho(desenho);
+    tela.instagram = { ...tela.instagram, posts: [], palavras: "  \n , " };
+    tela.umaVezPorContato = false;
+    expect(corpoDoDesenho({ nome: "x", desenho, regraGravada: regra }).trigger_config).toEqual({
+      uma_vez_por_contato: false,
+    });
+  });
+
+  it("palavras por vírgula ou por linha viram uma lista sem repetidas", () => {
+    const regra = regraDoInstagram("instagram.comment_received", {});
+    const desenho = desenhoDaRegra(regra);
+    telaDoGatilho(desenho).instagram.palavras = "guia, ebook\nguia\n quero o guia ";
+    expect(corpoDoDesenho({ nome: "x", desenho, regraGravada: regra }).trigger_config).toEqual({
+      palavras: ["guia", "ebook", "quero o guia"],
+      uma_vez_por_contato: false,
+    });
+  });
+
+  it("resposta em branco é recusada na caixa da ação, com a frase do campo", () => {
+    const regra = {
+      ...regraDoInstagram("instagram.comment_received", {}),
+      actions: [{ type: "instagram_reply_comment", config: { respostas: ["Te mandei no Direct!", ""] } }],
+    };
+    const resultado = validarDesenho({ nome: "x", desenho: desenhoDaRegra(regra), regraGravada: regra });
+    expect(resultado.ok).toBe(false);
+    if (resultado.ok) return;
+    expect(resultado.problemas.map((p) => p.mensagem)).toContain(PROBLEMA_DO_CAMPO.respostas);
+  });
+});

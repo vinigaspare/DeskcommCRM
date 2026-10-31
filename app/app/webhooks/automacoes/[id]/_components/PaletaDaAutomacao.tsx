@@ -4,7 +4,13 @@ import { Button } from "@/components/ui/button";
 import { acoesQueFechamLaco, MENSAGEM_DO_LACO_DE_LEAD } from "@/lib/schemas/webhooks";
 import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
-import { ACTION_LABELS, type ActionType } from "@/app/app/webhooks/_components/labels";
+import {
+  ACTION_LABELS,
+  MENSAGEM_SO_NO_COMENTARIO,
+  MENSAGEM_SO_NO_INSTAGRAM,
+  travaDaAcaoDoInstagram,
+  type ActionType,
+} from "@/app/app/webhooks/_components/labels";
 
 import type { PassoDeFluxo } from "@/lib/automation/passos";
 
@@ -82,14 +88,20 @@ export function PaletaDaAutomacao({ evento, temCondicoes, onAdd, variant = "desk
       {item("esperar", VISUAL_DA_ESPERA, t("Esperar um tempo antes do próximo passo"), null)}
       {item("se", VISUAL_DO_SE, t("Seguir por um caminho se as condições valerem, e por outro se não"), null)}
       <h2 className="px-1 pb-1 pt-3 text-xs font-medium uppercase tracking-wide text-text-muted">{t("Ações")}</h2>
-      {ACOES_DA_PALETA.map((tipo) =>
-        item(
-          tipo,
-          VISUAL_DA_ACAO[tipo],
-          t(ACTION_LABELS[tipo]),
-          acoesQueFechamLaco(evento, [{ type: tipo }]).length > 0 ? t(MENSAGEM_DO_LACO_DE_LEAD) : null,
-        ),
-      )}
+      {ACOES_DA_PALETA.map((tipo) => {
+        // Nautilus (9915): a ação do Instagram fora do gatilho que a sustenta
+        // fica travada, com a frase de por quê, como a trava de laço.
+        const travaDoInstagram = travaDaAcaoDoInstagram(evento, tipo);
+        const trava =
+          acoesQueFechamLaco(evento, [{ type: tipo }]).length > 0
+            ? t(MENSAGEM_DO_LACO_DE_LEAD)
+            : travaDoInstagram === MENSAGEM_SO_NO_COMENTARIO
+              ? t(MENSAGEM_SO_NO_COMENTARIO)
+              : travaDoInstagram
+                ? t(MENSAGEM_SO_NO_INSTAGRAM)
+                : null;
+        return item(tipo, VISUAL_DA_ACAO[tipo], t(ACTION_LABELS[tipo]), trava);
+      })}
       <p className="px-1 pt-3 text-xs text-text-muted">
         {t("Clique para pôr logo depois da caixa selecionada. Arraste para soltar onde quiser e ligar à mão.")}
       </p>

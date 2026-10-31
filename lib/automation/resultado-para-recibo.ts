@@ -7,6 +7,14 @@ import type { ActionResultDetail } from "./types";
  * (um erro pode carregar telefone, CPF ou nome sem espaços).
  */
 const CODIGOS_DAS_ACOES = new Set([
+  "instagram_comentario_antigo",
+  "instagram_conta_indisponivel",
+  "instagram_erro_da_meta",
+  "instagram_fora_da_janela",
+  "instagram_ja_respondido",
+  "instagram_sem_comentario",
+  "instagram_sem_destinatario",
+  "instagram_token_invalido",
   "acao_alvo_desconhecida",
   "acao_fecharia_laco",
   "aguardando_o_canal",

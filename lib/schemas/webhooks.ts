@@ -8,6 +8,7 @@
  */
 import { z } from "zod";
 import { webhookFormFieldsSchema } from "@/lib/webhooks/formulario";
+import { exigirConfigDosGatilhosDoInstagram } from "@/lib/automation/gatilhos-do-instagram";
 
 import { conditionSchema as condicaoDeCampoSchema, conditionsSchema, MAXIMO_DE_CONDICOES } from "@/lib/automation/conditions";
 import {
@@ -115,6 +116,11 @@ export const ENTIDADE_ESPERADA_POR_GATILHO = {
   // regras do mesmo gatilho com N diferentes disparariam juntas.
   "lead.silent_for": "crm_lead",
   "lead.stage_stale": "crm_lead",
+  // Nautilus (9915): os gatilhos do Instagram. Quem emite é a entrada do canal
+  // (`lib/channels/instagram/entrada.ts`), e a entidade é o CONTATO de quem
+  // comentou ou mandou a DM: é a que o motor sabe hidratar sem conversa.
+  "instagram.comment_received": "contact",
+  "instagram.dm_received": "contact",
 } as const;
 
 export type GatilhoDeAutomacao = keyof typeof ENTIDADE_ESPERADA_POR_GATILHO;
@@ -594,6 +600,19 @@ const acoesFixas = [
       canal: z.literal("whatsapp"),
     }),
   }),
+  // Nautilus (9915): responder o comentário em público. Uma das respostas é
+  // sorteada a cada vez, para a conta não repetir a mesma frase.
+  z.object({
+    type: z.literal("instagram_reply_comment"),
+    config: z.object({ respostas: z.array(z.string().trim().min(1).max(1000)).min(1).max(10) }),
+  }),
+  // Nautilus (9915): DM no Instagram. Se a regra veio de comentário, sai como
+  // resposta privada ao comentário (uma por comentário, até 7 dias); se veio do
+  // Direct, sai como DM dentro da janela de 24 h.
+  z.object({
+    type: z.literal("instagram_send_dm"),
+    config: z.object({ mensagem: z.string().trim().min(1).max(1000) }),
+  }),
 ] as const;
 
 /**
@@ -778,6 +797,7 @@ export const createAutomationRuleSchema = z
   .superRefine(exigirConfigDosGatilhosDeTempo)
   .superRefine(exigirIdDaFonteWebhook)
   .superRefine(recusarLimitePorContatoTorto)
+  .superRefine(exigirConfigDosGatilhosDoInstagram)
   .superRefine(recusarLacoDeLead);
 
 function exigirIdDaFonteWebhook(
@@ -898,6 +918,10 @@ export const updateAutomationRuleSchema = z
   })
   .superRefine(exigirIdDaFonteWebhook)
   .superRefine(recusarLimitePorContatoTorto)
+  .superRefine((patch, ctx) => {
+    // Nautilus (9915): só confere quando o PATCH traz o gatilho do Instagram.
+    exigirConfigDosGatilhosDoInstagram(patch as { trigger_event?: string; trigger_config?: Record<string, unknown> }, ctx);
+  })
   // Só vê o laço quando o PATCH traz gatilho E ações; o PATCH parcial é
   // conferido contra a regra gravada na rota.
   .superRefine(recusarLacoDeLead);

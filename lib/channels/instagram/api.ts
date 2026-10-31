@@ -214,3 +214,54 @@ export async function enviarMensagem(
   if (!d.message_id) throw new ErroDoInstagram("a Meta não devolveu o id da mensagem", null, null, 200);
   return d.message_id;
 }
+
+/** Resposta PÚBLICA ao comentário (aparece embaixo dele, no post). */
+export async function responderComentario(token: string, commentId: string, texto: string): Promise<string | null> {
+  const u = new URL(`${GRAPH_DO_INSTAGRAM}/${encodeURIComponent(commentId)}/replies`);
+  u.searchParams.set("message", texto);
+  const d = await lerResposta<{ id?: string }>(await fetch(u, { method: "POST", ...comToken(token) }));
+  return d.id ?? null;
+}
+
+/**
+ * Resposta PRIVADA ao comentário: a DM que abre a conversa com quem comentou.
+ * A Meta aceita uma por comentário, até 7 dias depois dele.
+ */
+export async function respostaPrivada(token: string, commentId: string, texto: string): Promise<string> {
+  const d = await lerResposta<{ message_id?: string }>(
+    await fetch(`${GRAPH_DO_INSTAGRAM}/me/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ recipient: { comment_id: commentId }, message: { text: texto } }),
+    }),
+  );
+  if (!d.message_id) throw new ErroDoInstagram("a Meta não devolveu o id da mensagem", null, null, 200);
+  return d.message_id;
+}
+
+export interface PostDoInstagram {
+  id: string;
+  legenda: string | null;
+  tipo: string | null;
+  miniatura: string | null;
+  link: string | null;
+  publicadoEm: string | null;
+}
+
+/** Os posts e reels mais recentes da conta, para escolher no gatilho de comentário. */
+export async function listarPosts(token: string, limite = 24): Promise<PostDoInstagram[]> {
+  const u = new URL(`${GRAPH_DO_INSTAGRAM}/me/media`);
+  u.searchParams.set("fields", "id,caption,media_type,media_product_type,thumbnail_url,media_url,permalink,timestamp");
+  u.searchParams.set("limit", String(limite));
+  // A Graph devolve o id da mídia como TEXTO ("id": "1789..."): não passa pelo
+  // arredondamento de número que pega o user_id do login.
+  const d = await lerResposta<{ data?: Record<string, unknown>[] }>(await fetch(u, comToken(token)));
+  return (d.data ?? []).filter((p) => typeof p.id === "string").map((p) => ({
+    id: p.id as string,
+    legenda: typeof p.caption === "string" ? p.caption.slice(0, 200) : null,
+    tipo: typeof p.media_product_type === "string" ? p.media_product_type : typeof p.media_type === "string" ? p.media_type : null,
+    miniatura: typeof p.thumbnail_url === "string" ? p.thumbnail_url : typeof p.media_url === "string" && p.media_type !== "VIDEO" ? p.media_url : null,
+    link: typeof p.permalink === "string" ? p.permalink : null,
+    publicadoEm: typeof p.timestamp === "string" ? p.timestamp : null,
+  }));
+}

@@ -10,6 +10,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { CHANNEL_PROVIDER_INSTAGRAM } from "../capabilities";
+import { fecharAvisoDePausaDoCanalArquivado } from "../central-de-pausa";
 
 export async function arquivarContaPelaMeta(admin: SupabaseClient, idDoLogin: string): Promise<number> {
   if (!/^\d+$/.test(idDoLogin)) return 0;
@@ -25,5 +26,8 @@ export async function arquivarContaPelaMeta(admin: SupabaseClient, idDoLogin: st
     .is("archived_at", null)
     .or(`instagram_account_id.eq.${idDoLogin},metadata->instagram->>idDoLogin.eq.${idDoLogin}`)
     .select("id, organization_id");
-  return (data ?? []).length;
+  const arquivadas = (data ?? []) as { id: string; organization_id: string }[];
+  // Canal pausado e depois desligado pela Meta não deixa o aviso de pausa aberto (#2389).
+  for (const linha of arquivadas) await fecharAvisoDePausaDoCanalArquivado(admin, linha);
+  return arquivadas.length;
 }

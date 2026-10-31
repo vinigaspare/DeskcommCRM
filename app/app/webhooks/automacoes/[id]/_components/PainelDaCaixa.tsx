@@ -29,9 +29,11 @@ import {
   type ProblemaDoDesenho,
   type TelaDoGatilho,
 } from "@/lib/automation/desenho-da-regra";
+import { ehGatilhoDoInstagram } from "@/lib/automation/gatilhos-do-instagram";
 import { camposDeDataDoNegocio } from "@/lib/leads/campos-do-funil";
 import { PASSO_ESPERAR, PASSO_SE } from "@/lib/automation/passos";
 import { ActionConfigForm, type ActionItem } from "@/app/app/webhooks/_components/ActionConfigForm";
+import { ConfigDoGatilhoDoInstagram } from "@/app/app/webhooks/_components/ConfigDoGatilhoDoInstagram";
 import {
   CAMPOS_DO_FLUXO,
   CURATED_FIELDS,
@@ -39,7 +41,15 @@ import {
   type CuratedField,
   type Op,
 } from "@/app/app/webhooks/_components/RuleEditor";
-import { ACTION_LABELS, TRIGGER_LABELS, type ActionType, type TriggerEvent } from "@/app/app/webhooks/_components/labels";
+import {
+  ACTION_LABELS,
+  MENSAGEM_SO_NO_COMENTARIO,
+  MENSAGEM_SO_NO_INSTAGRAM,
+  TRIGGER_LABELS,
+  travaDaAcaoDoInstagram,
+  type ActionType,
+  type TriggerEvent,
+} from "@/app/app/webhooks/_components/labels";
 
 import { VISUAL_DAS_CONDICOES, VISUAL_DO_GATILHO, visualDaAcao, type VisualDaCaixa } from "./visual";
 
@@ -149,6 +159,17 @@ export function PainelDoGatilho({
             {t("Escolha uma fonte para limitar esta automação a um formulário. Qualquer fonte mantém o comportamento geral.")}
           </p>
         </div>
+      ) : null}
+
+      {/* Nautilus (9915): o MESMO bloco do editor em lista. */}
+      {ehGatilhoDoInstagram(evento) ? (
+        <ConfigDoGatilhoDoInstagram
+          evento={evento}
+          tela={tela.instagram}
+          umaVezPorContato={tela.umaVezPorContato}
+          onTela={(instagram) => onTela({ ...tela, instagram })}
+          onUmaVezPorContato={(umaVezPorContato) => onTela({ ...tela, umaVezPorContato })}
+        />
       ) : null}
 
       {evento === GATILHO_DE_DATA_DO_FUNIL ? (
@@ -564,6 +585,7 @@ export function PainelDaAcao({
     );
   }
   const conhecida = acao.type in ACTION_LABELS;
+  const travaDoInstagram = travaDaAcaoDoInstagram(evento, acao.type);
   return (
     <div className="space-y-4">
       <Cabecalho
@@ -575,6 +597,12 @@ export function PainelDaAcao({
       {acoesQueFechamLaco(evento, [acao]).length > 0 ? (
         <p role="alert" className="rounded-md border border-error/40 bg-error-bg p-3 text-sm text-error-fg">
           {t(MENSAGEM_DO_LACO_DE_LEAD)}
+        </p>
+      ) : null}
+      {/* Nautilus (9915): a ação do Instagram ligada a um gatilho que não a sustenta. */}
+      {travaDoInstagram ? (
+        <p role="alert" className="rounded-md border border-error/40 bg-error-bg p-3 text-sm text-error-fg">
+          {travaDoInstagram === MENSAGEM_SO_NO_COMENTARIO ? t(MENSAGEM_SO_NO_COMENTARIO) : t(MENSAGEM_SO_NO_INSTAGRAM)}
         </p>
       ) : null}
       {conhecida ? (

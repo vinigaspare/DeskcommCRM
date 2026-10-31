@@ -43,6 +43,13 @@ import {
   type DirecaoDoSilencio,
 } from "@/lib/automation/gatilhos-de-tempo";
 import { configAoSalvarDaTela } from "@/lib/automation/config-ao-salvar";
+import { ehGatilhoDoInstagram } from "@/lib/automation/gatilhos-do-instagram";
+import {
+  TELA_DO_INSTAGRAM_VAZIA,
+  telaDoInstagram as telaDoInstagramGravada,
+  triggerConfigDoInstagram,
+  type TelaDoInstagram,
+} from "@/lib/automation/tela-do-gatilho-do-instagram";
 import {
   OPERADORES_SEM_VALOR,
   type ConditionNode,
@@ -56,7 +63,14 @@ import {
   type AutomationRuleRow,
 } from "@/hooks/webhooks/useAutomationRules";
 import { usePipelines, usePipelineStages, useWebhookSources } from "@/hooks/webhooks/useWebhookSources";
-import { TRIGGER_LABELS, ACTION_LABELS, type TriggerEvent, type ActionType } from "./labels";
+import {
+  TRIGGER_LABELS,
+  ACTION_LABELS,
+  travaDaAcaoDoInstagram,
+  type TriggerEvent,
+  type ActionType,
+} from "./labels";
+import { ConfigDoGatilhoDoInstagram } from "./ConfigDoGatilhoDoInstagram";
 import { ActionConfigForm, defaultActionConfig, type ActionItem } from "./ActionConfigForm";
 import { EtapaDeQualquerFunil } from "./EtapaDeQualquerFunil";
 import { useT } from "@/hooks/i18n/useT";
@@ -126,6 +140,18 @@ const STAGE_FIELD: CuratedField = {
 const MESSAGE_FIELDS: CuratedField[] = [
   { value: "event.body_preview", label: "Texto da mensagem", op: "contains" },
   { value: "contact.tags", label: "Tags do contato", op: "contains", lista: true },
+];
+/**
+ * Nautilus (9915): os campos do evento do Instagram. O post e as palavras do
+ * gatilho já filtram na configuração; aqui fica o que sobra para refinar.
+ */
+const INSTAGRAM_COMMENT_FIELDS: CuratedField[] = [
+  { value: "event.text", label: "Texto do comentário", op: "contains" },
+  { value: "event.usuario", label: "@ de quem comentou", op: "eq" },
+];
+const INSTAGRAM_DM_FIELDS: CuratedField[] = [
+  { value: "event.text", label: "Texto da DM", op: "contains" },
+  { value: "event.origem", label: "Origem da DM (dm, resposta_story ou mencao_story)", op: "eq" },
 ];
 const CONTACT_FIELDS: CuratedField[] = [
   { value: "contact.tags", label: "Tags do contato", op: "contains", lista: true },
@@ -216,6 +242,8 @@ export const CURATED_FIELDS: Record<TriggerEvent, CuratedField[]> = {
   // funil (via etapa/tags) e tags do contato.
   "lead.silent_for": LEAD_FIELDS,
   "lead.stage_stale": [...LEAD_FIELDS, STAGE_FIELD],
+  "instagram.comment_received": INSTAGRAM_COMMENT_FIELDS,
+  "instagram.dm_received": INSTAGRAM_DM_FIELDS,
 };
 
 export const OP_LABELS: Record<Op, string> = {
@@ -325,6 +353,8 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
    * sobreviver, e o operador não conseguiria desligar.
    */
   const [umaVezPorContato, setUmaVezPorContato] = React.useState(false);
+  /** Nautilus (9915): posts, palavras e origem dos gatilhos do Instagram. */
+  const [telaDoInstagram, setTelaDoInstagram] = React.useState<TelaDoInstagram>(TELA_DO_INSTAGRAM_VAZIA);
 
   const create = useCreateAutomationRule();
   const update = useUpdateAutomationRule();
@@ -358,6 +388,7 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
     const sourceId = rule?.trigger_config?.webhook_source_id;
     setWebhookSourceId(typeof sourceId === "string" ? sourceId : QUALQUER_FONTE);
     setUmaVezPorContato(rule?.trigger_config?.uma_vez_por_contato === true);
+    setTelaDoInstagram(telaDoInstagramGravada(rule?.trigger_config));
     // A configuração salva volta pelo MESMO leitor que a varredura usa: se ela
     // não reconhece o que está guardado, a tela não inventa nada e o operador
     // reescolhe — em vez de a tela mostrar um funil que o cron ignora.
@@ -486,6 +517,14 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
                   : {}),
               },
             })
+          : ehGatilhoDoInstagram(triggerEvent)
+            ? triggerConfigDoInstagram({
+                gatilhoDaRegra: rule?.trigger_event,
+                configDaRegra: rule?.trigger_config,
+                gatilhoDaTela: triggerEvent,
+                tela: telaDoInstagram,
+                umaVezPorContato,
+              })
           : ehGatilhoDeNovoContato
             ? configAoSalvarDaTela({
                 gatilhoDaRegra: rule?.trigger_event,
@@ -614,6 +653,17 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
                   {t("Ligado, esta automação roda uma única vez para cada contato: se ele voltar pelo mesmo anúncio, a sequência não repete. A execução fica registrada na aba Atividade, e a próxima entrada deste contato só registra que a regra foi pulada.")}
                 </p>
               </div>
+            ) : null}
+
+            {/* Nautilus (9915): post, palavras, origem e o limite por pessoa. */}
+            {ehGatilhoDoInstagram(triggerEvent) ? (
+              <ConfigDoGatilhoDoInstagram
+                evento={triggerEvent}
+                tela={telaDoInstagram}
+                umaVezPorContato={umaVezPorContato}
+                onTela={setTelaDoInstagram}
+                onUmaVezPorContato={setUmaVezPorContato}
+              />
             ) : null}
 
             {/* O gatilho de DATA só sabe onde olhar se a regra disser o funil e o
@@ -1054,6 +1104,8 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
                     as ações que regravam o lead: fechariam laço (#1528). */}
                 {(Object.keys(ACTION_LABELS) as ActionType[])
                   .filter((actionType) => !acoesQueFechamLaco(triggerEvent, [{ type: actionType }]).length)
+                  // Nautilus (9915): as ações do Instagram só aparecem no gatilho que as sustenta.
+                  .filter((actionType) => !travaDaAcaoDoInstagram(triggerEvent, actionType))
                   .map((actionType) => (
                     <SelectItem key={actionType} value={actionType}>
                       {t(ACTION_LABELS[actionType])}
