@@ -419,6 +419,18 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     registraEm: "llm_calls",
   },
   {
+    id: "team_question",
+    rotulo: "Responder a pergunta da equipe",
+    oQueFaz:
+      "A barra \"Peça ou procure\" do topo: a equipe pergunta em português e a IA responde só com os dados do CRM lidos naquela hora. Não muda nada no sistema.",
+    papel: "lembrar",
+    exige: {},
+    emissor: "lib/nautilus/pergunta.ts",
+    sintomaDeFalha:
+      "A barra do topo responde que não conseguiu falar com a IA; a busca de telas e contatos continua funcionando.",
+    registraEm: "llm_calls",
+  },
+  {
     id: "conversion_value_from_conversation",
     rotulo: "Ler o valor da venda na conversa",
     oQueFaz:
