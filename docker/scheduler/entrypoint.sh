@@ -78,6 +78,9 @@ CRONS="
 # O TOKEN DO INSTAGRAM (Nautilus). Uma vez por dia; a rodada só renova token com
 # 7 dias ou mais, e reserva a linha antes (renovação dupla derruba a conta).
 17 4 * * *|60|api/v1/cron/instagram-tokens
+# O VIGIA DO INSTAGRAM (Nautilus). A cada 10 minutos: chave viva, assinatura,
+# vencimento e eventos parados; um aviso por conta na Central.
+*/10 * * * *|60|api/v1/cron/instagram-vigia
 # A ESPERA DAS AUTOMAÇÕES (Nautilus). Minuto a minuto porque a espera mais curta
 # é de um minuto. Barata: só lê o que já venceu.
 * * * * *|55|api/v1/cron/automation-waits

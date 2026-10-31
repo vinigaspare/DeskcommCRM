@@ -13850,6 +13850,10 @@ export const DICIONARIO: Traducoes = {
   "Caixa conectada. Os e-mails que chegarem a partir de agora aparecem na Inbox.": { es: "Buzón conectado. Los correos que lleguen a partir de ahora aparecen en la Bandeja." },
   "Caixa desconectada.": { es: "Buzón desconectado." },
   // Nautilus (9913): o Instagram por conexão direta.
+  // Nautilus (9917): o vigia do Instagram.
+  "A conta do Instagram precisa de atenção": { es: "La cuenta de Instagram necesita atención" },
+  "Abra a tela do Instagram: o aviso diz o que falta, e reconectar resolve a maioria dos casos.": { es: "Abre la pantalla de Instagram: el aviso dice lo que falta, y reconectar resuelve la mayoría de los casos." },
+  "Abrir o Instagram": { es: "Abrir Instagram" },
   "Nenhum @ autorizado — a IA não responde ninguém neste canal.": { es: "Ningún @ autorizado: la IA no responde a nadie en este canal." },
   "1 @ de teste autorizado": { es: "1 @ de prueba autorizado" },
   "@ de teste autorizados": { es: "@ de prueba autorizados" },

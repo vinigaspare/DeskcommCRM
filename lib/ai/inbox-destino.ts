@@ -85,6 +85,8 @@ export const POLITICAS_DE_AVISO = {
   midia_nao_lida: { refs: [], orientacao: "Peça ao gestor para revisar o provedor e as credenciais de leitura de fotos e áudios.", geral: { papel: "manager", href: "/app/ai/providers", rotulo: "Revisar provedores de IA" } },
   channel_template_review: { refs: [], orientacao: "Confira os modelos na conexão WhatsApp via Parceiro. Este aviso não identifica um modelo específico.", geral: { papel: "admin", href: "/app/connections?aba=parceiro&sub=templates", rotulo: "Revisar modelos do canal" } },
   channel_number_alert: { refs: ["channel_session"], orientacao: "Peça a quem administra para revisar a situação do número nas conexões.", geral: CONEXOES },
+  // Nautilus (9917): o vigia do Instagram leva à tela da conta, onde se reconecta.
+  instagram_alerta: { refs: [], orientacao: "Abra a tela do Instagram: o aviso diz o que falta, e reconectar resolve a maioria dos casos.", geral: { papel: "manager", href: "/app/settings/instagram", rotulo: "Abrir o Instagram" } },
   // Sem `geral`, ao contrário do vizinho acima: o `canal-mudo-watcher` SEMPRE
   // nasce apontando para a conexão que ficou muda (`ref_kind: channel_session`),
   // nunca genérico — quem emite sem referência é uma ponte de canal que este

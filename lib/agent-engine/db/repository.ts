@@ -61,6 +61,8 @@ export type InboxKind =
   // tinha o banco atualizado e o tipo não.
   | 'channel_template_review'
   | 'channel_number_alert'
+  // (migration 9917, Nautilus) o vigia do Instagram: um aviso aberto por conta.
+  | 'instagram_alerta'
   | 'midia_nao_lida'
   | 'promise_unfulfilled'
   | 'contact_proposal_expired'

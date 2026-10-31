@@ -47,6 +47,8 @@ const PROFUNDIDADE_MAXIMA = 4;
 const NAO_E_FILTRO = new Set([join(RAIZ, "app", "api", "v1", "messages", "_handler.ts")]);
 
 const SEM_FILTRO: Record<string, string> = {
+  "instagram-vigia":
+    "Nautilus: confere a conta do Instagram e mantém o aviso na Central; não manda mensagem nem gasta, e empresa parada que volta precisa saber se a conta caiu",
   "instagram-tokens":
     "Nautilus: renova o token do Instagram para a conta não cair; empresa parada que volta precisa do token vivo, e a renovação não manda mensagem",
   "agenda-expira-pendentes": "só libera o horário de pedido pendente vencido; escrita interna, sem custo nem saída",

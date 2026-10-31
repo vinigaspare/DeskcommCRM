@@ -10474,6 +10474,11 @@ alter table public.agent_inbox_items
     -- lista pelas razões de sempre (bloco único por constraint, #159).
     'task_due',
     'task_overdue',
+    -- (migration 9917, Nautilus) o vigia do Instagram: chave de acesso caída,
+    -- assinatura dos eventos faltando, chave perto de vencer ou eventos parados.
+    -- Um aviso aberto por conta (ref channel_session), resolvido sozinho quando
+    -- a conferência volta limpa.
+    'instagram_alerta',
     'other'
   ));
 
@@ -66168,6 +66173,11 @@ begin
 end $function$;
 revoke execute on function public.emit_event(text, text, uuid, jsonb, jsonb, uuid) from public, anon;
 grant  execute on function public.emit_event(text, text, uuid, jsonb, jsonb, uuid) to authenticated, service_role;
+
+-- Nautilus (migration 9917): um aviso aberto por conta do Instagram.
+create unique index if not exists agent_inbox_instagram_alerta_aberto_unico
+  on public.agent_inbox_items (organization_id, kind, ref_id)
+  where status = 'open' and kind = 'instagram_alerta';
 
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
