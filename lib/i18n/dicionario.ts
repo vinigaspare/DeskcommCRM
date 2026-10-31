@@ -19013,6 +19013,12 @@ export const DICIONARIO: Traducoes = {
   "O evento não trouxe um comentário para responder. Esta ação só funciona com o gatilho de comentário no Instagram.": { es: "El evento no trajo un comentario para responder. Esta acción solo funciona con el disparador de comentario en Instagram." },
   "Não havia para quem mandar a DM: o evento não trouxe a conta do Instagram de quem comentou ou escreveu.": { es: "No había a quién enviar el DM: el evento no trajo la cuenta de Instagram de quien comentó o escribió." },
   "A Meta derrubou o acesso desta conta. Conecte de novo em Configurações › Instagram.": { es: "Meta cortó el acceso de esta cuenta. Conéctala de nuevo en Configuración › Instagram." },
+  // Nautilus: o funil da interface nova (resumo e cartão).
+  "Nenhum parado há mais de {dias} dias.": { es: "Ninguno detenido hace más de {dias} días." },
+  "Sem valor": { es: "Sin valor" },
+  "{n} de {total} negócios abertos ainda estão em \"{etapa}\".": { es: "{n} de {total} negocios abiertos todavía están en \"{etapa}\"." },
+  "{n} parados há mais de {dias} dias.": { es: "{n} detenidos hace más de {dias} días." },
+  "{n} sem valor definido.": { es: "{n} sin valor definido." },
   // Nautilus: a tela Início da interface nova (app/app/inicio).
   "Abrir agenda": { es: "Abrir agenda" },
   "Abrir conversas": { es: "Abrir conversaciones" },
