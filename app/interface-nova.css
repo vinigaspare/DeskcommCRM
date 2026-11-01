@@ -131,3 +131,13 @@ html:has([data-interface-nova])[data-theme="dark"] .bg-error.text-white {
 html:has([data-interface-nova])[data-theme="dark"] .text-accent {
   color: color-mix(in srgb, var(--color-accent) 70%, #ffffff);
 }
+
+/* Virada (Beta): os avisos coloridos do sonner ficavam entre 3,1:1 e 4,4:1 sobre o
+   fundo claro deles (o de alerta, 3,1:1). Mesmo tom, texto mais escuro: todos acima
+   de 5:1. O sonner desta instalação sempre desenha no tema claro. */
+html:has([data-interface-nova]) [data-sonner-toaster][data-sonner-theme="light"] {
+  --error-text: hsl(360, 100%, 38%);
+  --warning-text: hsl(31, 92%, 30%);
+  --info-text: hsl(210, 92%, 38%);
+  --success-text: hsl(140, 100%, 24%);
+}

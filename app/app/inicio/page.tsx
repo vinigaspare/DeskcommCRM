@@ -230,7 +230,7 @@ function PrimeirosPassos({ feitos, t }: { feitos: Record<PassoDoPrimeiroAcesso, 
           {t("{feitos} de {total} feitos").replace("{feitos}", String(prontos)).replace("{total}", String(total))}
         </span>
       </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={prontos}>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-labelledby="primeiros-passos" aria-valuemin={0} aria-valuemax={total} aria-valuenow={prontos}>
         <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${(prontos / total) * 100}%` }} />
       </div>
       <ol className="mt-3 grid gap-2 md:grid-cols-2">

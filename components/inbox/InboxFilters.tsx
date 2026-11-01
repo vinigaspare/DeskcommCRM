@@ -692,13 +692,16 @@ export function InboxFilters({ value, onChange }: Props) {
                   className="shrink-0 gap-1 rounded-none border-b-2 border-transparent px-0 pb-2 pt-1 text-xs font-medium text-text-muted data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-text data-[state=active]:shadow-none"
                 >
                   {t(meta.label)}
-                  {typeof count === "number" && count > 0 && (
+                  {typeof count === "number" && (count > 0 || interfaceNova) && (
                     <span className="text-[11px] tabular-nums text-text-subtle">{count}</span>
                   )}
                   {/* Nautilus (Etapa 15): enquanto os contadores não chegam, o lugar de dois
                       dígitos fica reservado; no celular as abas quebravam linha quando o
-                      número chegava, e a lista inteira pulava (CLS 0,166). */}
-                  {interfaceNova && counts === undefined && (
+                      número chegava, e a lista inteira pulava (CLS 0,166). Na virada, a Beta
+                      (sem conversa) mostrou o avesso: o zero sumia, as abas voltavam a uma
+                      linha e a lista subia (CLS 0,126). Na interface nova o zero aparece,
+                      como nas abas da Agenda, e a altura não depende de haver conversa. */}
+                  {interfaceNova && typeof count !== "number" && (
                     <span className="invisible text-[11px] tabular-nums" aria-hidden>
                       00
                     </span>
