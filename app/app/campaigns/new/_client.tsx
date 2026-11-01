@@ -42,6 +42,16 @@ import { VelocidadeDaCampanha, type Velocidade } from "../_components/Velocidade
 import { CONTEUDO_VAZIO, EditorDeEmail, conteudoPronto, type ConteudoDoEmail } from "../_components/EditorDeEmail";
 import { useDominiosDeEmail } from "@/hooks/email/useDominiosDeEmail";
 import { useActiveOrg } from "@/hooks/auth/AuthProvider";
+import { IndicadorDosPassos, ModelosDeCampanha, PreviaNoCelular } from "@/components/nautilus/CampanhaEmPassos";
+import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
+import {
+  PASSOS_DA_CAMPANHA,
+  faltaNoPasso,
+  primeiroPassoPendente,
+  type FaltaDaCampanha,
+  type ModeloDeCampanha,
+  type PassoDaCampanha,
+} from "@/lib/nautilus/campanha-em-passos";
 
 export function NovaCampanha() {
   const t = useT();
@@ -79,6 +89,9 @@ export function NovaCampanha() {
   const [remetente, setRemetente] = useState("contato");
   const [nomeRemetente, setNomeRemetente] = useState("");
   const [conteudoEmail, setConteudoEmail] = useState<ConteudoDoEmail>(CONTEUDO_VAZIO);
+  const interfaceNova = useInterfaceNova();
+  const [passo, setPasso] = useState<PassoDaCampanha>("publico");
+  const [modeloDePartida, setModeloDePartida] = useState<string | null>(null);
   const dominios = useDominiosDeEmail(ehEmail);
   const orgAtiva = useActiveOrg();
   const dominioEscolhido = (dominios.data ?? []).find((d) => d.id === dominioId) ?? null;
@@ -133,6 +146,60 @@ export function NovaCampanha() {
       : canal !== "" && (ehOficial ? modeloPronto : texto.trim() !== "")) &&
     temCriterio &&
     (baseLegal !== "legitimate_interest" || liaRef.trim() !== "");
+
+  // Nautilus: na interface nova o formulário vai em passos (público, mensagem,
+  // ritmo, revisar). Na antiga, `ver` é sempre verdadeiro e nada muda.
+  const pronto = {
+    nome: nome.trim() !== "",
+    envio: ehEmail ? dominioId !== "" && remetenteValido : canal !== "",
+    criterio: temCriterio,
+    baseLegal: baseLegal !== "legitimate_interest" || liaRef.trim() !== "",
+    mensagem: ehEmail ? conteudoPronto(conteudoEmail) : ehOficial ? modeloPronto : texto.trim() !== "",
+  };
+  const textoDaFalta: Record<FaltaDaCampanha, string> = {
+    nome: t("Dê um nome à campanha."),
+    envio: t("Escolha por onde enviar."),
+    baseLegal: t("Registre a avaliação do interesse legítimo."),
+    criterio: t("Escolha pelo menos um critério de público."),
+    mensagem: t("Escreva a mensagem."),
+  };
+  const ver = (p: PassoDaCampanha) => !interfaceNova || passo === p;
+  const indiceDoPasso = PASSOS_DA_CAMPANHA.indexOf(passo);
+  const faltaAqui = interfaceNova ? faltaNoPasso(passo, pronto) : [];
+  const pendente = primeiroPassoPendente(pronto);
+  const liberado = (p: PassoDaCampanha) =>
+    PASSOS_DA_CAMPANHA.indexOf(p) <= PASSOS_DA_CAMPANHA.indexOf(pendente ?? "revisar");
+  const irPara = (p: PassoDaCampanha) => {
+    setPasso(p);
+    window.scrollTo({ top: 0 });
+  };
+  const escolherModelo = (m: ModeloDeCampanha | null) => {
+    setModeloDePartida(m?.id ?? null);
+    if (!m) return;
+    setNome(t(m.campos.nome));
+    setSemInteracao(m.campos.semInteracaoDias);
+    setTexto(t(m.campos.texto));
+  };
+  const canalEscolhido = (canais.data ?? []).find((c) => c.id === canal) ?? null;
+  const envioEscolhido = ehEmail
+    ? `${t("E-mail")} · ${remetente.trim().toLowerCase()}@${dominioEscolhido?.dominio ?? ""}`
+    : `WhatsApp · ${canalEscolhido ? channelLabel(canalEscolhido, t) : "—"}`;
+  const resumoDoPublico = [
+    filtro.com_alguma_tag.length > 0 ? `${t("Com alguma destas etiquetas")}: ${filtro.com_alguma_tag.join(", ")}` : null,
+    filtro.sem_tags.length > 0 ? `${t("Sem nenhuma destas etiquetas")}: ${filtro.sem_tags.join(", ")}` : null,
+    filtro.sem_interacao_ha_dias !== null
+      ? t("Sem falar com a gente há {n} dias").replace("{n}", String(filtro.sem_interacao_ha_dias))
+      : null,
+    funilDoPublico ? t("Com negócio no funil escolhido") : null,
+    `${t("Máximo de contatos nesta campanha")}: ${filtro.limite}`,
+  ].filter((v): v is string => Boolean(v));
+  const resumoDoRitmo = [
+    rapida ? t("Rápida") : null,
+    intervalo && !rapida ? t("{n} s entre mensagens").replace("{n}", intervalo) : null,
+    tetoDiario ? t("até {n} por dia").replace("{n}", tetoDiario) : null,
+    tetoHorario ? t("até {n} por hora").replace("{n}", tetoHorario) : null,
+    janelaInicio || janelaFim ? t("das {a}h às {b}h").replace("{a}", janelaInicio || "0").replace("{b}", janelaFim || "24") : null,
+  ].filter((v): v is string => Boolean(v));
 
   async function salvar() {
     if (ehEmail) {
@@ -198,8 +265,11 @@ export function NovaCampanha() {
         </p>
       </header>
 
-      <Card className="space-y-4 p-4">
+      {interfaceNova && <IndicadorDosPassos atual={passo} liberado={liberado} onIr={irPara} />}
+
+      <Card className="space-y-4 p-4" hidden={!ver("publico")} data-passo="publico">
         <h2 className="font-medium">{t("Informações")}</h2>
+        {interfaceNova && <ModelosDeCampanha escolhido={modeloDePartida} onEscolher={escolherModelo} />}
         <div className="space-y-2">
           <Label htmlFor="nome">{t("Nome da campanha")}</Label>
           <Input
@@ -380,7 +450,7 @@ export function NovaCampanha() {
         </fieldset>
       </Card>
 
-      <Card className="space-y-4 p-4">
+      <Card className="space-y-4 p-4" hidden={!ver("publico")} data-passo="publico">
         <h2 className="font-medium">{t("Público")}</h2>
         <p className="text-sm text-muted-foreground">
           {t(
@@ -518,7 +588,7 @@ export function NovaCampanha() {
         )}
       </Card>
 
-      <Card className="space-y-4 p-4">
+      <Card className="space-y-4 p-4" hidden={!ver("mensagem")} data-passo="mensagem">
         <h2 className="font-medium">{ehEmail ? t("E-mail") : t("Mensagem")}</h2>
         {ehEmail ? (
           <EditorDeEmail
@@ -569,8 +639,15 @@ export function NovaCampanha() {
         )}
       </Card>
 
+      {interfaceNova && passo === "mensagem" && !ehEmail && !ehOficial && (
+        <Card className="space-y-3 p-4" data-passo="mensagem">
+          <h2 className="font-medium">{t("Como chega no celular")}</h2>
+          <PreviaNoCelular texto={texto} remetente={orgAtiva?.name ?? null} />
+        </Card>
+      )}
+
       {!ehEmail && (
-      <Card className="space-y-4 p-4">
+      <Card className="space-y-4 p-4" hidden={!ver("mensagem")} data-passo="mensagem">
         <h2 className="font-medium">{t("Quem responder")}</h2>
         <p className="text-sm text-muted-foreground">
           {t(
@@ -641,7 +718,7 @@ export function NovaCampanha() {
       </Card>
       )}
 
-      <Card className="space-y-4 p-4">
+      <Card className="space-y-4 p-4" hidden={!ver("ritmo")} data-passo="ritmo">
         <h2 className="font-medium">{t("Ritmo desta campanha")}</h2>
         {canal && !ehEmail && <VelocidadeDaCampanha valor={velocidade} onChange={setVelocidade} ehOficial={ehOficial} />}
         <p className="text-sm text-muted-foreground">
@@ -709,6 +786,67 @@ export function NovaCampanha() {
         </div>
       </Card>
 
+      {interfaceNova && passo === "revisar" && (
+        <Card className="space-y-4 p-4" data-passo="revisar">
+          <h2 className="font-medium">{t("Revisar")}</h2>
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-xs text-muted-foreground">{t("Nome da campanha")}</dt>
+              <dd className="mt-0.5 font-medium">{nome.trim() || "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">{t("Enviar por")}</dt>
+              <dd className="mt-0.5">{envioEscolhido}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-xs text-muted-foreground">{t("Público")}</dt>
+              <dd className="mt-0.5">{resumoDoPublico.join(" · ") || "—"}</dd>
+              {previa.data && (
+                <dd className="mt-0.5 text-muted-foreground">
+                  {previa.data.elegiveis} {t("podem receber")}
+                  {previa.data.excluidos > 0 ? ` · ${previa.data.excluidos} ${t("ficam de fora")}` : ""}
+                </dd>
+              )}
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-xs text-muted-foreground">{t("Ritmo")}</dt>
+              <dd className="mt-0.5">{resumoDoRitmo.join(" · ") || t("O ritmo do número")}</dd>
+            </div>
+          </dl>
+          {!ehEmail && !ehOficial && <PreviaNoCelular texto={texto} remetente={orgAtiva?.name ?? null} />}
+          <p className="text-sm text-muted-foreground">
+            {t("Isto cria um rascunho. Nada é enviado antes de você preparar a lista e iniciar.")}
+          </p>
+        </Card>
+      )}
+
+      {interfaceNova && faltaAqui.length > 0 && (
+        <ul className="space-y-1 text-sm text-muted-foreground" data-falta-no-passo="">
+          {faltaAqui.map((f) => (
+            <li key={f}>{textoDaFalta[f]}</li>
+          ))}
+        </ul>
+      )}
+
+      {interfaceNova ? (
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            variant="outline"
+            onClick={() => (indiceDoPasso === 0 ? router.push("/app/campaigns") : irPara(PASSOS_DA_CAMPANHA[indiceDoPasso - 1]!))}
+          >
+            {indiceDoPasso === 0 ? t("Cancelar") : t("Voltar")}
+          </Button>
+          {passo === "revisar" ? (
+            <Button disabled={!podeSalvar || criar.isPending} onClick={() => void salvar()}>
+              {criar.isPending ? t("Salvando…") : t("Salvar rascunho")}
+            </Button>
+          ) : (
+            <Button disabled={faltaAqui.length > 0} onClick={() => irPara(PASSOS_DA_CAMPANHA[indiceDoPasso + 1]!)}>
+              {t("Continuar")}
+            </Button>
+          )}
+        </div>
+      ) : (
       <div className="flex items-center justify-end gap-2">
         <Button variant="outline" onClick={() => router.push("/app/campaigns")}>
           {t("Cancelar")}
@@ -717,6 +855,7 @@ export function NovaCampanha() {
           {criar.isPending ? t("Salvando…") : t("Salvar rascunho")}
         </Button>
       </div>
+      )}
     </div>
   );
 }

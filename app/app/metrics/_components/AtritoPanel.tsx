@@ -1,6 +1,8 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 
 import { useT } from "@/hooks/i18n/useT";
@@ -132,9 +134,21 @@ function ReguaAbandono({ horas, padrao, podeEditar }: { horas: number; padrao: n
 export function AtritoPanel({ podeEditarRegua }: { podeEditarRegua: boolean }) {
   const t = useT();
   const { data, isLoading, isError } = useAtritoMetrics();
+  const interfaceNova = useInterfaceNova();
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">{t("Carregando o índice de atrito…")}</p>;
+    // Nautilus (Etapa 15): na interface nova, o esqueleto já ocupa o lugar do
+    // painel (quatro pares), para o que vem abaixo não pular quando ele chega.
+    return interfaceNova ? (
+      <div className="space-y-3" aria-busy="true" aria-label={t("Carregando o índice de atrito…")}>
+        <Skeleton className="h-6 w-40" />
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-56 w-full" />
+        ))}
+      </div>
+    ) : (
+      <p className="text-sm text-muted-foreground">{t("Carregando o índice de atrito…")}</p>
+    );
   }
   // Falha aberta na informação: dizer que não carregou é melhor que sumir com a
   // seção — seção ausente lê-se como "não há atrito" (doutrina cap. 4.5).

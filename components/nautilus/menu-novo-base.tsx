@@ -7,7 +7,7 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useMemo, type ComponentType } from "react";
+import { useMemo, type ComponentType } from "react";
 
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
@@ -26,15 +26,8 @@ import {
 } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
-const InterfaceNovaCtx = createContext(false);
-
-export function ProvedorDaInterfaceNova({ ligada, children }: { ligada: boolean; children: React.ReactNode }) {
-  return <InterfaceNovaCtx.Provider value={ligada}>{children}</InterfaceNovaCtx.Provider>;
-}
-
-export function useInterfaceNova(): boolean {
-  return useContext(InterfaceNovaCtx);
-}
+// O contexto mora em `lib` para o `useT` também o ler (vocabulário novo).
+export { ProvedorDaInterfaceNova, useInterfaceNova } from "@/lib/nautilus/contexto-da-interface-nova";
 
 type Icone = ComponentType<{ size?: number; weight?: "regular"; "aria-hidden"?: boolean; className?: string }>;
 

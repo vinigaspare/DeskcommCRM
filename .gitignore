@@ -206,3 +206,6 @@ caddy-sites/*
 
 # Curso ilustrado — fotos e site gerados (curso/capturar.ts, curso/montar.ts)
 curso/saida/
+
+# Nautilus: arquivos de volta atrás da virada da interface nova (scripts/nautilus/virada.mjs)
+virada-*.json

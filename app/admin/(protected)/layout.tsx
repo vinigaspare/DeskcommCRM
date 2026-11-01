@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { requirePlatformAdmin } from "@/lib/auth/requirePlatformAdmin";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { MarcadorDaInterfaceNova } from "@/components/nautilus/MarcadorDaInterfaceNova";
+import { ProvedorDaInterfaceNova } from "@/lib/nautilus/contexto-da-interface-nova";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { instalacaoSemSmtp } from "@/lib/email/estado";
@@ -28,9 +30,15 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
   ]);
   return (
     <IdiomaProvider locale={locale}>
-      <AdminShell userEmail={user.email ?? ""} modulosLigados={modulos} semSmtp={semSmtp}>
-        {children}
-      </AdminShell>
+      {/* Nautilus (Etapa 13): o admin é da instalação, não de uma empresa; o
+          visual novo vale direto, como nas telas públicas (decisão de 1/11/2026). */}
+      <MarcadorDaInterfaceNova />
+      {/* E o vocabulário novo (Etapa 14): "Empresas" no lugar de "Tenants" e afins. */}
+      <ProvedorDaInterfaceNova ligada>
+        <AdminShell userEmail={user.email ?? ""} modulosLigados={modulos} semSmtp={semSmtp}>
+          {children}
+        </AdminShell>
+      </ProvedorDaInterfaceNova>
     </IdiomaProvider>
   );
 }

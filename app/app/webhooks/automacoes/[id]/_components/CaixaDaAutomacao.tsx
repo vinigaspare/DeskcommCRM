@@ -24,6 +24,8 @@ import { CAMPOS_DO_FLUXO, CURATED_FIELDS, OP_LABELS, type Op } from "@/app/app/w
 import { ACTION_LABELS, TRIGGER_LABELS, type ActionType, type TriggerEvent } from "@/app/app/webhooks/_components/labels";
 import { ROTULO_DA_ORIGEM } from "@/app/app/webhooks/_components/ConfigDoGatilhoDoInstagram";
 
+import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
+
 import { VISUAL_DAS_CONDICOES, VISUAL_DO_GATILHO, visualDaAcao } from "./visual";
 
 /**
@@ -245,6 +247,9 @@ function DescricaoDasCondicoes({ dados, evento }: { dados: Extract<DadosDaCaixa,
  * uma de cada (o gatilho só tem saída).
  */
 export function CaixaDaAutomacao({ id, data, selected }: NodeProps<NoDaAutomacao>) {
+  // Nautilus (Etapa 8): na interface nova a caixa lê melhor (título e texto maiores,
+  // etapa sem caixa alta). A largura não muda: o arranjo das caixas depende dela.
+  const nova = useInterfaceNova();
   const t = useT();
   const problemas = data.problemas ?? [];
   const temProblema = problemas.length > 0;
@@ -272,7 +277,8 @@ export function CaixaDaAutomacao({ id, data, selected }: NodeProps<NoDaAutomacao
   return (
     <div
       className={cn(
-        "w-56 rounded-md border border-l-4 border-border bg-surface shadow-sm transition-shadow",
+        "w-56 border border-l-4 border-border bg-surface shadow-sm transition-shadow",
+        nova ? "rounded-lg" : "rounded-md",
         visual.borderClassName,
         selected && "ring-2 ring-accent-500 ring-offset-1 ring-offset-bg",
         temProblema && "border-error ring-2 ring-error ring-offset-1 ring-offset-bg",
@@ -281,16 +287,25 @@ export function CaixaDaAutomacao({ id, data, selected }: NodeProps<NoDaAutomacao
       title={temProblema ? problemas.map((p) => t(p.mensagem)).join("; ") : undefined}
     >
       {data.kind !== "gatilho" && <Handle type="target" position={Position.Top} />}
-      <div className="flex items-start gap-2 px-3 py-2">
+      <div className={cn("flex items-start gap-2 px-3", nova ? "py-2.5" : "py-2")}>
         <span className={cn("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full", visual.chipClassName)}>
           <Icone size={14} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           {data.etapa ? (
-            <p className="text-[10px] font-medium uppercase tracking-wide text-text-muted">{data.etapa}</p>
+            <p
+              className={cn(
+                "font-medium text-text-muted",
+                nova ? "text-[11px]" : "text-[10px] uppercase tracking-wide",
+              )}
+            >
+              {data.etapa}
+            </p>
           ) : null}
-          <p className="line-clamp-2 break-words text-sm font-medium text-text">{titulo}</p>
-          <p className="line-clamp-2 break-words text-xs text-text-muted">
+          <p className={cn("line-clamp-2 break-words text-text", nova ? "text-[15px] font-semibold leading-snug" : "text-sm font-medium")}>
+            {titulo}
+          </p>
+          <p className={cn("break-words text-text-muted", nova ? "mt-0.5 line-clamp-3 text-[13px] leading-snug" : "line-clamp-2 text-xs")}>
             {data.kind === "gatilho" ? (
               <DescricaoDoGatilho dados={data} />
             ) : data.kind === "condicoes" ? (

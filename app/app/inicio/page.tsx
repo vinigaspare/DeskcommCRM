@@ -7,6 +7,13 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { DIAS_PARA_PARADO, carregarInicio, saudacao } from "@/lib/nautilus/inicio";
+import {
+  ONDE_FAZER,
+  PASSOS_DO_PRIMEIRO_ACESSO,
+  carregarPrimeiroAcesso,
+  type PassoDoPrimeiroAcesso,
+} from "@/lib/nautilus/primeiro-acesso";
+import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import {
@@ -15,6 +22,7 @@ import {
   CalendarBlank,
   ChartLineUp,
   ChatsCircle,
+  Check,
   Kanban,
   ListChecks,
 } from "@/lib/ui/icons";
@@ -37,7 +45,11 @@ export default async function InicioPage() {
   const fuso = fusoUtilizavel(org.timezone);
   const agora = new Date();
   const supabase = await createClient();
-  const d = await carregarInicio(supabase, { orgId: org.orgId, userId: user.id, fuso, agora });
+  const [d, primeiroAcesso] = await Promise.all([
+    carregarInicio(supabase, { orgId: org.orgId, userId: user.id, fuso, agora }),
+    // Nautilus (Etapa 11): os primeiros passos, só para quem consegue fazê-los.
+    ROLE_RANK[org.role] >= ROLE_RANK.admin ? carregarPrimeiroAcesso(supabase, org.orgId) : Promise.resolve(null),
+  ]);
 
   const ha = (iso: string) => {
     const min = Math.max(1, Math.round((agora.getTime() - new Date(iso).getTime()) / 60_000));
@@ -63,6 +75,8 @@ export default async function InicioPage() {
         </h1>
         <p className="text-sm text-muted-foreground">{t("O que precisa de você hoje.")}</p>
       </header>
+
+      {primeiroAcesso && <PrimeirosPassos feitos={primeiroAcesso} t={t} />}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Bloco
@@ -172,7 +186,7 @@ function Bloco({
         <Icone size={18} aria-hidden />
         <h2 className="text-sm font-semibold">{titulo}</h2>
         {total > 0 && (
-          <span className="ml-auto rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent tabular-nums">{total}</span>
+          <span className="ml-auto rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent tabular-nums dark:text-foreground">{total}</span>
         )}
       </header>
       <div className="flex-1 px-2 py-2">
@@ -191,6 +205,65 @@ function Bloco({
         {rodape.rotulo}
         <ArrowRight size={14} aria-hidden />
       </Link>
+    </section>
+  );
+}
+
+const TEXTO_DO_PASSO: Record<PassoDoPrimeiroAcesso, { titulo: string; detalhe: string }> = {
+  whatsapp: { titulo: "Conectar o WhatsApp", detalhe: "O número da empresa, para as conversas chegarem aqui." },
+  equipe: { titulo: "Chamar a equipe", detalhe: "Quem atende junto com você, cada um com o seu acesso." },
+  funil: { titulo: "Montar o funil", detalhe: "As etapas por onde o cliente passa até fechar." },
+  ia: { titulo: "Ligar a IA", detalhe: "O agente que responde quando ninguém da equipe pode." },
+};
+
+/** A lista some sozinha quando os quatro passos estão feitos (quem decide é `carregarPrimeiroAcesso`). */
+function PrimeirosPassos({ feitos, t }: { feitos: Record<PassoDoPrimeiroAcesso, boolean>; t: (texto: string) => string }) {
+  const total = PASSOS_DO_PRIMEIRO_ACESSO.length;
+  const prontos = PASSOS_DO_PRIMEIRO_ACESSO.filter((p) => feitos[p]).length;
+  return (
+    <section className="rounded-lg border border-border bg-card p-4" aria-labelledby="primeiros-passos" data-primeiros-passos="">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="primeiros-passos" className="text-base font-semibold">
+          {t("Primeiros passos")}
+        </h2>
+        <span className="text-sm tabular-nums text-muted-foreground">
+          {t("{feitos} de {total} feitos").replace("{feitos}", String(prontos)).replace("{total}", String(total))}
+        </span>
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={prontos}>
+        <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${(prontos / total) * 100}%` }} />
+      </div>
+      <ol className="mt-3 grid gap-2 md:grid-cols-2">
+        {PASSOS_DO_PRIMEIRO_ACESSO.map((p) => {
+          const texto = TEXTO_DO_PASSO[p];
+          return (
+            <li key={p} data-passo={p} data-feito={feitos[p] ? "" : undefined}>
+              <Link
+                href={ONDE_FAZER[p]}
+                className="flex min-h-11 items-start gap-3 rounded-md border border-border px-3 py-2 transition-colors hover:bg-muted"
+              >
+                <span
+                  className={
+                    feitos[p]
+                      ? "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
+                      : "mt-0.5 size-5 shrink-0 rounded-full border-2 border-border"
+                  }
+                  aria-hidden
+                >
+                  {feitos[p] ? <Check size={12} weight="bold" /> : null}
+                </span>
+                <span className="min-w-0">
+                  <span className={feitos[p] ? "block text-sm text-muted-foreground line-through" : "block text-sm font-medium"}>
+                    {t(texto.titulo)}
+                  </span>
+                  {!feitos[p] && <span className="block text-xs text-muted-foreground">{t(texto.detalhe)}</span>}
+                </span>
+                <span className="sr-only">{feitos[p] ? t("Feito") : t("A fazer")}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }

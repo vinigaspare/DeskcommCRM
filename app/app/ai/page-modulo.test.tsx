@@ -15,6 +15,12 @@ vi.mock("@/lib/auth/server", () => ({
 }));
 vi.mock("@/lib/instalacao/modulos", () => ({ modulosLigados: modulosLigadosMock }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
+// Nautilus (Etapa 9): a página lê a chave interface_nova da empresa; aqui ela vem desligada.
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { settings: {} }, error: null }) }) }) }),
+  }),
+}));
 
 import AiHubPage from "./page";
 

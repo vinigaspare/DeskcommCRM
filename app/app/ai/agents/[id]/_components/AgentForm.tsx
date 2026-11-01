@@ -59,6 +59,17 @@ import { FunisDoAgente, type CoberturaPorFunil } from "./FunisDoAgente";
 import { PublishConfirmDialog } from "./PublishConfirmDialog";
 import { ComandosDoCelular } from "./ComandosDoCelular";
 import { ServidorExternoNoAtendimento } from "./ServidorExternoNoAtendimento";
+import { IndicadorDePassos } from "@/components/nautilus/IndicadorDePassos";
+import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
+import {
+  PASSOS_DO_AGENTE,
+  PASSOS_DO_FORMULARIO,
+  ROTULO_DO_PASSO_DO_AGENTE,
+  errosDoPasso,
+  primeiroPassoComErro,
+  type PassoDoAgente,
+  type PassoDoFormulario,
+} from "@/lib/nautilus/agente-em-passos";
 import {
   saveAgentDraftAction,
   publishAgentAction,
@@ -393,6 +404,13 @@ export function AgentForm(props: Props) {
   const router = useRouter();
   const isEdit = props.mode === "edit";
   const readOnly = props.readOnly ?? false;
+  // Nautilus (Etapa 9): na interface nova, CRIAR um agente vai em passos (o
+  // negócio, o que pode fazer, onde atende); testar e ligar vêm na página dele.
+  // Editar continua a página inteira, como antes.
+  const interfaceNova = useInterfaceNova();
+  const assistente = !isEdit && interfaceNova;
+  const [passo, setPasso] = React.useState<PassoDoFormulario>("negocio");
+  const verNoPasso = (p: PassoDoFormulario) => !assistente || passo === p;
 
   const baseline = React.useMemo(() => {
     if (isEdit) {
@@ -513,6 +531,18 @@ export function AgentForm(props: Props) {
   }, [form, t]);
 
   const isValid = Object.keys(validation).length === 0;
+  const indiceDoPasso = PASSOS_DO_FORMULARIO.indexOf(passo);
+  const errosAqui = assistente ? errosDoPasso(passo, validation) : [];
+  const passoComErro = primeiroPassoComErro(validation);
+  const reguaDoAgente = PASSOS_DO_AGENTE.map((id) => ({ id, rotulo: t(ROTULO_DO_PASSO_DO_AGENTE[id]) }));
+  const passoLiberado = (p: PassoDoAgente) =>
+    (PASSOS_DO_FORMULARIO as readonly string[]).includes(p) &&
+    PASSOS_DO_FORMULARIO.indexOf(p as PassoDoFormulario) <= PASSOS_DO_FORMULARIO.indexOf(passoComErro ?? "onde");
+  const irParaPasso = (p: PassoDoAgente) => {
+    if (!(PASSOS_DO_FORMULARIO as readonly string[]).includes(p)) return;
+    setPasso(p as PassoDoFormulario);
+    window.scrollTo({ top: 0 });
+  };
 
   /**
    * A dica do botão "Publicar" — uma frase, vinda de UM motivo.
@@ -618,7 +648,7 @@ export function AgentForm(props: Props) {
           return;
         }
         toast.success(t("Agente criado."));
-        router.push(`/app/ai/agents/${res.data!.agent_id}`);
+        router.push(`/app/ai/agents/${res.data!.agent_id}${assistente ? "?aba=teste" : ""}`);
       }
     } finally {
       setSaving(false);
@@ -709,7 +739,7 @@ export function AgentForm(props: Props) {
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" hidden={assistente}>
           {isEdit ? (
             <Button
               variant="outline"
@@ -772,7 +802,22 @@ export function AgentForm(props: Props) {
         vocabulário interno; quem configura pensa em "quem fala com meu cliente" e
         "quem organiza minha casa".
       */}
-      <div className="flex flex-wrap gap-1 border-b" role="tablist" aria-label={t("Papéis do agente")}>
+      {assistente && (
+        <div className="space-y-2">
+          <IndicadorDePassos
+            passos={reguaDoAgente}
+            atual={passo}
+            liberado={passoLiberado}
+            onIr={irParaPasso}
+            rotulo={t("Passos para montar o agente")}
+          />
+          <p className="text-xs text-muted-foreground">
+            {t("Testar e ligar acontecem na página do agente, logo depois de criar.")}
+          </p>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-1 border-b" role="tablist" aria-label={t("Papéis do agente")} hidden={assistente}>
         {(
           [
             ["conversa", t("Conversa com o cliente")],
@@ -832,11 +877,15 @@ export function AgentForm(props: Props) {
       ) : null}
 
       {/* Two-column grid */}
-      <div className={papel === "conversa" ? "grid grid-cols-1 gap-4 lg:grid-cols-2" : "hidden"}>
+      <div
+        className={
+          papel !== "conversa" ? "hidden" : assistente ? "mx-auto grid w-full max-w-3xl grid-cols-1 gap-4" : "grid grid-cols-1 gap-4 lg:grid-cols-2"
+        }
+      >
         {/* COLUMN 1 */}
         <div className="space-y-4">
           {/* Identification */}
-          <Card className="space-y-3 p-4">
+          <Card className="space-y-3 p-4" hidden={!verNoPasso("negocio")} data-passo-do-agente="negocio">
             <h3 className="text-sm font-medium">{t("Quem é este agente")}</h3>
             <div className="space-y-1">
               <Label htmlFor="name">{t("Nome")}</Label>
@@ -888,7 +937,7 @@ export function AgentForm(props: Props) {
           </Card>
 
           {/* Provider + credential + model */}
-          <Card className="space-y-3 p-4">
+          <Card className="space-y-3 p-4" hidden={!verNoPasso("onde")} data-passo-do-agente="onde">
             <h3 className="text-sm font-medium">{t("A inteligência que ele usa")}</h3>
             <div className="space-y-1">
               <Label htmlFor="provider">{t("Empresa de inteligência artificial")}</Label>
@@ -959,7 +1008,7 @@ export function AgentForm(props: Props) {
           </Card>
 
           {/* WhatsApp session */}
-          <Card className="space-y-3 p-4">
+          <Card className="space-y-3 p-4" hidden={!verNoPasso("onde")} data-passo-do-agente="onde">
             <h3 className="text-sm font-medium">{t("Por qual número ele atende")}</h3>
             {props.routerMembership && (
               <div className="flex items-start gap-2 rounded-md bg-accent-soft p-3 text-xs text-text-muted">
@@ -1036,7 +1085,7 @@ export function AgentForm(props: Props) {
           </Card>
 
           {/* Limits */}
-          <Card className="space-y-3 p-4">
+          <Card className="space-y-3 p-4" hidden={!verNoPasso("pode")} data-passo-do-agente="pode">
             <h3 className="text-sm font-medium">{t("Freios de segurança")}</h3>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
@@ -1148,7 +1197,7 @@ export function AgentForm(props: Props) {
         {/* COLUMN 2 */}
         <div className="space-y-4">
           {/* Prompt */}
-          <Card className="space-y-2 p-4">
+          <Card className="space-y-2 p-4" hidden={!verNoPasso("negocio")} data-passo-do-agente="negocio">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-medium">{t("As instruções dele")}</h3>
               <div className="flex items-center gap-2">
@@ -1173,6 +1222,7 @@ export function AgentForm(props: Props) {
               </div>
             </div>
             <Textarea
+              aria-label={t("As instruções dele")}
               value={form.system_prompt}
               onChange={(e) => patch({ system_prompt: e.target.value })}
               disabled={disabled}
@@ -1201,7 +1251,7 @@ export function AgentForm(props: Props) {
           </Card>
 
           {/* Estilo de resposta (split de mensagens — Onda 4) */}
-          <Card className="space-y-3 p-4">
+          <Card className="space-y-3 p-4" hidden={!verNoPasso("negocio")} data-passo-do-agente="negocio">
             <h3 className="text-sm font-medium">{t("Estilo de resposta")}</h3>
             <div className="flex items-center gap-2">
               <Switch
@@ -1241,7 +1291,7 @@ export function AgentForm(props: Props) {
           </Card>
 
           {/* Capacidades */}
-          <Card className="space-y-2 p-4">
+          <Card className="space-y-2 p-4" hidden={!verNoPasso("pode")} data-passo-do-agente="pode">
             <h3 className="text-sm font-medium">{t("O que o agente pode fazer")}</h3>
             <p className="text-xs text-muted-foreground">
               {t(
@@ -1259,15 +1309,17 @@ export function AgentForm(props: Props) {
           </Card>
 
           {/* O acervo que este assistente consulta (0181) */}
-          <BasesDoAgente
-            materiais={materiais}
-            value={form.knowledge_source_ids}
-            onChange={(ids) => patch({ knowledge_source_ids: ids })}
-            disabled={disabled}
-          />
+          <div hidden={!verNoPasso("negocio")} data-passo-do-agente="negocio">
+            <BasesDoAgente
+              materiais={materiais}
+              value={form.knowledge_source_ids}
+              onChange={(ids) => patch({ knowledge_source_ids: ids })}
+              disabled={disabled}
+            />
+          </div>
 
           {/* Triggers */}
-          <Card className="space-y-2 p-4">
+          <Card className="space-y-2 p-4" hidden={!verNoPasso("onde")} data-passo-do-agente="onde">
             <h3 className="text-sm font-medium">{t("Quando ele entra em ação")}</h3>
             <TriggerEditor
               value={form.trigger_config}
@@ -1278,7 +1330,7 @@ export function AgentForm(props: Props) {
           </Card>
 
           {/* Handoff */}
-          <Card className="space-y-3 p-4">
+          <Card className="space-y-3 p-4" hidden={!verNoPasso("pode")} data-passo-do-agente="pode">
             <h3 className="text-sm font-medium">{t("Passar para uma pessoa")}</h3>
             <div className="flex items-center gap-2">
               <Switch
@@ -1340,7 +1392,7 @@ export function AgentForm(props: Props) {
           )}
 
           {/* Casos humanos */}
-          <Card className="space-y-3 p-4">
+          <Card className="space-y-3 p-4" hidden={!verNoPasso("pode")} data-passo-do-agente="pode">
             <h3 className="text-sm font-medium">{t("Pedir ajuda sem sair da conversa")}</h3>
             <div className="flex items-center gap-2">
               <Switch
@@ -1361,7 +1413,7 @@ export function AgentForm(props: Props) {
           </Card>
 
           {/* Propostas comerciais */}
-          <Card className="space-y-3 p-4">
+          <Card className="space-y-3 p-4" hidden={!verNoPasso("pode")} data-passo-do-agente="pode">
             <h3 className="text-sm font-medium">{t("Propostas comerciais")}</h3>
             <div className="flex items-center gap-2">
               <Switch
@@ -1377,7 +1429,7 @@ export function AgentForm(props: Props) {
           </Card>
 
           {/* Follow-up */}
-          <Card className="space-y-3 p-4">
+          <Card className="space-y-3 p-4" hidden={!verNoPasso("pode")} data-passo-do-agente="pode">
             <h3 className="text-sm font-medium">{t("Follow-up")}</h3>
             <p className="text-xs text-muted-foreground">
               {t(
@@ -1463,6 +1515,37 @@ export function AgentForm(props: Props) {
           )}
         </div>
       </div>
+
+      {assistente && (
+        <div className="mx-auto w-full max-w-3xl space-y-3" data-rodape-do-assistente="">
+          {errosAqui.length > 0 && (
+            <ul className="space-y-1 text-sm text-muted-foreground">
+              {errosAqui.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
+          )}
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              variant="outline"
+              onClick={() =>
+                indiceDoPasso === 0 ? router.push("/app/ai/agents") : irParaPasso(PASSOS_DO_FORMULARIO[indiceDoPasso - 1]!)
+              }
+            >
+              {indiceDoPasso === 0 ? t("Cancelar") : t("Voltar")}
+            </Button>
+            {passo === "onde" ? (
+              <Button onClick={handleSave} disabled={disabled || !isValid}>
+                {saving ? t("Criando…") : t("Criar e testar")}
+              </Button>
+            ) : (
+              <Button disabled={errosAqui.length > 0} onClick={() => irParaPasso(PASSOS_DO_FORMULARIO[indiceDoPasso + 1]!)}>
+                {t("Continuar")}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Publish dialog */}
       {isEdit && props.draft ? (

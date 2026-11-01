@@ -29,7 +29,14 @@ html:has([data-interface-nova])[data-theme="light"] {
   --color-overlay: rgba(16, 20, 26, 0.42);
   --color-text: #16191d;
   --color-text-muted: #59626b;
-  --color-text-subtle: #6f7882;
+  /* Etapa 15: #6f7882 dava 4,0:1 sobre a superfície elevada; #5f6871 passa de 4,5:1 em todas. */
+  --color-text-subtle: #5f6871;
+  /* As iniciais brancas das pessoas da Agenda: os tons âmbar, turquesa, índigo e
+     framboesa ficavam abaixo de 4,5:1. Mesmo matiz, um pouco mais escuro. */
+  --agenda-pessoa-2: #9e681b;
+  --agenda-pessoa-4: #0e817c;
+  --agenda-pessoa-6: #3f73d2;
+  --agenda-pessoa-8: #bb4a97;
   --color-border: #e3e7eb;
   --color-border-strong: #cfd5db;
   --color-neutral-50: #f6f7f8;
@@ -92,6 +99,10 @@ html:has([data-interface-nova])[data-theme="dark"] {
   --color-warning-bg: rgba(224, 166, 74, 0.16);
   --color-warning-fg: #ebbf78;
   --color-error: #ef7a72;
+  /* Etapa 15: o vermelho do escuro é claro; texto branco em cima dava 2,6:1.
+     Texto escuro, o mesmo padrão do accent no escuro. */
+  --destructive-foreground: #1d0f0d;
+  --color-destructive-foreground: #1d0f0d;
   --color-error-bg: rgba(239, 122, 114, 0.16);
   --color-error-fg: #f4a19b;
   --color-info: #6fa8e6;
@@ -105,4 +116,18 @@ html:has([data-interface-nova])[data-theme="dark"] {
    (components/inbox/ConversationHeader.tsx marca quem fica à vista). */
 html:has([data-interface-nova]) [data-acoes-recolhidas] > :not([data-acao-principal]):not([data-mais-acoes]) {
   display: none;
+}
+
+/* Etapa 15: o `@theme inline` grava a cor do texto de alerta direto na classe, então
+   a variável do escuro não chega até ela. No escuro o vermelho é claro: texto escuro. */
+html:has([data-interface-nova])[data-theme="dark"] .text-destructive-foreground,
+html:has([data-interface-nova])[data-theme="dark"] .bg-error.text-white {
+  color: #1d0f0d;
+}
+
+/* Etapa 15: no escuro, o texto na cor da empresa sobre o fundo suave da mesma cor
+   ficava abaixo de 4,5:1 (azul da Alfa: 4,2:1). Clarear o texto com branco
+   mantém a cor de cada empresa e passa do mínimo, para qualquer marca. */
+html:has([data-interface-nova])[data-theme="dark"] .text-accent {
+  color: color-mix(in srgb, var(--color-accent) 70%, #ffffff);
 }

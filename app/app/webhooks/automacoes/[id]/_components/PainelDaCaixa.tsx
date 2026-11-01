@@ -54,6 +54,8 @@ import {
   type TriggerEvent,
 } from "@/app/app/webhooks/_components/labels";
 
+import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
+
 import { VISUAL_DAS_CONDICOES, VISUAL_DO_GATILHO, visualDaAcao, type VisualDaCaixa } from "./visual";
 
 const QUALQUER_FONTE = "__qualquer_fonte__";
@@ -786,17 +788,21 @@ export function ResumoDaAutomacao({
           .length
     : 0;
   const emGrupo = Boolean(caixaDeCondicoes?.grupoPreservado);
+  // Nautilus (Etapa 8): na interface nova as ações viram linhas com o ícone da
+  // caixa, e o parágrafo técnico sobre como o desenho é gravado sai.
+  const interfaceNova = useInterfaceNova();
+  const rotulo = interfaceNova ? "text-xs font-semibold text-text-muted" : "text-xs font-medium uppercase tracking-wide text-text-muted";
   return (
     <div className="space-y-4">
       <h2 className="text-base font-semibold text-text">{t("Como esta automação roda")}</h2>
       <Problemas lista={problemasGerais} />
       <dl className="space-y-3 text-sm">
         <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-text-muted">{t("Quando")}</dt>
+          <dt className={rotulo}>{t("Quando")}</dt>
           <dd className="text-text">{evento ? t(TRIGGER_LABELS[evento as TriggerEvent] ?? evento) : t("Escolha o gatilho")}</dd>
         </div>
         <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-text-muted">{t("Se")}</dt>
+          <dt className={rotulo}>{t("Se")}</dt>
           <dd className="text-text">
             {condicoes === 0
               ? t("Sem condições: roda em todo evento.")
@@ -806,10 +812,27 @@ export function ResumoDaAutomacao({
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-medium uppercase tracking-wide text-text-muted">{t("Então")}</dt>
+          <dt className={rotulo}>{t("Então")}</dt>
           <dd>
             {percurso.acoes.length === 0 ? (
               <span className="text-text-muted">{t("Nenhuma ação ligada.")}</span>
+            ) : interfaceNova ? (
+              <ol className="mt-1 space-y-2" data-resumo-das-acoes="">
+                {percurso.acoes.map((c, i) => {
+                  if (c.data.kind !== "acao") return null;
+                  const visual = visualDaAcao(c.data.acao.type);
+                  const Icone = visual.icon;
+                  return (
+                    <li key={c.id} className="flex items-center gap-2.5 rounded-md border border-border bg-surface px-3 py-2">
+                      <span className="w-4 shrink-0 text-xs tabular-nums text-text-muted">{i + 1}</span>
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${visual.chipClassName}`}>
+                        <Icone size={14} aria-hidden />
+                      </span>
+                      <span className="min-w-0 text-sm text-text">{tituloDaAcao(c.data.acao)}</span>
+                    </li>
+                  );
+                })}
+              </ol>
             ) : (
               <ol className="list-decimal space-y-0.5 pl-5 text-text">
                 {percurso.acoes.map((c) => (
@@ -820,11 +843,13 @@ export function ResumoDaAutomacao({
           </dd>
         </div>
       </dl>
-      <p className="rounded-md border border-border bg-muted p-3 text-xs text-text-muted">
-        {t(
-          "O desenho vira a mesma regra que o editor em lista grava: o gatilho, as condições e as ações na ordem das ligações. A posição das caixas não é gravada; ao abrir, o designer organiza sozinho.",
-        )}
-      </p>
+      {!interfaceNova && (
+        <p className="rounded-md border border-border bg-muted p-3 text-xs text-text-muted">
+          {t(
+            "O desenho vira a mesma regra que o editor em lista grava: o gatilho, as condições e as ações na ordem das ligações. A posição das caixas não é gravada; ao abrir, o designer organiza sozinho.",
+          )}
+        </p>
+      )}
       {nova ? <p className="text-xs text-text-muted">{t("A automação nasce pausada. Revise e ligue quando estiver pronta.")}</p> : null}
       <p className="text-xs text-text-muted">
         {t("Clique numa caixa para configurar. Na paleta, clicar põe a caixa logo depois da selecionada, já ligada.")}

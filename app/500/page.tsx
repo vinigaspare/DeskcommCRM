@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { MarcadorDaInterfaceNova } from "@/components/nautilus/MarcadorDaInterfaceNova";
 
 /**
  * `/500` — irmã de `/403` e `/503`, e faltava.
@@ -33,6 +34,7 @@ export default async function InternalErrorPage() {
   return (
     <IdiomaProvider locale={idioma}>
       <main className="flex min-h-screen items-center justify-center p-8">
+        <MarcadorDaInterfaceNova />
         <Card className="w-full max-w-md p-8 text-center">
           <h1 className="text-2xl font-semibold">{traduzir("500 — Erro interno", idioma)}</h1>
           <p className="mt-2 text-sm text-muted-foreground">

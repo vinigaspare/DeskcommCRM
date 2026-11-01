@@ -15,6 +15,7 @@ import { MetaDoMesPanel, type EstadoDaMeta } from "./MetaDoMesPanel";
 import { PerdasPanel } from "./PerdasPanel";
 import { PrevisaoPanel } from "./PrevisaoPanel";
 import { SeriePanel } from "./SeriePanel";
+import { ComPergunta } from "@/components/nautilus/ComPergunta";
 import { useMetasDoMes } from "@/hooks/metrics/useMetasDoMes";
 import { janelaDoMes, mesLocal } from "@/lib/metas/periodo";
 import { useTeamMembers } from "@/hooks/team/useTeamMembers";
@@ -136,7 +137,7 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm text-muted-foreground">{t("Atendente")}</span>
           <Select value={owner} onValueChange={setOwner}>
-            <SelectTrigger className="w-full max-w-64">
+            <SelectTrigger className="w-full max-w-64" aria-label={t("Atendente")}>
               <SelectValue placeholder={t("Todos os atendentes")} />
             </SelectTrigger>
             <SelectContent>
@@ -158,27 +159,37 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
           inteiro, ao qual as métricas de área se subordinam (doutrina §3.6).
           Não filtra por atendente — atrito é propriedade do sistema, e quebrá-lo
           por pessoa convida a otimização local que degrada o todo. */}
-      <AtritoPanel podeEditarRegua={canCompare} />
+      <ComPergunta pergunta={t("Onde o atendimento está custando caro?")}>
+        <AtritoPanel podeEditarRegua={canCompare} />
+      </ComPergunta>
 
       {/* Nautilus: a nota que o cliente deu ao encerrar. Atendente vê a dele;
           gerente vê a empresa e a quebra por atendente (a rota decide). */}
-      <CsatPanel
-        nomes={
-          new Map(
-            (team.data?.data ?? []).map((m) => [m.user_id, m.full_name ?? m.email ?? ""] as [string, string]),
-          )
-        }
-      />
+      <ComPergunta pergunta={t("Os clientes estão satisfeitos com o atendimento?")}>
+        <CsatPanel
+          nomes={
+            new Map(
+              (team.data?.data ?? []).map((m) => [m.user_id, m.full_name ?? m.email ?? ""] as [string, string]),
+            )
+          }
+        />
+      </ComPergunta>
 
       {/* Relatório "Perdas" (#1537): manager+, porque é o funil inteiro — o
           mesmo critério do /metrics para quem compara. */}
-      {canCompare ? <PerdasPanel /> : null}
+      {canCompare ? (
+        <ComPergunta pergunta={t("Por que os negócios estão sendo perdidos?")}>
+          <PerdasPanel />
+        </ComPergunta>
+      ) : null}
 
       {/* Previsão ponderada do funil (issue #1535): por mês × moeda, com os
           baldes "sem data" e "sem probabilidade" à parte. Depois do atrito de
           propósito — é o número da EQUIPE comercial, que se subordina ao do
           sistema inteiro acima. */}
-      <PrevisaoPanel />
+      <ComPergunta pergunta={t("Quanto o funil deve render?")}>
+        <PrevisaoPanel />
+      </ComPergunta>
 
       {/* A meta do mês (issue #3025, fatia 1) logo acima do funil: é o ALVO, e
           as barras do funil abaixo são o caminho até ele. O denominador é da
@@ -186,13 +197,16 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
           `Select` — o alvo é um só, e o realizado é o que a empresa fechou.
           `canCompare` (manager+) abre a porta do cadastro, a mesma régua da
           action. */}
-      <MetaDoMesPanel
-        estado={estadoDaMeta}
-        periodo={metasDoMes.data?.data.periodo ?? null}
-        metas={metasDoMes.data?.data.metas ?? []}
-        podeConfigurar={canCompare}
-      />
+      <ComPergunta pergunta={t("Quanto falta para a meta do mês?")}>
+        <MetaDoMesPanel
+          estado={estadoDaMeta}
+          periodo={metasDoMes.data?.data.periodo ?? null}
+          metas={metasDoMes.data?.data.metas ?? []}
+          podeConfigurar={canCompare}
+        />
+      </ComPergunta>
 
+      <ComPergunta pergunta={t("Em que etapa do funil estão os negócios abertos?")}>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
@@ -219,7 +233,9 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
           )}
         </CardContent>
       </Card>
+      </ComPergunta>
 
+      <ComPergunta pergunta={canCompare ? t("Quem da equipe está vendendo e respondendo rápido?") : t("Como está o seu atendimento?")}>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
@@ -282,8 +298,13 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
           atendente da página, agora pelo NÚMERO — a unidade de trabalho da
           operação (rodízio #1330). Fora do filtro de atendente a RLS é quem
           escopa: agent vê as próprias conversas, manager+ a organização. */}
-      <CanaisPanel owner={selectedOwner} />
-      <SeriePanel />
+      </ComPergunta>
+      <ComPergunta pergunta={t("Por qual canal os clientes chegam, e quanto esperam?")}>
+        <CanaisPanel owner={selectedOwner} />
+      </ComPergunta>
+      <ComPergunta pergunta={t("Quantos negócios foram ganhos em cada período?")}>
+        <SeriePanel />
+      </ComPergunta>
     </div>
   );
 }

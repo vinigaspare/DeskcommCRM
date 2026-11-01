@@ -21,8 +21,17 @@ export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function DesignerDeAutomacaoPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DesignerDeAutomacaoPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
+  // Nautilus: a automação nova pode nascer de um modelo pronto (`?modelo=`).
+  const pedido = (await searchParams).modelo;
+  const modelo = id === "nova" && typeof pedido === "string" ? pedido : null;
   // A mesma régua da tela Webhooks: só gerente ou administrador monta automação.
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
@@ -32,7 +41,7 @@ export default async function DesignerDeAutomacaoPage({ params }: { params: Prom
 
   return (
     <div className="flex h-full flex-col">
-      <DesignerDeAutomacao id={id} />
+      <DesignerDeAutomacao id={id} modelo={modelo} />
     </div>
   );
 }

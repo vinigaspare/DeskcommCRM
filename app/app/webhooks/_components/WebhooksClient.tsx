@@ -7,6 +7,7 @@ import { RulesTab } from "./RulesTab";
 import { ActivityTab } from "./ActivityTab";
 import { CapturasTab } from "./CapturasTab";
 import { useT } from "@/hooks/i18n/useT";
+import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 
 /** As abas que um link pode abrir direto (`/app/webhooks?aba=automacoes`, a volta do designer). */
 const ABAS = { receber: "sources", leads: "capturas", automacoes: "rules", atividade: "activity" } as const;
@@ -14,6 +15,8 @@ export type AbaDosWebhooks = keyof typeof ABAS;
 
 export function WebhooksClient({ abaInicial }: { abaInicial?: AbaDosWebhooks }) {
   const t = useT();
+  // Nautilus: na interface nova a tela abre nas automações, que vêm primeiro.
+  const interfaceNova = useInterfaceNova();
   // Radix Tabs gera ids via useId; com SSR streamado (Next 15) os ids divergem
   // entre server e client e o React acusa hydration mismatch. Nenhuma outra
   // página do app SSRa Tabs no primeiro paint (todas montam pós-fetch) —
@@ -45,11 +48,12 @@ export function WebhooksClient({ abaInicial }: { abaInicial?: AbaDosWebhooks }) 
   }
 
   return (
-    <Tabs defaultValue={abaInicial ? ABAS[abaInicial] : "sources"} className="flex-1">
+    <Tabs defaultValue={abaInicial ? ABAS[abaInicial] : interfaceNova ? "rules" : "sources"} className="flex-1">
       <TabsList className="h-auto flex-wrap justify-start">
+        {interfaceNova && <TabsTrigger value="rules">{t("Automações")}</TabsTrigger>}
         <TabsTrigger value="sources">{t("Receber dados")}</TabsTrigger>
-        <TabsTrigger value="capturas">{t("Leads recebidos")}</TabsTrigger>
-        <TabsTrigger value="rules">{t("Automações")}</TabsTrigger>
+        <TabsTrigger value="capturas">{interfaceNova ? t("Contatos recebidos") : t("Leads recebidos")}</TabsTrigger>
+        {!interfaceNova && <TabsTrigger value="rules">{t("Automações")}</TabsTrigger>}
         <TabsTrigger value="activity">{t("Atividade")}</TabsTrigger>
       </TabsList>
       <TabsContent value="sources"><SourcesTab /></TabsContent>

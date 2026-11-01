@@ -10,7 +10,7 @@
  * do menu (teste em menu-novo.test.ts).
  */
 import type { NavDestination } from "@/lib/navigation/registry";
-import { House } from "@/lib/ui/icons";
+import { ChartLineUp, House } from "@/lib/ui/icons";
 
 export type IdDoGrupoNovo =
   | "inicio"
@@ -72,12 +72,15 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
   {
     id: "ia",
     label: "IA",
+    // As do dia a dia primeiro (Etapa 9); as técnicas ficam no fim e no
+    // "Avançado" do hub, longe das abas.
     hrefs: [
       "/app/ai/agents",
-      "/app/ai/cases",
-      "/app/ai/inbox",
+      "/app/ai/acompanhar",
       "/app/ai/followups",
       "/app/ai/knowledge/sources",
+      "/app/ai/cases",
+      "/app/ai/inbox",
       "/app/ai/atendimento",
       "/app/ai/proposals",
       "/app/ai/usage",
@@ -138,9 +141,10 @@ export interface GrupoNovo {
 
 /**
  * Telas que só existem na interface nova e não estão no catálogo do menu de
- * hoje. Todo papel logado as vê; os dados de cada uma passam pela RLS.
+ * hoje. Os dados de cada uma passam pela RLS. `soQuemVe`: a tela só entra no
+ * menu de quem já vê aquele destino do catálogo (a mesma régua de papel).
  */
-export const TELAS_DA_INTERFACE_NOVA: readonly NavDestination[] = [
+export const TELAS_DA_INTERFACE_NOVA: readonly (NavDestination & { soQuemVe?: string })[] = [
   {
     href: "/app/inicio",
     label: "Hoje",
@@ -148,11 +152,21 @@ export const TELAS_DA_INTERFACE_NOVA: readonly NavDestination[] = [
     icon: House,
     group: "atendimento",
   },
+  {
+    href: "/app/ai/acompanhar",
+    label: "Acompanhar",
+    description: "O que a IA respondeu, onde passou para uma pessoa e quanto gastou.",
+    icon: ChartLineUp,
+    group: "ia",
+    soQuemVe: "/app/ai/usage",
+  },
 ];
 
 /** Monta o menu a partir dos destinos que este usuário já pode ver. */
 export function montarMenuNovo(visiveis: readonly NavDestination[]): GrupoNovo[] {
-  const porHref = new Map([...TELAS_DA_INTERFACE_NOVA, ...visiveis].map((d) => [d.href, d]));
+  const hrefsVisiveis = new Set(visiveis.map((d) => d.href));
+  const telasNovas = TELAS_DA_INTERFACE_NOVA.filter((d) => !d.soQuemVe || hrefsVisiveis.has(d.soQuemVe));
+  const porHref = new Map([...telasNovas, ...visiveis].map((d) => [d.href, d]));
   const usados = new Set<string>();
   const grupos: GrupoNovo[] = [];
   for (const g of GRUPOS_NOVOS) {

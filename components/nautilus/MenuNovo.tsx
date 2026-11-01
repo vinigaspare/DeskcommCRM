@@ -62,7 +62,7 @@ function ItemDoTrilho({ grupo, ativo }: { grupo: GrupoNovo; ativo: boolean }) {
       className={cn(
         "relative flex w-16 flex-col items-center gap-1 rounded-lg px-1 pb-1.5 pt-2 text-[11px] leading-tight",
         "transition-[color,background-color] duration-fast focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-        ativo ? "bg-accent-soft font-bold text-accent" : "text-muted-foreground hover:bg-surface-elevated hover:text-foreground",
+        ativo ? "bg-accent-soft font-bold text-accent dark:text-foreground" : "text-muted-foreground hover:bg-surface-elevated hover:text-foreground",
       )}
     >
       <Icone size={22} aria-hidden />
@@ -172,7 +172,7 @@ export function BarraInferiorNova() {
                 aria-current={ativo ? "page" : undefined}
                 className={cn(
                   "relative mx-0.5 flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1",
-                  ativo ? "bg-accent-soft font-bold text-accent" : "text-muted-foreground",
+                  ativo ? "bg-accent-soft font-bold text-accent dark:text-foreground" : "text-muted-foreground",
                 )}
               >
                 <Icone size={22} aria-hidden />

@@ -133,6 +133,8 @@ const QUEM_LE_A_AGENDA: Record<string, string> = {
   "components/contacts/ComparacaoDeFichas.tsx": "a comparação mostra o nome da agenda à equipe, ao lado do nome da ficha",
   "lib/nautilus/pergunta.ts":
     "barra Peça ou procure: o rótulo da equipe (rotuloParaAEquipe) entra nos dados que a IA lê para responder à EQUIPE; a resposta só aparece no topo do CRM, nunca vai para o cliente",
+  "lib/nautilus/acompanhar-ia.ts":
+    "tela Acompanhar a IA (só equipe, gerente para cima): o nome do contato passa por rotuloParaAEquipe nas listas de respostas e passagens, nunca vai para mensagem",
   "lib/nautilus/inicio.ts":
     "select do bloco Esperando resposta da tela Início (tela da equipe); o nome só passa por rotuloParaAEquipe, nunca vai para mensagem",
 };

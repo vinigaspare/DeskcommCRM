@@ -52,6 +52,7 @@ export function AgendaInterativa({
   tipo,
   onEscolherTipo,
   onMarcarEm,
+  onEncaixarEm,
   onAbrirAgendamento,
   className,
 }: {
@@ -104,6 +105,8 @@ export function AgendaInterativa({
    * é o defeito que este PR fecha. `undefined` = grade de leitura.
    */
   onMarcarEm?: (instante: string) => void;
+  /** Nautilus: o encaixe por toque em bloco vazio — ver `InteracaoDaGrade.onEncaixarEm`. */
+  onEncaixarEm?: (instante: string) => void;
   onAbrirAgendamento?: (id: string) => void;
   className?: string;
 }) {
@@ -286,7 +289,10 @@ export function AgendaInterativa({
             </>
           ) : (
             <>
-              <span className="font-semibold text-text">{t("Nenhum horário livre neste período.")}</span> {t("Os blocos vazios continuam aqui, e o que estiver publicado fica clicável.")}
+              <span className="font-semibold text-text">{t("Nenhum horário livre neste período.")}</span>{" "}
+              {onEncaixarEm
+                ? t("Toque num horário vazio para encaixar alguém.")
+                : t("Os blocos vazios continuam aqui, e o que estiver publicado fica clicável.")}
             </>
           )}
         </div>
@@ -354,6 +360,7 @@ export function AgendaInterativa({
                 motivo,
                 duracaoMin: tipo.duracaoMin,
                 onMarcarEm,
+                onEncaixarEm,
                 onArrastarPara: ({ instante, razao, id }) => {
                   if (!instante) {
                     // RECUSA EXPLÍCITA, sem tocar no servidor: o destino não

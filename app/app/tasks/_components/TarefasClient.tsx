@@ -100,7 +100,7 @@ export function TarefasClient({
             value={situacao}
             onValueChange={(v) => setSituacao(v as FiltroDeSituacao)}
           >
-            <SelectTrigger className="h-11 w-[168px] text-xs lg:h-9">
+            <SelectTrigger aria-label={t("Situação")} className="h-11 w-[168px] text-xs lg:h-9">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

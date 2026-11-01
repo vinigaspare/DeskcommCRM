@@ -4,6 +4,7 @@
  * a IA lê pela fonte "Central de ajuda".
  */
 import type { Metadata } from "next";
+import { MarcadorDaInterfaceNova } from "@/components/nautilus/MarcadorDaInterfaceNova";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -38,6 +39,7 @@ export default async function ArtigoPublicoDaCentral({ params }: Props) {
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-3xl bg-background px-4 py-10 text-foreground">
+      {empresa.interfaceNova && <MarcadorDaInterfaceNova />}
       <Link href={`/ajuda/${empresa.slug}`} className="text-sm text-muted-foreground hover:underline">
         {`← ${t("Central de ajuda")} · ${empresa.nome}`}
       </Link>

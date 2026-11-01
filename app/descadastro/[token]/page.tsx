@@ -8,6 +8,9 @@ import { lerTokenDeDescadastro, mascararEmail } from "@/lib/email-marketing/desc
 import { env } from "@/lib/env";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
+import { interfaceNovaLigada } from "@/lib/nautilus/interface-nova";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { MarcadorDaInterfaceNova } from "@/components/nautilus/MarcadorDaInterfaceNova";
 
 import { ConfirmarDescadastro } from "./_confirmar";
 
@@ -18,8 +21,15 @@ export default async function PaginaDoDescadastro({ params }: { params: Promise<
   const idioma = await idiomaDoVisitante(null);
   const t = (texto: string) => traduzir(texto, idioma);
   const carga = lerTokenDeDescadastro(token, env.INTERNAL_SECRET);
+  // Nautilus: com a empresa do link na interface nova, a página acompanha.
+  const interfaceNova = carga
+    ? interfaceNovaLigada(
+        (await createAdminClient().from("organizations").select("settings").eq("id", carga.organizationId).maybeSingle()).data?.settings,
+      )
+    : false;
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6 text-center">
+      {interfaceNova && <MarcadorDaInterfaceNova />}
       {carga ? (
         <>
           <h1 className="text-xl font-semibold">{t("Parar de receber estes e-mails")}</h1>

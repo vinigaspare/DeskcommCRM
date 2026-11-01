@@ -80,6 +80,14 @@ export interface InteracaoDaGrade {
   /** Clique num bloco livre. Recebe o instante PUBLICADO, nunca um calculado. */
   onMarcarEm: (instante: string) => void;
   /**
+   * Nautilus (Etapa 10): o ENCAIXE por toque. Presente, o bloco vazio que não é
+   * publicado, não está ocupado nem passou também abre a marcação, no início da
+   * célula. A rota aceita horário fora da grade de quem é da equipe e recusa só
+   * a ocupação real, mas exige jornada publicada: por isso o encaixe não vale
+   * com a grade travada por "sem jornada" ou por erro na consulta.
+   */
+  onEncaixarEm?: (instante: string) => void;
+  /**
    * Um card foi solto (ou movido pelo teclado). `instante` nulo quer dizer que
    * o destino está fora da disponibilidade — quem recebe RECUSA e diz `razao`,
    * em vez de remarcar em silêncio ou aproximar para o horário mais perto.
@@ -296,6 +304,15 @@ function CamadaDeMarcacao({
         const passado = fim.getTime() <= agora.getTime();
         const rotulo = rotuloHora(inicio, fuso);
         const razao = t(razaoDoBloco({ motivo: interacao.motivo, ocupado, passado }));
+        const encaixe =
+          !livre &&
+          !ocupado &&
+          !passado &&
+          interacao.onEncaixarEm &&
+          interacao.motivo !== "sem-jornada" &&
+          interacao.motivo !== "erro"
+            ? inicio.toISOString()
+            : null;
 
         return (
           <button
@@ -303,25 +320,38 @@ function CamadaDeMarcacao({
             type="button"
             data-testid={`bloco-${chave}-${rotulo}`}
             data-livre={livre !== null}
-            disabled={livre === null}
+            data-encaixe={encaixe !== null ? "" : undefined}
+            disabled={livre === null && encaixe === null}
             aria-label={
               livre
                 ? t("Marcar às {hora} de {data}")
                     .replace("{hora}", livre.rotulo)
                     .replace("{data}", format(dia, t("d 'de' MMMM"), { locale: localeDaData }))
-                : t("{data} às {hora} — {motivo}")
+                : encaixe
+                  ? t("Encaixar às {hora} de {data}")
+                      .replace("{hora}", rotulo)
+                      .replace("{data}", format(dia, t("d 'de' MMMM"), { locale: localeDaData }))
+                  : t("{data} às {hora} — {motivo}")
                     .replace("{data}", format(dia, t("d 'de' MMMM"), { locale: localeDaData }))
                     .replace("{hora}", rotulo)
                     .replace("{motivo}", razao)
             }
-            title={livre ? undefined : razao}
-            onClick={livre ? () => interacao.onMarcarEm(livre.instante) : undefined}
+            title={livre ? undefined : encaixe ? t("Encaixar neste horário") : razao}
+            onClick={
+              livre
+                ? () => interacao.onMarcarEm(livre.instante)
+                : encaixe
+                  ? () => interacao.onEncaixarEm?.(encaixe)
+                  : undefined
+            }
             className={cn(
               "absolute inset-x-0 z-0 transition-colors duration-fast ease-out",
               "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-500",
               livre
                 ? "cursor-pointer hover:bg-accent-soft"
-                : // Sem cor de bloqueio: pintar o vazio indisponível encheria a
+                : encaixe
+                  ? "cursor-pointer hover:bg-muted"
+                  : // Sem cor de bloqueio: pintar o vazio indisponível encheria a
                   // grade de faixas cinzas e faria o que ESTÁ livre desaparecer
                   // no meio. O sinal fica na ausência de resposta ao passar o
                   // mouse, no cursor e no motivo escrito.

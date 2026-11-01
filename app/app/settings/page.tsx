@@ -4,6 +4,11 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { IndiceDeAjustes } from "@/components/nautilus/IndiceDeAjustes";
+import { NAV_DESTINATIONS } from "@/lib/navigation/registry";
+import { destinosDaInterface } from "@/lib/navigation/interface";
+import { agruparAjustes } from "@/lib/nautilus/indice-de-ajustes";
+import { interfaceNovaDaEmpresa } from "@/lib/nautilus/interface-nova-da-empresa";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Configurações" };
@@ -29,15 +34,39 @@ export default async function SettingsHubPage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   const idioma = user.idioma;
+  const isPlatformAdmin = user.is_platform_admin && !user.support;
+  const modulos = await modulosLigados(createAdminClient());
+
+  // Nautilus (Etapa 11): na interface nova, o índice em seis grupos com busca.
+  // Os destinos são os MESMOS que o hub mostraria a este papel, mais Conexões.
+  if (activeOrg && (await interfaceNovaDaEmpresa(activeOrg.orgId))) {
+    const podeVer = new Set(
+      destinosDaInterface(activeOrg.interface_settings, isPlatformAdmin, activeOrg.role, modulos).map((d) => d.href),
+    );
+    const visiveis = NAV_DESTINATIONS.filter(
+      (d) => podeVer.has(d.href) && (d.group === "organizacao" || d.href === "/app/connections"),
+    ).map((d) => d.href);
+    return (
+      <div className="flex h-full flex-col gap-6 p-6">
+        <header>
+          <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Configurações", idioma)}</h1>
+          <p className="text-sm text-muted-foreground">
+            {traduzir("Sua conta, os dados da empresa e quem tem acesso ao quê.", idioma)}
+          </p>
+        </header>
+        <IndiceDeAjustes grupos={agruparAjustes(visiveis)} />
+      </div>
+    );
+  }
 
   return (
     <NavHub
       group="organizacao"
-      isPlatformAdmin={user.is_platform_admin && !user.support}
+      isPlatformAdmin={isPlatformAdmin}
       role={activeOrg?.role ?? null}
       interfaceSettings={activeOrg?.interface_settings}
       // A porta do banco externo mora neste hub, e só existe com o módulo ligado.
-      modulosLigados={await modulosLigados(createAdminClient())}
+      modulosLigados={modulos}
       title={traduzir("Configurações", idioma)}
       subtitle={traduzir("Sua conta, os dados da empresa e quem tem acesso ao quê.", idioma)}
       locale={idioma}

@@ -118,6 +118,27 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/admin/cobranca", label: "Cobrança", icon: Receipt, modulo: "cobranca" },
 ];
 
+/**
+ * Nautilus (Etapa 13): o menu do admin em três seções, na ordem de NAV_ITEMS.
+ * Item sem seção cai em "Instalação", para não sumir.
+ */
+const SECOES_DO_ADMIN = ["Operação", "Pessoas e acesso", "Instalação"] as const;
+const SECAO_DO_ITEM: Record<string, (typeof SECOES_DO_ADMIN)[number]> = {
+  "/admin/dashboard": "Operação",
+  "/admin/inbox": "Operação",
+  "/admin/tenants": "Operação",
+  "/admin/usage": "Operação",
+  "/admin/incidents": "Operação",
+  "/admin/users": "Pessoas e acesso",
+  "/admin/platform-admins": "Pessoas e acesso",
+  "/admin/cadastro": "Pessoas e acesso",
+  "/admin/audit": "Pessoas e acesso",
+  "/admin/lgpd": "Pessoas e acesso",
+};
+export function secaoDoItemDoAdmin(href: string): (typeof SECOES_DO_ADMIN)[number] {
+  return SECAO_DO_ITEM[href] ?? "Instalação";
+}
+
 interface AdminSidebarProps {
   userEmail: string;
   /** Módulos ligados na instalação: decidem as entradas com `modulo`. Padrão: nenhum. */
@@ -157,26 +178,38 @@ export function AdminSidebar({ userEmail, variant = "desktop", modulosLigados = 
           <span className="text-sm font-semibold tracking-tight">{t("Admin Plataforma")}</span>
         </div>
       </div>
-      <nav className="flex-1 space-y-1 overflow-y-auto p-2" aria-label={t("Navegação plataforma")}>
-        {NAV_ITEMS.filter((item) => !item.modulo || modulosLigados.includes(item.modulo)).map((item) => {
-          const isActive =
-            pathname === item.href || pathname.startsWith(item.href + "/");
-          const Icon = item.icon;
+      <nav className="flex-1 overflow-y-auto p-2" aria-label={t("Navegação plataforma")}>
+        {SECOES_DO_ADMIN.map((secao) => {
+          const itens = NAV_ITEMS.filter(
+            (item) => (!item.modulo || modulosLigados.includes(item.modulo)) && secaoDoItemDoAdmin(item.href) === secao,
+          );
+          if (itens.length === 0) return null;
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
-                isActive
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
-              )}
-            >
-              <Icon size={18} weight={isActive ? "fill" : "regular"} aria-hidden />
-              <span className="truncate">{t(item.label)}</span>
-            </Link>
+            <div key={secao} className="space-y-1 pb-2" data-secao-do-admin={secao}>
+              <p className="px-3 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground first:pt-1">
+                {secao === "Operação" ? t("Operação") : secao === "Pessoas e acesso" ? t("Pessoas e acesso") : t("Instalação")}
+              </p>
+              {itens.map((item) => {
+                const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+                      isActive
+                        ? "bg-accent-soft font-medium text-accent"
+                        : "text-muted-foreground hover:bg-surface-elevated hover:text-foreground",
+                    )}
+                  >
+                    <Icon size={18} weight={isActive ? "fill" : "regular"} aria-hidden />
+                    <span className="truncate">{t(item.label)}</span>
+                  </Link>
+                );
+              })}
+            </div>
           );
         })}
       </nav>

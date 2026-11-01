@@ -11,8 +11,8 @@ import { localize, type ExtensionManifest } from "@/lib/extensions/manifest";
 import type { ExtensionGuideView } from "@/lib/extensions/view";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { IDIOMA_PADRAO, type Idioma } from "@/lib/i18n/idiomas";
-import { hubSections, type NavGroupId } from "@/lib/navigation/registry";
-import { BookOpen, Lightbulb, ListChecks, Warning } from "@/lib/ui/icons";
+import { hubSections, type NavDestination, type NavGroupId } from "@/lib/navigation/registry";
+import { BookOpen, CaretRight, Lightbulb, ListChecks, Warning } from "@/lib/ui/icons";
 
 interface NavHubProps {
   interfaceSettings?: InterfaceSettings;
@@ -31,6 +31,8 @@ interface NavHubProps {
   subtitle: string;
   extensionGuides?: ExtensionGuideView[];
   extensionsUnavailable?: boolean;
+  /** Nautilus: seções já reagrupadas pela interface nova; `recolhida` começa fechada. */
+  secoesProntas?: Array<{ section: string; items: NavDestination[]; recolhida?: boolean }>;
   /**
    * Idioma da interface. `traduzir` é pura — roda em Server Component sem
    * provider. O default mantém os demais hubs (ex.: /app/ai) como estão até
@@ -84,8 +86,12 @@ export function NavHub({
   locale = IDIOMA_PADRAO,
   extensionGuides = [],
   extensionsUnavailable = false,
+  secoesProntas,
 }: NavHubProps) {
-  const secoes = hubSections(group, isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas);
+  // Nautilus: a interface nova pode mandar as seções já reagrupadas (o "Tudo de
+  // IA" da Etapa 9); sem elas, as seções vêm do catálogo, como sempre.
+  const secoes: Array<{ section: string; items: NavDestination[]; recolhida?: boolean }> =
+    secoesProntas ?? hubSections(group, isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas);
 
   return (
     <div className="flex h-full flex-col gap-8 p-6">
@@ -94,43 +100,52 @@ export function NavHub({
         {subtitle && <p className="text-sm text-muted-foreground">{traduzir(subtitle, locale)}</p>}
       </header>
 
-      {secoes.map(({ section, items }) => (
-        <section
-          key={section}
-          aria-labelledby={`hub-${group}-${slug(section)}`}
-          className="space-y-3"
-        >
-          <h2
-            id={`hub-${group}-${slug(section)}`}
-            className="text-xs font-medium tracking-wider text-muted-foreground uppercase"
-          >
-            {traduzir(section, locale)}
-          </h2>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {items.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link key={item.href} href={item.href} className="block">
-                  <Card className="flex h-full gap-3 p-4 transition-colors hover:border-border-strong">
-                    <Icon
-                      size={20}
-                      weight="regular"
-                      aria-hidden
-                      className="mt-0.5 shrink-0 text-muted-foreground"
-                    />
-                    <div>
-                      <h3 className="text-sm font-semibold">{traduzir(item.label, locale)}</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {traduzir(item.description, locale)}
-                      </p>
-                    </div>
-                  </Card>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+      {secoes.map(({ section, items, recolhida }) => {
+        const grade = (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link key={item.href} href={item.href} className="block">
+                    <Card className="flex h-full gap-3 p-4 transition-colors hover:border-border-strong">
+                      <Icon
+                        size={20}
+                        weight="regular"
+                        aria-hidden
+                        className="mt-0.5 shrink-0 text-muted-foreground"
+                      />
+                      <div>
+                        <h3 className="text-sm font-semibold">{traduzir(item.label, locale)}</h3>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {traduzir(item.description, locale)}
+                        </p>
+                      </div>
+                    </Card>
+                  </Link>
+                );
+              })}
+            </div>
+        );
+        return recolhida ? (
+          <details key={section} className="group space-y-3" data-secao-recolhida="">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
+              <CaretRight size={12} className="transition-transform group-open:rotate-90" aria-hidden />
+              {traduzir(section, locale)}
+            </summary>
+            {grade}
+          </details>
+        ) : (
+          <section key={section} aria-labelledby={`hub-${group}-${slug(section)}`} className="space-y-3">
+            <h2
+              id={`hub-${group}-${slug(section)}`}
+              className="text-xs font-medium tracking-wider text-muted-foreground uppercase"
+            >
+              {traduzir(section, locale)}
+            </h2>
+            {grade}
+          </section>
+        );
+      })}
 
       {group === "crm" && (extensionGuides.length > 0 || extensionsUnavailable) ? (
         <section aria-labelledby="hub-crm-orientacoes-instaladas" className="space-y-3">

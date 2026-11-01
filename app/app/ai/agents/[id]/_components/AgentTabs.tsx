@@ -3,6 +3,8 @@
  * Tabs do detalhe de agent. Wave 12 (S-13.12) entrega Test, Runs e History.
  */
 import * as React from "react";
+import { useSearchParams } from "next/navigation";
+import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useT } from "@/hooks/i18n/useT";
 import { AgentForm, type ChannelSessionLite } from "./AgentForm";
@@ -45,10 +47,15 @@ interface Props {
 
 export function AgentTabs(props: Props) {
   const t = useT();
+  const hasVersion = !!(props.draft || props.published);
+  // Nautilus (Etapa 9): o agente recém-criado pelo passo a passo chega com
+  // `?aba=teste`, para testar conversando antes de ligar.
+  const pedida = useSearchParams()?.get("aba");
+  // No celular as seis abas não cabem numa linha: na interface nova elas quebram linha.
+  const interfaceNova = useInterfaceNova();
   const [tab, setTab] = React.useState<
     "configuration" | "test" | "capacidades" | "runs" | "history" | "proposals"
-  >("configuration");
-  const hasVersion = !!(props.draft || props.published);
+  >(pedida === "teste" && hasVersion ? "test" : "configuration");
 
   return (
     <Tabs
@@ -56,7 +63,7 @@ export function AgentTabs(props: Props) {
       onValueChange={(v) => setTab(v as typeof tab)}
       className="flex flex-col gap-4"
     >
-      <TabsList>
+      <TabsList className={interfaceNova ? "h-auto w-full flex-wrap justify-start" : undefined}>
         <TabsTrigger value="configuration">{t("Configuração")}</TabsTrigger>
         <TabsTrigger value="test" disabled={!hasVersion}>
           {t("Teste")}

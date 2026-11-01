@@ -1037,9 +1037,10 @@ test("pacote pós-build atravessa catálogo, tenants, guia e Tarefas com recuper
     ]);
     expect(tenantsCarregados.status()).toBe(200);
     expect(auditoriaCarregada.status()).toBe(200);
-    await expect(auditPage.getByRole("heading", { name: "Audit Log", exact: true })).toBeVisible();
+    // Etapa 14: o admin usa o vocabulário novo ("Histórico de ações", "Empresas").
+    await expect(auditPage.getByRole("heading", { name: "Histórico de ações", exact: true })).toBeVisible();
 
-    const filtroTenants = auditPage.getByRole("button", { name: "Tenants", exact: true });
+    const filtroTenants = auditPage.getByRole("button", { name: "Empresas", exact: true });
     await filtroTenants.click();
     await expect(filtroTenants).toHaveAttribute("aria-expanded", "true");
     const dialogoTenants = auditPage.getByRole("dialog");

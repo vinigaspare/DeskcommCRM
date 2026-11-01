@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -10,6 +10,7 @@ import {
   Controls,
   ReactFlow,
   useEdgesState,
+  useNodesInitialized,
   useNodesState,
   useReactFlow,
   type Connection,
@@ -75,6 +76,9 @@ import {
   type SaidaDoSe,
 } from "@/lib/automation/passos";
 import { ACTION_LABELS, type ActionType } from "@/app/app/webhooks/_components/labels";
+
+import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
+import type { ModeloDeAutomacao } from "@/lib/nautilus/modelos-de-automacao";
 
 import { CaixaDaAutomacao, type NoDaAutomacao } from "./CaixaDaAutomacao";
 import { DND_DA_AUTOMACAO, PaletaDaAutomacao, type ItemDaPaleta } from "./PaletaDaAutomacao";
@@ -142,14 +146,16 @@ function regraGravadaDe(regra: AutomationRuleRow | null): RegraGravada | null {
 
 interface Props {
   regra: AutomationRuleRow | null;
+  /** Nautilus: a automação nova que nasce de um modelo pronto, já desenhada. */
+  modelo?: ModeloDeAutomacao | null;
 }
 
-export function CanvasDaAutomacao({ regra }: Props) {
+export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
   const t = useT();
   const router = useRouter();
   const qc = useQueryClient();
   const { fitView, screenToFlowPosition } = useReactFlow();
-  const regraGravada = useMemo(() => regraGravadaDe(regra), [regra]);
+  const regraGravada = useMemo(() => regraGravadaDe(regra) ?? modelo?.regra ?? null, [regra, modelo]);
   // O desenho inicial nasce UMA vez: refetch da lista não pode atropelar edição.
   const inicial = useMemo(
     () => organizar(desenhoDaRegra(regraGravada)),
@@ -158,8 +164,9 @@ export function CanvasDaAutomacao({ regra }: Props) {
   );
   const [nos, setNos, onNodesChange] = useNodesState<NoDaAutomacao>(paraNos(inicial));
   const [ligacoes, setLigacoes, onEdgesChange] = useEdgesState<Edge>(paraLigacoes(inicial));
-  const [nome, setNome] = useState(regra?.name ?? "");
-  const [salvo, setSalvo] = useState(() => retrato(regra?.name ?? "", inicial));
+  const [nome, setNome] = useState(regra?.name ?? (modelo ? t(modelo.nome) : ""));
+  // O modelo ainda não está gravado: nasce com alterações, para o salvar valer.
+  const [salvo, setSalvo] = useState(() => (modelo && !regra ? "" : retrato(regra?.name ?? "", inicial)));
   const [ativo, setAtivo] = useState(regra?.is_active ?? false);
   const [noSelecionado, setNoSelecionado] = useState<string | null>(null);
   const [ligacaoSelecionada, setLigacaoSelecionada] = useState<string | null>(null);
@@ -258,10 +265,22 @@ export function CanvasDaAutomacao({ regra }: Props) {
     (base: Desenho) => {
       const alturas = new Map(nos.map((n) => [n.id, n.measured?.height ?? 0] as const).filter(([, h]) => h > 0));
       aplicar(organizar(base, alturas));
-      window.setTimeout(() => void fitView({ padding: 0.2, duration: 200 }), 0);
+      window.setTimeout(() => void fitView({ padding: 0.2, duration: 200, maxZoom: 1 }), 0);
     },
     [nos, aplicar, fitView],
   );
+
+  // Nautilus (Etapa 8): a caixa da interface nova é mais alta que a estimativa do
+  // arranjo; assim que as caixas são medidas, o desenho se arruma uma vez com a
+  // altura real, para nenhuma encostar na de baixo. Posição não é gravada.
+  const interfaceNova = useInterfaceNova();
+  const medidas = useNodesInitialized();
+  const arrumouComMedida = useRef(false);
+  useEffect(() => {
+    if (!interfaceNova || !medidas || arrumouComMedida.current) return;
+    arrumouComMedida.current = true;
+    reorganizar(desenho);
+  }, [interfaceNova, medidas, reorganizar, desenho]);
 
   const mudarDados = useCallback(
     (id: string, dados: DadosDaCaixa) => {

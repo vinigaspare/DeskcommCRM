@@ -26,6 +26,7 @@ import { duracaoEscolhidaValida } from "@/lib/agenda/duracao-escolhida";
 import { ancoraAoFecharPainel } from "@/lib/agenda/ancora-depois-de-marcar";
 import { ancoraLocalDoDia } from "@/lib/agenda/semana-semente";
 import { dataDeParede, diaLocalISO, partesNoFuso } from "@/lib/agenda/fuso";
+import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 import { janelaDoMesVisivel } from "@/lib/agenda/janela-do-mes-visivel";
 import { recorteDaGrade as recorteDaGradeDe } from "@/lib/agenda/recorte-da-grade";
 import { resolverResponsavelDoPainel } from "@/lib/agenda/responsavel-do-painel";
@@ -191,6 +192,14 @@ export function AgendaClient({
   // coisas para manter em sincronia. Quando `remarcandoId` está preenchido, a
   // confirmação vira PATCH em vez de POST.
   const [remarcandoId, setRemarcandoId] = React.useState<string | null>(null);
+  // Nautilus (Etapa 10): o encaixe por toque abre a marcação no horário tocado,
+  // pelo MESMO caminho do clique num bloco livre (vínculo da rota, painel novo).
+  const interfaceNova = useInterfaceNova();
+  const marcarNoHorario = (instante: string) => {
+    setHorarioEscolhido({ instante, rotulo: format(dataDeParede(new Date(instante), fusoDaAgenda), "HH:mm") });
+    setRemarcandoId(null);
+    abrirMarcacao();
+  };
   // CANCELAR pede motivo, e o motivo é obrigatório na rota. Não é burocracia: é
   // o que a equipe lê ao ver o horário vago.
   const [cancelandoId, setCancelandoId] = React.useState<string | null>(null);
@@ -1270,6 +1279,10 @@ export function AgendaClient({
         // SEGUNDA PORTA: o clique num bloco livre da grade. Sem `onMarcarEm`, a
         // `AgendaInterativa` não monta a interação, e a grade volta a ser o que
         // ela é para quem só lê — uma leitura, sem bloco clicável.
+        // Nautilus (Etapa 10): marcar em dois toques. Na interface nova o bloco
+        // vazio também abre a marcação, como encaixe (tocar no horário e
+        // confirmar quem é atendido). A rota decide o resto, como sempre.
+        onEncaixarEm={interfaceNova && podeMarcar ? marcarNoHorario : undefined}
         onMarcarEm={
           podeMarcar
             ? (instante) => {

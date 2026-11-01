@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/i18n/useT";
 import { useAutomationRules } from "@/hooks/webhooks/useAutomationRules";
 
+import { modeloDeAutomacao } from "@/lib/nautilus/modelos-de-automacao";
 import { CanvasDaAutomacao } from "./CanvasDaAutomacao";
 
 /**
@@ -16,7 +17,7 @@ import { CanvasDaAutomacao } from "./CanvasDaAutomacao";
  * (`useAutomationRules`), então não há rota nova na API, e grava pelas mesmas
  * mutações do editor em lista.
  */
-export function DesignerDeAutomacao({ id }: { id: string }) {
+export function DesignerDeAutomacao({ id, modelo = null }: { id: string; modelo?: string | null }) {
   const t = useT();
   const nova = id === "nova";
   const { data, isLoading, isFetching, isError } = useAutomationRules();
@@ -59,7 +60,7 @@ export function DesignerDeAutomacao({ id }: { id: string }) {
   return (
     <ReactFlowProvider>
       {/* A chave remonta o canvas quando a automação nova vira gravada (o id muda). */}
-      <CanvasDaAutomacao key={regra?.id ?? "nova"} regra={regra} />
+      <CanvasDaAutomacao key={regra?.id ?? `nova-${modelo ?? ""}`} regra={regra} modelo={nova ? modeloDeAutomacao(modelo) : null} />
     </ReactFlowProvider>
   );
 }
