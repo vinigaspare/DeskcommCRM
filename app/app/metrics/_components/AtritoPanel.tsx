@@ -140,7 +140,7 @@ export function AtritoPanel({ podeEditarRegua }: { podeEditarRegua: boolean }) {
     // Nautilus (Etapa 15): na interface nova, o esqueleto já ocupa o lugar do
     // painel (quatro pares), para o que vem abaixo não pular quando ele chega.
     return interfaceNova ? (
-      <div className="space-y-3" aria-busy="true" aria-label={t("Carregando o índice de atrito…")}>
+      <div className="space-y-3" role="status" aria-busy="true" aria-label={t("Carregando o índice de atrito…")}>
         <Skeleton className="h-6 w-40" />
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-56 w-full" />

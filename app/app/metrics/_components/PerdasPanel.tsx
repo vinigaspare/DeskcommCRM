@@ -86,7 +86,7 @@ export function PerdasPanel() {
   if (isLoading)
     // Nautilus (Etapa 15): esqueleto do tamanho do painel na interface nova.
     return interfaceNova ? (
-      <Skeleton className="h-72 w-full" aria-busy="true" aria-label={t("Carregando…")} />
+      <Skeleton className="h-72 w-full" role="status" aria-busy="true" aria-label={t("Carregando…")} />
     ) : (
       <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
     );
