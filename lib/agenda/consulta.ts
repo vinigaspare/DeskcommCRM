@@ -174,6 +174,12 @@ export type ResultadoDaConsulta =
       motivoParaOperador: string;
       /** Sem nome de campo, e diz o que fazer. Plateia: o modelo, e por tabela o cliente. */
       motivoParaCliente: string;
+      /**
+       * A recusa é só falta de configuração (ninguém responde pelo tipo, ou o
+       * responsável nunca publicou a jornada), não falha. A tela mostra o
+       * caminho para configurar em vez de um erro (passo 1.2 do pós-virada).
+       */
+      faltaConfigurar?: "responsavel" | "jornada";
     };
 
 /**
@@ -273,6 +279,7 @@ export async function horariosLivresDaOrg(
       codigo: "sem_responsavel",
       motivoParaOperador: `"${tipo.name}" não tem responsável definido, e sem responsável não há agenda para consultar.`,
       motivoParaCliente: `Ainda não há um responsável definido para "${tipo.name}". ${NAO_OFERECA}`,
+      faltaConfigurar: "responsavel",
     };
   }
 
@@ -307,6 +314,7 @@ export async function horariosLivresDaOrg(
       // só "ainda não configurada".
       motivoParaOperador: `A disponibilidade deste responsável ${leitura.motivoParaOperador}`,
       motivoParaCliente: `${leitura.motivoParaCliente} ${NAO_OFERECA}`,
+      ...(leitura.naoConfigurada ? { faltaConfigurar: "jornada" as const } : {}),
     };
   }
 

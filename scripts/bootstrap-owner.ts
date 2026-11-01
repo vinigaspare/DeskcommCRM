@@ -21,6 +21,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { escolherModeloNoCatalogo } from "@/lib/ai/agents/escolher-modelo";
+import { comInterfaceNova } from "@/lib/nautilus/interface-nova";
 
 /** Lê env do processo; completa com .env / .env.local se rodando localmente. */
 function loadEnv(): Record<string, string> {
@@ -125,6 +126,7 @@ async function ensureOrg(ownerId: string): Promise<string> {
       legal_name: ORG_NAME,
       locale: APP_LOCALE,
       created_by: ownerId,
+      settings: comInterfaceNova(),
     } as never)
     .select("id")
     .single();

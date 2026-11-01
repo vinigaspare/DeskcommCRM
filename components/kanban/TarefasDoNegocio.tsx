@@ -91,7 +91,7 @@ export function TarefasDoNegocio({ leadId, contactId, podeEditar, aberto }: Prop
             className="flex items-center gap-1 text-xs font-medium text-accent hover:underline"
           >
             <Plus size={12} aria-hidden />
-            {t("Nova tarefa")}
+            {t("Criar tarefa")}
           </button>
         ) : null}
       </div>

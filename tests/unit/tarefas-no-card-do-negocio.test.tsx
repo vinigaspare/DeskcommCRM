@@ -90,10 +90,10 @@ beforeEach(() => {
 });
 
 describe("TarefasDoNegocio — a seção Tarefas do dossiê", () => {
-  it("⭐ 'Nova tarefa' cria a tarefa presa ao negócio e ao contato, com quem criou como responsável", async () => {
+  it("⭐ 'Criar tarefa' cria a tarefa presa ao negócio e ao contato, com quem criou como responsável", async () => {
     render(<TarefasDoNegocio leadId="l-1" contactId="c-1" podeEditar aberto />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Nova tarefa" }));
+    await userEvent.click(screen.getByRole("button", { name: "Criar tarefa" }));
     await userEvent.type(screen.getByLabelText("O que precisa ser feito"), "Enviar a proposta revisada");
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
@@ -136,7 +136,7 @@ describe("TarefasDoNegocio — a seção Tarefas do dossiê", () => {
     render(<TarefasDoNegocio leadId="l-1" contactId="c-1" podeEditar={false} aberto />);
 
     expect(screen.getByText("Ligar para confirmar a entrega")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Nova tarefa" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Criar tarefa" })).toBeNull();
   });
 
   it("editar o título NÃO reenvia um responsável em que ninguém mexeu (ele pode ter saído da equipe)", async () => {

@@ -161,6 +161,7 @@ describe("o reencontro exige o marcador", () => {
     expect(org?.slug).toBe(slugDoProvisionamento("clinicfx", "clinica-42"));
     expect(org?.settings).toEqual({
       provisioning: { integration: "clinicfx", external_id: "clinica-42" },
+      interface_nova: true,
     });
   });
 

@@ -58,7 +58,7 @@ export function ParaIntegrar({
           <h3 className="text-sm font-semibold">{t("Para integrar")}</h3>
           <p className="mt-1 text-xs text-muted-foreground">
             {t(
-              "Estes dados conectam outro sistema ao mesmo número. O token não aparece aqui — o ícone ao lado diz onde obtê-lo no painel do provedor.",
+              "Estes dados conectam outro sistema ao mesmo número. O token não aparece aqui: o ícone ao lado diz onde achá-lo no painel do provedor.",
             )}
           </p>
         </div>

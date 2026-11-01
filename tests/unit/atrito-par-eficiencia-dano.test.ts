@@ -271,7 +271,7 @@ describe("repetição e espera (Fase 3)", () => {
       .find((p) => p.chave === "automacao")!
       .danos.find((d) => d.chave === "taxa_de_repergunta")!;
     expect(dano.nota).toMatch(/piso/i);
-    expect(dano.nota).toMatch(/escapa/i);
+    expect(dano.nota).toMatch(/fica fora desta medida/i);
   });
 
   it("a espera calada é dano do CUSTO HUMANO e traz a régua no rótulo", () => {
@@ -427,7 +427,7 @@ describe("repetição depois da passagem — o laço de retorno", () => {
     // `visibility_mode='own'` enxerga só as conversas dele. Sem esta ressalva,
     // quem comparar o painel de duas pessoas vai concluir que um dos dois está
     // errado — e nenhum está.
-    expect(medida!.nota).toMatch(/own/);
+    expect(medida!.nota).toMatch(/Só os seus/);
   });
 });
 

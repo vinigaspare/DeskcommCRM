@@ -100,7 +100,7 @@ export function PerdasPanel() {
       <CardHeader>
         <CardTitle className="text-base">{t("Perdas")}</CardTitle>
         <p className="text-xs text-muted-foreground">
-          {t("Por motivo, categoria e etapa de saída — quantidade e valor por moeda.")}
+          {t("Por motivo, categoria e etapa de saída: quantidade e valor por moeda.")}
           {relatorio.truncado ? ` ${t("Cortado no limite de leitura.")}` : ""}
         </p>
       </CardHeader>

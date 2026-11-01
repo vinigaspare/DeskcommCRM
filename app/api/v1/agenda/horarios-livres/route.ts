@@ -47,6 +47,7 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { availabilityScheduleSchema } from "@/lib/schemas/routing";
 
 const querySchema = z.object({
   event_type_id: z.string().uuid(),
@@ -120,6 +121,27 @@ export async function GET(req: NextRequest): Promise<Response> {
     // para exigir o tamanho certo livre em cada slot (issue #3709).
     duracaoMin: parsed.data.duracao_minutos ?? null,
   });
+
+  if (!consulta.ok && consulta.faltaConfigurar) {
+    // FALTA CONFIGURAR NÃO É ERRO (passo 1.2 do pós-virada). Ninguém responde
+    // pelo tipo, ou o responsável nunca publicou a jornada: a resposta é a
+    // mesma de quem publicou a jornada vazia (`publicou_horarios: false`), e
+    // `falta_configurar` diz à tela qual caminho mostrar. O 422 virava toast
+    // vermelho e a faixa "Não consegui carregar os horários" numa empresa nova.
+    return ok(
+      {
+        slots: [],
+        fuso_da_regra: availabilityScheduleSchema.parse({}).timezone,
+        publicou_horarios: false,
+        fuso_suposto: true,
+        fontes_defasadas: [],
+        google_cobertura_parcial: false,
+        agenda_externa_nunca_lida: false,
+        falta_configurar: consulta.faltaConfigurar,
+      },
+      { requestId },
+    );
+  }
 
   if (!consulta.ok) {
     // O consumidor desta rota é a TELA DO OPERADOR, então vai o motivo com o

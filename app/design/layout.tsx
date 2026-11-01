@@ -1,20 +1,25 @@
 import type { Metadata } from "next";
-import { allFontVariables } from "./lib/fonts";
-import { VariantProvider } from "./lib/variant-context";
-import "./showcase.css";
 
+import { MarcadorDaInterfaceNova } from "@/components/nautilus/MarcadorDaInterfaceNova";
+import { ProvedorDaInterfaceNova } from "@/lib/nautilus/contexto-da-interface-nova";
+
+/**
+ * NAUTILUS: a vitrine do design da interface nova (passo 1.4 do pós-virada).
+ *
+ * Mostra os tokens, a fonte, os ícones e os componentes base, no tema claro e
+ * no escuro. Sempre na interface nova (o marcador vai fixo), pública e fora dos
+ * buscadores, como era a vitrine antiga do Deskcomm que ela substitui.
+ */
 export const metadata: Metadata = {
-  title: "Design Showcase — DeskcommCRM",
-  description: "Painel navegável de design system. Soft-tech / calmo.",
+  title: "Vitrine do design",
   robots: { index: false, follow: false },
 };
 
-export default function DesignLayout({ children }: { children: React.ReactNode }) {
+export default function LayoutDaVitrine({ children }: { children: React.ReactNode }) {
   return (
-    <div className={allFontVariables}>
-      <VariantProvider>
-        <div className="ds-root">{children}</div>
-      </VariantProvider>
-    </div>
+    <ProvedorDaInterfaceNova ligada>
+      <MarcadorDaInterfaceNova />
+      {children}
+    </ProvedorDaInterfaceNova>
   );
 }

@@ -191,7 +191,7 @@ describe("NewContactDialog · salvar e iniciar conversa (#3483)", () => {
     const fetchMock = rotear({ canais: 1 });
     const user = userEvent.setup();
     envolver(<ContactsListClient />);
-    await user.click(screen.getByRole("button", { name: "Novo contato" }));
+    await user.click(screen.getByRole("button", { name: "Adicionar contato" }));
     const cadastro = screen.getByRole("dialog", { name: "Novo contato" });
     await user.type(within(cadastro).getByLabelText(/Telefone/i), "+5511987654321");
     await user.click(within(cadastro).getByRole("button", { name: "Salvar e iniciar conversa" }));
@@ -208,7 +208,7 @@ describe("NewContactDialog · salvar e iniciar conversa (#3483)", () => {
     const fetchMock = rotear({ canais: 1 });
     const user = userEvent.setup();
     envolver(<ContactsListClient />);
-    await user.click(screen.getByRole("button", { name: "Novo contato" }));
+    await user.click(screen.getByRole("button", { name: "Adicionar contato" }));
     const cadastro = screen.getByRole("dialog", { name: "Novo contato" });
     await user.type(within(cadastro).getByLabelText(/Telefone/i), "+5511987654321");
     const cpf = within(cadastro).getByLabelText(/CPF/i);

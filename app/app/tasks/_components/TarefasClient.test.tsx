@@ -89,7 +89,7 @@ describe("TarefasClient — seletor Responsável", () => {
 describe("TarefasClient — criar a partir de 'Minhas'", () => {
   async function criaSemTocarNoResponsavel() {
     await waitFor(() => expect(fetchEspiao).toHaveBeenCalled());
-    await userEvent.click(screen.getByRole("button", { name: "Nova tarefa" }));
+    await userEvent.click(screen.getByRole("button", { name: "Criar tarefa" }));
     await userEvent.type(screen.getByLabelText("O que precisa ser feito"), "Ligar de volta");
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(corposDosPosts()).toHaveLength(1));

@@ -11,6 +11,8 @@ import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { ApiSuccess } from "@/lib/api/wrappers";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
+import { FORMA_DO_AJUSTE } from "@/lib/nautilus/esqueletos-de-ajuste";
 
 interface Config { enabled: boolean; default_valid_days: number; default_conditions: string | null; avisar_no_whatsapp?: boolean }
 
@@ -48,7 +50,7 @@ export function ProposalsSettingsClient() {
     }
   }
 
-  if (!cfg) return <div className="p-6">{t("Carregando…")}</div>;
+  if (!cfg) return <EsqueletoDeAjuste blocos={FORMA_DO_AJUSTE["/app/settings/tenant/proposals"]} />;
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4 p-6">

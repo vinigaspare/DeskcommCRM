@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { useMoedaDaOrgAtiva } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { MOEDA_PADRAO, formatCents, parseReaisToCents } from "@/lib/money";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 
 export type Recorrencia = {
   id: string;
@@ -178,7 +179,7 @@ export function Recorrencias({
       ) : null}
 
       {carregando ? (
-        <p className="text-sm text-text-muted">{t("Carregando...")}</p>
+        <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 2 }]} />
       ) : recorrencias.length === 0 ? (
         <p className="text-sm text-text-muted">{t("Nenhum lançamento recorrente.")}</p>
       ) : (

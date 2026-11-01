@@ -29,7 +29,7 @@ export default async function WelcomePage() {
           {traduzir("Boas-vindas ao", idioma)} {marca.nome}
         </h2>
         <p className="text-sm text-muted-foreground">
-          {traduzir("Vamos montar quem vai atender seus clientes — e onde ele vai trabalhar.", idioma)}
+          {traduzir("Vamos montar quem vai atender seus clientes e onde ele vai trabalhar.", idioma)}
         </p>
       </header>
 

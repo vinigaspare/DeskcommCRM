@@ -52,7 +52,7 @@ export default async function AiHubPage() {
       modulosLigados={modulos}
       title={traduzir("Agente de IA", idioma)}
       subtitle={traduzir(
-        "Tudo que define quem atende por você — e como acompanhar o que ele faz.",
+        "Tudo que define quem atende por você e como acompanhar o que ele faz.",
         idioma,
       )}
       locale={idioma}

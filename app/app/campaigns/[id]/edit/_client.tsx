@@ -226,7 +226,7 @@ export function EditarCampanha({ id }: { id: string }) {
               checked={baseLegal === "consent"}
               onChange={() => setBaseLegal("consent")}
             />
-            {t("Consentimento — estas pessoas pediram para receber")}
+            {t("Consentimento: estas pessoas pediram para receber")}
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -235,7 +235,7 @@ export function EditarCampanha({ id }: { id: string }) {
               checked={baseLegal === "legitimate_interest"}
               onChange={() => setBaseLegal("legitimate_interest")}
             />
-            {t("Interesse legítimo — com avaliação (LIA) registrada")}
+            {t("Interesse legítimo, com avaliação (LIA) registrada")}
           </label>
           {baseLegal === "legitimate_interest" && (
             <div className="space-y-2">

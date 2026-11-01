@@ -914,7 +914,7 @@ describe("taxa histórica por etapa — a contagem ao lado do campo (#1753)", ()
     montarTaxa();
     const semDados = await screen.findByTestId("taxa-e5");
     expect(semDados).toHaveTextContent(
-      "Sem dados no período — nenhum negócio encerrado passou por esta etapa.",
+      "Sem dados no período: nenhum negócio encerrado passou por esta etapa.",
     );
     expect(semDados).not.toHaveTextContent("0%");
     expect(screen.queryByTestId("usar-taxa-e5")).not.toBeInTheDocument();
@@ -936,7 +936,7 @@ describe("taxa histórica por etapa — a contagem ao lado do campo (#1753)", ()
     montarTaxa();
     const linha = await screen.findByTestId("tempo-etapa-e1");
     expect(linha).toHaveTextContent(
-      "2 negócios nesta etapa agora — mediana de 216 h desde a entrada (stage_changed_at).",
+      "2 negócios nesta etapa agora, mediana de 216 h desde que entraram.",
     );
     // Etapa vazia: sem frase, e nunca «0 h».
     expect(screen.queryByTestId("tempo-etapa-e2")).not.toBeInTheDocument();

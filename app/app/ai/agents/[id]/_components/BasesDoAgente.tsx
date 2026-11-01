@@ -96,7 +96,7 @@ export function BasesDoAgente({ materiais, value, onChange, disabled = false }: 
         <h3 className="text-sm font-medium">{t("O que ele consulta antes de responder")}</h3>
         <p className="text-xs text-muted-foreground">
           {t(
-            "Marque o material do seu negócio que este assistente pode ler. Ele procura ali antes de responder, em vez de improvisar — e cita de onde tirou.",
+            "Marque o material do seu negócio que este assistente pode ler. Ele procura ali antes de responder, em vez de improvisar, e diz de onde tirou.",
           )}
         </p>
       </div>
@@ -109,8 +109,8 @@ export function BasesDoAgente({ materiais, value, onChange, disabled = false }: 
             className="font-medium text-foreground underline underline-offset-4"
           >
             {t("Comece pelo que ele mais vai precisar")}
-          </Link>{" "}
-          {t("— as perguntas que se repetem, e a política que você mais explica.")}
+          </Link>
+          {t(": as perguntas que se repetem e a política que você mais explica.")}
         </p>
       ) : (
         <div className="space-y-2" data-testid="agente-bases">

@@ -22,6 +22,7 @@ import { ApiError } from "@/lib/api/types";
 import { ROTULO_DO_PASSO } from "@/lib/leads/agent-mapping";
 import { ArrowRight, Warning } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 
 /**
  * Onde o dono do negócio diz ao agente para onde levar o card em cada momento do
@@ -212,9 +213,9 @@ export function AgentMappingSection({
   }
   if (!data || !rascunho) {
     return (
-      <p className="text-sm text-text-muted" data-testid="mapeamento-carregando">
-        {t("Carregando as etapas deste funil…")}
-      </p>
+      <div data-testid="mapeamento-carregando">
+        <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 6 }]} />
+      </div>
     );
   }
 

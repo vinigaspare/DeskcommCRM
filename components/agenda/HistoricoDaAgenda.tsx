@@ -102,6 +102,7 @@ export function HistoricoDaAgenda({
   onRealizado,
   onFaltou,
   onConfirmar,
+  vazioDosProximos,
   className,
 }: {
   agendamentos: Agendamento[];
@@ -136,6 +137,12 @@ export function HistoricoDaAgenda({
    * menos quem deveria.
    */
   onConfirmar?: (id: string) => void;
+  /**
+   * Nautilus (passo 1.2 do pós-virada): o vazio de "Próximos" no lugar da
+   * frase curta. A tela passa o vazio explicativo da agenda para ele aparecer
+   * uma vez só, e não duas (aqui e num cartão abaixo).
+   */
+  vazioDosProximos?: React.ReactNode;
   className?: string;
 }) {
   const localeDaData = useLocaleDeData();
@@ -192,7 +199,11 @@ export function HistoricoDaAgenda({
       </div>
 
       <div className="mt-3 min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-surface">
-        {daAba.length === 0 ? (
+        {daAba.length === 0 && aba === "proximos" && vazioDosProximos ? (
+          <div data-testid="historico-vazio" className="p-4">
+            {vazioDosProximos}
+          </div>
+        ) : daAba.length === 0 ? (
           <p data-testid="historico-vazio" className="p-8 text-center text-sm text-text-muted">
             {aba === "proximos" && t("Nada marcado daqui para a frente.")}
             {aba === "aguardando" && t("Ninguém esperando confirmação.")}

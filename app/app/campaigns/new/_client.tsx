@@ -424,7 +424,7 @@ export function NovaCampanha() {
               checked={baseLegal === "consent"}
               onChange={() => setBaseLegal("consent")}
             />
-            {t("Consentimento — estas pessoas pediram para receber")}
+            {t("Consentimento: estas pessoas pediram para receber")}
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -434,7 +434,7 @@ export function NovaCampanha() {
               checked={baseLegal === "legitimate_interest"}
               onChange={() => setBaseLegal("legitimate_interest")}
             />
-            {t("Interesse legítimo — com avaliação (LIA) registrada")}
+            {t("Interesse legítimo, com avaliação (LIA) registrada")}
           </label>
           {baseLegal === "legitimate_interest" && (
             <div className="space-y-2">
@@ -454,7 +454,7 @@ export function NovaCampanha() {
         <h2 className="font-medium">{t("Público")}</h2>
         <p className="text-sm text-muted-foreground">
           {t(
-            "Escolha pelo menos um critério — uma lista sem recorte ninguém confere antes de apertar.",
+            "Escolha pelo menos um critério. Uma lista sem recorte ninguém confere antes de enviar.",
           )}
         </p>
         <div className="grid gap-4 sm:grid-cols-2">

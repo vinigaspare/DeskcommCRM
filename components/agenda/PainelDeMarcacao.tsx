@@ -876,7 +876,7 @@ export function PainelDeMarcacao({
           >
             <p className="text-sm font-semibold text-text">{t("Não consegui carregar os horários")}</p>
             <p className="mt-1 text-xs leading-4 text-text-muted">
-              {t("Os dias ficam bloqueados até eu conseguir — é mais seguro que oferecer um horário que talvez não exista. Numa instalação nova, isso costuma ser a jornada de atendimento que ainda não foi publicada.")}
+              {t("Os dias ficam bloqueados até eu conseguir, porque é mais seguro que oferecer um horário que talvez não exista. Numa instalação nova, isso costuma ser a jornada de atendimento que ainda não foi publicada.")}
             </p>
             <Link
               href="/app/team?aba=atendimento"

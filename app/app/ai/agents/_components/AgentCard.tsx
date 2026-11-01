@@ -67,7 +67,7 @@ export function AgentCard({ agent, canWrite }: Props) {
             className="truncate text-xs text-muted-foreground"
             title={
               origemDoModelo(agent) === "versao_publicada"
-                ? t("Modelo da versão publicada — é o que atende o cliente.")
+                ? t("Modelo da versão publicada, o que atende o cliente.")
                 : t("Modelo do cadastro; nenhuma versão publicada ainda.")
             }
           >
@@ -90,7 +90,8 @@ export function AgentCard({ agent, canWrite }: Props) {
       <dl className="grid grid-cols-2 gap-2 pt-1 text-xs">
         <div>
           <dt className="text-muted-foreground">{t("Tipo")}</dt>
-          <dd className="font-mono">{agent.kind ?? "rag_bot"}</dd>
+          {/* O nome do tipo, não o código (`mcp_agent`, `rag_bot`): passo 1.5 do pós-virada. */}
+          <dd>{agent.kind === "mcp_agent" ? t("Atende e age") : t("Só responde")}</dd>
         </div>
         <div>
           <dt className="text-muted-foreground">{t("Prioridade")}</dt>

@@ -473,7 +473,7 @@ export function FunisClient({
           {podeImportar ? <ImportarLeads funis={funis} /> : null}
           {podeGerenciar && novo === null ? (
             <Button onClick={() => setNovo("")} disabled={ocupado} data-testid="novo-funil" className="w-full sm:w-auto">
-              <Plus size={16} className="mr-2" aria-hidden /> {t("Novo funil")}
+              <Plus size={16} className="mr-2" aria-hidden /> {t("Criar funil")}
             </Button>
           ) : null}
         </div>

@@ -425,7 +425,7 @@ for (const origem of ["contato", "negocio"] as const) {
           await negocio.getByLabel(/^Valor \(/).fill("123,45");
           await negocio.getByRole("button", { name: "Criar contato", exact: true }).click();
         } else {
-          await page.getByRole("button", { name: "Novo contato", exact: true }).click();
+          await page.getByRole("button", { name: "Adicionar contato", exact: true }).click();
         }
         const cadastro = page.getByRole("dialog", { name: "Novo contato", exact: true });
         await cadastro.getByLabel("Nome", { exact: true }).fill(nome);

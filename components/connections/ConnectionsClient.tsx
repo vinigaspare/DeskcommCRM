@@ -64,6 +64,7 @@ import { fonteDeTemplates } from "@/lib/channels/templates-fonte";
 import { useT } from "@/hooks/i18n/useT";
 import { AgendaDePausa } from "@/components/connections/AgendaDePausa";
 import { RenomearConexao } from "./RenomearConexao";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 
 type Variant = "success" | "warning" | "error" | "neutral";
 
@@ -395,6 +396,13 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
     invalidate();
   }, [invalidate, t]);
 
+  // Enquanto a lista não chega, só o esqueleto: os botões do topo dependem de
+  // quantos números há, e aparecer depois empurrava a tela inteira no celular
+  // (CLS 0,118 na auditoria do passo 1.3 do pós-virada).
+  if (isLoading) {
+    return <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "painel", altura: 44 }, { tipo: "lista", linhas: 3 }]} />;
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -510,22 +518,28 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
       }}>{t("Copiar detalhes")}</Button></details>}
       <Link href="/app/settings/atendimento" className="text-sm underline max-md:flex max-md:min-h-11 max-md:items-center">{t("Configurar responsáveis por número")}</Link>
       {!wahaConfigured && (
+        // Falta de configuração dita sem jargão (passo 1.5 do pós-virada): o
+        // nome das variáveis e o comando ficam recolhidos, para quem instalou.
         <div className="rounded-md border border-warning bg-warning-bg p-4 text-sm text-warning-fg">
-          <p className="font-medium">{t("O serviço do WhatsApp não está configurado.")}</p>
+          <p className="font-medium">{t("O WhatsApp por QR ainda não está ligado nesta instalação.")}</p>
           <p className="mt-1">
-            {t("Faltam o endereço e a chave do serviço (")}
-            <code>WAHA_API_BASE_URL</code> {t("e")} <code>WAHA_API_KEY</code>
             {t(
-              ") nas variáveis de ambiente desta instalação. Enquanto isso, não dá para conectar, reconectar nem excluir os números pareados por QR — excluir um número também o desconecta do aparelho, e sem o serviço isso não acontece.",
+              "Até ele ser ligado, não dá para conectar, reconectar nem excluir números por QR. Excluir um número também o desconecta do aparelho, e sem o serviço isso não acontece.",
             )}
           </p>
-          <p className="mt-1">
-            {t("Se você roda tudo na mesma máquina, o container sobe com")}{" "}
-            <code>docker compose up -d waha</code>
-            {t(
-              ". Já apareceu aqui o caso oposto: o container no ar e o endereço configurado apontando para um lugar que não existe — subir o container de novo não conserta isso.",
-            )}
-          </p>
+          <details className="mt-2">
+            <summary className="cursor-pointer font-medium underline underline-offset-2">
+              {t("Detalhes para quem instalou o sistema")}
+            </summary>
+            <p className="mt-1">
+              {t("Faltam o endereço e a chave do serviço nas variáveis de ambiente:")} <code>WAHA_API_BASE_URL</code>{" "}
+              {t("e")} <code>WAHA_API_KEY</code>.
+            </p>
+            <p className="mt-1">
+              {t("Se tudo roda na mesma máquina, suba o serviço com")} <code>docker compose up -d waha</code>.{" "}
+              {t("Se o serviço já está no ar, confira o endereço configurado: subir de novo não resolve um endereço errado.")}
+            </p>
+          </details>
         </div>
       )}
 
@@ -540,9 +554,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
         </div>
       )}
 
-      {isLoading ? (
-        <p className="text-sm text-muted-foreground">{t("Carregando conexões…")}</p>
-      ) : isError ? (
+      {isError ? (
         // Lista vazia por falha de carregamento renderizava a tela de primeira
         // instalação ("conecte seu primeiro número") para quem já tem número no
         // ar — o convite exato para parear de novo um aparelho que já está

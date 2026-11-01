@@ -15,6 +15,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 
 export type Regra = {
   id: string;
@@ -174,7 +175,7 @@ export function RegrasDeComissao({
       ) : null}
 
       {carregando ? (
-        <p className="text-sm text-text-muted">{t("Carregando...")}</p>
+        <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 2 }]} />
       ) : regras.length === 0 ? (
         <p className="text-sm text-text-muted">
           {t("Nenhuma regra de comissão. Todo item entra com zero.")}

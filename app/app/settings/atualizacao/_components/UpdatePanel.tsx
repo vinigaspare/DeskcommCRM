@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useT } from "@/hooks/i18n/useT";
 import { irAoDesafioDeMfa } from "@/lib/auth/ir-ao-desafio-de-mfa";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 
 // Sem `cd <pasta>`: o instalador não fixa o nome da pasta do clone
 // (REPO_DIR é configurável, default "deskcommcrm" minúsculo) — quem tem
@@ -219,7 +220,7 @@ export function UpdatePanel() {
   if (!data) {
     return (
       <Layout semSmtp={semSmtp}>
-        <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
+        <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "painel", altura: 200 }]} />
       </Layout>
     );
   }

@@ -35,6 +35,7 @@ import { SeloDeAutoria } from "@/components/operacao/SeloDeAutoria";
 import { useT } from "@/hooks/i18n/useT";
 
 import { mensagemDeErro } from "./_mapping";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 
 /**
  * Onde o dono do negócio transforma o funil que veio de fábrica no funil dele.
@@ -226,7 +227,7 @@ export function fraseDaTaxa(
   t: (texto: string) => string = (texto) => texto,
 ): string {
   if (taxa.total === 0 || taxa.percentual === null) {
-    return t("Sem dados no período — nenhum negócio encerrado passou por esta etapa.");
+    return t("Sem dados no período: nenhum negócio encerrado passou por esta etapa.");
   }
   const passaram = `${contagemDeNegocios(taxa.total, t)} ${
     taxa.total === 1
@@ -274,11 +275,11 @@ export function fraseDeTempoNaEtapa(
   t: (texto: string) => string = (texto) => texto,
 ): string | null {
   if (linha.quantidade === 0 || linha.horas_mediana === null) return null;
-  const mediana = t("mediana de {horas} h desde a entrada (stage_changed_at)").replace(
+  const mediana = t("mediana de {horas} h desde que entraram").replace(
     "{horas}",
     String(linha.horas_mediana),
   );
-  return `${contagemDeNegocios(linha.quantidade, t)} ${t("nesta etapa agora")} — ${mediana}.`;
+  return `${contagemDeNegocios(linha.quantidade, t)} ${t("nesta etapa agora")}, ${mediana}.`;
 }
 
 /**
@@ -364,9 +365,12 @@ export function StagesSection({
   }
   if (!consulta.data) {
     return (
-      <p className="text-sm text-text-muted" data-testid="etapas-carregando">
-        {t("Carregando as etapas deste funil…")}
-      </p>
+      <div data-testid="etapas-carregando">
+        {/* Alto de propósito: cada etapa ocupa ~370 px, e um esqueleto baixo
+            deixava o mapeamento abaixo dentro da tela, pulando quando as
+            etapas chegavam (CLS 0,26 na auditoria do passo 1.3). */}
+        <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "painel", altura: 40 }, { tipo: "painel", altura: 720 }]} />
+      </div>
     );
   }
 
@@ -467,7 +471,7 @@ export function StagesSection({
           {t("Duas colunas têm papel especial: a")} <strong>{t("de fechamento")}</strong>{" "}
           {t("é onde o negócio vira venda, e a")} <strong>{t("de perda")}</strong>{" "}
           {t(
-            "é onde ele se perde. Cada funil precisa de uma de cada — por isso a marcação se muda de lugar, não se apaga.",
+            "é onde ele se perde. Cada funil precisa de uma de cada, por isso a marcação muda de lugar e não se apaga.",
           )}
         </p>
       </div>

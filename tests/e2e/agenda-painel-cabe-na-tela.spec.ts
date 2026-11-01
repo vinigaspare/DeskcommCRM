@@ -98,7 +98,7 @@ async function entrar(page: Page, creds: Creds) {
  */
 async function abrirPainelComDiaEscolhido(page: Page, nomeDoTipo: string): Promise<void> {
   await page.goto("/app/agenda");
-  await page.getByRole("button", { name: /Novo agendamento/i }).click();
+  await page.getByRole("button", { name: /Marcar horário/i }).click();
   const painel = page.getByTestId("painel-de-marcacao");
   await expect(painel).toBeVisible({ timeout: 20_000 });
 

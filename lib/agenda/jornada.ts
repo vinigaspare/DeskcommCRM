@@ -118,6 +118,8 @@ export type LeituraDaJornada =
        * contrato dele em vez de inventar uma terceira lista.)
        */
       motivoParaCliente: string;
+      /** Nunca configurou (linha ausente), e não "configurou errado". */
+      naoConfigurada?: true;
     };
 
 /**
@@ -148,6 +150,7 @@ export function lerJornadaDoBanco(scheduleDoBanco: unknown): LeituraDaJornada {
       ok: false,
       motivoParaOperador: "ainda não foi configurada. Configure em Equipe → Atendimento.",
       motivoParaCliente: RECUSA_PARA_O_CLIENTE,
+      naoConfigurada: true,
     };
   }
 

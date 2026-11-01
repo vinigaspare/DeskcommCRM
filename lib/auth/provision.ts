@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { audit } from "@/lib/audit";
 import { invalidarUsuario } from "@/lib/auth/cache-curto";
+import { comInterfaceNova } from "@/lib/nautilus/interface-nova";
 
 /** Normaliza o nome da empresa para um slug candidato (citext unique no DB). */
 export function slugify(name: string): string {
@@ -113,7 +114,11 @@ export async function ensureTenantForUser(
         legal_name: orgName,
         status: "active",
         created_by: user.id,
-        ...(typeof user.user_metadata?.cobranca_plan_id === "string" ? { settings: { cobranca_signup_plan_id: user.user_metadata.cobranca_plan_id } } : {}),
+        settings: comInterfaceNova(
+          typeof user.user_metadata?.cobranca_plan_id === "string"
+            ? { cobranca_signup_plan_id: user.user_metadata.cobranca_plan_id }
+            : {},
+        ),
       })
       .select("id, slug")
       .single();
@@ -298,7 +303,7 @@ export async function provisionExternalTenant(
       legal_name: input.organizationName,
       status: "active",
       created_by: ownerId,
-      settings: { provisioning: marcador },
+      settings: comInterfaceNova({ provisioning: marcador }),
     })
     .select("id")
     .single();

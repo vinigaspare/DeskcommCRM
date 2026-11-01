@@ -10,6 +10,8 @@ import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import type { ApiSuccess } from "@/lib/api/wrappers";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
+import { FORMA_DO_AJUSTE } from "@/lib/nautilus/esqueletos-de-ajuste";
 
 interface ModeloListado {
   slug: string;
@@ -137,7 +139,7 @@ export function ModelosDeProposta() {
     );
   }
 
-  if (!modelos) return <div className="p-6">{t("Carregando…")}</div>;
+  if (!modelos) return <EsqueletoDeAjuste blocos={FORMA_DO_AJUSTE["/app/settings/tenant/proposals/modelos"]} />;
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 p-6">

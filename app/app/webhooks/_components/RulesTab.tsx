@@ -113,7 +113,7 @@ export function RulesTab() {
               {t("Ex.: quando entrar um contato novo, enviar uma mensagem de boas-vindas.")}
             </p>
             <Button onClick={novaAutomacao}>
-              <Plus /> {t("Nova automação")}
+              <Plus /> {t("Criar automação")}
             </Button>
             {/* Fase 1 do designer: a mesma automação, montada no canvas. É link
                 (não botão) para não colidir com quem procura "Nova automação". */}
@@ -143,7 +143,7 @@ export function RulesTab() {
           </Button>
         )}
         <Button onClick={novaAutomacao} className="w-full sm:w-auto">
-          <Plus /> {t("Nova automação")}
+          <Plus /> {t("Criar automação")}
         </Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

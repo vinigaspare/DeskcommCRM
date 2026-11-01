@@ -526,7 +526,9 @@ export function AgendaClient({
     visao === "mes"
       ? format(ancora, t("MMMM 'de' yyyy"), { locale: localeDaData })
       : visao === "semana"
-        ? `${format(startOfWeek(ancora, { weekStartsOn: 0 }), t("d 'de' MMM"), { locale: localeDaData })} — ${format(addDays(startOfWeek(ancora, { weekStartsOn: 0 }), 6), t("d 'de' MMM"), { locale: localeDaData })}`
+        ? t("{inicio} a {fim}")
+            .replace("{inicio}", format(startOfWeek(ancora, { weekStartsOn: 0 }), t("d 'de' MMM"), { locale: localeDaData }))
+            .replace("{fim}", format(addDays(startOfWeek(ancora, { weekStartsOn: 0 }), 6), t("d 'de' MMM"), { locale: localeDaData }))
         : format(ancora, t("EEEE, d 'de' MMMM"), { locale: localeDaData });
 
   return (
@@ -559,7 +561,7 @@ export function AgendaClient({
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">{tituloDaAgenda ?? t("Agendamentos")}</h1>
           <p className="text-sm text-muted-foreground">
-            {t("O que está marcado, com quem, e quem atende — seu e da equipe.")}
+            {t("Os horários marcados por você e pela equipe, com quem e quem atende.")}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -620,7 +622,7 @@ export function AgendaClient({
               onClick={abrirMarcacao}
             >
               <CalendarPlus size={16} weight="bold" aria-hidden />
-              <span>{t("Novo agendamento")}</span>
+              <span>{t("Marcar horário")}</span>
             </Button>
           )}
         </div>
@@ -1193,7 +1195,8 @@ export function AgendaClient({
         // Mesma régua da grade ao lado: sem isto a lista imprime o relógio do
         // navegador e a MESMA tela diz duas horas para o mesmo compromisso.
         fuso={fusoDaAgenda}
-        className="max-h-[320px]"
+        className={interfaceNova && agendamentos.length === 0 ? undefined : "max-h-[320px]"}
+        vazioDosProximos={interfaceNova && agendamentos.length === 0 ? <EmptyAgenda /> : undefined}
         // ⚠️ ESTAS DUAS PROPS FALTAVAM, e a ausência tinha cara de permissão.
         // `HistoricoDaAgenda` usa `disabled={!onRemarcar}`; sem elas os botões
         // nasciam cinzas em toda linha, de toda organização — e o `title` dizia
@@ -1256,7 +1259,7 @@ export function AgendaClient({
           dados de execuções anteriores) e reprovou no CI, onde o banco nasce
           limpo. O mesmo formato do defeito que `agenda-tela-do-produto` já
           tinha pago: verde por banco sujo. */}
-      {agendamentos.length === 0 ? (
+      {agendamentos.length === 0 && !interfaceNova ? (
         <div className="rounded-lg border border-border bg-surface p-4">
           <EmptyAgenda />
         </div>

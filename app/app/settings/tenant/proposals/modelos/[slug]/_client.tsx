@@ -11,6 +11,8 @@ import { apiClient } from "@/lib/api/client";
 import type { ApiSuccess } from "@/lib/api/wrappers";
 import { rotuloDaVariavel } from "@/lib/propostas/documento/rotulos-das-variaveis";
 import { CHAVE_DO_MODELO_IMPORTADO } from "../_client";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
+import { FORMA_DO_AJUSTE } from "@/lib/nautilus/esqueletos-de-ajuste";
 
 interface Secao { id: string; title: string; body: string; required: boolean; conditional: boolean }
 interface Modelo { nome: string; descricao: string | null; sections: Secao[]; sectionOrder: string[]; origem?: string }
@@ -81,7 +83,7 @@ export function EditorDeModelo({ slug }: { slug: string }) {
     [variaveisUsadas],
   );
 
-  if (!modelo) return <div className="p-6">{t("Carregando…")}</div>;
+  if (!modelo) return <EsqueletoDeAjuste blocos={FORMA_DO_AJUSTE["/app/settings/tenant/proposals/modelos/[slug]"]} />;
   const somenteLeitura = modelo.origem === "plataforma";
 
   const mudarSecao = (i: number, patch: Partial<Secao>) =>

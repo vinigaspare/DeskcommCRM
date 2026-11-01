@@ -5,6 +5,7 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 
 import { differenceInMinutes, format } from "date-fns";
+import Link from "next/link";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -142,6 +143,7 @@ export function AgendaInterativa({
    * aviso nenhum. Por isso o erro é testado ANTES, e a ausência de resposta não
    * vira afirmação.
    */
+  const semResponsavel = horarios?.falta_configurar === "responsavel";
   const motivo: MotivoDaGradeTravada | null = horariosFalharam
     ? "erro"
     : horarios && !horarios.publicou_horarios
@@ -271,21 +273,37 @@ export function AgendaInterativa({
           data-testid="motivo-da-grade"
           data-motivo={motivo}
           role="status"
-          className="rounded-sm border border-border bg-surface-sunken px-3 py-2 text-xs leading-4 text-text-muted"
+          className="rounded-sm border border-border bg-surface-elevated px-3 py-2 text-xs leading-4 text-text-muted"
         >
           {motivo === "sem-jornada" ? (
-            <>
-              <span className="font-semibold text-text">
-                {/* Sem "Você": esta grade é a de quem a agenda mostra, que não é
-                    necessariamente quem está logado (o atendente abre a agenda
-                    da dona). Quem é, o cabeçalho acima já nomeia. */}
-                {t("A jornada de atendimento ainda não foi publicada.")}
-              </span>{" "}
-              {t("Sem eles ninguém consegue marcar clicando na grade — nem você, nem o agente.")}
-            </>
+            // FALTA CONFIGURAR, NÃO FALHA (passo 1.2 do pós-virada): o aviso
+            // vira porta para a tela que resolve. Sem "Você": esta grade é a de
+            // quem a agenda mostra, que pode não ser quem está logado.
+            <div data-testid="configurar-agenda" className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-semibold text-text">
+                  {semResponsavel
+                    ? t("Este tipo de agendamento ainda não tem responsável.")
+                    : t("Os horários de atendimento ainda não foram configurados.")}
+                </p>
+                <p>
+                  {semResponsavel
+                    ? t("Escolha quem atende este tipo para os horários aparecerem na grade.")
+                    : t("Configure os dias e horários de quem atende para marcar pela grade. O agente também usa esses horários.")}
+                </p>
+              </div>
+              <Button asChild size="sm" variant="outline" className="shrink-0">
+                <Link
+                  href={semResponsavel ? "/app/settings/tenant/agenda" : "/app/team?aba=atendimento"}
+                  data-testid="ir-configurar-horarios"
+                >
+                  {semResponsavel ? t("Escolher responsável") : t("Configurar horários")}
+                </Link>
+              </Button>
+            </div>
           ) : motivo === "erro" ? (
             <>
-              <span className="font-semibold text-text">{t("Não consegui carregar os horários.")}</span> {t("Os blocos ficam bloqueados até eu conseguir — é mais seguro que oferecer um horário que talvez não exista.")}
+              <span className="font-semibold text-text">{t("Não consegui carregar os horários.")}</span> {t("Os blocos ficam bloqueados até eu conseguir, porque é mais seguro que oferecer um horário que talvez não exista.")}
             </>
           ) : (
             <>

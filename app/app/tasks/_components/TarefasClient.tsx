@@ -176,7 +176,7 @@ export function TarefasClient({
           {podeEditar && (
             <Button size="sm" className="gap-1.5 text-xs md:h-9" onClick={() => abrirNova()}>
               <Plus size={14} aria-hidden />
-              {t("Nova tarefa")}
+              {t("Criar tarefa")}
             </Button>
           )}
         </div>

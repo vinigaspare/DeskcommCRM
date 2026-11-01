@@ -32,6 +32,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useT } from "@/hooks/i18n/useT";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 
 /**
  * `mcp:read`/`mcp:write` faltavam nesta lista, e sem eles NENHUMA ferramenta
@@ -121,7 +122,7 @@ export function ApiTokensClient() {
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
+        <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 4 }]} />
       ) : tokens.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("Nenhum token criado ainda.")}</p>
       ) : (

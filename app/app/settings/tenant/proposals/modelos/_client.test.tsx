@@ -135,7 +135,9 @@ describe("ModelosDeProposta", () => {
   it("com ?salvo= na URL mostra a faixa do modelo salvo, e Fechar a esconde", async () => {
     consulta.params = "salvo=Portal";
     render(<ModelosDeProposta />);
-    const faixa = await screen.findByRole("status");
+    // Pelo texto, e não pelo primeiro `status`: enquanto a lista carrega, o
+    // esqueleto da tela (passo 1.3 do pós-virada) também é um `status`.
+    const faixa = (await screen.findByText("Modelo «Portal» salvo.")).closest('[role="status"]');
     expect(faixa).toHaveTextContent("Modelo «Portal» salvo.");
 
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));

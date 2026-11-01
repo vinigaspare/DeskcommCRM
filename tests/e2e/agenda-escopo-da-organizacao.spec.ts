@@ -74,7 +74,7 @@ async function entrar(page: import("@playwright/test").Page, creds: Creds) {
 /** Os nomes dos chips de tipo, como quem olha a tela os leria. */
 async function tiposOferecidos(page: import("@playwright/test").Page): Promise<string[]> {
   await page.goto("/app/agenda");
-  await page.getByRole("button", { name: /Novo agendamento/i }).click();
+  await page.getByRole("button", { name: /Marcar horário/i }).click();
   const lista = page.getByTestId("tipos-de-agendamento");
   await expect(lista, "o painel de marcação não ofereceu tipo nenhum").toBeVisible({ timeout: 20_000 });
   const textos = await lista.getByRole("button").allInnerTexts();

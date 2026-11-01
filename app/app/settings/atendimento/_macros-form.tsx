@@ -18,6 +18,7 @@ import { useTeamMembers } from "@/hooks/team/useTeamMembers";
 import { MAX_PASSOS, macrosEntradaSchema, type Macro, type TipoDePasso } from "@/lib/macros/regras";
 import { randomId } from "@/lib/random-id";
 import { Trash } from "@/lib/ui/icons";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 
 const TIPOS: TipoDePasso[] = ["mensagem", "nota", "etiqueta", "etapa", "transferir", "encerrar"];
 const CAMPO_NATIVO =
@@ -70,7 +71,7 @@ export function MacrosForm() {
             )}
           </p>
         </div>
-        {isLoading ? <p className="text-sm text-muted-foreground">{t("Carregando…")}</p> : null}
+        {isLoading ? <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 2 }]} /> : null}
         {macros.map((m, i) => (
           <div key={m.id} className="space-y-3 rounded-md border p-3">
             <div className="flex items-center gap-2">

@@ -609,7 +609,9 @@ export function TiposDeAgendamentoClient({
           <li
             key={tipo.id}
             data-testid={`tipo-${tipo.id}`}
-            className={`rounded-lg border border-border bg-surface p-3 ${tipo.is_active ? "" : "opacity-60"}`}
+            // Desativado sem `opacity-60`: a transparência levava as etiquetas do
+            // cartão abaixo de 4,5:1 (auditoria do passo 1.3 do pós-virada).
+            className={`rounded-lg border p-3 ${tipo.is_active ? "border-border bg-surface" : "border-dashed border-border-strong bg-surface-elevated"}`}
           >
             <div className="flex flex-wrap items-center gap-2">
               {/* Sem t(): é o nome que quem opera digitou no campo acima, não

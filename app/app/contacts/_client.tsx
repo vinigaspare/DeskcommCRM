@@ -228,7 +228,7 @@ export function ContactsListClient() {
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">{t("Contatos")}</h1>
           <p className="text-sm text-muted-foreground">
-            {t("Customer 360 — busque, filtre e gerencie contatos.")}
+            {t("Busque, filtre e organize seus clientes.")}
           </p>
         </div>
         {/*
@@ -251,7 +251,7 @@ export function ContactsListClient() {
           */}
           <Button variant="outline" onClick={() => setDuplicadosOpen(true)}>
             <UsersThree size={16} weight="bold" aria-hidden />
-            <span>{t("Duplicados")}</span>
+            <span>{t("Ver duplicados")}</span>
           </Button>
           <Button variant="outline" onClick={() => setImportOpen(true)}>
             <UploadSimple size={16} weight="bold" aria-hidden />
@@ -295,7 +295,7 @@ export function ContactsListClient() {
           )}
           <Button onClick={() => setCreateOpen(true)}>
             <Plus size={16} weight="bold" aria-hidden />
-            <span>{t("Novo contato")}</span>
+            <span>{t("Adicionar contato")}</span>
           </Button>
         </div>
       </header>
@@ -432,7 +432,7 @@ export function ContactsListClient() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm">
-              {t("Colunas")}
+              {t("Escolher colunas")}
               {colunasOcultas.length > 0 ? (
                 <span className="ml-1 text-muted-foreground">
                   ({COLUNAS_DOS_CONTATOS.length - colunasOcultas.length + 1})

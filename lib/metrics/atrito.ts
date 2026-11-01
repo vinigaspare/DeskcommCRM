@@ -288,7 +288,7 @@ export function montarPares(
           // A régua viaja com o número (doutrina §3.4 regra 4), e junto vai a
           // ressalva de escopo: `fn_atrito_metrics` é SECURITY INVOKER, então
           // dois papéis veem números diferentes de boa-fé.
-          nota: `${cliente.repeticao_pos_passagem} ${t("de")} ${cliente.passagens_medidas} ${t("passagens em que o cliente voltou a falar: ele teve de repetir o que já tinha dito.")} ${t("Limiar de 0,7 e janela de 24h. Quem atende em `visibility_mode='own'` vê só as conversas dele.")}`,
+          nota: `${cliente.repeticao_pos_passagem} ${t("de")} ${cliente.passagens_medidas} ${t("passagens em que o cliente voltou a falar: ele teve de repetir o que já tinha dito.")} ${t("Limiar de 0,7 e janela de 24h. Quem atende com a visão «Só os seus» vê só as próprias conversas.")}`,
         },
         // O agente respondeu — e a pessoa teve de perguntar de novo. É o dano
         // direto da automação: responder não é resolver.
@@ -297,7 +297,7 @@ export function montarPares(
           rotulo: t("Perguntas que a pessoa teve de repetir"),
           valor: taxaDeRepergunta(cliente),
           unidade: "razao",
-          nota: `${t("Piso:")} ${cliente.reperguntas} ${t("de")} ${cliente.perguntas_com_resposta}. ${t("Conta só a repergunta quase literal — reformulada com outras palavras escapa desta medida.")}`,
+          nota: `${t("Piso:")} ${cliente.reperguntas} ${t("de")} ${cliente.perguntas_com_resposta}. ${t("Conta só a pergunta repetida quase igual. Se o cliente reformula com outras palavras, ela fica fora desta medida.")}`,
         },
       ],
     },
@@ -335,7 +335,7 @@ export function montarPares(
             empresa.espera_humana_p50_s !== null &&
             empresa.espera_humana_p50_s === empresa.espera_humana_p90_s
               ? t("Igual à mediana: há poucas esperas medidas no período para os dois se separarem.")
-              : t("O p90 é a experiência de quem espera mais — a mediana a esconde."),
+              : t("O p90 mostra quem espera mais, o que a mediana esconde."),
         },
         // O INVARIANTE 4 como número: demanda aberta sem próximo passo é o
         // vazamento que a doutrina inteira combate — e vazamento que ninguém vê
@@ -394,7 +394,7 @@ export function montarPares(
           valor: empresa.envios_por_integracao,
           unidade: "contagem",
           nota: t(
-            "Envios feitos por um sistema de fora com token de servidor. Como a automação, não entram no número do agente — e é por isso que ele cai onde há integração.",
+            "Envios feitos por outro sistema ligado ao CRM. Como os da automação, não entram no número do agente, e por isso ele cai onde há integração.",
           ),
         },
         {
@@ -403,7 +403,7 @@ export function montarPares(
           valor: empresa.envios_por_automacao,
           unidade: "contagem",
           nota: t(
-            "Regra de automação, texto fixo do follow-up e lembrete de agenda: saiu sozinho e ninguém escreveu. Não entra no número do agente — é por isso que ele cai onde há automação.",
+            "Regra de automação, texto fixo do follow-up e lembrete de agenda: saiu sozinho e ninguém escreveu. Não entra no número do agente, e por isso ele cai onde há automação.",
           ),
         },
       ],

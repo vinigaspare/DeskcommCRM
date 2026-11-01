@@ -7,6 +7,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 
 import { GoogleLogo } from "@/lib/ui/icons";
+import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 
 /**
  * O cartão da agenda conectada — e o caso que importa é o de quem NÃO tem.
@@ -47,7 +48,59 @@ export function CartaoDaConexaoGoogle({
 }) {
   const t = useT();
   const router = useRouter();
+  const interfaceNova = useInterfaceNova();
   const [desconectando, setDesconectando] = React.useState(false);
+
+  // NAUTILUS (passo 1.2 do pós-virada): na interface nova a faixa do Google
+  // ocupa uma linha. O que falta na instalação fica atrás de "Ver detalhes":
+  // é recado para quem instalou, não para quem abre a Agenda todo dia.
+  if (!configurado && interfaceNova) {
+    return (
+      <details
+        data-testid="google-nao-configurado"
+        className="group rounded-lg border border-border bg-surface px-3 py-2"
+      >
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-text-muted [&::-webkit-details-marker]:hidden">
+          <GoogleLogo size={16} weight="bold" className="shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">
+            <span className="sm:hidden">{t("Agenda do Google indisponível")}</span>
+            <span className="hidden sm:inline">{t("A agenda do Google ainda não está disponível nesta instalação.")}</span>
+          </span>
+          <span className="shrink-0 text-xs font-medium text-accent underline underline-offset-2">
+            <span className="group-open:hidden sm:hidden">{t("Detalhes")}</span>
+            <span className="hidden sm:inline sm:group-open:hidden">{t("Ver detalhes")}</span>
+            <span className="hidden group-open:inline">{t("Fechar detalhes")}</span>
+          </span>
+        </summary>
+        <div className="mt-2 space-y-2 text-xs leading-4 text-text-muted">
+          {linkDeConfiguracao ? (
+            <>
+              <p>{t("Falta cadastrar o aplicativo do Google desta instalação. Leva um minuto e você faz por aqui mesmo.")}</p>
+              <a
+                href={linkDeConfiguracao}
+                data-testid="ir-configurar-google"
+                className="inline-block font-medium text-accent underline underline-offset-2 hover:text-accent-strong"
+              >
+                {t("Cadastrar as credenciais do Google")}
+              </a>
+            </>
+          ) : (
+            <p>
+              {t("Quem instalou o sistema precisa cadastrar o aplicativo do Google. Até lá, a agenda funciona normalmente, só não troca compromissos com o Google.")}
+            </p>
+          )}
+          {enderecoDeRetorno && linkDeConfiguracao ? (
+            <p>
+              {t("Endereço de retorno para registrar no console do Google:")}{" "}
+              <code data-testid="endereco-de-retorno" className="select-all break-all font-mono text-[11px] text-text">
+                {enderecoDeRetorno}
+              </code>
+            </p>
+          ) : null}
+        </div>
+      </details>
+    );
+  }
 
   if (!configurado) {
     return (
@@ -129,7 +182,7 @@ export function CartaoDaConexaoGoogle({
           <span className="text-text-muted">{t("Agenda conectada:")} </span>
           <span className="font-medium">{contaConectada}</span>
         </p>
-        <a href="/app/settings/tenant/agenda" className="text-xs underline">{t("Configurar suas agendas")}</a>
+        <a href="/app/settings/tenant/agenda" className="shrink-0 text-xs underline">{t("Configurar suas agendas")}</a>
         <Button
           variant="outline"
           size="sm"
@@ -149,6 +202,23 @@ export function CartaoDaConexaoGoogle({
           }}
         >
           {desconectando ? t("Desconectando…") : t("Desconectar")}
+        </Button>
+      </div>
+    );
+  }
+
+  if (interfaceNova) {
+    return (
+      <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+        <GoogleLogo size={16} weight="bold" className="shrink-0 text-text-muted" aria-hidden />
+        <p className="min-w-0 flex-1 truncate text-sm text-text-muted">
+          <span className="sm:hidden">{t("Agenda do Google")}</span>
+          <span className="hidden sm:inline">
+            {t("Conecte a agenda do Google para ver aqui o que já está marcado lá e mandar para lá o que for marcado aqui.")}
+          </span>
+        </p>
+        <Button variant="outline" size="sm" data-testid="conectar-google" className="shrink-0" asChild>
+          <a href="/api/v1/agenda/google/connect">{t("Conectar Google")}</a>
         </Button>
       </div>
     );

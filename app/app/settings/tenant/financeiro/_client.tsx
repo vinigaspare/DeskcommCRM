@@ -16,6 +16,7 @@ import { apiClient } from "@/lib/api/client";
 
 import { RegrasDeComissao, type Pessoa, type Regra, type Servico } from "./_comissao";
 import { Recorrencias, type Recorrencia } from "./_recorrencias";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 
 type Conta = {
   id: string;
@@ -428,7 +429,7 @@ function Lista<T extends { id: string }>({
   aoEditar?: (item: T) => void;
 }) {
   const t = useT();
-  if (carregando) return <p>{t("Carregando…")}</p>;
+  if (carregando) return <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 2 }]} />;
   if (itens.length === 0) return <p className="text-sm text-text-muted">{vazio}</p>;
   return (
     <ul className="space-y-1">

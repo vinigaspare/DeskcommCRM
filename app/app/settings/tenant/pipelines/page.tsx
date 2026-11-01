@@ -71,9 +71,9 @@ export default async function PipelinesSettingsPage() {
           {traduzir("Etapas do funil", idioma)}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {traduzir("Para onde o agente leva o card em cada passo do atendimento", idioma)}
+          {traduzir("Para onde o agente leva o negócio em cada passo do atendimento", idioma)}
           {podeEditarConfig
-            ? traduzir(", vocabulário, custom fields e motivos de perda", idioma)
+            ? traduzir(", nomes, campos próprios e motivos de perda", idioma)
             : ""}
           .
         </p>

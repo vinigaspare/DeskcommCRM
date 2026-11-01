@@ -89,12 +89,12 @@ beforeEach(() => {
 });
 
 describe("TarefasDaDemanda — a seção do inbox", () => {
-  it("⭐ 'Nova tarefa' cria a tarefa presa à demanda, ao contato e ao negócio, com quem criou como responsável", async () => {
+  it("⭐ 'Criar tarefa' cria a tarefa presa à demanda, ao contato e ao negócio, com quem criou como responsável", async () => {
     render(
       <TarefasDaDemanda demandaId={DEMANDA} contactId="c-1" leadId="l-1" podeEditar />,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: /Nova tarefa/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Criar tarefa/ }));
     await userEvent.type(screen.getByLabelText("O que precisa ser feito"), "Confirmar o orçamento amanhã");
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 

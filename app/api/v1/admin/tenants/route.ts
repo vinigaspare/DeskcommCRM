@@ -10,6 +10,7 @@ import { audit } from "@/lib/audit";
 import { createHash, randomUUID } from "node:crypto";
 import { lerPlano } from "@/lib/cobranca/dono";
 import { moduloLigado } from "@/lib/instalacao/modulos";
+import { ligarInterfaceNovaNaEmpresaCriada } from "@/lib/nautilus/empresa-nova";
 import { querySchema, listarTenants } from "./_lista";
 
 // ---------------------------------------------------------------------------
@@ -155,6 +156,7 @@ export async function POST(req: NextRequest) {
     return fail("internal_error", "Não foi possível criar a organização", 500, { requestId });
   }
   if (org.created) {
+    await ligarInterfaceNovaNaEmpresaCriada(admin, org.id);
     await audit({
       action: "tenant.created_by_platform_admin",
       actorUserId: adminCtx.user.id,

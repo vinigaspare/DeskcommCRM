@@ -18,6 +18,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { Artigo } from "@/lib/central-de-ajuda/regras";
 import { cn } from "@/lib/utils";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 
 const CHAVE = ["central-de-ajuda", "artigos"] as const;
 
@@ -82,7 +83,7 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
             {t("Ver a página pública")}
           </a>
         ) : null}
-        {lista.isLoading ? <p className="text-xs text-muted-foreground">{t("Carregando…")}</p> : null}
+        {lista.isLoading ? <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 4 }]} /> : null}
         {!lista.isLoading && artigos.length === 0 ? (
           <p className="text-xs text-muted-foreground">{t("Nenhum artigo ainda.")}</p>
         ) : null}

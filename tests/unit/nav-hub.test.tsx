@@ -179,13 +179,13 @@ describe("NavHub", () => {
         isPlatformAdmin
         role={null}
         title="Agente de IA"
-        subtitle="Tudo que define quem atende por você — e como acompanhar o que ele faz."
+        subtitle="Tudo que define quem atende por você e como acompanhar o que ele faz."
         locale="es"
       />,
     );
 
     expect(
-      screen.getByText("Todo lo que define quién atiende por ti, y cómo dar seguimiento a lo que hace."),
+      screen.getByText("Todo lo que define quién atiende por ti y cómo seguir lo que hace."),
     ).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.trim())).toEqual([
       "Configurar el agente",

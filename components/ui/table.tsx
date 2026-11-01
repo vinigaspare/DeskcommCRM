@@ -6,7 +6,10 @@ const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement>
 >(({ className, ...props }, ref) => (
-  <div className="relative w-full overflow-auto">
+  // `tabIndex={0}`: tabela mais larga que a tela rola, e quem usa só o teclado
+  // precisa entrar na área para rolar (axe `scrollable-region-focusable`, achado
+  // na auditoria das Configurações no celular, passo 1.3 do pós-virada).
+  <div tabIndex={0} className="relative w-full overflow-auto rounded-sm focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:outline-hidden">
     <table
       ref={ref}
       className={cn("w-full caption-bottom text-sm", className)}

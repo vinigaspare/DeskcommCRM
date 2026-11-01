@@ -172,4 +172,6 @@ export {
   CurrencyDollar,
   ChatText,
   Package,
+  // Nautilus: componentes base do passo 1.4 do pós-virada.
+  Minus,
 } from "@phosphor-icons/react/dist/ssr";

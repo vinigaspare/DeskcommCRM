@@ -105,7 +105,7 @@ export function PrevisaoPanel() {
         {data.sem_data.length > 0 && (
           <div className="text-sm">
             <p className="text-xs font-medium text-muted-foreground">
-              {t("Sem data prevista — entram, mas sem mês no cronograma")}
+              {t("Sem data prevista: entram, mas sem mês no cronograma")}
             </p>
             {data.sem_data.map((balde) => (
               <p key={`sem-data-${balde.moeda}`} className="tabular-nums">
@@ -120,7 +120,7 @@ export function PrevisaoPanel() {
         {data.sem_probabilidade.length > 0 && (
           <div className="text-sm">
             <p className="text-xs font-medium text-muted-foreground">
-              {t("Sem chance definida na etapa — falta calibrar")}
+              {t("Sem chance definida na etapa, falta calibrar")}
             </p>
             {data.sem_probabilidade.map((balde) => (
               <p key={`sem-prob-${balde.moeda}`} className="tabular-nums">

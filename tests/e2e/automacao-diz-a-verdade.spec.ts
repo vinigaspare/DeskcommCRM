@@ -142,7 +142,7 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
 
       // ── A automação, montada pela TELA, igual à do relato ────────────────
       await page.getByRole("tab", { name: "Automações" }).click();
-      await page.getByRole("button", { name: /Nova automação/ }).click();
+      await page.getByRole("button", { name: /Criar automação/ }).click();
       await page.locator("#rule-name").fill(RULE_NAME);
 
       const editor = page.getByRole("dialog");
@@ -307,7 +307,7 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
     await login(page, creds.users.manager!.email);
     await page.goto(`${APP_URL}/app/webhooks`);
     await page.getByRole("tab", { name: "Automações" }).click();
-    await page.getByRole("button", { name: /Nova automação/ }).click();
+    await page.getByRole("button", { name: /Criar automação/ }).click();
 
     const editor = page.getByRole("dialog");
     await editor.getByRole("combobox").first().click();

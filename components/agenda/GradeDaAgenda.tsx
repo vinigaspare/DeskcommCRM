@@ -331,7 +331,7 @@ function CamadaDeMarcacao({
                   ? t("Encaixar às {hora} de {data}")
                       .replace("{hora}", rotulo)
                       .replace("{data}", format(dia, t("d 'de' MMMM"), { locale: localeDaData }))
-                  : t("{data} às {hora} — {motivo}")
+                  : t("{data} às {hora}, {motivo}")
                     .replace("{data}", format(dia, t("d 'de' MMMM"), { locale: localeDaData }))
                     .replace("{hora}", rotulo)
                     .replace("{motivo}", razao)

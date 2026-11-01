@@ -213,7 +213,7 @@ export const NAV_CATALOG = [
     // aponta para `/app/team?aba=atendimento`.
     href: "/app/agenda",
     label: "Agenda",
-    description: "O que está marcado, com quem, e quem atende — seu e da equipe.",
+    description: "Os horários marcados por você e pela equipe, com quem e quem atende.",
     icon: "CalendarBlank",
     group: "atendimento",
     sidebar: true,
@@ -739,7 +739,7 @@ export const NAV_CATALOG = [
     // — llm_calls só registrava sucesso.
     href: "/app/ai/runs",
     label: "Execuções",
-    description: "O que a IA fez — e, quando falhou, o que aconteceu e o que fazer.",
+    description: "O que a IA fez e, quando falhou, o que aconteceu e o que fazer.",
     icon: "ListChecks",
     group: "ia",
     section: "Acompanhar o agente",

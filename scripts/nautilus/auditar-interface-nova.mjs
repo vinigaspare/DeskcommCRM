@@ -15,6 +15,7 @@
  *   node scripts/nautilus/auditar-interface-nova.mjs
  *   node scripts/nautilus/auditar-interface-nova.mjs --base https://crm-teste.exemplo.com --modos cel
  *   node scripts/nautilus/auditar-interface-nova.mjs --saida /tmp/depois --comparar /tmp/antes
+ *   node scripts/nautilus/auditar-interface-nova.mjs --so ajustes   (só as 32 de Configurações)
  *
  * Entra pelo link mágico da chave de serviço, por isso só aceita conta
  * `@exemplo.test`: nunca a conta de uma pessoa de verdade.
@@ -38,6 +39,8 @@ const CONTA = argumento("conta", "alfa@exemplo.test");
 const MODOS = argumento("modos", "desk-claro,desk-escuro,cel").split(",");
 const SAIDA = resolve(argumento("saida", "auditoria-interface-nova"));
 const COMPARAR = argumento("comparar", null);
+/** `operacao`, `ajustes` ou `todas` (padrão): as telas do dia a dia, as 32 de Configurações, ou as duas. */
+const SO = argumento("so", "todas");
 const TETO_DE_CLS = 0.1;
 const TETO_DE_DIFERENCA = 0.01;
 
@@ -77,7 +80,7 @@ async function telasDaEmpresa() {
     banco.from("crm_pipelines").select("id").eq("organization_id", org).eq("is_archived", false).limit(1).maybeSingle(),
     banco.from("contacts").select("id").eq("organization_id", org).limit(1).maybeSingle(),
   ]);
-  return [
+  const operacao = [
     ["inicio", "/app/inicio"],
     ["conversas", "/app/inbox"],
     ["contatos", "/app/contacts"],
@@ -97,7 +100,50 @@ async function telasDaEmpresa() {
     ["resultados", "/app/metrics"],
     ["ajustes", "/app/settings"],
   ];
+  if (SO === "operacao") return operacao;
+  return SO === "ajustes" ? AJUSTES : [...operacao.filter(([nome]) => nome !== "ajustes"), ...AJUSTES];
 }
+
+/**
+ * As 32 telas de `app/app/settings` (passo 1.3 do pós-virada). O editor de
+ * modelo de proposta entra pelo `novo`, que existe em toda empresa. Tela nova
+ * em Configurações entra aqui: `tests/unit/esqueleto-das-configuracoes.test.ts`
+ * reprova a pasta com `page.tsx` que não esteja nesta lista.
+ */
+export const AJUSTES = [
+  ["ajuste-indice", "/app/settings"],
+  ["ajuste-perfil", "/app/settings/profile"],
+  ["ajuste-seguranca", "/app/settings/security"],
+  ["ajuste-avisos", "/app/settings/notifications"],
+  ["ajuste-aplicativo", "/app/settings/aplicativo"],
+  ["ajuste-empresa", "/app/settings/tenant"],
+  ["ajuste-marca", "/app/settings/marca"],
+  ["ajuste-tipos-de-agenda", "/app/settings/tenant/agenda"],
+  ["ajuste-funis", "/app/settings/tenant/pipelines"],
+  ["ajuste-financeiro", "/app/settings/tenant/financeiro"],
+  ["ajuste-propostas", "/app/settings/tenant/proposals"],
+  ["ajuste-modelos-de-proposta", "/app/settings/tenant/proposals/modelos"],
+  ["ajuste-modelo-de-proposta", "/app/settings/tenant/proposals/modelos/novo"],
+  ["ajuste-whatsapp", "/app/settings/tenant/whatsapp"],
+  ["ajuste-metas", "/app/settings/metas"],
+  ["ajuste-etiquetas", "/app/settings/tags"],
+  ["ajuste-modelos-de-mensagem", "/app/settings/templates"],
+  ["ajuste-central-de-ajuda", "/app/settings/central-de-ajuda"],
+  ["ajuste-atendimento", "/app/settings/atendimento"],
+  ["ajuste-automacoes", "/app/settings/automacoes"],
+  ["ajuste-email", "/app/settings/email"],
+  ["ajuste-instagram", "/app/settings/instagram"],
+  ["ajuste-chat-do-site", "/app/settings/chat-do-site"],
+  ["ajuste-canal-oficial", "/app/settings/canal-oficial"],
+  ["ajuste-meta-ads", "/app/settings/meta-ads"],
+  ["ajuste-conversoes", "/app/settings/conversoes"],
+  ["ajuste-cobranca", "/app/settings/billing"],
+  ["ajuste-recursos", "/app/settings/recursos"],
+  ["ajuste-chaves-de-api", "/app/settings/api-tokens"],
+  ["ajuste-mcp-externo", "/app/settings/servidor-mcp-externo"],
+  ["ajuste-telefonia", "/app/settings/voip-trunk"],
+  ["ajuste-atualizacao", "/app/settings/atualizacao"],
+];
 
 async function entrar(navegador, modo) {
   const m = MODO[modo];
@@ -173,9 +219,25 @@ for (const modo of MODOS) {
   const { contexto, pagina } = await entrar(navegador, modo);
   for (const [nome, caminho] of telas) {
     const erros = [];
-    const aoErrar = (e) => erros.push(e.message);
+    // Erro do modo de desenvolvimento do React (as trilhas de desempenho dele
+    // medem a renderização com `performance.measure`, e numa tela que
+    // redireciona dentro de um carregamento o início fica antes da navegação).
+    // Não existe no build de produção e não é erro da tela.
+    const aoErrar = (e) => {
+      if (/Failed to execute 'measure' on 'Performance'.*negative time stamp/.test(e.message)) return;
+      erros.push(e.message);
+    };
     pagina.on("pageerror", aoErrar);
-    await pagina.goto(BASE + caminho);
+    // Máquina carregada (servidor de desenvolvimento, várias auditorias juntas)
+    // passa dos 30 s do padrão: espera mais e tenta de novo antes de desistir.
+    for (let tentativa = 1; ; tentativa++) {
+      try {
+        await pagina.goto(BASE + caminho, { timeout: 90_000 });
+        break;
+      } catch (erro) {
+        if (tentativa === 2) throw erro;
+      }
+    }
     await pagina.waitForLoadState("networkidle", { timeout: 40_000 }).catch(() => {});
     await pagina.waitForTimeout(2500);
     const cls = await pagina.evaluate(() => window.__cls ?? 0);

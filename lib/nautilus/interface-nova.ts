@@ -13,3 +13,14 @@ export function interfaceNovaLigada(settings: unknown): boolean {
   if (!settings || typeof settings !== "object" || Array.isArray(settings)) return false;
   return (settings as { interface_nova?: unknown }).interface_nova === true;
 }
+
+/**
+ * Empresa nova nasce na interface nova (passo 1.1 do pós-virada). Todo caminho
+ * que cria organização passa os `settings` por aqui: cadastro, provisionamento
+ * externo, painel do dono (`lib/nautilus/empresa-nova.ts`) e instalação.
+ */
+export function comInterfaceNova<T extends Record<string, unknown>>(
+  settings?: T,
+): T & { interface_nova: true } {
+  return { ...(settings ?? ({} as T)), interface_nova: true };
+}

@@ -106,7 +106,7 @@ export const RISCOS: ReadonlyArray<RiscoMeta> = [
     id: "critico",
     rotulo: "Efeito que não dá para desfazer",
     explicacao:
-      "O agente faz algo que sai do sistema ou não volta atrás — como falar com o cliente de verdade. Precisa ser ligado por você, uma a uma.",
+      "O agente faz algo que sai do sistema ou não tem volta, como falar com o cliente de verdade. Você liga uma a uma.",
   },
 ] as const;
 

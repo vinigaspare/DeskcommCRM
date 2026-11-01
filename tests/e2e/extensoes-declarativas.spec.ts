@@ -840,7 +840,7 @@ test("pacote pós-build atravessa catálogo, tenants, guia e Tarefas com recuper
     await page.waitForURL("**/app/tasks");
     await expect(page.getByRole("heading", { name: "Tarefas", exact: true })).toBeVisible();
 
-    await page.getByRole("button", { name: "Nova tarefa", exact: true }).click();
+    await page.getByRole("button", { name: "Criar tarefa", exact: true }).click();
     await page.getByLabel("O que precisa ser feito").fill(taskTitle);
     await page.getByLabel("Detalhes").fill(`Criada pelo guia ${catalogo!.pacote.title}`);
     await page.getByRole("button", { name: "Salvar", exact: true }).click();

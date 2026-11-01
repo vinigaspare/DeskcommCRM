@@ -38,7 +38,7 @@ describe("o bloco da agenda fala o idioma de quem lê", () => {
     const bloco = screen.getByTestId("bloco-2026-09-14-09:00");
     expect(bloco).toBeDisabled();
     expect(bloco.getAttribute("aria-label")).toBe(
-      "14 de septiembre a las 09:00 — no pude cargar los horarios",
+      "14 de septiembre a las 09:00, no pude cargar los horarios",
     );
     expect(bloco.getAttribute("title")).toBe("no pude cargar los horarios");
   });
@@ -47,7 +47,7 @@ describe("o bloco da agenda fala o idioma de quem lê", () => {
     gradeComFalhaDeCarga("pt-BR");
     const bloco = screen.getByTestId("bloco-2026-09-14-09:00");
     expect(bloco.getAttribute("aria-label")).toBe(
-      "14 de setembro às 09:00 — não consegui carregar os horários",
+      "14 de setembro às 09:00, não consegui carregar os horários",
     );
     expect(bloco.getAttribute("title")).toBe("não consegui carregar os horários");
   });

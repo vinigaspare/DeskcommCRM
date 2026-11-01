@@ -15,6 +15,8 @@ import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { apiClient } from "@/lib/api/client";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
+import { FORMA_DO_AJUSTE } from "@/lib/nautilus/esqueletos-de-ajuste";
 
 interface Caixa {
   id: string;
@@ -89,7 +91,9 @@ export function CanalDeEmailClient() {
     },
   });
 
-  if (estado.isLoading || !estado.data) return <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>;
+  if (estado.isLoading || !estado.data) {
+    return <EsqueletoDeAjuste semCabecalho blocos={FORMA_DO_AJUSTE["/app/settings/email"]} />;
+  }
   const { caixa, modelos } = estado.data;
 
   const escolherModelo = (id: string) => {

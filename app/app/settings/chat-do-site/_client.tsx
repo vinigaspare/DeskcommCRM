@@ -17,6 +17,8 @@ import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { copyToClipboard } from "@/lib/clipboard";
 import type { ConfigDoSite } from "@/lib/channels/site/visitante";
+import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
+import { FORMA_DO_AJUSTE } from "@/lib/nautilus/esqueletos-de-ajuste";
 
 interface Canal {
   id: string;
@@ -52,7 +54,7 @@ export function ChatDoSiteClient() {
     if (canal.data) setForm(canal.data.config);
   }, [canal.data]);
 
-  if (canal.isLoading) return <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>;
+  if (canal.isLoading) return <EsqueletoDeAjuste semCabecalho blocos={FORMA_DO_AJUSTE["/app/settings/chat-do-site"]} />;
   if (!canal.data) {
     return (
       <Card className="max-w-3xl space-y-3 p-4">
@@ -75,7 +77,7 @@ export function ChatDoSiteClient() {
         <p className="text-xs text-muted-foreground">
           {t("Cole antes do fim do body em todas as páginas onde o chat deve aparecer.")}
         </p>
-        <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs" data-testid="codigo-do-chat">
+        <pre tabIndex={0} className="overflow-x-auto rounded-md bg-muted p-3 text-xs focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:outline-hidden" data-testid="codigo-do-chat">
           {codigo}
         </pre>
         <div className="flex flex-wrap gap-2">

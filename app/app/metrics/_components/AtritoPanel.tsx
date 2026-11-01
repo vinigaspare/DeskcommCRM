@@ -168,7 +168,7 @@ export function AtritoPanel({ podeEditarRegua }: { podeEditarRegua: boolean }) {
         <p className="text-sm text-muted-foreground">
           {t("O que o resultado custou para os dois lados.")}{" "}
           {escopo.demandas === 0 ? (
-            <>{t("Nenhuma demanda encerrada no período — os números abaixo ainda não têm base.")}</>
+            <>{t("Nenhuma demanda encerrada no período. Os números abaixo ainda não têm base.")}</>
           ) : (
             <>
               {t("Base:")} {escopo.demandas}{" "}

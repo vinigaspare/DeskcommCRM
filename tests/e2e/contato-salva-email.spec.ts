@@ -134,7 +134,7 @@ test("documento inválido avisa no campo; corrigir permite criar e vazio continu
     }
   });
   try {
-    await page.getByRole("button", { name: "Novo contato", exact: true }).click();
+    await page.getByRole("button", { name: "Adicionar contato", exact: true }).click();
     const dialogo = page.getByRole("dialog", { name: "Novo contato", exact: true });
     await dialogo.getByLabel("Nome", { exact: true }).fill(`Documento corrigido ${sufixo}`);
     await dialogo.getByLabel("Email", { exact: true }).fill(`documento.${sufixo}@example.test`);
@@ -166,7 +166,7 @@ test("documento inválido avisa no campo; corrigir permite criar e vazio continu
     // A tentativa inválida não chegou à rota: só o documento corrigido saiu.
     expect(documentosEnviados).toEqual(["529.982.247-25"]);
 
-    await page.getByRole("button", { name: "Novo contato", exact: true }).click();
+    await page.getByRole("button", { name: "Adicionar contato", exact: true }).click();
     await dialogo.getByLabel("Nome", { exact: true }).fill(`Sem documento ${sufixo}`);
     await dialogo.getByLabel("Email", { exact: true }).fill(`sem.documento.${sufixo}@example.test`);
     await dialogo.getByLabel(/CPF/).focus();
@@ -212,7 +212,7 @@ test("documento segue Portugal: CPF brasileiro não passa como NIF", async ({ pa
     // quando a entrada vence, não na recarga seguinte.
     await esperarEscritaDeFora(async () => {
       await page.goto("/app/contacts");
-      await page.getByRole("button", { name: "Novo contato", exact: true }).click();
+      await page.getByRole("button", { name: "Adicionar contato", exact: true }).click();
       await expect(documento).toBeVisible({ timeout: 3_000 });
     });
     await dialogo.getByLabel("Nome", { exact: true }).fill(`Documento PT ${sufixo}`);

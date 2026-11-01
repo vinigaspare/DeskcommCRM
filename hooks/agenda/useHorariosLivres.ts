@@ -29,6 +29,8 @@ export interface HorariosLivresResposta {
   fuso_suposto: boolean;
   google_cobertura_parcial?: boolean;
   fontes_defasadas?: Array<{ nome?: string; desde?: string }>;
+  /** Sem horários porque falta configurar: ninguém responde pelo tipo, ou a jornada nunca foi publicada. */
+  falta_configurar?: "responsavel" | "jornada";
 }
 
 export interface HorariosLivresFiltro {
