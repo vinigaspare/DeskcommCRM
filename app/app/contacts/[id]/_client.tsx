@@ -5,7 +5,7 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { useState } from "react";
 import { format } from "date-fns";
-import { ShieldCheck, PencilSimple, LockOpen } from "@/lib/ui/icons";
+import { ShieldCheck, PencilSimple, LockOpen, DotsThree } from "@/lib/ui/icons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { FichasDoModulo } from "@/components/modulos/FichasDoModulo";
@@ -24,6 +24,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { useContact } from "@/hooks/contacts/useContact";
 import { useUnblockContact } from "@/hooks/contacts/useUnblockContact";
 import {
@@ -50,6 +51,8 @@ import { PropostasDeDado } from "@/components/contacts/PropostasDeDado";
 import { RoteirosDoContato } from "@/components/contacts/RoteirosDoContato";
 import { UltimasComprasDoContato } from "@/components/contacts/UltimasCompras";
 import { ConversaNoDossie } from "@/components/kanban/ConversaNoDossie";
+import { CorpoDaFicha } from "@/components/nautilus/FichaUnica";
+import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { ORIGEM_AGENDA_DO_CELULAR, origemDoContato } from "@/lib/leads/origem-do-contato";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
@@ -191,6 +194,10 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
   // efeito que o Inbox enxerga.
   const marcarSempreHumano = useMarkAlwaysHumanContact(contactId);
   const desmarcarSempreHumano = useUnmarkAlwaysHumanContact(contactId);
+  // Nautilus: com a interface nova a ficha vira uma página só (sem abas) e o
+  // topo mostra uma ação, com o resto atrás de "Mais ações" (mesma regra do Inbox).
+  const interfaceNova = useInterfaceNova();
+  const [maisAcoesAbertas, setMaisAcoesAbertas] = useState(false);
 
   /*
     Pede o nome da campanha SÓ quando há um anúncio e ainda não há nome.
@@ -257,6 +264,224 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
     contact.source,
   );
 
+  // O que a ficha diz da pessoa: na interface nova vai para a coluna ao lado,
+  // na antiga continua na aba "Visão geral". Um JSX só para as duas.
+  const visaoGeral = (
+    <>
+      <Card className="p-4">
+        <dl className={cn("grid grid-cols-1 gap-4 text-sm", !interfaceNova && "md:grid-cols-2")}>
+          <div>
+            <dt className="text-xs uppercase text-muted-foreground">{t("Nome")}</dt>
+            <dd className="mt-1">{contact.name ?? "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase text-muted-foreground">{t("Nome")} · WhatsApp</dt>
+            <dd className="mt-1">{contact.display_name ?? "—"}</dd>
+          </div>
+          {contact.address_book_name && (
+            <div>
+              {/* Só a equipe vê: nenhuma mensagem usa este nome (PR #2439). */}
+              <dt className="text-xs uppercase text-muted-foreground">{t("Nome na agenda do celular")}</dt>
+              <dd className="mt-1">{contact.address_book_name}</dd>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {t("Só a equipe vê. Para usar em mensagens, copie para o nome.")}
+              </p>
+            </div>
+          )}
+          <div>
+            <dt className="text-xs uppercase text-muted-foreground">Email</dt>
+            <dd className="mt-1">{contact.email ?? "—"}</dd>
+          </div>
+          {/*
+            Com telefone extra, o bloco lista o principal e os extras (Spec 31,
+            B1). Sem extra, a linha segue como hoje; o tipo do número vai ao lado.
+          */}
+          {contact.additional_phones && contact.additional_phones.length > 0 ? (
+            <BlocoDeTelefones contato={contact} t={t} />
+          ) : (
+            <div>
+              <dt className="text-xs uppercase text-muted-foreground">{t("Telefone")}</dt>
+              <dd className="mt-1">
+                {contact.phone_number ? phoneForDisplay(contact.phone_number) : "—"}
+                {contact.phone_number && textoDoTipoDoTelefone(contact.phone_type, t) && (
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {textoDoTipoDoTelefone(contact.phone_type, t)}
+                  </span>
+                )}
+              </dd>
+            </div>
+          )}
+          {linksDoContato.length > 0 && (
+            <div>
+              <dt className="text-xs uppercase text-muted-foreground">{t("Links")}</dt>
+              <dd className="mt-1">
+                <ListaDeLinks links={linksDoContato} />
+              </dd>
+            </div>
+          )}
+          {/*
+            A data gravada pelo "Editar contato" (e pela proposta aprovada),
+            enxergada aqui — é ela que o cron `contact-birthdays` lê para
+            emitir `contact.birthday`. A string vira `dd/MM/yyyy` PELOS
+            PEDAÇOS: `new Date("1990-09-14")` nasce à meia-noite em UTC, e
+            `format` no fuso da tela (UTC-3) devolveria 13/09 — o
+            aniversário de ontem para quem olha.
+          */}
+          <div>
+            <dt className="text-xs uppercase text-muted-foreground">
+              {t("Data de nascimento")}
+            </dt>
+            <dd className="mt-1">
+              {contact.birthdate ? contact.birthdate.split("-").reverse().join("/") : "—"}
+            </dd>
+          </div>
+          {(contact.zip_code || contact.street || contact.city || contact.state) && (
+            <div className="sm:col-span-2">
+              <dt className="text-xs uppercase text-muted-foreground">{t("Endereço")}</dt>
+              <dd className="mt-1">
+                {[contact.street, contact.number, contact.complement, contact.district, contact.city, contact.state, contact.zip_code]
+                  .filter(Boolean)
+                  .join(", ")}
+              </dd>
+            </div>
+          )}
+          {/*
+            A origem sai do `source_metadata` quando ele tem algo melhor a
+            dizer, e cai na coluna `source` quando não tem. Antes esta linha
+            lia só a coluna, e a resposta era `site` para quem chegou pelo
+            link do site, ou o nome da plataforma para quem clicou num
+            anúncio — mesmo com o `utm_source` da campanha gravado ao lado.
+          */}
+          <div>
+            <dt className="text-xs uppercase text-muted-foreground">{t("Origem")}</dt>
+            <dd className="mt-1">
+              {origem.origem === ORIGEM_AGENDA_DO_CELULAR ? t("Agenda do celular") : origem.origem}
+            </dd>
+          </div>
+          <NivelDaOrigem rotulo={t("Campanha")} valor={origem.campanha} />
+          <NivelDaOrigem rotulo={t("Conjunto")} valor={origem.conjunto} />
+          <NivelDaOrigem rotulo={t("Anúncio")} valor={origem.anuncio} />
+          <NivelDaOrigem rotulo={t("Posicionamento")} valor={origem.posicionamento} />
+          {origem.semPosicionamentoDeAnuncio && (
+            <div>
+              <dt className="text-xs uppercase text-muted-foreground">
+                {t("Posicionamento")}
+              </dt>
+              <dd className="mt-1 text-sm text-muted-foreground">
+                {t("A plataforma não informa o posicionamento de cada clique em anúncio.")}
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt className="text-xs uppercase text-muted-foreground">{t("Última atividade")}</dt>
+            <dd className="mt-1">
+              {contact.last_activity_at
+                ? format(new Date(contact.last_activity_at), "dd/MM/yyyy HH:mm", {
+                    locale: localeDaData,
+                  })
+                : "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase text-muted-foreground">{t("Criado em")}</dt>
+            <dd className="mt-1">
+              {format(new Date(contact.created_at), "dd/MM/yyyy", { locale: localeDaData })}
+            </dd>
+          </div>
+          {/*
+            Escondido quando nulo, em vez de mostrar "—": aqui a ausência não
+            é dado faltando, é "ainda não é cliente". Um travessão nesta
+            linha leria como falha de cadastro. E escondido com a regra
+            "Clientes pela agenda" desligada: a data está congelada.
+          */}
+          {clientesLigado && contact.first_service_at && (
+            <div>
+              <dt className="text-xs uppercase text-muted-foreground">
+                {t("Cliente desde")}
+              </dt>
+              <dd className="mt-1">
+                {format(new Date(contact.first_service_at), "dd/MM/yyyy", {
+                  locale: localeDaData,
+                })}
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt className="text-xs uppercase text-muted-foreground">Tags</dt>
+            <dd className="mt-1 flex flex-wrap gap-1">
+              {contact.tags.length === 0
+                ? "—"
+                : contact.tags.map((t) => (
+                    <ChipDeEtiqueta key={t} tag={t} />
+                  ))}
+            </dd>
+          </div>
+        </dl>
+      </Card>
+      {/* CARTEIRA DO CLIENTE (#2591): de quem é este cliente. Fica na Visão
+          geral, junto dos dados que dizem "quem é esta pessoa" — quem atende
+          responde a pergunta antes de prometer o negócio, e o gerente muda o
+          dono aqui (o seletor só aparece para `manager`+; o gate real é o da
+          rota `PATCH /contacts/[id]/carteira`). Só de `agent` para cima: é
+          o piso do GET da carteira, e o `viewer` receberia 403. */}
+      {activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent && (
+        <div className="mt-4">
+          <CartaoDaCarteira contactId={contactId} papelDoUsuario={activeOrg.role} />
+        </div>
+      )}
+      <div className="mt-4">
+        <RoteirosDoContato contactId={contactId} />
+      </div>
+      {/* AS ÚLTIMAS COMPRAS (issue #3179): a MESMA seção do painel do Inbox,
+          na ficha do contato — negócios ganhos em todos os funis, com data,
+          título, valor, campos escolhidos pela organização e atalho. */}
+      {!contact.is_anonymized && (
+        <div className="mt-4">
+          <UltimasComprasDoContato contactId={contactId} />
+        </div>
+      )}
+      {/*
+        O que os módulos de dados instalados guardam sobre esta pessoa. A lista vem do servidor e
+        é vazia quando não há módulo com ficha de contato — então quem não instalou nada não vê
+        nada a mais, que é o estado de primeira classe do não-negociável 1.
+      */}
+      {paineisDeModulo.map((painel) => (
+        <div className="mt-4" key={`${painel.modulo}:${painel.objeto}`}>
+          <FichasDoModulo
+            modulo={painel.modulo}
+            objeto={painel.objeto}
+            contatoId={contactId}
+          />
+        </div>
+      ))}
+    </>
+  );
+
+  const cartaoLgpd = (
+    <Card className="space-y-4 p-4">
+      <div>
+        <h2 className="text-lg font-semibold">{t("Direito ao esquecimento (LGPD)")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t(
+            "A anonimização é irreversível. Use somente após confirmação formal do titular ou ordem judicial.",
+          )}
+        </p>
+      </div>
+      {contact.is_anonymized ? (
+        <p className="text-sm text-muted-foreground">
+          {t("Este contato já foi anonimizado")}
+          {contact.anonymized_at &&
+            ` em ${format(new Date(contact.anonymized_at), "dd/MM/yyyy HH:mm", { locale: localeDaData })}`}
+          .
+        </p>
+      ) : (
+        <Button variant="destructive" onClick={() => setAnonOpen(true)}>
+          {t("Anonimizar contato")}
+        </Button>
+      )}
+    </Card>
+  );
+
   return (
     <div className="space-y-4 p-6">
       {contact.is_anonymized && (
@@ -308,7 +533,10 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
           </div>
         </div>
         {!contact.is_anonymized && user.support?.access_mode !== "support_readonly" && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div
+            className="flex shrink-0 flex-wrap items-center gap-2"
+            data-acoes-recolhidas={interfaceNova && !maisAcoesAbertas ? "" : undefined}
+          >
             {/* O CAMINHO DE VOLTA do descadastro. Sem ele, o contato que pediu
                 para sair — ou que caiu num falso positivo — ficava preso para
                 sempre: `before-send` recusa todo envio, o funil não cria lead,
@@ -453,15 +681,32 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
                 <span>{t("Juntar com outra ficha")}</span>
               </Button>
             )}
-            <Button variant="outline" onClick={() => setEditOpen(true)} className="shrink-0">
+            <Button
+              variant="outline"
+              onClick={() => setEditOpen(true)}
+              className="shrink-0"
+              data-acao-principal=""
+            >
               <PencilSimple size={16} weight="bold" aria-hidden />
               <span>{t("Editar")}</span>
             </Button>
+            {interfaceNova && (
+              <Button
+                variant="ghost"
+                className="shrink-0"
+                data-mais-acoes=""
+                aria-expanded={maisAcoesAbertas}
+                onClick={() => setMaisAcoesAbertas((v) => !v)}
+              >
+                <DotsThree size={16} weight="bold" aria-hidden />
+                <span>{maisAcoesAbertas ? t("Menos ações") : t("Mais ações")}</span>
+              </Button>
+            )}
           </div>
         )}
       </header>
 
-      <ConversaNoDossie conversa={contact.conversa} />
+      {!interfaceNova && <ConversaNoDossie conversa={contact.conversa} />}
 
       {/* ANTES das abas, e não dentro de uma delas: é o único conteúdo desta
           tela que PEDE uma ação. Enterrado numa aba, viraria pendência que só
@@ -475,233 +720,40 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
         />
       )}
 
-      <Tabs defaultValue="overview">
-        <TabsList>
-          <TabsTrigger value="overview">{t("Visão geral")}</TabsTrigger>
-          <TabsTrigger value="timeline">Timeline</TabsTrigger>
-          {isAdmin && <TabsTrigger value="lgpd">LGPD</TabsTrigger>}
-        </TabsList>
+      {interfaceNova ? (
+        <CorpoDaFicha
+          contactId={contactId}
+          naBaseDesde={contact.created_at}
+          lateral={
+            <>
+              {visaoGeral}
+              {isAdmin && cartaoLgpd}
+            </>
+          }
+        />
+      ) : (
+        <Tabs defaultValue="overview">
+          <TabsList>
+            <TabsTrigger value="overview">{t("Visão geral")}</TabsTrigger>
+            <TabsTrigger value="timeline">Timeline</TabsTrigger>
+            {isAdmin && <TabsTrigger value="lgpd">LGPD</TabsTrigger>}
+          </TabsList>
 
-        <TabsContent value="overview" className="mt-4">
-          <Card className="p-4">
-            <dl className="grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">{t("Nome")}</dt>
-                <dd className="mt-1">{contact.name ?? "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">{t("Nome")} · WhatsApp</dt>
-                <dd className="mt-1">{contact.display_name ?? "—"}</dd>
-              </div>
-              {contact.address_book_name && (
-                <div>
-                  {/* Só a equipe vê: nenhuma mensagem usa este nome (PR #2439). */}
-                  <dt className="text-xs uppercase text-muted-foreground">{t("Nome na agenda do celular")}</dt>
-                  <dd className="mt-1">{contact.address_book_name}</dd>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {t("Só a equipe vê. Para usar em mensagens, copie para o nome.")}
-                  </p>
-                </div>
-              )}
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">Email</dt>
-                <dd className="mt-1">{contact.email ?? "—"}</dd>
-              </div>
-              {/*
-                Com telefone extra, o bloco lista o principal e os extras (Spec 31,
-                B1). Sem extra, a linha segue como hoje; o tipo do número vai ao lado.
-              */}
-              {contact.additional_phones && contact.additional_phones.length > 0 ? (
-                <BlocoDeTelefones contato={contact} t={t} />
-              ) : (
-                <div>
-                  <dt className="text-xs uppercase text-muted-foreground">{t("Telefone")}</dt>
-                  <dd className="mt-1">
-                    {contact.phone_number ? phoneForDisplay(contact.phone_number) : "—"}
-                    {contact.phone_number && textoDoTipoDoTelefone(contact.phone_type, t) && (
-                      <span className="ml-2 text-xs text-muted-foreground">
-                        {textoDoTipoDoTelefone(contact.phone_type, t)}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              )}
-              {linksDoContato.length > 0 && (
-                <div>
-                  <dt className="text-xs uppercase text-muted-foreground">{t("Links")}</dt>
-                  <dd className="mt-1">
-                    <ListaDeLinks links={linksDoContato} />
-                  </dd>
-                </div>
-              )}
-              {/*
-                A data gravada pelo "Editar contato" (e pela proposta aprovada),
-                enxergada aqui — é ela que o cron `contact-birthdays` lê para
-                emitir `contact.birthday`. A string vira `dd/MM/yyyy` PELOS
-                PEDAÇOS: `new Date("1990-09-14")` nasce à meia-noite em UTC, e
-                `format` no fuso da tela (UTC-3) devolveria 13/09 — o
-                aniversário de ontem para quem olha.
-              */}
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">
-                  {t("Data de nascimento")}
-                </dt>
-                <dd className="mt-1">
-                  {contact.birthdate ? contact.birthdate.split("-").reverse().join("/") : "—"}
-                </dd>
-              </div>
-              {(contact.zip_code || contact.street || contact.city || contact.state) && (
-                <div className="sm:col-span-2">
-                  <dt className="text-xs uppercase text-muted-foreground">{t("Endereço")}</dt>
-                  <dd className="mt-1">
-                    {[contact.street, contact.number, contact.complement, contact.district, contact.city, contact.state, contact.zip_code]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </dd>
-                </div>
-              )}
-              {/*
-                A origem sai do `source_metadata` quando ele tem algo melhor a
-                dizer, e cai na coluna `source` quando não tem. Antes esta linha
-                lia só a coluna, e a resposta era `site` para quem chegou pelo
-                link do site, ou o nome da plataforma para quem clicou num
-                anúncio — mesmo com o `utm_source` da campanha gravado ao lado.
-              */}
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">{t("Origem")}</dt>
-                <dd className="mt-1">
-                  {origem.origem === ORIGEM_AGENDA_DO_CELULAR ? t("Agenda do celular") : origem.origem}
-                </dd>
-              </div>
-              <NivelDaOrigem rotulo={t("Campanha")} valor={origem.campanha} />
-              <NivelDaOrigem rotulo={t("Conjunto")} valor={origem.conjunto} />
-              <NivelDaOrigem rotulo={t("Anúncio")} valor={origem.anuncio} />
-              <NivelDaOrigem rotulo={t("Posicionamento")} valor={origem.posicionamento} />
-              {origem.semPosicionamentoDeAnuncio && (
-                <div>
-                  <dt className="text-xs uppercase text-muted-foreground">
-                    {t("Posicionamento")}
-                  </dt>
-                  <dd className="mt-1 text-sm text-muted-foreground">
-                    {t("A plataforma não informa o posicionamento de cada clique em anúncio.")}
-                  </dd>
-                </div>
-              )}
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">{t("Última atividade")}</dt>
-                <dd className="mt-1">
-                  {contact.last_activity_at
-                    ? format(new Date(contact.last_activity_at), "dd/MM/yyyy HH:mm", {
-                        locale: localeDaData,
-                      })
-                    : "—"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">{t("Criado em")}</dt>
-                <dd className="mt-1">
-                  {format(new Date(contact.created_at), "dd/MM/yyyy", { locale: localeDaData })}
-                </dd>
-              </div>
-              {/*
-                Escondido quando nulo, em vez de mostrar "—": aqui a ausência não
-                é dado faltando, é "ainda não é cliente". Um travessão nesta
-                linha leria como falha de cadastro. E escondido com a regra
-                "Clientes pela agenda" desligada: a data está congelada.
-              */}
-              {clientesLigado && contact.first_service_at && (
-                <div>
-                  <dt className="text-xs uppercase text-muted-foreground">
-                    {t("Cliente desde")}
-                  </dt>
-                  <dd className="mt-1">
-                    {format(new Date(contact.first_service_at), "dd/MM/yyyy", {
-                      locale: localeDaData,
-                    })}
-                  </dd>
-                </div>
-              )}
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">Tags</dt>
-                <dd className="mt-1 flex flex-wrap gap-1">
-                  {contact.tags.length === 0
-                    ? "—"
-                    : contact.tags.map((t) => (
-                        <ChipDeEtiqueta key={t} tag={t} />
-                      ))}
-                </dd>
-              </div>
-            </dl>
-          </Card>
-          {/* CARTEIRA DO CLIENTE (#2591): de quem é este cliente. Fica na Visão
-              geral, junto dos dados que dizem "quem é esta pessoa" — quem atende
-              responde a pergunta antes de prometer o negócio, e o gerente muda o
-              dono aqui (o seletor só aparece para `manager`+; o gate real é o da
-              rota `PATCH /contacts/[id]/carteira`). Só de `agent` para cima: é
-              o piso do GET da carteira, e o `viewer` receberia 403. */}
-          {activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent && (
-            <div className="mt-4">
-              <CartaoDaCarteira contactId={contactId} papelDoUsuario={activeOrg.role} />
-            </div>
-          )}
-          <div className="mt-4">
-            <RoteirosDoContato contactId={contactId} />
-          </div>
-          {/* AS ÚLTIMAS COMPRAS (issue #3179): a MESMA seção do painel do Inbox,
-              na ficha do contato — negócios ganhos em todos os funis, com data,
-              título, valor, campos escolhidos pela organização e atalho. */}
-          {!contact.is_anonymized && (
-            <div className="mt-4">
-              <UltimasComprasDoContato contactId={contactId} />
-            </div>
-          )}
-          {/*
-            O que os módulos de dados instalados guardam sobre esta pessoa. A lista vem do servidor e
-            é vazia quando não há módulo com ficha de contato — então quem não instalou nada não vê
-            nada a mais, que é o estado de primeira classe do não-negociável 1.
-          */}
-          {paineisDeModulo.map((painel) => (
-            <div className="mt-4" key={`${painel.modulo}:${painel.objeto}`}>
-              <FichasDoModulo
-                modulo={painel.modulo}
-                objeto={painel.objeto}
-                contatoId={contactId}
-              />
-            </div>
-          ))}
-        </TabsContent>
-
-        <TabsContent value="timeline" className="mt-4">
-          <TimelineView contactId={contactId} />
-        </TabsContent>
-
-        {isAdmin && (
-          <TabsContent value="lgpd" className="mt-4">
-            <Card className="space-y-4 p-4">
-              <div>
-                <h2 className="text-lg font-semibold">{t("Direito ao esquecimento (LGPD)")}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t(
-                    "A anonimização é irreversível. Use somente após confirmação formal do titular ou ordem judicial.",
-                  )}
-                </p>
-              </div>
-              {contact.is_anonymized ? (
-                <p className="text-sm text-muted-foreground">
-                  {t("Este contato já foi anonimizado")}
-                  {contact.anonymized_at &&
-                    ` em ${format(new Date(contact.anonymized_at), "dd/MM/yyyy HH:mm", { locale: localeDaData })}`}
-                  .
-                </p>
-              ) : (
-                <Button variant="destructive" onClick={() => setAnonOpen(true)}>
-                  {t("Anonimizar contato")}
-                </Button>
-              )}
-            </Card>
+          <TabsContent value="overview" className="mt-4">
+            {visaoGeral}
           </TabsContent>
-        )}
-      </Tabs>
+
+          <TabsContent value="timeline" className="mt-4">
+            <TimelineView contactId={contactId} />
+          </TabsContent>
+
+          {isAdmin && (
+            <TabsContent value="lgpd" className="mt-4">
+              {cartaoLgpd}
+            </TabsContent>
+          )}
+        </Tabs>
+      )}
 
       <EditContactDialog
         contact={contact}
