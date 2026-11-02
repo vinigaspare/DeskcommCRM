@@ -1,0 +1,286 @@
+{
+ "versao_no_ar": {
+  "primeira_rodada": "8fda20f",
+  "repeticao_audio_e_video": "2de06b9"
+ },
+ "observacao": "Canal de chat do site de teste na Beta (nada sai para fora). A primeira rodada gravou as mensagens sem media_url, e por isso o turno não esperou a leitura do áudio e do vídeo; a repetição grava media_url como a entrada do WhatsApp.",
+ "primeira_rodada": {
+  "contato": "07c7c714-9de8-46ce-b14a-c84be0c0abbe",
+  "conversa": "9202dcc8-cff0-4533-b002-ecf7a762e670",
+  "passos": [
+   {
+    "midia": "audio-curto.ogg",
+    "mensagem": "6af8c3fb-c3d5-4cf4-bc6b-d72acac34d52",
+    "path": "4fe8983d-31be-497c-9e8a-909ebf0056e0/9202dcc8-cff0-4533-b002-ecf7a762e670/6af8c3fb-c3d5-4cf4-bc6b-d72acac34d52.ogg",
+    "leitura": {
+     "media_derived_status": null,
+     "media_derived_text": null,
+     "metadata": {
+      "leitura_da_ia": {
+       "em": "2026-11-02T16:15:39.243Z",
+       "modo": "transcricao",
+       "model": "claude-haiku-5-5",
+       "provider": "anthropic"
+      }
+     }
+    },
+    "resposta": {
+     "mensagens": [
+      {
+       "body": "Oi! Recebi o seu áudio, mas aqui não consigo ouvir o conteúdo dele. Pode me escrever em texto o que você precisa? Por exemplo, se é para marcar, remarcar ou tirar alguma dúvida, e a data ou o horário que você tem em mente. Assim eu já te ajudo.",
+       "status": "sent",
+       "sent_via": "ai",
+       "created_at": "2026-11-02T16:15:44.526587+00:00",
+       "error_code": null
+      }
+     ]
+    },
+    "conversa": {
+     "status": "open",
+     "assigned_to_user_id": null,
+     "bot_silenced_until": null,
+     "last_handoff_reason": null
+    },
+    "em": "2026-11-02T16:15:49.845Z"
+   },
+   {
+    "midia": "foto-pedido.jpg",
+    "mensagem": "e9306daf-1066-4dd9-8d35-1fd945075582",
+    "path": "4fe8983d-31be-497c-9e8a-909ebf0056e0/9202dcc8-cff0-4533-b002-ecf7a762e670/e9306daf-1066-4dd9-8d35-1fd945075582.jpg",
+    "leitura": {
+     "media_derived_status": null,
+     "media_derived_text": null,
+     "metadata": {
+      "leitura_da_ia": {
+       "em": "2026-11-02T16:16:11.741Z",
+       "modo": "nativa",
+       "model": "claude-haiku-5-5",
+       "provider": "anthropic"
+      }
+     }
+    },
+    "resposta": {
+     "mensagens": [
+      {
+       "body": "Recebi a imagem do pedido: 2 consultas de avaliação para a paciente Marina Souza, no sábado, 08/11, às 9h. Só um ponto: 08/11 cai num domingo. Você quis dizer sábado 07/11 ou domingo 08/11? E qual é a data da segunda consulta? Assim eu verifico a disponibilidade e te retorno.",
+       "status": "sent",
+       "sent_via": "ai",
+       "created_at": "2026-11-02T16:16:21.962772+00:00",
+       "error_code": null
+      }
+     ]
+    },
+    "conversa": {
+     "status": "open",
+     "assigned_to_user_id": null,
+     "bot_silenced_until": null,
+     "last_handoff_reason": null
+    },
+    "em": "2026-11-02T16:16:23.797Z"
+   },
+   {
+    "midia": "comprovante.pdf",
+    "mensagem": "a805af5f-3dac-467c-91f3-53d85f0452d0",
+    "path": "4fe8983d-31be-497c-9e8a-909ebf0056e0/9202dcc8-cff0-4533-b002-ecf7a762e670/a805af5f-3dac-467c-91f3-53d85f0452d0.pdf",
+    "leitura": {
+     "media_derived_status": "ready",
+     "media_derived_text": "COMPROVANTE DE TRANSFERENCIA PIX\nData: 02/11/2026 10:32\nValor: R$ 150,00\nDe: Carlos Mendes\nPara: Clinica Sorriso Ltda\nChave PIX: financeiro@clinicasorriso.test\nID da transacao: E12345678202611021032",
+     "metadata": {
+      "file_name": "comprovante.pdf",
+      "leitura_da_ia": {
+       "em": "2026-11-02T16:16:43.103Z",
+       "modo": "nativa",
+       "model": "claude-haiku-5-5",
+       "provider": "anthropic"
+      }
+     }
+    },
+    "resposta": {
+     "mensagens": [
+      {
+       "body": "Recebi o comprovante do PIX de R$ 150,00, feito hoje às 10h32, de Carlos Mendes para a Clínica Sorriso. Esse pagamento é referente às consultas da Marina Souza? Me confirma também: a data é sábado 07/11 ou domingo 08/11, e qual é a data da segunda consulta? Com isso eu verifico a disponibilidade.",
+       "status": "sent",
+       "sent_via": "ai",
+       "created_at": "2026-11-02T16:16:53.134639+00:00",
+       "error_code": null
+      }
+     ]
+    },
+    "conversa": {
+     "status": "open",
+     "assigned_to_user_id": null,
+     "bot_silenced_until": null,
+     "last_handoff_reason": null
+    },
+    "em": "2026-11-02T16:16:57.731Z"
+   },
+   {
+    "midia": "video-curto.mp4",
+    "mensagem": "16ac6c01-8ad2-4062-ae3b-87bd1655e5c9",
+    "path": "4fe8983d-31be-497c-9e8a-909ebf0056e0/9202dcc8-cff0-4533-b002-ecf7a762e670/16ac6c01-8ad2-4062-ae3b-87bd1655e5c9.mp4",
+    "leitura": {
+     "media_derived_status": "ready",
+     "media_derived_text": "",
+     "metadata": {
+      "leitura_da_ia": {
+       "em": "2026-11-02T16:17:16.288Z",
+       "modo": "descricao",
+       "model": "claude-haiku-5-5",
+       "provider": "anthropic"
+      }
+     }
+    },
+    "resposta": {
+     "mensagens": [
+      {
+       "body": "Recebi o seu vídeo, mas aqui não consigo ver o conteúdo dele. Pode me escrever em texto? Preciso de três coisas: se a consulta é no sábado 07/11 ou no domingo 08/11, a data da segunda consulta e se o PIX de R$ 150,00 é das consultas da Marina Souza. Com isso eu verifico a agenda e te retorno.",
+       "status": "sent",
+       "sent_via": "ai",
+       "created_at": "2026-11-02T16:17:23.580458+00:00",
+       "error_code": null
+      }
+     ]
+    },
+    "conversa": {
+     "status": "open",
+     "assigned_to_user_id": null,
+     "bot_silenced_until": null,
+     "last_handoff_reason": null
+    },
+    "em": "2026-11-02T16:17:31.396Z"
+   },
+   {
+    "midia": "audio-longo.ogg",
+    "mensagem": "7a039bb5-b213-4b5f-b144-62142bf46e0d",
+    "path": "4fe8983d-31be-497c-9e8a-909ebf0056e0/9202dcc8-cff0-4533-b002-ecf7a762e670/7a039bb5-b213-4b5f-b144-62142bf46e0d.ogg",
+    "leitura": {
+     "media_derived_status": "failed",
+     "media_derived_text": "[o cliente enviou uma mídia que não consegui interpretar]",
+     "metadata": {
+      "media_derived_motivo": "o áudio tem 6 min 10 s, acima do limite de 5 min para a IA responder sozinha"
+     }
+    },
+    "resposta": {
+     "mensagens": [
+      {
+       "body": "Vou pedir ajuda de alguém da equipe para cuidar disso com você\nNão há atendente disponível neste instante, sua conversa entrou na fila",
+       "status": "sent",
+       "sent_via": "ai",
+       "created_at": "2026-11-02T16:17:35.231276+00:00",
+       "error_code": null
+      }
+     ]
+    },
+    "conversa": {
+     "status": "pending",
+     "assigned_to_user_id": null,
+     "bot_silenced_until": "infinity",
+     "last_handoff_reason": "low_confidence"
+    },
+    "em": "2026-11-02T16:17:46.881Z"
+   }
+  ]
+ },
+ "repeticao_audio": {
+  "contato": "f01060db-4adb-4052-bf16-baa6b1c26305",
+  "conversa": "dc2b9fb6-4b1a-456d-8b14-928c33ba15ab",
+  "passos": [
+   {
+    "midia": "audio-curto.ogg",
+    "mensagem": "177a4a2b-a132-4f90-afed-4430edfb8f18",
+    "path": "4fe8983d-31be-497c-9e8a-909ebf0056e0/dc2b9fb6-4b1a-456d-8b14-928c33ba15ab/177a4a2b-a132-4f90-afed-4430edfb8f18.ogg",
+    "leitura": {
+     "media_derived_status": "ready",
+     "media_derived_text": "Oi, aqui é o Carlos. Eu queria saber se ainda tem horário na quinta-feira às três da tarde para a consulta de avaliação.",
+     "metadata": {
+      "leitura_da_ia": {
+       "em": "2026-11-02T16:46:17.540Z",
+       "modo": "transcricao",
+       "model": "claude-haiku-5-5",
+       "provider": "anthropic"
+      }
+     }
+    },
+    "resposta": {
+     "mensagens": [
+      {
+       "body": "Oi, Carlos! Recebi seu áudio. Você quer a consulta de avaliação na quinta-feira, 05/11, às 15h.\n\nEu não consigo ver a agenda daqui, então não consigo confirmar o horário agora. Vou chamar alguém da equipe para verificar se ainda tem vaga nesse horário e te responder.",
+       "status": "sent",
+       "sent_via": "ai",
+       "created_at": "2026-11-02T16:46:27.16686+00:00",
+       "error_code": null
+      }
+     ]
+    },
+    "conversa": {
+     "status": "open",
+     "assigned_to_user_id": null,
+     "bot_silenced_until": null,
+     "last_handoff_reason": null
+    },
+    "em": "2026-11-02T16:46:28.608Z"
+   },
+   {
+    "midia": "video-curto.mp4",
+    "mensagem": "b436a2c2-9061-4a3a-9735-c3126bb1fef7",
+    "path": "4fe8983d-31be-497c-9e8a-909ebf0056e0/dc2b9fb6-4b1a-456d-8b14-928c33ba15ab/b436a2c2-9061-4a3a-9735-c3126bb1fef7.mp4",
+    "leitura": {
+     "media_derived_status": "ready",
+     "media_derived_text": "Cenas do vídeo:\n- Quadro 1: A imagem é um documento de fundo branco com texto simples em preto, indicando: \"UNIDADE CENTRO\", endereço \"Rua das Flores, 120\" e horário \"Aberto de segunda a sábado\". Ou seja, o cliente enviou informações de uma loja/unidade localizada na Rua das Flores, 120, com funcionamento de segunda a sábado.",
+     "metadata": {}
+    },
+    "resposta": {
+     "mensagens": []
+    },
+    "conversa": {
+     "status": "open",
+     "assigned_to_user_id": null,
+     "bot_silenced_until": "infinity",
+     "last_handoff_reason": "Não tenho acesso à agenda para confirmar se há vaga de consulta de avaliação na quinta 05/11 às 15h."
+    },
+    "em": "2026-11-02T16:50:37.066Z"
+   }
+  ]
+ },
+ "repeticao_video": {
+  "contato": "66d1fbd5-66c2-4d11-a0ef-af6dd54b42bb",
+  "conversa": "c8a52cc0-0fb8-4401-963c-57aec80835ee",
+  "passos": [
+   {
+    "midia": "video-curto.mp4",
+    "mensagem": "6071aa0d-e8ad-4103-9fe5-d84b417b26e0",
+    "path": "4fe8983d-31be-497c-9e8a-909ebf0056e0/c8a52cc0-0fb8-4401-963c-57aec80835ee/6071aa0d-e8ad-4103-9fe5-d84b417b26e0.mp4",
+    "leitura": {
+     "media_derived_status": "ready",
+     "media_derived_text": "Cenas do vídeo:\n- Quadro 1: A imagem é um texto simples em fundo branco com o título \"UNIDADE CENTRO\", seguido do endereço \"Rua das Flores, 120\" e do horário \"Aberto de segunda a sábado\". Parece ser uma informação de localização e funcionamento de uma loja ou unidade.",
+     "metadata": {
+      "leitura_da_ia": {
+       "em": "2026-11-02T16:51:54.834Z",
+       "modo": "descricao",
+       "model": "claude-haiku-5-5",
+       "provider": "anthropic"
+      }
+     }
+    },
+    "resposta": {
+     "mensagens": [
+      {
+       "body": "Recebi o seu vídeo! Pelo que vi, ele traz a informação da UNIDADE CENTRO: Rua das Flores, 120, aberta de segunda a sábado. Você precisa de alguma coisa dessa unidade, como agendar uma consulta ou tirar uma dúvida?",
+       "status": "sent",
+       "sent_via": "ai",
+       "created_at": "2026-11-02T16:51:59.333884+00:00",
+       "error_code": null
+      }
+     ]
+    },
+    "conversa": {
+     "status": "open",
+     "assigned_to_user_id": null,
+     "bot_silenced_until": null,
+     "last_handoff_reason": null
+    },
+    "em": "2026-11-02T16:52:08.278Z"
+   }
+  ]
+ }
+}
