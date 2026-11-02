@@ -32,16 +32,22 @@ describe("a barra Peça ou procure", () => {
       avisos_abertos: {} as never,
       vendas_do_mes: {} as never,
       negocios: [],
+      etapas: [],
+      tipos_de_agendamento: [],
+      etiquetas_da_empresa: [],
       conversas_recentes: [],
     });
     expect(m!.content).toMatch(/^DADOS \(lidos agora do CRM\):/);
     expect(m!.content).toContain("PERGUNTA DA EQUIPE:\no que tenho hoje?");
   });
 
-  it("só leitura: a chamada ao modelo não leva ferramenta nenhuma", () => {
+  it("o modelo só recebe as ferramentas de proposta, que não executam nada (Bloco 3)", () => {
     const codigo = readFileSync(join(process.cwd(), "lib/nautilus/pergunta.ts"), "utf8");
     const chamada = codigo.slice(codigo.indexOf("runModelCall(getSkillsPool()"));
-    expect(chamada).not.toMatch(/^\s*tools\s*:/m);
+    const ferramentas = [...chamada.matchAll(/^\s*tools\s*:\s*(\w+)/gm)].map((m) => m[1]);
+    expect(ferramentas).toEqual(["FERRAMENTAS_DE_PROPOSTA"]);
+    // Nenhuma ferramenta definida aqui: as de proposta moram em pedido-de-acao.ts,
+    // cujo teste prende que nenhuma tem `execute`.
     expect(codigo).not.toMatch(/\btool\(/);
   });
 

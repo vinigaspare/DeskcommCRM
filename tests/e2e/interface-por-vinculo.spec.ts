@@ -16,7 +16,21 @@ async function login(page: Page, email: string) {
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await page.waitForURL(/\/app\//, { timeout: 60_000 });
 }
-const nav = (page: Page) => page.getByRole("navigation", { name: "Navegação principal" });
+/**
+ * O menu é o da interface nova (`components/nautilus/MenuNovo.tsx`): o trilho
+ * tem um link por GRUPO, e as telas do grupo aberto ficam nas abas do alto
+ * ("Telas de <grupo>"). Por isso a prova de que a interface do vínculo mudou é
+ * o grupo que some do trilho (Resultados some na simplificada de um agent) e a
+ * tela que sobra nas abas, e não mais um item solto do menu.
+ *
+ * O link do grupo é casado por PREFIXO do nome: o selo do grupo (fila, casos,
+ * chat) tem `aria-label` e pode entrar no nome acessível do link.
+ */
+const trilho = (page: Page) => page.getByRole("navigation", { name: "Menu principal" });
+const grupoNoTrilho = (page: Page, rotulo: string) =>
+  trilho(page).getByRole("link", { name: new RegExp(`^${rotulo}(\\s|$)`) });
+const abasDoGrupo = (page: Page, grupo: string) =>
+  page.getByRole("navigation", { name: `Telas de ${grupo}` });
 async function customize(page: Page, email: string, only?: string) {
   await page.getByRole("button", { name: `Interface de ${email}`, exact: true }).click();
   const dialog = page.getByRole("dialog");
@@ -95,13 +109,13 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     await member.goto("/app/settings/profile");
     await member.getByLabel("Nome completo").fill("Rascunho não salvo");
     await login(other, emails[2]!);
-    await expect(nav(member).getByRole("link", { name: "Radar", exact: true })).toBeVisible();
+    await expect(grupoNoTrilho(member, "Resultados")).toBeVisible();
     const framesBefore = realtime.length;
     await customize(page, emails[1]!);
     // Evento real precisa chegar; polling não pode aprovar a observação em tempo real.
     await expect.poll(() => realtime.length, { timeout: 15_000 }).toBeGreaterThan(framesBefore);
-    await expect(nav(member).getByRole("link", { name: "Radar", exact: true })).toHaveCount(0);
-    await expect(nav(other).getByRole("link", { name: "Radar", exact: true })).toBeVisible();
+    await expect(grupoNoTrilho(member, "Resultados")).toHaveCount(0);
+    await expect(grupoNoTrilho(other, "Resultados")).toBeVisible();
     await expect(member.getByLabel("Nome completo")).toHaveValue("Rascunho não salvo");
     expect(member.url()).toContain("/app/settings/profile");
     await expect(member.getByTestId("alerts-bell")).toHaveCount(0);
@@ -113,16 +127,20 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
         })
       ).status(),
     ).toBe(403);
-    // Área oculta autorizada continua disponível diretamente.
+    // Área oculta autorizada continua disponível diretamente (Radar sai do grupo
+    // Início na simplificada, mas o papel ainda alcança a tela).
     await member.goto("/app/radar");
     await expect(member.getByRole("heading", { name: /Radar/ }).first()).toBeVisible();
     await member.goto("/app/settings/profile");
     await customize(page, emails[1]!, "Produtos");
-    await expect(nav(member).getByRole("link", { name: "Conversas", exact: true })).toHaveCount(0);
+    await expect(grupoNoTrilho(member, "Conversas")).toHaveCount(0);
     await member.goto("/app");
     await member.waitForURL("**/app/products");
-    await nav(member).getByRole("link", { name: "Ver tudo em CRM" }).click();
-    await expect(member.getByRole("link", { name: /Produtos/ }).last()).toBeVisible();
+    // O grupo Clientes ficou com uma tela só, e o hub "Tudo de Clientes" segue
+    // como aba: é a porta para o inventário do grupo, já recortado.
+    await abasDoGrupo(member, "Clientes").getByRole("link", { name: "Tudo de Clientes" }).click();
+    await member.waitForURL("**/app/crm");
+    await expect(member.locator("main").getByRole("link", { name: /Produtos/ }).last()).toBeVisible();
     await expect(member.getByRole("link", { name: /Contatos/ })).toHaveCount(0);
     await member.keyboard.press("ControlOrMeta+k");
     await expect(member.getByRole("option").filter({ hasText: "Produtos" })).toBeVisible();
@@ -132,7 +150,10 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     await member.screenshot({ path: `${evidence}/interface-hub-only.png` });
     await member.setViewportSize({ width: 390, height: 844 });
     await member.getByRole("button", { name: "Abrir navegação" }).click();
-    await expect(member.getByRole("link", { name: "Ver tudo em CRM" }).last()).toBeVisible();
+    // A gaveta lista o menu inteiro por grupo, com o mesmo recorte do vínculo.
+    const gaveta = member.getByRole("dialog", { name: "Navegação principal" });
+    await expect(gaveta.getByRole("link", { name: "Produtos", exact: true })).toBeVisible();
+    await expect(gaveta.getByRole("link", { name: "Conversas", exact: true })).toHaveCount(0);
     expect(
       await member.evaluate(
         () => document.body.scrollWidth <= document.documentElement.clientWidth + 1,
@@ -154,8 +175,11 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     await guest.goto(link);
     await guest.getByRole("button", { name: /aceitar/i }).click();
     await guest.waitForURL("**/app/tasks");
-    await expect(nav(guest).getByRole("link", { name: "Conversas", exact: true })).toHaveCount(0);
-    await expect(nav(guest).getByRole("link", { name: "Tarefas", exact: true })).toBeVisible();
+    await expect(grupoNoTrilho(guest, "Conversas")).toHaveCount(0);
+    await expect(grupoNoTrilho(guest, "Clientes")).toHaveAttribute("href", "/app/tasks");
+    await expect(
+      abasDoGrupo(guest, "Clientes").getByRole("link", { name: "Tarefas", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
     await expect(guest.getByRole("heading", { name: "Tarefas", exact: true })).toBeVisible();
     await expect(guest.getByText("Nenhuma tarefa por aqui", { exact: true })).toBeVisible();
     await expect(guest.locator("[aria-busy=true]")).toHaveCount(0);

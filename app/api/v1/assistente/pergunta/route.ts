@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { logger } from "@/lib/logger";
+import { montarProposta, PedidoRecusado, type Proposta } from "@/lib/nautilus/pedido-de-acao";
 import { montarContextoDaPergunta, pedidoSchema, responderPergunta, semMarkdown } from "@/lib/nautilus/pergunta";
 import { createClient } from "@/lib/supabase/server";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
@@ -15,8 +16,10 @@ export const dynamic = "force-dynamic";
 
 /**
  * NAUTILUS: POST /api/v1/assistente/pergunta — a barra "Peça ou procure".
- * Lê o CRM com a RLS de quem pergunta e pede a resposta à IA da empresa, sem
- * ferramenta nenhuma (só leitura). Ver `lib/nautilus/pergunta.ts`.
+ * Lê o CRM com a RLS de quem pergunta e pede a resposta à IA da empresa. Quando
+ * o pedido é uma das quatro ações do Bloco 3, a resposta traz também a
+ * `proposta`: nada muda aqui, quem faz é o "Confirmar" da barra, pela rota da
+ * tela. Ver `lib/nautilus/pergunta.ts` e `lib/nautilus/pedido-de-acao.ts`.
  */
 export async function POST(req: NextRequest): Promise<Response> {
   const denied = await requireSupportWrite();
@@ -40,12 +43,32 @@ export async function POST(req: NextRequest): Promise<Response> {
   });
 
   try {
-    const { texto } = await responderPergunta(corpo.data.pergunta, contexto, {
+    const { texto, pedido } = await responderPergunta(corpo.data.pergunta, contexto, {
       orgId: authz.org.orgId,
       idioma: authz.user.idioma,
     });
+    let proposta: Proposta | null = null;
+    let recusa: string | null = null;
+    if (pedido) {
+      try {
+        proposta = await montarProposta(supabase, pedido.nome, pedido.entrada, {
+          orgId: authz.org.orgId,
+          userId: authz.user.id,
+          fuso: fusoUtilizavel(authz.org.timezone),
+          idioma: authz.user.idioma,
+          t,
+        });
+      } catch (err) {
+        if (!(err instanceof PedidoRecusado)) throw err;
+        recusa = err.message;
+      }
+    }
+    if (proposta) {
+      return ok({ resposta: t("Confira e confirme para eu fazer:"), proposta }, { requestId });
+    }
+    if (recusa) return ok({ resposta: recusa, proposta: null }, { requestId });
     if (!texto) return fail("ai_empty", t("A IA não devolveu resposta. Tente perguntar de outro jeito."), 502, { requestId });
-    return ok({ resposta: semMarkdown(texto) }, { requestId });
+    return ok({ resposta: semMarkdown(texto), proposta: null }, { requestId });
   } catch (err) {
     if (err instanceof LlmBudgetExceededError) {
       return fail("ai_budget_exceeded", t("O orçamento de IA do mês acabou. Ajuste em IA > Uso e orçamento."), 402, { requestId });

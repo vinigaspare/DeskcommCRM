@@ -422,7 +422,7 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     id: "team_question",
     rotulo: "Responder a pergunta da equipe",
     oQueFaz:
-      "A barra \"Peça ou procure\" do topo: a equipe pergunta em português e a IA responde só com os dados do CRM lidos naquela hora. Não muda nada no sistema.",
+      "A barra \"Peça ou procure\" do topo: a equipe pergunta em português e a IA responde só com os dados do CRM lidos naquela hora. Para mover negócio, criar tarefa, marcar na agenda ou etiquetar conversa, a IA só propõe: nada muda sem a pessoa confirmar.",
     papel: "lembrar",
     exige: {},
     emissor: "lib/nautilus/pergunta.ts",

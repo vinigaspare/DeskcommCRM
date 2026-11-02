@@ -1,25 +1,31 @@
 /**
  * OS CONTADORES DO MENU — a prova pela tela (DoD 12).
  *
- * O que muda para quem opera: "Casos" sobe para o menu da IA com o número de
- * casos em que a IA espera uma PESSOA, e "Inbox" ganha o número de conversas
- * que esperam uma pessoa (a aba Fila). Medido numa loja que vende pelo
+ * O que muda para quem opera: o grupo IA do trilho ganha o selo dos casos em
+ * que a IA espera uma PESSOA, e o grupo Conversas ganha o selo das conversas
+ * que esperam uma pessoa (a aba Fila do Inbox). Medido numa loja que vende pelo
  * WhatsApp: a IA abriu um caso e passou duas conversas para a equipe numa
  * manhã, e o dono só soube abrindo cada tela e procurando.
  *
+ * No trilho da interface nova (`TrilhoNovo`, `components/nautilus/MenuNovo.tsx`)
+ * o selo é `compacto`: um ponto no canto do ícone, sem algarismo. O número mora
+ * no nome acessível do selo (`aria-label` "2 casos esperando você", "1 conversa
+ * esperando uma pessoa"), que é o que o leitor de tela anuncia e o `title`
+ * mostra ao passar o mouse. É por ele que esta spec compara.
+ *
  * O que esta spec afirma, e a régua de cada afirmação:
  *
- *   1. O número do menu é o MESMO da tela que ele resume — a lista de Casos
+ *   1. O número do menu é o MESMO da tela que ele resume: a lista de Casos
  *      (itens "Aguardando você") e a aba Fila do Inbox. Um contador que diverge
  *      da tela manda a pessoa procurar trabalho que não existe.
  *   2. O número ACOMPANHA o estado: um caso a mais e ele sobe; o caso fechado e
  *      ele desce. Uma conversa a menos na fila e ele desce.
  *   3. Zero não desenha nada.
- *   4. O selo mora DENTRO do item e não quebra a linha (a altura do item é a do
- *      vizinho sem selo) — medido por `getBoundingClientRect`, nunca a olho.
+ *   4. O selo mora DENTRO do item do grupo e não muda a altura dele (a altura é
+ *      a do vizinho sem selo), medido por `getBoundingClientRect`, nunca a olho.
  *
- * Que o menu inteiro continua cabendo em 900px com "Casos" no lugar de
- * "Roteadores" é o `navegacao.spec.ts` que mede.
+ * Que o trilho inteiro cabe na dobra de um notebook é o `navegacao.spec.ts`
+ * que mede.
  *
  * Semeia o PRÓPRIO estado pelo service role (canal, contato, conversa escalada
  * e caso) e apaga tudo no fim: a organização de teste é compartilhada, e uma
@@ -33,7 +39,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import { carregarEnvLocal } from "../../scripts/lib/env-de-teste";
 import { lerCreds, loginComoAdmin } from "./helpers/login-admin";
-import { expect, test, type Page } from "./helpers/test";
+import { expect, test, type Locator, type Page } from "./helpers/test";
 
 const env = carregarEnvLocal();
 const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -125,8 +131,20 @@ async function abrirCaso(): Promise<void> {
   casoId = (data as { id: string }).id;
 }
 
-const sidebar = (page: Page) => page.getByRole("navigation", { name: "Navegação principal" });
-const itemDoMenu = (page: Page, href: string) => sidebar(page).locator(`a[href="${href}"]`);
+const trilho = (page: Page) => page.getByRole("navigation", { name: "Menu principal" });
+
+/**
+ * O link de um grupo no trilho, pelo nome. Por PREFIXO: o selo tem
+ * `aria-label` e pode entrar no nome acessível do link. E pelo nome, não pelo
+ * `href`: o grupo leva à primeira tela que a pessoa vê, e isso muda com papel
+ * e módulos.
+ */
+const grupoNoTrilho = (page: Page, rotulo: string): Locator =>
+  trilho(page).getByRole("link", { name: new RegExp(`^${rotulo}(\\s|$)`) });
+
+const rotuloDeCasos = (n: number) => (n === 1 ? "1 caso esperando você" : `${n} casos esperando você`);
+const rotuloDaFila = (n: number) =>
+  n === 1 ? "1 conversa esperando uma pessoa" : `${n} conversas esperando uma pessoa`;
 
 async function captura(page: Page, nome: string): Promise<void> {
   fs.mkdirSync(EVIDENCIA, { recursive: true });
@@ -168,43 +186,31 @@ function gravarMedidas(nome: string, medidas: Record<string, unknown>): void {
 }
 
 /**
- * A folga do menu em 1280×900: distância entre o fim do último grupo e o fim da
- * caixa de conteúdo da `<nav>`. O `scrollHeight` não a revela (é grampeado no
- * `clientHeight` quando cabe) — a régua é a de `docs/testing/user-journey-map.md`,
- * "O menu inteiro cabe na dobra de um notebook?". Informativa: quem REPROVA o
- * menu que rola é `navegacao.spec.ts`.
+ * A folga do trilho em 1280×900: distância entre o fim do último link (Ajustes,
+ * no pé) e o fim da `<nav>`. Negativa quer dizer grupo cortado. Informativa:
+ * quem REPROVA grupo fora da dobra é `navegacao.spec.ts`.
  */
-async function folgaDoMenu(page: Page): Promise<number> {
+async function folgaDoTrilho(page: Page): Promise<number> {
   return page.evaluate(() => {
-    const nav = document.querySelector('nav[aria-label="Navegação principal"]')!;
-    const cs = getComputedStyle(nav);
-    const fimDaCaixa =
-      nav.getBoundingClientRect().bottom - parseFloat(cs.paddingBottom) - parseFloat(cs.borderBottomWidth);
-    const filhos = [...nav.children].map((c) => c.getBoundingClientRect().bottom);
-    return Math.round(fimDaCaixa - Math.max(...filhos));
+    const nav = document.querySelector('nav[aria-label="Menu principal"]')!;
+    const fimDosLinks = Math.max(...[...nav.querySelectorAll("a")].map((a) => a.getBoundingClientRect().bottom));
+    return Math.round(nav.getBoundingClientRect().bottom - fimDosLinks);
   });
 }
 
-/** Medida por ferramenta: o selo dentro do item, sem quebrar a linha. */
-async function medirSelo(page: Page, href: string, testId: string, vizinho: string) {
-  return page.evaluate(
-    ({ href, testId, vizinho }) => {
-      const nav = document.querySelector('nav[aria-label="Navegação principal"]')!;
-      const link = nav.querySelector(`a[href="${href}"]`)!;
-      const selo = link.querySelector(`[data-testid="${testId}"]`)!;
-      const outro = nav.querySelector(`a[href="${vizinho}"]`)!;
-      const l = link.getBoundingClientRect();
-      const s = selo.getBoundingClientRect();
-      const o = outro.getBoundingClientRect();
-      return {
-        dentro: s.left >= l.left && s.right <= l.right + 0.5 && s.top >= l.top && s.bottom <= l.bottom + 0.5,
-        alturaDoItem: Math.round(l.height),
-        alturaDoVizinho: Math.round(o.height),
-        fundo: getComputedStyle(selo).backgroundColor,
-      };
-    },
-    { href, testId, vizinho },
-  );
+/**
+ * Medida por ferramenta: o selo dentro do item do grupo, sem mudar a altura
+ * dele. O vizinho é Início, que não tem selo.
+ */
+async function medirSelo(item: Locator, selo: Locator, vizinho: Locator) {
+  const [l, s, o] = await Promise.all([item.boundingBox(), selo.boundingBox(), vizinho.boundingBox()]);
+  if (!l || !s || !o) throw new Error("item, selo ou vizinho sem caixa na tela");
+  return {
+    dentro: s.x >= l.x && s.x + s.width <= l.x + l.width + 0.5 && s.y >= l.y && s.y + s.height <= l.y + l.height + 0.5,
+    alturaDoItem: Math.round(l.height),
+    alturaDoVizinho: Math.round(o.height),
+    fundo: await selo.evaluate((e) => getComputedStyle(e).backgroundColor),
+  };
 }
 
 test.describe("contadores do menu", () => {
@@ -219,7 +225,7 @@ test.describe("contadores do menu", () => {
     await limpar();
   });
 
-  test("Casos mostra quantos esperam uma pessoa — o mesmo número da tela, e acompanha o caso", async ({
+  test("o grupo IA mostra quantos casos esperam uma pessoa: o mesmo número da tela, e acompanha o caso", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -228,9 +234,10 @@ test.describe("contadores do menu", () => {
     // Antes do caso: o número (se houver) é o da lista.
     await abrirCasos(page, false);
     const antes = await casosEsperandoNaTela(page);
-    const seloDeCasos = itemDoMenu(page, "/app/ai/cases").getByTestId("contador-de-casos");
+    const grupoIa = grupoNoTrilho(page, "IA");
+    const seloDeCasos = grupoIa.getByTestId("contador-de-casos");
     if (antes === 0) await expect(seloDeCasos, "zero não desenha nada").toHaveCount(0);
-    else await expect(seloDeCasos).toHaveText(String(antes), { timeout: ESPERA });
+    else await expect(seloDeCasos).toHaveAttribute("aria-label", rotuloDeCasos(antes), { timeout: ESPERA });
 
     // A IA abre um caso esperando uma pessoa: o número sobe, e continua sendo o
     // da lista.
@@ -238,11 +245,11 @@ test.describe("contadores do menu", () => {
     await abrirCasos(page, true);
     const comOCaso = await casosEsperandoNaTela(page);
     expect(comOCaso, "o caso semeado entra na lista como esperando uma pessoa").toBe(antes + 1);
-    await expect(seloDeCasos).toHaveText(String(comOCaso), { timeout: ESPERA });
+    await expect(seloDeCasos).toHaveAttribute("aria-label", rotuloDeCasos(comOCaso), { timeout: ESPERA });
 
-    const m = await medirSelo(page, "/app/ai/cases", "contador-de-casos", "/app/ai/agents");
-    expect(m.dentro, "o selo precisa morar dentro do item de Casos").toBe(true);
-    expect(m.alturaDoItem, "o selo não pode quebrar a linha do item").toBe(m.alturaDoVizinho);
+    const m = await medirSelo(grupoIa, seloDeCasos, grupoNoTrilho(page, "Início"));
+    expect(m.dentro, "o selo precisa morar dentro do item do grupo IA").toBe(true);
+    expect(m.alturaDoItem, "o selo não pode mudar a altura do item").toBe(m.alturaDoVizinho);
     expect(m.fundo, "o selo precisa ter fundo próprio para ser lido").not.toBe("rgba(0, 0, 0, 0)");
     await captura(page, "01-casos-com-contador");
     gravarMedidas("medidas-casos", {
@@ -250,11 +257,7 @@ test.describe("contadores do menu", () => {
       casos_esperando_antes: antes,
       casos_esperando_com_o_caso: comOCaso,
       selo: m,
-      folga_do_menu_px: await folgaDoMenu(page),
-      menu_rola: await page.evaluate(() => {
-        const nav = document.querySelector('nav[aria-label="Navegação principal"]')!;
-        return nav.scrollHeight > Math.round(nav.getBoundingClientRect().height) + 1;
-      }),
+      folga_do_trilho_px: await folgaDoTrilho(page),
     });
 
     // O caso fecha: o número desce junto com a lista.
@@ -268,11 +271,13 @@ test.describe("contadores do menu", () => {
     const depois = await casosEsperandoNaTela(page);
     expect(depois).toBe(antes);
     if (depois === 0) await expect(seloDeCasos, "zero não desenha nada").toHaveCount(0, { timeout: ESPERA });
-    else await expect(seloDeCasos).toHaveText(String(depois), { timeout: ESPERA });
+    else await expect(seloDeCasos).toHaveAttribute("aria-label", rotuloDeCasos(depois), { timeout: ESPERA });
     await captura(page, "02-casos-depois-de-fechar");
   });
 
-  test("Inbox mostra quantas conversas esperam uma pessoa — o mesmo número da aba Fila", async ({ page }) => {
+  test("o grupo Conversas mostra quantas conversas esperam uma pessoa: o mesmo número da aba Fila", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await loginComoAdmin(page, lerCreds());
 
@@ -286,12 +291,15 @@ test.describe("contadores do menu", () => {
     const naAba = Number((await abaFila.textContent())!.replace(/\D/g, ""));
     expect(naAba, "a conversa escalada semeada está na Fila").toBeGreaterThan(0);
 
-    const seloDaFila = itemDoMenu(page, "/app/inbox").getByTestId("contador-da-fila");
-    await expect(seloDaFila).toHaveText(String(naAba), { timeout: ESPERA });
+    // Conversas reúne Inbox e Chat da equipe; o selo do grupo é o da Fila
+    // (`ContadorDoGrupo` dá precedência a ele sobre o do chat).
+    const grupoConversas = grupoNoTrilho(page, "Conversas");
+    const seloDaFila = grupoConversas.getByTestId("contador-da-fila");
+    await expect(seloDaFila).toHaveAttribute("aria-label", rotuloDaFila(naAba), { timeout: ESPERA });
 
-    const m = await medirSelo(page, "/app/inbox", "contador-da-fila", "/app/radar");
-    expect(m.dentro, "o selo precisa morar dentro do item de Inbox").toBe(true);
-    expect(m.alturaDoItem, "o selo não pode quebrar a linha do item").toBe(m.alturaDoVizinho);
+    const m = await medirSelo(grupoConversas, seloDaFila, grupoNoTrilho(page, "Início"));
+    expect(m.dentro, "o selo precisa morar dentro do item do grupo Conversas").toBe(true);
+    expect(m.alturaDoItem, "o selo não pode mudar a altura do item").toBe(m.alturaDoVizinho);
     await captura(page, "03-inbox-com-contador-da-fila");
     gravarMedidas("medidas-fila", { viewport: "1280x900", fila_na_aba: naAba, selo: m });
 
@@ -311,7 +319,7 @@ test.describe("contadores do menu", () => {
       await expect(seloDaFila, "zero não desenha nada").toHaveCount(0, { timeout: ESPERA });
     } else {
       await expect(abaFila).toHaveText(new RegExp(`^Fila\\s*${depois}$`), { timeout: ESPERA });
-      await expect(seloDaFila).toHaveText(String(depois), { timeout: ESPERA });
+      await expect(seloDaFila).toHaveAttribute("aria-label", rotuloDaFila(depois), { timeout: ESPERA });
     }
     await captura(page, "04-inbox-depois-de-sair-da-fila");
   });

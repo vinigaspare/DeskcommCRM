@@ -4,9 +4,13 @@
  * NAUTILUS: a barra "Peça ou procure" do topo (interface nova).
  *
  * Duas coisas num lugar só: a pergunta em português vai para a IA da empresa
- * (`POST /api/v1/assistente/pergunta`, só leitura) e a lupa abre a busca de
+ * (`POST /api/v1/assistente/pergunta`) e a lupa abre a busca de
  * telas, contatos e conversas que já existia (⌘K). No celular a barra vira um
  * botão que abre o campo por cima da página.
+ *
+ * Quando o pedido é uma das quatro ações do Bloco 3 (mover negócio, criar
+ * tarefa, marcar na agenda, etiquetar conversa), a resposta traz a proposta e a
+ * barra mostra o cartão `PropostaDaIa`: nada muda sem o "Confirmar".
  */
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -16,8 +20,11 @@ import { CommandPalette } from "@/components/shell/CommandPalette";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import type { Proposta } from "@/lib/nautilus/pedido-de-acao";
 import { MagnifyingGlass, Sparkle, X } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
+
+import { PropostaDaIa } from "./PropostaDaIa";
 
 function mensagemDoErro(err: unknown, t: (s: string) => string): string {
   const msg = (err as { message?: string } | null)?.message;
@@ -33,8 +40,11 @@ export function BarraDePedido() {
 
   const perguntar = useMutation({
     mutationFn: async (texto: string) =>
-      (await apiClient.post<{ data: { resposta: string } }>("/api/v1/assistente/pergunta", { pergunta: texto })).data
-        .resposta,
+      (
+        await apiClient.post<{ data: { resposta: string; proposta?: Proposta | null } }>("/api/v1/assistente/pergunta", {
+          pergunta: texto,
+        })
+      ).data,
   });
 
   const enviar = (e: FormEvent) => {
@@ -99,7 +109,10 @@ export function BarraDePedido() {
       ) : perguntar.isError ? (
         <p className="text-error-fg">{mensagemDoErro(perguntar.error, t)}</p>
       ) : (
-        <p className="whitespace-pre-wrap break-words">{perguntar.data}</p>
+        <>
+          <p className="whitespace-pre-wrap break-words">{perguntar.data?.resposta}</p>
+          {perguntar.data?.proposta ? <PropostaDaIa key={JSON.stringify(perguntar.data.proposta)} proposta={perguntar.data.proposta} /> : null}
+        </>
       )}
     </div>
   );

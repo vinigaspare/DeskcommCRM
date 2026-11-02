@@ -1,9 +1,15 @@
 /**
- * Menu lateral por EMPRESA — prova pela TELA (DoD item 12, issue #1341, PR #1359).
+ * Menu lateral por EMPRESA, prova pela TELA (DoD item 12, issue #1341, PR #1359).
  *
  * Os unitários provam a álgebra (empresa ∩ vínculo ∩ papel) sobre módulos. Isto
  * prova o que a pessoa faz: abre Configurações → Organização, escolhe menos áreas,
  * salva, e o menu encolhe de verdade.
+ *
+ * O menu medido é o trilho da interface nova (`TrilhoNovo`,
+ * `components/nautilus/MenuNovo.tsx`): um link por grupo, com Ajustes no pé.
+ * Grupo que fica sem nenhuma tela permitida sai do trilho, então "encolher" se
+ * vê como grupos a menos (a interface simplificada tira Divulgar, IA e
+ * Resultados de quem administra).
  *
  * ─── O caso que esta spec existe para guardar ────────────────────────────────
  *
@@ -55,13 +61,12 @@ async function login(page: Page): Promise<void> {
 }
 
 /**
- * Os itens do menu lateral, como a pessoa os vê.
+ * Os grupos do trilho, como a pessoa os vê.
  *
  * `page.locator("nav").first()` pega o primeiro `nav` da página, que não é
- * necessariamente este. O menu tem rótulo próprio, e é por ele que se pergunta.
+ * necessariamente este. O trilho tem rótulo próprio, e é por ele que se pergunta.
  */
-const menuLateral = (page: Page) =>
-  page.getByRole("navigation", { name: "Navegação principal" });
+const menuLateral = (page: Page) => page.getByRole("navigation", { name: "Menu principal" });
 
 async function itensDoMenu(page: Page): Promise<string[]> {
   await expect(menuLateral(page)).toBeVisible();
@@ -126,19 +131,20 @@ test("o menu da empresa encolhe pela tela — e a porta que desfaz continua lá"
   // deixaria a pessoa trancada do mesmo jeito. E o percurso é o de quem não sabe
   // a URL — que é justamente quem fica preso.
   //
-  // ⚠️ O grupo de Configurações NÃO mora dentro do `nav` que rola: o Sidebar o
-  // manda para um rodapé fixo (`GRUPO_NO_RODAPE`, `Sidebar.tsx:51-52`), como
-  // link do HUB (`/app/settings`). Procurá-lo dentro do `nav` devolve "não
-  // encontrado" com a porta intacta — foi assim que este caso reprovou na
-  // primeira rodada, e a mensagem acusava trancamento que não existia.
-  const portaDeVolta = page.getByRole("link", { name: /configurações/i }).last();
+  // A porta é Ajustes, no pé do trilho, que leva ao índice de ajustes
+  // (`/app/settings`). Ela sobrevive porque `/app/settings/tenant` está em
+  // `PORTAS_ESSENCIAIS`: o grupo Ajustes nunca fica vazio para quem administra.
+  // O link de Organização é procurado no CONTEÚDO do índice, e não na página
+  // inteira, para a prova ser o percurso de quem não sabe a URL.
+  const portaDeVolta = menuLateral(page).getByRole("link", { name: "Ajustes", exact: true });
   await expect(
     portaDeVolta,
-    "a empresa encolheu o menu e perdeu a porta que desfaz a escolha — trancada do lado de fora",
+    "a empresa encolheu o menu e perdeu a porta que desfaz a escolha: trancada do lado de fora",
   ).toBeVisible();
+  await expect(portaDeVolta).toHaveAttribute("href", "/app/settings");
   await portaDeVolta.click();
-  await page.waitForURL(/\/app\/settings/);
-  await page.getByRole("link", { name: /organização/i }).first().click();
+  await page.waitForURL(/\/app\/settings$/);
+  await page.locator("main").getByRole("link", { name: /organização/i }).first().click();
   await page.waitForURL(new RegExp(CONFIGURACOES.replace(/\//g, "\\/")));
   await expect(
     page.getByText("Menu lateral", { exact: true }),

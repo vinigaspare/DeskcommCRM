@@ -23,6 +23,7 @@ import { GavetaDeNavegacao } from "@/components/shell/MobileSidebar";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
+import { useMarcaDaInstalacao } from "@/lib/branding/contexto";
 import {
   GRUPOS_NA_BARRA_DO_CELULAR,
   GRUPOS_NO_TRILHO,
@@ -114,10 +115,60 @@ function iniciais(nome: string | undefined): string {
   return ((partes[0]?.[0] ?? "") + (partes[1]?.[0] ?? "")).toUpperCase() || "N";
 }
 
+/**
+ * O logo da marca no alto do trilho: o da empresa, senão o da instalação, com a
+ * arte do escuro quando houver. Sem logo nenhum, as iniciais do nome da marca
+ * (o que a empresa escolheu em Marca, senão o nome dela).
+ *
+ * Mesma precedência da barra antiga (`||`: vazio é ausência de logo) e a mesma
+ * proteção de contraste: sem arte própria para o escuro, o logo ganha fundo
+ * claro no tema escuro. `<img>` e não `next/image` porque a URL vem de quem
+ * hospeda e a imagem pré-buildada não conhece o domínio.
+ */
+export function MarcaNoTrilho() {
+  const { activeOrg } = useAuth();
+  const instalacao = useMarcaDaInstalacao();
+  const nome = activeOrg?.marca?.nome ?? activeOrg?.name ?? instalacao.name;
+  const logo = activeOrg?.marca?.logoUrl || instalacao.logoUrl;
+  const logoEscuro =
+    activeOrg?.marca?.logoDarkUrl !== undefined
+      ? activeOrg.marca.logoDarkUrl
+      : activeOrg?.marca?.logoUrl
+        ? null
+        : instalacao.logoDarkUrl;
+  if (!logo && !logoEscuro) {
+    return (
+      <div
+        className="mb-2 grid h-10 w-10 place-items-center rounded-lg bg-accent text-sm font-bold text-accent-foreground"
+        title={nome}
+        aria-hidden
+      >
+        {iniciais(nome)}
+      </div>
+    );
+  }
+  const classe = "h-10 w-auto max-w-[60px] object-contain";
+  return (
+    <div
+      data-marca-no-trilho
+      title={nome}
+      className={cn("mb-2 grid min-h-10 place-items-center rounded-lg", !logoEscuro && "dark:bg-white dark:p-1")}
+    >
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logo} alt={nome} className={cn(classe, logoEscuro && "dark:hidden")} />
+      ) : null}
+      {logoEscuro ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logoEscuro} alt={nome} className={cn(classe, logo && "hidden dark:block")} />
+      ) : null}
+    </div>
+  );
+}
+
 export function TrilhoNovo() {
   const t = useT();
   const pathname = usePathname();
-  const { activeOrg } = useAuth();
   const menu = useMenuNovo();
   const aqui = grupoDaPagina(pathname, menu);
   const doTrilho = GRUPOS_NO_TRILHO.map((id) => menu.find((g) => g.id === id)).filter((g): g is GrupoNovo => !!g);
@@ -127,13 +178,7 @@ export function TrilhoNovo() {
       aria-label={t("Menu principal")}
       className="sticky top-[var(--faixas-de-cima,0px)] flex h-[calc(100dvh-var(--faixas-de-cima,0px))] w-[76px] shrink-0 flex-col items-center gap-1 border-r border-border bg-surface py-3"
     >
-      <div
-        className="mb-2 grid h-10 w-10 place-items-center rounded-lg bg-accent text-sm font-bold text-accent-foreground"
-        title={activeOrg?.name}
-        aria-hidden
-      >
-        {iniciais(activeOrg?.name)}
-      </div>
+      <MarcaNoTrilho />
       {doTrilho.map((g) => (
         <ItemDoTrilho key={g.id} grupo={g} ativo={aqui?.id === g.id} />
       ))}
