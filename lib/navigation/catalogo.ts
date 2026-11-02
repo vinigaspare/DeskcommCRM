@@ -1051,6 +1051,20 @@ export const NAV_CATALOG = [
     minRole: "manager",
   },
   {
+    // Nautilus (6.3): a porta de `organizations.settings.recuperacao`. Sem ela
+    // a recuperação de negócio perdido só ligava por SQL. Fica ao lado de
+    // Automações porque é uma automação da empresa inteira, decidida por quem
+    // responde pela venda: `manager`, a mesma régua do PATCH.
+    href: "/app/settings/recuperacao",
+    label: "Recuperação de negócios perdidos",
+    description:
+      "Os dias, os canais e os textos com que o sistema volta a falar com o cliente depois de um negócio perdido.",
+    icon: "ClockCounterClockwise",
+    group: "organizacao",
+    section: "Sua empresa",
+    minRole: "manager",
+  },
+  {
     // A porta que faltava para o vocabulário de etiquetas (issue #852). Até
     // aqui a etiqueta só ENTRAva no vocabulário — cada agente escrevia a que
     // quisesse em `add_tag` — e não havia por onde corrigir, juntar as duas

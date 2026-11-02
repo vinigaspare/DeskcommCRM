@@ -45,6 +45,7 @@ import { followupReactivityHandler } from "@/lib/followup/reactivity.handler";
 import { avisoDeEtapaHandler } from "@/lib/leads/aviso-de-etapa.handler";
 import { avisoAoDonoDaCarteira } from "@/lib/carteira/aviso-ao-dono";
 import { comandaDoGanhoHandler } from "@/lib/financeiro/comanda-do-ganho.handler";
+import { recuperacaoAoPerderHandler, recuperacaoRespostaHandler } from "@/lib/recuperacao/handlers";
 import { webPushInboundHandler } from "@/lib/notifications/push.handler";
 import { avisoDePropostaNoWhatsAppHandler } from "@/lib/propostas/aviso-no-whatsapp.handler";
 import { aiHandoffFromSentimentHandler } from "@/workers/ai-handoff-from-sentiment.handler";
@@ -69,6 +70,11 @@ const RODA: EventHandler[] = [
   // #2591 — tarefa interna para o dono da carteira: escrita no próprio banco,
   // sem rede, roda com a organização parada (mesma régua do aviso de etapa).
   avisoAoDonoDaCarteira,
+  // Nautilus (6.3): a recuperação de lead só escreve no banco (abrir a agenda;
+  // fechar a respondida e pedir o rodízio). Quem toca o cliente é o cron, que
+  // pula empresa parada.
+  recuperacaoAoPerderHandler,
+  recuperacaoRespostaHandler,
 ];
 
 const PULA: EventHandler[] = [

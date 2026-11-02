@@ -10,6 +10,8 @@ export interface ProactiveContext {
   organizationId: string;
   contactId: string;
   enrollmentId?: string;
+  /** Passo da recuperação de lead (6.3); a P7 o trata como envio automático. */
+  recuperacaoId?: string;
   nodeId?: string;
   jobId?: string;
   jobClaim?: JobClaim;

@@ -115,6 +115,9 @@ CRONS="
 # A FALTA DE QUEM AVISOU (Nautilus, 6.4). A cada 15 minutos: a tolerância
 # depois do início é de 30, então a falta sai entre 30 e 45 minutos depois.
 */15 * * * *|45|api/v1/cron/agenda-falta-avisada
+# A RECUPERAÇÃO DE LEAD (Nautilus, 6.3). De hora em hora: o toque é por dia,
+# e o horário comercial do fuso da empresa (9h às 20h) é conferido na rota.
+17 * * * *|120|api/v1/cron/recuperacao-de-lead
 */15 * * * *|60|api/v1/cron/risk-watcher
 # O CASO PARADO. De hora em hora, e não a cada 5 minutos: o prazo é de 24h, e
 # uma varredura mais frequente só gastaria consulta para descobrir o mesmo nada.

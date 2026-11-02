@@ -31,3 +31,9 @@ Depois do 6.1, a leitura de vídeo ganhou chave no editor do agente ("Vídeos do
 |---|---|
 | `evidence/bloco-6/chave-de-video/01-abre-ligada-da-v1-publicada.jpg` | O editor abre com a chave "Deixar o agente assistir aos vídeos que o cliente manda" ligada, lida da v1 publicada. |
 | `evidence/bloco-6/chave-de-video/02-rascunho-v2-religado-apos-recarregar.jpg` | O rascunho v2 salvo com a chave ligada continua ligado depois de recarregar a página. |
+
+## 6.3: recuperação de negócios perdidos
+
+| Imagem | O que mostra |
+|---|---|
+| `6.3-configuracao-da-recuperacao.png` | Configurações › Recuperação de negócios perdidos aberta como a Empresa Alfa no servidor local, sem salvar: a explicação da P7 (WhatsApp automático só para quem já conversou, base fria por e-mail, ligação vira tarefa, "pare" e descadastro param tudo), o interruptor desligado e os primeiros passos do padrão do plano. |

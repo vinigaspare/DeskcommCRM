@@ -52,6 +52,12 @@ export const FORMA_DO_AJUSTE: Readonly<Record<string, BlocoDoEsqueleto[]>> = {
     { tipo: "formulario", campos: 3 },
   ],
   "/app/settings/automacoes": [{ tipo: "formulario", campos: 1 }],
+  "/app/settings/recuperacao": [
+    { tipo: "painel", altura: 140 },
+    { tipo: "formulario", campos: 1 },
+    { tipo: "lista", linhas: 4 },
+    { tipo: "formulario", campos: 4 },
+  ],
   "/app/settings/email": [{ tipo: "formulario", campos: 5 }],
   "/app/settings/instagram": [{ tipo: "formulario", campos: 2 }],
   "/app/settings/chat-do-site": [{ tipo: "formulario", campos: 3 }],

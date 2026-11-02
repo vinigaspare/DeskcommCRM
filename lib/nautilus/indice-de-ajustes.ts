@@ -33,6 +33,7 @@ export const GRUPO_DO_AJUSTE: Readonly<Record<string, GrupoDeAjustes["id"]>> = {
   "/app/settings/tenant/agenda": "empresa",
   "/app/agenda/avisos": "empresa",
   "/app/settings/metas": "empresa",
+  "/app/settings/recuperacao": "empresa",
   "/app/settings/tags": "empresa",
   "/app/settings/central-de-ajuda": "empresa",
   "/app/settings/tenant/proposals": "empresa",
@@ -64,6 +65,7 @@ export const PALAVRAS_DO_AJUSTE: Readonly<Record<string, string>> = {
   "/app/settings/tags": "etiquetas",
   "/app/settings/tenant": "empresa cnpj dados lgpd",
   "/app/settings/api-tokens": "integracao chave api",
+  "/app/settings/recuperacao": "perdido perda reativar retomar cliente follow-up",
 };
 
 /** Os destinos visíveis, nos seis grupos e na ordem do mapa; grupo vazio sai. */

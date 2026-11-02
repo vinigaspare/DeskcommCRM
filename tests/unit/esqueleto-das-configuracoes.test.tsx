@@ -1,5 +1,5 @@
 /**
- * Passo 1.3 do pós-virada: as 32 telas de Configurações carregam sem pulo.
+ * Passo 1.3 do pós-virada: as 33 telas de Configurações carregam sem pulo.
  *
  * Cada pasta de `app/app/settings` com `page.tsx` tem um `loading.tsx` que usa
  * o molde único (`EsqueletoDeAjuste`) com a forma registrada em
@@ -31,8 +31,8 @@ const pastas = (readdirSync(RAIZ, { recursive: true, encoding: "utf8" }) as stri
 const rotaDa = (pasta: string) => (pasta ? `/app/settings/${pasta}` : "/app/settings");
 
 describe("toda tela de Configurações tem esqueleto do molde único", () => {
-  it("são 32 telas", () => {
-    expect(pastas).toHaveLength(32);
+  it("são 33 telas", () => {
+    expect(pastas).toHaveLength(33);
   });
 
   it.each(pastas)("app/app/settings/%s", (pasta) => {
@@ -71,7 +71,7 @@ describe("toda tela de Configurações tem esqueleto do molde único", () => {
   });
 });
 
-describe("a auditoria da interface nova percorre as 32", () => {
+describe("a auditoria da interface nova percorre as 33", () => {
   it("cada tela está na lista AJUSTES do script", () => {
     const script = readFileSync(join(process.cwd(), "scripts/nautilus/auditar-interface-nova.mjs"), "utf8");
     const lista = script.slice(script.indexOf("export const AJUSTES"));

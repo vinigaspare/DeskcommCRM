@@ -1,0 +1,70 @@
+/**
+ * Configurações → Recuperação de negócios perdidos (Nautilus 6.3).
+ *
+ * A porta de `organizations.settings.recuperacao`. A regra mora em
+ * `lib/recuperacao/config.ts`; a leitura e a gravação, em
+ * `/api/v1/settings/recuperacao`. A tela é `manager+`, a mesma régua do PATCH:
+ * quem decide escrever para quem a empresa perdeu é quem responde pela venda.
+ *
+ * A tela explica a P7 em português de quem não é técnico: o WhatsApp
+ * automático só vai para quem já conversou com a empresa; quem nunca escreveu
+ * recebe e-mail, e "ligação" vira tarefa para a equipe.
+ */
+import { redirect } from "next/navigation";
+
+import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
+import { ROLE_RANK } from "@/lib/auth/types";
+import { traduzir } from "@/lib/i18n/dicionario";
+
+import { FormularioDaRecuperacao } from "./_form";
+
+export const metadata = { title: "Recuperação de negócios perdidos" };
+export const dynamic = "force-dynamic";
+
+export default async function RecuperacaoPage() {
+  const user = await requireAuth();
+  const activeOrg = await resolveActiveOrg(user);
+  if (!activeOrg) redirect("/app");
+  if (!(user.is_platform_admin && !user.support) && ROLE_RANK[activeOrg.role] < ROLE_RANK.manager) {
+    redirect("/403");
+  }
+
+  const t = (texto: string) => traduzir(texto, user.idioma);
+
+  return (
+    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
+      <header className="flex flex-col gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">{t("Recuperação de negócios perdidos")}</h1>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          {t(
+            "Quando um negócio é marcado como perdido, o sistema volta a falar com o cliente nos dias que você escolher, contados a partir da perda. Se o cliente responder, a recuperação daquele negócio para e a conversa segue com a equipe.",
+          )}
+        </p>
+      </header>
+
+      <section className="flex max-w-3xl flex-col gap-2 rounded-md border border-border bg-info-bg p-4 text-sm text-info-fg">
+        <h2 className="font-semibold">{t("Por qual canal cada cliente recebe")}</h2>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            {t(
+              "WhatsApp automático só vai para quem já conversou com a sua empresa. Mandar mensagem para quem nunca escreveu é o que faz o número ser bloqueado.",
+            )}
+          </li>
+          <li>
+            {t(
+              "Quem nunca conversou recebe por e-mail. Para isso a empresa precisa de um domínio de e-mail verificado em Campanhas, Configuração.",
+            )}
+          </li>
+          <li>{t("O canal Ligação não manda nada: cria uma tarefa para alguém da equipe ligar.")}</li>
+          <li>
+            {t(
+              "Se o cliente pedir para parar, ou se descadastrar do e-mail, a recuperação dele para por completo e não volta sozinha.",
+            )}
+          </li>
+        </ul>
+      </section>
+
+      <FormularioDaRecuperacao />
+    </div>
+  );
+}

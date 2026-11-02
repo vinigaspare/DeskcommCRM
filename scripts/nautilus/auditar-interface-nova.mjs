@@ -15,7 +15,7 @@
  *   node scripts/nautilus/auditar-interface-nova.mjs
  *   node scripts/nautilus/auditar-interface-nova.mjs --base https://crm-teste.exemplo.com --modos cel
  *   node scripts/nautilus/auditar-interface-nova.mjs --saida /tmp/depois --comparar /tmp/antes
- *   node scripts/nautilus/auditar-interface-nova.mjs --so ajustes   (só as 32 de Configurações)
+ *   node scripts/nautilus/auditar-interface-nova.mjs --so ajustes   (só as 33 de Configurações)
  *
  * Entra pelo link mágico da chave de serviço, por isso só aceita conta
  * `@exemplo.test`: nunca a conta de uma pessoa de verdade.
@@ -39,7 +39,7 @@ const CONTA = argumento("conta", "alfa@exemplo.test");
 const MODOS = argumento("modos", "desk-claro,desk-escuro,cel").split(",");
 const SAIDA = resolve(argumento("saida", "auditoria-interface-nova"));
 const COMPARAR = argumento("comparar", null);
-/** `operacao`, `ajustes` ou `todas` (padrão): as telas do dia a dia, as 32 de Configurações, ou as duas. */
+/** `operacao`, `ajustes` ou `todas` (padrão): as telas do dia a dia, as 33 de Configurações, ou as duas. */
 const SO = argumento("so", "todas");
 const TETO_DE_CLS = 0.1;
 const TETO_DE_DIFERENCA = 0.01;
@@ -105,7 +105,7 @@ async function telasDaEmpresa() {
 }
 
 /**
- * As 32 telas de `app/app/settings` (passo 1.3 do pós-virada). O editor de
+ * As 33 telas de `app/app/settings` (passo 1.3 do pós-virada). O editor de
  * modelo de proposta entra pelo `novo`, que existe em toda empresa. Tela nova
  * em Configurações entra aqui: `tests/unit/esqueleto-das-configuracoes.test.ts`
  * reprova a pasta com `page.tsx` que não esteja nesta lista.
@@ -131,6 +131,7 @@ export const AJUSTES = [
   ["ajuste-central-de-ajuda", "/app/settings/central-de-ajuda"],
   ["ajuste-atendimento", "/app/settings/atendimento"],
   ["ajuste-automacoes", "/app/settings/automacoes"],
+  ["ajuste-recuperacao", "/app/settings/recuperacao"],
   ["ajuste-email", "/app/settings/email"],
   ["ajuste-instagram", "/app/settings/instagram"],
   ["ajuste-chat-do-site", "/app/settings/chat-do-site"],

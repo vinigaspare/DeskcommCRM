@@ -43,6 +43,7 @@ import {
 import { ARCHIVED_AT, queryTolerantToMissingArchived } from "@/lib/channels/archived";
 import { canalDesativado } from "@/lib/channels/desativado";
 import { conferirDefinicao } from "@/lib/channels/conferir-definicao";
+import { contatoJaConversou, ehEnvioAutomaticoDeFluxo, recusaPrimeiroContato } from "@/lib/channels/primeiro-contato";
 import { estadoDaJanela } from "@/lib/channels/janela";
 import { isMediaPathOwnedBy } from "@/lib/messaging/media/upload-validation";
 import { assertUrlDeMidiaSegura } from "@/lib/messaging/media/url-de-midia-externa";
@@ -659,6 +660,31 @@ export async function sendMessageHandler(
         ),
       );
     }
+  }
+
+  // ─── P7: envio automático não abre conversa pelo WhatsApp não oficial ──────
+  //
+  // Passo de follow-up ou de recuperação, em número com risco de banimento, para
+  // quem nunca escreveu para a empresa: recusa antes de a linha nascer. Ver
+  // `lib/channels/primeiro-contato.ts` (decisão do Vinicius em 02/11/2026).
+  if (
+    ehEnvioAutomaticoDeFluxo(ctx.proactiveContext) &&
+    recusaPrimeiroContato({
+      automatico: true,
+      provider: c.channel_sessions?.provider ?? DEFAULT_CHANNEL_PROVIDER,
+      jaConversou: await contatoJaConversou(supabase, c.organization_id, c.contact_id),
+    })
+  ) {
+    throw new ApiError(
+      422,
+      "primeiro_contato_automatico",
+      { codigo: "primeiro_contato_automatico", use: "email_ou_modelo_aprovado" },
+      ctx.requestId,
+      traduzir(
+        "Este contato nunca escreveu para a empresa. Mensagem automática pelo WhatsApp só vai para quem já conversou: use e-mail ou um modelo aprovado da API oficial.",
+        ctx.idioma ?? "pt-BR",
+      ),
+    );
   }
 
   if (

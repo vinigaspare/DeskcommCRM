@@ -1,4 +1,5 @@
 import { followupGatilhoPresencaHandler } from "@/lib/followup/gatilho-presenca.handler";
+import { recuperacaoAoPerderHandler, recuperacaoRespostaHandler } from "@/lib/recuperacao/handlers";
 import { followupGatilhoRetornoHandler } from "@/lib/followup/gatilho-retorno.handler";
 /**
  * Centralised handler registration for the event_log dispatcher.
@@ -79,6 +80,10 @@ export function ensureHandlersRegistered(): void {
   // terceiro, pelo mesmo critério dos vizinhos de cima.
   registerHandler(comandaDoGanhoHandler);
   registerHandler(followupGatilhoPresencaHandler);
+  // Nautilus (6.3): a recuperação de lead. Escrita curta no banco (abrir a
+  // agenda; fechar a respondida e pedir o rodízio), antes de quem sai por rede.
+  registerHandler(recuperacaoAoPerderHandler);
+  registerHandler(recuperacaoRespostaHandler);
   registerHandler(mediaPersistHandler);
   registerHandler(mediaDeriveHandler);
   // Os consumidores dos canais (ex.: o pino que entrou sem coordenadas).

@@ -17,6 +17,7 @@ import { OwnerBadge } from "./OwnerBadge";
 import { ContatoNoCard } from "./ContatoNoCard";
 import { ArquivosNoCard } from "./ArquivosNoCard";
 import { TarefasNoCard } from "./TarefasNoCard";
+import { MotivoDaPerda } from "./MotivoDaPerda";
 
 /** Os dois gestos de seleção que o card sabe relatar. */
 export type GestoDeSelecao = "alterna" | "intervalo";
@@ -327,6 +328,11 @@ export function KanbanCard({
                 reason={state.slot.reason}
                 factors={state.slot.factors}
               />
+            )}
+            {state.slot.type === "idle" && (
+              // Nautilus (6.3): negócio perdido diz por quê, na faixa que já
+              // existe e estava vazia. O card não cresce.
+              <MotivoDaPerda status={lead.status} motivo={lead.lost_reason} />
             )}
           </div>
 

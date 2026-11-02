@@ -739,6 +739,11 @@ export const AUDIT_ACTIONS = [
   // e não remarcou. Uma linha por compromisso marcado: é a falta que liga a
   // recuperação, e a equipe precisa saber que foi o sistema, não uma pessoa.
   "agenda.falta_avisada_marcada",
+  // Nautilus (6.3): cada toque da recuperação de lead (WhatsApp, e-mail ou
+  // tarefa de ligação) e a resposta do cliente que fecha a recuperação.
+  "recuperacao.toque_feito",
+  "recuperacao.cliente_respondeu",
+  "recuperacao.agendas_fechadas",
   // O catálogo financeiro. Audita porque define PARA ONDE o dinheiro vai: a
   // forma de pagamento escolhe a conta em que a entrada cai, e mudar isso em
   // silêncio faria um mês inteiro cair na conta errada sem ninguém saber quem
@@ -1408,6 +1413,10 @@ export const AUDIT_ACTIONS = [
   "settings.csat_updated",
   // Nautilus: o cadastro das macros da Inbox (nomes e tipos de passo, sem texto).
   "settings.macros_updated",
+  // Nautilus (6.3): ligar, desligar ou mudar os passos da recuperação de
+  // negócio perdido. O payload leva só a forma (ligada, dias, canais, se há
+  // remetente de e-mail), nunca o texto das mensagens.
+  "settings.recuperacao_updated",
   // Nautilus: visões salvas por pessoa (nunca o conteúdo dos filtros).
   "saved_view.saved",
   "saved_view.deleted",

@@ -16,6 +16,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { aguardaRespostaDaCampanha } from "@/lib/campanhas/resposta-no-rodizio";
+import { aguardaRespostaDaRecuperacao } from "@/lib/recuperacao/rodizio";
 import { filtrarCandidatosExcluidos } from "@/lib/escalacao/devolucao-ao-rodizio";
 import { logger } from "@/lib/logger";
 import { decideRouting, resolverRoteamentoPorNumero, type RegraDoNumero } from "@/lib/routing/decide";
@@ -237,13 +238,20 @@ async function processEvent(event: EventRow, now: Date): Promise<RoutingOutcome>
   if (
     !alreadyAssigned &&
     (viaDestinoPadrao || efetivo.mode === "round_robin" || efetivo.mode === "load") &&
-    (await aguardaRespostaDaCampanha(admin, {
+    ((await aguardaRespostaDaCampanha(admin, {
       organizationId: orgId,
       contactId: strOrNull((conv as { contact_id?: unknown }).contact_id),
       ultimaEntradaEm: (conv as { last_inbound_at?: string | null }).last_inbound_at ?? null,
       settings: org?.settings,
       agora: now,
-    }))
+    })) ||
+      // 6.3: o toque da recuperação também abre conversa sem resposta; quem
+      // distribui é a resposta (`lib/recuperacao/rodada.ts`).
+      (await aguardaRespostaDaRecuperacao(admin, {
+        organizationId: orgId,
+        contactId: strOrNull((conv as { contact_id?: unknown }).contact_id),
+        ultimaEntradaEm: (conv as { last_inbound_at?: string | null }).last_inbound_at ?? null,
+      })))
   ) {
     await markDone(event, "skipped_aguardando_resposta_da_campanha");
     return "skipped_aguardando_resposta_da_campanha";
