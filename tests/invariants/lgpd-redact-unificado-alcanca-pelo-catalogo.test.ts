@@ -297,6 +297,21 @@ const DECISOES: Record<string, Decisao> = {
     caminho: "gatilho",
     razao: "0494 (#1964): a LINHA e o estágio ficam (é o estado do negócio), mas next_action (texto) e qualification (jsonb) — texto livre que cita a pessoa — são zerados na virada de is_anonymized pelo gatilho fn_redigir_conversas_ao_anonimizar (a porta da 0391 que a app já usava em lib/lgpd/cascata.ts passo 7).",
   },
+  contact_touches: {
+    decidida: "redigir",
+    caminho: "gatilho",
+    razao: "Nautilus 9918: cada toque guarda clique, UTMs, página de entrada e identificadores do navegador da pessoa; fn_apaga_toques_e_cliques_de_contato_anonimizado APAGA os toques do contato na virada de is_anonymized (o negócio perde a origem pelo on delete set null).",
+  },
+  google_ads_click_refs: {
+    decidida: "redigir",
+    caminho: "gatilho",
+    razao: "Nautilus 9918 (furo do levantamento de 01/11/2026): gclid/gbraid/wbraid e a query de aterrissagem ligam a pessoa ao anúncio em que clicou, como o ctwa_clid da 0806; fn_apaga_toques_e_cliques_de_contato_anonimizado APAGA as linhas do contato. Custo aceito: a conversão de venda futura dessa pessoa não sai, o que a anonimização já impõe.",
+  },
+  meta_ads_click_refs: {
+    decidida: "redigir",
+    caminho: "gatilho",
+    razao: "Nautilus 9918, mesmo motivo do Google: token e UTMs da página de captura casados ao contato; fn_apaga_toques_e_cliques_de_contato_anonimizado APAGA as linhas do contato na virada de is_anonymized.",
+  },
   meta_ctwa_click_dispatches: {
     decidida: "redigir",
     caminho: "gatilho",
@@ -325,10 +340,6 @@ const DECISOES: Record<string, Decisao> = {
     decidida: "manter",
     razao: "Trilha de estados do roteiro (ponte, nó atual, status, motivo de cancelamento — vocabulário fechado), sem texto livre. A virada de is_anonymizado ENCERRA o roteiro em curso pelo gatilho da 0394; encerrar não é redigir, e não sobra nada legível da pessoa.",
   },
-  google_ads_click_refs: {
-    decidida: "manter",
-    razao: "gclid/token de clique da plataforma e a query de aterrissagem — identificador de campanha que existe para casar o clique ao contato. Sem nome, telefone ou e-mail; apagar desfaria a atribuição da conversão.",
-  },
   lead_state_transitions: {
     decidida: "manter",
     razao: "Histórico de transições (de/para estágio e reason em código): é a trilha de auditoria do funil, legível sem identificar a pessoa além do próprio contato, que já está anonimizado.",
@@ -344,10 +355,6 @@ const DECISOES: Record<string, Decisao> = {
   loyalty_ledger: {
     decidida: "manter",
     razao: "Extrato de pontos (quantidade, reason em vocabulário, idempotency_key): dado do PROGRAMA de fidelidade, e o histórico de saldo precisa fechar. A pessoa por trás já está anônima na cascata.",
-  },
-  meta_ads_click_refs: {
-    decidida: "manter",
-    razao: "token/utm/query de aterrissagem da Meta, mesmo motivo do gclid: identificador de campanha que só serve enquanto existir — apagar desfaz a atribuição sem proteger texto de ninguém.",
   },
   send_ledger: {
     decidida: "manter",

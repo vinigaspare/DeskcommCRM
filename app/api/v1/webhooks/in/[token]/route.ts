@@ -20,6 +20,12 @@ import { createLeadHandler, moveLeadHandler, updateLeadHandler } from "@/app/api
 import type { HandlerCtx } from "@/lib/api/handlers/types";
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { estamparAtribuicaoDoContato } from "@/lib/leads/atribuicao-de-anuncio";
+import { registrarToques, toqueDoFormulario, toquesDoSite } from "@/lib/leads/toques";
+import {
+  aplicarConsentimentoDoRastreio,
+  consentimentoDoEnvio,
+  gravarConsentimentoDoRastreio,
+} from "@/lib/leads/consentimento-de-rastreio";
 import { classificarLeadInicial, type ResultadoClassificacaoInicial } from "@/lib/leads/classificacao-inicial";
 import type { CreateLeadInput } from "@/lib/schemas";
 import { mapInboundPayload, extrairAtribuicaoDoInbound, verifyInboundSignature, type FieldMap } from "@/lib/webhooks/inbound";
@@ -456,6 +462,13 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
     const rawPhone = findRawPhoneIfUnnormalized(payload, fieldMap);
     if (rawPhone) mapped.source_metadata.raw_phone = rawPhone;
   }
+  // Nautilus, Bloco 5.1 (P6): o sinal de consentimento do script v2 vira
+  // `rastreio_consentimento`, e a recusa leva embora os identificadores de
+  // anúncio antes de qualquer gravação. Os dois toques em JSON
+  // (`nautilus_toques`) não ficam no contato nem no card: são lidos à parte.
+  mapped.source_metadata = aplicarConsentimentoDoRastreio(mapped.source_metadata);
+  const toquesDoNavegador = toquesDoSite(mapped.source_metadata.nautilus_toques);
+  delete mapped.source_metadata.nautilus_toques;
 
   const camposConfigurados = webhookFormFieldsSchema.safeParse(source.form_fields ?? []);
   const tipagem = normalizarCamposNumericos(payload, camposConfigurados.success ? camposConfigurados.data : []);
@@ -810,10 +823,31 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
    * Sem contato resolvido não há onde carimbar: o envio sem telefone (e sem
    * e-mail) segue criando o lead sem contato, como sempre.
    */
+  // A decisão do site vale também para quem já era contato (o novo já nasceu com ela).
+  const decisaoDoSite = consentimentoDoEnvio(mapped.source_metadata);
+  if (decisaoDoSite && contactId && !contatoNasceuAqui) {
+    await gravarConsentimentoDoRastreio(
+      admin,
+      source.organization_id,
+      contactId,
+      decisaoDoSite,
+      mapped.source_metadata.rastreio_consentimento_em ?? new Date().toISOString(),
+    );
+  }
+
   if (contactId) {
+    // Nautilus, Bloco 5.2: as visitas ao site (primeiro e último toque do
+    // script v2) e o próprio envio viram toques, do mais antigo ao mais novo; o
+    // negócio que nasce logo abaixo fica com o do envio como origem.
+    await registrarToques(admin, source.organization_id, contactId, [
+      ...toquesDoNavegador,
+      toqueDoFormulario(mapped.source_metadata, source.id),
+    ]);
     const atribuicao = extrairAtribuicaoDoInbound(mapped.source_metadata);
     if (atribuicao) {
-      await estamparAtribuicaoDoContato(admin, source.organization_id, contactId, atribuicao);
+      await estamparAtribuicaoDoContato(admin, source.organization_id, contactId, atribuicao, {
+        canal: null,
+      });
     }
   }
 

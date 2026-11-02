@@ -51,6 +51,7 @@ import {
 import { logger } from "@/lib/logger";
 import { PADRAO_DO_REF } from "@/lib/plataformas-de-anuncio/captura-de-clique";
 import { casarClickRef } from "@/lib/plataformas-de-anuncio/meta/captura-de-clique";
+import { identificadoresDe, registrarToque, utmsDe } from "@/lib/leads/toques";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { ehPedidoDeOptOut } from "@/lib/opt-out/deteccao";
 import { ehContatoDoNumeroInterno } from "@/lib/escalacao/numero-interno-de-aviso";
@@ -686,36 +687,26 @@ async function pedirDespachoDoAgente(admin: Admin, entrada: EntradaDeMensagem): 
  */
 async function guardarOrigemDaPagina(admin: Admin, entrada: EntradaDeMensagem): Promise<void> {
   const achada = extrairOrigemDaPagina(entrada.texto);
-  // O ref não é lido no banco aqui: a leitura CONSOME o clique, e consumir um
-  // clique fora da primeira mensagem o queimaria sem estampar ninguém.
   const ref = achada ? null : (PADRAO_DO_REF.exec(entrada.texto ?? "")?.[1] ?? null);
   // O caso comum: quase nenhuma mensagem traz código de página nem ref.
   if (!achada && !ref) return;
 
   try {
-    // A consulta vem ANTES de qualquer escrita, e DENTRO do try: falha de
-    // leitura não pode virar estampa. O `estampar` só roda depois de a
-    // primeira mensagem estar confirmada.
-    if (
-      !(await ehAPrimeiraMensagemDoContato(
-        admin,
-        entrada.organizationId,
-        entrada.contactId,
-        entrada.messageId,
-      ))
-    ) {
-      logger.info("pos-entrada: código de origem fora da primeira mensagem (ignorado)", {
-        contactId: entrada.contactId,
-        messageId: entrada.messageId,
-      });
-      return;
-    }
+    // Nautilus, Bloco 5.2: quem volta por outra campanha (código ou ref numa
+    // mensagem que não é a primeira) também deixa toque. Só o carimbo do
+    // contato continua sendo do primeiro toque, então o ref passou a ser
+    // consumido em qualquer mensagem: consumido, ele vira o toque.
+    const primeira = await ehAPrimeiraMensagemDoContato(
+      admin,
+      entrada.organizationId,
+      entrada.contactId,
+      entrada.messageId,
+    );
 
-    const utm = achada
-      ? achada.utm
-      : ref
-        ? (await casarClickRef(admin, entrada.organizationId, ref, entrada.contactId))?.utm
-        : undefined;
+    const casado = ref
+      ? await casarClickRef(admin, entrada.organizationId, ref, entrada.contactId)
+      : null;
+    const utm = achada ? achada.utm : casado?.utm;
     if (!utm) {
       // Ref que não casa é sinal NOSSO que não fechou: já consumido, de outra
       // organização, ou de um clique que nunca foi gravado. Não é tráfego
@@ -723,6 +714,27 @@ async function guardarOrigemDaPagina(admin: Admin, entrada: EntradaDeMensagem): 
       // nenhum, que nem chega aqui.
       logger.warn("pos-entrada: ref da página não casou (a mensagem entra assim mesmo)", {
         contactId: entrada.contactId,
+      });
+      return;
+    }
+
+    await registrarToque(admin, entrada.organizationId, entrada.contactId, {
+      canal: achada ? "site" : casado?.linkId ? "link_rastreavel" : "pagina_de_captura",
+      utm: utmsDe(utm),
+      identificadores: identificadoresDe(utm),
+      ocorridoEm: casado?.clicadoEm ?? null,
+      referencia: casado?.linkId ?? null,
+      chave: ref
+        ? `pagina:${ref}`
+        : entrada.messageId
+          ? `site_codigo:${entrada.messageId}`
+          : null,
+    });
+
+    if (!primeira) {
+      logger.info("pos-entrada: código de origem fora da primeira mensagem (só toque)", {
+        contactId: entrada.contactId,
+        messageId: entrada.messageId,
       });
       return;
     }

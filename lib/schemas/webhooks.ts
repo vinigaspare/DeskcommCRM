@@ -779,6 +779,15 @@ export const updateWebhookSourceSchema = createWebhookSourceSchema.partial().ext
    * sistemas.
    */
   reuse_open_lead_on_capture: z.boolean().optional(),
+  /**
+   * Nautilus (Bloco 5.3, migration 9919): a página do Facebook cujos
+   * formulários instantâneos (Lead Ads) entram por esta fonte. `null` desliga.
+   */
+  meta_page_id: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{5,30}$/)
+    .nullish(),
 });
 
 export const createAutomationRuleSchema = z

@@ -111,6 +111,10 @@ export const O_QUE_FICA = {
     "o dado público do negócio dele que originou a abordagem (origem dos dados, art. 19, II)",
   meta_ctwa_click_dispatches:
     "os cliques dele em anúncios que abriram uma conversa, quando foram recebidos e o resultado do envio à plataforma",
+  cliques_de_pagina:
+    "os cliques dele em anúncios que levaram a uma página de captura, com os identificadores do clique",
+  contact_touches:
+    "cada chegada dele: por qual canal e campanha, a página de entrada e os identificadores de clique",
   cases:
     "que o atendimento dele parou e foi para a equipe: quando, por qual caminho e como terminou (o texto que a IA digitou ao abrir sai: `CAMPOS_DA_EQUIPE`)",
   case_events:

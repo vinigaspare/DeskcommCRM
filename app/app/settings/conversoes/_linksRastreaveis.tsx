@@ -59,7 +59,7 @@ export function LinksRastreaveis({
   const url = saved && origin ? `${origin}/api/v1/rastreio/${saved.id}` : "";
   const snippet =
     saved && origin
-      ? `<script defer src="${escapeAttr(origin)}/rastreio/v1.js" data-link-id="${saved.id}" data-whatsapp="${saved.whatsapp_e164.replace(/\D/g, "")}" referrerpolicy="no-referrer"></script>`
+      ? `<script defer src="${escapeAttr(origin)}/rastreio/v2.js" data-link-id="${saved.id}" data-whatsapp="${saved.whatsapp_e164.replace(/\D/g, "")}" referrerpolicy="no-referrer"></script>`
       : "";
   async function copy(value: string) {
     if (await copyToClipboard(value)) toast.success(t("Copiado."));

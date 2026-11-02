@@ -124,7 +124,12 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx): Promise<Response> 
     .eq("organization_id", activeOrg.orgId)
     .select("*")
     .single();
-  if (updErr) return fail("internal_error", updErr.message, 500, { requestId });
+  if (updErr) {
+    // A página do Facebook só pode apontar para uma fonte (índice único da 9919).
+    if (updErr.code === "23505" && "meta_page_id" in restPatch)
+      return fail("state_conflict", t("Esta página do Facebook já está ligada a outra fonte."), 409, { requestId });
+    return fail("internal_error", updErr.message, 500, { requestId });
+  }
 
   void audit({
     action: "webhook.source_updated",

@@ -29,6 +29,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { logger } from "@/lib/logger";
 
+import { registrarToque, toqueDaAtribuicao, type CanalDoToque, type Toque } from "./toques";
+
 export type PlataformaDeAnuncio = "meta_ads" | "google_ads";
 
 export interface AtribuicaoDeAnuncio {
@@ -76,6 +78,12 @@ export interface AtribuicaoDeAnuncio {
     fbc: string | null;
     fbp: string | null;
   };
+  /**
+   * As UTMs que vieram com o clique (Nautilus, Bloco 5.2). A página de captura do
+   * Google guarda as UTMs da aterrissagem junto do gclid, e até aqui elas não
+   * chegavam ao contato: só o clique era estampado.
+   */
+  utm?: Record<string, string>;
 }
 
 export type Bruto = Record<string, unknown>;
@@ -229,7 +237,32 @@ export async function estamparAtribuicaoDoContato(
   organizationId: string,
   contactId: string,
   atribuicao: AtribuicaoDeAnuncio,
+  /**
+   * O toque (Nautilus, Bloco 5.2). Ao contrário da estampa, que é só do
+   * primeiro, todo clique vira toque. Sem `canal`, o clique de página
+   * (identidade do navegador) é formulário e o resto é anúncio de WhatsApp;
+   * `canal: null` não grava toque (quem chama grava o seu).
+   */
+  opcoes: { canal?: CanalDoToque | null; toque?: Partial<Toque> } = {},
 ): Promise<void> {
+  const canal =
+    opcoes.canal === undefined
+      ? atribuicao.identidadeDoNavegador
+        ? "formulario"
+        : "anuncio_whatsapp"
+      : opcoes.canal;
+  if (canal) {
+    await registrarToque(
+      admin,
+      organizationId,
+      contactId,
+      toqueDaAtribuicao(atribuicao, canal, {
+        ...(atribuicao.sourceId ? { chave: `${canal}:${atribuicao.sourceId}` } : {}),
+        ...opcoes.toque,
+      }),
+    );
+  }
+
   const { error } = await admin.rpc("fn_estampar_atribuicao_de_anuncio" as never, {
     p_org: organizationId,
     p_contact: contactId,
@@ -268,6 +301,7 @@ export async function estamparAtribuicaoDoContato(
       ad_thumbnail_url: atribuicao.miniatura ?? null,
       ad_raw: atribuicao.bruto,
       ad_captured_at: new Date().toISOString(),
+      ...(atribuicao.utm ?? {}),
     },
   } as never);
 

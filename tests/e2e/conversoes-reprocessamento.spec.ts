@@ -287,7 +287,7 @@ test("captura Google: configure pela tela, recarregue e leve wbraid ao link do W
     const address = site.address();
     if (!address || typeof address === "string") throw new Error("Site de teste sem porta");
     const asset = page.waitForResponse(
-      (response) => response.url() === new URL("/rastreio/v1.js", link).href,
+      (response) => response.url() === new URL("/rastreio/v2.js", link).href,
     );
     await page.goto(`http://127.0.0.1:${address.port}/?wbraid=${click}&email=nao-capturar`);
     expect((await asset).status()).toBe(200);

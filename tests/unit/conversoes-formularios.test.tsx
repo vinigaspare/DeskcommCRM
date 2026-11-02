@@ -181,7 +181,7 @@ it("só gera o script com captura ativa salva, sem credenciais", () => {
     />,
   );
   const code = screen.getByTestId("script-do-site").querySelector("code")!.textContent!;
-  expect(code).toContain(window.location.origin + "/rastreio/v1.js");
+  expect(code).toContain(window.location.origin + "/rastreio/v2.js");
   expect(code).toContain('data-google-whatsapp="5511999999999"');
   expect(code).not.toContain("data-meta-whatsapp");
   expect(screen.getByRole("button", { name: "Copiar script do site" })).toBeTruthy();

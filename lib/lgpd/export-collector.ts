@@ -577,6 +577,31 @@ export interface MetaCtwaClickRow {
   created_at: string;
 }
 
+/** Cada chegada do titular (Nautilus 9918): canal, campanha e os identificadores de clique. */
+export interface ContactTouchRow {
+  ocorrido_em: string;
+  canal: string;
+  plataforma: string | null;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  campanha_nome: string | null;
+  conjunto_nome: string | null;
+  anuncio_nome: string | null;
+  clique: string | null;
+  identificadores: Record<string, unknown>;
+  pagina_de_entrada: string | null;
+  site_de_origem: string | null;
+}
+
+/** O clique do titular numa página de captura (Google ou Meta), casado ao contato. */
+export interface CliqueDePaginaRow {
+  plataforma: "google_ads" | "meta_ads";
+  identificadores: Record<string, unknown>;
+  created_at: string;
+  matched_at: string | null;
+}
+
 /**
  * Uma campanha que falou com este titular (migration 0374).
  *
@@ -754,6 +779,8 @@ export interface ExportPayload {
    * não tem cliques; tokens de claim e detalhes internos não são coletados.
    */
   meta_ctwa_click_dispatches?: MetaCtwaClickRow[];
+  contact_touches?: ContactTouchRow[];
+  cliques_de_pagina?: CliqueDePaginaRow[];
   /**
    * Casos, linha do tempo do caso e demandas (migration 0280).
    *
@@ -2002,6 +2029,67 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     }
   }
 
+  // Os toques (Nautilus 9918) também ligam o titular aos anúncios em que clicou;
+  // a anonimização os apaga, o acesso os entrega.
+  const contact_touches: ContactTouchRow[] = [];
+  if (contactId) {
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await admin
+        .from("contact_touches")
+        .select(
+          "ocorrido_em, canal, plataforma, utm_source, utm_medium, utm_campaign, campanha_nome, conjunto_nome, anuncio_nome, clique, identificadores, pagina_de_entrada, site_de_origem",
+        )
+        .eq("organization_id", organizationId)
+        .eq("contact_id", contactId)
+        .order("id")
+        .range(offset, offset + 499);
+      if (error) throw error;
+      contact_touches.push(...((data ?? []) as ContactTouchRow[]));
+      if (!data || data.length < 500) break;
+    }
+  }
+
+  // Os cliques nas páginas de captura (Google e Meta) que casaram com o titular:
+  // a 9918 os apaga na anonimização, o acesso os entrega.
+  const cliques_de_pagina: CliqueDePaginaRow[] = [];
+  if (contactId) {
+    const [google, meta] = await Promise.all([
+      admin
+        .from("google_ads_click_refs")
+        .select("gclid, gbraid, wbraid, query_raw, created_at, matched_at")
+        .eq("organization_id", organizationId)
+        .eq("contact_id", contactId)
+        .order("created_at")
+        .limit(500),
+      admin
+        .from("meta_ads_click_refs")
+        .select("utm, created_at, matched_at")
+        .eq("organization_id", organizationId)
+        .eq("contact_id", contactId)
+        .order("created_at")
+        .limit(500),
+    ]);
+    if (google.error) throw google.error;
+    if (meta.error) throw meta.error;
+    for (const r of (google.data ?? []) as Array<Record<string, unknown>>) {
+      const { created_at, matched_at, ...identificadores } = r;
+      cliques_de_pagina.push({
+        plataforma: "google_ads",
+        identificadores,
+        created_at: created_at as string,
+        matched_at: (matched_at as string | null) ?? null,
+      });
+    }
+    for (const r of (meta.data ?? []) as Array<Record<string, unknown>>) {
+      cliques_de_pagina.push({
+        plataforma: "meta_ads",
+        identificadores: { utm: r.utm },
+        created_at: r.created_at as string,
+        matched_at: (r.matched_at as string | null) ?? null,
+      });
+    }
+  }
+
   // Audit log extract (best-effort: rows where metadata.contact_id matches).
   let audit_log_extract: AuditRow[] = [];
   if (contactId) {
@@ -2487,6 +2575,8 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     voice_calls,
     prospecting_candidates,
     ...(meta_ctwa_click_dispatches.length > 0 ? { meta_ctwa_click_dispatches } : {}),
+    ...(contact_touches.length > 0 ? { contact_touches } : {}),
+    ...(cliques_de_pagina.length > 0 ? { cliques_de_pagina } : {}),
     cases,
     case_events,
     demandas,

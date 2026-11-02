@@ -39,7 +39,7 @@ export function ScriptDoSite({
     );
   const snippet =
     origin && attributes.length
-      ? `<script defer src="${escapeAttribute(origin)}/rastreio/v1.js" data-org="${escapeAttribute(slug)}" ${attributes.join(" ")} referrerpolicy="no-referrer"></script>`
+      ? `<script defer src="${escapeAttribute(origin)}/rastreio/v2.js" data-org="${escapeAttribute(slug)}" ${attributes.join(" ")} referrerpolicy="no-referrer"></script>`
       : "";
   return (
     <section className="flex flex-col gap-3 rounded-md border p-4" data-testid="script-do-site">

@@ -939,12 +939,14 @@ describe("o ref curto da página que veio no texto", () => {
     expect(filtrosDoRef.matched_at).toBeNull();
   });
 
-  it("fora da primeira mensagem o ref NÃO é consumido", async () => {
+  it("fora da primeira mensagem o ref vira toque, mas não estampa o contato (Nautilus 5.2)", async () => {
+    // Quem volta por outra campanha deixa toque; só o carimbo do contato
+    // continua sendo do primeiro toque.
     historicoDoContato = { id: "outra-msg", count: 4 };
 
     await rodar({ texto: `oi ${REF}` });
 
-    expect(sequencia).not.toContain("update:meta_ads_click_refs");
+    expect(sequencia).toContain("update:meta_ads_click_refs");
     expect(nomesDeRpc()).not.toContain("fn_estampar_atribuicao_de_anuncio");
   });
 

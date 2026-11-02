@@ -104,6 +104,35 @@ describe("casarClickRef", () => {
     expect(filtros.matched_at).toBeNull();
   });
 
+  it("devolve as UTMs da página de captura, o link e a hora do clique (Nautilus, furo 2)", async () => {
+    const linha = {
+      gclid: "gclid-xyz",
+      gbraid: null,
+      wbraid: null,
+      query_raw: { gclid: "gclid-xyz", utm_source: "google", utm_campaign: "natal", utm_term: "{keyword}" },
+      tracking_link_id: "11223344-1111-4111-8111-112233445566",
+      created_at: "2026-11-01T12:00:00.000Z",
+    };
+    const admin = {
+      from: () => {
+        const construtor = {
+          update: () => construtor,
+          eq: () => construtor,
+          is: () => construtor,
+          select: () => construtor,
+          maybeSingle: async () => ({ data: linha, error: null }),
+        };
+        return construtor;
+      },
+    };
+    expect(await casarClickRef(admin as never, ORG, "ABC123", CONTATO)).toEqual({
+      gclid: "gclid-xyz",
+      utm: { utm_source: "google", utm_campaign: "natal" },
+      linkId: "11223344-1111-4111-8111-112233445566",
+      clicadoEm: "2026-11-01T12:00:00.000Z",
+    });
+  });
+
   it("devolve null quando o token já foi consumido (UPDATE não casa nenhuma linha)", async () => {
     const admin = {
       from: () => {

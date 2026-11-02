@@ -66179,6 +66179,173 @@ create unique index if not exists agent_inbox_instagram_alerta_aberto_unico
   on public.agent_inbox_items (organization_id, kind, ref_id)
   where status = 'open' and kind = 'instagram_alerta';
 
+-- ---- origem por toque (migration 9918, Nautilus) ----
+--
+-- Bloco 5.2 do pós-virada: cada chegada do contato vira uma linha em
+-- `contact_touches`, o negócio guarda o toque que o originou e a anonimização
+-- apaga toques e cliques (Google e página de captura da Meta). Cria função:
+-- ANTES da VARREDURA anon.
+create table if not exists public.contact_touches (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  contact_id uuid not null references public.contacts(id) on delete cascade,
+  ocorrido_em timestamptz not null default now(),
+  canal text not null,
+  plataforma text,
+  utm_source text,
+  utm_medium text,
+  utm_campaign text,
+  utm_term text,
+  utm_content text,
+  utm_id text,
+  campanha_id text,
+  campanha_nome text,
+  conjunto_id text,
+  conjunto_nome text,
+  anuncio_id text,
+  anuncio_nome text,
+  -- O clique principal (ctwa_clid, gclid, fbclid, ttclid...) e todos os
+  -- identificadores que vieram junto, inclusive fbc/fbp/ttp do navegador.
+  clique text,
+  identificadores jsonb not null default '{}'::jsonb,
+  pagina_de_entrada text,
+  site_de_origem text,
+  event_id text,
+  -- De onde o registro veio no CRM: fonte de webhook, link rastreável, formulário da Meta.
+  referencia text,
+  chave text not null default gen_random_uuid()::text,
+  created_at timestamptz not null default now(),
+  constraint contact_touches_canal_check check (canal in (
+    'anuncio_whatsapp', 'site', 'formulario', 'pagina_de_captura',
+    'link_rastreavel', 'lead_ads', 'manual'
+  )),
+  constraint contact_touches_plataforma_check check (plataforma is null or plataforma in (
+    'meta_ads', 'google_ads', 'tiktok_ads', 'microsoft_ads', 'linkedin_ads'
+  )),
+  constraint contact_touches_identificadores_objeto check (jsonb_typeof(identificadores) = 'object'),
+  constraint contact_touches_chave_tamanho check (char_length(chave) between 1 and 300)
+);
+
+create unique index if not exists contact_touches_chave_uk
+  on public.contact_touches (organization_id, contact_id, chave);
+create index if not exists contact_touches_contato_idx
+  on public.contact_touches (organization_id, contact_id, ocorrido_em desc);
+create index if not exists contact_touches_org_idx
+  on public.contact_touches (organization_id, ocorrido_em desc);
+
+comment on table public.contact_touches is
+  'Nautilus (9918): cada chegada do contato (toque), com canal, plataforma, UTMs, campanha e identificadores. Primeiro e último toque = menor e maior ocorrido_em. Server-only: RLS sem policies; a rota /api/v1/contacts/[id]/toques filtra a organização pela sessão.';
+
+alter table public.contact_touches enable row level security;
+revoke all on table public.contact_touches from anon, authenticated, service_role;
+grant select, insert, update, delete on table public.contact_touches to service_role;
+
+alter table public.crm_leads
+  add column if not exists toque_de_origem_id uuid references public.contact_touches(id) on delete set null;
+
+create index if not exists crm_leads_toque_de_origem_idx
+  on public.crm_leads (toque_de_origem_id) where toque_de_origem_id is not null;
+
+comment on column public.crm_leads.toque_de_origem_id is
+  'Nautilus (9918): o toque que originou o negócio. Preenchido pelo gatilho na criação (último toque do contato) ou pelo toque que chega até 10 minutos depois.';
+
+-- O negócio nasce com o último toque do contato.
+create or replace function public.fn_crm_leads_toque_de_origem()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path to ''
+as $$
+begin
+  if new.toque_de_origem_id is null and new.contact_id is not null then
+    select t.id into new.toque_de_origem_id
+      from public.contact_touches t
+     where t.organization_id = new.organization_id
+       and t.contact_id = new.contact_id
+     order by t.ocorrido_em desc, t.created_at desc
+     limit 1;
+  end if;
+  return new;
+end$$;
+
+revoke execute on function public.fn_crm_leads_toque_de_origem() from public, anon, authenticated;
+
+drop trigger if exists trg_crm_leads_toque_de_origem on public.crm_leads;
+create trigger trg_crm_leads_toque_de_origem
+  before insert on public.crm_leads
+  for each row execute function public.fn_crm_leads_toque_de_origem();
+
+-- O toque que chega logo depois do negócio (o negócio nasceu primeiro) vira a origem dele.
+create or replace function public.fn_contact_touches_origem_do_negocio()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path to ''
+as $$
+begin
+  update public.crm_leads l
+     set toque_de_origem_id = new.id
+   where l.organization_id = new.organization_id
+     and l.contact_id = new.contact_id
+     and l.toque_de_origem_id is null
+     and l.created_at >= now() - interval '10 minutes';
+  return new;
+end$$;
+
+revoke execute on function public.fn_contact_touches_origem_do_negocio() from public, anon, authenticated;
+
+drop trigger if exists trg_contact_touches_origem_do_negocio on public.contact_touches;
+create trigger trg_contact_touches_origem_do_negocio
+  after insert on public.contact_touches
+  for each row execute function public.fn_contact_touches_origem_do_negocio();
+
+-- LGPD: toques e cliques do contato somem na anonimização.
+create or replace function public.fn_apaga_toques_e_cliques_de_contato_anonimizado()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path to ''
+as $$
+begin
+  delete from public.contact_touches
+   where organization_id = new.organization_id and contact_id = new.id;
+  delete from public.google_ads_click_refs
+   where organization_id = new.organization_id and contact_id = new.id;
+  delete from public.meta_ads_click_refs
+   where organization_id = new.organization_id and contact_id = new.id;
+  return new;
+end$$;
+
+revoke execute on function public.fn_apaga_toques_e_cliques_de_contato_anonimizado() from public, anon, authenticated;
+
+drop trigger if exists trg_contacts_anonimizado_apaga_toques_e_cliques on public.contacts;
+create trigger trg_contacts_anonimizado_apaga_toques_e_cliques
+  after update of is_anonymized on public.contacts
+  for each row
+  when (new.is_anonymized = true and coalesce(old.is_anonymized, false) = false)
+  execute function public.fn_apaga_toques_e_cliques_de_contato_anonimizado();
+
+
+-- ---- Meta Lead Ads: a fonte ganha a página do Facebook (migration 9919, Nautilus) ----
+--
+-- Bloco 5.3 do pós-virada. Sem função nova; fica junto da 9918 por ordem.
+alter table public.webhook_sources
+  add column if not exists meta_page_id text;
+
+alter table public.webhook_sources
+  drop constraint if exists webhook_sources_meta_page_id_formato;
+alter table public.webhook_sources
+  add constraint webhook_sources_meta_page_id_formato
+  check (meta_page_id is null or meta_page_id ~ '^[0-9]{5,30}$');
+
+create unique index if not exists webhook_sources_meta_page_id_uk
+  on public.webhook_sources (meta_page_id)
+  where meta_page_id is not null;
+
+comment on column public.webhook_sources.meta_page_id is
+  'Nautilus (9919): página do Facebook cujos formulários instantâneos (Lead Ads) entram por esta fonte. Uma página, uma fonte.';
+
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria

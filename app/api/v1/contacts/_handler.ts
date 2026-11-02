@@ -28,6 +28,7 @@ import {
 import { camposCpfParaGravar, hashCpf } from "@/lib/contacts/cpf";
 import type { Contact } from "@/lib/types/contacts";
 import { abrirConversaDoContatoNovo } from "@/lib/contacts/conversa-ao-criar";
+import { registrarToque } from "@/lib/leads/toques";
 import type {
   ContactCreate,
   ContactPatch,
@@ -702,6 +703,15 @@ export async function createContactHandler(
     contactId: contact.id,
     phoneNumber: contact.phone_number,
     requestId: ctx.requestId,
+  });
+
+  // Nautilus, Bloco 5.2: o cadastro manual é o primeiro toque de quem não chegou
+  // por anúncio, site nem formulário. A tabela é só do servidor (chave de
+  // serviço); a falha fica no log e não derruba o cadastro.
+  await registrarToque(createAdminClient(), ctx.organization_id, contact.id, {
+    canal: "manual",
+    referencia: contact.source ?? null,
+    chave: "manual",
   });
 
   await supabase

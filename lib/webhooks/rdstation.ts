@@ -36,7 +36,7 @@
  * estrutural na rota. Documentado no checkpoint.
  */
 import type { MappedLead } from "@/lib/webhooks/inbound";
-import { ehChaveDeAnuncio, normalizePhoneBR } from "@/lib/webhooks/inbound";
+import { chaveDeRastreio, ehChaveDeAnuncio, normalizePhoneBR } from "@/lib/webhooks/inbound";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -204,7 +204,8 @@ function chavesDeAnuncio(
       if (!ehChaveDeAnuncio(chave)) continue;
       const valor =
         str(bruto) ?? (typeof bruto === "number" ? String(bruto) : null);
-      if (valor !== null) metadata[chave.trim().toLowerCase()] = valor;
+      // `cf_gclid` (campo personalizado do RD) grava como `gclid`.
+      if (valor !== null) metadata[chaveDeRastreio(chave)!] = valor;
     }
   }
   return metadata;

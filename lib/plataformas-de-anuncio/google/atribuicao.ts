@@ -60,16 +60,29 @@ export async function extrairEEstamparAtribuicaoGoogle(
     return;
   }
 
-  await estamparAtribuicaoDoContato(admin, organizationId, contactId, {
-    plataforma: "google_ads",
-    sourceId: casado.gclid ?? casado.gbraid ?? casado.wbraid ?? null,
-    // Não há id de anúncio neste caminho, e não é lacuna a preencher depois: o
-    // `gclid` é o clique, e o token de `[ref:XXXXXX]` não carrega peça criativa
-    // nenhuma. Repetir o `gclid` aqui diria "o anúncio é este clique".
-    adId: null,
-    titulo: null,
-    corpo: null,
-    sourceUrl: null,
-    bruto: { token, click_identifiers: casado },
-  });
+  const { utm, linkId, clicadoEm, ...ids } = casado;
+  // Nautilus, Bloco 5.2: as UTMs da página de captura chegam ao contato (furo 2
+  // do levantamento) e o clique vira toque, com a hora do clique de verdade.
+  await estamparAtribuicaoDoContato(
+    admin,
+    organizationId,
+    contactId,
+    {
+      plataforma: "google_ads",
+      sourceId: ids.gclid ?? ids.gbraid ?? ids.wbraid ?? null,
+      // Não há id de anúncio neste caminho, e não é lacuna a preencher depois: o
+      // `gclid` é o clique, e o token de `[ref:XXXXXX]` não carrega peça criativa
+      // nenhuma. Repetir o `gclid` aqui diria "o anúncio é este clique".
+      adId: null,
+      titulo: null,
+      corpo: null,
+      sourceUrl: null,
+      bruto: { token, click_identifiers: ids },
+      ...(utm ? { utm } : {}),
+    },
+    {
+      canal: linkId ? "link_rastreavel" : "pagina_de_captura",
+      toque: { chave: `google:${token}`, ocorridoEm: clicadoEm ?? null, referencia: linkId ?? null },
+    },
+  );
 }

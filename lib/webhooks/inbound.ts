@@ -9,6 +9,7 @@ import type {
   AtribuicaoDeAnuncio,
   PlataformaDeAnuncio,
 } from "@/lib/leads/atribuicao-de-anuncio";
+import { lerIdentificadoresGoogle } from "@/lib/plataformas-de-anuncio/google/identificadores";
 
 export interface FieldMap {
   name?: string[];
@@ -81,10 +82,65 @@ export const CHAVES_DE_ANUNCIO: ReadonlySet<string> = new Set([
   "fbc",
   "fbp",
   "gclid",
+  // Nautilus, Bloco 5.1: o script v2 do site lê todos os cliques, e o
+  // formulário que ele preenche manda todos. `gbraid`/`wbraid` (Google no iOS),
+  // `ttclid`/`ttp` (TikTok), `msclkid` (Microsoft) e `li_fat_id` (LinkedIn).
+  "gbraid",
+  "wbraid",
+  "ttclid",
+  "ttp",
+  "msclkid",
+  "li_fat_id",
   "ad_id",
   "adset_id",
   "campaign_id",
 ]);
+
+/**
+ * O que o script v2 do site acrescenta ao envio e que também não é resposta de
+ * ninguém: o `event_id` do lead (o mesmo que o pixel usa, para a plataforma não
+ * contar o lead duas vezes), a página de entrada, o site de origem, o sinal de
+ * consentimento de marketing do site (P6) e os dois toques em JSON
+ * (`nautilus_toques`). Seguem o caminho das chaves de anúncio: `source_metadata`.
+ */
+export const CHAVES_DE_RASTREIO: ReadonlySet<string> = new Set([
+  "event_id",
+  "pagina_de_entrada",
+  "site_de_origem",
+  "consentimento_marketing",
+  "nautilus_toques",
+  // Bloco 5.3: o formulário instantâneo da Meta (Lead Ads) chega pela mesma
+  // captação, com os nomes da campanha, do conjunto e do anúncio e os ids do
+  // lead, da página e do formulário.
+  "campaign_name",
+  "adset_name",
+  "ad_name",
+  "meta_leadgen_id",
+  "meta_page_id",
+  "meta_form_id",
+  "lead_ads_criado_em",
+  "lead_ads_plataforma",
+]);
+
+/**
+ * O nome canônico de uma chave de campanha, ou `null` quando ela é resposta.
+ *
+ * Os construtores de formulário escrevem a mesma chave de jeitos diferentes: o
+ * RD Station prefixa campo personalizado com `cf_` (`cf_gclid`), e quem copia o
+ * nome do cookie do pixel escreve `_fbc`, `_fbp` ou `_ttp`. Os quatro
+ * mapeadores (genérico, Elementor, RD Station e Respondi) gravam pelo nome que
+ * esta função devolve, para a atribuição ler sempre o mesmo.
+ */
+export function chaveDeRastreio(chave: string): string | null {
+  let k = chave.trim().toLowerCase();
+  if (k.startsWith("cf_")) {
+    const sem = k.slice(3);
+    if (sem.startsWith("utm_") || CHAVES_DE_ANUNCIO.has(sem) || CHAVES_DE_RASTREIO.has(sem)) k = sem;
+  }
+  if (k === "_fbc" || k === "_fbp" || k === "_ttp") k = k.slice(1);
+  if (k.startsWith("utm_") || CHAVES_DE_ANUNCIO.has(k) || CHAVES_DE_RASTREIO.has(k)) return k;
+  return null;
+}
 
 export interface MappedLead {
   name: string | null;
@@ -100,7 +156,8 @@ export interface MappedLead {
  * `id` do Elementor, o rótulo da pergunta do Respondi).
  */
 export function ehChaveDeAnuncio(chave: string): boolean {
-  return CHAVES_DE_ANUNCIO.has(chave.trim().toLowerCase());
+  const k = chaveDeRastreio(chave);
+  return k !== null && !k.startsWith("utm_");
 }
 
 // A regra mora em `lib/channels/phone-variants.ts`, que o componente de cliente
@@ -141,12 +198,12 @@ export function mapInboundPayload(
     const str =
       typeof value === "string" ? value : typeof value === "number" || typeof value === "boolean" ? String(value) : null;
     if (str === null) continue; // objetos/arrays aninhados: descartados no v1
-    const chave = key.toLowerCase();
     // As chaves de CAMPANHA — `utm_*` e as de anúncio reservadas — descrevem como
     // a pessoa CHEGOU, não o que ela respondeu: vão para `source_metadata`, onde
     // viram a atribuição do contato, e não aparecem no card como campo
     // preenchido. `CHAVES_DE_ANUNCIO` é a lista da issue #2317.
-    if (chave.startsWith("utm_") || CHAVES_DE_ANUNCIO.has(chave)) source_metadata[chave] = str;
+    const chave = chaveDeRastreio(key);
+    if (chave) source_metadata[chave] = str;
     else custom_fields[key] = str;
   }
 
@@ -226,14 +283,61 @@ export function extrairAtribuicaoDoInbound(
     if (v !== null) chaves[k] = v;
   }
 
+  // P6: quem recusou marketing no site não tem clique gravado. O script v2 já
+  // não manda identificador nenhum nesse caso; esta é a segunda trava, para o
+  // formulário que mandou mesmo assim.
+  if (recusouNoEnvio(origens)) return null;
+
+  // Lead Ads (Bloco 5.3): não há clique no navegador, mas há o anúncio. O
+  // contato fica com a origem na Meta (anúncio, conjunto e campanha) e SEM
+  // `sourceId`: o id do lead não é clique, e mandá-lo no lugar de um clique é o
+  // defeito que o `ctwa_clid` já ensinou. O envio de conversão com o id do lead
+  // é outro caminho (5.5).
+  const leadgen = chaveDeAnuncio(origens.meta_leadgen_id);
+  if (leadgen) {
+    return {
+      plataforma: "meta_ads",
+      sourceId: null,
+      adId: chaveDeAnuncio(origens.ad_id),
+      titulo: chaveDeAnuncio(origens.ad_name),
+      corpo: null,
+      sourceUrl: null,
+      bruto: Object.fromEntries(
+        [
+          "meta_leadgen_id",
+          "meta_form_id",
+          "meta_page_id",
+          "ad_id",
+          "ad_name",
+          "adset_id",
+          "adset_name",
+          "campaign_id",
+          "campaign_name",
+          "lead_ads_plataforma",
+        ]
+          .map((k) => [k, chaveDeAnuncio(origens[k])])
+          .filter(([, v]) => v !== null),
+      ),
+    };
+  }
+
   const fbclid = chaves.fbclid ?? null;
   const fbc = chaves.fbc ?? null;
-  const gclid = chaves.gclid ?? null;
+  // gbraid e wbraid (Google no iOS) valem como o gclid, sem virar gclid: o
+  // envio da conversão escolhe o campo certo por `click_identifiers`.
+  const google = lerIdentificadoresGoogle({
+    ...(chaves.gclid ? { gclid: chaves.gclid } : {}),
+    ...(chaves.gbraid ? { gbraid: chaves.gbraid } : {}),
+    ...(chaves.wbraid ? { wbraid: chaves.wbraid } : {}),
+  });
   const plataforma: PlataformaDeAnuncio | null =
-    fbclid || fbc ? "meta_ads" : gclid ? "google_ads" : null;
+    fbclid || fbc ? "meta_ads" : google ? "google_ads" : null;
   if (!plataforma) return null;
 
-  const sourceId = plataforma === "meta_ads" ? (fbclid ?? fbc) : gclid;
+  const sourceId =
+    plataforma === "meta_ads"
+      ? (fbclid ?? fbc)
+      : (google?.gclid ?? google?.gbraid ?? google?.wbraid ?? null);
   if (!sourceId) return null;
 
   return {
@@ -259,8 +363,16 @@ export function extrairAtribuicaoDoInbound(
           },
         }
       : {}),
-    bruto: chaves,
+    bruto: plataforma === "google_ads" && google ? { ...chaves, click_identifiers: google } : chaves,
   };
+}
+
+/** O site disse que a pessoa recusou marketing (campo `consentimento_marketing`). */
+export function recusouNoEnvio(origens: Record<string, unknown>): boolean {
+  // `rastreio_consentimento` é o mesmo sinal depois de a rota aplicá-lo.
+  if (origens.rastreio_consentimento === "recusado") return true;
+  const valor = origens.consentimento_marketing;
+  return typeof valor === "string" && /^(nao|não|no|false|0|recusado)$/i.test(valor.trim());
 }
 
 /** HMAC SHA-256 hex do raw body. Header: X-Deskcomm-Signature. */

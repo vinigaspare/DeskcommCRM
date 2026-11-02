@@ -17,6 +17,7 @@ import {
 } from "@/lib/plataformas-de-anuncio/google/identificadores";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { recusouRastreio } from "@/lib/leads/consentimento-de-rastreio";
 import { ehPlataformaConhecida } from "@/lib/plataformas-de-anuncio/registry";
 import type { PlataformaDeAnuncio } from "@/lib/plataformas-de-anuncio/types";
 
@@ -37,7 +38,10 @@ export interface AtribuicaoParaEnvio {
 
 export type LeituraDeAtribuicao =
   | { temAtribuicao: true; atribuicao: AtribuicaoParaEnvio }
-  | { temAtribuicao: false; motivo: "sem_contato" | "sem_atribuicao" | "plataforma_desconhecida" };
+  | {
+      temAtribuicao: false;
+      motivo: "sem_contato" | "sem_atribuicao" | "plataforma_desconhecida" | "sem_consentimento";
+    };
 
 /**
  * ⚠️ FILTRA `organization_id` MESMO TENDO O ID DO CONTATO. O chamador é um
@@ -68,6 +72,9 @@ export async function lerAtribuicao(
     linha.source_metadata && typeof linha.source_metadata === "object"
       ? (linha.source_metadata as Record<string, unknown>)
       : {};
+
+  // P6: quem recusou marketing no site não vai para plataforma nenhuma.
+  if (recusouRastreio(meta)) return { temAtribuicao: false, motivo: "sem_consentimento" };
 
   const clique = typeof meta.ad_source_id === "string" ? meta.ad_source_id.trim() : "";
   const telefone = linha.phone_number ? linha.phone_number.replace(/\D/g, "") || null : null;

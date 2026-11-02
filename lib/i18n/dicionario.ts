@@ -19195,6 +19195,25 @@ export const DICIONARIO: Traducoes = {
   "Nenhuma tarefa aberta para este cliente.": { es: "No hay tareas abiertas para este cliente." },
   "Dados do cliente": { es: "Datos del cliente" },
   "Não foi possível carregar. Atualize a página.": { es: "No fue posible cargar. Actualiza la página." },
+  // Nautilus (Bloco 5.2): a origem do cliente na ficha, toque por toque.
+  "Visita ao site": { es: "Visita al sitio" },
+  Formulário: { es: "Formulario" },
+  "Página de captura": { es: "Página de captura" },
+  "Link rastreável": { es: "Enlace rastreable" },
+  "Formulário da Meta (Lead Ads)": { es: "Formulario de Meta (Lead Ads)" },
+  "Cadastro manual": { es: "Registro manual" },
+  "Anúncio de WhatsApp": { es: "Anuncio de WhatsApp" },
+  "Primeiro toque": { es: "Primer contacto" },
+  "Último toque": { es: "Último contacto" },
+  "Veio de": { es: "Vino de" },
+  "Página de entrada": { es: "Página de entrada" },
+  "Originou o negócio": { es: "Originó el negocio" },
+  "Esta página do Facebook já está ligada a outra fonte.": {
+    es: "Esta página de Facebook ya está vinculada a otra fuente.",
+  },
+  "Nenhuma chegada registrada ainda. Ela aparece quando o cliente chega por anúncio, site, formulário ou cadastro.": {
+    es: "Todavía no hay llegadas registradas. Aparecen cuando el cliente llega por anuncio, sitio, formulario o registro.",
+  },
   // Nautilus: o menu da interface nova (lib/nautilus/menu-novo.ts).
   "Menu principal": { es: "Menú principal" },
   "Telas de": { es: "Pantallas de" },

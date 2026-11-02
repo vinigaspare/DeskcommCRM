@@ -35,6 +35,7 @@ import { consumirRespostaDoSuporteNoWhatsApp } from "@/lib/escalacao/resposta-wh
 import { logger } from "@/lib/logger";
 
 import { ARCHIVED_AT, queryTolerantToMissingArchived } from "../archived";
+import { extrairEEstamparAtribuicaoGoogle } from "@/lib/plataformas-de-anuncio/google/atribuicao";
 import { extrairAtribuicaoMeta } from "../atribuicao-de-anuncio-oficial";
 import { aplicarEfeitosPosEntrada } from "../pos-entrada";
 import { encontrarContatoPorTelefone } from "../contato-por-telefone";
@@ -257,6 +258,11 @@ export async function ingestMetaInbound(
   // guarda de primeiro toque fica no banco, então a re-entrega não reescreve.
   const atribuicao = extrairAtribuicaoMeta(e.referral);
   if (atribuicao) await estamparAtribuicaoDoContato(admin, orgId, contactId as string, atribuicao);
+  // Nautilus, Bloco 5.2 (furo 1 do levantamento): o token do clique do Google
+  // vem no texto, e esta entrada não o casava; as entradas por QR e Zernio já
+  // casavam. Sem isso, o lead da página de captura do Google que chegava pelo
+  // número da API oficial perdia o gclid.
+  await extrairEEstamparAtribuicaoGoogle(admin, orgId, contactId as string, e.text ?? null);
 
   const { data: conversationId, error: erroConversa } = await admin.rpc(
     "fn_upsert_wa_conversation" as never,

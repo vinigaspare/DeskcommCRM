@@ -4,7 +4,7 @@
  * NAUTILUS: o corpo da ficha única do cliente (só com a interface nova).
  *
  * Uma página, sem abas: faixa de resumo no topo, depois conversas de todos os
- * canais, negócios, tarefas abertas e a linha do tempo; os dados cadastrais
+ * canais, negócios, a origem (toque por toque), tarefas abertas e a linha do tempo; os dados cadastrais
  * ficam na coluna ao lado (no celular, embaixo). Cada seção lê da rota que já
  * existe, então nada aqui decide o que a pessoa pode ver: a RLS decide.
  */
@@ -15,6 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { TimelineView } from "@/components/contacts/TimelineView";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
+import { OrigemDaFicha } from "@/components/nautilus/OrigemDaFicha";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,6 +40,7 @@ import {
   ClockCounterClockwise,
   Kanban,
   ListChecks,
+  Megaphone,
 } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
@@ -255,6 +257,10 @@ export function CorpoDaFicha({
                 ))}
               </ul>
             )}
+          </SecaoDaFicha>
+
+          <SecaoDaFicha id="origem" titulo={t("Origem")} icone={Megaphone}>
+            <OrigemDaFicha contactId={contactId} />
           </SecaoDaFicha>
 
           <SecaoDaFicha

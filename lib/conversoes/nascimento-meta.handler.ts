@@ -1,6 +1,7 @@
 /** Conversão do nascimento causado pela mensagem CTWA atual. */
 import type { EventHandler, EventRow, HandlerResult } from "@/lib/event-log/dispatcher";
 import { ativacaoLeadMeta, leadNasceuAposAtivacao } from "@/lib/conversoes/ativacao-lead-meta";
+import { recusouRastreio } from "@/lib/leads/consentimento-de-rastreio";
 import { lerProvaMetaLeadSubmitted } from "@/lib/leads/prova-meta-lead-submitted";
 import { lerCredencial } from "@/lib/plataformas-de-anuncio/credenciais";
 import { transporteDe } from "@/lib/plataformas-de-anuncio/registry";
@@ -107,11 +108,13 @@ async function handle(row: EventRow): Promise<HandlerResult> {
 
     const { data: contato, error: contactError } = await admin
       .from("contacts")
-      .select("phone_number")
+      .select("phone_number, source_metadata")
       .eq("organization_id", row.organization_id)
       .eq("id", lead.contact_id)
       .maybeSingle();
     if (contactError) return retry("leitura_do_contato");
+    // P6: quem recusou marketing no site não vai para plataforma nenhuma.
+    if (recusouRastreio(contato?.source_metadata)) return resultado("skipped", "sem_consentimento");
 
     const { data: claim, error: claimError } = await admin.rpc("fn_claim_meta_lead_submitted", {
       p_org: row.organization_id,

@@ -19,6 +19,9 @@ import { logger } from "@/lib/logger";
 export interface ClickRefDaPaginaCasado {
   /** Só chaves de `CHAVES_DE_UTM`, como a rota as normalizou antes de gravar. */
   utm: Record<string, string>;
+  /** Nautilus (Bloco 5.2): o link rastreável e a hora do clique, para o toque. */
+  linkId?: string;
+  clicadoEm?: string;
 }
 
 /**
@@ -42,7 +45,7 @@ export async function casarClickRef(
     .eq("organization_id", organizationId)
     .eq("token", token)
     .is("matched_at", null)
-    .select("utm")
+    .select("utm, tracking_link_id, created_at")
     .maybeSingle();
 
   if (error) {
@@ -55,9 +58,16 @@ export async function casarClickRef(
   }
   if (!data) return null;
 
-  const utm = (data as { utm: Record<string, string> | null }).utm;
-  // A coluna é `not null` com `check (utm <> '{}')`, então isto é defesa de
-  // borda, não caso esperado: linha sem UTM não teria o que estampar.
+  const linha = data as {
+    utm: Record<string, string> | null;
+    tracking_link_id?: string | null;
+    created_at?: string | null;
+  };
+  const utm = linha.utm;
   if (!utm || Object.keys(utm).length === 0) return null;
-  return { utm };
+  return {
+    utm,
+    ...(linha.tracking_link_id ? { linkId: linha.tracking_link_id } : {}),
+    ...(linha.created_at ? { clicadoEm: linha.created_at } : {}),
+  };
 }

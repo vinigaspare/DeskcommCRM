@@ -17,6 +17,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { utmsDe } from "@/lib/leads/toques";
 import { logger } from "@/lib/logger";
 import { criarClickRef as criarClickRefNaTabela, type ClickRefCriado } from "../captura-de-clique";
 
@@ -41,7 +42,16 @@ export async function criarClickRef(
   });
 }
 
-export type ClickRefCasado = IdentificadoresGoogle;
+/**
+ * O clique casado: os identificadores e, desde o Bloco 5.2 do Nautilus, as UTMs
+ * da aterrissagem (`query_raw`), o link rastreável e a hora do clique, que viram
+ * o toque do contato. Os três extras só aparecem quando existem.
+ */
+export type ClickRefCasado = IdentificadoresGoogle & {
+  utm?: Record<string, string>;
+  linkId?: string;
+  clicadoEm?: string;
+};
 
 /**
  * Casa um token com um contato — a UPDATE condicional que garante que um
@@ -61,7 +71,7 @@ export async function casarClickRef(
     .eq("organization_id", organizationId)
     .eq("token", token)
     .is("matched_at", null)
-    .select("gclid, gbraid, wbraid")
+    .select("gclid, gbraid, wbraid, query_raw, tracking_link_id, created_at")
     .maybeSingle();
 
   if (error) {
@@ -73,7 +83,21 @@ export async function casarClickRef(
     return null;
   }
   if (!data) return null;
-  return lerIdentificadoresGoogle(
-    Object.fromEntries(Object.entries(data).filter(([, v]) => v != null)),
-  );
+  const linha = data as Record<string, unknown>;
+  const ids = lerIdentificadoresGoogle({
+    ...(linha.gclid ? { gclid: linha.gclid } : {}),
+    ...(linha.gbraid ? { gbraid: linha.gbraid } : {}),
+    ...(linha.wbraid ? { wbraid: linha.wbraid } : {}),
+  });
+  if (!ids) return null;
+  const utm =
+    linha.query_raw && typeof linha.query_raw === "object"
+      ? utmsDe(linha.query_raw as Record<string, unknown>)
+      : {};
+  return {
+    ...ids,
+    ...(Object.keys(utm).length ? { utm } : {}),
+    ...(typeof linha.tracking_link_id === "string" ? { linkId: linha.tracking_link_id } : {}),
+    ...(typeof linha.created_at === "string" ? { clicadoEm: linha.created_at } : {}),
+  };
 }
