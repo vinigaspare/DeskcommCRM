@@ -25,7 +25,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 export const dynamic = "force-dynamic";
 
 const VERSION_COLUMNS =
-  "id, organization_id, agent_id, version_number, system_prompt, provider, model, credential_id, tool_ids, trigger_config, channel_session_id, max_steps, token_budget, cost_budget_cents, history_message_window, history_token_window, handoff_keywords, handoff_tool_enabled, handoff_legal_enabled, proposal_ai_draft_enabled, cases_enabled, split_messages, split_max_chars, followup, operator_enabled, operator_model, operator_tool_ids, status, published_at, superseded_at, created_at, created_by,pipeline_ids,knowledge_source_ids,provisioning_origin,inbound_debounce_ms";
+  "id, organization_id, agent_id, version_number, system_prompt, provider, model, credential_id, tool_ids, trigger_config, channel_session_id, max_steps, token_budget, cost_budget_cents, history_message_window, history_token_window, handoff_keywords, handoff_tool_enabled, handoff_legal_enabled, proposal_ai_draft_enabled, cases_enabled, split_messages, split_max_chars, followup, operator_enabled, operator_model, operator_tool_ids, status, published_at, superseded_at, created_at, created_by,pipeline_ids,knowledge_source_ids,provisioning_origin,inbound_debounce_ms,video_frames_enabled";
 
 const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -121,7 +121,7 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data: maxRow } = await admin
       .from("ai_agent_versions")
-      .select("version_number")
+      .select("version_number, video_frames_enabled")
       .eq("agent_id", id)
       .eq("organization_id", organizationId)
       .order("version_number", { ascending: false })
@@ -185,6 +185,9 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
         split_messages: v.split_messages,
         split_max_chars: v.split_max_chars,
         inbound_debounce_ms: v.inbound_debounce_ms,
+        // Corpo sem o campo HERDA da versão anterior (ver o schema): versão nova
+        // não pode desligar a leitura de vídeo de quem nem sabe que ela existe.
+        video_frames_enabled: v.video_frames_enabled ?? maxRow?.video_frames_enabled ?? false,
         followup: v.followup,
         // Mesmo descarte silencioso da rota de criação de agente: o corpo aceita
         // e o INSERT ignorava. Criar uma versão nova pela API com escopo ou

@@ -195,6 +195,18 @@ const versionShapeSchema = z
      * ninguém travar o atendimento sem querer (#1856).
      */
     inbound_debounce_ms: z.number().int().min(0).max(60000).nullable().optional(),
+    /**
+     * Ler vídeo que o cliente manda (som + quadros da imagem, migration 0058).
+     * O `media-derive-worker` só lê vídeo da organização se alguma versão
+     * PUBLICADA tiver isto ligado.
+     *
+     * ⚠️ Sem `.default(false)` de propósito: ausente quer dizer "não mexi", e
+     * quem grava versão nova HERDA o valor da versão anterior. Com default, todo
+     * cliente que não conhece o campo (integração por token, tela antiga)
+     * publicaria uma versão com o vídeo desligado — foi o que apagava a chave
+     * ligada à mão a cada publicação feita pela tela.
+     */
+    video_frames_enabled: z.boolean().optional(),
     followup: followupConfigSchema,
     // ── Papel OPERADOR (spec 16 §3.2) ───────────────────────────────────────
     // Todos com `.default(...)`, e é o que mantém retrocompatível: agent e

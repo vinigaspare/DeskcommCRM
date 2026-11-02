@@ -10991,5 +10991,8 @@
   "a janela de 24 horas com este contato estava fechada": "bu kişiyle 24 saatlik pencere kapalıydı",
   "afirmava um fato que o material de referência CONTRADIZ": "referans materyalin ÇELİŞTİĞİ bir olguyu öne sürüyordu",
   "afirmava um fato sem apoio no material de referência": "referans materyalde dayanağı olmayan bir olguyu öne sürüyordu",
-  "ia mostrar um produto que não foi encontrado no cadastro": "kayıtta bulunamayan bir ürünü gösterecekti"
+  "ia mostrar um produto que não foi encontrado no cadastro": "kayıtta bulunamayan bir ürünü gösterecekti",
+  "Vídeos do cliente": "Müşteri videoları",
+  "Deixar o agente assistir aos vídeos que o cliente manda": "Asistan müşterinin gönderdiği videoları izleyebilsin",
+  "O agente ouve o áudio e olha algumas cenas antes de responder. Cada vídeo gasta uma transcrição e algumas leituras de imagem na chave de IA da empresa.": "Asistan yanıt vermeden önce sesi dinler ve birkaç sahneye bakar. Her video, şirketin yapay zekâ anahtarında bir transkripsiyon ve birkaç görüntü okuması harcar."
 }

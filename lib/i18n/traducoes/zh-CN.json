@@ -5764,5 +5764,8 @@
   "a janela de 24 horas com este contato estava fechada": "与该联系人的 24 小时窗口已关闭",
   "afirmava um fato que o material de referência CONTRADIZ": "它陈述了一个与参考资料相矛盾的事实",
   "afirmava um fato sem apoio no material de referência": "它陈述了一个在参考资料中没有依据的事实",
-  "ia mostrar um produto que não foi encontrado no cadastro": "它要展示的产品在登记中未找到"
+  "ia mostrar um produto que não foi encontrado no cadastro": "它要展示的产品在登记中未找到",
+  "Vídeos do cliente": "客户的视频",
+  "Deixar o agente assistir aos vídeos que o cliente manda": "让助手观看客户发送的视频",
+  "O agente ouve o áudio e olha algumas cenas antes de responder. Cada vídeo gasta uma transcrição e algumas leituras de imagem na chave de IA da empresa.": "助手会先听音频并查看几个画面再回复。每个视频会消耗公司 AI 密钥的一次转录和几次图像读取。"
 }

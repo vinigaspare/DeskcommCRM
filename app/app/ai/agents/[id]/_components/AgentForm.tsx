@@ -210,6 +210,8 @@ interface FormState {
   split_max_chars: number;
   /** Janela de rajada (ms) do agente. `null` = usa a env da instalação. */
   inbound_debounce_ms: number | null;
+  /** Ler o vídeo que o cliente manda (som + cenas). Padrão desligado, como a coluna. */
+  video_frames_enabled: boolean;
   followup: FollowupValue;
   // Papel OPERADOR (spec 16 §3.2) — o que mexe no sistema depois da conversa.
   operator_enabled: boolean;
@@ -320,6 +322,7 @@ export function buildState(args: {
     split_messages: version?.split_messages ?? false,
     split_max_chars: version?.split_max_chars ?? 600,
     inbound_debounce_ms: version?.inbound_debounce_ms ?? null,
+    video_frames_enabled: version?.video_frames_enabled ?? false,
     followup: version?.followup
       ? {
           ...DEFAULT_FOLLOWUP,
@@ -385,6 +388,7 @@ function toVersionPayload(s: FormState) {
     split_messages: s.split_messages,
     split_max_chars: s.split_max_chars,
     inbound_debounce_ms: s.inbound_debounce_ms,
+    video_frames_enabled: s.video_frames_enabled,
     followup: s.followup,
     operator_enabled: s.operator_enabled,
     // "" (não escolheu) → null (herda o do Conversador). São o mesmo conceito em
@@ -1424,6 +1428,29 @@ export function AgentForm(props: Props) {
                 {t("Deixar o agente rascunhar uma proposta quando o cliente pedir orçamento")}
               </Label>
             </div>
+          </Card>
+
+          {/* Vídeo do cliente — `video_frames_enabled`. O worker de mídia só lê
+              vídeo da organização quando alguma versão PUBLICADA tem a chave
+              ligada (`workers/media-derive-worker.ts`). */}
+          <Card className="space-y-3 p-4" hidden={!verNoPasso("pode")} data-passo-do-agente="pode">
+            <h3 className="text-sm font-medium">{t("Vídeos do cliente")}</h3>
+            <div className="flex items-center gap-2">
+              <Switch
+                id="video_frames_enabled"
+                checked={form.video_frames_enabled}
+                onCheckedChange={(v) => patch({ video_frames_enabled: v })}
+                disabled={disabled}
+              />
+              <Label htmlFor="video_frames_enabled">
+                {t("Deixar o agente assistir aos vídeos que o cliente manda")}
+              </Label>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "O agente ouve o áudio e olha algumas cenas antes de responder. Cada vídeo gasta uma transcrição e algumas leituras de imagem na chave de IA da empresa.",
+              )}
+            </p>
           </Card>
 
           {/* Follow-up */}

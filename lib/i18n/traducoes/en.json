@@ -9186,5 +9186,8 @@
   "a janela de 24 horas com este contato estava fechada": "the 24-hour window with this contact was closed",
   "afirmava um fato que o material de referência CONTRADIZ": "it stated a fact that the reference material CONTRADICTS",
   "afirmava um fato sem apoio no material de referência": "it stated a fact not supported by the reference material",
-  "ia mostrar um produto que não foi encontrado no cadastro": "it was going to show a product that was not found in the catalog"
+  "ia mostrar um produto que não foi encontrado no cadastro": "it was going to show a product that was not found in the catalog",
+  "Vídeos do cliente": "Client videos",
+  "Deixar o agente assistir aos vídeos que o cliente manda": "Let the agent watch the videos the client sends",
+  "O agente ouve o áudio e olha algumas cenas antes de responder. Cada vídeo gasta uma transcrição e algumas leituras de imagem na chave de IA da empresa.": "The agent listens to the audio and looks at a few scenes before replying. Each video uses one transcription and a few image reads on the company's AI key."
 }
