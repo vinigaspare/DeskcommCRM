@@ -522,6 +522,28 @@ export async function deriveMessageMedia(row: EventRow): Promise<HandlerResult> 
       return { consumer_key, status: "ok", detail: "transcricao_vazia" };
     }
 
+    // ─── Vídeo que não rendeu texto nenhum também é `failed` + motivo ──────
+    //
+    // `deriveVideoText` engole a falha de cada etapa (ffmpeg, transcrição,
+    // visão de cada quadro) e devolve `''` quando todas falham. Gravado como
+    // `ready`, o vídeo parecia lido, o agente respondia "não consigo ver" e
+    // ninguém sabia por quê: foi o que aconteceu no crm-teste em 02/11/2026,
+    // com o worker sem ffmpeg. Mesma régua do áudio vazio acima.
+    if (msg.type === "video" && !text.trim()) {
+      const motivo =
+        "o vídeo não rendeu transcrição nem descrição de quadros (o ffmpeg do servidor ou a leitura de imagem falhou)";
+      await markFailed(motivo);
+      await avisarMidiaNaoLida(
+        msg.organization_id,
+        rotuloDoTipo,
+        motivo,
+        "Enquanto isso, o agente responde avisando que não conseguiu abrir o vídeo.",
+        undefined,
+        "Confira se o ffmpeg está instalado na imagem do worker e se o modelo de leitura de imagem responde em Provedores de IA.",
+      );
+      return { consumer_key, status: "ok", detail: "video_sem_texto" };
+    }
+
     // ─── LGPD: nunca gravar transcrição em mensagem já redigida (#1991) ────
     //
     // A anonimização apaga o body (vira `'[mensagem anonimizada]'`) e zera a

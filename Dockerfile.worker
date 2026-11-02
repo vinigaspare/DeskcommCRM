@@ -10,6 +10,13 @@ LABEL org.opencontainers.image.source="https://github.com/melgarafael/DeskcommCR
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.title="DeskcommCRM worker"
 
+# ffmpeg: o worker drena o `event_log` a cada 2 s (`runEventLogDrainLoop`) e é
+# quem quase sempre pega o `media.derive_requested` antes do cron do app. A
+# leitura de vídeo chama `ffmpeg` por spawn para tirar áudio e quadros; sem o
+# binário aqui, todo vídeo virava texto vazio (medido no crm-teste, 02/11/2026).
+# Antes do `pnpm install` para a camada ficar em cache entre versões.
+RUN apk add --no-cache ffmpeg
+
 # pnpm fixado na versão do lockfile do repo (pnpm 10 bloquearia build scripts).
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 

@@ -341,6 +341,24 @@ describe("deriveMessageMedia", () => {
     expect(updateEqMock).toHaveBeenCalledWith({ media_derived_status: "skipped" });
   });
 
+  /**
+   * Bloco 6, passo 6.1: `deriveVideoText` engole a falha de cada etapa e
+   * devolve `''`. Gravado como `ready`, o vídeo parecia lido e ninguém sabia
+   * por quê (worker sem ffmpeg no crm-teste, 02/11/2026).
+   */
+  it("vídeo que não rendeu texto → failed com motivo e aviso, nunca ready vazio", async () => {
+    messageRow.type = "video";
+    messageRow.media_mime = "video/mp4";
+    vi.mocked(deriveMediaText).mockResolvedValue("");
+    const r = await deriveMessageMedia(eventRow());
+    expect(r).toMatchObject({ status: "ok", detail: "video_sem_texto" });
+    expect(updateEqMock).not.toHaveBeenCalledWith(expect.objectContaining({ media_derived_status: "ready" }));
+    const falha = updateEqMock.mock.calls.map((c) => c[0]).find((u) => u.media_derived_status === "failed");
+    expect(falha).toMatchObject({ media_derived_text: MARCADOR_NAO_LIDA });
+    expect(falha.metadata.media_derived_motivo).toMatch(/vídeo não rendeu/);
+    expect(inboxInsertMock).toHaveBeenCalledTimes(1);
+  });
+
   it("mensagem sem arquivo no storage → grava skipped", async () => {
     messageRow.media_storage_path = null;
     const r = await deriveMessageMedia(eventRow());
