@@ -245,8 +245,10 @@ beforeEach(() => {
     organization_id: ORG,
     conversation_id: CONV,
     body: null,
+    // Como a entrada do WhatsApp grava a mensagem do cliente
+    // (`lib/waha/ingest.ts`): `inbound` com `sent_via = 'external_device'`.
     direction: "inbound",
-    sent_via: "crm",
+    sent_via: "external_device",
     type: "audio",
     media_mime: "audio/ogg",
     media_storage_path: `${ORG}/${CONV}/msg1.ogg`,
@@ -331,9 +333,15 @@ describe("o pedido ditado em áudio (#2233)", () => {
     expect(alteracoesDe("contacts")).toEqual([]);
   });
 
-  it("áudio do ATENDENTE não é pedido nenhum", async () => {
+  // Quem separa cliente de equipe é a DIREÇÃO: o áudio que o atendente manda
+  // pelo celular entra como `outbound` com o mesmo `external_device` do cliente.
+  it.each([
+    ["pelo celular", "external_device"],
+    ["pelo inbox", "user"],
+  ])("áudio do ATENDENTE (%s) não é pedido nenhum", async (_origem, sentVia) => {
     H.transcricao = "não quero mais receber mensagem nenhuma de vocês";
-    mensagem.sent_via = "external_device";
+    mensagem.direction = "outbound";
+    mensagem.sent_via = sentVia;
     organizacao.settings = jevAvisando({ opt_out: { estado: "decidindo" } });
     jevResponde(0.95);
 

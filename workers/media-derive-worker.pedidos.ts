@@ -48,8 +48,8 @@
  * devolve `null` quando algum fecha — e sem `turnoRodaria` não abre nem o aviso
  * da regra. Grupo fica de fora, mensagem já anonimizada também (a lição do
  * #2191: a gravação da transcrição já recusa a linha redigida, e este caminho
- * só roda depois dela), e áudio do PRÓPRIO ATENDENTE (`sent_via` de humano) é
- * ignorado lá no worker.
+ * só roda depois dela), e áudio do PRÓPRIO ATENDENTE (que sai como `outbound`)
+ * é ignorado lá no worker, pela direção.
  *
  * ─── O QUE NUNCA ACONTECE AQUI ──────────────────────────────────────────────
  *
