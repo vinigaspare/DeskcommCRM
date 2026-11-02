@@ -1,0 +1,286 @@
+[
+  {
+    "passo": "setup",
+    "em": "2026-11-02T14:41:55.212Z",
+    "canal": "40627b95-d8e3-4a2e-8797-3998f4ac1de7",
+    "atendentes": [
+      "ana 8c5901f1-61dc-423b-b6ea-bdcf3f33f565",
+      "bruno 0bf9043a-5379-4ea5-8a62-b78b66e04ce6",
+      "carla d1831d57-78e5-423b-b53f-764e0516d6fa"
+    ],
+    "contatos": [
+      "77e43c8a-a30e-406f-ae8a-aa2818fe7c6e",
+      "b50883bc-eee4-49e1-b199-b6466fb474cd",
+      "25917005-1331-4ae7-9345-3893817080b1"
+    ],
+    "campanha": "adc9eb1f-7c6b-41ff-9f9e-d657ada633dd",
+    "routing": "round_robin"
+  },
+  {
+    "passo": "controle enviado (aguardando o cron do crm-teste)",
+    "em": "2026-11-02T14:42:45.917Z",
+    "conversa": "45080066-346b-4253-bd73-3ae71d5b6841"
+  },
+  {
+    "passo": "controle: o rodízio de hoje (crm-teste, a651a96) no ENVIO, antes de qualquer resposta",
+    "em": "2026-11-02T14:43:01.231Z",
+    "evento": {
+      "status": "processing",
+      "metadata": {}
+    },
+    "conversa": {
+      "id": "45080066-346b-4253-bd73-3ae71d5b6841",
+      "status": "claimed",
+      "assigned_to_user_id": "0bf9043a-5379-4ea5-8a62-b78b66e04ce6"
+    },
+    "dono": "bruno"
+  },
+  {
+    "passo": "envio da campanha",
+    "em": "2026-11-02T14:43:17.218Z",
+    "rodizio": {
+      "assigned": 0,
+      "skipped_manual": 0,
+      "skipped_already_assigned": 0,
+      "skipped_unsupported_mode": 0,
+      "requeued_no_eligible": 0,
+      "skipped_invalid_channel": 0,
+      "skipped_conv_missing": 0,
+      "skipped_invalid_payload": 0,
+      "skipped_contato_pessoal": 0,
+      "skipped_aguardando_resposta_da_campanha": 3,
+      "assign_lost_race": 0,
+      "error": 0
+    },
+    "eventos": [],
+    "conversas": null
+  },
+  {
+    "passo": "estado depois do envio",
+    "em": "2026-11-02T14:43:26.894Z",
+    "eventos": [
+      {
+        "conversa": "45080066-346b-4253-bd73-3ae71d5b6841",
+        "status": "done",
+        "desfecho": "assigned",
+        "por": "worker.routing.v1"
+      },
+      {
+        "conversa": "fb43fe11-87c6-4033-95ee-1d2900841b72",
+        "status": "done",
+        "desfecho": "skipped_aguardando_resposta_da_campanha",
+        "por": "worker.routing.v1"
+      },
+      {
+        "conversa": "2f7acbc6-6205-4689-a3f4-a71bfb22e290",
+        "status": "done",
+        "desfecho": "skipped_aguardando_resposta_da_campanha",
+        "por": "worker.routing.v1"
+      },
+      {
+        "conversa": "ed39668f-1eab-4e9f-989c-975de10c4daa",
+        "status": "done",
+        "desfecho": "skipped_aguardando_resposta_da_campanha",
+        "por": "worker.routing.v1"
+      }
+    ]
+  },
+  {
+    "passo": "resposta do contato 1",
+    "em": "2026-11-02T14:43:44.094Z",
+    "consumidor": {
+      "consumer_key": "campanha-resposta.v1",
+      "status": "ok",
+      "detail": "atribuiu=true opt_out=0 rodizio=true"
+    },
+    "rodizio": {
+      "assigned": 1,
+      "skipped_manual": 0,
+      "skipped_already_assigned": 0,
+      "skipped_unsupported_mode": 0,
+      "requeued_no_eligible": 0,
+      "skipped_invalid_channel": 0,
+      "skipped_conv_missing": 0,
+      "skipped_invalid_payload": 0,
+      "skipped_contato_pessoal": 0,
+      "skipped_aguardando_resposta_da_campanha": 0,
+      "assign_lost_race": 0,
+      "error": 0
+    },
+    "conversa": {
+      "id": "fb43fe11-87c6-4033-95ee-1d2900841b72",
+      "status": "claimed",
+      "assigned_to_user_id": "8c5901f1-61dc-423b-b6ea-bdcf3f33f565"
+    },
+    "destinatario": {
+      "status": "replied",
+      "replied_at": "2026-11-02T14:43:41.291+00:00"
+    },
+    "dono": "ana"
+  },
+  {
+    "passo": "resposta do contato 2",
+    "em": "2026-11-02T14:43:45.320Z",
+    "consumidor": {
+      "consumer_key": "campanha-resposta.v1",
+      "status": "ok",
+      "detail": "atribuiu=true opt_out=0 rodizio=true"
+    },
+    "rodizio": {
+      "assigned": 1,
+      "skipped_manual": 0,
+      "skipped_already_assigned": 0,
+      "skipped_unsupported_mode": 0,
+      "requeued_no_eligible": 0,
+      "skipped_invalid_channel": 0,
+      "skipped_conv_missing": 0,
+      "skipped_invalid_payload": 0,
+      "skipped_contato_pessoal": 0,
+      "skipped_aguardando_resposta_da_campanha": 0,
+      "assign_lost_race": 0,
+      "error": 0
+    },
+    "conversa": {
+      "id": "2f7acbc6-6205-4689-a3f4-a71bfb22e290",
+      "status": "claimed",
+      "assigned_to_user_id": "d1831d57-78e5-423b-b53f-764e0516d6fa"
+    },
+    "destinatario": {
+      "status": "replied",
+      "replied_at": "2026-11-02T14:43:44.297+00:00"
+    },
+    "dono": "carla"
+  },
+  {
+    "passo": "resposta do contato 3",
+    "em": "2026-11-02T14:43:46.605Z",
+    "consumidor": {
+      "consumer_key": "campanha-resposta.v1",
+      "status": "ok",
+      "detail": "atribuiu=true opt_out=0 rodizio=true"
+    },
+    "rodizio": {
+      "assigned": 1,
+      "skipped_manual": 0,
+      "skipped_already_assigned": 0,
+      "skipped_unsupported_mode": 0,
+      "requeued_no_eligible": 0,
+      "skipped_invalid_channel": 0,
+      "skipped_conv_missing": 0,
+      "skipped_invalid_payload": 0,
+      "skipped_contato_pessoal": 0,
+      "skipped_aguardando_resposta_da_campanha": 0,
+      "assign_lost_race": 0,
+      "error": 0
+    },
+    "conversa": {
+      "id": "ed39668f-1eab-4e9f-989c-975de10c4daa",
+      "status": "claimed",
+      "assigned_to_user_id": "0bf9043a-5379-4ea5-8a62-b78b66e04ce6"
+    },
+    "destinatario": {
+      "status": "replied",
+      "replied_at": "2026-11-02T14:43:45.526+00:00"
+    },
+    "dono": "bruno"
+  },
+  {
+    "passo": "contato 1 escreve de novo",
+    "em": "2026-11-02T14:44:20.412Z",
+    "consumidor": {
+      "consumer_key": "campanha-resposta.v1",
+      "status": "ok",
+      "detail": "atribuiu=false opt_out=0 rodizio=true"
+    },
+    "rodizio": {
+      "assigned": 0,
+      "skipped_manual": 0,
+      "skipped_already_assigned": 0,
+      "skipped_unsupported_mode": 0,
+      "requeued_no_eligible": 0,
+      "skipped_invalid_channel": 0,
+      "skipped_conv_missing": 0,
+      "skipped_invalid_payload": 0,
+      "skipped_contato_pessoal": 0,
+      "skipped_aguardando_resposta_da_campanha": 0,
+      "assign_lost_race": 0,
+      "error": 0
+    },
+    "conversa": {
+      "id": "fb43fe11-87c6-4033-95ee-1d2900841b72",
+      "status": "claimed",
+      "assigned_to_user_id": "8c5901f1-61dc-423b-b6ea-bdcf3f33f565"
+    },
+    "destinatario": {
+      "status": "replied",
+      "replied_at": "2026-11-02T14:43:41.291+00:00"
+    },
+    "dono": "ana"
+  },
+  {
+    "passo": "contato 1 volta depois do atendimento encerrado",
+    "em": "2026-11-02T14:44:21.778Z",
+    "consumidor": {
+      "consumer_key": "campanha-resposta.v1",
+      "status": "ok",
+      "detail": "atribuiu=false opt_out=0 rodizio=true"
+    },
+    "rodizio": {
+      "assigned": 0,
+      "skipped_manual": 0,
+      "skipped_already_assigned": 0,
+      "skipped_unsupported_mode": 0,
+      "requeued_no_eligible": 0,
+      "skipped_invalid_channel": 0,
+      "skipped_conv_missing": 0,
+      "skipped_invalid_payload": 0,
+      "skipped_contato_pessoal": 0,
+      "skipped_aguardando_resposta_da_campanha": 0,
+      "assign_lost_race": 0,
+      "error": 0
+    },
+    "conversa": {
+      "id": "fb43fe11-87c6-4033-95ee-1d2900841b72",
+      "status": "closed",
+      "assigned_to_user_id": "8c5901f1-61dc-423b-b6ea-bdcf3f33f565"
+    },
+    "destinatario": {
+      "status": "replied",
+      "replied_at": "2026-11-02T14:43:41.291+00:00"
+    },
+    "dono": "ana"
+  },
+  {
+    "passo": "contato 1 volta depois do atendimento encerrado (segunda tentativa, sem atraso de relógio)",
+    "em": "2026-11-02T14:45:15.412Z",
+    "consumidor": {
+      "consumer_key": "campanha-resposta.v1",
+      "status": "ok",
+      "detail": "atribuiu=false opt_out=0 rodizio=true"
+    },
+    "rodizio": {
+      "assigned": 0,
+      "skipped_manual": 0,
+      "skipped_already_assigned": 0,
+      "skipped_unsupported_mode": 0,
+      "requeued_no_eligible": 0,
+      "skipped_invalid_channel": 0,
+      "skipped_conv_missing": 0,
+      "skipped_invalid_payload": 0,
+      "skipped_contato_pessoal": 0,
+      "skipped_aguardando_resposta_da_campanha": 0,
+      "assign_lost_race": 0,
+      "error": 0
+    },
+    "conversa": {
+      "id": "fb43fe11-87c6-4033-95ee-1d2900841b72",
+      "status": "claimed",
+      "assigned_to_user_id": "8c5901f1-61dc-423b-b6ea-bdcf3f33f565"
+    },
+    "destinatario": {
+      "status": "replied",
+      "replied_at": "2026-11-02T14:43:41.291+00:00"
+    },
+    "dono": "ana"
+  }
+]

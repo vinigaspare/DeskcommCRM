@@ -18,6 +18,7 @@ import { isoLocalComOffset } from '@/lib/tempo/agora';
 import { logger } from '@/lib/logger';
 import { nomeDoContato } from '@/lib/contacts/rotulo-do-contato';
 import { lerRemetenteDeGrupo } from '@/lib/messaging/remetente-de-grupo';
+import { MARCADOR_NAO_LIDA } from '@/lib/messaging/media/derivable';
 
 /**
  * Heurística conservadora de contagem: ~3,5 chars/token para pt-br (BPE real fica
@@ -432,6 +433,7 @@ export function corpoDaMensagem(m: CorpoDaMensagemRow): string {
   // Onda 3: legenda e derivado (transcrição/visão/pdf) COEXISTEM, e o derivado
   // vem ENQUADRADO (frameMediaBody) — sem isso o agente caía no reflexo
   // "não consigo ver mídia" mesmo tendo o conteúdo. Sem derivado, marcador [tipo].
+  if (derived === MARCADOR_NAO_LIDA) return frameMidiaNaoLida(m.type, m.body);
   return derived
     ? frameMediaBody(m.type, m.body, derived)
     : (m.body ?? (hasMedia ? `[${m.type}]` : ''));
@@ -512,6 +514,29 @@ export function frameMediaBody(type: string, caption: string | null, derived: st
   ];
   if (caption && caption.trim() !== '') parts.push(`Legenda do cliente: ${caption.trim()}`);
   parts.push(`Conteúdo: ${derived}`);
+  return parts.join('\n');
+}
+
+/**
+ * A mídia que o sistema NÃO conseguiu ler (Bloco 6, passo 6.1).
+ *
+ * O worker grava `MARCADOR_NAO_LIDA` como derivado quando a leitura falha ou é
+ * recusada, e ele passava por `frameMediaBody` como qualquer derivado: o modelo
+ * lia "o sistema já processou o conteúdo, trate como se tivesse visto/ouvido,
+ * NUNCA diga que não consegue" e, logo abaixo, que o conteúdo não foi
+ * interpretado. Uma instrução contraditória convida a inventar — exatamente o
+ * erro que o marcador existe para evitar. Aqui a moldura diz o que aconteceu e
+ * o que fazer. Começa como toda moldura de mídia, para
+ * `textoDoClienteNaUltimaMensagem` continuar reconhecendo-a.
+ */
+export function frameMidiaNaoLida(type: string, caption: string | null): string {
+  const noun = MEDIA_NOUN[type] ?? 'uma mídia';
+  const parts = [
+    `${INICIO_DA_MOLDURA_DE_MIDIA} ele enviou ${noun}, mas o sistema NÃO conseguiu ler o conteúdo. ` +
+      `Não suponha nem descreva o que havia nela. Diga com naturalidade que não conseguiu abrir ` +
+      `e peça que ele escreva o que precisa.]`,
+  ];
+  if (caption && caption.trim() !== '') parts.push(`Legenda do cliente: ${caption.trim()}`);
   return parts.join('\n');
 }
 

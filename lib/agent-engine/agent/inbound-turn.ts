@@ -82,7 +82,7 @@ import { criarConferidorDeAfirmacoes } from '@/lib/ai/decisao/afirmacao-de-fato'
 import { createAdminClient } from '@/lib/supabase/admin';
 import { moverLeadParaEtapaDeHandoff } from '@/lib/leads/handoff-stage-move';
 import { detectUrgencySignal } from '../guardrails/sinal-de-urgencia';
-import { buildNativeMediaParts } from './media-parts';
+import { buildNativeMediaPartsComLeitura, registrarLeituraDaMidia } from './media-parts';
 import {
   copiarFotoNoStorage,
   enviarComFotos,
@@ -5351,16 +5351,28 @@ async function executarTurnoDoAgente(
     // Onda 3 (aprimoramento): mídia inbound recente vira part nativa (image/file) SÓ para
     // provider+modelo capazes (T2 modelCapabilities) — modelo incapaz/desconhecido → [] e o
     // derivado textual (já embutido em openingText via LeadContextMessage) cobre sozinho.
-    const nativeParts =
+    const midiaDoTurno =
       preview?.kind === 'sandbox'
-        ? []
-        : await buildNativeMediaParts({
+        ? { parts: [], leitura: null }
+        : await buildNativeMediaPartsComLeitura({
             messages: effectiveContext.messages,
             provider: agentConfig?.provider ?? 'anthropic',
             model: agentConfig?.model ?? '',
             multimodalInput: agentConfig?.multimodalInput ?? false,
             admin: deps.crmCfg.supabase,
           });
+    const nativeParts = midiaDoTurno.parts;
+    // Bloco 6, passo 6.1: a conversa mostra ao atendente se a IA viu o arquivo
+    // ou leu a descrição dele. Só no turno de verdade — prévia não é leitura.
+    if (!preview && midiaDoTurno.leitura) {
+      await registrarLeituraDaMidia(deps.crmCfg.supabase, {
+        organizationId: tenantId,
+        leitura: midiaDoTurno.leitura,
+        provider: agentConfig?.provider ?? 'anthropic',
+        model: agentConfig?.model ?? '',
+        em: clock(),
+      });
+    }
     const openingTextOnly: ModelMessage[] = [{ role: 'user', content: openingText }];
     const openingMessages: ModelMessage[] =
       nativeParts.length === 0

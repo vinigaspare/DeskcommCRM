@@ -1,0 +1,104 @@
+{
+  "contato": "57bc4566-c61e-4a4d-b139-29fadbc17150",
+  "conversa": "fe64dc3f-e9c5-440f-96a2-bbd165fd5206",
+  "mensagens": [
+    {
+      "tipo": "audio",
+      "arquivo": "audio-curto.ogg",
+      "mensagem": "9cf67255-31d0-4f2a-8f12-9f01b47e52ae",
+      "path": "4fe8983d-31be-497c-9e8a-909ebf0056e0/fe64dc3f-e9c5-440f-96a2-bbd165fd5206/9cf67255-31d0-4f2a-8f12-9f01b47e52ae.ogg",
+      "evento": "adea096d-359c-4711-87a8-cfcfa463dd20"
+    },
+    {
+      "tipo": "image",
+      "arquivo": "foto-pedido.jpg",
+      "mensagem": "2b309202-f78b-49db-a886-be5483c851a4",
+      "path": "4fe8983d-31be-497c-9e8a-909ebf0056e0/fe64dc3f-e9c5-440f-96a2-bbd165fd5206/2b309202-f78b-49db-a886-be5483c851a4.jpg",
+      "evento": "d7079a45-2eda-4ff7-a077-72379fbc52bf"
+    },
+    {
+      "tipo": "document",
+      "arquivo": "comprovante.pdf",
+      "mensagem": "4b3cab7b-2433-4399-9755-9b50c88b8b40",
+      "path": "4fe8983d-31be-497c-9e8a-909ebf0056e0/fe64dc3f-e9c5-440f-96a2-bbd165fd5206/4b3cab7b-2433-4399-9755-9b50c88b8b40.pdf",
+      "evento": "e00dcf0b-1bfd-4804-a0f3-e79ef69683fa"
+    },
+    {
+      "tipo": "video",
+      "arquivo": "video-curto.mp4",
+      "mensagem": "0dd9bdd6-7377-4595-b20a-bf77a1369ed9",
+      "path": "4fe8983d-31be-497c-9e8a-909ebf0056e0/fe64dc3f-e9c5-440f-96a2-bbd165fd5206/0dd9bdd6-7377-4595-b20a-bf77a1369ed9.mp4",
+      "evento": "13fbb8a9-5aa5-4add-b9a6-ebc149042858"
+    }
+  ],
+  "inicio": "2026-11-02T14:56:53.343Z",
+  "resultado": {
+    "medido_em": "2026-11-02T14:57:10.236Z",
+    "linhas": [
+      {
+        "tipo": "audio",
+        "status": "failed",
+        "texto": "[o cliente enviou uma mídia que não consegui interpretar]",
+        "motivo": "o modelo de conversa da organização não declara a capacidade audio, e não há chave OpenAI para o serviço de transcrição",
+        "evento": {
+          "status": "done",
+          "tentativas": 0,
+          "consumido_por": [
+            "media_derive_v1"
+          ],
+          "meta": {
+            "emitted_at": 1793631412.623265
+          }
+        }
+      },
+      {
+        "tipo": "image",
+        "status": "ready",
+        "texto": "Documento de texto simples intitulado \"PEDIDO DE AGENDAMENTO\", solicitando 2 consultas de avaliação no sábado, 08/11, às 9h, para a paciente Marina Souza.",
+        "motivo": null,
+        "evento": {
+          "status": "done",
+          "tentativas": 0,
+          "consumido_por": [
+            "media_derive_v1"
+          ],
+          "meta": {
+            "emitted_at": 1793631412.956842
+          }
+        }
+      },
+      {
+        "tipo": "document",
+        "status": "ready",
+        "texto": "COMPROVANTE DE TRANSFERENCIA PIX\nData: 02/11/2026 10:32\nValor: R$ 150,00\nDe: Carlos Mendes\nPara: Clinica Sorriso Ltda\nChave PIX: financeiro@clinicasorriso.test\nID da transacao: E12345678202611021032",
+        "motivo": null,
+        "evento": {
+          "status": "done",
+          "tentativas": 0,
+          "consumido_por": [
+            "media_derive_v1"
+          ],
+          "meta": {
+            "emitted_at": 1793631413.29373
+          }
+        }
+      },
+      {
+        "tipo": "video",
+        "status": "skipped",
+        "texto": null,
+        "motivo": null,
+        "evento": {
+          "status": "done",
+          "tentativas": 0,
+          "consumido_por": [
+            "media_derive_v1"
+          ],
+          "meta": {
+            "emitted_at": 1793631413.512964
+          }
+        }
+      }
+    ]
+  }
+}

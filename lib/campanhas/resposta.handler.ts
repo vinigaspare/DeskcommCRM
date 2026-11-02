@@ -11,6 +11,7 @@
  * perde numa falha é a métrica, não a conversa.
  */
 import { aplicarRespostaNaCampanha } from "@/lib/campanhas/resposta";
+import { pedirRodizioParaARespostaDaCampanha } from "@/lib/campanhas/resposta-no-rodizio";
 import type { EventHandler, HandlerResult } from "@/lib/event-log/dispatcher";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -31,7 +32,8 @@ export const campanhaRespostaHandler: EventHandler = {
     }
 
     try {
-      const resumo = await aplicarRespostaNaCampanha(createAdminClient(), {
+      const admin = createAdminClient();
+      const resumo = await aplicarRespostaNaCampanha(admin, {
         organizationId: row.organization_id,
         contactId,
         // A hora da MENSAGEM, não a do consumo: o drain pode rodar minutos
@@ -39,13 +41,22 @@ export const campanhaRespostaHandler: EventHandler = {
         // cair fora por causa do atraso da fila.
         recebidoEm: momentoDoEvento(row),
       });
+      // A conversa da campanha não foi distribuída no envio (ver
+      // `lib/campanhas/resposta-no-rodizio.ts`): é a resposta que a põe no
+      // rodízio. Depois da atribuição, para o destinatário já estar `replied`.
+      const conversationId =
+        typeof row.payload.conversation_id === "string" ? row.payload.conversation_id : null;
+      const rodizio = await pedirRodizioParaARespostaDaCampanha(admin, {
+        organizationId: row.organization_id,
+        conversationId,
+      });
       return {
         consumer_key: CAMPANHA_RESPOSTA_HANDLER_KEY,
         // `skipped` quando não havia campanha a fechar — que é o caso comum de
         // toda instalação que não está prospectando. Marcar `ok` ali encheria o
         // log de sucesso sobre nada feito.
-        status: resumo.atribuiu || resumo.optOut > 0 ? "ok" : "skipped",
-        detail: `atribuiu=${resumo.atribuiu} opt_out=${resumo.optOut}`,
+        status: resumo.atribuiu || resumo.optOut > 0 || rodizio ? "ok" : "skipped",
+        detail: `atribuiu=${resumo.atribuiu} opt_out=${resumo.optOut} rodizio=${rodizio}`,
       };
     } catch (err) {
       return {

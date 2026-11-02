@@ -32,6 +32,78 @@ export interface BuildNativeMediaPartsArgs {
 }
 
 export async function buildNativeMediaParts(args: BuildNativeMediaPartsArgs): Promise<NativeMediaPart[]> {
+  return (await buildNativeMediaPartsComLeitura(args)).parts;
+}
+
+/**
+ * COMO a IA leu a mídia do turno (Bloco 6, passo 6.1) — o que a conversa mostra
+ * ao atendente. `nativa`: o arquivo foi junto para o modelo, além da descrição.
+ * `descricao`: o modelo só recebeu o texto que o `media-derive-worker` gerou,
+ * porque não enxerga esse tipo, não está com entrada multimodal ou o arquivo
+ * não desceu. `transcricao`: áudio, que nunca vai nativo.
+ */
+export type ModoDeLeitura = "nativa" | "descricao" | "transcricao";
+
+export interface LeituraDaMidia {
+  storagePath: string;
+  modo: ModoDeLeitura;
+}
+
+export async function buildNativeMediaPartsComLeitura(
+  args: BuildNativeMediaPartsArgs,
+): Promise<{ parts: NativeMediaPart[]; leitura: LeituraDaMidia | null }> {
+  const latestInbound = [...args.messages].reverse().find((m) => m.direction === "inbound");
+  const path = latestInbound?.media_storage_path ?? null;
+  const leituraSemParte = (): LeituraDaMidia | null =>
+    path && latestInbound
+      ? { storagePath: path, modo: latestInbound.type === "audio" ? "transcricao" : "descricao" }
+      : null;
+  const parts = await partesNativas(args);
+  if (!path) return { parts, leitura: null };
+  return { parts, leitura: parts.length > 0 ? { storagePath: path, modo: "nativa" } : leituraSemParte() };
+}
+
+/**
+ * Grava na mensagem como a IA a leu, em `metadata.leitura_da_ia`. Melhor
+ * esforço: é o que a conversa mostra ao atendente, e uma falha aqui não pode
+ * derrubar o turno que já tem a resposta.
+ */
+export async function registrarLeituraDaMidia(
+  admin: SupabaseClient,
+  entrada: { organizationId: string; leitura: LeituraDaMidia; provider: string; model: string; em: Date },
+): Promise<void> {
+  try {
+    const { data } = await admin
+      .from("messages")
+      .select("id, metadata")
+      .eq("organization_id", entrada.organizationId)
+      .eq("media_storage_path", entrada.leitura.storagePath)
+      .eq("direction", "inbound")
+      .limit(1)
+      .maybeSingle();
+    const linha = data as { id: string; metadata: Record<string, unknown> | null } | null;
+    if (!linha) return;
+    await admin
+      .from("messages")
+      .update({
+        metadata: {
+          ...(linha.metadata ?? {}),
+          leitura_da_ia: {
+            modo: entrada.leitura.modo,
+            provider: entrada.provider,
+            model: entrada.model,
+            em: entrada.em.toISOString(),
+          },
+        },
+      })
+      .eq("id", linha.id)
+      .eq("organization_id", entrada.organizationId);
+  } catch {
+    // Ver o cabeçalho: o registro é acessório.
+  }
+}
+
+async function partesNativas(args: BuildNativeMediaPartsArgs): Promise<NativeMediaPart[]> {
   if (!args.multimodalInput) return [];
   // ⚠️ A imagem NÃO pergunta ao registro direto. Num roteador (openrouter) o
   // registro responde pelo prefixo do fabricante — `openai/gpt-3.5-turbo` casa

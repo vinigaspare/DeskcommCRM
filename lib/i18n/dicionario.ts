@@ -8408,6 +8408,11 @@ export const DICIONARIO: Traducoes = {
   // Transcrição do áudio no balão (#2133): rótulo e estado de carregamento.
   Transcrição: { es: "Transcripción" },
   "Transcrevendo…": { es: "Transcribiendo…" },
+  // Como a IA leu a mídia (Bloco 6, passo 6.1 do pós-virada).
+  "A IA não leu este arquivo": { es: "La IA no leyó este archivo" },
+  "A IA viu o arquivo": { es: "La IA vio el archivo" },
+  "A IA leu pela descrição": { es: "La IA leyó la descripción" },
+  "Descrição para a IA": { es: "Descripción para la IA" },
   // Anexo da nota interna (#1863, F3) — "recebida" mentiria: quem anexou é o time.
   "Imagem da nota interna": { es: "Imagen de la nota interna" },
   Baixar: { es: "Descargar" },

@@ -1,0 +1,33 @@
+{
+  "conversa": "0c0b056f-cda4-42a5-bed2-cfb2399916de",
+  "contato": "37f06abb-2e80-4bfb-971e-7cc861fa161c",
+  "mensagem": "97165b8e-c406-4982-873a-a055fa490fc2",
+  "path": "4fe8983d-31be-497c-9e8a-909ebf0056e0/0c0b056f-cda4-42a5-bed2-cfb2399916de/97165b8e-c406-4982-873a-a055fa490fc2.ogg",
+  "worker": {
+    "consumer_key": "media_derive_v1",
+    "status": "skipped",
+    "detail": "audio_longo_demais"
+  },
+  "mensagemDepois": {
+    "media_derived_status": "failed",
+    "media_derived_text": "[o cliente enviou uma mídia que não consegui interpretar]",
+    "metadata": {
+      "media_derived_motivo": "o áudio tem 6 min 10 s, acima do limite de 5 min para a IA responder sozinha"
+    }
+  },
+  "avisoNaCentral": {
+    "id": "2da5f0a5-14f3-4a90-9e52-cdd72b5bbdc4",
+    "kind": "midia_nao_lida",
+    "title": "O agente não conseguiu ler áudio que o cliente enviou",
+    "body": "Motivo: o áudio tem 6 min 10 s, acima do limite de 5 min para a IA responder sozinha. A conversa está com uma pessoa da equipe, e a IA não respondeu ao áudio. Ouça o áudio na conversa e responda o cliente.",
+    "status": "open"
+  },
+  "worker2": {
+    "consumer_key": "media_derive_v1",
+    "status": "skipped",
+    "detail": "audio_longo_demais"
+  },
+  "avisosAntigosFechados": [
+    "13664d93-5ba4-498b-960e-f30d3853f83a"
+  ]
+}

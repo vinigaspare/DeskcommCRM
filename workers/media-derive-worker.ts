@@ -41,6 +41,13 @@ import { TranscriptionTooLargeError, type TranscriptionProvider } from "@/lib/me
 import { logger } from "@/lib/logger";
 import { validarParProvedorModelo } from "@/lib/ai/par-provedor-modelo";
 import { reagirAConclusaoDeDerivacao } from "@/lib/escalacao/handoff-tecnico";
+import { triggerHandoff } from "@/lib/ai/handoff/orchestrator";
+import {
+  LIMITE_DO_AUDIO_PARA_IA_SEGUNDOS,
+  audioLongoDemaisParaIA,
+  duracaoDoAudioEmSegundos,
+  duracaoLegivel,
+} from "@/lib/messaging/media/duracao-do-audio";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { motivoDaRecusaDeDestino } from "@/lib/automation/destinos-internos-autorizados";
 import { DETALHE_TECNICO } from "@/lib/event-log/aviso-de-evento-morto";
@@ -244,10 +251,69 @@ export async function deriveMessageMedia(row: EventRow): Promise<HandlerResult> 
       .filter("body", "isdistinct", MENSAGEM_REDIGIDA);
   };
 
+  // ÁUDIO LONGO DEMAIS VAI PARA UMA PESSOA (Bloco 6, passo 6.1). Só o áudio
+  // que o CLIENTE mandou: o do atendente (`user`/`external_device`) não é
+  // pergunta de ninguém. A passagem vem ANTES de `markFailed`: o dreno do turno
+  // espera a derivação terminar, e o `failed` gravado primeiro abriria uma
+  // fresta em que o turno roda com a IA ainda no comando.
+  const audioDoCliente =
+    msg.type === "audio" && msg.direction === "inbound" && !ENVIADO_POR_PESSOA.has(msg.sent_via ?? "");
+  const passarAudioParaAtendente = async (motivo: string, detalhe: Record<string, unknown>): Promise<boolean> => {
+    if (!audioDoCliente) return false;
+    const passagem = await triggerHandoff({
+      organizationId: msg.organization_id,
+      conversationId: msg.conversation_id,
+      // `low_confidence`: a IA não tem como responder a um conteúdo que não
+      // leu. O vocabulário do motivo é do banco (CHECK), e o gatilho específico
+      // vai na metadata e no texto que o atendente lê.
+      reason: "low_confidence",
+      origem: "runtime_nativo",
+      motivoTexto: motivo,
+      metadata: { gatilho: "audio_longo", message_id: msg.id, ...detalhe },
+    });
+    // `nao_elegivel:*` = a IA não está no comando desta conversa (já é de uma
+    // pessoa, está calada, fora da lista): ninguém da IA vai responder, que é
+    // o que a passagem garantiria. Só o resto é falha de verdade.
+    const comPessoa = passagem.triggered || passagem.reason.startsWith("nao_elegivel:");
+    if (!comPessoa) {
+      logger.warn("[media-derive] áudio longo sem passagem ao atendente", {
+        message_id: msg.id,
+        motivo: passagem.reason,
+      });
+    }
+    return comPessoa;
+  };
+  const CONSEQUENCIA_DO_AUDIO_LONGO = {
+    comPessoa: "A conversa está com uma pessoa da equipe, e a IA não respondeu ao áudio.",
+    semPassagem: "Não deu para passar a conversa para a equipe sozinho: abra a conversa e assuma o atendimento.",
+  };
+  const PARA_RESOLVER_O_AUDIO_LONGO = "Ouça o áudio na conversa e responda o cliente.";
+
   try {
     const dl = await admin.storage.from("whatsapp-media").download(msg.media_storage_path);
     if (dl.error || !dl.data) throw new Error(`storage_download_failed: ${dl.error?.message ?? "no_data"}`);
     const buffer = Buffer.from(await dl.data.arrayBuffer());
+
+    if (audioDoCliente) {
+      const segundos = duracaoDoAudioEmSegundos(buffer);
+      if (audioLongoDemaisParaIA(segundos)) {
+        const motivo =
+          `o áudio tem ${duracaoLegivel(segundos!)}, acima do limite de ` +
+          `${duracaoLegivel(LIMITE_DO_AUDIO_PARA_IA_SEGUNDOS)} para a IA responder sozinha`;
+        const comPessoa = await passarAudioParaAtendente(motivo, { segundos: Math.round(segundos!) });
+        const { error } = await markFailed(motivo);
+        if (error) return { consumer_key, status: "error", detail: "failed_status_update_failed" };
+        await avisarMidiaNaoLida(
+          msg.organization_id,
+          rotuloDoTipo,
+          motivo,
+          comPessoa ? CONSEQUENCIA_DO_AUDIO_LONGO.comPessoa : CONSEQUENCIA_DO_AUDIO_LONGO.semPassagem,
+          undefined,
+          PARA_RESOLVER_O_AUDIO_LONGO,
+        );
+        return { consumer_key, status: "skipped", detail: "audio_longo_demais" };
+      }
+    }
 
     // Credencial BYOK da org p/ visão (imagem).
     const llmCfg: LlmEdgeConfig = {
@@ -523,6 +589,7 @@ export async function deriveMessageMedia(row: EventRow): Promise<HandlerResult> 
   } catch (err) {
     if (err instanceof TranscriptionTooLargeError) {
       const motivo = "o áudio excede o limite de 25 MB da transcrição pela OpenRouter e não foi enviado ao serviço";
+      const comPessoa = await passarAudioParaAtendente(motivo, { limite: "25MB" });
       try {
         const { error } = await markFailed(motivo);
         if (error) return { consumer_key, status: "error", detail: "failed_status_update_failed" };
@@ -531,7 +598,9 @@ export async function deriveMessageMedia(row: EventRow): Promise<HandlerResult> 
       }
       await avisarMidiaNaoLida(
         msg.organization_id, rotuloDoTipo, motivo,
-        "Envie um áudio menor, de até 25 MB, para que o conteúdo possa ser transcrito.",
+        comPessoa ? CONSEQUENCIA_DO_AUDIO_LONGO.comPessoa : CONSEQUENCIA_DO_AUDIO_LONGO.semPassagem,
+        undefined,
+        PARA_RESOLVER_O_AUDIO_LONGO,
       );
       return { consumer_key, status: "skipped", detail: "transcription_audio_too_large" };
     }

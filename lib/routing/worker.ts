@@ -15,6 +15,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { aguardaRespostaDaCampanha } from "@/lib/campanhas/resposta-no-rodizio";
 import { filtrarCandidatosExcluidos } from "@/lib/escalacao/devolucao-ao-rodizio";
 import { logger } from "@/lib/logger";
 import { decideRouting, resolverRoteamentoPorNumero, type RegraDoNumero } from "@/lib/routing/decide";
@@ -36,6 +37,7 @@ export type RoutingOutcome =
   | "skipped_conv_missing"
   | "skipped_invalid_payload"
   | "skipped_contato_pessoal"
+  | "skipped_aguardando_resposta_da_campanha"
   | "assign_lost_race"
   | "error";
 
@@ -65,6 +67,7 @@ const EMPTY_OUTCOMES = (): Record<RoutingOutcome, number> => ({
   skipped_conv_missing: 0,
   skipped_invalid_payload: 0,
   skipped_contato_pessoal: 0,
+  skipped_aguardando_resposta_da_campanha: 0,
   assign_lost_race: 0,
   error: 0,
 });
@@ -73,6 +76,12 @@ export interface RoutingWorkerOptions {
   batchSize?: number;
   /** Relógio injetável (testes) — usado na elegibilidade (horário) e no backoff. */
   now?: Date;
+  /**
+   * Só os eventos desta organização. O cron não passa (drena todas); serve a
+   * quem precisa rodar o rodízio de UMA empresa sem tocar nas outras, como a
+   * prova de uma empresa de teste num banco que tem empresa de verdade.
+   */
+  organizationId?: string;
 }
 
 export async function runRoutingWorker(opts: RoutingWorkerOptions = {}): Promise<RoutingSummary> {
@@ -83,9 +92,11 @@ export async function runRoutingWorker(opts: RoutingWorkerOptions = {}): Promise
 
   // Recupera execução interrompida sem criar outro evento. O timestamp do
   // claim cerca o fechamento: um worker antigo não conclui a nova tentativa.
-  const { data: abandoned, error: recoveryError } = await admin.from("event_log")
+  let abandonados = admin.from("event_log")
     .select("id, organization_id, updated_at").eq("event_type", ROUTING_EVENT_TYPE)
-    .eq("status", "processing").lte("updated_at", new Date(now.getTime() - 300_000).toISOString()).limit(batchSize);
+    .eq("status", "processing").lte("updated_at", new Date(now.getTime() - 300_000).toISOString());
+  if (opts.organizationId) abandonados = abandonados.eq("organization_id", opts.organizationId);
+  const { data: abandoned, error: recoveryError } = await abandonados.limit(batchSize);
   if (recoveryError) { summary.errors.push("routing_recovery_failed"); return summary; }
   for (const previous of abandoned ?? []) {
     const { error } = await admin.from("event_log").update({ status: "pending", next_attempt_at: now.toISOString() })
@@ -93,12 +104,14 @@ export async function runRoutingWorker(opts: RoutingWorkerOptions = {}): Promise
       .eq("status", "processing").eq("updated_at", previous.updated_at);
     if (error) summary.errors.push("routing_recovery_failed");
   }
-  const { data: rawEvents, error: pullErr } = await admin
+  let pendentes = admin
     .from("event_log")
     .select("id, organization_id, payload, metadata, consumed_by, attempts, next_attempt_at, status")
     .eq("event_type", ROUTING_EVENT_TYPE)
     .eq("status", "pending")
-    .or(`next_attempt_at.is.null,next_attempt_at.lte.${now.toISOString()}`)
+    .or(`next_attempt_at.is.null,next_attempt_at.lte.${now.toISOString()}`);
+  if (opts.organizationId) pendentes = pendentes.eq("organization_id", opts.organizationId);
+  const { data: rawEvents, error: pullErr } = await pendentes
     .order("created_at", { ascending: true })
     .limit(batchSize);
 
@@ -147,7 +160,7 @@ async function processEvent(event: EventRow, now: Date): Promise<RoutingOutcome>
 
   const { data: conv, error: convError } = await admin
     .from("conversations")
-    .select("id, organization_id, contact_id, channel_session_id, assigned_to_user_id, status, metadata")
+    .select("id, organization_id, contact_id, channel_session_id, assigned_to_user_id, status, metadata, last_inbound_at")
     .eq("id", conversationId)
     .eq("organization_id", orgId)
     .maybeSingle();
@@ -215,6 +228,26 @@ async function processEvent(event: EventRow, now: Date): Promise<RoutingOutcome>
   // um atendente só, sempre ela. A regra da marca é pura e mora em
   // `lib/escalacao/devolucao-ao-rodizio.ts`.
   const elegiveis = filtrarCandidatosExcluidos(eligibles, conv.metadata, now.getTime());
+
+  // RESPOSTA DE CAMPANHA (Bloco 6, passo 6.2). A conversa que o envio da
+  // campanha abriu pede o rodízio na hora do envio, quando ninguém respondeu
+  // ainda. Distribuí-la ali enchia a equipe de conversas mudas e mandava a
+  // resposta de verdade para quem já estava cheio. Ela fecha sem dono, e é a
+  // resposta que pede o rodízio de novo (`lib/campanhas/resposta-no-rodizio.ts`).
+  if (
+    !alreadyAssigned &&
+    (viaDestinoPadrao || efetivo.mode === "round_robin" || efetivo.mode === "load") &&
+    (await aguardaRespostaDaCampanha(admin, {
+      organizationId: orgId,
+      contactId: strOrNull((conv as { contact_id?: unknown }).contact_id),
+      ultimaEntradaEm: (conv as { last_inbound_at?: string | null }).last_inbound_at ?? null,
+      settings: org?.settings,
+      agora: now,
+    }))
+  ) {
+    await markDone(event, "skipped_aguardando_resposta_da_campanha");
+    return "skipped_aguardando_resposta_da_campanha";
+  }
 
   const action = decideRouting({
     mode: efetivo.mode,
