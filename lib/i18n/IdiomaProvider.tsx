@@ -1,8 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
-import { InterfaceNovaCtx } from "@/lib/nautilus/contexto-da-interface-nova";
-import { paraOVocabulario } from "@/lib/nautilus/vocabulario";
 
 import { traduzir } from "./dicionario";
 import { normalizarIdioma, IDIOMA_PADRAO, type Idioma } from "./idiomas";
@@ -94,18 +92,9 @@ export function IdiomaProvider({
 /** `t("Assumir")` → "Asumir" para quem escolheu espanhol. */
 export function useT(): (texto: string) => string {
   const { idioma } = useContext(Ctx);
-  // Nautilus (Etapa 14): com a interface nova, a frase passa antes pelo
-  // vocabulário novo ("negócio" no lugar de "lead" e afins). Sem a chave, nada muda.
-  const interfaceNova = useContext(InterfaceNovaCtx);
   // Identidade estável: sem isto, todo `useMemo`/`useEffect` que dependa de `t`
   // reexecutaria a cada render.
-  // O corpo continua sendo só `traduzir(...)` (o teste de tradução reconhece
-  // assim quem apenas repassa a chave): a frase passa antes pelo vocabulário, e
-  // a frase nova volta intacta, porque não é chave de dicionário.
-  return useMemo(
-    () => (texto: string) => traduzir(paraOVocabulario(texto, idioma, interfaceNova), idioma),
-    [idioma, interfaceNova],
-  );
+  return useMemo(() => (texto: string) => traduzir(texto, idioma), [idioma]);
 }
 
 /** O idioma em vigor, para quem precisa do código e não da tradução. */

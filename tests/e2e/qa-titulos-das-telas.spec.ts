@@ -34,7 +34,7 @@ test.describe.configure({ timeout: 180_000 });
 const FRASE_DA_LANDING = "atendimento e vendas por WhatsApp com agentes de IA";
 
 const TELAS: ReadonlyArray<readonly [string, string]> = [
-  ["/app/inbox", "Inbox"],
+  ["/app/inbox", "Conversas"],
   ["/app/crm", "CRM"],
   ["/app/contacts", "Contatos"],
   ["/app/kanban", "Funis"],
@@ -46,7 +46,7 @@ const TELAS: ReadonlyArray<readonly [string, string]> = [
   ["/app/webhooks", "Webhooks"],
   ["/app/metrics", "Desempenho"],
   ["/app/radar", "Radar"],
-  ["/app/audit", "Audit Log"],
+  ["/app/audit", "Histórico de ações"],
   ["/app/ai", "Agente de IA"],
   ["/app/analise", "Análise"],
   ["/app/products", "Produtos"],

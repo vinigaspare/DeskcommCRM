@@ -39,10 +39,9 @@ vi.mock("@/components/voice/VoiceCallContext", () => ({ useVoiceCall: () => sess
 vi.mock("@/hooks/contacts/useContact", () => ({ useContact: () => ({ data: undefined }) }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
 
-// As peças da casca que NÃO são o assunto: barra lateral, barra de cima, barra
+// As peças da casca que NÃO são o assunto: trilho, abas, barra de cima, barra
 // de progresso e os vigias de notificação/presença. Ficam fora para o teste
 // medir o rodapé, e não a rede delas.
-vi.mock("@/components/shell/Sidebar", () => ({ Sidebar: () => null }));
 vi.mock("@/components/shell/TopBar", () => ({ TopBar: () => null }));
 vi.mock("@/components/shell/BarraDeProgressoNavegacao", () => ({
   BarraDeProgressoNavegacao: () => null,
@@ -55,7 +54,12 @@ vi.mock("@/components/shell/BarraDeProgressoNavegacao", () => ({
 // Isto NÃO a deixa sem cobertura — ela declara a própria ocupação e o gate
 // `tests/unit/rodape-ocupado-contrato.test.ts` cobra isso dela por arquivo, mais
 // `components/shell/BarraInferior.celular.test.tsx`, que prova a regra da tela.
-vi.mock("@/components/shell/BarraInferior", () => ({ BarraInferior: () => null }));
+// (Desde o passo 2.2 do pós-virada a barra é a `BarraInferiorNova`, do menu novo.)
+vi.mock("@/components/nautilus/MenuNovo", () => ({
+  TrilhoNovo: () => null,
+  AbasDoGrupo: () => null,
+  BarraInferiorNova: () => null,
+}));
 vi.mock("@/hooks/atendimento/useSinalDePresenca", () => ({ useSinalDePresenca: () => {} }));
 vi.mock("@/hooks/notifications/useInboundMessageAlerts", () => ({
   useInboundMessageAlerts: () => {},
@@ -148,7 +152,7 @@ function arvore({
 }): ReactElement {
   return (
     <ProvedorDaOcupacaoDoRodape>
-      <AppShell sidebarCollapsed={false} podeAtender={false}>
+      <AppShell podeAtender={false}>
         <Tela aoExcluir={aoExcluir} />
       </AppShell>
       {/* Irmão da casca, exatamente como o `VoiceCallProvider` monta o painel:

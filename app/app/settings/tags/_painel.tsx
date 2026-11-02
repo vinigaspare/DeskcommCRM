@@ -294,7 +294,7 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
               <tr>
                 <th className="p-3 font-medium">{t("Etiqueta")}</th>
                 <th className="p-3 font-medium">{t("Contatos")}</th>
-                <th className="p-3 font-medium max-md:hidden">{t("Leads")}</th>
+                <th className="p-3 font-medium max-md:hidden">{t("Negócios")}</th>
                 <th className="p-3 font-medium max-md:hidden">{t("Conversas")}</th>
                 <th className="p-3 font-medium max-md:hidden">{t("Regras de agente")}</th>
                 <th className="p-3 font-medium">{t("Ações")}</th>
@@ -375,7 +375,7 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
             {acao === "excluir" && (
               <>
                 {t("Excluir")} <strong>{alvo.tag}</strong> {t("de")} {alvo.uso_em_contatos}{" "}
-                {t("contato(s),")} {alvo.uso_em_leads} {t("lead(s) e")} {alvo.uso_em_conversas}{" "}
+                {t("contato(s),")} {alvo.uso_em_leads} {t("negócio(s) e")} {alvo.uso_em_conversas}{" "}
                 {t("conversa(s).")}
               </>
             )}
@@ -389,7 +389,7 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
 
           {acao === "excluir" ? (
             alvo.em_regras > 0 && (
-              <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+              <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
                 {t("Atenção:")} {alvo.em_regras}{" "}
                 {t(
                   "regra(s) de agente continuam escrevendo esta etiqueta. Excluir aqui não apaga a regra — o agente vai recriar a etiqueta no próximo atendimento.",
@@ -405,7 +405,7 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
                   placeholder={t("Digite o nome exato da etiqueta de destino")}/>
                 <datalist id="destinos-da-juncao">{destinos.map(linha=><option key={linha.tag} value={linha.tag}/>)}</datalist>
                 {destinoDaJuncaoInexistente && (
-                  <p role="alert" className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                  <p role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
                     {t(DESTINO_INEXISTENTE)}
                   </p>
                 )}
@@ -483,7 +483,7 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
                 // desfazer — então quem lê este aviso ainda pode escolher
                 // "Juntar" de propósito, ou outro nome. Mesma régua visual do
                 // aviso de `excluir` abaixo: a frase diz o que vai acontecer.
-                <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
                   {t(
                     "Este nome já existe no vocabulário — confirmar vai juntar as duas etiquetas numa só.",
                   )}

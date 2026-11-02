@@ -156,7 +156,12 @@ describe("header do inbox — não trava a largura da tela", () => {
       const botao = screen.getByRole("button", { name: rotulo });
       expect(barra.contains(botao), `a ação "${rotulo}" saiu da barra`).toBe(true);
     }
-    expect(screen.queryByRole("button", { name: "Mais ações" }), "ação de quem atende escondida num menu").toBeNull();
+    // Nautilus (Etapa 6, valendo para todos desde o passo 2.2 do pós-virada):
+    // "Mais ações" não é menu. É um interruptor na própria barra: as ações acima
+    // continuam nela, no DOM, e só a principal fica à vista até a pessoa abrir.
+    const mais = screen.getByRole("button", { name: "Mais ações" });
+    expect(barra.contains(mais)).toBe(true);
+    expect(mais.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("no celular a barra é UMA fileira que rola, não três ou quatro que comem a conversa", () => {

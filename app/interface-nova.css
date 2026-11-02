@@ -1,19 +1,21 @@
 /*
- * NAUTILUS: INTERFACE NOVA, direção A "clara e arejada" (Etapa 3, primeira leva).
+ * NAUTILUS: O CSS BASE DA INTERFACE (direção A "clara e arejada").
  *
- * Só vale para a empresa com `settings.interface_nova = true`: todo seletor
- * depende do marcador `[data-interface-nova]` que o `/app/layout` emite (teste
- * em lib/nautilus/interface-nova.test.ts). Quem não ligou vê a interface de
- * hoje, byte a byte.
+ * Nasceu na repaginação (Etapa 3) atrás da chave `interface_nova` da empresa.
+ * No passo 2.2 do pós-virada a interface antiga saiu e este arquivo virou a
+ * base de toda tela: o app, as telas públicas, o admin e a central de ajuda.
  *
- * O que muda: neutros frios no lugar do bege, a fonte Atkinson Hyperlegible
- * Next, cantos mais suaves e as cores de estado afinadas para os dois modos. O que NÃO muda: a rampa
- * de accent (`--color-accent-*`), que continua sendo a cor de cada empresa.
- * A especificidade `html:has(...)[data-theme]` vence o `[data-theme]` do
- * globals.css sem `!important`.
+ * Fica num arquivo próprio, importado depois do `globals.css` (app/layout.tsx),
+ * para o `globals.css` continuar perto do upstream. A especificidade
+ * `html:root[data-theme]` vence o `[data-theme]` de lá sem `!important`.
+ *
+ * O que muda em relação ao globals.css: neutros frios no lugar do bege, a fonte
+ * Atkinson Hyperlegible Next, cantos mais suaves e as cores de estado afinadas
+ * para os dois modos. O que NÃO muda: a rampa de accent (`--color-accent-*`),
+ * que continua sendo a cor de cada empresa.
  */
 
-html:has([data-interface-nova]) {
+html:root {
   --font-atkinson: var(--font-atkinson-next);
   /* Cantos mais suaves (direção A): botão e campo 6px, cartão 12px. */
   --radius-sm: 6px;
@@ -22,7 +24,7 @@ html:has([data-interface-nova]) {
   --radius-xl: 16px;
 }
 
-html:has([data-interface-nova])[data-theme="light"] {
+html:root[data-theme="light"] {
   --color-bg: #f6f7f8;
   --color-surface: #ffffff;
   --color-surface-elevated: #f1f3f5;
@@ -71,7 +73,7 @@ html:has([data-interface-nova])[data-theme="light"] {
   --shadow-xl: 0 24px 48px -12px rgba(16, 24, 32, 0.17), 0 8px 16px -4px rgba(16, 24, 32, 0.08);
 }
 
-html:has([data-interface-nova])[data-theme="dark"] {
+html:root[data-theme="dark"] {
   --color-bg: #0f1215;
   --color-surface: #171b1f;
   --color-surface-elevated: #1e2328;
@@ -114,28 +116,37 @@ html:has([data-interface-nova])[data-theme="dark"] {
 
 /* Etapa 6: o topo da conversa mostra só a ação principal até "Mais ações"
    (components/inbox/ConversationHeader.tsx marca quem fica à vista). */
-html:has([data-interface-nova]) [data-acoes-recolhidas] > :not([data-acao-principal]):not([data-mais-acoes]) {
+html:root [data-acoes-recolhidas] > :not([data-acao-principal]):not([data-mais-acoes]) {
   display: none;
 }
 
 /* Etapa 15: o `@theme inline` grava a cor do texto de alerta direto na classe, então
    a variável do escuro não chega até ela. No escuro o vermelho é claro: texto escuro. */
-html:has([data-interface-nova])[data-theme="dark"] .text-destructive-foreground,
-html:has([data-interface-nova])[data-theme="dark"] .bg-error.text-white {
+html:root[data-theme="dark"] .text-destructive-foreground,
+html:root[data-theme="dark"] .bg-error.text-white {
   color: #1d0f0d;
+}
+
+/* 2.1 do pós-virada: os contadores e botões que eram `bg-amber-500` ou
+   `bg-emerald-500` com texto branco viraram token. No escuro esses tons são
+   claros, e o branco em cima cairia abaixo de 3:1. Mesmo padrão do vermelho. */
+html:root[data-theme="dark"] .bg-warning.text-white,
+html:root[data-theme="dark"] .bg-success.text-white,
+html:root[data-theme="dark"] .bg-info.text-white {
+  color: #0f1215;
 }
 
 /* Etapa 15: no escuro, o texto na cor da empresa sobre o fundo suave da mesma cor
    ficava abaixo de 4,5:1 (azul da Alfa: 4,2:1). Clarear o texto com branco
    mantém a cor de cada empresa e passa do mínimo, para qualquer marca. */
-html:has([data-interface-nova])[data-theme="dark"] .text-accent {
+html:root[data-theme="dark"] .text-accent {
   color: color-mix(in srgb, var(--color-accent) 70%, #ffffff);
 }
 
 /* Virada (Beta): os avisos coloridos do sonner ficavam entre 3,1:1 e 4,4:1 sobre o
    fundo claro deles (o de alerta, 3,1:1). Mesmo tom, texto mais escuro: todos acima
    de 5:1. O sonner desta instalação sempre desenha no tema claro. */
-html:has([data-interface-nova]) [data-sonner-toaster][data-sonner-theme="light"] {
+html:root [data-sonner-toaster][data-sonner-theme="light"] {
   --error-text: hsl(360, 100%, 38%);
   --warning-text: hsl(31, 92%, 30%);
   --info-text: hsl(210, 92%, 38%);

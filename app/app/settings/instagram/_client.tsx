@@ -74,7 +74,7 @@ export function CanalDoInstagramClient() {
     const resultado = p.get("instagram");
     if (!resultado) return;
     const motivo = p.get("motivo");
-    if (resultado === "conectado") toast.success(t("Instagram conectado. As mensagens do Direct aparecem na Inbox."));
+    if (resultado === "conectado") toast.success(t("Instagram conectado. As mensagens do Direct aparecem em Conversas."));
     else if (resultado === "cancelado") toast.info(t("Conexão cancelada no Instagram."));
     else if (motivo === "conta_em_outra_empresa") toast.error(t("Esta conta do Instagram já está conectada em outra empresa."));
     else if (motivo === "limite_do_plano") toast.error(t("O plano da empresa não tem vaga para mais um canal."));

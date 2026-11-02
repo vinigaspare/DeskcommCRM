@@ -17,7 +17,7 @@ export type LgpdRequestType = "data_request" | "redact" | "store_redact";
 export const LGPD_REQUEST_TYPE_LABELS: Record<LgpdRequestType, string> = {
   data_request: "Solicitação de dados",
   redact: "Anonimização cliente",
-  store_redact: "Anonimização tenant",
+  store_redact: "Anonimizar empresa",
 };
 
 export type LgpdScope = "contact" | "tenant";

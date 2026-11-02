@@ -61,7 +61,7 @@ function fraseDaPendencia(p: PendenciaDaImportacao, t: (texto: string) => string
     case "modelo_reserva_removido":
       return onde + t("o modelo de reserva não existe nesta conta e foi retirado.") + nome;
     case "responsavel_trocado":
-      return onde + t("a pessoa da tarefa não é desta conta; a tarefa vai para o dono do lead.");
+      return onde + t("a pessoa da tarefa não é desta conta; a tarefa vai para o dono do negócio.");
     case "proximo_fluxo_remapeado":
       return onde + t("o próximo fluxo foi ligado ao fluxo de mesmo nome desta conta.") + nome;
     case "proximo_fluxo_removido":

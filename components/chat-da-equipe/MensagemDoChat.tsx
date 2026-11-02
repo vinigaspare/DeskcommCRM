@@ -45,7 +45,7 @@ export function CorpoDaMensagem({ corpo }: { corpo: string }) {
             className={cn(
               "rounded-sm px-0.5 font-medium",
               parte.mencao.id.toLowerCase() === eu.id.toLowerCase()
-                ? "bg-amber-200 text-amber-950 dark:bg-amber-400/30 dark:text-amber-100"
+                ? "bg-warning-bg text-warning-fg"
                 : "bg-accent-soft text-accent",
             )}
           >

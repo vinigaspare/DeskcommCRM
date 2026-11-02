@@ -58,7 +58,7 @@ export const VISUAL_DA_ESPERA: VisualDaCaixa = {
 export const VISUAL_DO_SE: VisualDaCaixa = { icon: GitBranch, paleta: "Se (sim ou não)", ...AVISO };
 
 export const VISUAL_DA_ACAO: Record<ActionType, VisualDaCaixa> = {
-  create_or_move_lead: { icon: Kanban, paleta: "Criar/mover lead", ...INFO },
+  create_or_move_lead: { icon: Kanban, paleta: "Criar ou mover negócio", ...INFO },
   send_whatsapp_message: { icon: PaperPlaneTilt, paleta: "Mensagem no WhatsApp", ...SUCESSO },
   send_email: { icon: EnvelopeSimple, paleta: "Enviar e-mail", ...SUCESSO },
   send_ai_message: { icon: Sparkle, paleta: "Mensagem pela IA", ...ACCENT_SOLIDO },

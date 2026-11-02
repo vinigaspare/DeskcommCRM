@@ -3,7 +3,6 @@
  * Lista os artigos publicados por categoria. Sem sessão: ver `../_dados.ts`.
  */
 import type { Metadata } from "next";
-import { MarcadorDaInterfaceNova } from "@/components/nautilus/MarcadorDaInterfaceNova";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -32,7 +31,6 @@ export default async function CentralDeAjudaPublica({ params }: Props) {
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-3xl bg-background px-4 py-10 text-foreground">
-      {empresa.interfaceNova && <MarcadorDaInterfaceNova />}
       <header className="mb-8">
         <p className="text-sm text-muted-foreground">{empresa.nome}</p>
         <h1 className="text-2xl font-semibold tracking-tight">{t("Central de ajuda")}</h1>

@@ -125,7 +125,7 @@ test.describe("histórico de leads captados", () => {
 
       // ── A TELA ───────────────────────────────────────────────────────────
       await page.goto(`${APP_URL}/app/webhooks`);
-      await page.getByRole("tab", { name: "Leads recebidos" }).click();
+      await page.getByRole("tab", { name: "Contatos recebidos" }).click();
 
       const linhaDoLead = page.getByRole("row", { name: new RegExp(LEAD_NAME) });
       await expect(linhaDoLead).toBeVisible({ timeout: 20_000 });
@@ -151,7 +151,7 @@ test.describe("histórico de leads captados", () => {
       await expect(painel.getByText("instagram")).toBeVisible();
 
       // O laço de retorno: daqui se chega ao lead.
-      await expect(painel.getByRole("link", { name: /Ver o lead no funil/ })).toBeVisible();
+      await expect(painel.getByRole("link", { name: /Ver o negócio no funil/ })).toBeVisible();
 
       await page.keyboard.press("Escape");
 

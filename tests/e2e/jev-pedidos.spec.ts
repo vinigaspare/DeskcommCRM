@@ -82,6 +82,7 @@ import {
   mandarMensagemDoCliente,
 } from "./helpers/jev";
 import { lerCreds, loginComoAdmin, type CredsE2E } from "./helpers/login-admin";
+import { abrirMaisAcoes } from "./helpers/mais-acoes";
 
 const BASE_DO_JEV = process.env.JEV_API_BASE_URL ?? "";
 /** A chave que o dublê aceita. Não é segredo: só vale para ele. */
@@ -642,6 +643,7 @@ test.describe("Jev — os pedidos do cliente, pela tela", () => {
       await item.getByRole("link", { name: "Abrir a conversa" }).click();
       await expect(page).toHaveURL(new RegExp(`/app/inbox(/|\\?id=)${quemSai}`), { timeout: 30_000 });
       await page.getByRole("button", { name: "Assumir", exact: true }).click();
+      await abrirMaisAcoes(page);
       await expect(page.getByRole("button", { name: "Liberar", exact: true })).toBeVisible({ timeout: 30_000 });
       // Controle: assumiu de verdade — é o passo 1 do aviso.
       const { data: conv } = await admin.from("conversations").select("assigned_to_user_id").eq("id", quemSai).single();

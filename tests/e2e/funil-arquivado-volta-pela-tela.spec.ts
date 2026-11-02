@@ -99,7 +99,7 @@ async function login(page: Page, email: string, senha: string): Promise<void> {
   await page.waitForURL(/\/app/, { timeout: 60_000 });
 }
 
-const sidebar = (page: Page) => page.getByRole("navigation", { name: "Navegação principal" });
+const menu = (page: Page) => page.getByRole("navigation", { name: "Menu principal" });
 
 /**
  * O caminho do leigo até a tela: o item do menu, não a URL digitada.
@@ -110,7 +110,8 @@ const sidebar = (page: Page) => page.getByRole("navigation", { name: "Navegaçã
  * mesmo gesto, e não só por quem já sabe o endereço.
  */
 async function irParaFunis(page: Page): Promise<void> {
-  await sidebar(page).getByRole("link", { name: "Funis", exact: true }).click();
+  // 2.2 do pós-virada: no menu novo, os funis são a primeira tela de "Clientes".
+  await menu(page).getByRole("link", { name: "Clientes", exact: true }).click();
   await page.waitForURL(/\/app\/kanban/);
   await expect(page.getByRole("heading", { name: "Funis", level: 1 })).toBeVisible();
 }
@@ -165,7 +166,7 @@ async function aparecerDeVerdade(alvo: Locator, contexto: string): Promise<void>
 /** Os nomes que o seletor de destino da importação oferece AGORA. */
 async function destinosOferecidos(page: Page): Promise<string[]> {
   await page.getByTestId("abrir-importar-leads").click();
-  const dialogo = page.getByRole("dialog", { name: "Importar leads de uma planilha" });
+  const dialogo = page.getByRole("dialog", { name: "Importar negócios de uma planilha" });
   await expect(dialogo).toBeVisible();
   await dialogo.getByLabel("Funil de destino").click();
   // ⚠️ ESPERAR A PRIMEIRA OPÇÃO ANTES DE LER. `allInnerTexts()` não espera nada:
@@ -187,7 +188,7 @@ async function destinosOferecidos(page: Page): Promise<string[]> {
   // põe `aria-hidden` no diálogo, `getByRole` deixa de achá-lo e `toBeHidden()`
   // passa VAZIO com o diálogo ainda aberto na tela.
   await expect(
-    page.getByRole("dialog", { name: "Importar leads de uma planilha", includeHidden: true }),
+    page.getByRole("dialog", { name: "Importar negócios de uma planilha", includeHidden: true }),
   ).toHaveCount(0);
   return nomes.map((n) => n.trim());
 }

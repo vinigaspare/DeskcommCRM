@@ -72,9 +72,9 @@ export function TenantActions({ organization, counts }: TenantActionsProps) {
             className="w-full"
             variant="destructive"
             onClick={() => setSuspendOpen(true)}
-            aria-label={t("Suspender tenant")}
+            aria-label={t("Suspender empresa")}
           >
-            {t("Suspender tenant")}
+            {t("Suspender empresa")}
           </Button>
         )}
 
@@ -98,9 +98,9 @@ export function TenantActions({ organization, counts }: TenantActionsProps) {
             className="w-full"
             variant="outline"
             onClick={() => setReactivateOpen(true)}
-            aria-label={t("Reativar tenant")}
+            aria-label={t("Reativar empresa")}
           >
-            {t("Reativar tenant")}
+            {t("Reativar empresa")}
           </Button>
         )}
 
@@ -110,9 +110,9 @@ export function TenantActions({ organization, counts }: TenantActionsProps) {
             className="w-full"
             variant="destructive"
             onClick={() => setDeleteOpen(true)}
-            aria-label={t("Excluir tenant")}
+            aria-label={t("Excluir empresa")}
           >
-            {t("Excluir tenant")}
+            {t("Excluir empresa")}
           </Button>
         )}
         {canSuspend && (

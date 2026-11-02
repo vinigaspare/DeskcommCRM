@@ -119,7 +119,7 @@ describe("Novo Lead numa etapa que exige campo de ARQUIVO (#3433)", () => {
     expect(await screen.findByText("Os anexos ficam no negócio.")).toBeTruthy();
 
     await preencherTitulo(user);
-    await user.click(screen.getByRole("button", { name: "Criar lead" }));
+    await user.click(screen.getByRole("button", { name: "Criar negócio" }));
 
     await waitFor(() => expect(criarLead).toHaveBeenCalledTimes(1));
     expect(criarLead.mock.calls[0]?.[0]).toMatchObject({ title: "Contrato do João" });
@@ -140,7 +140,7 @@ describe("Novo Lead numa etapa que exige campo de ARQUIVO (#3433)", () => {
     abrir([campoArquivo(), campoTexto()]);
 
     await preencherTitulo(user);
-    await user.click(screen.getByRole("button", { name: "Criar lead" }));
+    await user.click(screen.getByRole("button", { name: "Criar negócio" }));
 
     expect(criarLead).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toContain("Tipo de cliente");

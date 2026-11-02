@@ -231,7 +231,7 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
             <DialogTitle>{t("Revogar acesso")}</DialogTitle>
             <DialogDescription>
               {revokeDialog?.email ?? revokeDialog?.user_id}{" "}
-              {t("perderá acesso ao tenant. Esta ação pode ser desfeita reconvidando o membro.")}
+              {t("vai perder o acesso à empresa. Para desfazer, é só convidar de novo.")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

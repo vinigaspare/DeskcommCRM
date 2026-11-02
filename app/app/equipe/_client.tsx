@@ -286,14 +286,14 @@ export function ChatDaEquipeClient() {
                 >
                   <span className="truncate"># {c.nome}</span>
                   {c.mencoes > 0 && c.id !== canalId && (
-                    <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white">
+                    <span className="ml-auto rounded-full bg-warning px-1.5 text-[10px] font-semibold text-white">
                       @{c.mencoes}
                     </span>
                   )}
                   {c.nao_lidas > 0 && c.id !== canalId && (
                     <span
                       className={cn(
-                        "rounded-full bg-red-600 px-1.5 text-[10px] font-semibold text-white tabular-nums",
+                        "rounded-full bg-error px-1.5 text-[10px] font-semibold text-white tabular-nums",
                         c.mencoes > 0 ? "" : "ml-auto",
                       )}
                     >
@@ -383,7 +383,7 @@ export function ChatDaEquipeClient() {
                     />
                     <span className="truncate">{rotuloDoAtendente(p.full_name, t)}</span>
                     {naoLidas > 0 && (
-                      <span className="ml-auto rounded-full bg-red-600 px-1.5 text-[10px] font-semibold text-white tabular-nums">
+                      <span className="ml-auto rounded-full bg-error px-1.5 text-[10px] font-semibold text-white tabular-nums">
                         {naoLidas > 99 ? "99+" : naoLidas}
                       </span>
                     )}

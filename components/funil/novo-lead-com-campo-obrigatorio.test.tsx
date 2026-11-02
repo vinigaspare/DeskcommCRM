@@ -161,7 +161,7 @@ async function preencherTitulo(user: ReturnType<typeof userEvent.setup>) {
 }
 
 function clicarEmCriarLead(user: ReturnType<typeof userEvent.setup>) {
-  return user.click(screen.getByRole("button", { name: "Criar lead" }));
+  return user.click(screen.getByRole("button", { name: "Criar negócio" }));
 }
 
 beforeEach(() => {
@@ -290,7 +290,7 @@ describe("Novo Lead numa etapa que exige campo personalizado (#3038)", () => {
     // em "Criando…" — a frase "Preencha os campos obrigatórios…" sozinha, sem
     // um único input para preencher.
     expect(criarLead).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Criar lead" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Criar negócio" })).toBeTruthy();
     // O aviso continua existindo — mas agora AO LADO do campo que ele pede.
     expect(screen.getByLabelText("Tipo de cliente")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toContain("Tipo de cliente");

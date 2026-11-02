@@ -134,7 +134,7 @@ test.describe("Lote 12 — quadro do funil", () => {
     await abreQuadro(page, pipelineId, `Menu ${SUFIXO}`);
     const card = page.getByRole("group", { name: `Lead: Menu ${SUFIXO}` });
 
-    await card.getByRole("button", { name: "Ações do lead" }).click();
+    await card.getByRole("button", { name: "Ações do negócio" }).click();
     await page.getByRole("menuitem", { name: "Marcar como perdido" }).click();
     const dialogo = page.getByRole("dialog");
     await expect(dialogo).toBeVisible();
@@ -172,7 +172,7 @@ test.describe("Lote 12 — quadro do funil", () => {
     await login(page, c.users.manager!.email, c.password);
     await abreQuadro(page, pipelineId, `Outro ${SUFIXO}`);
     const card = page.getByRole("group", { name: `Lead: Outro ${SUFIXO}` });
-    await card.getByRole("button", { name: "Ações do lead" }).click();
+    await card.getByRole("button", { name: "Ações do negócio" }).click();
     await page.getByRole("menuitem", { name: "Marcar como perdido" }).click();
 
     await page.locator('input[name="lost-reason"][value="other"]').check();
@@ -372,7 +372,7 @@ test.describe("Lote 12 — quadro do funil", () => {
     await abreQuadro(page, pipelineId, `Excluir ${SUFIXO}`);
     const card = page.getByRole("group", { name: `Lead: Excluir ${SUFIXO}` });
 
-    await card.getByRole("button", { name: "Ações do lead" }).click();
+    await card.getByRole("button", { name: "Ações do negócio" }).click();
     const itens = await page.getByRole("menuitem").allInnerTexts();
     registra(`#911 · itens do menu do card (manager) = ${JSON.stringify(itens)}`);
     expect(itens).toContain("Excluir");
@@ -462,7 +462,7 @@ test.describe("Lote 12 — #911 no TOQUE (sem hover)", () => {
     await login(page, cc.users.manager!.email, cc.password);
     await abreQuadro(page, pid, `Toque ${ST}`);
 
-    const botao = page.getByRole("button", { name: "Ações do lead" }).first();
+    const botao = page.getByRole("button", { name: "Ações do negócio" }).first();
     await expect(botao).toBeVisible({ timeout: 30_000 });
     // Opacidade COMPUTADA, nunca a string do className — e SEM hover antes.
     const opacidade = await botao.evaluate((el) => getComputedStyle(el).opacity);
@@ -540,7 +540,7 @@ test.describe("Lote 12 — #911 no TOQUE (sem hover)", () => {
       await login(page, cc.users.agent!.email, cc.password);
       await abreQuadro(page, fid, `Mover ${ST}`);
       const card = page.getByRole("group", { name: `Lead: Mover ${ST}` });
-      const botao = card.getByRole("button", { name: "Ações do lead" });
+      const botao = card.getByRole("button", { name: "Ações do negócio" });
 
       // O botão continua com 28px no desenho, mas o dedo acerta a 21px do
       // centro nos quatro sentidos (44px de área) — medido por elementFromPoint.
@@ -606,7 +606,7 @@ test.describe("Lote 12 — #911 no TOQUE (sem hover)", () => {
       page.on("request", (req) => {
         if (req.url().includes(`/leads/${ids.movido}/move`) && req.method() === "POST") moves.push(req.postData() ?? "");
       });
-      await card.getByRole("button", { name: "Ações do lead" }).click();
+      await card.getByRole("button", { name: "Ações do negócio" }).click();
       await page.getByRole("menuitem", { name: "Perdido", exact: true }).click();
       const dialogo = page.getByRole("dialog", { name: "Marcar como perdido" });
       await expect(dialogo).toBeVisible();

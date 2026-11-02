@@ -77,7 +77,6 @@ import {
 } from "@/lib/automation/passos";
 import { ACTION_LABELS, type ActionType } from "@/app/app/webhooks/_components/labels";
 
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 import type { ModeloDeAutomacao } from "@/lib/nautilus/modelos-de-automacao";
 
 import { CaixaDaAutomacao, type NoDaAutomacao } from "./CaixaDaAutomacao";
@@ -270,17 +269,16 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
     [nos, aplicar, fitView],
   );
 
-  // Nautilus (Etapa 8): a caixa da interface nova é mais alta que a estimativa do
-  // arranjo; assim que as caixas são medidas, o desenho se arruma uma vez com a
-  // altura real, para nenhuma encostar na de baixo. Posição não é gravada.
-  const interfaceNova = useInterfaceNova();
+  // Nautilus (Etapa 8): a caixa é mais alta que a estimativa do arranjo; assim
+  // que as caixas são medidas, o desenho se arruma uma vez com a altura real,
+  // para nenhuma encostar na de baixo. Posição não é gravada.
   const medidas = useNodesInitialized();
   const arrumouComMedida = useRef(false);
   useEffect(() => {
-    if (!interfaceNova || !medidas || arrumouComMedida.current) return;
+    if (!medidas || arrumouComMedida.current) return;
     arrumouComMedida.current = true;
     reorganizar(desenho);
-  }, [interfaceNova, medidas, reorganizar, desenho]);
+  }, [medidas, reorganizar, desenho]);
 
   const mudarDados = useCallback(
     (id: string, dados: DadosDaCaixa) => {

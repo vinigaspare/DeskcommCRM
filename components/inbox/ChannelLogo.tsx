@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils";
 import type { ChannelSummary } from "@/hooks/inbox/useConversationsRealtime";
 
 const brands = {
-  whatsapp: { Icon: WhatsappLogo, label: "WhatsApp", color: "text-[#128c4a] dark:text-[#25d366]" },
-  instagram: { Icon: InstagramLogo, label: "Instagram", color: "text-[#c13584] dark:text-[#f472b6]" },
-  messenger: { Icon: MessengerLogo, label: "Messenger", color: "text-[#0866ff] dark:text-[#60a5fa]" },
+  whatsapp: { Icon: WhatsappLogo, label: "WhatsApp", color: "text-canal-whatsapp" },
+  instagram: { Icon: InstagramLogo, label: "Instagram", color: "text-canal-instagram" },
+  messenger: { Icon: MessengerLogo, label: "Messenger", color: "text-canal-messenger" },
   // Nautilus: o chat do site.
   site: { Icon: Globe, label: "Chat do site", color: "text-primary" },
   email: { Icon: EnvelopeSimple, label: "E-mail", color: "text-primary" },

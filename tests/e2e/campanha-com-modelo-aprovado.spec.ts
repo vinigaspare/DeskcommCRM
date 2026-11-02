@@ -29,6 +29,19 @@ import { createClient } from "@supabase/supabase-js";
 
 import { carregarEnvLocal } from "../../scripts/lib/env-de-teste";
 
+/**
+ * A campanha nova vai em passos desde o passo 2.2 do pós-virada (Público,
+ * Mensagem, Ritmo, Revisar). "Continuar" só libera quando o passo está completo.
+ */
+async function continuar(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Continuar" }).click();
+}
+
+async function irAteRevisar(page: Page): Promise<void> {
+  for (let i = 0; i < 3 && (await page.getByRole("button", { name: "Continuar" }).count()) > 0; i++) await continuar(page);
+  await expect(page.getByRole("button", { name: "Salvar rascunho" })).toBeVisible();
+}
+
 const PORTA = 3997;
 const URL_DO_DUBLE = `http://127.0.0.1:${PORTA}`;
 const CONTA = "ACC-E2E-CAMPANHA";
@@ -218,8 +231,12 @@ test.describe("Campanhas — número oficial manda modelo aprovado", () => {
     await login(page, creds.users.manager!.email, creds.password);
     await page.goto("/app/campaigns/new");
 
+    // Passo 2.2 do pós-virada: a campanha nova vai em passos (Público,
+    // Mensagem, Ritmo, Revisar). O público primeiro, o modelo depois.
     await page.locator("#nome").fill(NOME_DA_CAMPANHA);
     await page.locator("#canal").selectOption(sessaoId);
+    await page.getByLabel("Com alguma destas etiquetas").fill(ETIQUETA);
+    await continuar(page);
 
     // Número oficial: o campo de texto livre dá lugar ao seletor de modelos.
     const bloco = page.getByTestId("modelo-da-campanha");
@@ -248,12 +265,14 @@ test.describe("Campanhas — número oficial manda modelo aprovado", () => {
     await page.screenshot({ path: path.join(EVIDENCIA, "01-modelo-escolhido-com-previa.png"), fullPage: true });
 
     // Público pela etiqueta: quem tem nome que é só telefone fica de fora, com o motivo.
-    await page.getByLabel("Com alguma destas etiquetas").fill(ETIQUETA);
+    // A contagem considera a mensagem já escolhida, por isso volta ao passo do público.
+    await page.getByRole("button", { name: "Voltar" }).click();
     await page.getByRole("button", { name: "Ver quantas pessoas" }).click();
     await expect(page.getByText(/1\s*podem receber/)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(/Falta um dado que a mensagem usa/)).toBeVisible();
     await page.screenshot({ path: path.join(EVIDENCIA, "02-publico-com-quem-fica-de-fora.png"), fullPage: true });
 
+    await irAteRevisar(page);
     await page.getByRole("button", { name: "Salvar rascunho" }).click();
     await page.waitForURL(/\/app\/campaigns\/[0-9a-f-]{36}$/, { timeout: 60_000 });
     campanhaId = page.url().split("/").pop()!;
@@ -371,13 +390,16 @@ test.describe("Campanhas — número oficial manda modelo aprovado", () => {
 
     await page.locator("#nome").fill(`Rápida E2E ${SUFIXO}`);
     await page.locator("#canal").selectOption(sessaoId);
+    await page.getByLabel("Com alguma destas etiquetas").fill(ETIQUETA_RAPIDA);
+    await continuar(page);
     await expect(page.getByTestId("modelo-da-campanha")).toBeVisible({ timeout: 30_000 });
     await page.locator("#modelo").selectOption(`${MODELO}|pt_BR`);
     await page.getByLabel("Origem: {{1}}", { exact: true }).selectOption("contact_first_name");
     await page.getByLabel("Origem: {{2}}", { exact: true }).selectOption("fixed");
     await page.getByLabel("Texto fixo: {{2}}", { exact: true }).fill("Cafeteira Elétrica");
-    await page.getByLabel("Com alguma destas etiquetas").fill(ETIQUETA_RAPIDA);
+    await continuar(page);
     await page.getByTestId("velocidade-da-campanha").getByRole("radio", { name: "Rápido" }).check();
+    await continuar(page);
     await page.getByRole("button", { name: "Salvar rascunho" }).click();
     await page.waitForURL(/\/app\/campaigns\/[0-9a-f-]{36}$/, { timeout: 60_000 });
     campanhaRapidaId = page.url().split("/").pop()!;
@@ -457,11 +479,14 @@ test("campanha de texto prepara a reserva e o dado preenchido pelo mesmo fluxo d
     await page.goto("/app/campaigns/new");
     await page.locator("#nome").fill(nome);
     await page.locator("#canal").selectOption(canal);
+    await page.getByLabel("Com alguma destas etiquetas").fill(etiqueta);
+    await continuar(page);
     await expect(page.getByText('Para não depender do dado, ponha um texto de reserva: {{primeiro_nome|"aluno"}}.')).toBeVisible();
     await page.getByRole("textbox", { name: "Texto da mensagem" }).fill('Oi {{primeiro_nome|"aluno"}}!');
-    await page.getByLabel("Com alguma destas etiquetas").fill(etiqueta);
+    await page.getByRole("button", { name: "Voltar" }).click();
     await page.getByRole("button", { name: "Ver quantas pessoas" }).click();
     await expect(page.getByText(/2\s*podem receber/)).toBeVisible();
+    await irAteRevisar(page);
     await page.getByRole("button", { name: "Salvar rascunho" }).click();
     await page.waitForURL(/\/app\/campaigns\/[0-9a-f-]{36}$/);
     campanha = page.url().split("/").pop()!;

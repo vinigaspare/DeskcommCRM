@@ -27,7 +27,7 @@ import { ThemeProvider } from "@/lib/theme";
 import { Providers } from "./providers";
 import { PublicEnvScript } from "./public-env-script";
 import "./globals.css";
-// Nautilus: a interface nova (direção A da repaginação), só para quem tem a chave ligada.
+// Nautilus: o CSS base da interface (direção A da repaginação), por cima do globals.css.
 import "./interface-nova.css";
 
 // Fontes versionadas em app/fonts/ (origem e licença no README de lá): o
@@ -51,8 +51,7 @@ const atkinson = localFont({
   variable: "--font-atkinson",
 });
 
-// Nautilus: fonte da interface nova. Declarada para todos, só USADA onde a
-// chave da empresa está ligada (app/interface-nova.css troca --font-atkinson por ela).
+// Nautilus: a fonte da interface (app/interface-nova.css troca --font-atkinson por ela).
 const atkinsonNext = localFont({
   src: [{ path: "./fonts/atkinson-hyperlegible-next-200-800-latin.woff2", weight: "200 800", style: "normal" }],
   display: "swap",

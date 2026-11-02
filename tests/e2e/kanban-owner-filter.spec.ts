@@ -261,16 +261,16 @@ test.describe("Atendente cria negócio no modo 'Só os seus' (#2547)", () => {
     await gravarModo(modoOriginal);
   });
 
-  test("o botão 'Novo Lead' cria, e o negócio aparece no quadro do Atendente como dele", async ({ page }) => {
+  test("o botão 'Novo negócio' cria, e o negócio aparece no quadro do Atendente como dele", async ({ page }) => {
     await login(page, creds.users.agent!.email);
     await page.goto(`/app/pipelines/${creds.kanban!.pipeline_id}`);
 
-    await page.getByRole("button", { name: "Novo Lead", exact: true }).click();
+    await page.getByRole("button", { name: "Novo negócio", exact: true }).click();
     await page.locator("#title").fill(TITULO);
     const resposta = page.waitForResponse(
       (r) => r.url().endsWith("/api/v1/leads") && r.request().method() === "POST",
     );
-    await page.getByRole("button", { name: "Criar lead" }).click();
+    await page.getByRole("button", { name: "Criar negócio" }).click();
     expect((await resposta).status(), "a criação não pode ser recusada").toBe(201);
 
     await expect(page.getByRole("heading", { name: TITULO })).toBeVisible({ timeout: 30_000 });

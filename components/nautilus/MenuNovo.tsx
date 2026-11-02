@@ -10,9 +10,8 @@
  * A gaveta ("Mais" e o botão de menu do topo) usa `MenuNovoNaGaveta`, em
  * `menu-novo-base.tsx`.
  *
- * Só aparece com a chave `interface_nova` ligada (`useInterfaceNova`). O que
- * cada papel vê continua vindo de `destinosDaInterface`, a mesma régua do menu
- * de hoje.
+ * O que cada papel vê vem de `destinosDaInterface`, a mesma régua do menu
+ * antigo.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -39,7 +38,7 @@ import { cn } from "@/lib/utils";
 
 import { ICONE_DO_GRUPO, useMenuNovo } from "./menu-novo-base";
 
-export { MenuNovoNaGaveta, ProvedorDaInterfaceNova, useInterfaceNova } from "./menu-novo-base";
+export { MenuNovoNaGaveta } from "./menu-novo-base";
 
 /** O contador do grupo, no mesmo componente que o menu de hoje usa. */
 function ContadorDoGrupo({ grupo }: { grupo: GrupoNovo }) {

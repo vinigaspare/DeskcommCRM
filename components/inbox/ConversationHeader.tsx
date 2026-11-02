@@ -47,7 +47,6 @@ import type { ConversationWithContact } from "@/hooks/inbox/useConversationsReal
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
 import { rotuloDoCanalDaConversa } from "@/lib/channels/estado";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 
 interface Props {
   conversation: ConversationWithContact;
@@ -117,9 +116,8 @@ export function ConversationHeader({
   const automaticoDaOrg = useAutomaticoAtivo();
   const [reassignOpen, setReassignOpen] = useState(false);
   const [confirmFecharOpen, setConfirmFecharOpen] = useState(false);
-  // Nautilus (interface nova, Etapa 6): a barra mostra a ação principal e
-  // recolhe o resto atrás de "Mais ações"; nada sai da tela, só fica a um toque.
-  const interfaceNova = useInterfaceNova();
+  // Nautilus (Etapa 6): a barra mostra a ação principal e recolhe o resto atrás
+  // de "Mais ações"; nada sai da tela, só fica a um toque.
   const [maisAcoesAbertas, setMaisAcoesAbertas] = useState(false);
   const [confirmArquivarOpen, setConfirmArquivarOpen] = useState(false);
   const [confirmPessoalOpen, setConfirmPessoalOpen] = useState(false);
@@ -352,7 +350,7 @@ export function ConversationHeader({
           `max-md:` — no computador encolher a janela não é teclado. */}
       <div className="flex min-w-0 flex-col items-end gap-1 max-md:w-full max-md:items-stretch max-md:group-data-[teclado-aberto]/conversa:hidden">
       <div
-        data-acoes-recolhidas={interfaceNova && !maisAcoesAbertas ? "" : undefined}
+        data-acoes-recolhidas={!maisAcoesAbertas ? "" : undefined}
         className="flex min-w-0 flex-wrap items-center gap-1.5 max-md:flex-nowrap max-md:overflow-x-auto max-md:pb-1 max-md:pr-8 max-md:[&>*]:shrink-0 max-md:[mask-image:linear-gradient(to_right,black_calc(100%_-_2rem),transparent)]">
         {/* Primeira da barra e sem rótulo escrito: é ferramenta de LEITURA, não
             ação de atendimento, e não muda de lugar com o estado da conversa.
@@ -630,18 +628,17 @@ export function ConversationHeader({
             </Link>
           </Button>
         )}
-        {interfaceNova && (
-          <Button
-            size="sm"
-            variant="ghost"
-            data-mais-acoes=""
-            aria-expanded={maisAcoesAbertas}
-            onClick={() => setMaisAcoesAbertas((aberto) => !aberto)}
-          >
-            {maisAcoesAbertas ? t("Menos ações") : t("Mais ações")}
-            {maisAcoesAbertas ? <CaretUp size={12} aria-hidden /> : <CaretDown size={12} aria-hidden />}
-          </Button>
-        )}
+        <Button
+          size="sm"
+          variant="ghost"
+          data-mais-acoes=""
+          aria-expanded={maisAcoesAbertas}
+          title={maisAcoesAbertas ? t("Deixa à vista só a ação principal.") : t("Mostra as outras ações desta conversa.")}
+          onClick={() => setMaisAcoesAbertas((aberto) => !aberto)}
+        >
+          {maisAcoesAbertas ? t("Menos ações") : t("Mais ações")}
+          {maisAcoesAbertas ? <CaretUp size={12} aria-hidden /> : <CaretDown size={12} aria-hidden />}
+        </Button>
       </div>
         {/* O aviso pertence à operação automática. Abaixo da barra ele não
             alarga a ficha do contato nem muda a posição dos botões.

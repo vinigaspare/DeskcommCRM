@@ -86,7 +86,7 @@ export function useCampoDoFunilDaCaptacao(webhookSourceId: string | null): Campo
         return false;
       }
       toast.success(
-        t("Campo cadastrado. Ele já aparece no card do lead e pode ser usado nas mensagens."),
+        t("Campo cadastrado. Ele já aparece no cartão do negócio e pode ser usado nas mensagens."),
       );
       await refetchFunis();
       return true;
@@ -151,7 +151,7 @@ export function CadastrarCampo({
         className="mt-1"
         onClick={() => setAberto(true)}
       >
-        {t("Cadastrar como campo do lead")}
+        {t("Cadastrar como campo do negócio")}
       </Button>
     );
   }

@@ -7,6 +7,7 @@ import { test, expect, type Page } from "./helpers/test";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { trocarIdiomaPelaTela } from "./helpers/idioma";
 import { MedidorDeHops } from "./helpers/medir-hops";
+import { abrirMaisAcoes } from "./helpers/mais-acoes";
 
 const credentials = credenciaisSupabaseDeTeste();
 const db = createClient(credentials.url, credentials.serviceRole, {
@@ -200,11 +201,12 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
     // longo — se ele quebrar a fileira ou sumir, é aqui que aparece. Cabe nesta
     // spec, e não numa nova, porque o painel já está montado neste ponto: spec
     // nova custaria mais um login e mais um seed ao relógio do CI.
-    await expect(page.getByRole("button", { name: "Novo Lead", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Novo negócio", exact: true })).toBeVisible();
     // Fechar não é mais `window.confirm()` (bloqueado em iframe, ignora o
     // tema) — é o `AlertDialog` da casa. O botão que abre e o que confirma
     // têm o MESMO rótulo "Fechar"; o segundo clique escopado ao
     // `alertdialog` é o que desambigua.
+    await abrirMaisAcoes(page);
     await page.getByRole("button", { name: "Fechar", exact: true }).click();
     await page
       .getByRole("alertdialog")
@@ -258,6 +260,7 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
     expect(current.data?.current_demanda_id).not.toBe(demand);
     expect(current.data?.status).toBe("open");
     await page.getByRole("button", { name: "Assumir", exact: true }).click();
+    await abrirMaisAcoes(page);
     await expect(page.getByRole("button", { name: "Liberar", exact: true })).toBeVisible();
     await expect(page.getByText("Sem responsável", { exact: true })).toHaveCount(0);
     await page
@@ -271,6 +274,7 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
     const box = await page.getByTestId("inbox-demandas").boundingBox();
     expect(box?.width).toBeGreaterThan(150);
     await page.screenshot({ path: `${evidence}/task4-reaberto-respondido.png`, fullPage: true });
+    await abrirMaisAcoes(page);
     await page.getByRole("button", { name: "Fechar", exact: true }).click();
     await page
       .getByRole("alertdialog")

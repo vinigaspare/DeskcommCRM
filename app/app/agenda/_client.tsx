@@ -26,7 +26,6 @@ import { duracaoEscolhidaValida } from "@/lib/agenda/duracao-escolhida";
 import { ancoraAoFecharPainel } from "@/lib/agenda/ancora-depois-de-marcar";
 import { ancoraLocalDoDia } from "@/lib/agenda/semana-semente";
 import { dataDeParede, diaLocalISO, partesNoFuso } from "@/lib/agenda/fuso";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 import { janelaDoMesVisivel } from "@/lib/agenda/janela-do-mes-visivel";
 import { recorteDaGrade as recorteDaGradeDe } from "@/lib/agenda/recorte-da-grade";
 import { resolverResponsavelDoPainel } from "@/lib/agenda/responsavel-do-painel";
@@ -194,7 +193,6 @@ export function AgendaClient({
   const [remarcandoId, setRemarcandoId] = React.useState<string | null>(null);
   // Nautilus (Etapa 10): o encaixe por toque abre a marcação no horário tocado,
   // pelo MESMO caminho do clique num bloco livre (vínculo da rota, painel novo).
-  const interfaceNova = useInterfaceNova();
   const marcarNoHorario = (instante: string) => {
     setHorarioEscolhido({ instante, rotulo: format(dataDeParede(new Date(instante), fusoDaAgenda), "HH:mm") });
     setRemarcandoId(null);
@@ -1195,8 +1193,8 @@ export function AgendaClient({
         // Mesma régua da grade ao lado: sem isto a lista imprime o relógio do
         // navegador e a MESMA tela diz duas horas para o mesmo compromisso.
         fuso={fusoDaAgenda}
-        className={interfaceNova && agendamentos.length === 0 ? undefined : "max-h-[320px]"}
-        vazioDosProximos={interfaceNova && agendamentos.length === 0 ? <EmptyAgenda /> : undefined}
+        className={agendamentos.length === 0 ? undefined : "max-h-[320px]"}
+        vazioDosProximos={agendamentos.length === 0 ? <EmptyAgenda /> : undefined}
         // ⚠️ ESTAS DUAS PROPS FALTAVAM, e a ausência tinha cara de permissão.
         // `HistoricoDaAgenda` usa `disabled={!onRemarcar}`; sem elas os botões
         // nasciam cinzas em toda linha, de toda organização — e o `title` dizia
@@ -1258,12 +1256,10 @@ export function AgendaClient({
           Achado porque a cerca nova das três visões passou aqui (banco com
           dados de execuções anteriores) e reprovou no CI, onde o banco nasce
           limpo. O mesmo formato do defeito que `agenda-tela-do-produto` já
-          tinha pago: verde por banco sujo. */}
-      {agendamentos.length === 0 && !interfaceNova ? (
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <EmptyAgenda />
-        </div>
-      ) : null}
+          tinha pago: verde por banco sujo.
+
+          Nautilus (passo 1.2): o aviso de vazio mora no histórico, ao lado da
+          grade (`vazioDosProximos` acima), e aparece uma vez só. */}
       {/* A GRADE INTERATIVA — clicar num bloco livre marca ali, arrastar um card
           remarca. Toda a fiação (a consulta de horários da janela desenhada, a
           proposta de remarcação, o otimismo com volta atrás) mora em
@@ -1282,10 +1278,10 @@ export function AgendaClient({
         // SEGUNDA PORTA: o clique num bloco livre da grade. Sem `onMarcarEm`, a
         // `AgendaInterativa` não monta a interação, e a grade volta a ser o que
         // ela é para quem só lê — uma leitura, sem bloco clicável.
-        // Nautilus (Etapa 10): marcar em dois toques. Na interface nova o bloco
-        // vazio também abre a marcação, como encaixe (tocar no horário e
-        // confirmar quem é atendido). A rota decide o resto, como sempre.
-        onEncaixarEm={interfaceNova && podeMarcar ? marcarNoHorario : undefined}
+        // Nautilus (Etapa 10): marcar em dois toques. O bloco vazio também abre
+        // a marcação, como encaixe (tocar no horário e confirmar quem é
+        // atendido). A rota decide o resto, como sempre.
+        onEncaixarEm={podeMarcar ? marcarNoHorario : undefined}
         onMarcarEm={
           podeMarcar
             ? (instante) => {

@@ -88,7 +88,7 @@ test("importa uma planilha sem escolher etapa (não há esse seletor) e o negóc
 
   await page.getByTestId("abrir-importar-leads").click();
 
-  const dialogo = page.getByRole("dialog", { name: "Importar leads de uma planilha" });
+  const dialogo = page.getByRole("dialog", { name: "Importar negócios de uma planilha" });
   await expect(dialogo).toBeVisible();
 
   // ⚠️ NÃO há campo de etapa nesta tela — só o de funil. O form real do
@@ -108,7 +108,7 @@ test("importa uma planilha sem escolher etapa (não há esse seletor) e o negóc
   const resumo = dialogo.getByTestId("resumo-da-importacao");
   await expect(resumo).toBeVisible({ timeout: 15_000 });
   await expect(resumo).toContainText("1");
-  await expect(resumo).toContainText("leads criados");
+  await expect(resumo).toContainText("negócios criados");
   await captura(page, "resumo-da-importacao");
 
   // A confirmação no BANCO, relida — não o que o toast prometeu.

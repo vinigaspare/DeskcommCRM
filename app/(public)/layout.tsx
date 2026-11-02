@@ -4,7 +4,6 @@ import { marcaDaSaida } from "@/lib/branding/saida";
 import { createClient } from "@/lib/supabase/server";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
-import { MarcadorDaInterfaceNova } from "@/components/nautilus/MarcadorDaInterfaceNova";
 
 /**
  * A casca das telas de acesso — login, cadastro, recuperação, MFA, confirmar acesso.
@@ -61,7 +60,6 @@ export default async function PublicLayout({ children }: { children: React.React
   return (
     <IdiomaProvider locale={locale}>
       {/* Nautilus (Etapa 12): o visual novo vale para todas as telas de acesso. */}
-      <MarcadorDaInterfaceNova />
       <div className="flex min-h-screen items-center justify-center bg-background p-4 sm:p-6">
         <div className="w-full max-w-sm space-y-6 sm:max-w-md sm:rounded-xl sm:border sm:border-border sm:bg-surface sm:p-8 sm:shadow-sm">
           {marca.logoUrl || marca.logoDarkUrl ? (

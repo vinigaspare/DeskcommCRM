@@ -195,7 +195,7 @@ test.describe("Lote 12 — painel do contato no Inbox", () => {
     registra(`#944 · GET /crm-summary = ${rr.status()}`);
 
     // ── #909: o rótulo do botão é o TÍTULO do diálogo que ele abre ─────────
-    const botao = page.getByRole("button", { name: "Novo Lead" });
+    const botao = page.getByRole("button", { name: "Novo negócio" });
     await expect(botao).toBeVisible({ timeout: 30_000 });
     registra(`#909 · rótulo do botão = "${await botao.innerText()}"`);
     await captura(page, "909-01-painel-com-botao-novo-lead");
@@ -204,7 +204,7 @@ test.describe("Lote 12 — painel do contato no Inbox", () => {
     await expect(dialogo).toBeVisible();
     const titulo = await dialogo.getByRole("heading").first().innerText();
     registra(`#909 · título do diálogo = "${titulo}"`);
-    expect(titulo.trim()).toBe("Novo Lead");
+    expect(titulo.trim()).toBe("Novo negócio");
     await captura(page, "909-02-dialogo-mesmo-nome");
     await page.keyboard.press("Escape");
     await expect(dialogo).toHaveCount(0);

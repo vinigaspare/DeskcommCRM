@@ -10,7 +10,7 @@ import { lerRascunho, type AvisoDeRascunho } from "@/lib/inbox/rascunho-sugerido
 import { carregarModulosDaLateral } from "@/app/actions/inbox/modulosDaLateral";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Inbox" };
+export const metadata: Metadata = { title: "Conversas" };
 
 export default async function InboxPage({
   searchParams,

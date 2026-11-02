@@ -43,7 +43,7 @@ function SlaTimelineInline({ received_at, due_at, request_type }: SlaTimelinePro
   const daysElapsed = Math.floor(elapsed / (1000 * 60 * 60 * 24));
 
   const progressColor =
-    progress >= 1 ? "bg-red-500" : progress >= 0.75 ? "bg-yellow-500" : "bg-emerald-500";
+    progress >= 1 ? "bg-error" : progress >= 0.75 ? "bg-warning" : "bg-success";
 
   const milestones =
     request_type === "data_request"
@@ -91,7 +91,7 @@ function SlaTimelineInline({ received_at, due_at, request_type }: SlaTimelinePro
           const isPast = milestoneDate.getTime() < now.getTime();
           const isLast = idx === milestones.length - 1;
           const dotColor = isPast
-            ? "bg-emerald-500 border-emerald-500"
+            ? "bg-success border-success"
             : "bg-muted border-border";
 
           return (
@@ -181,7 +181,7 @@ function AuditTrailInline({ entries }: { entries: AuditEntry[] }) {
 const TYPE_LABELS: Record<AdminLgpdRequestType, string> = {
   redact: "Anonimização cliente",
   data_request: "Solicitação de dados",
-  store_redact: "Anonimização tenant",
+  store_redact: "Anonimizar empresa",
 };
 
 const STATUS_LABELS: Record<AdminLgpdStatus, string> = {
@@ -267,7 +267,7 @@ export function LgpdRequestAdminDetail({ id }: Props) {
         >
           <Link href="/admin/lgpd">
             <CaretLeft size={14} aria-hidden />
-            {t("LGPD Cross-tenant")}
+            {t("LGPD de todas as empresas")}
           </Link>
         </Button>
       </div>
@@ -294,7 +294,7 @@ export function LgpdRequestAdminDetail({ id }: Props) {
         </p>
 
         <p className="text-xs text-muted-foreground italic">
-          {t("Somente leitura — aprovação é feita pelo operador no contexto do tenant.")}
+          {t("Só leitura. Quem aprova é a própria empresa, dentro do sistema dela.")}
         </p>
       </div>
 

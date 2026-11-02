@@ -381,8 +381,8 @@ export function ContactsTable({
                   <Button variant="ghost" size="icon" className="md:h-8 md:w-8" asChild>
                     <Link
                       href={`/app/inbox?id=${c.conversa.id}`}
-                      title={t("Abrir conversa no Inbox")}
-                      aria-label={`${t("Abrir conversa com")} ${displayName(c, t)} ${t("no Inbox")}`}
+                      title={t("Abrir conversa")}
+                      aria-label={`${t("Abrir conversa com")} ${displayName(c, t)} ${t("em Conversas")}`}
                     >
                       <ChatCircle size={16} weight="regular" aria-hidden />
                       {c.conversa.unread > 0 && (
@@ -396,7 +396,7 @@ export function ContactsTable({
                     size="icon"
                     className="md:h-8 md:w-8"
                     title={t("Iniciar conversa no Inbox")}
-                    aria-label={`${t("Iniciar conversa com")} ${displayName(c, t)} ${t("no Inbox")}`}
+                    aria-label={`${t("Iniciar conversa com")} ${displayName(c, t)} ${t("em Conversas")}`}
                     disabled={abrindo}
                     onClick={() => void iniciarConversa(c)}
                   >

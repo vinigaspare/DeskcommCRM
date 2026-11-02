@@ -1013,7 +1013,7 @@ describe("etapa de entrada das conversas do Inbox na tela (#3011)", () => {
   const salvar = () =>
     fireEvent.click(screen.getByRole("button", { name: "Salvar vocabulário e campos" }));
   const patchSalvo = () => vi.mocked(updatePipelineConfig).mock.calls.at(-1)![1];
-  const seletor = () => screen.getByLabelText("Etapa de entrada das conversas do Inbox");
+  const seletor = () => screen.getByLabelText("Etapa de entrada das conversas novas");
 
   beforeEach(() => vi.mocked(updatePipelineConfig).mockClear());
 
@@ -1028,7 +1028,7 @@ describe("etapa de entrada das conversas do Inbox na tela (#3011)", () => {
       is_default: false,
     };
     const etapas = { ...ETAPAS_DE_ENTRADA, [SECUNDARIO.id]: ETAPAS_DE_ENTRADA[FUNIL.id]! };
-    const rotulo = "Etapa de entrada das conversas do Inbox";
+    const rotulo = "Etapa de entrada das conversas novas";
 
     const { unmount } = render(
       <PipelinesClient pipelines={[{ ...FUNIL, is_default: true }, SECUNDARIO]} etapas={etapas} podeEditarConfig />,

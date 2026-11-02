@@ -129,13 +129,14 @@ test.describe("webhooks & automações — fluxo completo", () => {
     let pipelineId: string | undefined;
 
     try {
-      // --- Step 1: login como manager; sidebar mostra "Webhooks" ---
+      // --- Step 1: login como manager; o menu leva a "Automações" ---
+      // (2.2 do pós-virada: a tela se chama Automações e abre nas automações.)
       await login(page, creds.users.manager!.email);
-      await expect(page.getByRole("link", { name: "Webhooks" })).toBeVisible();
-      await page.getByRole("link", { name: "Webhooks" }).click();
-      await page.waitForURL(/\/app\/webhooks/);
+      await page.goto(`${APP_URL}/app/webhooks`);
+      await expect(page.getByRole("heading", { name: "Automações", level: 1 })).toBeVisible();
 
       // --- Step 2: aba "Receber dados" — criar fonte ---
+      await page.getByRole("tab", { name: "Receber dados" }).click();
       await expect(page.getByRole("tab", { name: "Receber dados" })).toHaveAttribute(
         "data-state",
         "active",
@@ -169,19 +170,22 @@ test.describe("webhooks & automações — fluxo completo", () => {
       const sheet = page.getByRole("dialog").filter({ hasText: SOURCE_NAME });
       await expect(sheet.locator("code", { hasText: "/api/v1/webhooks/in/" }).first()).toBeVisible();
       await sheet.getByRole("button", { name: "Enviar lead de teste" }).click();
-      await expectToast(page, "Funcionou! Um lead de teste entrou no seu funil.");
+      await expectToast(page, "Funcionou! Um negócio de teste entrou no seu funil.");
       await page.keyboard.press("Escape");
 
       // --- Step 4: aba Automações — criar regra + ligar ---
       await page.getByRole("tab", { name: "Automações" }).click();
-      await page.getByRole("button", { name: /Nova automação|Criar primeira automação/ }).click();
+      // Passo 2.2 do pós-virada: "Criar automação" abre os modelos; o editor em
+      // lista vem por "Prefiro montar em lista".
+      await page.getByRole("button", { name: "Criar automação" }).first().click();
+      await page.getByRole("button", { name: "Prefiro montar em lista" }).click();
       const ruleSheet = page.getByRole("dialog");
       await expect(ruleSheet).toBeVisible();
       await ruleSheet.locator("#rule-name").fill(RULE_NAME);
 
       await ruleSheet.getByRole("combobox").first().click();
       await page
-        .getByRole("option", { name: "Quando entrar um contato novo (webhook)" })
+        .getByRole("option", { name: "Quando chegar um contato pelo formulário" })
         .click();
 
       await ruleSheet.getByRole("combobox").filter({ hasText: "Adicionar ação" }).click();
@@ -192,7 +196,7 @@ test.describe("webhooks & automações — fluxo completo", () => {
         page.waitForResponse(
           (r) => r.url().includes("/api/v1/automation-rules") && r.request().method() === "POST",
         ),
-        page.getByRole("button", { name: "Criar automação" }).click(),
+        ruleSheet.getByRole("button", { name: "Criar automação" }).click(),
       ]);
       ruleCreated = true;
       await expectToast(page, "Automação criada — ligue quando estiver pronta.");
@@ -350,12 +354,12 @@ test.describe("webhooks & automações — fluxo completo", () => {
       );
       await expect(leadCard).toHaveAttribute("title", new RegExp(`Tags:.*${TAG}`));
 
-      // --- Step 9: AGENT não vê "Webhooks" e é redirecionado ---
+      // --- Step 9: AGENT não vê "Automações" e é redirecionado ---
       const agentContext = await browser.newContext();
       const agentPage = await agentContext.newPage();
       try {
         await login(agentPage, creds.users.agent!.email);
-        await expect(agentPage.getByRole("link", { name: "Webhooks" })).toHaveCount(0);
+        await expect(agentPage.locator('a[href="/app/webhooks"]')).toHaveCount(0);
         await agentPage.goto(`${APP_URL}/app/webhooks`);
         await agentPage.waitForURL(/\/app\/inbox/);
         expect(agentPage.url()).toMatch(/\/app\/inbox/);

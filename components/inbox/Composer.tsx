@@ -58,7 +58,6 @@ import { BarraDeRecursos } from "@/components/inbox/composer/BarraDeRecursos";
 import { type Recurso } from "@/lib/inbox/recursos";
 import { lerRespostaRapidaGravada } from "@/lib/inbox/resposta-rapida";
 import type { Message } from "@/lib/types/messaging";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 
 export interface ComposerHandle {
   focus: () => void;
@@ -294,8 +293,6 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
    * consulta, nem chegava a montar. Com a consulta aqui em cima ela sairia mesmo
    * assim, a cada 4s, e o `GET` exige papel `agent`: 403 em loop para quem só lê.
    */
-  // Nautilus: com a interface nova, a sugestão da IA ganha faixa própria.
-  const interfaceNova = useInterfaceNova();
   const { sugestao, invalidar } = useRascunhoAssistido(
     conversationId,
     mode === "reply" && !blockedReason,
@@ -958,10 +955,10 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             <ReplyReviewPanel conversationId={conversationId} disabled={isDisabled} />
           </div>
         )}
-        {/* Nautilus (interface nova, Etapa 6): a sugestão da IA à vista, numa
-            faixa com o botão escrito, em vez do ícone na linha do campo. O
-            gesto é o mesmo (`DraftReplyButton`), e os dois nunca aparecem juntos. */}
-        {interfaceNova && mode === "reply" && !sugestao && (
+        {/* Nautilus (Etapa 6): a sugestão da IA à vista, numa faixa com o botão
+            escrito, no lugar do ícone que ficava na linha do campo (issue #3027).
+            O gesto é o mesmo (`DraftReplyButton`). */}
+        {mode === "reply" && !sugestao && (
           <div
             className="flex items-center gap-2 rounded-lg bg-[var(--color-ia-soft,var(--color-surface-elevated))] px-3 py-2 text-xs text-muted-foreground max-md:group-data-[teclado-aberto]/conversa:hidden"
             data-testid="faixa-sugestao-ia"
@@ -1156,30 +1153,6 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               });
             }}
           />
-          {/*
-            O BOTÃO DE ÍCONE DA ASSISTÊNCIA (issue #3027) — "Sugerir resposta",
-            o mesmo gesto do bloco, no lugar onde ele NÃO custa faixa nenhuma:
-            junto do "+" e do emoji, na linha do campo.
-
-            Os dois nunca aparecem juntos: com sugestão montada, o bloco traz o
-            próprio botão de texto; sem sugestão, fica só este ícone. Ninguém
-            escolhe entre dois botões iguais.
-
-            O clique gera pelo MESMO `POST /conversations/:id/draft-reply` do
-            bloco; o rascunho criado entra pelo `invalidateQueries` da chave
-            compartilhada, e é isso que monta o bloco com o texto e as ações. O
-            texto NÃO é despejado no campo: quem revisa e decide é o bloco, e ter
-            o mesmo texto nos dois lugares diria duas vezes a mesma coisa.
-          */}
-          {mode === "reply" && !sugestao && !interfaceNova && (
-            <DraftReplyButton
-              conversationId={conversationId}
-              disabled={isDisabled}
-              onDraft={() => {
-                void invalidar();
-              }}
-            />
-          )}
           <textarea
             ref={taRef}
             value={text}

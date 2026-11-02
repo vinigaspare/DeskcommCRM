@@ -271,7 +271,7 @@ export function SourceDetail({ source, open, onOpenChange }: Props) {
         );
         return;
       }
-      toast.success(t("Funcionou! Um lead de teste entrou no seu funil."));
+      toast.success(t("Funcionou! Um negócio de teste entrou no seu funil."));
       setTestOk(true);
       void refetchEvents();
     } catch {
@@ -363,7 +363,7 @@ export function SourceDetail({ source, open, onOpenChange }: Props) {
             </Badge>
           </div>
           <SheetDescription>
-            {t("Cada envio para o endereço abaixo vira um lead no seu funil, automaticamente.")}
+            {t("Cada envio para o endereço abaixo vira um negócio no seu funil, sozinho.")}
           </SheetDescription>
         </SheetHeader>
 
@@ -388,7 +388,7 @@ export function SourceDetail({ source, open, onOpenChange }: Props) {
           <section className="space-y-2 rounded-sm border border-border p-3">
             <div className="flex items-center justify-between gap-3">
               <label htmlFor="authorize-ai-on-capture" className="block text-sm font-medium text-text">
-                {t("Autorizar IA para leads deste formulário")}
+                {t("Deixar a IA atender quem vem deste formulário")}
               </label>
               <Switch id="authorize-ai-on-capture" checked={Boolean(autorizaIA)}
                 disabled={!podeGerirWebhooks || update.isPending || (!temAssinatura && !autorizaIA)}

@@ -54,7 +54,6 @@ import {
   type TriggerEvent,
 } from "@/app/app/webhooks/_components/labels";
 
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 
 import { VISUAL_DAS_CONDICOES, VISUAL_DO_GATILHO, visualDaAcao, type VisualDaCaixa } from "./visual";
 
@@ -788,10 +787,9 @@ export function ResumoDaAutomacao({
           .length
     : 0;
   const emGrupo = Boolean(caixaDeCondicoes?.grupoPreservado);
-  // Nautilus (Etapa 8): na interface nova as ações viram linhas com o ícone da
-  // caixa, e o parágrafo técnico sobre como o desenho é gravado sai.
-  const interfaceNova = useInterfaceNova();
-  const rotulo = interfaceNova ? "text-xs font-semibold text-text-muted" : "text-xs font-medium uppercase tracking-wide text-text-muted";
+  // Nautilus (Etapa 8): as ações viram linhas com o ícone da caixa, e o
+  // parágrafo técnico sobre como o desenho é gravado saiu.
+  const rotulo = "text-xs font-semibold text-text-muted";
   return (
     <div className="space-y-4">
       <h2 className="text-base font-semibold text-text">{t("Como esta automação roda")}</h2>
@@ -816,7 +814,7 @@ export function ResumoDaAutomacao({
           <dd>
             {percurso.acoes.length === 0 ? (
               <span className="text-text-muted">{t("Nenhuma ação ligada.")}</span>
-            ) : interfaceNova ? (
+            ) : (
               <ol className="mt-1 space-y-2" data-resumo-das-acoes="">
                 {percurso.acoes.map((c, i) => {
                   if (c.data.kind !== "acao") return null;
@@ -833,23 +831,10 @@ export function ResumoDaAutomacao({
                   );
                 })}
               </ol>
-            ) : (
-              <ol className="list-decimal space-y-0.5 pl-5 text-text">
-                {percurso.acoes.map((c) => (
-                  <li key={c.id}>{c.data.kind === "acao" ? tituloDaAcao(c.data.acao) : ""}</li>
-                ))}
-              </ol>
             )}
           </dd>
         </div>
       </dl>
-      {!interfaceNova && (
-        <p className="rounded-md border border-border bg-muted p-3 text-xs text-text-muted">
-          {t(
-            "O desenho vira a mesma regra que o editor em lista grava: o gatilho, as condições e as ações na ordem das ligações. A posição das caixas não é gravada; ao abrir, o designer organiza sozinho.",
-          )}
-        </p>
-      )}
       {nova ? <p className="text-xs text-text-muted">{t("A automação nasce pausada. Revise e ligue quando estiver pronta.")}</p> : null}
       <p className="text-xs text-text-muted">
         {t("Clique numa caixa para configurar. Na paleta, clicar põe a caixa logo depois da selecionada, já ligada.")}

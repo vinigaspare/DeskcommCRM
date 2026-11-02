@@ -74,7 +74,7 @@ window.HTMLElement.prototype.setPointerCapture = vi.fn();
 window.HTMLElement.prototype.releasePointerCapture = vi.fn();
 
 const etapasDoSeletor = [
-  { id: "s-novo", name: "Novo Lead" },
+  { id: "s-novo", name: "Novo negócio" },
   { id: "s-neg", name: "Negociando" },
   { id: "s-perdeu", name: "Perdemos" },
 ];
@@ -90,10 +90,10 @@ describe("dossiê — o seletor Etapa do funil", () => {
     montarSeletor();
     const user = userEvent.setup();
     const seletor = screen.getByRole("combobox", { name: "Etapa do funil" });
-    expect(seletor.textContent).toContain("Novo Lead");
+    expect(seletor.textContent).toContain("Novo negócio");
     await user.click(seletor);
     const opcoes = (await screen.findAllByRole("option")).map((o) => o.textContent);
-    expect(opcoes).toEqual(["Novo Lead", "Negociando", "Perdemos"]);
+    expect(opcoes).toEqual(["Novo negócio", "Negociando", "Perdemos"]);
   });
 
   it("escolher outra etapa — inclusive a de perda — pede o movimento a quem chama, com o id da etapa", async () => {
@@ -110,14 +110,14 @@ describe("dossiê — o seletor Etapa do funil", () => {
     const onMudar = montarSeletor();
     const user = userEvent.setup();
     await user.click(screen.getByRole("combobox", { name: "Etapa do funil" }));
-    await user.click(await screen.findByRole("option", { name: "Novo Lead" }));
+    await user.click(await screen.findByRole("option", { name: "Novo negócio" }));
     expect(onMudar).not.toHaveBeenCalled();
   });
 
   it("sem permissão de mover, fica o texto da etapa — sem seletor que recusaria no clique", () => {
     montarSeletor({ podeMover: false });
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(screen.getByText("Novo Lead")).toBeInTheDocument();
+    expect(screen.getByText("Novo negócio")).toBeInTheDocument();
   });
 
   it("sem a lista de etapas, também fica o texto", () => {

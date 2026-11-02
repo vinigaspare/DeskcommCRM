@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { test, expect, type Page, type TestInfo } from "./helpers/test";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { trocarIdiomaPelaTela } from "./helpers/idioma";
+import { abrirMaisAcoes } from "./helpers/mais-acoes";
 const credentials = credenciaisSupabaseDeTeste();
 const db = createClient(credentials.url, credentials.serviceRole, { auth: { persistSession: false } });
 const password = `Local-${randomUUID()}!`;
@@ -89,8 +90,8 @@ test("agent abre contexto, volta ainda aberto, resolve e reabre; RLS e menu ocul
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await login(page, "agent"); await central(page);
-  const navigation = page.getByRole("navigation", { name: "Navegação principal" });
-  await expect(navigation.getByRole("link", { name: "Inbox", exact: true })).toHaveCount(0);
+  // 2.2 do pós-virada: o menu novo não leva a /app/inbox para quem não atende.
+  await expect(page.locator('nav a[href="/app/inbox"]')).toHaveCount(0);
   for (const prefix of ["Conversa", "Negócio"]) {
     await expect(row(page, `${prefix} própria`).getByRole("link")).toBeVisible();
     await expect(row(page, `${prefix} sem responsável`).getByRole("link")).toBeVisible();
@@ -205,6 +206,7 @@ test("devolver ao automático recusa colega e respeita o CAS real do banco", asy
     await login(page, "agent");
     await page.goto(`/app/inbox/${conversa}`);
     const resposta = page.waitForResponse(r => r.url().endsWith(`/conversations/${conversa}/reactivate-bot`) && r.request().method() === "POST");
+    await abrirMaisAcoes(page);
     await page.getByTestId("devolver-ao-automatico").click();
     expect((await resposta).status()).toBe(403);
     await expect(page.getByText("Esta conversa é de outro atendente. Peça a um gerente ou assuma a conversa.")).toBeVisible();
@@ -216,6 +218,7 @@ test("devolver ao automático recusa colega e respeita o CAS real do banco", asy
     await login(propria, "other");
     await propria.goto(`/app/inbox/${conversa}`);
     const devolvida = propria.waitForResponse(r => r.url().endsWith(`/conversations/${conversa}/reactivate-bot`) && r.request().method() === "POST");
+    await abrirMaisAcoes(propria);
     await propria.getByTestId("devolver-ao-automatico").click();
     expect((await devolvida).status()).toBe(200);
     await expect.poll(estado).toMatchObject({ assigned_to_user_id: null, assignee_kind: "ai", bot_silenced_until: null });

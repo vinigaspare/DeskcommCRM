@@ -29,6 +29,19 @@ import { test, expect, type Page } from "./helpers/test";
 
 import { loginComoAdmin, lerCreds, type CredsE2E } from "./helpers/login-admin";
 
+/** O primeiro passo do agente novo: nome e o que o negócio faz. */
+async function preencherONegocio(page: Page, nome: string): Promise<void> {
+  await page.locator("#name").fill(nome);
+  await page
+    .locator('[data-passo-do-agente="negocio"]')
+    .filter({ hasText: "As instruções dele" })
+    .locator("textarea")
+    .first()
+    .fill(
+      "Você é a recepção de uma clínica odontológica. Atenda com educação, responda dúvidas sobre horários e ajude a marcar consulta.",
+    );
+}
+
 const EVIDENCIA = path.join(process.cwd(), "evidence", "ia-360-w1");
 
 let creds: CredsE2E = lerCreds();
@@ -50,8 +63,16 @@ test.describe("Criar um agente pela tela", () => {
     await page.goto("/app/ai/agents/new");
     await expect(page.getByRole("heading", { name: /novo agent/i })).toBeVisible();
 
-    // O botão nasce bloqueado: a tela não deixa criar um agente pela metade.
-    const criar = page.getByRole("button", { name: /criar agent/i });
+    // Passo 2.2 do pós-virada: criar vai em passos (o negócio, o que pode
+    // fazer, onde atende). O primeiro passo não deixa seguir pela metade.
+    await expect(page.getByRole("button", { name: "Continuar" })).toBeDisabled();
+    await preencherONegocio(page, `Agente ${Date.now()}`);
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Continuar" }).click();
+
+    // No passo de onde atende, o botão de criar nasce bloqueado: a tela não
+    // deixa criar um agente pela metade.
+    const criar = page.getByRole("button", { name: "Criar e testar" });
     await expect(criar).toBeDisabled();
 
     // E ela diz o que falta — as exigências que o servidor também impõe.
@@ -84,13 +105,14 @@ test.describe("Criar um agente pela tela", () => {
     await page.goto("/app/ai/agents/new");
     const nome = `Recepção da Clínica ${Date.now()}`;
 
-    await page.locator("#name").fill(nome);
-    await page
-      .locator("textarea")
-      .first()
-      .fill(
-        "Você é a recepção de uma clínica odontológica. Atenda com educação, responda dúvidas sobre horários e ajude a marcar consulta.",
-      );
+    await preencherONegocio(page, nome);
+    await page.getByRole("button", { name: "Continuar" }).click();
+
+    // Liga uma jornada de trabalho — o caminho que a W1 entregou.
+    await page.getByTestId("switch-pacote-atender").click();
+    await expect(page.getByTestId("pacote-atender")).toHaveAttribute("data-estado", "ligado");
+    const ligadas = await page.getByTestId("consumo-teto").textContent();
+    await page.getByRole("button", { name: "Continuar" }).click();
 
     // Os três campos que a tela exige. São comboboxes do Radix, NÃO `<select>`
     // nativo: não existe `<option>` no DOM até o menu abrir, e procurar por
@@ -107,23 +129,19 @@ test.describe("Criar um agente pela tela", () => {
       await expect(gatilho).not.toContainText(/^Selecione/);
     }
 
-    // Liga uma jornada de trabalho — o caminho que a W1 entregou.
-    await page.getByTestId("switch-pacote-atender").click();
-    await expect(page.getByTestId("pacote-atender")).toHaveAttribute("data-estado", "ligado");
-    const ligadas = await page.getByTestId("consumo-teto").textContent();
-
     await page.screenshot({
       path: path.join(EVIDENCIA, "w1-nova-02-preenchido.png"),
       fullPage: true,
     });
 
-    const criar = page.getByRole("button", { name: /criar agent/i });
+    const criar = page.getByRole("button", { name: "Criar e testar" });
     await expect(criar).toBeEnabled();
     await criar.click();
 
-    // Nasceu: a tela navega para o agente criado.
+    // Nasceu: a tela navega para o agente criado, na aba de teste.
     await page.waitForURL(/\/app\/ai\/agents\/[0-9a-f-]{36}/, { timeout: 30_000 });
     await expect(page.getByText(nome).first()).toBeVisible();
+    await page.getByRole("tab", { name: "Configuração" }).click();
 
     // E as capacidades que liguei ANTES de criar sobreviveram ao nascimento —
     // é aqui que uma tela de criação costuma perder metade do formulário.

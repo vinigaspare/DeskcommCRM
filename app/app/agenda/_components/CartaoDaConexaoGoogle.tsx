@@ -7,7 +7,6 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 
 import { GoogleLogo } from "@/lib/ui/icons";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 
 /**
  * O cartão da agenda conectada — e o caso que importa é o de quem NÃO tem.
@@ -28,7 +27,6 @@ import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
  */
 export function CartaoDaConexaoGoogle({
   configurado,
-  falta,
   contaConectada,
   enderecoDeRetorno,
   linkDeConfiguracao,
@@ -40,7 +38,7 @@ export function CartaoDaConexaoGoogle({
    * resto, nomear a tela seria oferecer uma porta que dá em `notFound()`.
    */
   linkDeConfiguracao?: string;
-  /** O que falta, PELO NOME — para a tela dizer em vez de só esconder o botão. */
+  /** O que falta, pelo nome. A faixa de uma linha (passo 1.2) não mostra mais o nome da variável; fica no contrato para quem chama. */
   falta: string[];
   contaConectada?: string | null;
   /** O endereço EXATO que o Google exige registrado. Ver o bloco no JSX. */
@@ -48,13 +46,12 @@ export function CartaoDaConexaoGoogle({
 }) {
   const t = useT();
   const router = useRouter();
-  const interfaceNova = useInterfaceNova();
   const [desconectando, setDesconectando] = React.useState(false);
 
-  // NAUTILUS (passo 1.2 do pós-virada): na interface nova a faixa do Google
-  // ocupa uma linha. O que falta na instalação fica atrás de "Ver detalhes":
-  // é recado para quem instalou, não para quem abre a Agenda todo dia.
-  if (!configurado && interfaceNova) {
+  // NAUTILUS (passo 1.2 do pós-virada): a faixa do Google ocupa uma linha. O
+  // que falta na instalação fica atrás de "Ver detalhes": é recado para quem
+  // instalou, não para quem abre a Agenda todo dia.
+  if (!configurado) {
     return (
       <details
         data-testid="google-nao-configurado"
@@ -102,75 +99,6 @@ export function CartaoDaConexaoGoogle({
     );
   }
 
-  if (!configurado) {
-    return (
-      <div
-        data-testid="google-nao-configurado"
-        className="rounded-lg border border-border bg-surface-elevated/50 p-3"
-      >
-        <p className="text-sm font-medium text-text">{t("Sincronizar com o Google ainda não está disponível")}</p>
-        {/*
-          DUAS FRASES, porque são duas pessoas.
-          
-          Quem administra a instalação PODE resolver, e para essa pessoa nomear
-          variáveis de ambiente é pior que inútil: elas não são mais o caminho —
-          a credencial se cadastra pela tela desde a migration 0201. Para quem
-          não administra, o texto continua o de antes: dizer o que falta sem
-          oferecer uma porta que dá em `notFound()`.
-        */}
-        {linkDeConfiguracao ? (
-          <p className="mt-1 text-xs leading-4 text-text-muted">
-            {t("Falta cadastrar o aplicativo do Google desta instalação. Leva um minuto e você faz por aqui mesmo.")}
-          </p>
-        ) : (
-          <p className="mt-1 text-xs leading-4 text-text-muted">
-            {t("Esta instalação não tem as credenciais do Google cadastradas — não é nada que você tenha feito. Quem instalou o sistema precisa configurar")}
-            {falta.length > 0 ? (
-              <>
-                {" "}
-                <span data-testid="o-que-falta" className="font-mono text-[11px]">
-                  {falta.join(` ${t("e")} `)}
-                </span>
-              </>
-            ) : (
-              ` ${t("as credenciais")}`
-            )}
-          </p>
-        )}
-        {linkDeConfiguracao ? (
-          <a
-            href={linkDeConfiguracao}
-            data-testid="ir-configurar-google"
-            className="mt-2 inline-block text-xs font-medium text-accent underline underline-offset-2 hover:text-accent-strong"
-          >
-            {t("Cadastrar as credenciais do Google")}
-          </a>
-        ) : null}
-        {enderecoDeRetorno ? (
-          <p className="mt-2 text-xs leading-4 text-text-muted">
-            {/* ⚠️ ESTE BLOCO EXISTE PORQUE A AUSÊNCIA DELE JÁ CUSTOU UMA SESSÃO.
-                O Google compara o endereço de retorno BYTE A BYTE, e recusa com
-                `redirect_uri_mismatch` — um erro que aponta para o Google e não
-                para a divergência. Quem cria a credencial no console registra o
-                endereço do app (`http://.../`) e não o da ROTA, porque nada no
-                produto dizia qual é. Agora diz, e dá para copiar. */}
-            {t("E, no console do Google, registrar este endereço de retorno —")}{" "}
-            <span className="font-medium">{t("exatamente assim")}</span>:{" "}
-            <code
-              data-testid="endereco-de-retorno"
-              className="select-all break-all font-mono text-[11px] text-text"
-            >
-              {enderecoDeRetorno}
-            </code>
-          </p>
-        ) : null}
-        <p className="mt-2 text-xs leading-4 text-text-muted">
-          {t("Até lá a agenda funciona normalmente, só não troca compromissos com o Google.")}
-        </p>
-      </div>
-    );
-  }
-
   if (contaConectada) {
     return (
       <div
@@ -207,33 +135,17 @@ export function CartaoDaConexaoGoogle({
     );
   }
 
-  if (interfaceNova) {
-    return (
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
-        <GoogleLogo size={16} weight="bold" className="shrink-0 text-text-muted" aria-hidden />
-        <p className="min-w-0 flex-1 truncate text-sm text-text-muted">
-          <span className="sm:hidden">{t("Agenda do Google")}</span>
-          <span className="hidden sm:inline">
-            {t("Conecte a agenda do Google para ver aqui o que já está marcado lá e mandar para lá o que for marcado aqui.")}
-          </span>
-        </p>
-        <Button variant="outline" size="sm" data-testid="conectar-google" className="shrink-0" asChild>
-          <a href="/api/v1/agenda/google/connect">{t("Conectar Google")}</a>
-        </Button>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3">
-      <p className="min-w-0 flex-1 text-sm text-text-muted">
-        {t("Conecte sua agenda do Google para ver aqui o que já está marcado lá — e enviar para lá o que for marcado aqui.")}
+    <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+      <GoogleLogo size={16} weight="bold" className="shrink-0 text-text-muted" aria-hidden />
+      <p className="min-w-0 flex-1 truncate text-sm text-text-muted">
+        <span className="sm:hidden">{t("Agenda do Google")}</span>
+        <span className="hidden sm:inline">
+          {t("Conecte a agenda do Google para ver aqui o que já está marcado lá e mandar para lá o que for marcado aqui.")}
+        </span>
       </p>
-      <Button variant="outline" size="sm" data-testid="conectar-google" asChild>
-        <a href="/api/v1/agenda/google/connect">
-          <GoogleLogo size={16} weight="bold" aria-hidden />
-          <span>{t("Conectar Google")}</span>
-        </a>
+      <Button variant="outline" size="sm" data-testid="conectar-google" className="shrink-0" asChild>
+        <a href="/api/v1/agenda/google/connect">{t("Conectar Google")}</a>
       </Button>
     </div>
   );

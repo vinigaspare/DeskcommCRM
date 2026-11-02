@@ -13,7 +13,6 @@
  * olha.
  */
 import { useT } from "@/hooks/i18n/useT";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 import { Skeleton } from "@/components/ui/skeleton";
 import { rotuloDoMotivoDePerda } from "@/lib/schemas/leads";
 import { SEM_CATEGORIA, SEM_ETAPA, SEM_MOEDA, SEM_MOTIVO } from "@/lib/metrics/perdas";
@@ -82,14 +81,9 @@ function Bloco({
 export function PerdasPanel() {
   const t = useT();
   const { data, isLoading, isError } = usePerdasMetrics();
-  const interfaceNova = useInterfaceNova();
   if (isLoading)
-    // Nautilus (Etapa 15): esqueleto do tamanho do painel na interface nova.
-    return interfaceNova ? (
-      <Skeleton className="h-72 w-full" role="status" aria-busy="true" aria-label={t("Carregando…")} />
-    ) : (
-      <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
-    );
+    // Nautilus (Etapa 15): esqueleto do tamanho do painel.
+    return <Skeleton className="h-72 w-full" role="status" aria-busy="true" aria-label={t("Carregando…")} />;
   if (isError || !data)
     return <p className="text-sm text-destructive">{t("Erro ao carregar o relatório de perdas.")}</p>;
 

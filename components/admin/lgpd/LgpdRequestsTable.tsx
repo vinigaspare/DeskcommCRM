@@ -50,7 +50,7 @@ function relativeDate(iso: string, locale: Locale): string {
 const TYPE_LABELS: Record<AdminLgpdRequestType, string> = {
   redact: "Anonimização cliente",
   data_request: "Solicitação de dados",
-  store_redact: "Anonimização tenant",
+  store_redact: "Anonimizar empresa",
 };
 
 const STATUS_LABELS: Record<AdminLgpdStatus, string> = {

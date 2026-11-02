@@ -5,7 +5,7 @@
  * (`OPERADORES_SEM_VALOR`, #2727). Estes casos trancam os dois lugares em que o
  * desenho ainda pedia o valor, medidos na prova pela tela do PR #2858:
  *  1. o painel da caixa de condições desenhava o campo de valor;
- *  2. a frase da caixa montava o trecho `“valor”` — « Nome do lead está vazio “” ».
+ *  2. a frase da caixa montava o trecho `“valor”` — « Nome do contato está vazio “” ».
  *
  * A régua é o CAMPO e a FRASE do componente de verdade: se o campo voltar, o
  * caso fica vermelho pelo motivo certo (o valor reaparece), e não por markup.
@@ -39,7 +39,7 @@ import { PainelDasCondicoes } from "./PainelDaCaixa";
 
 const EVENTO = "lead.created";
 /** Campo curado do gatilho (`CURATED_FIELDS["lead.created"]`): rótulo conhecido. */
-const CAMPO = { field: "lead.title", rotulo: "Nome do lead" };
+const CAMPO = { field: "lead.title", rotulo: "Nome do contato" };
 
 function painel(linhas: LinhaDeCondicao[]) {
   return render(
@@ -76,7 +76,7 @@ function cartao(dados: DadosNaTela) {
   );
 }
 
-const frase = () => screen.getByText(/Nome do lead/).textContent;
+const frase = () => screen.getByText(/Nome do contato/).textContent;
 
 describe("painel da caixa — operador sem valor não pede valor", () => {
   it.each(["is_empty", "is_not_empty"] as const)("não desenha o campo de valor em %s", (op) => {
@@ -121,7 +121,7 @@ describe("frase da caixa — operador sem valor não carrega trecho de valor", (
 });
 
 describe("painel do grupo preservado — o campo aparece pelo rótulo, não pela chave", () => {
-  it("mostra « Nome do lead », e não « lead.title », nas condições do grupo", () => {
+  it("mostra « Nome do contato », e não « lead.title », nas condições do grupo", () => {
     const linhas: LinhaDeCondicao[] = [
       { field: CAMPO.field, op: "contains", value: "A" },
       { field: CAMPO.field, op: "contains", value: "B" },

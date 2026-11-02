@@ -17,7 +17,6 @@ import { OwnerBadge } from "./OwnerBadge";
 import { ContatoNoCard } from "./ContatoNoCard";
 import { ArquivosNoCard } from "./ArquivosNoCard";
 import { TarefasNoCard } from "./TarefasNoCard";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 
 /** Os dois gestos de seleção que o card sabe relatar. */
 export type GestoDeSelecao = "alterna" | "intervalo";
@@ -88,9 +87,8 @@ export function KanbanCard({
   onMoverPara,
 }: KanbanCardProps) {
   const t = useT();
-  // Nautilus: o cartão da interface nova (Etapa 7) troca o traço por "Sem valor"
-  // e tira do rodapé o nome da etapa, que a coluna já mostra.
-  const interfaceNova = useInterfaceNova();
+  // Nautilus: o cartão (Etapa 7) diz "Sem valor" no lugar do traço e tira do
+  // rodapé o nome da etapa, que a coluna já mostra.
   const value = formatValor(card.valueCents, card.currency);
   /**
    * A MENSALIDADE, ao lado do valor único (fatia 1 da #3602): o card escreve
@@ -290,7 +288,7 @@ export function KanbanCard({
                 {recorrente}
               </span>
             )}
-            {!value && !recorrente && (interfaceNova ? t("Sem valor") : "—")}
+            {!value && !recorrente && t("Sem valor")}
           </p>
 
           {/* ③ a linha do agente — um slot, três estados, nunca três blocos. */}
@@ -362,16 +360,9 @@ export function KanbanCard({
               <TarefasNoCard tarefas={lead.tarefas} />
             </div>
             <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-text-muted">
-              {interfaceNova
-                ? // Nautilus (interface nova): a coluna já diz a etapa; o rodapé
-                  // diz só há quanto tempo o negócio está nela, sem disputar
-                  // espaço com o nome do dono.
-                  state.showStageAge && age
-                  ? age
-                  : null
-                : state.showStageAge && age
-                  ? `${age} ${t("em")} ${card.stageName}`
-                  : `${t("em")} ${card.stageName}`}
+              {/* Nautilus: a coluna já diz a etapa; o rodapé diz só há quanto
+                  tempo o negócio está nela, sem disputar espaço com o nome do dono. */}
+              {state.showStageAge && age ? age : null}
             </span>
           </div>
         </div>

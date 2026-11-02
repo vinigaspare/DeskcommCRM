@@ -140,8 +140,8 @@ describe("D1 — Novo Lead reaberto sem recarregar nasce sem a mensalidade do an
     await user.type(screen.getByLabelText("Título"), "Plano clínica");
     await user.type(screen.getByLabelText(/^Valor recorrente \(mensal\)/), "500");
     await user.type(screen.getByLabelText("Duração (meses)"), "12");
-    await user.click(screen.getByRole("button", { name: "Criar lead" }));
-    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Lead criado"));
+    await user.click(screen.getByRole("button", { name: "Criar negócio" }));
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Negócio criado"));
     await waitFor(() => expect(screen.queryByLabelText("Título")).not.toBeInTheDocument());
 
     await user.click(screen.getByRole("button", { name: "reabrir" }));

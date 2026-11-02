@@ -12,7 +12,7 @@ import { join } from "node:path";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { comInterfaceNova, interfaceNovaLigada } from "./interface-nova";
+import { comInterfaceNova } from "./interface-nova";
 
 const h = vi.hoisted(() => ({
   inseridas: [] as Record<string, unknown>[],
@@ -56,7 +56,7 @@ describe("comInterfaceNova", () => {
       provisioning: { integration: "x" },
       interface_nova: true,
     });
-    expect(interfaceNovaLigada(comInterfaceNova({ interface_nova: false }))).toBe(true);
+    expect(comInterfaceNova({ interface_nova: false }).interface_nova).toBe(true);
   });
 });
 
@@ -68,7 +68,7 @@ describe("empresa criada pelo cadastro abre na interface nova", () => {
       user_metadata: { org_name: "Clínica Sorriso" },
     } as Parameters<typeof ensureTenantForUser>[0]);
     const org = h.inseridas.find((l) => l.tabela === "organizations");
-    expect(interfaceNovaLigada(org?.settings)).toBe(true);
+    expect((org?.settings as { interface_nova?: unknown } | undefined)?.interface_nova).toBe(true);
   });
 
   it("o plano escolhido no cadastro continua gravado junto", async () => {

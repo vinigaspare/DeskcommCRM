@@ -18,7 +18,6 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { ehOperante, tipoDaSuspensao } from "@/lib/organizacao/operante";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { MarcadorDaInterfaceNova } from "@/components/nautilus/MarcadorDaInterfaceNova";
 
 export const dynamic = "force-dynamic";
 
@@ -103,7 +102,6 @@ export default async function AccountSuspendedPage({
   return (
     <IdiomaProvider locale={idioma}>
       <main className="flex min-h-screen flex-col items-center gap-8 p-4 sm:p-8">
-        <MarcadorDaInterfaceNova />
         <Card className="w-full max-w-md space-y-4 p-8 text-center">
           <h1 className="text-2xl font-semibold">{t("Conta suspensa")}</h1>
           {/* Quem participa de várias empresas precisa saber QUAL parou. Dado, não interface: sem t(). */}

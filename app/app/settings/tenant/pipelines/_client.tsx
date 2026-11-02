@@ -1059,7 +1059,7 @@ function PipelineEditor({
           `sem_funil_de_entrada`. */}
       {(pipeline.is_default === true || pipeline.is_client_pipeline === true) && (
       <div className="space-y-1">
-        <Label className="text-xs">{t("Novas conversas do Inbox entram em…")}</Label>
+        <Label className="text-xs">{t("Novas conversas entram em…")}</Label>
         <Select
           value={entradaLigada && entradaEtapaId ? entradaEtapaId : ENTRADA_DO_INBOX_PADRAO}
           onValueChange={(valor) => {
@@ -1074,7 +1074,7 @@ function PipelineEditor({
           }}
         >
           <SelectTrigger
-            aria-label={t("Etapa de entrada das conversas do Inbox")}
+            aria-label={t("Etapa de entrada das conversas novas")}
             className="h-8 w-72 text-xs"
           >
             <SelectValue />
@@ -1107,7 +1107,7 @@ function PipelineEditor({
             já decide isso (e loga `logger.warn`); o que faltava era quem
             configurou FICAR SABENDO. */}
         {escolhaPerdida && (
-          <p role="alert" className="text-xs font-medium text-amber-600 dark:text-amber-400">
+          <p role="alert" className="text-xs font-medium text-warning">
             {etapaDeclarada === null
               ? t(
                   "Nenhuma etapa escolhida: as conversas novas estão entrando na primeira etapa do funil.",
@@ -1191,7 +1191,7 @@ function PipelineEditor({
       <EditorDeAtalhos valor={atalhos} onChange={setAtalhos} />
 
       <div className="space-y-2">
-        <Label className="text-xs">{t("Campos do lead neste funil")}</Label>
+        <Label className="text-xs">{t("Campos do negócio neste funil")}</Label>
         <p className="text-xs text-muted-foreground">
           {t("Aparecem no dossiê do negócio. No follow-up, você escolhe em qual campo gravar a resposta.")}
         </p>

@@ -128,9 +128,11 @@ test.describe("designer de automações", () => {
     try {
       await login(page, creds.users.manager!.email);
 
-      // ── A porta: aba Automações → "Montar no designer" ───────────────────
+      // ── A porta: aba Automações → "Criar automação" → "Em branco" ────────
+      // (2.2 do pós-virada: o botão "Montar no designer" era da interface antiga.)
       await page.goto(`${APP_URL}/app/webhooks?aba=automacoes`);
-      await page.getByRole("link", { name: "Montar no designer" }).first().click();
+      await page.getByRole("button", { name: "Criar automação" }).first().click();
+      await page.locator('[data-modelo="em-branco"]').click();
       await page.waitForURL(/\/app\/webhooks\/automacoes\/nova$/);
       await expect(page.getByTestId("caixa-gatilho")).toBeVisible();
 
@@ -146,7 +148,7 @@ test.describe("designer de automações", () => {
       await escolher(page, "O que dispara a automação", "Quando um negócio for perdido");
       await expect(page.getByTestId("paleta-create_or_move_lead")).toBeDisabled();
       await expect(page.getByTestId("paleta-assign_owner")).toBeDisabled();
-      await escolher(page, "O que dispara a automação", "Quando um lead ganhar uma tag");
+      await escolher(page, "O que dispara a automação", "Quando um negócio ganhar uma etiqueta");
       await expect(page.getByTestId("paleta-assign_owner")).toBeEnabled();
 
       // ── ENTÃO: duas ações pela paleta — cada clique entra no fim da fila ─
@@ -277,7 +279,8 @@ test.describe("designer de automações", () => {
     await login(page, creds.users.manager!.email);
 
     await page.goto(`${APP_URL}/app/webhooks?aba=automacoes`);
-    await page.getByRole("link", { name: "Montar no designer" }).first().click();
+    await page.getByRole("button", { name: "Criar automação" }).first().click();
+    await page.locator('[data-modelo="em-branco"]').click();
     await page.waitForURL(/\/app\/webhooks\/automacoes\/nova$/);
 
     // `toBeAttached`, não `toBeVisible`: no estado defeituoso as caixas ESTÃO no

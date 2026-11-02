@@ -104,7 +104,7 @@ export function AuditDetailClient({ entryId }: AuditDetailClientProps) {
       <Button asChild variant="ghost" size="sm" className="gap-1.5 -ml-2">
         <Link href="/admin/audit">
           <CaretLeft size={14} aria-hidden />
-          {t("Audit Log")}
+          {t("Histórico de ações")}
         </Link>
       </Button>
 
@@ -182,7 +182,7 @@ export function AuditDetailClient({ entryId }: AuditDetailClientProps) {
               </div>
               <Button asChild variant="outline" size="sm" className="mt-2">
                 <Link href={`/admin/tenants/${tenant.id}`}>
-                  {t("Ver tenant")}
+                  {t("Ver empresa")}
                 </Link>
               </Button>
             </div>

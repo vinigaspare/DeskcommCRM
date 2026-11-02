@@ -103,8 +103,9 @@ test.describe("J6.8 — anti-SSRF do outbound call_webhook (real, ponta a ponta)
     try {
       // --- fonte inbound (para gerar o lead que dispara a regra) ---
       await login(page, creds.users.manager!.email);
-      await page.getByRole("link", { name: "Webhooks" }).click();
-      await page.waitForURL(/\/app\/webhooks/);
+      // 2.2 do pós-virada: a tela abre nas automações; a fonte fica em "Receber dados".
+      await page.goto(`${APP_URL}/app/webhooks`);
+      await page.getByRole("tab", { name: "Receber dados" }).click();
       await page.getByRole("button", { name: /Nova fonte|Criar primeira fonte/ }).click();
       await page.locator("#src-name").fill(SOURCE_NAME);
       const dialog = page.getByRole("dialog");
@@ -123,19 +124,22 @@ test.describe("J6.8 — anti-SSRF do outbound call_webhook (real, ponta a ponta)
 
       // --- automação: gatilho lead novo → ação "Avisar outro sistema (webhook)" ---
       await page.getByRole("tab", { name: "Automações" }).click();
-      await page.getByRole("button", { name: /Nova automação|Criar primeira automação/ }).click();
+      // Passo 2.2 do pós-virada: "Criar automação" abre os modelos; o editor em
+      // lista vem por "Prefiro montar em lista".
+      await page.getByRole("button", { name: "Criar automação" }).first().click();
+      await page.getByRole("button", { name: "Prefiro montar em lista" }).click();
       const ruleSheet = page.getByRole("dialog");
       await ruleSheet.locator("#rule-name").fill(RULE_NAME);
       await ruleSheet.getByRole("combobox").first().click();
-      await page.getByRole("option", { name: "Quando entrar um contato novo (webhook)" }).click();
+      await page.getByRole("option", { name: "Quando chegar um contato pelo formulário" }).click();
       await ruleSheet.getByRole("combobox").filter({ hasText: "Adicionar ação" }).click();
-      await page.getByRole("option", { name: "Avisar outro sistema (webhook)" }).click();
+      await page.getByRole("option", { name: "Avisar outro sistema" }).click();
       await ruleSheet.getByPlaceholder("https://meusistema.com/webhook").fill(receiverUrl);
       await Promise.all([
         page.waitForResponse(
           (r) => r.url().includes("/api/v1/automation-rules") && r.request().method() === "POST",
         ),
-        page.getByRole("button", { name: "Criar automação" }).click(),
+        ruleSheet.getByRole("button", { name: "Criar automação" }).click(),
       ]);
       ruleCreated = true;
 

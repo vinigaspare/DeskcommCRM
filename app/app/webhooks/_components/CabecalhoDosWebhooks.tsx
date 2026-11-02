@@ -1,21 +1,17 @@
 "use client";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 import { useT } from "@/hooks/i18n/useT";
 
 /**
- * O título da tela. Na interface nova ela se chama "Automações" (é o que o menu
- * diz e o que a pessoa veio fazer); "Webhooks" fica para a interface antiga.
+ * O título da tela: "Automações" (é o que o menu diz e o que a pessoa veio
+ * fazer). Até o passo 2.2 do pós-virada a interface antiga dizia "Webhooks".
  */
 export function CabecalhoDosWebhooks() {
   const t = useT();
-  const interfaceNova = useInterfaceNova();
   return (
     <header>
-      <h1 className="text-2xl font-semibold tracking-tight">{interfaceNova ? t("Automações") : "Webhooks"}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t("Automações")}</h1>
       <p className="text-sm text-muted-foreground">
-        {interfaceNova
-          ? t("O que o sistema faz sozinho quando algo acontece, e os formulários de fora que trazem contatos.")
-          : t("Receba contatos de fora (landing pages, formulários) e crie automações que agem sozinhas.")}
+        {t("O que o sistema faz sozinho quando algo acontece, e os formulários de fora que trazem contatos.")}
       </p>
     </header>
   );

@@ -27,7 +27,7 @@ interface Props {
 const TYPE_LABELS: Record<LgpdRequestType, string> = {
   redact: "Anonimização cliente",
   data_request: "Solicitação de dados",
-  store_redact: "Anonimização tenant",
+  store_redact: "Anonimizar empresa",
 };
 
 const STATUS_LABELS: Record<LgpdRequestStatus, string> = {

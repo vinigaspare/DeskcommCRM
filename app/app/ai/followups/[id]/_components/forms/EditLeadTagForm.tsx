@@ -46,7 +46,7 @@ export function EditLeadTagForm({
 
   return (
     <div className="space-y-2">
-      <Label htmlFor="edit-lead-tag">{t("Tags para gravar no lead")}</Label>
+      <Label htmlFor="edit-lead-tag">{t("Etiquetas para gravar no negócio")}</Label>
       <Input
         id="edit-lead-tag"
         value={texto}
@@ -56,7 +56,7 @@ export function EditLeadTagForm({
       />
       {erro && <p className="text-xs text-error-fg">{erro}</p>}
       <p className="text-xs text-text-muted">
-        {t("Separe por vírgula. Tags que o lead já tem são mantidas e nada é apagado.")}
+        {t("Separe por vírgula. As etiquetas que o negócio já tem continuam e nada é apagado.")}
       </p>
     </div>
   );

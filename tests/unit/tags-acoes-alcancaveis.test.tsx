@@ -56,7 +56,7 @@ describe("painel de etiquetas no celular", () => {
 
   it("Leads, Conversas e Regras saem abaixo de md, cabeçalho e célula", () => {
     montar();
-    for (const nome of ["Leads", "Conversas", "Regras de agente"]) {
+    for (const nome of ["Negócios", "Conversas", "Regras de agente"]) {
       expect(screen.getByRole("columnheader", { name: nome })).toHaveClass("max-md:hidden");
     }
     const celulas = screen.getAllByRole("cell");

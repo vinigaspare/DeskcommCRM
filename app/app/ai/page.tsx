@@ -5,7 +5,6 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hubSections } from "@/lib/navigation/registry";
-import { interfaceNovaDaEmpresa } from "@/lib/nautilus/interface-nova-da-empresa";
 import { reagruparHubDaIa } from "@/lib/nautilus/hub-da-ia";
 import { TELAS_DA_INTERFACE_NOVA } from "@/lib/nautilus/menu-novo";
 
@@ -30,16 +29,14 @@ export default async function AiHubPage() {
   const isPlatformAdmin = user.is_platform_admin && !user.support;
   const modulos = await modulosLigados(createAdminClient());
 
-  // Nautilus (Etapa 9): com a interface nova o hub vira montar, acompanhar e um
-  // "Avançado" recolhido. A tela Acompanhar só entra para quem vê a de uso.
+  // Nautilus (Etapa 9): o hub vira montar, acompanhar e um "Avançado"
+  // recolhido. A tela Acompanhar só entra para quem vê a de uso.
   let secoesProntas: ReturnType<typeof reagruparHubDaIa> | undefined;
   if (activeOrg) {
-    if (await interfaceNovaDaEmpresa(activeOrg.orgId)) {
-      const secoes = hubSections("ia", isPlatformAdmin, activeOrg.role, activeOrg.interface_settings, modulos);
-      const veUso = secoes.some((s) => s.items.some((d) => d.href === "/app/ai/usage"));
-      const acompanhar = TELAS_DA_INTERFACE_NOVA.find((d) => d.href === "/app/ai/acompanhar") ?? null;
-      secoesProntas = reagruparHubDaIa(secoes, veUso ? acompanhar : null);
-    }
+    const secoes = hubSections("ia", isPlatformAdmin, activeOrg.role, activeOrg.interface_settings, modulos);
+    const veUso = secoes.some((s) => s.items.some((d) => d.href === "/app/ai/usage"));
+    const acompanhar = TELAS_DA_INTERFACE_NOVA.find((d) => d.href === "/app/ai/acompanhar") ?? null;
+    secoesProntas = reagruparHubDaIa(secoes, veUso ? acompanhar : null);
   }
 
   return (

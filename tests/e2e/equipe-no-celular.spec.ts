@@ -246,7 +246,7 @@ test.describe("cuidar da equipe pelo celular", () => {
 
     // ── Controle: no computador as colunas de contagem voltam ──────────────
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(page.getByRole("columnheader", { name: "Leads" })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Negócios" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Regras de agente" })).toBeVisible();
   });
 });

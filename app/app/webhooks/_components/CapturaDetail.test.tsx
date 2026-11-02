@@ -101,20 +101,20 @@ describe("campo já cadastrado", () => {
     abrir(captura({ servico: "projeto_customizado" }));
     expect(screen.getByText("Serviço que precisa")).toBeTruthy();
     expect(screen.queryByText("servico")).toBeNull();
-    expect(screen.queryByText("Cadastrar como campo do lead")).toBeNull();
+    expect(screen.queryByText("Cadastrar como campo do negócio")).toBeNull();
   });
 });
 
 describe("campo novo", () => {
   it("oferece cadastrar, com rótulo e tipo sugeridos pelo que chegou", () => {
     abrir(captura({ contato_email: "maria@example.com" }));
-    fireEvent.click(screen.getByText("Cadastrar como campo do lead"));
+    fireEvent.click(screen.getByText("Cadastrar como campo do negócio"));
     expect((screen.getByLabelText("Rótulo") as HTMLInputElement).value).toBe("Contato email");
   });
 
   it("o tipo sugerido usa o MESMO rótulo dos Funis (#3095)", () => {
     abrir(captura({ cidade: "Goiânia" }));
-    fireEvent.click(screen.getByText("Cadastrar como campo do lead"));
+    fireEvent.click(screen.getByText("Cadastrar como campo do negócio"));
 
     // "cidade" sugere `text`: antes da #3095 a captação dizia "Texto" e os
     // Funis diziam "Texto curto" para o mesmo tipo. As duas telas leem o mapa
@@ -124,7 +124,7 @@ describe("campo novo", () => {
 
   it("grava o que já existia MAIS o campo novo", async () => {
     abrir(captura({ cidade: "Goiânia" }));
-    fireEvent.click(screen.getByText("Cadastrar como campo do lead"));
+    fireEvent.click(screen.getByText("Cadastrar como campo do negócio"));
     fireEvent.change(screen.getByLabelText("Rótulo"), { target: { value: "Cidade" } });
     fireEvent.click(screen.getByText("Salvar"));
     await waitFor(() => expect(updatePipelineConfig).toHaveBeenCalledTimes(1));
@@ -149,7 +149,7 @@ describe("campo novo", () => {
       },
     ];
     abrir(captura({ cidade: "Goiânia" }));
-    fireEvent.click(screen.getByText("Cadastrar como campo do lead"));
+    fireEvent.click(screen.getByText("Cadastrar como campo do negócio"));
     fireEvent.click(screen.getByText("Salvar"));
     await waitFor(() => expect(updatePipelineConfig).toHaveBeenCalledTimes(1));
     const fields = vi.mocked(updatePipelineConfig).mock.calls[0]?.[1].fields ?? [];
@@ -158,7 +158,7 @@ describe("campo novo", () => {
 
   it("rótulo vazio não grava nada", async () => {
     abrir(captura({ cidade: "Goiânia" }));
-    fireEvent.click(screen.getByText("Cadastrar como campo do lead"));
+    fireEvent.click(screen.getByText("Cadastrar como campo do negócio"));
     fireEvent.change(screen.getByLabelText("Rótulo"), { target: { value: "   " } });
     fireEvent.click(screen.getByText("Salvar"));
     await new Promise((r) => setTimeout(r, 20));
@@ -169,18 +169,18 @@ describe("campo novo", () => {
 describe("quando NÃO se oferece o botão", () => {
   it("nome de campo que a API recusaria (hífen, colchete…)", () => {
     abrir(captura({ "e-mail-2": "x", "fields[x][value]": "y" }));
-    expect(screen.queryByText("Cadastrar como campo do lead")).toBeNull();
+    expect(screen.queryByText("Cadastrar como campo do negócio")).toBeNull();
   });
 
   it("funil ilegível para quem abre (sem papel de manager)", () => {
     estado.funis = [];
     abrir(captura({ cidade: "Goiânia" }));
-    expect(screen.queryByText("Cadastrar como campo do lead")).toBeNull();
+    expect(screen.queryByText("Cadastrar como campo do negócio")).toBeNull();
   });
 
   it("fonte que não existe mais", () => {
     estado.fontes = [];
     abrir(captura({ cidade: "Goiânia" }));
-    expect(screen.queryByText("Cadastrar como campo do lead")).toBeNull();
+    expect(screen.queryByText("Cadastrar como campo do negócio")).toBeNull();
   });
 });

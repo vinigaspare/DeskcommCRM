@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { MarcadorDaInterfaceNova } from "@/components/nautilus/MarcadorDaInterfaceNova";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
@@ -30,7 +29,6 @@ export default async function AdminForbiddenPage() {
   return (
     <IdiomaProvider locale={idioma}>
       <main className="flex min-h-screen items-center justify-center p-8">
-        <MarcadorDaInterfaceNova />
         <Card className="w-full max-w-lg p-8 text-center">
           <h1 className="text-2xl font-semibold">{traduzir("Acesso negado", idioma)}</h1>
           <p className="mt-3 text-sm text-muted-foreground">

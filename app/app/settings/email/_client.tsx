@@ -78,7 +78,7 @@ export function CanalDeEmailClient() {
     onSuccess: () => {
       setForm((f) => ({ ...f, senhaApp: "" }));
       void qc.invalidateQueries({ queryKey: CHAVE });
-      toast.success(t("Caixa conectada. Os e-mails que chegarem a partir de agora aparecem na Inbox."));
+      toast.success(t("Caixa conectada. Os e-mails que chegarem a partir de agora aparecem em Conversas."));
     },
   });
   const desconectar = useMutation({

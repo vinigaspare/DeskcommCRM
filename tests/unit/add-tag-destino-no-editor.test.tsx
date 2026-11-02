@@ -68,7 +68,7 @@ async function abrirDestino(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("combobox"));
   return {
     card: screen.getByRole("option", { name: "Card (comportamento atual)" }),
-    contato: screen.getByRole("option", { name: "Contato do lead" }),
+    contato: screen.getByRole("option", { name: "Contato do negócio" }),
   };
 }
 

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
@@ -60,6 +60,13 @@ describe("configuração de callbacks do editor de agentes", () => {
 
   it("expõe controles separados na tela de configuração", () => {
     renderizarEditorNovo();
+    // Criar vai em passos (Etapa 9; para todos desde o passo 2.2 do pós-virada):
+    // os retornos moram no passo "O que pode fazer".
+    fireEvent.change(document.querySelector("#name")!, { target: { value: "Recepção" } });
+    fireEvent.change(screen.getByLabelText("As instruções dele"), {
+      target: { value: "Atenda com educação e marque consultas." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
 
     expect(
       screen.getByRole("switch", {

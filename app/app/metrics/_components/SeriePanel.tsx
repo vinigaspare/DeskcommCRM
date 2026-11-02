@@ -44,7 +44,6 @@ import {
 } from "@/components/ui/table";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 import { useSerieTemporal } from "@/hooks/metrics/useSerieTemporal";
 import { granularidadeValida, type Granularidade } from "@/lib/metrics/serie-temporal";
 
@@ -66,9 +65,6 @@ export function SeriePanel() {
   const t = useT();
   const tagDoIdioma = useTagDeIdioma();
   const [granularidade, setGranularidade] = useState<Granularidade>("dia");
-  // Nautilus (Etapa 10): sem nenhum ganho, um aviso no lugar da linha reta no
-  // zero; e a tabela, que no "Dia" tem 31 linhas, fica recolhida.
-  const interfaceNova = useInterfaceNova();
   const { data, isLoading, isError } = useSerieTemporal(granularidade);
 
   if (isLoading) {
@@ -122,7 +118,9 @@ export function SeriePanel() {
         </Select>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {baldes.length === 0 || (interfaceNova && baldes.every((b) => b.ganhos === 0)) ? (
+        {/* Nautilus (Etapa 10): sem nenhum ganho, um aviso no lugar da linha reta
+            no zero; e a tabela, que no "Dia" tem 31 linhas, fica recolhida. */}
+        {baldes.length === 0 || baldes.every((b) => b.ganhos === 0) ? (
           <p className="text-sm text-muted-foreground">{t("Sem ganhos no período.")}</p>
         ) : (
           <>
@@ -196,15 +194,13 @@ export function SeriePanel() {
                   </TableBody>
                 </Table>
               );
-              return interfaceNova ? (
+              return (
                 <details className="group">
                   <summary className="min-h-11 cursor-pointer list-none py-2 text-sm font-medium text-primary hover:underline">
                     {t("Ver tabela")}
                   </summary>
                   {tabela}
                 </details>
-              ) : (
-                tabela
               );
             })()}
             {serie.truncado && (

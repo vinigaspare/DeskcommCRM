@@ -7,6 +7,10 @@
  * conversa, o tempo todo, para oferecer um gesto que o compositor já tinha como
  * botão de ícone (`DraftReplyButton`).
  *
+ * Nautilus (Etapa 6, para todos desde o passo 2.2 do pós-virada): o ícone virou
+ * uma faixa estreita com o botão escrito ("Sugerir resposta"), no mesmo lugar.
+ * Onde abaixo se lê "ícone", leia "a faixa".
+ *
  * O que este arquivo mede é o CONTRATO da faixa:
  *   (1) sem sugestão: o bloco não é montado e sobra UM botão de ícone;
  *   (2) com sugestão (preparando / para revisar / aprovada / enviando): o bloco
@@ -125,11 +129,11 @@ beforeEach(() => {
 });
 
 describe("a faixa da assistência só existe com rascunho (issue #3027)", () => {
-  it("⭐ sem rascunho: o bloco NÃO é montado e sobra UM botão de ícone", async () => {
+  it("⭐ sem rascunho: o bloco NÃO é montado e sobra UM botão, o da faixa", async () => {
     comRascunhos([]);
     renderComposer();
 
-    expect(await screen.findByLabelText("Sugerir resposta")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Sugerir resposta" })).toBeTruthy();
 
     expect(bloco(), "o bloco 'Assistência do agente' está ocupando faixa sem rascunho").toBeNull();
     expect(screen.queryByText("Assistência do agente")).toBeNull();
@@ -166,12 +170,12 @@ describe("a faixa da assistência só existe com rascunho (issue #3027)", () => 
     expect(botoesDeSugerir()).toHaveLength(1);
   });
 
-  it("CONTROLE: enviado ou descartado, o bloco sai de novo e o ícone volta", async () => {
+  it("CONTROLE: enviado ou descartado, o bloco sai de novo e a faixa volta", async () => {
     for (const status of ["sent", "dismissed", "stale"]) {
       comRascunhos([rascunho({ status })]);
       const { unmount } = renderComposer();
 
-      expect(await screen.findByLabelText("Sugerir resposta")).toBeTruthy();
+      expect(await screen.findByRole("button", { name: "Sugerir resposta" })).toBeTruthy();
       expect(bloco(), `com status ${status} o bloco continuou na tela`).toBeNull();
       expect(screen.queryByText("Assistência do agente")).toBeNull();
       expect(botoesDeSugerir()).toHaveLength(1);
@@ -207,12 +211,12 @@ describe("a faixa da assistência só existe com rascunho (issue #3027)", () => 
     expect(deps.get).not.toHaveBeenCalled();
   });
 
-  it("⭐ o clique no ícone gera pelo mesmo POST e é ele que monta o bloco", async () => {
+  it("⭐ o clique na faixa gera pelo mesmo POST e é ele que monta o bloco", async () => {
     comRascunhos([]);
     deps.post.mockResolvedValue({ data: { draft: "texto gerado" } });
     renderComposer();
 
-    const icone = await screen.findByLabelText("Sugerir resposta");
+    const icone = await screen.findByRole("button", { name: "Sugerir resposta" });
     // O bloco NÃO existe antes do clique: se existisse, este caso passaria sem
     // que a montagem do bloco dependesse do rascunho (foi o que a sabotagem de
     // 21/10/2026 mostrou — com o painel montado sempre, este caso ficava verde).
@@ -244,7 +248,7 @@ describe("a faixa da assistência só existe com rascunho (issue #3027)", () => 
         "Sugestão rejeitada. O feedback será usado na próxima sugestão.",
       ),
     );
-    expect(await screen.findByLabelText("Sugerir resposta")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Sugerir resposta" })).toBeTruthy();
     expect(bloco()).toBeNull();
     // A decisão foi o MESMO POST do bloco, com a revisão e o feedback — o
     // caminho não ganhou uma segunda rota ao trocar de superfície.

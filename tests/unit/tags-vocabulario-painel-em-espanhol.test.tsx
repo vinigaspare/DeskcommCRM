@@ -89,7 +89,7 @@ describe("painel de etiquetas com idioma espanhol", () => {
     expect(frase("Juntar vip en otra etiqueta existente:")).toBeTruthy();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Eliminar" })[0]!);
-    expect(frase("Eliminar vip de 3 contacto(s), 2 lead(s) y 1 conversación(es).")).toBeTruthy();
+    expect(frase("Eliminar vip de 3 contacto(s), 2 negocio(s) y 1 conversación(es).")).toBeTruthy();
     expect(
       frase(
         "Atención: 2 regla(s) de agente siguen escribiendo esta etiqueta. Eliminarla aquí no borra la regla: el agente volverá a crear la etiqueta en la próxima atención.",

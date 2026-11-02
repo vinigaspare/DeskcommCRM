@@ -102,7 +102,7 @@ describe("as ações de uma automação", () => {
     expect(screen.getByPlaceholderText("una contraseña solo tuya")).toBeTruthy();
     cleanup();
     render(noIdioma("es", <ActionConfigForm action={defaultActionConfig("send_email")} onChange={() => {}} />));
-    for (const nome of ["Nombre", "Teléfono", "Título del lead"]) expect(screen.getByRole("button", { name: nome })).toBeTruthy();
+    for (const nome of ["Nombre", "Teléfono", "Título del negocio"]) expect(screen.getByRole("button", { name: nome })).toBeTruthy();
   });
 
   it("em português, como antes", () => {
@@ -110,7 +110,7 @@ describe("as ações de uma automação", () => {
     expect(screen.getByPlaceholderText("boas-vindas, novo-lead")).toBeTruthy();
     cleanup();
     render(noIdioma("pt-BR", <ActionConfigForm action={defaultActionConfig("send_email")} onChange={() => {}} />));
-    for (const nome of ["Nome", "Telefone", "Título do lead"]) expect(screen.getByRole("button", { name: nome })).toBeTruthy();
+    for (const nome of ["Nome", "Telefone", "Título do negócio"]) expect(screen.getByRole("button", { name: nome })).toBeTruthy();
   });
 });
 

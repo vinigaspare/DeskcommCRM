@@ -59,7 +59,7 @@ function raizFalsa(citadas: string[], nomes: Record<string, string> = {}): strin
   mkdirSync(join(dir, "lib/navigation"), { recursive: true });
   mkdirSync(join(dir, ".agents/skills/deskcomm-operacao/references"), { recursive: true });
   const telas = [
-    { href: "/app/inbox", label: "Inbox" },
+    { href: "/app/inbox", label: "Conversas" },
     { href: "/app/radar", label: "Radar" },
     { href: "/app/agenda", label: "Agenda" },
   ];

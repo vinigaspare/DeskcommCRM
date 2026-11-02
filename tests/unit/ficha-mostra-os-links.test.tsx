@@ -22,6 +22,12 @@ import type { Contact } from "@/lib/types/contacts";
 const ORG = { orgId: "org-1", name: "Loja", role: "admin", cliente_pela_agenda: false };
 const USER = { id: "u-1", is_platform_admin: false, support: null };
 
+// Passo 2.2 do pós-virada: o Copiloto e o corpo da ficha nova aparecem sempre.
+// Não são o assunto aqui; o corpo devolve só a coluna lateral (a antiga "Visão geral").
+vi.mock("@/components/nautilus/Copiloto", () => ({ Copiloto: () => null }));
+vi.mock("@/components/nautilus/FichaUnica", () => ({
+  CorpoDaFicha: ({ lateral }: { lateral: unknown }) => lateral,
+}));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useActiveOrg: () => ORG,
   useAuth: () => ({ user: USER, activeOrg: ORG }),

@@ -8,7 +8,6 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/admin/tenants" }));
 vi.mock("@/lib/branding/contexto", () => ({ useMarcaDaInstalacao: () => ({ name: "Nautilus", logoUrl: null }) }));
 
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
-import { ProvedorDaInterfaceNova } from "@/lib/nautilus/contexto-da-interface-nova";
 
 import { AdminSidebar, secaoDoItemDoAdmin } from "./AdminSidebar";
 
@@ -17,7 +16,7 @@ describe("menu do admin em seções", () => {
     const { container } = render(<AdminSidebar userEmail="dono@exemplo.test" />);
     const secoes = [...container.querySelectorAll("[data-secao-do-admin]")].map((e) => e.getAttribute("data-secao-do-admin"));
     expect(secoes).toEqual(["Operação", "Pessoas e acesso", "Instalação"]);
-    expect(screen.getByRole("link", { name: "Tenants" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Empresas" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("item sem seção cai em Instalação", () => {
@@ -28,9 +27,7 @@ describe("menu do admin em seções", () => {
   it("com o vocabulário novo (Etapa 14), os rótulos saem em português", () => {
     render(
       <IdiomaProvider locale="pt-BR">
-        <ProvedorDaInterfaceNova ligada>
-          <AdminSidebar userEmail="dono@exemplo.test" />
-        </ProvedorDaInterfaceNova>
+        <AdminSidebar userEmail="dono@exemplo.test" />
       </IdiomaProvider>,
     );
     for (const nome of ["Painel", "Empresas", "Auditoria", "Incidentes", "Uso", "Usuários", "Administradores"]) {

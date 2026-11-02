@@ -1,6 +1,5 @@
 "use client";
 import { useT } from "@/hooks/i18n/useT";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CaretLeft, CaretRight, MagnifyingGlass } from "@/lib/ui/icons";
 import { Input } from "@/components/ui/input";
@@ -234,7 +233,6 @@ export function InboxFilters({ value, onChange }: Props) {
     const next = tabs[tabs.indexOf(value.tab) + direction];
     if (next) onChange(comAba(value, next));
   };
-  const interfaceNova = useInterfaceNova();
   const countFor: Partial<Record<InboxTab, number>> = {
     // `fila` é o nome novo; `unassigned` é o alias que a rota versionada mantém.
     // O `??` cobre a janela em que a página ainda lê um cache de react-query
@@ -692,16 +690,16 @@ export function InboxFilters({ value, onChange }: Props) {
                   className="shrink-0 gap-1 rounded-none border-b-2 border-transparent px-0 pb-2 pt-1 text-xs font-medium text-text-muted data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-text data-[state=active]:shadow-none"
                 >
                   {t(meta.label)}
-                  {typeof count === "number" && (count > 0 || interfaceNova) && (
+                  {typeof count === "number" && (
                     <span className="text-[11px] tabular-nums text-text-subtle">{count}</span>
                   )}
                   {/* Nautilus (Etapa 15): enquanto os contadores não chegam, o lugar de dois
                       dígitos fica reservado; no celular as abas quebravam linha quando o
                       número chegava, e a lista inteira pulava (CLS 0,166). Na virada, a Beta
                       (sem conversa) mostrou o avesso: o zero sumia, as abas voltavam a uma
-                      linha e a lista subia (CLS 0,126). Na interface nova o zero aparece,
-                      como nas abas da Agenda, e a altura não depende de haver conversa. */}
-                  {interfaceNova && typeof count !== "number" && (
+                      linha e a lista subia (CLS 0,126). O zero aparece, como nas abas
+                      da Agenda, e a altura não depende de haver conversa. */}
+                  {typeof count !== "number" && (
                     <span className="invisible text-[11px] tabular-nums" aria-hidden>
                       00
                     </span>

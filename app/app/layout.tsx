@@ -1,6 +1,5 @@
 import { InterfaceRefresh } from "@/hooks/auth/InterfaceRefresh";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import {
   exigirProvaDeMfa,
   isMfaEnrolled,
@@ -15,7 +14,6 @@ import { ProvedorDeCoresDasEtiquetas } from "@/components/tags/CoresDasEtiquetas
 import { AppShell } from "./_components/AppShell";
 import { EstiloDaMarcaDaOrganizacao } from "./_components/EstiloDaMarcaDaOrganizacao";
 import { EstiloDoTemaDaExtensao } from "./_components/EstiloDoTemaDaExtensao";
-import { interfaceNovaLigada } from "@/lib/nautilus/interface-nova";
 import { MfaEnrollGate } from "@/components/auth/MfaEnrollGate";
 import { cssDaMarca, ESCOPO_DA_ORGANIZACAO } from "@/lib/branding/css";
 import { cssDaExtensaoDeTema, linhaBrutaDeTema, temaAplicavel } from "@/lib/extensions/tema";
@@ -74,8 +72,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // O tema de extensão, se a organização escolheu um. `null` = quem não
   // escolheu — e aí o `EstiloDoTemaDaExtensao` não renderiza nada.
   let cssDoTemaDaExtensao: string | null = null;
-  // Nautilus: a chave da interface nova desta empresa (lib/nautilus/interface-nova.ts).
-  let interfaceNova = false;
 
   // EPIC-02: gate /app/* on completed onboarding.
   // EPIC-11: gate /app/* on org not being suspended (S-11.08).
@@ -215,8 +211,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     // instalacao.ts`), e a derivação da cor é cacheada por régua+semente em
     // `resolve.ts` — a marca custa uma consulta a cada 30s e um lookup de Map
     // por render, não uma derivação de rampa por requisição.
-    interfaceNova = interfaceNovaLigada(orgRow?.settings);
-
     const marca = resolverMarcaDaOrganizacao(
       orgRow?.settings ?? null,
       await marcaDaInstalacao(),
@@ -280,10 +274,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // não o provou nesta sessão — com ou sem política.
   await exigirProvaDeMfa();
 
-  // Read sidebar collapsed state SSR to avoid flash.
-  const store = await cookies();
-  const collapsed = store.get("sidebar_collapsed")?.value === "1";
-
   const impersonating = user.support ? {
     tenantId: user.support.organization_id, tenantName: user.support.name,
     expiresAt: user.support.expires_at, accessMode: user.support.access_mode,
@@ -298,9 +288,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <ProvedorDaOcupacaoDoRodape>
       <VoiceCallProvider>
         <AppShell
-          sidebarCollapsed={collapsed}
           podeAtender={Boolean(activeOrg && roleAtLeast(activeOrg.role, "agent"))}
-          interfaceNova={interfaceNova}
         >
           {children}
         </AppShell>
@@ -346,8 +334,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div data-marca-org="" className="contents">
         <EstiloDaMarcaDaOrganizacao css={cssDaOrganizacao} />
         <EstiloDoTemaDaExtensao css={cssDoTemaDaExtensao} />
-        {/* Nautilus: o marcador da interface nova; sem a chave, nada muda. */}
-        {interfaceNova ? <div data-interface-nova="" hidden /> : null}
         {/* As faixas medidas: a casca e o Inbox descontam a altura delas. */}
         <FaixasDeCima>
           <ImpersonateBanner impersonating={impersonating} />

@@ -142,7 +142,10 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
 
       // ── A automação, montada pela TELA, igual à do relato ────────────────
       await page.getByRole("tab", { name: "Automações" }).click();
-      await page.getByRole("button", { name: /Criar automação/ }).click();
+      // 2.2 do pós-virada: "Criar automação" abre os modelos; o editor em lista
+      // vem por "Prefiro montar em lista".
+      await page.getByRole("button", { name: /Criar automação/ }).first().click();
+      await page.getByRole("button", { name: "Prefiro montar em lista" }).click();
       await page.locator("#rule-name").fill(RULE_NAME);
 
       const editor = page.getByRole("dialog");
@@ -194,7 +197,7 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
         page.waitForResponse(
           (r) => r.url().includes("/api/v1/automation-rules") && r.request().method() === "POST",
         ),
-        page.getByRole("button", { name: "Criar automação" }).click(),
+        editor.getByRole("button", { name: "Criar automação" }).click(),
       ]);
       expect(salvo.ok()).toBeTruthy();
       ruleId = ((await salvo.json()) as { data: { id: string } }).data.id;
@@ -307,7 +310,8 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
     await login(page, creds.users.manager!.email);
     await page.goto(`${APP_URL}/app/webhooks`);
     await page.getByRole("tab", { name: "Automações" }).click();
-    await page.getByRole("button", { name: /Criar automação/ }).click();
+    await page.getByRole("button", { name: /Criar automação/ }).first().click();
+    await page.getByRole("button", { name: "Prefiro montar em lista" }).click();
 
     const editor = page.getByRole("dialog");
     await editor.getByRole("combobox").first().click();

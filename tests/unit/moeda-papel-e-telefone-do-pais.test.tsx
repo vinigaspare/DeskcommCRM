@@ -172,7 +172,7 @@ describe("1. o campo de moeda segue a moeda da organização", () => {
 
   it("ao cadastrar um campo vindo da captação, o tipo moeda é o da organização", () => {
     render(<CadastrarCampo chave="orcamento" valor={1250} tipoInicial="currency" cadastrar={async () => true} />);
-    fireEvent.click(screen.getByRole("button", { name: "Cadastrar como campo do lead" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cadastrar como campo do negócio" }));
     expect(screen.getAllByText("Moeda (EUR)").length).toBeGreaterThan(0);
     expect(screen.queryByText("Moeda (BRL)")).toBeNull();
   });

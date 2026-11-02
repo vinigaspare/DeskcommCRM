@@ -180,13 +180,13 @@ describe("painel do inbox — o botão diz o que faz (issue #908)", () => {
     get.mockResolvedValue({ data: RESPOSTA });
     renderPainel();
 
-    const botao = await screen.findByRole("button", { name: "Novo Lead" });
+    const botao = await screen.findByRole("button", { name: "Novo negócio" });
     expect(screen.queryByRole("button", { name: "Lead" })).toBeNull();
 
     // O rótulo sozinho não diz de QUEM ele é: sem o clique, trocá-lo com o do
     // editor de tags mantinha o caso verde.
     await userEvent.click(botao);
-    expect(await screen.findByRole("dialog", { name: "Novo Lead" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "Novo negócio" })).toBeTruthy();
   });
 });
 

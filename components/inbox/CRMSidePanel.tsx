@@ -55,7 +55,6 @@ import { phoneForDisplay } from "@/lib/channels/phone-variants";
 import { AtalhosDoNegocio } from "@/components/kanban/AtalhosDoCard";
 import type { AtalhoDoCard } from "@/lib/leads/atalhos-do-card";
 import { Copiloto } from "@/components/nautilus/Copiloto";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 
 interface Props {
   conversation: ConversationWithContact | null;
@@ -786,8 +785,6 @@ export function CRMSidePanel({
   const podeVerCarteira = (user.is_platform_admin && !user.support) || roleAtLeast(activeOrg?.role, "agent");
   const localeDaData = useLocaleDeData();
   const t = useT();
-  // Nautilus: com a interface nova, o Copiloto abre o painel (Etapa 6).
-  const interfaceNova = useInterfaceNova();
   const contact = conversation?.contacts ?? null;
   const contactId = contact?.id ?? null;
   const [desfechoDraft, setDesfechoDraft] = useState<DesfechoDraft | null>(null);
@@ -1077,7 +1074,7 @@ export function CRMSidePanel({
               onClick={() => setLeadDialogOpen(true)}
             >
               <Users size={12} className="mr-1" weight="regular" aria-hidden />
-              {leadDialogOpen && defaultPipeline.isLoading ? t("Carregando…") : t("Novo Lead")}
+              {leadDialogOpen && defaultPipeline.isLoading ? t("Carregando…") : t("Novo negócio")}
             </Button>
             {contactId && (
               <Button asChild size="sm" variant="ghost" className="h-11 px-2 text-xs lg:h-7">
@@ -1453,7 +1450,8 @@ export function CRMSidePanel({
           pilha do `<aside>` como ela era — o `gap-4` continua valendo entre os
           módulos, sem um `div` a mais para o layout negociar —, e o
           `data-modulo` deixa a tela e os testes nomearem o bloco. */}
-      {interfaceNova && <Copiloto conversationId={conversation.id} />}
+      {/* Nautilus (Etapa 6): o Copiloto abre o painel. */}
+      <Copiloto conversationId={conversation.id} />
 
       {modulos
         .filter((modulo) => modulo.visivel)

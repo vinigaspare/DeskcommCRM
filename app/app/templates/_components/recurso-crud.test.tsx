@@ -468,7 +468,7 @@ describe("editar e desativar pela tela (#2833)", () => {
     expect(recursosDaBarra(await listar())).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Editar resposta rápida" }));
-    fireEvent.click(screen.getByRole("switch", { name: "Mostrar na barra do Inbox" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Mostrar na barra da conversa" }));
     fireEvent.click(screen.getByRole("button", { name: /^salvar$/i }));
 
     await waitFor(() => expect(h.linhas[0]!.mostrar_na_barra).toBe(false));

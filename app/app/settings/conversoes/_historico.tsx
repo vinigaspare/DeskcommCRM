@@ -41,10 +41,10 @@ const ROTULO_DA_SITUACAO: Record<Situacao, string> = {
 };
 
 const ESTILO_DA_SITUACAO: Record<Exclude<Situacao, "todas">, string> = {
-  entregue: "border-emerald-500/40 bg-emerald-500/10",
+  entregue: "border-success/40 bg-success/10",
   falha: "border-destructive/40 bg-destructive/10",
-  aguardando: "border-sky-500/40 bg-sky-500/10",
-  nao_enviado: "border-amber-500/40 bg-amber-500/10",
+  aguardando: "border-info/40 bg-info/10",
+  nao_enviado: "border-warning/40 bg-warning/10",
 };
 
 const ROTULO_CURTO: Record<Exclude<Situacao, "todas">, string> = {

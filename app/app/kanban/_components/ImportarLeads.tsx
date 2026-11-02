@@ -97,7 +97,7 @@ export function ImportarLeads({ funis }: { funis: FunilDaLista[] }) {
       <Dialog open={aberto} onOpenChange={setAberto}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{t("Importar leads de uma planilha")}</DialogTitle>
+            <DialogTitle>{t("Importar negócios de uma planilha")}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
@@ -164,7 +164,7 @@ export function ImportarLeads({ funis }: { funis: FunilDaLista[] }) {
             {resumo ? (
               <div className="rounded-lg border p-3 text-sm" data-testid="resumo-da-importacao">
                 <p className="font-medium">
-                  {resumo.criados} {t("leads criados")} · {resumo.contatos_criados}{" "}
+                  {resumo.criados} {t("negócios criados")} · {resumo.contatos_criados}{" "}
                   {t("contatos novos")} · {resumo.total_linhas} {t("linhas na planilha")}
                 </p>
                 {resumo.colunas_ignoradas.length > 0 ? (

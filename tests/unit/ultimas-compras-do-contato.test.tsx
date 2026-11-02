@@ -31,6 +31,12 @@ import {
   type LeadGanhoRow,
 } from "@/lib/leads/compras-do-contato";
 
+// Passo 2.2 do pós-virada: o Copiloto e o corpo da ficha nova aparecem sempre.
+// Não são o assunto aqui; o corpo devolve só a coluna lateral (a antiga "Visão geral").
+vi.mock("@/components/nautilus/Copiloto", () => ({ Copiloto: () => null }));
+vi.mock("@/components/nautilus/FichaUnica", () => ({
+  CorpoDaFicha: ({ lateral }: { lateral: unknown }) => lateral,
+}));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useLocaleDeData: () => undefined }));
 

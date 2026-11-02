@@ -60,7 +60,6 @@ import { PublishConfirmDialog } from "./PublishConfirmDialog";
 import { ComandosDoCelular } from "./ComandosDoCelular";
 import { ServidorExternoNoAtendimento } from "./ServidorExternoNoAtendimento";
 import { IndicadorDePassos } from "@/components/nautilus/IndicadorDePassos";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 import {
   PASSOS_DO_AGENTE,
   PASSOS_DO_FORMULARIO,
@@ -404,11 +403,10 @@ export function AgentForm(props: Props) {
   const router = useRouter();
   const isEdit = props.mode === "edit";
   const readOnly = props.readOnly ?? false;
-  // Nautilus (Etapa 9): na interface nova, CRIAR um agente vai em passos (o
-  // negócio, o que pode fazer, onde atende); testar e ligar vêm na página dele.
-  // Editar continua a página inteira, como antes.
-  const interfaceNova = useInterfaceNova();
-  const assistente = !isEdit && interfaceNova;
+  // Nautilus (Etapa 9): CRIAR um agente vai em passos (o negócio, o que pode
+  // fazer, onde atende); testar e ligar vêm na página dele. Editar continua a
+  // página inteira.
+  const assistente = !isEdit;
   const [passo, setPasso] = React.useState<PassoDoFormulario>("negocio");
   const verNoPasso = (p: PassoDoFormulario) => !assistente || passo === p;
 
@@ -1000,7 +998,7 @@ export function AgentForm(props: Props) {
               <p className="text-xs text-destructive">{validation.credential_id}</p>
             ) : null}
             {cred && credSt && credSt !== "validated" ? (
-              <p className="text-xs text-amber-600 dark:text-amber-400">
+              <p className="text-xs text-warning">
                 {t("Credencial selecionada está com status")} {t(STATUS_LABEL[credSt])}
                 {t(". Publish bloqueado até validar.")}
               </p>

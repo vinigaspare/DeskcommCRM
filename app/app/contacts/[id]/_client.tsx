@@ -6,7 +6,6 @@ import { useT } from "@/hooks/i18n/useT";
 import { useState } from "react";
 import { format } from "date-fns";
 import { ShieldCheck, PencilSimple, LockOpen, DotsThree } from "@/lib/ui/icons";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { FichasDoModulo } from "@/components/modulos/FichasDoModulo";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
@@ -24,7 +23,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
 import { useContact } from "@/hooks/contacts/useContact";
 import { useUnblockContact } from "@/hooks/contacts/useUnblockContact";
 import {
@@ -42,7 +40,6 @@ import { useDefaultPipeline } from "@/hooks/pipelines/useDefaultPipeline";
 import { camposDoFunil, camposPorEscopo } from "@/lib/leads/campos-do-funil";
 import { canonicalTagsDoFunil } from "@/lib/contacts/etiquetas";
 import { ROLE_RANK, roleAtLeast } from "@/lib/auth/types";
-import { TimelineView } from "@/components/contacts/TimelineView";
 import { EditContactDialog } from "@/components/contacts/EditContactDialog";
 import { JuntarComOutraFicha } from "@/components/contacts/JuntarComOutraFicha";
 import { CartaoDaCarteira } from "@/components/contacts/CartaoDaCarteira";
@@ -50,9 +47,7 @@ import { AnonymizeDialog } from "@/components/contacts/AnonymizeDialog";
 import { PropostasDeDado } from "@/components/contacts/PropostasDeDado";
 import { RoteirosDoContato } from "@/components/contacts/RoteirosDoContato";
 import { UltimasComprasDoContato } from "@/components/contacts/UltimasCompras";
-import { ConversaNoDossie } from "@/components/kanban/ConversaNoDossie";
 import { CorpoDaFicha } from "@/components/nautilus/FichaUnica";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { ORIGEM_AGENDA_DO_CELULAR, origemDoContato } from "@/lib/leads/origem-do-contato";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
@@ -194,9 +189,8 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
   // efeito que o Inbox enxerga.
   const marcarSempreHumano = useMarkAlwaysHumanContact(contactId);
   const desmarcarSempreHumano = useUnmarkAlwaysHumanContact(contactId);
-  // Nautilus: com a interface nova a ficha vira uma página só (sem abas) e o
-  // topo mostra uma ação, com o resto atrás de "Mais ações" (mesma regra do Inbox).
-  const interfaceNova = useInterfaceNova();
+  // Nautilus: a ficha é uma página só (sem abas) e o topo mostra uma ação, com
+  // o resto atrás de "Mais ações" (mesma regra do Inbox).
   const [maisAcoesAbertas, setMaisAcoesAbertas] = useState(false);
 
   /*
@@ -264,12 +258,11 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
     contact.source,
   );
 
-  // O que a ficha diz da pessoa: na interface nova vai para a coluna ao lado,
-  // na antiga continua na aba "Visão geral". Um JSX só para as duas.
+  // O que a ficha diz da pessoa, na coluna ao lado.
   const visaoGeral = (
     <>
       <Card className="p-4">
-        <dl className={cn("grid grid-cols-1 gap-4 text-sm", !interfaceNova && "md:grid-cols-2")}>
+        <dl className="grid grid-cols-1 gap-4 text-sm">
           <div>
             <dt className="text-xs uppercase text-muted-foreground">{t("Nome")}</dt>
             <dd className="mt-1">{contact.name ?? "—"}</dd>
@@ -535,7 +528,7 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
         {!contact.is_anonymized && user.support?.access_mode !== "support_readonly" && (
           <div
             className="flex shrink-0 flex-wrap items-center gap-2"
-            data-acoes-recolhidas={interfaceNova && !maisAcoesAbertas ? "" : undefined}
+            data-acoes-recolhidas={!maisAcoesAbertas ? "" : undefined}
           >
             {/* O CAMINHO DE VOLTA do descadastro. Sem ele, o contato que pediu
                 para sair — ou que caiu num falso positivo — ficava preso para
@@ -690,26 +683,23 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
               <PencilSimple size={16} weight="bold" aria-hidden />
               <span>{t("Editar")}</span>
             </Button>
-            {interfaceNova && (
-              <Button
-                variant="ghost"
-                className="shrink-0"
-                data-mais-acoes=""
-                aria-expanded={maisAcoesAbertas}
-                onClick={() => setMaisAcoesAbertas((v) => !v)}
-              >
-                <DotsThree size={16} weight="bold" aria-hidden />
-                <span>{maisAcoesAbertas ? t("Menos ações") : t("Mais ações")}</span>
-              </Button>
-            )}
+            <Button
+              variant="ghost"
+              className="shrink-0"
+              data-mais-acoes=""
+              aria-expanded={maisAcoesAbertas}
+              title={maisAcoesAbertas ? t("Deixa à vista só a ação principal.") : t("Mostra as outras ações deste contato.")}
+              onClick={() => setMaisAcoesAbertas((v) => !v)}
+            >
+              <DotsThree size={16} weight="bold" aria-hidden />
+              <span>{maisAcoesAbertas ? t("Menos ações") : t("Mais ações")}</span>
+            </Button>
           </div>
         )}
       </header>
 
-      {!interfaceNova && <ConversaNoDossie conversa={contact.conversa} />}
-
-      {/* ANTES das abas, e não dentro de uma delas: é o único conteúdo desta
-          tela que PEDE uma ação. Enterrado numa aba, viraria pendência que só
+      {/* ANTES do corpo da ficha: é o único conteúdo desta tela que PEDE uma
+          ação. Enterrado lá dentro, viraria pendência que só
           quem já sabe que existe encontra — e a fila deixaria de ser fila.
           Some sozinho quando não há nada aguardando. */}
       {!contact.is_anonymized && user.support?.access_mode !== "support_readonly" && (
@@ -720,40 +710,16 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
         />
       )}
 
-      {interfaceNova ? (
-        <CorpoDaFicha
-          contactId={contactId}
-          naBaseDesde={contact.created_at}
-          lateral={
-            <>
-              {visaoGeral}
-              {isAdmin && cartaoLgpd}
-            </>
-          }
-        />
-      ) : (
-        <Tabs defaultValue="overview">
-          <TabsList>
-            <TabsTrigger value="overview">{t("Visão geral")}</TabsTrigger>
-            <TabsTrigger value="timeline">Timeline</TabsTrigger>
-            {isAdmin && <TabsTrigger value="lgpd">LGPD</TabsTrigger>}
-          </TabsList>
-
-          <TabsContent value="overview" className="mt-4">
+      <CorpoDaFicha
+        contactId={contactId}
+        naBaseDesde={contact.created_at}
+        lateral={
+          <>
             {visaoGeral}
-          </TabsContent>
-
-          <TabsContent value="timeline" className="mt-4">
-            <TimelineView contactId={contactId} />
-          </TabsContent>
-
-          {isAdmin && (
-            <TabsContent value="lgpd" className="mt-4">
-              {cartaoLgpd}
-            </TabsContent>
-          )}
-        </Tabs>
-      )}
+            {isAdmin && cartaoLgpd}
+          </>
+        }
+      />
 
       <EditContactDialog
         contact={contact}

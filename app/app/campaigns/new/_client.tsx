@@ -43,7 +43,6 @@ import { CONTEUDO_VAZIO, EditorDeEmail, conteudoPronto, type ConteudoDoEmail } f
 import { useDominiosDeEmail } from "@/hooks/email/useDominiosDeEmail";
 import { useActiveOrg } from "@/hooks/auth/AuthProvider";
 import { IndicadorDosPassos, ModelosDeCampanha, PreviaNoCelular } from "@/components/nautilus/CampanhaEmPassos";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 import {
   PASSOS_DA_CAMPANHA,
   faltaNoPasso,
@@ -89,7 +88,6 @@ export function NovaCampanha() {
   const [remetente, setRemetente] = useState("contato");
   const [nomeRemetente, setNomeRemetente] = useState("");
   const [conteudoEmail, setConteudoEmail] = useState<ConteudoDoEmail>(CONTEUDO_VAZIO);
-  const interfaceNova = useInterfaceNova();
   const [passo, setPasso] = useState<PassoDaCampanha>("publico");
   const [modeloDePartida, setModeloDePartida] = useState<string | null>(null);
   const dominios = useDominiosDeEmail(ehEmail);
@@ -163,9 +161,9 @@ export function NovaCampanha() {
     criterio: t("Escolha pelo menos um critério de público."),
     mensagem: t("Escreva a mensagem."),
   };
-  const ver = (p: PassoDaCampanha) => !interfaceNova || passo === p;
+  const ver = (p: PassoDaCampanha) => passo === p;
   const indiceDoPasso = PASSOS_DA_CAMPANHA.indexOf(passo);
-  const faltaAqui = interfaceNova ? faltaNoPasso(passo, pronto) : [];
+  const faltaAqui = faltaNoPasso(passo, pronto);
   const pendente = primeiroPassoPendente(pronto);
   const liberado = (p: PassoDaCampanha) =>
     PASSOS_DA_CAMPANHA.indexOf(p) <= PASSOS_DA_CAMPANHA.indexOf(pendente ?? "revisar");
@@ -265,11 +263,11 @@ export function NovaCampanha() {
         </p>
       </header>
 
-      {interfaceNova && <IndicadorDosPassos atual={passo} liberado={liberado} onIr={irPara} />}
+      <IndicadorDosPassos atual={passo} liberado={liberado} onIr={irPara} />
 
       <Card className="space-y-4 p-4" hidden={!ver("publico")} data-passo="publico">
         <h2 className="font-medium">{t("Informações")}</h2>
-        {interfaceNova && <ModelosDeCampanha escolhido={modeloDePartida} onEscolher={escolherModelo} />}
+        <ModelosDeCampanha escolhido={modeloDePartida} onEscolher={escolherModelo} />
         <div className="space-y-2">
           <Label htmlFor="nome">{t("Nome da campanha")}</Label>
           <Input
@@ -580,7 +578,7 @@ export function NovaCampanha() {
           </ul>
         )}
         {previa.data?.truncado && (
-          <p className="text-sm text-amber-600">
+          <p className="text-sm text-warning">
             {t(
               "O recorte bateu o teto de 20.000 negócios desta prévia — a lista pode estar incompleta. Refine o filtro para ver o todo.",
             )}
@@ -639,7 +637,7 @@ export function NovaCampanha() {
         )}
       </Card>
 
-      {interfaceNova && passo === "mensagem" && !ehEmail && !ehOficial && (
+      {passo === "mensagem" && !ehEmail && !ehOficial && (
         <Card className="space-y-3 p-4" data-passo="mensagem">
           <h2 className="font-medium">{t("Como chega no celular")}</h2>
           <PreviaNoCelular texto={texto} remetente={orgAtiva?.name ?? null} />
@@ -786,7 +784,7 @@ export function NovaCampanha() {
         </div>
       </Card>
 
-      {interfaceNova && passo === "revisar" && (
+      {passo === "revisar" && (
         <Card className="space-y-4 p-4" data-passo="revisar">
           <h2 className="font-medium">{t("Revisar")}</h2>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -820,7 +818,7 @@ export function NovaCampanha() {
         </Card>
       )}
 
-      {interfaceNova && faltaAqui.length > 0 && (
+      {faltaAqui.length > 0 && (
         <ul className="space-y-1 text-sm text-muted-foreground" data-falta-no-passo="">
           {faltaAqui.map((f) => (
             <li key={f}>{textoDaFalta[f]}</li>
@@ -828,34 +826,23 @@ export function NovaCampanha() {
         </ul>
       )}
 
-      {interfaceNova ? (
-        <div className="flex items-center justify-between gap-2">
-          <Button
-            variant="outline"
-            onClick={() => (indiceDoPasso === 0 ? router.push("/app/campaigns") : irPara(PASSOS_DA_CAMPANHA[indiceDoPasso - 1]!))}
-          >
-            {indiceDoPasso === 0 ? t("Cancelar") : t("Voltar")}
+      <div className="flex items-center justify-between gap-2">
+        <Button
+          variant="outline"
+          onClick={() => (indiceDoPasso === 0 ? router.push("/app/campaigns") : irPara(PASSOS_DA_CAMPANHA[indiceDoPasso - 1]!))}
+        >
+          {indiceDoPasso === 0 ? t("Cancelar") : t("Voltar")}
+        </Button>
+        {passo === "revisar" ? (
+          <Button disabled={!podeSalvar || criar.isPending} onClick={() => void salvar()}>
+            {criar.isPending ? t("Salvando…") : t("Salvar rascunho")}
           </Button>
-          {passo === "revisar" ? (
-            <Button disabled={!podeSalvar || criar.isPending} onClick={() => void salvar()}>
-              {criar.isPending ? t("Salvando…") : t("Salvar rascunho")}
-            </Button>
-          ) : (
-            <Button disabled={faltaAqui.length > 0} onClick={() => irPara(PASSOS_DA_CAMPANHA[indiceDoPasso + 1]!)}>
-              {t("Continuar")}
-            </Button>
-          )}
-        </div>
-      ) : (
-      <div className="flex items-center justify-end gap-2">
-        <Button variant="outline" onClick={() => router.push("/app/campaigns")}>
-          {t("Cancelar")}
-        </Button>
-        <Button disabled={!podeSalvar || criar.isPending} onClick={() => void salvar()}>
-          {criar.isPending ? t("Salvando…") : t("Salvar rascunho")}
-        </Button>
+        ) : (
+          <Button disabled={faltaAqui.length > 0} onClick={() => irPara(PASSOS_DA_CAMPANHA[indiceDoPasso + 1]!)}>
+            {t("Continuar")}
+          </Button>
+        )}
       </div>
-      )}
     </div>
   );
 }

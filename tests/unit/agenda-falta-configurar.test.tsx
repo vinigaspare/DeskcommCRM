@@ -19,7 +19,6 @@ import { HistoricoDaAgenda } from "@/components/agenda/HistoricoDaAgenda";
 import { CartaoDaConexaoGoogle } from "@/app/app/agenda/_components/CartaoDaConexaoGoogle";
 import type * as Consulta from "@/lib/agenda/consulta";
 import { lerJornadaDoBanco } from "@/lib/agenda/jornada";
-import { ProvedorDaInterfaceNova } from "@/lib/nautilus/contexto-da-interface-nova";
 
 const h = vi.hoisted(() => ({
   resposta: null as Record<string, unknown> | null,
@@ -158,12 +157,10 @@ describe("a grade mostra o caminho para configurar", () => {
 describe("celular: faixa do Google numa linha e vazio uma vez só", () => {
   it("instalação sem Google: uma linha, detalhes recolhidos, sem nome de variável", () => {
     render(
-      <ProvedorDaInterfaceNova ligada>
-        <CartaoDaConexaoGoogle
-          configurado={false}
-          falta={["GOOGLE_CALENDAR_CLIENT_ID", "GOOGLE_CALENDAR_CLIENT_SECRET"]}
-        />
-      </ProvedorDaInterfaceNova>,
+      <CartaoDaConexaoGoogle
+        configurado={false}
+        falta={["GOOGLE_CALENDAR_CLIENT_ID", "GOOGLE_CALENDAR_CLIENT_SECRET"]}
+      />,
     );
     const faixa = screen.getByTestId("google-nao-configurado");
     expect(faixa.tagName).toBe("DETAILS");
@@ -172,11 +169,7 @@ describe("celular: faixa do Google numa linha e vazio uma vez só", () => {
   });
 
   it("Google disponível e sem conta: uma linha com o botão de conectar", () => {
-    render(
-      <ProvedorDaInterfaceNova ligada>
-        <CartaoDaConexaoGoogle configurado falta={[]} contaConectada={null} />
-      </ProvedorDaInterfaceNova>,
-    );
+    render(<CartaoDaConexaoGoogle configurado falta={[]} contaConectada={null} />);
     expect(screen.getByTestId("conectar-google").textContent).toBe("Conectar Google");
     expect(screen.getByText("Agenda do Google")).toBeTruthy();
   });

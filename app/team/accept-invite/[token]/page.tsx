@@ -9,7 +9,6 @@
  *                                    membership and redirects to /app/inbox
  */
 import Link from "next/link";
-import { MarcadorDaInterfaceNova } from "@/components/nautilus/MarcadorDaInterfaceNova";
 
 import { verifyInviteToken } from "@/lib/auth/invite-token";
 import { authRateLimited, AUTH_LIMITS } from "@/lib/auth/rate-limit";
@@ -150,7 +149,6 @@ export default async function AcceptInvitePage({ params }: PageProps) {
 function Shell({ idioma, children }: { idioma: Idioma; children: React.ReactNode }) {
   return (
     <IdiomaProvider locale={idioma}>
-      <MarcadorDaInterfaceNova />
       <div className="flex min-h-screen items-center justify-center p-6">
         <div className="w-full max-w-md rounded-lg border bg-card p-8 shadow-sm">{children}</div>
       </div>

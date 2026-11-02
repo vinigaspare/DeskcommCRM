@@ -92,7 +92,7 @@ export function UsersClient() {
           value={filters.tenant_id ?? "all"}
           onValueChange={handleTenant}
         >
-          <SelectTrigger className="sm:w-52" aria-label={t("Filtrar por tenant")}>
+          <SelectTrigger className="sm:w-52" aria-label={t("Filtrar por empresa")}>
             <SelectValue placeholder="Tenant" />
           </SelectTrigger>
           <SelectContent>

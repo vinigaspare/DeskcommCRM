@@ -23,8 +23,8 @@ export type ActionType =
   | "instagram_send_dm";
 
 export const TRIGGER_LABELS: Record<TriggerEvent, string> = {
-  "lead.created": "Quando entrar um contato novo (webhook)",
-  "lead.stage_changed": "Quando um lead mudar de etapa",
+  "lead.created": "Quando chegar um contato pelo formulário",
+  "lead.stage_changed": "Quando um negócio mudar de etapa",
   // #1528 — os quatro que nascem do trigger do banco e valem para todo caminho
   // que termina num UPDATE do lead (arraste, botão, lote, IA, o mover da
   // automação). Criar já ganho/perdido ou já com dono NÃO emite: o trigger
@@ -32,15 +32,15 @@ export const TRIGGER_LABELS: Record<TriggerEvent, string> = {
   // o que quem integra escuta — não o botão que a pessoa apertou.
   "lead.won": "Quando um negócio for ganho",
   "lead.lost": "Quando um negócio for perdido",
-  "lead.reopened": "Quando um lead encerrado for reaberto",
-  "lead.assigned": "Quando o responsável do lead mudar",
+  "lead.reopened": "Quando um negócio encerrado for reaberto",
+  "lead.assigned": "Quando o responsável do negócio mudar",
   "message.received": "Quando chegar mensagem no WhatsApp",
   // A frase é do ponto de vista de quem RECEBE o aviso: a falha é do envio, e
   // é ela que manda o integrador verificar. "não for entregue" cobre os dois
   // caminhos que emitem (recusa da plataforma e pré-voo), sem prometer que a
   // causa é sempre a mesma.
   "message.failed": "Quando uma mensagem não for entregue",
-  "lead.tag_added": "Quando um lead ganhar uma tag",
+  "lead.tag_added": "Quando um negócio ganhar uma etiqueta",
   "contact.tag_added": "Quando um contato ganhar uma tag",
   // #2812 — a frase diz a TRANSIÇÃO (ficha que estava SEM número recebe um), e
   // não "contato atualizado": o que interessa a quem monta a regra é o fato
@@ -66,7 +66,7 @@ export const TRIGGER_LABELS: Record<TriggerEvent, string> = {
   // #1540 — gatilhos por TEMPO: a frase diz a DURAÇÃO, e os detalhes (N, direção,
   // funil) ficam embaixo, na configuração da regra.
   "lead.silent_for": "Quando ficar N dias sem mensagem",
-  "lead.stage_stale": "Quando um lead ficar N dias na mesma etapa",
+  "lead.stage_stale": "Quando um negócio ficar N dias na mesma etapa",
   // Nautilus (9915): os gatilhos do Instagram. Post, palavras e origem ficam
   // embaixo, na configuração do gatilho.
   "instagram.comment_received": "Comentário no Instagram",
@@ -76,7 +76,7 @@ export const TRIGGER_LABELS: Record<TriggerEvent, string> = {
 };
 
 export const ACTION_LABELS: Record<ActionType, string> = {
-  create_or_move_lead: "Criar/mover lead no funil",
+  create_or_move_lead: "Criar ou mover o negócio no funil",
   send_whatsapp_message: "Enviar mensagem no WhatsApp",
   // #2726 — mesma altura das irmãs: a frase diz o CANAL, que é o que quem
   // monta a regra escolhe. "E-mail" e não "correo": o rótulo é o do produto.
@@ -84,7 +84,7 @@ export const ACTION_LABELS: Record<ActionType, string> = {
   send_ai_message: "Mensagem escrita pela IA",
   add_tag: "Adicionar tag",
   assign_owner: "Atribuir a um atendente",
-  call_webhook: "Avisar outro sistema (webhook)",
+  call_webhook: "Avisar outro sistema",
   start_message_flow: "Iniciar fluxo de mensagem",
   // #1540 — a ação que não fala com o cliente: o lembrete é da equipe.
   create_task: "Criar tarefa interna (sem mensagem ao cliente)",

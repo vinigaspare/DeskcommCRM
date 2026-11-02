@@ -30,11 +30,9 @@ import {
 import { TRIGGER_LABELS, type TriggerEvent } from "./labels";
 import { RuleEditor } from "./RuleEditor";
 import { useT } from "@/hooks/i18n/useT";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 import { ModelosDeAutomacao } from "@/components/nautilus/ModelosDeAutomacao";
 
 const RULES_QUERY_KEY = ["automation-rules"];
-const DESIGNER_NOVA = "/app/webhooks/automacoes/nova";
 
 function triggerLabel(trigger: string, t: (texto: string) => string): string {
   return t(TRIGGER_LABELS[trigger as TriggerEvent] ?? trigger);
@@ -50,8 +48,7 @@ export function RulesTab() {
   const [editorOpen, setEditorOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<AutomationRuleRow | null>(null);
   const [deleting, setDeleting] = React.useState<AutomationRuleRow | null>(null);
-  // Nautilus: na interface nova "Nova automação" abre os modelos prontos.
-  const interfaceNova = useInterfaceNova();
+  // Nautilus: "Nova automação" abre os modelos prontos.
   const [modelosAbertos, setModelosAbertos] = React.useState(false);
 
   const rules = data?.data ?? [];
@@ -79,8 +76,8 @@ export function RulesTab() {
     setEditorOpen(true);
   };
 
-  const novaAutomacao = () => (interfaceNova ? setModelosAbertos(true) : openCreate());
-  const modelos = interfaceNova ? (
+  const novaAutomacao = () => setModelosAbertos(true);
+  const modelos = (
     <ModelosDeAutomacao
       open={modelosAbertos}
       onOpenChange={setModelosAbertos}
@@ -89,7 +86,7 @@ export function RulesTab() {
         openCreate();
       }}
     />
-  ) : null;
+  );
 
   if (isLoading) {
     return (
@@ -115,15 +112,6 @@ export function RulesTab() {
             <Button onClick={novaAutomacao}>
               <Plus /> {t("Criar automação")}
             </Button>
-            {/* Fase 1 do designer: a mesma automação, montada no canvas. É link
-                (não botão) para não colidir com quem procura "Nova automação". */}
-            {!interfaceNova && (
-              <Button asChild variant="secondary">
-                <Link href={DESIGNER_NOVA}>
-                  <FlowArrow /> {t("Montar no designer")}
-                </Link>
-              </Button>
-            )}
           </CardContent>
         </Card>
         <RuleEditor open={editorOpen} onOpenChange={setEditorOpen} rule={editing} />
@@ -135,13 +123,6 @@ export function RulesTab() {
   return (
     <div className="space-y-4 pt-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-        {!interfaceNova && (
-          <Button asChild variant="secondary" className="w-full sm:w-auto">
-            <Link href={DESIGNER_NOVA}>
-              <FlowArrow /> {t("Montar no designer")}
-            </Link>
-          </Button>
-        )}
         <Button onClick={novaAutomacao} className="w-full sm:w-auto">
           <Plus /> {t("Criar automação")}
         </Button>

@@ -4,7 +4,6 @@ import { Card } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { traduzir } from "@/lib/i18n/dicionario";
-import { MarcadorDaInterfaceNova } from "@/components/nautilus/MarcadorDaInterfaceNova";
 
 export default async function NotFound() {
   // Rota fora da árvore de `app/app/layout.tsx` — sem `IdiomaProvider`, então
@@ -20,7 +19,6 @@ export default async function NotFound() {
 
   return (
     <main className="flex min-h-screen items-center justify-center p-8">
-      <MarcadorDaInterfaceNova />
       <Card className="w-full max-w-md p-8 text-center">
         <h1 className="text-2xl font-semibold">
           {traduzir("404 — Página não encontrada", idioma)}

@@ -42,7 +42,6 @@ import { categoriaDoMotivo } from "@/lib/leads/motivos-de-perda-do-funil";
 import { ROLE_RANK, type Role } from "@/lib/auth/types";
 import { cn } from "@/lib/utils";
 import { ResumoDoFunil } from "@/components/nautilus/ResumoDoFunil";
-import { useInterfaceNova } from "@/components/nautilus/menu-novo-base";
 
 /**
  * AS TRÊS VISÕES DO FUNIL (#2770, #3172).
@@ -95,7 +94,6 @@ export function PipelinePageClient({
   etapasIniciais: Stage[];
 }) {
   const t = useT();
-  const interfaceNova = useInterfaceNova();
   /**
    * A VISÃO DO FUNIL (#2770, #3172, item 4 do CR).
    *
@@ -360,7 +358,7 @@ export function PipelinePageClient({
             disabled={etapasIniciais.length === 0}
             className="shrink-0"
           >
-            <Plus size={16} className="mr-2" /> {t("Novo Lead")}
+            <Plus size={16} className="mr-2" /> {t("Novo negócio")}
           </Button>
         </div>
       </header>
@@ -434,8 +432,8 @@ export function PipelinePageClient({
         />
       ) : (
         <>
-        {/* Nautilus (interface nova, Etapa 7): o resumo do funil inteiro em cima do quadro. */}
-        {interfaceNova && <ResumoDoFunil stages={data.stages} leads={data.leads} />}
+        {/* Nautilus (Etapa 7): o resumo do funil inteiro em cima do quadro. */}
+        <ResumoDoFunil stages={data.stages} leads={data.leads} />
         <KanbanBoard
           pipelineId={pipelineId}
           stages={data.stages}

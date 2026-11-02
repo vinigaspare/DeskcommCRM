@@ -1,22 +1,20 @@
 /**
- * NAUTILUS: A CHAVE DA INTERFACE NOVA (Etapa 2 da repaginação).
+ * NAUTILUS: A CHAVE `interface_nova` (Etapa 2 da repaginação).
  *
- * A repaginação liga empresa por empresa. A escolha mora em
- * `organizations.settings.interface_nova` e só vale `true` literal: qualquer
- * outro valor (ausente, string, objeto) deixa a empresa na interface de hoje,
- * byte a byte. O `/app/layout` emite o marcador `[data-interface-nova]` quando
- * a chave está ligada, e `app/interface-nova.css` só casa com ele.
+ * A repaginação ligou empresa por empresa pela chave
+ * `organizations.settings.interface_nova`. No passo 2.2 do pós-virada (01/11/2026)
+ * a interface antiga saiu e nenhuma tela lê mais a chave: todas abrem na nova.
+ *
+ * A chave continua sendo gravada em empresa nova, e a coluna e o
+ * `scripts/nautilus/virada.mjs` continuam no lugar, porque o plano manda tirar os
+ * dois só depois de uma semana sem uso (pendência registrada para 08/11/2026 na
+ * nota "Nautilus CRM - Plano do Pós-Virada"). Quando sair, sai esta função e o
+ * teste de `lib/nautilus/empresa-nova.test.ts` que a cobra.
  */
-export const ATRIBUTO_DA_INTERFACE_NOVA = "data-interface-nova" as const;
-
-export function interfaceNovaLigada(settings: unknown): boolean {
-  if (!settings || typeof settings !== "object" || Array.isArray(settings)) return false;
-  return (settings as { interface_nova?: unknown }).interface_nova === true;
-}
 
 /**
- * Empresa nova nasce na interface nova (passo 1.1 do pós-virada). Todo caminho
- * que cria organização passa os `settings` por aqui: cadastro, provisionamento
+ * Empresa nova nasce com a chave (passo 1.1 do pós-virada). Todo caminho que
+ * cria organização passa os `settings` por aqui: cadastro, provisionamento
  * externo, painel do dono (`lib/nautilus/empresa-nova.ts`) e instalação.
  */
 export function comInterfaceNova<T extends Record<string, unknown>>(

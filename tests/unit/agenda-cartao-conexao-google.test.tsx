@@ -77,10 +77,14 @@ describe("cartão da conexão do Google", () => {
     // Nada no produto dizia qual endereço registrar: nem tela, nem `.env.example`,
     // nem runbook. Quem cria a credencial registra o endereço do APP, que é o
     // palpite natural e está errado.
+    // Passo 1.2 do pós-virada (para todos desde o 2.2): o endereço aparece para
+    // quem pode cadastrar a credencial (vem com o link da tela de cadastro),
+    // dentro do "Ver detalhes" da faixa de uma linha.
     render(
       <CartaoDaConexaoGoogle
         configurado={false}
         falta={["GOOGLE_CALENDAR_CLIENT_ID"]}
+        linkDeConfiguracao="/admin/agenda-google"
         enderecoDeRetorno="https://crm.exemplo/api/v1/agenda/google/callback"
       />,
     );
@@ -110,7 +114,7 @@ describe("cartão da conexão do Google", () => {
     expect(screen.queryByTestId("endereco-de-retorno")).toBeNull();
   });
 
-  it("sem as credenciais da instalação: nenhum dos dois, e diz o que falta", () => {
+  it("sem as credenciais da instalação: nenhum dos dois, e diz o que fazer sem nome de variável", () => {
     render(
       <CartaoDaConexaoGoogle
         configurado={false}
@@ -120,8 +124,11 @@ describe("cartão da conexão do Google", () => {
     );
     // A ordem dos ramos importa: quem não configurou a instalação não pode ver
     // "desconectar" só porque há linha no banco.
-    expect(screen.getByTestId("google-nao-configurado")).toBeTruthy();
-    expect(screen.getByTestId("o-que-falta").textContent).toContain("GOOGLE_CALENDAR_CLIENT_ID");
+    const faixa = screen.getByTestId("google-nao-configurado");
+    // Passo 1.2 do pós-virada: o nome da variável é recado técnico; a faixa diz
+    // quem resolve ("quem instalou o sistema").
+    expect(faixa.textContent).not.toContain("GOOGLE_CALENDAR_CLIENT_ID");
+    expect(faixa.textContent).toContain("Quem instalou o sistema");
     expect(screen.queryByTestId("desconectar-google")).toBeNull();
   });
 });

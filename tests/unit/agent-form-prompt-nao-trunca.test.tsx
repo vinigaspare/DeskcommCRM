@@ -100,13 +100,15 @@ describe("editor de instruções do agente", () => {
   });
 
   it("recusa o salvamento dizendo quanto passou", () => {
+    // Criar vai em passos (Etapa 9; para todos desde o passo 2.2 do pós-virada):
+    // o passo do negócio não deixa seguir, e diz por quê enquanto o autor escreve.
     const prompt = montar();
     fireEvent.change(prompt, { target: { value: "a".repeat(20_500) } });
-    fireEvent.click(screen.getByRole("button", { name: /salvar|criar/i }));
+    expect(screen.getByRole("button", { name: "Continuar" })).toBeDisabled();
     expect(
-      screen.getByText(/corte 500 para conseguir salvar/i),
+      screen.getAllByText(/corte 500 para conseguir salvar/i).length,
       "o aviso precisa dizer QUANTO cortar — sem isso o autor corta no escuro",
-    ).toBeInTheDocument();
+    ).toBeGreaterThan(0);
   });
 
   it("mede o texto como o servidor mede, sem contar espaço de sobra", () => {
@@ -116,7 +118,6 @@ describe("editor de instruções do agente", () => {
     const prompt = montar();
     fireEvent.change(prompt, { target: { value: "a".repeat(20_000) + "\n\n   " } });
     expect(screen.getByTestId("contador-do-prompt")).toHaveTextContent("20.000/20.000");
-    fireEvent.click(screen.getByRole("button", { name: /salvar|criar/i }));
     expect(screen.queryByText(/conseguir salvar/i)).not.toBeInTheDocument();
   });
 });

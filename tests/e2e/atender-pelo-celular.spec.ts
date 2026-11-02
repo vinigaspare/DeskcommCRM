@@ -9,6 +9,7 @@ import { test, expect, type Page, type Request as PedidoDeRede, type Response as
 
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { provarTranscricaoOpenRouter } from "./helpers/openrouter-stt-real";
+import { abrirMaisAcoes } from "./helpers/mais-acoes";
 
 /**
  * ATENDER PELO CELULAR — F2 da ADR-0006, pela tela, como o atendente faz.
@@ -271,6 +272,7 @@ test.describe("atender pelo celular", () => {
       expect(r!.width, `"${nome}" com ${r!.width}px de largura`).toBeGreaterThanOrEqual(44);
     }
 
+    await abrirMaisAcoes(page);
     const fileira = await page
       .getByRole("button", { name: "Transferir", exact: true })
       .evaluate((botao) => {
@@ -304,13 +306,13 @@ test.describe("atender pelo celular", () => {
 
     await page.getByRole("button", { name: "Ficha", exact: true }).tap();
     const ficha = page.getByRole("dialog");
-    await expect(ficha.getByRole("button", { name: "Novo Lead", exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(ficha.getByRole("button", { name: "Novo negócio", exact: true })).toBeVisible({ timeout: 20_000 });
     await ficha.getByRole("button", { name: "Tags do contato", exact: true }).tap();
     await expect(ficha.getByPlaceholder("Nova tag…").first()).toBeVisible();
 
     const alvos = [
       { nome: "Tags do contato", local: ficha.getByRole("button", { name: "Tags do contato", exact: true }), largura: false },
-      { nome: "Novo Lead", local: ficha.getByRole("button", { name: "Novo Lead", exact: true }), largura: false },
+      { nome: "Novo negócio", local: ficha.getByRole("button", { name: "Novo negócio", exact: true }), largura: false },
       { nome: "Ver contato", local: ficha.getByRole("link", { name: "Ver contato" }), largura: false },
       { nome: "Adicionar tag", local: ficha.getByRole("button", { name: "Adicionar tag", exact: true }), largura: true },
       { nome: "Nova tag…", local: ficha.getByPlaceholder("Nova tag…"), largura: false },
@@ -461,6 +463,7 @@ test.describe("atender pelo celular", () => {
     await entrar(page);
     await page.goto(`/app/inbox?filter=all&id=${conversa}`);
     await esperarConversa(page);
+    await abrirMaisAcoes(page);
     await expect(page.getByRole("button", { name: "Transferir", exact: true })).toBeVisible();
 
     await page.getByLabel("Mensagem", { exact: true }).tap();

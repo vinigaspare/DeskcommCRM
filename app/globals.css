@@ -89,6 +89,12 @@
   --color-info: #4a7a93;
   --color-info-bg: rgba(74, 122, 147, 0.12);
   --color-info-fg: #355d72;
+  /* Nautilus 2.1: a cor da IA e a dos canais de terceiros viraram token (antes,
+     classe crua e hexadecimal solto no componente). */
+  --color-ia: #6a4fd6;
+  --color-canal-whatsapp: #128c4a;
+  --color-canal-instagram: #c13584;
+  --color-canal-messenger: #0866ff;
 
   /* Spacing (4-base) */
   --space-0: 0px;
@@ -299,6 +305,12 @@
   --color-info: #4a7a93;
   --color-info-bg: rgba(74, 122, 147, 0.12);
   --color-info-fg: #355d72;
+  /* Nautilus 2.1: a cor da IA e a dos canais de terceiros viraram token (antes,
+     classe crua e hexadecimal solto no componente). */
+  --color-ia: #6a4fd6;
+  --color-canal-whatsapp: #128c4a;
+  --color-canal-instagram: #c13584;
+  --color-canal-messenger: #0866ff;
   --shadow-xs: 0 1px 2px 0 rgba(20, 18, 14, 0.04);
   --shadow-sm: 0 1px 2px 0 rgba(20, 18, 14, 0.05), 0 1px 1px 0 rgba(20, 18, 14, 0.03);
   --shadow-md: 0 4px 12px -2px rgba(20, 18, 14, 0.06), 0 2px 4px -1px rgba(20, 18, 14, 0.04);
@@ -398,6 +410,10 @@
   --color-info: #7da9bf;
   --color-info-bg: rgba(125, 169, 191, 0.18);
   --color-info-fg: #9bbfd2;
+  --color-ia: #a593ff;
+  --color-canal-whatsapp: #25d366;
+  --color-canal-instagram: #f472b6;
+  --color-canal-messenger: #60a5fa;
 
   /* Shadows — heavier in dark */
   --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
@@ -519,6 +535,10 @@
   --color-info: var(--color-info);
   --color-info-bg: var(--color-info-bg);
   --color-info-fg: var(--color-info-fg);
+  --color-ia: var(--color-ia);
+  --color-canal-whatsapp: var(--color-canal-whatsapp);
+  --color-canal-instagram: var(--color-canal-instagram);
+  --color-canal-messenger: var(--color-canal-messenger);
 
   /* Aliases shadcn (consumers ainda não migrados). Espelham 1:1 o que o
      `tailwind.config.ts` mapeava — inclusive `ring`, que apontava para a

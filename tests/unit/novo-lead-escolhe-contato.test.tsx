@@ -95,7 +95,7 @@ describe("Novo Lead pelo funil — o lead nasce com contato", () => {
     await user.click(await screen.findByRole("button", { name: /Michelle/ }));
 
     await user.type(screen.getByLabelText("Título"), "Consulta trabalhista");
-    await user.click(screen.getByRole("button", { name: "Criar lead" }));
+    await user.click(screen.getByRole("button", { name: "Criar negócio" }));
 
     await waitFor(() => expect(criarLead).toHaveBeenCalledTimes(1));
     expect(criarLead.mock.calls[0]?.[0]).toMatchObject({ contact_id: MICHELLE.id });
@@ -137,7 +137,7 @@ describe("Novo Lead pelo funil — o lead nasce com contato", () => {
     );
 
     await user.type(await screen.findByLabelText("Título"), "Outro assunto");
-    await user.click(screen.getByRole("button", { name: "Criar lead" }));
+    await user.click(screen.getByRole("button", { name: "Criar negócio" }));
 
     await waitFor(() => expect(criarLead).toHaveBeenCalledTimes(1));
     expect(criarLead.mock.calls[0]?.[0]).not.toHaveProperty("contact_id");
@@ -157,7 +157,7 @@ describe("Novo Lead pelo funil — o lead nasce com contato", () => {
     expect(await screen.findByText(/não recebe WhatsApp/i)).toBeTruthy();
 
     await user.type(screen.getByLabelText("Título"), "Consulta trabalhista");
-    await user.click(screen.getByRole("button", { name: "Criar lead" }));
+    await user.click(screen.getByRole("button", { name: "Criar negócio" }));
 
     await waitFor(() => expect(criarLead).toHaveBeenCalledTimes(1));
     expect(criarLead.mock.calls[0]?.[0]).not.toHaveProperty("contact_id");

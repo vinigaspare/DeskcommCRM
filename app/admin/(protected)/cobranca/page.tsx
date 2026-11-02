@@ -80,7 +80,7 @@ export default async function CobrancaPage({ searchParams }: { searchParams: Pro
 
   const clientesDaTela =
     pagantes.length === 0 ? (
-      <p className="text-sm text-muted-foreground">{t("Nenhuma empresa paga ainda. Atribua um plano no painel da empresa, em Tenants.")}</p>
+      <p className="text-sm text-muted-foreground">{t("Nenhuma empresa paga ainda. Atribua um plano no painel da empresa, em Empresas.")}</p>
     ) : (
       <div className="overflow-x-auto">
         <table className="w-full text-sm">

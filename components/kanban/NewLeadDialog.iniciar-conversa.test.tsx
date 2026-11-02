@@ -307,9 +307,9 @@ describe("NewLeadDialog · salvar e iniciar conversa (#3483)", () => {
     montar({ contactId: CONTATO });
 
     await user.type(screen.getByLabelText("Título"), "Joana Prado");
-    await user.click(screen.getByRole("button", { name: "Criar lead" }));
+    await user.click(screen.getByRole("button", { name: "Criar negócio" }));
 
-    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Lead criado"));
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Negócio criado"));
     expect(caminhos(fetchMock)).toEqual(["/api/v1/leads"]);
     expect(pushMock).not.toHaveBeenCalled();
   });
@@ -336,7 +336,7 @@ describe("NewLeadDialog · salvar e iniciar conversa (#3483)", () => {
     await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith("Sem permissão."));
     // O negócio JÁ foi criado (a recusa é do passo seguinte) e nada é assumido:
     // o caminho novo herda a recusa do Inbox em vez de contorná-la.
-    expect(toastMock.success).toHaveBeenCalledWith("Lead criado");
+    expect(toastMock.success).toHaveBeenCalledWith("Negócio criado");
     expect(pushMock).not.toHaveBeenCalled();
   });
 });

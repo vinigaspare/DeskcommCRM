@@ -16,6 +16,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { test, expect, type Page } from "./helpers/test";
+import { abrirMaisAcoes } from "./helpers/mais-acoes";
 
 const CREDS_PATH = path.join(process.cwd(), ".e2e-creds.json");
 
@@ -70,6 +71,7 @@ test("marcar some da lista, Pessoais acha com selo, desmarcar volta sem selo", a
 
   // Marca PELA TELA, na ficha — com confirmação.
   await page.goto(`/app/contacts/${contatoId}`);
+  await abrirMaisAcoes(page);
   await expect(page.getByTestId("marcar-pessoal")).toBeVisible({ timeout: 20_000 });
   await page.getByTestId("marcar-pessoal").click();
   const dialogo = page.getByRole("alertdialog");
@@ -101,6 +103,7 @@ test("marcar some da lista, Pessoais acha com selo, desmarcar volta sem selo", a
   // Desmarca PELA TELA, na ficha.
   await page.getByText(NOME).first().click();
   await page.waitForURL(/\/app\/contacts\//, { timeout: 20_000 });
+  await abrirMaisAcoes(page);
   await expect(page.getByTestId("desmarcar-pessoal")).toBeVisible({ timeout: 20_000 });
   await page.getByTestId("desmarcar-pessoal").click();
   await expect(page.getByTestId("marcar-pessoal")).toBeVisible({ timeout: 20_000 });

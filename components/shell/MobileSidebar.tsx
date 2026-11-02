@@ -4,10 +4,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useT } from "@/hooks/i18n/useT";
-import { SidebarContent } from "@/components/shell/Sidebar";
 import { DotsThree, List } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
-import { MenuNovoNaGaveta, useInterfaceNova } from "@/components/nautilus/menu-novo-base";
+import { MenuNovoNaGaveta } from "@/components/nautilus/menu-novo-base";
 
 /**
  * A gaveta de navegação do celular.
@@ -15,7 +14,7 @@ import { MenuNovoNaGaveta, useInterfaceNova } from "@/components/nautilus/menu-n
  * ─── Por que ela tem duas aparências, e não um gatilho parametrizável ───────
  *
  * Há DOIS jeitos de abri-la: o hambúrguer da barra de cima e o "Mais" da barra
- * de abas do rodapé (`components/shell/BarraInferior.tsx`). A primeira versão
+ * de abas do rodapé (`BarraInferiorNova`, em `components/nautilus/MenuNovo.tsx`). A primeira versão
  * disto recebia o botão por prop (`gatilho: ReactNode`), e aquilo cegava o gate
  * `tests/unit/controle-decorativo.test.ts`.
  *
@@ -36,17 +35,10 @@ import { MenuNovoNaGaveta, useInterfaceNova } from "@/components/nautilus/menu-n
  * mudo é defeito que o usuário encontra antes de qualquer teste. Então o literal
  * volta para dentro do `<SheetTrigger asChild>`, onde o gate o vê, e o que varia
  * é só a aparência.
- *
- * ─── O cookie do desktop ────────────────────────────────────────────────────
- *
- * O estado "Recolher" é do sidebar desktop e persiste em cookie. No mobile a
- * navegação é uma gaveta temporária: abrir/fechar não escreve esse cookie, para
- * não trocar a preferência que a pessoa escolheu no laptop.
  */
 export function GavetaDeNavegacao({ comoAba = false }: { comoAba?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const interfaceNova = useInterfaceNova();
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -82,16 +74,7 @@ export function GavetaDeNavegacao({ comoAba = false }: { comoAba?: boolean }) {
         className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-0 p-0 sm:max-w-xs [&_a]:min-h-11 [&_h2>button]:min-h-11"
       >
         <SheetTitle className="sr-only">{t("Navegação principal")}</SheetTitle>
-        {/* Nautilus: com a interface nova ligada, a gaveta mostra o menu novo. */}
-        {interfaceNova ? (
-          <MenuNovoNaGaveta onNavigate={() => setOpen(false)} />
-        ) : (
-          <SidebarContent
-            collapsed={false}
-            showCollapseControl={false}
-            onNavigate={() => setOpen(false)}
-          />
-        )}
+        <MenuNovoNaGaveta onNavigate={() => setOpen(false)} />
       </SheetContent>
     </Sheet>
   );

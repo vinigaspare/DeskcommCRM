@@ -47,7 +47,7 @@ export function InboxDaEmpresaForm({ initial }: Props) {
 
   return (
     <Card className="space-y-3 p-4">
-      <h2 className="text-sm font-medium">{t("Inbox")}</h2>
+      <h2 className="text-sm font-medium">{t("Conversas")}</h2>
       <p className="text-xs text-muted-foreground">
         {t(
           "Regras de atendimento que valem para esta empresa inteira. Não mudam permissões: papel e acesso continuam decidindo o que cada pessoa alcança.",

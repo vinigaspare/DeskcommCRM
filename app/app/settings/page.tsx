@@ -8,7 +8,6 @@ import { IndiceDeAjustes } from "@/components/nautilus/IndiceDeAjustes";
 import { NAV_DESTINATIONS } from "@/lib/navigation/registry";
 import { destinosDaInterface } from "@/lib/navigation/interface";
 import { agruparAjustes } from "@/lib/nautilus/indice-de-ajustes";
-import { interfaceNovaDaEmpresa } from "@/lib/nautilus/interface-nova-da-empresa";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Configurações" };
@@ -37,9 +36,9 @@ export default async function SettingsHubPage() {
   const isPlatformAdmin = user.is_platform_admin && !user.support;
   const modulos = await modulosLigados(createAdminClient());
 
-  // Nautilus (Etapa 11): na interface nova, o índice em seis grupos com busca.
-  // Os destinos são os MESMOS que o hub mostraria a este papel, mais Conexões.
-  if (activeOrg && (await interfaceNovaDaEmpresa(activeOrg.orgId))) {
+  // Nautilus (Etapa 11): o índice em seis grupos com busca. Os destinos são os
+  // MESMOS que o hub mostraria a este papel, mais Conexões.
+  if (activeOrg) {
     const podeVer = new Set(
       destinosDaInterface(activeOrg.interface_settings, isPlatformAdmin, activeOrg.role, modulos).map((d) => d.href),
     );
@@ -63,8 +62,8 @@ export default async function SettingsHubPage() {
     <NavHub
       group="organizacao"
       isPlatformAdmin={isPlatformAdmin}
-      role={activeOrg?.role ?? null}
-      interfaceSettings={activeOrg?.interface_settings}
+      role={null}
+      interfaceSettings={undefined}
       // A porta do banco externo mora neste hub, e só existe com o módulo ligado.
       modulosLigados={modulos}
       title={traduzir("Configurações", idioma)}

@@ -221,7 +221,7 @@ function CreateOrMoveLeadForm({
 const TEMPLATE_VARS = [
   { token: "{{nome}}", label: "Nome" },
   { token: "{{telefone}}", label: "Telefone" },
-  { token: "{{lead.title}}", label: "Título do lead" },
+  { token: "{{lead.title}}", label: "Título do negócio" },
 ];
 
 function SendWhatsappForm({
@@ -644,7 +644,7 @@ function AddTagForm({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="card">{t("Card (comportamento atual)")}</SelectItem>
-            <SelectItem value="contato">{t("Contato do lead")}</SelectItem>
+            <SelectItem value="contato">{t("Contato do negócio")}</SelectItem>
           </SelectContent>
         </Select>
         {config.destino === "contato" && (
@@ -712,7 +712,7 @@ function AssignOwnerForm({ config, onChange }: FormProps<ConfigDoAtribuir>) {
       <div className="space-y-1">
         <Label>{t("Fila do rodízio")}</Label>
         <p className="text-xs text-muted-foreground">
-          {t("Cada lead vai para a próxima pessoa da fila, nesta ordem. Quem está pausado é pulado sem sair da fila.")}
+          {t("Cada negócio vai para a próxima pessoa da fila, nesta ordem. Quem está pausado é pulado sem sair da fila.")}
         </p>
         {fila.length === 0 ? (
           <p className="text-xs text-muted-foreground">{t("Ninguém na fila ainda. Adicione pelo menos uma pessoa.")}</p>

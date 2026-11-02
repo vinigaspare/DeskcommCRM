@@ -243,7 +243,7 @@ test.describe("Lote 12 — #936 a troca de funil", () => {
     const card = page.getByRole("group", { name: `Lead: ${titulo}` });
     await expect(card).toBeVisible({ timeout: 60_000 });
 
-    await card.getByRole("button", { name: "Ações do lead" }).click();
+    await card.getByRole("button", { name: "Ações do negócio" }).click();
     await page.getByRole("menuitem", { name: "Levar para outro funil" }).click();
     const janela = page.getByRole("dialog", { name: "Levar para outro funil" });
     await expect(janela).toBeVisible();

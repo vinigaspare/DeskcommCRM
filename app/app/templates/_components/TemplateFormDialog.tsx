@@ -385,7 +385,7 @@ export function TemplateFormDialog({ open, onOpenChange, canShare, template, gru
         <DialogHeader>
           <DialogTitle>{isEdit ? t("Editar resposta rápida") : t("Nova resposta rápida")}</DialogTitle>
           <DialogDescription>
-            {t("Respostas rápidas: o texto cai no campo editável do Inbox; a imagem e o áudio entram na fila de anexos, com prévia, e você revisa antes de enviar.")}
+            {t("Respostas rápidas: o texto cai no campo de escrever da conversa; a imagem e o áudio entram na fila de anexos, com prévia, e você revisa antes de enviar.")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
@@ -536,7 +536,7 @@ export function TemplateFormDialog({ open, onOpenChange, canShare, template, gru
                 ? t("O áudio será removido ao salvar.")
                 : audioAtual && !arquivo
                   ? t("Áudio carregado nesta edição. Escolha outro arquivo para substituir.")
-                  : t("O áudio fica na biblioteca e entra no Inbox na fila de anexos, como o `/`.")}
+                  : t("O áudio fica na biblioteca e entra na conversa pela fila de anexos, como o `/`.")}
             </p>
           </div>
           {/* O GRUPO (#3245) — campo só existe quando a organização tem grupo.
@@ -598,10 +598,10 @@ export function TemplateFormDialog({ open, onOpenChange, canShare, template, gru
                 checked={mostrarNaBarra}
                 onCheckedChange={setMostrarNaBarra}
               />
-              <Label htmlFor="tpl-na-barra">{t("Mostrar na barra do Inbox")}</Label>
+              <Label htmlFor="tpl-na-barra">{t("Mostrar na barra da conversa")}</Label>
             </div>
             <p className="text-xs text-muted-foreground">
-              {t("Desmarcado, a resposta sai da barra do Inbox e continua no atalho /.")}
+              {t("Desmarcado, a resposta sai da barra da conversa e continua no atalho /.")}
             </p>
           </div>
           <DialogFooter>

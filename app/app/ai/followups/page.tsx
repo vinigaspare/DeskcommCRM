@@ -42,7 +42,7 @@ export default async function FollowupFlowsPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Follow-ups</h1>
           <p className="text-sm text-text-muted">
-            {t("Fluxos automáticos de reengajamento — silêncio, etapa, webhook ou resposta do contato, sem intervenção em cada mensagem.")}
+            {t("Retomam sozinhos a conversa que esfriou: por silêncio, por etapa, por automação ou pela resposta do cliente, sem você mexer em cada mensagem.")}
           </p>
         </div>
       </header>

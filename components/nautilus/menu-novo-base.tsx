@@ -26,9 +26,6 @@ import {
 } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
-// O contexto mora em `lib` para o `useT` também o ler (vocabulário novo).
-export { ProvedorDaInterfaceNova, useInterfaceNova } from "@/lib/nautilus/contexto-da-interface-nova";
-
 type Icone = ComponentType<{ size?: number; weight?: "regular"; "aria-hidden"?: boolean; className?: string }>;
 
 export const ICONE_DO_GRUPO: Record<IdDoGrupoNovo, Icone> = {
