@@ -222,7 +222,7 @@ export function PipelinePageClient({
       //
       // Aquele literal era a segunda metade do `p-6` do `<main>` escrita à mão,
       // e ela não sabia de nenhuma peça fixa no rodapé. Com a barra de abas do
-      // celular (`components/shell/BarraInferior.tsx`, 56px mais a área segura),
+      // celular (`BarraInferiorNova` em `components/nautilus/MenuNovo.tsx`, 56px mais a área segura),
       // o quadro media 48px a mais do que tinha e o fim dele — justamente onde
       // mora a barra de rolagem horizontal, a razão desta linha existir —
       // passava a correr POR BAIXO das abas.

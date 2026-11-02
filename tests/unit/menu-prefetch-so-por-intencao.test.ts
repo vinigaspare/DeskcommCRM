@@ -20,10 +20,8 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const ARQUIVOS_DO_MENU = [
-  "components/shell/Sidebar.tsx",
-  "components/shell/BarraInferior.tsx",
-];
+// O menu antigo (Sidebar e BarraInferior) saiu no passo 2.2 do pós-virada.
+const ARQUIVOS_DO_MENU = ["components/nautilus/MenuNovo.tsx"];
 
 function fonte(relativo: string): string {
   return readFileSync(join(process.cwd(), relativo), "utf8");

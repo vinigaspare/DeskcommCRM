@@ -52,8 +52,7 @@ vi.mock("@/components/shell/BarraDeProgressoNavegacao", () => ({
 // volta de um teste que mede geometria de rodapé.
 //
 // Isto NÃO a deixa sem cobertura — ela declara a própria ocupação e o gate
-// `tests/unit/rodape-ocupado-contrato.test.ts` cobra isso dela por arquivo, mais
-// `components/shell/BarraInferior.celular.test.tsx`, que prova a regra da tela.
+// `tests/unit/rodape-ocupado-contrato.test.ts` cobra isso dela por arquivo.
 // (Desde o passo 2.2 do pós-virada a barra é a `BarraInferiorNova`, do menu novo.)
 vi.mock("@/components/nautilus/MenuNovo", () => ({
   TrilhoNovo: () => null,

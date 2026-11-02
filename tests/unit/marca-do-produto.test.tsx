@@ -3,7 +3,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
-import { Sidebar } from "@/components/shell/Sidebar";
+import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { CLASSES_DE_COR, LogotipoDoProduto, SimboloDoProduto } from "@/components/branding/MarcaDoProduto";
 import type { ActiveOrg, AuthUser } from "@/lib/auth/types";
 import { DEFAULT_APP_NAME, marcaEhADoProduto, type Branding } from "@/lib/branding";
@@ -15,12 +15,13 @@ import { CORES_DA_MARCA } from "@/lib/branding/desenho";
  *
  * O desenho vive em `lib/branding/desenho.ts` e a decisão em `marcaEhADoProduto`.
  * Este arquivo mede as duas metades: a regra pura, e a regra ALCANÇANDO a
- * barra lateral (conferir que a Sidebar importa o componente não bastaria — é
- * evidência de símbolo, não de comportamento).
+ * barra do admin da plataforma (conferir que a barra importa o componente não
+ * bastaria, é evidência de símbolo e não de comportamento). A barra lateral da
+ * empresa saiu no passo 2.2 do pós-virada; o trilho novo mostra as iniciais da
+ * empresa, não a marca.
  */
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/app/inbox", useRouter: () => ({ prefetch: vi.fn() }) }));
-vi.mock("@/app/actions/shell/toggleSidebar", () => ({ toggleSidebar: vi.fn() }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/components/connections/ConnectionHealthDot", () => ({
   ConnectionHealthDot: () => null,
@@ -47,10 +48,10 @@ vi.mock("@/hooks/auth/AuthProvider", () => ({ useAuth: () => contexto }));
 
 const PADRAO: Branding = { name: DEFAULT_APP_NAME, logoUrl: null, initial: "D" };
 
-function renderSidebar(marca: Branding, collapsed: boolean) {
+function renderBarraDoAdmin(marca: Branding) {
   return render(
     <MarcaDaInstalacaoProvider marca={marca}>
-      <Sidebar collapsed={collapsed} />
+      <AdminSidebar userEmail="dono@exemplo.test" />
     </MarcaDaInstalacaoProvider>,
   );
 }
@@ -76,40 +77,21 @@ describe("marcaEhADoProduto", () => {
   });
 });
 
-describe("o desenho na barra lateral", () => {
-  it("aberta e sem marca própria, mostra o logotipo do produto (SVG, não <img>)", () => {
-    renderSidebar(PADRAO, false);
-    const logotipo = screen.getByRole("img", { name: DEFAULT_APP_NAME });
-    expect(logotipo.tagName.toLowerCase()).toBe("svg");
-    // O e2e `marca-logo.spec.ts` lê "barra sem <img>" como "sem logo do
-    // revendedor"; um <img> do produto aqui faria a spec medir a coisa errada.
-    expect(document.querySelector("img")).toBeNull();
-    // Nem o nome em texto: o logotipo já o escreve.
-    expect(screen.queryByText(DEFAULT_APP_NAME)).toBeNull();
+/** O desenho do produto, achado pela cor do símbolo (os ícones do menu também são SVG). */
+const desenho = (raiz: HTMLElement) => raiz.querySelector(`[class*="${CLASSES_DE_COR.simbolo.split(" ")[0]}"]`);
+
+describe("o desenho na barra do admin", () => {
+  it("sem marca própria, mostra o símbolo do produto ao lado do nome", () => {
+    const { container } = renderBarraDoAdmin(PADRAO);
+    // Decorativo: o nome já está escrito ao lado.
+    expect(desenho(container)).not.toBeNull();
+    expect(screen.getByText(DEFAULT_APP_NAME)).toBeTruthy();
   });
 
-  it("recolhida, mostra só o símbolo — e não a inicial em texto", () => {
-    renderSidebar(PADRAO, true);
-    expect(screen.getByRole("img", { name: DEFAULT_APP_NAME }).tagName.toLowerCase()).toBe("svg");
-    expect(screen.queryByText("D")).toBeNull();
-  });
-
-  it("com nome da instalação, segue em texto — o desenho do produto não vaza", () => {
-    renderSidebar({ name: "Sistema do Revendedor", logoUrl: null, initial: "S" }, false);
+  it("com nome da instalação, segue em texto e o desenho do produto não vaza", () => {
+    const { container } = renderBarraDoAdmin({ name: "Sistema do Revendedor", logoUrl: null, initial: "S" });
     expect(screen.getByText("Sistema do Revendedor")).toBeTruthy();
-    expect(document.querySelector("svg[role=img]")).toBeNull();
-  });
-
-  it("com nome da ORGANIZAÇÃO sobre a instalação padrão, o nome dela vence o desenho", () => {
-    contexto = { user: usuario, activeOrg: { ...org, marca: { nome: "Loja da Ana" } } };
-    renderSidebar(PADRAO, false);
-    expect(screen.getByText("Loja da Ana")).toBeTruthy();
-    expect(document.querySelector("svg[role=img]")).toBeNull();
-  });
-
-  it("com logo da instalação, a imagem vence o desenho", () => {
-    renderSidebar({ ...PADRAO, logoUrl: "https://cdn.exemplo.test/logo.png" }, false);
-    expect(screen.getByRole("img").tagName.toLowerCase()).toBe("img");
+    expect(desenho(container)).toBeNull();
   });
 });
 

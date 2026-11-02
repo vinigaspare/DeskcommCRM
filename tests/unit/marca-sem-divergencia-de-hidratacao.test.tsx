@@ -50,12 +50,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { relativoEmBarraNormal } from "./helpers/caminho";
 
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
-import { Sidebar } from "@/components/shell/Sidebar";
 import type { ActiveOrg, AuthUser } from "@/lib/auth/types";
 import { MarcaDaInstalacaoProvider } from "@/lib/branding/contexto";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/app/ai/agents", useRouter: () => ({ prefetch: vi.fn() }) }));
-vi.mock("@/app/actions/shell/toggleSidebar", () => ({ toggleSidebar: vi.fn() }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 // Buscam estado do servidor e não falam de marca — fora do que se mede aqui.
 vi.mock("@/components/connections/ConnectionHealthDot", () => ({
@@ -126,21 +124,10 @@ afterEach(() => {
 });
 
 describe("a marca não diverge entre o SSR e a hidratação", () => {
-  it("a barra lateral renderiza IGUAL com e sem a marca no ambiente do navegador", () => {
-    const noServidor = renderComAmbiente(undefined, <Sidebar collapsed={false} />);
-    const noNavegador = renderComAmbiente(PUBLIC_ENV_DO_NAVEGADOR, <Sidebar collapsed={false} />);
-
-    expect(
-      noServidor,
-      "SSR e hidratação renderizaram HTML diferente para a MESMA marca. É React #418:\n" +
-        "o componente voltou a ler a marca de uma fonte que só um dos lados enxerga\n" +
-        "(`branding()` / `window.__PUBLIC_ENV__`) em vez do contexto alimentado pelo servidor.",
-    ).toBe(noNavegador);
-  });
-
-  it("a barra do admin de plataforma também", () => {
-    // A segunda instância, e não só a primeira: as duas liam `branding()` e a do
-    // admin troca TEXTO (não elemento), que é o mesmo #418 com outra assinatura.
+  it("a barra do admin de plataforma renderiza IGUAL com e sem a marca no ambiente do navegador", () => {
+    // A barra lateral da empresa, a outra instância, saiu no passo 2.2 do
+    // pós-virada. A do admin troca TEXTO (não elemento), que é o mesmo #418
+    // com outra assinatura.
     const noServidor = renderComAmbiente(undefined, <AdminSidebar userEmail="dono@exemplo.test" />);
     const noNavegador = renderComAmbiente(
       PUBLIC_ENV_DO_NAVEGADOR,
@@ -150,16 +137,11 @@ describe("a marca não diverge entre o SSR e a hidratação", () => {
     expect(noServidor).toBe(noNavegador);
   });
 
-  it("GUARDA DE VACUIDADE: com logo no contexto, a barra desenha mesmo o `<img>`", () => {
-    // Sem este caso, os dois de cima passariam num componente que nunca mostra
-    // logo nenhum — dois vazios são iguais. O que se afirma aqui é que a marca
-    // do contexto ALCANÇA a tela: o `<img>` do banco está no HTML dos dois lados.
-    const noServidor = renderComAmbiente(undefined, <Sidebar collapsed={false} />);
-
-    expect(noServidor).toContain(`src="${MARCA_DO_BANCO.logoUrl}"`);
-    expect(noServidor).toContain(`alt="${MARCA_DO_BANCO.name}"`);
-    // E o `<span>` de texto — o outro lado da troca de tipo — não está junto.
-    expect(noServidor).not.toContain(`>${MARCA_DO_BANCO.name}</span>`);
+  it("GUARDA DE VACUIDADE: a marca do contexto alcança a barra do admin", () => {
+    // Sem este caso, o de cima passaria num componente que nunca mostra a
+    // marca: dois vazios são iguais. O nome do banco está no HTML.
+    const noServidor = renderComAmbiente(undefined, <AdminSidebar userEmail="dono@exemplo.test" />);
+    expect(noServidor).toContain(MARCA_DO_BANCO.name);
   });
 });
 

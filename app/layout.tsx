@@ -389,7 +389,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             direito para o inferior direito.
 
             `mobileOffset` sobe o aviso acima do que o rodapé já ocupa — a barra
-            de abas do celular (`components/shell/BarraInferior.tsx`) mora
+            de abas do celular (`BarraInferiorNova`, em `components/nautilus/MenuNovo.tsx`) mora
             exatamente onde o aviso cairia. O número vem do contrato
             (`--rodape-ocupado`), não de uma constante aqui: é a mesma variável
             que o `<main>` desconta, então os dois nunca discordam. Quando não

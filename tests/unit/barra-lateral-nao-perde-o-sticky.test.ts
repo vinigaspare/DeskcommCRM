@@ -60,10 +60,10 @@ describe("a rede contra scroll horizontal não pode matar o sticky", () => {
   it("a barra lateral continua `sticky`, e nunca `fixed`", () => {
     // O outro lado do par. Se alguém trocar por `fixed` para "resolver", volta o
     // defeito que o comentário do Sidebar registra: barra por cima da lista.
-    const sidebar = readFileSync(
-      join(__dirname, "..", "..", "components", "shell", "Sidebar.tsx"),
-      "utf8",
-    );
+    // Desde o passo 2.2 do pós-virada a barra é o trilho do menu novo.
+    const sidebar = readFileSync(join(__dirname, "..", "..", "components", "nautilus", "MenuNovo.tsx"), "utf8")
+      .split("export function TrilhoNovo")[1]!
+      .split("export function AbasDoGrupo")[0]!;
     // Gruda abaixo das faixas de aviso (`--faixas-de-cima`), não em `top-0`.
     expect(sidebar).toContain('"sticky top-[var(--faixas-de-cima,0px)] ');
     expect(sidebar).not.toMatch(/className=\{?[^}]*"fixed /);

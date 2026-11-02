@@ -17,7 +17,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { ContadorDoChat } from "@/components/chat-da-equipe/ContadorDoChat";
-import { BARRA_INFERIOR } from "@/components/shell/BarraInferior";
 import { ContadorDaFila } from "@/components/shell/ContadorDaFila";
 import { ContadorDeCasos } from "@/components/shell/ContadorDeCasos";
 import { GavetaDeNavegacao } from "@/components/shell/MobileSidebar";
@@ -33,12 +32,51 @@ import {
   type GrupoNovo,
 } from "@/lib/nautilus/menu-novo";
 import type { NavDestination } from "@/lib/navigation/registry";
-import { usePecaDoRodape } from "@/lib/ui/rodape-ocupado";
+import { usePecaDoRodape, type PecaDoRodape } from "@/lib/ui/rodape-ocupado";
 import { cn } from "@/lib/utils";
 
 import { ICONE_DO_GRUPO, useMenuNovo } from "./menu-novo-base";
 
 export { MenuNovoNaGaveta } from "./menu-novo-base";
+
+/**
+ * O que a barra OCUPA no rodapé, para a casca descontar (contrato em
+ * `lib/ui/rodape-ocupado.tsx`, issue #1305).
+ *
+ * `distancia: 0` porque ela encosta na borda de baixo — é barra de abas, não
+ * painel flutuante.
+ *
+ * ─── `altura: 0` é deliberado, e contraria o uso normal do contrato ─────────
+ *
+ * O contrato pede um PISO em `altura` — a conta do próprio CSS da peça, para a
+ * reserva valer antes de o navegador medir a caixa. Para esta peça, piso é
+ * defeito.
+ *
+ * Esta barra existe em toda largura e quem a esconde acima de `md` é CSS
+ * (`md:hidden`), não condição de render. Então no laptop ela está no DOM com
+ * `display: none` — e `ocupacaoDaPeca` é `distancia + max(altura, medida)`: com
+ * `altura: 56`, o `<main>` do desktop perderia 56px de rodapé por uma barra que
+ * não está na tela. O Inbox e o quadro do funil, que leem a mesma variável para
+ * calcular a própria altura, encolheriam junto.
+ *
+ * Com zero, quem decide é só a medição: `getBoundingClientRect()` devolve altura
+ * 0 para elemento `display: none`, e o hook grava esse zero — porque a peça saiu
+ * de vista (ver `saiuDeVista` em `lib/ui/rodape-ocupado.tsx`, #3061) —, então no
+ * desktop a reserva fica em 0 e nada encolhe; no celular ela passa a valer o que
+ * a barra mede de verdade, incluindo a área segura do iOS, que nenhuma constante
+ * aqui saberia prever. E vale nas DUAS direções: quem estreita e volta a alargar
+ * a mesma janela (giro do celular, painel do navegador, modo responsivo) não
+ * fica com a última medida presa.
+ *
+ * O custo é um quadro: na primeira pintura do celular a reserva ainda é 0, e o
+ * `ResizeObserver` a corrige em seguida. Trocado por reservar espaço errado em
+ * toda tela grande, é barato.
+ */
+export const BARRA_INFERIOR: PecaDoRodape = {
+  dono: "components/nautilus/MenuNovo.tsx",
+  distancia: 0,
+  altura: 0,
+};
 
 /** O contador do grupo, no mesmo componente que o menu de hoje usa. */
 function ContadorDoGrupo({ grupo }: { grupo: GrupoNovo }) {

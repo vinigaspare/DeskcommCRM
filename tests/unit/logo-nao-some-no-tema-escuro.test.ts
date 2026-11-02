@@ -72,19 +72,6 @@ function imgDoLogoEstaDentroDoChip(fonte: string, classeDoChip: RegExp): boolean
 }
 
 describe("o logo do operador não some no tema escuro", () => {
-  it("a BARRA LATERAL desenha o logo sobre um chip claro quando o tema é escuro", () => {
-    const fonte = semComentario(leia("components/shell/Sidebar.tsx"));
-
-    // O chip existe...
-    expect(fonte, "sumiu o chip `dark:bg-white` da barra lateral").toMatch(/dark:bg-white/);
-    // ...e o `<img>` do logo está DENTRO dele. Sem esta segunda asserção, mover
-    // a classe para um irmão deixaria a cerca verde com o logo cru de novo.
-    expect(
-      imgDoLogoEstaDentroDoChip(fonte, /dark:bg-white/),
-      "o `<img>` do logo saiu de dentro do chip `dark:bg-white`",
-    ).toBe(true);
-  });
-
   it("a TELA DE ENTRADA desenha o logo sobre o mesmo chip", () => {
     // O login também respeita `data-theme` — o `ThemeProvider` embrulha a raiz
     // inteira (`app/layout.tsx`), a fachada inclusa.
@@ -108,14 +95,15 @@ describe("o logo do operador não some no tema escuro", () => {
     ).toMatch(/Apar.ncia escura["')\s]*\s*&&\s*!escuroEmVigor\s*\?\s*["'`][^"'`]*bg-white/);
   });
 
-  it("CONTROLE: as três superfícies continuam sendo as três que desenham o logo do operador", () => {
+  it("CONTROLE: as duas superfícies continuam sendo as que desenham o logo do operador", () => {
     // Se uma quarta tela passar a desenhar `<img src={logo}>`, esta cerca fica
     // com escopo velho sem avisar — que é exatamente o modo de falha que o
     // `barra-lateral-nao-perde-o-sticky` registra. O número aqui é MEDIDO, não
     // chutado: em 2026-09-11, na prévia do merge do PR #659, `logoUrl`/`logo`
     // chegava a um `<img>` em exatamente três arquivos.
+    // A barra lateral da empresa saiu no passo 2.2 do pós-virada (o trilho
+    // novo mostra as iniciais da empresa, sem logo).
     const SUPERFICIES = [
-      "components/shell/Sidebar.tsx",
       "app/(public)/layout.tsx",
       "components/branding/CampoDeLogo.tsx",
     ];

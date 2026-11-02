@@ -183,12 +183,13 @@ describe("os elos que somem sem barulho", () => {
     }
   });
 
-  it("a barra lateral traduz — ela aparece em TODA tela", () => {
-    // Sem ela, escolher espanhol não mudaria nada visível no primeiro clique, e
-    // o operador concluiria que a opção segue sendo decorativa.
-    const fonte = readFileSync("components/shell/Sidebar.tsx", "utf8");
+  it("o menu traduz — ele aparece em TODA tela", () => {
+    // Sem ele, escolher espanhol não mudaria nada visível no primeiro clique, e
+    // o operador concluiria que a opção segue sendo decorativa. Desde o passo
+    // 2.2 do pós-virada o menu é o trilho novo (`components/nautilus/MenuNovo.tsx`).
+    const fonte = readFileSync("components/nautilus/MenuNovo.tsx", "utf8");
     expect(fonte).toMatch(/const t = useT\(\);/);
-    expect(fonte).toMatch(/\{t\(item\.label\)\}/);
+    expect(fonte).toMatch(/\{t\(grupo\.label\)\}/);
   });
 
   it("o inbox traduz o que se usa o dia inteiro", () => {

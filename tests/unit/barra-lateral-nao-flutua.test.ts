@@ -35,7 +35,9 @@ import { describe, expect, it } from "vitest";
  * defeito.
  */
 
-const BARRA = readFileSync("components/shell/Sidebar.tsx", "utf8")
+// Desde o passo 2.2 do pós-virada a barra é o trilho do menu novo (a barra de
+// baixo do celular, no mesmo arquivo, é `fixed` de propósito e fica de fora).
+const BARRA = readFileSync("components/nautilus/MenuNovo.tsx", "utf8").split("export function TrilhoNovo")[1]!.split("export function AbasDoGrupo")[0]!
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/\/\/.*$/gm, "");
 const CASCA = readFileSync("app/app/_components/AppShell.tsx", "utf8")
