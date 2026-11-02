@@ -1126,6 +1126,45 @@ function autorParaCriacao(actor: Actor): string {
 }
 
 /**
+ * 6.4 do pós-virada: o laço da falta de quem AVISOU que não vem.
+ *
+ * O cron `agenda-falta-avisada` marca a falta pelo banco
+ * (`fn_appointment_absence_to_no_show`, que já emite o
+ * `appointment.outcome_confirmed` da recuperação de no-show). O resto é o mesmo
+ * laço da falta marcada pela equipe: o gatilho `appointment.no_show` das
+ * automações, a timeline e o negócio para a etapa de no-show quando o funil tem
+ * uma (`SLUG_ETAPA_POR_TRANSICAO`). O autor é o sistema.
+ */
+export async function fecharOLacoDaFaltaAvisada(
+  admin: SB,
+  args: {
+    organizationId: string;
+    appointmentId: string;
+    contactId: string | null;
+    anterior: SituacaoAnterior;
+    fuso: string;
+    eventTypeId: string | null;
+    requestId: string;
+  },
+): Promise<void> {
+  const ctx = {
+    organization_id: args.organizationId,
+    actor: { type: "api_token", id: "cron:agenda-falta-avisada" },
+    requestId: args.requestId,
+  } as HandlerCtx;
+  await fecharOLaco(admin, ctx, {
+    appointmentId: args.appointmentId,
+    contactId: args.contactId,
+    atividade: atividadeDaTransicao(args.anterior, "no_show"),
+    gatilho: gatilhoDaTransicao(args.anterior, "no_show"),
+    transicao: "no_show",
+    fusoDoCompromisso: args.fuso,
+    nomeDoTipo: await nomeDoTipoDoCompromisso(admin, ctx, args.eventTypeId),
+    outcome: { source_kind: "contact_notice" },
+  });
+}
+
+/**
  * Vínculo e atividade no mesmo fluxo da mutação.
  *
  * `crm_lead_links` faz o compromisso PERTENCER ao negócio (é por ele que o

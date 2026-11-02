@@ -18,16 +18,20 @@ import type { Transicao } from "@/lib/agenda/laco";
  * `slug` da etapa, e pipeline sem a etapa correspondente não muda de
  * comportamento nenhum (`sem_etapa_mapeada`, igual a `sem_etapa_de_handoff`).
  *
- * ⚠️ SÓ `pending` E `confirmed` AVANÇAM O CARD, de propósito. As demais
- * transições (`rescheduled`, `cancelled`, `completed`, `no_show`) não têm
- * entrada no mapa: cancelar ou faltar a UM compromisso não é o negócio
- * esfriando — o cliente pode remarcar, e quem decide que o negócio morreu
- * continua sendo o agente (`crm_stages.agent_stage_hint = 'lost'`) ou um
- * humano arrastando o card, nunca o agendamento sozinho.
+ * ⚠️ SÓ `pending`, `confirmed` E `no_show` MOVEM O CARD. As demais transições
+ * (`rescheduled`, `cancelled`, `completed`) não têm entrada no mapa: cancelar
+ * UM compromisso não é o negócio esfriando — o cliente pode remarcar, e quem
+ * decide que o negócio morreu continua sendo o agente
+ * (`crm_stages.agent_stage_hint = 'lost'`) ou um humano arrastando o card.
+ *
+ * `no_show` entrou no 6.4 do pós-virada (decisão do Vinicius, 02/11/2026): quem
+ * faltou vai para a etapa de falta, onde a recuperação de no-show cuida dele.
+ * Continua opt-in pelo slug: só move em funil que tem a etapa "Não compareceu".
  */
 export const SLUG_ETAPA_POR_TRANSICAO: Partial<Record<Transicao, string>> = {
   pending: "agendamento-solicitado",
   confirmed: "agendado",
+  no_show: "nao-compareceu",
 };
 
 export interface ResultadoDoMovimentoDeAgendamento {

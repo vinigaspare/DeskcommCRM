@@ -735,6 +735,10 @@ export const AUDIT_ACTIONS = [
   // seria "sumiu". Só a rodada que expirou alguma coisa; varredura vazia não é
   // mutação.
   "agenda.pendente_expirado",
+  // Nautilus (6.4): o cron marcou a falta de quem AVISOU na conversa que não vinha
+  // e não remarcou. Uma linha por compromisso marcado: é a falta que liga a
+  // recuperação, e a equipe precisa saber que foi o sistema, não uma pessoa.
+  "agenda.falta_avisada_marcada",
   // O catálogo financeiro. Audita porque define PARA ONDE o dinheiro vai: a
   // forma de pagamento escolhe a conta em que a entrada cai, e mudar isso em
   // silêncio faria um mês inteiro cair na conta errada sem ninguém saber quem

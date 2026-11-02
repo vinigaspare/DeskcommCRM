@@ -203,10 +203,30 @@ describe("crm_set_appointment_outcome — desfecho é sobre o passado", () => {
       status: "completed",
     });
   });
-  it.each(["completed","no_show"] as const)("modelo propõe %s ao humano e não escreve presença",async outcome=>{
-    const r=await crmSetAppointmentOutcome.handler({appointment_id:"33333333-3333-4333-8333-333333333333",outcome},ctx);
+  it("modelo propõe comparecimento ao humano e não escreve presença",async()=>{
+    const r=await crmSetAppointmentOutcome.handler({appointment_id:"33333333-3333-4333-8333-333333333333",outcome:"completed"},ctx);
     expect(r).toMatchObject({registrado:false,requer_confirmacao_humana:true,href:"/app/agenda?compromisso=33333333-3333-4333-8333-333333333333"});
     expect(handlers.alterarAgendamentoHandler).not.toHaveBeenCalled();
+  });
+  // 6.4 do pós-virada: no_show do modelo registra o AVISO do cliente; a falta
+  // sai depois, pelo cron, e nunca pelo handler de presença.
+  function bancoDoAviso(contato: string, erroDoAviso: { message: string } | null = null) {
+    const rpc = vi.fn(async () => ({ data: erroDoAviso ? null : { id: "33333333-3333-4333-8333-333333333333" }, error: erroDoAviso }));
+    const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: { id: "33333333-3333-4333-8333-333333333333", contact_id: contato }, error: null }) };
+    return { supabase: { from: () => q, rpc } as unknown as SupabaseClient, rpc };
+  }
+  it("modelo registra o aviso de falta do contato desta conversa, sem escrever presença",async()=>{
+    const { supabase, rpc } = bancoDoAviso("c-1");
+    const r=await crmSetAppointmentOutcome.handler({appointment_id:"33333333-3333-4333-8333-333333333333",outcome:"no_show"},{...ctx,supabase,contatoDoTurno:"c-1"});
+    expect(r).toMatchObject({registrado:true});
+    expect(rpc).toHaveBeenCalledWith("fn_appointment_absence_notice",{p_org:"org-1",p_id:"33333333-3333-4333-8333-333333333333"});
+    expect(handlers.alterarAgendamentoHandler).not.toHaveBeenCalled();
+  });
+  it("aviso de falta de compromisso de outro contato é recusado",async()=>{
+    const { supabase, rpc } = bancoDoAviso("outro");
+    const r=await crmSetAppointmentOutcome.handler({appointment_id:"33333333-3333-4333-8333-333333333333",outcome:"no_show"},{...ctx,supabase,contatoDoTurno:"c-1"});
+    expect(r).toMatchObject({registrado:false,motivo:"fora_da_conversa"});
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
 

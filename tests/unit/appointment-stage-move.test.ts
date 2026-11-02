@@ -185,6 +185,8 @@ describe("moverLeadParaEtapaDeAgendamento", () => {
     expect(SLUG_ETAPA_POR_TRANSICAO).toEqual({
       pending: "agendamento-solicitado",
       confirmed: "agendado",
+      // 6.4 do pós-virada: quem faltou vai para a etapa "Não compareceu", se o funil tiver.
+      no_show: "nao-compareceu",
     });
   });
 

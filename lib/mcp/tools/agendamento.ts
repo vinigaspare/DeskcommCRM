@@ -1146,7 +1146,8 @@ export const crmCancelAppointment: McpToolDefinition<typeof cancelarShape> = {
   name: "crm_cancel_appointment",
   description:
     "Desmarca um compromisso que ainda não aconteceu e LIBERA o horário para outra pessoa. " +
-    "Use quando o cliente avisou que não vem, ou pediu para desmarcar. " +
+    "Use quando o cliente PEDIU para desmarcar. Se ele só avisou que não vem, ofereça remarcar " +
+    "(`crm_reschedule_appointment`) e, se não quiser, registre o aviso com `crm_set_appointment_outcome` (`no_show`). " +
     "NÃO use para 'não preciso mais falar com esse cliente' — isso é `crm_cancel_followup`. " +
     "NÃO use para remarcar: se o cliente quer outro dia, use `crm_reschedule_appointment`; " +
     "cancelar solta o horário e ele pode ser tomado por outro cliente em segundos, e isso não " +
@@ -1210,18 +1211,62 @@ const desfechoShape = {
   notes: z.string().max(2000).optional(),
 };
 
+/**
+ * 6.4 do pós-virada: o cliente avisou na conversa que não vem e não quis
+ * remarcar. O assistente NÃO marca a falta (ela continua sendo da equipe ou do
+ * cron): registra o aviso, com a mensagem do cliente como prova escolhida pelo
+ * banco, e o cron `agenda-falta-avisada` marca a falta depois do horário se
+ * ninguém remarcar antes. Só para o compromisso do contato desta conversa.
+ */
+async function registrarAvisoDeFalta(appointmentId: string, ctx: McpContext) {
+  const { data: compromisso } = await ctx.supabase
+    .from("calendar_appointments")
+    .select("id, contact_id")
+    .eq("organization_id", ctx.organizationId)
+    .eq("id", appointmentId)
+    .maybeSingle();
+  if (!compromisso || (ctx.contatoDoTurno && compromisso.contact_id !== ctx.contatoDoTurno)) {
+    return {
+      registrado: false,
+      motivo: "fora_da_conversa",
+      mensagem: "Esse compromisso não é do contato desta conversa. Consulte com crm_list_appointments.",
+    };
+  }
+  const { data, error } = await ctx.supabase.rpc("fn_appointment_absence_notice", {
+    p_org: ctx.organizationId,
+    p_id: appointmentId,
+  });
+  if (error) {
+    return {
+      registrado: false,
+      motivo: "aviso_recusado",
+      mensagem:
+        "Não deu para registrar o aviso (o compromisso não está mais marcado ou o cliente não escreveu depois da marcação). " +
+        "Diga ao cliente que a equipe vai cuidar disso.",
+    };
+  }
+  return {
+    registrado: true,
+    aviso_de_falta: data,
+    orientacao:
+      "Aviso registrado. Se o cliente não remarcar até o horário, o sistema marca a falta e a equipe de recuperação entra em contato depois.",
+  };
+}
+
 export const crmSetAppointmentOutcome: McpToolDefinition<typeof desfechoShape> = {
   name: "crm_set_appointment_outcome",
   description:
-    "Propõe à equipe registrar comparecimento ou falta depois do início do compromisso. " +
-    "A presença exige confirmação humana na Agenda; texto interpretado pelo assistente não é autorização. " +
-    "Se a pessoa avisou que não vem, use crm_cancel_appointment para o cancelamento operacional.",
+    "Registra o que aconteceu com o compromisso. " +
+    "Para o assistente: `no_show` registra que o CLIENTE AVISOU nesta conversa que não vem e não quis remarcar; " +
+    "passado o horário, o sistema marca a falta sozinho e a recuperação de faltas começa. Ofereça remarcar antes. " +
+    "Comparecimento (`completed`) exige confirmação humana na Agenda; texto interpretado pelo assistente não é autorização.",
   inputSchema: desfechoShape,
   category: "write",
   requiresRole: "ai_operator",
   requiresScope: "mcp:write",
   handler: async (input, ctx) =>
     semDerrubarOTurno("registrado", async () => {
+      if (ctx.actor.type !== "user" && input.outcome === "no_show") return registrarAvisoDeFalta(input.appointment_id, ctx);
       if (ctx.actor.type !== "user") return { registrado: false, requer_confirmacao_humana: true,
         orientacao: "Peça à equipe para abrir o compromisso na Agenda e confirmar a presença.",
         href: `/app/agenda?compromisso=${input.appointment_id}` };

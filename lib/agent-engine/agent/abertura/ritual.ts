@@ -24,6 +24,17 @@ import type { LeadCheckpointRow } from "./checkpoint";
  * o turno inbound e o follow-up (F3-03) — checkpoint + resumo + estado do funil +
  * contexto curado. Só o CABEÇALHO e o RODAPÉ mudam entre os dois tipos de turno.
  */
+
+/**
+ * O que fazer quando o cliente avisa que não vem (6.4 do pós-virada). Só entra
+ * no prompt quando o contato tem compromisso marcado, junto do bloco da agenda.
+ */
+export const AVISO_DE_QUE_NAO_VEM =
+  'Se o cliente avisar que não vai conseguir vir ("não vou poder ir", "surgiu um imprevisto", "não consigo amanhã"), não desmarque nem passe para a equipe: ' +
+  'busque dois horários livres com crm_find_free_slots, ofereça os dois nesta conversa e, quando ele escolher, remarque o MESMO compromisso com crm_reschedule_appointment (o id vem de crm_list_appointments). ' +
+  'Se ele não quiser remarcar, registre o aviso com crm_set_appointment_outcome (outcome no_show): passado o horário, o sistema marca a falta e a recuperação de faltas começa. ' +
+  'Sem essas ferramentas, diga que a equipe vai remarcar e chame request_human_handoff. Só passe para a equipe se ele pedir para falar com alguém.';
+
 export function ritualBlocks(
   previous: LeadCheckpointRow | null,
   leadState: LeadStateRow | null,
@@ -110,6 +121,9 @@ export function ritualBlocks(
           '## Compromissos já marcados deste contato',
           'Estado atual da agenda: para horário e situação de reserva, esta leitura prevalece sobre o resumo anterior. Uma reserva deste contato não é uma vaga livre para outra pessoa.',
           compromissosBlock,
+          // 6.4 do pós-virada: quem avisa que não vem é remarcado nesta mesma
+          // conversa, e a equipe só entra se o cliente pedir.
+          AVISO_DE_QUE_NAO_VEM,
           '',
         ]
       : []),
