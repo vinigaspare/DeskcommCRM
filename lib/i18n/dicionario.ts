@@ -18525,7 +18525,6 @@ export const DICIONARIO: Traducoes = {
   "Diga a etiqueta, com até 40 letras.": { es: "Di la etiqueta, con hasta 40 letras." },
   "A conversa já tem essa etiqueta.": { es: "La conversación ya tiene esa etiqueta." },
   "A conversa já tem 20 etiquetas, o máximo.": { es: "La conversación ya tiene 20 etiquetas, el máximo." },
-  "o contato": { es: "el contacto" },
   "Pôr a etiqueta \"{etiqueta}\" na conversa com {contato}.": { es: "Poner la etiqueta \"{etiqueta}\" en la conversación con {contato}." },
   "Ainda não sei fazer esse pedido.": { es: "Todavía no sé hacer ese pedido." },
   "Confira e confirme para eu fazer:": { es: "Revisa y confirma para que lo haga:" },

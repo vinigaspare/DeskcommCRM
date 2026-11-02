@@ -25,6 +25,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 
+import { rotuloDoContato, type ContatoNomeavel } from "@/lib/contacts/rotulo-do-contato";
 import { tagDeIdioma } from "@/lib/i18n/datas";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import { midpoint } from "@/lib/kanban/fractional-indexing";
@@ -254,8 +255,7 @@ export async function montarProposta(
     const antes = ((conversa.tags as string[] | null) ?? []).slice();
     if (antes.includes(etiqueta.data)) throw new PedidoRecusado(t("A conversa já tem essa etiqueta."));
     if (antes.length >= 20) throw new PedidoRecusado(t("A conversa já tem 20 etiquetas, o máximo."));
-    const contato = conversa.contacts as { name?: string | null; display_name?: string | null; phone_number?: string | null } | null;
-    const quem = contato?.display_name || contato?.name || contato?.phone_number || t("o contato");
+    const quem = rotuloDoContato(conversa.contacts as ContatoNomeavel | null, t);
     return {
       tipo: "etiquetar_conversa",
       resumo: preencher(t('Pôr a etiqueta "{etiqueta}" na conversa com {contato}.'), { etiqueta: etiqueta.data, contato: quem }),
