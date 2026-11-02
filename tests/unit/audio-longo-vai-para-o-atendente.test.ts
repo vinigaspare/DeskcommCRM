@@ -106,7 +106,8 @@ beforeEach(() => {
     media_derived_status: null,
     metadata: {},
     direction: "inbound",
-    sent_via: null,
+    // Como a entrada do WhatsApp grava a mensagem do cliente (lib/waha/ingest.ts).
+    sent_via: "external_device",
     created_at: "2026-11-02T12:00:00Z",
   };
 });
@@ -149,7 +150,8 @@ describe("áudio do cliente acima de 5 minutos", () => {
 
 describe("o que não passa para ninguém", () => {
   it("áudio longo mandado pelo atendente do celular não é pergunta de cliente", async () => {
-    messageRow.sent_via = "external_device";
+    // O que o atendente manda pelo celular entra como saída.
+    messageRow.direction = "outbound";
     audio = audioDe(10 * 60);
     await deriveMessageMedia(evento);
     expect(triggerHandoffMock).not.toHaveBeenCalled();

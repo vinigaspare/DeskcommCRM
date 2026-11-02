@@ -252,12 +252,14 @@ export async function deriveMessageMedia(row: EventRow): Promise<HandlerResult> 
   };
 
   // ÁUDIO LONGO DEMAIS VAI PARA UMA PESSOA (Bloco 6, passo 6.1). Só o áudio
-  // que o CLIENTE mandou: o do atendente (`user`/`external_device`) não é
-  // pergunta de ninguém. A passagem vem ANTES de `markFailed`: o dreno do turno
-  // espera a derivação terminar, e o `failed` gravado primeiro abriria uma
+  // que o CLIENTE mandou: o do atendente não é pergunta de ninguém. A
+  // passagem vem ANTES de `markFailed`: o dreno do turno espera a derivação
+  // terminar, e o `failed` gravado primeiro abriria uma
   // fresta em que o turno roda com a IA ainda no comando.
-  const audioDoCliente =
-    msg.type === "audio" && msg.direction === "inbound" && !ENVIADO_POR_PESSOA.has(msg.sent_via ?? "");
+  // Quem separa cliente de equipe é a DIREÇÃO: a entrada do WhatsApp grava a
+  // mensagem do cliente com `sent_via = 'external_device'`, o mesmo valor do
+  // áudio que o atendente manda pelo celular (que entra como `outbound`).
+  const audioDoCliente = msg.type === "audio" && msg.direction === "inbound";
   const passarAudioParaAtendente = async (motivo: string, detalhe: Record<string, unknown>): Promise<boolean> => {
     if (!audioDoCliente) return false;
     const passagem = await triggerHandoff({
