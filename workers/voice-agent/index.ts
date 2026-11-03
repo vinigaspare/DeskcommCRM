@@ -46,6 +46,7 @@ import {
   hangupChannel,
   setChannelVariable,
   continueDialplan,
+  originateCall,
   type AriEvent,
 } from "@/lib/voip/ariClient";
 import { AudioSocketCallBridge } from "./audioSocketBridge";
@@ -64,6 +65,18 @@ import { ehOperante } from "@/lib/organizacao/operante";
 import { registrarChamadaDeIa } from "@/lib/ai/usage/registrar-chamada";
 import { logger } from "@/lib/logger";
 import { linhaDaLigacao } from "./uso-da-sessao";
+import {
+  FERRAMENTA_REGISTRAR_RESULTADO,
+  REGISTRAR_RESULTADO_TOOL_NAME,
+  instrucoesDaMissao,
+  lerArgumentosDoResultado,
+  lerMetadadoDaLigacaoIa,
+  type ArgumentosDoResultado,
+} from "@/lib/voice/ligacao-ia/missao";
+import { contextoDaMissao } from "@/lib/voice/ligacao-ia/contexto";
+import { concluirLigacaoDaIa, type LigacaoParaConcluir } from "@/lib/voice/ligacao-ia/concluir";
+import { resumirLigacao } from "@/lib/voice/ligacao-ia/resumo";
+import { rodarFilaDaLigacaoIa } from "@/lib/voice/ligacao-ia/discar";
 
 const supabaseAdmin = createAdminClient();
 
@@ -277,6 +290,10 @@ interface ActiveAudioSocketCall {
   contactId: string | null;
   answeredAt: string;
   transcript: { speaker: string; text: string; ts: string }[];
+  /** NAUTILUS (6.6): presente quando a ligação foi feita pela IA, com motivo. */
+  ligacaoIa: LigacaoParaConcluir | null;
+  registroDaIa: ArgumentosDoResultado | null;
+  apiKey: string | undefined;
 }
 const activeAudioSocketCalls = new Map<string, ActiveAudioSocketCall>(); // key = uuid (== voice_calls.asterisk_channel_id)
 
@@ -331,6 +348,38 @@ async function finalizeAudioSocketCall(uuid: string) {
       erro: sessao.erro,
     }),
   );
+  if (call.ligacaoIa) {
+    try {
+      await concluirLigacaoDaIa(
+        supabaseAdmin,
+        {
+          ligacao: call.ligacaoIa,
+          atendeu: true,
+          turnos: call.transcript,
+          registroDaIa: call.registroDaIa,
+          duracaoMs: durationMs,
+          agora: endedAt,
+        },
+        {
+          resumir: (motivo, turnos) =>
+            resumirLigacao(supabaseAdmin, {
+              organizationId: call.organizationId,
+              agentId: call.agentId,
+              contactId: call.contactId,
+              apiKey: call.apiKey ?? process.env.OPENAI_API_KEY ?? "",
+              motivo,
+              turnos,
+            }),
+        },
+      );
+    } catch (err) {
+      logger.error("[voice-agent] conclusão da ligação da IA falhou", {
+        call_id: call.callRowId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
   logger.info("[voice-agent] uso da ligação registrado", {
     organization_id: call.organizationId,
     call_id: call.callRowId,
@@ -395,7 +444,33 @@ export async function handleAudioSocketConnection(socket: net.Socket, uuid: stri
     return [] as string[];
   });
 
+  // NAUTILUS (6.6): a ligação que a IA fez leva a missão (motivo, nome, horário
+  // marcado) e a ferramenta de registrar o resultado. Falhar ao montar a
+  // missão não derruba a ligação já atendida: a IA segue com o prompt dela.
+  const metaDaLigacaoIa = lerMetadadoDaLigacaoIa(callRow.metadata);
+  let missao: { instrucoes: string; ferramentas: (typeof FERRAMENTA_REGISTRAR_RESULTADO)[]; abrirFalando: boolean } | undefined;
+  if (metaDaLigacaoIa && callRow.lead_id) {
+    try {
+      const ctxDaMissao = await contextoDaMissao(
+        supabaseAdmin,
+        { organization_id: callRow.organization_id, lead_id: callRow.lead_id },
+        metaDaLigacaoIa,
+        new Date(),
+      );
+      missao = { instrucoes: instrucoesDaMissao(ctxDaMissao), ferramentas: [FERRAMENTA_REGISTRAR_RESULTADO], abrirFalando: true };
+    } catch (err) {
+      console.error(`[audiosocket] falha ao montar a missão da ligação ${callRow.id}:`, err);
+    }
+  }
+
   const bridge = new AudioSocketCallBridge(socket, {
+    missao,
+    onFerramentaDaMissao: (nome, argumentosJson) => {
+      if (nome !== REGISTRAR_RESULTADO_TOOL_NAME) return;
+      const ativa = activeAudioSocketCalls.get(uuid);
+      const registro = lerArgumentosDoResultado(argumentosJson);
+      if (ativa && registro) ativa.registroDaIa = registro;
+    },
     callId: callRow.id,
     organizationId: callRow.organization_id,
     agentInstructions: agent.systemPrompt,
@@ -429,6 +504,18 @@ export async function handleAudioSocketConnection(socket: net.Socket, uuid: stri
     contactId: (callRow.contact_id as string | null | undefined) ?? null,
     answeredAt,
     transcript: [],
+    ligacaoIa: metaDaLigacaoIa
+      ? {
+          id: callRow.id,
+          organization_id: callRow.organization_id,
+          lead_id: (callRow.lead_id as string | null) ?? null,
+          contact_id: (callRow.contact_id as string | null) ?? null,
+          ai_agent_id: agent.id,
+          metadata: (callRow.metadata as Record<string, unknown> | null) ?? null,
+        }
+      : null,
+    registroDaIa: null,
+    apiKey: agent.apiKey,
   });
 
   await supabaseAdmin
@@ -507,7 +594,7 @@ async function handleChannelDestroyed(event: AriEvent) {
     .update({ status: "ended", end_reason: "timeout", ended_at: new Date().toISOString() })
     .eq("asterisk_channel_id", channelId)
     .eq("status", "ringing")
-    .select("id")
+    .select("id, organization_id, lead_id, contact_id, ai_agent_id, metadata")
     .maybeSingle();
 
   if (error) {
@@ -518,6 +605,48 @@ async function handleChannelDestroyed(event: AriEvent) {
     console.info(
       `[voice-agent] chamada ${data.id} marcada sem resposta (${event.cause_txt ?? "motivo desconhecido"})`,
     );
+    // NAUTILUS (6.6): a ligação da IA que ninguém atendeu entra na ficha.
+    if (lerMetadadoDaLigacaoIa(data.metadata)) {
+      await concluirLigacaoDaIa(
+        supabaseAdmin,
+        {
+          ligacao: data as LigacaoParaConcluir,
+          atendeu: false,
+          turnos: [],
+          registroDaIa: null,
+          duracaoMs: null,
+          agora: new Date(),
+        },
+        { resumir: async () => null },
+      );
+    }
+  }
+}
+
+// ---------- fila das ligações da IA (NAUTILUS 6.6) ----------
+
+const INTERVALO_DA_FILA_MS = 15_000;
+let filaRodando = false;
+
+/**
+ * Este processo é o único que fala com o Asterisk, então é ele que disca as
+ * ligações que a IA foi pedida a fazer (`lib/voice/ligacao-ia/pedir.ts`). Uma
+ * rodada por vez: a seguinte espera a anterior terminar.
+ */
+async function rodarFila() {
+  if (filaRodando) return;
+  filaRodando = true;
+  try {
+    const resumo = await rodarFilaDaLigacaoIa(supabaseAdmin, {
+      originar: (p) => originateCall(p),
+      agora: new Date(),
+      ...(process.env.VOIP_DEFAULT_CALLER_ID ? { fromNumber: process.env.VOIP_DEFAULT_CALLER_ID } : {}),
+    });
+    if (resumo.examinadas > 0) logger.info("[voice-agent] fila da ligação da IA", { ...resumo });
+  } catch (err) {
+    logger.error("[voice-agent] fila da ligação da IA falhou", { error: err instanceof Error ? err.message : String(err) });
+  } finally {
+    filaRodando = false;
   }
 }
 
@@ -533,6 +662,7 @@ function main() {
     }
   });
   startAudioSocketServer();
+  setInterval(() => void rodarFila(), INTERVALO_DA_FILA_MS);
 }
 
 // O teste do fio importa `handleStasisStart` deste módulo: sem esta guarda,

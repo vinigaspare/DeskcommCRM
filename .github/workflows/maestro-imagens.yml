@@ -4,11 +4,12 @@
 # ficam desligadas pela configuração do repositório (gh workflow disable), sem
 # editar os arquivos delas, para o merge semanal do upstream não ter conflito.
 # Repositório privado gasta minutos do plano: por isso só amd64 (o VPS é amd64),
-# só as três imagens que o servidor roda, e disparo manual.
+# só as imagens que o servidor roda, e disparo manual. A do agente de voz
+# (6.6) só é usada quando o servidor liga o perfil `telefonia`.
 #
 #   gh workflow run maestro-imagens -R vinigaspare/crm-whatsapp-saas
 #
-# Publica em ghcr.io/vinigaspare/nautilus-{app,worker,scheduler} com as tags
+# Publica em ghcr.io/vinigaspare/nautilus-{app,worker,scheduler,voice-agent} com as tags
 # <sha curto> e latest. O servidor fixa o sha no .env.maestro (APP_IMAGE etc.).
 #
 # Com `-f artefato=true`, cada imagem também sai como artefato (.tar.gz, 1 dia).
@@ -49,6 +50,8 @@ jobs:
             dockerfile: Dockerfile.worker
           - name: nautilus-scheduler
             dockerfile: Dockerfile.scheduler
+          - name: nautilus-voice-agent
+            dockerfile: Dockerfile.voice-agent
     steps:
       - uses: actions/checkout@v7
 

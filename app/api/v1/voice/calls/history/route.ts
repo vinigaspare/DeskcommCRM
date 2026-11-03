@@ -38,7 +38,11 @@ export async function GET(req: Request): Promise<Response> {
     .select(
       "id, contact_id, direction, peer_phone, status, end_reason, started_at, answered_at, ended_at, duration_ms, owner_user_id, created_by",
     )
-    .eq("organization_id", activeOrg.orgId);
+    .eq("organization_id", activeOrg.orgId)
+    // Só a chamada do WhatsApp: a do tronco SIP tem a tela própria
+    // (`/api/v1/calls`) e nenhuma ponte de áudio para este painel. Sem o corte,
+    // a ligação que a IA pôs na fila (Nautilus 6.6) virava "Chamando…" aqui.
+    .eq("provider", "wacalls");
   // Chamada de pessoal some do histórico e só volta ao desmarcar (spec 21,
   // etapa 14) — a mesma primitiva de ids da lista do inbox. Bloqueado continua
   // aparecendo (recusada); por isso o filtro é só de pessoal.

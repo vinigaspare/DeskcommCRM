@@ -11,6 +11,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { useLeadTimeline } from "@/hooks/leads/useLeadTimeline";
 import type { Lead } from "@/lib/types/leads";
 import type { Stage } from "@/lib/kanban/types";
+import { LigarComIa } from "./LigarComIa";
 import { ContatoDoNegocio } from "./ContatoDoNegocio";
 import { AtalhosDoNegocio } from "./AtalhosDoCard";
 import { ConversaNoDossie } from "./ConversaNoDossie";
@@ -235,6 +236,9 @@ export function LeadDossier({
           >
             {t("Editar campos")}
           </button>
+          {/* Nautilus 6.6: some sozinho quando a empresa não tem voz nem tronco.
+              Pedir ligação é agent+, a mesma régua das tarefas logo acima. */}
+          {podeEditarTarefas && <LigarComIa leadId={lead.id} />}
         </div>
 
         {/* O score NÃO aparece na timeline: recálculo é telemetria e não emite

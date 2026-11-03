@@ -65,6 +65,7 @@ vi.mock("./TarefasDoNegocio", () => ({ TarefasDoNegocio: () => <div data-peca="t
 vi.mock("./PropostasDoNegocio", () => ({ PropostasDoNegocio: () => null }));
 vi.mock("./ConversaNoDossie", () => ({ ConversaNoDossie: () => null }));
 vi.mock("./ScoreSlot", () => ({ ScoreSlot: () => null }));
+vi.mock("./LigarComIa", () => ({ LigarComIa: () => null }));
 vi.mock("./OwnerBadge", () => ({ OwnerBadge: () => null }));
 vi.mock("./LeadTimeline", () => ({
   LeadTimeline: ({ itens }: { itens: Array<{ id: string; type: string }> }) => (

@@ -4,7 +4,7 @@ import { apiClient } from "@/lib/api/client";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 
 export type CallDirection = "outbound" | "inbound";
-export type CallStatus = "ringing" | "in_progress" | "completed" | "no_answer" | "busy" | "failed" | "canceled";
+export type CallStatus = "queued" | "ringing" | "in_progress" | "completed" | "no_answer" | "busy" | "failed" | "canceled";
 
 export interface CallTranscriptTurn {
   speaker: "agent" | "customer";
@@ -32,6 +32,13 @@ export interface CallRow {
   transcript: CallTranscriptTurn[] | null;
   /** Identificador de ligações — null quando o número não bate com nenhum contato. */
   contact: CallContact | null;
+  /** NAUTILUS (6.6): a ligação que a IA fez, com motivo e desfecho. Null nas outras. */
+  ligacao_ia?: {
+    motivo: string;
+    resultado: string | null;
+    resumo: string | null;
+    motivo_da_recusa: string | null;
+  } | null;
 }
 
 export interface CallsFilters {

@@ -1458,6 +1458,9 @@ export const AUDIT_ACTIONS = [
   // Nautilus: e-mail de campanha pelo Resend (domínio, webhook, descadastro manual).
   "email.dominio_conectado",
   "email.webhook_cadastrado",
+  // Nautilus 6.6: a ligação da IA pedida pela ficha e o horário de ligação da empresa.
+  "voice.ai_call_requested",
+  "settings.ligacao_ia_updated",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

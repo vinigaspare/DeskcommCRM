@@ -623,6 +623,16 @@ const acoesFixas = [
     type: z.literal("send_platform_event"),
     config: z.object({ regra_id: z.uuid() }),
   }),
+  // Nautilus 6.6: a IA liga para o contato. Entra na fila e sai no horário de
+  // ligação da empresa; `horas_antes` só vale para confirmar horário marcado.
+  z.object({
+    type: z.literal("call_with_ai"),
+    config: z.object({
+      motivo: z.enum(["confirmar_agenda", "retomar", "qualificar"]),
+      horas_antes: z.number().int().min(1).max(72).optional(),
+      observacao: z.string().trim().max(500).optional(),
+    }),
+  }),
 ] as const;
 
 /**

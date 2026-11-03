@@ -13,3 +13,4 @@ import "@/lib/automation/actions/start-message-flow";
 import "@/lib/automation/actions/send-ai-message";
 import "@/lib/automation/actions/instagram";
 import "@/lib/automation/actions/send-platform-event";
+import "@/lib/automation/actions/call-with-ai";

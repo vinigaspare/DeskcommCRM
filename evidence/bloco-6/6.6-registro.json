@@ -1,0 +1,146 @@
+{
+  "quando": "2026-11-03T13:51:37.825Z",
+  "conta": "beta@exemplo.test",
+  "base": "http://localhost:3000",
+  "telas": [
+    {
+      "nome": "6.6-ficha-com-ia-liga-desk",
+      "scrollWidth": 1440,
+      "largura": 1440,
+      "fora": []
+    },
+    {
+      "nome": "6.6-pedido-de-ligacao-desk",
+      "scrollWidth": 1440,
+      "largura": 1440,
+      "fora": []
+    },
+    {
+      "nome": "6.6-na-fila-desk",
+      "scrollWidth": 1440,
+      "largura": 1440,
+      "fora": []
+    },
+    {
+      "nome": "6.6-recusou-ligacao-desk",
+      "scrollWidth": 1440,
+      "largura": 1440,
+      "fora": []
+    },
+    {
+      "nome": "6.6-chamadas-na-fila-desk",
+      "scrollWidth": 1440,
+      "largura": 1440,
+      "fora": []
+    },
+    {
+      "nome": "6.6-chamada-detalhe-desk",
+      "scrollWidth": 1440,
+      "largura": 1440,
+      "fora": []
+    },
+    {
+      "nome": "6.6-horario-de-ligacao-desk",
+      "scrollWidth": 1440,
+      "largura": 1440,
+      "fora": []
+    },
+    {
+      "nome": "6.6-horario-salvo-desk",
+      "scrollWidth": 1440,
+      "largura": 1440,
+      "fora": []
+    },
+    {
+      "nome": "6.6-ficha-com-ia-liga-cel",
+      "scrollWidth": 390,
+      "largura": 390,
+      "fora": []
+    },
+    {
+      "nome": "6.6-na-fila-cel",
+      "scrollWidth": 390,
+      "largura": 390,
+      "fora": []
+    },
+    {
+      "nome": "6.6-recusou-ligacao-cel",
+      "scrollWidth": 390,
+      "largura": 390,
+      "fora": []
+    },
+    {
+      "nome": "6.6-chamadas-na-fila-cel",
+      "scrollWidth": 390,
+      "largura": 390,
+      "fora": []
+    },
+    {
+      "nome": "6.6-chamada-detalhe-cel",
+      "scrollWidth": 390,
+      "largura": 390,
+      "fora": []
+    },
+    {
+      "nome": "6.6-horario-de-ligacao-cel",
+      "scrollWidth": 390,
+      "largura": 390,
+      "fora": []
+    }
+  ],
+  "banco": {
+    "fila": [
+      {
+        "id": "623cf91f-6348-40da-a0e5-dbfb5df83e0f",
+        "status": "starting",
+        "handled_by": "ai",
+        "direction": "outbound",
+        "peer_phone": "+5511900066001",
+        "started_at": "2026-11-03T13:51:48.453+00:00",
+        "metadata": {
+          "ligacao_ia": {
+            "motivo": "retomar",
+            "resumo": null,
+            "pedida_em": "2026-11-03T13:51:48.453Z",
+            "resultado": null,
+            "tarefa_id": null,
+            "observacao": "Ela pediu retorno depois do almoço.",
+            "pedida_por": {
+              "id": "55f36a62-197a-4a83-bace-ec9583e6b8a9",
+              "tipo": "usuario"
+            },
+            "concluida_em": null,
+            "agendada_para": "2026-11-03T13:51:48.453Z",
+            "appointment_id": null,
+            "motivo_da_recusa": null
+          }
+        }
+      }
+    ],
+    "ligacao_ia_salva": {
+      "janela": {
+        "fim": "18:00",
+        "dias": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "inicio": "08:30",
+        "pausas": [
+          {
+            "fim": "14:00",
+            "inicio": "11:00"
+          }
+        ]
+      },
+      "max_por_dia": 1,
+      "na_recuperacao": false
+    }
+  },
+  "recusa_desligada_desk": true,
+  "erros_js_desk": [],
+  "recusa_desligada_cel": true,
+  "erros_js_cel": []
+}

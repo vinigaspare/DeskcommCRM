@@ -15,22 +15,20 @@
  * duração da ligação vai em `latency_ms`, que é o "quanto tempo durou" desta
  * chamada (não é latência de resposta).
  *
- * ═══ ⚠️ O QUE NÃO É: O PREÇO ═══
+ * ═══ O PREÇO (NAUTILUS 6.6) ═══
  *
- * `cost_cents` sai NULO, e é LIMITAÇÃO DECLARADA, não preço. Token de ÁUDIO é
- * cobrado a uma tarifa própria, muito acima da de texto, e nem `ai_pricing` nem
- * `pricing.ts` têm tarifa de modelo realtime — `computeCost` precificaria o
- * áudio como texto (ou devolveria 0). Inventar a tarifa aqui seria número
- * errado com cara de medido. O que a linha entrega: quantas ligações, quantos
- * tokens (o detalhe áudio/texto vai no log do fim da chamada) e quanto tempo.
- * O gasto em dinheiro da voz segue FORA da régua do teto até existir tarifa
- * de realtime no catálogo.
+ * Token de ÁUDIO é cobrado a uma tarifa própria, muito acima da de texto, e nem
+ * `ai_pricing` nem `pricing.ts` têm modelo realtime: `computeCost` precificaria
+ * o áudio como texto. Por isso a tarifa mora aqui, em `TARIFA_DA_VOZ`, com
+ * áudio e texto separados, conferida em developers.openai.com/api/docs/pricing
+ * em 03/11/2026. Era o que faltava para medir o custo por minuto que a P9 pede
+ * antes de abrir a ligação da IA para cliente.
  *
- * Nulo, e não 0, porque é o nulo que DIZ isso na tela: `getBudgetStatus` conta
- * linha `ok` com `cost_cents` nulo como `gasto_incompleto`, e o card de
- * Orçamento avisa que o gasto medido é menor que o real e que a parada pode não
- * disparar. Um 0 seria o número com cara de medido que este cabeçalho recusa —
- * o card afirmaria medição completa com a ligação inteira fora da conta.
+ * Modelo fora da tabela (os `-preview`, que a página de preço não lista mais)
+ * continua saindo com `cost_cents` NULO. Nulo, e não 0, porque é o nulo que DIZ
+ * isso na tela: `getBudgetStatus` conta linha `ok` com `cost_cents` nulo como
+ * `gasto_incompleto`, e o card de Orçamento avisa que o gasto medido é menor
+ * que o real. Um 0 seria número com cara de medido.
  */
 import type { ChamadaDeIa } from "@/lib/ai/usage/registrar-chamada";
 
@@ -50,6 +48,9 @@ export interface UsoDaSessao {
   entradaAudio: number;
   entradaTexto: number;
   entradaCache: number;
+  /** Parte do cache que era áudio e que era texto, quando a OpenAI detalha. */
+  entradaCacheAudio: number;
+  entradaCacheTexto: number;
   saidaAudio: number;
   saidaTexto: number;
 }
@@ -62,6 +63,8 @@ export function usoVazio(): UsoDaSessao {
     entradaAudio: 0,
     entradaTexto: 0,
     entradaCache: 0,
+    entradaCacheAudio: 0,
+    entradaCacheTexto: 0,
     saidaAudio: 0,
     saidaTexto: 0,
   };
@@ -82,7 +85,12 @@ export function somarUsoDaResposta(acumulado: UsoDaSessao, usage: unknown): UsoD
   const u = usage as {
     input_tokens?: unknown;
     output_tokens?: unknown;
-    input_token_details?: { audio_tokens?: unknown; text_tokens?: unknown; cached_tokens?: unknown };
+    input_token_details?: {
+      audio_tokens?: unknown;
+      text_tokens?: unknown;
+      cached_tokens?: unknown;
+      cached_tokens_details?: { audio_tokens?: unknown; text_tokens?: unknown };
+    };
     output_token_details?: { audio_tokens?: unknown; text_tokens?: unknown };
   };
   return {
@@ -92,9 +100,57 @@ export function somarUsoDaResposta(acumulado: UsoDaSessao, usage: unknown): UsoD
     entradaAudio: acumulado.entradaAudio + n(u.input_token_details?.audio_tokens),
     entradaTexto: acumulado.entradaTexto + n(u.input_token_details?.text_tokens),
     entradaCache: acumulado.entradaCache + n(u.input_token_details?.cached_tokens),
+    entradaCacheAudio: acumulado.entradaCacheAudio + n(u.input_token_details?.cached_tokens_details?.audio_tokens),
+    entradaCacheTexto: acumulado.entradaCacheTexto + n(u.input_token_details?.cached_tokens_details?.text_tokens),
     saidaAudio: acumulado.saidaAudio + n(u.output_token_details?.audio_tokens),
     saidaTexto: acumulado.saidaTexto + n(u.output_token_details?.text_tokens),
   };
+}
+
+/** Dólares por milhão de tokens. */
+interface TarifaDaVoz {
+  entradaAudio: number;
+  entradaCacheAudio: number;
+  saidaAudio: number;
+  entradaTexto: number;
+  entradaCacheTexto: number;
+  saidaTexto: number;
+}
+
+/** developers.openai.com/api/docs/pricing, conferida em 03/11/2026. */
+export const TARIFA_DA_VOZ: Readonly<Record<string, TarifaDaVoz>> = {
+  "gpt-realtime": { entradaAudio: 32, entradaCacheAudio: 0.4, saidaAudio: 64, entradaTexto: 4, entradaCacheTexto: 0.4, saidaTexto: 16 },
+  "gpt-realtime-mini": { entradaAudio: 10, entradaCacheAudio: 0.3, saidaAudio: 20, entradaTexto: 0.6, entradaCacheTexto: 0.06, saidaTexto: 2.4 },
+  "gpt-realtime-2.1": { entradaAudio: 32, entradaCacheAudio: 0.4, saidaAudio: 64, entradaTexto: 4, entradaCacheTexto: 0.4, saidaTexto: 24 },
+  "gpt-realtime-2.1-mini": { entradaAudio: 10, entradaCacheAudio: 0.3, saidaAudio: 20, entradaTexto: 0.6, entradaCacheTexto: 0.06, saidaTexto: 2.4 },
+};
+
+/**
+ * Custo da sessão em CENTAVOS DE DÓLAR, fracionados (a unidade de
+ * `llm_calls.cost_cents`). `null` para modelo sem tarifa conhecida.
+ *
+ * O cache sem detalhe (OpenAI que não mandou `cached_tokens_details`) é contado
+ * como áudio em cache e descontado do áudio: é a leitura que menos erra numa
+ * ligação, em que quase toda a entrada é áudio.
+ */
+export function custoDaSessaoEmCentavos(modelo: string, uso: UsoDaSessao): number | null {
+  const t = TARIFA_DA_VOZ[modelo];
+  if (!t) return null;
+  const cacheDetalhadoAudio = uso.entradaCacheAudio ?? 0;
+  const cacheTexto = uso.entradaCacheTexto ?? 0;
+  const cacheSemDetalhe = Math.max(0, uso.entradaCache - cacheDetalhadoAudio - cacheTexto);
+  const cacheAudio = cacheDetalhadoAudio + cacheSemDetalhe;
+  const audio = Math.max(0, uso.entradaAudio - cacheAudio);
+  const texto = Math.max(0, uso.entradaTexto - cacheTexto);
+  const dolares =
+    (audio * t.entradaAudio +
+      cacheAudio * t.entradaCacheAudio +
+      texto * t.entradaTexto +
+      cacheTexto * t.entradaCacheTexto +
+      uso.saidaAudio * t.saidaAudio +
+      uso.saidaTexto * t.saidaTexto) /
+    1_000_000;
+  return dolares * 100;
 }
 
 /**
@@ -121,8 +177,8 @@ export function linhaDaLigacao(entrada: {
     model: entrada.modelo,
     input_tokens: entrada.uso.entrada,
     output_tokens: entrada.uso.saida,
-    // Ver o cabeçalho: tokens medidos, tarifa de áudio desconhecida → nulo.
-    cost_cents: null,
+    // Ver o cabeçalho: modelo sem tarifa na tabela → nulo, nunca 0.
+    cost_cents: custoDaSessaoEmCentavos(entrada.modelo, entrada.uso),
     latency_ms: entrada.duracaoMs,
     erro: entrada.erro,
   };

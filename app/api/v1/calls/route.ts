@@ -34,11 +34,14 @@ import { validateRequest } from "@/lib/schemas/_validate";
 import { createClient } from "@/lib/supabase/server";
 import { originateCall } from "@/lib/voip/ariClient";
 import { idsDeContatosPessoais } from "@/app/api/v1/conversations/_handler";
+import { enderecoDoTronco, MENSAGEM_DE_NAO_LIGAR, recusouLigacao } from "@/lib/voice/ligacao-ia/pode-ligar";
+import { lerMetadadoDaLigacaoIa } from "@/lib/voice/ligacao-ia/missao";
+import { END_REASON_IA_RECUSADA } from "@/lib/voice/ligacao-ia/discar";
 
 export const dynamic = "force-dynamic";
 
 const LIST_COLS =
-  "id, direction, status, end_reason, peer_phone, handled_by, started_at, answered_at, ended_at, duration_ms, transcript";
+  "id, direction, status, end_reason, peer_phone, handled_by, started_at, answered_at, ended_at, duration_ms, transcript, metadata, contact:contacts(id, name, display_name)";
 
 /**
  * Traduz o vocabulário compartilhado (status do binário WaCalls upstream +
@@ -51,6 +54,8 @@ const LIST_COLS =
  */
 export function mapStatusParaApi(status: string, endReason: string | null): string {
   if (status === "connected") return "in_progress";
+  // NAUTILUS (6.6): a ligação da IA esperando o horário na fila.
+  if (status === "starting") return "queued";
   if (status !== "ended") return "ringing"; // starting|ringing
   switch (endReason) {
     case "timeout":
@@ -66,6 +71,10 @@ export function mapStatusParaApi(status: string, endReason: string | null): stri
     // recusa, sem inventar vocabulário novo e sem expor `end_reason`.
     // SABOTAGEM: remover este case = recusada volta a "completed" (vermelho).
     case "contact_blocked":
+      return "canceled";
+    // A ligação da IA que a regra recusou na hora de discar (pediu para sair
+    // enquanto esperava, tronco desligado). O motivo vai em `ligacao_ia`.
+    case END_REASON_IA_RECUSADA:
       return "canceled";
     default:
       return "completed";
@@ -130,6 +139,13 @@ export async function GET(req: NextRequest): Promise<Response> {
       ended_at: row.ended_at,
       duration_seconds: row.duration_ms != null ? Math.round(row.duration_ms / 1000) : null,
       transcript: row.transcript,
+      // A tela já esperava o contato (identificador de ligações) e a rota nunca o
+      // devolvia: a coluna "Quem é" mostrava sempre o número.
+      contact: (row as { contact?: unknown }).contact ?? null,
+      ligacao_ia: (() => {
+        const m = lerMetadadoDaLigacaoIa(row.metadata);
+        return m ? { motivo: m.motivo, resultado: m.resultado, resumo: m.resumo, motivo_da_recusa: m.motivo_da_recusa } : null;
+      })(),
     };
   });
 
@@ -189,12 +205,21 @@ export async function POST(req: NextRequest): Promise<Response> {
     if (contatoId) {
       const { data: alvo } = await supabase
         .from("contacts")
-        .select("is_personal")
+        .select("is_personal, is_blocked, consent")
         .eq("organization_id", activeOrg.orgId)
         .eq("id", contatoId)
         .maybeSingle();
-      if ((alvo as { is_personal?: boolean } | null)?.is_personal === true) {
+      const a = alvo as { is_personal?: boolean; is_blocked?: boolean; consent?: unknown } | null;
+      if (a?.is_personal === true) {
         return fail("forbidden", "Contato marcado como pessoal.", 403, { requestId });
+      }
+      // NAUTILUS (6.6): a mesma regra da ligação da IA vale para a manual —
+      // quem pediu para sair, ou pediu para não receber ligação, não é discado.
+      if (a?.is_blocked === true) {
+        return fail("ligacao_recusada", MENSAGEM_DE_NAO_LIGAR.contato_bloqueado, 422, { requestId });
+      }
+      if (recusouLigacao(a?.consent)) {
+        return fail("ligacao_recusada", MENSAGEM_DE_NAO_LIGAR.recusou_ligacao, 422, { requestId });
       }
     }
   }
@@ -206,8 +231,9 @@ export async function POST(req: NextRequest): Promise<Response> {
     .select("endpoint_name, is_active")
     .eq("organization_id", activeOrg.orgId)
     .maybeSingle();
+  // A tela grava só o nome da seção do pjsip.conf; o ARI precisa de `PJSIP/<nome>`.
   const trunkEndpoint =
-    trunkConfig && trunkConfig.is_active ? trunkConfig.endpoint_name : process.env.VOIP_TRUNK_ENDPOINT;
+    trunkConfig && trunkConfig.is_active ? enderecoDoTronco(trunkConfig.endpoint_name) : process.env.VOIP_TRUNK_ENDPOINT;
   if (!trunkEndpoint) {
     return fail(
       "trunk_not_configured",

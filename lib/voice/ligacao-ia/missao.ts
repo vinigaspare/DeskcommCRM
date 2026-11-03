@@ -1,0 +1,192 @@
+/**
+ * NAUTILUS (6.6): o motivo de uma ligação da IA e o que ela leva para a conversa.
+ *
+ * Sem isto a IA ligava sem saber para quem nem por quê: a sessão recebia só o
+ * prompt do agente de voz, escrito para atender quem liga. A missão é o texto
+ * que vai junto, com o nome da pessoa, o negócio e o horário marcado, e a
+ * ferramenta `registrar_resultado`, que é por onde a IA diz o que aconteceu.
+ *
+ * O resultado registrado pela IA decide o que o CRM faz depois
+ * (`concluir.ts`): confirmar a agenda, abrir tarefa de retorno para uma pessoa
+ * ou anotar que o contato não quer mais ligação.
+ */
+import { z } from "zod";
+
+export const MOTIVOS_DA_LIGACAO = ["confirmar_agenda", "retomar", "qualificar"] as const;
+export type MotivoDaLigacao = (typeof MOTIVOS_DA_LIGACAO)[number];
+
+export const ROTULO_DO_MOTIVO: Record<MotivoDaLigacao, string> = {
+  confirmar_agenda: "Confirmar o horário marcado",
+  retomar: "Retomar a conversa",
+  qualificar: "Qualificar o contato",
+};
+
+export const MOTIVOS_DE_NAO_LIGAR = [
+  "empresa_suspensa",
+  "sem_agente_de_voz",
+  "sem_tronco",
+  "sem_negocio",
+  "sem_contato",
+  "contato_marcado_pessoal",
+  "contato_bloqueado",
+  "recusou_ligacao",
+  "contato_sem_telefone",
+  "limite_do_dia",
+] as const;
+export type MotivoDeNaoLigar = (typeof MOTIVOS_DE_NAO_LIGAR)[number];
+
+/** A frase de cada recusa, para a ficha e a tela de Chamadas. */
+export const MENSAGEM_DE_NAO_LIGAR: Record<MotivoDeNaoLigar, string> = {
+  empresa_suspensa: "A empresa está suspensa e não faz ligação.",
+  sem_agente_de_voz: "Nenhum agente de voz está ativo. Ative um em IA › Agentes, no canal Voz.",
+  sem_tronco: "Falta o tronco de telefonia. Cadastre em Configurações › Trunk SIP.",
+  sem_negocio: "A IA só liga para quem já é negócio da empresa.",
+  sem_contato: "O negócio não tem um contato que possa receber ligação.",
+  contato_marcado_pessoal: "O contato está marcado como pessoal.",
+  contato_bloqueado: "O contato pediu para sair e está bloqueado.",
+  recusou_ligacao: "O contato pediu para não receber ligação.",
+  contato_sem_telefone: "O contato não tem telefone.",
+  limite_do_dia: "A IA já ligou para este contato hoje.",
+};
+
+/** O que a IA pode registrar na ligação. */
+export const RESULTADOS_DA_IA = [
+  "confirmou",
+  "remarcar",
+  "qualificado",
+  "sem_interesse",
+  "pediu_humano",
+  "nao_ligar_mais",
+  "outro",
+] as const;
+export type ResultadoDaIa = (typeof RESULTADOS_DA_IA)[number];
+
+/** O desfecho gravado na ligação: o da IA mais o que acontece sem conversa. */
+export const RESULTADOS_DA_LIGACAO = [...RESULTADOS_DA_IA, "nao_atendeu", "recusada", "falhou"] as const;
+export type ResultadoDaLigacao = (typeof RESULTADOS_DA_LIGACAO)[number];
+
+export const ROTULO_DO_RESULTADO: Record<ResultadoDaLigacao, string> = {
+  confirmou: "Confirmou",
+  remarcar: "Quer remarcar",
+  qualificado: "Qualificado",
+  sem_interesse: "Não tem interesse",
+  pediu_humano: "Pediu para falar com uma pessoa",
+  nao_ligar_mais: "Pediu para não receber ligação",
+  outro: "Conversou",
+  nao_atendeu: "Não atendeu",
+  recusada: "Não ligou",
+  falhou: "Falhou ao ligar",
+};
+
+/** Os resultados que pedem uma pessoa da equipe ligando de volta. */
+export const RESULTADOS_QUE_PEDEM_RETORNO: readonly ResultadoDaLigacao[] = ["pediu_humano", "remarcar"];
+
+export const REGISTRAR_RESULTADO_TOOL_NAME = "registrar_resultado";
+
+export const argumentosDoResultadoSchema = z.object({
+  resultado: z.enum(RESULTADOS_DA_IA),
+  observacao: z.string().trim().max(500).optional(),
+});
+export type ArgumentosDoResultado = z.infer<typeof argumentosDoResultadoSchema>;
+
+/** Argumentos que vêm da OpenAI: texto JSON que pode chegar torto. */
+export function lerArgumentosDoResultado(json: string): ArgumentosDoResultado | null {
+  try {
+    const lido = argumentosDoResultadoSchema.safeParse(JSON.parse(json));
+    return lido.success ? lido.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A ferramenta, no formato da sessão em tempo real. */
+export const FERRAMENTA_REGISTRAR_RESULTADO = {
+  type: "function" as const,
+  name: REGISTRAR_RESULTADO_TOOL_NAME,
+  description:
+    "Registra no CRM o que aconteceu nesta ligação. Chame uma vez, antes de se despedir, com o resultado que melhor descreve a conversa.",
+  parameters: {
+    type: "object",
+    properties: {
+      resultado: {
+        type: "string",
+        enum: [...RESULTADOS_DA_IA],
+        description:
+          "confirmou: vai comparecer ao horário marcado. remarcar: quer outro horário. qualificado: respondeu às perguntas e tem interesse. sem_interesse: não quer seguir. pediu_humano: quer falar com uma pessoa da equipe. nao_ligar_mais: pediu para não receber ligação. outro: nenhum dos anteriores.",
+      },
+      observacao: {
+        type: "string",
+        description: "Uma frase com o detalhe que a equipe precisa saber (o horário que a pessoa prefere, a dúvida dela).",
+      },
+    },
+    required: ["resultado"],
+  },
+};
+
+export interface ContextoDaMissao {
+  motivo: MotivoDaLigacao;
+  empresa: string;
+  primeiroNome: string | null;
+  negocio: string | null;
+  etapa: string | null;
+  /** Já escrito no fuso da empresa, como a pessoa leria ("terça, 05/11, às 14:00"). */
+  horarioMarcado: string | null;
+  observacao: string | null;
+}
+
+const ROTEIRO: Record<MotivoDaLigacao, string> = {
+  confirmar_agenda:
+    "Você está ligando para confirmar o horário marcado. Diga o dia e a hora e pergunte se a pessoa vai comparecer. Se ela confirmar, registre \"confirmou\". Se quiser outro horário, pergunte qual período ela prefere, diga que alguém da equipe vai retornar para remarcar e registre \"remarcar\" com a preferência na observação. Não marque nem desmarque nada por conta própria.",
+  retomar:
+    "Você está ligando para retomar uma conversa que parou. Pergunte se a pessoa ainda tem interesse e se surgiu alguma dúvida. Se ela quiser seguir, ofereça que alguém da equipe retorne e registre \"pediu_humano\". Se não quiser, agradeça e registre \"sem_interesse\".",
+  qualificar:
+    "Você está ligando para entender a necessidade da pessoa. Faça no máximo três perguntas curtas sobre o que ela procura, o prazo e se é ela quem decide. Se houver interesse, diga que alguém da equipe vai retornar e registre \"qualificado\" com o resumo na observação.",
+};
+
+/**
+ * O texto que vai depois do prompt do agente. Escrito para ser lido por um
+ * modelo de voz: frases curtas, uma instrução por linha.
+ */
+export function instrucoesDaMissao(ctx: ContextoDaMissao): string {
+  const linhas = [
+    "",
+    "",
+    "## Esta ligação foi feita por você",
+    `Você ligou em nome de ${ctx.empresa}${ctx.primeiroNome ? ` para ${ctx.primeiroNome}` : ""}.`,
+    "Quando a pessoa atender, cumprimente, diga seu nome, que é a assistente virtual da empresa, e o motivo da ligação em uma frase.",
+  ];
+  if (ctx.negocio) linhas.push(`Assunto no CRM: ${ctx.negocio}${ctx.etapa ? ` (etapa ${ctx.etapa})` : ""}.`);
+  if (ctx.horarioMarcado) linhas.push(`Horário marcado: ${ctx.horarioMarcado}.`);
+  if (ctx.observacao) linhas.push(`Recado da equipe: ${ctx.observacao}`);
+  linhas.push(
+    ROTEIRO[ctx.motivo],
+    "Se a pessoa pedir para falar com alguém da equipe, diga que uma pessoa vai ligar de volta e registre \"pediu_humano\".",
+    "Se a pessoa disser que não quer receber ligação, peça desculpas, diga que não vai mais ligar e registre \"nao_ligar_mais\".",
+    "Se não for a pessoa certa, peça desculpas, registre \"outro\" com essa observação e encerre.",
+    `Antes de se despedir, chame "${REGISTRAR_RESULTADO_TOOL_NAME}" uma vez. Seja breve: a ligação deve durar poucos minutos.`,
+  );
+  return linhas.join("\n");
+}
+
+/** Metadado da ligação da IA, em `voice_calls.metadata.ligacao_ia`. Lido só por este schema. */
+export const metadadoDaLigacaoIaSchema = z.object({
+  motivo: z.enum(MOTIVOS_DA_LIGACAO),
+  agendada_para: z.string(),
+  pedida_em: z.string(),
+  pedida_por: z.object({ tipo: z.enum(["usuario", "automacao", "recuperacao"]), id: z.string().nullable() }),
+  appointment_id: z.string().uuid().nullable().default(null),
+  observacao: z.string().nullable().default(null),
+  resultado: z.enum(RESULTADOS_DA_LIGACAO).nullable().default(null),
+  resumo: z.string().nullable().default(null),
+  motivo_da_recusa: z.string().nullable().default(null),
+  concluida_em: z.string().nullable().default(null),
+  tarefa_id: z.string().nullable().default(null),
+});
+export type MetadadoDaLigacaoIa = z.infer<typeof metadadoDaLigacaoIaSchema>;
+
+export function lerMetadadoDaLigacaoIa(metadata: unknown): MetadadoDaLigacaoIa | null {
+  const bruto = (metadata as { ligacao_ia?: unknown } | null)?.ligacao_ia;
+  if (!bruto) return null;
+  const lido = metadadoDaLigacaoIaSchema.safeParse(bruto);
+  return lido.success ? lido.data : null;
+}

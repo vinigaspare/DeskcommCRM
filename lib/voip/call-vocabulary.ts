@@ -19,6 +19,8 @@ export type CallDirection = "outbound" | "inbound";
 
 /** Vocabulário da API (GET /api/v1/calls) — derivado, não é 1:1 com uma coluna. Ver mapStatusParaApi. */
 export type CallStatus =
+  /** NAUTILUS (6.6): ligação da IA esperando a hora na fila (`status = starting`). */
+  | "queued"
   | "ringing"
   | "in_progress"
   | "completed"

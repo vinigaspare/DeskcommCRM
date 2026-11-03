@@ -30,6 +30,14 @@ import { useTelefoneExemplo } from "@/hooks/contacts/useTelefoneExemplo";
 import { useT } from "@/hooks/i18n/useT";
 import { useCallsQuery, useDialCall, type CallRow } from "@/hooks/calls/useCallsQuery";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
+import {
+  MENSAGEM_DE_NAO_LIGAR,
+  ROTULO_DO_MOTIVO,
+  ROTULO_DO_RESULTADO,
+  type MotivoDaLigacao,
+  type MotivoDeNaoLigar,
+  type ResultadoDaLigacao,
+} from "@/lib/voice/ligacao-ia/missao";
 
 function fmtDate(iso: string | null, idioma: string): string {
   if (!iso) return "—";
@@ -48,6 +56,7 @@ function fmtDuration(seconds: number | null): string {
 }
 
 const STATUS_LABEL: Record<CallRow["status"], string> = {
+  queued: "Na fila",
   ringing: "Chamando",
   in_progress: "Em andamento",
   completed: "Concluída",
@@ -126,6 +135,28 @@ function DialerDialog() {
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** NAUTILUS (6.6): o motivo e o desfecho da ligação que a IA fez. */
+function LigacaoDaIa({ ligacao }: { ligacao: NonNullable<CallRow["ligacao_ia"]> }) {
+  const t = useT();
+  const motivo = ligacao.motivo as MotivoDaLigacao;
+  const resultado = ligacao.resultado as ResultadoDaLigacao | null;
+  const recusa = ligacao.motivo_da_recusa as MotivoDeNaoLigar | null;
+  return (
+    <div className="space-y-1 rounded-lg border border-border bg-muted/40 p-3 text-sm" data-testid="ligacao-da-ia">
+      <p>
+        <span className="text-muted-foreground">{t("Motivo")}:</span> {t(ROTULO_DO_MOTIVO[motivo] ?? "")}
+      </p>
+      {resultado && ROTULO_DO_RESULTADO[resultado] && (
+        <p>
+          <span className="text-muted-foreground">{t("Resultado")}:</span> {t(ROTULO_DO_RESULTADO[resultado])}
+        </p>
+      )}
+      {recusa && MENSAGEM_DE_NAO_LIGAR[recusa] && <p className="text-muted-foreground">{t(MENSAGEM_DE_NAO_LIGAR[recusa])}</p>}
+      {ligacao.resumo && <p className="break-words">{ligacao.resumo}</p>}
+    </div>
   );
 }
 
@@ -211,6 +242,7 @@ export function CallsClient() {
                   {t(STATUS_LABEL[selected.status])}
                 </DialogDescription>
               </DialogHeader>
+              {selected.ligacao_ia && <LigacaoDaIa ligacao={selected.ligacao_ia} />}
               <ScrollArea className="max-h-[60vh] pr-4">
                 {selected.transcript && selected.transcript.length > 0 ? (
                   <div className="flex flex-col gap-3 py-2">
@@ -225,7 +257,7 @@ export function CallsClient() {
                       >
                         <div className="mb-1 text-xs opacity-70">
                           {turn.speaker === "agent"
-                            ? "Iara"
+                            ? t("IA")
                             : counterpartLabel(selected)}
                         </div>
                         {turn.text || <span className="italic opacity-60">{t("(sem áudio detectado)")}</span>}

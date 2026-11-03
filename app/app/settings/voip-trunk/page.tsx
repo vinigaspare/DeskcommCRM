@@ -5,6 +5,7 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createClient } from "@/lib/supabase/server";
 import { TrunkSettingsClient, type TrunkSettingsRow } from "./_client";
+import { HorarioDaLigacaoIa } from "./_horario-da-ia";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ export default async function TrunkSettingsPage() {
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full min-w-0 flex-col gap-6 p-4 sm:p-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Trunk SIP", idioma)}</h1>
         <p className="text-sm text-muted-foreground">
@@ -43,6 +44,8 @@ export default async function TrunkSettingsPage() {
         </p>
       </header>
       <TrunkSettingsClient initialData={(data as TrunkSettingsRow | null) ?? null} canWrite={canWrite} />
+      {/* Nautilus 6.6: o horário da ligação feita pela IA. Gerente edita, como a rota. */}
+      <HorarioDaLigacaoIa podeEditar={ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager} />
     </div>
   );
 }

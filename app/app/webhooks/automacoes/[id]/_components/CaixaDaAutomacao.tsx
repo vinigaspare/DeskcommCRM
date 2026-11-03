@@ -11,6 +11,7 @@ import { botoesDeFluxo, palavrasDoTexto } from "@/lib/automation/tela-do-gatilho
 import { useAutomationRules } from "@/hooks/webhooks/useAutomationRules";
 import { OPERADORES_SEM_VALOR } from "@/lib/automation/conditions";
 import { PASSO_ESPERAR, PASSO_SE, textoDaEspera } from "@/lib/automation/passos";
+import { ROTULO_DO_MOTIVO, type MotivoDaLigacao } from "@/lib/voice/ligacao-ia/missao";
 import { SAIDA_DEPOIS, type DadosDaCaixa, type ExtrasDaTela, type TipoDeCaixa } from "@/lib/automation/desenho-da-regra";
 import { camposDoFunil } from "@/lib/leads/campos-do-funil";
 import { cn } from "@/lib/utils";
@@ -127,6 +128,17 @@ function DescricaoDaAcao({ tipo, config }: { tipo: string; config: Record<string
     // Nautilus (9922): o nome da regra só existe no servidor; o cartão diz o que falta.
     case "send_platform_event":
       return <>{cfg(config, "regra_id") ? t("Regra de evento escolhida") : t("Escolha a regra")}</>;
+    // Nautilus 6.6: o motivo da ligação, e quanto antes do horário quando é confirmação.
+    case "call_with_ai": {
+      const motivo = cfg(config, "motivo") as MotivoDaLigacao;
+      const horas = typeof config.horas_antes === "number" ? config.horas_antes : null;
+      return (
+        <>
+          {t(ROTULO_DO_MOTIVO[motivo] ?? "Escolha o motivo")}
+          {horas ? ` · ${horas}h ${t("antes")}` : ""}
+        </>
+      );
+    }
     case "add_tag": {
       const tags = Array.isArray(config.tags) ? (config.tags as unknown[]).map(String) : [];
       return <>{tags.length ? tags.join(", ") : t("Escreva pelo menos uma tag")}</>;

@@ -89,6 +89,20 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
   regra_inexistente:
     "A regra de evento escolhida não existe mais, ou não tem o gatilho Uma automação pediu. Abra a automação e escolha outra.",
   regra_de_evento_desligada: "A regra de evento escolhida está desligada em Conversões, Eventos para as plataformas.",
+  // Nautilus 6.6: a ação "A IA liga para o contato" (motivos de `lib/voice/ligacao-ia/pode-ligar.ts`).
+  sem_negocio_aberto:
+    "O contato não tem negócio aberto, ou tem mais de um em funis diferentes: a IA não liga sem saber de qual negócio é a conversa.",
+  sem_horario: "O horário de ligação da empresa não tem nenhum dia marcado.",
+  empresa_suspensa: "A empresa está suspensa e não faz ligação.",
+  sem_agente_de_voz: "Nenhum agente de voz está ativo. Ative um em IA › Agentes, no canal Voz.",
+  sem_tronco: "Falta o tronco de telefonia. Cadastre em Configurações › Trunk SIP.",
+  sem_negocio: "A IA só liga para quem já é negócio da empresa.",
+  sem_contato: "O negócio não tem um contato que possa receber ligação.",
+  contato_marcado_pessoal: "O contato está marcado como pessoal.",
+  contato_bloqueado: "O contato pediu para sair e está bloqueado.",
+  recusou_ligacao: "O contato pediu para não receber ligação.",
+  contato_sem_telefone: "O contato não tem telefone.",
+  limite_do_dia: "A IA já ligou para este contato hoje.",
   contact_blocked: "O contato pediu para não receber mensagens (opt-out).",
   no_phone: "O contato não tem telefone cadastrado.",
   missing_config: "Falta preencher alguma configuração desta ação — abra a automação e revise.",

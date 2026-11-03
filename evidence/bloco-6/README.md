@@ -88,3 +88,20 @@ No crm-teste na `34ebf10`, em 03/11/2026, como a Alfa, computador 1440×900 e ce
 | `evidence/bloco-6/no-ar/6.8-6.7-no-ar-assistente-externo-desk.png`, `evidence/bloco-6/no-ar/6.8-6.7-no-ar-assistente-externo-cel.png` | O Assistente externo (MCP), com o endereço do crm-teste |
 | `evidence/bloco-6/no-ar/mcp/6.7-uso-atendente-alfa-token-criado.png`, `evidence/bloco-6/no-ar/mcp/6.7-uso-atendente-alfa-registro.json` | O mesmo roteiro do token de uso da atendente da Alfa, no ar, com o mesmo resultado |
 | `evidence/bloco-6/no-ar/mcp/6.7-implantacao-beta-token-criado.png`, `evidence/bloco-6/no-ar/mcp/6.7-implantacao-beta-registro.json` | O mesmo roteiro do token de implantação da Beta, no ar, com o mesmo resultado e o banco sem sobra |
+
+## 6.6: IA fazendo ligação (local, sem ligação real)
+
+Provas de 03/11/2026 no app local apontado para o banco de teste, como a admin da Beta, computador 1440×900 e celular 390×844, estouro horizontal de 0 px em todas. A Beta ganhou por alguns minutos um agente de voz, um tronco de mentira (`sip.exemplo.test`), dois contatos de número inválido e dois negócios, tudo apagado pelo id no fim e conferido no banco. Nenhuma ligação saiu: o agente de voz não roda neste computador nem no crm-teste. A conversa da ligação foi escrita à mão e passada pelo mesmo código que o agente de voz roda no fim da ligação (conclusão simulada); a ligação de verdade fica para quando houver tronco.
+
+| Arquivo | O que mostra |
+|---|---|
+| `6.6-ficha-com-ia-liga-desk.png`, `6.6-ficha-com-ia-liga-cel.png` | A ficha do negócio com o botão "IA liga" no cabeçalho |
+| `6.6-pedido-de-ligacao-desk.png` | A escolha do motivo (confirmar o horário, retomar, qualificar) e o recado para a IA |
+| `6.6-na-fila-desk.png`, `6.6-na-fila-cel.png` | A ligação na fila, com a hora de saída embaixo do botão. Antes do conserto, o painel da chamada pelo WhatsApp abria "Chamando…" para essa ligação, que ainda nem tinha saído |
+| `6.6-recusou-ligacao-desk.png`, `6.6-recusou-ligacao-cel.png` | Contato que pediu para não receber ligação: botão desligado, com o motivo |
+| `6.6-chamadas-na-fila-desk.png`, `6.6-chamadas-na-fila-cel.png`, `6.6-chamada-detalhe-desk.png`, `6.6-chamada-detalhe-cel.png` | A tela de Chamadas com o status "Na fila" e o motivo no detalhe |
+| `6.6-horario-de-ligacao-desk.png`, `6.6-horario-de-ligacao-cel.png`, `6.6-horario-salvo-desk.png` | O horário de ligação da IA na tela do Trunk SIP (padrão: dias úteis, 8h30 às 17h, pausa das 11h às 14h, 1 ligação por contato por dia) e o horário salvo |
+| `6.6-linha-do-tempo-desk.png`, `6.6-linha-do-tempo-cel.png` | Depois da conclusão simulada: a ligação resumida na linha do tempo, a tarefa de retorno para uma pessoa da equipe e o botão com "A IA já ligou para este contato hoje" |
+| `6.6-chamadas-concluida-desk.png`, `6.6-chamadas-concluida-cel.png`, `6.6-chamada-concluida-detalhe-desk.png`, `6.6-chamada-concluida-detalhe-cel.png` | A tela de Chamadas com o nome do contato, a duração e, no detalhe, motivo, resultado, resumo e transcrição |
+
+Registros: `6.6-registro.json` (medidas de cada tela, a linha da fila no banco e o horário salvo), `6.6-linha-do-tempo-registro.json` e `6.6-chamada-concluida-registro.json`.

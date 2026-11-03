@@ -61,7 +61,7 @@ const MAX_PASSOS = 30;
 const ROTULO_DO_CANAL: Record<CanalDaRecuperacao, string> = {
   whatsapp: "WhatsApp",
   email: "E-mail",
-  ligacao: "Ligação (tarefa para a equipe)",
+  ligacao: "Ligação (pela IA ou tarefa para a equipe)",
 };
 
 let proximaChave = 1;

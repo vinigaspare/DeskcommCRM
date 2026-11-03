@@ -1,0 +1,198 @@
+/**
+ * NAUTILUS (6.6): a regra única de "a IA pode ligar para este negócio?".
+ *
+ * A mesma regra roda duas vezes: quando alguém (pessoa, automação, recuperação)
+ * PEDE a ligação, e de novo quando o agente de voz vai DISCAR. Entre uma e
+ * outra a ligação pode esperar horas na fila, e nesse tempo a pessoa pode ter
+ * pedido para sair, o tronco pode ter sido desligado ou a empresa suspensa.
+ *
+ * O horário NÃO é motivo de recusa: fora dele a ligação espera na fila
+ * (`horario.ts`). Por isso ele não aparece aqui.
+ *
+ * Quem pediu para não receber ligação fica em `contacts.consent.ligacao.declined_at`,
+ * a mesma forma da recusa de marketing que a guarda das automações lê
+ * (`lib/automation/guarda-do-contato.ts`). É uma recusa SÓ de ligação: a pessoa
+ * continua recebendo resposta no WhatsApp. "Pare" no WhatsApp (`is_blocked`)
+ * vale para tudo, ligação inclusive.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { ehOperante } from "@/lib/organizacao/operante";
+import { dayStartInTz } from "@/lib/agent-engine/pacing/engine";
+import { fusoUtilizavel } from "@/lib/tempo/fusos";
+
+import { configDaLigacaoIa, type ConfigDaLigacaoIa } from "./config";
+import { type MotivoDeNaoLigar } from "./missao";
+
+// O vocabulário mora em `missao.ts`, que a tela também importa sem arrastar o
+// banco para o navegador. Reexportado aqui para quem já pergunta a esta regra.
+export { MENSAGEM_DE_NAO_LIGAR, MOTIVOS_DE_NAO_LIGAR, type MotivoDeNaoLigar } from "./missao";
+
+export interface ContatoParaLigar {
+  id: string;
+  phone_number: string | null;
+  is_blocked: boolean | null;
+  is_personal: boolean | null;
+  is_anonymized: boolean | null;
+  kind: string | null;
+  consent: unknown;
+  name: string | null;
+  display_name: string | null;
+}
+
+export interface FatosParaLigar {
+  empresaOperante: boolean;
+  agenteDeVozId: string | null;
+  troncoEndpoint: string | null;
+  negocio: { id: string } | null;
+  contato: ContatoParaLigar | null;
+  ligacoesDaIaHoje: number;
+  maxPorDia: number;
+}
+
+export type DecisaoDeLigar = { ok: true } | { ok: false; motivo: MotivoDeNaoLigar };
+
+export function recusouLigacao(consent: unknown): boolean {
+  const ligacao = (consent as { ligacao?: { declined_at?: unknown } | null } | null)?.ligacao;
+  return Boolean(ligacao?.declined_at);
+}
+
+/** A regra inteira, sem banco. A ordem é a do mais geral ao mais específico. */
+export function decidirSePodeLigar(f: FatosParaLigar): DecisaoDeLigar {
+  if (!f.empresaOperante) return { ok: false, motivo: "empresa_suspensa" };
+  if (!f.agenteDeVozId) return { ok: false, motivo: "sem_agente_de_voz" };
+  if (!f.troncoEndpoint) return { ok: false, motivo: "sem_tronco" };
+  if (!f.negocio) return { ok: false, motivo: "sem_negocio" };
+  const c = f.contato;
+  if (!c || c.is_anonymized || (c.kind && c.kind !== "person")) return { ok: false, motivo: "sem_contato" };
+  if (c.is_personal) return { ok: false, motivo: "contato_marcado_pessoal" };
+  if (c.is_blocked) return { ok: false, motivo: "contato_bloqueado" };
+  if (recusouLigacao(c.consent)) return { ok: false, motivo: "recusou_ligacao" };
+  if (!c.phone_number || c.phone_number.replace(/\D/g, "").length < 10) return { ok: false, motivo: "contato_sem_telefone" };
+  if (f.ligacoesDaIaHoje >= f.maxPorDia) return { ok: false, motivo: "limite_do_dia" };
+  return { ok: true };
+}
+
+/**
+ * O endpoint que o ARI disca. A tela grava só o nome da seção do pjsip.conf
+ * (`org-<uuid>-trunk-endpoint`, `lib/voip/guardar-trunk.ts`), e o
+ * `originateCall` espera `PJSIP/<nome>`: sem o prefixo, o `split("/")` de lá
+ * devolvia o nome como tecnologia e nenhum endpoint.
+ */
+export function enderecoDoTronco(endpointName: string): string {
+  return endpointName.includes("/") ? endpointName : `PJSIP/${endpointName}`;
+}
+
+export interface NegocioParaLigar {
+  id: string;
+  title: string | null;
+  status: string | null;
+  stage_id: string | null;
+  owner_user_id: string | null;
+  contact_id: string | null;
+}
+
+export interface ContextoParaLigar {
+  fatos: FatosParaLigar;
+  config: ConfigDaLigacaoIa;
+  fuso: string;
+  empresa: string;
+  negocio: NegocioParaLigar | null;
+  etapa: string | null;
+  /** Já com o prefixo `PJSIP/`. */
+  troncoDiscagem: string | null;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Admin = SupabaseClient<any>;
+
+/**
+ * Lê tudo o que a regra precisa, sempre filtrando pela organização (o cliente é
+ * de serviço e ignora a RLS). Erro de leitura vira o fato mais restritivo:
+ * sem saber, a IA não liga.
+ */
+export async function carregarContextoParaLigar(
+  admin: Admin,
+  organizationId: string,
+  leadId: string,
+  agora: Date,
+  opcoes: { ignorarLigacaoId?: string } = {},
+): Promise<ContextoParaLigar> {
+  const [{ data: org }, { data: agente }, { data: tronco }, { data: negocio }] = await Promise.all([
+    admin.from("organizations").select("status, timezone, settings, display_name, legal_name").eq("id", organizationId).maybeSingle(),
+    admin
+      .from("ai_agents")
+      .select("id")
+      .eq("organization_id", organizationId)
+      .eq("channel", "voice")
+      .eq("is_active", true)
+      .limit(1)
+      .maybeSingle(),
+    admin.from("voip_trunk_settings").select("endpoint_name, is_active").eq("organization_id", organizationId).maybeSingle(),
+    admin
+      .from("crm_leads")
+      .select("id, title, status, stage_id, owner_user_id, contact_id")
+      .eq("organization_id", organizationId)
+      .eq("id", leadId)
+      .maybeSingle(),
+  ]);
+
+  const o = org as { status?: string; timezone?: string | null; settings?: unknown; display_name?: string | null; legal_name?: string | null } | null;
+  const config = configDaLigacaoIa(o?.settings);
+  const fuso = fusoUtilizavel(o?.timezone);
+  const n = (negocio as NegocioParaLigar | null) ?? null;
+  const t = tronco as { endpoint_name?: string; is_active?: boolean } | null;
+  const troncoEndpoint = t?.is_active && t.endpoint_name ? t.endpoint_name : null;
+
+  let contato: ContatoParaLigar | null = null;
+  let ligacoesDaIaHoje = 0;
+  let etapa: string | null = null;
+  if (n?.contact_id) {
+    const inicioDoDia = dayStartInTz(agora, fuso).toISOString();
+    let contagem = admin
+      .from("voice_calls")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", organizationId)
+      .eq("contact_id", n.contact_id)
+      .eq("provider", "sip")
+      .eq("direction", "outbound")
+      .eq("handled_by", "ai")
+      .gte("created_at", inicioDoDia)
+      .or("end_reason.is.null,end_reason.not.in.(ia_recusada,failed)");
+    if (opcoes.ignorarLigacaoId) contagem = contagem.neq("id", opcoes.ignorarLigacaoId);
+    const [{ data: c }, { count, error: erroDaContagem }, { data: s }] = await Promise.all([
+      admin
+        .from("contacts")
+        .select("id, phone_number, is_blocked, is_personal, is_anonymized, kind, consent, name, display_name")
+        .eq("organization_id", organizationId)
+        .eq("id", n.contact_id)
+        .maybeSingle(),
+      contagem,
+      n.stage_id
+        ? admin.from("crm_stages").select("name").eq("organization_id", organizationId).eq("id", n.stage_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+    contato = (c as ContatoParaLigar | null) ?? null;
+    // Sem conseguir contar, conta como cheio: a IA não liga no escuro.
+    ligacoesDaIaHoje = erroDaContagem ? Number.MAX_SAFE_INTEGER : (count ?? 0);
+    etapa = (s as { name?: string } | null)?.name ?? null;
+  }
+
+  return {
+    fatos: {
+      empresaOperante: ehOperante(o?.status),
+      agenteDeVozId: (agente as { id?: string } | null)?.id ?? null,
+      troncoEndpoint,
+      negocio: n ? { id: n.id } : null,
+      contato,
+      ligacoesDaIaHoje,
+      maxPorDia: config.max_por_dia,
+    },
+    config,
+    fuso,
+    empresa: o?.display_name?.trim() || o?.legal_name?.trim() || "a empresa",
+    negocio: n,
+    etapa,
+    troncoDiscagem: troncoEndpoint ? enderecoDoTronco(troncoEndpoint) : null,
+  };
+}

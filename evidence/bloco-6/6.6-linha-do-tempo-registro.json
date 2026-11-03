@@ -1,0 +1,19 @@
+{
+  "quando": "2026-11-03T13:53:20.524Z",
+  "telas": [
+    {
+      "nome": "6.6-linha-do-tempo-desk",
+      "scrollWidth": 1440,
+      "largura": 1440,
+      "fora": []
+    },
+    {
+      "nome": "6.6-linha-do-tempo-cel",
+      "scrollWidth": 390,
+      "largura": 390,
+      "fora": []
+    }
+  ],
+  "erros_js_desk": [],
+  "erros_js_cel": []
+}

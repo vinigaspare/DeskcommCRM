@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PURPOSE_DA_VOZ, linhaDaLigacao, somarUsoDaResposta, usoVazio } from "./uso-da-sessao";
+import { PURPOSE_DA_VOZ, custoDaSessaoEmCentavos, linhaDaLigacao, somarUsoDaResposta, usoVazio } from "./uso-da-sessao";
 
 /** Formato de `response.done.response.usage` da OpenAI Realtime. */
 const USO_DE_UMA_RESPOSTA = {
@@ -21,6 +21,8 @@ describe("uso da sessão de voz", () => {
       entradaAudio: 400,
       entradaTexto: 100,
       entradaCache: 80,
+      entradaCacheAudio: 0,
+      entradaCacheTexto: 0,
       saidaAudio: 120,
       saidaTexto: 40,
     });
@@ -38,7 +40,7 @@ describe("uso da sessão de voz", () => {
     expect(uso.respostas).toBe(1);
   });
 
-  it("a linha da ligação leva tokens medidos, duração e custo NULO (preço desconhecido, não zero)", () => {
+  it("a linha da ligação leva tokens medidos, duração e o custo pela tarifa da voz", () => {
     const uso = somarUsoDaResposta(usoVazio(), USO_DE_UMA_RESPOSTA);
     expect(
       linhaDaLigacao({
@@ -59,7 +61,7 @@ describe("uso da sessão de voz", () => {
       model: "gpt-realtime",
       input_tokens: 250,
       output_tokens: 80,
-      cost_cents: null,
+      cost_cents: custoDaSessaoEmCentavos("gpt-realtime", uso),
       latency_ms: 42_000,
       erro: null,
     });
@@ -77,5 +79,21 @@ describe("uso da sessão de voz", () => {
     });
     expect(linha.erro).toEqual({ message: "handshake rejeitado: invalid_api_key", status: 401 });
     expect(linha.input_tokens).toBe(0);
+  });
+
+  it("custo: áudio, cache e texto cada um na sua tarifa, em centavos de dólar", () => {
+    // 1M de áudio de entrada, 1M de áudio de saída: $32 + $64 = 9.600 centavos.
+    const so = { ...usoVazio(), entradaAudio: 1_000_000, saidaAudio: 1_000_000 };
+    expect(custoDaSessaoEmCentavos("gpt-realtime", so)).toBeCloseTo(9_600, 6);
+    // O cache sem detalhe sai do áudio e paga a tarifa de cache.
+    const comCache = { ...so, entradaCache: 500_000 };
+    expect(custoDaSessaoEmCentavos("gpt-realtime", comCache)).toBeCloseTo((0.5 * 32 + 0.5 * 0.4 + 64) * 100, 6);
+    // Cache detalhado como texto sai do texto.
+    const texto = { ...usoVazio(), entradaTexto: 1_000_000, entradaCache: 1_000_000, entradaCacheTexto: 1_000_000 };
+    expect(custoDaSessaoEmCentavos("gpt-realtime-mini", texto)).toBeCloseTo(6, 6);
+  });
+
+  it("modelo sem tarifa na tabela sai NULO, nunca 0", () => {
+    expect(custoDaSessaoEmCentavos("gpt-4o-realtime-preview", { ...usoVazio(), entradaAudio: 10 })).toBeNull();
   });
 });

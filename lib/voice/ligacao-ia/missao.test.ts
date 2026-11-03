@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  FERRAMENTA_REGISTRAR_RESULTADO,
+  instrucoesDaMissao,
+  lerArgumentosDoResultado,
+  lerMetadadoDaLigacaoIa,
+  RESULTADOS_DA_IA,
+  RESULTADOS_DA_LIGACAO,
+  ROTULO_DO_RESULTADO,
+} from "./missao";
+import { fraseDaLinhaDoTempo, resultadoFinal } from "./concluir";
+import { lerRespostaDoResumo, promptDoResumo, transcricaoEmTexto } from "./resumo";
+
+describe("missão da ligação", () => {
+  it("leva empresa, nome, negócio, horário e a ferramenta de registrar", () => {
+    const texto = instrucoesDaMissao({
+      motivo: "confirmar_agenda",
+      empresa: "Diálogo Freiriano",
+      primeiroNome: "Ana",
+      negocio: "Mentoria",
+      etapa: "Agendado",
+      horarioMarcado: "quinta 05/11 às 14:00",
+      observacao: null,
+    });
+    expect(texto).toContain("em nome de Diálogo Freiriano para Ana");
+    expect(texto).toContain("Horário marcado: quinta 05/11 às 14:00.");
+    expect(texto).toContain("Mentoria (etapa Agendado)");
+    expect(texto).toContain("registrar_resultado");
+    expect(texto).toContain("nao_ligar_mais");
+    expect(texto).toContain("assistente virtual");
+  });
+
+  it("a ferramenta oferece exatamente os resultados que o CRM sabe tratar", () => {
+    expect(FERRAMENTA_REGISTRAR_RESULTADO.parameters.properties.resultado.enum).toEqual([...RESULTADOS_DA_IA]);
+  });
+
+  it("argumentos tortos da OpenAI viram null, sem lançar", () => {
+    expect(lerArgumentosDoResultado('{"resultado":"confirmou","observacao":"vem às 14h"}')).toEqual({
+      resultado: "confirmou",
+      observacao: "vem às 14h",
+    });
+    expect(lerArgumentosDoResultado('{"resultado":"talvez"}')).toBeNull();
+    expect(lerArgumentosDoResultado("não é json")).toBeNull();
+  });
+
+  it("todo resultado tem rótulo", () => {
+    for (const r of RESULTADOS_DA_LIGACAO) expect(ROTULO_DO_RESULTADO[r]).toBeTruthy();
+  });
+
+  it("metadado de ligação que não é da IA lê como null", () => {
+    expect(lerMetadadoDaLigacaoIa({})).toBeNull();
+    expect(lerMetadadoDaLigacaoIa(null)).toBeNull();
+    expect(
+      lerMetadadoDaLigacaoIa({
+        ligacao_ia: {
+          motivo: "retomar",
+          agendada_para: "2026-11-03T12:00:00Z",
+          pedida_em: "2026-11-03T11:00:00Z",
+          pedida_por: { tipo: "usuario", id: "u1" },
+        },
+      })?.resultado,
+    ).toBeNull();
+  });
+});
+
+describe("resultado e linha do tempo", () => {
+  it("o registro da IA vence o resumo; sem os dois, 'outro'; sem atender, 'nao_atendeu'", () => {
+    expect(resultadoFinal(true, { resultado: "confirmou" }, { resultado: "sem_interesse" })).toBe("confirmou");
+    expect(resultadoFinal(true, null, { resultado: "sem_interesse" })).toBe("sem_interesse");
+    expect(resultadoFinal(true, null, null)).toBe("outro");
+    expect(resultadoFinal(false, { resultado: "confirmou" }, null)).toBe("nao_atendeu");
+  });
+
+  it("a frase da ficha diz o motivo, o resultado e o resumo", () => {
+    expect(fraseDaLinhaDoTempo("confirmar_agenda", "confirmou", "Ana confirmou que vem.", null)).toBe(
+      "Ligação da IA (confirmar o horário marcado): confirmou. Ana confirmou que vem.",
+    );
+    expect(fraseDaLinhaDoTempo("retomar", "nao_atendeu", null, null)).toBe(
+      "A IA ligou para retomar a conversa e ninguém atendeu.",
+    );
+  });
+});
+
+describe("resumo da ligação", () => {
+  it("a transcrição vira texto com quem falou", () => {
+    expect(
+      transcricaoEmTexto([
+        { speaker: "agent", text: "Oi, Ana!" },
+        { speaker: "customer", text: " Oi " },
+        { speaker: "customer", text: "" },
+      ]),
+    ).toBe("IA: Oi, Ana!\nPessoa: Oi");
+  });
+
+  it("o pedido manda não inventar e não repetir telefone", () => {
+    const p = promptDoResumo("qualificar", "IA: oi");
+    expect(p).toContain("Não invente");
+    expect(p).toContain("telefone");
+  });
+
+  it("lê o JSON mesmo com cerca de código em volta, e recusa resultado fora da lista", () => {
+    expect(lerRespostaDoResumo('```json\n{"resumo":"Quer remarcar para sexta.","resultado":"remarcar"}\n```')).toEqual({
+      resumo: "Quer remarcar para sexta.",
+      resultado: "remarcar",
+    });
+    expect(lerRespostaDoResumo('{"resumo":"x","resultado":"talvez"}')).toBeNull();
+    expect(lerRespostaDoResumo("sem json")).toBeNull();
+  });
+});

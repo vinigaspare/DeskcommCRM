@@ -31,6 +31,7 @@ import {
   type FollowupFlowPointerRow,
 } from "@/hooks/followup/useFollowupFlows";
 import type { PlanoDeTarefas } from "@/lib/tarefas/plano";
+import { MOTIVOS_DA_LIGACAO, ROTULO_DO_MOTIVO, type MotivoDaLigacao } from "@/lib/voice/ligacao-ia/missao";
 import { CaretDown, CaretUp, Pause, Play, Plus, Trash, X } from "@/lib/ui/icons";
 
 /**
@@ -100,7 +101,9 @@ export type ActionItem =
   // Nautilus (9916): imagem opcional e até 3 botões ("abrir link" ou "continuar fluxo").
   | { type: "instagram_send_dm"; config: ConfigDaDmDoInstagram }
   // Nautilus (9922): a regra de "Eventos para as plataformas" que a automação pede.
-  | { type: "send_platform_event"; config: { regra_id: string } };
+  | { type: "send_platform_event"; config: { regra_id: string } }
+  // Nautilus 6.6: a IA liga para o contato.
+  | { type: "call_with_ai"; config: { motivo: MotivoDaLigacao; horas_antes?: number; observacao?: string } };
 
 export function defaultActionConfig(type: ActionItem["type"]): ActionItem {
   switch (type) {
@@ -154,6 +157,8 @@ export function defaultActionConfig(type: ActionItem["type"]): ActionItem {
       return { type, config: { mensagem: "" } };
     case "send_platform_event":
       return { type, config: { regra_id: "" } };
+    case "call_with_ai":
+      return { type, config: { motivo: "retomar" } };
   }
 }
 
@@ -1202,6 +1207,54 @@ function SendPlatformEventForm({ config, onChange }: FormProps<{ regra_id: strin
   );
 }
 
+/** Nautilus 6.6: o motivo da ligação e, para confirmar horário, quanto antes ligar. */
+function CallWithAiForm({
+  config,
+  onChange,
+}: FormProps<{ motivo: MotivoDaLigacao; horas_antes?: number; observacao?: string }>) {
+  const t = useT();
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1">
+        <Label>{t("Motivo da ligação")}</Label>
+        <Select value={config.motivo} onValueChange={(v) => onChange({ ...config, motivo: v as MotivoDaLigacao })}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {MOTIVOS_DA_LIGACAO.map((m) => (
+              <SelectItem key={m} value={m}>
+                {t(ROTULO_DO_MOTIVO[m])}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      {config.motivo === "confirmar_agenda" && (
+        <div className="space-y-1">
+          <Label htmlFor="call-with-ai-horas">{t("Ligar quantas horas antes do horário marcado")}</Label>
+          <Input
+            id="call-with-ai-horas"
+            type="number"
+            min={1}
+            max={72}
+            value={config.horas_antes ?? ""}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              onChange({ ...config, horas_antes: e.target.value === "" || !Number.isFinite(n) ? undefined : Math.round(n) });
+            }}
+          />
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">
+        {t(
+          "A ligação entra na fila e sai no horário de ligação da empresa (Configurações, Trunk SIP). A IA não liga para quem pediu para sair, recusou ligação ou já recebeu ligação dela hoje.",
+        )}
+      </p>
+    </div>
+  );
+}
+
 function NotifyTeamForm() {
   const t = useT();
   return (
@@ -1547,5 +1600,7 @@ export function ActionConfigForm({
           onChange={(config) => onChange({ type: action.type, config })}
         />
       );
+    case "call_with_ai":
+      return <CallWithAiForm config={action.config} onChange={(config) => onChange({ type: action.type, config })} />;
   }
 }

@@ -82,7 +82,7 @@ beforeEach(() => {
 });
 
 describe("finalizeAudioSocketCall grava o uso da ligação", () => {
-  it("o fim da ligação grava UMA linha em llm_calls, com os tokens e custo nulo", async () => {
+  it("o fim da ligação grava UMA linha em llm_calls, com os tokens e o custo pela tarifa da voz", async () => {
     const socket = new EventEmitter() as EventEmitter & { end: () => void };
     socket.end = vi.fn();
     await handleAudioSocketConnection(socket as never, "uuid-1", Buffer.alloc(0));
@@ -96,7 +96,8 @@ describe("finalizeAudioSocketCall grava o uso da ligação", () => {
       model: "gpt-realtime",
       input_tokens: 250,
       output_tokens: 80,
-      cost_cents: null,
     });
+    // 200×$32 + 50×$4 + 70×$64 + 10×$16 por milhão = $0,01124 = 1,124 centavo.
+    expect(fakes.registradas[0]!.cost_cents as number).toBeCloseTo(1.124, 6);
   });
 });

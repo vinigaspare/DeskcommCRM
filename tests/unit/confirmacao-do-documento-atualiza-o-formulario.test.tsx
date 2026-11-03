@@ -12,6 +12,8 @@ import type { Lead } from "@/lib/types/leads";
  * campo que a pessoa já estava digitando. A troca de card não repete eventos.
  */
 
+// Nautilus 6.6: o botão "IA liga" consulta a API; a ficha aqui é montada sem react-query.
+vi.mock("@/components/kanban/LigarComIa", () => ({ LigarComIa: () => null }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useTagDeIdioma: () => "pt-BR" }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({

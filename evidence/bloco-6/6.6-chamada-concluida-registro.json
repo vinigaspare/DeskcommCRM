@@ -1,0 +1,31 @@
+{
+  "quando": "2026-11-03T13:53:47.865Z",
+  "telas": [
+    {
+      "nome": "6.6-chamadas-concluida-desk",
+      "scrollWidth": 1440,
+      "largura": 1440,
+      "fora": []
+    },
+    {
+      "nome": "6.6-chamada-concluida-detalhe-desk",
+      "scrollWidth": 1440,
+      "largura": 1440,
+      "fora": []
+    },
+    {
+      "nome": "6.6-chamadas-concluida-cel",
+      "scrollWidth": 390,
+      "largura": 390,
+      "fora": []
+    },
+    {
+      "nome": "6.6-chamada-concluida-detalhe-cel",
+      "scrollWidth": 390,
+      "largura": 390,
+      "fora": []
+    }
+  ],
+  "erros_js_desk": [],
+  "erros_js_cel": []
+}

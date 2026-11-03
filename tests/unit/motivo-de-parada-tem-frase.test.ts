@@ -167,6 +167,14 @@ const ORIGENS: DeclaracaoDeOrigem[] = [
       "a reserva da resposta privada escolhe entre comentário antigo (mais de 7 dias) e já respondido; os dois literais estão no próprio produtor",
     produtor: { arquivo: "lib/automation/actions/instagram.ts" },
   },
+  // Nautilus 6.6: a IA liga para o contato.
+  {
+    arquivo: "lib/automation/actions/call-with-ai.ts",
+    expressao: "r.motivo",
+    porque:
+      "a regra de quem a IA pode ligar (empresa parada, sem agente de voz, sem tronco, contato bloqueado, recusou ligação, limite do dia) devolve o código como `reason` do resultado; os códigos são os literais de `decidirSePodeLigar`, no produtor declarado ao lado",
+    produtor: { arquivo: "lib/voice/ligacao-ia/pode-ligar.ts" },
+  },
 ];
 
 describe("o mapa de frases e o código que emite os motivos não podem divergir", () => {

@@ -428,6 +428,11 @@ export function useVoiceCallSession(remoteAudioRef: RefObject<HTMLAudioElement |
     }
     const row = (payload as { new?: VoiceCallRow } | null)?.new;
     if (!row?.id) return;
+    // A tabela é dividida com a telefonia por SIP (`provider = 'sip'`), que este
+    // painel não atende: não há ponte de áudio do tronco para o navegador. Sem
+    // este corte, a ligação que a IA pôs na fila (Nautilus 6.6) aparecia aqui
+    // como "Chamando…" horas antes de sair, e a ligação manual da IA também.
+    if ((row as { provider?: string }).provider === "sip") return;
     if (row.status === "ended") encerradasRef.current.add(row.id);
     else if (encerradasRef.current.has(row.id)) return;
     setCall((atual) => {

@@ -99,7 +99,23 @@ export interface AudioSocketCallContext {
   searchKnowledge: (pergunta: string) => Promise<{
     trechos: Array<{ content: string; source_name?: string | null }>;
   }>;
+  /**
+   * NAUTILUS (6.6): a ligação que a IA FEZ. Ausente na entrada e na ligação
+   * manual. `instrucoes` vai depois do prompt do agente (`lib/voice/ligacao-ia/missao.ts`);
+   * `ferramentas` entram na sessão ao lado das de sempre; `abrirFalando` faz a
+   * IA cumprimentar se a pessoa atender e ficar calada.
+   */
+  missao?: {
+    instrucoes: string;
+    ferramentas: Array<{ type: "function"; name: string; description: string; parameters: unknown }>;
+    abrirFalando: boolean;
+  };
+  /** Chamada a cada ferramenta da missão, com os argumentos crus (JSON). */
+  onFerramentaDaMissao?: (nome: string, argumentosJson: string) => void;
 }
+
+/** Quanto a IA espera a pessoa dizer "alô" antes de falar primeiro. */
+const ESPERA_DO_ALO_MS = 3_000;
 
 /** Monta um frame AudioSocket (tipo + tamanho BE + payload). */
 function buildFrame(type: number, payload: Buffer): Buffer {
@@ -137,6 +153,11 @@ export class AudioSocketCallBridge {
    */
   private realtimeReady = false;
   private preOpenAudioBuffer: Buffer[] = [];
+  /** A pessoa já falou, ou a IA já começou uma resposta: o "alô" não precisa mais da IA. */
+  private conversaComecou = false;
+  private timerDoAlo: NodeJS.Timeout | null = null;
+  /** Ferramenta da missão respondida: pede a próxima fala se o modelo não encerrou. */
+  private respostaPendenteDaMissao = false;
 
   // Fila de PCM16 pendente pra mandar pro Asterisk + um pacer que dreia um
   // frame de 320 bytes a cada 20ms — SEM isto, "response.output_audio.delta"
@@ -263,7 +284,7 @@ export class AudioSocketCallBridge {
             type: "realtime",
             model: this.realtimeModel,
             output_modalities: ["audio"],
-            instructions: this.ctx.agentInstructions + INSTRUCAO_ENCERRAR_CHAMADA,
+            instructions: this.ctx.agentInstructions + INSTRUCAO_ENCERRAR_CHAMADA + (this.ctx.missao?.instrucoes ?? ""),
             audio: {
               input: {
                 format: { type: "audio/pcmu" },
@@ -318,6 +339,7 @@ export class AudioSocketCallBridge {
                     },
                   ]
                 : []),
+              ...(this.ctx.missao?.ferramentas ?? []),
             ],
             tool_choice: "auto",
           },
@@ -332,6 +354,16 @@ export class AudioSocketCallBridge {
         this.realtimeWs.send(JSON.stringify({ type: "input_audio_buffer.append", audio: chunk.toString("base64") }));
       }
       this.preOpenAudioBuffer = [];
+
+      // Na ligação que a IA fez, quem atende costuma dizer "alô" e a IA
+      // responde. Se a pessoa atender calada, a IA cumprimenta sozinha.
+      if (this.ctx.missao?.abrirFalando) {
+        this.timerDoAlo = setTimeout(() => {
+          if (this.conversaComecou || this.realtimeWs.readyState !== WebSocket.OPEN) return;
+          this.conversaComecou = true;
+          this.realtimeWs.send(JSON.stringify({ type: "response.create" }));
+        }, ESPERA_DO_ALO_MS);
+      }
     });
 
     this.realtimeWs.on("message", (raw) => {
@@ -344,6 +376,10 @@ export class AudioSocketCallBridge {
       switch (event.type) {
         case "response.created":
           this.isTalkspurtStart = true;
+          this.conversaComecou = true;
+          break;
+        case "input_audio_buffer.speech_started":
+          this.conversaComecou = true;
           break;
         case "response.output_audio.delta":
           this.sendAudioToAsterisk(Buffer.from(event.delta, "base64"));
@@ -391,6 +427,15 @@ export class AudioSocketCallBridge {
           this.pendingFunctionCalls.delete(event.call_id);
           if (nome === CONSULTAR_CONHECIMENTO_TOOL_NAME) {
             void this.handleKnowledgeQuery(event.call_id, event.arguments);
+          } else if (nome && nome !== ENCERRAR_CHAMADA_TOOL_NAME && this.ctx.missao) {
+            this.ctx.onFerramentaDaMissao?.(nome, event.arguments);
+            this.realtimeWs.send(
+              JSON.stringify({
+                type: "conversation.item.create",
+                item: { type: "function_call_output", call_id: event.call_id, output: '{"registrado":true}' },
+              }),
+            );
+            this.respostaPendenteDaMissao = true;
           }
           break;
         }
@@ -403,6 +448,15 @@ export class AudioSocketCallBridge {
           if (pediuEncerrar) {
             console.info(`[realtime] call=${this.ctx.callId} agente pediu pra encerrar a chamada`);
             this.endCallRequested = true;
+          }
+          // O resultado foi registrado sem a despedida na mesma resposta: o
+          // modelo precisa de um novo turno para continuar (o output sozinho
+          // não dispara resposta). Se ele já pediu para encerrar, nada a fazer.
+          if (this.respostaPendenteDaMissao) {
+            this.respostaPendenteDaMissao = false;
+            if (!this.endCallRequested && this.realtimeWs.readyState === WebSocket.OPEN) {
+              this.realtimeWs.send(JSON.stringify({ type: "response.create" }));
+            }
           }
           break;
         }
@@ -493,6 +547,7 @@ export class AudioSocketCallBridge {
 
   close() {
     if (this.pacerTimer) clearInterval(this.pacerTimer);
+    if (this.timerDoAlo) clearTimeout(this.timerDoAlo);
     this.realtimeWs.close();
     if (!this.socket.destroyed) this.socket.end();
   }

@@ -28,6 +28,8 @@ import { env } from "@/lib/env";
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { logger } from "@/lib/logger";
 import { OrgNaoOperanteError } from "@/lib/organizacao/operante";
+import { configDaLigacaoIa } from "@/lib/voice/ligacao-ia/config";
+import { pedirLigacaoDaIa } from "@/lib/voice/ligacao-ia/pedir";
 
 import { canalDoToque, type CanalEscolhido } from "./canal";
 import { configDaRecuperacao, dataDoPasso, textoDoPasso, type ConfigDaRecuperacao, type PassoDaRecuperacao } from "./config";
@@ -203,7 +205,29 @@ async function tocarPorEmail(
   return true;
 }
 
-async function tocarPorLigacao(admin: Admin, a: Agenda, contato: Contato, passo: PassoDaRecuperacao, agora: Date) {
+async function tocarPorLigacao(
+  admin: Admin,
+  a: Agenda,
+  contato: Contato,
+  passo: PassoDaRecuperacao,
+  agora: Date,
+  iaLiga: boolean,
+) {
+  // NAUTILUS (6.6): com "a IA liga na recuperação" ligado, quem liga é a IA, no
+  // horário de ligação da empresa. Se a regra disser não (sem agente de voz,
+  // recusou ligação, já ligou hoje), o passo cai na tarefa de sempre.
+  if (iaLiga) {
+    const pedido = await pedirLigacaoDaIa(admin, {
+      organizationId: a.organization_id,
+      leadId: a.lead_id,
+      motivo: "retomar",
+      observacao: passo.motivo_do_momento ?? null,
+      pedidaPor: { tipo: "recuperacao", id: a.id },
+      agora,
+    });
+    if (pedido.ok) return;
+    logger.info("[recuperacao] ligação da IA recusada, vira tarefa", { lead_recovery_id: a.id, motivo: pedido.motivo });
+  }
   const { data: lead } = await admin.from("crm_leads").select("title, owner_user_id").eq("id", a.lead_id).maybeSingle();
   const { error } = await admin.from("crm_tasks").insert({
     organization_id: a.organization_id,
@@ -240,7 +264,7 @@ export async function rodarRecuperacao(
     .order("proximo_em", { ascending: true })
     .limit(args.limite ?? 100);
   if (error) throw new Error(`recuperação: leitura — ${error.message}`);
-  const orgs = new Map<string, { config: ConfigDaRecuperacao; fuso: string }>();
+  const orgs = new Map<string, { config: ConfigDaRecuperacao; fuso: string; iaLiga: boolean }>();
   const paradas = new Set(args.orgsParadas);
 
   for (const a of (data ?? []) as Agenda[]) {
@@ -249,7 +273,11 @@ export async function rodarRecuperacao(
     let org = orgs.get(a.organization_id);
     if (!org) {
       const { data: o } = await admin.from("organizations").select("settings, timezone").eq("id", a.organization_id).maybeSingle();
-      org = { config: configDaRecuperacao(o?.settings ?? null), fuso: (o?.timezone as string | null) || "America/Sao_Paulo" };
+      org = {
+        config: configDaRecuperacao(o?.settings ?? null),
+        fuso: (o?.timezone as string | null) || "America/Sao_Paulo",
+        iaLiga: configDaLigacaoIa(o?.settings ?? null).na_recuperacao,
+      };
       orgs.set(a.organization_id, org);
     }
     const espera = esperaAteOHorario(args.agora, org.fuso);
@@ -314,7 +342,7 @@ export async function rodarRecuperacao(
     try {
       if (canal === "whatsapp" && sessao) await tocarPorWhatsapp(admin, a, contato, sessao, texto);
       else if (canal === "email" && !(await tocarPorEmail(admin, a, contato, org.config, texto, args.agora, org.fuso))) canal = "nenhum";
-      else if (canal === "ligacao") await tocarPorLigacao(admin, a, contato, passo, args.agora);
+      else if (canal === "ligacao") await tocarPorLigacao(admin, a, contato, passo, args.agora, org.iaLiga);
     } catch (err) {
       // A empresa parou entre a varredura e o envio: o toque não conta e o passo
       // não anda. Volta na rodada seguinte, se ela voltar a operar.

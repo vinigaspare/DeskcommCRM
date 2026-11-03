@@ -13,6 +13,7 @@ import {
   Kanban,
   ListChecks,
   Megaphone,
+  Phone,
   PaperPlaneTilt,
   Play,
   Sparkle,
@@ -81,6 +82,8 @@ export const VISUAL_DA_ACAO: Record<ActionType, VisualDaCaixa> = {
   instagram_send_dm: { icon: InstagramLogo, paleta: "DM no Instagram", ...SUCESSO },
   // Nautilus (9922): ACCENT como o webhook, porque avisa um sistema de fora.
   send_platform_event: { icon: Megaphone, paleta: "Evento para as plataformas", ...ACCENT },
+  // Nautilus 6.6: SUCESSO como as mensagens, porque fala com o cliente.
+  call_with_ai: { icon: Phone, paleta: "IA liga", ...SUCESSO },
 };
 
 /** A ordem da paleta: a mesma do seletor "Adicionar ação" do editor de hoje. */
