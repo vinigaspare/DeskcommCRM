@@ -165,7 +165,7 @@ describe("diagnóstico do Google", () => {
   it("último envio antigo e falhas recentes acendem os cartões certos", async () => {
     const { admin } = adminGravador({
       ad_conversion_dispatches: { data: { attempted_at: "2026-09-01T00:00:00Z" }, error: null, count: 2 },
-      google_ads_conversion_rules: { data: [], error: null },
+      ad_event_rules: { data: [], error: null },
     });
     const itens = await lerDiagnosticoGoogle(
       admin as never,

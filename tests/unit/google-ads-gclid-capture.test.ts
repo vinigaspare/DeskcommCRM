@@ -258,6 +258,9 @@ describe("identificador preservado do WhatsApp ao envio", () => {
         cliqueDeOrigem: "clique-braid",
         telefone: null,
         identificadoresGoogle: { [tipo]: "clique-braid" },
+        // Nautilus 5.5 e 5.6: o resto da ficha e o consentimento seguem junto.
+        cliente: expect.objectContaining({ idExterno: CONTATO }),
+        consentimento: null,
       },
     });
   });

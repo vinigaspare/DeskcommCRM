@@ -1,0 +1,18 @@
+# Bloco 5 telas (Nautilus, pós-virada): provas pela tela
+
+Tiradas em 02/11/2026 como a Alfa (`alfa@exemplo.test`), no app local apontado para o banco de teste, depois da migration 9922 aplicada nele. Computador 1440×900 e celular 390×844. Estouro horizontal medido em todas as telas: 0 px.
+
+| Arquivo | O que mostra |
+|---|---|
+| `5.4-eventos-vazio-*.png` | Aba Eventos para as plataformas: as três plataformas, as regras fixas e o vazio que ensina |
+| `5.4-nova-regra-erros-desk.png` | Salvar vazio: erro embaixo do campo, nada vai ao servidor |
+| `5.4-nova-regra-preenchida-desk.png` | Regra de agendamento para a Meta, com os dois avisos (sem conexão direta, e evento só de site) e a regra desligada |
+| `5.4-eventos-com-regra-desk.png` | A regra salva na lista. Criada DESLIGADA pela tela e apagada pela tela logo depois (o id ficou na nota da sessão) |
+| `5.7-conexao-tiktok-*.png` | Conexão do TikTok na aba Configuração |
+| `5.10-saude-do-envio-*.png` | Saúde do envio sem envios (a Alfa não tem conexão de conversões) |
+| `5.9-resultado-por-campanha-*.png` | Resultado por campanha, 30 dias, último toque: os 28 negócios da Alfa sem origem registrada, e o aviso de custo sem conexão |
+| `5.9-resultado-por-origem-90-dias-*.png` | Por origem, 90 dias, primeiro toque |
+
+O círculo com "N" e o círculo colorido no canto são ferramentas do modo de desenvolvimento, não do produto.
+
+Não provado aqui: evento chegando de verdade na Meta, no Google e no TikTok (a Alfa não tem conexão de conversões, e o teste pede o código de teste de cada plataforma).

@@ -29,8 +29,7 @@ import { automationRulesHandler } from "@/lib/automation/engine.handler";
 import { campanhaRespostaHandler } from "@/lib/campanhas/resposta.handler";
 import { cobrancaSinalHandler } from "@/lib/cobranca/sinal.handler";
 import { conversaoDeVendaHandler } from "@/lib/conversoes/envio.handler";
-import { conversaoDeQualificacaoHandler } from "@/lib/conversoes/qualificacao.handler";
-import { conversaoDeEtapaMetaHandler } from "@/lib/conversoes/etapa-meta.handler";
+import { conversaoPorRegraHandler } from "@/lib/conversoes/regras.handler";
 import { conversaoDeNascimentoMetaHandler } from "@/lib/conversoes/nascimento-meta.handler";
 import { conversaoDeCliqueMetaHandler } from "@/lib/conversoes/clique-meta.handler";
 import { avisoDeAgendamentoNoWhatsAppHandler } from "@/lib/agenda/aviso-de-agendamento.handler";
@@ -94,8 +93,7 @@ const PULA: EventHandler[] = [
   avisoDePropostaNoWhatsAppHandler,
   avisoDeAgendamentoNoWhatsAppHandler,
   conversaoDeVendaHandler,
-  conversaoDeQualificacaoHandler,
-  conversaoDeEtapaMetaHandler,
+  conversaoPorRegraHandler,
   conversaoDeNascimentoMetaHandler,
   conversaoDeCliqueMetaHandler,
   pinoReintentoHandler,

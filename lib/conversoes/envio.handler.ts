@@ -48,6 +48,7 @@ import { transporteDe, ehPlataformaConhecida } from "@/lib/plataformas-de-anunci
 import type {
   ConversaoOffline,
   NomeDoEvento,
+  PlataformaDeAnuncio,
   ResultadoDeEnvio,
 } from "@/lib/plataformas-de-anuncio/types";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -61,6 +62,7 @@ import {
   rotuloDoEventoDaMeta,
 } from "./regras-meta";
 import { lerRegistro, registraEnvio } from "./registro-de-envio";
+import { ehChaveDeRegra, valorDaRegra, type RegraDeEvento } from "./regras-de-evento";
 
 const CONSUMER_KEY = "conversoes.venda";
 
@@ -83,6 +85,15 @@ export interface EventoDeEtapa {
   evento?: NomeDoEvento;
   googleActionId?: string;
   eventoMeta?: string;
+  /** Nome no fio fora da Meta (TikTok); retrato em `platform_event`. */
+  eventoNaPlataforma?: string;
+  /**
+   * Regra de "Eventos para as plataformas" (9922): o evento de CADA plataforma.
+   * A origem do contato escolhe qual vale; plataforma sem evento fica de fora.
+   */
+  porPlataforma?: Partial<Record<PlataformaDeAnuncio, string | null>>;
+  /** O valor da regra (nenhum, fixo ou o do negócio). Sem ele, etapa sai sem valor. */
+  valorDaRegra?: Pick<RegraDeEvento, "modoDeValor" | "valorCentavos" | "moeda">;
 }
 
 export async function processarConversao(
@@ -95,6 +106,7 @@ export async function processarConversao(
     row.event_type === "ad_conversion.retry_requested" &&
     (ehEventoDeEtapa(row.payload.event_name) ||
       ehEventoDeEtapaMeta(row.payload.event_name) ||
+      ehChaveDeRegra(row.payload.event_name) ||
       row.payload.event_name === "LeadSubmitted")
   )
     return ok("skipped", "outro_evento");
@@ -147,10 +159,14 @@ export async function processarConversao(
           temAtribuicao: true as const,
           atribuicao: { plataforma: registro.platform, cliqueDeOrigem: "", telefone: null },
         }
-      : await lerAtribuicao(admin, row.organization_id, lead.contact_id);
+      : await lerAtribuicao(admin, row.organization_id, lead.contact_id, lead.id);
   if (!leitura.temAtribuicao) return ok("skipped", leitura.motivo);
 
   const { plataforma, cliqueDeOrigem, telefone } = leitura.atribuicao;
+  const cliente = "cliente" in leitura.atribuicao ? leitura.atribuicao.cliente : undefined;
+  const consentimento =
+    "consentimento" in leitura.atribuicao ? (leitura.atribuicao.consentimento ?? null) : null;
+  const ttp = "ttp" in leitura.atribuicao ? (leitura.atribuicao.ttp ?? null) : null;
   // Presente só na captura de PÁGINA (formulário): o ramo do protocolo
   // pendente monta a atribuição sem identidade de navegador, e o `in` cobre o
   // tipo sem inventar campo.
@@ -160,9 +176,36 @@ export async function processarConversao(
     "identificadoresGoogle" in leitura.atribuicao
       ? leitura.atribuicao.identificadoresGoogle
       : undefined;
+  // Regra de "Eventos para as plataformas": a origem do contato escolhe o
+  // evento. Plataforma desligada na regra (ou sem evento) não tem o que
+  // reportar e sai sem linha no livro-razão, como o lead da outra plataforma.
+  if (qualificacao?.porPlataforma) {
+    const alvo = qualificacao.porPlataforma[plataforma] ?? null;
+    if (!alvo) return ok("skipped", "regra_sem_esta_plataforma");
+    qualificacao = {
+      ...qualificacao,
+      eventoMeta: plataforma === "meta_ads" ? alvo : undefined,
+      googleActionId: plataforma === "google_ads" ? alvo : undefined,
+      eventoNaPlataforma:
+        plataforma !== "meta_ads" && plataforma !== "google_ads" ? alvo : undefined,
+    };
+  }
+  /** O valor da regra, lido do negócio agora; o retrato do livro-razão vence no reenvio. */
+  const valorDaEtapa =
+    qualificacao?.valorDaRegra && !registro?.event_occurred_at
+      ? valorDaRegra(qualificacao.valorDaRegra, {
+          valorCentavos: lead.value_cents,
+          moeda: lead.currency,
+        })
+      : registro?.event_occurred_at && registro.value_cents
+        ? { centavos: registro.value_cents, moeda: registro.currency ?? "BRL" }
+        : null;
+
   // A regra de etapa é de UMA plataforma: o lead que veio da outra não é dela.
   // Sai sem linha no livro-razão — não há pendência, havia nada a reportar.
-  if (qualificacao && !qualificacao.eventoMeta && plataforma !== "google_ads")
+  if (qualificacao?.eventoNaPlataforma) {
+    // TikTok e as próximas: a plataforma já foi escolhida pela origem acima.
+  } else if (qualificacao && !qualificacao.eventoMeta && plataforma !== "google_ads")
     return ok("skipped", "qualificacao_sem_origem_google");
   if (qualificacao?.eventoMeta && plataforma !== "meta_ads")
     return ok("skipped", "etapa_sem_origem_meta");
@@ -180,8 +223,10 @@ export async function processarConversao(
     detalhe?: string,
     protocolo?: string | null,
     solicitadoEm?: string | null,
+    chaves?: string[],
   ) =>
     registraEnvio(admin, {
+      ...(chaves ? { chaves } : {}),
       organizationId: row.organization_id,
       leadId: lead.id,
       plataforma,
@@ -190,7 +235,7 @@ export async function processarConversao(
       motivo,
       eventoId: `${lead.id}:${EVENTO}`,
       valorCentavos: qualificacao
-        ? null
+        ? (valorDaEtapa?.centavos ?? null)
         : registro?.remote_request_id
           ? registro.value_cents
           : valorDaVenda,
@@ -199,9 +244,14 @@ export async function processarConversao(
             ocorridoEm: registro?.event_occurred_at ?? qualificacao.ocorridoEm,
             googleActionId: registro?.google_action_id ?? qualificacao.googleActionId,
             metaEventName: registro?.meta_event_name ?? qualificacao.eventoMeta,
+            platformEvent: registro?.platform_event ?? qualificacao.eventoNaPlataforma,
           }
         : {}),
-      moeda: registro?.remote_request_id ? registro.currency : moedaDaVenda,
+      moeda: qualificacao
+        ? (valorDaEtapa?.moeda ?? null)
+        : registro?.remote_request_id
+          ? registro.currency
+          : moedaDaVenda,
       detalhe: detalhe ?? detalheDoValor,
       protocolo,
       solicitadoEm,
@@ -378,6 +428,20 @@ export async function processarConversao(
     return ok("skipped", motivoDaPendencia);
   }
 
+  // Google sem clique (Nautilus 5.6): só casa pelo telefone e e-mail em hash,
+  // e eles só vão com a opção da conexão ligada. Sem ela, nada a mandar: a
+  // pendência diz o que ligar, em vez de virar recusa do Google.
+  if (
+    plataforma === "google_ads" &&
+    !registro?.remote_request_id &&
+    !identificadoresGoogle &&
+    !cliqueDeOrigem &&
+    !credencial.credencial.google?.enviarTelefone
+  ) {
+    await registra("skipped", "google_sem_dados_do_cliente");
+    return ok("skipped", "google_sem_dados_do_cliente");
+  }
+
   if (valorPodeVirDaConversa) await lerOValorNaConversa();
   // O modo de valor é do Google (0436). A Meta exige valor na compra sempre —
   // agora que a decisão dela também passa por aqui, a plataforma é explícita.
@@ -399,14 +463,27 @@ export async function processarConversao(
     await registra("skipped", "nova_tentativa_agendada");
     // O primeiro snapshot vence também quando dois movimentos concorrem.
     const salvo = await lerRegistro(admin, row.organization_id, lead.id, EVENTO);
-    if (qualificacao.eventoMeta) {
+    if (qualificacao.eventoNaPlataforma) {
+      if (!salvo?.event_occurred_at || !salvo.platform_event)
+        throw new Error("Snapshot do evento da regra ausente.");
+      qualificacao = {
+        ...qualificacao,
+        ocorridoEm: salvo.event_occurred_at,
+        eventoNaPlataforma: salvo.platform_event,
+      };
+    } else if (qualificacao.eventoMeta) {
       if (!salvo?.event_occurred_at || !salvo.meta_event_name)
         throw new Error("Snapshot do evento de etapa ausente.");
-      qualificacao = { ocorridoEm: salvo.event_occurred_at, eventoMeta: salvo.meta_event_name };
+      qualificacao = {
+        ...qualificacao,
+        ocorridoEm: salvo.event_occurred_at,
+        eventoMeta: salvo.meta_event_name,
+      };
     } else {
       if (!salvo?.event_occurred_at || !salvo.google_action_id)
         throw new Error("Snapshot da qualificação ausente.");
       qualificacao = {
+        ...qualificacao,
         ocorridoEm: salvo.event_occurred_at,
         googleActionId: salvo.google_action_id,
       };
@@ -433,15 +510,20 @@ export async function processarConversao(
     identidadeDoNavegador,
     identificadoresGoogle,
     telefone,
+    cliente,
+    consentimento,
+    ttp,
     // A coluna tem `DEFAULT 'BRL'` e um CHECK de ISO-4217; o fallback só cobre a
     // linha que teve a moeda apagada à mão.
-    moeda: moedaDaVenda ?? "BRL",
-    valorCentavos: qualificacao ? null : valorDaVenda,
+    moeda: (qualificacao ? valorDaEtapa?.moeda : moedaDaVenda) ?? "BRL",
+    valorCentavos: qualificacao ? (valorDaEtapa?.centavos ?? null) : valorDaVenda,
     // O nome no fio do evento de etapa da Meta: o retrato, e só na falta dele a
     // regra — mudar a regra depois não rebatiza uma conversão já registrada.
     eventoNaPlataforma: qualificacao?.eventoMeta
       ? (registro?.meta_event_name ?? qualificacao.eventoMeta)
-      : null,
+      : qualificacao?.eventoNaPlataforma
+        ? (registro?.platform_event ?? qualificacao.eventoNaPlataforma)
+        : null,
   };
 
   // Protocolo já recebido: consultar é a única operação permitida até concluir.
@@ -491,7 +573,7 @@ export async function processarConversao(
         );
         return ok("skipped", "evento_de_teste");
       }
-      await registra("sent", null, resultado.detalhe);
+      await registra("sent", null, resultado.detalhe, undefined, undefined, resultado.chaves);
       return ok("ok", `conversão reportada (${plataforma})`);
     }
 

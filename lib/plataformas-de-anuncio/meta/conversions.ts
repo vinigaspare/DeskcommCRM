@@ -63,6 +63,7 @@ import { createHash } from "node:crypto";
 import { VERSAO_PADRAO_DA_GRAPH } from "@/lib/graph-version";
 import { logger } from "@/lib/logger";
 
+import { dadosEmHash } from "../dados-do-cliente";
 import { baseDaGraphDeAnuncio } from "./graph-base";
 import type {
   ConversaoOffline,
@@ -103,13 +104,27 @@ function classifica4xx(codigo: number | null, mensagem: string): ResultadoDeEnvi
   return { tipo: "permanente", detalhe: mensagem };
 }
 
+/**
+ * Os eventos que a Meta aceita em `business_messaging` (clique do anúncio de
+ * WhatsApp). A tela oferece a mesma lista (`EVENTOS_DA_META_NA_CONVERSA` em
+ * `lib/conversoes/regras-de-evento.ts`); um teste vigia as duas.
+ */
+export const EVENTOS_NA_CONVERSA: readonly string[] = [
+  "LeadSubmitted",
+  "QualifiedLead",
+  "InitiateCheckout",
+  "AddToCart",
+  "ViewContent",
+  "Purchase",
+];
+
 async function enviar(
   credencial: CredencialDeConversao,
   conversao: ConversaoOffline,
 ): Promise<ResultadoDeEnvio> {
-  // Dois formatos e só dois: a compra, que exige valor (regra 1), e o evento de
-  // ETAPA, que sai com o nome padrão escolhido na regra e sem valor — o negócio
-  // ainda não foi vendido, e um valor ali ensinaria receita que não existiu.
+  // Dois formatos: a compra, que exige valor (regra 1), e o evento de uma REGRA
+  // (etapa ou "Eventos para as plataformas"), que sai com o nome escolhido e só
+  // leva valor quando a regra pediu (valor fixo ou o do negócio, 9922).
   const ehCompra = conversao.evento === "Purchase";
   const nomeNoFio = ehCompra ? "Purchase" : conversao.eventoNaPlataforma?.trim();
   if (ehCompra ? conversao.valorCentavos === null : !nomeNoFio)
@@ -163,6 +178,16 @@ async function enviar(
     };
   }
 
+  // Quem veio do anúncio de WhatsApp sai como evento de CONVERSA, e a Meta só
+  // aceita ali a lista dela. Nome próprio ou evento de site seria recusado do
+  // outro lado com uma frase genérica; aqui a recusa diz o que fazer.
+  if (comClique && !EVENTOS_NA_CONVERSA.includes(nomeNoFio ?? "")) {
+    return {
+      tipo: "permanente",
+      detalhe: `A Meta não aceita o evento "${nomeNoFio}" para quem veio do anúncio de WhatsApp. Escolha um evento da lista de conversa (Lead enviado, Lead qualificado, Início de compra, Adicionou ao carrinho, Viu o conteúdo ou Compra).`,
+    };
+  }
+
   const userData: Record<string, unknown> = comClique ? { ctwa_clid: conversao.cliqueDeOrigem } : {};
   // ─── A identidade da PÁGINA (#2317) ───────────────────────────────────────
   //
@@ -205,8 +230,25 @@ async function enviar(
   // string crua onde ele espera lista é aceito com aviso e ignorado no match.
   if (conversao.telefone) userData.ph = [hash(conversao.telefone)];
 
+  // ─── O resto da ficha (Nautilus 5.5) ─────────────────────────────────────
+  //
+  // Só sem o clique do anúncio de WhatsApp: ali o casamento é o `ctwa_clid`, e
+  // a Meta não precisa nem pede o resto. Sem clique (site, formulário), cada
+  // dado a mais em hash sobe a qualidade do casamento. IP e navegador vão em
+  // claro, e só quando o formulário postou do navegador da pessoa.
+  if (!comClique) {
+    const extra = dadosEmHash(conversao);
+    for (const chave of ["em", "fn", "ln", "ct", "st", "zp", "country", "external_id"] as const)
+      if (extra[chave]) userData[chave] = [extra[chave]];
+    if (extra.client_ip_address) userData.client_ip_address = extra.client_ip_address;
+    if (extra.client_user_agent) userData.client_user_agent = extra.client_user_agent;
+  }
+  const chavesEnviadas = Object.keys(userData).filter(
+    (k) => k !== "page_id" && k !== "whatsapp_business_account_id",
+  );
+
   const customData: Record<string, unknown> = {};
-  if (ehCompra && conversao.valorCentavos !== null) {
+  if (conversao.valorCentavos !== null) {
     customData.value = conversao.valorCentavos / 100;
     customData.currency = conversao.moeda.toUpperCase();
   }
@@ -260,7 +302,7 @@ async function enviar(
       "events_received" in corpo &&
       corpo.events_received === 1
     ) {
-      return { tipo: "ok" };
+      return { tipo: "ok", chaves: chavesEnviadas };
     }
     return { tipo: "transitorio", detalhe: "A plataforma não confirmou o recebimento do evento." };
   }

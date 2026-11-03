@@ -9,7 +9,8 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { listarRegrasGoogle, type RegraDeConversaoGoogle } from "./regras-google";
+import type { RegraDeConversaoGoogle } from "./regras-google";
+import { listarRegrasDeEvento } from "./regras-de-evento";
 
 export const PERIODOS = ["hoje", "24h", "7d", "30d", "tudo"] as const;
 export type Periodo = (typeof PERIODOS)[number];
@@ -262,7 +263,7 @@ export async function lerDiagnosticoGoogle(
     base()
       .eq("status", "skipped")
       .in("reason", [...MOTIVOS_AGUARDANDO]),
-    listarRegrasGoogle(admin, organizationId).catch(() => null),
+    listarRegrasDeEvento(admin, organizationId).catch(() => null),
   ]);
 
   const itens: ItemDoDiagnostico[] = [];
@@ -344,7 +345,7 @@ export async function lerDiagnosticoGoogle(
         : "Todos os envios já têm resposta.",
   });
 
-  const ligadas = (regras ?? []).filter((r) => r.enabled).length;
+  const ligadas = (regras ?? []).filter((r) => r.ligada && r.google.ligada).length;
   const cobertas = ligadas + (entrada.temAcaoDeVenda ? 1 : 0);
   const totalDeMomentos = entrada.etapasAbertas + 1;
   itens.push({

@@ -617,6 +617,12 @@ const acoesFixas = [
     type: z.literal("instagram_send_dm"),
     config: configDaDmDoInstagramSchema,
   }),
+  // Nautilus (9922): pede ao consumidor de regras o evento de uma regra de
+  // "Eventos para as plataformas" com o gatilho "Uma automação pediu".
+  z.object({
+    type: z.literal("send_platform_event"),
+    config: z.object({ regra_id: z.uuid() }),
+  }),
 ] as const;
 
 /**

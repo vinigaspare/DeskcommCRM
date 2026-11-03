@@ -49,6 +49,10 @@ const NAO_E_FILTRO = new Set([join(RAIZ, "app", "api", "v1", "messages", "_handl
 const SEM_FILTRO: Record<string, string> = {
   "instagram-vigia":
     "Nautilus: confere a conta do Instagram e mantém o aviso na Central; não manda mensagem nem gasta, e empresa parada que volta precisa saber se a conta caiu",
+  "conversoes-primeira-resposta":
+    "Nautilus 5.4: só emite o pedido da primeira resposta; quem envia é o consumidor de regras, que pula empresa parada (naOrgParada: pula)",
+  "conversoes-saude":
+    "Nautilus 5.10: só lê o livro-razão e mantém o aviso na Central; não manda evento, mensagem nem gasta",
   "instagram-tokens":
     "Nautilus: renova o token do Instagram para a conta não cair; empresa parada que volta precisa do token vivo, e a renovação não manda mensagem",
   "agenda-expira-pendentes": "só libera o horário de pedido pendente vencido; escrita interna, sem custo nem saída",

@@ -455,7 +455,8 @@ describe("CONTROLE DE VACUIDADE — o receptor viu requisição, alguma", () => 
         moeda: "BRL",
       } as never,
     );
-    expect(desfecho).toEqual({ tipo: "ok" });
+    // Nautilus 5.5: o desfecho diz também quais identificadores foram.
+    expect(desfecho).toEqual({ tipo: "ok", chaves: ["ctwa_clid"] });
 
     // 9 — leitura de métricas de anúncio
     const url = montarUrl("act_123/insights", { fields: "cpm" });

@@ -20,7 +20,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { conversaoDeVendaHandler } from "@/lib/conversoes/envio.handler";
-import { conversaoDeEtapaMetaHandler } from "@/lib/conversoes/etapa-meta.handler";
+import { conversaoPorRegraHandler } from "@/lib/conversoes/regras.handler";
 import { vendaPeloCanalLigada } from "@/lib/conversoes/venda-pelo-canal";
 import { MOTIVO_LEGIVEL } from "@/lib/conversoes/estado-da-conexao";
 import { EVENTOS_DE_ETAPA_NO_CANAL, rotuloDoEventoDaMeta } from "@/lib/conversoes/regras-meta";
@@ -196,7 +196,12 @@ function fakeAdmin(t: {
         is: () => q,
         order: () => q,
         limit: () => q,
-        maybeSingle: async () => ({ data: linhas[tabela] ?? null, error: null }),
+        maybeSingle: async () => ({
+          data: (Array.isArray(linhas[tabela])
+            ? (linhas[tabela] as unknown[])[0]
+            : linhas[tabela]) ?? null,
+          error: null,
+        }),
         upsert: async (v: Record<string, unknown>) => {
           gravados.push(v);
           if (tabela === "ad_conversion_dispatches")
@@ -215,7 +220,9 @@ function fakeAdmin(t: {
                   data:
                     tabela === "conversations"
                       ? [{ channel_session_id: "S1", provider_conversation_id: "CONV1" }]
-                      : [],
+                      : Array.isArray(linhas[tabela])
+                        ? linhas[tabela]
+                        : [],
                   error: null,
                 },
           ),
@@ -391,15 +398,32 @@ const CHAVE_DA_ETAPA = `MetaEtapa:${ETAPA}`;
  */
 const ENTROU_NA_ETAPA = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
+// A regra de etapa migrou para "Eventos para as plataformas" (9922) com a
+// chave antiga: o consumidor é o de regras, e o caminho pelo canal é o mesmo.
 const regraDaEtapa = (metaEvent = "InitiateCheckout") => ({
-  meta_ads_conversion_rules: {
-    id: "r1",
-    stage_id: ETAPA,
-    event_name: CHAVE_DA_ETAPA,
-    meta_event: metaEvent,
-    enabled: true,
-    configured_at: "2026-10-01T00:00:00Z",
-  },
+  ad_event_rules: [
+    {
+      id: "r1",
+      name: "Orçamento",
+      trigger: "etapa",
+      stage_id: ETAPA,
+      tag: null,
+      event_name: CHAVE_DA_ETAPA,
+      channel: "todos",
+      value_mode: "nenhum",
+      value_cents: null,
+      currency: "BRL",
+      meta_enabled: true,
+      meta_event: metaEvent,
+      google_enabled: false,
+      google_action_id: null,
+      google_action_label: null,
+      tiktok_enabled: false,
+      tiktok_event: null,
+      enabled: true,
+      configured_at: "2026-10-01T00:00:00Z",
+    },
+  ],
   crm_stages: { id: ETAPA },
 });
 
@@ -424,7 +448,7 @@ describe("o evento de ETAPA da Meta também sai pelo canal", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(resposta({ eventsReceived: 1, eventsFailed: 0 }));
 
-    const r = await conversaoDeEtapaMetaHandler.handle(entrouNaEtapa);
+    const r = await conversaoPorRegraHandler.handle(entrouNaEtapa);
 
     expect(r.status).toBe("ok");
     expect(f).toHaveBeenCalledOnce();
@@ -455,7 +479,7 @@ describe("o evento de ETAPA da Meta também sai pelo canal", () => {
     );
     const f = vi.spyOn(globalThis, "fetch");
 
-    const r = await conversaoDeEtapaMetaHandler.handle(entrouNaEtapa);
+    const r = await conversaoPorRegraHandler.handle(entrouNaEtapa);
 
     expect(r).toMatchObject({ status: "skipped", detail: "sem_conexao" });
     expect(f).not.toHaveBeenCalled();
@@ -468,7 +492,7 @@ describe("o evento de ETAPA da Meta também sai pelo canal", () => {
     );
     const f = vi.spyOn(globalThis, "fetch").mockResolvedValue(resposta({ events_received: 1 }));
 
-    const r = await conversaoDeEtapaMetaHandler.handle(entrouNaEtapa);
+    const r = await conversaoPorRegraHandler.handle(entrouNaEtapa);
 
     expect(r.status).toBe("ok");
     expect(f).toHaveBeenCalledOnce();
@@ -498,7 +522,7 @@ describe("o evento de ETAPA da Meta também sai pelo canal", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(resposta({ eventsReceived: 1, eventsFailed: 0 }));
 
-    const r = await conversaoDeEtapaMetaHandler.handle({
+    const r = await conversaoPorRegraHandler.handle({
       ...evento,
       event_type: "ad_conversion.retry_requested",
       payload: { event_name: CHAVE_DA_ETAPA },
@@ -517,7 +541,7 @@ describe("o evento de ETAPA da Meta também sai pelo canal", () => {
     );
     const f = vi.spyOn(globalThis, "fetch");
 
-    const r = await conversaoDeEtapaMetaHandler.handle(entrouNaEtapa);
+    const r = await conversaoPorRegraHandler.handle(entrouNaEtapa);
 
     expect(r).toMatchObject({ status: "skipped", detail: "evento_fora_do_canal" });
     expect(gravados.at(-1)).toMatchObject({ status: "skipped", reason: "evento_fora_do_canal" });
@@ -533,7 +557,7 @@ describe("o evento de ETAPA da Meta também sai pelo canal", () => {
     );
     const f = vi.spyOn(globalThis, "fetch");
 
-    const r = await conversaoDeEtapaMetaHandler.handle(entrouNaEtapa);
+    const r = await conversaoPorRegraHandler.handle(entrouNaEtapa);
 
     expect(r).toMatchObject({ status: "skipped", detail: "evento_fora_do_canal" });
     expect(gravados.at(-1)).toMatchObject({

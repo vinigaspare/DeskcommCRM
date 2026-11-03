@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ConversaoOffline, CredencialDeConversao, ResultadoDeEnvio } from "../types";
 import { configuracaoDoGoogleAds } from "./config";
 import { renovarToken } from "./token";
-import { telefoneCriptografado } from "./telefone";
+import { emailCriptografado, telefoneCriptografado } from "./telefone";
 
 const BASE = "https://datamanager.googleapis.com/v1";
 const texto = z.string().min(1);
@@ -31,6 +31,11 @@ export function montarEvento(credencial: CredencialDeConversao, conversao: Conve
     conversao.identificadoresGoogle ??
     (conversao.cliqueDeOrigem ? { gclid: conversao.cliqueDeOrigem } : null);
   const telefone = google.enviarTelefone ? telefoneCriptografado(conversao.telefone) : null;
+  const email = google.enviarTelefone ? emailCriptografado(conversao.cliente?.email) : null;
+  const identificadores = [
+    ...(telefone ? [{ phoneNumber: telefone }] : []),
+    ...(email ? [{ emailAddress: email }] : []),
+  ];
   return {
     destinations: [
       {
@@ -39,14 +44,16 @@ export function montarEvento(credencial: CredencialDeConversao, conversao: Conve
         productDestinationId: google.conversionActionId,
       },
     ],
-    ...(telefone ? { encoding: "HEX" } : {}),
+    ...(identificadores.length > 0 ? { encoding: "HEX" } : {}),
     events: [
       {
         transactionId: conversao.eventoId,
         eventTimestamp: conversao.ocorridoEm.toISOString(),
         eventSource: "MESSAGE",
         ...(clique ? { adIdentifiers: clique } : {}),
-        ...(telefone ? { userData: { userIdentifiers: [{ phoneNumber: telefone }] } } : {}),
+        ...(identificadores.length > 0 ? { userData: { userIdentifiers: identificadores } } : {}),
+        // P6: só quando o site disse que a pessoa aceitou (Nautilus 5.6).
+        ...(conversao.consentimento === "aceito" ? { consent: { adUserData: "CONSENT_GRANTED" } } : {}),
         ...(conversao.valorCentavos !== null
           ? {
               conversionValue: conversao.valorCentavos / 100,
@@ -125,7 +132,16 @@ export async function enviarDataManager(
   credencial: CredencialDeConversao,
   conversao: ConversaoOffline,
 ): Promise<ResultadoDeEnvio> {
-  const resposta = await chamar(credencial, "events:ingest", montarEvento(credencial, conversao));
+  const evento = montarEvento(credencial, conversao);
+  // Sem clique e sem telefone ou e-mail, não há com o que o Google casar
+  // (Nautilus 5.6): recusa aqui, com a frase do que falta, sem ir à rede.
+  const [linha] = evento.events;
+  if (!linha || (!("adIdentifiers" in linha) && !("userData" in linha)))
+    return {
+      tipo: "permanente",
+      detalhe: "Sem o código do clique e sem telefone ou e-mail, o Google não tem como reconhecer o cliente.",
+    };
+  const resposta = await chamar(credencial, "events:ingest", evento);
   if (!resposta.ok) return resposta.resultado;
   const lida = recebimento.safeParse(resposta.corpo);
   if (!lida.success)

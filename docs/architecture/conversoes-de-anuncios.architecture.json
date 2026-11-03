@@ -169,7 +169,7 @@
       "lane": "dados",
       "col": 5,
       "type": "component",
-      "label": "meta_ads_conversion_rules"
+      "label": "ad_event_rules (9922)"
     },
     {
       "id": "msg-ctwa",

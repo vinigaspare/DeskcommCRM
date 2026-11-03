@@ -909,6 +909,21 @@ export const NAV_CATALOG = [
     sidebar: true,
   },
   {
+    // Nautilus 5.9: leads, agendamentos e vendas por campanha, com o custo da
+    // Meta e do Google. Ao lado de Meta Ads porque fecha a mesma conta; o
+    // mesmo `manager`, porque custo e retorno são da empresa inteira.
+    href: "/app/ads/campanhas",
+    label: "Resultado por campanha",
+    description: "Negócios novos, agendamentos, vendas e custo de cada campanha, no primeiro ou no último toque.",
+    icon: "ChartLineUp",
+    group: "analise",
+    section: "Os números do período",
+    minRole: "manager",
+    // Fora do menu lateral: ele está no teto de 15 itens (interface-por-empresa).
+    // A porta é o índice de Análise e o atalho na tela de Meta Ads.
+    sidebar: false,
+  },
+  {
     // Irmã de "Desempenho", não a mesma coisa: lá é DESFECHO (funil agora,
     // ganho/perdido por atendente); aqui é o TRABALHO que aconteceu no
     // período, com quem fez cada coisa. Um mês inteiro atendido pela IA e um

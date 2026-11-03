@@ -302,11 +302,11 @@ export function FormularioDeConversoesGoogle({
           />
           <div>
             <Label htmlFor="google_send_hashed_phone">
-              {t("Enviar o telefone do contato criptografado")}
+              {t("Enviar o telefone e o e-mail do contato criptografados")}
             </Label>
             <p className="text-xs text-muted-foreground">
               {t(
-                "O telefone vai em SHA-256, nunca em claro, e ajuda o Google a ligar a conversão a quem clicou no anúncio. É dado pessoal: ligue só se a sua política de privacidade cobre esse uso.",
+                "Telefone e e-mail vão em SHA-256, nunca em claro. Ajudam o Google a ligar a conversão a quem clicou no anúncio e permitem reportar quem chegou sem o código do clique. É dado pessoal: ligue só se a sua política de privacidade cobre esse uso.",
               )}
             </p>
           </div>

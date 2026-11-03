@@ -79,10 +79,13 @@ import { LeadSubmittedCausal } from "./_leadSubmittedCausal";
 import { ativacaoLeadMeta } from "@/lib/conversoes/ativacao-lead-meta";
 import { vendaPeloCanalLigada } from "@/lib/conversoes/venda-pelo-canal";
 import { identidadeDaMeta } from "@/lib/plataformas-de-anuncio/meta/identidade";
-import { RegrasDeConversaoGoogle, type EtapaAberta } from "./_regrasGoogle";
-import { listarRegrasGoogle } from "@/lib/conversoes/regras-google";
-import { RegrasDeConversaoMeta } from "./_regrasMeta";
-import { listarRegrasMeta } from "@/lib/conversoes/regras-meta";
+import { EventosParaAsPlataformas, type EtapaDoFunil } from "./_eventos";
+import { FormularioDoTiktok } from "./_formTiktok";
+import { SaudeDoEnvio } from "./_saude";
+import { lerLivroDaJanela, resumirSaude } from "@/lib/conversoes/saude";
+import { lerCredencial } from "@/lib/plataformas-de-anuncio/credenciais";
+import { lerNotaDoCasamento } from "@/lib/plataformas-de-anuncio/meta/qualidade";
+import { listarRegrasDeEvento } from "@/lib/conversoes/regras-de-evento";
 
 export const metadata = { title: "Conversões" };
 export const dynamic = "force-dynamic";
@@ -116,8 +119,12 @@ export default async function ConversoesPage({
   }
   const parametros = await searchParams;
   const { erro: erroDoGoogle, ok: okDoGoogle } = parametros;
-  const aba: "configuracao" | "historico" | "diagnostico" | "links" =
-    parametros.aba === "historico" || parametros.aba === "diagnostico" || parametros.aba === "links"
+  const aba: "configuracao" | "eventos" | "saude" | "historico" | "diagnostico" | "links" =
+    parametros.aba === "eventos" ||
+    parametros.aba === "saude" ||
+    parametros.aba === "historico" ||
+    parametros.aba === "diagnostico" ||
+    parametros.aba === "links"
       ? parametros.aba
       : "configuracao";
 
@@ -132,8 +139,8 @@ export default async function ConversoesPage({
     organizacao,
     capturaGoogle,
     etapas,
-    regrasGoogle,
-    regrasMeta,
+    regrasDeEvento,
+    estadoTiktok,
   ] = await Promise.all([
     lerEstadoDaConexao(admin, activeOrg.orgId),
     lerPendencias(admin, activeOrg.orgId),
@@ -157,20 +164,17 @@ export default async function ConversoesPage({
       .eq("is_won", false)
       .eq("is_lost", false)
       .order("position"),
-    // Falha na leitura das regras não derruba a tela: o editor some e o resto fica.
-    listarRegrasGoogle(admin, activeOrg.orgId).catch(() => null),
-    listarRegrasMeta(admin, activeOrg.orgId).catch(() => null),
+    // Falha na leitura das regras não derruba a tela: a aba avisa e o resto fica.
+    listarRegrasDeEvento(admin, activeOrg.orgId).catch(() => null),
+    lerEstadoDaConexao(admin, activeOrg.orgId, "tiktok_ads"),
   ]);
   // O nome que a pessoa reconhece para cada evento de etapa, das duas
   // plataformas — o Histórico e as pendências leem daqui.
   const nomePorEtapa = new Map((etapas.data ?? []).map((e) => [e.id, e.name]));
-  const rotulosDeEtapa = [
-    ...(regrasGoogle ?? []).map((r) => ({ eventName: r.eventName, label: r.label })),
-    ...(regrasMeta ?? []).map((r) => ({
-      eventName: r.eventName,
-      label: nomePorEtapa.get(r.stageId) ?? "",
-    })),
-  ];
+  const rotulosDeEtapa = (regrasDeEvento ?? []).map((r) => ({
+    eventName: r.chave,
+    label: r.nome || (r.etapaId ? (nomePorEtapa.get(r.etapaId) ?? "") : ""),
+  }));
   const linhaDaOrganizacao = organizacao.data as unknown as {
     slug: string | null;
     settings?: unknown;
@@ -187,7 +191,7 @@ export default async function ConversoesPage({
   // Etapas abertas agrupadas por funil, na ordem do funil; a primeira de cada
   // funil é onde o lead nasce (a sugestão "Novo lead" do recomendado).
   const vistosOsFunis = new Set<string>();
-  const etapasAbertas: EtapaAberta[] = (
+  const etapasAbertas: Array<EtapaDoFunil & { primeira: boolean }> = (
     (etapas.data ?? []) as Array<{
       id: string;
       name: string;
@@ -231,6 +235,18 @@ export default async function ConversoesPage({
         }).catch(() => null)
       : null;
 
+  const saude =
+    aba === "saude"
+      ? await lerLivroDaJanela(admin, activeOrg.orgId, 7).then(resumirSaude).catch(() => null)
+      : null;
+  // A nota da Meta é lida com a credencial de conversões; sem ela, fica de fora.
+  const credencialMeta =
+    aba === "saude"
+      ? await lerCredencial(admin, activeOrg.orgId, "meta_ads", { exigirAcaoDeVenda: false })
+      : null;
+  const notaDaMeta =
+    credencialMeta?.ok ? await lerNotaDoCasamento(credencialMeta.credencial) : null;
+
   const links =
     aba === "links" ? await listarLinks(admin, activeOrg.orgId).catch(() => null) : null;
   const metricas =
@@ -267,10 +283,13 @@ export default async function ConversoesPage({
         </p>
       </header>
 
-      <nav className="flex gap-1 border-b" aria-label={t("Seções de conversões")}>
+      {/* Seis abas: no celular a fileira rola de lado em vez de quebrar o nome em três linhas. */}
+      <nav className="flex gap-1 overflow-x-auto border-b" aria-label={t("Seções de conversões")}>
         {(
           [
             ["configuracao", t("Configuração")],
+            ["eventos", t("Eventos para as plataformas")],
+            ["saude", t("Saúde do envio")],
             ["historico", t("Histórico de envios")],
             ["diagnostico", t("Diagnóstico")],
             ["links", t("Links rastreáveis")],
@@ -282,8 +301,8 @@ export default async function ConversoesPage({
             aria-current={aba === chave ? "page" : undefined}
             className={
               aba === chave
-                ? "-mb-px border-b-2 border-primary px-3 py-2 text-sm font-medium"
-                : "px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
+                ? "-mb-px shrink-0 whitespace-nowrap border-b-2 border-primary px-3 py-2 text-sm font-medium"
+                : "shrink-0 whitespace-nowrap px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
             }
           >
             {rotulo}
@@ -291,7 +310,44 @@ export default async function ConversoesPage({
         ))}
       </nav>
 
-      {aba === "links" ? (
+      {aba === "saude" ? (
+        saude ? (
+          <SaudeDoEnvio
+            saude={saude}
+            notaDaMeta={notaDaMeta}
+            metaConectada={Boolean(credencialMeta?.ok)}
+            idioma={idioma}
+            agora={new Date().getTime()}
+          />
+        ) : (
+          <p role="alert" className="rounded-md border border-destructive/40 p-4 text-sm">
+            {t("Não foi possível ler o histórico de envios. Atualize a página para tentar novamente.")}
+          </p>
+        )
+      ) : aba === "eventos" ? (
+        regrasDeEvento && !etapas.error ? (
+          <EventosParaAsPlataformas
+            regras={regrasDeEvento}
+            etapas={etapasAbertas}
+            metaDireta={estado.conectada}
+            plataformas={{
+              meta: { conectada: estado.conectada || vendaPeloCanal, modoDeTeste: Boolean(estado.testEventCode) },
+              google: { conectada: estadoGoogle.habilitada && estadoGoogle.temRefreshToken },
+              tiktok: {
+                conectada: estadoTiktok.conectada && estadoTiktok.habilitada,
+                modoDeTeste: Boolean(estadoTiktok.testEventCode),
+              },
+            }}
+            leadNoCliqueLigado={
+              ativacaoLeadMeta(linhaDaOrganizacao?.meta_lead_birth_enabled_at) !== null
+            }
+          />
+        ) : (
+          <p role="alert" className="rounded-md border border-destructive/40 p-4 text-sm">
+            {t("Não foi possível ler as regras. Atualize a página para tentar novamente.")}
+          </p>
+        )
+      ) : aba === "links" ? (
         links ? (
           <LinksRastreaveis links={links} metricas={metricas} idioma={idioma} />
         ) : (
@@ -386,14 +442,13 @@ export default async function ConversoesPage({
               idioma={idioma}
             />
           )}
-          {(estado.conectada || vendaPeloCanal) && !etapas.error && regrasMeta && (
-            <RegrasDeConversaoMeta
-              etapas={etapasAbertas}
-              regras={regrasMeta}
-              idioma={idioma}
-              conexaoDireta={estado.conectada}
-            />
-          )}
+          <p className="rounded-md border border-border p-4 text-sm text-text-muted">
+            {t("O que cada etapa, agendamento ou etiqueta manda para a Meta, o Google e o TikTok fica em")}{" "}
+            <a href="?aba=eventos" className="font-medium text-accent underline underline-offset-2">
+              {t("Eventos para as plataformas")}
+            </a>
+            .
+          </p>
           <FormularioDeConversoesGoogle
             estado={estadoGoogle}
             idioma={idioma}
@@ -402,18 +457,8 @@ export default async function ConversoesPage({
             falta={faltaParaConectarOGoogleAds(estadoGoogle.api)}
             podeCriarAcao={googleAdsEstaConfigurado("google_ads")}
           />
-          {googleAdsEstaConfigurado(estadoGoogle.api) && !etapas.error && regrasGoogle && (
-            <RegrasDeConversaoGoogle
-              etapas={etapasAbertas}
-              regras={regrasGoogle}
-              idioma={idioma}
-              podeCriarAcao={
-                googleAdsEstaConfigurado("google_ads") &&
-                estadoGoogle.temRefreshToken &&
-                Boolean(estadoGoogle.customerId)
-              }
-            />
-          )}
+
+          <FormularioDoTiktok estado={estadoTiktok} />
 
           {slug && (
             <FormularioDeCapturaDeUtm

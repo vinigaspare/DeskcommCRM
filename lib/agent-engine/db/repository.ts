@@ -63,6 +63,8 @@ export type InboxKind =
   | 'channel_number_alert'
   // (migration 9917, Nautilus) o vigia do Instagram: um aviso aberto por conta.
   | 'instagram_alerta'
+  // (migration 9922, Nautilus) a saúde do envio para as plataformas: um aviso aberto por empresa.
+  | 'conversao_alerta'
   | 'midia_nao_lida'
   | 'promise_unfulfilled'
   | 'contact_proposal_expired'

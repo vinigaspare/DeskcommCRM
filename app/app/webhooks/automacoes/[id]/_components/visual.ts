@@ -12,6 +12,7 @@ import {
   ClockCountdown,
   Kanban,
   ListChecks,
+  Megaphone,
   PaperPlaneTilt,
   Play,
   Sparkle,
@@ -78,6 +79,8 @@ export const VISUAL_DA_ACAO: Record<ActionType, VisualDaCaixa> = {
   // outras de mensagem; o ícone separa o comentário público da conversa.
   instagram_reply_comment: { icon: ChatCircle, paleta: "Responder comentário", ...SUCESSO },
   instagram_send_dm: { icon: InstagramLogo, paleta: "DM no Instagram", ...SUCESSO },
+  // Nautilus (9922): ACCENT como o webhook, porque avisa um sistema de fora.
+  send_platform_event: { icon: Megaphone, paleta: "Evento para as plataformas", ...ACCENT },
 };
 
 /** A ordem da paleta: a mesma do seletor "Adicionar ação" do editor de hoje. */

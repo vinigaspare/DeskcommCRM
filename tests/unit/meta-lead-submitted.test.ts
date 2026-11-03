@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { conversaoDeNascimentoMetaHandler } from "@/lib/conversoes/nascimento-meta.handler";
 import { conversaoDeVendaHandler } from "@/lib/conversoes/envio.handler";
-import { conversaoDeQualificacaoHandler } from "@/lib/conversoes/qualificacao.handler";
-import { conversaoDeEtapaMetaHandler } from "@/lib/conversoes/etapa-meta.handler";
+import { conversaoPorRegraHandler } from "@/lib/conversoes/regras.handler";
 import type { EventRow } from "@/lib/event-log/dispatcher";
 import { lerCredencial } from "@/lib/plataformas-de-anuncio/credenciais";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -401,7 +400,6 @@ describe("LeadSubmitted do nascimento causal", () => {
       payload: { event_name: "LeadSubmitted" },
     });
     expect((await conversaoDeVendaHandler.handle(retry)).detail).toBe("outro_evento");
-    expect((await conversaoDeQualificacaoHandler.handle(retry)).detail).toBe("outro_evento");
-    expect((await conversaoDeEtapaMetaHandler.handle(retry)).detail).toBe("outro_evento");
+    expect((await conversaoPorRegraHandler.handle(retry)).detail).toBe("outro_evento");
   });
 });

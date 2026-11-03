@@ -169,4 +169,6 @@ export const MOTIVO_LEGIVEL: Record<string, string> = {
   plataforma_sem_transporte:
     "O lead veio de uma plataforma para a qual ainda não sabemos reportar conversão.",
   recusado_pela_plataforma: "A plataforma recusou o envio. O detalhe ao lado é a resposta dela.",
+  google_sem_dados_do_cliente:
+    "O contato veio do anúncio do Google sem o código do clique. Para o Google reconhecer quem é, ligue o envio do telefone e do e-mail criptografados na conexão do Google.",
 };

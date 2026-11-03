@@ -45,6 +45,8 @@ const TABELAS = [
   "google_ads_conversion_rules",
   "meta_ads_conversion_rules",
   "ad_tracking_links",
+  // Nautilus (9922): as regras de "Eventos para as plataformas".
+  "ad_event_rules",
 ] as const;
 
 function erroSob(papel: string, comando: string): string | null {

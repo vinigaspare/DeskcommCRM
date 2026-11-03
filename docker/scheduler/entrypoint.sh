@@ -118,6 +118,13 @@ CRONS="
 # A RECUPERAÇÃO DE LEAD (Nautilus, 6.3). De hora em hora: o toque é por dia,
 # e o horário comercial do fuso da empresa (9h às 20h) é conferido na rota.
 17 * * * *|120|api/v1/cron/recuperacao-de-lead
+# A SAÚDE DO ENVIO PARA AS PLATAFORMAS (Nautilus, 5.10). De hora em hora: o
+# aviso olha as últimas 24 horas, e um token caído espera no máximo uma hora
+# para virar aviso na Central.
+23 * * * *|120|api/v1/cron/conversoes-saude
+# A PRIMEIRA RESPOSTA (Nautilus, 5.4). A cada 15 minutos, olhando 30: só roda
+# nas empresas com a regra ligada, e o livro de envios segura a repetição.
+*/15 * * * *|60|api/v1/cron/conversoes-primeira-resposta
 */15 * * * *|60|api/v1/cron/risk-watcher
 # O CASO PARADO. De hora em hora, e não a cada 5 minutos: o prazo é de 24h, e
 # uma varredura mais frequente só gastaria consulta para descobrir o mesmo nada.

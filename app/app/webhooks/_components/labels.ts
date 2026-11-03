@@ -20,7 +20,9 @@ export type ActionType =
   | "notify_team"
   // Nautilus (9915): as duas ações do Instagram.
   | "instagram_reply_comment"
-  | "instagram_send_dm";
+  | "instagram_send_dm"
+  // Nautilus (9922): o evento de uma regra de "Eventos para as plataformas".
+  | "send_platform_event";
 
 export const TRIGGER_LABELS: Record<TriggerEvent, string> = {
   "lead.created": "Quando chegar um contato pelo formulário",
@@ -99,6 +101,7 @@ export const ACTION_LABELS: Record<ActionType, string> = {
   // mundo; a conversa privada é a DM.
   instagram_reply_comment: "Responder o comentário (público)",
   instagram_send_dm: "Mandar DM no Instagram",
+  send_platform_event: "Mandar evento para as plataformas",
 };
 
 export const MENSAGEM_SO_NO_COMENTARIO = "Esta ação só funciona com o gatilho de comentário no Instagram.";

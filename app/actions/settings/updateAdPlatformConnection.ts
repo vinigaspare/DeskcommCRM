@@ -63,8 +63,11 @@ const entradaSchema = z.object({
    * é colada: chega pelo OAuth, e o cadastro de para onde reportar mora em
    * `updateGoogleAdsConnection.ts`.
    */
-  platform: z.literal("meta_ads"),
-  dataset_id: z.string().trim().min(5).max(64).regex(/^\d+$/, "só dígitos"),
+  // Nautilus 5.7: o TikTok cabe no mesmo molde da Meta (código do pixel +
+  // token colado + código de teste). O formato do identificador muda por
+  // plataforma: dígitos na Meta, letras e dígitos no pixel do TikTok.
+  platform: z.enum(["meta_ads", "tiktok_ads"]),
+  dataset_id: z.string().trim().min(5).max(64).regex(/^[A-Za-z0-9]+$/, "só letras e dígitos"),
   /**
    * OPCIONAL: permite corrigir o dataset sem redigitar o token, que a tela nunca
    * mostra de volta. Vazio = "mantenha o que está gravado", NUNCA "apague" — um
@@ -78,6 +81,9 @@ const entradaSchema = z.object({
   /** Enquanto preenchido, os eventos vão como teste e não contam. */
   test_event_code: z.string().trim().max(64).nullable().optional(),
   enabled: z.boolean(),
+}).refine((e) => e.platform !== "meta_ads" || /^\d+$/.test(e.dataset_id), {
+  path: ["dataset_id"],
+  message: "só dígitos",
 });
 
 export type AdPlatformConnectionInput = z.infer<typeof entradaSchema>;

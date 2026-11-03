@@ -18,6 +18,7 @@ import {
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { recusouRastreio } from "@/lib/leads/consentimento-de-rastreio";
+import { plataformaDe } from "@/lib/leads/toques";
 import { ehPlataformaConhecida } from "@/lib/plataformas-de-anuncio/registry";
 import type { PlataformaDeAnuncio } from "@/lib/plataformas-de-anuncio/types";
 
@@ -34,6 +35,30 @@ export interface AtribuicaoParaEnvio {
    */
   identidadeDoNavegador?: { fbc: string | null; fbp: string | null };
   identificadoresGoogle?: IdentificadoresGoogle;
+  /**
+   * O que mais a ficha sabe da pessoa, EM CLARO (Nautilus 5.5): o hash e a
+   * normalização são do transporte, como o telefone. IP e navegador só quando
+   * o formulário postou direto do navegador dela (`origin` presente): quando o
+   * Elementor ou o RD postam, o IP é o do servidor deles e não identifica
+   * ninguém.
+   */
+  cliente?: DadosDoCliente;
+  /** P6: `aceito` quando o site disse que a pessoa aceitou; `null` sem sinal. */
+  consentimento?: "aceito" | null;
+  /** O cookie do pixel do TikTok (`_ttp`), quando o formulário o mandou (5.7). */
+  ttp?: string | null;
+}
+
+export interface DadosDoCliente {
+  /** O id do contato no CRM, para o `external_id` (sempre presente). */
+  idExterno: string;
+  email: string | null;
+  nome: string | null;
+  cidade: string | null;
+  estado: string | null;
+  cep: string | null;
+  ip: string | null;
+  navegador: string | null;
 }
 
 export type LeituraDeAtribuicao =
@@ -54,12 +79,14 @@ export async function lerAtribuicao(
   admin: SupabaseClient,
   organizationId: string,
   contactId: string | null,
+  /** O negócio que está sendo reportado: é por ele que se acha a captação do site. */
+  leadId?: string | null,
 ): Promise<LeituraDeAtribuicao> {
   if (!contactId) return { temAtribuicao: false, motivo: "sem_contato" };
 
   const { data, error } = await admin
     .from("contacts")
-    .select("phone_number, source_metadata")
+    .select("phone_number, source_metadata, email, name, display_name, city, state, zip_code")
     .eq("id", contactId)
     .eq("organization_id", organizationId)
     .maybeSingle();
@@ -67,7 +94,16 @@ export async function lerAtribuicao(
   if (error) throw new Error("Não foi possível ler a origem do contato.");
   if (!data) return { temAtribuicao: false, motivo: "sem_contato" };
 
-  const linha = data as { phone_number: string | null; source_metadata: unknown };
+  const linha = data as {
+    phone_number: string | null;
+    source_metadata: unknown;
+    email?: string | null;
+    name?: string | null;
+    display_name?: string | null;
+    city?: string | null;
+    state?: string | null;
+    zip_code?: string | null;
+  };
   const meta =
     linha.source_metadata && typeof linha.source_metadata === "object"
       ? (linha.source_metadata as Record<string, unknown>)
@@ -99,6 +135,7 @@ export async function lerAtribuicao(
   const daPagina =
     meta.ad_click_source === "site" ||
     (!clique && meta.ad_platform === "site" && utmDaMeta(meta.utm_source));
+  const consentimento = meta.rastreio_consentimento === "aceito" ? ("aceito" as const) : null;
   if (daPagina) {
     return {
       temAtribuicao: true,
@@ -107,8 +144,39 @@ export async function lerAtribuicao(
         cliqueDeOrigem: "",
         telefone,
         ...(fbc || fbp ? { identidadeDoNavegador: { fbc, fbp } } : {}),
+        cliente: await dadosDoCliente(admin, organizationId, contactId, leadId ?? null, linha),
+        consentimento,
       },
     };
+  }
+
+  // ─── Google e TikTok pela UTM de mídia paga, sem clique (Nautilus 5.6) ────
+  //
+  // O lead do anúncio do Google que chegou SEM `gclid` (formulário que perdeu
+  // o parâmetro, link com UTM) ainda pode ser reportado: o Google casa pelo
+  // telefone e pelo e-mail em hash (conversões otimizadas para leads), e o
+  // TikTok também. Só com `utm_medium` de mídia paga: `utm_source=google`
+  // sozinho pode ser tráfego orgânico marcado à mão.
+  if (!clique && meta.ad_platform === "site") {
+    const pela = plataformaDe(
+      {},
+      {
+        utm_source: typeof meta.utm_source === "string" ? meta.utm_source : "",
+        utm_medium: typeof meta.utm_medium === "string" ? meta.utm_medium : "",
+      },
+    );
+    if (pela === "google_ads" || pela === "tiktok_ads") {
+      return {
+        temAtribuicao: true,
+        atribuicao: {
+          plataforma: pela,
+          cliqueDeOrigem: "",
+          telefone,
+          cliente: await dadosDoCliente(admin, organizationId, contactId, leadId ?? null, linha),
+          consentimento,
+        },
+      };
+    }
   }
 
   // Sem o clique não há atribuição utilizável: é ele que liga a venda ao anúncio.
@@ -132,16 +200,75 @@ export async function lerAtribuicao(
   if (meta.ad_platform === "google_ads" && !ids)
     return { temAtribuicao: false, motivo: "sem_atribuicao" };
 
+  const ttp = meta.ad_platform === "tiktok_ads" ? texto(bruto.ttp) : null;
   return {
     temAtribuicao: true,
     atribuicao: {
       plataforma: meta.ad_platform,
       ...(ids ? { identificadoresGoogle: ids } : {}),
+      ...(ttp ? { ttp } : {}),
       cliqueDeOrigem: clique,
       // Só dígitos: a plataforma exige E.164 sem `+` nem separadores ANTES do
       // hash. Normalizar depois do hash seria tarde — o hash já estaria errado.
       telefone,
+      cliente: await dadosDoCliente(admin, organizationId, contactId, leadId ?? null, linha),
+      consentimento,
     },
+  };
+}
+
+const texto = (v: unknown): string | null =>
+  typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+
+/**
+ * Os dados da pessoa para o casamento (Nautilus 5.5). Falha na leitura da
+ * captação não derruba o envio: sem IP e navegador o evento sai com o resto.
+ */
+async function dadosDoCliente(
+  admin: SupabaseClient,
+  organizationId: string,
+  contactId: string,
+  leadId: string | null,
+  linha: {
+    email?: string | null;
+    name?: string | null;
+    display_name?: string | null;
+    city?: string | null;
+    state?: string | null;
+    zip_code?: string | null;
+  },
+): Promise<DadosDoCliente> {
+  let ip: string | null = null;
+  let navegador: string | null = null;
+  if (leadId) {
+    try {
+      const { data } = await admin
+        .from("webhook_lead_captures")
+        .select("remote_ip, user_agent, origin")
+        .eq("organization_id", organizationId)
+        .eq("lead_id", leadId)
+        .not("origin", "is", null)
+        .order("received_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const c = data as { remote_ip: string | null; user_agent: string | null } | null;
+      if (c) {
+        ip = texto(c.remote_ip);
+        navegador = texto(c.user_agent);
+      }
+    } catch {
+      // Sem a captação, o evento sai sem IP e navegador; o resto vale.
+    }
+  }
+  return {
+    idExterno: contactId,
+    email: texto(linha.email),
+    nome: texto(linha.name) ?? texto(linha.display_name),
+    cidade: texto(linha.city),
+    estado: texto(linha.state),
+    cep: texto(linha.zip_code),
+    ip,
+    navegador,
   };
 }
 

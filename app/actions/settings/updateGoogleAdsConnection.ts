@@ -85,7 +85,7 @@ export async function updateGoogleAdsConnection(
   const admin = createAdminClient();
 
   // A qualificação de etapa única (0402) virou regra por etapa (0436):
-  // `salvarRegrasDeConversaoGoogle`. Esta action cuida só da conta e da venda.
+  // `salvarRegraDeEvento` (Eventos para as plataformas). Esta action cuida só da conta e da venda.
 
   const loginCustomerId = parsed.data.login_customer_id?.trim() || null;
 

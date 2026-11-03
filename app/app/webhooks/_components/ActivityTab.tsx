@@ -84,6 +84,11 @@ function statusBadgeLabel(status: AutomationRuleRunRow["status"], t: (texto: str
 const MOTIVO_DA_PARADA: Record<string, string> = {
   internal_error: "Não foi possível concluir a ação. Confira o código técnico nos detalhes.",
   no_contact: "Esse lead entrou sem contato vinculado, então não havia para quem escrever.",
+  // Nautilus (9922): a ação "Mandar evento para as plataformas".
+  no_lead: "O evento não tinha negócio vinculado, então não havia o que mandar para as plataformas.",
+  regra_inexistente:
+    "A regra de evento escolhida não existe mais, ou não tem o gatilho Uma automação pediu. Abra a automação e escolha outra.",
+  regra_de_evento_desligada: "A regra de evento escolhida está desligada em Conversões, Eventos para as plataformas.",
   contact_blocked: "O contato pediu para não receber mensagens (opt-out).",
   no_phone: "O contato não tem telefone cadastrado.",
   missing_config: "Falta preencher alguma configuração desta ação — abra a automação e revise.",

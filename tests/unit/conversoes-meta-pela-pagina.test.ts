@@ -121,7 +121,14 @@ describe("quem veio da página com UTM da Meta conta como anúncio", () => {
       );
       expect(r).toEqual({
         temAtribuicao: true,
-        atribuicao: { plataforma: "meta_ads", cliqueDeOrigem: "", telefone: "5511988887777" },
+        atribuicao: {
+          plataforma: "meta_ads",
+          cliqueDeOrigem: "",
+          telefone: "5511988887777",
+          // Nautilus 5.5: o resto da ficha segue junto, em claro (o hash é do transporte).
+          cliente: expect.objectContaining({ idExterno: CONTATO }),
+          consentimento: null,
+        },
       });
     },
   );

@@ -25,6 +25,7 @@ import { useDefaultPipeline } from "@/hooks/pipelines/useDefaultPipeline";
 import { camposDoFunil } from "@/lib/leads/campos-do-funil";
 import { apiClient } from "@/lib/api/client";
 import { useAuth } from "@/hooks/auth/AuthProvider";
+import { listarRegrasDaAutomacao } from "@/app/actions/settings/regrasDeEvento";
 import {
   followupFlowsListQueryKey,
   type FollowupFlowPointerRow,
@@ -97,7 +98,9 @@ export type ActionItem =
   // Nautilus (9915): as ações do Instagram. Mesmos campos do schema da API.
   | { type: "instagram_reply_comment"; config: { respostas: string[] } }
   // Nautilus (9916): imagem opcional e até 3 botões ("abrir link" ou "continuar fluxo").
-  | { type: "instagram_send_dm"; config: ConfigDaDmDoInstagram };
+  | { type: "instagram_send_dm"; config: ConfigDaDmDoInstagram }
+  // Nautilus (9922): a regra de "Eventos para as plataformas" que a automação pede.
+  | { type: "send_platform_event"; config: { regra_id: string } };
 
 export function defaultActionConfig(type: ActionItem["type"]): ActionItem {
   switch (type) {
@@ -149,6 +152,8 @@ export function defaultActionConfig(type: ActionItem["type"]): ActionItem {
       return { type, config: { respostas: [""] } };
     case "instagram_send_dm":
       return { type, config: { mensagem: "" } };
+    case "send_platform_event":
+      return { type, config: { regra_id: "" } };
   }
 }
 
@@ -1161,6 +1166,42 @@ function ApplyTaskPlanForm({ config, onChange }: FormProps<{ plano_id: string }>
  * O e-mail para uma pessoa da equipe mora no `send_email`, no destinatário
  * "E-mail de uma pessoa da equipe".
  */
+/**
+ * Nautilus (9922): escolhe a regra de "Eventos para as plataformas" com o
+ * gatilho "Uma automação pediu". A lista vem do servidor porque as regras são
+ * só de servidor; a regra nova se cria em Configurações › Conversões.
+ */
+function SendPlatformEventForm({ config, onChange }: FormProps<{ regra_id: string }>) {
+  const t = useT();
+  const { data, isLoading } = useQuery({
+    queryKey: ["regras-de-evento-da-automacao"],
+    queryFn: () => listarRegrasDaAutomacao(),
+  });
+  const regras = data?.ok ? data.regras : [];
+  return (
+    <div className="space-y-1">
+      <Label>{t("Regra de evento")}</Label>
+      <Select value={config.regra_id} onValueChange={(v) => onChange({ regra_id: v })} disabled={isLoading}>
+        <SelectTrigger>
+          <SelectValue placeholder={t("Escolha a regra")} />
+        </SelectTrigger>
+        <SelectContent>
+          {regras.map((r) => (
+            <SelectItem key={r.id} value={r.id}>
+              {r.nome}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="text-xs text-muted-foreground">
+        {t(
+          "Só aparecem as regras com o gatilho Uma automação pediu. Crie a regra em Configurações, Conversões, Eventos para as plataformas.",
+        )}
+      </p>
+    </div>
+  );
+}
+
 function NotifyTeamForm() {
   const t = useT();
   return (
@@ -1495,6 +1536,13 @@ export function ActionConfigForm({
     case "instagram_send_dm":
       return (
         <InstagramSendDmForm
+          config={action.config}
+          onChange={(config) => onChange({ type: action.type, config })}
+        />
+      );
+    case "send_platform_event":
+      return (
+        <SendPlatformEventForm
           config={action.config}
           onChange={(config) => onChange({ type: action.type, config })}
         />

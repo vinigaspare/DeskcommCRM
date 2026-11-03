@@ -330,14 +330,19 @@ export function extrairAtribuicaoDoInbound(
     ...(chaves.gbraid ? { gbraid: chaves.gbraid } : {}),
     ...(chaves.wbraid ? { wbraid: chaves.wbraid } : {}),
   });
+  // Nautilus 5.7: o `ttclid` do TikTok vale como clique de anúncio. O `ttp`
+  // (cookie do pixel) segue em `bruto` e é lido no envio da conversão.
+  const ttclid = chaves.ttclid ?? null;
   const plataforma: PlataformaDeAnuncio | null =
-    fbclid || fbc ? "meta_ads" : google ? "google_ads" : null;
+    fbclid || fbc ? "meta_ads" : google ? "google_ads" : ttclid ? "tiktok_ads" : null;
   if (!plataforma) return null;
 
   const sourceId =
     plataforma === "meta_ads"
       ? (fbclid ?? fbc)
-      : (google?.gclid ?? google?.gbraid ?? google?.wbraid ?? null);
+      : plataforma === "tiktok_ads"
+        ? ttclid
+        : (google?.gclid ?? google?.gbraid ?? google?.wbraid ?? null);
   if (!sourceId) return null;
 
   return {

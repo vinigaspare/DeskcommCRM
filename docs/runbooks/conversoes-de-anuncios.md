@@ -50,10 +50,20 @@ CONFIRMADO no código desta entrega:
 - Qualificação envia uma vez por negócio, sem valor monetário; compra continua exigindo negócio ganho e valor positivo. Reentrada na etapa não gera uma segunda qualificação. Um novo negócio é outra conversão.
 - `QualifiedLead` é o nome interno do registro do Google, não um evento enviado à Meta. No Google, a ação escolhida define o resultado. A Meta tem regras de etapa próprias (seção seguinte).
 
-## Eventos por etapa para a Meta (0524)
+## Eventos para as plataformas (Nautilus, 9922)
+
+- Em **Configurações › Conversões › Eventos para as plataformas** fica a lista única de regras "quando isto acontece no CRM, mande este evento" (`ad_event_rules`, vocabulário em `lib/conversoes/regras-de-evento.ts`). Gatilhos: contato novo (`lead.created`), primeira resposta da empresa (o vigia `cron/conversoes-primeira-resposta` emite `ad_event_rule.first_reply`, porque `message.sent` nasce concluído; vale só a primeira desde que o negócio nasceu), etapa, agendamento marcado (`appointment.created`), compareceu (`appointment.completed`), ganho, perdido, etiqueta (`lead.tag_added`/`contact.tag_added`) e automação (ação `send_platform_event`, que emite `ad_event_rule.requested`; os dois pedidos são reservados ao servidor na `emit_event`).
+- Cada regra tem um evento por plataforma (padrão ou com nome próprio), liga/desliga por plataforma e por regra, e valor nenhum, fixo ou o do negócio (nunca zero). A origem do contato escolhe a plataforma, como na compra: uma linha por negócio e por regra no livro-razão, com a chave `Regra:<id>`.
+- O consumidor é `conversoes.regras` (`lib/conversoes/regras.handler.ts`), que substituiu `conversoes.etapa_meta` e `conversoes.qualificacao`. As regras de etapa da Meta (0524) e do Google (0436) migraram com a chave antiga (`MetaEtapa:`, `Etapa:`, `QualifiedLead`), então nada já enviado sai de novo; as tabelas antigas ficaram paradas.
+- Para quem veio do anúncio de WhatsApp a Meta só aceita os eventos de conversa (`EVENTOS_NA_CONVERSA` em `meta/conversions.ts`); evento de site para esse lead é recusado antes da rede, com a frase do que fazer.
+- "Enviar um teste": Meta e TikTok só com o código de teste da conexão preenchido; Google confere a conexão e se a ação existe, sem gravar conversão.
+- A compra do negócio ganho (`conversoes.venda`) e o lead enviado no clique (`conversoes.clique_meta`) seguem com o caminho próprio e aparecem na aba como regras fixas.
+
+## Eventos por etapa para a Meta (0524, migrados na 9922)
+
 
 - Em **Configurações › Conversões**, com a conexão da Meta configurada, o cartão **O que cada etapa do funil informa à Meta** liga, por etapa aberta, um evento padrão: `LeadSubmitted`, `QualifiedLead`, `InitiateCheckout`, `AddToCart` ou `ViewContent` (lista em `lib/conversoes/regras-meta.ts`, repetida no CHECK da tabela). Ganho é a compra e perda não é conversão: nenhuma das duas aparece ali.
-- O consumidor é `conversoes.etapa_meta` (`lib/conversoes/etapa-meta.handler.ts`), em `lead.stage_changed` e `ad_conversion.retry_requested`. Envia uma vez por negócio, sem valor, e só quando a atribuição do contato é da Meta (clique-para-WhatsApp, ou página com `utm_source` da Meta). Lead do Google ou orgânico sai como `etapa_sem_origem_meta`/`sem_atribuicao`, sem linha no livro-razão.
+- O consumidor era `conversoes.etapa_meta`; desde a 9922 é `conversoes.regras` (`lib/conversoes/regras.handler.ts`), em `lead.stage_changed` e `ad_conversion.retry_requested`. Envia uma vez por negócio, sem valor, e só quando a atribuição do contato é da Meta (clique-para-WhatsApp, ou página com `utm_source` da Meta). Lead do Google ou orgânico sai como `etapa_sem_origem_meta`/`sem_atribuicao`, sem linha no livro-razão.
 - A chave no livro-razão é `MetaEtapa:<uuid da etapa>`; o nome que sai no fio fica em `ad_conversion_dispatches.meta_event_name`, e é ele que o reprocessamento usa — trocar o evento da etapa depois não rebatiza o que já foi registrado.
 - Trava de retroatividade: só movimentos depois de ligar a regra (ou de trocar etapa/evento, ou de religar) enviam. Código de evento de teste vale para estes eventos como para a compra.
 - O livro de envios guarda data e ação originais da qualificação. Alterar uma regra não muda a ação de qualificações já registradas. Pendências mostram evento e permitem reprocessá-lo individualmente.
@@ -77,7 +87,7 @@ Migration 0401 adiciona API da conexão e protocolo do envio, preserva RLS/grant
 ### Living System Checklist
 
 1. Entrada: captura pública Google configurada em `_formCapturaDeUtm`, eventos do funil e botão de reprocessamento.
-2. Saída: `qualificacao.handler.ts` e `envio.handler.ts` usam os transportes em `lib/plataformas-de-anuncio/`; sem conexão direta com a Meta e com a chave **Enviar vendas pelo canal da conversa** ligada, `envio.handler.ts` usa o canal da conversa quando ele tem a capacidade `reportConversion`.
+2. Saída: `regras.handler.ts` e `envio.handler.ts` usam os transportes em `lib/plataformas-de-anuncio/`; sem conexão direta com a Meta e com a chave **Enviar vendas pelo canal da conversa** ligada, `envio.handler.ts` usa o canal da conversa quando ele tem a capacidade `reportConversion`.
 3. Registro: `ad_conversion_dispatches`, `event_log` e `ad_conversion.retry_requested` na auditoria.
 4. Tela: `/app/settings/conversoes`, origem, pendência e próximo passo.
 5. Porta: navegação existente de Configurações → Conversões.

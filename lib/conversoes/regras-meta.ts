@@ -149,33 +149,4 @@ function paraRegra(l: LinhaDaRegra): RegraDeConversaoMeta | null {
   };
 }
 
-/** Todas as regras da organização, para a tela. Lança em falha de leitura. */
-export async function listarRegrasMeta(
-  admin: SupabaseClient,
-  organizationId: string,
-): Promise<RegraDeConversaoMeta[]> {
-  const { data, error } = await admin
-    .from("meta_ads_conversion_rules")
-    .select(COLUNAS)
-    .eq("organization_id", organizationId);
-  if (error) throw new Error("Não foi possível ler as regras de conversão da Meta.");
-  return ((data ?? []) as LinhaDaRegra[])
-    .map(paraRegra)
-    .filter((r): r is RegraDeConversaoMeta => r !== null);
-}
 
-/** A regra da etapa, ou null. Lança em falha de leitura (o consumidor reagenda). */
-export async function lerRegraMetaDaEtapa(
-  admin: SupabaseClient,
-  organizationId: string,
-  stageId: string,
-): Promise<RegraDeConversaoMeta | null> {
-  const { data, error } = await admin
-    .from("meta_ads_conversion_rules")
-    .select(COLUNAS)
-    .eq("organization_id", organizationId)
-    .eq("stage_id", stageId)
-    .maybeSingle();
-  if (error) throw new Error("Não foi possível ler a regra de conversão da etapa.");
-  return data ? paraRegra(data as LinhaDaRegra) : null;
-}

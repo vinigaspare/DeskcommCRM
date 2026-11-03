@@ -69,6 +69,10 @@ export default async function MetaAdsPage() {
         </p>
       </header>
 
+      <a href="/app/ads/campanhas" className="w-fit text-sm font-medium text-accent underline underline-offset-2">
+        {t("Ver o resultado por campanha")}
+      </a>
+
       {conexao.conectada ? (
         <MetaAdsClient contaPadrao={conexao.contaPadrao} idioma={idioma} />
       ) : (

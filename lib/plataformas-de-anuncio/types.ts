@@ -46,7 +46,7 @@ import type { IdentificadoresGoogle } from "./google/identificadores";
  */
 export type ApiDeConversaoGoogle = "google_ads" | "data_manager";
 
-export type PlataformaDeAnuncio = "meta_ads" | "google_ads";
+export type PlataformaDeAnuncio = "meta_ads" | "google_ads" | "tiktok_ads";
 
 /**
  * Venda, qualificação e cada etapa configurada são resultados distintos e
@@ -54,7 +54,12 @@ export type PlataformaDeAnuncio = "meta_ads" | "google_ads";
  * (0436) e `MetaEtapa:<uuid>` das da Meta (0524).
  */
 export type NomeDoEvento =
-  "Purchase" | "LeadSubmitted" | "QualifiedLead" | `Etapa:${string}` | `MetaEtapa:${string}`;
+  | "Purchase"
+  | "LeadSubmitted"
+  | "QualifiedLead"
+  | `Etapa:${string}`
+  | `MetaEtapa:${string}`
+  | `Regra:${string}`;
 
 /**
  * Uma conversão pronta para sair — no formato da CASA, não no da plataforma.
@@ -102,6 +107,29 @@ export interface ConversaoOffline {
   identificadoresGoogle?: IdentificadoresGoogle;
   /** E.164 sem `+`, ainda EM CLARO: o hash é responsabilidade do transporte. */
   telefone: string | null;
+  /**
+   * O resto do que a ficha sabe da pessoa, EM CLARO (Nautilus 5.5): e-mail,
+   * nome, cidade, estado, CEP, o id do contato e, quando o formulário postou
+   * do navegador dela, IP e navegador. Hash e normalização são do transporte.
+   */
+  /**
+   * O que o site disse sobre consentimento de marketing (P6): `aceito` quando
+   * a pessoa aceitou, `null` quando o site não deu sinal. Quem recusou nunca
+   * chega aqui. O Google recebe `GRANTED` só no primeiro caso.
+   */
+  consentimento?: "aceito" | null;
+  /** O cookie do pixel do TikTok (`_ttp`), quando veio do site (5.7). */
+  ttp?: string | null;
+  cliente?: {
+    idExterno: string;
+    email: string | null;
+    nome: string | null;
+    cidade: string | null;
+    estado: string | null;
+    cep: string | null;
+    ip: string | null;
+    navegador: string | null;
+  };
   valorCentavos: number | null;
   moeda: string;
   /**
@@ -130,7 +158,8 @@ export interface ConversaoOffline {
  * já foram cometidos nesta casa em outros módulos.
  */
 export type ResultadoDeEnvio =
-  | { tipo: "ok"; detalhe?: string }
+  /** `chaves`: os identificadores que foram no evento (sem os valores), para a saúde do envio. */
+  | { tipo: "ok"; detalhe?: string; chaves?: string[] }
   | { tipo: "processando"; protocolo: string; detalhe: string }
   | { tipo: "transitorio"; detalhe: string; tentarEmMs?: number }
   | { tipo: "permanente"; detalhe: string; rejeicaoConfirmada?: boolean };

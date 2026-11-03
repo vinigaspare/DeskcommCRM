@@ -36,7 +36,7 @@ import { enviarDataManager, consultarDataManager } from "./data-manager";
 import { logger } from "@/lib/logger";
 import { configuracaoDoGoogleAds } from "./config";
 import { renovarToken } from "./token";
-import { telefoneCriptografado } from "./telefone";
+import { emailCriptografado, telefoneCriptografado } from "./telefone";
 import { VERSAO_DA_API_DO_GOOGLE_ADS } from "./versao-da-api";
 import type {
   ConversaoOffline,
@@ -203,17 +203,35 @@ async function enviar(
   }
 
   const customerId = soDigitos(google.customerId);
-  // Opt-in da organização (0436): o telefone vai criptografado, nunca em claro.
+  // Opt-in da organização (0436): telefone e, desde a 5.6, e-mail vão
+  // criptografados, nunca em claro.
   const telefone = google.enviarTelefone ? telefoneCriptografado(conversao.telefone) : null;
+  const email = google.enviarTelefone ? emailCriptografado(conversao.cliente?.email) : null;
+  const identificadores = [
+    ...(telefone ? [{ hashedPhoneNumber: telefone }] : []),
+    ...(email ? [{ hashedEmail: email }] : []),
+  ];
+  const comClique = Boolean(conversao.identificadoresGoogle || conversao.cliqueDeOrigem);
+  // Sem clique, a conversão otimizada para leads só casa pela pessoa: sem
+  // telefone nem e-mail, não há o que mandar.
+  if (!comClique && identificadores.length === 0)
+    return {
+      tipo: "permanente",
+      detalhe: "Sem o código do clique e sem telefone ou e-mail, o Google não tem como reconhecer o cliente.",
+    };
   const corpo = {
     conversions: [
       {
-        ...(conversao.identificadoresGoogle || conversao.cliqueDeOrigem
+        ...(comClique
           ? identificadorParaUpload(
               conversao.identificadoresGoogle ?? { gclid: conversao.cliqueDeOrigem },
             )
           : {}),
-        ...(telefone ? { userIdentifiers: [{ hashedPhoneNumber: telefone }] } : {}),
+        ...(identificadores.length > 0 ? { userIdentifiers: identificadores } : {}),
+        // P6: GRANTED só quando o site disse que a pessoa aceitou. Sem sinal,
+        // o campo não vai (não se inventa consentimento); quem recusou nem
+        // chega até aqui.
+        ...(conversao.consentimento === "aceito" ? { consent: { adUserData: "GRANTED" } } : {}),
         conversionAction: `customers/${customerId}/conversionActions/${google.conversionActionId}`,
         conversionDateTime: formatarDataDeConversao(conversao.ocorridoEm),
         ...(conversao.valorCentavos !== null

@@ -1028,6 +1028,20 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "endpoint de token do OAuth do Google — o par de `accounts.google.com` no fluxo de autorização da agenda, e também do Google Ads (`lib/plataformas-de-anuncio/google/token.ts`).",
   },
+  "business-api.tiktok.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "endpoint da Events API do TikTok (Nautilus 5.7), para onde `lib/plataformas-de-anuncio/tiktok/conversions.ts` manda o evento de volta ao anúncio que trouxe o lead. Irmão de `graph.facebook.com` e `googleads.googleapis.com`: contrato do fornecedor, a conta de anúncios é do cliente.",
+  },
+  "gmail.com": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "Nautilus 5.6: `emailCriptografado` (`lib/plataformas-de-anuncio/google/telefone.ts`) COMPARA o domínio para tirar os pontos do usuário antes do hash, como o Google pede para casar. Nunca é chamado nem exibido.",
+  },
+  "googlemail.com": {
+    categoria: "RECONHECIMENTO",
+    motivo: "o outro domínio do Gmail, na mesma comparação de `gmail.com` acima.",
+  },
   "googleads.googleapis.com": {
     categoria: "FORNECEDOR",
     motivo:
@@ -1433,10 +1447,15 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // como link social no raio-X — nunca chamada, nunca exibida (a tela mostra
       // o rótulo traduzido).
       "facebook.com",
+      // Decisão escrita (Nautilus 5.6): domínio do Gmail COMPARADO para tirar os
+      // pontos do e-mail antes do hash do Google — nunca chamado, nunca exibido.
+      "gmail.com",
       // Decisão escrita (spec 24, auditoria de site): substring `google.com/maps`
       // comparada no HTML para detectar endereço/mapa — nunca chamada por causa
       // desta regra, nunca exibida.
       "google.com",
+      // O outro domínio do Gmail, na mesma comparação (Nautilus 5.6).
+      "googlemail.com",
       // Decisão escrita (spec 24, auditoria de site): marca agregador e conta
       // como link social no raio-X — nunca chamada, nunca exibida (a tela mostra
       // o rótulo traduzido).

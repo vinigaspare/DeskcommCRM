@@ -307,6 +307,14 @@ const PROVA_PROPRIA: readonly Excecao[] = [
       "FK composta que recusa etapa de outra organização.",
   },
   {
+    tabela: "ad_event_rules",
+    razao:
+      "tests/invariants/captura-de-clique-e-server-side.test.ts — mesmo deny-all das " +
+      "regras de etapa que substituiu (Nautilus 9922): RLS ligada, zero policies, " +
+      "privilégios revogados e permission denied sob set role anon/authenticated. O " +
+      "servidor aplica organization_id (app/actions/settings/regrasDeEvento.ts).",
+  },
+  {
     tabela: "ad_tracking_links",
     razao:
       "tests/invariants/captura-de-clique-e-server-side.test.ts — mesmo teste " +

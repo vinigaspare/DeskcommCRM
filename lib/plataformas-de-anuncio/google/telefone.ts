@@ -9,6 +9,23 @@
  */
 import { createHash } from "node:crypto";
 
+/**
+ * O e-mail no formato do Google (Nautilus 5.6): minúsculas, sem espaço e, no
+ * Gmail, sem os pontos antes do @ (o Gmail os ignora, e o Google casa assim).
+ * E-mail sem @ não vira identificador.
+ */
+export function emailCriptografado(email: string | null | undefined): string | null {
+  const e = (email ?? "").trim().toLowerCase();
+  const m = /^([^\s@]+)@([^\s@]+\.[^\s@]+)$/.exec(e);
+  if (!m) return null;
+  const [, usuario, dominio] = m;
+  const normal =
+    dominio === "gmail.com" || dominio === "googlemail.com"
+      ? `${usuario!.replace(/\./g, "")}@${dominio}`
+      : e;
+  return createHash("sha256").update(normal).digest("hex");
+}
+
 export function telefoneE164(telefone: string | null | undefined): string | null {
   const digitos = (telefone ?? "").replace(/\D/g, "");
   if (digitos.length < 8 || digitos.length > 15) return null;

@@ -44,6 +44,10 @@ export interface RegistroDeEnvio {
   googleActionId?: string;
   /** Retrato do evento de etapa da Meta (0524): o nome que sai no fio. */
   metaEventName?: string;
+  /** Retrato do nome no fio fora da Meta (TikTok, 9922). */
+  platformEvent?: string;
+  /** Os identificadores que foram no evento, sem valor (Nautilus 5.5): a saúde do envio. */
+  chaves?: string[];
 }
 
 /** Leitura falha fechada: erro de banco nunca autoriza um segundo envio. */
@@ -56,7 +60,7 @@ export async function lerRegistro(
   const { data, error } = await admin
     .from("ad_conversion_dispatches")
     .select(
-      "status, platform, value_cents, currency, remote_request_id, remote_requested_at, event_occurred_at, google_action_id, meta_event_name",
+      "status, platform, value_cents, currency, remote_request_id, remote_requested_at, event_occurred_at, google_action_id, meta_event_name, platform_event",
     )
     .eq("organization_id", organizationId)
     .eq("lead_id", leadId)
@@ -73,6 +77,7 @@ export async function lerRegistro(
     event_occurred_at?: string | null;
     google_action_id?: string | null;
     meta_event_name?: string | null;
+    platform_event?: string | null;
   } | null;
 }
 
@@ -112,6 +117,8 @@ export async function registraEnvio(
       ...(registro.ocorridoEm ? { event_occurred_at: registro.ocorridoEm } : {}),
       ...(registro.googleActionId ? { google_action_id: registro.googleActionId } : {}),
       ...(registro.metaEventName ? { meta_event_name: registro.metaEventName } : {}),
+      ...(registro.platformEvent ? { platform_event: registro.platformEvent } : {}),
+      ...(registro.chaves ? { match_keys: registro.chaves } : {}),
       attempted_at: new Date().toISOString(),
     },
     { onConflict: "organization_id,lead_id,event_name" },

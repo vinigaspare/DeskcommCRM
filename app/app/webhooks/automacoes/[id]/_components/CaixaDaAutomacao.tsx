@@ -124,6 +124,9 @@ function DescricaoDaAcao({ tipo, config }: { tipo: string; config: Record<string
     // #2642 — mesmo defeito do e-mail: sem caso, o cartão dizia « notify_team » cru.
     case "notify_team":
       return <>{t("WhatsApp da equipe")}</>;
+    // Nautilus (9922): o nome da regra só existe no servidor; o cartão diz o que falta.
+    case "send_platform_event":
+      return <>{cfg(config, "regra_id") ? t("Regra de evento escolhida") : t("Escolha a regra")}</>;
     case "add_tag": {
       const tags = Array.isArray(config.tags) ? (config.tags as unknown[]).map(String) : [];
       return <>{tags.length ? tags.join(", ") : t("Escreva pelo menos uma tag")}</>;

@@ -572,6 +572,12 @@ export const AUDIT_ACTIONS = [
   "google_ads_conversion_action.created",
   // O que cada etapa do funil informa à Meta (0524) — o par da regra acima.
   "meta_ads_conversion_rules.updated",
+  // "Eventos para as plataformas" (Nautilus 9922): a regra única que substituiu
+  // as duas acima, e o envio de teste, que escreve na conta de mídia.
+  "ad_event_rules.created",
+  "ad_event_rules.updated",
+  "ad_event_rules.deleted",
+  "ad_event_rules.test_sent",
   // A conexão de LEITURA da organização com a conta de anúncios (0214).
   // Ação SEPARADA da de cima, e não um `metadata.purpose` na mesma: a pergunta
   // que cada trilha responde é diferente. "Quem apontou minhas vendas para este
@@ -1433,6 +1439,8 @@ export const AUDIT_ACTIONS = [
   "instagram_channel.connected",
   "instagram_channel.disconnected",
   "cron.instagram_tokens",
+  "cron.conversoes_saude",
+  "cron.conversoes_primeira_resposta",
   "cron.instagram_vigia",
   // Nautilus: a rodada que retoma as automações paradas num passo "esperar".
   "cron.automation_waits",

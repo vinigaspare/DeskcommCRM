@@ -31,7 +31,7 @@ import { logger } from "@/lib/logger";
 
 import { registrarToque, toqueDaAtribuicao, type CanalDoToque, type Toque } from "./toques";
 
-export type PlataformaDeAnuncio = "meta_ads" | "google_ads";
+export type PlataformaDeAnuncio = "meta_ads" | "google_ads" | "tiktok_ads";
 
 export interface AtribuicaoDeAnuncio {
   plataforma: PlataformaDeAnuncio;

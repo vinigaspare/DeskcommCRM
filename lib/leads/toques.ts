@@ -90,7 +90,7 @@ export function identificadoresDe(fonte: Record<string, unknown>): Record<string
   return out;
 }
 
-const UTM_PAGA = /^(cpc|ppc|paid|paid[_-]?social|paidsocial|ads?|cpm|display|social[_-]?paid)$/i;
+export const UTM_PAGA = /^(cpc|ppc|paid|paid[_-]?social|paidsocial|ads?|cpm|display|social[_-]?paid)$/i;
 
 /**
  * A plataforma pelo clique; sem clique, pela UTM de mídia paga
