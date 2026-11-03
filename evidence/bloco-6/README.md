@@ -154,3 +154,15 @@ Provas de 03/11/2026 no app local apontado para o banco de teste, computador 144
 Registros: `6.10-registro.json` (cada passo, a conferência da cópia no banco, os vínculos, a agência recebendo 404 ao tentar entrar depois de removida e a limpeza) e `6.10-prova-do-banco.txt` (a migration 9926 num pg15 descartável no servidor: instalação, reaplicação, banco antigo com dados e as 24 checagens de isolamento e regra).
 
 A prova pela tela achou um defeito que a suíte não pegava: a empresa nova nasce com três tipos de agenda de fábrica, e a cópia batia no endereço repetido; a cópia falhava e a empresa era desfeita. Consertado (os tipos de fábrica saem quando o modelo traz os seus), como já era feito com o funil.
+
+## 6.9 e 6.10 no ar (`no-ar/`)
+
+No crm-teste na `ad21d6b`, em 03/11/2026, como a Alfa, computador 1440×900 e celular 390×844, estouro horizontal de 0 px e nenhum erro de JavaScript. Só leitura. O servidor não tem as variáveis do Google Ads, então a tela de Google Ads mostra o que falta; a Alfa não é agência, então a tela de Agência explica quem marca.
+
+| Arquivo | O que mostra |
+|---|---|
+| `evidence/bloco-6/no-ar/6.9-6.10-no-ar-google-ads-alfa-desk.png`, `evidence/bloco-6/no-ar/6.9-6.10-no-ar-google-ads-alfa-cel.png` | Análise › Google Ads no ar, com o nome das variáveis que faltam no servidor |
+| `evidence/bloco-6/no-ar/6.9-6.10-no-ar-agencia-alfa-desk.png`, `evidence/bloco-6/no-ar/6.9-6.10-no-ar-agencia-alfa-cel.png` | Configurações › Agência no ar, para uma empresa que não é agência |
+| `evidence/bloco-6/no-ar/6.9-6.10-no-ar-resultado-por-campanha-alfa-desk.png`, `evidence/bloco-6/no-ar/6.9-6.10-no-ar-resultado-por-campanha-alfa-cel.png` | O Resultado por campanha com os atalhos para Meta e Google |
+
+Registro em `evidence/bloco-6/no-ar/6.9-6.10-no-ar-registro.json`: as medidas, a rota do Google respondendo 422 `ads_sem_conexao` para a Alfa e a atendente levada para a página de sem permissão nas duas telas.

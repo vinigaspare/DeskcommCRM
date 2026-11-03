@@ -1,0 +1,75 @@
+{
+  "quando": "2026-11-03T19:58:55.857Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "versao": "ad21d6b",
+  "passos": [
+    {
+      "conta": "alfa",
+      "tela": "desk",
+      "caminho": "/app/ads/google",
+      "estouroPx": 0,
+      "trecho": "Google Ads O desempenho das campanhas do Google que trazem gente para cá. Os números vêm do Google no momento em que você clica em Atualizar, e nada fica guardado aqui. Ver o resultado por campanha Ver as campanhas da Me"
+    },
+    {
+      "conta": "alfa",
+      "tela": "desk",
+      "caminho": "/app/agencia",
+      "estouroPx": 0,
+      "trecho": "Agência As empresas dos seus clientes num lugar só. Cada empresa nova nasce copiando um modelo: funis, agentes, automações, respostas rápidas, etiquetas e tipos de agenda. Esta empresa não é uma agência. Quem marca uma e"
+    },
+    {
+      "conta": "alfa",
+      "tela": "desk",
+      "caminho": "/app/ads/campanhas",
+      "estouroPx": 0,
+      "trecho": "Resultado por campanha Quantos negócios novos, agendamentos e vendas cada campanha trouxe, e quanto custou cada um. O custo vem da Meta e do Google no momento em que a página abre. Campanhas na Meta Campanhas no Google P"
+    },
+    {
+      "conta": "alfa",
+      "rota": "/api/v1/ads/google/campaigns",
+      "status": 422,
+      "codigo": "ads_sem_conexao"
+    },
+    {
+      "conta": "alfa",
+      "tela": "desk",
+      "errosDeJavaScript": 0
+    },
+    {
+      "conta": "alfa",
+      "tela": "cel",
+      "caminho": "/app/ads/google",
+      "estouroPx": 0,
+      "trecho": "Google Ads O desempenho das campanhas do Google que trazem gente para cá. Os números vêm do Google no momento em que você clica em Atualizar, e nada fica guardado aqui. Ver o resultado por campanha Ver as campanhas da Me"
+    },
+    {
+      "conta": "alfa",
+      "tela": "cel",
+      "caminho": "/app/agencia",
+      "estouroPx": 0,
+      "trecho": "Agência As empresas dos seus clientes num lugar só. Cada empresa nova nasce copiando um modelo: funis, agentes, automações, respostas rápidas, etiquetas e tipos de agenda. Esta empresa não é uma agência. Quem marca uma e"
+    },
+    {
+      "conta": "alfa",
+      "tela": "cel",
+      "caminho": "/app/ads/campanhas",
+      "estouroPx": 0,
+      "trecho": "Resultado por campanha Quantos negócios novos, agendamentos e vendas cada campanha trouxe, e quanto custou cada um. O custo vem da Meta e do Google no momento em que a página abre. Campanhas na Meta Campanhas no Google P"
+    },
+    {
+      "conta": "alfa",
+      "tela": "cel",
+      "errosDeJavaScript": 0
+    },
+    {
+      "conta": "atendente",
+      "caminho": "/app/ads/google",
+      "final": "/403"
+    },
+    {
+      "conta": "atendente",
+      "caminho": "/app/agencia",
+      "final": "/403"
+    }
+  ]
+}
