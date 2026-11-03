@@ -199,7 +199,9 @@ describe("a sétima cópia não nasce", () => {
       motivo: "grava a coluna que veio no corpo; não decide o nome exibido",
     },
     {
-      arquivo: "app/api/v1/contacts/import/route.ts",
+      // Nautilus 6.7: o miolo da importação saiu da rota para a lib, que a
+      // rota e o MCP de implantação usam.
+      arquivo: "lib/contacts/importar-csv.ts",
       trecho: "display_name: contato.display_name ?? null,",
       motivo: "grava a coluna lida do CSV; não decide o nome exibido",
     },

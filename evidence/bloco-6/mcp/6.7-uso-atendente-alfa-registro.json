@@ -1,0 +1,74 @@
+{
+  "conta": "atendente.alfa@exemplo.test",
+  "tipo": "uso",
+  "roteiro": "uso-atendente-alfa",
+  "quando": "2026-11-03T11:44:18.692Z",
+  "passos": [
+    {
+      "nome": "token criado pela tela",
+      "tipo": "uso",
+      "tem_dono": true
+    },
+    {
+      "nome": "ferramentas que o token alcança",
+      "total": 15,
+      "nomes": [
+        "crm_search_contacts",
+        "crm_get_contact",
+        "crm_list_leads",
+        "crm_get_lead",
+        "crm_list_pipelines",
+        "crm_list_stages",
+        "crm_move_lead_stage",
+        "crm_list_appointments",
+        "crm_list_automation_rules",
+        "crm_set_automation_rule_active",
+        "crm_relatorio_da_equipe",
+        "crm_criar_tarefa",
+        "crm_listar_tarefas",
+        "crm_listar_modelos_de_automacao",
+        "crm_criar_automacao_de_modelo"
+      ]
+    },
+    {
+      "nome": "relatório da equipe como atendente",
+      "recusado": true,
+      "motivo": "Role 'agent' insufficient (required: 'manager')."
+    },
+    {
+      "nome": "negócios que a atendente enxerga pelo MCP x negócios abertos da empresa",
+      "pelo_mcp": 22,
+      "abertos_na_empresa": 28,
+      "erro": false
+    },
+    {
+      "nome": "tarefa criada pelo MCP fica em nome da atendente",
+      "criou": true,
+      "created_by_e_ela": true,
+      "responsavel_e_ela": true
+    },
+    {
+      "nome": "histórico de ações registra a pessoa e o token",
+      "linhas": 3,
+      "com_pessoa": true
+    },
+    {
+      "nome": "ferramenta de implantação com o token de uso",
+      "recusado": true,
+      "motivo": "MCP error -32602: Tool crm_criar_funil not found"
+    },
+    {
+      "nome": "API REST com o token de uso",
+      "status": 401
+    },
+    {
+      "nome": "revogado pela tela",
+      "revogado": true
+    },
+    {
+      "nome": "depois de revogar, o mesmo token é recusado",
+      "recusado": true
+    }
+  ],
+  "criados": []
+}

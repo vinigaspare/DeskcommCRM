@@ -38,6 +38,7 @@ import { TEXTOS_AGENDA_SERVICOS } from "./agenda-servicos";
 import { TEXTOS_RECUPERACAO_DE_LEAD } from "./recuperacao-de-lead";
 import { TEXTOS_EVENTOS_PARA_PLATAFORMAS } from "./eventos-para-plataformas";
 import { TEXTOS_PAINEL_DO_GESTOR } from "./painel-do-gestor";
+import { TEXTOS_DOIS_MCPS } from "./dois-mcps";
 
 /** `pt-BR` não aparece: é a chave. Só o que DIFERE precisa de linha. */
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
@@ -117,6 +118,7 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_RECUPERACAO_DE_LEAD,
   ...TEXTOS_EVENTOS_PARA_PLATAFORMAS,
   ...TEXTOS_PAINEL_DO_GESTOR,
+  ...TEXTOS_DOIS_MCPS,
   "Etiquetas de contato interno": { es: "Etiquetas de contacto interno" },
   "Contato marcado com uma destas etiquetas não vira card no funil e não recebe resposta da IA — equipe, sócio, família, fornecedor. A conversa continua normal na Inbox, inclusive para envio manual. Uma etiqueta por linha.": {
     es: "Contacto marcado con una de estas etiquetas no se convierte en tarjeta en el embudo y no recibe respuesta de la IA — equipo, socio, familia, proveedor. La conversación sigue normal en la Bandeja de entrada, incluso para el envío manual. Una etiqueta por línea.",

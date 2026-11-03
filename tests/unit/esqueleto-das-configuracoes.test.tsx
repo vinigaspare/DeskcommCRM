@@ -31,8 +31,9 @@ const pastas = (readdirSync(RAIZ, { recursive: true, encoding: "utf8" }) as stri
 const rotaDa = (pasta: string) => (pasta ? `/app/settings/${pasta}` : "/app/settings");
 
 describe("toda tela de Configurações tem esqueleto do molde único", () => {
-  it("são 33 telas", () => {
-    expect(pastas).toHaveLength(33);
+  // 35 desde o Nautilus 6.7: Configuração guiada e Assistente externo (MCP).
+  it("são 35 telas", () => {
+    expect(pastas).toHaveLength(35);
   });
 
   it.each(pastas)("app/app/settings/%s", (pasta) => {

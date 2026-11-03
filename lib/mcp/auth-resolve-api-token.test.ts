@@ -216,6 +216,9 @@ describe("resolveApiToken — o caminho feliz (par de vacuidade dos casos acima)
       organizationId: ORG_ID,
       scopes: ["mcp:read", "mcp:write"],
       createdBy: CRIADOR_ID,
+      // Nautilus 6.7: linha sem a coluna `tipo` (anterior à 9924) vale integração.
+      tipo: "integracao",
+      userId: null,
     });
   });
 
@@ -378,6 +381,8 @@ describe("validateBearerToken — a tradução para MCP não mudou", () => {
       actor: { type: "api_token", id: TOKEN_ID, role: "agent" },
       apiTokenId: TOKEN_ID,
       scopes: ["mcp:read", "mcp:write"],
+      tipo: "integracao",
+      createdBy: CRIADOR_ID,
     });
   });
 

@@ -107,7 +107,10 @@ export async function auditMcpToolCall(input: AuditMcpToolCallInput): Promise<vo
     // comum, ctx.actor.id é o id do próprio token (lib/mcp/auth.ts), e mandá-lo
     // como actorUserId estourava a FK api_audit_log_actor_user_id_fkey. O ator
     // já fica registrado em actorApiTokenId e em metadata.actor_id.
-    actorUserId: null,
+    // Nautilus 6.7: o token de USO é de uma pessoa (`ctx.pessoaDoToken`, id de
+    // `auth.users` resolvido do vínculo em `lib/mcp/auth.ts`, e só o servidor
+    // o preenche): a linha diz quem foi, e o token fica em actorApiTokenId.
+    actorUserId: ctx.pessoaDoToken ?? null,
     actorApiTokenId: ctx.apiTokenId,
     organizationId: ctx.organizationId,
     resourceType: "mcp_tool",

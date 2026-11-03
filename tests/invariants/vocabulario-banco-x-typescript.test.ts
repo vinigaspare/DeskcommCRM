@@ -563,6 +563,21 @@ const PARES: Array<{
     arquivo: "lib/external-db/types.ts",
     simbolo: "TipoBanco",
   },
+  {
+    // Nautilus 6.7 (9924): o tipo do token separa o MCP de quem usa, o de quem
+    // implanta e a integração de sempre.
+    tabela: "api_tokens",
+    coluna: "tipo",
+    arquivo: "lib/mcp/tipos-de-token.ts",
+    simbolo: "TIPOS_DE_TOKEN",
+  },
+  {
+    // Nautilus 6.8 (9923): a meta de agendas por dia útil ao lado da de vendas.
+    tabela: "crm_metas",
+    coluna: "indicador",
+    arquivo: "lib/metas/indicadores.ts",
+    simbolo: "INDICADORES_DE_META",
+  },
 ];
 
 /** Tira um nível de parênteses externos, se ele envolver a expressão inteira. */

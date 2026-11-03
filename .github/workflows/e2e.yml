@@ -1533,6 +1533,7 @@ jobs:
         system-update.spec.ts
         respostas-rapidas-conteudos.spec.ts
         painel-do-gestor.spec.ts
+        assistente-externo-mcp.spec.ts
 
       # ─── FORA_DO_CI — as que ficaram fora, e o motivo de cada uma ───
       #

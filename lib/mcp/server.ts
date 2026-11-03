@@ -19,7 +19,8 @@ import { auditMcpToolCall } from "./audit";
 import { McpAuthError, ensureRole, ensureScope, type McpAuthResult } from "./auth";
 import { verificarTetoMcp } from "./rate-limit";
 import { tamanhoDoResultado } from "./resultado-bytes";
-import { allTools } from "./tools";
+import { ferramentasDoToken } from "./nautilus/listas";
+import { clienteDaPessoa } from "./sessao-da-pessoa";
 import { deCapacidadeDesligada, deModuloDesligado } from "./tools/catalog";
 import { higienizarUuidsDeAterro } from "./uuid-de-aterro";
 import type { McpContext } from "./types";
@@ -56,7 +57,8 @@ export function createMcpServer(
 
   const supabase = createAdminClient();
 
-  for (const tool of allTools) {
+  // Nautilus 6.7: cada tipo de token alcança a sua lista (`nautilus/listas.ts`).
+  for (const tool of ferramentasDoToken(auth.tipo ?? "integracao")) {
     if (deModuloDesligado(tool.name, modulosLigados)) continue;
     if (deCapacidadeDesligada(tool.name, capacidadesLigadas)) continue;
     server.registerTool(
@@ -90,6 +92,13 @@ export function createMcpServer(
         };
 
         try {
+          // Nautilus 6.7: o token de uso roda como a PESSOA, com a sessão dela,
+          // e a RLS de cada tabela decide o que ela alcança, como na tela.
+          if (auth.tipo === "uso") {
+            if (!auth.userId) throw new McpAuthError(-32001, 401, "Usage token without an owner.");
+            ctx.supabase = await clienteDaPessoa(auth.userId);
+            ctx.pessoaDoToken = auth.userId;
+          }
           // ANTES de escopo e papel: quem está em laço estourando o teto não
           // deve pagar o custo de mais nada. Dentro do `try` de propósito — o
           // `catch` abaixo é quem AUDITA, e recusa sem rastro em

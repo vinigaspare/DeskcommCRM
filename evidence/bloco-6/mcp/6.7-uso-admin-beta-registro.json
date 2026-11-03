@@ -1,0 +1,81 @@
+{
+  "conta": "beta@exemplo.test",
+  "tipo": "uso",
+  "roteiro": "uso-admin-beta",
+  "quando": "2026-11-03T11:44:40.844Z",
+  "passos": [
+    {
+      "nome": "token criado pela tela",
+      "tipo": "uso",
+      "tem_dono": true
+    },
+    {
+      "nome": "ferramentas que o token alcança",
+      "total": 15,
+      "nomes": [
+        "crm_search_contacts",
+        "crm_get_contact",
+        "crm_list_leads",
+        "crm_get_lead",
+        "crm_list_pipelines",
+        "crm_list_stages",
+        "crm_move_lead_stage",
+        "crm_list_appointments",
+        "crm_list_automation_rules",
+        "crm_set_automation_rule_active",
+        "crm_relatorio_da_equipe",
+        "crm_criar_tarefa",
+        "crm_listar_tarefas",
+        "crm_listar_modelos_de_automacao",
+        "crm_criar_automacao_de_modelo"
+      ]
+    },
+    {
+      "nome": "relatório da equipe como admin",
+      "erro": false,
+      "agenda": {
+        "marcadas": {
+          "total": 0,
+          "equipe": 0,
+          "ia": 0,
+          "cliente": 0
+        },
+        "a_acontecer": 0,
+        "realizadas": 0,
+        "faltas": 0,
+        "sem_registro": 0,
+        "comparecimento": null
+      },
+      "meta": {
+        "por_dia_util": null,
+        "dias_uteis": 2,
+        "alvo": null
+      },
+      "funil": 7,
+      "pessoas": [
+        null,
+        "Vinicius Gasparetto"
+      ]
+    },
+    {
+      "nome": "automação de modelo criada pelo MCP de uso",
+      "criou": true,
+      "ligada": false,
+      "autor_preenchido": true
+    },
+    {
+      "nome": "modelo que manda mensagem, sem número",
+      "recusado": true,
+      "motivo": "Este modelo precisa de o número (channel_session_id). Escolha o número que manda a mensagem."
+    },
+    {
+      "nome": "revogado pela tela",
+      "revogado": true
+    },
+    {
+      "nome": "depois de revogar, o mesmo token é recusado",
+      "recusado": true
+    }
+  ],
+  "criados": []
+}

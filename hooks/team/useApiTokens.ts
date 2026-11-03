@@ -13,6 +13,8 @@ export interface ApiTokenRow {
   expires_at: string | null;
   revoked_at: string | null;
   created_at: string;
+  /** Nautilus 6.7: `integracao`, `uso` ou `implantacao`. Ausente em resposta antiga = integração. */
+  tipo?: "integracao" | "uso" | "implantacao";
 }
 
 export interface CreatedApiToken extends ApiTokenRow {

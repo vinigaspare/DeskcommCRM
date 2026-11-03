@@ -277,6 +277,11 @@ function PrimeirosPassos({ feitos, t }: { feitos: Record<PassoDoPrimeiroAcesso, 
           );
         })}
       </ol>
+      {/* Nautilus 6.7: os quatro passos são o começo; a lista inteira mora lá. */}
+      <Link href="/app/settings/configuracao-guiada" className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent hover:underline">
+        {t("Ver a configuração completa")}
+        <ArrowRight size={14} aria-hidden />
+      </Link>
     </section>
   );
 }

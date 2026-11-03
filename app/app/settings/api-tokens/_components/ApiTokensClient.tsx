@@ -141,7 +141,14 @@ export function ApiTokensClient() {
             <TableBody>
               {tokens.map((tok) => (
                 <TableRow key={tok.id}>
-                  <TableCell className="font-medium">{tok.name}</TableCell>
+                  <TableCell className="font-medium">
+                    {tok.name}
+                    {tok.tipo === "uso" || tok.tipo === "implantacao" ? (
+                      <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
+                        {tok.tipo === "uso" ? t("MCP de uso") : t("MCP de implantação")}
+                      </span>
+                    ) : null}
+                  </TableCell>
                   <TableCell>
                     <code className="text-xs">{tok.prefix}…</code>
                   </TableCell>

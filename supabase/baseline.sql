@@ -71439,3 +71439,33 @@ comment on column public.crm_metas.indicador is
   '`vendas_ganhas`: vendas ganhas no mês. `agendas_por_dia_util` (Nautilus 6.8): agendas marcadas por dia útil, válida do mês gravado em diante até ser trocada.';
 
 notify pgrst, 'reload schema';
+
+-- ---- tokens de uso e de implantação (migration 9924, Nautilus) ----
+--
+-- 6.7 do pós-virada. Não cria função, então pode ficar depois da VARREDURA anon.
+-- Toda linha existente nasce `integracao`, que satisfaz os dois CHECKs: nada a corrigir antes.
+alter table public.api_tokens add column if not exists tipo text not null default 'integracao';
+alter table public.api_tokens add column if not exists user_id uuid references auth.users(id) on delete cascade;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'api_tokens_tipo_conhecido') then
+    alter table public.api_tokens add constraint api_tokens_tipo_conhecido
+      check (tipo in ('integracao', 'uso', 'implantacao'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'api_tokens_uso_tem_dono') then
+    alter table public.api_tokens add constraint api_tokens_uso_tem_dono
+      check (tipo <> 'uso' or user_id is not null);
+  end if;
+end $$;
+
+create index if not exists api_tokens_do_usuario
+  on public.api_tokens (organization_id, user_id)
+  where user_id is not null and revoked_at is null;
+
+comment on column public.api_tokens.tipo is
+  'Nautilus 6.7: `integracao` (servidor, permissões marcadas na criação; único aceito pela API REST), `uso` (MCP de quem usa, preso a `user_id`, papel relido a cada chamada) ou `implantacao` (MCP de quem implanta, criado por admin).';
+comment on column public.api_tokens.user_id is
+  'Dono do token de uso. Sai da empresa ou é apagado, o token deixa de valer (a validação relê o vínculo a cada chamada).';
+
+notify pgrst, 'reload schema';

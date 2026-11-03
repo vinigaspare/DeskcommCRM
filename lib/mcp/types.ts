@@ -43,6 +43,12 @@ export interface McpContext {
   role: Role;
   actor: Actor;
   apiTokenId: string;
+  /**
+   * Nautilus 6.7: a pessoa dona do token de USO, que a auditoria grava em
+   * `actor_user_id`. Só `lib/mcp/server.ts` preenche, a partir do vínculo
+   * relido em `lib/mcp/auth.ts`; ausente em todo outro ingresso.
+   */
+  pessoaDoToken?: string;
   requestId: string;
   /** Service-role admin client. Tools devem filtrar `organization_id` em toda query. */
   supabase: SupabaseClient;

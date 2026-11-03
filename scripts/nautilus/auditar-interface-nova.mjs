@@ -106,7 +106,7 @@ async function telasDaEmpresa() {
 }
 
 /**
- * As 33 telas de `app/app/settings` (passo 1.3 do pós-virada). O editor de
+ * As 35 telas de `app/app/settings` (passo 1.3 do pós-virada; 6.7 trouxe duas). O editor de
  * modelo de proposta entra pelo `novo`, que existe em toda empresa. Tela nova
  * em Configurações entra aqui: `tests/unit/esqueleto-das-configuracoes.test.ts`
  * reprova a pasta com `page.tsx` que não esteja nesta lista.
@@ -142,6 +142,8 @@ export const AJUSTES = [
   ["ajuste-cobranca", "/app/settings/billing"],
   ["ajuste-recursos", "/app/settings/recursos"],
   ["ajuste-chaves-de-api", "/app/settings/api-tokens"],
+  ["ajuste-configuracao-guiada", "/app/settings/configuracao-guiada"],
+  ["ajuste-assistente-externo", "/app/settings/assistente-externo"],
   ["ajuste-mcp-externo", "/app/settings/servidor-mcp-externo"],
   ["ajuste-telefonia", "/app/settings/voip-trunk"],
   ["ajuste-atualizacao", "/app/settings/atualizacao"],

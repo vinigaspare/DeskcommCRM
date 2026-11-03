@@ -43,7 +43,10 @@ export const FORMA_DO_AJUSTE: Readonly<Record<string, BlocoDoEsqueleto[]>> = {
   "/app/settings/tenant/whatsapp": conexoes,
   "/app/settings/canal-oficial": conexoes,
   "/app/settings/templates": conexoes,
-  "/app/settings/metas": [{ tipo: "formulario", campos: 3 }],
+  "/app/settings/metas": [{ tipo: "formulario", campos: 3 }, { tipo: "formulario", campos: 1 }],
+  // Nautilus 6.7.
+  "/app/settings/configuracao-guiada": [{ tipo: "painel", altura: 48 }, { tipo: "lista", linhas: 10 }],
+  "/app/settings/assistente-externo": [{ tipo: "painel", altura: 96 }, { tipo: "cartoes", quantos: 2 }],
   "/app/settings/tags": [{ tipo: "formulario", campos: 2 }, { tipo: "lista", linhas: 6 }],
   "/app/settings/central-de-ajuda": [botao, { tipo: "lista", linhas: 4 }],
   "/app/settings/atendimento": [

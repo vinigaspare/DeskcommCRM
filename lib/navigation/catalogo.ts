@@ -1220,6 +1220,31 @@ export const NAV_CATALOG = [
     minRole: "admin",
   },
   {
+    // Nautilus 6.7: os dois MCPs. Toda pessoa cria o PRÓPRIO token de uso
+    // (o assistente age com as permissões dela); o cartão de implantação só
+    // aparece para admin. Por isso `viewer`, e não o `admin` da vizinha.
+    href: "/app/settings/assistente-externo",
+    label: "Assistente externo (MCP)",
+    description: "Usar o CRM de dentro do Claude: o seu token pessoal e o de quem implanta.",
+    icon: "Robot",
+    group: "organizacao",
+    // "Sua conta": o token é PESSOAL. Em "Dados e acesso" a seção inteira
+    // apareceria para o viewer só por causa dele.
+    section: "Sua conta",
+    minRole: "viewer",
+  },
+  {
+    // Nautilus 6.7: tudo o que a empresa precisa ter para começar, com o que
+    // já está pronto marcado. A mesma lista do MCP de quem implanta.
+    href: "/app/settings/configuracao-guiada",
+    label: "Configuração guiada",
+    description: "O que a empresa precisa ter para começar, com o que já está pronto.",
+    icon: "ListChecks",
+    group: "organizacao",
+    section: "Sua empresa",
+    minRole: "manager",
+  },
+  {
     href: "/app/settings/voip-trunk",
     label: "Trunk SIP",
     description: "Credenciais do provedor SIP para chamadas de voz por IA.",

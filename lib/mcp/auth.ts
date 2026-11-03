@@ -20,6 +20,7 @@ import { registrarFalhaDeToken, tokenFailureLimited } from "@/lib/auth/rate-limi
 import type { Role } from "@/lib/auth/types";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { ehOperante } from "@/lib/organizacao/operante";
+import type { TipoDeToken } from "@/lib/mcp/tipos-de-token";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export interface McpAuthResult {
@@ -35,11 +36,29 @@ export interface McpAuthResult {
    * (decisão do dono, 30/09). Ausente = empresa opera.
    */
   orgSuspensa?: true;
+  /**
+   * Nautilus 6.7: `integracao` (o de sempre), `uso` (o MCP de quem usa, preso a
+   * `userId`) ou `implantacao` (o MCP de quem implanta). O servidor MCP escolhe
+   * as ferramentas por ele. Ausente vale `integracao` (o runtime do agente
+   * monta o resultado à mão e não passa por aqui).
+   */
+  tipo?: TipoDeToken;
+  /** Dono do token de uso. Ausente nos outros tipos. */
+  userId?: string;
+  /** Quem emitiu o token (`api_tokens.created_by`). */
+  createdBy?: string;
 }
 
 /** Opção de quem valida o token: aceitar o da empresa suspensa, marcado. */
 export interface OpcoesDoToken {
   permiteOrgSuspensa?: boolean;
+  /**
+   * Nautilus 6.7: os tipos aceitos. Ausente vale só `integracao`: a API REST
+   * roda com a chave de serviço e o papel marcado no token, e um token de uso
+   * nela deixaria a pessoa passar por cima da própria permissão. Só o
+   * `/api/mcp` aceita os três.
+   */
+  tiposAceitos?: readonly TipoDeToken[];
 }
 
 export class McpAuthError extends Error {
@@ -113,7 +132,14 @@ export function extractBearer(authHeader: string | null): string | null {
 /** Por que um `dsk_...` não validou — neutro, sem código MCP nem HTTP status. */
 export class ApiTokenError extends Error {
   constructor(
-    public readonly reason: "malformed" | "not_found" | "revoked" | "expired" | "lookup_failed" | "org_suspended",
+    public readonly reason:
+      | "malformed"
+      | "not_found"
+      | "revoked"
+      | "expired"
+      | "lookup_failed"
+      | "org_suspended"
+      | "tipo_recusado",
     message: string,
   ) {
     super(message);
@@ -129,6 +155,8 @@ export interface ResolvedApiToken {
   createdBy: string;
   /** Ver `McpAuthResult.orgSuspensa`. Só aparece com `permiteOrgSuspensa`. */
   orgSuspensa?: true;
+  tipo: TipoDeToken;
+  userId: string | null;
 }
 
 /**
@@ -161,7 +189,7 @@ export async function resolveApiToken(
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("api_tokens")
-    .select("id, organization_id, scopes, revoked_at, expires_at, created_by, organizations!inner(status)")
+    .select("id, organization_id, scopes, revoked_at, expires_at, created_by, tipo, user_id, organizations!inner(status)")
     .eq("token_hash", hashLiteral)
     .maybeSingle();
 
@@ -177,6 +205,18 @@ export async function resolveApiToken(
   if (data.expires_at && new Date(data.expires_at) < new Date()) {
     throw new ApiTokenError("expired", "Token expired.");
   }
+  // Nautilus 6.7: token de MCP na API REST (ou vice-versa) é recusado antes de
+  // contar como uso. Linha anterior à 9924 não tem a coluna: vale `integracao`.
+  const tipo = ((data as { tipo?: string }).tipo ?? "integracao") as TipoDeToken;
+  if (!(opcoes.tiposAceitos ?? ["integracao"]).includes(tipo)) {
+    throw new ApiTokenError(
+      "tipo_recusado",
+      tipo === "integracao"
+        ? "This is an integration token. Use a usage or setup MCP token here."
+        : "This MCP token only works on /api/mcp. Use an integration token for the REST API.",
+    );
+  }
+
   // Token vivo de empresa parada: a integração não opera enquanto a conta está
   // suspensa (spec da cobrança §4 item 6). Antes do `last_used_at`: recusa não é uso.
   // Exceção: quem pede `permiteOrgSuspensa` recebe o token MARCADO e recusa por
@@ -202,6 +242,8 @@ export async function resolveApiToken(
     scopes: parseScopes(data.scopes),
     createdBy: data.created_by,
     ...(orgSuspensa ? { orgSuspensa: true as const } : {}),
+    tipo,
+    userId: ((data as { user_id?: string | null }).user_id ?? null) as string | null,
   };
 }
 
@@ -242,6 +284,10 @@ export async function validateBearerToken(
         // integração do cliente por minutos depois da reativação.
         throw new McpAuthError(-32002, 403, err.message, "org_suspended");
       }
+      if (err.reason === "tipo_recusado") {
+        // Token VÁLIDO na porta errada: não é chute, não debita o balde.
+        throw new McpAuthError(-32001, 401, err.message);
+      }
       if (err.reason !== "lookup_failed") {
         // Chute (malformado/desconhecido) debita o balde por ORIGEM; token real
         // e morto (revogado/expirado) debita só o do valor apresentado — ver
@@ -259,17 +305,51 @@ export async function validateBearerToken(
     throw err;
   }
 
-  const role = scopesRole(resolved.scopes);
-  const actor = deriveActor(resolved.scopes, resolved.id);
-
-  return {
+  const base = {
     organizationId: resolved.organizationId,
-    role,
-    actor,
     apiTokenId: resolved.id,
     scopes: resolved.scopes,
+    tipo: resolved.tipo,
+    createdBy: resolved.createdBy,
     ...(resolved.orgSuspensa ? { orgSuspensa: true as const } : {}),
   };
+
+  // Nautilus 6.7: os dois tokens de MCP revalidam a PESSOA a cada chamada. O
+  // papel não vem do token, vem do vínculo de agora: quem saiu da empresa perde
+  // o acesso, e quem caiu de papel perde o que o papel dava.
+  if (resolved.tipo === "uso" || resolved.tipo === "implantacao") {
+    const pessoa = resolved.tipo === "uso" ? resolved.userId : resolved.createdBy;
+    const papel = pessoa ? await papelNaEmpresa(resolved.organizationId, pessoa) : null;
+    if (!pessoa || !papel) {
+      throw new McpAuthError(-32001, 401, "The person behind this token is no longer in this organization.");
+    }
+    if (resolved.tipo === "implantacao") {
+      if (papel !== "admin") {
+        throw new McpAuthError(-32002, 403, "Setup tokens need the person who issued them to still be an admin.");
+      }
+      return { ...base, role: "admin", actor: { type: "api_token", id: resolved.id, role: "admin" } };
+    }
+    return { ...base, role: papel, userId: pessoa, actor: { type: "user", id: pessoa, role: papel } };
+  }
+
+  return {
+    ...base,
+    role: scopesRole(resolved.scopes),
+    actor: deriveActor(resolved.scopes, resolved.id),
+  };
+}
+
+/** O papel de agora da pessoa na empresa, ou `null` sem vínculo vivo. */
+async function papelNaEmpresa(organizationId: string, userId: string): Promise<Role | null> {
+  const { data, error } = await createAdminClient()
+    .from("user_organizations")
+    .select("role, revoked_at, accepted_at, invited_at")
+    .eq("organization_id", organizationId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw new McpAuthError(-32603, 500, "Membership lookup failed.");
+  if (!data || data.revoked_at || (data.invited_at && !data.accepted_at)) return null;
+  return VALID_ROLES.has(data.role as Role) ? (data.role as Role) : null;
 }
 
 export function ensureRole(actual: Role, minimum: Role): void {

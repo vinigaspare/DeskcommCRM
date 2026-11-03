@@ -20,7 +20,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 export const dynamic = "force-dynamic";
 
 const SELECT_COLS =
-  "id, name, prefix, scopes, last_used_at, expires_at, revoked_at, created_at";
+  "id, name, prefix, scopes, last_used_at, expires_at, revoked_at, created_at, tipo";
 
 export async function GET(_req: NextRequest): Promise<Response> {
   const requestId = randomUUID();

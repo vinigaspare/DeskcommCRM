@@ -61,3 +61,16 @@ A 9923 foi aplicada no banco de teste em 03/11/2026 com o ok do Vinicius. A meta
 | `6.8-meta-salva-desk.png` | Configurações › Metas depois de salvar: as duas metas, a de agendas com 4 |
 | `6.8-beta-meta-painel-hoje-desk.png`, `6.8-beta-meta-painel-hoje-cel.png` | Terça: 6 agendas marcadas contra a meta de 4 do dia, "Meta batida" |
 | `6.8-beta-meta-painel-semana-desk.png`, `6.8-beta-meta-painel-semana-cel.png` | A semana: 6 contra 8 (2 dias úteis × 4), 75%, faltam 2 |
+
+## 6.7: dois MCPs e configuração guiada
+
+A migration 9924 foi aplicada no banco de teste em 03/11/2026 com o ok do Vinicius (antes: 25 tokens, sem as colunas; depois: os 25 como `integracao`, sem dono). Provas no app local apontado para o banco de teste. Os tokens foram criados pela tela de cada conta, usados por um cliente MCP de verdade (o SDK oficial, por HTTP) contra `/api/mcp`, e revogados pela tela no fim. O segredo nunca foi impresso e está mascarado nos prints.
+
+| Arquivo | O que mostra |
+|---|---|
+| `6.7-configuracao-guiada-desk.png`, `6.7-configuracao-guiada-cel.png` | Configurações › Configuração guiada como a Alfa: 9 de 10 prontos, falta definir as metas |
+| `6.7-assistente-externo-desk.png`, `6.7-assistente-externo-cel.png` | Configurações › Assistente externo (MCP) como a Alfa: o endereço, o cartão do token pessoal e o de implantação (admin) |
+| `6.7-inicio-desk.png`, `6.7-inicio-cel.png` | O Início da Alfa, com o link para a configuração completa nos Primeiros passos quando eles aparecem |
+| `mcp/6.7-uso-atendente-alfa-token-criado.png`, `mcp/6.7-uso-atendente-alfa-registro.json` | Token de uso da atendente da Alfa: 15 ferramentas; relatório recusado (atendente não é gerente); 22 dos 28 negócios abertos da empresa visíveis pelo MCP, como na tela dela; tarefa criada em nome dela e apagada pelo id; histórico de ações com a pessoa e o token; ferramenta de implantação inexistente para este token; API REST com 401; revogado pela tela e recusado em seguida |
+| `mcp/6.7-uso-admin-beta-token-criado.png`, `mcp/6.7-uso-admin-beta-registro.json` | Token de uso da admin da Beta: o relatório da semana; automação de modelo criada pausada e apagada pelo id; modelo que manda mensagem recusado sem o número |
+| `mcp/6.7-implantacao-beta-token-criado.png`, `mcp/6.7-implantacao-beta-registro.json` | Token de implantação da Beta: 14 ferramentas; configuração guiada; funil do pacote de clínica; 2 contatos importados e 1 linha recusada com o motivo, sem abrir conversa; automação pausada; agente criado desligado (a Beta não tem número, e a resposta diz isso); convite criado; mover negócio inexistente para este token; API REST com 401; tudo apagado pelo id e conferido no banco |

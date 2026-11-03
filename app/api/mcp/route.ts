@@ -45,7 +45,12 @@ async function handle(req: NextRequest): Promise<Response> {
   try {
     // Empresa suspensa entra marcada: o servidor só deixa a privacidade
     // responder (LGPD nunca é bloqueada — decisão do dono, 30/09).
-    auth = await validateBearerToken(req.headers.get("authorization"), { permiteOrgSuspensa: true });
+    // Nautilus 6.7: só aqui entram os três tipos de token. Cada um alcança a
+    // sua lista de ferramentas (`lib/mcp/nautilus/listas.ts`).
+    auth = await validateBearerToken(req.headers.get("authorization"), {
+      permiteOrgSuspensa: true,
+      tiposAceitos: ["integracao", "uso", "implantacao"],
+    });
   } catch (err) {
     if (err instanceof McpAuthError) {
       return jsonRpcError(err.mcpCode, err.message, err.httpStatus);

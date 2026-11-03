@@ -151,7 +151,8 @@ describe("o código grava os DOIS campos ou NENHUM (#2522)", () => {
 
   it("os TRÊS call sites passam por `camposCpfParaGravar` e nenhum grava hash sozinho", () => {
     const callSites = [
-      "app/api/v1/contacts/import/route.ts",
+      // Nautilus 6.7: a regra da importação mora na lib, que a rota chama.
+      "lib/contacts/importar-csv.ts",
       "app/api/v1/contacts/_handler.ts",
     ];
     for (const caminho of callSites) {
