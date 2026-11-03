@@ -39,6 +39,7 @@ vi.mock("@/lib/prospecting/store", () => ({ importarPlanilha: deps.importar }));
 
 import { POST } from "./route";
 import { audit } from "@/lib/audit";
+import { isPublicPath } from "@/lib/auth/public-paths";
 
 const ORG_DA_AUTH = "99999999-9999-4999-8999-999999999999";
 const ORG_DO_FORMULARIO = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -127,16 +128,14 @@ describe("POST /api/v1/prospecting/importar", () => {
     expect(deps.requireRole).toHaveBeenCalledWith("admin", expect.anything());
   });
 
-  it("token (dsk_) leva 403 e nada é importado", async () => {
-    deps.validateBearerToken.mockResolvedValue({
-      organizationId: ORG_DA_AUTH,
-      scopes: ["mcp:read", "mcp:write"],
-      role: "admin",
-      actor: { type: "api_token", id: "tok-1" },
-      apiTokenId: "tok-1",
-    });
+  it("token (dsk_) não abre a rota: o proxy recusa e o handler nem lê o Bearer", async () => {
+    // Sem entrada em PUBLIC_PATHS o proxy devolve 401 a Bearer sem cookie antes do handler.
+    expect(isPublicPath("/api/v1/prospecting/importar")).toBe(false);
+    // Com cookie junto, quem decide é a sessão: o token não é validado nem vira identidade.
+    deps.requireRole.mockResolvedValueOnce({ ok: false, response: new Response(null, { status: 401 }) });
     const res = await POST(post(formulario({}), { authorization: "Bearer dsk_abc" }));
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
+    expect(deps.validateBearerToken).not.toHaveBeenCalled();
     expect(deps.importar).not.toHaveBeenCalled();
   });
 

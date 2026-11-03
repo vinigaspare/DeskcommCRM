@@ -2,15 +2,15 @@ import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 
-import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { ApiError } from "@/lib/api/types";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { traduzir } from "@/lib/i18n/dicionario";
-import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
 import { validateRequest } from "@/lib/schemas";
 import { consumirRascunho } from "@/lib/inbox/rascunho-sugerido";
+import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +25,11 @@ type Ctx = { params: Promise<{ id: string }> };
  * `consumed_by_user_id`, com os guardas no próprio UPDATE (org, conversa, não
  * usado, não vencido) — idempotente por construção.
  *
+ * Só pela sessão, e por isso fora de `lib/auth/public-paths.ts`: quem consome é
+ * a pessoa que enviou, e é ela que fica em `consumed_by_user_id`. Um token não
+ * tem pessoa, e o rascunho criado por integração (`../route.ts`, que aceita
+ * Bearer) continua sendo consumido pela tela.
+ *
  * `consumido: false` é resposta, não erro: a mensagem já saiu, e a falhar o
  * envio por causa do rascunho seria trocar o problema pelo pior.
  */
@@ -33,19 +38,9 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
   if (supportDenied) return supportDenied;
 
   const requestId = randomUUID();
-  const authz = await resolveAuthDual(req, {
-    requestId,
-    resource: "conversations",
-    role: "agent",
-    scope: "mcp:write",
-  });
+  const authz = await requireRole("agent", { requestId, resource: "conversations" });
   if (!authz.ok) return authz.response;
-  // Fora de PUBLIC_PATHS hoje: o proxy recusa Bearer sem cookie antes daqui.
-  // O teto é defesa em profundidade e passa a valer no dia em que a rota
-  // entrar na lista — mesmo teto das irmãs que já usam resolveAuthDual.
-  const teto = await tetoDeEscritaDoToken(authz, "drafts.consume", requestId);
-  if (teto) return teto;
-  const t = (texto: string) => traduzir(texto, authz.idioma ?? IDIOMA_PADRAO);
+  const t = (texto: string) => traduzir(texto, authz.user.idioma);
 
   const { id } = await ctx.params;
   if (!z.string().uuid().safeParse(id).success) {
@@ -65,9 +60,9 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
     throw err;
   }
 
-  const userId = authz.actor.type === "user" ? authz.actor.id : null;
-  const consumido = await consumirRascunho(authz.supabase, {
-    organizationId: authz.organizationId,
+  const userId = authz.user.id;
+  const consumido = await consumirRascunho(await createClient(), {
+    organizationId: authz.org.orgId,
     conversationId: id,
     draftId: input.draft_id,
     userId,
@@ -77,8 +72,7 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
     await audit({
       action: "conversation.draft_used",
       actorUserId: userId,
-      actorApiTokenId: authz.apiTokenId ?? null,
-      organizationId: authz.organizationId,
+      organizationId: authz.org.orgId,
       resourceType: "conversation",
       resourceId: id,
       requestId,

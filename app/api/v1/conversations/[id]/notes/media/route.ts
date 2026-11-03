@@ -27,11 +27,11 @@ import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 
 import { fail, ok } from "@/lib/api/wrappers";
-import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
-import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
+import { requireRole } from "@/lib/auth/require-role";
 import { extFromMime, MAX_MEDIA_BYTES } from "@/lib/messaging/media/types";
 import { validateOutboundMedia } from "@/lib/messaging/media/upload-validation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 
 export const dynamic = "force-dynamic";
@@ -47,27 +47,15 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   const requestId = randomUUID();
   const { id: conversationId } = await ctx.params;
 
-  // Escrita é agent+ (viewer é read-only) — mesmo gate da rota irmã, que é a
-  // da própria capacidade. Sessão de navegador OU token de servidor.
-  const authz = await resolveAuthDual(req, {
-    requestId,
-    resource: "conversation_notes",
-    role: "agent",
-    scope: "mcp:write",
-  });
+  // Escrita é agent+ (viewer é read-only), e só pela sessão: a nota em si
+  // (`../route.ts`) só se cria pela tela, então um anexo subido por token não
+  // teria nota onde entrar e ficaria órfão no bucket. Por isso a rota não tem
+  // entrada em `lib/auth/public-paths.ts`.
+  const authz = await requireRole("agent", { requestId, resource: "conversation_notes" });
   if (!authz.ok) return authz.response;
-  // Fora de PUBLIC_PATHS hoje: o proxy recusa Bearer sem cookie antes daqui.
-  // O teto é defesa em profundidade e passa a valer no dia em que a rota
-  // entrar na lista — mesmo teto das irmãs que já aplicam sobre
-  // resolveAuthDual. Anexo de nota é escrita real no bucket.
-  const teto = await tetoDeEscritaDoToken(authz, "conversation_notes", requestId);
-  if (teto) return teto;
-  const t = (texto: string) => traduzir(texto, authz.idioma ?? IDIOMA_PADRAO);
-  const activeOrg = { orgId: authz.organizationId };
-  // Mesmo motivo da rota irmã: no ramo do token não há cookie de sessão, então o
-  // client de sessão seria anônimo e a RLS devolveria zero linha. Quem protege é
-  // o filtro explícito de organization_id, que vale nos dois ramos.
-  const supabase = authz.supabase;
+  const t = (texto: string) => traduzir(texto, authz.user.idioma);
+  const activeOrg = authz.org;
+  const supabase = await createClient();
 
   const { data: conv, error: convErr } = await supabase
     .from("conversations")

@@ -4598,7 +4598,6 @@ revoke update, delete, truncate on table public.api_audit_log from public, anon,
 
 
 
-GRANT ALL ON TABLE "public"."api_tokens" TO "anon";
 GRANT ALL ON TABLE "public"."api_tokens" TO "authenticated";
 GRANT ALL ON TABLE "public"."api_tokens" TO "service_role";
 
@@ -71469,3 +71468,11 @@ comment on column public.api_tokens.user_id is
   'Dono do token de uso. Sai da empresa ou é apagado, o token deixa de valer (a validação relê o vínculo a cada chamada).';
 
 notify pgrst, 'reload schema';
+
+-- ---- api_tokens sem anon (migration 9925, Nautilus) ----
+--
+-- O corpo do dump não concede mais nada a `anon` nesta tabela, mas o revoke
+-- continua: o banco já instalado traz o `GRANT ALL` antigo, e num Supabase de
+-- verdade a tabela nova nasce concedida pelo default ACL do projeto.
+-- `authenticated` fica: a tela de Tokens de API usa o cliente da sessão.
+revoke all on table public.api_tokens from anon;

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 import { requireSupportWrite } from "@/lib/impersonate/support";
-import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
+import { requireRole } from "@/lib/auth/require-role";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { getRequestPool } from "@/lib/agent-engine/db/request-pool";
@@ -26,27 +26,16 @@ const MAX_RECUSADAS_NA_RESPOSTA = 100;
  * (.csv ou .xlsx) do operador. Multipart, por isso fora da união JSON de `/api/v1/prospecting`.
  *
  * Só sessão: a rota NÃO está em `lib/auth/public-paths.ts` (o bearer fica de fora de propósito,
- * como em `reanalisar_site`) e, se um token chegar mesmo assim, leva 403. Nada do formulário
- * vira organização: ela vem da autenticação.
+ * como em `reanalisar_site`), e a autenticação é a da sessão, que ignora um `Authorization`
+ * que chegue junto do cookie. Nada do formulário vira organização: ela vem da sessão.
  */
 export async function POST(req: NextRequest) {
   const support = await requireSupportWrite();
   if (support) return support;
   const requestId = randomUUID();
-  const auth = await resolveAuthDual(req, {
-    requestId,
-    resource: "prospecting",
-    role: "admin",
-    scope: "mcp:write",
-  });
+  const auth = await requireRole("admin", { requestId, resource: "prospecting" });
   if (!auth.ok) return auth.response;
-  // A cerca da casa (`rotas-bearer-aplicam-teto-de-escrita`) exige o teto em toda rota com
-  // `resolveAuthDual`; aqui o token é recusado logo abaixo, mas o teto vem antes, como nas irmãs.
-  const teto = await tetoDeEscritaDoToken(auth, "prospecting", requestId);
-  if (teto) return teto;
-  if (auth.via === "token")
-    return fail("forbidden", "Importar planilha exige a tela.", 403, { requestId, headers });
-  const org = auth.organizationId;
+  const org = auth.org.orgId;
 
   // `formData()` lê o corpo inteiro para a memória: o tamanho declarado é conferido antes.
   // A folga cobre o envelope multipart e os campos de texto além do arquivo.
@@ -128,7 +117,7 @@ export async function POST(req: NextRequest) {
       await audit({
         action: "prospecting.changed",
         organizationId: org,
-        actorUserId: auth.actor.type === "user" ? auth.actor.id : null,
+        actorUserId: auth.user.id,
         resourceType: "prospecting",
         resourceId: resultado.campaign.id,
         // Contagens apenas: sem nome de arquivo (pode ter nome de pessoa) e sem dado de linha.
