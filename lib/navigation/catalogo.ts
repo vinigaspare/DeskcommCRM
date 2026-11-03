@@ -880,8 +880,8 @@ export const NAV_CATALOG = [
     // diário. O painel de Desempenho é a porta que se usa todo dia, e é ele
     // que linka para cá quando não há meta.
     href: "/app/settings/metas",
-    label: "Meta de vendas",
-    description: "Quanto a empresa quer vender no mês, para o Desempenho medir o progresso.",
+    label: "Metas",
+    description: "Quanto a empresa quer vender no mês e quantas agendas marcar por dia útil.",
     // `Gauge` (já exportado por lib/ui/icons.ts) e não um gráfico novo: aqui se
     // AJUSTA o medidor, não se lê o resultado — os gráficos ficam para as telas
     // de leitura, ao lado.
@@ -921,6 +921,21 @@ export const NAV_CATALOG = [
     minRole: "manager",
     // Fora do menu lateral: ele está no teto de 15 itens (interface-por-empresa).
     // A porta é o índice de Análise e o atalho na tela de Meta Ads.
+    sidebar: false,
+  },
+  {
+    // Nautilus 6.8: a equipe inteira em Hoje, Esta semana ou 30 dias (agenda
+    // marcada e realizada, faltas, funil, espera e resultado por pessoa).
+    // `manager`, como a vizinha: é o número da equipe inteira.
+    href: "/app/painel",
+    label: "Painel do gestor",
+    description: "Agenda marcada e realizada, faltas, funil e o resultado de cada pessoa da equipe, hoje e na semana.",
+    icon: "Gauge",
+    group: "analise",
+    section: "Os números do período",
+    minRole: "manager",
+    // Fora do menu lateral pelo mesmo teto de 15 itens. As portas são o
+    // atalho do Início (só gerente para cima) e o índice de Análise.
     sidebar: false,
   },
   {

@@ -98,6 +98,7 @@ async function telasDaEmpresa() {
     ["agente-novo", "/app/ai/agents/new"],
     ["acompanhar", "/app/ai/acompanhar"],
     ["resultados", "/app/metrics"],
+    ["painel", "/app/painel"],
     ["ajustes", "/app/settings"],
   ];
   if (SO === "operacao") return operacao;

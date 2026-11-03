@@ -111,6 +111,16 @@ describe("definirMetaMensal", () => {
     ]);
   });
 
+  it("Nautilus 6.8: grava a meta de agendas por dia útil, e indicador desconhecido é recusado", async () => {
+    expect(await definirMetaMensal({ periodo: "2026-11", indicador: "agendas_por_dia_util", alvo: 40 })).toEqual({ ok: true });
+    expect(inseridas).toEqual([
+      expect.objectContaining({ periodo: "2026-11-01", indicador: "agendas_por_dia_util", alvo: 40, pipeline_id: null }),
+    ]);
+    const recusa = await definirMetaMensal({ periodo: "2026-11", indicador: "ligacoes" as never, alvo: 40 });
+    expect(recusa).toMatchObject({ ok: false, error: "validation_failed" });
+    expect(inseridas).toHaveLength(1);
+  });
+
   it.each(["agent", "viewer"])("%s → forbidden_role, e nada é gravado nem auditado", async (p) => {
     papel = p;
     expect(await definirMetaMensal({ periodo: "2026-10", alvo: 40 })).toEqual({

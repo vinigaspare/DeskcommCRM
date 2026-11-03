@@ -35,6 +35,7 @@ import { loadAuthUser, mfaEmDivida, resolveActiveOrg } from "@/lib/auth/server";
 import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { ipDoCliente } from "@/lib/http/ip-do-cliente";
+import { INDICADORES_DE_META } from "@/lib/metas/indicadores";
 import { createClient } from "@/lib/supabase/server";
 
 export type DefinirMetaMensalResult =
@@ -51,14 +52,16 @@ export type DefinirMetaMensalResult =
       details?: unknown;
     };
 
-/** O único indicador desta fatia: quantidade de vendas ganhas. */
-const INDICADOR_DA_FATIA = "vendas_ganhas" as const;
+/** Sem indicador, a meta é a de vendas ganhas (a primeira que existiu). */
+const INDICADOR_PADRAO = "vendas_ganhas" as const;
 
 const entradaSchema = z.object({
   // 'YYYY-MM': o mês é o que a pessoa escolhe; o DIA é sempre o 1º, e quem
   // garante isso é a action (a constraint da tabela recusa qualquer outro).
   periodo: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês inválido"),
-  indicador: z.literal(INDICADOR_DA_FATIA).default(INDICADOR_DA_FATIA),
+  // Nautilus 6.8: também a meta de agendas por dia útil, gravada no mês em que
+  // foi definida e lida pelo Painel do gestor até ser trocada.
+  indicador: z.enum(INDICADORES_DE_META).default(INDICADOR_PADRAO),
   alvo: z.number().int().min(1).max(1_000_000),
 });
 

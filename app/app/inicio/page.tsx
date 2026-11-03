@@ -23,6 +23,7 @@ import {
   ChartLineUp,
   ChatsCircle,
   Check,
+  Gauge,
   Kanban,
   ListChecks,
 } from "@/lib/ui/icons";
@@ -74,6 +75,18 @@ export default async function InicioPage() {
           {primeiroNome ? `, ${primeiroNome}` : ""}
         </h1>
         <p className="text-sm text-muted-foreground">{t("O que precisa de você hoje.")}</p>
+        {/* Nautilus 6.8: a porta do Painel do gestor, só para quem o abre. */}
+        {ROLE_RANK[org.role] >= ROLE_RANK.manager && (
+          <Link
+            href="/app/painel"
+            className="mt-2 inline-flex min-h-11 w-fit items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-medium text-accent hover:bg-surface-elevated"
+            data-atalho-painel=""
+          >
+            <Gauge size={18} aria-hidden />
+            {t("Painel do gestor: a equipe hoje e na semana")}
+            <ArrowRight size={14} aria-hidden />
+          </Link>
+        )}
       </header>
 
       {primeiroAcesso && <PrimeirosPassos feitos={primeiroAcesso} t={t} />}

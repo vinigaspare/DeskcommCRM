@@ -37,3 +37,27 @@ Depois do 6.1, a leitura de vídeo ganhou chave no editor do agente ("Vídeos do
 | Imagem | O que mostra |
 |---|---|
 | `6.3-configuracao-da-recuperacao.png` | Configurações › Recuperação de negócios perdidos aberta como a Empresa Alfa no servidor local, sem salvar: a explicação da P7 (WhatsApp automático só para quem já conversou, base fria por e-mail, ligação vira tarefa, "pare" e descadastro param tudo), o interruptor desligado e os primeiros passos do padrão do plano. |
+
+## 6.8: Painel do gestor
+
+Tiradas em 02/11/2026 no app local apontado para o banco de teste, computador 1440×900 e celular 390×844. Estouro horizontal medido em todas: 0 px. Os números de cada tela estão no `registro.json` ao lado.
+
+| Imagem | O que mostra |
+|---|---|
+| `6.8-inicio-desk.png`, `6.8-inicio-cel.png` | O Início da Alfa (admin) com a porta "Painel do gestor: a equipe hoje e na semana" |
+| `6.8-painel-hoje-desk.png`, `6.8-painel-hoje-cel.png`, `6.8-painel-semana-desk.png`, `6.8-painel-semana-cel.png`, `6.8-painel-30dias-desk.png`, `6.8-painel-30dias-cel.png` | O painel da Alfa nos três períodos: 28 negócios abertos no funil, 22 conversas esperando resposta, e em 30 dias 4 agendas marcadas (1 pela equipe, 3 pela IA). A Alfa não tem agenda nesta semana |
+| `6.8-beta-painel-hoje-desk.png`, `6.8-beta-painel-hoje-cel.png`, `6.8-beta-painel-semana-desk.png`, `6.8-beta-painel-semana-cel.png` | A Beta com 6 compromissos de teste sem contato, criados para a prova e apagados pelo id logo depois: 6 marcadas (3 pela equipe, 3 pela IA), 2 realizadas (67% de comparecimento), 1 falta, 1 sem registro e, na semana, 2 a acontecer. A agenda de hoje separa quem não tem responsável |
+| `6.8-atendente-inicio-desk.png`, `6.8-atendente-inicio-cel.png`, `6.8-atendente-painel-semana-desk.png`, `6.8-atendente-painel-semana-cel.png` | A conta de atendente da Alfa: o Início sem a porta, e `/app/painel` cai na página de sem permissão (403) |
+
+O círculo com "N" e o círculo colorido no canto são ferramentas do modo de desenvolvimento, não do produto.
+
+### Meta de agendas por dia útil (migration 9923)
+
+A 9923 foi aplicada no banco de teste em 03/11/2026 com o ok do Vinicius. A meta de prova (4 agendas por dia útil) foi salva pela tela de Metas como a Beta, e apagada pelo id no fim com os compromissos de teste.
+
+| Imagem | O que mostra |
+|---|---|
+| `6.8-meta-erro-campo-vazio.png` | Salvar com o campo vazio: o erro aparece embaixo do campo e nada vai ao servidor |
+| `6.8-meta-salva-desk.png` | Configurações › Metas depois de salvar: as duas metas, a de agendas com 4 |
+| `6.8-beta-meta-painel-hoje-desk.png`, `6.8-beta-meta-painel-hoje-cel.png` | Terça: 6 agendas marcadas contra a meta de 4 do dia, "Meta batida" |
+| `6.8-beta-meta-painel-semana-desk.png`, `6.8-beta-meta-painel-semana-cel.png` | A semana: 6 contra 8 (2 dias úteis × 4), 75%, faltam 2 |

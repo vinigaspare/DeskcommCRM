@@ -1,5 +1,6 @@
 /**
- * Configurações → Meta de vendas (issue #3025, fatia 1).
+ * Configurações → Metas: a de vendas do mês (issue #3025, fatia 1) e, desde o
+ * Nautilus 6.8, a de agendas marcadas por dia útil, que o Painel do gestor lê.
  *
  * ─── Por que a porta fica em Configurações, e não no Desempenho ─────────────
  * O Desempenho é onde se LÊ o progresso — a tela de uso diário, aberta por
@@ -23,8 +24,9 @@ import { mesLocal } from "@/lib/metas/periodo";
 import { createClient } from "@/lib/supabase/server";
 
 import { FormularioDaMeta } from "./_form";
+import { FormularioDaMetaDeAgendas } from "./_form-agendas";
 
-export const metadata = { title: "Meta de vendas" };
+export const metadata = { title: "Metas" };
 export const dynamic = "force-dynamic";
 
 export default async function MetaDeVendasPage() {
@@ -47,6 +49,18 @@ export default async function MetaDeVendasPage() {
     .eq("periodo", `${mes}-01`)
     .maybeSingle();
   const alvoAtual = ((data as { alvo?: number } | null)?.alvo ?? null) as number | null;
+  // A meta de agendas vale do mês gravado em diante: a mais recente que não é do futuro.
+  const { data: agendas } = await supabase
+    .from("crm_metas")
+    .select("alvo")
+    .eq("organization_id", activeOrg.orgId)
+    .eq("indicador", "agendas_por_dia_util")
+    .is("pipeline_id", null)
+    .lte("periodo", `${mes}-01`)
+    .order("periodo", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const alvoDeAgendas = ((agendas as { alvo?: number } | null)?.alvo ?? null) as number | null;
 
   const idioma = user.idioma;
   const t = (texto: string) => traduzir(texto, idioma);
@@ -54,7 +68,8 @@ export default async function MetaDeVendasPage() {
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Meta de vendas")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("Metas")}</h1>
+        <h2 className="mt-2 text-base font-semibold">{t("Meta de vendas")}</h2>
         <p className="max-w-2xl text-sm text-muted-foreground">
           {t(
             "Quanto a empresa quer vender neste mês. O Desempenho passa a mostrar o quanto já foi feito contra esse número — o realizado, o percentual e o quanto falta.",
@@ -69,6 +84,18 @@ export default async function MetaDeVendasPage() {
           "Nesta primeira versão a meta é da EMPRESA inteira, para a quantidade de vendas ganhas: o que conta é o negócio fechado como ganho dentro do mês. Meta por vendedor, por período maior e por funil ficam para as próximas fatias.",
         )}
       </p>
+
+      <section className="flex flex-col gap-2" aria-labelledby="meta-de-agendas">
+        <h2 id="meta-de-agendas" className="text-base font-semibold">
+          {t("Meta de agendas por dia")}
+        </h2>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          {t(
+            "Quantas agendas a equipe e a IA devem marcar por dia útil. O Painel do gestor mostra o que foi marcado contra esse número, no dia, na semana e em 30 dias.",
+          )}
+        </p>
+      </section>
+      <FormularioDaMetaDeAgendas mes={mes} alvoAtual={alvoDeAgendas} />
     </div>
   );
 }

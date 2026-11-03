@@ -1,0 +1,239 @@
+{
+  "conta": "alfa@exemplo.test",
+  "base": "http://localhost:3000",
+  "quando": "2026-11-03T02:53:32.797Z",
+  "registro": [
+    {
+      "modo": "desk",
+      "tela": "inicio",
+      "status": 200,
+      "arquivo": "6.8-inicio-desk.png",
+      "estouro": 0,
+      "titulo": "Boa noite, Alfa",
+      "cartoes": [],
+      "atalho": true,
+      "equipe": [],
+      "funil": [],
+      "naoCarregou": false
+    },
+    {
+      "modo": "desk",
+      "tela": "painel-hoje",
+      "status": 200,
+      "arquivo": "6.8-painel-hoje-desk.png",
+      "estouro": 0,
+      "titulo": "Painel do gestor",
+      "cartoes": [
+        "Agendas marcadas | 0 | 0 pela equipe, 0 pela IA",
+        "Agendas a acontecer | 0 | Até o fim do dia",
+        "Agendas realizadas | 0 | Sem desfecho registrado ainda",
+        "Faltas | 0 | Quem não veio no horário marcado",
+        "Sem registro | 0 | Já passaram e ninguém marcou se a pessoa veio",
+        "Negócios novos | 4",
+        "Vendas | 0 | Sem valor registrado",
+        "Esperando resposta agora | 22 | A mais antiga, há 3 dias"
+      ],
+      "atalho": false,
+      "equipe": [
+        "Alfa Teste 0 0 0 0 — 0 0 R$ 0",
+        "Atendente Teste 0 0 0 0 — 0 0 R$ 0",
+        "Vinicius Gasparetto 0 0 0 1 — 0 0 R$ 0"
+      ],
+      "funil": [
+        "Novo contato 26",
+        "Já respondi 0",
+        "Entendendo a necessidade 0",
+        "Demonstração marcada 1",
+        "Negociando 1",
+        "Fechou 0",
+        "Não fechou 0"
+      ],
+      "naoCarregou": false
+    },
+    {
+      "modo": "desk",
+      "tela": "painel-semana",
+      "status": 200,
+      "arquivo": "6.8-painel-semana-desk.png",
+      "estouro": 0,
+      "titulo": "Painel do gestor",
+      "cartoes": [
+        "Agendas marcadas | 0 | 0 pela equipe, 0 pela IA",
+        "Agendas a acontecer | 0 | Até domingo",
+        "Agendas realizadas | 0 | Sem desfecho registrado ainda",
+        "Faltas | 0 | Quem não veio no horário marcado",
+        "Sem registro | 0 | Já passaram e ninguém marcou se a pessoa veio",
+        "Negócios novos | 4",
+        "Vendas | 0 | Sem valor registrado",
+        "Esperando resposta agora | 22 | A mais antiga, há 3 dias"
+      ],
+      "atalho": false,
+      "equipe": [
+        "Alfa Teste 0 0 0 0 — 0 0 R$ 0",
+        "Atendente Teste 0 0 0 0 — 0 0 R$ 0",
+        "Vinicius Gasparetto 0 0 0 1 — 0 0 R$ 0"
+      ],
+      "funil": [
+        "Novo contato 26",
+        "Já respondi 0",
+        "Entendendo a necessidade 0",
+        "Demonstração marcada 1",
+        "Negociando 1",
+        "Fechou 0",
+        "Não fechou 0"
+      ],
+      "naoCarregou": false
+    },
+    {
+      "modo": "desk",
+      "tela": "painel-30dias",
+      "status": 200,
+      "arquivo": "6.8-painel-30dias-desk.png",
+      "estouro": 0,
+      "titulo": "Painel do gestor",
+      "cartoes": [
+        "Agendas marcadas | 4 | 1 pela equipe, 3 pela IA",
+        "Agendas a acontecer | 0 | Nos próximos 30 dias",
+        "Agendas realizadas | 0 | Sem desfecho registrado ainda",
+        "Faltas | 0 | Quem não veio no horário marcado",
+        "Sem registro | 0 | Já passaram e ninguém marcou se a pessoa veio",
+        "Negócios novos | 28",
+        "Vendas | 0 | Sem valor registrado",
+        "Esperando resposta agora | 22 | A mais antiga, há 3 dias"
+      ],
+      "atalho": false,
+      "equipe": [
+        "Alfa Teste 1 0 0 1 1min 3s 0 0 R$ 0",
+        "Atendente Teste 0 0 0 0 — 0 0 R$ 0",
+        "Vinicius Gasparetto 0 0 0 5 1min 39s 0 0 R$ 0",
+        "IA 3 — — — — 0 — R$ 0"
+      ],
+      "funil": [
+        "Novo contato 26",
+        "Já respondi 0",
+        "Entendendo a necessidade 0",
+        "Demonstração marcada 1",
+        "Negociando 1",
+        "Fechou 0",
+        "Não fechou 0"
+      ],
+      "naoCarregou": false
+    },
+    {
+      "modo": "cel",
+      "tela": "inicio",
+      "status": 200,
+      "arquivo": "6.8-inicio-cel.png",
+      "estouro": 0,
+      "titulo": "Boa noite, Alfa",
+      "cartoes": [],
+      "atalho": true,
+      "equipe": [],
+      "funil": [],
+      "naoCarregou": false
+    },
+    {
+      "modo": "cel",
+      "tela": "painel-hoje",
+      "status": 200,
+      "arquivo": "6.8-painel-hoje-cel.png",
+      "estouro": 0,
+      "titulo": "Painel do gestor",
+      "cartoes": [
+        "Agendas marcadas | 0 | 0 pela equipe, 0 pela IA",
+        "Agendas a acontecer | 0 | Até o fim do dia",
+        "Agendas realizadas | 0 | Sem desfecho registrado ainda",
+        "Faltas | 0 | Quem não veio no horário marcado",
+        "Sem registro | 0 | Já passaram e ninguém marcou se a pessoa veio",
+        "Negócios novos | 4",
+        "Vendas | 0 | Sem valor registrado",
+        "Esperando resposta agora | 22 | A mais antiga, há 3 dias"
+      ],
+      "atalho": false,
+      "equipe": [
+        "Alfa Teste 0 0 0 0 — 0 0 R$ 0",
+        "Atendente Teste 0 0 0 0 — 0 0 R$ 0",
+        "Vinicius Gasparetto 0 0 0 1 — 0 0 R$ 0"
+      ],
+      "funil": [
+        "Novo contato 26",
+        "Já respondi 0",
+        "Entendendo a necessidade 0",
+        "Demonstração marcada 1",
+        "Negociando 1",
+        "Fechou 0",
+        "Não fechou 0"
+      ],
+      "naoCarregou": false
+    },
+    {
+      "modo": "cel",
+      "tela": "painel-semana",
+      "status": 200,
+      "arquivo": "6.8-painel-semana-cel.png",
+      "estouro": 0,
+      "titulo": "Painel do gestor",
+      "cartoes": [
+        "Agendas marcadas | 0 | 0 pela equipe, 0 pela IA",
+        "Agendas a acontecer | 0 | Até domingo",
+        "Agendas realizadas | 0 | Sem desfecho registrado ainda",
+        "Faltas | 0 | Quem não veio no horário marcado",
+        "Sem registro | 0 | Já passaram e ninguém marcou se a pessoa veio",
+        "Negócios novos | 4",
+        "Vendas | 0 | Sem valor registrado",
+        "Esperando resposta agora | 22 | A mais antiga, há 3 dias"
+      ],
+      "atalho": false,
+      "equipe": [
+        "Alfa Teste 0 0 0 0 — 0 0 R$ 0",
+        "Atendente Teste 0 0 0 0 — 0 0 R$ 0",
+        "Vinicius Gasparetto 0 0 0 1 — 0 0 R$ 0"
+      ],
+      "funil": [
+        "Novo contato 26",
+        "Já respondi 0",
+        "Entendendo a necessidade 0",
+        "Demonstração marcada 1",
+        "Negociando 1",
+        "Fechou 0",
+        "Não fechou 0"
+      ],
+      "naoCarregou": false
+    },
+    {
+      "modo": "cel",
+      "tela": "painel-30dias",
+      "status": 200,
+      "arquivo": "6.8-painel-30dias-cel.png",
+      "estouro": 0,
+      "titulo": "Painel do gestor",
+      "cartoes": [
+        "Agendas marcadas | 4 | 1 pela equipe, 3 pela IA",
+        "Agendas a acontecer | 0 | Nos próximos 30 dias",
+        "Agendas realizadas | 0 | Sem desfecho registrado ainda",
+        "Faltas | 0 | Quem não veio no horário marcado",
+        "Sem registro | 0 | Já passaram e ninguém marcou se a pessoa veio",
+        "Negócios novos | 28",
+        "Vendas | 0 | Sem valor registrado",
+        "Esperando resposta agora | 22 | A mais antiga, há 3 dias"
+      ],
+      "atalho": false,
+      "equipe": [
+        "Alfa Teste 1 0 0 1 1min 3s 0 0 R$ 0",
+        "Atendente Teste 0 0 0 0 — 0 0 R$ 0",
+        "Vinicius Gasparetto 0 0 0 5 1min 39s 0 0 R$ 0",
+        "IA 3 — — — — 0 — R$ 0"
+      ],
+      "funil": [
+        "Novo contato 26",
+        "Já respondi 0",
+        "Entendendo a necessidade 0",
+        "Demonstração marcada 1",
+        "Negociando 1",
+        "Fechou 0",
+        "Não fechou 0"
+      ],
+      "naoCarregou": false
+    }
+  ]
+}

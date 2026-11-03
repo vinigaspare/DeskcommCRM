@@ -197,7 +197,7 @@ export async function GET(req: NextRequest): Promise<Response> {
       motivo: semMeta ? "sem_meta" : null,
       explicacao: semMeta
         ? t(
-            "A empresa ainda não definiu a meta deste mês. Quem administra pode cadastrá-la em Configurações › Meta de vendas — a partir daí esta tela mostra o quanto já foi feito e o quanto falta.",
+            "A empresa ainda não definiu a meta deste mês. Quem administra pode cadastrá-la em Configurações › Metas — a partir daí esta tela mostra o quanto já foi feito e o quanto falta.",
           )
         : null,
     },

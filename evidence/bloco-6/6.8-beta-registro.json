@@ -1,0 +1,147 @@
+{
+  "conta": "beta@exemplo.test",
+  "base": "http://localhost:3000",
+  "quando": "2026-11-03T02:59:02.963Z",
+  "registro": [
+    {
+      "modo": "desk",
+      "tela": "painel-hoje",
+      "status": 200,
+      "arquivo": "6.8-beta-painel-hoje-desk.png",
+      "estouro": 0,
+      "titulo": "Painel do gestor",
+      "url": "/app/painel",
+      "cartoes": [
+        "Agendas marcadas | 6 | 3 pela equipe, 3 pela IA",
+        "Agendas a acontecer | 0 | Até o fim do dia",
+        "Agendas realizadas | 2 | 67% de comparecimento",
+        "Faltas | 1 | Quem não veio no horário marcado",
+        "Sem registro | 1 | Já passaram e ninguém marcou se a pessoa veio",
+        "Negócios novos | 0",
+        "Vendas | 0 | Sem valor registrado",
+        "Esperando resposta agora | 0 | Ninguém esperando"
+      ],
+      "atalho": false,
+      "equipe": [
+        "beta@exemplo.test 3 2 1 0 — 0 0 R$ 0",
+        "Vinicius Gasparetto 0 0 0 0 — 0 0 R$ 0",
+        "IA 3 — — — — 0 — R$ 0"
+      ],
+      "funil": [
+        "Novo contato 0",
+        "Já respondi 0",
+        "Entendendo a necessidade 0",
+        "Proposta enviada 0",
+        "Negociando 0",
+        "Fechou 0",
+        "Não fechou 0"
+      ],
+      "naoCarregou": false
+    },
+    {
+      "modo": "desk",
+      "tela": "painel-semana",
+      "status": 200,
+      "arquivo": "6.8-beta-painel-semana-desk.png",
+      "estouro": 0,
+      "titulo": "Painel do gestor",
+      "url": "/app/painel",
+      "cartoes": [
+        "Agendas marcadas | 6 | 3 pela equipe, 3 pela IA",
+        "Agendas a acontecer | 2 | Até domingo",
+        "Agendas realizadas | 2 | 67% de comparecimento",
+        "Faltas | 1 | Quem não veio no horário marcado",
+        "Sem registro | 1 | Já passaram e ninguém marcou se a pessoa veio",
+        "Negócios novos | 0",
+        "Vendas | 0 | Sem valor registrado",
+        "Esperando resposta agora | 0 | Ninguém esperando"
+      ],
+      "atalho": false,
+      "equipe": [
+        "beta@exemplo.test 3 2 1 0 — 0 0 R$ 0",
+        "Vinicius Gasparetto 0 0 0 0 — 0 0 R$ 0",
+        "IA 3 — — — — 0 — R$ 0"
+      ],
+      "funil": [
+        "Novo contato 0",
+        "Já respondi 0",
+        "Entendendo a necessidade 0",
+        "Proposta enviada 0",
+        "Negociando 0",
+        "Fechou 0",
+        "Não fechou 0"
+      ],
+      "naoCarregou": false
+    },
+    {
+      "modo": "cel",
+      "tela": "painel-hoje",
+      "status": 200,
+      "arquivo": "6.8-beta-painel-hoje-cel.png",
+      "estouro": 0,
+      "titulo": "Painel do gestor",
+      "url": "/app/painel",
+      "cartoes": [
+        "Agendas marcadas | 6 | 3 pela equipe, 3 pela IA",
+        "Agendas a acontecer | 0 | Até o fim do dia",
+        "Agendas realizadas | 2 | 67% de comparecimento",
+        "Faltas | 1 | Quem não veio no horário marcado",
+        "Sem registro | 1 | Já passaram e ninguém marcou se a pessoa veio",
+        "Negócios novos | 0",
+        "Vendas | 0 | Sem valor registrado",
+        "Esperando resposta agora | 0 | Ninguém esperando"
+      ],
+      "atalho": false,
+      "equipe": [
+        "beta@exemplo.test 3 2 1 0 — 0 0 R$ 0",
+        "Vinicius Gasparetto 0 0 0 0 — 0 0 R$ 0",
+        "IA 3 — — — — 0 — R$ 0"
+      ],
+      "funil": [
+        "Novo contato 0",
+        "Já respondi 0",
+        "Entendendo a necessidade 0",
+        "Proposta enviada 0",
+        "Negociando 0",
+        "Fechou 0",
+        "Não fechou 0"
+      ],
+      "naoCarregou": false
+    },
+    {
+      "modo": "cel",
+      "tela": "painel-semana",
+      "status": 200,
+      "arquivo": "6.8-beta-painel-semana-cel.png",
+      "estouro": 0,
+      "titulo": "Painel do gestor",
+      "url": "/app/painel",
+      "cartoes": [
+        "Agendas marcadas | 6 | 3 pela equipe, 3 pela IA",
+        "Agendas a acontecer | 2 | Até domingo",
+        "Agendas realizadas | 2 | 67% de comparecimento",
+        "Faltas | 1 | Quem não veio no horário marcado",
+        "Sem registro | 1 | Já passaram e ninguém marcou se a pessoa veio",
+        "Negócios novos | 0",
+        "Vendas | 0 | Sem valor registrado",
+        "Esperando resposta agora | 0 | Ninguém esperando"
+      ],
+      "atalho": false,
+      "equipe": [
+        "beta@exemplo.test 3 2 1 0 — 0 0 R$ 0",
+        "Vinicius Gasparetto 0 0 0 0 — 0 0 R$ 0",
+        "IA 3 — — — — 0 — R$ 0"
+      ],
+      "funil": [
+        "Novo contato 0",
+        "Já respondi 0",
+        "Entendendo a necessidade 0",
+        "Proposta enviada 0",
+        "Negociando 0",
+        "Fechou 0",
+        "Não fechou 0"
+      ],
+      "naoCarregou": false
+    }
+  ]
+}

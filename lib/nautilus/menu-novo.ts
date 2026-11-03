@@ -101,8 +101,11 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
     label: "Resultados",
     hrefs: [
       "/app/metrics",
+      // 6.8: logo depois do Desempenho, para caber nas seis abas do gestor.
+      "/app/painel",
       "/app/activities",
       "/app/ads/meta",
+      "/app/ads/campanhas",
       "/app/faturamento",
       "/app/honorarios",
       "/app/ai/evolution",

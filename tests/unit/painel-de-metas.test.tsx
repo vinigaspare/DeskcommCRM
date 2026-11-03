@@ -84,7 +84,7 @@ describe("MetaDoMesPanel", () => {
   it("sem meta: explica e oferece a porta do cadastro (nunca um zero mudo)", () => {
     const { container } = renderizar({ estado: "vazio", metas: [], periodo: null });
     expect(container.textContent).toContain("Nenhuma meta cadastrada para este mês.");
-    expect(container.textContent).toContain("Configurações › Meta de vendas");
+    expect(container.textContent).toContain("Configurações › Metas");
     expect(container.querySelector('[data-meta="realizado"]')).toBeNull();
     expect(container.querySelector('[data-meta="alvo"]')).toBeNull();
     const porta = screen.getByRole("link", { name: "Definir a meta" });

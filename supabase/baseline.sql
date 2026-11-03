@@ -71425,3 +71425,17 @@ create index if not exists lead_recoveries_do_contato
 alter table public.lead_recoveries enable row level security;
 revoke all on table public.lead_recoveries from anon, authenticated, service_role;
 grant select, insert, update, delete on table public.lead_recoveries to service_role;
+
+-- ---- meta de agendas por dia útil (migration 9923, Nautilus) ----
+--
+-- 6.8 do pós-virada. Só alarga o CHECK do indicador de `crm_metas`; não cria
+-- função, então pode ficar depois da VARREDURA anon. Nenhuma linha existente
+-- viola o CHECK novo (ele só acrescenta um valor), então não há o que corrigir antes.
+alter table public.crm_metas drop constraint if exists crm_metas_indicador_conhecido;
+alter table public.crm_metas add constraint crm_metas_indicador_conhecido
+  check (indicador in ('vendas_ganhas', 'agendas_por_dia_util'));
+
+comment on column public.crm_metas.indicador is
+  '`vendas_ganhas`: vendas ganhas no mês. `agendas_por_dia_util` (Nautilus 6.8): agendas marcadas por dia útil, válida do mês gravado em diante até ser trocada.';
+
+notify pgrst, 'reload schema';

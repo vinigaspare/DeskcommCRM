@@ -1,0 +1,63 @@
+{
+  "conta": "atendente.alfa@exemplo.test",
+  "base": "http://localhost:3000",
+  "quando": "2026-11-03T02:58:15.631Z",
+  "registro": [
+    {
+      "modo": "desk",
+      "tela": "inicio",
+      "status": 200,
+      "arquivo": "6.8-atendente-inicio-desk.png",
+      "estouro": 0,
+      "titulo": "Boa noite, Atendente",
+      "url": "/app/inicio",
+      "cartoes": [],
+      "atalho": false,
+      "equipe": [],
+      "funil": [],
+      "naoCarregou": false
+    },
+    {
+      "modo": "desk",
+      "tela": "painel-semana",
+      "status": 200,
+      "arquivo": "6.8-atendente-painel-semana-desk.png",
+      "estouro": 0,
+      "titulo": "403 — Sem permissão",
+      "url": "/403",
+      "cartoes": [],
+      "atalho": false,
+      "equipe": [],
+      "funil": [],
+      "naoCarregou": false
+    },
+    {
+      "modo": "cel",
+      "tela": "inicio",
+      "status": 200,
+      "arquivo": "6.8-atendente-inicio-cel.png",
+      "estouro": 0,
+      "titulo": "Boa noite, Atendente",
+      "url": "/app/inicio",
+      "cartoes": [],
+      "atalho": false,
+      "equipe": [],
+      "funil": [],
+      "naoCarregou": false
+    },
+    {
+      "modo": "cel",
+      "tela": "painel-semana",
+      "status": 200,
+      "arquivo": "6.8-atendente-painel-semana-cel.png",
+      "estouro": 0,
+      "titulo": "403 — Sem permissão",
+      "url": "/403",
+      "cartoes": [],
+      "atalho": false,
+      "equipe": [],
+      "funil": [],
+      "naoCarregou": false
+    }
+  ]
+}
