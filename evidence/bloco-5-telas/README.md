@@ -16,3 +16,7 @@ Tiradas em 02/11/2026 como a Alfa (`alfa@exemplo.test`), no app local apontado p
 O círculo com "N" e o círculo colorido no canto são ferramentas do modo de desenvolvimento, não do produto.
 
 Não provado aqui: evento chegando de verdade na Meta, no Google e no TikTok (a Alfa não tem conexão de conversões, e o teste pede o código de teste de cada plataforma).
+
+## No ar (`no-ar/`)
+
+Os mesmos prints no crm-teste (`15e76e6`), como a Alfa, em 02/11/2026: estouro 0 px em todas as telas, regra de prova criada desligada e apagada pela tela, banco sem sobra (0 regras, 0 envios, 0 avisos novos). Os dois crons novos (`conversoes-saude` e `conversoes-primeira-resposta`) responderam pelo agendador sem efeito. Auditoria da Alfa no ar nas telas de ajustes: 99 telas nos três modos, 0 com problema.
