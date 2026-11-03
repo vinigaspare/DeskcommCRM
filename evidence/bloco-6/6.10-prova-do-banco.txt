@@ -1,0 +1,48 @@
+==> subindo pgvector/pgvector:pg15 como deskcomm-test-db-1550591 (worktree /home/maestro/prova-610, branch master)
+    ✓ publicado em 127.0.0.1:32783
+==> prelude: stubs mínimos do Supabase (roles, auth.uid(), extensions)
+==> conferindo que o banco efêmero é o do PRODUTO (antes do baseline)
+    ✓ definer nova nasce com grant direto a anon (armadilha do produto reproduzida)
+    ✓ tabela nova nasce com DELETE direto para anon, authenticated e service_role
+    ✓ sequence nova nasce com USAGE direto para anon, authenticated e service_role
+==> modo INSTALL: aplicando baseline.sql com ON_ERROR_STOP=1
+    ✓ install ok
+    ✓ molde de aplicação única: inv_baseline_uma_aplicacao
+==> modo UPDATE: re-aplicando baseline.sql COM ON_ERROR_STOP=1 (idempotência de verdade)
+    ✓ update ok (zero erro na re-aplicação)
+==> 9926: isolamento e regras da agência (roteiro SQL)
+✓ cria: vínculo do criador é de agência e admin
+✓ cria: linha em agencia_empresas
+✓ recusa: admin da B pela A
+✓ recusa: empresa que não é agência
+✓ recusa: modelo de outra agência
+✓ aceita: modelo é empresa da agência
+✓ RLS: admin da A vê as 2 da A
+✓ RLS: admin da B não vê nenhuma
+✓ RLS: pessoa de fora não vê nenhuma
+✓ sessão não cria via_agencia
+✓ sessão não escreve em agencia_empresas
+✓ entrar: outra admin da A entra
+✓ entrar: admin da B recusada
+✓ dono assume: vínculos da agência ficam
+✓ assentos: agência não ocupa vaga (dono entrou com teto 1)
+✓ assentos: segunda pessoa comum recusada
+✓ remover: quem é da agência não remove
+✓ remover: 2 vínculos encerrados
+✓ remover: sem linha em agencia_empresas
+✓ remover: agência não entra mais
+✓ remover: dono continua
+✓ anon sem privilégio em agencia_empresas
+✓ anon não executa as funções novas
+✓ authenticated não executa as de escrita
+PROVA 9926 VERDE
+==> 9926: banco ANTIGO (baseline da 1cf2029) com dados, depois o baseline novo duas vezes
+    ✓ baseline antigo instalado
+    antes: e_agencia existe? 0
+    ✓ baseline novo sobre o antigo (ON_ERROR_STOP=1)
+    ✓ e de novo (idempotente)
+    depois: empresa velha intacta e não é agência: Velha e_agencia=false
+    vínculo velho intacto e não é de agência: admin via_agencia=false
+    agencia_empresas vazia: 0
+==> fim da prova 9926
+==> teardown: removendo container deskcomm-test-db-1550591

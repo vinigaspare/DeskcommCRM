@@ -1,0 +1,171 @@
+{
+  "quando": "2026-11-03T18:04:58.689Z",
+  "passos": [
+    {
+      "etapa": "beta antes",
+      "funis": 1,
+      "etapas": 7,
+      "tipos": 3,
+      "respostas": 0,
+      "grupos": 0,
+      "agentes": 0,
+      "agentesLigados": 0,
+      "versoes": 0,
+      "versoesComCredencial": 0,
+      "automacoes": 0,
+      "automacoesLigadas": 0,
+      "contatos": 1,
+      "conversas": 0
+    },
+    {
+      "etapa": "painel vazio desk",
+      "estouroPx": 0,
+      "titulo": "Agência"
+    },
+    {
+      "etapa": "erro embaixo do campo",
+      "erro": "Escreva o nome da empresa do cliente."
+    },
+    {
+      "etapa": "empresa criada",
+      "empresaId": "0aaafb5d-27f7-4192-a5ef-7ba101f14138",
+      "resumo": "Clínica Teste 6.10: copiado 1 funil, 7 etapas, 1 agente, 1 automação, 1 resposta rápida, 3 tipos de agenda, 8 etiquetas.\n\nRevise antes de ligar, porque apontam para algo que não foi copiado: Automação prova 6.10.\n\n1 resposta rápida veio sem o arquivo anexado.\n\nO convite para dono.610@exemplo.test não saiu por e-mail. Pegue o link em Equipe, dentro da empresa.",
+      "estouroPx": 0
+    },
+    {
+      "etapa": "empresa nova no banco",
+      "funis": 1,
+      "etapas": 7,
+      "tipos": 3,
+      "respostas": 1,
+      "grupos": 1,
+      "agentes": 1,
+      "agentesLigados": 0,
+      "versoes": 1,
+      "versoesComCredencial": 0,
+      "automacoes": 1,
+      "automacoesLigadas": 0,
+      "contatos": 0,
+      "conversas": 0
+    },
+    {
+      "etapa": "vínculos da empresa nova",
+      "vinculos": [
+        {
+          "role": "admin",
+          "via_agencia": true,
+          "ativo": true,
+          "eBeta": true
+        }
+      ]
+    },
+    {
+      "etapa": "conferência da cópia",
+      "versao": [
+        {
+          "status": "draft",
+          "credential_id": null,
+          "channel_session_id": null,
+          "pipeline_ids": [
+            "d473b431-2018-4b5c-8946-27b987632c23"
+          ],
+          "knowledge_source_ids": []
+        }
+      ],
+      "funilDaVersaoEhONovo": true,
+      "automacaoPausada": true,
+      "automacaoApontaParaFunilNovo": true,
+      "respostaSemMidia": true,
+      "respostaNoGrupoNovo": true
+    },
+    {
+      "etapa": "painel celular",
+      "estouroPx": 0
+    },
+    {
+      "etapa": "entrou na empresa",
+      "url": "/onboarding/welcome",
+      "estouroPx": 0,
+      "mostraFunilCopiado": true
+    },
+    {
+      "etapa": "início da empresa nova",
+      "url": "/app/inicio",
+      "estouroPx": 0
+    },
+    {
+      "etapa": "funil copiado",
+      "estouroPx": 0
+    },
+    {
+      "etapa": "agente copiado",
+      "texto": true,
+      "estouroPx": 0
+    },
+    {
+      "etapa": "aviso para quem está pela agência",
+      "semBotaoRemover": true,
+      "texto": "Agência\n\nEsta empresa foi criada pela agência Empresa Beta em 03/11/2026.\n\nQuem é da agência entra como administrador e não ocupa vaga do plano. Ao remover, ess"
+    },
+    {
+      "etapa": "dono aceitou",
+      "vinculoDaAgenciaFicou": true,
+      "ativos": 2
+    },
+    {
+      "etapa": "dono vê a agência desk",
+      "estouroPx": 0,
+      "temBotao": true
+    },
+    {
+      "etapa": "dono removeu",
+      "cardSumiu": true
+    },
+    {
+      "etapa": "dono no celular, depois de remover",
+      "estouroPx": 0,
+      "temBotao": false
+    },
+    {
+      "etapa": "depois de remover",
+      "ligacoes": 0,
+      "vinculosDaAgenciaAtivos": 0,
+      "donoAtivo": 1
+    },
+    {
+      "etapa": "agência tenta entrar depois",
+      "status": 404,
+      "codigo": "not_found"
+    },
+    {
+      "etapa": "painel depois",
+      "empresasNaLista": 0
+    },
+    {
+      "etapa": "limpeza",
+      "empresa": "apagada",
+      "dono": "apagado",
+      "automacao": "apagada",
+      "agente": "apagado",
+      "resposta": "apagada",
+      "grupo": "apagado",
+      "beta": "desmarcada"
+    },
+    {
+      "etapa": "beta depois",
+      "funis": 1,
+      "etapas": 7,
+      "tipos": 3,
+      "respostas": 0,
+      "grupos": 0,
+      "agentes": 0,
+      "agentesLigados": 0,
+      "versoes": 0,
+      "versoesComCredencial": 0,
+      "automacoes": 0,
+      "automacoesLigadas": 0,
+      "contatos": 1,
+      "conversas": 0
+    }
+  ]
+}

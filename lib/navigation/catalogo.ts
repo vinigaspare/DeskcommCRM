@@ -1029,6 +1029,18 @@ export const NAV_CATALOG = [
     section: "Sua empresa",
   },
   {
+    // Nautilus 6.10: as empresas que a agência criou e o formulário da próxima.
+    // `admin`, porque criar empresa e entrar nela é de quem administra a
+    // agência; a página explica quando a empresa ativa não é agência.
+    href: "/app/agencia",
+    label: "Agência",
+    description: "As empresas dos clientes da agência, criadas a partir de um modelo.",
+    icon: "Buildings",
+    group: "organizacao",
+    section: "Sua empresa",
+    minRole: "admin",
+  },
+  {
     // A porta que faltava (issue #144): rodízio de atendimento e restrição de
     // visibilidade existiam inteiros no backend e não tinham NENHUMA tela — só
     // dava para ligar com UPDATE à mão no banco.

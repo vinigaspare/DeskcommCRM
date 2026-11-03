@@ -102,6 +102,7 @@ async function telasDaEmpresa() {
     ["anuncios-meta", "/app/ads/meta"],
     ["anuncios-google", "/app/ads/google"],
     ["resultado-por-campanha", "/app/ads/campanhas"],
+    ["agencia", "/app/agencia"],
     ["ajustes", "/app/settings"],
   ];
   if (SO === "operacao") return operacao;

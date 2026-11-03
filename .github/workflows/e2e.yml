@@ -1535,6 +1535,7 @@ jobs:
         painel-do-gestor.spec.ts
         assistente-externo-mcp.spec.ts
         google-ads.spec.ts
+        agencia.spec.ts
 
       # ─── FORA_DO_CI — as que ficaram fora, e o motivo de cada uma ───
       #

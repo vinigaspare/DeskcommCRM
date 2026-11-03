@@ -133,3 +133,24 @@ Provas de 03/11/2026 no app local apontado para o banco de teste, como a Alfa (a
 Registros: `6.9-registro.json` (estouro de cada tela, a rota respondendo 422 `ads_sem_conexao` para a Alfa e 403 `forbidden_role` para a atendente) e `6.9-conecte-o-google-registro.json`.
 
 A auditoria da Alfa passou a cobrir as três telas de anúncios, e na primeira rodada reprovou o Resultado por campanha no celular: o quadro da tabela rola para o lado e não recebia foco pelo teclado (axe `scrollable-region-focusable`), um defeito do 5.9. O quadro ganhou foco, e o mesmo conserto foi para as tabelas da Meta e do Google.
+
+## 6.10: modelo para agência (local, banco de teste)
+
+Provas de 03/11/2026 no app local apontado para o banco de teste, computador 1440×900 e celular 390×844, estouro horizontal de 0 px em todas. A Empresa Beta foi marcada como agência só durante a prova (pelo servidor, porque o único dono de plataforma do banco é a conta pessoal do Vinicius) e ganhou por alguns minutos um agente com versão, uma automação pausada que aponta para o funil e uma resposta rápida com arquivo, num grupo. A empresa do cliente, a conta de teste do dono e esses dados foram apagados pelo id no fim, e a Beta desmarcada; o banco foi conferido sem sobra (3 empresas, 6 vínculos, nenhuma agência). Só ficam as linhas do histórico de ações, que não se apagam.
+
+| Arquivo | O que mostra |
+|---|---|
+| `6.10-agencia-vazia-desk.png` | Configurações › Agência da Beta, sem empresas, com o formulário |
+| `6.10-agencia-erro-no-campo-desk.png` | Criar sem nome: o erro aparece embaixo do campo |
+| `6.10-agencia-empresa-criada-desk.png` | A empresa criada a partir da Beta e o resumo do que foi copiado: 1 funil, 7 etapas, 1 agente, 1 automação, 1 resposta rápida, 3 tipos de agenda e 8 etiquetas; a automação que aponta para uma pessoa da Beta marcada para revisão; a resposta que veio sem o arquivo; o convite ao dono que não saiu por e-mail (o local não tem envio configurado) |
+| `6.10-agencia-lista-cel.png` | O painel no celular, com a empresa e os números dela |
+| `6.10-entrou-primeiro-acesso-desk.png` | "Entrar na empresa": a agência cai no primeiro acesso da empresa nova, que já mostra o funil copiado ("Clientes") |
+| `6.10-entrou-inicio-desk.png`, `6.10-entrou-funil-copiado-desk.png`, `6.10-entrou-agente-copiado-desk.png` | Com o primeiro acesso marcado como feito pelo banco (só para a prova), o Início, o funil copiado e o agente copiado, desligado |
+| `6.10-empresa-pela-agencia-desk.png` | Configurações › Organização vista pela agência: o aviso, sem o botão de remover |
+| `6.10-dono-ve-a-agencia-desk.png`, `6.10-dono-confirma-remover-desk.png`, `6.10-dono-removeu-desk.png` | O dono (conta de teste, convite aceito pelo servidor) vê o aviso com "Remover a agência", confirma e o aviso some |
+| `6.10-dono-depois-de-remover-cel.png` | A mesma tela no celular, já sem a agência |
+| `6.10-agencia-depois-de-removida-desk.png` | O painel da Beta sem a empresa, que não é mais dela |
+
+Registros: `6.10-registro.json` (cada passo, a conferência da cópia no banco, os vínculos, a agência recebendo 404 ao tentar entrar depois de removida e a limpeza) e `6.10-prova-do-banco.txt` (a migration 9926 num pg15 descartável no servidor: instalação, reaplicação, banco antigo com dados e as 24 checagens de isolamento e regra).
+
+A prova pela tela achou um defeito que a suíte não pegava: a empresa nova nasce com três tipos de agenda de fábrica, e a cópia batia no endereço repetido; a cópia falhava e a empresa era desfeita. Consertado (os tipos de fábrica saem quando o modelo traz os seus), como já era feito com o funil.

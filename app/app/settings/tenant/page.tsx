@@ -6,7 +6,10 @@ import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { alineasDoArt15Visiveis, art15DoControlador } from "@/lib/legal/art15";
 import { moedaServidaOu } from "@/lib/money";
+import { agenciaDaEmpresa } from "@/lib/nautilus/agencia/agencia";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { AgenciaDaEmpresa } from "./_agencia";
 import { Art15Form } from "./_art15";
 import { ZonaDePerigoDaOrganizacao } from "./_danger-zone";
 import { InboxDaEmpresaForm } from "./_inbox";
@@ -61,6 +64,22 @@ export default async function TenantSettingsPage() {
   const camposDeCompra = camposDoNegocioDosFunis(funis ?? []);
 
   const row = (data ?? null) as OrgRow | null;
+
+  // Nautilus 6.10: a agência que criou a empresa. Leitura pelo cliente de
+  // serviço, recortada pela empresa ativa; o botão de remover só aparece para
+  // quem não está aqui pela agência (o banco confere de novo ao remover).
+  const admin = createAdminClient();
+  const agencia = await agenciaDaEmpresa(admin, activeOrg.orgId).catch(() => null);
+  const { data: vinculo } = agencia
+    ? await admin
+        .from("user_organizations")
+        .select("via_agencia")
+        .eq("organization_id", activeOrg.orgId)
+        .eq("user_id", user.id)
+        .is("revoked_at", null)
+        .maybeSingle()
+    : { data: null };
+  const podeRemoverAgencia = Boolean(vinculo) && !(vinculo as { via_agencia: boolean }).via_agencia;
   const idioma = user.idioma;
   // O bloco lido pela MESMA função que o relatório lê (`art15DoControlador`):
   // o que a tela mostra é o que o PDF vai imprimir, inclusive o `null` de quem
@@ -115,6 +134,9 @@ export default async function TenantSettingsPage() {
           role={activeOrg.role}
           camposDeCompra={camposDeCompra}
         />
+      )}
+      {agencia && (
+        <AgenciaDaEmpresa agenciaNome={agencia.nome} desde={agencia.desde} podeRemover={podeRemoverAgencia} />
       )}
       {row && <InboxDaEmpresaForm initial={row.interface_settings} />}
       {row && <ZonaDePerigoDaOrganizacao displayName={row.display_name} />}
