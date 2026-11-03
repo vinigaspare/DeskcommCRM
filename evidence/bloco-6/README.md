@@ -74,3 +74,17 @@ A migration 9924 foi aplicada no banco de teste em 03/11/2026 com o ok do Vinici
 | `mcp/6.7-uso-atendente-alfa-token-criado.png`, `mcp/6.7-uso-atendente-alfa-registro.json` | Token de uso da atendente da Alfa: 15 ferramentas; relatório recusado (atendente não é gerente); 22 dos 28 negócios abertos da empresa visíveis pelo MCP, como na tela dela; tarefa criada em nome dela e apagada pelo id; histórico de ações com a pessoa e o token; ferramenta de implantação inexistente para este token; API REST com 401; revogado pela tela e recusado em seguida |
 | `mcp/6.7-uso-admin-beta-token-criado.png`, `mcp/6.7-uso-admin-beta-registro.json` | Token de uso da admin da Beta: o relatório da semana; automação de modelo criada pausada e apagada pelo id; modelo que manda mensagem recusado sem o número |
 | `mcp/6.7-implantacao-beta-token-criado.png`, `mcp/6.7-implantacao-beta-registro.json` | Token de implantação da Beta: 14 ferramentas; configuração guiada; funil do pacote de clínica; 2 contatos importados e 1 linha recusada com o motivo, sem abrir conversa; automação pausada; agente criado desligado (a Beta não tem número, e a resposta diz isso); convite criado; mover negócio inexistente para este token; API REST com 401; tudo apagado pelo id e conferido no banco |
+
+## 6.8 e 6.7 no ar (`no-ar/`)
+
+No crm-teste na `34ebf10`, em 03/11/2026, como a Alfa, computador 1440×900 e celular 390×844, estouro horizontal de 0 px em todas.
+
+| Arquivo | O que mostra |
+|---|---|
+| `no-ar/6.8-6.7-no-ar-inicio-desk.png`, `no-ar/6.8-6.7-no-ar-inicio-cel.png` | O Início com a porta do Painel do gestor |
+| `no-ar/6.8-6.7-no-ar-painel-hoje-desk.png`, `no-ar/6.8-6.7-no-ar-painel-hoje-cel.png`, `no-ar/6.8-6.7-no-ar-painel-semana-desk.png`, `no-ar/6.8-6.7-no-ar-painel-semana-cel.png`, `no-ar/6.8-6.7-no-ar-painel-30dias-desk.png`, `no-ar/6.8-6.7-no-ar-painel-30dias-cel.png` | O painel nos três períodos, com a faixa "sem meta de agendas" (a Alfa não tem meta) |
+| `no-ar/6.8-6.7-no-ar-metas-desk.png`, `no-ar/6.8-6.7-no-ar-metas-cel.png` | Configurações › Metas com as duas metas |
+| `no-ar/6.8-6.7-no-ar-configuracao-guiada-desk.png`, `no-ar/6.8-6.7-no-ar-configuracao-guiada-cel.png` | A configuração guiada da Alfa |
+| `no-ar/6.8-6.7-no-ar-assistente-externo-desk.png`, `no-ar/6.8-6.7-no-ar-assistente-externo-cel.png` | O Assistente externo (MCP), com o endereço do crm-teste |
+| `no-ar/mcp/6.7-uso-atendente-alfa-token-criado.png`, `no-ar/mcp/6.7-uso-atendente-alfa-registro.json` | O mesmo roteiro do token de uso da atendente da Alfa, no ar, com o mesmo resultado |
+| `no-ar/mcp/6.7-implantacao-beta-token-criado.png`, `no-ar/mcp/6.7-implantacao-beta-registro.json` | O mesmo roteiro do token de implantação da Beta, no ar, com o mesmo resultado e o banco sem sobra |

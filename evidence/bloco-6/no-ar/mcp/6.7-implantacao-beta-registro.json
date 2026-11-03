@@ -1,0 +1,142 @@
+{
+  "conta": "beta@exemplo.test",
+  "tipo": "implantacao",
+  "roteiro": "implantacao-beta",
+  "quando": "2026-11-03T12:32:27.632Z",
+  "passos": [
+    {
+      "nome": "token criado pela tela",
+      "tipo": "implantacao",
+      "tem_dono": false
+    },
+    {
+      "nome": "ferramentas que o token alcança",
+      "total": 14,
+      "nomes": [
+        "crm_list_pipelines",
+        "crm_list_stages",
+        "crm_create_stage",
+        "crm_update_stage",
+        "crm_list_automation_rules",
+        "crm_configuracao_guiada",
+        "crm_listar_pacotes_de_funil",
+        "crm_criar_funil",
+        "crm_criar_agente",
+        "crm_listar_modelos_de_automacao",
+        "crm_criar_automacao_de_modelo",
+        "crm_convidar_pessoa",
+        "crm_importar_contatos",
+        "crm_estado_das_conexoes"
+      ]
+    },
+    {
+      "nome": "configuração guiada, antes",
+      "feitos": 4,
+      "total": 10,
+      "a_fazer": [
+        "whatsapp",
+        "horarios",
+        "agente",
+        "conhecimento",
+        "automacao",
+        "metas"
+      ]
+    },
+    {
+      "nome": "funil criado do pacote de clínica",
+      "erro": false,
+      "etapas": [
+        "Novo contato",
+        "Já respondi",
+        "Entendendo o caso",
+        "Quer agendar",
+        "Escolhendo horário",
+        "Consulta marcada",
+        "Não vai marcar"
+      ]
+    },
+    {
+      "nome": "contatos importados",
+      "erro": false,
+      "resumo": {
+        "total_linhas": 3,
+        "imported": 2,
+        "skipped_duplicates": 0,
+        "errors": [
+          {
+            "linha": 4,
+            "motivo": "linha sem telefone nem e-mail"
+          }
+        ]
+      }
+    },
+    {
+      "nome": "importar não abriu conversa",
+      "conversas": 0
+    },
+    {
+      "nome": "automação de modelo",
+      "erro": false,
+      "ligada": false
+    },
+    {
+      "nome": "agente criado",
+      "erro": false,
+      "publicado": false,
+      "ligado_no_banco": false,
+      "falta": "Conecte um número em Conexões e publique pela tela."
+    },
+    {
+      "nome": "convite",
+      "erro": false,
+      "corpo": {
+        "convites": [
+          {
+            "email": "convite.teste67@exemplo.test",
+            "situacao": "convite criado; copie o link em Equipe"
+          }
+        ]
+      }
+    },
+    {
+      "nome": "configuração guiada, depois",
+      "feitos": 4,
+      "a_fazer": [
+        "whatsapp",
+        "horarios",
+        "agente",
+        "conhecimento",
+        "automacao",
+        "metas"
+      ]
+    },
+    {
+      "nome": "ferramenta do dia a dia com o token de implantação",
+      "recusado": true,
+      "motivo": "MCP error -32602: Tool crm_move_lead_stage not found"
+    },
+    {
+      "nome": "API REST com o token de implantação",
+      "status": 401
+    },
+    {
+      "nome": "limpeza pelo id",
+      "versoes": 0,
+      "agente": 1,
+      "automacao": 1,
+      "contatos": 2,
+      "etapas": 7,
+      "funil": 1,
+      "convites": 1
+    },
+    {
+      "nome": "revogado pela tela",
+      "revogado": true
+    },
+    {
+      "nome": "depois de revogar, o mesmo token é recusado",
+      "recusado": true
+    }
+  ],
+  "criados": []
+}
