@@ -37,6 +37,7 @@ import { TEXTOS_AGENDA_CONFIGURACAO } from "./agenda-configuracao";
 import { TEXTOS_AGENDA_SERVICOS } from "./agenda-servicos";
 import { TEXTOS_RECUPERACAO_DE_LEAD } from "./recuperacao-de-lead";
 import { TEXTOS_EVENTOS_PARA_PLATAFORMAS } from "./eventos-para-plataformas";
+import { TEXTOS_GOOGLE_ADS } from "./google-ads";
 import { TEXTOS_LIGACAO_IA } from "./ligacao-ia";
 import { TEXTOS_PAINEL_DO_GESTOR } from "./painel-do-gestor";
 import { TEXTOS_DOIS_MCPS } from "./dois-mcps";
@@ -118,6 +119,7 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_AGENDA_CONFIGURACAO,
   ...TEXTOS_RECUPERACAO_DE_LEAD,
   ...TEXTOS_EVENTOS_PARA_PLATAFORMAS,
+  ...TEXTOS_GOOGLE_ADS,
   ...TEXTOS_LIGACAO_IA,
   ...TEXTOS_PAINEL_DO_GESTOR,
   ...TEXTOS_DOIS_MCPS,

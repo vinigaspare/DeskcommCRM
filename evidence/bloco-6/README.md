@@ -117,3 +117,19 @@ No crm-teste na `31cedc7`, em 03/11/2026, como a Alfa, computador 1440×900 e ce
 | `evidence/bloco-6/no-ar/6.6-no-ar-horario-de-ligacao-desk.png`, `evidence/bloco-6/no-ar/6.6-no-ar-horario-de-ligacao-cel.png` | O horário de ligação da IA com o padrão, em Configurações › Trunk SIP |
 
 Registro em `evidence/bloco-6/no-ar/6.6-no-ar-registro.json`.
+
+## 6.9: Google Ads (local, sem conta do Google)
+
+Provas de 03/11/2026 no app local apontado para o banco de teste, como a Alfa (admin) e a atendente da Alfa, computador 1440×900 e celular 390×844, estouro horizontal de 0 px em todas. Só leitura: nada foi gravado no banco. Nenhuma empresa do banco de teste tem conexão com o Google, e o `.env.local` não tem as três variáveis do Google Ads. A tabela com campanhas de verdade fica para quando houver uma conta autorizada.
+
+| Arquivo | O que mostra |
+|---|---|
+| `6.9-google-ads-alfa-desk.png`, `6.9-google-ads-alfa-cel.png` | Análise › Google Ads aberta pelo atalho da tela de Meta Ads, na instalação sem as variáveis: a frase de que a instalação ainda não lê o Google Ads e o nome das três que faltam |
+| `6.9-conecte-o-google-alfa-desk.png`, `6.9-conecte-o-google-alfa-cel.png` | O estado seguinte, "Nenhuma conta do Google Ads conectada", com o botão que leva a Configurações › Conversões e a aba Google Ads dentro de Resultados. Tirado de uma cópia do app na porta 3100 com as três variáveis preenchidas com valores de mentira só no ambiente do processo; o botão não foi clicado, então nada chegou ao Google |
+| `6.9-meta-ads-alfa-desk.png`, `6.9-meta-ads-alfa-cel.png` | A tela de Meta Ads com o atalho novo "Ver as campanhas do Google" |
+| `6.9-resultado-por-campanha-alfa-desk.png`, `6.9-resultado-por-campanha-alfa-cel.png` | O Resultado por campanha com os atalhos para as campanhas na Meta e no Google |
+| `6.9-atendente-sem-permissao-desk.png` | A atendente da Alfa levada para a página de sem permissão |
+
+Registros: `6.9-registro.json` (estouro de cada tela, a rota respondendo 422 `ads_sem_conexao` para a Alfa e 403 `forbidden_role` para a atendente) e `6.9-conecte-o-google-registro.json`.
+
+A auditoria da Alfa passou a cobrir as três telas de anúncios, e na primeira rodada reprovou o Resultado por campanha no celular: o quadro da tabela rola para o lado e não recebia foco pelo teclado (axe `scrollable-region-focusable`), um defeito do 5.9. O quadro ganhou foco, e o mesmo conserto foi para as tabelas da Meta e do Google.

@@ -909,6 +909,20 @@ export const NAV_CATALOG = [
     sidebar: true,
   },
   {
+    // Nautilus 6.9: a irmã de Meta Ads para o Google. Mesmo `manager`, porque
+    // custo e campanha são da empresa inteira. Fora do menu lateral, que está
+    // no teto de 15 itens: a porta é o índice de Análise e os atalhos das
+    // telas de Meta Ads e de Resultado por campanha.
+    href: "/app/ads/google",
+    label: "Google Ads",
+    description: "Custo, cliques e conversões das campanhas do Google Ads da empresa.",
+    icon: "Megaphone",
+    group: "analise",
+    section: "Os números do período",
+    minRole: "manager",
+    sidebar: false,
+  },
+  {
     // Nautilus 5.9: leads, agendamentos e vendas por campanha, com o custo da
     // Meta e do Google. Ao lado de Meta Ads porque fecha a mesma conta; o
     // mesmo `manager`, porque custo e retorno são da empresa inteira.

@@ -99,6 +99,9 @@ async function telasDaEmpresa() {
     ["acompanhar", "/app/ai/acompanhar"],
     ["resultados", "/app/metrics"],
     ["painel", "/app/painel"],
+    ["anuncios-meta", "/app/ads/meta"],
+    ["anuncios-google", "/app/ads/google"],
+    ["resultado-por-campanha", "/app/ads/campanhas"],
     ["ajustes", "/app/settings"],
   ];
   if (SO === "operacao") return operacao;

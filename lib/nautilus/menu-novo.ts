@@ -110,6 +110,9 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
       "/app/honorarios",
       "/app/ai/evolution",
       "/app/audit",
+      // 6.9: no fim, para não tirar ninguém das seis abas; a tela aberta
+      // aparece como aba, e a porta é o atalho na Meta e no Resultado por campanha.
+      "/app/ads/google",
     ],
     prefixos: ["/app/analise"],
     hub: { href: "/app/analise", label: "Tudo de Resultados" },

@@ -168,6 +168,28 @@ describe("o custo", () => {
     expect(r.moedasMisturadas).toBe(true);
     expect(r.linhas.every((l) => l.retorno === null)).toBe(true);
   });
+
+  // 6.9: o lead do Google que chegou só com o `utm_campaign` fica na chave do
+  // nome; o custo vem pelo id. Os dois têm de cair na mesma linha.
+  it("casa o custo pelo nome quando o toque só tem o utm_campaign", () => {
+    const r = montarRelatorio({
+      ...base,
+      nivel: "campanha",
+      modelo: "ultimo",
+      toques: [toque("tg", "c1", "2026-10-02T00:00:00.000Z", { plataforma: "google_ads", utmCampaign: "Busca Implante" })],
+      negocios: [negocio({ toqueDeOrigemId: "tg" })],
+      custos: [
+        { plataforma: "google_ads", campanhaId: "987", campanhaNome: "busca implante ", custoCentavos: 80_00, moeda: "BRL" },
+        { plataforma: "meta_ads", campanhaId: "555", campanhaNome: "Busca Implante", custoCentavos: 10_00, moeda: "BRL" },
+      ],
+    });
+    const google = r.linhas.filter((l) => l.plataforma === "google_ads");
+    expect(google).toEqual([
+      expect.objectContaining({ leads: 1, custoCentavos: 80_00, custoPorLeadCentavos: 80_00 }),
+    ]);
+    // O mesmo nome em outra plataforma não rouba o custo.
+    expect(r.linhas.find((l) => l.chave === "meta_ads|555")).toMatchObject({ leads: 0, custoCentavos: 10_00 });
+  });
 });
 
 describe("a planilha", () => {

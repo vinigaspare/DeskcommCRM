@@ -224,6 +224,12 @@ export const ApiErrorCodes = {
   ads_limite_de_chamadas: "ads_limite_de_chamadas",
   ads_campo_invalido: "ads_campo_invalido",
   ads_cifra_indisponivel: "ads_cifra_indisponivel",
+  // Google Ads (Nautilus 6.9): as causas que a Meta não tem. A instalação sem o
+  // developer token e a autorização sem o escopo `adwords` pedem ações de
+  // pessoas diferentes (quem mantém o servidor e quem administra a empresa).
+  ads_google_sem_developer_token: "ads_google_sem_developer_token",
+  ads_google_reconectar: "ads_google_reconectar",
+  ads_google_recusado: "ads_google_recusado",
 
   // ─── BANCO DE DADOS EXTERNO DO AGENTE (migration 0372) ───
   //

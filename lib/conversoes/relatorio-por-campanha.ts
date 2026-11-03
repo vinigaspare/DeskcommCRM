@@ -207,8 +207,19 @@ export function montarRelatorio(entrada: {
 
   // O custo entra no nível de campanha (e somado por plataforma na origem).
   if (nivel === "campanha" || nivel === "origem") {
+    // Negócio que chegou só com o `utm_campaign` fica na chave do NOME, e o
+    // custo vem pelo id. Sem este índice os dois ficavam em linhas separadas
+    // (o lead numa, o custo na outra) e o custo por lead nunca aparecia.
+    const porNome = new Map<string, string>();
+    if (nivel === "campanha")
+      for (const [chave, l] of linhas)
+        if (l.plataforma) porNome.set(`${l.plataforma}|${l.nome.trim().toLowerCase()}`, chave);
     for (const c of entrada.custos) {
-      const chave = nivel === "campanha" ? `${c.plataforma}|${c.campanhaId}` : c.plataforma;
+      const chaveDoId = nivel === "campanha" ? `${c.plataforma}|${c.campanhaId}` : c.plataforma;
+      const chave =
+        nivel === "campanha" && !linhas.has(chaveDoId)
+          ? (porNome.get(`${c.plataforma}|${c.campanhaNome.trim().toLowerCase()}`) ?? chaveDoId)
+          : chaveDoId;
       let l = linhas.get(chave);
       if (!l) {
         l = {
@@ -329,9 +340,9 @@ async function lerCustos(
             campanhaId: c.id,
             campanhaNome: c.nome,
             custoCentavos: Math.round(c.custo * 100),
-            // A leitura de campanhas do Google não traz a moeda da conta; o
-            // real é a suposição desta instalação, dita na tela.
-            moeda: "BRL",
+            // A moeda da conta vem na mesma consulta (6.9). O real só quando
+            // o Google não a disse.
+            moeda: c.moeda ?? "BRL",
           });
   }
   return { custos, avisos };

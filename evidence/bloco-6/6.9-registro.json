@@ -1,0 +1,70 @@
+{
+  "quando": "2026-11-03T16:50:51.276Z",
+  "base": "http://localhost:3000",
+  "passos": [
+    {
+      "conta": "alfa@exemplo.test",
+      "tela": "desk",
+      "caminho": "/app/ads/google",
+      "estouroPx": 0,
+      "mostraOQueFalta": true,
+      "variaveisCitadas": [
+        "GOOGLE_ADS_DEVELOPER_TOKEN",
+        "GOOGLE_ADS_OAUTH_CLIENT_ID",
+        "GOOGLE_ADS_OAUTH_CLIENT_SECRET"
+      ]
+    },
+    {
+      "conta": "alfa@exemplo.test",
+      "rota": "/api/v1/ads/google/campaigns",
+      "status": 422,
+      "codigo": "ads_sem_conexao"
+    },
+    {
+      "conta": "alfa@exemplo.test",
+      "tela": "desk",
+      "caminho": "/app/ads/meta",
+      "estouroPx": 0,
+      "atalhoParaOGoogle": true
+    },
+    {
+      "conta": "alfa@exemplo.test",
+      "tela": "desk",
+      "caminho": "/app/ads/campanhas",
+      "estouroPx": 0,
+      "atalhoParaOGoogle": true
+    },
+    {
+      "conta": "alfa@exemplo.test",
+      "tela": "cel",
+      "caminho": "/app/ads/google",
+      "estouroPx": 0,
+      "mostraOQueFalta": true,
+      "variaveisCitadas": [
+        "GOOGLE_ADS_DEVELOPER_TOKEN",
+        "GOOGLE_ADS_OAUTH_CLIENT_ID",
+        "GOOGLE_ADS_OAUTH_CLIENT_SECRET"
+      ]
+    },
+    {
+      "conta": "alfa@exemplo.test",
+      "tela": "cel",
+      "caminho": "/app/ads/meta",
+      "estouroPx": 0,
+      "atalhoParaOGoogle": true
+    },
+    {
+      "conta": "alfa@exemplo.test",
+      "tela": "cel",
+      "caminho": "/app/ads/campanhas",
+      "estouroPx": 0,
+      "atalhoParaOGoogle": true
+    },
+    {
+      "conta": "atendente.alfa@exemplo.test",
+      "caminhoFinal": "/403",
+      "rotaStatus": 403,
+      "rotaCodigo": "forbidden_role"
+    }
+  ]
+}

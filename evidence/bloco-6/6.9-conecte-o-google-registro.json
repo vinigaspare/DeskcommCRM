@@ -1,0 +1,23 @@
+{
+  "quando": "2026-11-03T16:47:46.666Z",
+  "base": "http://localhost:3100",
+  "nota": "cópia local com as três variáveis do Google Ads preenchidas com valores de mentira só no ambiente do processo; nenhum botão de conectar clicado",
+  "passos": [
+    {
+      "tela": "desk",
+      "estouroPx": 0,
+      "convidaAConectar": true,
+      "botaoConectar": "/app/settings/conversoes",
+      "abaGoogleAds": true,
+      "abaTodosOsAjustes": false
+    },
+    {
+      "tela": "cel",
+      "estouroPx": 0,
+      "convidaAConectar": true,
+      "botaoConectar": "/app/settings/conversoes",
+      "abaGoogleAds": true,
+      "abaTodosOsAjustes": false
+    }
+  ]
+}

@@ -131,6 +131,14 @@ export default async function ResultadoPorCampanhaPage({
             "Quantos negócios novos, agendamentos e vendas cada campanha trouxe, e quanto custou cada um. O custo vem da Meta e do Google no momento em que a página abre.",
           )}
         </p>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <a href="/app/ads/meta" className="font-medium text-accent underline underline-offset-2">
+            {t("Campanhas na Meta")}
+          </a>
+          <a href="/app/ads/google" className="font-medium text-accent underline underline-offset-2">
+            {t("Campanhas no Google")}
+          </a>
+        </p>
       </header>
 
       <div className="flex flex-col gap-3">
@@ -206,7 +214,7 @@ export default async function ResultadoPorCampanhaPage({
               {t("Nenhum negócio novo, agendamento, venda ou custo no período.")}
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
+            <div tabIndex={0} className="overflow-x-auto rounded-lg border border-border focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:outline-hidden">
               <table className="w-full min-w-[56rem] text-sm">
                 <thead className="bg-surface-elevated text-left text-xs text-text-muted">
                   <tr>

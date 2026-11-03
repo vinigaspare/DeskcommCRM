@@ -290,10 +290,18 @@ export interface CampanhaGoogle {
   id: string;
   nome: string;
   status: string;
+  /** `advertising_channel_type`: SEARCH, PERFORMANCE_MAX, DISPLAY, VIDEO… Vazio quando não veio. */
+  tipo: string;
   impressoes: number;
   cliques: number;
   custo: number;
   conversoes: number;
+  valorDasConversoes: number;
+  /**
+   * A moeda da CONTA (`customer.currency_code`), que é a do custo. `null`
+   * quando não veio: quem formata decide, em vez de um "BRL" escondido aqui.
+   */
+  moeda: string | null;
 }
 
 const linhaDeCampanha = z.object({
@@ -301,13 +309,16 @@ const linhaDeCampanha = z.object({
     id: z.union([z.string(), z.number()]).transform(String),
     name: z.string().default(""),
     status: z.string().default(""),
+    advertisingChannelType: z.string().default(""),
   }),
+  customer: z.object({ currencyCode: z.string().optional() }).default({}),
   metrics: z
     .object({
       impressions: z.union([z.string(), z.number()]).optional(),
       clicks: z.union([z.string(), z.number()]).optional(),
       costMicros: z.union([z.string(), z.number()]).optional(),
       conversions: z.union([z.string(), z.number()]).optional(),
+      conversionsValue: z.union([z.string(), z.number()]).optional(),
     })
     .default({}),
 });
@@ -326,7 +337,7 @@ export async function lerCampanhas(
   if (!data.test(periodo.de) || !data.test(periodo.ate))
     return { ok: false, falha: "recusado", detalhe: "Período inválido." };
   const resposta = await chamar(conexao, "googleAds:search", {
-    query: `SELECT campaign.id, campaign.name, campaign.status, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM campaign WHERE segments.date BETWEEN '${periodo.de}' AND '${periodo.ate}' AND campaign.status != 'REMOVED' ORDER BY metrics.cost_micros DESC LIMIT 200`,
+    query: `SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, customer.currency_code, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${periodo.de}' AND '${periodo.ate}' AND campaign.status != 'REMOVED' ORDER BY metrics.cost_micros DESC LIMIT 200`,
   });
   if (!resposta.ok) return resposta;
   const resultados = z
@@ -340,10 +351,13 @@ export async function lerCampanhas(
         id: l.data.campaign.id,
         nome: l.data.campaign.name,
         status: l.data.campaign.status,
+        tipo: l.data.campaign.advertisingChannelType,
         impressoes: numero(l.data.metrics.impressions),
         cliques: numero(l.data.metrics.clicks),
         custo: numero(l.data.metrics.costMicros) / 1_000_000,
         conversoes: numero(l.data.metrics.conversions),
+        valorDasConversoes: numero(l.data.metrics.conversionsValue),
+        moeda: l.data.customer.currencyCode?.trim().toUpperCase() || null,
       },
     ];
   });

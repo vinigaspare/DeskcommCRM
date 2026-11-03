@@ -178,7 +178,7 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
       São 15 colunas; em telas estreitas a tabela rola dentro do próprio quadro e
       a página segue parada, que é o combinado do produto para conteúdo largo.
     */
-    <div className="overflow-x-auto rounded-md border">
+    <div tabIndex={0} className="overflow-x-auto rounded-md border focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:outline-hidden">
       <Table>
         <TableHeader>
           <TableRow>

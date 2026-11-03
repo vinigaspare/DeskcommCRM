@@ -165,10 +165,13 @@ describe("campanhas e recursos de mensagem", () => {
           id: "7",
           nome: "Busca",
           status: "ENABLED",
+          tipo: "",
           impressoes: 1000,
           cliques: 50,
           custo: 12.345,
           conversoes: 3,
+          valorDasConversoes: 0,
+          moeda: null,
         },
       ],
     });
