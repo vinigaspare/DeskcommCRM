@@ -105,3 +105,15 @@ Provas de 03/11/2026 no app local apontado para o banco de teste, como a admin d
 | `6.6-chamadas-concluida-desk.png`, `6.6-chamadas-concluida-cel.png`, `6.6-chamada-concluida-detalhe-desk.png`, `6.6-chamada-concluida-detalhe-cel.png` | A tela de Chamadas com o nome do contato, a duração e, no detalhe, motivo, resultado, resumo e transcrição |
 
 Registros: `6.6-registro.json` (medidas de cada tela, a linha da fila no banco e o horário salvo), `6.6-linha-do-tempo-registro.json` e `6.6-chamada-concluida-registro.json`.
+
+## 6.6 no ar (`no-ar/`)
+
+No crm-teste na `31cedc7`, em 03/11/2026, como a Alfa, computador 1440×900 e celular 390×844, estouro horizontal de 0 px e nenhum erro de JavaScript. A telefonia não está ligada no servidor (sem o perfil `telefonia`, sem agente de voz e sem tronco na Alfa), então o botão "IA liga" não aparece, que é o comportamento esperado.
+
+| Arquivo | O que mostra |
+|---|---|
+| `evidence/bloco-6/no-ar/6.6-no-ar-ficha-sem-voz-desk.png`, `evidence/bloco-6/no-ar/6.6-no-ar-ficha-sem-voz-cel.png` | A ficha de um negócio da Alfa sem o botão, porque a empresa não tem agente de voz nem tronco |
+| `evidence/bloco-6/no-ar/6.6-no-ar-chamadas-desk.png`, `evidence/bloco-6/no-ar/6.6-no-ar-chamadas-cel.png` | A tela de Chamadas da Alfa |
+| `evidence/bloco-6/no-ar/6.6-no-ar-horario-de-ligacao-desk.png`, `evidence/bloco-6/no-ar/6.6-no-ar-horario-de-ligacao-cel.png` | O horário de ligação da IA com o padrão, em Configurações › Trunk SIP |
+
+Registro em `evidence/bloco-6/no-ar/6.6-no-ar-registro.json`.

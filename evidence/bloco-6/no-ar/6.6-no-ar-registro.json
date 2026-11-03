@@ -1,0 +1,42 @@
+{
+  "quando": "2026-11-03T15:45:11.400Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "conta": "alfa@exemplo.test",
+  "versao": "31cedc7",
+  "telas": [
+    {
+      "nome": "6.6-no-ar-ficha-sem-voz-desk",
+      "scrollWidth": 1440,
+      "largura": 1440
+    },
+    {
+      "nome": "6.6-no-ar-chamadas-desk",
+      "scrollWidth": 1440,
+      "largura": 1440
+    },
+    {
+      "nome": "6.6-no-ar-horario-de-ligacao-desk",
+      "scrollWidth": 1440,
+      "largura": 1440
+    },
+    {
+      "nome": "6.6-no-ar-ficha-sem-voz-cel",
+      "scrollWidth": 390,
+      "largura": 390
+    },
+    {
+      "nome": "6.6-no-ar-chamadas-cel",
+      "scrollWidth": 390,
+      "largura": 390
+    },
+    {
+      "nome": "6.6-no-ar-horario-de-ligacao-cel",
+      "scrollWidth": 390,
+      "largura": 390
+    }
+  ],
+  "ficha_sem_botao_desk": true,
+  "erros_js_desk": [],
+  "ficha_sem_botao_cel": true,
+  "erros_js_cel": []
+}
