@@ -215,6 +215,7 @@ import { capabilitiesOf } from '@/lib/channels/capabilities';
 import { renderTemplateBody } from '@/lib/channels/meta/render-template';
 import { esperarComoHumano, manterDigitando } from './atraso-humano';
 import { instrucaoDeBolhas, sendInBubbles, splitForSend } from './split-message';
+import { criarEnviosEmAndamento } from './envios-em-andamento';
 import { semConteudoVisivel } from './conteudo-visivel';
 import { formatarParaWhatsApp } from './formato-whatsapp';
 import type { DisclosureMode } from '../guardrails/disclosure/template';
@@ -3599,6 +3600,8 @@ async function executarTurnoDoAgente(
    */
   const mcpToolIdsDoTurno: string[] = [];
 
+  // A passagem espera o envio da mesma rodada: ver `envios-em-andamento.ts`.
+  const enviosEmAndamento = criarEnviosEmAndamento();
   const rawTools: ToolSet = {
     get_lead_context: tool({
       ...AGENT_TOOL_DEFS.get_lead_context,
@@ -4647,6 +4650,8 @@ async function executarTurnoDoAgente(
     request_human_handoff: tool({
       ...AGENT_TOOL_DEFS.request_human_handoff,
       execute: async (raw) => {
+        // Antes de tudo: é o `seq` depois desta espera que diz se o modelo já avisou.
+        await enviosEmAndamento.esperar();
         passouParaAEquipe = true;
         // A conversa vai para a equipe: o robô não fala mais neste turno. O aviso
         // do piso logo abaixo sai pelo canal SEM passar pelos `send` que param a
@@ -4787,6 +4792,15 @@ async function executarTurnoDoAgente(
         }
       },
     });
+  }
+
+  const envioDoModelo = rawTools.send_message;
+  if (envioDoModelo?.execute) {
+    const executarEnvio = envioDoModelo.execute;
+    rawTools.send_message = {
+      ...envioDoModelo,
+      execute: (entrada, opcoes) => enviosEmAndamento.acompanhar(executarEnvio(entrada, opcoes)),
+    } as typeof envioDoModelo;
   }
 
   // Fase 2B: a tela pode DESLIGAR a tool de handoff do modelo (a detecção
