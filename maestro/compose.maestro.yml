@@ -12,5 +12,12 @@ services:
     ports:
       - "127.0.0.1:${MAESTRO_APP_PORT:-3100}:3000"
 
+  # O padrão de 15 s economizava a cota de tráfego do plano grátis do Supabase e
+  # atrasava a primeira resposta da IA em até 15 s. Com o plano Pro, vale o ritmo
+  # do intervalo normal de 2 s.
+  worker:
+    environment:
+      CRM_DRAIN_IDLE_INTERVAL_MS: "2000"
+
   caddy:
     profiles: ["caddy-nao-usado-com-proxy-do-host"]
