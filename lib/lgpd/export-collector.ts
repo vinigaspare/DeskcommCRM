@@ -594,6 +594,64 @@ export interface ContactTouchRow {
   site_de_origem: string | null;
 }
 
+/** Mensagem que a equipe agendou para o titular (Nautilus 9931). */
+export interface MensagemAgendadaRow {
+  body: string;
+  send_at: string;
+  status: string;
+  sent_at: string | null;
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+  created_at: string;
+}
+
+/** Automação parada num passo "esperar": o evento dele que a disparou, como foi recebido. */
+export interface AutomacaoEmEsperaRow {
+  evento: string | null;
+  dados_do_evento: unknown;
+  status: string;
+  retomar_em: string;
+  created_at: string;
+}
+
+/** Comentário do titular num post da conta. O id do comentário e o do autor não vão. */
+export interface ComentarioDoInstagramRow {
+  autor_usuario: string | null;
+  texto: string;
+  comentado_em: string;
+  resposta_publica_em: string | null;
+  resposta_privada_em: string | null;
+}
+
+export interface CliqueEmLinkRow {
+  url: string;
+  clicado_em: string;
+}
+
+/** A pesquisa de satisfação: a nota dele, sem o atendente e sem o erro do canal. */
+export interface PesquisaDeSatisfacaoRow {
+  status: string;
+  score: number | null;
+  sent_at: string;
+  answered_at: string | null;
+}
+
+export interface RecuperacaoDeNegocioRow {
+  passo: number;
+  situacao: string;
+  motivo_do_fim: string | null;
+  perdido_em: string;
+  ultimo_toque_em: string | null;
+  ultimo_canal: string | null;
+  criada_em: string;
+}
+
+/** O navegador dele no chat do site. O hash é credencial e nunca é lido aqui. */
+export interface VisitaAoChatDoSiteRow {
+  created_at: string;
+  last_seen_at: string;
+}
+
 /** O clique do titular numa página de captura (Google ou Meta), casado ao contato. */
 export interface CliqueDePaginaRow {
   plataforma: "google_ads" | "meta_ads";
@@ -781,6 +839,17 @@ export interface ExportPayload {
   meta_ctwa_click_dispatches?: MetaCtwaClickRow[];
   contact_touches?: ContactTouchRow[];
   cliques_de_pagina?: CliqueDePaginaRow[];
+  /**
+   * O que a 9931 passou a limpar na anonimização. Ausentes quando vazios, para
+   * preservar a cópia anterior de quem não tem nada nelas.
+   */
+  mensagens_agendadas?: MensagemAgendadaRow[];
+  automacoes_em_espera?: AutomacaoEmEsperaRow[];
+  comentarios_do_instagram?: ComentarioDoInstagramRow[];
+  cliques_em_links?: CliqueEmLinkRow[];
+  pesquisas_de_satisfacao?: PesquisaDeSatisfacaoRow[];
+  recuperacoes_de_negocio?: RecuperacaoDeNegocioRow[];
+  visitas_ao_chat_do_site?: VisitaAoChatDoSiteRow[];
   /**
    * Casos, linha do tempo do caso e demandas (migration 0280).
    *
@@ -2029,6 +2098,117 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     }
   }
 
+  // O que a anonimização limpa (Nautilus 9931), o acesso entrega. Cada consulta
+  // escolhe as colunas: nada de atendente, erro do canal, id externo ou hash.
+  const mensagens_agendadas: MensagemAgendadaRow[] = [];
+  const automacoes_em_espera: AutomacaoEmEsperaRow[] = [];
+  const comentarios_do_instagram: ComentarioDoInstagramRow[] = [];
+  const cliques_em_links: CliqueEmLinkRow[] = [];
+  const pesquisas_de_satisfacao: PesquisaDeSatisfacaoRow[] = [];
+  const recuperacoes_de_negocio: RecuperacaoDeNegocioRow[] = [];
+  const visitas_ao_chat_do_site: VisitaAoChatDoSiteRow[] = [];
+  if (contactId) {
+    const todasAsPaginas = async <T>(
+      ler: (de: number, ate: number) => PromiseLike<{ data: unknown; error: unknown }>,
+    ): Promise<T[]> => {
+      const linhas: T[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await ler(offset, offset + 499);
+        if (error) throw error;
+        const pagina = (data ?? []) as T[];
+        linhas.push(...pagina);
+        if (pagina.length < 500) return linhas;
+      }
+    };
+    mensagens_agendadas.push(
+      ...(await todasAsPaginas<MensagemAgendadaRow>((de, ate) =>
+        admin
+          .from("scheduled_messages")
+          .select("body, send_at, status, sent_at, cancelled_at, cancel_reason, created_at")
+          .eq("organization_id", organizationId)
+          .eq("contact_id", contactId)
+          .order("id")
+          .range(de, ate),
+      )),
+    );
+    const esperas = await todasAsPaginas<{
+      evento: { event_type?: string; payload?: unknown } | null;
+      status: string;
+      retomar_em: string;
+      created_at: string;
+    }>((de, ate) =>
+      admin
+        .from("automation_rule_waits")
+        .select("evento, status, retomar_em, created_at")
+        .eq("organization_id", organizationId)
+        .eq("contact_id", contactId)
+        .order("id")
+        .range(de, ate),
+    );
+    automacoes_em_espera.push(
+      ...esperas.map(({ evento, ...resto }) => ({
+        evento: evento?.event_type ?? null,
+        dados_do_evento: evento?.payload ?? {},
+        ...resto,
+      })),
+    );
+    comentarios_do_instagram.push(
+      ...(await todasAsPaginas<ComentarioDoInstagramRow>((de, ate) =>
+        admin
+          .from("instagram_comentarios")
+          .select("autor_usuario, texto, comentado_em, resposta_publica_em, resposta_privada_em")
+          .eq("organization_id", organizationId)
+          .eq("contact_id", contactId)
+          .order("id")
+          .range(de, ate),
+      )),
+    );
+    cliques_em_links.push(
+      ...(await todasAsPaginas<CliqueEmLinkRow>((de, ate) =>
+        admin
+          .from("cliques_em_links")
+          .select("url, clicado_em")
+          .eq("organization_id", organizationId)
+          .eq("contact_id", contactId)
+          .order("id")
+          .range(de, ate),
+      )),
+    );
+    pesquisas_de_satisfacao.push(
+      ...(await todasAsPaginas<PesquisaDeSatisfacaoRow>((de, ate) =>
+        admin
+          .from("csat_surveys")
+          .select("status, score, sent_at, answered_at")
+          .eq("organization_id", organizationId)
+          .eq("contact_id", contactId)
+          .order("id")
+          .range(de, ate),
+      )),
+    );
+    recuperacoes_de_negocio.push(
+      ...(await todasAsPaginas<RecuperacaoDeNegocioRow>((de, ate) =>
+        admin
+          .from("lead_recoveries")
+          .select("passo, situacao, motivo_do_fim, perdido_em, ultimo_toque_em, ultimo_canal, criada_em")
+          .eq("organization_id", organizationId)
+          .eq("contact_id", contactId)
+          .order("id")
+          .range(de, ate),
+      )),
+    );
+    visitas_ao_chat_do_site.push(
+      ...(await todasAsPaginas<VisitaAoChatDoSiteRow>((de, ate) =>
+        admin
+          .from("site_chat_visitors")
+          .select("created_at, last_seen_at")
+          .eq("organization_id", organizationId)
+          .eq("contact_id", contactId)
+          .order("id")
+          .range(de, ate),
+      )),
+    );
+  }
+
   // Os toques (Nautilus 9918) também ligam o titular aos anúncios em que clicou;
   // a anonimização os apaga, o acesso os entrega.
   const contact_touches: ContactTouchRow[] = [];
@@ -2577,6 +2757,13 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     ...(meta_ctwa_click_dispatches.length > 0 ? { meta_ctwa_click_dispatches } : {}),
     ...(contact_touches.length > 0 ? { contact_touches } : {}),
     ...(cliques_de_pagina.length > 0 ? { cliques_de_pagina } : {}),
+    ...(mensagens_agendadas.length > 0 ? { mensagens_agendadas } : {}),
+    ...(automacoes_em_espera.length > 0 ? { automacoes_em_espera } : {}),
+    ...(comentarios_do_instagram.length > 0 ? { comentarios_do_instagram } : {}),
+    ...(cliques_em_links.length > 0 ? { cliques_em_links } : {}),
+    ...(pesquisas_de_satisfacao.length > 0 ? { pesquisas_de_satisfacao } : {}),
+    ...(recuperacoes_de_negocio.length > 0 ? { recuperacoes_de_negocio } : {}),
+    ...(visitas_ao_chat_do_site.length > 0 ? { visitas_ao_chat_do_site } : {}),
     cases,
     case_events,
     demandas,

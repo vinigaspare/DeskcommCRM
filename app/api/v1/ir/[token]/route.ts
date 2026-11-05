@@ -17,7 +17,19 @@ export const runtime = "nodejs";
 export async function GET(_req: Request, { params }: { params: Promise<{ token: string }> }): Promise<Response> {
   const carga = lerTokenDoLink((await params).token);
   if (!carga) return new Response("link inválido", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
-  const { data, error } = await createAdminClient()
+  const admin = createAdminClient();
+  // O link antigo de quem foi anonimizado ainda abre, mas o clique não volta a
+  // ligar a pessoa ao contato, e sem código o cadastro da página não se junta a ele.
+  const { data: contato } = await admin
+    .from("contacts")
+    .select("is_anonymized")
+    .eq("organization_id", carga.o)
+    .eq("id", carga.c)
+    .maybeSingle();
+  if ((contato as { is_anonymized?: boolean } | null)?.is_anonymized === true) {
+    return new Response(null, { status: 302, headers: { Location: carga.u, "Cache-Control": "no-store" } });
+  }
+  const { data, error } = await admin
     .from("cliques_em_links")
     .insert({
       organization_id: carga.o,

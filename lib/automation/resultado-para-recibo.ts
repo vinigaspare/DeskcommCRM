@@ -29,6 +29,7 @@ const CODIGOS_DAS_ACOES = new Set([
   "config_invalida",
   "consent_declined",
   "contato_pessoal",
+  "contato_anonimizado",
   "contact_blocked",
   "continuacao_exige_outro_funil",
   "cross_pipeline_move_not_allowed",

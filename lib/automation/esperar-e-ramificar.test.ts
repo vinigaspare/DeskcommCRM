@@ -516,6 +516,18 @@ describe("a rodada das esperas", () => {
     expect(tabelas.automation_rule_waits![0]!.status).toBe("concluida");
   });
 
+  it("contato anonimizado durante a espera: nada roda, mesmo com o payload zerado", async () => {
+    const { rodarEsperas } = await import("./esperas");
+    const { tabelas, admin } = montar(true);
+    tabelas.contacts![0]!.is_anonymized = true;
+    const r = await rodarEsperas(admin, { agora: AGORA });
+    expect(r.canceladas).toBe(1);
+    expect(executados).toEqual([]);
+    expect(tabelas.automation_rule_waits![0]).toMatchObject({ status: "cancelada", motivo: "contato_anonimizado" });
+    const results = tabelas.automation_rule_runs![0]!.actions_result as ActionResultDetail[];
+    expect(results[1]).toMatchObject({ type: "esperar", status: "skipped", error: "contato_anonimizado" });
+  });
+
   it("regra desligada durante a espera: nada roda e a Atividade diz por quê", async () => {
     const { rodarEsperas } = await import("./esperas");
     const { tabelas, admin } = montar(false);

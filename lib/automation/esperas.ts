@@ -55,7 +55,12 @@ export interface ResultadoDaRodadaDeEsperas {
   erros: string[];
 }
 
-type MotivoDoCancelamento = "regra_desligada" | "empresa_parada" | "contato_pessoal" | "execucao_interrompida";
+type MotivoDoCancelamento =
+  | "regra_desligada"
+  | "empresa_parada"
+  | "contato_pessoal"
+  | "contato_anonimizado"
+  | "execucao_interrompida";
 
 export async function rodarEsperas(
   admin: SupabaseClient,
@@ -202,6 +207,21 @@ async function retomar(
   if (!r || !r.is_active) {
     await encerrar(admin, linha, "cancelada", "regra_desligada");
     return "cancelada";
+  }
+
+  // Pelo id da linha, antes do contexto: a anonimização zera o payload do evento,
+  // e há evento que só acha o contato por ele.
+  if (linha.contact_id) {
+    const { data: contato } = await admin
+      .from("contacts")
+      .select("is_anonymized")
+      .eq("organization_id", linha.organization_id)
+      .eq("id", linha.contact_id)
+      .maybeSingle();
+    if ((contato as { is_anonymized?: boolean } | null)?.is_anonymized === true) {
+      await encerrar(admin, linha, "cancelada", "contato_anonimizado");
+      return "cancelada";
+    }
   }
 
   const caminho = caminhoDaChave(linha.caminho);

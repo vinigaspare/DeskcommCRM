@@ -199,6 +199,7 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
   regra_desligada: "A automação foi pausada ou apagada durante a espera, então os passos seguintes não rodaram.",
   empresa_parada: "A empresa estava parada quando a espera terminou, então os passos seguintes não rodaram.",
   contato_pessoal: "O contato foi marcado como pessoal durante a espera, então os passos seguintes não rodaram.",
+  contato_anonimizado: "O contato foi anonimizado durante a espera, então os passos seguintes não rodaram.",
   execucao_interrompida:
     "A continuação foi interrompida no meio. Para não mandar nada repetido, os passos seguintes não rodaram de novo.",
   // #1528 — o motor pula atribuir/mover nos gatilhos do trigger (laço).
