@@ -178,7 +178,9 @@ it("⛔ compromisso PRESENCIAL: a mensagem SAI, e não fala de link", async () =
   expect(textos, "nada saiu — o worker bloqueou por falta de link").toHaveLength(1);
   expect(textos[0]).not.toMatch(/meet\.google\.com/i);
   expect(textos[0]).not.toMatch(/link/i);
-  expect(textos[0]).toMatch(/America\/Sao_Paulo/);
+  // O fuso em nome IANA só aparece quando não é o de Brasília (lib/agenda/texto-do-compromisso.ts).
+  expect(textos[0]).toMatch(/às \d{2}:\d{2}/);
+  expect(textos[0]).not.toContain("America/Sao_Paulo");
   expect(
     (await pool.query("select meeting_delivery->>'state' s from calendar_appointments where id=$1", [f.id])).rows[0].s,
   ).toBe("sent");

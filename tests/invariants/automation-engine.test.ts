@@ -418,7 +418,9 @@ describe("runAutomationForEvent — motor de regras (Task 8)", () => {
     const runs = runsForRule(R6);
     expect(runs.length).toBe(1);
     expect(runs[0]!.status).toBe("failed");
-    expect(runs[0]!.actions_result).toEqual([{ type: "nope", status: "failed", error: "unknown_action" }]);
+    expect(runs[0]!.actions_result).toEqual([
+      { type: "nope", status: "failed", error: "unknown_action", detail: { caminho: "0" } },
+    ]);
   });
 
   it("entity_kind mismatch (trigger legado fn_emit_event_on_lead_change, entity_kind='lead'): skip, zero runs", async () => {

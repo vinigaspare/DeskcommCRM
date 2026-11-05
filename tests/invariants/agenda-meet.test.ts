@@ -669,7 +669,9 @@ it("entrega real controlada: fila→gates→ledger→handler→HTTP; replay não
     expect(state.meeting_delivery.state, JSON.stringify(db.errors)).toBe("sent");
     expect(bodies).toHaveLength(1);
     expect(bodies[0]!.text).toContain("https://meet.google.com/abc-defg-hij");
-    expect(bodies[0]!.text).toContain("America/Sao_Paulo");
+    // O fuso em nome IANA só aparece quando não é o de Brasília (lib/agenda/texto-do-compromisso.ts).
+    expect(bodies[0]!.text).toMatch(/às \d{2}:\d{2}/);
+    expect(bodies[0]!.text).not.toContain("America/Sao_Paulo");
     const messages = (
       await pool.query("select * from messages where organization_id=$1 and contact_id=$2", [
         f.org,
