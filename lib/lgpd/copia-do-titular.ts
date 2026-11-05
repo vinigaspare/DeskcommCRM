@@ -115,6 +115,13 @@ export const O_QUE_FICA = {
     "os cliques dele em anúncios que levaram a uma página de captura, com os identificadores do clique",
   contact_touches:
     "cada chegada dele: por qual canal e campanha, a página de entrada e os identificadores de clique",
+  mensagens_agendadas: "as mensagens que a equipe agendou para ele, e se saíram",
+  automacoes_em_espera: "as automações paradas num passo de espera, com o evento dele que as disparou",
+  comentarios_do_instagram: "os comentários dele nos posts da conta, e quando foram respondidos",
+  cliques_em_links: "os links de automação em que ele tocou, e quando",
+  pesquisas_de_satisfacao: "as notas que ele deu ao atendimento",
+  recuperacoes_de_negocio: "as tentativas de retomar um negócio perdido dele: passo, canal e como terminaram",
+  visitas_ao_chat_do_site: "quando ele começou a usar o chat do site e quando foi visto por último",
   cases:
     "que o atendimento dele parou e foi para a equipe: quando, por qual caminho e como terminou (o texto que a IA digitou ao abrir sai: `CAMPOS_DA_EQUIPE`)",
   case_events:

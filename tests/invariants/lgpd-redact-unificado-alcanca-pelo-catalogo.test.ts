@@ -280,7 +280,7 @@ const DECISOES: Record<string, Decisao> = {
   webhook_lead_captures: {
     decidida: "redigir",
     caminho: "gatilho",
-    razao: "0174: captured_name/captured_email/captured_phone (o payload cru de captação) zerados por gatilho — a entrada na dívida do invariante irmão é o aviso de que este instrumento não lia gatilho.",
+    razao: "0174: captured_name/captured_email/captured_phone (o payload cru de captação) zerados por gatilho.",
   },
   ai_agent_runs: {
     decidida: "redigir",
@@ -290,7 +290,7 @@ const DECISOES: Record<string, Decisao> = {
   lead_notes: {
     decidida: "redigir",
     caminho: "gatilho",
-    razao: "DÍVIDA PARCIAL QUITADA na 0494 (#1964): headline/body são texto livre do agente SOBRE a pessoa (e embedding é derivado dele). A virada de is_anonymized redige os dois (→ `(anonimizado)`, `embedding` → null) pelo gatilho fn_redigir_conversas_ao_anonimizar — a mesma porta da 0391 e a mesma régua que a app usava em lib/lgpd/cascata.ts passo 5. O irmão (lgpd-cascata-alcanca-quem-guarda-pessoa) mantém a entrada na dívida porque o instrumento dele só lê fn_lgpd_cascade_redact_contact + trg_reply_redact, não este gatilho — a dívida lá sai no dia em que aquele instrumento derivar também os gatilhos de contacts, no desenho da 0391.",
+    razao: "DÍVIDA PARCIAL QUITADA na 0494 (#1964): headline/body são texto livre do agente SOBRE a pessoa (e embedding é derivado dele). A virada de is_anonymized redige os dois (→ `(anonimizado)`, `embedding` → null) pelo gatilho fn_redigir_conversas_ao_anonimizar — a mesma porta da 0391 e a mesma régua que a app usava em lib/lgpd/cascata.ts passo 5.",
   },
   lead_state: {
     decidida: "redigir",
@@ -316,6 +316,36 @@ const DECISOES: Record<string, Decisao> = {
     decidida: "redigir",
     caminho: "gatilho",
     razao: "Doc 199 (pergunta 2 = A): ctwa_clid liga a pessoa ao anúncio em que clicou na Meta; fn_apaga_cliques_ctwa_de_contato_anonimizado (0806) APAGA as linhas do contato na virada de is_anonymized. Custo aceito: clique antigo reenviado pela Meta seria contado de novo.",
+  },
+  scheduled_messages: {
+    decidida: "redigir",
+    caminho: "gatilho",
+    razao: "Nautilus 9931: body é o texto que o atendente escreveu para a pessoa. Na virada de is_anonymized, fn_redige_rastros_de_contato_anonimizado troca o body, zera error_message e cancela a pendente com o motivo contato_anonimizado. A linha fica.",
+  },
+  automation_rule_waits: {
+    decidida: "redigir",
+    caminho: "gatilho",
+    razao: "Nautilus 9931: evento guarda o payload cru (no Instagram, texto, usuário e id da pessoa); payload e metadata são zerados na virada, e ids e passos da regra ficam. A rodada cron/automation-waits cancela a espera com o motivo contato_anonimizado, pelo id do contato da linha.",
+  },
+  instagram_comentarios: {
+    decidida: "redigir",
+    caminho: "gatilho",
+    razao: "Nautilus 9931: texto, usuário, id do autor e id do comentário público são da pessoa; as linhas do contato são APAGADAS na virada. Custo aceito: reenvio da Meta do mesmo comentário conta como novo, o mesmo custo do Doc 199 para os cliques.",
+  },
+  cliques_em_links: {
+    decidida: "redigir",
+    caminho: "gatilho",
+    razao: "Nautilus 9931: liga a pessoa ao link em que tocou, como google_ads_click_refs; as linhas do contato são APAGADAS na virada. O total de cliques por regra se perde, e nenhuma tela o mostra. A rota /api/v1/ir não grava clique novo de contato anonimizado.",
+  },
+  site_chat_visitors: {
+    decidida: "redigir",
+    caminho: "gatilho",
+    razao: "Nautilus 9931: o hash é a credencial do navegador da pessoa para ler e escrever na conversa, e deixá-lo gravaria texto novo na ficha anonimizada. As linhas do contato são APAGADAS na virada; o widget recebe 401 e recomeça como visitante novo.",
+  },
+  csat_surveys: {
+    decidida: "redigir",
+    caminho: "gatilho",
+    razao: "Nautilus 9931: só error_message é zerado na virada, porque o erro do canal pode trazer o destinatário (mesmo motivo da 0292). Nota, status e atendente ficam: não identificam a pessoa e são o relatório do atendimento. O que ela respondeu mora em messages, que a cascata redige.",
   },
   // ── manter: a linha e o conteúdo ficam, por decisão ───────────────────────
   automation_rule_contact_claims: {
@@ -355,6 +385,10 @@ const DECISOES: Record<string, Decisao> = {
   loyalty_ledger: {
     decidida: "manter",
     razao: "Extrato de pontos (quantidade, reason em vocabulário, idempotency_key): dado do PROGRAMA de fidelidade, e o histórico de saldo precisa fechar. A pessoa por trás já está anônima na cascata.",
+  },
+  lead_recoveries: {
+    decidida: "manter",
+    razao: "Agenda do negócio perdido (passo, datas, canal e motivo em vocabulário), sem texto da pessoa; é a trilha do que a recuperação fez. A virada de is_anonymized só ENCERRA a agenda ativa (parada, contato_anonimizado) pelo gatilho da 9931, no mesmo desenho de followup_enrollments.",
   },
   send_ledger: {
     decidida: "manter",

@@ -13569,6 +13569,7 @@ export const DICIONARIO: Traducoes = {
   "No máximo três ramificações uma dentro da outra.": { es: "Como máximo tres ramificaciones una dentro de otra." },
   "A automação foi pausada ou apagada durante a espera, então os passos seguintes não rodaram.": { es: "La automatización fue pausada o eliminada durante la espera, así que los pasos siguientes no se ejecutaron." },
   "A empresa estava parada quando a espera terminou, então os passos seguintes não rodaram.": { es: "La empresa estaba detenida cuando terminó la espera, así que los pasos siguientes no se ejecutaron." },
+  "O contato foi anonimizado durante a espera, então os passos seguintes não rodaram.": { es: "El contacto fue anonimizado durante la espera, así que los pasos siguientes no se ejecutaron." },
   "O contato foi marcado como pessoal durante a espera, então os passos seguintes não rodaram.": { es: "El contacto fue marcado como personal durante la espera, así que los pasos siguientes no se ejecutaron." },
   "A continuação foi interrompida no meio. Para não mandar nada repetido, os passos seguintes não rodaram de novo.": { es: "La continuación se interrumpió a la mitad. Para no enviar nada repetido, los pasos siguientes no se ejecutaron de nuevo." },
   "O cliente respondeu desde o começo da automação": { es: "El cliente respondió desde el inicio de la automatización" },
