@@ -124,11 +124,11 @@ function privilegiosDe(papel: string, tabela: string): string[] {
     .filter(Boolean);
 }
 
-/** Policies da tabela, como `nome:comando`, com o comando em letra por extenso. */
+/** Policies permissivas da tabela, como `nome:comando`, com o comando em letra por extenso. */
 function policiesDe(tabela: string): string[] {
   return sql(`
     select coalesce(string_agg(policyname || ':' || cmd, ',' order by policyname), '')
-      from pg_policies where schemaname = 'public' and tablename = '${tabela}';
+      from pg_policies where schemaname = 'public' and tablename = '${tabela}' and permissive = 'PERMISSIVE';
   `)
     .trim()
     .split(",")

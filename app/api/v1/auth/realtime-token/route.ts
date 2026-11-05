@@ -26,6 +26,7 @@ import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 
 import { ok, fail } from "@/lib/api/wrappers";
+import { mfaEmDivida } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,12 @@ export async function GET(_req: NextRequest): Promise<Response> {
   } = await supabase.auth.getUser();
   if (authErr || !user) {
     return fail("unauthenticated", "Auth required.", 401, { requestId, headers: NO_STORE });
+  }
+
+  // Sessão sem a prova do fator não recebe o token: o Realtime aplicaria a RLS,
+  // mas o token serve também para falar direto com a REST.
+  if (await mfaEmDivida()) {
+    return fail("mfa_required", "Confirme o segundo fator para continuar.", 403, { requestId, headers: NO_STORE });
   }
 
   // getSession() aqui NÃO autentica (o getUser acima já autenticou): serve só

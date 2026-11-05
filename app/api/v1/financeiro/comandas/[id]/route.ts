@@ -116,8 +116,16 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
     mudanca.cancelled_at = new Date().toISOString();
   }
 
-  const { error } = await supabase.from("sales").update(mudanca).eq("id", id);
+  // `status = open` aqui fecha a corrida entre a leitura acima e este update.
+  const { data: alterada, error } = await supabase
+    .from("sales")
+    .update(mudanca)
+    .eq("id", id)
+    .eq("status", "open")
+    .select("id")
+    .maybeSingle();
   if (error) return fail("internal_error", error.message, 500, { requestId });
+  if (!alterada) return fail("conflict", "A comanda mudou. Recarregue e tente de novo.", 409, { requestId });
 
   // ⚠️ NUNCA espalhe o corpo lido aqui. `lib/audit` grava `metadata` CRU em
   // `api_audit_log`, sem sanitizador, com retenção de anos — e a cascata de

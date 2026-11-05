@@ -181,26 +181,14 @@ describe("0150 — o segredo cifrado some da superfície do browser", () => {
 const DIVIDA_RBAC_CONHECIDA = new Set([
   "agent_cases", "agent_inbox_items", "ai_agent_runs",
   "ai_invocations", "ai_router_decisions",
-  "before_send_traces", "channel_knobs", "channel_session_health", "channel_session_warmup",
-  "contact_field_proposals", "contacts", "crm_lead_reactivations", "crm_lead_risk_states",
-  "crm_lead_scores", "cron_jobs", "demanda_conversas", "demandas",
-  "disclosure_template_pointers", "disclosure_template_versions",
-  "flywheel_distiller_proposals", "flywheel_judge_verdicts",
+  "before_send_traces", "channel_session_warmup",
+  "contact_field_proposals", "crm_lead_reactivations", "crm_lead_risk_states",
+  "crm_lead_scores", "cron_jobs", "demanda_conversas", "flywheel_distiller_proposals", "flywheel_judge_verdicts",
   "followup_enrollments", "followup_flow_pointers",
   "idempotency_keys", "incidents", "job_queue", "judge_alignment_pool", "knowledge_searches",
-  "lead_checkpoints", "lead_notes", "lead_state", "lead_state_transitions", "llm_calls",
-  "meta_templates", "metrics", "nuvemshop_products", "orders", "org_memory_entries",
-  "org_memory_pointers", "org_memory_versions", "organizations", "outbound_copies",
-  "pacing_ledger",
-  // phone_numbers (SIP module, #677): a leitura/escrita e org-scoped, mas o
-  // segundo eixo (so agent+ resolve numero, so manager+ configura roteamento)
-  // ainda nao tem par de casos provando papel de baixo barrado. Divida
-  // herdada de antes desta varredura existir, nao introduzida agora.
-  "phone_numbers", "playbook_pointers", "playbook_versions", "promise_table_pointers",
-  "promise_table_versions", "reentry_knob_pointers", "reentry_knob_versions",
-  "reentry_template_pointers", "reentry_template_versions", "send_ledger",
-  "skill_activations", "skill_pointers", "skill_versions", "storage_redaction_queue",
-  "user_recovery_codes",
+  "lead_state", "lead_state_transitions", "meta_templates", "metrics", "nuvemshop_products", "orders", "organizations", // phone_numbers (SIP module, #677): a leitura/escrita e org-scoped, mas o
+  "reentry_knob_pointers", "reentry_knob_versions",
+  "reentry_template_pointers", "reentry_template_versions", "skill_activations", "user_recovery_codes",
 ]);
 
 describe("0150 — a dívida de RBAC não cresce", () => {
@@ -220,7 +208,7 @@ describe("0150 — a dívida de RBAC não cresce", () => {
       select coalesce(string_agg(distinct tablename, ','), '') from pg_policies
        where schemaname = 'public'
          and tablename in (${corrigidas.map((t) => `'${t}'`).join(",")})
-         and cmd = 'ALL'
+         and cmd = 'ALL' and permissive = 'PERMISSIVE'
          and (coalesce(qual, '') || coalesce(with_check, '')) not like '%role_at_least%';
     `);
     expect(semRole.trim()).toBe("");
@@ -230,7 +218,7 @@ describe("0150 — a dívida de RBAC não cresce", () => {
     const atuais = sql(`
       select coalesce(string_agg(distinct tablename, ',' order by tablename), '') from pg_policies
        where schemaname = 'public'
-         and cmd = 'ALL'
+         and cmd = 'ALL' and permissive = 'PERMISSIVE'
          and (coalesce(qual, '') || coalesce(with_check, '')) not like '%role_at_least%';
     `)
       .trim()

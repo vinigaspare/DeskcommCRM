@@ -84,10 +84,12 @@ describe("catalog_products — a leitura não avalia a regra de escrita", () => 
     expect(plano).not.toContain("fn_is_platform_admin_full");
   });
 
-  it("nenhuma policy além da de leitura vale para SELECT", () => {
+  // Só as permissivas: a restritiva `mfa_provada` (9927) vale para todo comando e
+  // não é regra de escrita.
+  it("nenhuma policy permissiva além da de leitura vale para SELECT", () => {
     const n = noBanco(`
       select count(*) from pg_policies
-       where schemaname = 'public' and tablename = 'catalog_products'
+       where schemaname = 'public' and tablename = 'catalog_products' and permissive = 'PERMISSIVE'
          and cmd in ('ALL', 'SELECT') and policyname <> 'catalog_products_select';
     `);
     expect(n).toBe("0");

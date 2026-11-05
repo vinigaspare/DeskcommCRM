@@ -16220,6 +16220,7 @@ export type Database = {
       };
       fn_honorarios_provisionar: { Args: Record<PropertyKey, never>; Returns: undefined };
       fn_is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      fn_tem_papel_de_plataforma: { Args: Record<PropertyKey, never>; Returns: boolean };
       fn_is_platform_admin_full: { Args: Record<PropertyKey, never>; Returns: boolean };
       fn_lead_adicionar_etiquetas: {
         Args: { p_etiquetas: string[]; p_lead: string; p_org: string };

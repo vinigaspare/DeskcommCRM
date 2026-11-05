@@ -30,12 +30,11 @@
  *    guarda de vacuidade (contagem > 0).
  * 2. CONSISTÊNCIA: o conjunto de `support_write_*` de `public` com UMA aplicação é
  *    igual ao de DUAS.
- * 3. COMPORTAMENTO, na tabela do escopo criada por último. Ela é escolhida pelo
- *    catálogo, nunca por nome: maior `pg_class.oid` entre as tabelas que a regra
- *    alcança, em que `authenticated` pode inserir, alterar e apagar, e que aceitam
- *    uma linha só com `organization_id` (nenhuma outra coluna NOT NULL sem default)
- *    e que tem ao menos um caminho permissivo de insert que não exige papel
- *    (`fn_role_at_least`).
+ * 3. COMPORTAMENTO, numa cobaia criada dentro do próprio caso, depois do baseline:
+ *    só `organization_id` obrigatório e policy permissiva sem exigência de papel,
+ *    para a trava ser a única coisa que pode recusar. `fn_aplicar_travas_de_suporte()`
+ *    a alcança pelo catálogo. Até a 9928 a cobaia saía do catálogo, e a única tabela
+ *    real nessa forma era `contacts`, que passou a exigir papel.
  *    A sessão de suporte em modo somente leitura não insere, não altera e não apaga;
  *    a mesma sessão, o mesmo ator e a mesma tabela em modo completo fazem os três.
  *    A única variável entre os dois lados é o modo.
@@ -98,38 +97,7 @@ const CONJUNTO_DE_TRAVAS = `
     from pg_policy p join pg_class c on c.oid = p.polrelid join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and p.polname like 'support_write\\_%';`;
 
-/**
- * A tabela do escopo criada por último (maior `pg_class.oid`) que aceita uma linha
- * só com `organization_id` e que `authenticated` pode inserir, alterar e apagar.
- * Devolve o nome já citado (`quote_ident`), ou vazio se não houver nenhuma.
- */
-const TABELA_CRIADA_POR_ULTIMO = `
-  with alvo as (${REGRA(true)})
-  select quote_ident(alvo.relname) from alvo
-   where has_table_privilege('authenticated', alvo.oid, 'insert')
-     and has_table_privilege('authenticated', alvo.oid, 'update')
-     and has_table_privilege('authenticated', alvo.oid, 'delete')
-     and exists (select 1 from pg_attribute a
-                  where a.attrelid = alvo.oid and a.attname = 'organization_id' and not a.attisdropped)
-     and not exists (select 1 from pg_attribute a
-                      where a.attrelid = alvo.oid and a.attnum > 0 and not a.attisdropped
-                        and a.attnotnull and not a.atthasdef and a.attidentity = '' and a.attgenerated = ''
-                        and a.attname <> 'organization_id')
-     -- A precondição do caso de INSERT: a TRAVA tem de ser a única coisa que
-     -- pode recusar. Em support_readonly o ator é 'viewer' (fn_user_role_in_org);
-     -- numa tabela em que TODA policy PERMISSIVA de insert exige papel
-     -- (fn_role_at_least), a recusa viria do papel e o caso mediria a recusa
-     -- errada. Por isso a cobaia precisa de ao menos UM caminho permissivo de
-     -- insert sem papel (permissivas se somam por OR). As tabelas só com papel
-     -- seguem medidas pelo catálogo acima (as três travas presentes); só não
-     -- servem de cobaia aqui. (Achado com a 0448, a primeira tabela assim a ser
-     -- a última criada.)
-     and exists (select 1 from pg_policy p
-                  where p.polrelid = alvo.oid and p.polpermissive and p.polcmd in ('a', '*')
-                    and coalesce(pg_get_expr(p.polwithcheck, p.polrelid), pg_get_expr(p.polqual, p.polrelid), '')
-                        not like '%fn_role_at_least(%')
-   order by alvo.oid desc
-   limit 1;`;
+const COBAIA = "public.cobaia_trava_de_suporte";
 
 beforeAll(() => {
   // DROP/CREATE DATABASE não rodam em bloco de transação: `-f -` manda statement a statement.
@@ -208,24 +176,19 @@ describe("travas do modo somente leitura do suporte — baseline aplicado UMA ve
     const orgA = "f2740000-0000-4000-8000-000000000004";
     const orgB = "f2740000-0000-4000-8000-000000000005";
 
-    let tabelaMemo: string | undefined;
-    /** `public.<nome citado>` da tabela escolhida pelo catálogo; lança se não houver nenhuma. */
-    function tabela(): string {
-      tabelaMemo ??= psql(BANCO, TABELA_CRIADA_POR_ULTIMO);
-      if (tabelaMemo === "") {
-        throw new Error(
-          "nenhuma tabela do escopo aceita uma linha só com organization_id e é gravável por authenticated",
-        );
-      }
-      return `public.${tabelaMemo}`;
-    }
-
     const semente = `begin;
 insert into auth.users(id,email) values('${ator}','support-trava@invariant.test');
 insert into auth.sessions(id,user_id,aal) values('${sessao}','${ator}','aal1');
 insert into organizations(id,slug,display_name,legal_name) values('${orgA}','trava-a','A','A'),('${orgB}','trava-b','B','B');
 insert into user_organizations(organization_id,user_id,role,accepted_at) values('${orgA}','${ator}','admin',now());
-insert into platform_admins(user_id,granted_by,scope,mfa_required,reason) values('${ator}','${ator}','full',false,'Local test');`;
+insert into platform_admins(user_id,granted_by,scope,mfa_required,reason) values('${ator}','${ator}','full',false,'Local test');
+create table ${COBAIA} (id uuid primary key default gen_random_uuid(), organization_id uuid not null references organizations(id));
+alter table ${COBAIA} enable row level security;
+create policy cobaia_da_organizacao on ${COBAIA} for all to authenticated
+  using (organization_id in (select public.fn_user_org_ids()))
+  with check (organization_id in (select public.fn_user_org_ids()));
+grant select, insert, update, delete on table ${COBAIA} to authenticated;
+select public.fn_aplicar_travas_de_suporte();`;
 
     const entrar = (modo: "full" | "support_readonly") => `
 select fn_start_support('${ator}','${sessao}','${orgB}','${orgA}','${modo}',3600);
@@ -241,15 +204,18 @@ set local role authenticated;`;
       expect(psql(BANCO, `${semente}\n${corpo}\nrollback;\nselect 'provado';`)).toContain("provado");
     }
 
-    it("a tabela do escopo criada por último é encontrada pelo catálogo", () => {
-      expect(tabela()).toMatch(/^public\./);
-    });
+    it("a tabela criada por último recebe as três travas pelo catálogo", () =>
+      provar(`do $$ begin
+  if (select count(*) from (${TRAVA_CORRETA}) trava where trava.polrelid = '${COBAIA}'::regclass) <> 3 then
+    raise exception 'a cobaia não recebeu as três travas';
+  end if;
+end $$;`));
 
     it("modo somente leitura: insert é recusado pela trava", () =>
       provar(`${entrar("support_readonly")}
 do $$ begin
   begin
-    insert into ${tabela()}(organization_id) values ('${orgB}');
+    insert into ${COBAIA}(organization_id) values ('${orgB}');
     raise exception 'insert passou em modo somente leitura';
   exception when insufficient_privilege then
     if sqlerrm not like '%support_write_insert%' then
@@ -259,20 +225,20 @@ do $$ begin
 end $$;`));
 
     it("modo somente leitura: update e delete não alcançam a linha", () =>
-      provar(`insert into ${tabela()}(organization_id) values ('${orgB}');
-select set_config('inv.ctid', (select ctid::text from ${tabela()} where organization_id = '${orgB}'), true);
+      provar(`insert into ${COBAIA}(organization_id) values ('${orgB}');
+select set_config('inv.ctid', (select ctid::text from ${COBAIA} where organization_id = '${orgB}'), true);
 ${entrar("support_readonly")}
 do $$ declare n int; begin
-  update ${tabela()} set organization_id = organization_id where organization_id = '${orgB}';
+  update ${COBAIA} set organization_id = organization_id where organization_id = '${orgB}';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'update alcançou % linha(s) em modo somente leitura', n; end if;
-  delete from ${tabela()} where organization_id = '${orgB}';
+  delete from ${COBAIA} where organization_id = '${orgB}';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'delete alcançou % linha(s) em modo somente leitura', n; end if;
 end $$;
 reset role;
 do $$ begin
-  if (select ctid::text from ${tabela()} where organization_id = '${orgB}') is distinct from current_setting('inv.ctid') then
+  if (select ctid::text from ${COBAIA} where organization_id = '${orgB}') is distinct from current_setting('inv.ctid') then
     raise exception 'a linha mudou ou sumiu em modo somente leitura';
   end if;
 end $$;`));
@@ -280,11 +246,11 @@ end $$;`));
     it("modo completo (controle): insert, update e delete gravam na mesma tabela", () =>
       provar(`${entrar("full")}
 do $$ declare n int; begin
-  insert into ${tabela()}(organization_id) values ('${orgB}');
-  update ${tabela()} set organization_id = organization_id where organization_id = '${orgB}';
+  insert into ${COBAIA}(organization_id) values ('${orgB}');
+  update ${COBAIA} set organization_id = organization_id where organization_id = '${orgB}';
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'update em modo completo alcançou % linha(s)', n; end if;
-  delete from ${tabela()} where organization_id = '${orgB}';
+  delete from ${COBAIA} where organization_id = '${orgB}';
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'delete em modo completo alcançou % linha(s)', n; end if;
 end $$;`));

@@ -56,9 +56,9 @@ async function anonymize(client:pg.PoolClient,f:Fixture,commit=true) {
   await client.query("select public.fn_lgpd_cascade_redact_contact($1,$2,$3)",[f.org,f.contact,randomUUID()]);
   if(commit) await client.query("commit");
 }
+// Desde a 9928 a sessão não anonimiza: o UPDATE direto que resta é o da chave de serviço.
 async function anonymizeDirect(client:pg.PoolClient,f:Fixture,commit=true) {
-  await client.query("begin; set local role authenticated; set local statement_timeout='5s'");
-  await client.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({role:"authenticated",sub:f.user,aal:"aal1"})]);
+  await client.query("begin; set local role service_role; set local statement_timeout='5s'");
   const result=await client.query("update public.contacts set is_anonymized=true,anonymized_at=clock_timestamp() where id=$1 and organization_id=$2 returning id",[f.contact,f.org]);
   if(commit) await client.query("commit");
   return result.rowCount;
@@ -124,14 +124,15 @@ describe("congelamento de catálogo e anonimização em duas sessões",()=>{
 });
 
 
-describe("UPDATE direto da sessão também obedece à barreira de anonimização",()=>{
-  it("controle real: ACL/policy permitem a própria org e escondem a vizinha",async()=>{
+describe("UPDATE direto também obedece à barreira de anonimização",()=>{
+  it("controle real: a sessão é recusada na própria org e a chave de serviço anonimiza só a linha pedida",async()=>{
     const f=await fixture(),other=await fixture(),session=await pool.connect();
     try{
-      expect((await pool.query("select has_table_privilege('authenticated','public.contacts','UPDATE') as allowed")).rows[0].allowed).toBe(true);
-      expect(await anonymizeDirect(session,f,false)).toBe(1);
-      expect((await session.query("update contacts set is_anonymized=true,anonymized_at=clock_timestamp() where id=$1 returning id",[other.contact])).rowCount).toBe(0);
-      await session.query("commit");
+      await session.query("begin; set local role authenticated");
+      await session.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({role:"authenticated",sub:f.user,aal:"aal1"})]);
+      await expect(session.query("update public.contacts set is_anonymized=true,anonymized_at=clock_timestamp() where id=$1 returning id",[f.contact])).rejects.toMatchObject({message:"contacts_anonimizacao_so_pelo_servidor"});
+      await session.query("rollback");
+      expect(await anonymizeDirect(session,f)).toBe(1);
       expect((await pool.query("select is_anonymized from contacts where id=$1",[f.contact])).rows[0].is_anonymized).toBe(true);
       expect((await pool.query("select is_anonymized from contacts where id=$1",[other.contact])).rows[0].is_anonymized).toBe(false);
     }finally{await session.query("rollback");session.release();}
