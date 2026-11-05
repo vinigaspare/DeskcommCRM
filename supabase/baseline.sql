@@ -67454,8 +67454,10 @@ begin
     end loop;
     execute 'drop policy if exists sales_insert on public.sales';
     execute 'drop policy if exists sales_update on public.sales';
-    execute format('create policy sales_insert on public.sales for insert with check (%s)', v_agente);
-    execute format('create policy sales_update on public.sales for update using (%s) with check (%s)', v_agente, v_agente);
+    execute format('create policy sales_insert '
+      'on public.sales for insert with check (%s)', v_agente);
+    execute format('create policy sales_update '
+      'on public.sales for update using (%s) with check (%s)', v_agente, v_agente);
     revoke delete, truncate on table public.sales from authenticated, anon;
     drop trigger if exists trg_comanda_estado_so_pelo_servidor on public.sales;
     create trigger trg_comanda_estado_so_pelo_servidor before insert or update on public.sales
@@ -67501,6 +67503,13 @@ begin
 end $f$;
 revoke execute on function public.fn_proteger_modulo_provisionado() from public, anon, authenticated, service_role;
 
+
+-- O `update.sh` lê este arquivo linha a linha e só vê nome de regra por extenso:
+-- o `drop` dinâmico de `fn_financeiro_aplicar_papeis` não conta, e sem esta linha
+-- ele cobraria a regra aberta das demandas e tentaria recriá-la. Pela mesma razão,
+-- `sales_insert` e `sales_update` têm o nome e a tabela em linhas separadas (#1906):
+-- o `update.sh` antigo não cobra regra de tabela que só existe com o módulo.
+drop policy if exists tenant_isolation_demandas_all on public.demandas;
 
 -- ---- auditoria de segurança de 04/11/2026, funções (migration 9930) ----
 -- manifest: Tabelas que o agente e a cadeia de envio leem deixam de aceitar escrita da sessão, e mensagem, ligação, número, auditoria, fila de remoção e rascunho de proposta passam a cobrar papel ou campo do servidor. Achados de escrita por papel baixo da auditoria de 04/11/2026.
