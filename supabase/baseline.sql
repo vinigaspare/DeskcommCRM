@@ -10731,11 +10731,8 @@ create index if not exists idx_demanda_conversas_conv
 alter table public.demandas enable row level security;
 alter table public.demanda_conversas enable row level security;
 
-drop policy if exists tenant_isolation_demandas_all on public.demandas;
-create policy tenant_isolation_demandas_all on public.demandas
-  for all
-  using (organization_id in (select * from public.fn_user_org_ids()))
-  with check (organization_id in (select * from public.fn_user_org_ids()));
+-- A regra das demandas não nasce aqui: `fn_financeiro_aplicar_papeis`, no fim deste
+-- arquivo, cria as de leitura e de escrita por papel e apaga a antiga de quem ainda a tem.
 
 drop policy if exists tenant_isolation_demanda_conversas_all on public.demanda_conversas;
 create policy tenant_isolation_demanda_conversas_all on public.demanda_conversas
@@ -67405,6 +67402,7 @@ begin
 end $f$;
 revoke execute on function public.fn_item_so_em_comanda_aberta() from public, anon, authenticated;
 
+-- ---- corpo de fn_financeiro_aplicar_papeis igual ao da cadeia (migration 9933) ----
 create or replace function public.fn_financeiro_aplicar_papeis()
 returns void language plpgsql set search_path = public as $f$
 declare
@@ -67454,6 +67452,8 @@ begin
     end loop;
     execute 'drop policy if exists sales_insert on public.sales';
     execute 'drop policy if exists sales_update on public.sales';
+    -- O `update.sh` antigo lê o baseline linha a linha e cobra a regra que vê com nome e
+    -- tabela juntos (#1906). `sales` só existe com o módulo, então ficam em duas linhas.
     execute format('create policy sales_insert '
       'on public.sales for insert with check (%s)', v_agente);
     execute format('create policy sales_update '
@@ -67503,13 +67503,6 @@ begin
 end $f$;
 revoke execute on function public.fn_proteger_modulo_provisionado() from public, anon, authenticated, service_role;
 
-
--- O `update.sh` lê este arquivo linha a linha e só vê nome de regra por extenso:
--- o `drop` dinâmico de `fn_financeiro_aplicar_papeis` não conta, e sem esta linha
--- ele cobraria a regra aberta das demandas e tentaria recriá-la. Pela mesma razão,
--- `sales_insert` e `sales_update` têm o nome e a tabela em linhas separadas (#1906):
--- o `update.sh` antigo não cobra regra de tabela que só existe com o módulo.
-drop policy if exists tenant_isolation_demandas_all on public.demandas;
 
 -- ---- auditoria de segurança de 04/11/2026, funções (migration 9930) ----
 -- manifest: Tabelas que o agente e a cadeia de envio leem deixam de aceitar escrita da sessão, e mensagem, ligação, número, auditoria, fila de remoção e rascunho de proposta passam a cobrar papel ou campo do servidor. Achados de escrita por papel baixo da auditoria de 04/11/2026.
