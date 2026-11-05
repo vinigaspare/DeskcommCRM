@@ -653,7 +653,7 @@ export async function podarHistorico(
   // anti-repetição nas cópias, o último checkpoint da fronteira e o de job vivo
   // — moram no CORPO das funções, como o piso. `event_log` não entra: é o
   // livro-razão de idempotência dos gatilhos de tempo, e podá-lo reenviaria
-  // WhatsApp.
+  // WhatsApp. O dado de pessoa sai dele na anonimização (9932), sem apagar a linha.
   const telemetriaDrenada = await executarDreno(falhas, "fn_expurgar_telemetria_de_ia_vencida", () => drenar(db, "fn_expurgar_telemetria_de_ia_vencida", telemetriaDeIa.dias), zerado);
   // O traço do turno (migration 9021, issue #3201): a tabela que a 0721 passou a
   // alimentar uma vez por execução do agente e que não aparecia em poda nenhuma.

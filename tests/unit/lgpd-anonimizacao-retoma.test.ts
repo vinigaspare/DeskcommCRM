@@ -298,6 +298,19 @@ describe("cascata de anonimização — retomada", () => {
     expect(r.corpo.data.action).toBe("anonymized");
   });
 
+  it("a justificativa vai para a auditoria e não para o event_log, que nasce depois da virada", async () => {
+    const cliente = db(contato(), []);
+
+    await anonimizar();
+
+    const evento = cliente.rpc.mock.calls.find(([nome]) => nome === "emit_event");
+    expect(evento, "contact.anonymized não foi emitido").toBeDefined();
+    expect(evento![1]).toMatchObject({ p_event_type: "contact.anonymized" });
+    expect(JSON.stringify(evento![1])).not.toContain("pedido do titular");
+    const auditada = vi.mocked(audit).mock.calls.map((c) => c[0] as { metadata: Record<string, unknown> });
+    expect(auditada.some((a) => a.metadata.justification === "pedido do titular por e-mail")).toBe(true);
+  });
+
   it("contato sem lead pendente não inventa escrita", async () => {
     db(contato({ is_anonymized: true }), []);
 
