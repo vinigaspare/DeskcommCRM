@@ -235,6 +235,10 @@ interface SetupMetadata {
 // tests/invariants/prospecting-agent-setup.test.ts.
 // ponytail: lista explícita; coluna nullable nova em ai_agent_versions entra aqui (#2004).
 const NULO_E_AUSENTE = new Set(["trigger_config", "inbound_debounce_ms"]);
+// O mesmo para coluna `not null default false` que o schema aceita sem default: a versão
+// montada não traz a chave e a linha lida traz `false`. Ligar a chave no editor continua
+// mudando o hash, e rascunho salvo antes da coluna existir continua batendo.
+const FALSO_E_AUSENTE = new Set(["video_frames_enabled"]);
 
 function versionHash(row: Record<string, unknown>) {
   const keys = Object.keys(versionCreateSchema.shape);
@@ -242,7 +246,12 @@ function versionHash(row: Record<string, unknown>) {
     versionCreateSchema.parse(
       Object.fromEntries(
         keys
-          .filter((key) => row[key] !== undefined && !(NULO_E_AUSENTE.has(key) && row[key] === null))
+          .filter(
+            (key) =>
+              row[key] !== undefined &&
+              !(NULO_E_AUSENTE.has(key) && row[key] === null) &&
+              !(FALSO_E_AUSENTE.has(key) && row[key] === false),
+          )
           .map((key) => [key, row[key]]),
       ),
     ),
