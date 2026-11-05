@@ -9,9 +9,11 @@ import { sql } from "./gov-helpers";
  * `mfaEmDividaEstrita` no app, agora no banco inteiro.
  *
  * O que NÃO pode mudar: sem fator cadastrado (a verificação é opcional e vem
- * desligada) o admin da plataforma escreve como antes; e quem escreve pelo
- * PAPEL na própria organização — admin de plataforma ou membro comum — segue
- * como estava, porque ali quem autoriza é `fn_user_org_ids` / `fn_role_at_least`.
+ * desligada) o admin da plataforma escreve como antes.
+ *
+ * Quem escreve pelo PAPEL na própria organização seguia em aal1 até a 9927. Desde
+ * ela, a restritiva `mfa_provada` cobra o fator também nesse caminho, e o papel
+ * continua decidindo o resto depois da prova.
  */
 const PLAT = "dddddddd-0757-4000-8000-000000000001";
 const PLAT_SEM_FATOR = "dddddddd-0757-4000-8000-000000000002";
@@ -157,12 +159,13 @@ describe("0757 — o que não muda", () => {
     expect(criarContato(PLAT_SEM_FATOR, "aal1", OUTRA)).toBe("ok");
   });
 
-  it("admin da plataforma COM fator segue escrevendo pelo papel na própria organização", () => {
-    expect(criarContato(PLAT, "aal1", PROPRIA)).toBe("ok");
+  it("admin da plataforma COM fator escreve pelo papel na própria organização depois de provar", () => {
+    expect(() => criarContato(PLAT, "aal1", PROPRIA)).toThrow(RLS);
+    expect(criarContato(PLAT, "aal2", PROPRIA)).toBe("ok");
   });
 
-  it("membro comum com fator escreve na própria organização como antes", () => {
-    expect(criarContato(MEMBRO, "aal1", PROPRIA)).toBe("ok");
+  it("membro comum com fator escreve na própria organização depois de provar", () => {
+    expect(() => criarContato(MEMBRO, "aal1", PROPRIA)).toThrow(RLS);
     expect(criarContato(MEMBRO, "aal2", PROPRIA)).toBe("ok");
   });
 

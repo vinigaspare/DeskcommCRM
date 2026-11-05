@@ -16,7 +16,9 @@
  *
  * ⚠️ A sessão é de nível `aal1`. Quem tem a verificação em duas etapas ligada
  * tem o fator provado na tela; pelo MCP, o que exige prova de fator recusa,
- * como recusaria uma sessão sem a prova.
+ * como recusaria uma sessão sem a prova. Só a leitura e a escrita comuns seguem,
+ * porque a pessoa provou o fator ao emitir o token: a sessão fica registrada em
+ * `sessoes_de_token_de_uso`, e é isso que a policy `mfa_provada` aceita (9927).
  */
 import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
 
@@ -68,7 +70,30 @@ async function novaSessao(userId: string): Promise<SessaoGuardada> {
   if (eS || !sessao || sessao.user?.id !== userId) {
     throw new SessaoDaPessoaError("Não consegui abrir a sessão da pessoa agora.");
   }
-  return { accessToken: sessao.access_token, venceEm: (sessao.expires_at ?? 0) * 1000 };
+  const venceEm = (sessao.expires_at ?? 0) * 1000;
+  await registrarSessao(userId, sessao.access_token, venceEm);
+  return { accessToken: sessao.access_token, venceEm };
+}
+
+function idDaSessao(accessToken: string): string | null {
+  const corpo = accessToken.split(".")[1];
+  if (!corpo) return null;
+  const claims = JSON.parse(Buffer.from(corpo, "base64url").toString("utf8")) as { session_id?: string };
+  return claims.session_id ?? null;
+}
+
+async function registrarSessao(userId: string, accessToken: string, venceEm: number): Promise<void> {
+  const sessionId = idDaSessao(accessToken);
+  if (!sessionId) throw new SessaoDaPessoaError("Não consegui abrir a sessão da pessoa agora.");
+  const admin = createAdminClient();
+  const agora = new Date().toISOString();
+  await admin.from("sessoes_de_token_de_uso").delete().eq("user_id", userId).lt("expires_at", agora);
+  const { error } = await admin.from("sessoes_de_token_de_uso").insert({
+    session_id: sessionId,
+    user_id: userId,
+    expires_at: new Date(venceEm).toISOString(),
+  });
+  if (error) throw new SessaoDaPessoaError("Não consegui abrir a sessão da pessoa agora.");
 }
 
 /**

@@ -1037,18 +1037,18 @@ describe("as três colunas são do sistema", () => {
     ["client_tag_by_system", "update contacts set client_tag_by_system = $2 where id = $1", "removed"],
   ] as const;
 
-  it("I36 · viewer, agent e admin da PRÓPRIA organização: 42501 nas três, e o valor não muda", async () => {
-    // A CLASSE É PRÉ-EXISTENTE (um viewer já reescreve `tags` e `name`), e esta
-    // entrega ACRESCENTA a ela a coluna que decide roteamento e o carimbo de
-    // uma-vez-só. Medido antes da guarda, no mesmo banco: `set local role
-    // authenticated` com o JWT de um viewer da PRÓPRIA organização gravava
+  it("I36 · agent e admin da PRÓPRIA organização: 42501 nas três; viewer não alcança a linha; o valor não muda", async () => {
+    // Medido antes da guarda, no mesmo banco: `set local role authenticated` com
+    // o JWT de um viewer da PRÓPRIA organização gravava
     // `first_service_at = '2019-01-01'` e devolvia `UPDATE 1` — "Cliente desde
     // 2019" forjado, o lead nascendo no funil de clientes e `contact.tag_added`
     // silenciado para sempre naquele contato.
     //
     // `authenticated` tem UPDATE nestas colunas (default ACL de tabela do
-    // Supabase, reproduzido no prelude) e a policy de `contacts` é cega a papel:
-    // quem recusa é o BEFORE UPDATE, e é por isso que o admin também é recusado.
+    // Supabase, reproduzido no prelude). Desde a 9928 a policy de `contacts` exige
+    // agent, então o update do viewer alcança zero linhas e não dá erro. De agent
+    // para cima quem recusa é o BEFORE UPDATE, e é por isso que o admin também é
+    // recusado.
     const contato = await criarContato(ORG_A, "Não me forje a data");
     await marcar(ORG_A, contato, "2026-07-01T10:00:00Z");
     const antes = await lerContato(contato);
@@ -1056,8 +1056,8 @@ describe("as três colunas são do sistema", () => {
     expect(dono, "a fixture precisa ter a etiqueta do SISTEMA").toBe("added");
 
     for (const [coluna, sql, forjado] of TRES) {
+      expect(await tentarComoUsuario(VIEWER_A, sql, [contato, forjado]), `viewer em ${coluna}`).toBe("passou");
       for (const [quem, uid] of [
-        ["viewer", VIEWER_A],
         ["agent", AGENT_A],
         ["admin", ADMIN_A],
       ] as const) {
@@ -1074,9 +1074,9 @@ describe("as três colunas são do sistema", () => {
     // continua da equipe. Sem ele, um `revoke` largo demais em `contacts`
     // deixaria este caso verde quebrando a tela de Contatos inteira.
     expect(
-      await tentarComoUsuario(VIEWER_A, "update contacts set display_name = $2 where id = $1", [
+      await tentarComoUsuario(AGENT_A, "update contacts set display_name = $2 where id = $1", [
         contato,
-        "renomeado pelo viewer",
+        "renomeado pelo atendente",
       ]),
     ).toBe("passou");
     expect((await lerContato(contato)).tags, "e a etiqueta segue lá").toContain(TAG_DE_CLIENTE);

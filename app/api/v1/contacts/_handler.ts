@@ -907,6 +907,15 @@ export async function patchContactHandler(
     // dado; qualquer outro conflito segue no 500 de sempre.
     const conflito = await erroDeConflitoUnico(supabase, ctx, patch, updErr, contactId);
     if (conflito) throw conflito;
+    if (updErr.message?.includes("contato_recusa_protegida")) {
+      throw new ApiError(
+        403,
+        "forbidden_role",
+        undefined,
+        ctx.requestId,
+        traduzir("Só um administrador desfaz bloqueio ou recusa registrada.", ctx.idioma ?? "pt-BR"),
+      );
+    }
     throw new ApiError(500, "internal_error", undefined, ctx.requestId, updErr.message);
   }
   if (!updated) {

@@ -78,7 +78,7 @@ describe("0762 — o ramo de plataforma de decrypt_cpf pede scope full e a sess�
   });
 
   it("admin de plataforma full com fator e sessão aal1 não decifra", () => {
-    expect(() => decifrar(PLAT, "aal1")).toThrow(RECUSA);
+    expect(() => decifrar(PLAT, "aal1")).toThrow(/mfa_required/);
   });
 
   it("admin de plataforma full com fator e sessão aal2 decifra", () => {
@@ -90,8 +90,13 @@ describe("0762 — o ramo de plataforma de decrypt_cpf pede scope full e a sess�
   });
 });
 
-describe("0762 — o membro da organização do contato segue como estava", () => {
-  it("manager com fator verificado e sessão aal1 decifra", () => {
-    expect(decifrar(MEMBRO, "aal1")).toBe(CPF);
+// Até a 9927 o membro com fator decifrava em aal1: a senha sozinha abria o CPF.
+describe("9927 — o membro da organização do contato prova o fator como todo mundo", () => {
+  it("manager com fator verificado e sessão aal1 não decifra", () => {
+    expect(() => decifrar(MEMBRO, "aal1")).toThrow(/mfa_required/);
+  });
+
+  it("manager com fator verificado e sessão aal2 decifra", () => {
+    expect(decifrar(MEMBRO, "aal2")).toBe(CPF);
   });
 });

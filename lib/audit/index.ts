@@ -52,8 +52,8 @@ export async function audit(entry: AuditEntry): Promise<void> {
   try {
     // Prefer service-role admin (bypasses RLS, works for unauthenticated audit
     // events like login_failed). Fall back to user-scoped client when service
-    // role is missing in dev — RLS policy `audit_log_insert_tenant_member` has
-    // null qual so authenticated users can insert their own audit rows.
+    // role is missing in dev — RLS policy `audit_log_insert_tenant_member` only
+    // takes rows of the caller's organization, with the caller as actor.
     const client = isServiceRoleConfigured() ? createAdminClient() : await createClient();
     let supportMetadata: Record<string, unknown> = {};
     try {

@@ -246,6 +246,18 @@ function aclMedido(db: string): string[] {
   return out === "" ? [] : out.split("\n");
 }
 
+/**
+ * Privilégio que o bloco da 9037 concede e uma migration posterior retira. O bloco
+ * medido sozinho ainda devolve o mapa; o baseline aplicado inteiro, não.
+ */
+const RETIRADO_DEPOIS = new Set([
+  "voice_calls|authenticated|DELETE", // 9930: ligação registrada não se apaga pela sessão
+]);
+
+function aclDoBaselineInteiro(): string[] {
+  return aclEsperado().filter((linha) => !RETIRADO_DEPOIS.has(linha));
+}
+
 function aclEsperado(): string[] {
   const linhas: string[] = [];
   for (const t of TABELAS) {
@@ -328,13 +340,13 @@ describe("grants explícitos das tabelas do apêndice (9037)", () => {
       aplicacoes,
       "o banco medido não é o de uma aplicação do baseline — o teste mediria a atualização.",
     ).toBe("1");
-    expect(aclMedido(BANCO_UMA_APLICACAO)).toEqual(aclEsperado());
+    expect(aclMedido(BANCO_UMA_APLICACAO)).toEqual(aclDoBaselineInteiro());
     expect(colunasComAcl(BANCO_UMA_APLICACAO)).toBe("0");
   });
 
   it("atualização (baseline aplicado DUAS vezes): o ACL é exatamente o do mapa", () => {
     expect(sql("select count(*) from test_db.aplicacoes_do_baseline;")).toBe("2");
-    expect(aclMedido("postgres")).toEqual(aclEsperado());
+    expect(aclMedido("postgres")).toEqual(aclDoBaselineInteiro());
     expect(colunasComAcl("postgres")).toBe("0");
   });
 

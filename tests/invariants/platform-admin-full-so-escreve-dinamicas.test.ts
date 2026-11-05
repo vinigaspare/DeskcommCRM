@@ -41,6 +41,14 @@ const DINAMICAS = [
   "loyalty_ledger",
 ] as const;
 
+/** Desde a 9929 a escrita destas se divide por operação; a de update tem a régua inteira. */
+const ESCRITA_POR_OPERACAO: Record<string, string> = {
+  sales: "sales_update",
+  financial_entries: "financial_entries_update",
+};
+/** Desde a 9929 nascem só das funções da comanda: sessão nenhuma escreve. */
+const SEM_ESCRITA_DE_SESSAO = new Set(["commissions", "loyalty_ledger"]);
+
 /** USING/WITH CHECK vivos da policy, direto de `pg_policies`. */
 function expressaoViva(tabela: string, policy: string): string {
   const out = sql(`
@@ -82,9 +90,15 @@ describe("0533 — support_readonly não escreve nas 9 dinâmicas de 0350/0351",
   it("catálogo: _write com _full, _read com a pura, sem _all", () => {
     const faltando: string[] = [];
     for (const tabela of DINAMICAS) {
-      const escrita = expressaoViva(tabela, `tenant_isolation_${tabela}_write`);
-      if (!escrita.includes("fn_is_platform_admin_full")) faltando.push(`${tabela}_write: sem _full`);
-      if (/fn_is_platform_admin\s*\(/.test(escrita)) faltando.push(`${tabela}_write: ainda aceita a pura`);
+      if (SEM_ESCRITA_DE_SESSAO.has(tabela)) {
+        const pode = sql(`select has_table_privilege('authenticated', 'public.${tabela}', 'insert,update,delete');`);
+        if (pode !== "f") faltando.push(`${tabela}: a sessão ainda escreve`);
+      } else {
+        const politica = ESCRITA_POR_OPERACAO[tabela] ?? `tenant_isolation_${tabela}_write`;
+        const escrita = expressaoViva(tabela, politica);
+        if (!escrita.includes("fn_is_platform_admin_full")) faltando.push(`${tabela}_write: sem _full`);
+        if (/fn_is_platform_admin\s*\(/.test(escrita)) faltando.push(`${tabela}_write: ainda aceita a pura`);
+      }
       const leitura = expressaoViva(tabela, `tenant_isolation_${tabela}_read`);
       if (!/fn_is_platform_admin\s*\(/.test(leitura)) faltando.push(`${tabela}_read: perdeu a pura`);
       const sobra = sql(

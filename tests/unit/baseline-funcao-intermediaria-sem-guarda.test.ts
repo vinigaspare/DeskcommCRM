@@ -142,6 +142,8 @@ const SEM_GUARDA_DECLARADAS = new Map<string, string>([
   ["fn_conversation_assign #3", "sem `fn_support_write_allowed`; a guarda nasceu depois (linha 18687)"],
   ["fn_conversation_assign #4", "sem `fn_support_write_allowed`; a guarda nasceu depois (linha 18687)"],
   ["fn_conversation_assign #5", "sem `fn_support_write_allowed`; a guarda nasceu depois (linha 18687)"],
+  ["decrypt_cpf #1", "sem `fn_session_mfa_proven`; a guarda nasceu depois (migration 9927)"],
+  ["decrypt_cpf #2", "sem `fn_session_mfa_proven`; a guarda nasceu depois (migration 9927)"],
   ["emit_event #1", "sem `fn_support_write_allowed`; a guarda nasceu depois (linha 18687)"],
   ["fn_mesclar_contatos #1", "sem `fn_support_write_allowed`; a guarda nasceu depois (linha 18687)"],
   ["fn_agenda_settings #1", "sem `fn_session_mfa_proven`; a guarda nasceu depois (linha 21931)"],

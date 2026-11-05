@@ -4291,13 +4291,6 @@ END IF; END $baseline_guard$;
 
 
 
-DO $baseline_guard$ BEGIN
-IF NOT EXISTS (SELECT 1 FROM pg_policy
-                WHERE polname = 'tenant_isolation_storage_redaction_queue_all' AND polrelid = '"public"."storage_redaction_queue"'::regclass) THEN
-CREATE POLICY "tenant_isolation_storage_redaction_queue_all" ON "public"."storage_redaction_queue" USING (("organization_id" IN ( SELECT "fn_user_org_ids"."fn_user_org_ids"
-   FROM "public"."fn_user_org_ids"() "fn_user_org_ids"("fn_user_org_ids")))) WITH CHECK (("organization_id" IN ( SELECT "fn_user_org_ids"."fn_user_org_ids"
-   FROM "public"."fn_user_org_ids"() "fn_user_org_ids"("fn_user_org_ids"))));
-END IF; END $baseline_guard$;
 
 
 
@@ -5476,24 +5469,6 @@ create policy "messages_select" on public.messages
     )
   );
 
-create policy "messages_insert" on public.messages
-  for insert with check (
-    (organization_id in (select public.fn_user_org_ids()))
-    or public.fn_is_platform_admin_full()
-  );
-create policy "messages_update" on public.messages
-  for update using (
-    (organization_id in (select public.fn_user_org_ids()))
-    or public.fn_is_platform_admin_full()
-  ) with check (
-    (organization_id in (select public.fn_user_org_ids()))
-    or public.fn_is_platform_admin_full()
-  );
-create policy "messages_delete" on public.messages
-  for delete using (
-    (organization_id in (select public.fn_user_org_ids()))
-    or public.fn_is_platform_admin_full()
-  );
 
 -- Forward-fix do G4-01: fn_conversation_assign (0031/0032) passa a SECURITY
 -- DEFINER. Com o SELECT de conversations visibility-aware, o `update ... returning
@@ -32944,9 +32919,6 @@ create index if not exists idx_phone_numbers_active on public.phone_numbers(numb
 alter table public.phone_numbers enable row level security;
 
 drop policy if exists phone_numbers_isolation on public.phone_numbers;
-create policy phone_numbers_isolation on public.phone_numbers
-  using (organization_id in (select fn_user_org_ids()))
-  with check (organization_id in (select fn_user_org_ids()));
 
 drop trigger if exists trg_phone_numbers_updated_at on public.phone_numbers;
 create trigger trg_phone_numbers_updated_at
@@ -67048,6 +67020,547 @@ notify pgrst, 'reload schema';
 -- ---- fim: agência e empresas da agência (migration 9926) ----
 
 
+
+-- ---- auditoria de segurança de 04/11/2026, funções (migration 9927) ----
+-- manifest: A sessão sem o segundo fator deixa de alcançar dados pela REST: policy restritiva em toda tabela de empresa, régua estrita em fn_is_platform_admin e prova em decrypt_cpf. Achados supabase/rls:sem-exigencia-de-aal e fn_is_platform_admin+decrypt_cpf da auditoria de 04/11/2026.
+--
+-- Até aqui quem tem fator e entrou só com a senha era barrado nas rotas
+-- (`mfaEmDivida`) e não no banco: com o JWT da própria sessão, a REST devolvia e
+-- gravava como se o segundo fator não existisse, inclusive `api_tokens`, que é
+-- credencial durável.
+--
+-- `user_organizations` e `organizations` ficam legíveis: o layout precisa delas
+-- para saber para onde mandar a pessoa antes do desafio em /login/mfa. A escrita
+-- nelas fecha como nas outras.
+--
+-- O token de uso (`lib/mcp/sessao-da-pessoa.ts`) abre sessão `aal1` no servidor,
+-- depois de a pessoa ter provado o fator para emitir o token. A sessão dele fica
+-- registrada em `sessoes_de_token_de_uso`, que só a chave de serviço escreve, e
+-- só `fn_sessao_alcanca_dados` a lê: `fn_session_mfa_proven` não muda, então o que
+-- exige prova de fator segue recusando pelo MCP.
+
+create table if not exists public.sessoes_de_token_de_uso (
+  session_id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  expires_at timestamptz not null
+);
+alter table public.sessoes_de_token_de_uso enable row level security;
+revoke all on table public.sessoes_de_token_de_uso from public, anon, authenticated;
+grant select, insert, update, delete on table public.sessoes_de_token_de_uso to service_role;
+
+create or replace function public.fn_sessao_alcanca_dados()
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.fn_session_mfa_proven()
+      or exists (
+        select 1 from public.sessoes_de_token_de_uso s
+         where s.user_id = auth.uid()
+           and s.session_id::text = auth.jwt()->>'session_id'
+           and s.expires_at > now());
+$$;
+revoke execute on function public.fn_sessao_alcanca_dados() from public, anon;
+grant execute on function public.fn_sessao_alcanca_dados() to authenticated, service_role;
+
+-- Só diz se a própria pessoa é da plataforma, sem olhar o fator. O portão do
+-- `proxy.ts` usa isto para mandar quem tem o papel à tela de desafio, em vez de
+-- /admin/forbidden. Não dá acesso a nada: quem decide é `fn_is_platform_admin`.
+create or replace function public.fn_tem_papel_de_plataforma()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.platform_admins
+     where user_id = auth.uid() and revoked_at is null);
+$$;
+revoke execute on function public.fn_tem_papel_de_plataforma() from public, anon;
+grant execute on function public.fn_tem_papel_de_plataforma() to authenticated, service_role;
+
+-- A mesma régua de `fn_is_platform_admin_full`, sem o filtro de scope, para o
+-- `support_readonly` continuar lendo depois de provar o fator.
+create or replace function public.fn_is_platform_admin()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.platform_admins pa
+     where pa.user_id = auth.uid() and pa.revoked_at is null
+       and (coalesce(auth.jwt()->>'aal','aal1') = 'aal2' or not exists (
+         select 1 from auth.mfa_factors f
+          where f.user_id = pa.user_id and f.factor_type = 'totp' and f.status = 'verified')));
+$$;
+
+create or replace function public.decrypt_cpf(p_contact_id uuid) returns text
+    language plpgsql security definer
+    set search_path to 'public', 'private', 'extensions', 'pg_temp'
+    as $$
+declare
+  v_cipher bytea;
+  v_org    uuid;
+begin
+  -- Sessão sem a prova do fator não decifra CPF (auditoria de 04/11/2026). Chamada
+  -- sem usuário segue caindo em forbidden_org logo abaixo.
+  if auth.uid() is not null and not public.fn_session_mfa_proven() then
+    raise exception 'mfa_required' using errcode = '42501';
+  end if;
+
+  select cpf_encrypted, organization_id into v_cipher, v_org
+    from public.contacts where id = p_contact_id;
+
+  -- Guardas na MESMA ordem da 0240 (#754): null, depois o piso medido, depois a
+  -- cara de pacote PGP, e só então decifra — `get_byte` em bytea vazio estoura.
+  -- `contacts.cpf_encrypted` é nullable (não há linha de enfeite), mas cifra nova
+  -- carrega guarda nova: é o que a catraca `credencial-de-enfeite` cobra.
+  if v_cipher is null then return null; end if;
+  if octet_length(v_cipher) < 66 then
+    raise exception 'cpf_ciphertext_invalido';
+  end if;
+  if get_byte(v_cipher, 0) < 128 then
+    raise exception 'cpf_ciphertext_invalido';
+  end if;
+
+  -- Tenancy: só quem pertence à organização do contato (ou o poder de
+  -- plataforma com `scope = 'full'` e a sessão confirmada — ver a 0762).
+  -- `fn_user_org_ids()` devolve SETOF uuid — a spec 02 escrevia
+  -- `x.organization_id`, que não compila contra a assinatura real.
+  if not exists (
+    select 1 from public.fn_user_org_ids() o where o = v_org
+  ) and not public.fn_is_platform_admin_full() then
+    raise exception 'forbidden_org';
+  end if;
+
+  -- Papel: a mesma régua de getContactHandler (manager+), conferida também
+  -- dentro da função, como fazem as funções irmãs.
+  if not public.fn_role_at_least(v_org, 'manager') and not public.fn_is_platform_admin_full() then
+    raise exception 'forbidden_role';
+  end if;
+
+  -- Audit antes do plaintext: decrypt sem rastro é decrypt que a LGPD não vê.
+  insert into public.api_audit_log
+    (organization_id, actor_user_id, action, resource_type, resource_id, metadata)
+  values
+    (v_org, auth.uid(), 'contact.cpf_decrypted', 'contact', p_contact_id,
+     jsonb_build_object('purpose', current_setting('app.decrypt_purpose', true)));
+
+  return pgp_sym_decrypt(v_cipher, private.fn_cpf_key());
+end$$;
+revoke execute on function public.decrypt_cpf(uuid) from public, anon;
+grant  execute on function public.decrypt_cpf(uuid) to authenticated, service_role;
+
+-- Varre o catálogo como `fn_aplicar_travas_de_suporte`: tabela nova ou de módulo
+-- ganha a policy ao ser protegida. Tabela sem privilégio de sessão fica sem ela.
+create or replace function public.fn_aplicar_mfa_provada()
+returns void language plpgsql set search_path = public as $f$
+declare r record;
+begin
+  for r in
+    select c.oid, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity
+       and (exists (select 1 from pg_attribute a
+                     where a.attrelid = c.oid and a.attname = 'organization_id' and not a.attisdropped)
+            or c.relname = 'organizations')
+  loop
+    execute format('drop policy if exists mfa_provada on public.%I', r.relname);
+    execute format('drop policy if exists mfa_provada_insert on public.%I', r.relname);
+    execute format('drop policy if exists mfa_provada_update on public.%I', r.relname);
+    execute format('drop policy if exists mfa_provada_delete on public.%I', r.relname);
+    if not (has_table_privilege('authenticated', r.oid, 'select')
+         or has_table_privilege('authenticated', r.oid, 'insert')
+         or has_table_privilege('authenticated', r.oid, 'update')
+         or has_table_privilege('authenticated', r.oid, 'delete')) then
+      continue;
+    end if;
+    if r.relname in ('organizations', 'user_organizations') then
+      execute format('create policy mfa_provada_insert on public.%I as restrictive for insert to authenticated with check ((select public.fn_sessao_alcanca_dados()))', r.relname);
+      execute format('create policy mfa_provada_update on public.%I as restrictive for update to authenticated using ((select public.fn_sessao_alcanca_dados())) with check ((select public.fn_sessao_alcanca_dados()))', r.relname);
+      execute format('create policy mfa_provada_delete on public.%I as restrictive for delete to authenticated using ((select public.fn_sessao_alcanca_dados()))', r.relname);
+    else
+      execute format('create policy mfa_provada on public.%I as restrictive for all to authenticated using ((select public.fn_sessao_alcanca_dados())) with check ((select public.fn_sessao_alcanca_dados()))', r.relname);
+    end if;
+  end loop;
+end $f$;
+revoke execute on function public.fn_aplicar_mfa_provada() from public, anon, authenticated, service_role;
+
+create or replace function public.fn_proteger_modulo_provisionado()
+returns void language plpgsql set search_path = public as $f$
+begin
+  perform public.fn_proteger_tabelas_de_organizacao();
+  perform public.fn_aplicar_travas_de_suporte();
+  perform public.fn_aplicar_mfa_provada();
+end $f$;
+revoke execute on function public.fn_proteger_modulo_provisionado() from public, anon, authenticated, service_role;
+
+
+-- ---- auditoria de segurança de 04/11/2026, funções (migration 9928) ----
+-- manifest: A sessão não mexe na marca via_agencia nem na anonimização, e gravar contato passa a exigir atendente; desfazer recusa ou bloqueio exige admin. Achados agencia/via-agencia-apagavel, lgpd/anonymized-flag, contacts-consent e supabase/contacts da auditoria de 04/11/2026.
+
+-- A marca é do servidor nos dois sentidos, e linha marcada não se apaga pela
+-- sessão. Revogar segue sendo gravar `revoked_at`. Sem isto, quem entrou pela
+-- agência zerava a própria marca e sobrevivia à remoção da agência.
+create or replace function public.fn_via_agencia_so_pelo_servidor()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if current_user not in ('authenticated', 'anon') then
+    return coalesce(new, old);
+  end if;
+  if tg_op = 'DELETE' then
+    if old.via_agencia then
+      raise exception 'via_agencia_so_pelo_servidor' using errcode = '42501';
+    end if;
+    return old;
+  end if;
+  if tg_op = 'INSERT' then
+    if new.via_agencia then
+      raise exception 'via_agencia_so_pelo_servidor' using errcode = '42501';
+    end if;
+    return new;
+  end if;
+  if new.via_agencia is distinct from old.via_agencia
+     or (old.via_agencia and (new.organization_id is distinct from old.organization_id
+                              or new.user_id is distinct from old.user_id)) then
+    raise exception 'via_agencia_so_pelo_servidor' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fn_via_agencia_so_pelo_servidor() from public, anon, authenticated;
+drop trigger if exists trg_via_agencia_so_pelo_servidor on public.user_organizations;
+create trigger trg_via_agencia_so_pelo_servidor
+  before insert or update or delete on public.user_organizations
+  for each row execute function public.fn_via_agencia_so_pelo_servidor();
+
+-- A RPC do portão é `security definer` e roda como dono, então passa. Testar
+-- `auth.uid()` não separaria os dois caminhos; `current_user` separa.
+create or replace function public.fn_contacts_anonimizacao_so_pelo_servidor()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if new.is_anonymized is distinct from old.is_anonymized
+     or new.anonymized_at is distinct from old.anonymized_at then
+    raise exception 'contacts_anonimizacao_so_pelo_servidor' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fn_contacts_anonimizacao_so_pelo_servidor() from public, anon, authenticated;
+drop trigger if exists trg_contacts_anonimizacao_so_pelo_servidor on public.contacts;
+create trigger trg_contacts_anonimizacao_so_pelo_servidor
+  before update on public.contacts
+  for each row execute function public.fn_contacts_anonimizacao_so_pelo_servidor();
+
+-- Desfazer recusa ou bloqueio segue a régua da rota de desbloqueio: admin.
+create or replace function public.fn_contato_recusa_protegida()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if ((old.is_blocked and not new.is_blocked)
+      or (old.consent->'ligacao'->>'declined_at' is not null and new.consent->'ligacao'->>'declined_at' is null)
+      or (old.consent->'marketing'->>'declined_at' is not null and new.consent->'marketing'->>'declined_at' is null))
+     and not public.fn_role_at_least(new.organization_id, 'admin') then
+    raise exception 'contato_recusa_protegida' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fn_contato_recusa_protegida() from public, anon, authenticated;
+drop trigger if exists trg_contato_recusa_protegida on public.contacts;
+create trigger trg_contato_recusa_protegida
+  before update on public.contacts
+  for each row execute function public.fn_contato_recusa_protegida();
+
+
+-- ---- auditoria de segurança de 04/11/2026, funções (migration 9929) ----
+-- manifest: O caixa, a comanda e as demandas passam a cobrar papel também no USING, com policy por operação, e pago, comanda fechada e comissão deixam de ser alteráveis pela sessão. Achados financeiro-rls-for-all-delete e financeiro-maquina-de-estados da auditoria de 04/11/2026.
+--
+-- DELETE só avalia o USING, e o USING dessas policies `for all` era de simples
+-- membro: o papel de leitura apagava lançamento pago e comanda finalizada. O
+-- molde é o de honorários (0480). As tabelas da comanda nascem na instalação do
+-- módulo, e a provisionadora recria a policy antiga, então a regra mora numa
+-- função que `fn_proteger_modulo_provisionado` chama no fim, com guarda de
+-- `to_regclass` para quem não tem o módulo.
+
+-- Pago não volta pela sessão, e a origem não muda. Marcar como pago segue pela
+-- rota, com papel de atendente. O caminho de dois passos, zerar `paid_at` e depois
+-- mudar o valor, é o que a regra de `fn_lancamento_pago_e_imutavel` não via.
+create or replace function public.fn_lancamento_estado_so_pelo_servidor()
+returns trigger language plpgsql security invoker set search_path = '' as $f$
+begin
+  if current_user not in ('authenticated', 'anon') then
+    return new;
+  end if;
+  if new.origin is distinct from old.origin
+     or ((old.status = 'paid' or old.paid_at is not null)
+         and (new.status is distinct from old.status or new.paid_at is distinct from old.paid_at)) then
+    raise exception 'lancamento_estado_so_pelo_servidor' using errcode = '42501';
+  end if;
+  return new;
+end $f$;
+revoke execute on function public.fn_lancamento_estado_so_pelo_servidor() from public, anon, authenticated;
+drop trigger if exists trg_lancamento_estado_so_pelo_servidor on public.financial_entries;
+create trigger trg_lancamento_estado_so_pelo_servidor before update on public.financial_entries
+  for each row execute function public.fn_lancamento_estado_so_pelo_servidor();
+
+-- A sessão só abre comanda e só cancela comanda aberta. Finalizar e estornar são
+-- de `fn_finalizar_comanda` e `fn_estornar_comanda`, que rodam como dono.
+create or replace function public.fn_comanda_estado_so_pelo_servidor()
+returns trigger language plpgsql security invoker set search_path = '' as $f$
+begin
+  if current_user not in ('authenticated', 'anon') then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    if new.status <> 'open' then
+      raise exception 'comanda_estado_so_pelo_servidor' using errcode = '42501';
+    end if;
+    return new;
+  end if;
+  if old.status <> 'open' or new.status not in ('open', 'cancelled')
+     or new.reversed_at is distinct from old.reversed_at then
+    raise exception 'comanda_estado_so_pelo_servidor' using errcode = '42501';
+  end if;
+  return new;
+end $f$;
+revoke execute on function public.fn_comanda_estado_so_pelo_servidor() from public, anon, authenticated;
+
+-- Item só entra, muda ou sai de comanda aberta da mesma empresa.
+create or replace function public.fn_item_so_em_comanda_aberta()
+returns trigger language plpgsql security invoker set search_path = '' as $f$
+declare v_status text;
+begin
+  if current_user not in ('authenticated', 'anon') then
+    return coalesce(new, old);
+  end if;
+  if tg_op = 'UPDATE' and new.sale_id is distinct from old.sale_id then
+    raise exception 'item_so_em_comanda_aberta' using errcode = '42501';
+  end if;
+  select s.status into v_status from public.sales s
+   where s.id = coalesce(new.sale_id, old.sale_id)
+     and s.organization_id = coalesce(new.organization_id, old.organization_id);
+  if v_status is distinct from 'open' then
+    raise exception 'item_so_em_comanda_aberta' using errcode = '42501';
+  end if;
+  return coalesce(new, old);
+end $f$;
+revoke execute on function public.fn_item_so_em_comanda_aberta() from public, anon, authenticated;
+
+create or replace function public.fn_financeiro_aplicar_papeis()
+returns void language plpgsql set search_path = public as $f$
+declare
+  t text;
+  v_agente constant text := $q$public.fn_is_platform_admin_full() or (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'agent'))$q$;
+begin
+  -- Catálogo, recorrente e regra de comissão: gerente, o piso das rotas.
+  foreach t in array array['financial_accounts', 'payment_methods', 'account_plans', 'recurring_entries', 'commission_rules'] loop
+    if to_regclass('public.' || t) is null then continue; end if;
+    execute format('drop policy if exists tenant_isolation_%I_write on public.%I', t, t);
+    execute format($p$
+      create policy tenant_isolation_%I_write on public.%I for all
+        using (public.fn_is_platform_admin_full()
+          or (organization_id in (select public.fn_user_org_ids())
+              and public.fn_role_at_least(organization_id, 'manager')))
+        with check (public.fn_is_platform_admin_full()
+          or (organization_id in (select public.fn_user_org_ids())
+              and public.fn_role_at_least(organization_id, 'manager')))
+    $p$, t, t);
+  end loop;
+
+  -- A rota apaga com o cliente da sessão e audita mesmo com 0 linhas: o ramo de
+  -- plataforma fica.
+  drop policy if exists tenant_isolation_financial_entries_write on public.financial_entries;
+  drop policy if exists financial_entries_insert on public.financial_entries;
+  drop policy if exists financial_entries_update on public.financial_entries;
+  drop policy if exists financial_entries_delete on public.financial_entries;
+  create policy financial_entries_insert on public.financial_entries for insert
+    with check (public.fn_is_platform_admin_full()
+      or (organization_id in (select public.fn_user_org_ids())
+          and public.fn_role_at_least(organization_id, 'agent') and origin = 'manual'));
+  create policy financial_entries_update on public.financial_entries for update
+    using (public.fn_is_platform_admin_full()
+      or (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'agent')))
+    with check (public.fn_is_platform_admin_full()
+      or (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'agent')));
+  create policy financial_entries_delete on public.financial_entries for delete
+    using ((public.fn_is_platform_admin_full()
+        or (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'agent')))
+      and status = 'pending' and paid_at is null and origin = 'manual');
+
+  if to_regclass('public.sales') is not null then
+    -- Por laço, como as outras tabelas do módulo: a provisionadora recria a policy
+    -- antiga na mesma transação, e este corpo roda depois dela.
+    foreach t in array array['sales'] loop
+      execute format('drop policy if exists tenant_isolation_%I_write on public.%I', t, t);
+    end loop;
+    execute 'drop policy if exists sales_insert on public.sales';
+    execute 'drop policy if exists sales_update on public.sales';
+    execute format('create policy sales_insert on public.sales for insert with check (%s)', v_agente);
+    execute format('create policy sales_update on public.sales for update using (%s) with check (%s)', v_agente, v_agente);
+    revoke delete, truncate on table public.sales from authenticated, anon;
+    drop trigger if exists trg_comanda_estado_so_pelo_servidor on public.sales;
+    create trigger trg_comanda_estado_so_pelo_servidor before insert or update on public.sales
+      for each row execute function public.fn_comanda_estado_so_pelo_servidor();
+  end if;
+
+  if to_regclass('public.sale_items') is not null then
+    foreach t in array array['sale_items'] loop
+      execute format('drop policy if exists tenant_isolation_%I_write on public.%I', t, t);
+      execute format('create policy tenant_isolation_%I_write on public.%I for all using (%s) with check (%s)', t, t, v_agente, v_agente);
+    end loop;
+    drop trigger if exists trg_item_so_em_comanda_aberta on public.sale_items;
+    create trigger trg_item_so_em_comanda_aberta before insert or update or delete on public.sale_items
+      for each row execute function public.fn_item_so_em_comanda_aberta();
+  end if;
+
+  -- Comissão e fidelidade só nascem das funções da comanda.
+  foreach t in array array['commissions', 'loyalty_ledger'] loop
+    if to_regclass('public.' || t) is null then continue; end if;
+    execute format('drop policy if exists tenant_isolation_%I_write on public.%I', t, t);
+    execute format('revoke insert, update, delete, truncate on table public.%I from authenticated, anon', t);
+  end loop;
+
+  if to_regclass('public.demandas') is not null then
+    foreach t in array array['demandas'] loop
+      execute format('drop policy if exists tenant_isolation_%I_all on public.%I', t, t);
+      execute format('drop policy if exists tenant_isolation_%I_read on public.%I', t, t);
+      execute format('drop policy if exists tenant_isolation_%I_write on public.%I', t, t);
+      execute format('create policy tenant_isolation_%I_read on public.%I for select using (organization_id in (select public.fn_user_org_ids()) or public.fn_is_platform_admin())', t, t);
+      execute format('create policy tenant_isolation_%I_write on public.%I for all using (%s) with check (%s)', t, t, v_agente, v_agente);
+    end loop;
+  end if;
+end $f$;
+revoke execute on function public.fn_financeiro_aplicar_papeis() from public, anon, authenticated, service_role;
+
+create or replace function public.fn_proteger_modulo_provisionado()
+returns void language plpgsql set search_path = public as $f$
+begin
+  perform public.fn_proteger_tabelas_de_organizacao();
+  perform public.fn_financeiro_aplicar_papeis();
+  perform public.fn_aplicar_travas_de_suporte();
+  perform public.fn_aplicar_mfa_provada();
+end $f$;
+revoke execute on function public.fn_proteger_modulo_provisionado() from public, anon, authenticated, service_role;
+
+
+-- ---- auditoria de segurança de 04/11/2026, funções (migration 9930) ----
+-- manifest: Tabelas que o agente e a cadeia de envio leem deixam de aceitar escrita da sessão, e mensagem, ligação, número, auditoria, fila de remoção e rascunho de proposta passam a cobrar papel ou campo do servidor. Achados de escrita por papel baixo da auditoria de 04/11/2026.
+--
+-- O texto derivado de mídia entra no prompt do agente: só o servidor o grava.
+create or replace function public.fn_derivado_de_midia_so_pelo_servidor()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if (tg_op = 'INSERT' and new.media_derived_text is not null)
+     or (tg_op = 'UPDATE' and new.media_derived_text is distinct from old.media_derived_text) then
+    raise exception 'derivado_de_midia_so_pelo_servidor' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fn_derivado_de_midia_so_pelo_servidor() from public, anon, authenticated;
+drop trigger if exists trg_derivado_de_midia_so_pelo_servidor on public.messages;
+create trigger trg_derivado_de_midia_so_pelo_servidor
+  before insert or update on public.messages
+  for each row execute function public.fn_derivado_de_midia_so_pelo_servidor();
+
+-- Ligação: o gerente segue pela rota manual de SIP. O atendente só abre a própria
+-- ligação do WhatsApp, assume a sem dono e completa a linha que a ponte criou. O
+-- resto (situação, transcrição, encerramento) é do servidor, porque a fila e o
+-- limite por dia leem estas colunas.
+create or replace function public.fn_voice_calls_campos_do_servidor()
+returns trigger language plpgsql set search_path = '' as $$
+declare
+  v_livres constant text[] := array['direction', 'contact_id', 'created_by', 'owner_user_id', 'updated_at'];
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if public.fn_role_at_least(new.organization_id, 'manager') then return new; end if;
+  if tg_op = 'INSERT' then
+    if new.provider = 'sip' or new.created_by is distinct from auth.uid()
+       or new.owner_user_id is distinct from auth.uid() or new.status <> 'starting' then
+      raise exception 'voice_calls_campo_do_servidor' using errcode = '42501';
+    end if;
+    return new;
+  end if;
+  if old.provider = 'sip'
+     or new.owner_user_id is distinct from auth.uid()
+     or (old.owner_user_id is not null and old.owner_user_id is distinct from auth.uid())
+     or (old.created_by is not null and new.created_by is distinct from old.created_by)
+     or (old.created_by is null and new.created_by is not null and new.created_by is distinct from auth.uid())
+     or (to_jsonb(new) - v_livres) is distinct from (to_jsonb(old) - v_livres) then
+    raise exception 'voice_calls_campo_do_servidor' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fn_voice_calls_campos_do_servidor() from public, anon, authenticated;
+drop trigger if exists trg_voice_calls_campos_do_servidor on public.voice_calls;
+create trigger trg_voice_calls_campos_do_servidor
+  before insert or update on public.voice_calls
+  for each row execute function public.fn_voice_calls_campos_do_servidor();
+
+-- Número e tronco não mudam depois de criados.
+create or replace function public.fn_numero_e_tronco_nao_mudam()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if new.number is distinct from old.number or new.trunk_endpoint is distinct from old.trunk_endpoint then
+    raise exception 'numero_e_tronco_nao_mudam' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fn_numero_e_tronco_nao_mudam() from public, anon, authenticated;
+drop trigger if exists trg_numero_e_tronco_nao_mudam on public.phone_numbers;
+create trigger trg_numero_e_tronco_nao_mudam
+  before update on public.phone_numbers
+  for each row execute function public.fn_numero_e_tronco_nao_mudam();
+
+-- Rascunho de proposta: destino e documento são do servidor. Valor e pendência de
+-- preço ficam de fora porque PATCH e assistant/apply os gravam com a sessão.
+create or replace function public.fn_crm_proposals_transicao_da_sessao()
+returns trigger language plpgsql set search_path = public, pg_temp as $$
+declare
+  -- o que só o ENVIO escreve (numeração, arquivo, mensagem, retorno)
+  v_envio constant text[] := array['numero', 'ano', 'versao', 'substitui_id', 'sent_at',
+    'sent_by_user_id', 'pdf_path', 'message_id', 'retorno_id', 'template_snapshot', 'rendered_snapshot'];
+  -- o que decidir e descartar mudam
+  v_decisao constant text[] := array['status', 'decided_at', 'decided_by_user_id',
+    'decision_reason', 'updated_at'];
+  -- destino e documento: nascem na criação ou vêm das rotas do servidor
+  v_destino constant text[] := array['lead_id', 'contact_id', 'conversation_id',
+    'template_slug', 'template_version', 'secoes_editadas'];
+  v_new jsonb := to_jsonb(new);
+  v_old jsonb;
+begin
+  if current_user not in ('authenticated', 'anon') then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    if exists (select 1 from unnest(v_envio) k where k <> 'versao' and v_new -> k <> 'null'::jsonb)
+       or coalesce(v_new ->> 'versao', '1') <> '1' then
+      raise exception 'proposta_envio_e_do_servidor' using errcode = '42501';
+    end if;
+    if new.template_slug is not null or new.template_version is not null or new.secoes_editadas is not null
+       or (new.lead_id is not null and new.contact_id is distinct from
+           (select l.contact_id from public.crm_leads l where l.id = new.lead_id)) then
+      raise exception 'proposta_campo_do_servidor' using errcode = '42501';
+    end if;
+    return new;
+  end if;
+  v_old := to_jsonb(old);
+  if old.status = 'rascunho' and new.status = 'rascunho' then
+    -- editar o rascunho: o conteúdo muda, o que é do envio e o destino não
+    if exists (select 1 from unnest(v_envio) k where v_new -> k is distinct from v_old -> k) then
+      raise exception 'proposta_envio_e_do_servidor' using errcode = '42501';
+    end if;
+    if exists (select 1 from unnest(v_destino) k where v_new -> k is distinct from v_old -> k) then
+      raise exception 'proposta_campo_do_servidor' using errcode = '42501';
+    end if;
+  elsif (old.status = 'enviada' and new.status in ('aceita', 'recusada'))
+     or (old.status = 'rascunho' and new.status = 'cancelada'
+         and public.fn_role_at_least(new.organization_id, 'manager')) then
+    -- decidir (agent) ou descartar (manager): só a decisão muda
+    if (v_new - v_decisao) is distinct from (v_old - v_decisao) then
+      raise exception 'proposta_transicao_negada' using errcode = '42501';
+    end if;
+  else
+    raise exception 'proposta_transicao_negada' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
@@ -68155,7 +68668,6 @@ drop policy if exists "tenant_isolation_contacts_all" on "public"."contacts";
 drop policy if exists "tenant_isolation_contacts_read" on "public"."contacts";
 create policy "tenant_isolation_contacts_read" on "public"."contacts" for select using ("organization_id" in (select public.fn_user_org_ids()) or public.fn_is_platform_admin());
 drop policy if exists "tenant_isolation_contacts_write" on "public"."contacts";
-create policy "tenant_isolation_contacts_write" on "public"."contacts" for all using ("organization_id" in (select public.fn_user_org_ids()) or public.fn_is_platform_admin_full()) with check ("organization_id" in (select public.fn_user_org_ids()) or public.fn_is_platform_admin_full());
 
 drop policy if exists "warmup_tenant_isolation_all" on "public"."channel_session_warmup";
 drop policy if exists "warmup_tenant_isolation_read" on "public"."channel_session_warmup";
@@ -68169,7 +68681,6 @@ create policy "orgs_write_platform_admin" on "public"."organizations" for all us
 
 drop policy if exists "audit_log_insert_tenant_member" on "public"."api_audit_log";
 drop policy if exists "audit_log_insert_tenant_member" on "public"."api_audit_log";
-create policy "audit_log_insert_tenant_member" on "public"."api_audit_log" for insert to authenticated with check ((("organization_id" is null) or ("organization_id" in (select public.fn_user_org_ids())) or public.fn_is_platform_admin_full()));
 
 drop policy if exists "lgpd_requests_admin_write" on "public"."lgpd_requests";
 drop policy if exists "lgpd_requests_admin_write" on "public"."lgpd_requests";
@@ -71740,3 +72251,147 @@ notify pgrst, 'reload schema';
 -- verdade a tabela nova nasce concedida pelo default ACL do projeto.
 -- `authenticated` fica: a tela de Tokens de API usa o cliente da sessão.
 revoke all on table public.api_tokens from anon;
+
+-- ---- auditoria de segurança de 04/11/2026, papéis e policies (migration 9927) ----
+
+-- A própria linha sai da régua, ou o layout deixaria de reconhecer quem tem o
+-- papel enquanto a pessoa ainda não provou o fator.
+drop policy if exists "platform_admins_self" on public.platform_admins;
+create policy "platform_admins_self" on public.platform_admins
+  for select using (user_id = auth.uid() or public.fn_is_platform_admin());
+
+do $$
+begin
+  if to_regclass('storage.objects') is not null then
+    drop policy if exists mfa_provada on storage.objects;
+    create policy mfa_provada on storage.objects as restrictive for all to authenticated
+      using ((select public.fn_sessao_alcanca_dados()))
+      with check ((select public.fn_sessao_alcanca_dados()));
+  end if;
+exception when insufficient_privilege then
+  raise notice 'mfa_provada em storage.objects exige o dono da tabela; siga pelo painel do Supabase';
+end $$;
+
+do $$ begin perform public.fn_aplicar_mfa_provada(); end $$;
+
+-- ---- auditoria de segurança de 04/11/2026, papéis e policies (migration 9928) ----
+
+drop policy if exists "tenant_isolation_contacts_write" on public.contacts;
+create policy "tenant_isolation_contacts_write" on public.contacts for all
+  using ((organization_id in (select public.fn_user_org_ids())
+          and public.fn_role_at_least(organization_id, 'agent'))
+         or public.fn_is_platform_admin_full())
+  with check ((organization_id in (select public.fn_user_org_ids())
+          and public.fn_role_at_least(organization_id, 'agent'))
+         or public.fn_is_platform_admin_full());
+
+-- ---- auditoria de segurança de 04/11/2026, papéis e policies (migration 9929) ----
+
+do $$ begin
+  perform public.fn_financeiro_aplicar_papeis();
+  perform public.fn_aplicar_travas_de_suporte();
+  perform public.fn_aplicar_mfa_provada();
+end $$;
+
+-- ---- auditoria de segurança de 04/11/2026, papéis e policies (migration 9930) ----
+
+-- Estas tabelas só são gravadas com a chave de serviço; a policy `for all` de
+-- empresa deixava o papel de leitura mudar memória, aviso de IA, ritmo e travas de
+-- envio pela REST. A leitura segue como está. `lead_checkpoints` fica de fora do
+-- revoke porque `conversations/[id]/reactivate-bot` grava com a sessão.
+revoke insert, update, delete, truncate on table
+  public.org_memory_entries, public.org_memory_versions, public.org_memory_pointers,
+  public.skill_versions, public.skill_pointers, public.channel_knobs, public.llm_calls, public.lead_notes,
+  public.disclosure_template_versions, public.disclosure_template_pointers,
+  public.promise_table_versions, public.promise_table_pointers,
+  public.playbook_versions, public.playbook_pointers,
+  public.send_ledger, public.pacing_ledger, public.outbound_copies, public.channel_session_health
+  from authenticated, anon;
+
+-- A policy `for all` de empresa vira só leitura, com o mesmo predicado. Sem isto
+-- ela seguiria valendo para o caso de um grant voltar numa reaplicação do dump.
+do $$
+declare r record; v_nome text;
+begin
+  for r in
+    select c.relname, p.polname, pg_get_expr(p.polqual, p.polrelid) as qual
+      from pg_policy p join pg_class c on c.oid = p.polrelid join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and p.polcmd = '*' and p.polpermissive
+       and c.relname in ('org_memory_entries', 'org_memory_versions', 'org_memory_pointers',
+         'skill_versions', 'skill_pointers', 'channel_knobs', 'llm_calls', 'lead_notes',
+         'disclosure_template_versions', 'disclosure_template_pointers',
+         'promise_table_versions', 'promise_table_pointers', 'playbook_versions', 'playbook_pointers',
+         'send_ledger', 'pacing_ledger', 'outbound_copies', 'channel_session_health')
+  loop
+    v_nome := 'leitura_' || r.relname;
+    execute format('drop policy %I on public.%I', r.polname, r.relname);
+    execute format('drop policy if exists %I on public.%I', v_nome, r.relname);
+    execute format('create policy %I on public.%I for select using (%s)', v_nome, r.relname, r.qual);
+  end loop;
+end $$;
+
+drop policy if exists tenant_isolation_lead_checkpoints_all on public.lead_checkpoints;
+drop policy if exists tenant_isolation_lead_checkpoints_read on public.lead_checkpoints;
+drop policy if exists tenant_isolation_lead_checkpoints_write on public.lead_checkpoints;
+create policy tenant_isolation_lead_checkpoints_read on public.lead_checkpoints for select
+  using (organization_id in (select public.fn_user_org_ids()));
+create policy tenant_isolation_lead_checkpoints_write on public.lead_checkpoints for all
+  using (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'agent'))
+  with check (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'agent'));
+
+-- Mensagem: papel de atendente para escrever. O texto derivado de mídia entra no
+-- prompt do agente, então só o servidor o grava.
+drop policy if exists "messages_insert" on public.messages;
+create policy "messages_insert" on public.messages for insert with check (
+  (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'agent'))
+  or public.fn_is_platform_admin_full());
+drop policy if exists "messages_update" on public.messages;
+create policy "messages_update" on public.messages for update using (
+  (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'agent'))
+  or public.fn_is_platform_admin_full()
+) with check (
+  (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'agent'))
+  or public.fn_is_platform_admin_full());
+drop policy if exists "messages_delete" on public.messages;
+create policy "messages_delete" on public.messages for delete using (
+  (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'agent'))
+  or public.fn_is_platform_admin_full());
+
+revoke delete, truncate on table public.voice_calls from authenticated, anon;
+
+-- Número: leitura por empresa, escrita de gerente, o piso das rotas. O número e o
+-- tronco não mudam depois de criados.
+drop policy if exists phone_numbers_isolation on public.phone_numbers;
+drop policy if exists phone_numbers_select on public.phone_numbers;
+drop policy if exists phone_numbers_insert on public.phone_numbers;
+drop policy if exists phone_numbers_update on public.phone_numbers;
+drop policy if exists phone_numbers_delete on public.phone_numbers;
+create policy phone_numbers_select on public.phone_numbers for select
+  using (organization_id in (select public.fn_user_org_ids()));
+create policy phone_numbers_insert on public.phone_numbers for insert
+  with check (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'manager'));
+create policy phone_numbers_update on public.phone_numbers for update
+  using (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'manager'))
+  with check (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'manager'));
+create policy phone_numbers_delete on public.phone_numbers for delete
+  using (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'manager'));
+
+-- Auditoria: o produto grava com a chave de serviço. O caminho por sessão, que só
+-- existe em desenvolvimento sem a chave, não forja ator nem marcador.
+drop policy if exists "audit_log_insert_tenant_member" on public.api_audit_log;
+create policy "audit_log_insert_tenant_member" on public.api_audit_log for insert to authenticated with check (
+  organization_id in (select public.fn_user_org_ids())
+  and actor_user_id = auth.uid()
+  and not bypassed_rls
+  and not acting_as_platform_admin
+);
+
+-- Fila de remoção: todos os escritores usam a chave de serviço, e o dreno apaga com
+-- ela o bucket e o caminho da linha.
+revoke all on table public.storage_redaction_queue from anon, authenticated;
+drop policy if exists tenant_isolation_storage_redaction_queue_all on public.storage_redaction_queue;
+
+do $$ begin
+  perform public.fn_aplicar_travas_de_suporte();
+  perform public.fn_aplicar_mfa_provada();
+end $$;

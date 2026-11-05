@@ -146,7 +146,7 @@ export async function proxy(request: NextRequest) {
   // check is server-side in `requirePlatformAdmin`). Skip the RPC for
   // `/admin/forbidden` (rendered to non-admins, would otherwise loop).
   if (isAdminSurface && pathname.startsWith("/admin") && pathname !== "/admin/forbidden") {
-    const { data: isAdmin, error } = await supabase.rpc("fn_is_platform_admin");
+    const { data: isAdmin, error } = await supabase.rpc("fn_tem_papel_de_plataforma");
     if (error || !isAdmin) {
       return NextResponse.redirect(new URL("/admin/forbidden", request.url));
     }
