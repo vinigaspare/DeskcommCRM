@@ -665,6 +665,16 @@ beforeAll(() => {
             (organization_id, preview_run_id, conversation_id, contact_id, is_dry_run, status, messages_sent)
           values (v_org, 'rls-invariant-' || v_org::text, v_conv, v_contact, true, 'completed', 0);
         end if;
+
+        -- Nautilus: a agencia e uma terceira empresa, da qual nenhum usuario
+        -- semeado e membro. Assim o caso mede a clausula de organization_id da
+        -- policy, e nao a de agencia_id.
+        insert into public.organizations (id, slug, legal_name, display_name, e_agencia)
+          values ('eeeeeeee-0000-4000-8000-000000000003', 'rls-inv-agencia', 'RLS Invariant agencia', 'RLS agencia', true)
+          on conflict (id) do nothing;
+        insert into public.agencia_empresas (agencia_id, organization_id)
+          values ('eeeeeeee-0000-4000-8000-000000000003', v_org)
+          on conflict do nothing;
       end loop;
     end
     $seed$;
@@ -879,6 +889,9 @@ export const TABLES = [
   // migration 9043 — o segundo telefone da ficha (Spec 31 B1). Leitura por
   // organização; a escrita exige `agent`, o papel semeado aqui.
   "contact_phones",
+  // Nautilus — o vínculo da empresa com a agência que a administra. A leitura é
+  // de quem é membro da empresa ou administra a agência; a escrita é do servidor.
+  "agencia_empresas",
   // ⚠️ `cobranca_assinaturas` (migration 0583) NÃO entra nesta lista, pelo mesmo
   // motivo de `webhook_lead_captures`: a leitura é só do `admin` e o usuário
   // semeado aqui é `agent`, então o controle positivo falharia por ACERTO. A

@@ -145,7 +145,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     console.error("[lgpd.anonymize]", falha);
   }
 
-  // Emit + audit.
+  // Emit + audit. A justificativa é texto livre e pode citar a pessoa: fica só na
+  // auditoria. Este evento nasce depois da virada, e o gatilho da 9932 não o alcança.
   await supabase
     .rpc("emit_event", {
       p_event_type: "contact.anonymized",
@@ -154,7 +155,6 @@ export async function POST(req: NextRequest): Promise<Response> {
       p_payload: {
         contact_id: existing.id,
         actor_user_id: user.id,
-        justification: input.justification,
       },
       p_metadata: { request_id: requestId },
       p_organization_id: existing.organization_id,

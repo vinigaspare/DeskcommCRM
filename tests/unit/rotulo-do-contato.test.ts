@@ -245,6 +245,21 @@ describe("a sétima cópia não nasce", () => {
       trecho: "display_name: data.display_name ?? null,",
       motivo: "o export de LGPD entrega as DUAS colunas do titular cruas; não decide nome",
     },
+    {
+      arquivo: "lib/nautilus/agencia/agencia.ts",
+      trecho: 'nome: o.display_name ?? ""',
+      motivo: "`organizations.display_name` da agência, não de contato",
+    },
+    {
+      arquivo: "lib/nautilus/agencia/agencia.ts",
+      trecho: ".find((o) => o.id === id)?.display_name ?? null",
+      motivo: "`organizations.display_name` das contas ligadas à agência, não de contato",
+    },
+    {
+      arquivo: "lib/voice/ligacao-ia/pode-ligar.ts",
+      trecho: "empresa: o?.display_name?.trim() || o?.legal_name?.trim()",
+      motivo: "nome da EMPRESA (`organizations`) que a IA diz na ligação, não do contato",
+    },
   ];
 
   /**

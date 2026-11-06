@@ -59,11 +59,20 @@ export function routingPgSupabase(pool: pg.Pool) {
     lte(k: string, v: unknown) { this.conditions.push([k, "<=", v]); return this; }
     or(expression: string) {
       const match = /^next_attempt_at.is.null,next_attempt_at.lte.(.+)$/.exec(expression);
-      if (!match) throw new Error("unsupported routing OR");
-      this.conditions.push(["next_attempt_at", "null_or_lte", match[1]]); return this;
+      if (match) { this.conditions.push(["next_attempt_at", "null_or_lte", match[1]]); return this; }
+      // A janela de atribuição da campanha (lib/campanhas/resposta-no-rodizio.ts).
+      const janela = /^([a-z_]+)\.gte\.([^,]+),([a-z_]+)\.gte\.(.+)$/.exec(expression);
+      if (!janela) throw new Error("unsupported routing OR");
+      this.conditions.push([janela[1]!, "gte_or_gte", [janela[2], janela[3], janela[4]]]); return this;
     }
-    order(key: string, opts?: { ascending?: boolean }) {
-      this.ordering.push(`${identifier(key)} ${opts?.ascending === false ? "desc" : "asc"}`); return this;
+    // Só a forma que o rodízio usa: `.not(coluna, "is", null)` (lib/recuperacao/rodizio.ts).
+    not(k: string, op: string, v: unknown) {
+      if (op !== "is" || v !== null) throw new Error("unsupported routing NOT");
+      this.conditions.push([k, "is_not_null", null]); return this;
+    }
+    order(key: string, opts?: { ascending?: boolean; nullsFirst?: boolean }) {
+      const nulos = opts?.nullsFirst === undefined ? "" : opts.nullsFirst ? " nulls first" : " nulls last";
+      this.ordering.push(`${identifier(key)} ${opts?.ascending === false ? "desc" : "asc"}${nulos}`); return this;
     }
     maybeSingle() {
       this.one = true;
@@ -104,9 +113,13 @@ export function routingPgSupabase(pool: pg.Pool) {
               .map(([k, op, v]) =>
                 op === "null_or_lte" ? `(${field(k)} is null or ${field(k)}<=${param(v)})` : op === "is"
                   ? `${field(k)} is null`
-                  : op === "in"
-                    ? `${field(k)}=any(${param(v)})`
-                    : `${field(k)}${op}${param(v)}`,
+                  : op === "is_not_null"
+                    ? `${field(k)} is not null`
+                    : op === "gte_or_gte"
+                      ? `(${field(k)}>=${param((v as string[])[0])} or ${field((v as string[])[1]!)}>=${param((v as string[])[2])})`
+                      : op === "in"
+                        ? `${field(k)}=any(${param(v)})`
+                        : `${field(k)}${op}${param(v)}`,
               )
               .join(" and ")
           : "";

@@ -1,0 +1,122 @@
+{
+  "data": "2026-11-05T18:40:13.125Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "imagem": "479cb08",
+  "passos": [
+    {
+      "nome": "antes: comentário do Instagram existe",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "antes: clique existe",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "antes: visitante do chat existe",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "contato anonimizado pela tela",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "o nome da prova sumiu da ficha",
+      "esperado": false,
+      "medido": false,
+      "ok": true
+    },
+    {
+      "nome": "agendada: texto redigido",
+      "esperado": "[mensagem anonimizada]",
+      "medido": "[mensagem anonimizada]",
+      "ok": true
+    },
+    {
+      "nome": "agendada: cancelada, não sai",
+      "esperado": "cancelled",
+      "medido": "cancelled",
+      "ok": true
+    },
+    {
+      "nome": "agendada: motivo",
+      "esperado": "contato_anonimizado",
+      "medido": "contato_anonimizado",
+      "ok": true
+    },
+    {
+      "nome": "espera: payload do evento vazio",
+      "esperado": {},
+      "medido": {},
+      "ok": true
+    },
+    {
+      "nome": "espera: metadata do evento vazio",
+      "esperado": {},
+      "medido": {},
+      "ok": true
+    },
+    {
+      "nome": "comentários do Instagram apagados",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "cliques apagados",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "visitante do chat apagado",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "pesquisa: erro zerado",
+      "esperado": null,
+      "medido": null,
+      "ok": true
+    },
+    {
+      "nome": "recuperação: agenda encerrada",
+      "esperado": "parada",
+      "medido": "parada",
+      "ok": true
+    },
+    {
+      "nome": "espera vencida: cancelada",
+      "esperado": "cancelada",
+      "medido": "cancelada",
+      "ok": true
+    },
+    {
+      "nome": "espera vencida: motivo",
+      "esperado": "contato_anonimizado",
+      "medido": "contato_anonimizado",
+      "ok": true
+    },
+    {
+      "nome": "Atividade: a frase do motivo aparece na tela",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    }
+  ],
+  "limpeza": {
+    "regra": "apagada",
+    "lead": "apagado",
+    "conversa": "apagada",
+    "contato": "apagado",
+    "usuario": "apagado"
+  }
+}
