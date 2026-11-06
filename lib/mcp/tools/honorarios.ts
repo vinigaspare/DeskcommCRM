@@ -18,7 +18,8 @@ const MODULO_NAO_INSTALADO_HINT =
   "ligada em nenhum agente enquanto isso";
 
 function ehTabelaInexistente(error: { code?: string } | null): boolean {
-  return error?.code === "42P01";
+  // 42P01 no SQL, PGRST205 quando a pergunta chega pelo PostgREST.
+  return error?.code === "42P01" || error?.code === "PGRST205";
 }
 
 // ---------------------------------------------------------------------------

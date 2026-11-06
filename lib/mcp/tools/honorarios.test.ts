@@ -68,6 +68,17 @@ describe("crm_get_honorarios_contrato", () => {
       ),
     ).rejects.toThrow(/módulo de honorários não está instalado/);
   });
+
+  it("lança com uma mensagem clara quando o módulo não está instalado pelo PostgREST (PGRST205)", async () => {
+    const ctx = ctxDe({ data: null, error: { code: "PGRST205", message: "relation does not exist" } });
+
+    await expect(
+      crmGetHonorariosContrato.handler(
+        { lead_id: "11111111-1111-4111-8111-111111111111" },
+        ctx,
+      ),
+    ).rejects.toThrow(/módulo de honorários não está instalado/);
+  });
 });
 
 describe("crm_list_honorarios_parcelas", () => {
