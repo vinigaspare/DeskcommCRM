@@ -62,6 +62,11 @@ describe("a cópia do titular traz o que a 9931 limpa", () => {
       { ...dele, autor_usuario: "fulana", texto: "quero saber o preço", comentado_em: "t0", resposta_publica_em: null, resposta_privada_em: null, comment_id: "PRIVADO-COMENTARIO", autor_id: "PRIVADO-AUTOR" },
     ];
     rows.cliques_em_links = [{ ...dele, url: "https://exemplo.test/oferta", clicado_em: "t0", rule_id: "PRIVADO-REGRA" }];
+    rows.conversations = [{ id: "conversa-dele", ...dele }];
+    rows.ai_chunks = [
+      { organization_id: ORG, content: "Lead: quero saber o preço", created_at: "t0", embedding: "PRIVADO-VETOR" },
+      { organization_id: "org-b", content: "PRIVADO-OUTRA-EMPRESA", created_at: "t0" },
+    ];
     rows.csat_surveys = [
       { ...dele, status: "answered", score: 5, sent_at: "t0", answered_at: "t1", attendant_user_id: "PRIVADO-ATENDENTE", error_message: "PRIVADO-ERRO" },
     ];
@@ -81,6 +86,7 @@ describe("a cópia do titular traz o que a 9931 limpa", () => {
     expect(copia.comentarios_do_instagram).toMatchObject([{ autor_usuario: "fulana", texto: "quero saber o preço" }]);
     expect(copia.cliques_em_links).toEqual([{ url: "https://exemplo.test/oferta", clicado_em: "t0" }]);
     expect(copia.pesquisas_de_satisfacao).toEqual([{ status: "answered", score: 5, sent_at: "t0", answered_at: "t1" }]);
+    expect(copia.trechos_de_conhecimento).toEqual([{ content: "Lead: quero saber o preço", created_at: "t0" }]);
     expect(copia.recuperacoes_de_negocio).toMatchObject([{ passo: 1, situacao: "ativa", ultimo_canal: "whatsapp" }]);
     expect(copia.visitas_ao_chat_do_site).toEqual([{ created_at: "t0", last_seen_at: "t1" }]);
     expect(JSON.stringify(copia)).not.toContain("PRIVADO");
@@ -89,7 +95,7 @@ describe("a cópia do titular traz o que a 9931 limpa", () => {
 
   it("sem nada nelas, as seções não aparecem e a cópia segue como era", async () => {
     const payload = await collectExportData(pedido);
-    for (const secao of ["mensagens_agendadas", "automacoes_em_espera", "comentarios_do_instagram", "cliques_em_links", "pesquisas_de_satisfacao", "recuperacoes_de_negocio", "visitas_ao_chat_do_site"]) {
+    for (const secao of ["mensagens_agendadas", "automacoes_em_espera", "comentarios_do_instagram", "cliques_em_links", "pesquisas_de_satisfacao", "trechos_de_conhecimento", "recuperacoes_de_negocio", "visitas_ao_chat_do_site"]) {
       expect(payload).not.toHaveProperty(secao);
     }
   });

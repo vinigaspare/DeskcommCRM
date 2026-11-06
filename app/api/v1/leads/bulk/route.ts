@@ -15,6 +15,7 @@ import { audit, isServiceRoleConfigured } from "@/lib/audit";
 import { ApiError } from "@/lib/api/types";
 import { ok, fail } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
+import { RECUSA_DE_TROCA_DE_FUNIL } from "@/lib/leads/clonar-para-funil";
 import { resolveOwnerPatch } from "@/lib/leads/owner-patch";
 import { emitLeadActivity, stageChangeReason } from "@/lib/leads/activity-emitter";
 import { registraFalhaDeAtividade } from "@/lib/leads/activity-write-failure";
@@ -173,12 +174,24 @@ export async function POST(req: NextRequest): Promise<Response> {
       // etapa de perda não é uma perda nova.
       const { data: etapaDeDestino, error: etapaErr } = await supabase
         .from("crm_stages")
-        .select("id, name, is_lost, is_won")
+        .select("id, pipeline_id, name, is_lost, is_won")
         .eq("id", input.params.stage_id)
+        .eq("organization_id", organizationId)
         .maybeSingle();
       if (etapaErr) return fail("internal_error", etapaErr.message, 500, { requestId });
       if (!etapaDeDestino) {
         return fail("not_found", t("Stage não encontrado."), 404, { requestId });
+      }
+
+      // A mesma regra do movimento unitário, antes de qualquer escrita: trocar de
+      // funil é pelo clone. O banco recusa também, e sem isto o lote inteiro cairia
+      // num 500 sem dizer qual card ofendeu.
+      const foraDoFunil = visible.filter((linha) => linha.pipeline_id !== etapaDeDestino.pipeline_id);
+      if (foraDoFunil.length > 0) {
+        return fail("pipeline_immutable_use_clone", t(RECUSA_DE_TROCA_DE_FUNIL), 422, {
+          requestId,
+          details: { use: "/api/v1/leads/{id}/clone", lead_ids: foraDoFunil.map((linha) => linha.id) },
+        });
       }
 
       const motivoDoLote = input.params.lost_reason ?? null;
