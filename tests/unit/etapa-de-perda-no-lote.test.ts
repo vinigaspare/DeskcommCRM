@@ -56,6 +56,8 @@ interface Estado {
   rpcChamado: boolean;
   rpcArgs: Record<string, unknown> | null;
   isLostDaEtapa: boolean;
+  /** Funil da etapa de destino, quando não é o dos cards. */
+  funilDaEtapa?: string;
 }
 
 function clienteStub(estado: Estado) {
@@ -92,7 +94,7 @@ function clienteStub(estado: Estado) {
         maybeSingle() {
           // A etapa de destino do lote.
           return Promise.resolve({
-            data: { id: PERDIDO_ID, name: "Perdido", is_lost: estado.isLostDaEtapa },
+            data: { id: PERDIDO_ID, pipeline_id: estado.funilDaEtapa ?? PIPELINE_ID, name: "Perdido", is_lost: estado.isLostDaEtapa },
             error: null,
           });
         },
@@ -194,6 +196,18 @@ describe("mover o lote para uma etapa de perda (#917)", () => {
     expect(detalhe?.lead_ids).toEqual([CARD_A, CARD_B]);
     // O ponto do fix: a transação única nunca começa, então nenhum card do lote
     // é movido "pela metade" nem o lote inteiro cai por causa de um.
+    expect(estado.rpcChamado).toBe(false);
+  });
+
+  it("etapa de outro funil: 422 igual ao movimento unitário, nomeando os cards, sem chamar o banco", async () => {
+    estado.funilDaEtapa = "99999999-9999-4999-8999-999999999999";
+    sessao(estado);
+    const res = await POST(pedido({ stage_id: PERDIDO_ID, lost_reason: "price" }));
+
+    expect(res.status).toBe(422);
+    const corpo = (await res.json()) as { error?: { code?: string; details?: { lead_ids?: string[] } } };
+    expect(corpo.error?.code).toBe("pipeline_immutable_use_clone");
+    expect(corpo.error?.details?.lead_ids).toEqual([CARD_A, CARD_B]);
     expect(estado.rpcChamado).toBe(false);
   });
 

@@ -55,11 +55,15 @@ describe("0082 · proposta de reativação chega ao clone", () => {
     expect(
       sql(`select relrowsecurity from pg_class where relname='crm_lead_reactivations'`),
     ).toBe("t");
+    // Por comando desde a 9935: a sessão lê e decide o que o negócio visível permite,
+    // e quem cria e apaga é o vigia, com a chave de serviço.
     expect(
-      sql(`select count(*) from pg_policies
+      sql(`select string_agg(policyname, ',' order by policyname) from pg_policies
             where tablename='crm_lead_reactivations'
-              and policyname='tenant_isolation_crm_lead_reactivations_all'`),
-    ).toBe("1");
+              and policyname like 'tenant_isolation_crm_lead_reactivations_%'`),
+    ).toBe(
+      "tenant_isolation_crm_lead_reactivations_select,tenant_isolation_crm_lead_reactivations_update",
+    );
   });
 
   it("DENTRO da publicação de realtime — proposta é estado, não telemetria", () => {

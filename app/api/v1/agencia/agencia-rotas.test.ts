@@ -79,6 +79,18 @@ describe("POST /api/v1/agencia/empresas/:id/entrar", () => {
   });
 });
 
+describe("POST /api/v1/agencia/empresas/:id/entrar, recusa do banco", () => {
+  it("quem foi revogado na empresa: 403 dizendo como voltar, sem auditar", async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: "vinculo_revogado_pelo_dono" } });
+    const r = await entrar(req(), ctx(EMPRESA));
+    const corpo = await r.json();
+    expect(r.status).toBe(403);
+    expect(corpo.error.code).toBe("vinculo_revogado_pelo_dono");
+    expect(corpo.error.message).toContain("peça um convite na Equipe");
+    expect(audit).not.toHaveBeenCalled();
+  });
+});
+
 describe("POST /api/v1/agencia/remover", () => {
   it("o dono remove a agência da empresa ATIVA e audita", async () => {
     rpc.mockResolvedValue({ data: { agencia_id: AGENCIA, vinculos_encerrados: 2 }, error: null });

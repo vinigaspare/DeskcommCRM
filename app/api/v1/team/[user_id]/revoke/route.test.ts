@@ -26,6 +26,7 @@ const ADMIN = "22222222-2222-4222-8222-222222222222";
 const ALVO = "33333333-3333-4333-8333-333333333333";
 
 let ultimoUpdate: Record<string, unknown> | null = null;
+let filtroDeAgencia: { coluna: string; valor: unknown } | null = null;
 let pushApagado: { tabela: string; filtros: Array<[string, unknown]> } | null = null;
 
 function mockAdmin(inscricoesApagadas = 0) {
@@ -56,6 +57,7 @@ interface MockBancoOpts {
 
 function mockBanco(opts: MockBancoOpts) {
   ultimoUpdate = null;
+  filtroDeAgencia = null;
   const update = vi.fn((valores: Record<string, unknown>) => {
     ultimoUpdate = valores;
     return { eq: vi.fn(async () => ({ error: null })) };
@@ -80,6 +82,11 @@ function mockBanco(opts: MockBancoOpts) {
             return {
               eq: () => ({
                 eq: () => ({
+                  // Admin que não veio da agência só conta com os seus iguais.
+                  eq: (coluna: string, valor: unknown) => {
+                    filtroDeAgencia = { coluna, valor };
+                    return { is: async () => ({ count: opts.adminCount ?? 2, error: null }) };
+                  },
                   is: async () => ({ count: opts.adminCount ?? 2, error: null }),
                 }),
               }),
@@ -234,6 +241,30 @@ describe("revogar membro", () => {
 
     const res = await POST(pedido(), selfCtx);
     expect(res.status).toBe(409);
+  });
+
+  it("admin que não veio da agência só conta com os seus iguais", async () => {
+    mockBanco({
+      membro: { id: "m1", user_id: ALVO, role: "admin", revoked_at: null, via_agencia: false },
+      adminCount: 1,
+    });
+    const { POST } = await import("./route");
+
+    const res = await POST(pedido(), ctx);
+    expect(res.status).toBe(409);
+    expect(filtroDeAgencia).toEqual({ coluna: "via_agencia", valor: false });
+  });
+
+  it("admin que veio da agência conta com todos", async () => {
+    mockBanco({
+      membro: { id: "m1", user_id: ALVO, role: "admin", revoked_at: null, via_agencia: true },
+      adminCount: 2,
+    });
+    const { POST } = await import("./route");
+
+    const res = await POST(pedido(), ctx);
+    expect(res.status).toBe(200);
+    expect(filtroDeAgencia).toBeNull();
   });
 
   it("não permite revogar o último admin", async () => {

@@ -636,6 +636,12 @@ export interface PesquisaDeSatisfacaoRow {
   answered_at: string | null;
 }
 
+/** Trecho de conversa dele que entrou na base de conhecimento. A anonimização o apaga. */
+export interface TrechoDeConhecimentoRow {
+  content: string;
+  created_at: string;
+}
+
 export interface RecuperacaoDeNegocioRow {
   passo: number;
   situacao: string;
@@ -848,6 +854,7 @@ export interface ExportPayload {
   comentarios_do_instagram?: ComentarioDoInstagramRow[];
   cliques_em_links?: CliqueEmLinkRow[];
   pesquisas_de_satisfacao?: PesquisaDeSatisfacaoRow[];
+  trechos_de_conhecimento?: TrechoDeConhecimentoRow[];
   recuperacoes_de_negocio?: RecuperacaoDeNegocioRow[];
   visitas_ao_chat_do_site?: VisitaAoChatDoSiteRow[];
   /**
@@ -2105,6 +2112,7 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
   const comentarios_do_instagram: ComentarioDoInstagramRow[] = [];
   const cliques_em_links: CliqueEmLinkRow[] = [];
   const pesquisas_de_satisfacao: PesquisaDeSatisfacaoRow[] = [];
+  const trechos_de_conhecimento: TrechoDeConhecimentoRow[] = [];
   const recuperacoes_de_negocio: RecuperacaoDeNegocioRow[] = [];
   const visitas_ao_chat_do_site: VisitaAoChatDoSiteRow[] = [];
   if (contactId) {
@@ -2444,6 +2452,26 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     for (let batch = 0; batch < conversationIds.length; batch += refBatchSize) {
       for (let offset = 0; ; offset += pageSize) {
         const { data, error } = await admin
+          .from("ai_chunks")
+          .select("content, created_at")
+          .eq("organization_id", organizationId)
+          .in("metadata->>conversation_id", conversationIds.slice(batch, batch + refBatchSize))
+          .order("id")
+          .range(offset, offset + pageSize - 1);
+        if (error) {
+          logger.warn("[lgpd-export-worker] knowledge chunks load failed", {
+            request_id: requestId,
+            error: error.message,
+          });
+          break;
+        }
+        trechos_de_conhecimento.push(...((data ?? []) as TrechoDeConhecimentoRow[]));
+        if (!data || data.length < pageSize) break;
+      }
+    }
+    for (let batch = 0; batch < conversationIds.length; batch += refBatchSize) {
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await admin
           .from("agent_cases")
           .select(
             "id, conversation_id, status, title, summary, blocker, source, opened_at, closed_at, created_at",
@@ -2762,6 +2790,7 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     ...(comentarios_do_instagram.length > 0 ? { comentarios_do_instagram } : {}),
     ...(cliques_em_links.length > 0 ? { cliques_em_links } : {}),
     ...(pesquisas_de_satisfacao.length > 0 ? { pesquisas_de_satisfacao } : {}),
+    ...(trechos_de_conhecimento.length > 0 ? { trechos_de_conhecimento } : {}),
     ...(recuperacoes_de_negocio.length > 0 ? { recuperacoes_de_negocio } : {}),
     ...(visitas_ao_chat_do_site.length > 0 ? { visitas_ao_chat_do_site } : {}),
     cases,

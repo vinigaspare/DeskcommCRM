@@ -14,7 +14,7 @@ import {
   listContactsHandler,
   getContactHandler,
 } from "@/app/api/v1/contacts/_handler";
-import type { McpToolDefinition } from "../types";
+import type { McpContext, McpToolDefinition } from "../types";
 import { CAMPOS_PROPONIVEIS, proporDadoDoContato } from "@/lib/contacts/proposta-de-dado";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { audit } from "@/lib/audit";
@@ -240,6 +240,30 @@ const propostaShape = {
 };
 
 /**
+ * A conversa de onde a fala veio: é ela que decide quem lê o trecho, porque o
+ * trecho é o que o cliente escreveu e segue a visibilidade da conversa.
+ *
+ * Só o turno sabe disso. Fora dele (MCP externo, por exemplo) não há conversa de
+ * origem e a proposta nasce sem ela. O contato vem do lado de quem montou o turno,
+ * nunca dos argumentos da ferramenta; e a conversa é a mais recente do contato, a
+ * mesma leitura de `mensagensPendentesDoTurno`. Falha de leitura não derruba a
+ * proposta: ela só nasce sem a conversa.
+ */
+async function conversaDoTurno(ctx: McpContext, contatoId: string): Promise<string | null> {
+  if (ctx.contatoDoTurno?.toLowerCase() !== contatoId.toLowerCase()) return null;
+  const { data, error } = await ctx.supabase
+    .from("conversations")
+    .select("id")
+    .eq("organization_id", ctx.organizationId)
+    .eq("contact_id", contatoId)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  return (data as { id: string }).id;
+}
+
+/**
  * ⚠️ Esta ferramenta NÃO grava o dado — com UMA exceção condicionada (#2593): o
  * TELEFONE de um contato SEM número é gravado na hora, em E.164, com auditoria e
  * rastro na linha do tempo, MAS SÓ quando a organização liga a opção
@@ -286,6 +310,7 @@ export const crmProposeContactField: McpToolDefinition<typeof propostaShape> = {
       campo: input.campo,
       valor: input.valor,
       trecho: input.trecho ?? null,
+      conversationId: await conversaDoTurno(ctx, input.contact_id),
       // ⚠️ `agent_id`, NUNCA `actor.id`: a coluna `crm_lead_activities.actor_agent_id`
       // tem FK para `ai_agents`, e `actor.id` carrega o id do RUN (ou o do
       // token, ou a string `agent-engine` dependendo do runtime). Sem

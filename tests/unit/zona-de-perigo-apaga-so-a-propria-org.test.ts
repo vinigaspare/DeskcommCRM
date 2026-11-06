@@ -28,7 +28,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { RAIZES_DO_APAGAMENTO } from "@/lib/settings/apagar-dados-operacionais";
+import { RAIZES_DO_APAGAMENTO, RASTROS_DO_APAGAMENTO } from "@/lib/settings/apagar-dados-operacionais";
 
 const ORG = "22222222-2222-4222-8222-222222222222";
 const OUTRA_ORG = "33333333-3333-4333-8333-333333333333";
@@ -91,6 +91,14 @@ function clienteFalso() {
           const alvo = {
             eq(coluna: string, valor: unknown) {
               filtros[coluna] = valor;
+              return alvo;
+            },
+            in(coluna: string, valores: unknown) {
+              filtros[coluna] = valores;
+              return alvo;
+            },
+            not(coluna: string, operador: string, valor: unknown) {
+              filtros[coluna] = { not: operador, valor };
               return alvo;
             },
             then(resolve: (r: unknown) => void) {
@@ -176,7 +184,7 @@ describe("zona de perigo: o apagamento não sai da própria organização", () =
 
     expect(r.ok).toBe(true);
     // Sanidade da sonda: um `expect` sobre uma lista vazia passaria calado.
-    expect(delecoes.length).toBe(RAIZES_DO_APAGAMENTO.length);
+    expect(delecoes.length).toBe(RAIZES_DO_APAGAMENTO.length + RASTROS_DO_APAGAMENTO.length);
     expect(delecoes.length).toBeGreaterThan(0);
 
     const semFiltro = delecoes.filter((d) => d.filtros.organization_id !== ORG);
@@ -191,7 +199,7 @@ describe("zona de perigo: o apagamento não sai da própria organização", () =
     }
   });
 
-  it("apaga exatamente as sete raízes declaradas — nem tabela a mais, nem a menos", async () => {
+  it("apaga exatamente as sete raízes e, depois delas, os três rastros — nem tabela a mais, nem a menos", async () => {
     await apagarDadosOperacionaisDaOrganizacao({ confirmNome: NOME_DA_ORG });
     expect(delecoes.map((d) => d.tabela)).toEqual([
       "messages",
@@ -201,7 +209,29 @@ describe("zona de perigo: o apagamento não sai da própria organização", () =
       "crm_proposals",
       "crm_leads",
       "contacts",
+      "webhook_events_log",
+      "event_log",
+      "ai_chunks",
     ]);
+  });
+
+  it("os rastros guardam só o que a tela promete apagar: event_log por tipo, ai_chunks só de conversa", async () => {
+    await apagarDadosOperacionaisDaOrganizacao({ confirmNome: NOME_DA_ORG });
+    const eventos = delecoes.find((d) => d.tabela === "event_log");
+    expect(eventos?.filtros.entity_kind).toEqual(
+      expect.arrayContaining(["message", "conversation", "contact", "crm_lead", "lead"]),
+    );
+    const trechos = delecoes.find((d) => d.tabela === "ai_chunks");
+    expect(trechos?.filtros["metadata->>conversation_id"]).toEqual({ not: "is", valor: null });
+  });
+
+  it("rastro que falha para o reset e devolve a contagem do que já saiu", async () => {
+    tabelaQueFalha = "webhook_events_log";
+    linhasPorTabela.messages = 3;
+    const r = await apagarDadosOperacionaisDaOrganizacao({ confirmNome: NOME_DA_ORG });
+    expect(r.ok).toBe(false);
+    expect(delecoes.map((d) => d.tabela)).not.toContain("event_log");
+    expect(auditadas[0]?.metadata).toMatchObject({ falhou_em: "webhook_events_log" });
   });
 
   it("contacts sai por último: as três FKs RESTRICT vêm antes dele", async () => {
@@ -258,7 +288,7 @@ describe("zona de perigo: quem pode puxar o gatilho", () => {
     ehPlatformAdmin = true;
     const r = await apagarDadosOperacionaisDaOrganizacao({ confirmNome: NOME_DA_ORG });
     expect(r.ok).toBe(true);
-    expect(delecoes.length).toBe(RAIZES_DO_APAGAMENTO.length);
+    expect(delecoes.length).toBe(RAIZES_DO_APAGAMENTO.length + RASTROS_DO_APAGAMENTO.length);
   });
 
   it("platform admin SÓ LEITURA que é viewer na empresa não apaga nada", async () => {

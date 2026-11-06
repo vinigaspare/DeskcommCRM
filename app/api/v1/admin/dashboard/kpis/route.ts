@@ -4,6 +4,7 @@ import { falhaDaEscritaDePlatformAdmin, requirePlatformAdmin } from "@/lib/auth/
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ok } from "@/lib/api/wrappers";
 import { corteDaJanela, diasDeAtraso, prazoEmBr } from "@/lib/lgpd/sla";
+import { filtroDeConexaoComProblema, mensagemDaConexaoComProblema } from "@/lib/admin/alertas-de-conexao";
 
 export type AlertSeverity = "critical" | "warning" | "info";
 export type AlertKind =
@@ -52,6 +53,7 @@ export async function GET(_req: NextRequest) {
   }
 
   const admin = createAdminClient();
+  const agora = new Date(Date.now());
 
   // "LGPD em risco": o KPI e os alertas filtram `due_at` por ESTE corte, e só por ele.
   const corteDeRisco = corteDaJanela(new Date(Date.now()), JANELA_DE_RISCO_EM_DIAS).toISOString();
@@ -76,9 +78,8 @@ export async function GET(_req: NextRequest) {
     admin
       .from("channel_sessions")
       .select("*", { count: "exact", head: true })
-      .or(
-        `status.in.(ban_suspected,disconnected_unexpected),and(status.eq.disconnected,updated_at.gt.${new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()})`,
-      ),
+      .is("archived_at", null)
+      .or(filtroDeConexaoComProblema(agora)),
 
     admin
       .from("lgpd_requests")
@@ -98,7 +99,6 @@ export async function GET(_req: NextRequest) {
   // uso ≥80%", e ninguém tinha como perceber: o número era plausível.
 
   // ── Alerts: top 20, union from 4 sources ─────────────────────────────────
-  const cutoff24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
   const [
     wahaAlertsRes,
@@ -117,9 +117,8 @@ export async function GET(_req: NextRequest) {
         updated_at,
         organizations!inner(display_name)
       `)
-      .or(
-        `status.in.(ban_suspected,disconnected_unexpected),and(status.eq.disconnected,updated_at.gt.${cutoff24h})`,
-      )
+      .is("archived_at", null)
+      .or(filtroDeConexaoComProblema(agora))
       .order("updated_at", { ascending: false })
       .limit(20),
 
@@ -179,14 +178,11 @@ export async function GET(_req: NextRequest) {
     const org = (row as { organizations?: { display_name?: string } }).organizations;
     alerts.push({
       id: `waha-${row.id}`,
-      severity: row.status === "ban_suspected" ? "critical" : "warning",
+      severity: "warning",
       kind: "waha_ban",
       tenant_id: row.organization_id,
       tenant_name: (org as { display_name?: string })?.display_name ?? row.organization_id,
-      message:
-        row.status === "ban_suspected"
-          ? "Sessão WAHA com suspeita de banimento"
-          : `Sessão desconectada inesperadamente${row.status_reason ? `: ${row.status_reason}` : ""}`,
+      message: mensagemDaConexaoComProblema(row.status, row.status_reason),
       link: `/admin/tenants/${row.organization_id}/health`,
       created_at: row.updated_at,
     });

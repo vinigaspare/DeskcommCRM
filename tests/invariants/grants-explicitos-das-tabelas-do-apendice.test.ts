@@ -252,6 +252,8 @@ function aclMedido(db: string): string[] {
  */
 const RETIRADO_DEPOIS = new Set([
   "voice_calls|authenticated|DELETE", // 9930: ligação registrada não se apaga pela sessão
+  "crm_lead_reactivations|authenticated|INSERT", // 9935: quem cria a sugestão é o vigia, com a chave de serviço
+  "crm_lead_reactivations|authenticated|DELETE", // 9935: idem
 ]);
 
 function aclDoBaselineInteiro(): string[] {
@@ -412,7 +414,10 @@ describe("grants explícitos das tabelas do apêndice (9037)", () => {
     }
     const semPolicy = TABELAS.flatMap((t) =>
       (MAPA[t] as readonly string[]).map((p) => `${t}|${p}`),
-    ).filter((x) => !cobertos.has(x) && !((x.split("|")[0] as string) in EXCESSO_DECLARADO));
+    ).filter((x) => {
+      const [t, p] = x.split("|") as [string, string];
+      return !cobertos.has(x) && !(t in EXCESSO_DECLARADO) && !RETIRADO_DEPOIS.has(`${t}|authenticated|${p}`);
+    });
     expect(
       semPolicy,
       "privilégio de authenticated sem policy permissiva que o use — está maior que o uso.",
