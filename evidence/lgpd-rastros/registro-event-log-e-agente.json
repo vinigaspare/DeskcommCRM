@@ -1,0 +1,89 @@
+{
+  "data": "2026-11-06T04:23:38.724Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "imagem": "b7f2627",
+  "passos": [
+    {
+      "nome": "antes: o texto está no evento do contato",
+      "esperado": "Texto fictício da prova 747e6f",
+      "medido": "Texto fictício da prova 747e6f",
+      "ok": true
+    },
+    {
+      "nome": "contato anonimizado pela tela",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "evento do contato: sem o texto",
+      "ok": true
+    },
+    {
+      "nome": "evento do contato: sem o telefone",
+      "ok": true
+    },
+    {
+      "nome": "evento do contato: a chave da trava fica",
+      "esperado": "747e6f",
+      "medido": "747e6f",
+      "ok": true
+    },
+    {
+      "nome": "evento do contato: erro zerado",
+      "esperado": null,
+      "medido": null,
+      "ok": true
+    },
+    {
+      "nome": "evento do contato: status não muda",
+      "esperado": "done",
+      "medido": "done",
+      "ok": true
+    },
+    {
+      "nome": "evento do negócio: sem o título",
+      "ok": true
+    },
+    {
+      "nome": "evento do negócio: a âncora fica",
+      "esperado": "747e6f",
+      "medido": "747e6f",
+      "ok": true
+    },
+    {
+      "nome": "evento da conversa: sem o texto",
+      "ok": true
+    },
+    {
+      "nome": "evento da conversa: sem o metadata",
+      "ok": true
+    },
+    {
+      "nome": "evento da conversa: o resto fica",
+      "esperado": "747e6f",
+      "medido": "747e6f",
+      "ok": true
+    },
+    {
+      "nome": "prospecção: primeira preparação",
+      "esperado": 200,
+      "medido": 422,
+      "ok": false
+    },
+    {
+      "nome": "prospecção: a repetição não dá 409",
+      "esperado": 200,
+      "medido": 422,
+      "ok": false
+    }
+  ],
+  "limpeza": {
+    "campanha": "apagada",
+    "eventos": "apagados",
+    "lead": "apagado",
+    "conversa": "apagada",
+    "contato": "apagado",
+    "usuario": "apagado"
+  }
+}
