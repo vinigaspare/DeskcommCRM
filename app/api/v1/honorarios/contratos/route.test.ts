@@ -104,6 +104,20 @@ describe("GET /api/v1/honorarios/contratos", () => {
     expect(body.error.code).toBe("module_not_installed");
     expect(body.error.message).toMatch(/módulo de honorários não está instalado/);
   });
+
+  it("módulo não instalado pelo PostgREST (PGRST205) → 409 com mensagem clara, não 500", async () => {
+    autorizadoComo("viewer");
+    const { client } = fakeSupabase({ data: null, error: { code: "PGRST205" } });
+    vi.mocked(createClient).mockResolvedValue(client as never);
+
+    const { GET } = await import("./route");
+    const res = await GET(new NextRequest("http://localhost/api/v1/honorarios/contratos"));
+
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.error.code).toBe("module_not_installed");
+    expect(body.error.message).toMatch(/módulo de honorários não está instalado/);
+  });
 });
 
 describe("POST /api/v1/honorarios/contratos", () => {

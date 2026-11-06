@@ -42,5 +42,9 @@ describe("alertas de conexão do painel da plataforma", () => {
     expect(rota.match(/\.or\(filtroDeConexaoComProblema\(agora\)\)/g)).toHaveLength(2);
     expect(rota.match(/\.is\("archived_at", null\)/g)).toHaveLength(2);
     expect(rota).not.toMatch(/ban_suspected|disconnected_unexpected|status\.eq\.disconnected/);
+    // channel_sessions tem duas ligações com organizations (a segunda por channel_knobs).
+    // Sem o nome da chave o PostgREST recusa com PGRST201, e a lista ficava vazia.
+    expect(rota).toContain("organizations!channel_sessions_organization_id_fkey!inner(display_name)");
+    expect(rota).toMatch(/if \(wahaAlertsRes\.error\)/);
   });
 });

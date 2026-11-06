@@ -26,7 +26,8 @@ const MODULO_NAO_INSTALADO =
   "instalar em Configurações da instalação › Módulos.";
 
 function moduloNaoInstalado(error: { code?: string } | null): boolean {
-  return error?.code === "42P01";
+  // 42P01 no SQL, PGRST205 quando a pergunta chega pelo PostgREST.
+  return error?.code === "42P01" || error?.code === "PGRST205";
 }
 
 const criarSchema = z

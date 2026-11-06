@@ -1,6 +1,7 @@
 import { type NextRequest } from "next/server";
 import { normalizarModoDeOrcamento } from "@/lib/agent-engine/edge/llm/orcamento";
 import { falhaDaEscritaDePlatformAdmin, requirePlatformAdmin } from "@/lib/auth/requirePlatformAdmin";
+import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ok } from "@/lib/api/wrappers";
 import { corteDaJanela, diasDeAtraso, prazoEmBr } from "@/lib/lgpd/sla";
@@ -115,7 +116,7 @@ export async function GET(_req: NextRequest) {
         status_reason,
         organization_id,
         updated_at,
-        organizations!inner(display_name)
+        organizations!channel_sessions_organization_id_fkey!inner(display_name)
       `)
       .is("archived_at", null)
       .or(filtroDeConexaoComProblema(agora))
@@ -174,6 +175,10 @@ export async function GET(_req: NextRequest) {
   const now = Date.now();
 
   // WAHA alerts
+  // Sem este aviso, consulta recusada vira lista vazia e o painel diz que está tudo certo.
+  if (wahaAlertsRes.error) {
+    logger.error("painel da plataforma: a lista de alertas de conexão falhou", { code: wahaAlertsRes.error.code });
+  }
   for (const row of wahaAlertsRes.data ?? []) {
     const org = (row as { organizations?: { display_name?: string } }).organizations;
     alerts.push({
