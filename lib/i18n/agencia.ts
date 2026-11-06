@@ -6,6 +6,15 @@
  */
 export const TEXTOS_AGENCIA = {
   "Agência": { es: "Agencia" },
+  "Seu acesso a esta empresa foi revogado. Para voltar, peça um convite na Equipe da empresa.": {
+    es: "Tu acceso a esta empresa fue revocado. Para volver, pide una invitación en el Equipo de la empresa.",
+  },
+  "Quem entrou pela agência não revoga nem rebaixa quem administra a empresa.": {
+    es: "Quien entró por la agencia no revoca ni rebaja a quien administra la empresa.",
+  },
+  "Só quem administra a empresa sem vir da agência devolve o acesso de alguém da agência.": {
+    es: "Solo quien administra la empresa sin venir de la agencia devuelve el acceso de alguien de la agencia.",
+  },
   "As empresas dos clientes da agência, criadas a partir de um modelo.": {
     es: "Las empresas de los clientes de la agencia, creadas a partir de un modelo.",
   },

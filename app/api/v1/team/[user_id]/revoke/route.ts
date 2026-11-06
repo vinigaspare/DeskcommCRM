@@ -5,7 +5,9 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  * Guardrails:
  *  - Caller must be admin of the active org.
  *  - Cannot revoke self.
- *  - Cannot revoke the last admin.
+ *  - Cannot revoke the last admin. Um admin que não veio da agência só conta com
+ *    os seus iguais: é ele quem pode remover a agência da empresa.
+ *  - Quem entrou pela agência não revoga admin que não veio dela (o banco recusa).
  *  - The member's push subscriptions in this org are removed with the membership.
  */
 import { randomUUID } from "node:crypto";
@@ -45,7 +47,7 @@ export async function POST(
 
   const { data: target, error: fetchErr } = await supabase
     .from("user_organizations")
-    .select("id, user_id, role, revoked_at")
+    .select("id, user_id, role, revoked_at, via_agencia")
     .eq("organization_id", activeOrg.orgId)
     .eq("user_id", targetUserId)
     .maybeSingle();
@@ -56,12 +58,13 @@ export async function POST(
   }
 
   if (target.role === "admin") {
-    const { count, error: countErr } = await supabase
+    let admins = supabase
       .from("user_organizations")
       .select("id", { count: "exact", head: true })
       .eq("organization_id", activeOrg.orgId)
-      .eq("role", "admin")
-      .is("revoked_at", null);
+      .eq("role", "admin");
+    if (!target.via_agencia) admins = admins.eq("via_agencia", false);
+    const { count, error: countErr } = await admins.is("revoked_at", null);
     if (countErr) return fail("internal_error", countErr.message, 500, { requestId });
     if ((count ?? 0) <= 1) {
       return fail(
@@ -93,7 +96,17 @@ export async function POST(
     .from("user_organizations")
     .update({ revoked_at: nowIso, updated_at: nowIso })
     .eq("id", target.id);
-  if (updErr) return fail("internal_error", updErr.message, 500, { requestId });
+  if (updErr) {
+    if (/agencia_nao_age_sobre_o_dono/.test(updErr.message ?? "")) {
+      return fail(
+        "agencia_nao_age_sobre_o_dono",
+        t("Quem entrou pela agência não revoga nem rebaixa quem administra a empresa."),
+        403,
+        { requestId },
+      );
+    }
+    return fail("internal_error", updErr.message, 500, { requestId });
+  }
 
   // #3696: acesso REVOGADO não pode sobreviver ao cache curto. A próxima
   // requisição da pessoa já nega — é o caso que
