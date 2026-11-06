@@ -3234,7 +3234,7 @@ case "$*" in
   # A sonda "o schema já existe?" responde que sim: é o ramo sob prova.
   *"table_name='organizations'"*) printf '1\n' ;;
   # A 1ª aplicação do baseline perde uma disputa; as seguintes saem limpas.
-  *" -f /b.sql "*)
+  *" -f /b.sql")
     marca="$(dirname "$DOCKER_LOG")/baseline-passadas"
     printf x >> "$marca"
     [ "$(wc -c < "$marca" | tr -d ' ')" = 1 ] && printf 'psql:/b.sql:16766: ERROR:  deadlock detected\n' ;;
@@ -3280,7 +3280,7 @@ case "$1" in
 esac
 case "$*" in
   *"table_name='organizations'"*) printf '1\n' ;;
-  *" -f /b.sql "*)
+  *" -f /b.sql")
     printf 'psql:/b.sql:16766: ERROR:  deadlock detected\n'
     for i in $(seq 1 4000); do printf 'psql:/b.sql:%s: ERROR:  must be owner of table tabela_%s\n' "$i" "$i"; done ;;
 esac

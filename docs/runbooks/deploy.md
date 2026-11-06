@@ -85,13 +85,6 @@ commit → push → PR → merge na main → CI publica imagem → VPS puxa
    não um `up -d` na mão: ele puxa a tag publicada, re-aplica o `baseline.sql`,
    faz backup antes e grava as quatro imagens no `.env`.
 
-   Enquanto o `baseline.sql` é re-aplicado, `anon` e `authenticated` ficam sem acesso
-   ao schema `public` e só o recebem de volta quando o arquivo chega ao fim
-   (`reaplicar_baseline`, em `hostgator-setup-kit/_common.sh`). A chave de serviço segue
-   trabalhando. Se a re-aplicação morrer no meio, as telas respondem com erro até uma
-   nova passada terminar: repita a atualização. Para conferir:
-   `select has_schema_privilege('authenticated', 'public', 'USAGE');`
-
 Para uma instalação nova em Oracle Ampere A1/Ubuntu (`linux/arm64`), siga
 [`oracle-arm64.md`](oracle-arm64.md). O workflow publica os índices AMD64/ARM64;
 numa VPS ARM64 o `install.sh` e o `update.sh` conferem a plataforma da release

@@ -2319,27 +2319,6 @@ tls_do_banco() {
 # e `awk` leem até o fim; o `grep -q` que sobra lê de here-string, e se ela
 # falhar a função devolve 1 (aviso), nunca 0.
 #
-# ── AS SESSÕES FICAM DE FORA ENQUANTO A PASSADA CORRE ────────────────────────
-# O arquivo traz o corpo do dump e todos os blocos antigos do apêndice, e as
-# versões finais de função, de concessão e de regra só chegam mais abaixo. Quem
-# estivesse conectado pela REST durante a passada via a versão antiga valendo. Em
-# Supabase hospedado e no Maestro não há REST para pausar, então o fechamento é no
-# banco: `anon` e `authenticated` perdem o schema no primeiro comando e só o recebem
-# de volta no último, que o psql só alcança se chegar ao fim do arquivo. Passada que
-# morre deixa fechado: sistema fora do ar é visível, regra antiga em vigor não é.
-#
-# PUBLIC entra junto porque é por ele que todo papel enxerga `public` por padrão, e
-# volta junto: nada neste produto o retira, e tabela e função seguem com ACL própria.
-# A chave de serviço tem concessão própria e segue trabalhando.
-#
-# O dump reconcede o schema aos dois papéis no meio do arquivo. Ele pula esse passo
-# quando vê `deskcomm.passada_do_kit`, e por isso ela nasce no mesmo comando.
-#
-# Transação única (`psql -1`) seria mais simples e foi medida em 06/11/2026: a passada
-# prende 6.097 locks até o COMMIT, e a tabela de locks de um Postgres de 60 conexões
-# (Supabase Nano e Micro) tem menos do que isso. O erro seria "out of shared memory"
-# em comando após comando, com COMMIT do que sobrou.
-#
 #   reaplicar_baseline <baseline.sql> [log]
 #     0 → a última passada não teve erro fora dos benignos
 #     1 → teve; as linhas ficam em BASELINE_INESPERADO
@@ -2364,9 +2343,6 @@ listar_erros_do_banco() {
   [ "${total:-0}" -le "$maximo" ] || printf '%s(e mais %s linhas)\n' "$recuo" "$((total - maximo))"
 }
 
-BASELINE_FECHA_SESSOES="set deskcomm.passada_do_kit = 'sim'; revoke usage on schema public from public, anon, authenticated"
-BASELINE_ABRE_SESSOES="grant usage on schema public to public, anon, authenticated"
-
 reaplicar_baseline() {
   local arquivo="$1" log="${2:-}" tentativas="${BASELINE_TENTATIVAS:-3}" espera="${BASELINE_ESPERA_S:-10}"
   local raw rc causa
@@ -2375,7 +2351,7 @@ reaplicar_baseline() {
   while :; do
     rc=0
     raw="$(pg_container -i -v "$arquivo:/b.sql:ro" postgres:17-alpine \
-          psql "$(url_do_schema)" -q -c "$BASELINE_FECHA_SESSOES" -f /b.sql -c "$BASELINE_ABRE_SESSOES" 2>&1)" || rc=$?
+          psql "$(url_do_schema)" -q -f /b.sql 2>&1)" || rc=$?
     [ -z "$log" ] || printf '── passada %s de %s (saída %s) ──\n%s\n' "$BASELINE_PASSADAS" "$tentativas" "$rc" "$raw" >> "$log"
     BASELINE_INESPERADO="$(printf '%s\n' "$raw" | grep -iE 'ERROR|FATAL' | grep -viE "$BASELINE_ERROS_BENIGNOS" || true)"
     # Sem ON_ERROR_STOP o psql sai 0 mesmo com erro de SQL: saída diferente de
@@ -2387,8 +2363,7 @@ reaplicar_baseline() {
     if [ "$rc" -ne 0 ]; then
       causa="$(printf '%s\n' "$raw" | awk 'NF && !/^[[:space:]]/ { l = $0 } END { print l }')"
       BASELINE_INESPERADO="$(printf '%s\n' "$BASELINE_INESPERADO" \
-        "a aplicação não chegou ao fim do arquivo (o psql saiu com código $rc): $causa" \
-        "se a passada chegou a começar, as sessões seguem sem acesso ao banco até uma passada chegar ao fim" | sed '/^$/d')"
+        "a aplicação não chegou ao fim do arquivo (o psql saiu com código $rc): $causa" | sed '/^$/d')"
     fi
     if [ -z "$BASELINE_INESPERADO" ]; then
       # Fechou: em qual passada, e quantas retentativas custou até aqui.

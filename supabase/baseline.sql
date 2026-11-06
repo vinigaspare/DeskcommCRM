@@ -339,8 +339,11 @@ CREATE OR REPLACE FUNCTION "public"."fn_is_platform_admin_full"() RETURNS boolea
     SET "search_path" TO 'public'
     AS $$
   select exists (
-    select 1 from public.platform_admins
-    where user_id = auth.uid() and revoked_at is null and scope = 'full'
+    select 1 from public.platform_admins pa
+    where pa.user_id = auth.uid() and pa.revoked_at is null and pa.scope = 'full'
+      and (coalesce(auth.jwt()->>'aal','aal1') = 'aal2' or not exists (
+        select 1 from auth.mfa_factors f
+        where f.user_id = pa.user_id and f.factor_type = 'totp' and f.status = 'verified'))
   );
 $$;
 ALTER FUNCTION "public"."fn_is_platform_admin_full"() OWNER TO "postgres";
@@ -4353,16 +4356,8 @@ END IF; END $baseline_guard$;
 
 
 GRANT USAGE ON SCHEMA "public" TO "postgres";
--- O kit fecha o schema para as sessões durante a reaplicação e só abre no último
--- comando (`reaplicar_baseline`, hostgator-setup-kit/_common.sh). Reconceder aqui
--- abriria no meio, com a versão antiga do que vem abaixo em vigor.
-DO $passada_do_kit$
-BEGIN
-  IF coalesce(current_setting('deskcomm.passada_do_kit', true), '') <> 'sim' THEN
-    GRANT USAGE ON SCHEMA "public" TO "anon";
-    GRANT USAGE ON SCHEMA "public" TO "authenticated";
-  END IF;
-END $passada_do_kit$;
+GRANT USAGE ON SCHEMA "public" TO "anon";
+GRANT USAGE ON SCHEMA "public" TO "authenticated";
 GRANT USAGE ON SCHEMA "public" TO "service_role";
 
 
@@ -4575,7 +4570,9 @@ GRANT ALL ON TABLE "public"."ai_pricing" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."ai_provider_credentials" TO "authenticated";
+-- Sem SELECT de tabela: a leitura é por coluna, mais abaixo. Um GRANT ALL aqui reabriria
+-- as colunas do segredo a cada reaplicação, até o revoke do apêndice.
+GRANT DELETE,INSERT,REFERENCES,TRIGGER,TRUNCATE,UPDATE ON TABLE "public"."ai_provider_credentials" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_provider_credentials" TO "service_role";
 
 

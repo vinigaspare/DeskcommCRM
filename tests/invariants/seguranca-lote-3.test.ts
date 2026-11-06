@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,8 +15,8 @@ import { GOV_LEAD, GOV_ORG, GOV_PIPELINE, GOV_STAGE, lastLine, seedGov, sql, wri
  * ativo da agência perde os vínculos nos clientes; quem entrou pela agência não
  * tira do dono o papel com que ele remove a agência.
  *
- * Reaplicação: as sessões ficam de fora enquanto a passada do kit corre, e cópia ou
- * preenchimento antigo roda uma vez só. Cada caso que recusa traz ao lado o caminho
+ * Reaplicação: o dump não passa pela régua antiga da plataforma nem reabre as colunas do
+ * segredo, e cópia ou preenchimento antigo roda uma vez só. Cada caso que recusa traz ao lado o caminho
  * legítimo aberto.
  */
 const AGENCIA = "e1000000-0000-4000-8000-000000000001";
@@ -29,7 +29,6 @@ const PLATAFORMA = "e1000000-1111-4000-8000-000000000005";
 const CONTATO = "e1000000-2222-4000-8000-000000000001";
 
 const BASELINE = readFileSync(join(process.cwd(), "supabase", "baseline.sql"), "utf8");
-const KIT = readFileSync(join(process.cwd(), "hostgator-setup-kit", "_common.sh"), "utf8");
 
 function novaPessoa(): string {
   const id = randomUUID();
@@ -360,117 +359,42 @@ describe("quem entrou pela agência não age sobre o dono", () => {
   });
 });
 
-/** Os dois comandos que cercam a passada, lidos do kit: é deles que a prova fala. */
-function comandoDoKit(nome: string): string {
-  const m = KIT.match(new RegExp(`^${nome}="(.*)"$`, "m"));
-  if (!m) throw new Error(`não achei ${nome} em _common.sh`);
-  return m[1]!;
-}
-
-function argsDoPsql(): string[] {
-  return ["exec", "-i", "-e", "PGOPTIONS=-c client_min_messages=warning", process.env.TEST_DB_CONTAINER!,
-    "psql", "-U", "postgres", "-d", "postgres", "-q", "-c", comandoDoKit("BASELINE_FECHA_SESSOES"),
-    "-f", "-", "-c", comandoDoKit("BASELINE_ABRE_SESSOES")];
-}
-
 function comoOKit(entrada: string): { status: number | null; erros: string[] } {
-  const r = spawnSync("docker", argsDoPsql(), { input: entrada, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+  const r = spawnSync(
+    "docker",
+    ["exec", "-i", "-e", "PGOPTIONS=-c client_min_messages=warning", process.env.TEST_DB_CONTAINER!,
+      "psql", "-U", "postgres", "-d", "postgres", "-q", "-f", "-"],
+    { input: entrada, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 },
+  );
   expect(r.error, "não consegui rodar o psql no contêiner").toBeUndefined();
   return { status: r.status, erros: (r.stderr ?? "").split("\n").filter((l) => /ERROR|FATAL/.test(l)) };
 }
 
-/** O que uma sessão comum tenta durante a passada, cada tentativa com o seu desfecho. */
-function tentativasDaSessao(userId: string): string[] {
-  const claims = `{"sub":"${userId}","aal":"aal1"}`;
-  const consultas = [
-    `select count(*) from public.contacts;`,
-    `select count(api_key_encrypted) from public.ai_provider_credentials;`,
-    `select public.fn_is_platform_admin_full();`,
-  ];
-  return consultas.map((q) =>
-    recusaDe(() => sql(`set role authenticated; select set_config('request.jwt.claims', '${claims}', false); ${q}`)),
-  );
-}
-
-describe("a passada do kit deixa as sessões de fora", () => {
-  it("ninguém usa a versão antiga no meio, passada que morre deixa fechado, e a próxima abre", async () => {
-    const corpo = BASELINE.split("\n");
-    const fim = corpo.findIndex((l) => /^-- ---- .* \(migration \d+\) ----/.test(l));
-    expect(fim).toBeGreaterThan(0);
-    const publicAntes = lastLine(sql(`select has_schema_privilege('public', 'public', 'USAGE');`));
-    expect(lastLine(sql(`select has_table_privilege('authenticated', 'public.ai_provider_credentials', 'SELECT');`))).toBe("f");
-    expect(lastLine(sql(`select has_function_privilege('authenticated', 'public.fn_is_platform_admin_full()', 'EXECUTE');`))).toBe("t");
-
-    const passada = spawn("docker", argsDoPsql(), { stdio: ["pipe", "ignore", "ignore"] });
-    const terminou = new Promise<void>((resolve) => passada.on("close", () => resolve()));
-    passada.stdin.write(`${corpo.slice(0, fim).join("\n")}\nselect pg_sleep(600);\n`);
-    passada.stdin.end();
-
-    const marca = "query like '%pg_sleep(600)%' and pid <> pg_backend_pid()";
+describe("a reaplicação não passa pelo estado antigo", () => {
+  it("a régua da plataforma e as colunas do segredo seguem fechadas em cada corte do arquivo", () => {
+    const linhas = BASELINE.split("\n");
+    const blocos = linhas.flatMap((l, i) => (/^-- ---- .* \(migration \d+\) ----/.test(l) ? [i] : []));
+    expect(blocos.length).toBeGreaterThan(10);
+    const cortes = [blocos[0]!, blocos[Math.floor(blocos.length / 4)]!, blocos[Math.floor(blocos.length / 2)]!];
+    const claims = `{"sub":"${PLATAFORMA}","aal":"aal1"}`;
     try {
-      const limite = Date.now() + 240_000;
-      let noMeio = "0";
-      while (noMeio === "0" && Date.now() < limite) {
-        // `sql` trava o laço de eventos: sem esta folga o arquivo não chega ao psql.
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        noMeio = lastLine(sql(`select count(*) from pg_stat_activity where state = 'active' and ${marca};`));
-      }
-      expect(noMeio, "a passada não chegou ao fim do corpo do dump").toBe("1");
-
-      // O corpo do dump já rodou: a concessão antiga e o corpo antigo da função valem.
-      expect(lastLine(sql(`select has_table_privilege('authenticated', 'public.ai_provider_credentials', 'SELECT');`))).toBe("t");
-      for (const desfecho of tentativasDaSessao(DONO)) {
-        expect(desfecho).toContain("permission denied for schema public");
+      sql(`insert into auth.mfa_factors (id, user_id, factor_type, status) values ('${randomUUID()}', '${PLATAFORMA}', 'totp', 'verified');`);
+      for (const corte of cortes) {
+        comoOKit(linhas.slice(0, corte).join("\n"));
+        expect(
+          lastLine(sql(`select has_column_privilege('authenticated', 'public.ai_provider_credentials', 'api_key_encrypted', 'SELECT');`)),
+          `coluna do segredo aberta no corte da linha ${corte}`,
+        ).toBe("f");
+        expect(
+          lastLine(sql(`set role authenticated; select set_config('request.jwt.claims', '${claims}', false); select public.fn_is_platform_admin_full();`)),
+          `régua antiga da plataforma no corte da linha ${corte}`,
+        ).toBe("f");
       }
     } finally {
-      sql(`select pg_terminate_backend(pid) from pg_stat_activity where ${marca};`);
-      setTimeout(() => passada.kill(), 5_000).unref();
-      await terminou;
+      expect(comoOKit(BASELINE).status).toBe(0);
+      sql(`delete from auth.mfa_factors where user_id = '${PLATAFORMA}';`);
     }
-
-    for (const desfecho of tentativasDaSessao(DONO)) {
-      expect(desfecho, "passada morta deixou a sessão entrar").toContain("permission denied for schema public");
-    }
-
-    const completa = comoOKit(BASELINE);
-    expect(completa.status).toBe(0);
-    expect(completa.erros).toEqual([]);
-
-    expect(papelEContatos(DONO)).toBe("admin|1");
-    expect(lastLine(sql(`select has_table_privilege('authenticated', 'public.ai_provider_credentials', 'SELECT');`))).toBe("f");
-    expect(lastLine(sql(`select has_schema_privilege('public', 'public', 'USAGE');`))).toBe(publicAntes);
-    expect(lastLine(sql(`select has_schema_privilege('service_role', 'public', 'USAGE');`))).toBe("t");
   }, 300_000);
-
-  it("a chave de serviço segue trabalhando enquanto a passada corre", () => {
-    expect(
-      comoOKit(`set role service_role; select count(*) from public.organizations; reset role;`).erros,
-    ).toEqual([]);
-  }, 60_000);
-
-  it("erro num comando não para a passada, e o último comando abre mesmo assim", () => {
-    const { status, erros } = comoOKit(`
-      create table public.lote3_antes(id int);
-      select 1/0;
-      create table public.lote3_depois(id int);
-    `);
-    expect(status).toBe(0);
-    expect(erros.join("\n")).toContain("division by zero");
-    expect(lastLine(sql(`select to_regclass('public.lote3_antes') is not null and to_regclass('public.lote3_depois') is not null;`))).toBe("t");
-    expect(papelEContatos(DONO)).toBe("admin|1");
-    sql(`drop table public.lote3_antes; drop table public.lote3_depois;`);
-  }, 60_000);
-
-  it("fora do kit, o arquivo segue concedendo o schema sozinho", () => {
-    sql(`revoke usage on schema public from anon, authenticated;`);
-    const r = spawnSync(
-      "docker",
-      ["exec", "-i", process.env.TEST_DB_CONTAINER!, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-q", "-f", "-"],
-      { input: BASELINE.slice(BASELINE.indexOf("DO $passada_do_kit$"), BASELINE.indexOf("END $passada_do_kit$;") + "END $passada_do_kit$;".length), encoding: "utf8" },
-    );
-    expect(r.status).toBe(0);
-    expect(lastLine(sql(`select has_schema_privilege('authenticated', 'public', 'USAGE') and has_schema_privilege('anon', 'public', 'USAGE');`))).toBe("t");
-  }, 60_000);
 });
 
 describe("cópia e preenchimento antigos rodam uma vez só", () => {
