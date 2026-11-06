@@ -38,8 +38,15 @@ const REGRAS = [
   { attendant_user_id: PROFISSIONAL, event_type_id: null, percent: 30 },
 ];
 
-function montarMundo(opts: { dono: string | null; comanda?: Record<string, unknown> }) {
+const filtrosDaComanda: Record<string, unknown> = {};
+
+function montarMundo(opts: {
+  dono: string | null;
+  comanda?: Record<string, unknown>;
+  erroDoItem?: { code: string; message: string };
+}) {
   const itens: Array<Record<string, unknown>> = [];
+  for (const k of Object.keys(filtrosDaComanda)) delete filtrosDaComanda[k];
 
   vi.mocked(requireRole).mockImplementation(
     async () =>
@@ -69,13 +76,20 @@ function montarMundo(opts: { dono: string | null; comanda?: Record<string, unkno
 
   const from = (tabela: string) => {
     const cadeia: Record<string, unknown> = {};
-    for (const m of ["select", "order", "limit", "eq", "in", "neq"]) cadeia[m] = () => cadeia;
+    for (const m of ["select", "order", "limit", "in", "neq"]) cadeia[m] = () => cadeia;
+    cadeia.eq = (coluna: string, valor: unknown) => {
+      if (tabela === "sales") filtrosDaComanda[coluna] = valor;
+      return cadeia;
+    };
     cadeia.insert = (linha: Record<string, unknown>) => {
       if (tabela === "sale_items") itens.push(linha);
       const inserido = { id: `${tabela}-1`, number: 7, status: "open" };
       const elo: Record<string, unknown> = {
         select: () => elo,
-        single: async () => ({ data: inserido, error: null }),
+        single: async () =>
+          tabela === "sale_items" && opts.erroDoItem
+            ? { data: null, error: opts.erroDoItem }
+            : { data: inserido, error: null },
       };
       elo.then = (ok: (v: unknown) => unknown, ko: (e: unknown) => unknown) =>
         Promise.resolve({ data: inserido, error: null }).then(ok, ko);
@@ -158,6 +172,19 @@ describe("item lançado no balcão", () => {
 
     expect((await POST(pedido(url, corpo), ctx)).status).toBe(200);
     expect(itens[0]).toMatchObject({ attendant_user_id: RECEPCAO, commission_percent: 5 });
+  });
+
+  it("a comanda é lida só na organização ativa, e referência de fora vira 422", async () => {
+    montarMundo({
+      dono: null,
+      comanda: { id: COMANDA, status: "open", number: 7, attendant_user_id: RECEPCAO, calendar_appointments: null },
+      erroDoItem: { code: "23503", message: "referencia_fora_da_empresa" },
+    });
+    const { POST } = await import("@/app/api/v1/financeiro/comandas/[id]/itens/route");
+
+    const res = await POST(pedido(url, corpo), ctx);
+    expect(filtrosDaComanda).toMatchObject({ id: COMANDA, organization_id: ORG });
+    expect(res.status).toBe(422);
   });
 
   it("atendente escolhido no corpo vence os dois", async () => {

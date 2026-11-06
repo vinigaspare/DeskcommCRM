@@ -114,7 +114,7 @@ function clienteStub(estado: Estado) {
           return c;
         },
         maybeSingle: () =>
-          Promise.resolve({ data: { id: PERDIDO_ID, name: "Perdido", is_lost: true }, error: null }),
+          Promise.resolve({ data: { id: PERDIDO_ID, pipeline_id: PIPELINE_ID, name: "Perdido", is_lost: true }, error: null }),
         then(onF: (v: unknown) => unknown) {
           return Promise.resolve({ data: null, error: null }).then(onF);
         },

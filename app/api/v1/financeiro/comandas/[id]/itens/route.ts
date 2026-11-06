@@ -57,6 +57,7 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
     .from("sales")
     .select("id, status, number, attendant_user_id, calendar_appointments(owner_user_id)")
     .eq("id", id)
+    .eq("organization_id", org)
     .maybeSingle();
   if (!comanda) return fail("not_found", "Comanda não encontrada.", 404, { requestId });
   if (comanda.status !== "open") {
@@ -101,7 +102,13 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
     .select("id, description, quantity, unit_price_cents, discount_cents, total_cents, commission_percent")
     .single();
 
-  if (error) return fail("internal_error", error.message, 500, { requestId });
+  if (error) {
+    // 23503: serviço ou atendente que não é desta organização, ou que não existe.
+    if (error.code === "23503") {
+      return fail("validation_failed", "Serviço ou atendente inválido.", 422, { requestId });
+    }
+    return fail("internal_error", error.message, 500, { requestId });
+  }
 
   await audit({
     action: "comanda.item_incluido",

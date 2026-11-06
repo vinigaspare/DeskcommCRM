@@ -29,6 +29,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  *   de `crm_leads` → crm_lead_activities, crm_lead_links, crm_lead_scores,
  *     crm_lead_risk_states, crm_lead_reactivations
  *
+ * O que nenhuma chave alcança e guarda cópia do que a tela promete apagar sai em
+ * `RASTROS_DO_APAGAMENTO`: o arquivo cru de webhooks, os eventos com trecho da
+ * mensagem ou telefone e os trechos de conhecimento gerados a partir de conversa.
+ *
  * O que SOBREVIVE de propósito (e é o ponto da feature): usuários, convites,
  * a organização e suas configurações, funis e etapas, agentes de IA e suas
  * credenciais, canais de WhatsApp, tokens de API, `api_audit_log` (append-only)
@@ -52,7 +56,10 @@ export type TabelaOperacional =
   // ocupando o bucket sem nenhuma linha apontando pra ele.
   | "crm_proposals"
   | "crm_leads"
-  | "contacts";
+  | "contacts"
+  | "webhook_events_log"
+  | "event_log"
+  | "ai_chunks";
 
 /**
  * A ordem é a do apagamento e é significativa: quem tem FK RESTRICT para
@@ -67,6 +74,27 @@ export const RAIZES_DO_APAGAMENTO: readonly Raiz[] = [
   { tabela: "crm_leads", porque: "FK SET NULL para contacts" },
   { tabela: "contacts", porque: "a raiz do grafo — sempre por último" },
 ] as const;
+
+/**
+ * As cópias sem chave para as raízes. Saem DEPOIS delas: apagar uma raiz ainda pode
+ * emitir evento, e um trecho não sobra apontando para conversa que continua de pé se
+ * o reset parar no meio. Repetir a ação refaz estes passos.
+ */
+export const RASTROS_DO_APAGAMENTO = [
+  { tabela: "webhook_events_log", porque: "guarda o corpo cru dos webhooks de entrada" },
+  {
+    tabela: "event_log",
+    porque: "o payload leva trecho da mensagem e telefone",
+    // Os mesmos tipos que `fn_redigir_eventos_do_contato` redige na anonimização.
+    entidades: ["message", "conversation", "conversation_note", "contact", "crm_lead", "lead"],
+  },
+  { tabela: "ai_chunks", porque: "o trecho copia a fala da conversa", soDeConversa: true },
+] as const satisfies readonly {
+  tabela: TabelaOperacional;
+  porque: string;
+  entidades?: readonly string[];
+  soDeConversa?: boolean;
+}[];
 
 export type ContagensApagadas = Record<TabelaOperacional, number>;
 
@@ -88,6 +116,9 @@ function contagensZeradas(): ContagensApagadas {
     crm_proposals: 0,
     crm_leads: 0,
     contacts: 0,
+    webhook_events_log: 0,
+    event_log: 0,
+    ai_chunks: 0,
   };
 }
 
@@ -120,6 +151,21 @@ export async function apagarDadosOperacionaisDaOrg(
       return { ok: false, falha: { tabela, mensagem: error.message }, counts, pdfsRemovidos: 0 };
     }
     counts[tabela] = count ?? 0;
+  }
+
+  for (const rastro of RASTROS_DO_APAGAMENTO) {
+    let apagar = client
+      .from(rastro.tabela)
+      .delete({ count: "exact" })
+      .eq("organization_id", organizationId);
+    if ("entidades" in rastro) apagar = apagar.in("entity_kind", [...rastro.entidades]);
+    if ("soDeConversa" in rastro) apagar = apagar.not("metadata->>conversation_id", "is", null);
+
+    const { count, error } = await apagar;
+    if (error) {
+      return { ok: false, falha: { tabela: rastro.tabela, mensagem: error.message }, counts, pdfsRemovidos: 0 };
+    }
+    counts[rastro.tabela] = count ?? 0;
   }
 
   // D10: os PDFs de proposta (bucket `propostas`, path `<org>/<id>.pdf` —

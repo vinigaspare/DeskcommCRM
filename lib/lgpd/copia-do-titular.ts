@@ -120,6 +120,7 @@ export const O_QUE_FICA = {
   comentarios_do_instagram: "os comentários dele nos posts da conta, e quando foram respondidos",
   cliques_em_links: "os links de automação em que ele tocou, e quando",
   pesquisas_de_satisfacao: "as notas que ele deu ao atendimento",
+  trechos_de_conhecimento: "o que a base de conhecimento guardou das conversas dele",
   recuperacoes_de_negocio: "as tentativas de retomar um negócio perdido dele: passo, canal e como terminaram",
   visitas_ao_chat_do_site: "quando ele começou a usar o chat do site e quando foi visto por último",
   cases:
