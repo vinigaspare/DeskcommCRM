@@ -55,10 +55,10 @@ const CONTACT_ID = "55555555-5555-4555-8555-555555555555";
 const CONV_ALHEIA = "66666666-6666-4666-8666-666666666666";
 
 /**
- * O cliente de SESSÃO, imitando o que a RLS faz: `agent_cases` é org-wide (a
- * policy `tenant_isolation_agent_cases_select` não olha a conversa), e
- * `conversations` devolve SÓ o que este usuário enxerga
- * (`fn_can_view_conversation`).
+ * O cliente de SESSÃO. `conversations` devolve SÓ o que este usuário enxerga
+ * (`fn_can_view_conversation`). `agent_cases` também recorta pela conversa desde a
+ * migration 9935, e o mock o deixa mais largo de propósito: a rota precisa continuar
+ * filtrando por conta própria se a policy falhar.
  */
 function sessaoComVisibilidade(opts: { casos?: string[]; visiveis: string[] }) {
   const linhasPorTabela = (tabela: string) =>

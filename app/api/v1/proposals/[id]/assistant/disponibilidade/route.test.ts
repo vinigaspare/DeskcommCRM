@@ -8,7 +8,10 @@ const mocks = vi.hoisted(() => ({
   createAdminClient: vi.fn(),
   audit: vi.fn(),
   orcamentoDeIaDisponivel: vi.fn(),
+  propostaVisivelNaSessao: vi.fn(),
 }));
+
+vi.mock("@/lib/propostas/visivel-na-sessao", () => ({ propostaVisivelNaSessao: mocks.propostaVisivelNaSessao }));
 
 vi.mock("@/lib/propostas/porta", () => ({ sePropostasDesligadas: vi.fn(async () => null) }));
 vi.mock("@/lib/auth/require-role", () => ({ requireRole: mocks.requireRole }));
@@ -35,21 +38,8 @@ function montarMundo(opts: { papel?: keyof typeof ROLE_RANK; propostaExiste?: bo
       : { ok: true, user: { id: USER_ID, idioma: "pt-BR" }, org: { orgId: ORG_ID } };
   });
   mocks.requireSupportWrite.mockResolvedValue(null);
-  mocks.createAdminClient.mockReturnValue({
-    from: (tabela: string) => {
-      if (tabela !== "crm_proposals") throw new Error(`tabela não mockada: ${tabela}`);
-      return {
-        select: () => ({
-          eq: () => ({
-            eq: () => ({
-              maybeSingle: async () =>
-                opts.propostaExiste === false ? { data: null, error: null } : { data: { id: PROPOSAL_ID }, error: null },
-            }),
-          }),
-        }),
-      };
-    },
-  });
+  mocks.propostaVisivelNaSessao.mockResolvedValue(opts.propostaExiste !== false);
+  mocks.createAdminClient.mockReturnValue({});
   mocks.orcamentoDeIaDisponivel.mockResolvedValue(opts.disponibilidade ?? { disponivel: true, motivo: null });
 
   return {
@@ -81,7 +71,7 @@ describe("GET /api/v1/proposals/[id]/assistant/disponibilidade", () => {
     expect(res.body.data.motivo).toContain("orçamento mensal de IA");
   });
 
-  it("proposta de outra organização (ou inexistente): 404", async () => {
+  it("proposta de outra organização, inexistente ou de negócio fora do alcance da sessão: 404", async () => {
     const mundo = montarMundo({ propostaExiste: false });
     const res = await mundo.GET();
     expect(res.status).toBe(404);

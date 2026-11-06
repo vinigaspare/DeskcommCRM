@@ -4344,11 +4344,6 @@ END IF; END $baseline_guard$;
 ALTER TABLE "public"."webhook_events_log" ENABLE ROW LEVEL SECURITY;
 
 
-DO $baseline_guard$ BEGIN
-IF NOT EXISTS (SELECT 1 FROM pg_policy
-                WHERE polname = 'webhook_events_log_tenant_read' AND polrelid = '"public"."webhook_events_log"'::regclass) THEN
-CREATE POLICY "webhook_events_log_tenant_read" ON "public"."webhook_events_log" FOR SELECT USING (("public"."fn_is_platform_admin"() OR (("organization_id" IS NOT NULL) AND ("organization_id" IN ( SELECT "public"."fn_user_org_ids"() AS "fn_user_org_ids")))));
-END IF; END $baseline_guard$;
 
 
 
@@ -5833,14 +5828,8 @@ create policy "webhook_sources_manager_write" on public.webhook_sources
         and public.fn_role_at_least(organization_id, 'manager'))
   );
 
-drop policy if exists "automation_rules_select" on public.automation_rules;
 drop policy if exists "automation_rules_manager_write" on public.automation_rules;
-
-create policy "automation_rules_select" on public.automation_rules
-  for select using (
-    (organization_id in (select public.fn_user_org_ids()))
-    or public.fn_is_platform_admin()
-  );
+-- A policy de leitura mora só no bloco da 9935, no fim do arquivo.
 
 create policy "automation_rules_manager_write" on public.automation_rules
   using (
@@ -7874,9 +7863,7 @@ alter table agent_case_events enable row level security;
 -- A policy `for all` não nasce mais aqui desde a 0279: quem escreve caso é o
 -- motor, e a leitura ganhou policy própria (`tenant_isolation_agent_cases_select`).
 -- O par drop+create mora no bloco da 0279, colado, pelo motivo escrito acima.
-drop policy if exists tenant_isolation_agent_case_events_select on agent_case_events;
-create policy tenant_isolation_agent_case_events_select on agent_case_events
-  for select using (organization_id in (select fn_user_org_ids()));
+-- A policy de leitura mora só no bloco da 9935, no fim do arquivo.
 -- A policy de INSERT não nasce mais aqui desde a 0279 (mesmo motivo da tabela
 -- mãe); quem a derruba no clone que já a tem é o bloco da 0279. A de SELECT,
 -- logo acima, fica: a tela e o MCP leem.
@@ -9083,11 +9070,7 @@ create index if not exists idx_crm_lead_reactivations_vencendo
 
 alter table public.crm_lead_reactivations enable row level security;
 
-drop policy if exists tenant_isolation_crm_lead_reactivations_all on public.crm_lead_reactivations;
-create policy tenant_isolation_crm_lead_reactivations_all on public.crm_lead_reactivations
-  for all
-  using (organization_id in (select fn_user_org_ids()))
-  with check (organization_id in (select fn_user_org_ids()));
+-- As policies moram só no bloco da 9935, no fim do arquivo.
 
 -- `proposed_at` e `updated_at` são do banco, como na 0081.
 create or replace function public.fn_carimba_reativacao()
@@ -12003,11 +11986,7 @@ create index if not exists idx_contact_field_proposals_vencendo
 
 alter table public.contact_field_proposals enable row level security;
 
-drop policy if exists tenant_isolation_contact_field_proposals_all on public.contact_field_proposals;
-create policy tenant_isolation_contact_field_proposals_all on public.contact_field_proposals
-  for all
-  using (organization_id in (select public.fn_user_org_ids()))
-  with check (organization_id in (select public.fn_user_org_ids()));
+-- As policies moram só no bloco da 9935, no fim do arquivo.
 
 revoke all on public.contact_field_proposals from anon;
 
@@ -15440,7 +15419,7 @@ notify pgrst, 'reload schema';
 -- não vê nada hoje); e o nome da fonte NO MOMENTO da captação.
 --
 -- RLS exige `manager`: `fields` carrega o formulário como a pessoa preencheu, e
--- a policy de `webhook_events_log` é org-flat sem gate de papel — qualquer
+-- (até a 9935) a policy de `webhook_events_log` era org-flat sem gate de papel — qualquer
 -- `viewer` lê aquela PII pelo PostgREST, mesmo com a rota HTTP exigindo
 -- manager. Não repetir o buraco. Sem policy de escrita: só o service role
 -- escreve (a rota pública de captação), e ele bypassa RLS.
@@ -24337,22 +24316,7 @@ alter table public.voice_calls enable row level security;
 -- (a 0235, mais abaixo neste arquivo, substitui esta policy pelo par
 -- select/write com papel; aqui ela já nasce com o papel para o caso de o
 -- apêndice ser aplicado parcialmente)
-drop policy if exists tenant_isolation_voice_calls_all on public.voice_calls;
-drop policy if exists voice_calls_select on public.voice_calls;
-drop policy if exists voice_calls_write on public.voice_calls;
-
-create policy voice_calls_select on public.voice_calls for select
-  using (organization_id in (select public.fn_user_org_ids()));
-
-create policy voice_calls_write on public.voice_calls for all
-  using (
-    organization_id in (select public.fn_user_org_ids())
-    and public.fn_role_at_least(organization_id, 'agent')
-  )
-  with check (
-    organization_id in (select public.fn_user_org_ids())
-    and public.fn_role_at_least(organization_id, 'agent')
-  );
+-- As policies moram só no bloco da 9935, no fim do arquivo.
 
 drop trigger if exists trg_voice_calls_set_updated_at on public.voice_calls;
 create trigger trg_voice_calls_set_updated_at
@@ -24403,25 +24367,9 @@ create index if not exists idx_voice_calls_owner_answered
 alter table public.voice_calls enable row level security;
 
 -- Policy ALL que confere só a organização deixa QUALQUER membro escrever —
--- inclusive `viewer`. Todo mundo da organização LÊ o histórico de ligações;
--- quem ESCREVE é quem pode atender (`agent` para cima), o mesmo papel que as
+-- inclusive `viewer`. Quem ESCREVE é quem pode atender (`agent` para cima), o mesmo papel que as
 -- rotas de voz exigem. Vigiado por `tests/invariants/rbac-config-ia-canais.test.ts`.
-drop policy if exists tenant_isolation_voice_calls_all on public.voice_calls;
-drop policy if exists voice_calls_select on public.voice_calls;
-drop policy if exists voice_calls_write on public.voice_calls;
-
-create policy voice_calls_select on public.voice_calls for select
-  using (organization_id in (select public.fn_user_org_ids()));
-
-create policy voice_calls_write on public.voice_calls for all
-  using (
-    organization_id in (select public.fn_user_org_ids())
-    and public.fn_role_at_least(organization_id, 'agent')
-  )
-  with check (
-    organization_id in (select public.fn_user_org_ids())
-    and public.fn_role_at_least(organization_id, 'agent')
-  );
+-- As policies moram só no bloco da 9935, no fim do arquivo.
 
 revoke all on public.voice_calls from anon;
 
@@ -28887,21 +28835,19 @@ grant execute on function public.fn_mark_conversation_message(uuid,text,text,tim
 --     dono da tabela e não como quem apagou.
 -- Refeito por: rg -n "agent_cases|agent_case_events|conversation_assignment_events" app lib hooks components workers scripts
 --
--- SELECT continua aberto nas três: a tela, o MCP e o motor leem.
+-- SELECT continua concedido nas três: a tela, o MCP e o motor leem. Em caso e
+-- eventos a policy recorta pela conversa (migration 9935).
 -- Vigiado por tests/invariants/caso-so-nasce-do-motor.test.ts.
 
 -- ── agent_cases ─────────────────────────────────────────────────────────────
 revoke insert, update, delete, truncate on public.agent_cases from authenticated, anon;
 drop policy if exists tenant_isolation_agent_cases_all    on public.agent_cases;
-drop policy if exists tenant_isolation_agent_cases_select on public.agent_cases;
-create policy tenant_isolation_agent_cases_select on public.agent_cases
-  for select to authenticated
-  using (organization_id in (select public.fn_user_org_ids()));
+-- A policy de leitura mora só no bloco da 9935, no fim do arquivo.
 
 -- ── agent_case_events ───────────────────────────────────────────────────────
 revoke insert, update, delete, truncate on public.agent_case_events from authenticated, anon;
 drop policy if exists tenant_isolation_agent_case_events_insert on public.agent_case_events;
--- A policy de SELECT (`tenant_isolation_agent_case_events_select`) fica como está.
+-- A policy de SELECT (`tenant_isolation_agent_case_events_select`) mora no bloco da 9935.
 
 -- ── conversation_assignment_events ──────────────────────────────────────────
 revoke insert, update, delete, truncate on public.conversation_assignment_events
@@ -29697,7 +29643,7 @@ create table if not exists public.agent_case_chat_messages (
   -- DUAS COLUNAS DENORMALIZADAS DE PROPÓSITO (doutrina DIRC: Duplicar, não
   -- Referenciar):
   --  · `conversation_id`: a policy de SELECT precisa da conversa SEM passar
-  --    por `agent_cases`, cuja policy é org-wide e reintroduziria exatamente o
+  --    por `agent_cases`, cuja policy era org-wide nesta época e reintroduziria o
   --    vazamento que esta feature fecha;
   --  · `contact_id`: é a FK que põe a tabela no escopo do invariante de LGPD e
   --    o filtro que a redação e o export usam. Sem ela, anonimizar devolveria
@@ -37020,7 +36966,8 @@ create policy campaign_suppressions_write on public.campaign_suppressions
   );
 
 revoke all on public.campaign_suppressions from anon, authenticated;
-grant select on public.campaign_suppressions to authenticated;
+grant select (id, organization_id, contact_id, address_tail, reason, source, created_by, created_at)
+  on public.campaign_suppressions to authenticated;
 grant all on public.campaign_suppressions to service_role;
 
 
@@ -40440,28 +40387,10 @@ alter table public.crm_proposal_items enable row level security;
 -- Enviar, numerar e revisar são do servidor (service_role), nunca da sessão.
 -- SELECT tem o bypass de suporte da plataforma (molde de catalog_products);
 -- a escrita não tem, de propósito.
-drop policy if exists crm_proposals_select on public.crm_proposals;
-create policy crm_proposals_select on public.crm_proposals
-  for select using (
-    (organization_id in (select public.fn_user_org_ids())) or public.fn_is_platform_admin()
-  );
+-- Leitura, criação e edição moram só no bloco da 9935, no fim do arquivo.
 
 drop policy if exists crm_proposals_write on public.crm_proposals;
-drop policy if exists crm_proposals_insert on public.crm_proposals;
-create policy crm_proposals_insert on public.crm_proposals
-  for insert
-  with check (organization_id in (select public.fn_user_org_ids())
-              and public.fn_role_at_least(organization_id, 'agent')
-              and status = 'rascunho');
 
-drop policy if exists crm_proposals_update on public.crm_proposals;
-create policy crm_proposals_update on public.crm_proposals
-  for update
-  using (organization_id in (select public.fn_user_org_ids())
-         and public.fn_role_at_least(organization_id, 'agent')
-         and status in ('rascunho', 'enviada'))
-  with check (organization_id in (select public.fn_user_org_ids())
-              and public.fn_role_at_least(organization_id, 'agent'));
 
 drop policy if exists crm_proposals_delete on public.crm_proposals;
 create policy crm_proposals_delete on public.crm_proposals
@@ -40524,11 +40453,6 @@ create trigger trg_crm_proposals_transicao_da_sessao
 
 -- organization_id direto na linha (não mais join com crm_proposals): mais
 -- simples, mais rápido, e é o que a trava de suporte (0274) precisa medir.
-drop policy if exists crm_proposal_items_select on public.crm_proposal_items;
-create policy crm_proposal_items_select on public.crm_proposal_items
-  for select using (
-    (organization_id in (select public.fn_user_org_ids())) or public.fn_is_platform_admin()
-  );
 
 -- Item só se escreve em RASCUNHO (POST/PATCH/assistente, todos `agent`): o
 -- item de uma proposta enviada é o que o cliente recebeu, e a v2 é clonada
@@ -40598,12 +40522,7 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('propostas', 'propostas', false, 52428800, array['application/pdf'])
 on conflict (id) do nothing;
 
-drop policy if exists "propostas: leitura por organizacao" on storage.objects;
-create policy "propostas: leitura por organizacao" on storage.objects
-  for select using (
-    bucket_id = 'propostas'
-    and (split_part(name, '/', 1))::uuid in (select public.fn_user_org_ids())
-  );
+-- A policy de leitura mora só no bloco da 9935, no fim do arquivo.
 
 -- Sem policy de escrita: `service_role` ignora RLS (é o papel que faz bypass),
 -- então uma policy aqui seria decorativa — mesmo padrão dos outros buckets do
@@ -67455,7 +67374,7 @@ begin
     execute format('drop policy if exists mfa_provada_insert on public.%I', r.relname);
     execute format('drop policy if exists mfa_provada_update on public.%I', r.relname);
     execute format('drop policy if exists mfa_provada_delete on public.%I', r.relname);
-    if not (has_table_privilege('authenticated', r.oid, 'select')
+    if not (has_any_column_privilege('authenticated', r.oid, 'select')
          or has_table_privilege('authenticated', r.oid, 'insert')
          or has_table_privilege('authenticated', r.oid, 'update')
          or has_table_privilege('authenticated', r.oid, 'delete')) then
@@ -72632,14 +72551,6 @@ begin
   end loop;
 end $$;
 
-drop policy if exists tenant_isolation_lead_checkpoints_all on public.lead_checkpoints;
-drop policy if exists tenant_isolation_lead_checkpoints_read on public.lead_checkpoints;
-drop policy if exists tenant_isolation_lead_checkpoints_write on public.lead_checkpoints;
-create policy tenant_isolation_lead_checkpoints_read on public.lead_checkpoints for select
-  using (organization_id in (select public.fn_user_org_ids()));
-create policy tenant_isolation_lead_checkpoints_write on public.lead_checkpoints for all
-  using (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'agent'))
-  with check (organization_id in (select public.fn_user_org_ids()) and public.fn_role_at_least(organization_id, 'agent'));
 
 -- Mensagem: papel de atendente para escrever. O texto derivado de mídia entra no
 -- prompt do agente, então só o servidor o grava.
@@ -72768,3 +72679,291 @@ where m.body = '[mensagem anonimizada]'
   and e.entity_kind = 'message'
   and e.entity_id = m.id
   and (e.payload ?| array['body_preview', 'external_id', 'contact', 'provider_conversation_id'] or e.last_error is not null);
+
+-- ---- a leitura segue o papel e a visibilidade (migration 9935, Nautilus) ----
+--
+-- O que é copiado de uma conversa segue a conversa, e o que pertence a um negócio
+-- segue o negócio. A pergunta vai a `conversations` e a `crm_leads` pela própria
+-- RLS delas, para que o recorte tenha um dono só: participante, modo de visibilidade
+-- e papel ficam decididos num lugar.
+
+-- Caso e eventos do caso: o snapshot traz o nome e as últimas falas do cliente.
+drop policy if exists tenant_isolation_agent_cases_select on public.agent_cases;
+create policy tenant_isolation_agent_cases_select on public.agent_cases for select to authenticated
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and exists (select 1 from public.conversations c
+                 where c.organization_id = agent_cases.organization_id
+                   and c.id = agent_cases.conversation_id)
+  );
+drop policy if exists tenant_isolation_agent_case_events_select on public.agent_case_events;
+create policy tenant_isolation_agent_case_events_select on public.agent_case_events for select to authenticated
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and exists (select 1 from public.agent_cases ac
+                 where ac.organization_id = agent_case_events.organization_id
+                   and ac.id = agent_case_events.case_id)
+  );
+
+-- Aviso da Central: o que tem destinatário é só daquela pessoa, em toda operação.
+-- Escrever pede `agent`, o piso da Central. Ler o aviso da empresa segue por membro
+-- porque a tela inicial o mostra a todo papel.
+drop policy if exists tenant_isolation_agent_inbox_items_all on public.agent_inbox_items;
+drop policy if exists tenant_isolation_agent_inbox_items_select on public.agent_inbox_items;
+drop policy if exists tenant_isolation_agent_inbox_items_insert on public.agent_inbox_items;
+drop policy if exists tenant_isolation_agent_inbox_items_update on public.agent_inbox_items;
+drop policy if exists tenant_isolation_agent_inbox_items_delete on public.agent_inbox_items;
+create policy tenant_isolation_agent_inbox_items_select on public.agent_inbox_items for select
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and (para_user_id is null or para_user_id = auth.uid())
+  );
+create policy tenant_isolation_agent_inbox_items_insert on public.agent_inbox_items for insert
+  with check (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+    and (para_user_id is null or para_user_id = auth.uid())
+  );
+create policy tenant_isolation_agent_inbox_items_update on public.agent_inbox_items for update
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+    and (para_user_id is null or para_user_id = auth.uid())
+  )
+  with check (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+    and (para_user_id is null or para_user_id = auth.uid())
+  );
+create policy tenant_isolation_agent_inbox_items_delete on public.agent_inbox_items for delete
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+    and (para_user_id is null or para_user_id = auth.uid())
+  );
+
+-- Resumo da IA: segue a conversa de origem. Linha sem conversa (a retomada grava
+-- assim) segue qualquer conversa daquele contato que a pessoa enxergue. A sessão só
+-- acrescenta, na retomada; alterar e apagar são do servidor.
+drop policy if exists tenant_isolation_lead_checkpoints_all on public.lead_checkpoints;
+drop policy if exists tenant_isolation_lead_checkpoints_read on public.lead_checkpoints;
+drop policy if exists tenant_isolation_lead_checkpoints_write on public.lead_checkpoints;
+drop policy if exists tenant_isolation_lead_checkpoints_insert on public.lead_checkpoints;
+create policy tenant_isolation_lead_checkpoints_read on public.lead_checkpoints for select
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and exists (select 1 from public.conversations c
+                 where c.organization_id = lead_checkpoints.organization_id
+                   and (c.id = lead_checkpoints.conversation_id
+                        or (lead_checkpoints.conversation_id is null and c.contact_id = lead_checkpoints.contact_id)))
+  );
+create policy tenant_isolation_lead_checkpoints_insert on public.lead_checkpoints for insert
+  with check (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+    and exists (select 1 from public.conversations c
+                 where c.organization_id = lead_checkpoints.organization_id
+                   and (c.id = lead_checkpoints.conversation_id
+                        or (lead_checkpoints.conversation_id is null and c.contact_id = lead_checkpoints.contact_id)))
+  );
+revoke update, delete, truncate on table public.lead_checkpoints from authenticated, anon;
+
+-- Proposta de dado: o trecho é o que o cliente escreveu. Quem lê a empresa inteira lê
+-- tudo; os demais, só o que veio de conversa que enxergam. Linha sem conversa de
+-- origem segue qualquer conversa daquele contato que a pessoa enxergue.
+drop policy if exists tenant_isolation_contact_field_proposals_all on public.contact_field_proposals;
+drop policy if exists tenant_isolation_contact_field_proposals_select on public.contact_field_proposals;
+drop policy if exists tenant_isolation_contact_field_proposals_insert on public.contact_field_proposals;
+drop policy if exists tenant_isolation_contact_field_proposals_update on public.contact_field_proposals;
+drop policy if exists tenant_isolation_contact_field_proposals_delete on public.contact_field_proposals;
+create policy tenant_isolation_contact_field_proposals_select on public.contact_field_proposals for select
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and (
+      organization_id in (select s.organization_id from public.fn_conversation_scope() s where s.org_wide_read)
+      or exists (select 1 from public.conversations c
+                  where c.organization_id = contact_field_proposals.organization_id
+                    and (c.id = contact_field_proposals.conversation_id
+                         or (contact_field_proposals.conversation_id is null and c.contact_id = contact_field_proposals.contact_id)))
+    )
+  );
+create policy tenant_isolation_contact_field_proposals_insert on public.contact_field_proposals for insert
+  with check (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+  );
+create policy tenant_isolation_contact_field_proposals_update on public.contact_field_proposals for update
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+    and (
+      organization_id in (select s.organization_id from public.fn_conversation_scope() s where s.org_wide_read)
+      or exists (select 1 from public.conversations c
+                  where c.organization_id = contact_field_proposals.organization_id
+                    and (c.id = contact_field_proposals.conversation_id
+                         or (contact_field_proposals.conversation_id is null and c.contact_id = contact_field_proposals.contact_id)))
+    )
+  )
+  with check (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+  );
+create policy tenant_isolation_contact_field_proposals_delete on public.contact_field_proposals for delete
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'manager')
+  );
+
+-- Ligação: a transcrição e o resumo moram na linha SIP, e a rota que os entrega pede
+-- gerente. A ligação do WhatsApp segue por empresa porque o aviso de chamada entrando
+-- depende dela no tempo real, e ela não traz transcrição. A policy `for all` também
+-- concedia leitura, então a escrita vira por comando. Apagar segue fora da sessão.
+drop policy if exists tenant_isolation_voice_calls_all on public.voice_calls;
+drop policy if exists voice_calls_select on public.voice_calls;
+drop policy if exists voice_calls_write on public.voice_calls;
+drop policy if exists voice_calls_insert on public.voice_calls;
+drop policy if exists voice_calls_update on public.voice_calls;
+create policy voice_calls_select on public.voice_calls for select
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and (provider = 'wacalls' or public.fn_role_at_least(organization_id, 'manager'))
+  );
+create policy voice_calls_insert on public.voice_calls for insert
+  with check (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+  );
+create policy voice_calls_update on public.voice_calls for update
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+  )
+  with check (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+  );
+
+-- Automação: as ações guardam endereço de integração e segredo cifrado. Ler é de
+-- gerente, como a rota.
+drop policy if exists "automation_rules_select" on public.automation_rules;
+create policy "automation_rules_select" on public.automation_rules for select
+  using (
+    ((organization_id in (select public.fn_user_org_ids()))
+      and public.fn_role_at_least(organization_id, 'manager'))
+    or public.fn_is_platform_admin()
+  );
+
+-- Corpo cru de webhook: é de gerente, como a rota de eventos. Gerente já lê todas as
+-- conversas, então o recorte do atendente deixa de ser contornado por aqui.
+drop policy if exists "webhook_events_log_tenant_read" on public.webhook_events_log;
+create policy "webhook_events_log_tenant_read" on public.webhook_events_log for select
+  using (
+    public.fn_is_platform_admin()
+    or (organization_id is not null
+        and organization_id in (select public.fn_user_org_ids())
+        and public.fn_role_at_least(organization_id, 'manager'))
+  );
+
+-- Lista de exclusão: a sessão lê as colunas da tela. O hash do telefone é só do
+-- servidor, que aplica o veto com a chave de serviço. A varredura da restritiva de
+-- segundo fator enxerga privilégio por coluna (definição dela, no bloco da 9927).
+revoke select on public.campaign_suppressions from authenticated;
+grant select (id, organization_id, contact_id, address_tail, reason, source, created_by, created_at)
+  on public.campaign_suppressions to authenticated;
+
+-- Proposta: segue o negócio. A linha sem negócio segue por empresa, porque não há
+-- dono a conferir. A escrita dos itens já pergunta por `crm_proposals` e herda isto.
+drop policy if exists crm_proposals_select on public.crm_proposals;
+create policy crm_proposals_select on public.crm_proposals for select
+  using (
+    public.fn_is_platform_admin()
+    or (organization_id in (select public.fn_user_org_ids())
+        and (lead_id is null or exists (
+          select 1 from public.crm_leads l
+           where l.id = crm_proposals.lead_id
+             and l.organization_id = crm_proposals.organization_id
+             and public.fn_can_view_lead(l.organization_id, l.owner_user_id))))
+  );
+drop policy if exists crm_proposals_insert on public.crm_proposals;
+create policy crm_proposals_insert on public.crm_proposals for insert
+  with check (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+    and status = 'rascunho'
+    and (lead_id is null or exists (
+      select 1 from public.crm_leads l
+       where l.id = crm_proposals.lead_id
+         and l.organization_id = crm_proposals.organization_id
+         and public.fn_can_view_lead(l.organization_id, l.owner_user_id)))
+  );
+drop policy if exists crm_proposals_update on public.crm_proposals;
+create policy crm_proposals_update on public.crm_proposals for update
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+    and status in ('rascunho', 'enviada')
+    and (lead_id is null or exists (
+      select 1 from public.crm_leads l
+       where l.id = crm_proposals.lead_id
+         and l.organization_id = crm_proposals.organization_id
+         and public.fn_can_view_lead(l.organization_id, l.owner_user_id)))
+  )
+  with check (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+    and (lead_id is null or exists (
+      select 1 from public.crm_leads l
+       where l.id = crm_proposals.lead_id
+         and l.organization_id = crm_proposals.organization_id
+         and public.fn_can_view_lead(l.organization_id, l.owner_user_id)))
+  );
+drop policy if exists crm_proposal_items_select on public.crm_proposal_items;
+create policy crm_proposal_items_select on public.crm_proposal_items for select
+  using (
+    public.fn_is_platform_admin()
+    or (organization_id in (select public.fn_user_org_ids())
+        and exists (select 1 from public.crm_proposals p
+                     where p.id = crm_proposal_items.proposal_id
+                       and p.organization_id = crm_proposal_items.organization_id))
+  );
+drop policy if exists "propostas: leitura por organizacao" on storage.objects;
+create policy "propostas: leitura por organizacao" on storage.objects for select
+  using (
+    bucket_id = 'propostas'
+    and (split_part(name, '/', 1))::uuid in (select public.fn_user_org_ids())
+    and exists (select 1 from public.crm_proposals p
+                 where p.organization_id = (split_part(objects.name, '/', 1))::uuid
+                   and p.pdf_path = objects.name)
+  );
+
+-- Sugestão de retomada: segue o negócio, e decidir pede `agent`. Quem cria e apaga é
+-- o vigia, com a chave de serviço.
+drop policy if exists tenant_isolation_crm_lead_reactivations_all on public.crm_lead_reactivations;
+drop policy if exists tenant_isolation_crm_lead_reactivations_select on public.crm_lead_reactivations;
+drop policy if exists tenant_isolation_crm_lead_reactivations_update on public.crm_lead_reactivations;
+create policy tenant_isolation_crm_lead_reactivations_select on public.crm_lead_reactivations for select
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and exists (select 1 from public.crm_leads l
+                 where l.id = crm_lead_reactivations.lead_id
+                   and l.organization_id = crm_lead_reactivations.organization_id
+                   and public.fn_can_view_lead(l.organization_id, l.owner_user_id))
+  );
+create policy tenant_isolation_crm_lead_reactivations_update on public.crm_lead_reactivations for update
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+    and exists (select 1 from public.crm_leads l
+                 where l.id = crm_lead_reactivations.lead_id
+                   and l.organization_id = crm_lead_reactivations.organization_id
+                   and public.fn_can_view_lead(l.organization_id, l.owner_user_id))
+  )
+  with check (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'agent')
+    and exists (select 1 from public.crm_leads l
+                 where l.id = crm_lead_reactivations.lead_id
+                   and l.organization_id = crm_lead_reactivations.organization_id
+                   and public.fn_can_view_lead(l.organization_id, l.owner_user_id))
+  );
+revoke insert, delete on table public.crm_lead_reactivations from authenticated;
