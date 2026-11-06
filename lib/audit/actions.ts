@@ -211,6 +211,7 @@ export const AUDIT_ACTIONS = [
   "agencia.empresa_criada",
   "agencia.entrou",
   "agencia.removida",
+  "agencia.vinculo_encerrado",
   "tenant.agencia_alterada",
   "platform_admin.tenant_health_viewed",
   "platform_admin.impersonate_started",

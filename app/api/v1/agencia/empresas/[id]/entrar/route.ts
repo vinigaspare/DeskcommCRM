@@ -2,10 +2,11 @@
  * POST /api/v1/agencia/empresas/:id/entrar — admin da agência entra numa
  * empresa que a agência criou (Nautilus 6.10).
  *
- * Cria (ou reativa) o vínculo de agência dela na empresa do cliente. Quem
- * confere é o banco (`fn_agencia_entrar`): a pessoa é admin de verdade de uma
- * agência que está ligada a esta empresa. Empresa que já removeu a agência
- * recusa. A troca da empresa ativa é da tela, depois.
+ * Cria o vínculo de agência dela na empresa do cliente, ou reativa o que a saída
+ * da agência encerrou. Quem confere é o banco (`fn_agencia_entrar`): a pessoa é
+ * admin de verdade de uma agência que está ligada a esta empresa. Empresa que já
+ * removeu a agência recusa, e quem foi revogado na empresa só volta por convite da
+ * Equipe. A troca da empresa ativa é da tela, depois.
  */
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
@@ -53,6 +54,13 @@ export async function POST(_req: NextRequest, ctx: { params: Promise<{ id: strin
   if (error) {
     if (/agencia_required/.test(error.message ?? ""))
       return fail("agencia_required", t("Só quem administra a agência entra nas empresas dela."), 403, { requestId });
+    if (/vinculo_revogado_pelo_dono/.test(error.message ?? ""))
+      return fail(
+        "vinculo_revogado_pelo_dono",
+        t("Seu acesso a esta empresa foi revogado. Para voltar, peça um convite na Equipe da empresa."),
+        403,
+        { requestId },
+      );
     return fail("internal_error", t("Não foi possível entrar na empresa."), 500, { requestId });
   }
   const r = data as { id: string; changed: boolean };

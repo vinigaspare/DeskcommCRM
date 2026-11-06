@@ -14166,6 +14166,7 @@ export type Database = {
           accepted_at: string | null;
           calendar_trilha: number | null;
           created_at: string;
+          encerrado_pela_agencia: boolean;
           id: string;
           interface_settings: NonNullable<Json>;
           invited_at: string | null;
@@ -14176,12 +14177,14 @@ export type Database = {
           role: string;
           updated_at: string;
           user_id: string;
+          via_agencia: boolean;
         };
         ComputedFields: never;
         Insert: {
           accepted_at?: string | null;
           calendar_trilha?: number | null;
           created_at?: string;
+          encerrado_pela_agencia?: boolean;
           id?: string;
           interface_settings?: NonNullable<Json>;
           invited_at?: string | null;
@@ -14192,11 +14195,13 @@ export type Database = {
           role: string;
           updated_at?: string;
           user_id: string;
+          via_agencia?: boolean;
         };
         Update: {
           accepted_at?: string | null;
           calendar_trilha?: number | null;
           created_at?: string;
+          encerrado_pela_agencia?: boolean;
           id?: string;
           interface_settings?: NonNullable<Json>;
           invited_at?: string | null;
@@ -14207,6 +14212,7 @@ export type Database = {
           role?: string;
           updated_at?: string;
           user_id?: string;
+          via_agencia?: boolean;
         };
         Relationships: [
           {

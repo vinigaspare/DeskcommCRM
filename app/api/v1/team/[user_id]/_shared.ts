@@ -6,7 +6,10 @@
  *
  * Guardrails:
  *  - Caller must be admin of the active org (requireRole, spec 13 §4).
- *  - Cannot demote the last remaining admin (count check before write).
+ *  - Cannot demote the last remaining admin (count check before write). Um admin
+ *    que não veio da agência só conta com os seus iguais: é ele quem pode remover a
+ *    agência da empresa.
+ *  - Quem entrou pela agência não rebaixa admin que não veio dela (o banco recusa).
  *  - Cannot change role of a revoked member.
  */
 import { randomUUID } from "node:crypto";
@@ -50,7 +53,7 @@ export async function changeMemberRole(
 
   const { data: target, error: fetchErr } = await supabase
     .from("user_organizations")
-    .select("id, user_id, role, revoked_at")
+    .select("id, user_id, role, revoked_at, via_agencia")
     .eq("organization_id", activeOrg.orgId)
     .eq("user_id", targetUserId)
     .maybeSingle();
@@ -61,12 +64,13 @@ export async function changeMemberRole(
   }
 
   if (target.role === "admin" && input.role !== "admin") {
-    const { count, error: countErr } = await supabase
+    let admins = supabase
       .from("user_organizations")
       .select("id", { count: "exact", head: true })
       .eq("organization_id", activeOrg.orgId)
-      .eq("role", "admin")
-      .is("revoked_at", null);
+      .eq("role", "admin");
+    if (!target.via_agencia) admins = admins.eq("via_agencia", false);
+    const { count, error: countErr } = await admins.is("revoked_at", null);
     if (countErr) return fail("internal_error", countErr.message, 500, { requestId });
     if ((count ?? 0) <= 1) {
       return fail(
@@ -88,7 +92,17 @@ export async function changeMemberRole(
     .from("user_organizations")
     .update({ role: input.role, updated_at: new Date().toISOString() })
     .eq("id", target.id);
-  if (updErr) return fail("internal_error", updErr.message, 500, { requestId });
+  if (updErr) {
+    if (/agencia_nao_age_sobre_o_dono/.test(updErr.message ?? "")) {
+      return fail(
+        "agencia_nao_age_sobre_o_dono",
+        t("Quem entrou pela agência não revoga nem rebaixa quem administra a empresa."),
+        403,
+        { requestId },
+      );
+    }
+    return fail("internal_error", updErr.message, 500, { requestId });
+  }
 
   // #3696: papel novo vale a partir da PRÓXIMA requisição. Sem isto, uma
   // promoção (ou um rebaixamento) ficaria até 30 s atrás do cache.

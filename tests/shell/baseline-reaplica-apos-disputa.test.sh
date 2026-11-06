@@ -26,7 +26,9 @@
 #   8. nome de host que não existe NÃO é refeito (é configuração), e a falha
 #      temporária de DNS é;
 #   9. a listagem de uma nova passada põe a linha de disputa primeiro, mesmo atrás
-#      de muitas outras, e diz quantas ficaram de fora.
+#      de muitas outras, e diz quantas ficaram de fora;
+#  10. as sessões ficam de fora da passada: o fechamento vem antes do arquivo, a
+#      abertura depois, e o dump sabe que não deve reconceder o schema.
 set -uo pipefail
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -120,6 +122,14 @@ PATH="$WORK/bin:$PATH" DOCKER_LOG="$WORK/docker.log" ROTEIRO="$ROTEIRO" \
 check "uma chamada do psql consome a passada 1 do roteiro" grep -q "deadlock detected" "$WORK/controle"
 check "e o log do dublê conta a chamada" e_igual "$(passadas)" 1
 
+echo "── 0b. As sessões ficam de fora da passada"
+novo_caso cerca
+rodar
+linha_do_psql="$(grep -- '-f /b.sql' "$WORK/docker.log")"
+check "fecha o schema antes do arquivo" contem "$linha_do_psql" "revoke usage on schema public from public, anon, authenticated.* -f /b.sql"
+check "avisa o dump para não reconceder" contem "$linha_do_psql" "set deskcomm.passada_do_kit = 'sim'.* -f /b.sql"
+check "abre depois do arquivo, no mesmo psql" contem "$linha_do_psql" "-f /b.sql -c grant usage on schema public to public, anon, authenticated"
+
 echo "── 1. Deadlock na 1ª passada, limpa na 2ª: aplica de novo e o veredito é o da 2ª"
 novo_caso disputa-passa
 roteiro 1 "$BENIGNO
@@ -183,6 +193,7 @@ roteiro 2 ""
 rodar
 check "saída 125 sem mensagem reconhecível devolve falha" e_igual "$(rc)" 1
 check "  sem nova passada (não é disputa)" e_igual "$(passadas)" 1
+check "  e o veredito avisa que as sessões seguem de fora" contem "$(inesperado)" "sessões seguem sem acesso"
 check "  e o veredito diz que não chegou ao fim, com o código" contem "$(inesperado)" "não chegou ao fim do arquivo \(o psql saiu com código 125\)"
 
 echo "── 5. Ruído benigno não é aviso nem motivo para aplicar de novo"
