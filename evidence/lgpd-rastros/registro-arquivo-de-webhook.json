@@ -1,0 +1,64 @@
+{
+  "data": "2026-11-06T13:58:03.446Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "imagem": "054d7c4",
+  "passos": [
+    {
+      "nome": "antes: o telefone está no external_id",
+      "ok": true
+    },
+    {
+      "nome": "antes: o texto está no corpo",
+      "ok": true
+    },
+    {
+      "nome": "contato anonimizado pela tela",
+      "ok": true
+    },
+    {
+      "nome": "por telefone: external_id zerado",
+      "ok": true
+    },
+    {
+      "nome": "por telefone: corpo zerado",
+      "ok": true
+    },
+    {
+      "nome": "por telefone: payload zerado",
+      "ok": true
+    },
+    {
+      "nome": "por telefone: cabeçalhos zerados",
+      "ok": true
+    },
+    {
+      "nome": "por telefone: carimbo gravado",
+      "ok": true
+    },
+    {
+      "nome": "por telefone: o índice forense fica",
+      "ok": true
+    },
+    {
+      "nome": "por wa_lid: external_id e corpo zerados",
+      "ok": true
+    },
+    {
+      "nome": "por e-mail: corpo zerado",
+      "ok": true
+    },
+    {
+      "nome": "vizinho: external_id intacto",
+      "ok": true
+    },
+    {
+      "nome": "vizinho: corpo intacto",
+      "ok": true
+    }
+  ],
+  "limpeza": {
+    "linhas": "apagadas",
+    "contato": "apagado",
+    "usuario": "apagado"
+  }
+}

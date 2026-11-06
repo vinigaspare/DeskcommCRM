@@ -19,3 +19,9 @@ Prova feita em 06/11/2026 na imagem `b7f2627`, também na Beta e com dados fict�
 Os 12 passos do `event_log` passaram, com o contato anonimizado pela tela. Os eventos da prova nasceram como `done`, então nenhum consumidor os pegou. O gatilho de `messages` não entrou aqui, porque uma mensagem nova poderia acionar um agente. Ele é medido em `tests/invariants/lgpd-eventos-do-contato-anonimizado.test.ts`.
 
 Os 2 passos da prospecção falharam antes de chegar à correção: a rota recusou com 422 porque a sessão de WhatsApp da Beta está `FAILED`. A correção não foi provada no ar. A medição dela é a de `tests/invariants/prospecting-agent-setup.test.ts`.
+
+## Migration 9934
+
+Prova feita em 06/11/2026 na imagem `054d7c4`, na Beta e com dados fictícios. O roteiro é `prova-arquivo-de-webhook.mjs`, e o resultado está em `registro-arquivo-de-webhook.json`, só com o nome de cada passo, porque os valores medidos trazem o telefone semeado.
+
+Os 13 passos passaram, com o contato anonimizado pela tela: as linhas achadas por telefone, por `wa_lid` e por e-mail perderam o que identifica a pessoa, e a linha do vizinho não mudou. A linha na fila de reprocessamento não entrou aqui, porque o `webhook-replay` a pegaria. Ela é medida em `tests/invariants/lgpd-arquivo-de-webhook-do-contato-anonimizado.test.ts`.
