@@ -243,7 +243,7 @@ describe("transição real de atendimento", () => {
    values($1,$2,$3,$4,'text','inbound','received','ai',clock_timestamp())`,
         [org, conversation, session, ct],
       ),
-    ).rejects.toMatchObject({ code: "23503" });
+    ).rejects.toMatchObject({ code: "42501", message: "mensagem_fora_da_empresa" });
   });
   it("memória operacional deixa checkpoint/diálogo antigo; fatos duráveis permanecem", async () => {
     const old = await state();
@@ -376,7 +376,7 @@ describe("transição real de atendimento", () => {
       (await pool.query("select service_revision from messages where conversation_id=$1", [group]))
         .rows[0].service_revision,
     ).toBeNull();
-    await expect(insert(randomUUID())).rejects.toMatchObject({ code: "23503" });
+    await expect(insert(randomUUID())).rejects.toMatchObject({ code: "42501", message: "mensagem_fora_da_empresa" });
   });
   // ─── COLISÃO DE CONVERSAS: a fusão SEGUE, e o que não coube é ANUNCIADO ──
   //
