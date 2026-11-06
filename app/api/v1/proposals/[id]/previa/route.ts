@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { sePropostasDesligadas } from "@/lib/propostas/porta";
 import { montarPdfDaProposta, type PropostaParaPdf } from "@/lib/propostas/pdf-da-proposta";
+import { propostaVisivelNaSessao } from "@/lib/propostas/visivel-na-sessao";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,11 @@ export async function GET(_req: NextRequest, ctx: Ctx): Promise<Response> {
   if (desligada) return desligada;
   const t = (texto: string) => traduzir(texto, authz.user.idioma);
   const { id } = await ctx.params;
+  // A chave de serviço abaixo ignora a RLS: quem não enxerga o negócio recebe o
+  // mesmo 404 de quem pediu um id que não existe.
+  if (!(await propostaVisivelNaSessao(authz.org.orgId, id))) {
+    return fail("not_found", t("Proposta não encontrada."), 404, { requestId });
+  }
   const admin = createAdminClient();
 
   // `organization_id` vem do cookie (fonte confiável), nunca do path: proposta

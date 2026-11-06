@@ -72,9 +72,9 @@ function recorte(visiveisPara: ConversasVisiveis): string[] | null {
  * **O universo sai dos CASOS, não do histórico de conversas**, porque os ids
  * voltam para a consulta seguinte dentro de uma query string até o PostgREST:
  * enumerar todas as conversas de uma instalação antiga montaria uma URL de
- * megabytes. `agent_cases` é legível org-wide pelo papel
- * (`tenant_isolation_agent_cases_select`) e `conversation_id` é uuid opaco —
- * este primeiro passo não mostra nada sobre a pessoa atendida.
+ * megabytes. A policy de `agent_cases` já recorta pela conversa (migration 9935),
+ * e a segunda consulta segue aqui para a lista de ids sair de `conversations`, a
+ * dona do recorte.
  */
 export async function conversasVisiveisDosCasos(
   sessao: SupabaseClient,

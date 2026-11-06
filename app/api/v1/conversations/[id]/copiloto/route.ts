@@ -18,7 +18,7 @@ interface RouteParams {
  * NAUTILUS: o Copiloto da conversa (lib/nautilus/copiloto.ts). Devolve a
  * anotação mais recente que o agente de IA gravou para esta conversa: o resumo
  * e o próximo passo. Lido com o cliente do usuário, então a RLS de
- * `lead_checkpoints` (isolamento por empresa) vale além do filtro abaixo.
+ * `lead_checkpoints` (segue a visibilidade da conversa) vale além do filtro abaixo.
  */
 export async function GET(_req: NextRequest, { params }: RouteParams): Promise<Response> {
   const requestId = randomUUID();

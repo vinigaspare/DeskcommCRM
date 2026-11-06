@@ -3,9 +3,8 @@
  *
  * Auth: sessão por cookie, papel `manager`+ (a mesma exigência da tela de
  * Webhooks). A RLS de `webhook_lead_captures` também exige `manager`, então a
- * porta HTTP e a porta do PostgREST concordam — o arquivo forense
- * (`webhook_events_log`) é o contra-exemplo: a rota pede manager e a policy é
- * org-flat, de modo que um `viewer` lê a mesma PII direto pela anon key.
+ * porta HTTP e a porta do PostgREST concordam, como no arquivo forense
+ * (`webhook_events_log`) desde a migration 9935.
  *
  * Paginação: keyset sobre (received_at DESC, id DESC).
  */

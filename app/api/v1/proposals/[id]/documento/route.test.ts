@@ -10,7 +10,10 @@ const mocks: Record<string, any> = vi.hoisted(() => ({
   traduzir: vi.fn((txt: string) => txt),
   resolverModelo: vi.fn(),
   resolverAviso: vi.fn(),
+  propostaVisivelNaSessao: vi.fn(async () => true),
 }));
+
+vi.mock("@/lib/propostas/visivel-na-sessao", () => ({ propostaVisivelNaSessao: mocks.propostaVisivelNaSessao }));
 
 vi.mock("@/lib/propostas/porta", () => ({ sePropostasDesligadas: vi.fn(async () => null) }));
 vi.mock("@/lib/auth/require-role", () => ({ requireRole: mocks.requireRole }));
@@ -126,7 +129,18 @@ function montarMundo(opts: MundoOpts = {}) {
 }
 
 describe("GET /api/v1/proposals/[id]/documento", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.propostaVisivelNaSessao.mockResolvedValue(true);
+  });
+
+  it("proposta de negócio fora do alcance da sessão: 404 sem ler com a chave de serviço", async () => {
+    montarMundo({ papel: "viewer", templateSlug: "modelo" });
+    mocks.propostaVisivelNaSessao.mockResolvedValue(false);
+    const res = await GET(new Request("http://x") as never, { params: Promise.resolve({ id: PROPOSTA_ID }) });
+    expect(res.status).toBe(404);
+    expect(mocks.createAdminClient).not.toHaveBeenCalled();
+  });
 
   it("proposta sem template_slug devolve secoes vazias, sem lançar (Review Focus)", async () => {
     montarMundo({ templateSlug: null });

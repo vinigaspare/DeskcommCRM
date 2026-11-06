@@ -21,6 +21,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { lerMetadadoDaLigacaoIa, MOTIVOS_DA_LIGACAO } from "@/lib/voice/ligacao-ia/missao";
 import { pedirLigacaoDaIa } from "@/lib/voice/ligacao-ia/pedir";
 import {
@@ -37,6 +38,22 @@ const pedidoSchema = z.object({
   observacao: z.string().trim().max(500).optional(),
 });
 
+/**
+ * O resumo da ligação fica na ficha do negócio, e o que é lido abaixo sai com a
+ * chave de serviço, que ignora a RLS. Quem responde se a pessoa enxerga o negócio é
+ * a policy de `crm_leads`, pela sessão.
+ */
+async function negocioVisivelNaSessao(organizationId: string, leadId: string): Promise<boolean> {
+  const sessao = await createClient();
+  const { data, error } = await sessao
+    .from("crm_leads")
+    .select("id")
+    .eq("organization_id", organizationId)
+    .eq("id", leadId)
+    .maybeSingle();
+  return !error && data !== null;
+}
+
 export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
   const requestId = randomUUID();
   const authz = await requireRole("viewer", { requestId, resource: "voice_calls" });
@@ -44,8 +61,11 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
   const { id: leadId } = await ctx.params;
   if (!z.string().uuid().safeParse(leadId).success) return fail("validation_failed", "Negócio inválido.", 422, { requestId });
 
-  const admin = createAdminClient();
   const orgId = authz.org.orgId;
+  if (!(await negocioVisivelNaSessao(orgId, leadId))) {
+    return fail("not_found", traduzir("Negócio não encontrado.", authz.user.idioma), 404, { requestId });
+  }
+  const admin = createAdminClient();
   const contexto = await carregarContextoParaLigar(admin, orgId, leadId, new Date());
   if (!contexto.negocio) return fail("not_found", traduzir("Negócio não encontrado.", authz.user.idioma), 404, { requestId });
   const decisao = decidirSePodeLigar(contexto.fatos);
@@ -101,6 +121,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const t = (texto: string) => traduzir(texto, authz.user.idioma);
   const { id: leadId } = await ctx.params;
   if (!z.string().uuid().safeParse(leadId).success) return fail("validation_failed", t("Negócio inválido."), 422, { requestId });
+  if (!(await negocioVisivelNaSessao(authz.org.orgId, leadId))) {
+    return fail("not_found", t("Negócio não encontrado."), 404, { requestId });
+  }
 
   const parsed = pedidoSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

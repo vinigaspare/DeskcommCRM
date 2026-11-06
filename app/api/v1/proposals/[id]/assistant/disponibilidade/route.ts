@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { env } from "@/lib/env";
 import { normalizarChaveDeOrcamento } from "@/lib/agent-engine/edge/llm/orcamento";
 import { orcamentoDeIaDisponivel } from "@/lib/propostas/orcamento-de-ia-disponivel";
+import { propostaVisivelNaSessao } from "@/lib/propostas/visivel-na-sessao";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { sePropostasDesligadas } from "@/lib/propostas/porta";
@@ -34,15 +35,11 @@ export async function GET(_req: NextRequest, ctx: Ctx): Promise<Response> {
   if (desligada) return desligada;
   const t = (texto: string) => traduzir(texto, authz.user.idioma);
   const { id } = await ctx.params;
+  // A pergunta vai pela sessão: o admin ignoraria a visibilidade do negócio.
+  if (!(await propostaVisivelNaSessao(authz.org.orgId, id))) {
+    return fail("not_found", t("Proposta não encontrada."), 404, { requestId });
+  }
   const admin = createAdminClient();
-
-  const { data: proposta } = await admin
-    .from("crm_proposals")
-    .select("id")
-    .eq("organization_id", authz.org.orgId)
-    .eq("id", id)
-    .maybeSingle();
-  if (!proposta) return fail("not_found", t("Proposta não encontrada."), 404, { requestId });
 
   const resultado = await orcamentoDeIaDisponivel(
     admin,

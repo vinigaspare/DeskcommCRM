@@ -117,7 +117,7 @@ describe("segundo fator na REST", () => {
        where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity
          and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'organization_id' and not a.attisdropped)
          and c.relname <> 'user_organizations'
-         and (has_table_privilege('authenticated', c.oid, 'select') or has_table_privilege('authenticated', c.oid, 'insert'))
+         and (has_any_column_privilege('authenticated', c.oid, 'select') or has_table_privilege('authenticated', c.oid, 'insert'))
          and not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 'mfa_provada');
     `);
     expect(faltam.trim()).toBe("");
@@ -226,8 +226,12 @@ describe("escrita de servidor", () => {
   });
 
   it("papel de leitura não grava lead_checkpoints nem mensagem", () => {
+    // Desde a 9935 a sessão só acrescenta resumo, e nem isso com papel de leitura.
+    expect(recusa(GOV_VIEWER, `delete from public.lead_checkpoints where organization_id = '${GOV_ORG}'`)).toContain(
+      "permission denied",
+    );
     expect(
-      writeCountAs(GOV_VIEWER, `delete from public.lead_checkpoints where organization_id = '${GOV_ORG}'`),
+      writeCountAs(GOV_VIEWER, `insert into public.lead_checkpoints (organization_id, contact_id) values ('${GOV_ORG}', '${GOV_CONTACT_1}')`),
     ).toBe(0);
     expect(
       writeCountAs(GOV_VIEWER, `update public.messages set metadata = '{}' where organization_id = '${GOV_ORG}'`),

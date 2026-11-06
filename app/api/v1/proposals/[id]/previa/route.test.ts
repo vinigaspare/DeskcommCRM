@@ -10,7 +10,10 @@ const mocks: Record<string, any> = vi.hoisted(() => ({
   resolverModelo: vi.fn(),
   audit: vi.fn(),
   traduzir: vi.fn((txt: string) => txt),
+  propostaVisivelNaSessao: vi.fn(async () => true),
 }));
+
+vi.mock("@/lib/propostas/visivel-na-sessao", () => ({ propostaVisivelNaSessao: mocks.propostaVisivelNaSessao }));
 
 vi.mock("@/lib/propostas/porta", () => ({ sePropostasDesligadas: vi.fn(async () => null) }));
 vi.mock("@/lib/auth/require-role", () => ({ requireRole: mocks.requireRole }));
@@ -176,9 +179,19 @@ function montarMundo(opts: MundoOpts = {}) {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.traduzir.mockImplementation((txt: string) => txt);
+  mocks.propostaVisivelNaSessao.mockResolvedValue(true);
 });
 
 describe("GET /api/v1/proposals/[id]/previa", () => {
+  it("proposta de negócio fora do alcance da sessão: 404 e nada é gerado", async () => {
+    const mundo = montarMundo();
+    mocks.propostaVisivelNaSessao.mockResolvedValue(false);
+    const res = await mundo.GET();
+    expect(res.status).toBe(404);
+    expect(mocks.renderDocumentoPdf).not.toHaveBeenCalled();
+    expect(mocks.createAdminClient).not.toHaveBeenCalled();
+  });
+
   it("200 com o PDF, e NENHUMA escrita em crm_proposals (leitura pura: não aloca número nem muda status)", async () => {
     const mundo = montarMundo();
     const res = await mundo.GET();

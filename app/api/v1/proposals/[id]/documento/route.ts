@@ -16,6 +16,7 @@ import { ondePreencher } from "@/lib/propostas/documento/rotulos-das-variaveis";
 import { extrairVariaveis } from "@/lib/propostas/documento/variaveis";
 import { montarEntradaDeProntidao } from "@/lib/propostas/prontidao-da-proposta";
 import { sePropostasDesligadas } from "@/lib/propostas/porta";
+import { propostaVisivelNaSessao } from "@/lib/propostas/visivel-na-sessao";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -96,6 +97,11 @@ export async function GET(_req: NextRequest, ctx: Ctx): Promise<Response> {
   if (desligada) return desligada;
   const t = (texto: string) => traduzir(texto, authz.user.idioma);
   const { id } = await ctx.params;
+  // O papel daqui é `viewer`, e a chave de serviço abaixo ignora a RLS: quem não
+  // enxerga o negócio recebe o mesmo 404 de quem pediu um id que não existe.
+  if (!(await propostaVisivelNaSessao(authz.org.orgId, id))) {
+    return fail("not_found", t("Proposta não encontrada."), 404, { requestId });
+  }
   const admin = createAdminClient();
 
   const proposta = await buscarProposta(admin, authz.org.orgId, id);
