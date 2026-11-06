@@ -107,6 +107,7 @@ interface Mensagem {
    * organização separado do filtro de contato.
    */
   organizacaoDeOutra?: boolean;
+  comATravaDeEmpresa?: boolean;
 }
 
 /** Os ids sorteados da bancada. Viajam para o Node, então nada vem de `returning`. */
@@ -194,7 +195,14 @@ function bancadaSQL(b: Ids, relogioA: string, relogioB: string): string {
 
 /** A fala do vendedor — a mensagem que dispara o gatilho (ou não, pelo `when`). */
 function mensagemSQL(b: Ids, m: Mensagem): string {
+  // Desde a 9936 o banco recusa a linha que aponta para outra empresa. A bancada desliga
+  // essa trava, dentro da transação que termina em rollback, para medir a outra camada:
+  // o gatilho que carimba o negócio também tem de conferir a organização.
+  const semATrava = m.organizacaoDeOutra && !m.comATravaDeEmpresa
+    ? "alter table public.messages disable trigger trg_mensagem_so_liga_a_propria_empresa;"
+    : "";
   return `
+    ${semATrava}
     insert into public.messages
       (organization_id, conversation_id, channel_session_id, contact_id, type, direction, status, sent_via, created_at, metadata)
     values ('${m.organizacaoDeOutra ? b.outraOrg : b.org}', '${b.conversa}', '${b.sessao}', '${b.contato}',
@@ -386,8 +394,8 @@ describe("0686 · a mensagem do vendedor é atividade do negócio", () => {
 
   it("(10) envio de OUTRA organização não atravessa o tenant, mesmo apontando para o MESMO contato", () => {
     // Bancada adversarial: a linha de `messages` nasce na organização B e aponta
-    // para o CONTATO e a conversa da organização A (as FKs permitem; nenhuma
-    // constraint promete coerência de tenant na linha). O contato casa, a
+    // para o CONTATO e a conversa da organização A, com a trava da 9936 desligada
+    // (ver `mensagemSQL` e o caso 10b). O contato casa, a
     // organização não: se o `update` do gatilho perdesse
     // `l.organization_id = new.organization_id`, o negócio de A seria carimbado
     // por um envio de B — a escrita cross-tenant que este repo persegue.
@@ -398,6 +406,11 @@ describe("0686 · a mensagem do vendedor é atividade do negócio", () => {
     // viva, o que ela mede não é "o gatilho não funciona neste arquivo".
     const mesma = medir({ sentVia: "user", direction: "outbound" });
     conferir(mesma, O_TOPO_ABERTO_DO_CONTATO);
+  });
+
+  it("(10b) com a trava de empresa ligada, a linha de outra organização nem nasce", () => {
+    expect(() => medir({ sentVia: "user", direction: "outbound", organizacaoDeOutra: true, comATravaDeEmpresa: true }))
+      .toThrow(/mensagem_fora_da_empresa/);
   });
 
   it("(11) a data NUNCA anda para trás: negócio com relógio mais NOVO que a mensagem fica intocado", () => {
