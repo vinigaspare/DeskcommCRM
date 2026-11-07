@@ -17,7 +17,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { aguardaRespostaDaCampanha } from "@/lib/campanhas/resposta-no-rodizio";
 import { aguardaRespostaDaRecuperacao } from "@/lib/recuperacao/rodizio";
-import { esperaDoMenu, membrosDoSetor, setorQueVale } from "@/lib/atendimento/menu-filas/rodizio";
+import { esperaDoMenu, membrosDoSetor, PROXIMA_OLHADA_MS, setorQueVale } from "@/lib/atendimento/menu-filas/rodizio";
 import { filtrarCandidatosExcluidos } from "@/lib/escalacao/devolucao-ao-rodizio";
 import { logger } from "@/lib/logger";
 import { decideRouting, resolverRoteamentoPorNumero, type RegraDoNumero } from "@/lib/routing/decide";
@@ -306,7 +306,7 @@ async function processEvent(event: EventRow, now: Date): Promise<RoutingOutcome>
       agora: now,
     });
     if (espera !== "nao") {
-      const proxima = new Date(now.getTime() + (espera === "decidindo" ? 30_000 : 60_000)).toISOString();
+      const proxima = new Date(now.getTime() + PROXIMA_OLHADA_MS[espera]).toISOString();
       await requeueEvent(event, now, event.attempts, { reason: `menu_${espera}` }, proxima);
       return "held_aguardando_menu";
     }

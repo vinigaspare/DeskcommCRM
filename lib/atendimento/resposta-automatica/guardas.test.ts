@@ -16,7 +16,7 @@ function fatos(mudar: (f: FatosDaEntrada) => void = () => {}): FatosDaEntrada {
       channelSessionId: "s",
       serviceRevision: 1,
     },
-    conversa: { isGrupo: false, status: "open", donoUserId: null, assigneeKind: null, serviceRevision: 1 },
+    conversa: { isGrupo: false, status: "open", donoUserId: null, assigneeKind: null, serviceRevision: 1, encerradaEm: null },
     contato: { bloqueado: false, anonimizado: false, pessoal: false, forceHuman: false, aiOptOut: false },
     notaDePesquisa: false,
     numeroInterno: false,

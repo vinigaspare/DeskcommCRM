@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DecisaoDeEspacamento } from "@/lib/agent-engine/pacing/ledger-supabase";
 
-import type { EnvioDaResposta } from "./fatos";
+import type { EnvioDaResposta, RespostaEnviada } from "./fatos";
 
 export interface DepsDaResposta {
   admin: SupabaseClient;
@@ -22,7 +22,7 @@ export interface DepsDaResposta {
     ): Promise<DecisaoDeEspacamento>;
     registraEnvio(organizationId: string, channelSessionId: string, quando: Date): Promise<void>;
   };
-  envia(admin: SupabaseClient, entrada: EnvioDaResposta): Promise<{ id: string; status: string }>;
+  envia(admin: SupabaseClient, entrada: EnvioDaResposta): Promise<RespostaEnviada>;
 }
 
 /** Imports tardios: o topo é carregado por `register-handlers` em todo processo. */

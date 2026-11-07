@@ -77,8 +77,9 @@ export async function aplicarRespostaForaDoHorario(
   } | null;
   const settings = dados?.settings ?? null;
   const config = lerConfigForaDoHorario(settings);
-  // O caminho de toda empresa que não ligou: uma leitura por chave e mais nada.
-  if (!config.ativo) return { status: "skipped", detail: "desligada" };
+  // O caminho de toda empresa que não ligou: uma leitura por chave e mais nada. Sem
+  // `detail`, de propósito: o dreno grava o `detail` do `skipped` em `last_error`.
+  if (!config.ativo) return { status: "skipped" };
 
   const fuso = dados?.timezone ?? "";
   if (!fusoValido(fuso)) return { status: "skipped", detail: "fuso_invalido" };

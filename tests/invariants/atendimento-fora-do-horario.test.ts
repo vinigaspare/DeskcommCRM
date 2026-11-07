@@ -162,12 +162,10 @@ beforeEach(async () => {
 });
 
 describe("quando responde", () => {
+  // Sem `detail`: o dreno gravaria o motivo em `last_error`, em toda mensagem de toda empresa.
   it("desligada por padrão: a organização que não ligou não nota nada", async () => {
     const c = await cenario(MADRUGADA);
-    expect(await aplicarRespostaForaDoHorario(deps(MADRUGADA), evento(ORG, c.mensagem))).toMatchObject({
-      status: "skipped",
-      detail: "desligada",
-    });
+    expect(await aplicarRespostaForaDoHorario(deps(MADRUGADA), evento(ORG, c.mensagem))).toEqual({ status: "skipped" });
     expect(envios).toEqual([]);
   });
 
@@ -376,10 +374,7 @@ describe("o ritmo do número e o dreno dentro do webhook", () => {
 
   it("dentro do webhook se adia; a empresa que não ligou não sente nem o adiamento", async () => {
     const c = await cenario(MADRUGADA);
-    expect(await aplicarRespostaForaDoHorario(deps(MADRUGADA, "request"), evento(ORG, c.mensagem))).toMatchObject({
-      status: "skipped",
-      detail: "desligada",
-    });
+    expect(await aplicarRespostaForaDoHorario(deps(MADRUGADA, "request"), evento(ORG, c.mensagem))).toEqual({ status: "skipped" });
     await ligar();
     expect(await aplicarRespostaForaDoHorario(deps(MADRUGADA, "request"), evento(ORG, c.mensagem))).toMatchObject({
       status: "retry",
@@ -392,10 +387,7 @@ describe("isolamento entre organizações", () => {
   it("a config de uma empresa não responde pela outra", async () => {
     await ligar(ORG);
     const c = await cenario(MADRUGADA, "oi", { org: OUTRA_ORG, canalId: canalOutraOrg });
-    expect(await aplicarRespostaForaDoHorario(deps(MADRUGADA), evento(OUTRA_ORG, c.mensagem))).toMatchObject({
-      status: "skipped",
-      detail: "desligada",
-    });
+    expect(await aplicarRespostaForaDoHorario(deps(MADRUGADA), evento(OUTRA_ORG, c.mensagem))).toEqual({ status: "skipped" });
     expect(envios).toEqual([]);
   });
 

@@ -12,6 +12,7 @@ vi.mock("@/lib/logger", () => ({
 
 import { haQuemAtendaASessao } from "@/lib/ai/agents/quem-atende-a-sessao";
 import { aplicarMenuDeFilas } from "@/lib/atendimento/menu-filas/handler";
+import { esperaDoMenu } from "@/lib/atendimento/menu-filas/rodizio";
 import type { DepsDaResposta } from "@/lib/atendimento/resposta-automatica/deps";
 import { idDaRespostaAutomatica } from "@/lib/atendimento/resposta-automatica/fatos";
 import { esquecerMemoDosModulos } from "@/lib/instalacao/modulos";
@@ -51,6 +52,7 @@ interface Empresa {
 const envios: Array<{ chave: string; corpo: string }> = [];
 let ritmo: Awaited<ReturnType<DepsDaResposta["pacing"]["decide"]>> = { liberado: true };
 let statusDoEnvio = "sent";
+let motivoDaRetencao: string | null = null;
 
 function deps(agora: Date = AGORA, origem: "worker" | "request" = "worker"): DepsDaResposta {
   return {
@@ -62,14 +64,15 @@ function deps(agora: Date = AGORA, origem: "worker" | "request" = "worker"): Dep
     pacing: { decide: async () => ritmo, registraEnvio: async () => {} },
     envia: async (_admin, e) => {
       const id = idDaRespostaAutomatica(e.chave);
+      const metadata = { idempotency_key: e.chave, ...e.marca, ...(motivoDaRetencao ? { queued_reason: motivoDaRetencao } : {}) };
       const c = await query("select contact_id,channel_session_id from conversations where organization_id=$1 and id=$2", [e.organizationId, e.conversationId]);
       const r = await query(
         `insert into messages(id,organization_id,conversation_id,channel_session_id,contact_id,type,direction,status,body,sent_via,metadata,sent_at)
          values($1,$2,$3,$4,$5,'text','outbound',$6,$7,'automation',$8,$9) on conflict(id) do nothing returning id`,
-        [id, e.organizationId, e.conversationId, c.rows[0].channel_session_id, c.rows[0].contact_id, statusDoEnvio, e.corpo, JSON.stringify({ idempotency_key: e.chave, ...e.marca }), AGORA.toISOString()],
+        [id, e.organizationId, e.conversationId, c.rows[0].channel_session_id, c.rows[0].contact_id, statusDoEnvio, e.corpo, JSON.stringify(metadata), AGORA.toISOString()],
       );
       if (r.rowCount) envios.push({ chave: e.chave, corpo: e.corpo });
-      return { id, status: statusDoEnvio };
+      return { id, status: statusDoEnvio, metadata };
     },
   };
 }
@@ -113,16 +116,27 @@ async function novaConversa(e: Empresa, o: { forceHuman?: boolean; canal?: strin
 }
 
 let passo = 0;
-async function entrada(e: Empresa, c: { conversa: string; contato: string; canal: string }, body: string) {
+async function entrada(e: Empresa, c: { conversa: string; contato: string; canal: string }, body: string, criadaEm?: Date) {
   const id = randomUUID();
   passo += 1;
   await query(
-    `insert into messages(id,organization_id,conversation_id,channel_session_id,contact_id,type,direction,status,body,sent_via,sent_at)
-     values($1,$2,$3,$4,$5,'text','inbound','delivered',$6,'external_device',$7)`,
+    `insert into messages(id,organization_id,conversation_id,channel_session_id,contact_id,type,direction,status,body,sent_via,sent_at,created_at)
+     values($1,$2,$3,$4,$5,'text','inbound','delivered',$6,'external_device',$7,coalesce($8::timestamptz,now()))`,
     // Cada entrada um instante depois, para a ordem ser a do caso.
-    [id, e.org, c.conversa, c.canal, c.contato, body, new Date(AGORA.getTime() + passo * 1000).toISOString()],
+    [id, e.org, c.conversa, c.canal, c.contato, body, new Date(AGORA.getTime() + passo * 1000).toISOString(), criadaEm?.toISOString() ?? null],
   );
   return id;
+}
+
+const emSegundos = (s: number) => new Date(AGORA.getTime() + s * 1000);
+
+/** Uma saída que não é do menu. `criadaEm` decide se veio antes ou depois dele. */
+async function saida(e: Empresa, c: { conversa: string; contato: string; canal: string }, sentVia: string, criadaEm: Date, metadata: Record<string, unknown> = {}) {
+  await query(
+    `insert into messages(id,organization_id,conversation_id,channel_session_id,contact_id,type,direction,status,body,sent_via,sent_at,created_at,metadata)
+     values($1,$2,$3,$4,$5,'text','outbound','sent','Oi, em que posso ajudar?',$6,$7,$7,$8)`,
+    [randomUUID(), e.org, c.conversa, c.canal, c.contato, sentVia, criadaEm.toISOString(), JSON.stringify(metadata)],
+  );
 }
 
 const menu = (e: Empresa, mensagem: string, agora: Date = AGORA) =>
@@ -176,6 +190,7 @@ beforeEach(async () => {
   envios.length = 0;
   ritmo = { liberado: true };
   statusDoEnvio = "sent";
+  motivoDaRetencao = null;
   await ligarModulo(true);
 });
 
@@ -280,7 +295,7 @@ describe("a entrada no menu", () => {
     await query("update organizations set settings=$2 where id=$1", [e.org, JSON.stringify({ routing: { mode: "round_robin" } })]);
     const c = await novaConversa(e);
     const m = await entrada(e, c, "oi");
-    expect(await menu(e, m)).toMatchObject({ status: "skipped", detail: "desligado" });
+    expect(await menu(e, m)).toEqual({ status: "skipped" });
     expect(envios).toEqual([]);
     const r = await rodar(e);
     expect(r.outcomes.assigned).toBe(1);
@@ -408,7 +423,8 @@ describe("o rodízio segurado", () => {
     expect(ev.rows).toHaveLength(1);
     expect(ev.rows[0].status).toBe("pending");
     expect(ev.rows[0].attempts).toBe(0);
-    expect(new Date(ev.rows[0].next_attempt_at).getTime()).toBeGreaterThan(AGORA.getTime());
+    // Folga de 5 minutos: a fila é FIFO e única, e retida não pode atrasar as novas.
+    expect(new Date(ev.rows[0].next_attempt_at).getTime()).toBeGreaterThanOrEqual(AGORA.getTime() + 299_000);
     const aviso = await query("select count(*)::int n from agent_inbox_items where organization_id=$1 and ref_id=$2", [e.org, c.conversa]);
     expect(aviso.rows[0].n).toBe(0);
     expect((await conversaAgora(e, c.conversa)).assigned_to_user_id).toBeNull();
@@ -523,16 +539,16 @@ describe("a opção inválida", () => {
     await menu(e, await entrada(e, c, "oi"));
     envios.length = 0;
 
-    await menu(e, await entrada(e, c, "quero falar com alguém"));
+    await menu(e, await entrada(e, c, "quero falar com alguém", emSegundos(10)));
     expect(envios).toHaveLength(1);
     expect(envios[0]!.corpo).toBe("Não entendi.\n\n1 - Vendas\n2 - Suporte");
     expect((await linhaDoMenu(e, c.conversa)).invalid_attempts).toBe(1);
 
-    await menu(e, await entrada(e, c, "7"));
+    await menu(e, await entrada(e, c, "7", emSegundos(71)));
     expect(envios).toHaveLength(2);
     expect((await linhaDoMenu(e, c.conversa)).invalid_attempts).toBe(2);
 
-    await menu(e, await entrada(e, c, "de novo"));
+    await menu(e, await entrada(e, c, "de novo", emSegundos(132)));
     expect(envios).toHaveLength(2);
     const m = await linhaDoMenu(e, c.conversa);
     expect(m.status).toBe("sem_escolha");
@@ -540,6 +556,37 @@ describe("a opção inválida", () => {
 
     expect((await tickDepoisDaSaida(e)).outcomes.assigned).toBe(1);
     expect((await conversaAgora(e, c.conversa)).assigned_to_user_id).not.toBeNull();
+  });
+
+  it("rajada conta uma vez a cada 60 segundos: as de dentro não respondem nem contam", async () => {
+    const e = await criarEmpresa();
+    const c = await novaConversa(e);
+    await menu(e, await entrada(e, c, "oi"));
+    envios.length = 0;
+
+    await menu(e, await entrada(e, c, "tudo bem", emSegundos(10)));
+    expect(await menu(e, await entrada(e, c, "preciso de ajuda", emSegundos(20)))).toMatchObject({ detail: "dentro_do_intervalo" });
+    expect(await menu(e, await entrada(e, c, "alguém aí", emSegundos(69)))).toMatchObject({ detail: "dentro_do_intervalo" });
+    expect(envios).toHaveLength(1);
+    expect((await linhaDoMenu(e, c.conversa)).invalid_attempts).toBe(1);
+
+    // Passado o intervalo, conta. A regra de sempre: duas mensagens e a próxima errada sai.
+    await menu(e, await entrada(e, c, "e aí", emSegundos(71)));
+    expect(envios).toHaveLength(2);
+    expect(await menu(e, await entrada(e, c, "de novo", emSegundos(80)))).toMatchObject({ detail: "dentro_do_intervalo" });
+    expect((await linhaDoMenu(e, c.conversa)).status).toBe("aguardando");
+    await menu(e, await entrada(e, c, "ainda errado", emSegundos(132)));
+    expect(envios).toHaveLength(2);
+    expect((await linhaDoMenu(e, c.conversa)).status).toBe("sem_escolha");
+  });
+
+  it("dentro do intervalo, o número válido continua valendo", async () => {
+    const e = await criarEmpresa();
+    const c = await novaConversa(e);
+    await menu(e, await entrada(e, c, "oi"));
+    await menu(e, await entrada(e, c, "errado", emSegundos(10)));
+    await menu(e, await entrada(e, c, "1", emSegundos(15)));
+    expect((await conversaAgora(e, c.conversa)).sector_id).toBe(e.vendas);
   });
 
   it("a mesma mensagem reprocessada conta uma vez e não reenvia", async () => {
@@ -589,6 +636,234 @@ describe("a opção inválida", () => {
     await menu(e, await entrada(e, c, "parar"));
     expect(envios).toEqual([]);
     expect((await linhaDoMenu(e, c.conversa)).motivo).toBe("pediu_para_sair");
+  });
+});
+
+describe("menu adiado: reavalia antes de mandar", () => {
+  async function adiado(e: Empresa) {
+    const c = await novaConversa(e);
+    const m = await entrada(e, c, "oi");
+    ritmo = { liberado: false, motivo: "espacamento", liberaEm: new Date(AGORA.getTime() + 1500) };
+    expect(await menu(e, m)).toMatchObject({ status: "retry" });
+    ritmo = { liberado: true };
+    return { c, m };
+  }
+
+  it("ganhou dono no meio do adiamento: sai sem enviar e não mexe no dono", async () => {
+    const e = await criarEmpresa();
+    const { c, m } = await adiado(e);
+    await query("update conversations set assigned_to_user_id=$1,assignee_kind='user',status='claimed' where id=$2", [CARLA, c.conversa]);
+    await menu(e, m);
+    expect(envios).toEqual([]);
+    expect(await linhaDoMenu(e, c.conversa)).toMatchObject({ status: "encerrado", motivo: "tem_dono" });
+    expect((await conversaAgora(e, c.conversa)).assigned_to_user_id).toBe(CARLA);
+  });
+
+  it("foi encerrada no meio do adiamento: sai sem enviar", async () => {
+    const e = await criarEmpresa();
+    const { c, m } = await adiado(e);
+    await query("update conversations set status='closed' where id=$1", [c.conversa]);
+    // Encerrar muda a revisão: a mensagem é de outro episódio, e o prazo fecha a linha.
+    expect(await menu(e, m)).toMatchObject({ status: "skipped", detail: "outro_episodio" });
+    expect(envios).toEqual([]);
+    expect((await rodar(e, new Date(Date.now() + 31 * 60_000))).menus_vencidos).toBe(1);
+    expect((await linhaDoMenu(e, c.conversa)).status).toBe("prazo");
+    expect((await conversaAgora(e, c.conversa)).status).toBe("closed");
+  });
+
+  it("contato bloqueado no meio do adiamento: sai sem enviar", async () => {
+    const e = await criarEmpresa();
+    const { c, m } = await adiado(e);
+    await query("update contacts set is_blocked=true where id=$1", [c.contato]);
+    await menu(e, m);
+    expect(envios).toEqual([]);
+    expect((await linhaDoMenu(e, c.conversa)).motivo).toBe("contato_bloqueado");
+  });
+
+  it("uma pessoa respondeu no meio do adiamento: sai sem enviar", async () => {
+    const e = await criarEmpresa();
+    const { c, m } = await adiado(e);
+    await saida(e, c, "user", emSegundos(1));
+    await menu(e, m);
+    expect(envios).toEqual([]);
+    expect((await linhaDoMenu(e, c.conversa)).motivo).toBe("ja_saiu_mensagem_no_episodio");
+  });
+
+  it("controle: nada mudou, o menu sai", async () => {
+    const e = await criarEmpresa();
+    const { m } = await adiado(e);
+    await menu(e, m);
+    expect(envios).toHaveLength(1);
+  });
+});
+
+describe("resposta de uma pessoa e saída anterior", () => {
+  for (const via of ["user", "crm", "external_device"]) {
+    it(`${via} depois do menu conta como dono: o "1" seguinte não escolhe setor`, async () => {
+      const e = await criarEmpresa();
+      const c = await novaConversa(e);
+      await menu(e, await entrada(e, c, "oi"));
+      await saida(e, c, via, emSegundos(5));
+      envios.length = 0;
+      await menu(e, await entrada(e, c, "1"));
+      expect(envios).toEqual([]);
+      expect(await linhaDoMenu(e, c.conversa)).toMatchObject({ status: "encerrado", motivo: "dono_manual" });
+      expect((await conversaAgora(e, c.conversa)).sector_id).toBeNull();
+    });
+  }
+
+  it("o eco de antes de o menu ser marcado não conta como pessoa", async () => {
+    const e = await criarEmpresa();
+    const c = await novaConversa(e);
+    await menu(e, await entrada(e, c, "oi"));
+    await saida(e, c, "external_device", emSegundos(-5));
+    await menu(e, await entrada(e, c, "1"));
+    expect((await conversaAgora(e, c.conversa)).sector_id).toBe(e.vendas);
+  });
+
+  it("automação depois do menu não conta como pessoa", async () => {
+    const e = await criarEmpresa();
+    const c = await novaConversa(e);
+    await menu(e, await entrada(e, c, "oi"));
+    await saida(e, c, "automation", emSegundos(5));
+    await menu(e, await entrada(e, c, "1"));
+    expect((await conversaAgora(e, c.conversa)).sector_id).toBe(e.vendas);
+  });
+
+  for (const [nome, via] of [["de follow-up", "automation"], ["de campanha", "automation"], ["de pessoa", "user"], ["do agente", "ai"]]) {
+    it(`já houve saída ${nome} neste episódio: o "1" do contato não recebe menu`, async () => {
+      const e = await criarEmpresa();
+      const c = await novaConversa(e);
+      await saida(e, c, via!, emSegundos(-60));
+      await menu(e, await entrada(e, c, "1"));
+      expect(envios).toEqual([]);
+      expect(await linhaDoMenu(e, c.conversa)).toMatchObject({ status: "dispensado", motivo: "ja_saiu_mensagem_no_episodio" });
+      expect((await tickDepoisDaSaida(e)).outcomes.assigned).toBe(1);
+    });
+  }
+
+  it("a resposta de fora do horário e a pesquisa de satisfação não impedem o menu", async () => {
+    const e = await criarEmpresa();
+    const c = await novaConversa(e);
+    await saida(e, c, "automation", emSegundos(-60), { resposta_fora_do_horario: true });
+    await saida(e, c, "user", emSegundos(-50), { source: "csat" });
+    await menu(e, await entrada(e, c, "oi"));
+    expect(envios).toHaveLength(1);
+  });
+
+  it("saída de antes do último encerramento é de outro episódio e não impede o menu", async () => {
+    const e = await criarEmpresa();
+    const c = await novaConversa(e);
+    await saida(e, c, "user", emSegundos(-3600));
+    await query("update conversations set status='closed',service_closed_at=$2 where id=$1", [c.conversa, emSegundos(-1800).toISOString()]);
+    await menu(e, await entrada(e, c, "voltei"));
+    expect(envios).toHaveLength(1);
+  });
+});
+
+describe("setor sem atendente ativo", () => {
+  it("não vira opção; a escolha do número dele é resposta inválida", async () => {
+    const e = await criarEmpresa();
+    await query("update user_organizations set revoked_at=now() where organization_id=$1 and user_id=$2", [e.org, BRUNO]);
+    const c = await novaConversa(e);
+    await menu(e, await entrada(e, c, "oi"));
+    expect(envios[0]!.corpo).toBe("Com qual setor?\n\n1 - Vendas");
+    envios.length = 0;
+    await menu(e, await entrada(e, c, "2"));
+    expect((await conversaAgora(e, c.conversa)).sector_id).toBeNull();
+    expect((await linhaDoMenu(e, c.conversa)).invalid_attempts).toBe(1);
+    expect(envios[0]!.corpo).toBe("Não entendi.\n\n1 - Vendas");
+  });
+
+  it("atendente rebaixado a viewer não conta", async () => {
+    const e = await criarEmpresa();
+    await query("update user_organizations set role='viewer' where organization_id=$1 and user_id=$2", [e.org, ANA]);
+    const c = await novaConversa(e);
+    await menu(e, await entrada(e, c, "oi"));
+    expect(envios[0]!.corpo).toBe("Com qual setor?\n\n2 - Suporte");
+  });
+
+  it("sem nenhuma opção, sai sem menu e a conversa vai para o rodízio", async () => {
+    const e = await criarEmpresa();
+    await query("delete from attendant_sector_members where organization_id=$1", [e.org]);
+    const c = await novaConversa(e);
+    await menu(e, await entrada(e, c, "oi"));
+    expect(envios).toEqual([]);
+    expect(await linhaDoMenu(e, c.conversa)).toMatchObject({ status: "dispensado", motivo: "sem_opcao_valida" });
+    expect((await tickDepoisDaSaida(e)).outcomes.assigned).toBe(1);
+  });
+});
+
+describe("corrida entre a escolha e o rodízio", () => {
+  const perguntar = (e: Empresa, c: { conversa: string }, revisao: number, agora: Date) =>
+    esperaDoMenu(admin, {
+      organizationId: e.org,
+      conversationId: c.conversa,
+      serviceRevision: revisao,
+      setorId: null,
+      settings: {
+        menu_filas: {
+          ativo: true,
+          mensagem: "x",
+          opcoes: [{ numero: 1, setor_id: e.vendas }],
+          mensagem_invalida: "y",
+        },
+      },
+      ultimaEntradaEm: null,
+      criadaEm: null,
+      agora,
+    });
+
+  it("escolhido com o setor velho na mão: olha de novo em vez de distribuir fora do setor", async () => {
+    const e = await criarEmpresa();
+    const c = await novaConversa(e);
+    await menu(e, await entrada(e, c, "oi"));
+    await menu(e, await entrada(e, c, "1"));
+    const { service_revision: revisao } = await conversaAgora(e, c.conversa);
+    expect(await perguntar(e, c, revisao, new Date())).toBe("decidindo");
+  });
+
+  it("a tolerância impede o laço", async () => {
+    const e = await criarEmpresa();
+    const c = await novaConversa(e);
+    await menu(e, await entrada(e, c, "oi"));
+    await menu(e, await entrada(e, c, "1"));
+    const { service_revision: revisao } = await conversaAgora(e, c.conversa);
+    expect(await perguntar(e, c, revisao, new Date(Date.now() + 6 * 60_000))).toBe("nao");
+  });
+
+  it("setor apagado depois da escolha: não há o que esperar", async () => {
+    const e = await criarEmpresa();
+    const c = await novaConversa(e);
+    await menu(e, await entrada(e, c, "oi"));
+    await menu(e, await entrada(e, c, "1"));
+    await query("delete from attendant_sectors where id=$1", [e.vendas]);
+    const { service_revision: revisao } = await conversaAgora(e, c.conversa);
+    expect(await perguntar(e, c, revisao, new Date())).toBe("nao");
+  });
+});
+
+describe("a saída do menu acorda o evento na hora", () => {
+  it("resposta errada esgotada não espera os 5 minutos da retenção", async () => {
+    const e = await criarEmpresa();
+    const c = await novaConversa(e);
+    await menu(e, await entrada(e, c, "oi"));
+    await rodar(e);
+    await query("select fn_menu_fila_sair($1,$2,'sem_escolha','respostas_invalidas')", [e.org, (await linhaDoMenu(e, c.conversa)).id]);
+    const ev = await query("select next_attempt_at from event_log where organization_id=$1 and entity_id=$2 and status='pending'", [e.org, c.conversa]);
+    expect(new Date(ev.rows[0].next_attempt_at).getTime()).toBeLessThanOrEqual(Date.now() + 1000);
+    expect((await tickDepoisDaSaida(e)).outcomes.assigned).toBe(1);
+  });
+
+  it("o prazo também: a varredura distribui no mesmo tick, antes da retenção vencer", async () => {
+    const e = await criarEmpresa();
+    const c = await novaConversa(e);
+    await menu(e, await entrada(e, c, "oi"));
+    await rodar(e);
+    await query("update conversation_queue_menus set deadline_at=now() - interval '1 minute' where organization_id=$1", [e.org]);
+    const r = await rodar(e, new Date(Date.now() + 1000));
+    expect(r.menus_vencidos).toBe(1);
+    expect(r.outcomes.assigned).toBe(1);
   });
 });
 
@@ -667,6 +942,29 @@ describe("o envio não prende a conversa", () => {
     const linha = await linhaDoMenu(e, outra.conversa);
     expect(linha.status).toBe("encerrado");
     expect(linha.motivo).toBe("teto_diario");
+  });
+
+  it("canal fora do ar: menu retido não prende a conversa nem sai depois", async () => {
+    const e = await criarEmpresa();
+    const c = await novaConversa(e);
+    statusDoEnvio = "queued";
+    motivoDaRetencao = "channel_session_not_working";
+    await menu(e, await entrada(e, c, "oi"));
+    expect(await linhaDoMenu(e, c.conversa)).toMatchObject({ status: "encerrado", motivo: "canal_fora_do_ar" });
+    // O vigia do canal reenvia automação em `queued`: esta não pode estar mais lá.
+    const retida = await query("select status from messages where conversation_id=$1 and direction='outbound'", [c.conversa]);
+    expect(retida.rows[0].status).toBe("failed");
+    expect((await tickDepoisDaSaida(e)).outcomes.assigned).toBe(1);
+  });
+
+  it("controle: `queued` sem motivo é a outra rodada enviando, e o menu segue aberto", async () => {
+    const e = await criarEmpresa();
+    const c = await novaConversa(e);
+    statusDoEnvio = "queued";
+    await menu(e, await entrada(e, c, "oi"));
+    const linha = await linhaDoMenu(e, c.conversa);
+    expect(linha.status).toBe("aguardando");
+    expect(linha.menu_sent_at).not.toBeNull();
   });
 
   it("envio que falha tira do menu e a conversa vai para o rodízio", async () => {

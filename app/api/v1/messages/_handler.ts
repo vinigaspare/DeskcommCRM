@@ -1002,6 +1002,10 @@ export async function sendMessageHandler(
     if (existing.error) throw new Error("inline_message_identity_mismatch");
     created = existing.data;
     insErr = null;
+    // Mensagem automática do atendimento: a linha já existe, então outra rodada está
+    // enviando ou já tentou. Mesmo em `queued` ela volta sem chamar o provedor. Envio
+    // em dobro é pior que não envio, e o redrive do vigia cobre a rodada que caiu.
+    if (ctx.naoCobreAEspera) return created as unknown as Message;
     if (
       ["sent", "delivered", "read", "failed"].includes(
         String((created as unknown as Message).status),

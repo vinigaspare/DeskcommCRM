@@ -48,6 +48,7 @@ create table if not exists public.conversation_queue_menus (
   motivo text,
   invalid_attempts smallint not null default 0,
   ultima_resposta_id uuid,
+  ultima_invalida_em timestamptz,
   sector_id uuid,
   menu_sent_at timestamptz,
   deadline_at timestamptz,
@@ -162,8 +163,11 @@ revoke execute on function public.fn_menu_fila_escolher(uuid, uuid, uuid) from p
 grant execute on function public.fn_menu_fila_escolher(uuid, uuid, uuid) to service_role;
 
 -- Conta a resposta inválida. A mesma mensagem conta uma vez, porque o evento pode
--- voltar pelo ritmo do canal. -1 = passou do limite: quem chama tira do menu.
-create or replace function public.fn_menu_fila_invalida(p_org uuid, p_menu uuid, p_mensagem uuid, p_limite integer)
+-- voltar pelo ritmo do canal. 0 = dentro do intervalo, ignorada. -1 = passou do
+-- limite: quem chama tira do menu.
+create or replace function public.fn_menu_fila_invalida(
+  p_org uuid, p_menu uuid, p_mensagem uuid, p_limite integer, p_quando timestamptz, p_intervalo_s integer
+)
 returns integer
 language plpgsql
 security definer
@@ -180,18 +184,25 @@ begin
   if m.ultima_resposta_id = p_mensagem then
     return m.invalid_attempts;
   end if;
+  -- Rajada: dentro do intervalo não conta, não responde e não tira do menu.
+  if m.ultima_invalida_em is not null
+     and p_quando < m.ultima_invalida_em + make_interval(secs => p_intervalo_s) then
+    return 0;
+  end if;
   if m.invalid_attempts >= p_limite then
     return -1;
   end if;
   update public.conversation_queue_menus
-     set invalid_attempts = invalid_attempts + 1, ultima_resposta_id = p_mensagem
+     set invalid_attempts = invalid_attempts + 1,
+         ultima_resposta_id = p_mensagem,
+         ultima_invalida_em = p_quando
    where organization_id = p_org and id = p_menu
    returning * into m;
   return m.invalid_attempts;
 end;
 $$;
-revoke execute on function public.fn_menu_fila_invalida(uuid, uuid, uuid, integer) from public, anon, authenticated;
-grant execute on function public.fn_menu_fila_invalida(uuid, uuid, uuid, integer) to service_role;
+revoke execute on function public.fn_menu_fila_invalida(uuid, uuid, uuid, integer, timestamptz, integer) from public, anon, authenticated;
+grant execute on function public.fn_menu_fila_invalida(uuid, uuid, uuid, integer, timestamptz, integer) to service_role;
 
 -- Sai do menu sem setor e pede o rodízio geral. `fn_request_channel_routing` não
 -- faz nada em conversa com dono ou encerrada, então não toca em quem já foi atendido.

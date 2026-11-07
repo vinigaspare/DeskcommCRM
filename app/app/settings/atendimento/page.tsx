@@ -34,6 +34,7 @@ import { MacrosForm } from "./_macros-form";
 import { configCsat } from "@/lib/csat/config";
 import { lerConfigForaDoHorario } from "@/lib/atendimento/horario/config";
 import { lerConfigMenuFilas } from "@/lib/atendimento/menu-filas/config";
+import { setoresDoMenu } from "@/lib/atendimento/menu-filas/setores";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { algumCanalEmModoDeTeste } from "@/lib/channels/selectable";
@@ -62,13 +63,7 @@ export default async function AtendimentoSettingsPage() {
   // Só o aviso da tela: quem responde pelo modo de teste é a cadeia de envio.
   const canaisEmTeste = await algumCanalEmModoDeTeste(supabase, activeOrg.orgId);
   const setoresLigado = await moduloLigado(createAdminClient(), "setores");
-  const { data: setores } = setoresLigado
-    ? await supabase
-        .from("attendant_sectors")
-        .select("id, name")
-        .eq("organization_id", activeOrg.orgId)
-        .order("name")
-    : { data: [] };
+  const setores = setoresLigado ? await setoresDoMenu(createAdminClient(), activeOrg.orgId) : [];
 
   const settings = ((data?.settings as Record<string, unknown> | null) ?? {}) as {
     routing?: unknown;
@@ -123,7 +118,7 @@ export default async function AtendimentoSettingsPage() {
       <MenuFilasForm
         initial={lerConfigMenuFilas(settings as Record<string, unknown>)}
         moduloLigado={setoresLigado}
-        setores={setores ?? []}
+        setores={setores}
         podeLigarModulo={user.is_platform_admin && !user.support}
       />
       <CsatForm initial={configCsat(settings as Record<string, unknown>)} />

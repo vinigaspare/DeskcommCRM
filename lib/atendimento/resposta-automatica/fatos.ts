@@ -79,7 +79,7 @@ export async function lerFatosDaEntrada(
 
   const c = await lerUm(
     "conversations",
-    "id, is_group, group_chat_id, status, assigned_to_user_id, assignee_kind, service_revision",
+    "id, is_group, group_chat_id, status, assigned_to_user_id, assignee_kind, service_revision, service_closed_at",
     conversationId,
   );
   const contato = await lerUm(
@@ -125,6 +125,7 @@ export async function lerFatosDaEntrada(
       donoUserId: (c.assigned_to_user_id as string | null) ?? null,
       assigneeKind: (c.assignee_kind as string | null) ?? null,
       serviceRevision: Number(c.service_revision ?? 0),
+      encerradaEm: c.service_closed_at ? new Date(c.service_closed_at as string) : null,
     },
     contato: {
       bloqueado: contato.is_blocked === true,
@@ -147,10 +148,10 @@ export async function lerFatosDaEntrada(
 /**
  * O id da linha em `messages`, derivado da chave de idempotência.
  *
- * É a PK que garante "uma vez": duas rodadas concorrentes para o mesmo contato no
- * mesmo período tentam gravar o MESMO id, e o `sendMessageHandler` recolhe o 23505
- * em vez de mandar de novo. `send_ledger` faria o mesmo, mas exige uma linha em
- * `job_queue`, e aqui não há job.
+ * É a PK que garante "uma vez": duas rodadas concorrentes tentam gravar o MESMO id,
+ * e com `naoCobreAEspera` o `sendMessageHandler` devolve a linha de quem chegou
+ * primeiro sem chamar o provedor, inclusive com ela ainda em `queued`. `send_ledger`
+ * faria o mesmo, mas exige uma linha em `job_queue`, e aqui não há job.
  */
 export function idDaRespostaAutomatica(chave: string): string {
   const h = createHash("sha256").update(chave).digest("hex");
@@ -174,6 +175,13 @@ export async function respostaJaExiste(
   return data != null;
 }
 
+export interface RespostaEnviada {
+  id: string;
+  status: string;
+  /** `queued_reason` mora aqui: a mensagem ficou retida, o canal não a recebeu. */
+  metadata?: Record<string, unknown> | null;
+}
+
 export interface EnvioDaResposta {
   organizationId: string;
   conversationId: string;
@@ -187,7 +195,7 @@ export interface EnvioDaResposta {
 export async function enviarRespostaAutomatica(
   admin: Admin,
   entrada: EnvioDaResposta,
-): Promise<{ id: string; status: string }> {
+): Promise<RespostaEnviada> {
   // Import tardio: o topo deste arquivo é carregado com os handlers registrados,
   // e o handler de envio arrasta os adapters de todos os canais e valida ambiente.
   const { sendMessageHandler } = await import("@/app/api/v1/messages/_handler");

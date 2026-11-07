@@ -6497,6 +6497,7 @@ export type Database = {
           sector_id: string | null;
           service_revision: number;
           status: string;
+          ultima_invalida_em: string | null;
           ultima_resposta_id: string | null;
           updated_at: string;
         };
@@ -6514,6 +6515,7 @@ export type Database = {
           sector_id?: string | null;
           service_revision: number;
           status?: string;
+          ultima_invalida_em?: string | null;
           ultima_resposta_id?: string | null;
           updated_at?: string;
         };
@@ -6530,6 +6532,7 @@ export type Database = {
           sector_id?: string | null;
           service_revision?: number;
           status?: string;
+          ultima_invalida_em?: string | null;
           ultima_resposta_id?: string | null;
           updated_at?: string;
         };

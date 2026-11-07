@@ -12,8 +12,8 @@ vi.mock("@/lib/api/client", () => ({ apiClient: { patch: (...a: unknown[]) => pa
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const SETORES = [
-  { id: "11111111-1111-4111-8111-111111111111", name: "Vendas" },
-  { id: "22222222-2222-4222-8222-222222222222", name: "Suporte" },
+  { id: "11111111-1111-4111-8111-111111111111", name: "Vendas", membrosAtivos: 1 },
+  { id: "22222222-2222-4222-8222-222222222222", name: "Suporte", membrosAtivos: 2 },
 ];
 
 beforeEach(() => patch.mockClear());
@@ -57,6 +57,24 @@ describe("o menu de filas na tela", () => {
     fireEvent.click(screen.getByTestId("menu-filas-ativo"));
     expect(screen.getByText("Escreva as duas mensagens para poder ligar.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Salvar menu" })).toBeDisabled();
+  });
+
+  it("setor sem atendente ativo fica fora da prévia, e a tela diz por quê", () => {
+    const comUmVazio = [SETORES[0]!, { ...SETORES[1]!, membrosAtivos: 0 }];
+    render(
+      <MenuFilasForm
+        initial={{
+          ...CONFIG_PADRAO,
+          mensagem: "Com qual setor?",
+          opcoes: [{ numero: 1, setor_id: SETORES[0]!.id }, { numero: 2, setor_id: SETORES[1]!.id }],
+        }}
+        moduloLigado
+        setores={comUmVazio}
+        podeLigarModulo={false}
+      />,
+    );
+    expect(screen.getByTestId("menu-filas-setor-vazio-1")).toBeInTheDocument();
+    expect(screen.getByTestId("menu-filas-previa").textContent).toBe("Com qual setor?\n\n1 - Vendas");
   });
 
   it("opção de setor apagado não aparece", () => {

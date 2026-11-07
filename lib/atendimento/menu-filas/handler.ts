@@ -24,9 +24,11 @@ import { moduloLigado } from "@/lib/instalacao/modulos";
 import { logger } from "@/lib/logger";
 
 import { depsDeProducao, type DepsDaResposta } from "../resposta-automatica/deps";
-import { lerFatosDaEntrada } from "../resposta-automatica/fatos";
+import { MARCA_DA_RESPOSTA } from "../horario/handler";
+import { lerFatosDaEntrada, type RespostaEnviada } from "../resposta-automatica/fatos";
 import { vetoDaRespostaAutomatica, type FatosDaEntrada } from "../resposta-automatica/guardas";
 import {
+  INTERVALO_ENTRE_INVALIDAS_S,
   lerConfigMenuFilas,
   MAXIMO_DE_INVALIDAS,
   numeroDaResposta,
@@ -36,6 +38,7 @@ import {
   type ConfigMenuFilas,
   type OpcaoComNome,
 } from "./config";
+import { setoresDoMenu } from "./setores";
 
 export const MENU_DE_FILAS_HANDLER_KEY = "atendimento-menu-filas.v1";
 export const MARCA_DO_MENU = "menu_de_filas";
@@ -74,6 +77,29 @@ async function sair(c: Contexto, menu: string, status: "sem_escolha" | "prazo" |
   return { status: "ok", detail: `${status}: ${motivo}` };
 }
 
+/**
+ * O vigia do canal reenvia automação presa em `queued` quando a sessão volta. Sem
+ * isto, o cliente receberia o menu de um atendimento que já foi para o rodízio.
+ */
+async function retirarMensagemRetida(c: Contexto, mensagemId: string): Promise<void> {
+  const { error } = await c.deps.admin
+    .from("messages")
+    .update({
+      status: "failed",
+      error_code: "menu_de_filas_retirado",
+      error_message: "O canal estava fora do ar e o menu não chegou a sair.",
+    })
+    .eq("organization_id", c.org)
+    .eq("id", mensagemId)
+    .eq("status", "queued");
+  if (error) {
+    logger.warn("[menu-filas] mensagem retida não foi retirada", {
+      organization_id: c.org,
+      detail: error.message.slice(0, 160),
+    });
+  }
+}
+
 /** Manda uma pergunta do menu e renova o prazo: 30 minutos contam da última pergunta. */
 async function perguntar(
   c: Contexto,
@@ -87,9 +113,9 @@ async function perguntar(
     if (ritmo.motivo === "teto_diario") return sair(c, menu.id, "encerrado", "teto_diario");
     return { status: "retry", retry_at: ritmo.liberaEm.toISOString(), detail: `ritmo: ${ritmo.motivo}` };
   }
-  let status: string;
+  let enviada: RespostaEnviada;
   try {
-    const enviada = await c.deps.envia(c.deps.admin, {
+    enviada = await c.deps.envia(c.deps.admin, {
       organizationId: c.org,
       conversationId: c.fatos.mensagem.conversationId,
       chave: `menu-filas:${menu.id}:${sufixo}`,
@@ -97,13 +123,18 @@ async function perguntar(
       corpo,
       marca: { [MARCA_DO_MENU]: sufixo },
     });
-    status = enviada.status;
   } catch (err) {
     if (err instanceof ApiError && err.status < 500) return sair(c, menu.id, "encerrado", "envio_recusado");
     throw err;
   }
-  if (status === "failed") return sair(c, menu.id, "encerrado", "envio_falhou");
-  if (["sent", "delivered", "read"].includes(status)) {
+  if (enviada.status === "failed") return sair(c, menu.id, "encerrado", "envio_falhou");
+  // Retida porque o canal está fora do ar: ninguém leu o menu, e a conversa não pode
+  // esperar 30 minutos por ele.
+  if (enviada.status === "queued" && enviada.metadata?.queued_reason) {
+    await retirarMensagemRetida(c, enviada.id);
+    return sair(c, menu.id, "encerrado", "canal_fora_do_ar");
+  }
+  if (["sent", "delivered", "read"].includes(enviada.status)) {
     await c.deps.pacing.registraEnvio(c.org, canal, c.agora);
   }
   const { error } = await c.deps.admin
@@ -123,6 +154,10 @@ async function perguntar(
 async function responder(c: Contexto, menu: LinhaDoMenu): Promise<Desfecho> {
   const { fatos, org } = c;
   if (fatos.conversa.donoUserId || fatos.conversa.assigneeKind) {
+    return sair(c, menu.id, "encerrado", "dono_manual");
+  }
+  // Responder pela tela ou pelo celular não atribui dono, mas alguém já está atendendo.
+  if (await pessoaRespondeuDepoisDoMenu(c, menu)) {
     return sair(c, menu.id, "encerrado", "dono_manual");
   }
   const veto = vetoDaRespostaAutomatica(fatos);
@@ -150,9 +185,12 @@ async function responder(c: Contexto, menu: LinhaDoMenu): Promise<Desfecho> {
     p_menu: menu.id,
     p_mensagem: fatos.mensagem.id,
     p_limite: MAXIMO_DE_INVALIDAS,
+    p_quando: fatos.mensagem.criadaEm.toISOString(),
+    p_intervalo_s: INTERVALO_ENTRE_INVALIDAS_S,
   });
   if (error) throw new Error(`menu: resposta inválida: ${error.message}`);
   if (tentativa === null) return { status: "skipped", detail: "menu_resolvido" };
+  if (tentativa === 0) return { status: "skipped", detail: "dentro_do_intervalo" };
   if (tentativa === -1) return sair(c, menu.id, "sem_escolha", "respostas_invalidas");
   return perguntar(
     c,
@@ -160,6 +198,64 @@ async function responder(c: Contexto, menu: LinhaDoMenu): Promise<Desfecho> {
     `invalida:${String(tentativa)}`,
     textoComOpcoes(c.config.mensagem_invalida, c.opcoes),
   );
+}
+
+/** Saída de uma pessoa, pelo CRM ou pelo celular, depois que o menu saiu. */
+async function pessoaRespondeuDepoisDoMenu(c: Contexto, menu: LinhaDoMenu): Promise<boolean> {
+  if (!menu.menu_sent_at) return false;
+  const { data, error } = await c.deps.admin
+    .from("messages")
+    .select("id")
+    .eq("organization_id", c.org)
+    .eq("conversation_id", c.fatos.mensagem.conversationId)
+    .eq("direction", "outbound")
+    .in("sent_via", ["user", "crm", "external_device"])
+    .gt("created_at", menu.menu_sent_at)
+    .limit(1);
+  if (error) throw new Error(`menu: saídas depois do menu: ${error.message}`);
+  return ((data ?? []) as unknown[]).length > 0;
+}
+
+/**
+ * Já saiu alguma mensagem neste episódio, de pessoa, campanha, follow-up ou agente?
+ * Então o contato está respondendo a ela: um "1" pedido por um follow-up não pode
+ * receber o menu. O episódio conta do último encerramento, e não de
+ * `service_started_at`, porque a primeira entrada grava esse campo com a própria hora
+ * e deixaria de fora o que saiu antes dela.
+ *
+ * Não contam as mensagens automáticas que não abrem conversa: a resposta de fora do
+ * horário, o próprio menu e a pesquisa de satisfação de quem encerrou.
+ */
+async function jaSaiuNesteEpisodio(c: Pick<Contexto, "deps" | "org" | "fatos">): Promise<boolean> {
+  let consulta = c.deps.admin
+    .from("messages")
+    .select("metadata")
+    .eq("organization_id", c.org)
+    .eq("conversation_id", c.fatos.mensagem.conversationId)
+    .eq("direction", "outbound");
+  if (c.fatos.conversa.encerradaEm) {
+    consulta = consulta.gt("sent_at", c.fatos.conversa.encerradaEm.toISOString());
+  }
+  const { data, error } = await consulta.order("sent_at", { ascending: false }).limit(50);
+  if (error) throw new Error(`menu: saídas do episódio: ${error.message}`);
+  return ((data ?? []) as Array<{ metadata: Record<string, unknown> | null }>).some(({ metadata }) => {
+    const m = metadata ?? {};
+    return !m[MARCA_DA_RESPOSTA] && !m[MARCA_DO_MENU] && m.source !== "csat";
+  });
+}
+
+/**
+ * Por que não mandar o menu agora, ou `null`. Vale na abertura e de novo antes de
+ * mandar um menu adiado: entre as duas, alguém pode ter assumido ou o contato sair.
+ */
+async function motivoParaNaoPerguntar(c: Contexto): Promise<string | null> {
+  const { fatos, opcoes } = c;
+  if (fatos.conversa.donoUserId || fatos.conversa.assigneeKind) return "tem_dono";
+  if (!STATUS_ABERTOS.includes(fatos.conversa.status)) return "conversa_encerrada";
+  const veto = vetoDaRespostaAutomatica(fatos);
+  if (veto) return veto;
+  if (opcoes.length === 0) return "sem_opcao_valida";
+  return (await jaSaiuNesteEpisodio(c)) ? "ja_saiu_mensagem_no_episodio" : null;
 }
 
 /** Houve outra entrada ANTES desta, neste episódio? */
@@ -194,8 +290,9 @@ export async function aplicarMenuDeFilas(
   if (erroDaOrg) throw new Error(`menu: leitura da organização: ${erroDaOrg.message}`);
   const settings = (organizacao as { settings?: Record<string, unknown> | null } | null)?.settings ?? null;
   const config = lerConfigMenuFilas(settings);
-  // O caminho de toda empresa que não ligou: uma leitura por chave e mais nada.
-  if (!config.ativo) return { status: "skipped", detail: "desligado" };
+  // O caminho de toda empresa que não ligou: uma leitura por chave e mais nada. Sem
+  // `detail`, de propósito: o dreno grava o `detail` do `skipped` em `last_error`.
+  if (!config.ativo) return { status: "skipped" };
   if (!(await moduloLigado(deps.admin, "setores"))) return { status: "skipped", detail: "modulo_desligado" };
 
   const agora = deps.agora();
@@ -223,12 +320,7 @@ export async function aplicarMenuDeFilas(
     return { status: "skipped", detail: "outro_episodio" };
   }
 
-  const { data: setores, error: erroDosSetores } = await deps.admin
-    .from("attendant_sectors")
-    .select("id, name")
-    .eq("organization_id", org);
-  if (erroDosSetores) throw new Error(`menu: setores: ${erroDosSetores.message}`);
-  const opcoes = opcoesVigentes(config, (setores ?? []) as Array<{ id: string; name: string }>);
+  const opcoes = opcoesVigentes(config, await setoresDoMenu(deps.admin, org));
   const c: Contexto = { deps, org, config, fatos, opcoes, agora };
 
   const { data: existente, error: erroDaLinha } = await deps.admin
@@ -240,13 +332,11 @@ export async function aplicarMenuDeFilas(
     .maybeSingle();
   if (erroDaLinha) throw new Error(`menu: leitura do episódio: ${erroDaLinha.message}`);
   let menu = existente as LinhaDoMenu | null;
+  const abertoAgora = !menu;
 
   if (!menu) {
     const motivoParaNaoAbrir =
-      (fatos.conversa.donoUserId || fatos.conversa.assigneeKind ? "tem_dono" : null) ??
-      (STATUS_ABERTOS.includes(fatos.conversa.status) ? null : "conversa_encerrada") ??
-      vetoDaRespostaAutomatica(fatos) ??
-      (opcoes.length === 0 ? "sem_opcao_valida" : null) ??
+      (await motivoParaNaoPerguntar(c)) ??
       ((await jaEntrouNesteEpisodio(c)) ? "nao_e_a_primeira_entrada" : null);
 
     const { data: aberto, error } = await deps.admin.rpc("fn_menu_fila_abrir", {
@@ -268,7 +358,9 @@ export async function aplicarMenuDeFilas(
   if (menu.status !== "aguardando") return { status: "skipped", detail: "menu_resolvido" };
   // O menu foi aberto e ainda não saiu (pacing, ou a rodada caiu): manda agora.
   if (!menu.menu_sent_at) {
-    if (opcoes.length === 0) return sair(c, menu.id, "encerrado", "sem_opcao_valida");
+    // Adiado: o mundo pode ter mudado desde a abertura, e os fatos acima são de agora.
+    const motivo = abertoAgora ? null : await motivoParaNaoPerguntar(c);
+    if (motivo) return sair(c, menu.id, "encerrado", motivo);
     return perguntar(c, menu, "menu", textoComOpcoes(config.mensagem, opcoes));
   }
   return responder(c, menu);

@@ -20,6 +20,7 @@ import {
   opcoesVigentes,
   textoComOpcoes,
   type ConfigMenuFilas,
+  type SetorDoMenu,
 } from "@/lib/atendimento/menu-filas/config";
 
 const NUMEROS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -33,7 +34,7 @@ export function MenuFilasForm({
 }: {
   initial: ConfigMenuFilas;
   moduloLigado: boolean;
-  setores: Array<{ id: string; name: string }>;
+  setores: SetorDoMenu[];
   podeLigarModulo: boolean;
 }) {
   const t = useT();
@@ -189,6 +190,11 @@ export function MenuFilasForm({
               >
                 {t("Tirar")}
               </Button>
+              {setores.find((s) => s.id === opcao.setor_id)?.membrosAtivos === 0 ? (
+                <p className="w-full text-xs text-warning-fg" data-testid={`menu-filas-setor-vazio-${indice}`}>
+                  {t("Setor sem atendente ativo: esta opção não aparece para o cliente até alguém entrar nele.")}
+                </p>
+              ) : null}
             </div>
           ))}
           {proximoNumero !== undefined && setorLivre ? (

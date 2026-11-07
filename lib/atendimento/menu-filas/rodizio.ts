@@ -15,7 +15,12 @@
  * O evento é REAGENDADO, não concluído (`worker.ts`). Concluí-lo como faz a campanha
  * abriria uma janela: se o contato escolhe enquanto o worker processa, o pedido novo
  * cai no índice do evento em `processing`, o worker fecha `done` e a conversa fica
- * sem dono para sempre.
+ * sem dono para sempre. Reagendado com folga, porque a fila do rodízio é FIFO e
+ * única: muita conversa retida voltando todo minuto atrasaria as novas de todas as
+ * empresas. Quem acorda o evento na hora é a saída do menu
+ * (`fn_request_channel_routing` puxa o pendente para agora). Na janela estreita em que
+ * a escolha chega com o evento em `processing`, a conversa espera o reagendamento:
+ * atraso de até 5 minutos, nunca perda.
  *
  * Falha de leitura responde `nao`: errar para o lado de distribuir é o comportamento
  * de quem nunca ligou nada; errar para o outro deixaria o cliente sem ninguém.
@@ -28,6 +33,12 @@ import { lerConfigMenuFilas } from "./config";
 
 /** Quanto tempo a conversa recém-chegada espera o consumidor de mensagens decidir. */
 export const TOLERANCIA_DO_DRENO_MS = 5 * 60 * 1000;
+
+/** Quando o worker olha de novo a conversa retida. */
+export const PROXIMA_OLHADA_MS: Record<Exclude<EsperaDoMenu, "nao">, number> = {
+  aguardando: 5 * 60 * 1000,
+  decidindo: 30 * 1000,
+};
 
 export type EsperaDoMenu = "nao" | "aguardando" | "decidindo";
 
@@ -52,7 +63,7 @@ export async function esperaDoMenu(
 
   const { data, error } = await admin
     .from("conversation_queue_menus")
-    .select("status, deadline_at")
+    .select("status, deadline_at, sector_id, resolved_at")
     .eq("organization_id", entrada.organizationId)
     .eq("conversation_id", entrada.conversationId)
     .eq("service_revision", entrada.serviceRevision)
@@ -60,7 +71,19 @@ export async function esperaDoMenu(
   if (error) return "nao";
 
   if (data) {
-    const linha = data as { status: string; deadline_at: string | null };
+    const linha = data as {
+      status: string;
+      deadline_at: string | null;
+      sector_id: string | null;
+      resolved_at: string | null;
+    };
+    // O contato escolheu entre a leitura da conversa e esta: o `setorId` recebido está
+    // velho, e seguir mandaria a conversa para fora do setor. Olha de novo. A
+    // tolerância impede o laço caso o setor tenha sido tirado da conversa à mão.
+    if (linha.status === "escolhido" && linha.sector_id) {
+      const escolhidoEm = linha.resolved_at ? new Date(linha.resolved_at).getTime() : 0;
+      return entrada.agora.getTime() - escolhidoEm < TOLERANCIA_DO_DRENO_MS ? "decidindo" : "nao";
+    }
     if (linha.status !== "aguardando") return "nao";
     const prazo = linha.deadline_at ? new Date(linha.deadline_at).getTime() : 0;
     return prazo > entrada.agora.getTime() ? "aguardando" : "nao";

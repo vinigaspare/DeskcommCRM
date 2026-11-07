@@ -16,6 +16,8 @@ export const TAMANHO_MAXIMO_DO_TEXTO = 1000;
 export const MAXIMO_DE_INVALIDAS = 2;
 /** Sem resposta por este tempo desde a última pergunta, sai do menu sem setor. */
 export const PRAZO_DO_MENU_MS = 30 * 60 * 1000;
+/** Conta no máximo uma resposta inválida neste intervalo: rajada não é tentativa. */
+export const INTERVALO_ENTRE_INVALIDAS_S = 60;
 
 export interface OpcaoDoMenu {
   numero: number;
@@ -90,12 +92,22 @@ export interface OpcaoComNome extends OpcaoDoMenu {
   nome: string;
 }
 
-/** As opções cujo setor ainda existe, por número. O setor apagado sai sem quebrar o menu. */
+export interface SetorDoMenu {
+  id: string;
+  name: string;
+  /** Membros com vínculo ativo e papel de atendimento. */
+  membrosAtivos: number;
+}
+
+/**
+ * As opções que o cliente pode escolher, por número. Setor apagado sai, e setor sem
+ * atendente ativo também: escolher uma fila vazia só faria o cliente esperar.
+ */
 export function opcoesVigentes(
   config: Pick<ConfigMenuFilas, "opcoes">,
-  setores: ReadonlyArray<{ id: string; name: string }>,
+  setores: ReadonlyArray<SetorDoMenu>,
 ): OpcaoComNome[] {
-  const nomes = new Map(setores.map((s) => [s.id, s.name]));
+  const nomes = new Map(setores.filter((s) => s.membrosAtivos > 0).map((s) => [s.id, s.name]));
   return config.opcoes
     .filter((o) => nomes.has(o.setor_id))
     .map((o) => ({ ...o, nome: nomes.get(o.setor_id)! }))

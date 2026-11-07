@@ -28,6 +28,8 @@ export interface FatosDaEntrada {
     donoUserId: string | null;
     assigneeKind: string | null;
     serviceRevision: number;
+    /** O último encerramento: o episódio em curso começa depois dele. */
+    encerradaEm: Date | null;
   };
   contato: {
     bloqueado: boolean;

@@ -87,7 +87,8 @@ export interface HandlerCtx {
    * O envio NÃO responde o cliente: é a mensagem automática de um atendimento que
    * ainda não começou (fora do horário, menu de filas). Sem isto o envio zera a
    * espera da Fila e as não lidas, e a conversa de quem ninguém atendeu aparece
-   * como respondida. Não é campo de input público.
+   * como respondida. Com `internalMessageId`, a colisão da chave também devolve a
+   * linha existente sem enviar. Não é campo de input público.
    */
   naoCobreAEspera?: true;
   proactiveContext?: ProactiveContext;
