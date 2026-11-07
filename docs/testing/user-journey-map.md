@@ -4222,3 +4222,43 @@ A aba Fila para quem só lê foi corrigida no PR #20 e provada no ar com a image
 - `evidence/achados-do-e2e/8-fila-atendente.png`
 - `evidence/achados-do-e2e/9-conversa-leitura.png`
 - `evidence/achados-do-e2e/9-conversa-atendente.png`
+
+## E2E de volta como barreira: specs atualizadas `[P1]` (PR #21 do fork)
+
+As specs de `tests/e2e` que paravam na interface antiga foram atualizadas, trocando seletor, texto e caminho. A régua é o E2E do fork, em repositório privado: rodada completa das 8 partes (run 42395192614, commit `8f4757035`) e depois duas repetições só do que mudou, numa máquina cada (runs 42399585909 e 42401789710). Um caso novo prova o encaixe na grade da Agenda.
+
+| Parte | Aprovados | Falhas | Sem rodar | Pulados | O que continua vermelho |
+|---|---|---|---|---|---|
+| 1 | 165 | 1 | 1 | 0 | `invite-lifecycle` 15 |
+| 2 | 85 | 1 | 8 | 6 | `agenda-kit-visual`, o número da paleta |
+| 3 | 81 | 0 | 0 | 1 | |
+| 4 | 13 | 0 | 0 | 0 | |
+| 5 | 82 | 0 | 0 | 2 | |
+| 6 | 88 | 0 | 0 | 0 | |
+| 7 | 44 | 0 | 0 | 0 | |
+| 8 | 39 | 1 | 6 | 0 | `logo-moldura-no-tema-escuro` (1) |
+| Total | 597 | 3 | 15 | 9 | |
+
+A tabela soma a última medição de cada spec. Partes 3, 4 e 7 vêm só da rodada completa, e nenhuma rodada completa foi repetida depois da segunda leva de ajustes. Antes desta entrega eram 528 aprovados, 55 falhas e 31 sem rodar.
+
+As 3 falhas são do produto e não foram consertadas aqui:
+
+- `invite-lifecycle` 15: em janela de 720 px, o menu Ações de um convite abre cortado, e o Playwright recusa "Revogar" por estar fora da tela. A 1400 px o caso passa, e o convite revogado é recusado. Captura em `evidence/e2e-specs-nautilus/convite-menu-cortado-em-720.png`. Na captura a página voltou ao topo com o menu aberto, mas essa causa não foi medida, nem o gesto com mouse de verdade.
+- `agenda-kit-visual` "o NÚMERO que a tela afirma": `app/vitrine-agenda/_client.tsx:89` escreve 0,119 no claro, e a tela mede 0,1026 desde que o PR #18 mudou as cores.
+- `logo-moldura-no-tema-escuro` (1): a moldura do logo no trilho não tem sombra (`box-shadow: none`), e a spec exige. Captura em `evidence/e2e-specs-nautilus/moldura-sem-sombra.png`. Falta decidir se a sombra volta ou se a exigência sai.
+
+Os 15 casos sem rodar estão atrás dessas falhas, em specs seriais. Todos passaram na medição com contornos que não entram na `main`: janela alta no caso 15, número da paleta pulado e exigência de sombra retirada. Por isso a parte que ficou sem rodar também tem resultado, mas não na forma em que a spec está no PR.
+
+Sem prova:
+
+- O `verify` não roda no fork, porque o workflow `ci` está desligado. Na suíte unitária local, 37 testes falharam em 21 arquivos, nenhum deles lê spec de E2E. Foi com Node 26 e `node_modules` emprestado, sem repetir a suíte fora do PR.
+- Criar agente: o caso prova o link de cadastrar chave para o provedor sem chave. Quem já tem chave e número e quer outro não recebe link na tela, e isso não tem teste.
+
+Mudanças que vão além do seletor, para quem for mesclar do upstream:
+
+- `system-update` entra direto na tela de atualização e confere que a casca não anuncia versão nova, pela decisão de 07/11/2026 de deixar a tela sem porta.
+- `conversoes-reprocessamento` mede o cartão da Meta na aba Eventos, porque a seção que aparecia e sumia virou aba.
+- `agenda-grade-interativa` mede a recusa num tipo sem jornada, e o bloco fora do horário publicado é encaixe.
+- `logo-moldura` e `marca-logo` medem o trilho (`nav`), e a marca sem logo são as iniciais.
+
+Achados menores, sem conserto: o painel da conversa pisca por cerca de 1 s depois de Assumir na aba Fila, e a aba Teste de um agente recém-criado não mostra de qual agente se trata.
