@@ -83,6 +83,13 @@ export interface HandlerCtx {
   approvedReply?: ApprovedReplyContext;
   meetingBooking?: MeetingBookingContext;
   internalMessageId?: string;
+  /**
+   * O envio NÃO responde o cliente: é a mensagem automática de um atendimento que
+   * ainda não começou (fora do horário, menu de filas). Sem isto o envio zera a
+   * espera da Fila e as não lidas, e a conversa de quem ninguém atendeu aparece
+   * como respondida. Não é campo de input público.
+   */
+  naoCobreAEspera?: true;
   proactiveContext?: ProactiveContext;
   /** Trusted origin captured by the runtime, never request-body metadata. */
   serviceBoundary?: ServiceBoundary | null;

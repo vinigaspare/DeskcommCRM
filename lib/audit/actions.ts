@@ -1423,6 +1423,7 @@ export const AUDIT_ACTIONS = [
   "cron.scheduled_messages",
   // Nautilus: ligar, desligar ou trocar os textos da pesquisa de satisfação.
   "settings.csat_updated",
+  "settings.horario_atendimento_updated",
   // Nautilus: o cadastro das macros da Inbox (nomes e tipos de passo, sem texto).
   "settings.macros_updated",
   // Nautilus (6.3): ligar, desligar ou mudar os passos da recuperação de

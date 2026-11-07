@@ -28,8 +28,11 @@ import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
 import { regrasDeCliente, telefoneDeFichaVaziaLigado } from "@/lib/schemas/settings";
 import { AssinaturaForm } from "./_assinatura-form";
 import { CsatForm } from "./_csat-form";
+import { HorarioForm } from "./_horario-form";
 import { MacrosForm } from "./_macros-form";
 import { configCsat } from "@/lib/csat/config";
+import { lerConfigForaDoHorario } from "@/lib/atendimento/horario/config";
+import { preGoLiveAtivo } from "@/lib/ai/elegibilidade/pre-go-live";
 import { ClientePelaVenda } from "./_clientePelaVenda";
 import { ChannelRoutingForm } from "./_channels-form";
 import { AtendimentoForm } from "./_form";
@@ -49,9 +52,16 @@ export default async function AtendimentoSettingsPage() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("organizations")
-    .select("settings")
+    .select("settings, timezone")
     .eq("id", activeOrg.orgId)
     .maybeSingle();
+  // Só o aviso da tela: quem responde pelo modo de teste é a cadeia de envio.
+  const { data: canais } = await supabase
+    .from("channel_sessions")
+    .select("metadata")
+    .eq("organization_id", activeOrg.orgId)
+    .is("archived_at", null);
+  const canaisEmTeste = (canais ?? []).some((c) => preGoLiveAtivo(c.metadata));
 
   const settings = ((data?.settings as Record<string, unknown> | null) ?? {}) as {
     routing?: unknown;
@@ -98,6 +108,11 @@ export default async function AtendimentoSettingsPage() {
       />
       <ChannelRoutingForm initial={channels} />
       <AssinaturaForm initial={assinaturaInicial} />
+      <HorarioForm
+        initial={lerConfigForaDoHorario(settings as Record<string, unknown>)}
+        fuso={(data as { timezone?: string | null } | null)?.timezone ?? ""}
+        canaisEmTeste={canaisEmTeste}
+      />
       <CsatForm initial={configCsat(settings as Record<string, unknown>)} />
       <MacrosForm />
       <TelefoneDeFichaVazia

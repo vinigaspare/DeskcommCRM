@@ -1459,14 +1459,13 @@ export async function sendMessageHandler(
 
   if (!ctx.approvedReply) {
   const conversationUpdate: {
-    last_outbound_at: string;
+    last_outbound_at?: string;
     last_message_at: string;
     last_message_preview: string;
-    unread_count_for_assignee: number;
+    unread_count_for_assignee?: number;
     bot_silenced_until?: string;
-    awaiting_since: string | null;
+    awaiting_since?: string | null;
   } = {
-    last_outbound_at: now,
     last_message_at: now,
     last_message_preview: previewFrom({
       body: input.body,
@@ -1474,6 +1473,7 @@ export async function sendMessageHandler(
       media_storage_path: input.media_storage_path,
       type: input.type,
     }),
+    last_outbound_at: now,
     // Resposta humana/CRM zera pendências — espelha fn_mark_conversation_message
     // outbound, que o envio pelo CRM não chama (só atualiza colunas à mão).
     unread_count_for_assignee: 0,
@@ -1484,6 +1484,15 @@ export async function sendMessageHandler(
     // a conversa contando a espera que a própria resposta acabou de encerrar.
     awaiting_since: c.last_inbound_at,
   };
+  // Mensagem automática de um atendimento que nem começou (fora do horário, menu
+  // de filas): entra no histórico, mas o cliente segue esperando alguém. O
+  // `last_outbound_at` sai junto porque `esperandoResposta` e o relatório de
+  // espera o leem como "respondemos".
+  if (ctx.naoCobreAEspera) {
+    delete conversationUpdate.last_outbound_at;
+    delete conversationUpdate.unread_count_for_assignee;
+    delete conversationUpdate.awaiting_since;
+  }
   // Resposta humana pela TELA ou envio EM NOME DE uma pessoa (#3421): as duas
   // decisões são de gente da equipe, e a segunda gravava a linha sem calar a
   // IA — ela respondia junto com o atendente. O envio em nome de atravessa a
