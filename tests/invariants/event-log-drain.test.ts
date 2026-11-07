@@ -454,6 +454,27 @@ describe("drainEventLog — cron driver genérico do event_log (migration 0037)"
     expect(rowState(emCurso).status, "reclamou um evento que estava em curso").toBe("processing");
   });
 
+  it("caso 10b — roteamento preso é do worker de distribuição, não deste dreno", async () => {
+    // `attempts = 5` é o teto do rodízio sem atendente: reclamado aqui, viraria
+    // `dead` na primeira passada e a conversa ficaria sem dono para sempre.
+    const roteamento = lastLine(
+      sql(`select public.emit_event('conversation.routing_requested', 'conversation', gen_random_uuid(), '{}'::jsonb, '{}'::jsonb, '${GOV_ORG}');`),
+    );
+    sql(`
+      alter table public.event_log disable trigger trg_event_log_touch;
+      update public.event_log
+         set status = 'processing', attempts = 5, updated_at = now() - interval '30 minutes'
+       where id = '${roteamento}';
+      alter table public.event_log enable trigger trg_event_log_touch;
+    `);
+
+    await drainEventLog(fakeAdminClient(), { limit: 50 });
+
+    const row = rowState(roteamento);
+    expect(row.status, "o dreno genérico reclamou o evento de outro consumidor").toBe("processing");
+    expect(row.attempts).toBe(5);
+  });
+
   it.each(["retry", "error"] as const)("claim tardio respeita o %s gravado pelo outro dreno", async (modo) => {
     const tipo = `test.drain_concorrente_${modo}`;
     const chave = `test-drain-concorrente-${modo}`;

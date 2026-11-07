@@ -55,6 +55,11 @@ function dublarAdmin(linhas: Array<Record<string, unknown>>) {
         registro.filtros.push(["eq", c, v]);
         return self;
       },
+      // `lib/event-log/drain.ts` tira o rodízio da varredura de presos com `.neq`.
+      neq: (c: string, v: unknown) => {
+        registro.filtros.push(["neq", c, v]);
+        return self;
+      },
       lt: (c: string, v: unknown) => {
         registro.filtros.push(["lt", c, v]);
         return self;

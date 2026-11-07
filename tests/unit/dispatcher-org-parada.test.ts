@@ -143,6 +143,8 @@ function dublarAdmin(opts: {
         if (coluna === "status" && valor === "processing") pedeProcessing = true;
         return q;
       },
+      // `lib/event-log/drain.ts` tira o rodízio da varredura de presos com `.neq`.
+      neq: () => q,
       lt: () => q,
       or: () => q,
       in: () => q,

@@ -21,10 +21,11 @@ import { filtrarCandidatosExcluidos } from "@/lib/escalacao/devolucao-ao-rodizio
 import { logger } from "@/lib/logger";
 import { decideRouting, resolverRoteamentoPorNumero, type RegraDoNumero } from "@/lib/routing/decide";
 import { loadEligibleAttendants, InvalidRoutingChannel } from "@/lib/routing/eligibles";
+import { ROUTING_EVENT_TYPE } from "@/lib/routing/evento";
 import { routingConfigSchema } from "@/lib/schemas/routing";
 
+export { ROUTING_EVENT_TYPE };
 export const ROUTING_WORKER_KEY = "worker.routing.v1";
-export const ROUTING_EVENT_TYPE = "conversation.routing_requested";
 
 const DEFAULT_BATCH_SIZE = 100;
 

@@ -14,6 +14,7 @@ import {
 import { dispatchEvent, getRegisteredHandlers, type EventRow } from "@/lib/event-log/dispatcher";
 import { logger } from "@/lib/logger";
 import { ehOperante } from "@/lib/organizacao/operante";
+import { ROUTING_EVENT_TYPE } from "@/lib/routing/evento";
 
 const MAX_ATTEMPTS = 5;
 
@@ -205,6 +206,11 @@ export async function drainEventLog(
   //
   // O dreno escopado não reclama: a varredura é de TODAS as organizações, e é
   // do laço do worker e do cron.
+  //
+  // O roteamento fica de fora: ele tem dreno e reclamador próprios
+  // (`lib/routing/worker.ts`). O rodízio sem atendente fica em `attempts` no teto
+  // de propósito, então a primeira passada daqui o matava: 9 conversas da Alfa
+  // viraram `dead` de uma vez em 04/11/2026 e nunca mais tiveram dono.
   const limiteDePresos = new Date(Date.now() - PROCESSING_STALE_MS).toISOString();
   const { data: presos } = escopo
     ? { data: [] }
@@ -212,6 +218,7 @@ export async function drainEventLog(
         .from("event_log")
         .select("id, organization_id, event_type, attempts")
         .eq("status", "processing")
+        .neq("event_type", ROUTING_EVENT_TYPE)
         .lt("updated_at", limiteDePresos);
 
   // ─── E A VOLTA CONTA COMO TENTATIVA ────────────────────────────────────────
