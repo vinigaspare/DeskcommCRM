@@ -1,0 +1,234 @@
+{
+  "inicio": "2026-11-07T13:02:49.150Z",
+  "fim": "2026-11-07T13:03:24.914Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "passos": [
+    {
+      "nome": "horário nasce desligado",
+      "esperado": false,
+      "medido": false,
+      "ok": true
+    },
+    {
+      "nome": "módulo desligado: a tela diz como ligar",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "módulo desligado: rota do menu responde 404",
+      "esperado": 404,
+      "medido": 404,
+      "ok": true
+    },
+    {
+      "nome": "painel grava o módulo ligado",
+      "esperado": "ligado",
+      "medido": "ligado",
+      "ok": true
+    },
+    {
+      "nome": "dois setores gravados na Beta",
+      "esperado": 2,
+      "medido": 2,
+      "ok": true
+    },
+    {
+      "nome": "ligar sem texto: botão travado",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "ligar sem texto: a tela explica",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "abertura depois do fechamento: botão travado",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "abertura depois do fechamento: a tela explica",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "salvar horário: a tela confirma",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "recarregada: segue ligado e com o texto",
+      "esperado": [
+        true,
+        "Recebemos sua mensagem. Voltamos às 8h. 57e984"
+      ],
+      "medido": [
+        true,
+        "Recebemos sua mensagem. Voltamos às 8h. 57e984"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recarregada: domingo fechado",
+      "esperado": false,
+      "medido": false,
+      "ok": true
+    },
+    {
+      "nome": "gravado na empresa: ativo",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "gravado na empresa: domingo nulo",
+      "esperado": null,
+      "medido": null,
+      "ok": true
+    },
+    {
+      "nome": "ligar sem opção: botão travado",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "setor sem atendente: a tela avisa",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "ligar sem mensagem: a tela explica",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "salvar menu: a tela confirma",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "recarregado: menu ligado",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "recarregado: a opção 1 é o Financeiro",
+      "esperado": "ce7a455e-ca83-4084-bc02-965c0241898d",
+      "medido": "ce7a455e-ca83-4084-bc02-965c0241898d",
+      "ok": true
+    },
+    {
+      "nome": "gravado: duas opções",
+      "esperado": 2,
+      "medido": 2,
+      "ok": true
+    },
+    {
+      "nome": "atendente gravado no Financeiro",
+      "esperado": "ce7a455e-ca83-4084-bc02-965c0241898d",
+      "medido": "ce7a455e-ca83-4084-bc02-965c0241898d",
+      "ok": true
+    },
+    {
+      "nome": "o aviso some do Financeiro e fica no Vendas",
+      "esperado": [
+        0,
+        1
+      ],
+      "medido": [
+        0,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "nome": "o selo mostra o setor da conversa",
+      "esperado": [
+        "Financeiro 57e984"
+      ],
+      "medido": [
+        "Financeiro 57e984"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "a rota filtra por setor",
+      "esperado": [
+        "6115202d-995d-4bfd-9c1c-a74f242731bc"
+      ],
+      "medido": [
+        "6115202d-995d-4bfd-9c1c-a74f242731bc"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "filtro por setor: fica a conversa do setor",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "filtro por setor: sai a outra",
+      "esperado": false,
+      "medido": false,
+      "ok": true
+    },
+    {
+      "nome": "atendente não grava o horário",
+      "esperado": 403,
+      "medido": 403,
+      "ok": true
+    },
+    {
+      "nome": "atendente não grava o menu",
+      "esperado": 403,
+      "medido": 403,
+      "ok": true
+    },
+    {
+      "nome": "375 px sem rolagem lateral",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "horário auditado",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "menu auditado",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "nenhuma mensagem criada na Beta durante a prova",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    }
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "volta": {
+    "todasAsEmpresasIguais": true,
+    "empresa": "ok",
+    "modulo": "ok"
+  },
+  "restam": 0
+}
