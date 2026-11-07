@@ -20,8 +20,8 @@ export function useSetoresDaOrg() {
     queryKey: ["setores-da-org"],
     queryFn: async () => {
       try {
-        const setores = await apiClient.get<SetorDaOrg[]>("/api/v1/attendants/sectors");
-        return Array.isArray(setores) ? setores : [];
+        const { data } = await apiClient.get<{ data: SetorDaOrg[] }>("/api/v1/attendants/sectors");
+        return data;
       } catch {
         return [];
       }
