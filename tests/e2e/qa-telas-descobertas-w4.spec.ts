@@ -69,7 +69,9 @@ test.describe("QA — as telas da W4 que ninguém abria", () => {
     await page.screenshot({ path: path.join(SAIDA, "qa-tela-templates.png"), fullPage: true });
 
     // O caminho do leigo: achar o botão de criar sem saber o nome dele.
+    // Em `main`: o botão "Criar" do topo existe em toda tela e não cria resposta.
     const criar = page
+      .getByRole("main")
       .getByRole("button", { name: /nov[ao]|criar|adicionar/i })
       .first();
     const temBotao = (await criar.count()) > 0;

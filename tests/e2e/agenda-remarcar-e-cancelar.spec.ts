@@ -98,7 +98,7 @@ async function marcarUm(
   tipoNome: string,
   dias: readonly string[],
 ): Promise<string> {
-  await page.getByRole("button", { name: /novo agendamento/i }).click();
+  await page.getByTestId("novo-agendamento").click();
   await expect(page.getByTestId("painel-de-marcacao")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("tipos-de-agendamento")).toBeVisible({ timeout: 10_000 });
   await page.getByRole("button", { name: new RegExp(`^${tipoNome}`) }).click();

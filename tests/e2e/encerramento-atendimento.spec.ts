@@ -260,8 +260,12 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
     expect(current.data?.current_demanda_id).not.toBe(demand);
     expect(current.data?.status).toBe("open");
     await page.getByRole("button", { name: "Assumir", exact: true }).click();
-    await abrirMaisAcoes(page);
-    await expect(page.getByRole("button", { name: "Liberar", exact: true })).toBeVisible();
+    // Assumir na aba Fila tira a conversa da lista e remonta o topo por cerca de 1 s,
+    // e a fileira aberta nesse meio tempo fecha. A pergunta segue a mesma: Liberar aparece.
+    await expect(async () => {
+      await abrirMaisAcoes(page);
+      await expect(page.getByRole("button", { name: "Liberar", exact: true })).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(page.getByText("Sem responsável", { exact: true })).toHaveCount(0);
     await page
       .getByRole("textbox", { name: "Mensagem", exact: true })

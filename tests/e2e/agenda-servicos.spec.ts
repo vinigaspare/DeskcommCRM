@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { test, expect, type Page } from "./helpers/test";
+import { abrirMaisAcoes } from "./helpers/mais-acoes";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { reconcileAppointment } from "../../lib/agenda/google/sync-executor";
 import { googleRpc } from "../../lib/agenda/google/sync-store";
@@ -121,6 +122,7 @@ test("painel configura, bloqueia e reserva três pessoas pela conversa; publica�
   await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: info.outputPath("programacao-mobile.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2)).toBe(true);
   await page.setViewportSize({ width: 1440, height: 1000 }); await page.goto(`/app/inbox?id=${f.conversation}`);
+  await abrirMaisAcoes(page);
   await page.getByRole("button", { name: "Reservar serviço", exact: true }).click();
   const sheet = page.getByRole("dialog"); await sheet.getByLabel("Data", { exact: true }).fill(day);
   await sheet.getByRole("button", { name: "Consultar horários", exact: true }).click();

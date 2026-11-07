@@ -390,7 +390,7 @@ async function medirImagem(img: Locator): Promise<LogoNaTela> {
  * de estar vazias — e a da instalação não foi tocada pelo caso que falhou.
  *
  * Agora a casca é provada ANTES: `toHaveURL(/\/app\//)` separa "redirecionou" de
- * "a barra perdeu o logo" a custo zero, e a espera pelo `<aside>` separa o (3).
+ * "a barra perdeu o logo" a custo zero, e a espera pelo trilho separa o (3).
  * Nenhuma asserção ficou mais frouxa: o caso continua vermelho se o logo sumir
  * de verdade — só passa a dizer QUAL das coisas aconteceu.
  */
@@ -401,10 +401,10 @@ async function logoDaBarra(page: Page): Promise<LogoNaTela | null> {
       `(redirect de auth, onboarding, suspensão, 403 ou o gate de MFA).`,
   ).toHaveURL(/\/app(\/|$)/, { timeout: 15_000 });
 
-  const casca = page.locator("aside").first();
+  const casca = page.getByRole("navigation", { name: "Menu principal" });
   await expect(
     casca,
-    `a casca do app não montou em /app — ${page.url()}. Sem <aside> não há o que medir.`,
+    `a casca do app não montou em /app — ${page.url()}. Sem o trilho não há o que medir.`,
   ).toBeAttached({ timeout: 15_000 });
 
   const img = casca.locator("img").first();
@@ -570,7 +570,7 @@ async function barraMostraLogoDe(
   onde: string,
 ): Promise<LogoNaTela> {
   await expect(
-    page.locator("aside").first().locator("img").first(),
+    page.getByRole("navigation", { name: "Menu principal" }).locator("img").first(),
     `${onde}: a barra lateral não passou a mostrar o logo da camada — esperava um src ` +
       `com "brand-logos/${caminhoNoBucket}" e há outro (ou nenhum)`,
   ).toHaveAttribute("src", new RegExp(`brand-logos/${caminhoNoBucket}`), { timeout: 15_000 });

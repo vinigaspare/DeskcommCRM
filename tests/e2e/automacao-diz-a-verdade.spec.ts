@@ -121,6 +121,7 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
     try {
       await login(page, creds.users.manager!.email);
       await page.goto(`${APP_URL}/app/webhooks`);
+      await page.getByRole("tab", { name: "Receber dados" }).click();
 
       // ── A fonte ──────────────────────────────────────────────────────────
       await page.getByRole("button", { name: /Nova fonte|Criar primeira fonte/ }).click();
@@ -151,7 +152,7 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
       const editor = page.getByRole("dialog");
       // QUANDO: contato novo por webhook
       await editor.getByRole("combobox").first().click();
-      await page.getByRole("option", { name: /contato novo \(webhook\)/i }).click();
+      await page.getByRole("option", { name: /contato pelo formulário/i }).click();
 
       // ENTÃO: enviar mensagem no WhatsApp
       await editor.getByRole("combobox").filter({ hasText: "Adicionar ação" }).click();
@@ -315,7 +316,7 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
 
     const editor = page.getByRole("dialog");
     await editor.getByRole("combobox").first().click();
-    await page.getByRole("option", { name: /contato novo \(webhook\)/i }).click();
+    await page.getByRole("option", { name: /contato pelo formulário/i }).click();
 
     await editor.getByRole("combobox").filter({ hasText: "Adicionar ação" }).click();
     await page.getByRole("option", { name: "Mensagem escrita pela IA" }).click();

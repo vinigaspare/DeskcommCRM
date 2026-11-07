@@ -23,6 +23,7 @@ import { PONTOS_DE_IA } from "@/lib/ai/pontos/registro";
 import { FONTE_MODELS_DEV, sincronizarModelosNativos } from "@/lib/ai/catalogo/models-dev";
 
 import { lerCreds, loginComoAdmin, type CredsE2E } from "./helpers/login-admin";
+import { abrirAvancadoDoHub } from "./helpers/secoes-recolhidas";
 
 /**
  * Entra como ADMIN, com MFA — e não é detalhe de teste.
@@ -265,6 +266,7 @@ test("as duas telas têm porta na navegação — pelo hub de IA", async ({ page
   // `feedback_agrupar_cria_overflow` — agrupar o menu o faz crescer). Elas
   // seguem o padrão das outras nove telas do grupo, todas alcançáveis daqui.
   await page.goto("/app/ai");
+  await abrirAvancadoDoHub(page);
   await expect(page.getByRole("link", { name: /Provedores/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Execuções/ })).toBeVisible();
 });

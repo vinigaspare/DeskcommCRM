@@ -149,7 +149,7 @@ test("ligar 'Clientes pela agenda' transforma quem tem horário marcado em clien
   await page.goto("/app/agenda");
   await expect(page.getByTestId("tela-agenda")).toBeVisible({ timeout: 30_000 });
   const dias = await irParaASemanaSeguinte(page);
-  await page.getByRole("button", { name: /novo agendamento/i }).click();
+  await page.getByTestId("novo-agendamento").click();
   await expect(page.getByTestId("painel-de-marcacao")).toBeVisible({ timeout: 15_000 });
   const quem = page.getByTestId("quem-sera-atendido");
   await quem.click();

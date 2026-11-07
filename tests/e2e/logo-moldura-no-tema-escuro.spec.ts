@@ -358,9 +358,9 @@ function anotar(nome: string, dado: unknown): void {
   fs.writeFileSync(evidencia(nome), JSON.stringify(dado, null, 2) + "\n", "utf8");
 }
 
-/** O cabeçalho da barra lateral: o primeiro filho do `<aside>` (`h-14`, `border-b`). */
+/** O alto do trilho: o primeiro filho do `nav`, onde mora a marca (`h-10`, `py-3` do trilho). */
 function cabecalhoDaBarra(page: Page): Locator {
-  return page.locator("aside > div").first();
+  return page.locator('nav[aria-label="Menu principal"] > div').first();
 }
 
 async function medirCaixa(alvo: Locator): Promise<Caixa> {
@@ -403,7 +403,7 @@ test.describe("a moldura do logo no tema escuro", () => {
     await escolherTemaPelaTela(page, "dark");
     expect(await temaDaPagina(page), "o <html> não ficou no tema escuro").toBe("dark");
 
-    const logo = page.locator("aside img").first();
+    const logo = page.locator("[data-marca-no-trilho] img").first();
     const m = await medirMoldura(logo);
     anotar("1-barra-escuro.json", m);
     await page.screenshot({ path: evidencia("1-barra-escuro.png") });
@@ -436,7 +436,7 @@ test.describe("a moldura do logo no tema escuro", () => {
     await escolherTemaPelaTela(page, "light");
     expect(await temaDaPagina(page)).toBe("light");
 
-    const m = await medirMoldura(page.locator("aside img").first());
+    const m = await medirMoldura(page.locator("[data-marca-no-trilho] img").first());
     anotar("2-barra-claro.json", m);
     await page.screenshot({ path: evidencia("2-barra-claro.png") });
 
@@ -516,33 +516,34 @@ test.describe("a moldura do logo no tema escuro", () => {
 
   test("(5) A FRONTEIRA: no escuro, a marca do PRODUTO não recebe moldura", async ({ page }) => {
     await loginComTotp(page, creds.users.dono!.email, secret());
-    // Tira o logo enviado: sem ele, e com o nome padrão, a barra cai no ramo
-    // `marcaDoProduto` — o `<svg>` inline desenhado para os dois temas.
+    // Tira o logo enviado: sem ele, o trilho mostra as iniciais do nome, que já
+    // servem aos dois temas (`MarcaNoTrilho`).
     await removerLogoSeHouver(page, "/admin/marca", "instalacao");
 
     await page.goto("/app/inbox");
     await escolherTemaPelaTela(page, "dark");
     expect(await temaDaPagina(page)).toBe("dark");
 
-    const barra = page.locator("aside").first();
+    const barra = page.getByRole("navigation", { name: "Menu principal" });
     await expect(
       barra.locator("img"),
       "ainda há um <img> na barra — o logo enviado não foi removido, e o caso mediria outra coisa",
     ).toHaveCount(0, { timeout: 15_000 });
 
-    const marca = barra.getByRole("img", { name: "DeskcommCRM" });
+    const marca = barra.locator('div[title][aria-hidden="true"]').first();
     await expect(
       marca,
-      "a barra não caiu no ramo `marcaDoProduto` — sem ele não há fronteira para medir",
+      "o trilho não caiu nas iniciais — sem elas não há fronteira para medir",
     ).toBeVisible({ timeout: 15_000 });
+    await expect(barra.locator("[data-marca-no-trilho]")).toHaveCount(0);
 
-    // A negação é sobre TODA a cadeia entre a marca e o `<aside>`, e não só sobre
+    // A negação é sobre TODA a cadeia entre a marca e o `nav`, e não só sobre
     // o pai: uma moldura acrescentada em qualquer avô pintaria igual na tela, e
     // uma asserção sobre um nível só passaria verde ao lado do defeito.
     const cadeia = await marca.evaluate((el) => {
       const saida: { tag: string; classe: string; fundo: string; padding: string }[] = [];
       let no = el as HTMLElement | null;
-      while (no && no.tagName.toLowerCase() !== "aside") {
+      while (no && no.tagName.toLowerCase() !== "nav") {
         const cs = getComputedStyle(no);
         saida.push({
           tag: no.tagName.toLowerCase(),
@@ -589,10 +590,10 @@ test.describe("a moldura do logo no tema escuro", () => {
       `o cabeçalho da barra MUDOU de retângulo entre os temas numa instalação SEM logo ` +
         `enviado — claro=${JSON.stringify(claro)} escuro=${JSON.stringify(escuro)}`,
     ).toEqual(claro);
-    // E ele continua sendo o `h-14` de sempre, no topo: a igualdade acima passaria
-    // se os DOIS tivessem mudado junto.
-    expect(escuro.altura, "o cabeçalho deixou de ser `h-14` (56px)").toBe(56);
-    expect(escuro.y, "o cabeçalho saiu do topo da barra").toBe(0);
+    // E ele continua sendo o `h-10` de sempre, no alto do trilho: a igualdade acima
+    // passaria se os DOIS tivessem mudado junto.
+    expect(escuro.altura, "a marca do trilho deixou de ser `h-10` (40px)").toBe(40);
+    expect(escuro.y, "a marca saiu do alto do trilho (`py-3`, 12px)").toBe(12);
   });
 
   test("(7) dois logos: troca real de tema, fachada e remoção independente", async ({
@@ -623,7 +624,7 @@ test.describe("a moldura do logo no tema escuro", () => {
     await page.goto("/app/inbox");
     for (const tema of ["dark", "light"] as const) {
       await escolherTemaPelaTela(page, tema);
-      const logo = page.locator("aside img:visible").first();
+      const logo = page.locator("[data-marca-no-trilho] img:visible").first();
       await expect(logo).toHaveAttribute("src", (tema === "dark" ? urlEscura : urlClara)!);
       expect(fundoETransparente((await medirMoldura(logo)).fundo)).toBe(true);
       await page.screenshot({ path: evidencia(`7-barra-${tema}.png`) });

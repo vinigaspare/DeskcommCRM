@@ -111,7 +111,7 @@ test.describe("contatos em cartão no celular", () => {
     const nomeDaAna = linhaDaAna.getByRole("link", { name: ANA });
     expect((await medir(nomeDaAna)).height).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
     for (const rotulo of [
-      `Iniciar conversa com ${ANA} no Inbox`,
+      `Iniciar conversa com ${ANA} em Conversas`,
       `Editar contato ${ANA}`,
       `Excluir contato ${ANA}`,
     ]) {

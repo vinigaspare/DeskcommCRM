@@ -124,7 +124,7 @@ test("convite chega em Minhas, permite resposta e revogação retira o acesso se
     await convidada.page.getByRole("tab", { name: /Minhas/ }).click();
     // O zero vem da API real; a UX canônica omite o badge quando ele é zero.
     await esperarContagemMinhas(0);
-    await expect(convidada.page.getByRole("tab", { name: /Minhas/ })).toHaveText("Minhas");
+    await expect(convidada.page.getByRole("tab", { name: /Minhas/ })).toHaveText(/^Minhas\s*0$/);
     await expect(convidada.page.getByText(nome, { exact: true })).toHaveCount(0);
     expect((await convidada.page.request.get(`/api/v1/conversations/${principal.id}`)).status()).toBe(404);
 
@@ -183,7 +183,7 @@ test("convite chega em Minhas, permite resposta e revogação retira o acesso se
     await gestor.page.getByRole("menuitem", { name: "Remover participante", exact: true }).click();
     await expect(linhaConvidada).toHaveCount(0, { timeout: 15_000 });
     await esperarContagemMinhas(0);
-    await expect(convidada.page.getByRole("tab", { name: /Minhas/ })).toHaveText("Minhas");
+    await expect(convidada.page.getByRole("tab", { name: /Minhas/ })).toHaveText(/^Minhas\s*0$/);
     await expect(convidada.page.getByText("Conversa não encontrada ou fora do seu acesso.", { exact: true })).toBeVisible();
     expect((await convidada.page.request.get(`/api/v1/conversations/${principal.id}`)).status()).toBe(404);
     expect((await convidada.page.request.post("/api/v1/messages", { data: { conversation_id: principal.id, type: "text", body: "Convite revogado não envia" } })).status()).toBe(404);

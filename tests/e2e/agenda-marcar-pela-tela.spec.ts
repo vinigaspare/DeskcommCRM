@@ -150,7 +150,7 @@ test("marcar um horário pela tela e vê-lo aparecer na grade — sem recarregar
   const antes = await cartoesDaGrade(page).count();
 
   // ── marcar, pela tela, como um humano faria ────────────────────────────
-  await page.getByRole("button", { name: /novo agendamento/i }).click();
+  await page.getByTestId("novo-agendamento").click();
   await expect(page.getByTestId("painel-de-marcacao")).toBeVisible({ timeout: 10_000 });
 
   // ESCOLHER O TIPO — e este bloco existe porque a spec o achou faltando.

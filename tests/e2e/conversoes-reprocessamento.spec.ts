@@ -106,7 +106,7 @@ test("conversões: instalação sem credenciais explica a ausência e permite re
   }
 });
 
-test("regras de etapa da Meta: sem conexão direta, aparecem quando a venda sai pelo canal da conversa", async ({
+test("eventos da Meta: sem conexão direta, a Meta só vale quando a venda sai pelo canal da conversa", async ({
   page,
 }) => {
   const creds = await loginComoAdmin(page, lerCreds());
@@ -152,7 +152,13 @@ test("regras de etapa da Meta: sem conexão direta, aparecem quando a venda sai 
   const pipeline = randomUUID(),
     stage = randomUUID();
   const etapa = `Orçamento enviado ${stage.slice(0, 8)}`;
-  const titulo = page.getByRole("heading", { name: "O que cada etapa do funil informa à Meta" });
+  // Nautilus: as regras saíram da Configuração e viraram a aba "Eventos para as
+  // plataformas", que sempre abre. Quem diz se a Meta tem saída é o cartão dela.
+  const cartaoDaMeta = page
+    .locator("div.rounded-lg")
+    .filter({ has: page.getByText("Meta", { exact: true }) })
+    .filter({ has: page.getByRole("button", { name: "Enviar um teste", exact: true }) })
+    .first();
   try {
     const { error: p } = await admin.from("crm_pipelines").insert({
       id: pipeline,
@@ -172,15 +178,16 @@ test("regras de etapa da Meta: sem conexão direta, aparecem quando a venda sai 
     if (s) throw s;
 
     // Chave desligada e sem conexão direta: o evento de etapa não tem destino,
-    // e a seção não aparece.
+    // e o cartão da Meta diz isso.
     const { error: e1 } = await admin
       .from("organizations")
       .update({ settings: comAChave(false) })
       .eq("id", org);
     if (e1) throw e1;
-    await page.goto("/app/settings/conversoes");
+    await page.goto("/app/settings/conversoes?aba=eventos");
     await expect(page.getByRole("heading", { name: "Conversões", exact: true })).toBeVisible();
-    await expect(titulo).toHaveCount(0);
+    await expect(cartaoDaMeta).toContainText("Não conectada");
+    await expect(cartaoDaMeta.getByRole("button", { name: "Enviar um teste", exact: true })).toBeDisabled();
 
     // Chave ligada: o evento de etapa sai pelo canal, e quem opera precisa ver
     // e editar o que cada etapa envia.
@@ -190,9 +197,14 @@ test("regras de etapa da Meta: sem conexão direta, aparecem quando a venda sai 
       .eq("id", org);
     if (e2) throw e2;
     await page.reload();
-    await expect(titulo).toBeVisible();
-    await expect(page.getByText(etapa, { exact: true })).toBeVisible();
-    await titulo.scrollIntoViewIfNeeded();
+    await expect(cartaoDaMeta.getByText("Conectada", { exact: true })).toBeVisible();
+    await expect(cartaoDaMeta.getByRole("button", { name: "Enviar um teste", exact: true })).toBeEnabled();
+    await page.getByRole("button", { name: "Nova regra", exact: true }).click();
+    const regra = page.getByRole("dialog");
+    await regra.getByRole("combobox").first().click();
+    await page.getByRole("option", { name: "O negócio entrou numa etapa", exact: true }).click();
+    await regra.getByRole("combobox").filter({ hasText: "Escolha a etapa" }).click();
+    await expect(page.getByRole("option", { name: etapa, exact: true })).toBeVisible();
     await page.screenshot({
       path: "evidence/regras-meta-pelo-canal/01-regras-visiveis-sem-conexao-direta.png",
       fullPage: true,

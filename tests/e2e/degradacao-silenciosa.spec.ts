@@ -95,10 +95,12 @@ function envLocal(): Record<string, string> {
 
 /**
  * Vocabulário de degradação, deliberadamente largo. O critério é "a tela diz
- * alguma coisa sobre estar desatualizada", não "a tela diz do meu jeito".
+ * alguma coisa sobre estar desatualizada", não "a tela diz do meu jeito". Sem
+ * `parad`: o resumo do funil escreve "parados há mais de N dias" sobre negócios,
+ * não sobre a tela, e casava sem aviso nenhum.
  */
 const AVISO =
-  /(offline|sem conex|desconect|reconect|desatualiz|atualiz(ando|e a p)|tempo real|ao vivo|pausad|erro de conex|sem sinal|parad)/i;
+  /(offline|sem conex|desconect|reconect|desatualiz|atualiz(ando|e a p)|tempo real|ao vivo|pausad|erro de conex|sem sinal)/i;
 
 /** Entrega de verdade num quadro do Phoenix: `[join_ref, ref, topic, event, payload]`.
  *  O `phx_reply` que confirma a assinatura carrega as mesmas palavras no corpo —

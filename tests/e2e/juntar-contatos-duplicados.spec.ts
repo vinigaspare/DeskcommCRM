@@ -44,6 +44,7 @@ import { expect, test, type Locator, type Page } from "./helpers/test";
 import { createClient } from "@supabase/supabase-js";
 
 import { carregarEnvLocal } from "../../scripts/lib/env-de-teste";
+import { abrirMaisAcoes } from "./helpers/mais-acoes";
 
 const CREDS_PATH = path.join(process.cwd(), ".e2e-creds.json");
 const EVIDENCIA =
@@ -574,6 +575,7 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
     // A ficha do primeiro: "Juntar com outra ficha", busca "Sorriso", escolhe o outro.
     // A ficha é aberta pela rota direta (o id já é conhecido pela fixture).
     await page.goto(`/app/contacts/${idSorrisoA}`);
+    await abrirMaisAcoes(page);
     await page.getByTestId("juntar-com-outra-ficha").click();
     const dialogoDeJuntar = page.getByRole("dialog");
     await dialogoDeJuntar
