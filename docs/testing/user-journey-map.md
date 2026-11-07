@@ -4179,3 +4179,41 @@ Capturas, na ordem da jornada:
 Achados: a Inbox não mostrava selo nem filtro. Foram dois defeitos seguidos, que os testes não pegavam: `useSetoresDaOrg` lia o envelope da API como lista (#15), e o setor não contava para desenhar a faixa de selos (#16).
 
 Sem prova: a resposta e o menu chegando ao celular, a escolha do setor pelo cliente e o rodízio dentro do setor. Isso existe só nos invariantes, com provedor falso, e pede um número de teste conectado. Não há spec em `tests/e2e` para esta jornada, porque o e2e está desligado neste fork.
+
+## Casca nova: o que o E2E de 07/11/2026 achou `[P1]` (PR #18 do fork)
+
+O E2E rodou nas 8 partes neste fork: 528 aprovados, 55 falhas e 31 sem rodar. Uma triagem por log, captura e código separou 10 testes com defeito real (7 causas), 43 specs do upstream atrás da interface nova e 2 já corrigidos. Esta é a prova no ar dos consertos, no crm-teste, imagem `3a017e5`, com contas temporárias na Beta: 37 de 37, sem erro de JS e sem 5xx. Registro em `evidence/achados-do-e2e/registro.json` e roteiro em `prova.mjs`.
+
+| Caso | Jornada | Resultado |
+|---|---|---|
+| C.1 | Inbox, funil e Casos não rolam a página, a 1280 e a 390 px | passou |
+| C.2 | Topo a 360 e 390 px: nada sobreposto nem fora da tela, e o menu abre a gaveta | passou |
+| C.3 | No celular, o tema está no menu do usuário | passou |
+| C.4 | Início com recorte mostra só os blocos da pessoa | passou |
+| C.5 | Recorte só com Produtos: `/app` e Início levam a Produtos | passou |
+| C.6 | Quem só lê não vê o Copiloto nem recebe 403; quem atende vê | passou |
+| C.7 | Cores das pessoas na Agenda: distância mínima 0,1026 e inicial com 4,5:1 | passou |
+| C.8 | Módulo Setores desligado: a Inbox não pede setores; ligado, pede | passou |
+
+Capturas:
+
+- `evidence/achados-do-e2e/1-inbox-celular.png`
+- `evidence/achados-do-e2e/1-inbox-computador.png`
+- `evidence/achados-do-e2e/2-topo-360.png`
+- `evidence/achados-do-e2e/2-topo-390.png`
+- `evidence/achados-do-e2e/3-tema-no-menu-360.png`
+- `evidence/achados-do-e2e/3-tema-no-menu-390.png`
+- `evidence/achados-do-e2e/4-inicio-recortado.png`
+- `evidence/achados-do-e2e/5-so-produtos.png`
+- `evidence/achados-do-e2e/6-copiloto-atendente.png`
+- `evidence/achados-do-e2e/6-copiloto-leitura.png`
+- `evidence/achados-do-e2e/7-agenda.png`
+
+Sem prova:
+
+- Altura com a faixa de canal caído na tela. O E2E mediu a rolagem nesse estado, e a prova não reproduziu a faixa. A conta desconta `--faixas-de-cima` e `--abas-do-grupo` juntas, o que só foi medido com a faixa ausente.
+- Suporte somente leitura no ar. A prova usa o papel `viewer`, que é o que o suporte recebe.
+- Tema escuro nas cores: não mudou e a conta dá 0,1162, mas não foi medido na tela.
+- As specs não foram repetidas. `navegacao`, `atender-pelo-celular`, `interface-por-vinculo`, `suporte-temporario` e `agenda-kit-visual` só ficam verdes quando o E2E rodar de novo, e várias seguem desatualizadas noutros pontos.
+
+Achado em aberto: para quem só lê, numa empresa sem agente automático, a aba Fila conta a conversa e a lista vem vazia. `useAutomaticoAtivo` só consulta com `agent` ou mais, então a lista filtra por `aguardando`, e a contagem no servidor soma também `automatico` (`comandosDaFila`). A origem é do upstream.
