@@ -38,7 +38,11 @@ export const dynamic = "force-dynamic";
 
 export async function GET(_req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
-  const authz = await requireRole("agent", { requestId, resource: "ai_agents" });
+  // `viewer`, e não `agent`: quem só lê também vê a Fila, e sem esta resposta a lista
+  // filtrava por um conjunto e a contagem do servidor por outro (a aba dizia 1 e a
+  // lista vinha vazia). É o mesmo fato que `/conversations/counts` já resolve para
+  // esse papel, e sai como um booleano.
+  const authz = await requireRole("viewer", { requestId, resource: "ai_agents" });
   if (!authz.ok) return authz.response;
 
   const supabase = await createClient();
