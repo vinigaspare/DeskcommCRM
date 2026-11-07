@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "titulo": "Atendimento humano na entrada: fora do horário e menu de filas",
+    "pergunta": "O que acontece com a primeira mensagem de quem escreve para uma empresa sem agente de IA naquele número, antes de uma pessoa assumir?",
+    "resumo": "Dois consumidores de message.received, desligados por organização, com as mesmas guardas e o mesmo envio sem cobrir a espera. O de fora do horário responde uma vez por período fechado, com o uso da PK de messages como garantia. O menu abre uma linha por episódio em conversation_queue_menus, e o rodízio segura a conversa até a escolha, ou até o prazo, que vence no próprio tick do routing-worker. A escolha grava conversations.sector_id, e os elegíveis passam a ser só os do setor."
+  },
+  "lanes": [
+    { "id": "humano", "label": "O que o humano vê" },
+    { "id": "regra", "label": "Regras puras" },
+    { "id": "motor", "label": "Consumidores e workers" },
+    { "id": "dados", "label": "Banco" }
+  ],
+  "mainPath": ["entrada", "menu", "linha", "worker", "conversas", "inbox"],
+  "nodes": [
+    { "id": "tela", "lane": "humano", "col": 1, "type": "frontend", "label": "settings/atendimento", "sublabel": "_horario-form e _menu-filas-form · com o módulo desligado, diz como ligar" },
+    { "id": "inbox", "lane": "humano", "col": 5, "type": "frontend", "label": "Inbox", "sublabel": "selo do setor · filtro por setor · a mensagem automática no histórico" },
+    { "id": "central", "lane": "humano", "col": 5, "type": "frontend", "label": "Central de avisos", "sublabel": "routing_unassigned: ninguém disponível no setor · event_dead: consumidor que desistiu" },
+    { "id": "guardas", "lane": "regra", "col": 2, "type": "regra", "label": "resposta-automatica/guardas", "sublabel": "iaAtendeAConversa · vetoDaRespostaAutomatica: grupo, bloqueado, opt-out nesta mensagem, anonimizado, pessoal, número interno, modo de teste" },
+    { "id": "relogio", "lane": "regra", "col": 2, "type": "regra", "label": "horario/regra", "sublabel": "periodoFechado: data e hora locais do último fechamento" },
+    { "id": "configmenu", "lane": "regra", "col": 2, "type": "regra", "label": "menu-filas/config", "sublabel": "numeroDaResposta · opcoesVigentes · textoComOpcoes" },
+    { "id": "entrada", "lane": "motor", "col": 1, "type": "worker", "label": "event_log: message.received", "sublabel": "emitido pelo banco no INSERT da mensagem, antes do opt-out ser gravado" },
+    { "id": "foradohorario", "lane": "motor", "col": 3, "type": "worker", "label": "horario/handler", "sublabel": "uma vez por período e por contato · sem janela de disparo, com ritmo do número" },
+    { "id": "menu", "lane": "motor", "col": 3, "type": "worker", "label": "menu-filas/handler", "sublabel": "abre, responde, conta inválidas · retry no ritmo · recusa ou teto soltam a conversa" },
+    { "id": "envio", "lane": "motor", "col": 4, "type": "worker", "label": "sendMessageHandler", "sublabel": "naoCobreAEspera: não zera espera, não lidas nem last_outbound_at" },
+    { "id": "worker", "lane": "motor", "col": 4, "type": "worker", "label": "routing-worker", "sublabel": "fn_menu_fila_vencer no início do tick · esperaDoMenu reagenda · elegíveis do setor" },
+    { "id": "settings", "lane": "dados", "col": 1, "type": "tabela", "label": "organizations.settings", "sublabel": "horario_atendimento · menu_filas · timezone na coluna própria" },
+    { "id": "linha", "lane": "dados", "col": 3, "type": "tabela", "label": "conversation_queue_menus", "sublabel": "uma por episódio: aguardando, escolhido, sem_escolha, prazo, encerrado, dispensado" },
+    { "id": "funcoes", "lane": "dados", "col": 3, "type": "funcao", "label": "fn_menu_fila_*", "sublabel": "abrir, escolher, invalida, sair, vencer · só service_role · pedem fn_request_channel_routing" },
+    { "id": "mensagens", "lane": "dados", "col": 4, "type": "tabela", "label": "messages", "sublabel": "PK derivada da chave: a resposta não sai duas vezes · metadata identifica a automática" },
+    { "id": "conversas", "lane": "dados", "col": 5, "type": "tabela", "label": "conversations.sector_id", "sublabel": "FK composta para attendant_sectors · limpa quando a revisão do atendimento muda" }
+  ],
+  "edges": [
+    { "id": "h1", "from": "tela", "to": "settings", "label": "PATCH /settings/horario-atendimento e /settings/menu-filas, com audit" },
+    { "id": "h2", "from": "settings", "to": "foradohorario", "label": "só o booleano true liga; config quebrada vale como desligada" },
+    { "id": "h3", "from": "entrada", "to": "foradohorario", "label": "todo message.received; quem não ligou sai na primeira leitura" },
+    { "id": "h4", "from": "relogio", "to": "foradohorario", "label": "período da mensagem e período de agora têm de ser o mesmo" },
+    { "id": "h5", "from": "guardas", "to": "foradohorario", "label": "motivo do veto vira o detail do desfecho" },
+    { "id": "h6", "from": "foradohorario", "to": "envio", "label": "texto da organização, autoria automação" },
+    { "id": "m1", "from": "settings", "to": "menu", "label": "só com o módulo setores ligado" },
+    { "id": "m2", "from": "entrada", "to": "menu", "label": "depois do fora do horário, para o contato ler nessa ordem" },
+    { "id": "m3", "from": "guardas", "to": "menu", "label": "as mesmas guardas" },
+    { "id": "m4", "from": "configmenu", "to": "menu", "label": "a lista de opções é escrita pelo sistema a partir dos setores" },
+    { "id": "m5", "from": "menu", "to": "funcoes", "label": "toda transição passa pela função, atômica" },
+    { "id": "m6", "from": "funcoes", "to": "linha", "label": "abre e fecha o episódio" },
+    { "id": "m7", "from": "menu", "to": "envio", "label": "menu e opção inválida, com chave por episódio e tentativa" },
+    { "id": "m8", "from": "funcoes", "to": "conversas", "label": "a escolha grava o setor na mesma transação" },
+    { "id": "e1", "from": "envio", "to": "mensagens", "label": "a linha entra no histórico da conversa" },
+    { "id": "e2", "from": "mensagens", "to": "inbox", "label": "aparece como automação" },
+    { "id": "r1", "from": "linha", "to": "worker", "label": "esperaDoMenu: aguardando reagenda, resolvido segue" },
+    { "id": "r2", "from": "funcoes", "to": "worker", "label": "a saída do menu puxa o evento para agora" },
+    { "id": "r3", "from": "worker", "to": "funcoes", "label": "fn_menu_fila_vencer: o prazo não depende de nova mensagem" },
+    { "id": "r4", "from": "conversas", "to": "worker", "label": "sector_id corta os elegíveis; o destino padrão não vence" },
+    { "id": "r5", "from": "worker", "to": "conversas", "label": "fn_channel_routing_claim dá o dono" },
+    { "id": "s1", "from": "conversas", "to": "inbox", "label": "selo e filtro" },
+    { "id": "s2", "from": "worker", "to": "central", "label": "sem ninguém no setor: requeue e aviso, sem escapar para outra fila" }
+  ]
+}

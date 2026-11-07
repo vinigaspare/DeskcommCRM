@@ -22,6 +22,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { nomeDoCanal } from "@/lib/channels/estado";
 
 import { ARCHIVED_AT, queryTolerantToMissingArchived } from "./archived";
+import { preGoLiveAtivo } from "@/lib/ai/elegibilidade/pre-go-live";
+
 import { PROVIDERS_DE_MENSAGEM, capabilitiesOf, transportaMensagem } from "./capabilities";
 import type { ProviderDeMensagem } from "./types";
 
@@ -124,4 +126,21 @@ export async function listSelectableChannels(
     phone_number: c.phone_number ?? null,
     aceitaMensagemLivre: aceitaMensagemLivre(c.provider),
   }));
+}
+
+/**
+ * Algum canal ativo da organização está em modo de teste? É o aviso da tela do
+ * horário e do menu: ali, mensagem automática só sai para os números de teste.
+ * Na dúvida (leitura que falhou) não avisa: a recusa de verdade é da cadeia de envio.
+ */
+export async function algumCanalEmModoDeTeste(
+  db: Pick<SupabaseClient, "from">,
+  organizationId: string,
+): Promise<boolean> {
+  const { data } = await db
+    .from("channel_sessions")
+    .select("metadata")
+    .eq("organization_id", organizationId)
+    .is("archived_at", null);
+  return ((data ?? []) as Array<{ metadata: unknown }>).some((c) => preGoLiveAtivo(c.metadata));
 }

@@ -17,6 +17,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { aguardaRespostaDaCampanha } from "@/lib/campanhas/resposta-no-rodizio";
 import { aguardaRespostaDaRecuperacao } from "@/lib/recuperacao/rodizio";
+import { esperaDoMenu, membrosDoSetor, setorQueVale } from "@/lib/atendimento/menu-filas/rodizio";
 import { filtrarCandidatosExcluidos } from "@/lib/escalacao/devolucao-ao-rodizio";
 import { logger } from "@/lib/logger";
 import { decideRouting, resolverRoteamentoPorNumero, type RegraDoNumero } from "@/lib/routing/decide";
@@ -40,6 +41,7 @@ export type RoutingOutcome =
   | "skipped_invalid_payload"
   | "skipped_contato_pessoal"
   | "skipped_aguardando_resposta_da_campanha"
+  | "held_aguardando_menu"
   | "assign_lost_race"
   | "error";
 
@@ -47,6 +49,8 @@ export interface RoutingSummary {
   batch_size: number;
   outcomes: Record<RoutingOutcome, number>;
   errors: string[];
+  /** Menus de fila que venceram o prazo neste tick e pediram o rodízio de novo. */
+  menus_vencidos: number;
 }
 
 interface EventRow {
@@ -70,6 +74,7 @@ const EMPTY_OUTCOMES = (): Record<RoutingOutcome, number> => ({
   skipped_invalid_payload: 0,
   skipped_contato_pessoal: 0,
   skipped_aguardando_resposta_da_campanha: 0,
+  held_aguardando_menu: 0,
   assign_lost_race: 0,
   error: 0,
 });
@@ -90,7 +95,18 @@ export async function runRoutingWorker(opts: RoutingWorkerOptions = {}): Promise
   const admin = createAdminClient();
   const now = opts.now ?? new Date();
   const batchSize = Math.min(Math.max(opts.batchSize ?? DEFAULT_BATCH_SIZE, 1), 500);
-  const summary: RoutingSummary = { batch_size: 0, outcomes: EMPTY_OUTCOMES(), errors: [] };
+  const summary: RoutingSummary = { batch_size: 0, outcomes: EMPTY_OUTCOMES(), errors: [], menus_vencidos: 0 };
+
+  // O prazo do menu de filas não depende de nova mensagem: quem não respondeu sai
+  // aqui, antes da leitura dos eventos, para ser distribuído já neste tick. Falhar
+  // nisto não para o rodízio de ninguém.
+  const { data: vencidos, error: erroDoPrazo } = await admin.rpc("fn_menu_fila_vencer", {
+    p_agora: now.toISOString(),
+    p_limite: batchSize,
+    p_org: opts.organizationId ?? null,
+  });
+  if (erroDoPrazo) summary.errors.push(`menu_prazo_falhou: ${erroDoPrazo.message}`);
+  else summary.menus_vencidos = Number(vencidos ?? 0);
 
   // Recupera execução interrompida sem criar outro evento. O timestamp do
   // claim cerca o fechamento: um worker antigo não conclui a nova tentativa.
@@ -162,7 +178,7 @@ async function processEvent(event: EventRow, now: Date): Promise<RoutingOutcome>
 
   const { data: conv, error: convError } = await admin
     .from("conversations")
-    .select("id, organization_id, contact_id, channel_session_id, assigned_to_user_id, status, metadata, last_inbound_at")
+    .select("id, organization_id, contact_id, channel_session_id, assigned_to_user_id, status, metadata, last_inbound_at, sector_id, service_revision, created_at")
     .eq("id", conversationId)
     .eq("organization_id", orgId)
     .maybeSingle();
@@ -205,9 +221,14 @@ async function processEvent(event: EventRow, now: Date): Promise<RoutingOutcome>
   const efetivo = resolverRoteamentoPorNumero(config, regraDoNumero);
 
   const alreadyAssigned = Boolean(conv.assigned_to_user_id);
+  const setorDaConversa = (conv as { sector_id?: string | null }).sector_id ?? null;
+  const setorId = alreadyAssigned ? null : await setorQueVale(admin, setorDaConversa);
   // O destino padrão NÃO depende da lista de elegíveis do modo: é entrega
-  // direta. Por isso só carregamos elegíveis quando o modo vai distribuir.
-  const viaDestinoPadrao = !alreadyAssigned && Boolean(efetivo.defaultAssigneeUserId);
+  // direta. Por isso só carregamos elegíveis quando o modo vai distribuir. Com
+  // setor escolhido no menu de filas ele não vale: o cliente pediu aquela fila, e
+  // entregar a quem é de outra seria desfazer a escolha em silêncio.
+  const destinoPadrao = setorId ? null : efetivo.defaultAssigneeUserId;
+  const viaDestinoPadrao = !alreadyAssigned && Boolean(destinoPadrao);
   let eligibles: Awaited<ReturnType<typeof loadEligibleAttendants>> = [];
   if (!alreadyAssigned && !viaDestinoPadrao && (efetivo.mode === "round_robin" || efetivo.mode === "load")) {
     try {
@@ -219,6 +240,13 @@ async function processEvent(event: EventRow, now: Date): Promise<RoutingOutcome>
       await notice(orgId, conversationId, "invalid_channel");
       await markDone(event, "skipped_invalid_channel");
       return "skipped_invalid_channel";
+    }
+    // Só quem é do setor, entre os que já passaram pelos responsáveis do número, pela
+    // disponibilidade e pela capacidade. Sem ninguém: requeue e aviso, como sempre,
+    // sem escapar para outra fila.
+    if (setorId) {
+      const membros = await membrosDoSetor(admin, orgId, setorId);
+      eligibles = eligibles.filter((candidato) => membros.has(candidato.userId));
     }
   }
 
@@ -258,12 +286,38 @@ async function processEvent(event: EventRow, now: Date): Promise<RoutingOutcome>
     return "skipped_aguardando_resposta_da_campanha";
   }
 
+  // MENU DE FILAS: enquanto o contato não escolheu, ninguém recebe esta conversa. O
+  // evento é reagendado sem gastar tentativa, e a saída do menu o puxa para agora
+  // (`fn_request_channel_routing`). O porquê de não concluir está em
+  // `lib/atendimento/menu-filas/rodizio.ts`. No modo manual o worker não atribui,
+  // então não há o que segurar.
+  if (
+    !alreadyAssigned &&
+    (viaDestinoPadrao || efetivo.mode === "round_robin" || efetivo.mode === "load")
+  ) {
+    const espera = await esperaDoMenu(admin, {
+      organizationId: orgId,
+      conversationId,
+      serviceRevision: (conv as { service_revision?: number | null }).service_revision ?? null,
+      setorId,
+      settings: org?.settings,
+      ultimaEntradaEm: (conv as { last_inbound_at?: string | null }).last_inbound_at ?? null,
+      criadaEm: (conv as { created_at?: string | null }).created_at ?? null,
+      agora: now,
+    });
+    if (espera !== "nao") {
+      const proxima = new Date(now.getTime() + (espera === "decidindo" ? 30_000 : 60_000)).toISOString();
+      await requeueEvent(event, now, event.attempts, { reason: `menu_${espera}` }, proxima);
+      return "held_aguardando_menu";
+    }
+  }
+
   const action = decideRouting({
     mode: efetivo.mode,
     alreadyAssigned,
     eligibles: elegiveis,
     config,
-    defaultAssigneeUserId: efetivo.defaultAssigneeUserId,
+    defaultAssigneeUserId: destinoPadrao,
     attempts: event.attempts,
     now,
   });

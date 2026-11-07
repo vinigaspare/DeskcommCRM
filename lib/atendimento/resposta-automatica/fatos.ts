@@ -69,7 +69,7 @@ export async function lerFatosDaEntrada(
 
   const m = await lerUm(
     "messages",
-    "id, direction, type, body, sent_at, conversation_id, contact_id, channel_session_id, service_revision",
+    "id, direction, type, body, sent_at, created_at, conversation_id, contact_id, channel_session_id, service_revision",
     entrada.messageId,
   );
   if (!m || !m.conversation_id || !m.contact_id || !m.channel_session_id) return null;
@@ -113,6 +113,7 @@ export async function lerFatosDaEntrada(
       type: (m.type as string | null) ?? null,
       body: (m.body as string | null) ?? null,
       sentAt: new Date(m.sent_at as string),
+      criadaEm: new Date(m.created_at as string),
       conversationId,
       contactId,
       channelSessionId,

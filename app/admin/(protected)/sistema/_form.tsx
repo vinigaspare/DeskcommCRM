@@ -324,7 +324,7 @@ export const MODULOS_NA_TELA: ReadonlyArray<{
     id: "modulo-setores",
     rotulo: "Setores de atendimento",
     descricao:
-      "Ligado, cada empresa ganha na Equipe a aba Setores, para agrupar os atendentes por área, e a aba Atendimento passa a mostrar e filtrar o setor de cada um. O setor não muda quem recebe as conversas. Desligado, a aba e a coluna somem; os setores já cadastrados ficam guardados.",
+      "Ligado, cada empresa ganha na Equipe a aba Setores, para agrupar os atendentes por área, e a aba Atendimento passa a mostrar e filtrar o setor de cada um. Sozinho, o setor não muda quem recebe as conversas: isso só acontece na empresa que ligar o menu de filas na tela de distribuição de atendimento. Desligado, a aba, a coluna e o menu somem; os setores já cadastrados ficam guardados.",
     foraDoMenu: "Não cria porta no menu do CRM: ele libera uma aba em",
     painelEm: "/app/team",
   },

@@ -12,6 +12,7 @@ import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
 import { useMarcarComoExemplo } from "@/hooks/inbox/useMarcarComoExemplo";
 
 import { ConversationListItem } from "./ConversationListItem";
+import type { SetorDaOrg } from "@/hooks/inbox/useSetoresDaOrg";
 import { EmptyInbox } from "@/components/empty";
 import { EmptyPorFiltro } from "./EmptyPorFiltro";
 import { filtrosAuxiliaresAtivos } from "@/lib/inbox/filtros-ativos";
@@ -33,6 +34,8 @@ interface Props {
   onSelect: (id: string) => void;
   /** Desliga os filtros auxiliares. Sem ele, o vazio por filtro nao oferece o botao. */
   onLimparFiltros?: () => void;
+  /** Os setores da empresa, para o selo de cada conversa. */
+  setores?: readonly SetorDaOrg[];
   /** Notifies parent when the visible list changes (used by keyboard nav). */
   onVisibleChange?: (ids: string[]) => void;
   /**
@@ -62,6 +65,7 @@ export function ConversationList({
   onAlternarSelecao,
   onSelecionarTodosVisiveis,
   podeMarcarExemplo = false,
+  setores,
 }: Props) {
   const t = useT();
   // Só mostra POR ONDE a conversa entrou quando há mais de um número. Com um
@@ -82,6 +86,7 @@ export function ConversationList({
   // Uma leitura por lista, compartilhada por todas as linhas (react-query dedupa
   // com o cabeçalho, que faz a mesma pergunta).
   const automaticoDaOrg = useAutomaticoAtivo();
+  const nomesDosSetores = useMemo(() => new Map((setores ?? []).map((s) => [s.id, s.name])), [setores]);
 
   /**
    * O "exemplo para a IA" (#3006) mora AQUI, uma vez por lista — e não em cada
@@ -256,6 +261,7 @@ export function ConversationList({
             onSelect={onSelect}
             queuePosition={isQueue ? i + 1 : undefined}
             mostrarCanal={maisDeUmCanal}
+            nomeDoSetor={c.sector_id ? nomesDosSetores.get(c.sector_id) : null}
             mostrarAtendente={mostrarAtendente}
             mostrarAutomatico={mostrarAutomatico}
             automaticoDaOrg={automaticoDaOrg.data}

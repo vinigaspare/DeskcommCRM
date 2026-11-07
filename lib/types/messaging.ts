@@ -23,6 +23,8 @@ export interface Conversation {
    * ver `lib/users/com-nome-do-atendente.ts` para o fallback desse caso raro.
    */
   assigned_to_user_name: string | null;
+  /** O setor escolhido no menu de filas neste atendimento (migration 9939). */
+  sector_id?: string | null;
   assignee_kind: string | null;
   assigned_at: string | null;
   last_inbound_at: string | null;

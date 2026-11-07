@@ -15,6 +15,8 @@ export interface FatosDaEntrada {
     type: string | null;
     body: string | null;
     sentAt: Date;
+    /** Quando entrou aqui, pelo relógio do nosso banco, não pelo do provedor. */
+    criadaEm: Date;
     conversationId: string;
     contactId: string;
     channelSessionId: string;

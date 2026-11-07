@@ -57,6 +57,7 @@ export function routingPgSupabase(pool: pg.Pool) {
       return this;
     }
     lte(k: string, v: unknown) { this.conditions.push([k, "<=", v]); return this; }
+    lt(k: string, v: unknown) { this.conditions.push([k, "<", v]); return this; }
     or(expression: string) {
       const match = /^next_attempt_at.is.null,next_attempt_at.lte.(.+)$/.exec(expression);
       if (match) { this.conditions.push(["next_attempt_at", "null_or_lte", match[1]]); return this; }

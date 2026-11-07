@@ -10,6 +10,7 @@ function fatos(mudar: (f: FatosDaEntrada) => void = () => {}): FatosDaEntrada {
       type: "text",
       body: "bom dia, quero saber o preço",
       sentAt: new Date(),
+      criadaEm: new Date(),
       conversationId: "c",
       contactId: "k",
       channelSessionId: "s",

@@ -29,10 +29,14 @@ import { regrasDeCliente, telefoneDeFichaVaziaLigado } from "@/lib/schemas/setti
 import { AssinaturaForm } from "./_assinatura-form";
 import { CsatForm } from "./_csat-form";
 import { HorarioForm } from "./_horario-form";
+import { MenuFilasForm } from "./_menu-filas-form";
 import { MacrosForm } from "./_macros-form";
 import { configCsat } from "@/lib/csat/config";
 import { lerConfigForaDoHorario } from "@/lib/atendimento/horario/config";
-import { preGoLiveAtivo } from "@/lib/ai/elegibilidade/pre-go-live";
+import { lerConfigMenuFilas } from "@/lib/atendimento/menu-filas/config";
+import { moduloLigado } from "@/lib/instalacao/modulos";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { algumCanalEmModoDeTeste } from "@/lib/channels/selectable";
 import { ClientePelaVenda } from "./_clientePelaVenda";
 import { ChannelRoutingForm } from "./_channels-form";
 import { AtendimentoForm } from "./_form";
@@ -56,12 +60,15 @@ export default async function AtendimentoSettingsPage() {
     .eq("id", activeOrg.orgId)
     .maybeSingle();
   // Só o aviso da tela: quem responde pelo modo de teste é a cadeia de envio.
-  const { data: canais } = await supabase
-    .from("channel_sessions")
-    .select("metadata")
-    .eq("organization_id", activeOrg.orgId)
-    .is("archived_at", null);
-  const canaisEmTeste = (canais ?? []).some((c) => preGoLiveAtivo(c.metadata));
+  const canaisEmTeste = await algumCanalEmModoDeTeste(supabase, activeOrg.orgId);
+  const setoresLigado = await moduloLigado(createAdminClient(), "setores");
+  const { data: setores } = setoresLigado
+    ? await supabase
+        .from("attendant_sectors")
+        .select("id, name")
+        .eq("organization_id", activeOrg.orgId)
+        .order("name")
+    : { data: [] };
 
   const settings = ((data?.settings as Record<string, unknown> | null) ?? {}) as {
     routing?: unknown;
@@ -112,6 +119,12 @@ export default async function AtendimentoSettingsPage() {
         initial={lerConfigForaDoHorario(settings as Record<string, unknown>)}
         fuso={(data as { timezone?: string | null } | null)?.timezone ?? ""}
         canaisEmTeste={canaisEmTeste}
+      />
+      <MenuFilasForm
+        initial={lerConfigMenuFilas(settings as Record<string, unknown>)}
+        moduloLigado={setoresLigado}
+        setores={setores ?? []}
+        podeLigarModulo={user.is_platform_admin && !user.support}
       />
       <CsatForm initial={configCsat(settings as Record<string, unknown>)} />
       <MacrosForm />

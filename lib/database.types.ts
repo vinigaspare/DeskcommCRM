@@ -6483,6 +6483,58 @@ export type Database = {
           },
         ];
       };
+      conversation_queue_menus: {
+        Row: {
+          conversation_id: string;
+          created_at: string;
+          deadline_at: string | null;
+          id: string;
+          invalid_attempts: number;
+          menu_sent_at: string | null;
+          motivo: string | null;
+          organization_id: string;
+          resolved_at: string | null;
+          sector_id: string | null;
+          service_revision: number;
+          status: string;
+          ultima_resposta_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          conversation_id: string;
+          created_at?: string;
+          deadline_at?: string | null;
+          id?: string;
+          invalid_attempts?: number;
+          menu_sent_at?: string | null;
+          motivo?: string | null;
+          organization_id: string;
+          resolved_at?: string | null;
+          sector_id?: string | null;
+          service_revision: number;
+          status?: string;
+          ultima_resposta_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          conversation_id?: string;
+          created_at?: string;
+          deadline_at?: string | null;
+          id?: string;
+          invalid_attempts?: number;
+          menu_sent_at?: string | null;
+          motivo?: string | null;
+          organization_id?: string;
+          resolved_at?: string | null;
+          sector_id?: string | null;
+          service_revision?: number;
+          status?: string;
+          ultima_resposta_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       conversations: {
         Row: {
           active_agent_set_at: string | null;
@@ -6515,6 +6567,7 @@ export type Database = {
           rag_review_status: string | null;
           reply_context_revision: number;
           service_closed_at: string | null;
+          sector_id: string | null;
           service_revision: number;
           service_started_at: string | null;
           snooze_until: string | null;
@@ -6563,6 +6616,7 @@ export type Database = {
           rag_review_status?: string | null;
           reply_context_revision?: number;
           service_closed_at?: string | null;
+          sector_id?: string | null;
           service_revision?: number;
           service_started_at?: string | null;
           snooze_until?: string | null;
@@ -6608,6 +6662,7 @@ export type Database = {
           rag_review_status?: string | null;
           reply_context_revision?: number;
           service_closed_at?: string | null;
+          sector_id?: string | null;
           service_revision?: number;
           service_started_at?: string | null;
           snooze_until?: string | null;
