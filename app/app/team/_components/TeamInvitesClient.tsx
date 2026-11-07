@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useTeamInvites, type TeamInvite } from "@/hooks/team/useTeamInvites";
+import { useTeamMembers } from "@/hooks/team/useTeamMembers";
 import { useResendInvite } from "@/hooks/team/useResendInvite";
 import { useRevokeInvite } from "@/hooks/team/useRevokeInvite";
 import { Badge } from "@/components/ui/badge";
@@ -53,6 +54,12 @@ export function TeamInvitesClient({ canManage }: Props) {
   const t = useT();
   const tagDoIdioma = useTagDeIdioma();
   const { data, isLoading, isError } = useTeamInvites();
+  // Esta seção fica abaixo da lista de membros, que carrega por conta própria.
+  // Se os convites aparecem antes, a lista chega depois e empurra a linha para
+  // baixo, com o menu Ações já aberto e a rolagem travada por ele: medido em
+  // 1280x720, Revogar terminava em y=755 e a roda do mouse não o alcançava.
+  // Mesma chave de consulta, então não há requisição a mais.
+  const membros = useTeamMembers();
   const resend = useResendInvite();
   const revoke = useRevokeInvite();
 
@@ -71,7 +78,7 @@ export function TeamInvitesClient({ canManage }: Props) {
     else toast.error(t("Não foi possível copiar. Copie da barra do navegador."));
   }
 
-  if (isLoading) {
+  if (isLoading || membros.isLoading) {
     return <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>;
   }
   if (isError) {

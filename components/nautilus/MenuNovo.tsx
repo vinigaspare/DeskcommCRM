@@ -152,7 +152,7 @@ export function MarcaNoTrilho() {
     <div
       data-marca-no-trilho
       title={nome}
-      className={cn("mb-2 grid min-h-10 place-items-center rounded-lg", !logoEscuro && "dark:bg-white dark:p-1")}
+      className={cn("mb-2 grid min-h-10 place-items-center rounded-lg", !logoEscuro && "dark:bg-white dark:p-1 dark:shadow-sm")}
     >
       {logo ? (
         // eslint-disable-next-line @next/next/no-img-element
