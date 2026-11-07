@@ -33,10 +33,14 @@ html:root[data-theme="light"] {
   --color-text-muted: #59626b;
   /* Etapa 15: #6f7882 dava 4,0:1 sobre a superfície elevada; #5f6871 passa de 4,5:1 em todas. */
   --color-text-subtle: #5f6871;
-  /* As iniciais brancas das pessoas da Agenda: os tons âmbar, turquesa, índigo e
-     framboesa ficavam abaixo de 4,5:1. Mesmo matiz, um pouco mais escuro. */
-  --agenda-pessoa-2: #9e681b;
-  --agenda-pessoa-4: #0e817c;
+  /* As iniciais brancas das pessoas da Agenda pedem 4,5:1, e duas pessoas vizinhas
+     pedem distância acima de 0,10 em OKLab (`agenda-kit-visual.spec.ts`). Só
+     escurecer o âmbar e a turquesa deixou cada um colado no vizinho, por isso o
+     oliva e o azul também mudam. */
+  --agenda-pessoa-2: #926e21;
+  --agenda-pessoa-3: #546307;
+  --agenda-pessoa-4: #26815e;
+  --agenda-pessoa-5: #177494;
   --agenda-pessoa-6: #3f73d2;
   --agenda-pessoa-8: #bb4a97;
   --color-border: #e3e7eb;
@@ -151,4 +155,14 @@ html:root [data-sonner-toaster][data-sonner-theme="light"] {
   --warning-text: hsl(31, 92%, 30%);
   --info-text: hsl(210, 92%, 38%);
   --success-text: hsl(140, 100%, 24%);
+}
+
+/* A altura das abas do grupo (`AbasDoGrupo`), para quem conta a altura da tela. É
+   fixa, então não precisa medir depois de hidratar, e zero quando o grupo não tem
+   abas. A grade do Inbox, o funil e os Casos descontam esta variável. */
+html:root {
+  --abas-do-grupo: 0px;
+}
+html:root:has([data-abas-do-grupo]) {
+  --abas-do-grupo: 45px;
 }

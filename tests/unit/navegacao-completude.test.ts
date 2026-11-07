@@ -47,7 +47,7 @@ const NAV_ALLOWLIST: Record<string, string> = {
   "/app/settings/templates":
     "redirect para /app/connections?aba=oficial&sub=templates — template da Meta só existe por causa do canal oficial, e vive como sub-aba dele",
   "/app/settings/atualizacao":
-    "porta é o rodapé de versão (VersionFooter), que aparece justamente quando há versão nova — melhor que um card fixo. Além disso é só do dono do servidor (is_platform_admin), papel que o registro não modela",
+    "sem porta de propósito no Nautilus: o rodapé de versão saiu com a casca antiga (8c534bfc3), e a atualização é feita por maestro/subir.sh, porque o fork não publica versões nem o cliente administra o servidor. Decisão de 07/11/2026. Além disso é só do dono do servidor (is_platform_admin), papel que o registro não modela",
   "/app/proposals/novo":
     "sub-fluxo de criação de proposta, alcançado pelo botão 'Nova proposta' em /app/proposals",
 };

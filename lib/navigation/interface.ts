@@ -215,6 +215,10 @@ export function interfaceTemDestino(
 ): boolean {
   return destinosDaInterface(settings, platform, role).some((d) => !essencial(d, role, platform));
 }
+/** A pessoa ou a empresa escolheu um recorte (lista própria ou perfil simplificado)? */
+export function interfaceRecortada(raw: unknown): boolean {
+  return conjuntoEscolhido(lerInterface(raw).settings) !== undefined;
+}
 export function homeDaInterface(raw: unknown, platform: boolean, role: Role | null): string {
   const visible = destinosDaInterface(raw, platform, role);
   return (

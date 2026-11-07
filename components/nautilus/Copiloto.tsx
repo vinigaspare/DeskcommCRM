@@ -10,9 +10,11 @@
  */
 import { useQuery } from "@tanstack/react-query";
 
+import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import { roleAtLeast } from "@/lib/auth/types";
 import type { DadosDoCopiloto } from "@/lib/nautilus/copiloto";
 import { Sparkle } from "@/lib/ui/icons";
 
@@ -26,7 +28,14 @@ export function useCopiloto(conversationId: string | null) {
   });
 }
 
+/** A rota exige `agent`: para quem só lê, inclusive em suporte, o bloco não existe. */
 export function Copiloto({ conversationId }: { conversationId: string }) {
+  const { activeOrg } = useAuth();
+  if (!activeOrg || !roleAtLeast(activeOrg.role, "agent")) return null;
+  return <BlocoDoCopiloto conversationId={conversationId} />;
+}
+
+function BlocoDoCopiloto({ conversationId }: { conversationId: string }) {
   const t = useT();
   const tag = useTagDeIdioma();
   const { data, isLoading, isError } = useCopiloto(conversationId);

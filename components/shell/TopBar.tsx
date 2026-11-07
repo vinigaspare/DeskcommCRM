@@ -16,10 +16,10 @@ export function TopBar() {
         <MobileSidebar />
         <TenantSwitcher />
       </div>
-      <div className="flex min-w-0 flex-1 justify-end md:max-w-xl md:justify-center">
+      <div className="flex shrink-0 justify-end md:min-w-0 md:flex-1 md:shrink md:max-w-xl md:justify-center">
         <BarraDePedido />
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-0.5 md:gap-2">
         <BotaoCriar />
         <AlertsBell />
         <AvisoDePropostaEmDestaque />

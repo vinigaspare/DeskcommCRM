@@ -5,6 +5,8 @@ import Link from "next/link";
 import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
 import { InboxLayout } from "@/components/inbox/InboxLayout";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { moduloLigado } from "@/lib/instalacao/modulos";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { lerRascunho, type AvisoDeRascunho } from "@/lib/inbox/rascunho-sugerido";
 import { carregarModulosDaLateral } from "@/app/actions/inbox/modulosDaLateral";
@@ -52,6 +54,7 @@ export default async function InboxPage({
   // depois da hidratação. Sem preferência gravada (o caso comum), devolve o
   // padrão do produto, que é exatamente a lateral de hoje.
   const { modulos: modulosDaLateral } = await carregarModulosDaLateral();
+  const setoresLigado = await moduloLigado(createAdminClient(), "setores");
   // ?rascunho= é a ponta da caixa de entrada da issue #1611: o texto mora no
   // servidor, e a URL só carrega o ID. Aqui a leitura acontece com a SESSÃO do
   // atendente (RLS), então um rascunho de outra organização vira
@@ -76,6 +79,7 @@ export default async function InboxPage({
       rascunho={avisoDeRascunho}
       painelRecolhidoInicial={painelRecolhido}
       modulosDaLateral={modulosDaLateral}
+      setoresLigado={setoresLigado}
     />
   );
 }
