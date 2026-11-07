@@ -1,0 +1,303 @@
+{
+  "inicio": "2026-11-07T23:18:38.619Z",
+  "fim": "2026-11-07T23:19:36.676Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "passos": [
+    {
+      "nome": "celular inbox: o aviso de canal caído está na tela",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "celular inbox: a faixa publica a própria altura",
+      "esperado": "igual à faixa",
+      "medido": {
+        "rolagem": 0,
+        "faixasDeCima": "109px",
+        "alturaDaFaixa": 109
+      },
+      "ok": true
+    },
+    {
+      "nome": "celular inbox: a página não rola",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "celular casos: o aviso de canal caído está na tela",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "celular casos: a faixa publica a própria altura",
+      "esperado": "igual à faixa",
+      "medido": {
+        "rolagem": 0,
+        "faixasDeCima": "109px",
+        "alturaDaFaixa": 109
+      },
+      "ok": true
+    },
+    {
+      "nome": "celular casos: a página não rola",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "celular funil: o aviso de canal caído está na tela",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "celular funil: a faixa publica a própria altura",
+      "esperado": "igual à faixa",
+      "medido": {
+        "rolagem": 0,
+        "faixasDeCima": "109px",
+        "alturaDaFaixa": 109
+      },
+      "ok": true
+    },
+    {
+      "nome": "celular funil: a página não rola",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "celular conversa: o campo de escrever cabe na tela",
+      "esperado": true,
+      "medido": {
+        "topo": 792,
+        "base": 836,
+        "altura": 844,
+        "dentro": true
+      },
+      "ok": true
+    },
+    {
+      "nome": "celular conversa: a página não rola",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "computador inbox: o aviso de canal caído está na tela",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "computador inbox: a faixa publica a própria altura",
+      "esperado": "igual à faixa",
+      "medido": {
+        "rolagem": 0,
+        "faixasDeCima": "37px",
+        "alturaDaFaixa": 37
+      },
+      "ok": true
+    },
+    {
+      "nome": "computador inbox: a página não rola",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "computador casos: o aviso de canal caído está na tela",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "computador casos: a faixa publica a própria altura",
+      "esperado": "igual à faixa",
+      "medido": {
+        "rolagem": 0,
+        "faixasDeCima": "37px",
+        "alturaDaFaixa": 37
+      },
+      "ok": true
+    },
+    {
+      "nome": "computador casos: a página não rola",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "computador funil: o aviso de canal caído está na tela",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "computador funil: a faixa publica a própria altura",
+      "esperado": "igual à faixa",
+      "medido": {
+        "rolagem": 0,
+        "faixasDeCima": "37px",
+        "alturaDaFaixa": 37
+      },
+      "ok": true
+    },
+    {
+      "nome": "computador funil: a página não rola",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "computador conversa: o campo de escrever cabe na tela",
+      "esperado": true,
+      "medido": {
+        "topo": 830,
+        "base": 868,
+        "altura": 900,
+        "dentro": true
+      },
+      "ok": true
+    },
+    {
+      "nome": "computador conversa: a página não rola",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "suporte: a tela iniciou o acompanhamento",
+      "esperado": 200,
+      "medido": 200,
+      "ok": true
+    },
+    {
+      "nome": "suporte: a faixa diz somente leitura",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "suporte: o banco registra uma sessão somente leitura",
+      "esperado": [
+        {
+          "access_mode": "support_readonly",
+          "ended_at": null
+        }
+      ],
+      "medido": [
+        {
+          "access_mode": "support_readonly",
+          "ended_at": null
+        }
+      ],
+      "ok": true
+    },
+    {
+      "nome": "suporte: o Copiloto some para quem só lê, como o PR #18 decidiu",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "suporte: o Copiloto não mostra erro",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "suporte: a tela nem chama a rota do Copiloto",
+      "esperado": [],
+      "medido": [],
+      "ok": true
+    },
+    {
+      "nome": "suporte: com as duas faixas a página não rola",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "suporte: as duas faixas são descontadas juntas",
+      "esperado": "igual à faixa",
+      "medido": {
+        "rolagem": 0,
+        "faixasDeCima": "86px",
+        "alturaDaFaixa": 86
+      },
+      "ok": true
+    },
+    {
+      "nome": "suporte: criar contato é recusado",
+      "esperado": {
+        "status": 403,
+        "codigo": "forbidden"
+      },
+      "medido": {
+        "status": 403,
+        "codigo": "forbidden"
+      },
+      "ok": true
+    },
+    {
+      "nome": "suporte: nenhum contato foi criado",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "suporte: sair encerra a sessão",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "agenda claro: nenhum par de cores fica perto demais",
+      "esperado": "> 0,10",
+      "medido": 0.1026,
+      "ok": true
+    },
+    {
+      "nome": "agenda claro: toda cor passa em 3:1 contra o fundo",
+      "esperado": ">= 3",
+      "medido": 4.57,
+      "ok": true
+    },
+    {
+      "nome": "agenda escuro: nenhum par de cores fica perto demais",
+      "esperado": "> 0,10",
+      "medido": 0.1162,
+      "ok": true
+    },
+    {
+      "nome": "agenda escuro: toda cor passa em 3:1 contra o fundo",
+      "esperado": ">= 3",
+      "medido": 5.64,
+      "ok": true
+    },
+    {
+      "nome": "agenda: o tema escuro foi mesmo aplicado",
+      "esperado": "dark",
+      "medido": "dark",
+      "ok": true
+    },
+    {
+      "nome": "nenhuma mensagem criada na Beta durante a prova",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    }
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "volta": {
+    "todasAsEmpresasIguais": true,
+    "adminsDeProvaRestantes": 0
+  },
+  "restam": 0
+}
