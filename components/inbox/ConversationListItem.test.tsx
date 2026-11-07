@@ -166,3 +166,26 @@ describe("ConversationListItem — etiquetas que não couberam (#3649)", () => {
     expect(screen.getByText("+2")).toHaveAttribute("title", "retorno, boleto");
   });
 });
+
+/**
+ * O setor escolhido no menu de filas. A faixa de selos só é desenhada quando há
+ * algum selo, então o setor precisa contar: a conversa que acabou de sair do menu
+ * costuma não ter etiqueta nenhuma.
+ */
+describe("ConversationListItem — selo do setor", () => {
+  it("conversa sem nenhum outro selo mostra o setor", () => {
+    render(
+      <ConversationListItem
+        conversation={conversaDeExemplo.conversation}
+        {...conversaDeExemplo.props}
+        nomeDoSetor="Financeiro"
+      />,
+    );
+    expect(screen.getByTestId("selo-do-setor")).toHaveTextContent("Financeiro");
+  });
+
+  it("sem setor, não há selo", () => {
+    render(<ConversationListItem conversation={conversaDeExemplo.conversation} {...conversaDeExemplo.props} />);
+    expect(screen.queryByTestId("selo-do-setor")).toBeNull();
+  });
+});
