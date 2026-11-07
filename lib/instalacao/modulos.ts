@@ -113,7 +113,8 @@ export const CHAVE_DO_MODULO: Record<(typeof MODULOS_OPCIONAIS_POR_FLAG)[number]
   // ligar libera o painel de conexão em /admin/sistema.
   login_codex: "MODULO_LOGIN_CODEX",
   // Doc 213 (A): os setores de atendimento do #3485 entram desligados. Eles
-  // organizam e filtram a Equipe e não mudam quem recebe a conversa; quem não
+  // organizam e filtram a Equipe; só o menu de filas, ligado por empresa, muda
+  // quem recebe a conversa (`lib/atendimento/menu-filas/`). Quem não
   // usa não vê a aba. Desligado, a aba, a coluna e as rotas somem (404).
   setores: "MODULO_SETORES",
 };

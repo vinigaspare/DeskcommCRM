@@ -54,6 +54,10 @@ export function filtrosAuxiliaresDaContagem(
   const filtros: FiltroDeContagem[] = [];
   const canal = sp.get("channel_session_id");
   if (canal) filtros.push(["channel_session_id", canal]);
+  const setor = sp.get("sector_id");
+  if (setor && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(setor)) {
+    filtros.push(["sector_id", setor]);
+  }
   // O atendente escolhido pelo gerente. Só id de usuário (uuid) entra: qualquer
   // outra coisa seria ignorada em silêncio e a contagem divergiria da lista.
   const atendente = sp.get("assigned_to");

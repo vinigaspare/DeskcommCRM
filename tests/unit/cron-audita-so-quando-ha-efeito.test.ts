@@ -221,6 +221,25 @@ describe("routing-worker — audita quando drenou, cala quando não drenou", () 
     expect(auditou.mock.calls[0]?.[0]).toMatchObject({ action: "routing.worker_run" });
   });
 
+  it("tick que só reagendou conversa retida no menu de filas NÃO audita", async () => {
+    rodarRouting.mockResolvedValue({
+      batch_size: 3,
+      outcomes: { held_aguardando_menu: 3 },
+      errors: [],
+      menus_vencidos: 0,
+    });
+    const { GET } = await import("@/app/api/v1/cron/routing-worker/route");
+    await GET(requisicaoAutorizada());
+    expect(auditou).not.toHaveBeenCalled();
+  });
+
+  it("tick em que um menu venceu o prazo AUDITA, mesmo sem evento drenado", async () => {
+    rodarRouting.mockResolvedValue({ batch_size: 0, outcomes: {}, errors: [], menus_vencidos: 2 });
+    const { GET } = await import("@/app/api/v1/cron/routing-worker/route");
+    await GET(requisicaoAutorizada());
+    expect(auditou).toHaveBeenCalledTimes(1);
+  });
+
   it("falha de leitura do event_log AUDITA mesmo com batch_size 0", async () => {
     // `runRoutingWorker` devolve `batch_size: 0` com o erro dentro quando o
     // `select` falha (worker.ts:88). Sem a cláusula de `errors`, o tick em que o

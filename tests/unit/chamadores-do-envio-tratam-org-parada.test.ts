@@ -36,6 +36,8 @@ const CHAMADORES: Record<string, string> = {
   "lib/ai/handoff/aviso-ao-lead.ts": "devolve avisado:false; é aviso de um instante, sem fila nem estado que sobreviva",
   "lib/agent-engine/agent/aviso-fora-do-horario.ts":
     "propaga ao chamador; o inbound-turn engole e só perde o aviso — nada gravado, sem retentativa, e o turno da org parada já é negado antes",
+  "lib/atendimento/resposta-automatica/fatos.ts":
+    "o dispatcher já pula a org parada (naOrgParada pula); a suspensão no meio do envio é ApiError 403, e os dois consumidores encerram sem retentativa: a resposta se perde e o menu solta a conversa",
   "lib/ai/runtime/finalize.ts": "devolve null ao turno; o gate já nega a org parada antes de existir turno",
   "lib/automation/actions/send-ai-message.ts": "o desfecho vira failed na execução da regra; registro do instante, sem retentativa",
   "lib/automation/actions/send-whatsapp.ts": "o desfecho vira failed na execução da regra; registro do instante, sem retentativa",

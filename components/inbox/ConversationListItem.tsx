@@ -37,6 +37,8 @@ interface Props {
    * onde vivem os avisos que importam (bloqueado, tags).
    */
   mostrarCanal?: boolean;
+  /** O nome do setor da conversa, quando há (`conversations.sector_id`). */
+  nomeDoSetor?: string | null;
   /**
    * Mostrar QUEM está no comando de cada conversa.
    *
@@ -157,6 +159,7 @@ export function ConversationListItem({
   onSelect,
   queuePosition,
   mostrarCanal,
+  nomeDoSetor,
   mostrarAtendente,
   mostrarAutomatico = true,
   automaticoDaOrg,
@@ -465,6 +468,16 @@ export function ConversationListItem({
                 title={`${t("Entrou por")} ${rotuloCanal}`}
               >
                 <span className="truncate">{rotuloCanal}</span>
+              </Badge>
+            )}
+            {nomeDoSetor && (
+              <Badge
+                variant="outline"
+                className="h-4 min-w-0 max-w-[9rem] gap-1 truncate px-1.5 text-[10px] font-normal text-text-muted"
+                title={`${t("Setor")}: ${nomeDoSetor}`}
+                data-testid="selo-do-setor"
+              >
+                <span className="truncate">{nomeDoSetor}</span>
               </Badge>
             )}
             {c?.is_blocked && (

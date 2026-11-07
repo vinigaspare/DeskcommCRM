@@ -26,6 +26,7 @@ import {
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
 import { PontoDaEtiqueta } from "@/components/tags/PontoDaEtiqueta";
 import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSessions";
+import type { SetorDaOrg } from "@/hooks/inbox/useSetoresDaOrg";
 import {
   type ModoDeEtiqueta,
   marcadoresEscolhidos,
@@ -81,6 +82,8 @@ export interface InboxFiltersValue {
   search: string;
   onlyUnread: boolean;
   channel_session_id?: string;
+  /** O setor escolhido no menu de filas. Sem setores cadastrados o seletor nem aparece. */
+  sector_id?: string;
   /**
    * A etiqueta escolhida, ou VÁRIAS (#1274).
    *
@@ -114,9 +117,11 @@ export function comAba(value: InboxFiltersValue, tab: InboxTab): InboxFiltersVal
 interface Props {
   value: InboxFiltersValue;
   onChange: (next: InboxFiltersValue) => void;
+  /** Os setores da empresa. Sem nenhum, o seletor nem aparece. */
+  setores?: readonly SetorDaOrg[];
 }
 
-export function InboxFilters({ value, onChange }: Props) {
+export function InboxFilters({ value, onChange, setores }: Props) {
   const t = useT();
   const [searchInput, setSearchInput] = useState(value.search);
   const tabsListRef = useRef<HTMLDivElement>(null);
@@ -180,6 +185,7 @@ export function InboxFilters({ value, onChange }: Props) {
     }
   }, [value.search]);
   const { data: channels } = useChannelSessions({ refetchInterval: 30_000 });
+  const mostrarSeletorDeSetor = (setores?.length ?? 0) > 0;
   const { activeOrg } = useAuth();
   /**
    * As opções são a UNIÃO das duas caixas — as mesmas que o filtro consulta
@@ -219,6 +225,7 @@ export function InboxFilters({ value, onChange }: Props) {
     tag: etiquetas,
     tagMode: value.tagMode,
     channel_session_id: value.channel_session_id,
+    sector_id: value.sector_id,
   });
 
   // Filtro por ATENDENTE: só para gerente ou acima (a lista de quem atende é da
@@ -450,7 +457,7 @@ export function InboxFilters({ value, onChange }: Props) {
           </button>
         </div>
 
-        {(showChannelSwitch || mostrarSeletorDeTag || mostrarSeletorDeAtendente) && (
+        {(showChannelSwitch || mostrarSeletorDeTag || mostrarSeletorDeAtendente || mostrarSeletorDeSetor) && (
           <div className="flex gap-2">
             {showChannelSwitch && (
               <Select
@@ -476,6 +483,31 @@ export function InboxFilters({ value, onChange }: Props) {
                   {channels?.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {channelLabel(c)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+
+            {mostrarSeletorDeSetor && (
+              <Select
+                value={value.sector_id ?? "all"}
+                onValueChange={(v) => onChange({ ...value, sector_id: v === "all" ? undefined : v })}
+              >
+                <SelectTrigger
+                  className={cn(
+                    "h-8 min-w-0 flex-1 rounded-full border-transparent bg-surface-elevated px-3 text-xs shadow-none",
+                    value.sector_id != null && "border-accent bg-accent-soft text-accent",
+                  )}
+                  aria-label={t("Filtrar por setor")}
+                >
+                  <SelectValue placeholder={t("Todos os setores")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("Todos os setores")}</SelectItem>
+                  {setores?.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

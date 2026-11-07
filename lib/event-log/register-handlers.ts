@@ -33,6 +33,8 @@ import { avisoDeEtapaHandler } from "@/lib/leads/aviso-de-etapa.handler";
 import { avisoAoDonoDaCarteira } from "@/lib/carteira/aviso-ao-dono";
 import { comandaDoGanhoHandler } from "@/lib/financeiro/comanda-do-ganho.handler";
 import { avisoDeCasoAoSuporteHandler } from "@/lib/escalacao/aviso-ao-suporte.handler";
+import { foraDoHorarioHandler } from "@/lib/atendimento/horario/handler";
+import { menuDeFilasHandler } from "@/lib/atendimento/menu-filas/handler";
 import { avisoDePropostaNoWhatsAppHandler } from "@/lib/propostas/aviso-no-whatsapp.handler";
 import { avisoDeAgendamentoNoWhatsAppHandler } from "@/lib/agenda/aviso-de-agendamento.handler";
 import { cobrancaSinalHandler } from "@/lib/cobranca/sinal.handler";
@@ -97,6 +99,13 @@ export function ensureHandlersRegistered(): void {
   // e cuja falha custa um follow-up perdido. Ele também é o único handler que
   // adia a si mesmo quando o dreno está rodando dentro de uma requisição.
   registerHandler(avisoDeCasoAoSuporteHandler);
+  // Mesmo critério: a resposta de fora do horário sai por rede de terceiro, e se
+  // adia sozinha quando o dreno está dentro de uma requisição.
+  registerHandler(foraDoHorarioHandler);
+  // Logo depois, de propósito: com os dois ligados, de madrugada, o contato lê
+  // primeiro que a empresa está fechada e depois o menu (o ritmo do número adia o
+  // segundo envio em segundos).
+  registerHandler(menuDeFilasHandler);
   // Mesmo critério do de cima: sai por rede de terceiro, depois de quem só
   // escreve no banco. Consome o MESMO evento que a notificação do navegador.
   registerHandler(avisoDePropostaNoWhatsAppHandler);

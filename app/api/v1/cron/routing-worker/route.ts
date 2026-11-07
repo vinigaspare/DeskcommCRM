@@ -48,7 +48,11 @@ async function handle(req: NextRequest): Promise<Response> {
   // o erro dentro (worker.ts:88). Sem esta cláusula, o tick em que o banco não
   // respondeu ficaria idêntico, na trilha, ao tick de uma instalação sem nada a
   // fazer — o mesmo defeito que `claim_falhou` conserta no followup-flow-worker.
-  if (summary.batch_size > 0 || summary.errors.length > 0) {
+  //
+  // Conversa retida no menu de filas é reagendada a cada minuto sem mudar nada, então
+  // não conta como efeito; o menu que venceu o prazo conta.
+  const comEfeito = summary.batch_size - (summary.outcomes.held_aguardando_menu ?? 0);
+  if (comEfeito > 0 || summary.menus_vencidos > 0 || summary.errors.length > 0) {
     void audit({
       action: "routing.worker_run",
       organizationId: null,
@@ -57,6 +61,7 @@ async function handle(req: NextRequest): Promise<Response> {
         batch_size: summary.batch_size,
         outcomes: summary.outcomes,
         errors: summary.errors.length,
+        menus_vencidos: summary.menus_vencidos,
       },
       requestId,
     });

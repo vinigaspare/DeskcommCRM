@@ -40,6 +40,7 @@ const TABELAS = [
   "automation_rule_waits",
   "cliques_em_links",
   "contact_touches",
+  "conversation_queue_menus",
   "csat_surveys",
   "email_descadastros",
   "email_dominios",
@@ -96,6 +97,8 @@ function semearEmpresa(org: string, user: string, sess: string, tag: string): st
         values ('${org}', v_contact, 'https://exemplo.test/${tag}');
       insert into public.contact_touches (organization_id, contact_id, canal)
         values ('${org}', v_contact, 'manual');
+      insert into public.conversation_queue_menus (organization_id, conversation_id, service_revision, status, resolved_at)
+        values ('${org}', v_conv, 1, 'dispensado', now());
       insert into public.csat_surveys (organization_id, conversation_id, contact_id, service_revision)
         values ('${org}', v_conv, v_contact, 1);
       insert into public.email_descadastros (organization_id, email_hash, email_mascarado, motivo)

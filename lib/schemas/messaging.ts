@@ -377,6 +377,8 @@ export const listConversationsQuerySchema = z.object({
   exclude_finished: z.boolean().optional(),
   assigned_to: z.union([z.string().uuid(), z.literal("me"), z.literal("unassigned")]).optional(),
   channel_session_id: z.string().uuid().optional(),
+  /** O setor escolhido no menu de filas (`conversations.sector_id`). */
+  sector_id: z.string().uuid().optional(),
   /**
    * O MARCADOR, e agora VÁRIOS (#1274).
    *

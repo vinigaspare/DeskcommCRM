@@ -29,6 +29,7 @@ import { useParticipacoesRealtime } from "@/hooks/inbox/useParticipacoesRealtime
 import { ConversationList } from "./ConversationList";
 import { BarraDeAcoesEmLote } from "./BarraDeAcoesEmLote";
 import { InboxFilters, type InboxFiltersValue, type InboxTab } from "./InboxFilters";
+import { useSetoresDaOrg } from "@/hooks/inbox/useSetoresDaOrg";
 import { ChatThread } from "./ChatThread";
 import { Composer, type ComposerHandle } from "./Composer";
 import { ConversationHeader } from "./ConversationHeader";
@@ -316,6 +317,7 @@ export function InboxLayout({
   // tab vive na URL (?filter=); os demais filtros são estado local de sessão —
   // exceto a etiqueta, que entra UMA vez, na abertura, pela URL, e o número e o
   // "Não lidos", lembrados por organização (lib/inbox/filtros-lembrados).
+  const { data: setores } = useSetoresDaOrg();
   const [aux, setAux] = useState<Omit<InboxFiltersValue, "tab">>({
     search: "",
     onlyUnread: false,
@@ -331,6 +333,8 @@ export function InboxLayout({
       ...atual,
       channel_session_id: lembrados.channel_session_id,
       onlyUnread: lembrados.onlyUnread ?? false,
+      // O setor é da empresa: trocar de organização não leva o filtro junto.
+      sector_id: undefined,
     }));
     // O contexto acompanha o estado restaurado no PRÓXIMO render. Uma ref
     // marcada aqui liberaria o efeito de gravação com os filtros anteriores.
@@ -347,7 +351,7 @@ export function InboxLayout({
     tab,
     ...aux,
     // Uma troca de organização não leva o número anterior nem à consulta.
-    ...(orgDosFiltros !== orgId ? { channel_session_id: undefined, onlyUnread: false } : {}),
+    ...(orgDosFiltros !== orgId ? { channel_session_id: undefined, sector_id: undefined, onlyUnread: false } : {}),
   };
   const setFilterValue = useCallback(
     (next: InboxFiltersValue) => {
@@ -466,6 +470,7 @@ export function InboxLayout({
         ? filterValue.search
         : undefined,
       channel_session_id: filterValue.channel_session_id,
+      sector_id: filterValue.sector_id,
       tag: filterValue.tag,
       tagMode: filterValue.tagMode,
       unread: filterValue.onlyUnread || undefined,
@@ -477,6 +482,7 @@ export function InboxLayout({
       filterValue.assigned_to,
       filterValue.search,
       filterValue.channel_session_id,
+      filterValue.sector_id,
       filterValue.tag,
       filterValue.tagMode,
       filterValue.onlyUnread,
@@ -953,7 +959,7 @@ export function InboxLayout({
         )}
       >
         <BotaoIniciarConversa />
-        <InboxFilters value={filterValue} onChange={setFilterValue} />
+        <InboxFilters value={filterValue} onChange={setFilterValue} setores={setores} />
         {/* Nautilus: as visões salvas de quem está logado. */}
         <div className="flex justify-end px-3 pb-2">
           <VisoesSalvas
@@ -977,6 +983,7 @@ export function InboxLayout({
         )}
         <div className="min-h-0 flex-1 overflow-hidden">
           <ConversationList
+            setores={setores}
             listQuery={listQ}
             filters={filters}
             selectedId={selectedId}
