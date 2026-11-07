@@ -4216,4 +4216,9 @@ Sem prova:
 - Tema escuro nas cores: não mudou e a conta dá 0,1162, mas não foi medido na tela.
 - As specs não foram repetidas. `navegacao`, `atender-pelo-celular`, `interface-por-vinculo`, `suporte-temporario` e `agenda-kit-visual` só ficam verdes quando o E2E rodar de novo, e várias seguem desatualizadas noutros pontos.
 
-Achado em aberto: para quem só lê, numa empresa sem agente automático, a aba Fila conta a conversa e a lista vem vazia. `useAutomaticoAtivo` só consulta com `agent` ou mais, então a lista filtra por `aguardando`, e a contagem no servidor soma também `automatico` (`comandosDaFila`). A origem é do upstream.
+A aba Fila para quem só lê foi corrigida no PR #20 e provada no ar com a imagem `6c38a3f`: 11 de 11, com a conta de leitura e a de atendente. Antes, numa empresa sem agente no ar, a aba contava a conversa e a lista vinha vazia. A aba, a lista e o topo da conversa agora dizem o mesmo, sem 403 na Inbox. Registro em `evidence/achados-do-e2e/registro-fila.json` e roteiro em `prova-fila.mjs`.
+
+- `evidence/achados-do-e2e/8-fila-leitura.png`
+- `evidence/achados-do-e2e/8-fila-atendente.png`
+- `evidence/achados-do-e2e/9-conversa-leitura.png`
+- `evidence/achados-do-e2e/9-conversa-atendente.png`
