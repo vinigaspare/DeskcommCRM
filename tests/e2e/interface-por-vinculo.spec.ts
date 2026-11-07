@@ -174,6 +174,8 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     await login(guest, emails[3]!);
     await guest.goto(link);
     await guest.getByRole("button", { name: /aceitar/i }).click();
+    await guest.waitForURL("**/app/inicio");
+    await grupoNoTrilho(guest, "Clientes").click();
     await guest.waitForURL("**/app/tasks");
     await expect(grupoNoTrilho(guest, "Conversas")).toHaveCount(0);
     await expect(grupoNoTrilho(guest, "Clientes")).toHaveAttribute("href", "/app/tasks");

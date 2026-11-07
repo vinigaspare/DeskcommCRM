@@ -130,6 +130,17 @@ function blocoBloqueado(page: Page) {
 }
 
 /**
+ * Um bloco que recusa de verdade. Nautilus (Etapa 10): fora dos horários publicados
+ * o bloco vazio virou encaixe e aceita o toque; ocupado, passado e tipo sem jornada
+ * continuam recusando.
+ */
+function blocoRecusado(page: Page) {
+  return page
+    .locator('[data-testid^="bloco-"][data-livre="false"]:not([data-encaixe]):not([aria-label*="já passou"])')
+    .first();
+}
+
+/**
  * Leva a grade para a semana SEGUINTE e espera a disponibilidade dela responder.
  *
  * ⚠️ A NAVEGAÇÃO NÃO É CONVENIÊNCIA, é a condição de o caso existir. A grade
@@ -224,13 +235,14 @@ test("clicar num bloco livre abre a marcação NAQUELE horário", async ({ page 
   await page.screenshot({ path: "evidence/calendario/grade-clique-abre-no-horario.png" });
 });
 
-test("bloco fora da disponibilidade não marca — e diz por quê", async ({ page }) => {
+test("bloco que não pode marcar não marca — e diz por quê", async ({ page }) => {
   const creds = lerCreds();
   await entrar(page, creds);
-  await escolherOTipoDoSeed(page, creds.agenda!.tipo_nome);
-  await irParaASemanaIntegra(page);
+  // A grade abre no primeiro tipo, "Atendimento", que não tem jornada: é o estado em
+  // que nenhum bloco futuro aceita marcação, nem como encaixe.
+  await irParaASemanaSeguinte(page);
 
-  const bloqueado = blocoBloqueado(page);
+  const bloqueado = blocoRecusado(page);
   await expect(bloqueado).toBeAttached({ timeout: 15_000 });
 
   // Não é clicável, e isto é do elemento — não de um `onClick` que decide não
@@ -251,6 +263,24 @@ test("bloco fora da disponibilidade não marca — e diz por quê", async ({ pag
   await bloqueado.click({ force: true });
   await expect(page.getByTestId("painel-de-marcacao")).toHaveCount(0);
   await page.screenshot({ path: "evidence/calendario/grade-bloco-recusado-diz-por-que.png" });
+});
+
+test("bloco vazio fora dos horários publicados abre a marcação como encaixe", async ({ page }) => {
+  const creds = lerCreds();
+  await entrar(page, creds);
+  await escolherOTipoDoSeed(page, creds.agenda!.tipo_nome);
+  await irParaASemanaIntegra(page);
+
+  const encaixe = page.locator('[data-testid^="bloco-"][data-encaixe]').first();
+  await expect(encaixe).toBeEnabled({ timeout: 15_000 });
+  const rotulo = (await encaixe.getAttribute("aria-label"))!;
+  const hora = /Encaixar às (\d{2}:\d{2})/.exec(rotulo)?.[1];
+  expect(hora, `o bloco de encaixe não anuncia o horário: "${rotulo}"`).toBeTruthy();
+
+  await encaixe.click();
+  const painel = page.getByTestId("painel-de-marcacao");
+  await expect(painel).toHaveAttribute("data-tempo", "confirmando", { timeout: 15_000 });
+  await expect(page.getByTestId("confirmacao")).toContainText(hora!);
 });
 
 test("arrastar um card remarca — e o horário novo sobrevive ao reload", async ({ page }) => {

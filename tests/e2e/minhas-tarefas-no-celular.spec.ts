@@ -141,7 +141,7 @@ test.describe("Minhas tarefas no celular — o que o lembrete abre", () => {
     await expect(seletor).toContainText("Minhas");
     const hSeletor = await altura(seletor);
     expect(hSeletor, `"Responsável" com ${hSeletor}px de altura — alvo de dedo é 44px`).toBeGreaterThanOrEqual(44);
-    for (const nome of ["Atualizar", "Nova tarefa"]) {
+    for (const nome of ["Atualizar", "Criar tarefa"]) {
       const h = await altura(tela.getByRole("button", { name: nome, exact: true }));
       expect(h, `"${nome}" com ${h}px de altura — alvo de dedo é 44px`).toBeGreaterThanOrEqual(44);
     }

@@ -140,8 +140,8 @@ test.describe("Criar um agente pela tela", () => {
 
     // Nasceu: a tela navega para o agente criado, na aba de teste.
     await page.waitForURL(/\/app\/ai\/agents\/[0-9a-f-]{36}/, { timeout: 30_000 });
-    await expect(page.getByText(nome).first()).toBeVisible();
     await page.getByRole("tab", { name: "Configuração" }).click();
+    await expect(page.getByText(nome).first()).toBeVisible();
 
     // E as capacidades que liguei ANTES de criar sobreviveram ao nascimento —
     // é aqui que uma tela de criação costuma perder metade do formulário.
@@ -164,6 +164,9 @@ test.describe("Criar um agente pela tela", () => {
   }) => {
     await page.goto("/app/ai/agents/new");
     await expect(page.getByRole("heading", { name: /novo agent/i })).toBeVisible();
+    await preencherONegocio(page, `Agente ${Date.now()}`);
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Continuar" }).click();
 
     // ⚠️ O QUE ESTE CASO NÃO CONSEGUE MEDIR, declarado em vez de fingido: o
     // estado "instalei agora e não tenho credencial nem número". A primeira
@@ -177,11 +180,26 @@ test.describe("Criar um agente pela tela", () => {
     // O que dá para cobrar sempre: a tela exige credencial para criar e número
     // para publicar — então ela precisa dizer ONDE se consegue cada um. Sem
     // isso, quem não tem trava sem pista, e quem tem mas quer outro também.
-    const caminhos = await page.evaluate(() =>
-      [...document.querySelectorAll("a[href]")]
-        .map((a) => `${(a.textContent ?? "").trim()} -> ${a.getAttribute("href")}`)
-        .filter((t) => /credencial|conex|whatsapp|numero|número|canal/i.test(t)),
-    );
+    //
+    // Nautilus: os links moram no passo "onde atende", dentro da tela, e não mais no
+    // menu lateral, que fazia este caso passar sozinho. O da chave aparece para o
+    // provedor sem chave nenhuma, então o caso percorre os provedores até achar um.
+    const lerCaminhos = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll("main a[href]")]
+          .map((a) => `${(a.textContent ?? "").trim()} -> ${a.getAttribute("href")}`)
+          .filter((t) => /credencial|conex|whatsapp|numero|número|canal/i.test(t)),
+      );
+    let caminhos = await lerCaminhos();
+    const provedor = page.locator("#provider");
+    await provedor.click();
+    const quantosProvedores = await page.getByRole("option").count();
+    await page.keyboard.press("Escape");
+    for (let i = 0; i < quantosProvedores && caminhos.length === 0; i++) {
+      await provedor.click();
+      await page.getByRole("option").nth(i).click();
+      caminhos = await lerCaminhos();
+    }
 
     expect(
       caminhos.length,

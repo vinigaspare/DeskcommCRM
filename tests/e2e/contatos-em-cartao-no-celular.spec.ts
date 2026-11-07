@@ -111,7 +111,7 @@ test.describe("contatos em cartão no celular", () => {
     const nomeDaAna = linhaDaAna.getByRole("link", { name: ANA });
     expect((await medir(nomeDaAna)).height).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
     for (const rotulo of [
-      `Iniciar conversa com ${ANA} no Inbox`,
+      `Iniciar conversa com ${ANA} em Conversas`,
       `Editar contato ${ANA}`,
       `Excluir contato ${ANA}`,
     ]) {
@@ -123,6 +123,8 @@ test.describe("contatos em cartão no celular", () => {
 
     const caixaDaAna = linhaDaAna.getByRole("checkbox");
     const toque = await caixaDaAna.evaluate((el) => {
+      // No centro: a barra de baixo do celular cobre o que fica no pé da tela.
+      el.scrollIntoView({ block: "center" });
       const r = el.getBoundingClientRect();
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;

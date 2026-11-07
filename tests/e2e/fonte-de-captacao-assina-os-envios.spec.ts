@@ -89,6 +89,7 @@ test.describe("fonte de captação — assinatura pela tela", () => {
     try {
       await login(page, creds.users.manager!.email);
       await page.goto(`${APP_URL}/app/webhooks`);
+      await page.getByRole("tab", { name: "Receber dados" }).click();
 
       // --- cria a fonte, como o guia de instalação manda ---
       await page.getByRole("button", { name: /Nova fonte|Criar primeira fonte/ }).click();

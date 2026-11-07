@@ -181,7 +181,7 @@ async function book(page: Page, f: Fixture) {
   await expect(page.getByLabel("Conversa vinculada (opcional)")).toHaveValue(f.conversation);
   await page.keyboard.press("Escape");
   const days = await irParaASemanaSeguinte(page);
-  await page.getByRole("button", { name: /novo agendamento/i }).click();
+  await page.getByTestId("novo-agendamento").click();
   await page.getByRole("button", { name: /^Consulta Meet/ }).click();
   await escolherDiaDesenhado(page, days);
   await page.locator('[data-testid^="horario-"]').first().click();

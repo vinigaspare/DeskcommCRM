@@ -326,7 +326,7 @@ test("Inbox marca cliente/conversa; detalhe antigo confirma presença com evidê
   // Fecha o painel para navegar a grade; reabre pela mesma entrada contextual.
   await page.keyboard.press("Escape");
   const days = await irParaASemanaSeguinte(page);
-  await page.getByRole("button", { name: /novo agendamento/i }).click();
+  await page.getByTestId("novo-agendamento").click();
   await page.getByRole("button", { name: /^Consulta de presença/ }).click();
   await escolherDiaDesenhado(page, days);
   await page.locator('[data-testid^="horario-"]').first().click();
@@ -529,7 +529,7 @@ test("ir para a Agenda pelo menu apaga o cliente da conversa — \"Novo agendame
 
   await page.getByRole("link", { name: "Agenda", exact: true }).first().click();
   await expect(page).toHaveURL(/\/app\/agenda$/);
-  await page.getByRole("button", { name: /novo agendamento/i }).click();
+  await page.getByTestId("novo-agendamento").click();
   await expect(page.getByTestId("painel-de-marcacao")).toBeVisible();
   await expect(page.getByTestId("quem-sera-atendido")).toHaveValue("");
 });

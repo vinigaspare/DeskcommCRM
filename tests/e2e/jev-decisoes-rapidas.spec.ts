@@ -44,6 +44,7 @@ import {
   mensagensMedidas,
 } from "./helpers/jev";
 import { lerCreds, loginComoAdmin, type CredsE2E } from "./helpers/login-admin";
+import { abrirAvancadoDoHub } from "./helpers/secoes-recolhidas";
 
 const BASE_DO_JEV = process.env.JEV_API_BASE_URL ?? "";
 /** A chave que o dublê aceita. Não é segredo: só vale para ele. */
@@ -153,6 +154,7 @@ test.describe("Jev — decisões rápidas, pela tela", () => {
       await expect(page.getByTestId("cartao-do-jev")).toBeVisible({ timeout: 30_000 });
 
       await page.goto("/app/ai");
+      await abrirAvancadoDoHub(page);
       await page.getByRole("link", { name: /Provedores/ }).first().click();
       await page.waitForURL(/\/app\/ai\/providers/);
     });
@@ -256,6 +258,15 @@ test.describe("Jev — decisões rápidas, pela tela", () => {
       await seletorSemOJev(page);
 
       await page.goto("/app/ai/agents/new");
+      await page.locator("#name").fill("Agente do Jev");
+      await page
+        .locator('[data-passo-do-agente="negocio"]')
+        .filter({ hasText: "As instruções dele" })
+        .locator("textarea")
+        .first()
+        .fill("Você atende clientes de uma clínica e ajuda a marcar consulta.");
+      await page.getByRole("button", { name: "Continuar" }).click();
+      await page.getByRole("button", { name: "Continuar" }).click();
       await page.locator("#provider").click();
       await seletorSemOJev(page);
     });

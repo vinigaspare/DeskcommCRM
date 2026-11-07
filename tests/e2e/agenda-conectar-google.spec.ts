@@ -126,19 +126,19 @@ test.describe("conectar a agenda do Google", () => {
     // 3. E NO LUGAR DELE há explicação, com três propriedades que importam:
     const explicacao = page.getByTestId("google-nao-configurado");
     await expect(explicacao).toBeVisible();
-    //    (a) não culpa quem está lendo
-    await expect(explicacao).toContainText(/não é nada que você tenha feito/i);
+    // Nautilus (passo 1.2): a faixa ocupa uma linha, e o resto fica em "Ver detalhes".
+    await explicacao.locator("summary").click();
+    //    (a) não culpa quem está lendo: a falta é da instalação
+    await expect(explicacao).toContainText(/ainda não está disponível nesta instalação/i);
     //    (b) diz QUEM resolve
     await expect(explicacao).toContainText(/quem instalou/i);
     //    (c) diz o que continua funcionando — senão a pessoa acha que a agenda quebrou
     await expect(explicacao).toContainText(/funciona normalmente/i);
 
     // 4. E o texto NÃO despeja código: nada de nome de variável com underscore
-    //    no meio da frase para quem não programa. A exceção é o bloco `o-que-falta`,
-    //    que é deliberadamente o nome técnico da chave — quem instalou precisa dele.
+    //    no meio da frase para quem não programa.
     const corpo = await explicacao.innerText();
-    const semOBloco = corpo.replace((await page.getByTestId("o-que-falta").innerText().catch(() => "")) || "\u0000", "");
-    expect(semOBloco, `código cru na frase: ${semOBloco}`).not.toMatch(/[a-z]+_[a-z]+_[a-z]+/);
+    expect(corpo, `código cru na frase: ${corpo}`).not.toMatch(/[a-z]+_[a-z]+_[a-z]+/);
   });
 
   test.skip("conectar a agenda do Google pela tela e ver a faixa mudar", async () => {

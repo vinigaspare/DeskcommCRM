@@ -273,18 +273,17 @@ test("quem pula versões vê os avisos de TODAS elas, não só o da mais nova", 
   await page.screenshot({ path: "evidence/faixa-de-versoes.png" });
 });
 
-test("o dono vê a versão nova na sidebar e atualiza pela tela", async ({ page, request }) => {
+test("o dono vê a versão nova na tela de atualização e atualiza por ela", async ({ page, request }) => {
   const changelog =
     "## [1.1.0] — 2026-08-02\n\n**⚠️ Requer atenção**\n\nReconecte o número depois.\n\n### Adicionado\n\n- Botão de atualizar pela tela.\n";
 
   await loginWithTotp(page, creds.users.dono!.email, creds.dono_totp!.secret);
   await heartbeat(request, { latest_version: "1.1.0", changelog });
+  // A tela fica sem porta de propósito no Nautilus (decisão de 07/11/2026, ver
+  // tests/unit/navegacao-completude.test.ts): a casca não anuncia versão nova.
   await page.goto("/app/inbox");
-
-  const aviso = page.getByRole("link", { name: /nova versão/i });
-  await expect(aviso).toBeVisible();
-  await aviso.click();
-  await page.waitForURL(/\/app\/settings\/atualizacao/);
+  await expect(page.getByRole("link", { name: /nova versão/i })).toHaveCount(0);
+  await page.goto("/app/settings/atualizacao");
 
   await expect(page.getByRole("heading", { name: /versão 1\.1\.0 disponível/i })).toBeVisible();
   await expect(page.getByText(/Reconecte o número depois/)).toBeVisible();
@@ -428,11 +427,9 @@ test("quando a atualização falha, a tela nomeia a versão certa, mostra o log 
   await detalhes.click();
   await expect(page.getByText(/o app não respondeu 'ok'/)).toBeVisible();
 
-  // O aviso da sidebar só acende porque o app sabe que está rodando a 1.0.0 —
-  // se ele tivesse acreditado no "1.1.0" que o host reportou, `update_available`
-  // seria falso e o rodapé mostraria "versão 1.1.0" como instalada, que é
-  // justamente a versão que quebrou.
-  await expect(page.getByRole("link", { name: /nova versão/i })).toBeVisible();
+  // O app sabe que está rodando a 1.0.0: se tivesse acreditado no "1.1.0" que o host
+  // reportou, a tela mostraria como instalada justamente a versão que quebrou.
+  await expect(page.getByRole("region", { name: "Versão instalada" })).toContainText("1.0.0");
 
   // Saída garantida: o botão NÃO aparece (um novo pedido faria o servidor
   // responder "já estou na 1.1.0" e reportar sucesso sem trocar imagem
@@ -757,9 +754,9 @@ test("instalação à frente da versão publicada não vira tela quebrada nem al
 
   await page.goto("/app/inbox");
   await expect(page.getByRole("link", { name: /nova versão/i })).toHaveCount(0);
-  await expect(page.getByText("versão abc1234")).toBeVisible();
 
   await page.goto("/app/settings/atualizacao");
+  await expect(page.getByRole("region", { name: "Versão instalada" })).toContainText("abc1234");
   await expect(
     page.getByRole("heading", { name: /você está à frente da versão publicada/i }),
   ).toBeVisible();

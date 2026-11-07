@@ -23,6 +23,7 @@ import { moduloLigado } from "../../lib/instalacao/modulos";
 
 import { lerCreds, loginComoAdmin, loginComoDono } from "./helpers/login-admin";
 import { afirmarDonoDoServidor } from "./utils/precondicao";
+import { abrirAvancadoDosAjustes } from "./helpers/secoes-recolhidas";
 
 const EVIDENCIA = path.join(process.cwd(), "evidence", "recursos-opcionais");
 function evidencia(nome: string): string {
@@ -65,6 +66,7 @@ test("admin da empresa acha os recursos opcionais e o Ajustar leva à tela certa
 
   // Pela porta, como o usuário: o hub de Configurações.
   await page.goto("/app/settings");
+  await abrirAvancadoDosAjustes(page);
   await page.getByRole("link", { name: /Recursos opcionais/ }).first().click();
   await expect(page).toHaveURL(/\/app\/settings\/recursos$/);
 

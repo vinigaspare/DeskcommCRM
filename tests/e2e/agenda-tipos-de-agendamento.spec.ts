@@ -139,7 +139,7 @@ test("crio um tipo COM responsável, e ele passa a ser marcável na Agenda", asy
   // ── O laço: o tipo novo chega na tela de marcar ───────────────────────
   await page.goto("/app/agenda");
   await expect(page.getByTestId("tela-agenda")).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("button", { name: /novo agendamento/i }).click();
+  await page.getByTestId("novo-agendamento").click();
   await expect(page.getByTestId("tipos-de-agendamento")).toBeVisible({ timeout: 15_000 });
   await expect(
     page.getByRole("button", { name: new RegExp(`^${nome}`) }),
@@ -287,7 +287,7 @@ test("desativar tira o tipo da tela de marcar, e reativar o traz de volta", asyn
 
   // E some de onde importa: da tela de marcar.
   await page.goto("/app/agenda");
-  await page.getByRole("button", { name: /novo agendamento/i }).click();
+  await page.getByTestId("novo-agendamento").click();
   await expect(page.getByTestId("tipos-de-agendamento")).toBeVisible({ timeout: 15_000 });
   await expect(
     page.getByRole("button", { name: new RegExp(`^${nome}`) }),
@@ -314,7 +314,7 @@ test("desativar tira o tipo da tela de marcar, e reativar o traz de volta", asyn
 
   // E volta a aparecer onde importa — o mesmo lugar de onde saiu.
   await page.goto("/app/agenda");
-  await page.getByRole("button", { name: /novo agendamento/i }).click();
+  await page.getByTestId("novo-agendamento").click();
   await expect(page.getByTestId("tipos-de-agendamento")).toBeVisible({ timeout: 15_000 });
   await expect(
     page.getByRole("button", { name: new RegExp(`^${nome}`) }),
