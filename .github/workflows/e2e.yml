@@ -2758,10 +2758,13 @@ jobs:
     if: always()
     needs: [e2e-alcance, e2e-parte]
     runs-on: ubuntu-latest
-    # Nenhuma permissão: este job só lê o resultado de `needs` e escreve o
+    # Só leitura: este job lê o resultado de `needs`, faz checkout e escreve o
     # summary. Sem o bloco, o token herdaria o default do REPOSITÓRIO, que vive
-    # fora do repo e muda num clique.
-    permissions: {}
+    # fora do repo e muda num clique. Já foi `permissions: {}`, e num repositório
+    # privado o checkout sem `contents: read` recebe "Repository not found": no
+    # fork o agregador reprovava com as 8 partes verdes (run 42416672121).
+    permissions:
+      contents: read
     steps:
       - name: Falhar se qualquer parte não passou
         env:
