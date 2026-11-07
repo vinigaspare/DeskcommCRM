@@ -10,6 +10,7 @@ import { createServer } from "node:http";
 import { createClient } from "@supabase/supabase-js";
 
 import { test, expect, esperarARevelacao, type Page, type BrowserContext } from "./helpers/test";
+import { abrirMaisAcoes } from "./helpers/mais-acoes";
 
 function ambienteSintetico(appUrl: string | undefined) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -129,6 +130,7 @@ test("convite chega em Minhas, permite resposta e revogação retira o acesso se
     expect((await convidada.page.request.get(`/api/v1/conversations/${principal.id}`)).status()).toBe(404);
 
     async function convidar() {
+      await abrirMaisAcoes(gestor.page);
       await gestor.page.getByTestId("convidar-participante").click();
       await gestor.page.getByTestId("select-colega").click();
       await gestor.page.getByRole("option", { name: nomeConvidada, exact: true }).click();

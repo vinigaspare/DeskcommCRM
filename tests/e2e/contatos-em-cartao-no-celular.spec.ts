@@ -123,6 +123,8 @@ test.describe("contatos em cartão no celular", () => {
 
     const caixaDaAna = linhaDaAna.getByRole("checkbox");
     const toque = await caixaDaAna.evaluate((el) => {
+      // No centro: a barra de baixo do celular cobre o que fica no pé da tela.
+      el.scrollIntoView({ block: "center" });
       const r = el.getBoundingClientRect();
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;

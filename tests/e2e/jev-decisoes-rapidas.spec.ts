@@ -258,6 +258,15 @@ test.describe("Jev — decisões rápidas, pela tela", () => {
       await seletorSemOJev(page);
 
       await page.goto("/app/ai/agents/new");
+      await page.locator("#name").fill("Agente do Jev");
+      await page
+        .locator('[data-passo-do-agente="negocio"]')
+        .filter({ hasText: "As instruções dele" })
+        .locator("textarea")
+        .first()
+        .fill("Você atende clientes de uma clínica e ajuda a marcar consulta.");
+      await page.getByRole("button", { name: "Continuar" }).click();
+      await page.getByRole("button", { name: "Continuar" }).click();
       await page.locator("#provider").click();
       await seletorSemOJev(page);
     });

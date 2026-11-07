@@ -314,6 +314,10 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
     await page.screenshot({ path: `${evidence}/task4-historico-es.png`, fullPage: true });
     await page.getByRole("button", { name: "Reabrir", exact: true }).click();
     await expect.poll(async () => (await db.from("conversations").select("status").eq("organization_id",org).eq("id",conversation).single()).data?.status).toBe("open");
+    await expect(async () => {
+      await abrirMaisAcoes(page);
+      await expect(page.getByRole("button", { name: "Cerrar", exact: true })).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     await page.getByRole("button", { name: "Cerrar", exact: true }).click();
     await page
       .getByRole("alertdialog")
