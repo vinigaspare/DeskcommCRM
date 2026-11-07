@@ -61,6 +61,8 @@ describe("logo da marca no trilho", () => {
     expect(imagens(container)).toEqual([CLARO]);
     // sem arte do escuro, o fundo claro protege o contraste
     expect(container.querySelector("[data-marca-no-trilho]")?.className).toContain("dark:bg-white");
+    // a mesma sombra da moldura na tela de entrada, que a spec do logo mede no navegador
+    expect(container.querySelector("[data-marca-no-trilho]")?.className).toContain("dark:shadow-sm");
   });
 
   it("com arte do escuro, cada tema mostra a sua", () => {

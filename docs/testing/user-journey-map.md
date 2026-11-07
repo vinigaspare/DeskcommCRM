@@ -4241,7 +4241,7 @@ As specs de `tests/e2e` que paravam na interface antiga foram atualizadas, troca
 
 A tabela soma a última medição de cada spec. Partes 3, 4 e 7 vêm só da rodada completa, e nenhuma rodada completa foi repetida depois da segunda leva de ajustes. Antes desta entrega eram 528 aprovados, 55 falhas e 31 sem rodar.
 
-As 3 falhas são do produto e não foram consertadas aqui:
+As 3 falhas são do produto e não foram consertadas aqui (o conserto está na seção seguinte):
 
 - `invite-lifecycle` 15: em janela de 720 px, o menu Ações de um convite abre cortado, e o Playwright recusa "Revogar" por estar fora da tela. A 1400 px o caso passa, e o convite revogado é recusado. Captura em `evidence/e2e-specs-nautilus/convite-menu-cortado-em-720.png`. Na captura a página voltou ao topo com o menu aberto, mas essa causa não foi medida, nem o gesto com mouse de verdade.
 - `agenda-kit-visual` "o NÚMERO que a tela afirma": `app/vitrine-agenda/_client.tsx:89` escreve 0,119 no claro, e a tela mede 0,1026 desde que o PR #18 mudou as cores.
@@ -4262,3 +4262,17 @@ Mudanças que vão além do seletor, para quem for mesclar do upstream:
 - `logo-moldura` e `marca-logo` medem o trilho (`nav`), e a marca sem logo são as iniciais.
 
 Achados menores, sem conserto: o painel da conversa pisca por cerca de 1 s depois de Assumir na aba Fila, e a aba Teste de um agente recém-criado não mostra de qual agente se trata.
+
+## As três falhas de produto do E2E, consertadas `[P1]` (2026-11-07, fork)
+
+As três specs que o PR #21 deixou vermelhas passaram a verde, medidas na run 42413503775 do E2E do fork, numa máquina (parte 5 com as três specs na lista): 43 aprovados, nenhuma falha. O job de fachada `e2e` reprova nessa receita porque só uma parte roda, como nas medições anteriores. Nenhuma asserção mudou.
+
+Menu Ações do convite (`invite-lifecycle` 15). A hipótese de que a página voltava ao topo estava errada. O trace da run 42399585909 mostra que ela nunca saiu do topo: o Playwright clicou em y=457 com a lista de membros ainda em "Carregando…" (`/api/v1/team` levou 871 ms, os convites 463 ms). A lista chegou depois do clique e empurrou a linha, com o menu aberto, para y=780. O menu acompanhou o gatilho para baixo da dobra, e a trava de rolagem do menu impede a roda do mouse de alcançar Revogar. Reproduzido com mouse de verdade numa bancada local com os componentes reais e a resposta de membros atrasada em 1,5 s: em 1280x720, Revogar terminava em y=755, e a roda não movia a página. Sem atraso, nada acontece. Conserto: `TeamInvitesClient` espera também a consulta de membros (mesma chave, sem requisição a mais). Depois dele, na mesma bancada, o mouse rola, abre o menu e abre o diálogo de Revogar, e o clique pelo localizador, que é o gesto da spec, também passa. Teste novo em `app/app/team/_components/TeamInvitesClient.test.tsx`, que reprova com o conserto retirado. Capturas em `evidence/e2e-falhas-de-produto/`, duas do trace e duas da bancada.
+
+Outros menus abaixo da dobra. Medido na bancada: um menu num ponto baixo da página, sem nada carregando acima dele, abre para cima e fica inteiro na tela. O defeito exige uma seção que carrega sozinha acima do menu. Lidos os 19 arquivos com `DropdownMenuContent` fora de `components/ui`: o único nesse caso é o dos convites. A lista de membros é a primeira seção da página, os agentes chegam com `initialData`, o menu Exportar de Contatos fica no cabeçalho, e Inbox e funil rolam dentro de painéis próprios.
+
+Número da paleta (`agenda-kit-visual`). Medido com a própria função da spec: 0,1026 no claro e 0,1162 no escuro, com o par 6 e 7 nos dois. O texto em `app/vitrine-agenda/_client.tsx` passa a dizer 0,103 no claro, e o 0,116 do escuro já estava certo.
+
+Moldura do logo (`logo-moldura-no-tema-escuro` 1). A sombra tinha saído em `8c534bfc3`, junto com a casca antiga, e a tela de entrada seguia com ela. Por decisão do Vinicius, volta: `dark:shadow-sm` em `MarcaNoTrilho`, vigiada também em `lib/nautilus/marca-no-trilho.test.tsx`.
+
+Sem prova: o caso 15 a 720 px fica verde porque a página real não abre mais o menu antes de os membros chegarem, mas a bancada local não tinha banco, só as respostas simuladas. A prova com banco e sessão de verdade é a run acima. Suíte unitária local: 11 falhas, todas em `instalador-idioma-da-cli`, que só falha neste Mac por causa do bash 3.2. O typecheck local acusa só o módulo `n8n-workflow`, ausente do `node_modules` desta máquina.
