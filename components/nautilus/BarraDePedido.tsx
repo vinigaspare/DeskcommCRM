@@ -82,7 +82,8 @@ export function BarraDePedido() {
         size="sm"
         className="shrink-0 gap-1 text-muted-foreground"
         onClick={() => setBuscaAberta(true)}
-        aria-label={t("Procurar telas, contatos e conversas")}
+        // O atalho visível entra no nome acessível: quem navega por voz diz o que vê.
+        aria-label={`${t("Procurar telas, contatos e conversas")} ⌘K`}
         title={t("Procurar telas, contatos e conversas")}
       >
         <MagnifyingGlass size={14} aria-hidden />

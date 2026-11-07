@@ -109,6 +109,7 @@ async function ligar(org = ORG, config: unknown = CONFIG) {
 const envios: Array<{ org: string; conversa: string; chave: string; corpo: string }> = [];
 let ritmo: Awaited<ReturnType<DepsDaResposta["pacing"]["decide"]>> = { liberado: true };
 let contados = 0;
+let motivoDaRetencao: string | null = null;
 
 function deps(agora: Date, origem: "worker" | "request" = "worker"): DepsDaResposta {
   return {
@@ -132,11 +133,13 @@ function deps(agora: Date, origem: "worker" | "request" = "worker"): DepsDaRespo
       );
       const r = await pool.query(
         `insert into messages(id,organization_id,conversation_id,channel_session_id,contact_id,type,direction,status,body,sent_via,metadata)
-         values($1,$2,$3,$4,$5,'text','outbound','sent',$6,'automation',$7) on conflict(id) do nothing returning id`,
+         values($1,$2,$3,$4,$5,'text','outbound','${motivoDaRetencao ? "queued" : "sent"}',$6,'automation',$7) on conflict(id) do nothing returning id`,
         [id, e.organizationId, e.conversationId, c.rows[0].channel_session_id, c.rows[0].contact_id, e.corpo, JSON.stringify({ idempotency_key: e.chave, ...e.marca })],
       );
       if (r.rowCount) envios.push({ org: e.organizationId, conversa: e.conversationId, chave: e.chave, corpo: e.corpo });
-      return { id, status: "sent" };
+      return motivoDaRetencao
+        ? { id, status: "queued", metadata: { queued_reason: motivoDaRetencao } }
+        : { id, status: "sent" };
     },
   };
 }
@@ -182,6 +185,24 @@ describe("quando responde", () => {
     expect(linha.rows[0].sent_via).toBe("automation");
     expect(linha.rows[0].metadata[MARCA_DA_RESPOSTA]).toBe(true);
     expect(contados).toBe(1);
+  });
+
+  it("canal fora do ar: a resposta retida é retirada, e o vigia não a entrega depois", async () => {
+    await ligar();
+    const c = await cenario(MADRUGADA);
+    motivoDaRetencao = "channel_session_not_working";
+    try {
+      const desfecho = await aplicarRespostaForaDoHorario(deps(MADRUGADA), evento(ORG, c.mensagem));
+      expect(desfecho).toMatchObject({ status: "skipped", detail: "canal_fora_do_ar" });
+    } finally {
+      motivoDaRetencao = null;
+    }
+    const linha = await pool.query(
+      "select status,error_code from messages where organization_id=$1 and conversation_id=$2 and direction='outbound'",
+      [ORG, c.conversa],
+    );
+    expect(linha.rows[0]).toMatchObject({ status: "failed", error_code: "resposta_fora_do_horario_retirada" });
+    expect(contados).toBe(0);
   });
 
   it("dentro do horário não responde", async () => {

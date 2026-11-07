@@ -135,6 +135,23 @@ export async function aplicarRespostaForaDoHorario(
       corpo: config.texto,
       marca: { [MARCA_DA_RESPOSTA]: true, periodo_fechado: periodoAgora },
     });
+    // Retida porque o canal está fora do ar. O vigia do canal reenvia automação presa
+    // em `queued` quando a sessão volta, e "estamos fechados" chegaria com a empresa
+    // já aberta. O contato segue na fila do atendimento e a chave não reenvia.
+    if (enviada.status === "queued" && enviada.metadata?.queued_reason) {
+      const { error } = await deps.admin
+        .from("messages")
+        .update({
+          status: "failed",
+          error_code: "resposta_fora_do_horario_retirada",
+          error_message: "O canal estava fora do ar e a resposta não chegou a sair.",
+        })
+        .eq("organization_id", org)
+        .eq("id", enviada.id)
+        .eq("status", "queued");
+      if (error) throw new Error(error.message);
+      return { status: "skipped", detail: "canal_fora_do_ar" };
+    }
     if (["sent", "delivered", "read"].includes(enviada.status)) {
       await deps.pacing.registraEnvio(org, canal, agora);
     }
