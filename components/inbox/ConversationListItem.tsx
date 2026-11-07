@@ -271,6 +271,7 @@ export function ConversationListItem({
     exemploMarcado ||
     (mostrarAtendente && comando.quem === "humano") ||
     (mostrarCanal && rotuloCanal != null) ||
+    Boolean(nomeDoSetor) ||
     Boolean(c?.is_blocked) ||
     Boolean(c?.is_anonymized);
 
