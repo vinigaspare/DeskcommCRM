@@ -143,7 +143,7 @@ const ACTION_MIN_ROLE: Record<string, Role> = {
   "settings.write": "admin",
   "lgpd.execute_redact": "admin",
   "audit.view": "manager",
-  "ai.automatico.view": "agent",
+  "ai.automatico.view": "viewer",
   "ai.inbox.view": "agent",
   "inbox.notes.view": "agent",
   // O cartão da passagem, dentro da conversa. `agent` e não `viewer` porque é o
