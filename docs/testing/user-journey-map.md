@@ -4144,3 +4144,38 @@ reprova, depois da tentativa de limpeza. Trace e vídeo ficam desligados apenas
 nesta spec para não arquivar URLs assinadas. A limpeza é limitada aos UUIDs
 sintéticos desta execução. A coleta `--list` não é prova de UX; a aceitação
 depende do CI do candidato e da inspeção das capturas produzidas.
+
+## Horário e menu de filas no atendimento humano `[P1]` (2026-11-07, PRs #14, #15 e #16 do fork)
+
+Prova no ar no crm-teste, imagem `fe9c23f`, pelo navegador e com contas temporárias na Beta. Registro em `evidence/atendimento-horario-e-menu/registro.json`, capturas na mesma pasta e roteiro em `prova.mjs`.
+
+| Caso | Jornada | Resultado |
+|---|---|---|
+| H.1 | Os dois recursos nascem desligados, e a tela diz a quem pedir o módulo Setores | passou |
+| H.2 | Quem administra a instalação liga Setores em Administração › Sistema | passou |
+| H.3 | Horário: sem texto ou com abertura depois do fechamento, o botão trava e a tela explica | passou |
+| H.4 | Horário salvo segue igual depois de recarregar, com domingo fechado | passou |
+| H.5 | Menu: sem opção ou sem mensagem, a tela recusa | passou |
+| H.6 | Setor sem atendente fica de fora do que o cliente lê e avisa; o aviso some quando alguém entra | passou |
+| H.7 | Inbox mostra o selo do setor em conversa sem etiqueta | passou depois do #16 |
+| H.8 | Filtro por setor deixa só a conversa do setor, na tela e na rota | passou depois do #15 |
+| H.9 | Atendente recebe 403 ao gravar horário e menu | passou |
+| H.10 | 375 px sem rolagem lateral na tela de configuração | passou (375 de 375) |
+| H.11 | Os dois salvamentos entram na auditoria, e nenhuma mensagem é criada na prova | passou |
+
+Capturas, na ordem da jornada:
+
+- `evidence/atendimento-horario-e-menu/1-nasce-desligado.png`
+- `evidence/atendimento-horario-e-menu/2-painel-liga-setores.png`
+- `evidence/atendimento-horario-e-menu/3-setores-cadastrados.png`
+- `evidence/atendimento-horario-e-menu/4-horario-salvo.png`
+- `evidence/atendimento-horario-e-menu/5-menu-antes-de-salvar.png`
+- `evidence/atendimento-horario-e-menu/6-atendente-no-setor.png`
+- `evidence/atendimento-horario-e-menu/7-menu-com-atendente.png`
+- `evidence/atendimento-horario-e-menu/8-inbox-com-selo.png`
+- `evidence/atendimento-horario-e-menu/9-inbox-filtrada.png`
+- `evidence/atendimento-horario-e-menu/10-celular.png`
+
+Achados: a Inbox não mostrava selo nem filtro. Foram dois defeitos seguidos, que os testes não pegavam: `useSetoresDaOrg` lia o envelope da API como lista (#15), e o setor não contava para desenhar a faixa de selos (#16).
+
+Sem prova: a resposta e o menu chegando ao celular, a escolha do setor pelo cliente e o rodízio dentro do setor. Isso existe só nos invariantes, com provedor falso, e pede um número de teste conectado. Não há spec em `tests/e2e` para esta jornada, porque o e2e está desligado neste fork.
