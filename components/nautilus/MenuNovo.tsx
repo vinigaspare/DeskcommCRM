@@ -215,7 +215,7 @@ export function AbasDoGrupo() {
     </Link>
   );
   return (
-    <nav aria-label={`${t("Telas de")} ${t(grupo.label)}`} className="border-b border-border bg-surface">
+    <nav data-abas-do-grupo="" aria-label={`${t("Telas de")} ${t(grupo.label)}`} className="h-[45px] border-b border-border bg-surface">
       <div className="flex items-stretch gap-1 overflow-x-auto px-2 sm:px-4">
         {abas.map((d: NavDestination) => link(d.href, t(d.label), aba === d.href))}
         {grupo.hub ? link(grupo.hub.href, t(grupo.hub.label), noHub) : null}

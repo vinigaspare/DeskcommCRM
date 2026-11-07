@@ -23,12 +23,12 @@ function responder(status: number, corpo: unknown) {
   );
 }
 
-function renderizar() {
+function renderizar(moduloLigado = true) {
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={cliente}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useSetoresDaOrg(), { wrapper });
+  return renderHook(() => useSetoresDaOrg(moduloLigado), { wrapper });
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -45,7 +45,15 @@ describe("useSetoresDaOrg", () => {
     expect(result.current.data).toEqual(setores);
   });
 
-  it("módulo desligado (404) é lista vazia, sem erro na tela", async () => {
+  it("módulo desligado nem pergunta: nada de 404 no console a cada abertura", async () => {
+    responder(404, { error: { code: "not_found", message: "módulo desligado" } });
+    const { result } = renderizar(false);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fetch).not.toHaveBeenCalled();
+    expect(result.current.data).toBeUndefined();
+  });
+
+  it("desligado com a tela aberta (404) é lista vazia, sem erro na tela", async () => {
     responder(404, { error: { code: "not_found", message: "módulo desligado" } });
     const { result } = renderizar();
     await waitFor(() => expect(result.current.isSuccess).toBe(true));

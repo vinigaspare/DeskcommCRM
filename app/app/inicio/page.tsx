@@ -6,7 +6,8 @@ import type { ComponentType, ReactNode } from "react";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { traduzir } from "@/lib/i18n/dicionario";
-import { DIAS_PARA_PARADO, carregarInicio, saudacao } from "@/lib/nautilus/inicio";
+import { destinosDaInterface, homeDaInterface, interfaceRecortada } from "@/lib/navigation/interface";
+import { DIAS_PARA_PARADO, blocosDaInterface, carregarInicio, saudacao } from "@/lib/nautilus/inicio";
 import {
   ONDE_FAZER,
   PASSOS_DO_PRIMEIRO_ACESSO,
@@ -52,6 +53,15 @@ export default async function InicioPage() {
     ROLE_RANK[org.role] >= ROLE_RANK.admin ? carregarPrimeiroAcesso(supabase, org.orgId) : Promise.resolve(null),
   ]);
 
+  // O recorte de interface vale aqui também. Sem nenhum bloco para mostrar, a casa
+  // da pessoa é a primeira tela que ela alcança.
+  const plataforma = user.is_platform_admin && !user.support;
+  const blocos = blocosDaInterface(
+    interfaceRecortada(org.interface_settings),
+    destinosDaInterface(org.interface_settings, plataforma, org.role).map((x) => x.href),
+  );
+  if (blocos.size === 0 && !primeiroAcesso) redirect(homeDaInterface(org.interface_settings, plataforma, org.role));
+
   const ha = (iso: string) => {
     const min = Math.max(1, Math.round((agora.getTime() - new Date(iso).getTime()) / 60_000));
     const haTempo = (tempo: string) => t("há {tempo}").replace("{tempo}", tempo);
@@ -92,83 +102,93 @@ export default async function InicioPage() {
       {primeiroAcesso && <PrimeirosPassos feitos={primeiroAcesso} t={t} />}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Bloco
-          icone={ChatsCircle}
-          titulo={t("Esperando resposta")}
-          total={d.conversas.total}
-          falhou={d.conversas.falhou}
-          t={t}
-          vazio={t("Ninguém esperando uma pessoa da equipe agora.")}
-          rodape={{ href: "/app/inbox", rotulo: t("Abrir conversas") }}
-        >
-          {d.conversas.itens.map((c) => (
-            <Item key={c.id} href={`/app/inbox?id=${c.id}`} titulo={rotuloParaAEquipe(c.contato, t)} detalhe={ha(c.desde)} />
-          ))}
-        </Bloco>
+        {blocos.has("conversas") && (
+          <Bloco
+            icone={ChatsCircle}
+            titulo={t("Esperando resposta")}
+            total={d.conversas.total}
+            falhou={d.conversas.falhou}
+            t={t}
+            vazio={t("Ninguém esperando uma pessoa da equipe agora.")}
+            rodape={{ href: "/app/inbox", rotulo: t("Abrir conversas") }}
+          >
+            {d.conversas.itens.map((c) => (
+              <Item key={c.id} href={`/app/inbox?id=${c.id}`} titulo={rotuloParaAEquipe(c.contato, t)} detalhe={ha(c.desde)} />
+            ))}
+          </Bloco>
+        )}
 
-        <Bloco
-          icone={ListChecks}
-          titulo={t("Tarefas de hoje")}
-          total={d.tarefas.total}
-          falhou={d.tarefas.falhou}
-          t={t}
-          vazio={t("Nenhuma tarefa para hoje nem atrasada.")}
-          rodape={{ href: "/app/tasks", rotulo: d.tarefas.total ? t("Ver tarefas") : t("Criar tarefa") }}
-        >
-          {d.tarefas.itens.map((x) => (
-            <Item
-              key={x.id}
-              href="/app/tasks"
-              titulo={x.titulo}
-              detalhe={x.atrasada ? t("Atrasada") : x.prazo ? hora(x.prazo) : t("Hoje")}
-              alerta={x.atrasada}
-            />
-          ))}
-        </Bloco>
+        {blocos.has("tarefas") && (
+          <Bloco
+            icone={ListChecks}
+            titulo={t("Tarefas de hoje")}
+            total={d.tarefas.total}
+            falhou={d.tarefas.falhou}
+            t={t}
+            vazio={t("Nenhuma tarefa para hoje nem atrasada.")}
+            rodape={{ href: "/app/tasks", rotulo: d.tarefas.total ? t("Ver tarefas") : t("Criar tarefa") }}
+          >
+            {d.tarefas.itens.map((x) => (
+              <Item
+                key={x.id}
+                href="/app/tasks"
+                titulo={x.titulo}
+                detalhe={x.atrasada ? t("Atrasada") : x.prazo ? hora(x.prazo) : t("Hoje")}
+                alerta={x.atrasada}
+              />
+            ))}
+          </Bloco>
+        )}
 
-        <Bloco
-          icone={CalendarBlank}
-          titulo={t("Agenda de hoje")}
-          total={d.agenda.total}
-          falhou={d.agenda.falhou}
-          t={t}
-          vazio={t("Nenhum compromisso marcado para hoje.")}
-          rodape={{ href: "/app/agenda", rotulo: d.agenda.total ? t("Abrir agenda") : t("Marcar compromisso") }}
-        >
-          {d.agenda.itens.map((a) => (
-            <Item key={a.id} href="/app/agenda" titulo={a.titulo} detalhe={hora(a.inicio)} />
-          ))}
-        </Bloco>
+        {blocos.has("agenda") && (
+          <Bloco
+            icone={CalendarBlank}
+            titulo={t("Agenda de hoje")}
+            total={d.agenda.total}
+            falhou={d.agenda.falhou}
+            t={t}
+            vazio={t("Nenhum compromisso marcado para hoje.")}
+            rodape={{ href: "/app/agenda", rotulo: d.agenda.total ? t("Abrir agenda") : t("Marcar compromisso") }}
+          >
+            {d.agenda.itens.map((a) => (
+              <Item key={a.id} href="/app/agenda" titulo={a.titulo} detalhe={hora(a.inicio)} />
+            ))}
+          </Bloco>
+        )}
 
-        <Bloco
-          icone={Kanban}
-          titulo={t("Negócios parados")}
-          total={d.parados.total}
-          falhou={d.parados.falhou}
-          t={t}
-          vazio={`${t("Nenhum negócio parado há mais de")} ${DIAS_PARA_PARADO} ${t("dias")}.`}
-          rodape={{ href: "/app/kanban", rotulo: t("Abrir funil") }}
-        >
-          {d.parados.itens.map((l) => (
-            <Item key={l.id} href={`/app/leads/${l.id}`} titulo={l.titulo} detalhe={ha(l.desde)} alerta />
-          ))}
-        </Bloco>
+        {blocos.has("parados") && (
+          <Bloco
+            icone={Kanban}
+            titulo={t("Negócios parados")}
+            total={d.parados.total}
+            falhou={d.parados.falhou}
+            t={t}
+            vazio={`${t("Nenhum negócio parado há mais de")} ${DIAS_PARA_PARADO} ${t("dias")}.`}
+            rodape={{ href: "/app/kanban", rotulo: t("Abrir funil") }}
+          >
+            {d.parados.itens.map((l) => (
+              <Item key={l.id} href={`/app/leads/${l.id}`} titulo={l.titulo} detalhe={ha(l.desde)} alerta />
+            ))}
+          </Bloco>
+        )}
 
-        <Bloco
-          icone={Bell}
-          titulo={t("Avisos")}
-          total={d.avisos.total}
-          falhou={d.avisos.falhou}
-          t={t}
-          vazio={t("Nenhum aviso aberto.")}
-          rodape={{ href: "/app/ai/inbox", rotulo: t("Ver todos os avisos") }}
-        >
-          {d.avisos.itens.map((a) => (
-            <Item key={a.id} href="/app/ai/inbox" titulo={a.titulo} alerta={a.grave} />
-          ))}
-        </Bloco>
+        {blocos.has("avisos") && (
+          <Bloco
+            icone={Bell}
+            titulo={t("Avisos")}
+            total={d.avisos.total}
+            falhou={d.avisos.falhou}
+            t={t}
+            vazio={t("Nenhum aviso aberto.")}
+            rodape={{ href: "/app/ai/inbox", rotulo: t("Ver todos os avisos") }}
+          >
+            {d.avisos.itens.map((a) => (
+              <Item key={a.id} href="/app/ai/inbox" titulo={a.titulo} alerta={a.grave} />
+            ))}
+          </Bloco>
+        )}
 
-        <MetaDoMes ganhas={d.meta.ganhas} alvo={d.meta.alvo} falhou={d.meta.falhou} t={t} />
+        {blocos.has("meta") && <MetaDoMes ganhas={d.meta.ganhas} alvo={d.meta.alvo} falhou={d.meta.falhou} t={t} />}
       </div>
     </div>
   );

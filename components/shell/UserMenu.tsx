@@ -31,9 +31,12 @@ export function UserMenu() {
   const [isPending, startTransition] = useTransition();
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-0.5 md:gap-2">
       <SeletorDeIdioma />
-      <ThemeToggle />
+      {/* No celular o tema mora no menu do usuário: no topo não cabe tudo em 360 px. */}
+      <div className="hidden md:block">
+        <ThemeToggle />
+      </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" className="rounded-full" aria-label={`${t("Menu do usuário")}: ${initials(user.full_name, user.email)}`}>
@@ -87,6 +90,11 @@ export function UserMenu() {
               <DropdownMenuSeparator />
             </>
           )}
+          <div className="flex items-center justify-between px-2 py-1 text-sm md:hidden">
+            {t("Tema")}
+            <ThemeToggle />
+          </div>
+          <DropdownMenuSeparator className="md:hidden" />
           <DropdownMenuItem disabled={isPending} onClick={() => startTransition(async () => { await signOut(); })}>
             <SignOut size={16} className="mr-2" aria-hidden />
             {t("Sair")}

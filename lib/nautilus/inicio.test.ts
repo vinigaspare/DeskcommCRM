@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { esperandoResposta, limitesDoDia, saudacao, type ConversaCrua } from "./inicio";
+import { blocosDaInterface, esperandoResposta, limitesDoDia, saudacao, type ConversaCrua } from "./inicio";
 
 const conversa = (p: Partial<ConversaCrua>): ConversaCrua => ({
   id: "c",
@@ -40,5 +40,19 @@ describe("esperandoResposta", () => {
       conversa({ id: "fechada", status: "closed", last_inbound_at: "2026-10-31T09:30:00Z" }),
     ]);
     expect(lista.map((c) => c.id)).toEqual(["antiga", "nova"]);
+  });
+});
+
+describe("blocosDaInterface", () => {
+  it("interface completa mostra todos os blocos, sem olhar as portas", () => {
+    expect(blocosDaInterface(false, []).size).toBe(6);
+  });
+
+  it("recorte só com Produtos não deixa bloco nenhum", () => {
+    expect(blocosDaInterface(true, ["/app/products", "/app/settings/profile"]).size).toBe(0);
+  });
+
+  it("recorte com Conversas e Funis mostra o que é deles", () => {
+    expect([...blocosDaInterface(true, ["/app/inbox", "/app/kanban"])].sort()).toEqual(["conversas", "meta", "parados"]);
   });
 });

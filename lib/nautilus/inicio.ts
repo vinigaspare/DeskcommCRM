@@ -14,6 +14,30 @@ import { isoLocalComOffset } from "@/lib/tempo/agora";
 
 /** Negócio sem mexer há este tanto de dias entra em "parados". */
 export const DIAS_PARA_PARADO = 3;
+
+/** A porta de cada bloco do Início: é ela que diz se o bloco cabe na interface da pessoa. */
+export const PORTA_DO_BLOCO = {
+  conversas: "/app/inbox",
+  tarefas: "/app/tasks",
+  agenda: "/app/agenda",
+  parados: "/app/kanban",
+  avisos: "/app/ai/inbox",
+  meta: "/app/kanban",
+} as const;
+export type BlocoDoInicioId = keyof typeof PORTA_DO_BLOCO;
+
+/**
+ * Os blocos que esta pessoa vê. A interface completa mostra todos, como sempre:
+ * quem filtra por papel são as leituras com RLS. Só a interface recortada tira um
+ * bloco, e é apresentação, não autorização.
+ */
+export function blocosDaInterface(
+  recortada: boolean,
+  portasVisiveis: readonly string[],
+): ReadonlySet<BlocoDoInicioId> {
+  const ids = Object.keys(PORTA_DO_BLOCO) as BlocoDoInicioId[];
+  return new Set(recortada ? ids.filter((id) => portasVisiveis.includes(PORTA_DO_BLOCO[id])) : ids);
+}
 const LIMITE_POR_BLOCO = 5;
 
 export function limitesDoDia(agora: Date, fuso: string): { inicio: Date; fim: Date; diaIso: string } {
