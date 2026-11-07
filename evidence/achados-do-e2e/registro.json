@@ -1,0 +1,245 @@
+{
+  "inicio": "2026-11-07T16:00:23.493Z",
+  "fim": "2026-11-07T16:01:34.159Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "passos": [
+    {
+      "nome": "Inbox em computador: a página não rola",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "variável das abas em computador",
+      "esperado": "45px",
+      "medido": "45px",
+      "ok": true
+    },
+    {
+      "nome": "altura real das abas em computador",
+      "esperado": 45,
+      "medido": 45,
+      "ok": true
+    },
+    {
+      "nome": "Casos em computador: a página não rola",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "Funil em computador: a página não rola",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "Inbox em celular: a página não rola",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "variável das abas em celular",
+      "esperado": "45px",
+      "medido": "45px",
+      "ok": true
+    },
+    {
+      "nome": "altura real das abas em celular",
+      "esperado": 45,
+      "medido": 45,
+      "ok": true
+    },
+    {
+      "nome": "Casos em celular: a página não rola",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "Funil em celular: a página não rola",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "topo em 360: nada sobreposto",
+      "esperado": [],
+      "medido": [],
+      "ok": true
+    },
+    {
+      "nome": "topo em 360: nada fora da tela",
+      "esperado": [],
+      "medido": [],
+      "ok": true
+    },
+    {
+      "nome": "topo em 360: sem rolagem lateral",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "topo em 360: o menu abre a gaveta",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "topo em 360: o tema está no menu do usuário",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "topo em 390: nada sobreposto",
+      "esperado": [],
+      "medido": [],
+      "ok": true
+    },
+    {
+      "nome": "topo em 390: nada fora da tela",
+      "esperado": [],
+      "medido": [],
+      "ok": true
+    },
+    {
+      "nome": "topo em 390: sem rolagem lateral",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "topo em 390: o menu abre a gaveta",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "topo em 390: o tema está no menu do usuário",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "interface completa: os seis blocos",
+      "esperado": 6,
+      "medido": 6,
+      "ok": true
+    },
+    {
+      "nome": "recorte com Conversas e Funis: só os blocos dele",
+      "esperado": [
+        "Esperando resposta",
+        "Negócios parados",
+        "Vendas do mês"
+      ],
+      "medido": [
+        "Esperando resposta",
+        "Negócios parados",
+        "Vendas do mês"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recorte só com Produtos: a casa é Produtos",
+      "esperado": "/app/products",
+      "medido": "/app/products",
+      "ok": true
+    },
+    {
+      "nome": "recorte só com Produtos: Início leva a Produtos",
+      "esperado": "/app/products",
+      "medido": "/app/products",
+      "ok": true
+    },
+    {
+      "nome": "leitura: bloco do Copiloto",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "leitura: sem mensagem de erro",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "leitura: nenhum 403 do Copiloto",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "atendente: bloco do Copiloto",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "atendente: sem mensagem de erro",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "atendente: nenhum 403 do Copiloto",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "distância mínima entre pessoas acima de 0,10",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "inicial branca com pelo menos 4,5:1",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "módulo desligado: pedidos de setores",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "módulo desligado: nenhum 404",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "módulo ligado: pedidos de setores",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "módulo ligado: nenhum 404",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "nenhuma mensagem criada na Beta durante a prova",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    }
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "volta": {
+    "todasAsEmpresasIguais": true,
+    "modulo": "ok"
+  },
+  "restam": 0
+}

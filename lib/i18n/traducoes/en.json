@@ -7820,6 +7820,7 @@
   "Faltam N dias": "N days left",
   "O aviso sai no dia em que faltarem N dias para a data, uma vez por negócio. Para avisar DEPOIS da data, use N negativo — -60 confirma a entrega 60 dias após o casamento.": "The alert goes out on the day N days remain until the date, once per deal. To alert AFTER the date, use a negative N — -60 confirms delivery 60 days after the wedding.",
   "Este funil ainda não tem campo de data. Cadastre um em Funis → Campos personalizados para poder escolhê-lo aqui.": "This pipeline doesn't have a date field yet. Add one in Pipelines → Custom fields so you can choose it here.",
+  "Tema": "Theme",
   "Tema: light. Cmd+Shift+L para alternar.": "Theme: light. Cmd+Shift+L to switch.",
   "Tema: dark. Cmd+Shift+L para alternar.": "Theme: dark. Cmd+Shift+L to switch.",
   "Tema: system. Cmd+Shift+L para alternar.": "Theme: system. Cmd+Shift+L to switch.",
