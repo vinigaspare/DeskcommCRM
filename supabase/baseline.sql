@@ -24998,6 +24998,7 @@ as $$
     'incident.resolved',
     'lead.bulk_assigned',
     'lead.bulk_deleted',
+    'lead.bulk_moved',
     'lead.bulk_tagged',
     'lead.risk_backlog_seeded',
     'lead.updated',
@@ -73232,6 +73233,35 @@ comment on column public.crm_metas.indicador is
   '`vendas_ganhas`: vendas ganhas no mês. `agendas_por_dia_util` (Nautilus 6.8): agendas marcadas por dia útil, válida do mês gravado em diante até ser trocada.';
 
 notify pgrst, 'reload schema';
+
+-- ---- Roteamento morto pelo dreno genérico volta à fila (migration 9938) ----
+-- O reclamador de `lib/event-log/drain.ts` varria todos os tipos e matava o
+-- evento de rodízio que já estava no teto de tentativas. Só revive o que ele
+-- matou, com a conversa ainda sem dono, uma linha por conversa e sem colidir com
+-- o índice único de pedido em aberto.
+with mortos as (
+  select distinct on (e.organization_id, e.entity_id) e.id
+    from public.event_log e
+    join public.conversations c
+      on c.id = e.entity_id and c.organization_id = e.organization_id
+   where e.event_type = 'conversation.routing_requested'
+     and e.status = 'dead'
+     and e.last_error like 'tentativa não voltou%'
+     and c.assigned_to_user_id is null
+     and c.status in ('open', 'pending')
+     and not exists (
+       select 1 from public.event_log a
+        where a.organization_id = e.organization_id
+          and a.entity_id = e.entity_id
+          and a.event_type = 'conversation.routing_requested'
+          and a.status in ('pending', 'processing')
+     )
+   order by e.organization_id, e.entity_id, e.created_at desc
+)
+update public.event_log e
+   set status = 'pending', attempts = 0, last_error = null, next_attempt_at = null
+  from mortos m
+ where e.id = m.id;
 
 -- ---- tokens de uso e de implantação (migration 9924, Nautilus) ----
 --

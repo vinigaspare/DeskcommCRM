@@ -133,7 +133,11 @@ const EMISSOES_DINAMICAS: Record<string, { onde: string[]; porque: string }> = {
   },
   "lead.bulk_assigned": {
     onde: ["app/api/v1/leads/bulk/route.ts"],
-    porque: "o tipo vem de `input.action` (assign | tag | delete) antes do emit_event.",
+    porque: "o tipo vem de `input.action` (move | assign | tag | delete) antes do emit_event.",
+  },
+  "lead.bulk_moved": {
+    onde: ["app/api/v1/leads/bulk/route.ts"],
+    porque: "mesmo mapa de `input.action` no bulk de leads.",
   },
   "lead.bulk_tagged": {
     onde: ["app/api/v1/leads/bulk/route.ts"],
