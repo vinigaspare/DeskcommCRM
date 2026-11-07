@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 const canal = vi.hoisted(() => ({
   envios: 0,
   adapter: {} as Record<string, unknown>,
+  portao: null as Promise<void> | null,
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
@@ -55,6 +56,14 @@ let setor: string;
 
 function esperar(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function esperarAte(condicao: () => boolean) {
+  const limite = Date.now() + 60_000;
+  while (!condicao()) {
+    if (Date.now() > limite) throw new Error("a condição do caso não aconteceu em 60 s");
+    await esperar(5);
+  }
 }
 
 async function novaConversa() {
@@ -138,7 +147,7 @@ beforeAll(async () => {
     send: async () => {
       canal.envios += 1;
       // O provedor demora: é nesta janela que a outra rodada colide com a linha em `queued`.
-      await esperar(250);
+      await (canal.portao ?? esperar(250));
       return { externalId: `externo-${randomUUID()}` };
     },
   };
@@ -154,11 +163,23 @@ describe("a mesma chave, ao mesmo tempo, com o provedor demorando", () => {
     const m1 = await entrada(c, "oi");
     const m2 = await entrada(c, "tudo bem?");
 
-    // M1 abriu o menu e está no provedor, com `menu_sent_at` ainda nulo. É aí que M2 chega.
+    // M1 abriu o menu e está preso no provedor, com `menu_sent_at` ainda nulo. É aí que
+    // M2 chega. O portão só abre quando M2 terminou ou também chegou ao provedor: um
+    // atraso fixo não serve, porque com o banco lento M1 acaba antes e não há colisão.
+    let abrirPortao = () => {};
+    canal.portao = new Promise<void>((resolve) => {
+      abrirPortao = resolve;
+    });
     const primeira = aplicarMenuDeFilas(deps(), { organization_id: ORG, payload: { message_id: m1 } });
-    while (canal.envios === 0) await esperar(5);
-    await aplicarMenuDeFilas(deps(), { organization_id: ORG, payload: { message_id: m2 } });
-    await primeira;
+    await esperarAte(() => canal.envios === 1);
+    let segundaTerminou = false;
+    const segunda = aplicarMenuDeFilas(deps(), { organization_id: ORG, payload: { message_id: m2 } }).finally(() => {
+      segundaTerminou = true;
+    });
+    await esperarAte(() => segundaTerminou || canal.envios > 1);
+    abrirPortao();
+    canal.portao = null;
+    await Promise.all([primeira, segunda]);
 
     expect(canal.envios).toBe(1);
     const saidas = await query("select status,sent_via from messages where conversation_id=$1 and direction='outbound'", [c.conversa]);
