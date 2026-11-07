@@ -1,0 +1,81 @@
+{
+  "inicio": "2026-11-07T17:23:58.102Z",
+  "fim": "2026-11-07T17:24:25.871Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "passos": [
+    {
+      "nome": "leitura: a aba conta a conversa",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "leitura: a conversa está na lista",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "leitura: a lista não diz que está vazia",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "leitura: nenhum 403 na Inbox",
+      "esperado": [],
+      "medido": [],
+      "ok": true
+    },
+    {
+      "nome": "leitura: o topo diz que está sem responsável",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "atendente: a aba conta a conversa",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "atendente: a conversa está na lista",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "atendente: a lista não diz que está vazia",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "atendente: nenhum 403 na Inbox",
+      "esperado": [],
+      "medido": [],
+      "ok": true
+    },
+    {
+      "nome": "atendente: o topo diz que está sem responsável",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "nenhuma mensagem criada na Beta durante a prova",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    }
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "volta": {
+    "todasAsEmpresasIguais": true,
+    "modulo": "ok"
+  },
+  "restam": 0
+}
