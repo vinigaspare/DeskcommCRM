@@ -4209,12 +4209,32 @@ Capturas:
 - `evidence/achados-do-e2e/6-copiloto-leitura.png`
 - `evidence/achados-do-e2e/7-agenda.png`
 
-Sem prova:
+O que ficou sem prova aqui foi provado depois. Em 07/11/2026, no crm-teste com a imagem `c9943d2`, a prova deu 39 de 39, sem erro de JS, sem 5xx e sem conta sobrando. Registro em `evidence/achados-do-e2e/registro-faixas.json` e roteiro em `prova-faixas.mjs`:
 
-- Altura com a faixa de canal caído na tela. O E2E mediu a rolagem nesse estado, e a prova não reproduziu a faixa. A conta desconta `--faixas-de-cima` e `--abas-do-grupo` juntas, o que só foi medido com a faixa ausente.
-- Suporte somente leitura no ar. A prova usa o papel `viewer`, que é o que o suporte recebe.
-- Tema escuro nas cores: não mudou e a conta dá 0,1162, mas não foi medido na tela.
-- As specs não foram repetidas. `navegacao`, `atender-pelo-celular`, `interface-por-vinculo`, `suporte-temporario` e `agenda-kit-visual` só ficam verdes quando o E2E rodar de novo, e várias seguem desatualizadas noutros pontos.
+| Caso | Jornada | Resultado |
+|---|---|---|
+| C.9 | Com um canal caído que tem apelido e número, o aviso aparece na Inbox, nos Casos e no funil. A faixa publica a própria altura em `--faixas-de-cima` (109 px a 390 px, 37 px a 1440 px) e a página não rola. Na conversa, o campo de escrever cabe na tela | passou |
+| C.10 | O suporte somente leitura começa pela tela do administrador de plataforma (`/admin/tenants/<id>`, "Somente leitura"), e o banco registra `support_readonly`. A faixa diz "Somente leitura". O Copiloto não aparece, não mostra erro e a tela nem chama a rota. Criar contato volta 403 `forbidden` e não cria nada. Com as duas faixas juntas (86 px), a página não rola. "Sair do acompanhamento" encerra a sessão | passou |
+| C.11 | Cores da Agenda na vitrine: distância mínima 0,1026 no tema claro e 0,1162 no escuro, e contraste mínimo de 4,57:1 e 5,64:1 contra o fundo | passou |
+
+O administrador de plataforma da prova foi uma conta `@exemplo.test` criada e apagada pelo roteiro, com `mfa_required` desligado só nela.
+
+- `evidence/achados-do-e2e/10-faixa-celular-inbox.png`
+- `evidence/achados-do-e2e/10-faixa-celular-casos.png`
+- `evidence/achados-do-e2e/10-faixa-celular-funil.png`
+- `evidence/achados-do-e2e/10-faixa-celular-conversa.png`
+- `evidence/achados-do-e2e/10-faixa-computador-inbox.png`
+- `evidence/achados-do-e2e/10-faixa-computador-casos.png`
+- `evidence/achados-do-e2e/10-faixa-computador-funil.png`
+- `evidence/achados-do-e2e/10-faixa-computador-conversa.png`
+- `evidence/achados-do-e2e/11-suporte-1-admin.png`
+- `evidence/achados-do-e2e/11-suporte-2-confirmar.png`
+- `evidence/achados-do-e2e/11-suporte-3-conversa.png`
+- `evidence/achados-do-e2e/11-suporte-4-saiu.png`
+- `evidence/achados-do-e2e/12-agenda-claro.png`
+- `evidence/achados-do-e2e/12-agenda-escuro.png`
+
+As specs também foram repetidas: a rodada completa das 8 partes sobre `c9943d22f` (run 42416672121) deu 615 aprovados e nenhuma falha.
 
 A aba Fila para quem só lê foi corrigida no PR #20 e provada no ar com a imagem `6c38a3f`: 11 de 11, com a conta de leitura e a de atendente. Antes, numa empresa sem agente no ar, a aba contava a conversa e a lista vinha vazia. A aba, a lista e o topo da conversa agora dizem o mesmo, sem 403 na Inbox. Registro em `evidence/achados-do-e2e/registro-fila.json` e roteiro em `prova-fila.mjs`.
 
@@ -4267,7 +4287,7 @@ Achados menores, sem conserto: o painel da conversa pisca por cerca de 1 s depoi
 
 As três specs que o PR #21 deixou vermelhas passaram a verde, medidas na run 42413503775 do E2E do fork, numa máquina (parte 5 com as três specs na lista): 43 aprovados, nenhuma falha. O job de fachada `e2e` reprova nessa receita porque só uma parte roda, como nas medições anteriores. Nenhuma asserção mudou.
 
-Menu Ações do convite (`invite-lifecycle` 15). A hipótese de que a página voltava ao topo estava errada. O trace da run 42399585909 mostra que ela nunca saiu do topo: o Playwright clicou em y=457 com a lista de membros ainda em "Carregando…" (`/api/v1/team` levou 871 ms, os convites 463 ms). A lista chegou depois do clique e empurrou a linha, com o menu aberto, para y=780. O menu acompanhou o gatilho para baixo da dobra, e a trava de rolagem do menu impede a roda do mouse de alcançar Revogar. Reproduzido com mouse de verdade numa bancada local com os componentes reais e a resposta de membros atrasada em 1,5 s: em 1280x720, Revogar terminava em y=755, e a roda não movia a página. Sem atraso, nada acontece. Conserto: `TeamInvitesClient` espera também a consulta de membros (mesma chave, sem requisição a mais). Depois dele, na mesma bancada, o mouse rola, abre o menu e abre o diálogo de Revogar, e o clique pelo localizador, que é o gesto da spec, também passa. Teste novo em `app/app/team/_components/TeamInvitesClient.test.tsx`, que reprova com o conserto retirado. Capturas em `evidence/e2e-falhas-de-produto/`, duas do trace e duas da bancada.
+Menu Ações do convite (`invite-lifecycle` 15). A hipótese de que a página voltava ao topo estava errada. O trace da run 42399585909 mostra que ela nunca saiu do topo: o Playwright clicou em y=457 com a lista de membros ainda em "Carregando…" (`/api/v1/team` levou 871 ms, os convites 463 ms). A lista chegou depois do clique e empurrou a linha, com o menu aberto, para y=780. O menu acompanhou o gatilho para baixo da dobra, e a trava de rolagem do menu impede a roda do mouse de alcançar Revogar. Reproduzido com mouse de verdade numa bancada local com os componentes reais e a resposta de membros atrasada em 1,5 s: em 1280x720, Revogar terminava em y=755, e a roda não movia a página. Sem atraso, nada acontece. Conserto: `TeamInvitesClient` espera também a consulta de membros (mesma chave, sem requisição a mais). Depois dele, na mesma bancada, o mouse rola, abre o menu e abre o diálogo de Revogar, e o clique pelo localizador, que é o gesto da spec, também passa. Teste novo em `app/app/team/_components/TeamInvitesClient.test.tsx`, que reprova com o conserto retirado. Capturas, duas do trace e duas da bancada: `evidence/e2e-falhas-de-produto/trace-1-clique-com-membros-carregando.jpeg`, `evidence/e2e-falhas-de-produto/trace-2-membros-chegaram-e-empurraram.jpeg`, `evidence/e2e-falhas-de-produto/bancada-antes-revogar-fora-da-tela.png` e `evidence/e2e-falhas-de-produto/bancada-depois-dialogo-de-revogar.png`.
 
 Outros menus abaixo da dobra. Medido na bancada: um menu num ponto baixo da página, sem nada carregando acima dele, abre para cima e fica inteiro na tela. O defeito exige uma seção que carrega sozinha acima do menu. Lidos os 19 arquivos com `DropdownMenuContent` fora de `components/ui`: o único nesse caso é o dos convites. A lista de membros é a primeira seção da página, os agentes chegam com `initialData`, o menu Exportar de Contatos fica no cabeçalho, e Inbox e funil rolam dentro de painéis próprios.
 
