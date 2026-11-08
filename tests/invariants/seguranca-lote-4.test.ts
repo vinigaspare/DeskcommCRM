@@ -33,8 +33,8 @@ const GERENTE_A = "e4000000-1111-4000-8000-000000000007";
 
 const BASELINE = readFileSync(join(process.cwd(), "supabase", "baseline.sql"), "utf8");
 const INICIO_DO_BLOCO =
-  "-- ---- pendências da auditoria: agência, segredos e rastro da IA (migration 9940) ----";
-const FIM_DO_BLOCO = "-- ---- fim: pendências da auditoria (migration 9940) ----";
+  "-- ---- pendências da auditoria: segredos e rastro da IA (migration 9940) ----";
+const FIM_DO_BLOCO = "-- ---- fim: pendências da auditoria, segredos e rastro (migration 9940) ----";
 
 function blocoDoBaseline(): string {
   const i = BASELINE.lastIndexOf(INICIO_DO_BLOCO);
