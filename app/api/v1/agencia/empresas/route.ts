@@ -99,7 +99,9 @@ export async function POST(req: NextRequest) {
     if (error) {
       const recusa: Resultado = /modelo_invalido/.test(error.message ?? "")
         ? { status: 422, code: "modelo_invalido", message: t("Esse modelo não é desta agência.") }
-        : /agencia_required/.test(error.message ?? "")
+        : /modelo_sem_acesso/.test(error.message ?? "")
+          ? { status: 403, code: "modelo_sem_acesso", message: t("Você não tem acesso a essa empresa. Entre nela pelo painel ou escolha outro modelo.") }
+          : /agencia_required/.test(error.message ?? "")
           ? { status: 403, code: "agencia_required", message: t("Só quem administra a agência cria empresas por ela.") }
           : { status: 500, code: "internal_error", message: t("Não foi possível criar a empresa.") };
       return { resposta: recusa, status: recusa.status };

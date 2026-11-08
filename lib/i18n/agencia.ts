@@ -86,8 +86,8 @@ export const TEXTOS_AGENCIA = {
   },
   "Remover a agência": { es: "Quitar la agencia" },
   "Remover a agência?": { es: "¿Quitar la agencia?" },
-  "As pessoas da agência perdem o acesso a esta empresa agora. Para ter a agência de volta, ela precisa ser convidada pela Equipe.": {
-    es: "Las personas de la agencia pierden el acceso a esta empresa ahora. Para tener la agencia de vuelta, hay que invitarla desde Equipo.",
+  "As pessoas da agência perdem o acesso a esta empresa agora, e os tokens de integração e os convites pendentes que elas criaram deixam de valer. Para ter a agência de volta, ela precisa ser convidada pela Equipe.": {
+    es: "Las personas de la agencia pierden el acceso a esta empresa ahora, y los tokens de integración y las invitaciones pendientes que crearon dejan de valer. Para tener la agencia de vuelta, hay que invitarla desde Equipo.",
   },
   "Você está aqui pela agência. Só o dono da empresa pode removê-la.": {
     es: "Estás aquí por la agencia. Solo el dueño de la empresa puede quitarla.",
@@ -107,6 +107,9 @@ export const TEXTOS_AGENCIA = {
   "Só quem administra a agência cria empresas por ela.": { es: "Solo quien administra la agencia crea empresas por ella." },
   "Confira o nome da empresa, o modelo e o e-mail do dono.": { es: "Revisa el nombre de la empresa, el modelo y el correo del dueño." },
   "Esse modelo não é desta agência.": { es: "Ese modelo no es de esta agencia." },
+  "Você não tem acesso a essa empresa. Entre nela pelo painel ou escolha outro modelo.": {
+    es: "No tienes acceso a esa empresa. Entra en ella desde el panel o elige otro modelo.",
+  },
   "A cópia do modelo falhou e a empresa nova foi desfeita. Tente de novo.": {
     es: "La copia del modelo falló y la empresa nueva se deshizo. Inténtalo de nuevo.",
   },

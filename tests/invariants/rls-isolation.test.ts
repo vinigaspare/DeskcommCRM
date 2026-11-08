@@ -868,13 +868,11 @@ export const TABLES = [
   // só a função `fn_automation_rodizio_atribuir`, com service_role, grava. Esse
   // segundo eixo é medido em rodizio-da-acao-atribuir.test.ts.
   "automation_rodizio_atribuicoes",
-  // migration 0721 (#2869) — o traço do turno do agente: o que aconteceu numa
-  // execução (ferramentas chamadas, skills ativadas, custo, erro). Vazar a linha
-  // entrega ao vizinho o texto do erro e os ids das fontes de conhecimento do
-  // outro. A LEITURA é org-scoped sem gate de papel (o `agent` semeado é
-  // controle positivo legítimo: quem investiga o turno é a equipe); a ESCRITA é
-  // só do motor, e `authenticated` tem só `select` (o molde da 0692).
-  "agent_turn_traces",
+  // ⚠️ `agent_turn_traces` (migration 0721) saiu desta lista na 9940, de
+  // propósito: a leitura passou a exigir `manager`, como a rota que mostra o
+  // traço, e o usuário semeado aqui é `agent` — o controle positivo falharia por
+  // ACERTO. O isolamento entre duas empresas e o gate de papel dela são medidos em
+  // `tests/invariants/seguranca-lote-4.test.ts`, com gerente nas duas.
   // migration 0730 (#3025, fatia 1) — a meta mensal da empresa por indicador.
   // Vazar a linha entrega ao vizinho o alvo que a outra empresa combinou com o
   // time e o percentual que ela persegue: é o número pelo qual o dono cobra o

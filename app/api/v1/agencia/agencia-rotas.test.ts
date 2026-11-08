@@ -98,7 +98,28 @@ describe("POST /api/v1/agencia/remover", () => {
     expect(r.status).toBe(200);
     expect(rpc).toHaveBeenCalledWith("fn_empresa_remover_agencia", { p_actor: USER, p_empresa: AGENCIA });
     expect(audit).toHaveBeenCalledWith(expect.objectContaining({ action: "agencia.removida" }));
-    expect((await r.json()).data).toEqual({ agencia_removida: true, vinculos_encerrados: 2 });
+    expect((await r.json()).data).toEqual({
+      agencia_removida: true,
+      vinculos_encerrados: 2,
+      tokens_revogados: 0,
+      convites_revogados: 0,
+    });
+  });
+
+  it("tokens e convites revogados pela remoção aparecem na resposta e no rastro", async () => {
+    rpc.mockResolvedValue({
+      data: { agencia_id: AGENCIA, vinculos_encerrados: 1, tokens_revogados: 2, convites_revogados: 1 },
+      error: null,
+    });
+    const r = await remover();
+    expect(r.status).toBe(200);
+    expect((await r.json()).data).toMatchObject({ tokens_revogados: 2, convites_revogados: 1 });
+    expect(audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "agencia.removida",
+        metadata: expect.objectContaining({ tokens_revogados: 2, convites_revogados: 1 }),
+      }),
+    );
   });
 
   it("quem está pela agência não remove: 403 com o motivo", async () => {
