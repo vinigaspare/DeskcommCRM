@@ -8,9 +8,10 @@
  * contexto da própria linha e grava só se o texto cifrado ainda for o lido (outra
  * gravação no meio vence, e a linha fica para a próxima passada).
  *
- * Roda no worker, uma vez por partida, em segundo plano. Nunca lança: linha que
- * não abre (chave da instalação trocada, coluna corrompida) é contada e deixada
- * como está, porque apagar segredo alheio seria pior que não recifrar.
+ * Roda no worker, uma vez por partida, em segundo plano, depois de `RECIFRAR_APOS_MS`
+ * de pé. Linha que não abre (chave da instalação trocada, coluna corrompida) é
+ * contada e deixada como está, porque apagar segredo alheio seria pior que não
+ * recifrar.
  */
 import type pg from "pg";
 
@@ -80,6 +81,13 @@ const CLASSES: readonly ClasseDeSegredo[] = [
 ];
 
 const LOTE = 200;
+
+/**
+ * Quanto o worker espera de pé antes de recifrar. Três horas: a vigília do
+ * `hostgator-setup-kit/agent.sh` volta a imagem sozinha nas duas horas seguintes à
+ * atualização, e a imagem anterior não abre o formato novo.
+ */
+export const RECIFRAR_APOS_MS = 3 * 60 * 60 * 1000;
 
 export interface ResultadoDaRecifragem {
   recifrados: number;

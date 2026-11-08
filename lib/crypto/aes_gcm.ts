@@ -61,7 +61,7 @@ function getKey(): Buffer {
 
 function dadoAssociado(c: ContextoDoSegredo): Buffer {
   if (!c.linha) throw new Error("contexto do segredo sem linha");
-  return Buffer.from(`deskcomm/segredo/v2|${c.proposito}|${c.organizacao ?? "-"}|${c.linha}`, "utf8");
+  return Buffer.from(`segredo/v2|${c.proposito}|${c.organizacao ?? "-"}|${c.linha}`, "utf8");
 }
 
 /** O texto cifrado ainda está no formato antigo, sem amarra à linha. */
