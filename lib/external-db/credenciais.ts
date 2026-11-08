@@ -11,7 +11,13 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { bufToBytea, byteaToBuffer, decryptKey, encryptKey } from "@/lib/crypto/aes_gcm";
+import {
+  bufToBytea,
+  byteaToBuffer,
+  decryptKey,
+  encryptKey,
+  type ContextoDoSegredo,
+} from "@/lib/crypto/aes_gcm";
 import { logger } from "@/lib/logger";
 
 import { LIMITE_FILTROS, LIMITE_LINHAS, LIMITE_RESPOSTA_BYTES } from "./limites";
@@ -25,16 +31,28 @@ function limiteOuPadrao(valor: number | null, padrao: number): number {
 }
 
 /**
+ * A senha só abre na linha da conexão: o dado associado da cifra é a organização
+ * e o `id` dela.
+ */
+function contextoDaSenhaDoBancoExterno(organizationId: string, connectionId: string): ContextoDoSegredo {
+  return { proposito: "external_db_connections.password", organizacao: organizationId, linha: connectionId };
+}
+
+/**
  * Cifra a senha para gravação. As três colunas seguem `ai_provider_credentials`
- * (AES-256-GCM). O chamador descarta o plaintext logo depois do INSERT/UPDATE;
+ * (AES-256-GCM), amarradas à linha. O chamador descarta o plaintext logo depois do INSERT/UPDATE;
  * ele nunca é logado nem devolvido.
  */
-export function cifrarSenha(senha: string): {
+export function cifrarSenha(
+  senha: string,
+  organizationId: string,
+  connectionId: string,
+): {
   password_encrypted: string;
   password_iv: string;
   password_tag: string;
 } {
-  const e = encryptKey(senha);
+  const e = encryptKey(senha, contextoDaSenhaDoBancoExterno(organizationId, connectionId));
   return {
     password_encrypted: bufToBytea(e.ciphertext),
     password_iv: bufToBytea(e.iv),
@@ -126,7 +144,7 @@ export async function carregarConexao(
       ciphertext: byteaToBuffer(data.password_encrypted),
       iv: byteaToBuffer(data.password_iv),
       tag: byteaToBuffer(data.password_tag),
-    });
+    }, contextoDaSenhaDoBancoExterno(data.organization_id, data.id));
   } catch {
     // Não loga o erro do decrypt com detalhe que possa conter material da chave.
     // Cifra indisponível é problema de INSTALAÇÃO (falta AI_CRED_AES_KEY), e a

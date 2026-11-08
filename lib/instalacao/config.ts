@@ -32,7 +32,13 @@
  * alguém corrigiria o que quebrou. Falha fechada na AÇÃO (não grava sem cifra),
  * aberta na INFORMAÇÃO (a tela abre e diz o que falta).
  */
-import { byteaToBuffer, bufToBytea, decryptKey, encryptKey } from "@/lib/crypto/aes_gcm";
+import {
+  byteaToBuffer,
+  bufToBytea,
+  decryptKey,
+  encryptKey,
+  type ContextoDoSegredo,
+} from "@/lib/crypto/aes_gcm";
 import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -104,6 +110,11 @@ function aviso(chave: string, o_que: string, erro: unknown) {
  * chave" têm o mesmo remédio — repor a chave certa —, e nenhum dos dois pode
  * derrubar a tela que mostra o problema.
  */
+/** O segredo da instalação só abre na linha da própria chave de configuração. */
+function contextoDaInstalacao(chave: string): ContextoDoSegredo {
+  return { proposito: "platform_config.valor", organizacao: null, linha: chave };
+}
+
 function abrirEnvelope(linha: LinhaCrua): string | null {
   if (!linha.ciphertext || !linha.iv || !linha.tag) return null;
   try {
@@ -111,7 +122,7 @@ function abrirEnvelope(linha: LinhaCrua): string | null {
       ciphertext: byteaToBuffer(linha.ciphertext),
       iv: byteaToBuffer(linha.iv),
       tag: byteaToBuffer(linha.tag),
-    });
+    }, contextoDaInstalacao(linha.chave));
   } catch (erro) {
     aviso(linha.chave, "o segredo guardado não abriu", erro);
     return null;
@@ -210,7 +221,7 @@ export async function gravarPelaTela(
 
   if (opcoes.ehSegredo) {
     try {
-      const envelope = encryptKey(valor);
+      const envelope = encryptKey(valor, contextoDaInstalacao(chave));
       linha.ciphertext = bufToBytea(envelope.ciphertext);
       linha.iv = bufToBytea(envelope.iv);
       linha.tag = bufToBytea(envelope.tag);

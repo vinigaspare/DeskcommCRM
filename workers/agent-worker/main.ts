@@ -109,6 +109,7 @@ import {
   type CacheAlertKnobs,
 } from "@/lib/agent-engine/obs/metrics";
 import { rodarLoopDaFila } from "@/lib/agent-engine/queue/loop";
+import { recifrarSegredosLegados } from "@/lib/crypto/recifrar-legados";
 import { createHealthzServer } from "./healthz";
 import { desligarNoPrazo } from "./desligamento-no-prazo";
 import {
@@ -239,6 +240,15 @@ export async function startWorker(
   // do turno responderiam com o piso do `.env`, não com a escolha da tela.
   // Nunca lança: sem leitura boa, vale o piso — o comportamento de antes.
   await carregarComportamentoPorPool(pool, pisoDoComportamentoDoMotor(env));
+
+  // Segredo no formato antigo, sem amarra à linha, é recifrado uma vez por partida,
+  // em segundo plano: a fila não espera por isso, e falhar aqui não derruba nada.
+  void recifrarSegredosLegados(pool)
+    .then((r) => {
+      if (r.recifrados + r.naoAbriram + r.mudaramNoMeio > 0) log.info("segredos antigos recifrados", { ...r });
+      if (r.naoAbriram > 0) log.warn("segredos antigos que não abriram ficaram como estavam", { ...r });
+    })
+    .catch((err: unknown) => log.error("recifragem de segredos antigos falhou", { error: errMsg(err) }));
 
   const server = createHealthzServer(pool, log, env.METRICS_WINDOW_MS);
   await new Promise<void>((resolve, reject) => {

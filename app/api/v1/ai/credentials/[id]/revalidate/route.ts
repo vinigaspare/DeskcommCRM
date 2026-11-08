@@ -13,6 +13,7 @@ import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { byteaToBuffer, decryptKey } from "@/lib/crypto/aes_gcm";
+import { contextoDaCredencialDeIa } from "@/lib/crypto/contexto-do-segredo";
 import { validateProviderKey } from "@/lib/ai/provider-validators";
 import { lerBaseUrlDaCredencial } from "@/lib/ai/credenciais/guardar";
 import { renovarComTravaDeBanco } from "@/lib/ai/credenciais/login-codex";
@@ -123,7 +124,7 @@ export async function POST(
       ciphertext: byteaToBuffer(row.api_key_encrypted),
       iv: byteaToBuffer(row.api_key_iv),
       tag: byteaToBuffer(row.api_key_tag),
-    });
+    }, contextoDaCredencialDeIa(row.organization_id, row.id));
   } catch (err) {
     logger.error("[ai.credentials] decifragem falhou durante a revalidação", {
       credentialId: id,

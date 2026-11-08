@@ -19,7 +19,8 @@ import { PATCH } from "@/app/api/v1/ai/credentials/[id]/route";
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { audit } from "@/lib/audit";
-import { decryptKey, byteaToBuffer } from "@/lib/crypto/aes_gcm";
+import { byteaToBuffer, decryptKey } from "@/lib/crypto/aes_gcm";
+import { contextoDaCredencialDeIa } from "@/lib/crypto/contexto-do-segredo";
 
 vi.mock("@/lib/auth/require-role", () => ({ requireRole: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
@@ -141,7 +142,7 @@ describe("PATCH /api/v1/ai/credentials/:id", () => {
       ciphertext: byteaToBuffer(patch.api_key_encrypted),
       iv: byteaToBuffer(patch.api_key_iv),
       tag: byteaToBuffer(patch.api_key_tag),
-    });
+    }, contextoDaCredencialDeIa(org, id));
     expect(decifrada).toBe(CHAVE_NOVA);
 
     expect(audit).toHaveBeenCalledWith(

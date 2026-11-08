@@ -8,13 +8,30 @@
  *
  * Plaintext NUNCA deve ser logado, persistido ou retornado em response — apenas
  * o `last4` é exposto via view `ai_provider_credentials_safe`.
+ *
+ * Todo segredo cifrado aqui é amarrado à linha onde mora (auditoria de 04/11/2026):
+ * o `ContextoDoSegredo` vira dado associado do GCM, e o texto cifrado só abre na
+ * mesma tabela, coluna, organização e linha. Sem isso, a chave da instalação é uma
+ * só, e quem consegue mover bytes no banco (a chave de serviço basta) leva a senha
+ * do banco externo para a própria credencial de IA e pede para o servidor usá-la.
+ *
+ * O formato amarrado usa IV de 16 bytes; o antigo, sem dado associado, tem 12. O
+ * antigo ainda abre, para quem atualiza não perder o que já guardou, e
+ * `recifrar-legados.ts` o converte na primeira passada do worker.
  */
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 import { env } from "@/lib/env";
 
+import type { ContextoDoSegredo } from "./contexto-do-segredo";
+
+export type { ContextoDoSegredo, PropositoDoSegredo } from "./contexto-do-segredo";
+
 const KEY_LENGTH_BYTES = 32;
-const IV_LENGTH_BYTES = 12;
+/** IV do formato antigo, sem dado associado. Só abre, nunca é gravado. */
+const IV_LEGADO_BYTES = 12;
+/** IV do formato amarrado à linha. O tamanho é o que distingue os dois formatos. */
+const IV_LENGTH_BYTES = 16;
 const TAG_LENGTH_BYTES = 16;
 
 let cachedKey: Buffer | null = null;
@@ -42,6 +59,16 @@ function getKey(): Buffer {
   return buf;
 }
 
+function dadoAssociado(c: ContextoDoSegredo): Buffer {
+  if (!c.linha) throw new Error("contexto do segredo sem linha");
+  return Buffer.from(`deskcomm/segredo/v2|${c.proposito}|${c.organizacao ?? "-"}|${c.linha}`, "utf8");
+}
+
+/** O texto cifrado ainda está no formato antigo, sem amarra à linha. */
+export function ehCifraLegada(iv: Buffer): boolean {
+  return iv.length === IV_LEGADO_BYTES;
+}
+
 export interface EncryptedSecret {
   ciphertext: Buffer;
   iv: Buffer;
@@ -50,13 +77,15 @@ export interface EncryptedSecret {
   last4: string;
 }
 
-export function encryptKey(plaintext: string): EncryptedSecret {
+export function encryptKey(plaintext: string, contexto: ContextoDoSegredo): EncryptedSecret {
   if (!plaintext || typeof plaintext !== "string") {
     throw new Error("plaintext inválido pra encryptKey()");
   }
+  const aad = dadoAssociado(contexto);
   const key = getKey();
   const iv = randomBytes(IV_LENGTH_BYTES);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
+  cipher.setAAD(aad);
   const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
   if (tag.length !== TAG_LENGTH_BYTES) {
@@ -66,14 +95,23 @@ export function encryptKey(plaintext: string): EncryptedSecret {
   return { ciphertext, iv, tag, last4 };
 }
 
-export function decryptKey(input: {
-  ciphertext: Buffer;
-  iv: Buffer;
-  tag: Buffer;
-}): string {
+export function decryptKey(
+  input: {
+    ciphertext: Buffer;
+    iv: Buffer;
+    tag: Buffer;
+  },
+  contexto: ContextoDoSegredo,
+): string {
   const { ciphertext, iv, tag } = input;
+  const aad = dadoAssociado(contexto);
+  if (iv.length !== IV_LENGTH_BYTES && iv.length !== IV_LEGADO_BYTES) {
+    throw new Error(`iv com tamanho inesperado: ${iv.length}`);
+  }
   const key = getKey();
   const decipher = createDecipheriv("aes-256-gcm", key, iv);
+  // O formato antigo não tem dado associado; o novo só abre com o da mesma linha.
+  if (iv.length === IV_LENGTH_BYTES) decipher.setAAD(aad);
   decipher.setAuthTag(tag);
   const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
   return plaintext.toString("utf8");

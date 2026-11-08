@@ -88,6 +88,7 @@
  * provedor (`PUT /api/v1/ai/knowledge/provedor`) refaz a base inteira.
  */
 import { byteaToBuffer, decryptKey } from "@/lib/crypto/aes_gcm";
+import { contextoDaCredencialDeIa } from "@/lib/crypto/contexto-do-segredo";
 import { OPENROUTER_BASE_URL } from "@/lib/ai/gateway";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
@@ -417,7 +418,7 @@ async function decifrarCredencial(
     const admin = createAdminClient();
     const { data } = await admin
       .from("ai_provider_credentials")
-      .select("provider, label, api_key_encrypted, api_key_iv, api_key_tag")
+      .select("id, provider, label, api_key_encrypted, api_key_iv, api_key_tag")
       .eq("id", credentialId)
       .eq("organization_id", organizationId)
       .eq("is_active", true)
@@ -429,7 +430,7 @@ async function decifrarCredencial(
         ciphertext: byteaToBuffer(data.api_key_encrypted),
         iv: byteaToBuffer(data.api_key_iv),
         tag: byteaToBuffer(data.api_key_tag),
-      }),
+      }, contextoDaCredencialDeIa(organizationId, credentialId)),
       rotulo: String((data as { label?: string }).label ?? ""),
       provedor: data.provider,
     };
@@ -483,7 +484,7 @@ async function credencialDaOrganizacao(
         ciphertext: byteaToBuffer(primeira.api_key_encrypted),
         iv: byteaToBuffer(primeira.api_key_iv),
         tag: byteaToBuffer(primeira.api_key_tag),
-      }),
+      }, contextoDaCredencialDeIa(organizationId, primeira.id)),
       rotulo: primeira.label,
       quantas: linhas.length,
       provedor,

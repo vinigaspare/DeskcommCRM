@@ -499,8 +499,10 @@ resend_da_instalacao() {
     from public.platform_config where chave in ('RESEND_API_KEY','RESEND_FROM_EMAIL')" 2>/dev/null)" || linhas=""
   while IFS="$sep" read -r chave eh valor ct iv tag; do
     if [ "$eh" = t ]; then
-      valor="$(printf '%s %s %s' "$ct" "$iv" "$tag" | (cd "${PROJECT_DIR:-$PWD}" && dc exec -T app node -e \
-        "const [c,i,t]=require('fs').readFileSync(0,'utf8').trim().split(' ').map(h=>Buffer.from(h,'hex'));const d=require('crypto').createDecipheriv('aes-256-gcm',Buffer.from(process.env.AI_CRED_AES_KEY||'','base64'),i);d.setAuthTag(t);process.stdout.write(Buffer.concat([d.update(c),d.final()]).toString('utf8'))") 2>/dev/null)" || valor=""
+      # IV de 16 bytes = envelope amarrado à linha (lib/crypto/aes_gcm.ts): o dado
+      # associado é o nome da chave. IV de 12 = formato antigo, sem ele.
+      valor="$(printf '%s %s %s %s' "$ct" "$iv" "$tag" "$chave" | (cd "${PROJECT_DIR:-$PWD}" && dc exec -T app node -e \
+        "const [c,i,t,k]=require('fs').readFileSync(0,'utf8').trim().split(' ');const [cb,ib,tb]=[c,i,t].map(h=>Buffer.from(h,'hex'));const d=require('crypto').createDecipheriv('aes-256-gcm',Buffer.from(process.env.AI_CRED_AES_KEY||'','base64'),ib);if(ib.length===16)d.setAAD(Buffer.from('deskcomm/segredo/v2|platform_config.valor|-|'+k,'utf8'));d.setAuthTag(tb);process.stdout.write(Buffer.concat([d.update(cb),d.final()]).toString('utf8'))") 2>/dev/null)" || valor=""
     fi
     case "$chave" in
       RESEND_API_KEY) api="$valor" ;;

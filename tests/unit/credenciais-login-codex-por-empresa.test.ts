@@ -43,6 +43,7 @@ import { CredentialUnavailableError, loadCredential } from "@/lib/ai/credentials
 import { PROVEDOR_POR_ASSINATURA } from "@/lib/ai/pontos/provedores";
 import { resolveOrgLlmConfig } from "@/lib/agent-engine/edge/llm/credentials";
 import { bufToBytea, encryptKey } from "@/lib/crypto/aes_gcm";
+import { contextoDaCredencialDeIa } from "@/lib/crypto/contexto-do-segredo";
 import { validateProviderKey } from "@/lib/ai/provider-validators";
 import type { TokensDoCodex } from "@/lib/ai/pontos/pkce-da-assinatura";
 
@@ -203,9 +204,9 @@ describe("nenhum leitor genérico usa o JSON dos tokens como chave (item 9)", ()
       label: "Assinatura do Codex (ChatGPT)",
       is_active: true,
       validated_at: new Date().toISOString(),
-      api_key_encrypted: bufToBytea(encryptKey(JSON.stringify(tokens)).ciphertext),
-      api_key_iv: bufToBytea(encryptKey(JSON.stringify(tokens)).iv),
-      api_key_tag: bufToBytea(encryptKey(JSON.stringify(tokens)).tag),
+      api_key_encrypted: bufToBytea(encryptKey(JSON.stringify(tokens), contextoDaCredencialDeIa(org, credId)).ciphertext),
+      api_key_iv: bufToBytea(encryptKey(JSON.stringify(tokens), contextoDaCredencialDeIa(org, credId)).iv),
+      api_key_tag: bufToBytea(encryptKey(JSON.stringify(tokens), contextoDaCredencialDeIa(org, credId)).tag),
     };
     estado.fake = fake;
     await expect(loadCredential(credId, org)).rejects.toBeInstanceOf(CredentialUnavailableError);
@@ -255,7 +256,7 @@ describe("nenhum leitor genérico usa o JSON dos tokens como chave (item 9)", ()
 
 describe("a trava de renovação está NO BANCO (item 8)", () => {
   function linhaCifrada() {
-    const c = encryptKey(JSON.stringify(tokens));
+    const c = encryptKey(JSON.stringify(tokens), contextoDaCredencialDeIa(org, credId));
     return {
       id: credId,
       organization_id: org,
@@ -350,7 +351,7 @@ describe("a trava de renovação está NO BANCO (item 8)", () => {
 
 describe("lerLoginCodex: o módulo desligado cala a leitura", () => {
   function linhaValida() {
-    const c = encryptKey(JSON.stringify(tokens));
+    const c = encryptKey(JSON.stringify(tokens), contextoDaCredencialDeIa(org, credId));
     return {
       id: credId,
       organization_id: org,

@@ -18,8 +18,11 @@
  * porque a rota responde JSON com `requestId` e a Server Action responde para
  * uma tela em português.
  */
+import { randomUUID } from "node:crypto";
+
 import { audit } from "@/lib/audit";
 import { bufToBytea, encryptKey } from "@/lib/crypto/aes_gcm";
+import { contextoDaCredencialDeIa } from "@/lib/crypto/contexto-do-segredo";
 import { PROVEDOR_POR_ASSINATURA, type ProvedorComChave } from "@/lib/ai/pontos/provedores";
 import { validateProviderKey } from "@/lib/ai/provider-validators";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -81,8 +84,8 @@ export interface PedidoDeGuardar {
  * diferentes (ou, pior, um caminho que gravasse plaintext) divergiria em
  * silêncio, e o ajuste que divergisse seria o de segurança.
  */
-function colunasCifradas(apiKey: string, provider: ProvedorComChave) {
-  const encrypted = encryptKey(apiKey);
+function colunasCifradas(apiKey: string, provider: ProvedorComChave, orgId: string, id: string) {
+  const encrypted = encryptKey(apiKey, contextoDaCredencialDeIa(orgId, id));
   const last4 = provider === PROVEDOR_POR_ASSINATURA ? ultimo4DoLogin(apiKey) : encrypted.last4;
   return {
     api_key_encrypted: bufToBytea(encrypted.ciphertext),
@@ -141,9 +144,11 @@ export async function guardarCredencialDoLogin(
 }
 
 async function inserirCredencial(p: PedidoDeGuardar): Promise<ResultadoDeGuardar> {
+  // O id nasce aqui, e não no banco: a cifra é amarrada à linha e precisa dele antes.
+  const id = randomUUID();
   let cifrada: ReturnType<typeof colunasCifradas>;
   try {
-    cifrada = colunasCifradas(p.apiKey, p.provider);
+    cifrada = colunasCifradas(p.apiKey, p.provider, p.orgId, id);
   } catch (err) {
     // Sem `console.error` com a chave por perto: o que interessa é que falhou.
     return { ok: false, motivo: "cifragem", detalhe: err instanceof Error ? err.message : undefined };
@@ -152,6 +157,7 @@ async function inserirCredencial(p: PedidoDeGuardar): Promise<ResultadoDeGuardar
   const { data: created, error } = await p.admin
     .from("ai_provider_credentials")
     .insert({
+      id,
       organization_id: p.orgId,
       provider: p.provider,
       label: p.label,
@@ -175,8 +181,6 @@ async function inserirCredencial(p: PedidoDeGuardar): Promise<ResultadoDeGuardar
     if (error?.code === "23505") return { ok: false, motivo: "label_em_uso" };
     return { ok: false, motivo: "banco", detalhe: error?.message };
   }
-
-  const id = created.id as string;
 
   await audit({
     action: "ai.credential_created",
@@ -241,7 +245,7 @@ export async function rotacionarCredencial(
   if (p.apiKey !== undefined) {
     let cifrada: ReturnType<typeof colunasCifradas>;
     try {
-      cifrada = colunasCifradas(p.apiKey, p.provider);
+      cifrada = colunasCifradas(p.apiKey, p.provider, p.orgId, p.credentialId);
     } catch (err) {
       return { ok: false, motivo: "cifragem", detalhe: err instanceof Error ? err.message : undefined };
     }

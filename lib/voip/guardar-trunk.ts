@@ -67,7 +67,12 @@ export async function guardarTrunk(p: PedidoDeGuardarTrunk): Promise<ResultadoDe
   if (p.password) {
     let encrypted;
     try {
-      encrypted = encryptKey(p.password);
+      // Um trunk por organização (`onConflict: organization_id`): a linha é a organização.
+      encrypted = encryptKey(p.password, {
+        proposito: "voip_trunk_settings.password",
+        organizacao: p.orgId,
+        linha: p.orgId,
+      });
     } catch (err) {
       return { ok: false, motivo: "cifragem", detalhe: err instanceof Error ? err.message : undefined };
     }

@@ -23,7 +23,10 @@
 
 import { createClient } from "@supabase/supabase-js";
 
+import { randomUUID } from "node:crypto";
+
 import { bufToBytea, encryptKey } from "@/lib/crypto/aes_gcm";
+import { contextoDaCredencialDeIa } from "@/lib/crypto/contexto-do-segredo";
 import { carregarEnvLocal } from "../scripts/lib/env-de-teste";
 
 const env = carregarEnvLocal();
@@ -65,10 +68,12 @@ async function ensureRealCredential(orgId: string): Promise<void> {
     console.log(`[provoke] credencial real já existe: ${(existing as { id: string }).id}`);
     return;
   }
-  const enc = encryptKey(key);
+  const novoId = randomUUID();
+  const enc = encryptKey(key, contextoDaCredencialDeIa(orgId, novoId));
   const { data, error } = await admin
     .from("ai_provider_credentials")
     .insert({
+      id: novoId,
       organization_id: orgId,
       provider: "anthropic",
       label,

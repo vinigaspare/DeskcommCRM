@@ -7,6 +7,7 @@
  * término da request.
  */
 import { byteaToBuffer, decryptKey } from "@/lib/crypto/aes_gcm";
+import { contextoDaCredencialDeIa } from "@/lib/crypto/contexto-do-segredo";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { PROVEDOR_POR_ASSINATURA, type ProvedorComChave } from "@/lib/ai/pontos/provedores";
@@ -108,7 +109,7 @@ export async function loadCredential(
       ciphertext: byteaToBuffer(data.api_key_encrypted),
       iv: byteaToBuffer(data.api_key_iv),
       tag: byteaToBuffer(data.api_key_tag),
-    });
+    }, contextoDaCredencialDeIa(data.organization_id, data.id));
   } catch (err) {
     throw new CredentialUnavailableError(
       "decrypt_failed",

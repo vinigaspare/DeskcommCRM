@@ -8,6 +8,7 @@ import { createClient } from "@supabase/supabase-js";
 import { expect, type Page, type TestInfo } from "./test";
 
 import { bufToBytea, encryptKey } from "@/lib/crypto/aes_gcm";
+import { contextoDaCredencialDeIa } from "@/lib/crypto/contexto-do-segredo";
 import { PONTO_TRANSCRICAO_DE_AUDIO } from "@/lib/ai/pontos/registro";
 import { isMediaPathInOrganization } from "@/lib/messaging/media/upload-validation";
 
@@ -52,10 +53,11 @@ export async function provarTranscricaoOpenRouter(page: Page, info: TestInfo): P
       organization_id: orgId, user_id: usuario, role: "manager", accepted_at: new Date().toISOString(),
     });
     if (eVinculo) throw new Error("fixture_stt_vinculo_manager");
-    const cifrada = encryptKey("e2e-openrouter-sem-provedor-pago-3408");
+    const credencialId = randomUUID();
+    const cifrada = encryptKey("e2e-openrouter-sem-provedor-pago-3408", contextoDaCredencialDeIa(orgId, credencialId));
     // Fixture cifrada pelo helper real. guardarCredencial validaria na rede pública.
     const { error: eCredencial } = await admin.from("ai_provider_credentials").insert({
-      organization_id: orgId, provider: "openrouter", label: "Fornecedor sintético de áudio",
+      id: credencialId, organization_id: orgId, provider: "openrouter", label: "Fornecedor sintético de áudio",
       api_key_encrypted: bufToBytea(cifrada.ciphertext), api_key_iv: bufToBytea(cifrada.iv),
       api_key_tag: bufToBytea(cifrada.tag), api_key_last4: cifrada.last4,
       is_active: true, created_by: usuario, validated_at: new Date().toISOString(),

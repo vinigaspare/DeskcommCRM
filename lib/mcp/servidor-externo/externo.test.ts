@@ -271,7 +271,7 @@ describe("descoberta das ferramentas anunciadas (#2147)", () => {
   function bancoCom(settings: unknown) {
     // A linha devolvida traz as QUATRO colunas cifradas: é por elas que a chave
     // abre (migration 0580) — o jsonb não tem chave nenhuma para entregar.
-    const cifrado = cifrarChaveMcpExterno(CHAVE);
+    const cifrado = cifrarChaveMcpExterno(CHAVE, ORG);
     const ids: Array<string | undefined> = [];
     const cadeia: Record<string, unknown> = {
       select: () => cadeia,
@@ -321,7 +321,7 @@ describe("sem escolha no agente, NADA abre rede (#2147, item 7)", () => {
       select: () => cadeia,
       eq: () => cadeia,
       maybeSingle: async () => ({
-        data: { settings: { mcp_externo: { endpoint: base } }, ...cifrarChaveMcpExterno(CHAVE) },
+        data: { settings: { mcp_externo: { endpoint: base } }, ...cifrarChaveMcpExterno(CHAVE, ORG) },
         error: null,
       }),
     };
@@ -620,7 +620,7 @@ function bancoDoAtendimento(op: {
         maybeSingle: async () => {
           if (tabela === "organizations") {
             return {
-              data: { settings: { mcp_externo: { endpoint: base } }, ...cifrarChaveMcpExterno(CHAVE) },
+              data: { settings: { mcp_externo: { endpoint: base } }, ...cifrarChaveMcpExterno(CHAVE, ORG) },
               error: null,
             };
           }

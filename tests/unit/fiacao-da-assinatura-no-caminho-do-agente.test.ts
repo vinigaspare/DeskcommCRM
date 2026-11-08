@@ -57,12 +57,14 @@ import {
 } from "@/lib/agent-engine/edge/llm/providers";
 import { runModelCall } from "@/lib/agent-engine/edge/llm/run-model-call";
 import { bufToBytea, encryptKey } from "@/lib/crypto/aes_gcm";
+import { contextoDaCredencialDeIa } from "@/lib/crypto/contexto-do-segredo";
 
 import { FakeSupabase } from "./helpers/fake-ai-credentials";
 
 const estado = vi.hoisted(() => ({ fake: null as unknown, modulo: true }));
 
 const ORG = "11111111-1111-4111-8111-111111111111";
+const RESERVA = "44444444-4444-4444-8444-444444444444";
 const CRED = "22222222-2222-4222-8222-222222222222";
 /** Sentinela IMPROVÁVEL: curta demais para aparecer num JSON qualquer. */
 const CHAVE_SENTINELA = "sk-reserva-sentinel-3a2b";
@@ -100,7 +102,7 @@ const tokens: TokensDoCodex = {
 };
 
 function linhaDoLogin(expiraEm: number | null = null) {
-  const c = encryptKey(JSON.stringify({ ...tokens, expires_at: expiraEm }));
+  const c = encryptKey(JSON.stringify({ ...tokens, expires_at: expiraEm }), contextoDaCredencialDeIa(ORG, CRED));
   return {
     id: CRED,
     organization_id: ORG,
@@ -116,9 +118,9 @@ function linhaDoLogin(expiraEm: number | null = null) {
 
 /** A MESMA linha cifrada, com outro provider: a chave de reserva da empresa. */
 function linhaDaReserva() {
-  const c = encryptKey(CHAVE_SENTINELA);
+  const c = encryptKey(CHAVE_SENTINELA, contextoDaCredencialDeIa(ORG, RESERVA));
   return {
-    id: "44444444-4444-4444-8444-444444444444",
+    id: RESERVA,
     organization_id: ORG,
     provider: "openai",
     is_active: true,

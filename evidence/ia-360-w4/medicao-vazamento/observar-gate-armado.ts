@@ -30,6 +30,7 @@ import { createClient } from '@supabase/supabase-js';
 import pg from 'pg';
 
 import { bufToBytea, encryptKey } from '../../../lib/crypto/aes_gcm';
+import { contextoDaCredencialDeIa } from '../../../lib/crypto/contexto-do-segredo';
 
 const envFile = fs.readFileSync(path.join(process.cwd(), '.env.local'), 'utf8');
 const env: Record<string, string> = {};
@@ -118,10 +119,12 @@ async function main(): Promise<void> {
     .maybeSingle();
   let credId = (credExistente as { id: string } | null)?.id ?? null;
   if (!credId) {
-    const enc = encryptKey(key);
+    const novoId = randomUUID();
+    const enc = encryptKey(key, contextoDaCredencialDeIa(orgId, novoId));
     const { data, error } = await admin
       .from('ai_provider_credentials')
       .insert({
+        id: novoId,
         organization_id: orgId,
         provider: 'openai',
         label,
