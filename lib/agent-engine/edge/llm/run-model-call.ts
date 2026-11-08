@@ -27,7 +27,7 @@ import { PONTO_POR_ID } from '@/lib/ai/pontos/registro';
 // importam daqui — não cada um a sua (issue #2377).
 import { ParProvedorModeloInvalidoError, validarParProvedorModelo } from '@/lib/ai/par-provedor-modelo';
 import { decidirQuedaDoProvedor } from '@/lib/ai/pontos/reserva-da-assinatura';
-import { scrubMessage } from '@/lib/sentry/scrub';
+import { redigirMensagemDoProvedor } from './redigir-mensagem';
 import { identificarConteudoBloqueado } from './conteudo-bloqueado';
 
 import type { Logger } from '../../obs/logger';
@@ -1339,28 +1339,7 @@ export function normalizarErro(err: unknown): {
   };
 }
 
-/**
- * Tira da mensagem do provedor o que não pode aparecer numa tela: segredo e
- * dado do titular. Trunca DEPOIS de redigir — cortar antes deixaria meia chave
- * passar, e meia chave ainda identifica de quem ela é.
- *
- * Os padrões de chave (`sk-…`, `Bearer …`) vêm daqui e não do
- * `lib/sentry/scrub.ts` porque lá o alvo é PII de titular; os dois se somam.
- */
-export function redigirMensagemDoProvedor(bruto: string): string {
-  const semSegredo = bruto
-    // Chaves de API dos provedores que este produto fala: `sk-ant-…`,
-    // `sk-or-v1-…`, `sk-proj-…`, `sk-…`, e as do Google (`AIza…`).
-    .replace(/\bsk-[A-Za-z0-9_-]{8,}/g, '[CHAVE]')
-    .replace(/\bAIza[A-Za-z0-9_-]{10,}/g, '[CHAVE]')
-    // A do Jev (`apikey_<hex>_<hex>`), que não tem `sk-` e aparece solta.
-    .replace(/\bapikey_[A-Za-z0-9_]{16,}/g, '[CHAVE]')
-    // O header inteiro, em qualquer caixa, com ou sem `Authorization:` na
-    // frente — é assim que ele costuma aparecer ecoado num corpo de erro.
-    .replace(/\b[Bb]earer\s+[A-Za-z0-9._-]{8,}/g, 'Bearer [CHAVE]')
-    .replace(/\b(x-api-key|api[-_]?key|authorization)\b\s*[:=]\s*\S+/gi, '$1: [CHAVE]');
-  return scrubMessage(semSegredo).slice(0, 500);
-}
+export { redigirMensagemDoProvedor } from './redigir-mensagem';
 
 /**
  * Grava a chamada que FALHOU, na MESMA tabela do sucesso.

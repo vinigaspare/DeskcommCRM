@@ -38,6 +38,7 @@
 
 import type pg from "pg";
 import type { ToolSet } from "../edge/llm/run-model-call";
+import { redigirMensagemDoProvedor } from "../edge/llm/redigir-mensagem";
 import type { Logger } from "../obs/logger";
 import type { TurnAgentResolution } from "./resolve-turn-agent";
 
@@ -47,7 +48,7 @@ export type EstadoDaFerramenta = "ok" | "falhou" | "bloqueada";
 export interface FerramentaNoTraco {
   nome: string;
   estado: EstadoDaFerramenta;
-  /** Mensagem do erro, truncada. `null` quando a chamada deu certo. */
+  /** Mensagem do erro, redigida e truncada. `null` quando a chamada deu certo. */
   erro: string | null;
   duracao_ms: number;
 }
@@ -165,7 +166,7 @@ export function criarColetorDeFerramentas(opcoes: OpcoesDoColetor = {}): Coletor
       chamadas.push({
         nome: chamada.nome,
         estado: chamada.estado,
-        erro: chamada.erro === null ? null : chamada.erro.slice(0, limiteDoErro),
+        erro: chamada.erro === null ? null : redigirMensagemDoProvedor(chamada.erro).slice(0, limiteDoErro),
         duracao_ms: Math.max(0, Math.round(chamada.duracao_ms)),
       });
     },
@@ -296,7 +297,9 @@ export function montarTracoDoTurno(entrada: EntradaDoTraco): TracoDoTurno {
     abort_reason: entrada.abortReason,
     error_code: entrada.errorCode,
     error_message:
-      entrada.errorMessage === null ? null : entrada.errorMessage.slice(0, limiteDoErro),
+      entrada.errorMessage === null
+        ? null
+        : redigirMensagemDoProvedor(entrada.errorMessage).slice(0, limiteDoErro),
     provider: entrada.provider,
     model: entrada.model,
     messages_sent: Math.max(0, entrada.messagesSent),
@@ -305,7 +308,7 @@ export function montarTracoDoTurno(entrada: EntradaDoTraco): TracoDoTurno {
     ferramentas: entrada.ferramentas.slice(0, LIMITE_DE_FERRAMENTAS).map((f) => ({
       nome: f.nome,
       estado: f.estado,
-      erro: f.erro === null ? null : f.erro.slice(0, limiteDoErro),
+      erro: f.erro === null ? null : redigirMensagemDoProvedor(f.erro).slice(0, limiteDoErro),
       duracao_ms: Math.max(0, Math.round(f.duracao_ms)),
     })),
     ferramentas_truncadas:
