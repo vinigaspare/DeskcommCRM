@@ -20,6 +20,7 @@ import { Card } from "@/components/ui/card";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { apiClient } from "@/lib/api/client";
+import { diaNoFuso } from "@/lib/datas/dia-no-fuso";
 import { ApiError } from "@/lib/api/types";
 
 interface Props {
@@ -27,10 +28,12 @@ interface Props {
   readonly desde: string;
   /** Quem está aqui pela agência vê o aviso, mas não remove a si mesmo. */
   readonly podeRemover: boolean;
+  /** Fuso da empresa: a data sai igual no servidor e no navegador. */
+  readonly fuso: string;
 }
 
 /** Nautilus 6.10: a agência que cuida da empresa, e o dono tirando a agência. */
-export function AgenciaDaEmpresa({ agenciaNome, desde, podeRemover }: Props) {
+export function AgenciaDaEmpresa({ agenciaNome, desde, podeRemover, fuso }: Props) {
   const t = useT();
   const tag = useTagDeIdioma();
   const router = useRouter();
@@ -55,7 +58,7 @@ export function AgenciaDaEmpresa({ agenciaNome, desde, podeRemover }: Props) {
         <h2 className="text-base font-semibold">{t("Agência")}</h2>
         <p className="mt-1 text-sm">
           {t("Esta empresa foi criada pela agência")} <strong className="font-medium">{agenciaNome}</strong>{" "}
-          {t("em")} {new Date(desde).toLocaleDateString(tag)}.
+          {t("em")} {diaNoFuso(desde, tag, fuso)}.
         </p>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
           {t(

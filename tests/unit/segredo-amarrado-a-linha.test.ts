@@ -103,9 +103,8 @@ describe("o decifrador do kit de instalação acompanha o formato", () => {
       return execFileSync(process.execPath, ["-e", script], {
         input: entrada,
         env: { AI_CRED_AES_KEY: CHAVE_DA_INSTALACAO, PATH: process.env.PATH ?? "" },
-        encoding: "utf8",
         stdio: ["pipe", "pipe", "ignore"],
-      });
+      }).toString("utf8");
     } catch {
       return "<não abriu>";
     }
