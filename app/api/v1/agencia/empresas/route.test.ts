@@ -135,6 +135,16 @@ describe("POST /api/v1/agencia/empresas", () => {
     expect(copiarModelo).not.toHaveBeenCalled();
   });
 
+  it("modelo em que a pessoa não tem acesso vira 403 com o motivo, sem copiar nada", async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: "modelo_sem_acesso", code: "42501" } });
+    const r = await POST(req({ nome: "Clínica Sol", modelo_id: MODELO }));
+    expect(r.status).toBe(403);
+    const corpo = await r.json();
+    expect(corpo.error.code).toBe("modelo_sem_acesso");
+    expect(corpo.error.message).toBe("Você não tem acesso a essa empresa. Entre nela pelo painel ou escolha outro modelo.");
+    expect(copiarModelo).not.toHaveBeenCalled();
+  });
+
   it("corpo sem nome é recusado antes do banco", async () => {
     const r = await POST(req({ nome: " ", modelo_id: MODELO }));
     expect(r.status).toBe(422);

@@ -254,7 +254,16 @@ const RETIRADO_DEPOIS = new Set([
   "voice_calls|authenticated|DELETE", // 9930: ligação registrada não se apaga pela sessão
   "crm_lead_reactivations|authenticated|INSERT", // 9935: quem cria a sugestão é o vigia, com a chave de serviço
   "crm_lead_reactivations|authenticated|DELETE", // 9935: idem
+  "external_db_connections|authenticated|SELECT", // 9940: a sessão lê por coluna, sem a senha cifrada
+  "voip_trunk_settings|authenticated|SELECT", // 9940: idem
 ]);
+
+/**
+ * Tabelas do mapa em que uma migration posterior troca o SELECT de tabela por SELECT
+ * de coluna. A régua "nada de coluna" vale para as outras; o recorte destas é medido
+ * em `seguranca-lote-4.test.ts`.
+ */
+const SELECT_POR_COLUNA = ["external_db_connections", "voip_trunk_settings"];
 
 function aclDoBaselineInteiro(): string[] {
   return aclEsperado().filter((linha) => !RETIRADO_DEPOIS.has(linha));
@@ -275,7 +284,8 @@ function colunasComAcl(db: string): string {
     `select count(*) from pg_attribute at
        join pg_class c on c.oid = at.attrelid
        join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
-      where c.relname in (${LISTA_SQL}) and at.attacl is not null;`,
+      where c.relname in (${LISTA_SQL}) and at.attacl is not null
+        and c.relname not in (${SELECT_POR_COLUNA.map((t) => `'${t}'`).join(",")});`,
   );
 }
 

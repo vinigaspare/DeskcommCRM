@@ -6,7 +6,8 @@
  * agora - retenção. Fora da janela consultável não significa expurgo provado.
  *
  * A projeção do recibo não consulta error_message nem devolve erros livres ou
- * JSON arbitrário do legado. A gravação e a RLS da 0721 não mudam nesta fatia.
+ * JSON arbitrário do legado. A gravação da 0721 não muda nesta fatia; a leitura
+ * pela RLS passou a ser de manager+ na 9940, igual a esta rota.
  * Cookie, manager+, organização resolvida no guard e filtro explícito da sessão.
  * A tela e sua prova visual continuam pendentes na issue #3201.
  */

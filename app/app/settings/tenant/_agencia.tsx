@@ -74,7 +74,9 @@ export function AgenciaDaEmpresa({ agenciaNome, desde, podeRemover }: Props) {
             <AlertDialogHeader>
               <AlertDialogTitle>{t("Remover a agência?")}</AlertDialogTitle>
               <AlertDialogDescription>
-                {t("As pessoas da agência perdem o acesso a esta empresa agora. Para ter a agência de volta, ela precisa ser convidada pela Equipe.")}
+                {t(
+                  "As pessoas da agência perdem o acesso a esta empresa agora, e os tokens de integração e os convites pendentes que elas criaram deixam de valer. Para ter a agência de volta, ela precisa ser convidada pela Equipe.",
+                )}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
