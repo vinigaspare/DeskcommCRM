@@ -387,6 +387,14 @@ const PROVA_PROPRIA: readonly Excecao[] = [
       "conferido no catálogo; FK composta recusa resposta apontando para grupo de outra " +
       "organização e on delete set null (grupo_id) devolve a resposta à lista plana sem apagá-la.",
   },
+  {
+    tabela: "agent_turn_traces",
+    razao:
+      "tests/invariants/seguranca-lote-4.test.ts (migration 9940) — dois tenants por JWT: " +
+      "o gerente de cada empresa lê o próprio traço e zero do vizinho, e o atendente da " +
+      "mesma empresa lê zero. Saiu de TABLES porque lá o caso de leitura própria usa papel " +
+      "agent, que desde a 9940 não lê o traço (a leitura é de manager+, como a rota).",
+  },
 ];
 
 /**
