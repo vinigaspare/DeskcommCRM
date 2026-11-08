@@ -1,0 +1,183 @@
+{
+  "inicio": "2026-11-08T02:15:22.289Z",
+  "fim": "2026-11-08T02:15:55.154Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "passos": [
+    {
+      "nome": "modelo: copiar a empresa sem acesso mostra o motivo",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "modelo: nenhuma empresa nasceu copiando o cliente",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "modelo: com a própria agência como modelo, cria",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "segredo: admin não lê a senha cifrada do banco externo",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "segredo: admin lê o rótulo do banco externo",
+      "esperado": "linhas=1",
+      "medido": "linhas=1",
+      "ok": true
+    },
+    {
+      "nome": "segredo: admin não lê a senha cifrada do trunk",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "segredo: admin lê o nome do trunk",
+      "esperado": "linhas=1",
+      "medido": "linhas=1",
+      "ok": true
+    },
+    {
+      "nome": "segredo: admin não lê a chave cifrada do MCP externo",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "segredo: admin lê o nome da empresa",
+      "esperado": "linhas=1",
+      "medido": "linhas=1",
+      "ok": true
+    },
+    {
+      "nome": "segredo: admin não grava texto cifrado na credencial de IA",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "segredo: admin renomeia a credencial de IA",
+      "esperado": "linhas=1",
+      "medido": "linhas=1",
+      "ok": true
+    },
+    {
+      "nome": "rastro: atendente não lê o rastro da IA",
+      "esperado": "linhas=0",
+      "medido": "linhas=0",
+      "ok": true
+    },
+    {
+      "nome": "rastro: gerente lê o rastro da IA",
+      "esperado": "linhas=1",
+      "medido": "linhas=1",
+      "ok": true
+    },
+    {
+      "nome": "segredo: a view _safe que a tela de integração lê segue legível pela sessão",
+      "esperado": "linhas=1",
+      "medido": "linhas=1",
+      "ok": true
+    },
+    {
+      "nome": "tela: trunk mostra o host salvo",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "tela: trunk mostra a senha só pelo final",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "remoção: a confirmação avisa de tokens e convites",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "remoção: token da agência revogado, o do dono não",
+      "esperado": [
+        {
+          "name": "da agência",
+          "revogado": true
+        },
+        {
+          "name": "do dono",
+          "revogado": false
+        }
+      ],
+      "medido": [
+        {
+          "name": "da agência",
+          "revogado": true
+        },
+        {
+          "name": "do dono",
+          "revogado": false
+        }
+      ],
+      "ok": true
+    },
+    {
+      "nome": "remoção: convite da agência revogado, o do dono não",
+      "esperado": [
+        {
+          "role": "admin",
+          "revogado": true
+        },
+        {
+          "role": "agent",
+          "revogado": false
+        }
+      ],
+      "medido": [
+        {
+          "role": "admin",
+          "revogado": true
+        },
+        {
+          "role": "agent",
+          "revogado": false
+        }
+      ],
+      "ok": true
+    },
+    {
+      "nome": "remoção: o rastro do dono conta tokens e convites",
+      "esperado": {
+        "tokens_revogados": 1,
+        "convites_revogados": 1
+      },
+      "medido": {
+        "tokens_revogados": 1,
+        "convites_revogados": 1
+      },
+      "ok": true
+    },
+    {
+      "nome": "nenhuma mensagem criada durante a prova",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    }
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "volta": {
+    "outrasEmpresasIguais": true,
+    "orgsDeProvaRestantes": 0
+  },
+  "restam": 0
+}

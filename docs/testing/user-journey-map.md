@@ -4296,3 +4296,25 @@ Número da paleta (`agenda-kit-visual`). Medido com a própria função da spec:
 Moldura do logo (`logo-moldura-no-tema-escuro` 1). A sombra tinha saído em `8c534bfc3`, junto com a casca antiga, e a tela de entrada seguia com ela. Por decisão do Vinicius, volta: `dark:shadow-sm` em `MarcaNoTrilho`, vigiada também em `lib/nautilus/marca-no-trilho.test.tsx`.
 
 Sem prova: o caso 15 a 720 px fica verde porque a página real não abre mais o menu antes de os membros chegarem, mas a bancada local não tinha banco, só as respostas simuladas. A prova com banco e sessão de verdade é a run acima. Suíte unitária local: 11 falhas, todas em `instalador-idioma-da-cli`, que só falha neste Mac por causa do bash 3.2. O typecheck local acusa só o módulo `n8n-workflow`, ausente do `node_modules` desta máquina.
+
+## Pendências da auditoria de segurança, provadas no ar `[P1]` (2026-11-08, fork)
+
+A migration 9940 (PR #30 do fork) subiu no crm-teste com a imagem `b8f1afb`. Depois do deploy, `/` respondeu 200, `/app` 307, `/api/v1/health` 200, e o baseline foi reaplicado sem erro. A prova usou cinco contas `@exemplo.test` e duas empresas temporárias com dados fictícios, e terminou em 21 de 21, sem erro de JS, sem resposta 5xx e sem conta sobrando. Nenhuma mensagem foi criada. Registro em `evidence/seguranca-9940/registro.json` e roteiro em `evidence/seguranca-9940/prova-9940.mjs`.
+
+- Modelo da agência: o colega da agência, que nunca entrou na empresa do cliente, escolhe essa empresa como modelo e recebe na tela "Você não tem acesso a essa empresa. Entre nela pelo painel ou escolha outro modelo.". Nenhuma empresa nasce. Com a própria agência como modelo, a empresa é criada.
+- Remoção da agência: o diálogo avisa que os tokens e os convites pendentes deixam de valer. Ao confirmar, o token e o convite criados pela pessoa da agência ficam revogados, os do dono continuam valendo, e a auditoria registra `tokens_revogados` 1 e `convites_revogados` 1.
+- Texto cifrado: pela REST, com a chave pública e a sessão do admin, ler a senha cifrada do banco externo, a do trunk ou a chave do MCP externo dá `42501`, e o mesmo acontece ao gravar texto cifrado na credencial de IA. Rótulo, nome do trunk, nome da empresa, renomear a credencial e a view `external_db_connections_safe` continuam respondendo. A tela do trunk mostra o host salvo e a senha só pelo final.
+- Rastro da IA: o atendente lê 0 linhas e o gerente da mesma empresa lê 1.
+
+Capturas:
+
+- `evidence/seguranca-9940/1-modelo-escolhido.png`
+- `evidence/seguranca-9940/2-modelo-recusado.png`
+- `evidence/seguranca-9940/3-modelo-da-agencia-cria.png`
+- `evidence/seguranca-9940/5-trunk.png`
+- `evidence/seguranca-9940/6-confirmar-remocao.png`
+- `evidence/seguranca-9940/7-agencia-removida.png`
+
+Sem prova pela tela: a lista de Integração de dados. Ela é do módulo `banco_externo`, desligado nesta instalação, e responde 404 para todos, com ou sem a 9940. Medi a view que a tela leria, pela sessão do admin, e não liguei o módulo.
+
+Achado sem conserto: numa rodada anterior da mesma prova, as sessões do colega e do dono registraram o erro React #418 (hidratação com texto diferente entre servidor e navegador). Na rodada seguinte, já com a página de cada erro gravada, ele não apareceu. Não sei em que tela acontece.
