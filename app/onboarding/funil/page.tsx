@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
-import { dadosDoPasso } from "@/app/actions/onboarding/montarQuadro";
+import { dadosDoPasso, type DadosDoPasso } from "@/app/actions/onboarding/montarQuadro";
+import { OnboardingError } from "@/app/actions/onboarding/_shared";
 import { QuadroClient } from "./_client";
 import { traduzir } from "@/lib/i18n/dicionario";
 
@@ -25,7 +26,18 @@ export default async function FunilPage() {
   if (!activeOrg) redirect("/login");
   const idioma = user.idioma;
 
-  const { atual, sugestao } = await dadosDoPasso(activeOrg.orgId, activeOrg.name);
+  let dados: DadosDoPasso;
+  try {
+    dados = await dadosDoPasso(activeOrg.name);
+  } catch (err) {
+    if (!(err instanceof OnboardingError)) throw err;
+    return (
+      <p className="text-sm text-muted-foreground">
+        {traduzir("Só quem administra a empresa configura esta etapa.", idioma)}
+      </p>
+    );
+  }
+  const { atual, sugestao } = dados;
 
   return (
     <div className="space-y-6">

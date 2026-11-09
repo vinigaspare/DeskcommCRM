@@ -107,7 +107,7 @@ import { salvarChaveDaIa } from "@/app/actions/onboarding/chaveDaIa";
 import { createDefaultAgent, skipAi } from "@/app/actions/onboarding/createDefaultAgent";
 import { finishOnboarding } from "@/app/actions/onboarding/finishOnboarding";
 import { marcarTesteFeito, pularTeste } from "@/app/actions/onboarding/marcarTeste";
-import { aplicarQuadro, pularQuadro } from "@/app/actions/onboarding/montarQuadro";
+import { aplicarQuadro, dadosDoPasso, pularQuadro } from "@/app/actions/onboarding/montarQuadro";
 import { sendOnboardingInvites } from "@/app/actions/onboarding/sendOnboardingInvites";
 import {
   markNuvemshopConfigured,
@@ -178,6 +178,8 @@ const ACOES: Array<[string, () => Promise<unknown>]> = [
   ["pularTeste", () => pularTeste()],
   ["aplicarQuadro", () => aplicarQuadro(form({ quadro: QUADRO }))],
   ["pularQuadro", () => pularQuadro()],
+  // Lê o quadro e chama a IA com a chave da empresa: a empresa sai da sessão, nunca do argumento.
+  ["dadosDoPasso", () => dadosDoPasso("Empresa QA")],
   [
     "sendOnboardingInvites",
     () => sendOnboardingInvites({ invitations: [{ email: "novo@qa.local", role: "admin" }] }),

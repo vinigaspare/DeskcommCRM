@@ -8798,6 +8798,7 @@ export const DICIONARIO: Traducoes = {
 
   // ─── Onboarding: funil (quadro de clientes) ───
   "Onde ele organiza seus clientes": { es: "Dónde organiza a tus clientes" },
+  "Só quem administra a empresa configura esta etapa.": { es: "Solo quien administra la empresa configura esta etapa." },
   "Cada cliente vira um cartão que anda por essas colunas. Ele mesmo move o cartão conforme a conversa avança — por isso cada coluna diz também quando ele deve usá-la.": {
     es: "Cada cliente se convierte en una tarjeta que avanza por estas columnas. Él mismo mueve la tarjeta a medida que avanza la conversación, por eso cada columna indica también cuándo debe usarla.",
   },
