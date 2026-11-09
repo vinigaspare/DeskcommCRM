@@ -18,6 +18,8 @@ Arquivos nossos por cima do DeskcommCRM. Tudo o que é customização fica nesta
 
 O script é idempotente: roda de novo sem gerar segredos novos e sem reaplicar o schema.
 
+O cadastro nasce só por convite: o script grava `SIGNUP_MODE='so_convite'` no `.env` e a mesma escolha em `platform_settings`. Escolha já feita vale mais: `SIGNUP_MODE` no `.env.maestro` ou no `.env` anterior, e a linha do banco que a tela `/admin/cadastro` grava, que o script nunca sobrescreve.
+
 ## Comandos do dia a dia
 
 ```bash

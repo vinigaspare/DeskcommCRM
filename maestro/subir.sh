@@ -85,6 +85,11 @@ WAHA_API_KEY_SHA512="$(printf '%s' "$WAHA_API_KEY" | openssl dgst -sha512 -hex |
 : "${WORKER_IMAGE:=${IMG_NS}/deskcomm-worker:stable}"
 : "${SCHEDULER_IMAGE:=${IMG_NS}/deskcomm-scheduler:stable}"
 : "${WAHA_IMAGE:=devlikeapro/waha:latest-2026.7.2}"
+# Cadastro: a instalação Maestro é privada (empresas nascem pela agência ou por
+# convite), então ela nasce em "só convite". Uma escolha já feita vence: o
+# SIGNUP_MODE do .env anterior ou do .env.maestro, e, no banco, a linha de
+# platform_settings (passo 4b), que é o que a tela /admin/cadastro grava.
+: "${SIGNUP_MODE:=so_convite}"
 # As funções do kit (cron do drain) leem estas do ambiente, não do .env.
 export NEXT_PUBLIC_APP_URL="https://${DOMAIN}" INTERNAL_SECRET INTERNAL_CRON_SECRET
 
@@ -120,6 +125,7 @@ umask 077
   envq WORKER_PULL_POLICY missing
   envq SCHEDULER_PULL_POLICY missing
   envq COMPOSE_PROFILES ""
+  envq SIGNUP_MODE "$SIGNUP_MODE"
   envq AI_PROVIDER "$AI_PROVIDER"
   envq ANTHROPIC_API_KEY "${ANTHROPIC_API_KEY:-}"
   envq OPENAI_API_KEY "${OPENAI_API_KEY:-}"
@@ -193,6 +199,21 @@ fi
 n_tab="$(pg_container postgres:17-alpine psql "$(url_do_schema)" -tAc \
   "select count(*) from information_schema.tables where table_schema='public'" | tr -d '[:space:]')"
 c_grn "✓ $n_tab tabelas no schema public"
+
+# ── 4b. Modo de cadastro no banco: semeia, nunca sobrescreve ────────────────
+# Sem linha em platform_settings o app usa o SIGNUP_MODE do .env, que acima já
+# nasce "só convite". A linha deixa a escolha no banco, onde a tela a mostra e
+# onde ela sobrevive a um .env refeito. `on conflict do nothing`: instalação
+# que já tem a linha (qualquer escolha feita pela tela) fica como está.
+case "$SIGNUP_MODE" in
+  aberto|so_convite)
+    pg_container postgres:17-alpine psql "$(url_do_schema)" -v ON_ERROR_STOP=1 -qtAc \
+      "insert into public.platform_settings (id, signup_mode) values (1, '${SIGNUP_MODE}') on conflict (id) do nothing;" >/dev/null \
+      && c_grn "✓ modo de cadastro: o que já estava escolhido, ou ${SIGNUP_MODE} para instalação nova" \
+      || c_ylw "⚠ não consegui gravar o modo de cadastro no banco; vale o SIGNUP_MODE do .env (${SIGNUP_MODE})"
+    ;;
+  *) c_ylw "⚠ SIGNUP_MODE=${SIGNUP_MODE} não é aberto nem so_convite: não gravei no banco" ;;
+esac
 
 # Nautilus: empresa nova nasce com o Claude Haiku 5.5 como modelo padrão
 # (forecast de custos, 29/10/2026); o Sonnet fica para plano mais caro, por
