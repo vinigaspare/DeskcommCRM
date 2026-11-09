@@ -1,0 +1,177 @@
+{
+  "inicio": "2026-11-09T13:36:02.087Z",
+  "fim": "2026-11-09T13:37:08.074Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "passos": [
+    {
+      "nome": "agência: o aceite do convite feito pela agência passa",
+      "esperado": "passou",
+      "medido": "passou",
+      "ok": true
+    },
+    {
+      "nome": "agência: uma linha agencia.conta_adicionada, autor = a agência, alvo = a conta nova",
+      "esperado": [
+        1,
+        true,
+        true
+      ],
+      "medido": [
+        1,
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "agência: um aviso na Central, endereçado à dona, sem o e-mail",
+      "esperado": [
+        1,
+        true,
+        false
+      ],
+      "medido": [
+        1,
+        true,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "agência pela tela: a dona vê o aviso com nome e papel",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "agência pela tela: o e-mail da conta nova não aparece",
+      "esperado": false,
+      "medido": false,
+      "ok": true
+    },
+    {
+      "nome": "revogado: o aceite de convite da agência recusa",
+      "esperado": "agencia_nao_reativa_vinculo_revogado",
+      "medido": "agencia_nao_reativa_vinculo_revogado",
+      "ok": true
+    },
+    {
+      "nome": "revogado: a agência reativando pela rota da Equipe é recusada",
+      "esperado": {
+        "status": 403,
+        "code": "agencia_nao_reativa_vinculo_revogado"
+      },
+      "medido": {
+        "status": 403,
+        "code": "agencia_nao_reativa_vinculo_revogado"
+      },
+      "ok": true
+    },
+    {
+      "nome": "revogado: depois da tentativa da agência a linha segue revogada",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "revogado (controle): a dona reativa pela mesma rota",
+      "esperado": 200,
+      "medido": 200,
+      "ok": true
+    },
+    {
+      "nome": "revogado (controle): depois da dona a linha volta a valer",
+      "esperado": null,
+      "medido": null,
+      "ok": true
+    },
+    {
+      "nome": "fontes: a REST com a sessão do atendente devolve 0 linhas",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "fontes (controle): a REST com a sessão da dona devolve a fonte",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "fontes: a rota da tela recusa o atendente",
+      "esperado": 403,
+      "medido": 403,
+      "ok": true
+    },
+    {
+      "nome": "fontes pela tela: o atendente não chega à tela nem vê nome ou endereço",
+      "esperado": [
+        false,
+        false,
+        false
+      ],
+      "medido": [
+        false,
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "fontes pela tela (controle): a dona vê a fonte",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "descadastro pela tela: o link assinado abre a página de confirmação",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "descadastro pela tela: a confirmação diz pronto",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "descadastro: uma linha, hash h1: com chave, diferente do SHA-256 puro, endereço mascarado",
+      "esperado": [
+        1,
+        true,
+        true,
+        "p…@exemplo.test"
+      ],
+      "medido": [
+        1,
+        true,
+        true,
+        "p…@exemplo.test"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "truncate: authenticated e anon sem TRUNCATE em contacts, e nenhuma tabela de public com TRUNCATE para a sessão",
+      "esperado": [
+        "false",
+        "false",
+        "0"
+      ],
+      "medido": [
+        "false",
+        "false",
+        "0"
+      ],
+      "ok": true
+    }
+  ],
+  "naoProvado": [
+    "comanda: módulo financeiro não instalado na instância; ligar é instalar para toda a instalação (as tabelas sales e sale_items não existem no crm-teste), fora do escopo \"só nela\""
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "mensagensCriadasNaJanela": 0,
+  "restam": 0
+}
