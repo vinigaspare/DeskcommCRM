@@ -46,7 +46,7 @@ export function objetoDaEmpresa(row: { organization_id: string; bucket: string; 
   const partes = caminho.split("/");
   if (partes.length < 2) return false;
   if (partes.some((p) => p === "" || p === "." || p === "..")) return false;
-  return partes[0].toLowerCase() === String(row.organization_id).toLowerCase();
+  return (partes[0] ?? "").toLowerCase() === String(row.organization_id).toLowerCase();
 }
 
 interface QueueRow {
