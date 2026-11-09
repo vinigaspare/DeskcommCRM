@@ -27,6 +27,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { encryptWebhookSecret } from "@/lib/webhooks/secrets";
 import { ApiError } from "@/lib/api/types";
+import { ROLE_RANK } from "@/lib/auth/types";
 import {
   arquivarEtapa,
   atualizarEtapa,
@@ -351,13 +352,20 @@ export const crmListWebhookSources: McpToolDefinition<typeof listSourcesShape> =
   name: "crm_list_webhook_sources",
   description:
     "Lista as entradas automáticas de contatos da org: nome, se está ativa, para qual pipeline/stage " +
-    "manda, quando recebeu pela última vez e a autoria da última mudança. O segredo nunca sai — só `has_secret`.",
+    "manda, quando recebeu pela última vez e a autoria da última mudança. O segredo nunca sai — só `has_secret`." +
+    " O path_token da URL de captação só volta para gerente ou acima.",
   inputSchema: listSourcesShape,
   category: "read",
   requiresRole: "agent",
   requiresScope: "mcp:read",
   handler: async (input, ctx) => {
-    return { entradas: await listarEntradasAutomaticas(deps(ctx), { apenasAtivas: input.only_active }) };
+    const entradas = await listarEntradasAutomaticas(deps(ctx), { apenasAtivas: input.only_active });
+    // O banco lê `webhook_sources` de gerente para cima, e o `path_token` é o que
+    // abre a URL de captação. A chave de serviço daqui não passa pela RLS, então a
+    // régua do banco é repetida: abaixo de gerente (atendente, e o agente de IA) a
+    // lista sai sem ele. O resto continua, porque é o que explica a entrada.
+    if (ROLE_RANK[ctx.role] >= ROLE_RANK.manager) return { entradas };
+    return { entradas: entradas.map(({ path_token: _pathToken, ...resto }) => resto) };
   },
 };
 
