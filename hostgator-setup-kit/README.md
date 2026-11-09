@@ -176,6 +176,12 @@ entrega WhatsApp ou restauração de dados: essas jornadas exigem teste real.
 > o banco já foi restaurado. Confira o destino antes de reiniciar; repetir o script não
 > restaura por cima do banco populado. Snapshots ausentes continuam opcionais.
 >
+> O dump não carrega permissões (`--no-privileges`). Depois de conferir os dados, o
+> `restore.sh` reaplica o `supabase/baseline.sql` da pasta, pela mesma conta da atualização,
+> e é isso que devolve as restrições de acesso do banco. Se o arquivo não estiver na pasta ou
+> não aplicar inteiro, ele avisa: rode `bash hostgator-setup-kit/update.sh --force` antes de
+> abrir o app.
+>
 > O caminho que funciona hoje é restaurar num **projeto Supabase novo, em que o instalador
 > ainda não rodou** (o instalador cria as tabelas, e aí o restore recusa), e depois apontar a
 > instalação para esse projeto — trocando no `.env` a conexão e as chaves do Supabase pelas do
