@@ -46,12 +46,14 @@ import {
 } from "@/lib/webhooks/rdstation";
 import { isElementorPayload, mapElementorPayload, type ElementorMapped } from "@/lib/webhooks/elementor";
 import {
+  limitarCampos,
   motivoDaRecusaDaCriacao,
   origemDaPagina,
   registrarCaptacao,
   type MotivoDaRecusa,
 } from "@/lib/webhooks/captacao";
-import { ipDoClienteParaInet } from "@/lib/http/ip-do-cliente";
+import { ipDoCliente, ipDoClienteParaInet } from "@/lib/http/ip-do-cliente";
+import { lerCorpoComTeto } from "@/lib/http/corpo-com-teto";
 import { decryptWebhookSecret } from "@/lib/webhooks/secrets";
 import { cardAbertoQueACaptacaoReusa } from "@/lib/automation/captacao-reusa-card-aberto";
 import { ApiError } from "@/lib/api/types";
@@ -71,7 +73,82 @@ interface RouteCtx {
   params: Promise<{ token: string }>;
 }
 
-const RATE_LIMIT_PER_MIN = 60;
+/**
+ * O LIMITE DE ENVIOS, em dois baldes.
+ *
+ * Um balde só por token, cobrado antes de qualquer conferência, deixava quem
+ * conhece o endereço (e o endereço de um formulário publicado está no HTML da
+ * página) gastar a cota inteira da fonte e calar as submissões reais do resto
+ * do minuto. Agora:
+ *
+ * - o balde POR REMETENTE (token + IP de origem) é cobrado primeiro e segura um
+ *   remetente só, sem tocar no dos outros;
+ * - o balde AGREGADO da fonte é cobrado DEPOIS da assinatura: numa fonte com
+ *   segredo, quem não assina não gasta a cota de quem assina. Numa fonte sem
+ *   segredo não há prova a conferir, e o agregado é só o teto de volume, alto
+ *   o bastante para um remetente nunca chegar nele sozinho.
+ *
+ * O IP vem de `ipDoCliente`, a régua única do app. Ele não decide nada aqui
+ * além do balde: forjá-lo só troca o remetente de balde, e o agregado continua
+ * valendo.
+ */
+const LIMITE_POR_REMETENTE_POR_MIN = 60;
+const LIMITE_DA_FONTE_POR_MIN = 300;
+
+/**
+ * O TAMANHO que a rota aceita ler. Um formulário de verdade tem poucos KB; o
+ * teto fica bem acima disso e bem abaixo do que pesaria no banco compartilhado.
+ */
+const TETO_DO_CORPO_BYTES = 256 * 1024;
+
+/**
+ * O quanto do corpo cru vai para o arquivo de recebimento (`webhook_events_log`).
+ * Acima disso o arquivo guarda o começo, marcado, e o JSON lido passa pelo
+ * mesmo corte de campos do histórico de captação (`limitarCampos`).
+ */
+const TETO_DO_CORPO_NO_ARQUIVO = 32 * 1024;
+
+/**
+ * O 429 e o 413 deixam rastro na tela "Leads recebidos", no máximo uma linha
+ * por fonte, motivo e minuto: quem publicou o formulário precisa ver que envios
+ * foram recusados, e uma linha por recusa transformaria a própria recusa em
+ * escrita sem freio no banco.
+ */
+async function rastrearRecusaNaBorda(
+  token: string,
+  motivo: "limite_de_envios" | "corpo_grande_demais",
+  req: NextRequest,
+  requestId: string,
+  contagem?: number,
+): Promise<void> {
+  const rastro = await checkRateLimit(`webhook_in_rastro:${token}:${motivo}`, 1, 60);
+  if (!rastro.allowed) return;
+  const admin = createAdminClient();
+  const { data: fonte } = await admin
+    .from("webhook_sources")
+    .select("id, name, organization_id, is_active")
+    .eq("path_token", token)
+    .maybeSingle();
+  if (!fonte || !fonte.is_active) return;
+  logger.warn("[webhooks.in] envios recusados na borda da captação", {
+    organizationId: fonte.organization_id,
+    webhookSourceId: fonte.id,
+    motivo,
+    contagem: contagem ?? null,
+    requestId,
+  });
+  await registrarCaptacao(admin, {
+    organizationId: fonte.organization_id as string,
+    webhookSourceId: fonte.id as string,
+    sourceName: (fonte.name as string) ?? "Fonte sem nome",
+    remoteIp: ipDoClienteParaInet(req.headers),
+    userAgent: req.headers.get("user-agent"),
+    origin: origemDaPagina(req.headers),
+    requestId,
+    outcome: "recusado",
+    rejectReason: motivo,
+  });
+}
 
 // ponytail: mirrors the default phone aliases in lib/webhooks/inbound.ts —
 // duplicated (not exported there) only so the route can flag a phone-looking
@@ -177,13 +254,32 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
     return fail("not_found", "unknown webhook token", 404, { requestId });
   }
 
-  const rl = await checkRateLimit(`webhook_in:${token}`, RATE_LIMIT_PER_MIN, 60);
-  if (!rl.allowed) {
+  const recusarPorLimite = async (contagem: number): Promise<NextResponse> => {
+    await rastrearRecusaNaBorda(token, "limite_de_envios", req, requestId, contagem);
     return fail("rate_limited", "Too many requests.", 429, {
       requestId,
       headers: { "Retry-After": "60" },
     });
+  };
+  const recusarPorTamanho = async (): Promise<NextResponse> => {
+    await rastrearRecusaNaBorda(token, "corpo_grande_demais", req, requestId);
+    return fail("payload_too_large", "Request body too large.", 413, { requestId });
+  };
+
+  // O tamanho declarado é conferido antes de qualquer outra coisa: recusar
+  // não custa leitura nem consulta.
+  const tamanhoDeclarado = req.headers.get("content-length");
+  if (tamanhoDeclarado !== null && Number(tamanhoDeclarado) > TETO_DO_CORPO_BYTES) {
+    return recusarPorTamanho();
   }
+
+  const remetente = ipDoCliente(req.headers) ?? "sem-ip";
+  const porRemetente = await checkRateLimit(
+    `webhook_in:${token}:remetente:${remetente}`,
+    LIMITE_POR_REMETENTE_POR_MIN,
+    60,
+  );
+  if (!porRemetente.allowed) return recusarPorLimite(porRemetente.count);
 
   const admin = createAdminClient();
   const { data: source, error: srcErr } = await admin
@@ -196,7 +292,9 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
     return fail("not_found", "unknown webhook token", 404, { requestId });
   }
 
-  const rawBody = await req.text();
+  const corpo = await lerCorpoComTeto(req, TETO_DO_CORPO_BYTES);
+  if (!corpo.ok) return recusarPorTamanho();
+  const rawBody = corpo.texto;
   const contentType = req.headers.get("content-type") ?? "";
   const isForm = contentType.includes("application/x-www-form-urlencoded");
   let payload: Record<string, unknown>;
@@ -265,6 +363,18 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
     });
     return fail("unauthenticated", "invalid_signature", 401, { requestId });
   }
+  /**
+   * Este envio provou a origem? Daqui só passa fonte sem segredo (não provou) ou
+   * assinatura que conferiu (provou). Os efeitos que valem por outra pessoa
+   * (consentimento de contato que já existia, autorização de IA) só acontecem
+   * com prova.
+   */
+  const envioAssinado = sourceSecret !== null;
+
+  // A cota da FONTE só é gasta por quem passou da assinatura (numa fonte com
+  // segredo) — ver o cabeçalho de LIMITE_DA_FONTE_POR_MIN.
+  const daFonte = await checkRateLimit(`webhook_in:${token}`, LIMITE_DA_FONTE_POR_MIN, 60);
+  if (!daFonte.allowed) return recusarPorLimite(daFonte.count);
 
   const headersJson: Record<string, string> = {};
   req.headers.forEach((value, key) => {
@@ -278,8 +388,15 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
     webhook_path_token: token,
     http_method: "POST",
     headers: headersJson,
-    raw_body: rawBody,
-    payload_parsed: payload,
+    // O arquivo de recebimento guarda o corpo com teto: o banco é de todas as
+    // empresas da instalação, e o histórico de captação já guarda o que o
+    // operador lê. Acima do teto fica o começo do corpo, marcado.
+    ...(rawBody.length > TETO_DO_CORPO_NO_ARQUIVO
+      ? {
+          raw_body: `${rawBody.slice(0, TETO_DO_CORPO_NO_ARQUIVO)}\n[corpo cortado: ${rawBody.length} caracteres no envio]`,
+          payload_parsed: limitarCampos(payload),
+        }
+      : { raw_body: rawBody, payload_parsed: payload }),
     signature_header: sigHeader ?? null,
     // Daqui só passa fonte sem segredo ou assinatura que conferiu.
     valid_signature: true,
@@ -823,9 +940,18 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
    * Sem contato resolvido não há onde carimbar: o envio sem telefone (e sem
    * e-mail) segue criando o lead sem contato, como sempre.
    */
-  // A decisão do site vale também para quem já era contato (o novo já nasceu com ela).
+  // A decisão do site vale também para quem já era contato (o novo já nasceu com
+  // ela). Sobre contato que JÁ existia, um envio sem assinatura só registra a
+  // RECUSA: o telefone do corpo é escolha de quem posta, e um envio sem prova de
+  // origem não pode conceder rastreio em nome de outra pessoa. Recusar só tira
+  // dado das plataformas de anúncio, que é o lado seguro.
   const decisaoDoSite = consentimentoDoEnvio(mapped.source_metadata);
-  if (decisaoDoSite && contactId && !contatoNasceuAqui) {
+  if (
+    decisaoDoSite &&
+    contactId &&
+    !contatoNasceuAqui &&
+    (envioAssinado || decisaoDoSite === "recusado")
+  ) {
     await gravarConsentimentoDoRastreio(
       admin,
       source.organization_id,
@@ -868,8 +994,16 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
    * Falha aqui não derruba a captação: o contato já está resolvido e o lead
    * ainda vai entrar. Perder o carimbo é ruim; perder a captação é pior. Fica
    * no log, como as demais bordas desta rota.
+   *
+   * Só com ASSINATURA conferida. O contato existente é achado pelo telefone que
+   * o corpo traz, e o formato Respondi é reconhecido pela forma do corpo: sem
+   * prova de origem, qualquer envio reescreveria o consentimento de qualquer
+   * contato da empresa (uma recusa calaria as automações da pessoa; uma
+   * concessão apagaria uma recusa real). Sem assinatura a resposta continua
+   * visível no card novo (`consent_marketing_status` e a atividade de recusa),
+   * e o contato fica como estava.
    */
-  if (consentDoEnvio && contactId && !contatoNasceuAqui) {
+  if (consentDoEnvio && contactId && !contatoNasceuAqui && envioAssinado) {
     const { error: eConsent } = await admin
       .from("contacts")
       .update({ consent: consentDoEnvio })
@@ -1287,7 +1421,16 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
         organization_id: source.organization_id, request_id: requestId,
       });
     }
-  } else if (!source.authorize_ai_on_capture && respondiMapped && contactId && !consentNegado) {
+  } else if (
+    !source.authorize_ai_on_capture &&
+    respondiMapped &&
+    contactId &&
+    !consentNegado &&
+    // A mesma régua da opção irmã acima: autorizar a IA depende de prova de
+    // origem (`lib/webhooks/assinatura-autorizacao.ts`). A forma Respondi do
+    // corpo, sozinha, é escolha de quem posta.
+    envioAssinado
+  ) {
     const formId = respondiMapped.custom_fields.respondi_form_id ?? "form";
     const submissionId = respondiMapped.custom_fields.respondi_respondent_id ?? "s";
     await autorizarContatoParaIA(admin, {

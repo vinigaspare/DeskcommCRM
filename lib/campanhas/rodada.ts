@@ -17,9 +17,8 @@
  * ═══ Por que o motor de pacing do AGENTE ═══
  *
  * `lib/automation/throttle.ts` espaça por um `Map` de módulo (não sobrevive a
- * restart nem a dois processos) e o cap diário dele lê `channel_session_warmup`,
- * tabela sem escritor — o ramo nunca dispara (medido; está escrito no cabeçalho
- * de lá). Campanha é exatamente o caso que estoura número: precisa do contador
+ * restart nem a dois processos); o teto diário dele já conta no `pacing_ledger`,
+ * mas só adia a regra, sem o lock por número. Campanha é exatamente o caso que estoura número: precisa do contador
  * real (`pacing_ledger`) e do mesmo lock por número que a cadeia de envio usa,
  * para campanha e agente não furarem o ritmo um do outro.
  *

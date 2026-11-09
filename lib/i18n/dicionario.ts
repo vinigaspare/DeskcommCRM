@@ -13991,6 +13991,12 @@ export const DICIONARIO: Traducoes = {
   "Uma resposta numérica não estava no formato aceito pelo formulário. Confira se o campo contém apenas números e use o formato BRL na pergunta de moeda.": {
     es: "Una respuesta numérica no tenía un formato aceptado por el formulario. Comprueba que el campo contenga solo números y usa el formato BRL en la pregunta de moneda.",
   },
+  "O envio passou do tamanho máximo aceito pela captação e não foi lido. Um formulário comum fica muito abaixo desse limite; confira se a ferramenta está mandando arquivo ou texto longo demais.": {
+    es: "El envío superó el tamaño máximo que acepta la captación y no se leyó. Un formulario común queda muy por debajo de ese límite; comprueba si la herramienta está enviando un archivo o un texto demasiado largo.",
+  },
+  "Chegaram mais envios por minuto do que esta fonte aceita, e os que passaram do limite foram recusados. Esta linha aparece no máximo uma vez por minuto; confira de onde estão vindo os envios.": {
+    es: "Llegaron más envíos por minuto de los que acepta esta fuente, y los que superaron el límite fueron rechazados. Esta línea aparece como máximo una vez por minuto; comprueba de dónde vienen los envíos.",
+  },
   "Fonte do formulário": { es: "Fuente del formulario" },
   "Qualquer fonte": { es: "Cualquier fuente" },
   "Fonte removida": { es: "Fuente eliminada" },
