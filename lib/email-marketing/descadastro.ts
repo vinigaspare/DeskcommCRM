@@ -8,9 +8,17 @@
  * outro lugar). Quem tem o link descadastra aquele e-mail daquela empresa e nada
  * mais: não dá para descadastrar outro endereço nem ler dado nenhum.
  *
- * A lista (`email_descadastros`) guarda o SHA-256 do e-mail, não o endereço.
+ * A lista (`email_descadastros`) guarda um hash do e-mail, não o endereço. O hash
+ * atual é HMAC-SHA256 com uma chave derivada da chave da instalação, sobre
+ * `organização|e-mail`, com o prefixo `h1:`: sem a chave, que mora no servidor, um
+ * e-mail conhecido não se confere contra a lista, e o mesmo e-mail dá hashes
+ * diferentes em duas empresas. O formato antigo (SHA-256 puro) continua sendo lido,
+ * e o worker o regrava quando um contato da empresa tem o e-mail da linha
+ * (`regravar-hashes-legados.ts`).
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+
+import { chaveDerivada } from "@/lib/crypto/aes_gcm";
 
 const PREFIXO = "nautilus:email-descadastro:v1:";
 
@@ -28,8 +36,46 @@ export function emailValido(email: string): boolean {
   return e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 }
 
-export function hashDoEmail(email: string): string {
+/** O que distingue o hash com chave do antigo, que é só hex. */
+export const PREFIXO_DO_HASH_DO_EMAIL = "h1:";
+
+const PROPOSITO_DA_CHAVE = "email_descadastros.email_hash";
+
+/** O hash do e-mail, no formato que se grava. */
+export function hashDoEmail(organizationId: string, email: string): string {
+  return (
+    PREFIXO_DO_HASH_DO_EMAIL +
+    createHmac("sha256", chaveDerivada(PROPOSITO_DA_CHAVE))
+      .update(`${organizationId}|${normalizarEmail(email)}`, "utf8")
+      .digest("hex")
+  );
+}
+
+/** O hash antigo, SHA-256 puro. Só para encontrar a linha gravada antes; nunca se grava. */
+export function hashLegadoDoEmail(email: string): string {
   return createHash("sha256").update(normalizarEmail(email), "utf8").digest("hex");
+}
+
+/** Os dois hashes que podem estar gravados para este e-mail: o atual e o antigo. */
+export function hashesPossiveisDoEmail(organizationId: string, email: string): [string, string] {
+  return [hashDoEmail(organizationId, email), hashLegadoDoEmail(email)];
+}
+
+/**
+ * Para a classificação da audiência, que pergunta `suprimidos.has(hash(email))`:
+ * devolve o hash que está na lista, seja o atual ou o antigo, e o atual quando
+ * nenhum está.
+ */
+export function hashDoEmailParaConsultar(
+  organizationId: string,
+  suprimidos: ReadonlySet<string>,
+): (email: string) => string {
+  return (email) => {
+    const atual = hashDoEmail(organizationId, email);
+    if (suprimidos.has(atual)) return atual;
+    const legado = hashLegadoDoEmail(email);
+    return suprimidos.has(legado) ? legado : atual;
+  };
 }
 
 /** "m…@gmail.com": a tela reconhece a linha sem mostrar o endereço. */

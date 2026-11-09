@@ -110,6 +110,7 @@ import {
 } from "@/lib/agent-engine/obs/metrics";
 import { rodarLoopDaFila } from "@/lib/agent-engine/queue/loop";
 import { regravarHashesLegadosDaListaDeExclusao } from "@/lib/campanhas/regravar-hashes-legados";
+import { regravarHashesLegadosDosDescadastros } from "@/lib/email-marketing/regravar-hashes-legados";
 import { RECIFRAR_APOS_MS, recifrarSegredosLegados } from "@/lib/crypto/recifrar-legados";
 import { createHealthzServer } from "./healthz";
 import { desligarNoPrazo } from "./desligamento-no-prazo";
@@ -261,6 +262,11 @@ export async function startWorker(
         if (r.regravados > 0) log.info("hashes antigos da lista de exclusão regravados", { ...r });
       })
       .catch((err: unknown) => log.error("regravação dos hashes da lista de exclusão falhou", { error: errMsg(err) }));
+    void regravarHashesLegadosDosDescadastros(pool)
+      .then((r) => {
+        if (r.regravados > 0) log.info("hashes antigos da lista de descadastro regravados", { ...r });
+      })
+      .catch((err: unknown) => log.error("regravação dos hashes da lista de descadastro falhou", { error: errMsg(err) }));
   }, RECIFRAR_APOS_MS);
   recifragem.unref();
 

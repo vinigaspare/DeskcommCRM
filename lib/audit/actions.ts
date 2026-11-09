@@ -1479,6 +1479,9 @@ export const AUDIT_ACTIONS = [
   // A lista de exclusão das campanhas regravou hashes antigos (SHA-256 puro) no
   // formato com chave, a partir do telefone do contato.
   "campaign.suppression_hashes_rekeyed",
+  // A lista de descadastro de e-mail regravou hashes antigos (SHA-256 puro) no
+  // formato com chave, a partir do e-mail do contato (migration 9946).
+  "email.unsubscribe_hashes_rekeyed",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

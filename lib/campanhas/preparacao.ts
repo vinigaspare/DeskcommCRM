@@ -48,7 +48,7 @@ import {
   enderecoDoCandidato,
   type CandidatoDaAudiencia,
 } from "./elegibilidade";
-import { hashDoEmail } from "@/lib/email-marketing/descadastro";
+import { hashDoEmailParaConsultar } from "@/lib/email-marketing/descadastro";
 import {
   camposDoNegocioUsados,
   resolverValoresDaCampanha,
@@ -172,7 +172,9 @@ async function classificar(
       jaEmCampanha,
       suprimidos,
       hashDoEndereco:
-        canal === "email" ? hashDoEmail : hashParaConsultar(entrada.organizationId, suprimidos),
+        canal === "email"
+          ? hashDoEmailParaConsultar(entrada.organizationId, suprimidos)
+          : hashParaConsultar(entrada.organizationId, suprimidos),
       canal,
       renderizar: modelo
         ? (c: CandidatoDaAudiencia) => {

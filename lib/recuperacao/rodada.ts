@@ -21,7 +21,7 @@ import { audit } from "@/lib/audit";
 import { contatoJaConversou } from "@/lib/channels/primeiro-contato";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { montarEmail } from "@/lib/email-marketing/conteudo";
-import { emailValido, hashDoEmail, tokenDeDescadastro } from "@/lib/email-marketing/descadastro";
+import { emailValido, hashesPossiveisDoEmail, tokenDeDescadastro } from "@/lib/email-marketing/descadastro";
 import { enviarLote, type EmailDoLote } from "@/lib/email-marketing/resend";
 import { linksDeDescadastro, remetenteDaCampanha } from "@/lib/email-marketing/rodada";
 import { env } from "@/lib/env";
@@ -140,7 +140,7 @@ async function descadastrou(admin: Admin, organizationId: string, email: string 
     .from("email_descadastros")
     .select("email_hash")
     .eq("organization_id", organizationId)
-    .eq("email_hash", hashDoEmail(email))
+    .in("email_hash", hashesPossiveisDoEmail(organizationId, email))
     .limit(1);
   return (data ?? []).length > 0;
 }

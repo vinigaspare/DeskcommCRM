@@ -4,6 +4,12 @@ import { join } from "node:path";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// O hash do descadastro usa a chave da instalação, e `lib/env.ts` lê o processo no
+// carregamento do módulo.
+vi.hoisted(() => {
+  process.env.AI_CRED_AES_KEY ??= "iBc1Z2gYaAH4rEHs1dHQ2dvNQ6t4OfrdE1/Y6OSvtZY=";
+});
+
 /**
  * Nautilus (migration 9912): a campanha de e-mail pelo Resend da plataforma.
  * Link de descadastro, editor e HTML, quem recebe, eventos do webhook, o lote
@@ -81,8 +87,8 @@ describe("o link de descadastro", () => {
   });
 
   it("guarda o hash e mostra só o começo e o domínio", () => {
-    expect(hashDoEmail("Maria@Gmail.com ")).toBe(hashDoEmail("maria@gmail.com"));
-    expect(hashDoEmail("maria@gmail.com")).toMatch(/^[0-9a-f]{64}$/);
+    expect(hashDoEmail(ORG, "Maria@Gmail.com ")).toBe(hashDoEmail(ORG, "maria@gmail.com"));
+    expect(hashDoEmail(ORG, "maria@gmail.com")).toMatch(/^h1:[0-9a-f]{64}$/);
     expect(mascararEmail("maria@gmail.com")).toBe("m…@gmail.com");
   });
 });
@@ -177,8 +183,8 @@ describe("quem recebe a campanha de e-mail", () => {
       {
         excluidosAMao: new Set(),
         jaEmCampanha: new Set(),
-        suprimidos: new Set([hashDoEmail("joao@gmail.com")]),
-        hashDoEndereco: hashDoEmail,
+        suprimidos: new Set([hashDoEmail(ORG, "joao@gmail.com")]),
+        hashDoEndereco: (e: string) => hashDoEmail(ORG, e),
         canal: "email",
         renderizar: () => ({ texto: "x", faltando: [] }),
       },
@@ -253,7 +259,7 @@ describe("os eventos do Resend", () => {
   it("devolução definitiva e spam entram na lista de descadastro; devolução temporária não", async () => {
     const b = bancoDeTeste(linha());
     await aplicarEvento(b.admin, { type: "email.bounced", data: { email_id: "e1", bounce: { type: "Permanent" } } });
-    expect(b.descadastros[0]).toMatchObject({ motivo: "devolucao", email_hash: hashDoEmail("maria@gmail.com") });
+    expect(b.descadastros[0]).toMatchObject({ motivo: "devolucao", email_hash: hashDoEmail(ORG, "maria@gmail.com") });
     const b2 = bancoDeTeste(linha());
     await aplicarEvento(b2.admin, { type: "email.bounced", data: { email_id: "e1", bounce: { type: "Transient" } } });
     expect(b2.descadastros).toEqual([]);

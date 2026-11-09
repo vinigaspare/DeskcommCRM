@@ -17,7 +17,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { hashDoEmail, mascararEmail, type MotivoDeDescadastro } from "./descadastro";
+import { hashDoEmail, hashesPossiveisDoEmail, mascararEmail, type MotivoDeDescadastro } from "./descadastro";
 
 export async function registrarDescadastro(
   admin: SupabaseClient,
@@ -26,7 +26,7 @@ export async function registrarDescadastro(
   const { error } = await admin.from("email_descadastros").upsert(
     {
       organization_id: entrada.organizationId,
-      email_hash: hashDoEmail(entrada.email),
+      email_hash: hashDoEmail(entrada.organizationId, entrada.email),
       email_mascarado: mascararEmail(entrada.email),
       motivo: entrada.motivo,
       campaign_id: entrada.campaignId,
@@ -43,7 +43,8 @@ export async function descadastradosEntre(
   emails: string[],
 ): Promise<Set<string>> {
   if (emails.length === 0) return new Set();
-  const porHash = new Map(emails.map((e) => [hashDoEmail(e), e]));
+  // O hash atual e o antigo: a linha gravada antes da chave segue valendo.
+  const porHash = new Map(emails.flatMap((e) => hashesPossiveisDoEmail(organizationId, e).map((h) => [h, e] as const)));
   const saida = new Set<string>();
   const hashes = [...porHash.keys()];
   for (let i = 0; i < hashes.length; i += 500) {
