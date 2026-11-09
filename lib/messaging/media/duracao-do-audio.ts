@@ -16,8 +16,11 @@
  * do fim do áudio. Opus conta sempre a 48 kHz, descontado o `pre-skip` do
  * cabeçalho `OpusHead`; Vorbis conta na taxa do cabeçalho de identificação.
  *
- * Formato que este leitor não conhece (mp3, m4a) devolve `null` — duração
- * desconhecida não é áudio longo, e o áudio segue para a transcrição como antes.
+ * Formato que este leitor não conhece (mp3, m4a) devolve `null`. A leitura é
+ * só um atalho: o cabeçalho é escrito por quem gerou o arquivo. Para o áudio do
+ * cliente, a guarda do worker (`workers/media-derive-worker.ts`) MEDE a duração
+ * decodificando (`medir-duracao.ts`) sempre que o cabeçalho não já passa do
+ * limite, e áudio que não dá para medir não vai para a transcrição.
  */
 
 /**
