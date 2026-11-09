@@ -4317,4 +4317,25 @@ Capturas:
 
 Sem prova pela tela: a lista de Integração de dados. Ela é do módulo `banco_externo`, desligado nesta instalação, e responde 404 para todos, com ou sem a 9940. Medi a view que a tela leria, pela sessão do admin, e não liguei o módulo.
 
-Achado sem conserto: numa rodada anterior da mesma prova, as sessões do colega e do dono registraram o erro React #418 (hidratação com texto diferente entre servidor e navegador). Na rodada seguinte, já com a página de cada erro gravada, ele não apareceu. Não sei em que tela acontece.
+Achado sem conserto: numa rodada anterior da mesma prova, as sessões do colega e do dono registraram o erro React #418 (hidratação com texto diferente entre servidor e navegador). Na rodada seguinte, já com a página de cada erro gravada, ele não apareceu. Não sei em que tela acontece. Achado e consertado na seção seguinte.
+
+## Sobras da auditoria de segurança, provadas no ar `[P1]` (2026-11-08, fork)
+
+O PR #32 do fork (migration 9941) subiu no crm-teste com a imagem `d6df585`. Depois do deploy, `/` respondeu 200, `/app` 307 e `/api/v1/health` 200. A 9941 foi aplicada antes da troca de imagem: o gatilho passou a existir, os 543 rastros continuaram lá, e `anon` e `authenticated` não executam a função. Desta vez as imagens vieram do GHCR, pelo Mac até o `docker load` da VPS, conferindo o sha256 de cada camada, porque a cota de artefatos do GitHub estava cheia.
+
+A prova (`evidence/seguranca-sobras/prova-sobras.mjs`) usou uma conta `@exemplo.test` e uma empresa temporária com dados fictícios, e terminou em 7 de 7, sem erro de JS, sem resposta 5xx e sem conta sobrando. Nenhuma mensagem foi criada. Registro em `evidence/seguranca-sobras/registro.json`.
+
+- Anonimização: pela tela (Anonimizar contato, justificativa, digitar ANONIMIZAR), o rastro do turno da IA desse contato perde o texto do erro e o texto de erro de cada ferramenta. Estado, nomes das ferramentas e contagem de tokens ficam.
+- Segredo preso à linha: duas credenciais criadas pela tela saem com IV de 16 bytes, o formato novo. Revalidar a credencial A abre a chave, e a falha que aparece é só a do endereço `.invalid`. Com o texto cifrado de A copiado para a linha B pelo banco, revalidar B dá 500 `decrypt_failed`.
+- Integração de dados: com o módulo `banco_externo` ligado só durante a prova, a lista mostra o banco externo criado. Ao fim, o módulo voltou a desligado, como estava antes.
+
+React #418: a causa era a data da agência formatada sem fuso num componente do navegador. O servidor roda em UTC, e no navegador em Brasília, depois das 21h, a data saía um dia antes. A prova (`evidence/seguranca-sobras/prova-418.mjs`) compara a data do HTML do servidor com a da tela depois da hidratação, no painel da agência e na tela da empresa, com o navegador em `America/Sao_Paulo`, `UTC` e `Asia/Tokyo`. Antes do conserto, em Brasília, o servidor mostrava 08/11/2026 e a tela 07/11/2026 (`achados-418-antes.json`). Depois, às 22h de Brasília, a mesma condição, as datas batem nos três fusos (`achados-418-depois.json`).
+
+Capturas:
+
+- `evidence/seguranca-sobras/1-anonimizar-confirmacao.png`
+- `evidence/seguranca-sobras/2-contato-anonimizado.png`
+- `evidence/seguranca-sobras/3-credenciais.png`
+- `evidence/seguranca-sobras/4-integracao-de-dados.png`
+
+Sem prova no ar: a recifragem dos segredos antigos. O worker a roda três horas depois de subir, e esta sessão não esperou. No crm-teste havia, antes do deploy, uma credencial de IA e três segredos da instalação no formato antigo. A passada está coberta por `tests/invariants/segredos-recifrados-na-linha.test.ts`.
