@@ -172,6 +172,7 @@ describe("a parada do e-mail só muda pelo servidor", () => {
   const CONTATO = id(902);
   const PARADA = id(903);
   const LIVRE = id(904);
+  const CONTATO_LIVRE = id(905);
 
   beforeAll(() => {
     sql(`
@@ -181,11 +182,13 @@ describe("a parada do e-mail só muda pelo servidor", () => {
       insert into public.user_organizations (user_id, organization_id, role, accepted_at) values
         ('${ATENDENTE}', '${ORG}', 'agent', now()),
         ('${GERENTE}', '${ORG}', 'manager', now()) on conflict do nothing;
-      insert into public.contacts (id, organization_id, name) values ('${CONTATO}', '${ORG}', 'Parada') on conflict do nothing;
+      -- Uma conversa 1:1 por contato e sessão: cada conversa com o seu contato.
+      insert into public.contacts (id, organization_id, name) values
+        ('${CONTATO}', '${ORG}', 'Parada'), ('${CONTATO_LIVRE}', '${ORG}', 'Livre') on conflict do nothing;
       insert into public.conversations (id, organization_id, contact_id, channel_session_id, channel, status,
                                         assigned_to_user_id, assigned_at, email_parado_em)
         values ('${PARADA}', '${ORG}', '${CONTATO}', '${SESSAO}', 'email', 'claimed', '${ATENDENTE}', now(), now()),
-               ('${LIVRE}', '${ORG}', '${CONTATO}', '${SESSAO}', 'email', 'claimed', '${ATENDENTE}', now(), null)
+               ('${LIVRE}', '${ORG}', '${CONTATO_LIVRE}', '${SESSAO}', 'email', 'claimed', '${ATENDENTE}', now(), null)
         on conflict do nothing;
     `);
   });
@@ -203,6 +206,7 @@ describe("a parada do e-mail só muda pelo servidor", () => {
   });
 
   it("a sessão não grava a parada numa conversa livre", () => {
+    expect(paradoEm(LIVRE)).toBe("null");
     expect(() =>
       writeCountAs(ATENDENTE, `update public.conversations set email_parado_em = now() where id = '${LIVRE}'`),
     ).toThrow(/email_parado_so_pelo_servidor/);
@@ -221,11 +225,9 @@ describe("a parada do e-mail só muda pelo servidor", () => {
       update public.conversations set email_parado_em = null where id = '${PARADA}';
       update public.conversations set email_parado_em = now() where id = '${LIVRE}';
       reset role;
-      select coalesce(email_parado_em::text, 'null') from public.conversations where id = '${PARADA}';
-      select (email_parado_em is not null)::text from public.conversations where id = '${LIVRE}';
+      select (select coalesce(email_parado_em::text, 'null') from public.conversations where id = '${PARADA}')
+             || '|' || (select (email_parado_em is not null)::text from public.conversations where id = '${LIVRE}');
     `);
-    const linhas = out.split("\n");
-    expect(linhas.at(-2)).toBe("null");
-    expect(linhas.at(-1)).toBe("true");
+    expect(out.split("\n").at(-1)).toBe("null|true");
   });
 });
