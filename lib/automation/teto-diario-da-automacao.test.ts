@@ -34,10 +34,24 @@ const CANAL = "22222222-2222-4222-8222-222222222222";
 /** 13:00Z = 10:00 em São Paulo: dentro da janela padrão do número. */
 const AGORA = new Date("2026-11-09T13:00:00Z");
 
-function mundo(entrada: { limite: number | null; provider: string; enviadosHoje: number }) {
+function mundo(entrada: {
+  limite: number | null;
+  provider: string;
+  enviadosHoje: number;
+  /** Criação da sessão. Padrão: ontem (número novo). */
+  criadaEm?: string;
+  aquecimentoDesde?: string | null;
+}) {
   return (c: Cadeia): Resposta => {
     if (c.tabela === "channel_sessions") {
-      return { data: { daily_message_limit: entrada.limite, provider: entrada.provider } };
+      return {
+        data: {
+          daily_message_limit: entrada.limite,
+          provider: entrada.provider,
+          created_at: entrada.criadaEm ?? "2026-11-08T13:00:00Z",
+          warmup_started_at: entrada.aquecimentoDesde ?? null,
+        },
+      };
     }
     if (c.tabela === "pacing_ledger") {
       // A contagem do dia é a leitura com `gte`; a outra é o último envio.
@@ -65,8 +79,31 @@ describe("checkDailyLimit conta o que o número já mandou hoje", () => {
   });
 
   it("teto de aquecimento: número novo com risco de banimento para no degrau do dia", async () => {
-    // Sem linha em channel_knobs o número tem idade 0, o degrau mais conservador.
+    // Sem linha em channel_knobs, a idade sai da criação da sessão (ontem).
     const banco = bancoFalso(mundo({ limite: 300, provider: "waha", enviadosHoje: 20 }));
+    expect((await checkDailyLimit(banco.cliente as never, ORG, CANAL, AGORA)).allowed).toBe(false);
+  });
+
+  it("sessão ANTIGA sem linha em channel_knobs não cai no degrau de número novo", async () => {
+    // O agente e as campanhas tratam a falta da linha como idade 0. Para a
+    // automação isso poria o número antigo de um cliente real em 20 por dia
+    // depois da atualização: a idade cai na criação da sessão.
+    const banco = bancoFalso(
+      mundo({ limite: 300, provider: "waha", enviadosHoje: 20, criadaEm: "2025-01-10T12:00:00Z" }),
+    );
+    expect((await checkDailyLimit(banco.cliente as never, ORG, CANAL, AGORA)).allowed).toBe(true);
+  });
+
+  it("o início do aquecimento registrado na sessão vale antes da criação", async () => {
+    const banco = bancoFalso(
+      mundo({
+        limite: 300,
+        provider: "waha",
+        enviadosHoje: 20,
+        criadaEm: "2025-01-10T12:00:00Z",
+        aquecimentoDesde: "2026-11-08T12:00:00Z",
+      }),
+    );
     expect((await checkDailyLimit(banco.cliente as never, ORG, CANAL, AGORA)).allowed).toBe(false);
   });
 

@@ -676,13 +676,13 @@ describe("POST /api/v1/webhooks/in/[token] — Respondi (payload aninhado, achad
     });
   };
 
-  it("caso 3b — quem JÁ era contato e recusa num envio SEM assinatura: a recusa fica no card, o contato não muda", async () => {
+  it("caso 3b — quem JÁ era contato e recusa num envio SEM assinatura fica carimbado; a concessão sem assinatura não desfaz", async () => {
     // Primeiro envio: concede (contato novo, nasce com a concessão). Segundo
-    // envio, MESMO telefone, sem assinatura: recusa. O contato existente é
-    // achado pelo telefone que o corpo traz, e sem prova de origem o envio não
-    // fala por ele (lote 2 da auditoria). Até então este caso afirmava o
-    // carimbo da recusa sem assinatura, e o mesmo caminho deixava qualquer
-    // envio calar as automações de qualquer telefone da empresa.
+    // envio, MESMO telefone, sem assinatura: recusa, e a recusa é aplicada (é o
+    // lado que a LGPD protege). Terceiro envio sem assinatura: concede de novo,
+    // e NÃO desfaz a recusa: o contato existente é achado pelo telefone do
+    // corpo, e sem prova de origem uma concessão apagaria a recusa real de
+    // outra pessoa (lote 2 da auditoria).
     const telefone = "55 15988880031";
     const email = "maria.exemplo+0031@example.com";
 
@@ -692,6 +692,9 @@ describe("POST /api/v1/webhooks/in/[token] — Respondi (payload aninhado, achad
     const lead1 = ((await r1.json()) as { data: { lead_id: string } }).data.lead_id;
     const contactId = rows(`select contact_id from public.crm_leads where id = '${lead1}'`)[0]!
       .contact_id as string;
+    const antes = rows(`select consent from public.contacts where id = '${contactId}'`)[0]!
+      .consent as { marketing: { granted_at: string | null; declined_at?: string | null } };
+    expect(antes.marketing.granted_at).not.toBeNull();
 
     const recusa = respondiPayload("resp-int-decl-0031-b", telefone, email, recusar);
     const r2 = await POST(jsonReq(TOKEN_RESPONDI, recusa), reqCtx(TOKEN_RESPONDI));
@@ -702,23 +705,24 @@ describe("POST /api/v1/webhooks/in/[token] — Respondi (payload aninhado, achad
     );
     const depois = rows(`select consent from public.contacts where id = '${contactId}'`)[0]!
       .consent as { marketing: { granted_at: string | null; declined_at?: string | null } };
-    expect(depois.marketing.granted_at).not.toBeNull();
-    expect(depois.marketing.declined_at ?? null).toBeNull();
-    // A recusa não some: fica no card novo e na timeline, para a equipe ver.
-    const lead2Row = rows(`select custom_fields from public.crm_leads where id = '${lead2}'`)[0]!;
-    expect((lead2Row.custom_fields as Record<string, unknown>).consent_marketing_status).toBe("declined");
-    expect(
-      rows(`select id from public.crm_lead_activities where lead_id = '${lead2}' and type = 'consent_declined'`)
-        .length,
-    ).toBe(1);
+    expect(depois.marketing.declined_at).toBeTruthy();
+    expect(depois.marketing.granted_at).toBeNull();
+
+    const reconcede = respondiPayload("resp-int-decl-0031-c", telefone, email);
+    const r3 = await POST(jsonReq(TOKEN_RESPONDI, reconcede), reqCtx(TOKEN_RESPONDI));
+    expect(r3.status).toBe(200);
+    const fim = rows(`select consent from public.contacts where id = '${contactId}'`)[0]!
+      .consent as { marketing: { granted_at: string | null; declined_at?: string | null } };
+    expect(fim.marketing.declined_at).toBeTruthy();
+    expect(fim.marketing.granted_at).toBeNull();
   });
 
-  it("caso 3b assinado — com assinatura conferida, a recusa de quem JÁ era contato fica carimbada", async () => {
+  it("caso 3b assinado — com assinatura conferida, a concessão de quem JÁ era contato e tinha recusado é gravada", async () => {
     const telefone = "55 15988880033";
     const email = "maria.exemplo+0033@example.com";
 
     const r1 = await POST(
-      assinado(TOKEN_RESPONDI_SIG, respondiPayload("resp-int-decl-0033-a", telefone, email)),
+      assinado(TOKEN_RESPONDI_SIG, respondiPayload("resp-int-decl-0033-a", telefone, email, recusar)),
       reqCtx(TOKEN_RESPONDI_SIG),
     );
     expect(r1.status).toBe(200);
@@ -727,14 +731,13 @@ describe("POST /api/v1/webhooks/in/[token] — Respondi (payload aninhado, achad
       .contact_id as string;
 
     const r2 = await POST(
-      assinado(TOKEN_RESPONDI_SIG, respondiPayload("resp-int-decl-0033-b", telefone, email, recusar)),
+      assinado(TOKEN_RESPONDI_SIG, respondiPayload("resp-int-decl-0033-b", telefone, email)),
       reqCtx(TOKEN_RESPONDI_SIG),
     );
     expect(r2.status).toBe(200);
     const depois = rows(`select consent from public.contacts where id = '${contactId}'`)[0]!
       .consent as { marketing: { granted_at: string | null; declined_at?: string | null } };
-    expect(depois.marketing.declined_at).toBeTruthy();
-    expect(depois.marketing.granted_at).toBeNull();
+    expect(depois.marketing.granted_at).not.toBeNull();
   });
 
   it("caso 3e — a autorização de IA pelo Respondi só vale com assinatura", async () => {

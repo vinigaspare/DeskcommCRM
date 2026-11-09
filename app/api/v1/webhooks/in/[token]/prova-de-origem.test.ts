@@ -251,14 +251,19 @@ describe("o limite de envios não deixa um remetente calar a fonte", () => {
 describe("sem assinatura, o envio não fala por outra pessoa", () => {
   const CONTATO = { id: "contato-1", phone_number: "+5515988887777", name: "Maria Exemplo" };
 
-  it("recusa do Respondi sem assinatura não reescreve o consentimento do contato que já existia", async () => {
+  it("recusa do Respondi sem assinatura É aplicada ao contato que já existia (o lado que a LGPD protege)", async () => {
     contatoExistente = { ...CONTATO };
     const res = await enviar(JSON.stringify(respondi("resp-1", true)));
     expect(res.status).toBe(200);
-    expect(escritasDeConsentimento()).toHaveLength(0);
+    const [escrita] = escritasDeConsentimento();
+    expect(escrita).toBeDefined();
+    const consent = (argumentos(escrita!, "update")?.[0] as { consent: { marketing: Record<string, unknown> } })
+      .consent;
+    expect(consent.marketing.granted_at).toBeNull();
+    expect(consent.marketing.declined_at).toBeTruthy();
   });
 
-  it("concessão do Respondi sem assinatura também não reescreve", async () => {
+  it("concessão do Respondi sem assinatura não reescreve o contato que já existia", async () => {
     contatoExistente = { ...CONTATO };
     await enviar(JSON.stringify(respondi("resp-2", false)));
     expect(escritasDeConsentimento()).toHaveLength(0);
@@ -287,6 +292,12 @@ describe("sem assinatura, o envio não fala por outra pessoa", () => {
     await enviar(JSON.stringify(respondi("resp-4", true)), { assinar: true });
     expect(escritasDeConsentimento()).toHaveLength(1);
 
+    // A concessão assinada também é gravada.
+    h.banco = bancoFalso(responder, () => ({}));
+    await enviar(JSON.stringify(respondi("resp-4b", false)), { assinar: true });
+    expect(escritasDeConsentimento()).toHaveLength(1);
+
+    h.autorizarIA.mockClear();
     h.banco = bancoFalso(responder, () => ({}));
     await enviar(JSON.stringify(respondiSemPergunta("resp-5")), { assinar: true });
     expect(h.autorizarIA).toHaveBeenCalledTimes(1);

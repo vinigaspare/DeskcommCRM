@@ -550,6 +550,39 @@ describe("send_whatsapp_message — postponeUntil (Task 11)", () => {
       `);
     }
   });
+
+  it("4b. sessão ANTIGA sem linha em channel_knobs não cai no teto de número novo (20/dia)", async () => {
+    // Sem `channel_knobs`, a idade do número sai de `channel_sessions`
+    // (`warmup_started_at`, depois `created_at`). Sem isso um número antigo de
+    // cliente real, que nunca teve a linha, passaria a 20 mensagens por dia na
+    // automação depois da atualização.
+    vi.setSystemTime(new Date("2026-07-17T13:00:00Z"));
+    expect(rows(`select 1 from public.channel_knobs where channel_session_id = '${SESSION_ID}'`)).toHaveLength(0);
+    const criadaAntes = rows(`select created_at from public.channel_sessions where id = '${SESSION_ID}'`)[0]!
+      .created_at as string;
+    sql(`
+      update public.channel_sessions set created_at = '2025-01-10T12:00:00Z', warmup_started_at = null
+        where id = '${SESSION_ID}';
+      insert into public.pacing_ledger (organization_id, channel_session_id, sent_at)
+        select '${GOV_ORG}', '${SESSION_ID}', timestamptz '2026-07-17T12:20:00Z' + (g || ' seconds')::interval
+        from generate_series(1, 25) g;
+    `);
+    try {
+      const executor = getAction("send_whatsapp_message")!;
+      const until = await executor.postponeUntil!(baseCtx(), {
+        channel_session_id: SESSION_ID,
+        template: "x",
+      });
+      expect(until).toBeNull();
+    } finally {
+      sql(`
+        delete from public.pacing_ledger
+          where channel_session_id = '${SESSION_ID}'
+            and sent_at >= '2026-07-17T12:20:00Z' and sent_at < '2026-07-17T12:30:00Z';
+        update public.channel_sessions set created_at = '${criadaAntes}' where id = '${SESSION_ID}';
+      `);
+    }
+  });
 });
 
 describe("send_whatsapp_message — contato bloqueado (Task 11)", () => {

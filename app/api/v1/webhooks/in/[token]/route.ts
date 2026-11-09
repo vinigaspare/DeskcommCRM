@@ -365,9 +365,9 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
   }
   /**
    * Este envio provou a origem? Daqui só passa fonte sem segredo (não provou) ou
-   * assinatura que conferiu (provou). Os efeitos que valem por outra pessoa
-   * (consentimento de contato que já existia, autorização de IA) só acontecem
-   * com prova.
+   * assinatura que conferiu (provou). As CONCESSÕES que valem por outra pessoa
+   * (consentimento concedido a contato que já existia, autorização de IA) só
+   * acontecem com prova; a recusa vale sempre.
    */
   const envioAssinado = sourceSecret !== null;
 
@@ -995,15 +995,19 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
    * ainda vai entrar. Perder o carimbo é ruim; perder a captação é pior. Fica
    * no log, como as demais bordas desta rota.
    *
-   * Só com ASSINATURA conferida. O contato existente é achado pelo telefone que
-   * o corpo traz, e o formato Respondi é reconhecido pela forma do corpo: sem
-   * prova de origem, qualquer envio reescreveria o consentimento de qualquer
-   * contato da empresa (uma recusa calaria as automações da pessoa; uma
-   * concessão apagaria uma recusa real). Sem assinatura a resposta continua
-   * visível no card novo (`consent_marketing_status` e a atividade de recusa),
-   * e o contato fica como estava.
+   * A CONCESSÃO só com ASSINATURA conferida; a RECUSA vale sempre. O contato
+   * existente é achado pelo telefone que o corpo traz, e o formato Respondi é
+   * reconhecido pela forma do corpo: sem prova de origem, uma concessão
+   * apagaria a recusa real de outra pessoa. A recusa é a direção que a LGPD
+   * protege, e aplicá-la mesmo sem prova é o lado seguro. Sem assinatura, a
+   * concessão continua visível no card novo (`consent_marketing_status`), e o
+   * contato fica como estava.
    */
-  if (consentDoEnvio && contactId && !contatoNasceuAqui && envioAssinado) {
+  const envioRecusou =
+    respondiMapped != null &&
+    respondiMapped.consent.detectedVia !== "not_found" &&
+    !respondiMapped.consent.granted;
+  if (consentDoEnvio && contactId && !contatoNasceuAqui && (envioAssinado || envioRecusou)) {
     const { error: eConsent } = await admin
       .from("contacts")
       .update({ consent: consentDoEnvio })
@@ -1398,10 +1402,7 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
   // nos canais com o gate `allowlist` ligado; canal 'open' ignora a coluna.
   // Consent explicitamente NEGADO não autoriza (LGPD); `not_found` (o formulário
   // não pergunta) autoriza — mesma régua do `consentDoEnvio` acima.
-  const consentNegado =
-    respondiMapped != null &&
-    respondiMapped.consent.detectedVia !== "not_found" &&
-    !respondiMapped.consent.granted;
+  const consentNegado = envioRecusou;
   if (source.authorize_ai_on_capture && contactId) {
     const autorizou = sourceSecret !== null && await autorizarCaptacaoParaIA(admin, {
       organizationId: source.organization_id, sourceId: source.id,

@@ -45,6 +45,8 @@ export interface ThrottleVerdict {
  *
  * O aquecimento vale para o número com risco de banimento, como nas campanhas
  * (`canalTemRiscoDeBanimento`). No canal oficial resta o teto absoluto do CRM.
+ * A idade do número sai de `channel_knobs.number_activated_at` e, sem a linha,
+ * de `channel_sessions.warmup_started_at` ou `created_at` (ver abaixo).
  *
  * O espaçamento entre envios fica com `espacarEnvio`, que já roda dentro da
  * ação: aqui só o teto do dia adia, e a volta é a abertura da janela do número
@@ -58,17 +60,32 @@ export async function checkDailyLimit(
 ): Promise<ThrottleVerdict> {
   const { data: session } = await admin
     .from("channel_sessions")
-    .select("daily_message_limit, provider")
+    .select("daily_message_limit, provider, warmup_started_at, created_at")
     .eq("id", channelSessionId)
     .eq("organization_id", organizationId)
     .maybeSingle();
-  const linha = session as { daily_message_limit?: number | null; provider?: string | null } | null;
+  const linha = session as {
+    daily_message_limit?: number | null;
+    provider?: string | null;
+    warmup_started_at?: string | null;
+    created_at?: string | null;
+  } | null;
 
   const knobs = await knobsDoCanal(admin, organizationId, channelSessionId);
-  const estado = await lerEstadoDoPacing(admin, organizationId, channelSessionId, {
+  const lido = await lerEstadoDoPacing(admin, organizationId, channelSessionId, {
     agora,
     timezone: knobs.timezone,
   });
+  // A IDADE do número sem linha em `channel_knobs`. O agente e as campanhas
+  // tratam a falta da linha como idade 0, o degrau mais conservador; para a
+  // automação isso poria um número antigo, que nunca teve a linha, no teto de
+  // número novo depois da atualização. Aqui a falta cai no início do
+  // aquecimento registrado na sessão e, sem ele, na criação da sessão.
+  const inicioDaSessao = linha?.warmup_started_at ?? linha?.created_at ?? null;
+  const estado = {
+    ...lido,
+    numberActivatedAt: lido.numberActivatedAt ?? (inicioDaSessao ? new Date(inicioDaSessao) : null),
+  };
   const decisao = decidirEspacamento({
     agora,
     estado,
