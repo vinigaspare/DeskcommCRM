@@ -11,9 +11,9 @@
  *
  *   · abre no navegador só tipo passivo: imagem raster, áudio, vídeo e PDF;
  *   · todo o resto sai `application/octet-stream`, sempre como download;
- *   · `nosniff` e `Content-Security-Policy: sandbox` em qualquer caso, para o
- *     navegador não adivinhar outro tipo e, se ainda assim abrir o arquivo
- *     como página, abrir sem script e numa origem opaca.
+ *   · `nosniff` em qualquer caso, e `Content-Security-Policy: sandbox` em tudo
+ *     menos o PDF, para o navegador não adivinhar outro tipo e, se ainda assim
+ *     abrir o arquivo como página, abrir sem script e numa origem opaca.
  */
 import { cabecalhoDeDownload } from "@/lib/messaging/media/download-com-nome";
 
@@ -71,6 +71,9 @@ export function cabecalhosDaMidiaDoCanal(
     "Content-Type": passivo ?? "application/octet-stream",
     "Content-Disposition": disposicao,
     "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": "sandbox",
+    // O PDF fica sem `sandbox`: o Chrome recusa abrir o visualizador de PDF numa
+    // página em sandbox, e o PDF aberto inline (tipo fixo, `nosniff`) não roda
+    // script na origem do CRM. Todo o resto leva.
+    ...(passivo === "application/pdf" ? {} : { "Content-Security-Policy": "sandbox" }),
   };
 }

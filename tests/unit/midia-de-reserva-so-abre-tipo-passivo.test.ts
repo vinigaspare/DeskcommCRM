@@ -120,7 +120,8 @@ describe("reserva da mídia do canal", () => {
     expect(r.headers.get("content-type")).toBe(esperado);
     expect(r.headers.get("content-disposition")).toBe("inline");
     expect(r.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(r.headers.get("content-security-policy")).toBe("sandbox");
+    // O PDF fica sem sandbox, porque o Chrome não abre o visualizador numa página em sandbox.
+    expect(r.headers.get("content-security-policy")).toBe(esperado === "application/pdf" ? null : "sandbox");
     expect(await r.text()).toBe("bytes");
   });
 
