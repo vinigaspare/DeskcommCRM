@@ -40,6 +40,20 @@ describe("criarColetorDeFerramentas", () => {
     expect(coletor.listar()[0]?.erro).toBe("a".repeat(10));
   });
 
+  it("redige chave ecoada no erro da ferramenta antes de guardar", () => {
+    const coletor = criarColetorDeFerramentas();
+    coletor.registrar({
+      nome: "mcp_remoto",
+      estado: "falhou",
+      erro: "401 do servidor remoto: Authorization: Bearer abcdefgh12345678 recusado",
+      duracao_ms: 1,
+    });
+
+    const erro = coletor.listar()[0]?.erro ?? "";
+    expect(erro).not.toContain("abcdefgh12345678");
+    expect(erro).toContain("[CHAVE]");
+  });
+
   it("avisa o corte quando o turno estoura o teto de chamadas", () => {
     const coletor = criarColetorDeFerramentas({ limite: 2 });
     for (let i = 0; i < 5; i++) {
@@ -195,6 +209,21 @@ describe("montarTracoDoTurno", () => {
     const linha = montarTracoDoTurno({ ...base, errorMessage: "e".repeat(LIMITE_DO_ERRO + 50) });
 
     expect(linha.error_message).toHaveLength(LIMITE_DO_ERRO);
+  });
+
+  it("redige a chave do provedor no erro do turno e na lista de ferramentas", () => {
+    const linha = montarTracoDoTurno({
+      ...base,
+      status: "failed",
+      errorMessage: "invalid api key: sk-ant-abcdefgh12345678 (request 42)",
+      ferramentas: [
+        { nome: "x", estado: "falhou", erro: "x-api-key: segredo123456789", duracao_ms: 1 },
+      ],
+    });
+
+    expect(linha.error_message).not.toContain("sk-ant-abcdefgh12345678");
+    expect(linha.error_message).toContain("[CHAVE]");
+    expect(linha.ferramentas[0]?.erro).not.toContain("segredo123456789");
   });
 
   it("nunca grava mensagens_sent nem duração negativas", () => {

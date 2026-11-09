@@ -18,7 +18,13 @@
  * `AI_CRED_AES_KEY`: cifra indisponível é problema de instalação e o chamador
  * a transforma em "sem servidor", que é o estado de antes do registro.
  */
-import { bufToBytea, byteaToBuffer, decryptKey, encryptKey } from "@/lib/crypto/aes_gcm";
+import {
+  bufToBytea,
+  byteaToBuffer,
+  decryptKey,
+  encryptKey,
+  type ContextoDoSegredo,
+} from "@/lib/crypto/aes_gcm";
 
 /**
  * As colunas cifradas no formato que o PostgREST devolve/lê (`\xHEX` para
@@ -34,9 +40,14 @@ export interface SegredoCifrado {
 /** O que a leitura devolve: as colunas como vieram do banco, ou `null`. */
 export type ColunasDoSegredo = Partial<SegredoCifrado> | null | undefined;
 
+/** A chave só abre na linha da própria organização (dado associado da cifra). */
+function contextoDaChave(organizationId: string): ContextoDoSegredo {
+  return { proposito: "organizations.mcp_externo_chave", organizacao: organizationId, linha: organizationId };
+}
+
 /** Plaintext → colunas cifradas. A chave nunca é gravada em claro. */
-export function cifrarChaveMcpExterno(chave: string): SegredoCifrado {
-  const cifrada = encryptKey(chave);
+export function cifrarChaveMcpExterno(chave: string, organizationId: string): SegredoCifrado {
+  const cifrada = encryptKey(chave, contextoDaChave(organizationId));
   return {
     mcp_externo_chave_encrypted: bufToBytea(cifrada.ciphertext),
     mcp_externo_chave_iv: bufToBytea(cifrada.iv),
@@ -52,7 +63,10 @@ export function cifrarChaveMcpExterno(chave: string): SegredoCifrado {
  * `null` significa "sem servidor", pelo mesmo contrato de
  * `lerEndpointMcpExterno`: o turno segue com o catálogo compilado, sem rede.
  */
-export function abrirChaveMcpExterno(colunas: ColunasDoSegredo): string | null {
+export function abrirChaveMcpExterno(
+  colunas: ColunasDoSegredo,
+  organizationId: string,
+): string | null {
   const { mcp_externo_chave_encrypted, mcp_externo_chave_iv, mcp_externo_chave_tag } =
     colunas ?? {};
   if (
@@ -67,7 +81,7 @@ export function abrirChaveMcpExterno(colunas: ColunasDoSegredo): string | null {
       ciphertext: byteaToBuffer(mcp_externo_chave_encrypted),
       iv: byteaToBuffer(mcp_externo_chave_iv),
       tag: byteaToBuffer(mcp_externo_chave_tag),
-    });
+    }, contextoDaChave(organizationId));
   } catch {
     return null;
   }

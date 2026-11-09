@@ -109,6 +109,7 @@ import {
   type CacheAlertKnobs,
 } from "@/lib/agent-engine/obs/metrics";
 import { rodarLoopDaFila } from "@/lib/agent-engine/queue/loop";
+import { RECIFRAR_APOS_MS, recifrarSegredosLegados } from "@/lib/crypto/recifrar-legados";
 import { createHealthzServer } from "./healthz";
 import { desligarNoPrazo } from "./desligamento-no-prazo";
 import {
@@ -239,6 +240,21 @@ export async function startWorker(
   // do turno responderiam com o piso do `.env`, não com a escolha da tela.
   // Nunca lança: sem leitura boa, vale o piso — o comportamento de antes.
   await carregarComportamentoPorPool(pool, pisoDoComportamentoDoMotor(env));
+
+  // Segredo no formato antigo, sem amarra à linha, é recifrado uma vez por partida,
+  // em segundo plano, e só depois de RECIFRAR_APOS_MS de pé. A imagem anterior não
+  // abre o formato novo, e o agent.sh do kit volta a imagem sozinho se o app cair
+  // nas duas horas seguintes à atualização: recifrar antes disso deixaria a volta
+  // automática sem as chaves. Falhar aqui não derruba nada.
+  const recifragem = setTimeout(() => {
+    void recifrarSegredosLegados(pool)
+      .then((r) => {
+        if (r.recifrados + r.naoAbriram + r.mudaramNoMeio > 0) log.info("segredos antigos recifrados", { ...r });
+        if (r.naoAbriram > 0) log.warn("segredos antigos que não abriram ficaram como estavam", { ...r });
+      })
+      .catch((err: unknown) => log.error("recifragem de segredos antigos falhou", { error: errMsg(err) }));
+  }, RECIFRAR_APOS_MS);
+  recifragem.unref();
 
   const server = createHealthzServer(pool, log, env.METRICS_WINDOW_MS);
   await new Promise<void>((resolve, reject) => {
@@ -557,6 +573,7 @@ export async function startWorker(
   });
 
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
+    clearTimeout(recifragem);
     if (shuttingDown) return;
     shuttingDown = true;
     // (#2823) O prazo TOTAL arma no SINAL e cobre laços, drain e pool. Antes, a

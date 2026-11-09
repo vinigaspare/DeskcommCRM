@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
     return fail("url_publica_invalida", "Seu sistema precisa estar num endereço https público para receber avisos de pagamento.", 422, { requestId });
   }
   try {
-    encryptKey("sonda-da-cifra");
+    encryptKey("sonda-da-cifra", { proposito: "platform_config.valor", organizacao: null, linha: "sonda" });
   } catch {
     return fail(
       "unavailable",

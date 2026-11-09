@@ -131,7 +131,7 @@ export async function definirServidorMcpExterno(
   const settings = mesclarServidorMcpExterno(atual?.settings ?? {}, { endpoint, chave });
   const temRegistro = settings[BOLSO_MCP_EXTERNO] !== undefined;
   // A CHAVE nunca entra no jsonb: sai cifrada, ou zerada quando apagam.
-  const colunas = temRegistro ? cifrarChaveMcpExterno(chave) : SEGREDO_APAGADO;
+  const colunas = temRegistro ? cifrarChaveMcpExterno(chave, org.orgId) : SEGREDO_APAGADO;
 
   const { error } = await admin
     .from("organizations")

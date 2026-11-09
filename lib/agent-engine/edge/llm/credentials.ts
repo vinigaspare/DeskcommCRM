@@ -24,6 +24,7 @@ import type { TokensDoCodex } from '@/lib/ai/pontos/pkce-da-assinatura';
 import { z } from 'zod';
 
 import { byteaToBuffer, decryptKey } from '@/lib/crypto/aes_gcm';
+import { contextoDaCredencialDeIa } from '@/lib/crypto/contexto-do-segredo';
 import { createAdminClient } from '@/lib/supabase/admin';
 import {
   LIMIAR_PADRAO_PCT,
@@ -437,7 +438,7 @@ export async function resolveOrgLlmConfig(
       ciphertext: byteaToBuffer(cred.api_key_encrypted),
       iv: byteaToBuffer(cred.api_key_iv),
       tag: byteaToBuffer(cred.api_key_tag),
-    });
+    }, contextoDaCredencialDeIa(organizationId, cred.id));
     origemDaChave = 'credencial_da_organizacao';
   } else if (provider === 'anthropic' && cfg.anthropicApiKey) {
     apiKey = cfg.anthropicApiKey;

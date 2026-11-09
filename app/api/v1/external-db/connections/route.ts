@@ -116,9 +116,12 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
 
   const admin = createAdminClient();
+  // O id nasce aqui: a senha é cifrada amarrada à linha e precisa dele antes do INSERT.
+  const connectionId = randomUUID();
   const { data: created, error } = await admin
     .from("external_db_connections")
     .insert({
+      id: connectionId,
       organization_id: activeOrg.orgId,
       db_type: input.db_type,
       label: input.label,
@@ -126,7 +129,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       port: input.port,
       database_name: input.database_name,
       username: input.username,
-      ...cifrarSenha(input.password),
+      ...cifrarSenha(input.password, activeOrg.orgId, connectionId),
       ssl_mode: input.ssl_mode,
       enabled: input.enabled,
       source_mode: "list",

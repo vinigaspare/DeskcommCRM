@@ -241,7 +241,7 @@ describe("a chave sai do jsonb e vai cifrada (item 3)", () => {
       ciphertext: byteaToBuffer(payload.mcp_externo_chave_encrypted as string),
       iv: byteaToBuffer(payload.mcp_externo_chave_iv as string),
       tag: byteaToBuffer(payload.mcp_externo_chave_tag as string),
-    });
+    }, { proposito: "organizations.mcp_externo_chave", organizacao: ORG, linha: ORG });
     expect(aberta).toBe(CHAVE);
   });
 

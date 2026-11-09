@@ -35,6 +35,7 @@
  */
 import { allowlistedFetch, buildAllowlist } from "@/lib/agent-engine/edge/egress";
 import { byteaToBuffer, decryptKey } from "@/lib/crypto/aes_gcm";
+import { contextoDaCredencialDeIa } from "@/lib/crypto/contexto-do-segredo";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -139,7 +140,7 @@ export async function destinoDasTarefas(
 
     const { data, error } = await admin
       .from("ai_provider_credentials")
-      .select("api_key_encrypted, api_key_iv, api_key_tag")
+      .select("id, api_key_encrypted, api_key_iv, api_key_tag")
       .eq("organization_id", organizationId)
       .eq("provider", provedorDaCredencial(origem))
       .eq("is_active", true)
@@ -154,7 +155,7 @@ export async function destinoDasTarefas(
         ciphertext: byteaToBuffer(data.api_key_encrypted),
         iv: byteaToBuffer(data.api_key_iv),
         tag: byteaToBuffer(data.api_key_tag),
-      }),
+      }, contextoDaCredencialDeIa(organizationId, data.id)),
       origem,
     };
   } catch (erro) {

@@ -136,7 +136,12 @@ export default async function TenantSettingsPage() {
         />
       )}
       {agencia && (
-        <AgenciaDaEmpresa agenciaNome={agencia.nome} desde={agencia.desde} podeRemover={podeRemoverAgencia} />
+        <AgenciaDaEmpresa
+          agenciaNome={agencia.nome}
+          desde={agencia.desde}
+          podeRemover={podeRemoverAgencia}
+          fuso={row?.timezone ?? "America/Sao_Paulo"}
+        />
       )}
       {row && <InboxDaEmpresaForm initial={row.interface_settings} />}
       {row && <ZonaDePerigoDaOrganizacao displayName={row.display_name} />}

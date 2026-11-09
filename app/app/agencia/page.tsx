@@ -28,6 +28,11 @@ export default async function AgenciaPage() {
 
   const admin = createAdminClient();
   const agencia = await lerAgenciaDaSessao(admin, user.id, activeOrg.orgId);
+  const { data: daEmpresa } = await admin
+    .from("organizations")
+    .select("timezone")
+    .eq("id", activeOrg.orgId)
+    .maybeSingle();
 
   return (
     <div
@@ -48,6 +53,7 @@ export default async function AgenciaPage() {
           agenciaId={agencia.agenciaId}
           agenciaNome={agencia.nome}
           empresas={await listarEmpresasDaAgencia(admin, agencia.agenciaId)}
+          fuso={daEmpresa?.timezone ?? "America/Sao_Paulo"}
         />
       ) : (
         <div className="rounded-md border p-6 text-sm">

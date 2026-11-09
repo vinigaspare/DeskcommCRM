@@ -184,7 +184,7 @@ export async function carregarServidorMcpExterno(
     mcp_externo_chave_encrypted: linha?.mcp_externo_chave_encrypted as string | undefined,
     mcp_externo_chave_iv: linha?.mcp_externo_chave_iv as string | undefined,
     mcp_externo_chave_tag: linha?.mcp_externo_chave_tag as string | undefined,
-  });
+  }, organizationId);
   if (!endpoint || !chave) return null;
   const servidor: ServidorMcpExterno = { endpoint, chave };
 

@@ -13,6 +13,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
+import { diaNoFuso } from "@/lib/datas/dia-no-fuso";
 import type { EmpresaDaAgencia } from "@/lib/nautilus/agencia/agencia";
 import type { ResumoDaCopia } from "@/lib/nautilus/agencia/copiar-modelo";
 
@@ -20,6 +21,8 @@ interface Props {
   agenciaId: string;
   agenciaNome: string;
   empresas: EmpresaDaAgencia[];
+  /** Fuso da empresa da sessão: as datas saem iguais no servidor e no navegador. */
+  fuso: string;
 }
 
 interface Criada {
@@ -53,7 +56,7 @@ function resumoEmFrase(c: ResumoDaCopia, t: (s: string) => string): string {
   );
 }
 
-export function PainelDaAgencia({ agenciaId, agenciaNome, empresas }: Props) {
+export function PainelDaAgencia({ agenciaId, agenciaNome, empresas, fuso }: Props) {
   const t = useT();
   const tag = useTagDeIdioma();
   const router = useRouter();
@@ -238,7 +241,7 @@ export function PainelDaAgencia({ agenciaId, agenciaNome, empresas }: Props) {
                     {e.nome}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {t("Criada em")} {new Date(e.criadaEm).toLocaleDateString(tag)}
+                    {t("Criada em")} {diaNoFuso(e.criadaEm, tag, fuso)}
                     {e.modeloNome ? ` · ${t("modelo")}: ${e.modeloNome}` : ""}
                   </p>
                 </div>
