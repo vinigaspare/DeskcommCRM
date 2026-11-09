@@ -75,7 +75,7 @@ export function chaveDerivada(proposito: string): Buffer {
   const pronta = chavesDerivadas.get(proposito);
   if (pronta) return pronta;
   const chave = Buffer.from(
-    hkdfSync("sha256", getKey(), Buffer.from("deskcomm/chave-derivada/v1", "utf8"), Buffer.from(proposito, "utf8"), 32),
+    hkdfSync("sha256", getKey(), Buffer.from("segredo/chave-derivada/v1", "utf8"), Buffer.from(proposito, "utf8"), 32),
   );
   chavesDerivadas.set(proposito, chave);
   return chave;

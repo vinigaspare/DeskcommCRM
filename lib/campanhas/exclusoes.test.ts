@@ -40,7 +40,7 @@ describe("hash da lista de exclusão", () => {
       hkdfSync(
         "sha256",
         Buffer.from(CHAVE_DA_INSTALACAO, "base64"),
-        Buffer.from("deskcomm/chave-derivada/v1", "utf8"),
+        Buffer.from("segredo/chave-derivada/v1", "utf8"),
         Buffer.from("campaign_suppressions.recipient_address_hash", "utf8"),
         32,
       ),
