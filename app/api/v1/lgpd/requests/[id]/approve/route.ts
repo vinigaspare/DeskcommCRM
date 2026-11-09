@@ -10,6 +10,9 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  * o webhook da Nuvemshop só cria o pedido, e o worker ignora evento sem
  * `manually_approved` + `approved_by` — a marca que só este emissor grava.
  *
+ * Anonimizar a empresa inteira (store_redact) NÃO se aprova aqui: é do
+ * administrador da instalação, em `/api/v1/admin/lgpd/requests/[id]/approve`.
+ *
  * Auth: cookie session, role >= admin.
  * Idempotency-Key header is REQUIRED. Returns 202 on success.
  */
@@ -24,6 +27,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ipDoCliente } from "@/lib/http/ip-do-cliente";
 import { perfilDaOrganizacao } from "@/lib/legal/perfil-do-pais";
 import { exclusaoForaDoBrasil } from "@/lib/lgpd/atestado-de-anonimizacao";
+import { exigeAprovacaoDaPlataforma } from "@/lib/lgpd/aprovacao-da-plataforma";
 import { traduzir } from "@/lib/i18n/dicionario";
 
 export const dynamic = "force-dynamic";
@@ -116,7 +120,7 @@ export async function POST(
   const { data: request, error: reqErr } = await admin
     .from("lgpd_requests")
     .select(
-      "id, organization_id, request_type, status, contact_id, external_customer_id, due_at, request_payload",
+      "id, organization_id, request_type, scope, status, contact_id, external_customer_id, due_at, request_payload",
     )
     .eq("organization_id", orgId)
     .eq("id", id)
@@ -127,6 +131,19 @@ export async function POST(
   }
   if (!request) {
     return fail("not_found", t("Solicitação não encontrada."), 404, { requestId });
+  }
+
+  // Anonimizar a empresa inteira é do administrador da instalação, no painel da
+  // plataforma (lib/lgpd/aprovacao-da-plataforma.ts). Nem o admin da empresa
+  // nem o admin da plataforma aprovam por aqui: a rota da plataforma é a única
+  // que grava a marca que o worker confere.
+  if (exigeAprovacaoDaPlataforma(request)) {
+    return fail(
+      "forbidden",
+      t("Quem aprova a anonimização da empresa inteira é o administrador da instalação."),
+      403,
+      { requestId },
+    );
   }
 
   // Only 'received' can be approved

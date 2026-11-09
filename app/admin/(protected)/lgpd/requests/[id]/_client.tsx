@@ -9,13 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TenantBadge } from "@/components/admin/inbox/TenantBadge";
+import { AprovarAnonimizacaoDaEmpresa } from "@/components/admin/lgpd/AprovarAnonimizacaoDaEmpresa";
 import { useAdminLgpdRequest } from "@/hooks/useAdminLgpdRequest";
 import type { AdminLgpdStatus, AdminLgpdRequestType } from "@/hooks/useAdminLGPDRequests";
 import { diasAtePrazo, prazoEmBr, progressoDoPrazo } from "@/lib/lgpd/sla";
 import { useT } from "@/hooks/i18n/useT";
 
 // ---------------------------------------------------------------------------
-// Inline SLA Timeline (simplified — no approve button, admin observe-only)
+// Inline SLA Timeline (simplified; the only approval here is store_redact, above)
 // ---------------------------------------------------------------------------
 
 interface SlaTimelineProps {
@@ -252,6 +253,10 @@ export function LgpdRequestAdminDetail({ id }: Props) {
   const { request, tenant, audit_trail } = data.data;
 
   const shortId = request.id.slice(0, 8);
+  // Anonimizar a empresa inteira espera o administrador da instalação
+  // (lib/lgpd/aprovacao-da-plataforma.ts); os outros tipos a própria empresa aprova.
+  const esperaAprovacaoDaPlataforma =
+    request.request_type === "store_redact" && request.status === "received";
   const typeLabel = t(TYPE_LABELS[request.request_type] ?? request.request_type);
   const statusLabel = t(STATUS_LABELS[request.status] ?? request.status);
 
@@ -293,9 +298,27 @@ export function LgpdRequestAdminDetail({ id }: Props) {
           )}
         </p>
 
-        <p className="text-xs text-muted-foreground italic">
-          {t("Só leitura. Quem aprova é a própria empresa, dentro do sistema dela.")}
-        </p>
+        {esperaAprovacaoDaPlataforma ? (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">
+              {t(
+                "A anonimização da empresa inteira só começa com a sua aprovação, como administrador da instalação. O prazo de 15 dias continua contando.",
+              )}
+            </p>
+            <div>
+              <AprovarAnonimizacaoDaEmpresa
+                requestId={request.id}
+                empresa={tenant?.display_name ?? null}
+              />
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground italic">
+            {request.request_type === "store_redact"
+              ? t("Anonimização da empresa inteira: quem aprova é o administrador da instalação, nesta tela.")
+              : t("Só leitura. Quem aprova é a própria empresa, dentro do sistema dela.")}
+          </p>
+        )}
       </div>
 
       {/* 2-col grid */}

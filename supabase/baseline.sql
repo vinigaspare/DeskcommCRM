@@ -77427,6 +77427,25 @@ comment on column public.email_descadastros.email_hash is
   'h1: + HMAC-SHA256(chave derivada da chave da instalação, propósito email_descadastros.email_hash) de organização|e-mail normalizado; o formato antigo, SHA-256 puro do e-mail, segue aceito até o worker regravar.';
 -- ---- fim: TRUNCATE fora da sessão e hash do descadastro (migration 9946) ----
 
+-- ---- arquivo da Nuvemshop sem assinatura (migration 9948) ----
+--
+-- As rotas de webhook da Nuvemshop conferem a assinatura na chegada e guardam o
+-- resultado em `valid_signature`. Ninguém relê o cabeçalho depois, então tirá-lo
+-- do arquivo não muda o que o produto faz. A atualização roda de novo a cada
+-- aplicação do baseline e só toca linha que ainda tem a assinatura.
+update public.webhook_events_log
+   set signature_header = null,
+       headers = case
+                   when jsonb_typeof(headers) = 'object'
+                     then headers - 'x-linkedstore-hmac-sha256' - 'X-Linkedstore-Hmac-Sha256'
+                   else headers
+                 end
+ where provider = 'nuvemshop'
+   and (signature_header is not null
+        or (jsonb_typeof(headers) = 'object'
+            and (headers ? 'x-linkedstore-hmac-sha256' or headers ? 'X-Linkedstore-Hmac-Sha256')));
+-- ---- fim: arquivo da Nuvemshop sem assinatura (migration 9948) ----
+
 -- ---- chat do site: visitante sem prova de posse (migration 9949) ----
 --
 -- 1. `ficha_existente`: o visitante chegou a uma ficha que já existia. O widget

@@ -9188,5 +9188,16 @@
   "ia mostrar um produto que não foi encontrado no cadastro": "it was going to show a product that was not found in the catalog",
   "Vídeos do cliente": "Client videos",
   "Deixar o agente assistir aos vídeos que o cliente manda": "Let the agent watch the videos the client sends",
-  "O agente ouve o áudio e olha algumas cenas antes de responder. Cada vídeo gasta uma transcrição e algumas leituras de imagem na chave de IA da empresa.": "The agent listens to the audio and looks at a few scenes before replying. Each video uses one transcription and a few image reads on the company's AI key."
+  "O agente ouve o áudio e olha algumas cenas antes de responder. Cada vídeo gasta uma transcrição e algumas leituras de imagem na chave de IA da empresa.": "The agent listens to the audio and looks at a few scenes before replying. Each video uses one transcription and a few image reads on the company's AI key.",
+  "A anonimização da empresa inteira só começa com a sua aprovação, como administrador da instalação. O prazo de 15 dias continua contando.": "Anonymizing the whole company only starts with your approval, as the installation administrator. The 15-day deadline keeps running.",
+  "Anonimização da empresa inteira: quem aprova é o administrador da instalação, nesta tela.": "Whole-company anonymization: the installation administrator approves it, on this screen.",
+  "Aguardando o administrador da instalação": "Waiting for the installation administrator",
+  "Aprovação registrada. A anonimização da empresa começou.": "Approval recorded. The company anonymization has started.",
+  "Aprovar anonimização da empresa": "Approve company anonymization",
+  "Ao confirmar, todos os contatos desta empresa são anonimizados e a empresa fica marcada como anonimizada. Não dá para desfazer.": "When you confirm, every contact of this company is anonymized and the company is marked as anonymized. This cannot be undone.",
+  "sem prazo definido": "no deadline set",
+  "1 pedido de anonimizar uma empresa inteira aguarda a sua aprovação": "1 request to anonymize a whole company awaits your approval",
+  "pedidos de anonimizar uma empresa inteira aguardam a sua aprovação": "requests to anonymize a whole company await your approval",
+  "Revisar e aprovar": "Review and approve",
+  "Quem aprova a anonimização da empresa inteira é o administrador da instalação.": "The installation administrator approves the anonymization of the whole company."
 }

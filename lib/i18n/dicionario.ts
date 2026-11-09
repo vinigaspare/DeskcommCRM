@@ -18869,6 +18869,17 @@ export const DICIONARIO: Traducoes = {
   "Se o serviço já está no ar, confira o endereço configurado: subir de novo não resolve um endereço errado.": { es: "Si el servicio ya está en marcha, revisa la dirección configurada: levantarlo de nuevo no arregla una dirección equivocada." },
   "Atende e age": { es: "Atiende y actúa" },
   "Só responde": { es: "Solo responde" },
+  "A anonimização da empresa inteira só começa com a sua aprovação, como administrador da instalação. O prazo de 15 dias continua contando.": { es: "La anonimización de toda la empresa solo empieza con su aprobación, como administrador de la instalación. El plazo de 15 días sigue corriendo." },
+  "Anonimização da empresa inteira: quem aprova é o administrador da instalação, nesta tela.": { es: "Anonimización de toda la empresa: quien aprueba es el administrador de la instalación, en esta pantalla." },
+  "Aguardando o administrador da instalação": { es: "Esperando al administrador de la instalación" },
+  "Aprovação registrada. A anonimização da empresa começou.": { es: "Aprobación registrada. La anonimización de la empresa empezó." },
+  "Aprovar anonimização da empresa": { es: "Aprobar anonimización de la empresa" },
+  "Ao confirmar, todos os contatos desta empresa são anonimizados e a empresa fica marcada como anonimizada. Não dá para desfazer.": { es: "Al confirmar, todos los contactos de esta empresa se anonimizan y la empresa queda marcada como anonimizada. No se puede deshacer." },
+  "sem prazo definido": { es: "sin plazo definido" },
+  "1 pedido de anonimizar uma empresa inteira aguarda a sua aprovação": { es: "1 solicitud de anonimizar una empresa entera espera su aprobación" },
+  "pedidos de anonimizar uma empresa inteira aguardam a sua aprovação": { es: "solicitudes de anonimizar una empresa entera esperan su aprobación" },
+  "Revisar e aprovar": { es: "Revisar y aprobar" },
+  "Quem aprova a anonimização da empresa inteira é o administrador da instalação.": { es: "Quien aprueba la anonimización de toda la empresa es el administrador de la instalación." },
 };
 
 /**
