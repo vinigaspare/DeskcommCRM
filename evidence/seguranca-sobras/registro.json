@@ -1,0 +1,108 @@
+{
+  "inicio": "2026-11-09T01:15:29.941Z",
+  "fim": "2026-11-09T01:15:55.143Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "passos": [
+    {
+      "nome": "anonimização: a tela diz que o contato foi anonimizado",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "anonimização: o rastro perde o texto do erro e o das ferramentas, e guarda o resto",
+      "esperado": {
+        "error_message": null,
+        "ferramentas": [
+          [
+            "buscar_pedido",
+            "falhou",
+            null
+          ],
+          [
+            "responder",
+            "ok",
+            null
+          ]
+        ],
+        "tokens_in": 42,
+        "status": "failed"
+      },
+      "medido": {
+        "error_message": null,
+        "ferramentas": [
+          [
+            "buscar_pedido",
+            "falhou",
+            null
+          ],
+          [
+            "responder",
+            "ok",
+            null
+          ]
+        ],
+        "tokens_in": 42,
+        "status": "failed"
+      },
+      "ok": true
+    },
+    {
+      "nome": "cifra: a tela cria as duas credenciais de prova",
+      "esperado": [
+        201,
+        201
+      ],
+      "medido": [
+        201,
+        201
+      ],
+      "ok": true
+    },
+    {
+      "nome": "cifra: credencial nova sai no formato amarrado (IV de 16 bytes)",
+      "esperado": [
+        16,
+        16
+      ],
+      "medido": [
+        16,
+        16
+      ],
+      "ok": true
+    },
+    {
+      "nome": "cifra: revalidar a credencial na própria linha abre a chave (falha só no endereço .invalid)",
+      "esperado": "abriu",
+      "medido": "abriu",
+      "ok": true
+    },
+    {
+      "nome": "cifra: o texto cifrado de A colado na linha B não abre",
+      "esperado": {
+        "status": 500,
+        "code": "decrypt_failed"
+      },
+      "medido": {
+        "status": 500,
+        "code": "decrypt_failed"
+      },
+      "ok": true
+    },
+    {
+      "nome": "integração: com o módulo ligado, a lista mostra o banco externo",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    }
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "volta": {
+    "moduloAntes": "desligado",
+    "moduloDepois": "desligado",
+    "mensagensCriadas": 0
+  },
+  "restam": 0
+}

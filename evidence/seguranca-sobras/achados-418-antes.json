@@ -1,0 +1,125 @@
+{
+  "achados": [
+    {
+      "tipo": "datas",
+      "fuso": "America/Sao_Paulo",
+      "chave": "colega",
+      "rota": "/app/agencia",
+      "servidor": [
+        "08/11/2026"
+      ],
+      "tela": [
+        "07/11/2026"
+      ],
+      "trecho": [
+        "Criada em 08/11/2026</p>"
+      ]
+    },
+    {
+      "tipo": "datas",
+      "fuso": "America/Sao_Paulo",
+      "chave": "colega",
+      "rota": "/app/settings/tenant",
+      "servidor": [],
+      "tela": [],
+      "trecho": []
+    },
+    {
+      "tipo": "datas",
+      "fuso": "America/Sao_Paulo",
+      "chave": "dono",
+      "rota": "/app/settings/tenant",
+      "servidor": [
+        "08/11/2026"
+      ],
+      "tela": [
+        "07/11/2026"
+      ],
+      "trecho": [
+        "criada pela agência <strong class=\"font-medium\">Agência 418 088023</strong> ",
+        "em 08/11/2026"
+      ]
+    },
+    {
+      "tipo": "datas",
+      "fuso": "UTC",
+      "chave": "colega",
+      "rota": "/app/agencia",
+      "servidor": [
+        "08/11/2026"
+      ],
+      "tela": [
+        "08/11/2026"
+      ],
+      "trecho": [
+        "Criada em 08/11/2026</p>"
+      ]
+    },
+    {
+      "tipo": "datas",
+      "fuso": "UTC",
+      "chave": "colega",
+      "rota": "/app/settings/tenant",
+      "servidor": [],
+      "tela": [],
+      "trecho": []
+    },
+    {
+      "tipo": "datas",
+      "fuso": "UTC",
+      "chave": "dono",
+      "rota": "/app/settings/tenant",
+      "servidor": [
+        "08/11/2026"
+      ],
+      "tela": [
+        "08/11/2026"
+      ],
+      "trecho": [
+        "criada pela agência <strong class=\"font-medium\">Agência 418 088023</strong> ",
+        "em 08/11/2026"
+      ]
+    },
+    {
+      "tipo": "datas",
+      "fuso": "Asia/Tokyo",
+      "chave": "colega",
+      "rota": "/app/agencia",
+      "servidor": [
+        "08/11/2026"
+      ],
+      "tela": [
+        "08/11/2026"
+      ],
+      "trecho": [
+        "Criada em 08/11/2026</p>"
+      ]
+    },
+    {
+      "tipo": "datas",
+      "fuso": "Asia/Tokyo",
+      "chave": "colega",
+      "rota": "/app/settings/tenant",
+      "servidor": [],
+      "tela": [],
+      "trecho": []
+    },
+    {
+      "tipo": "datas",
+      "fuso": "Asia/Tokyo",
+      "chave": "dono",
+      "rota": "/app/settings/tenant",
+      "servidor": [
+        "08/11/2026"
+      ],
+      "tela": [
+        "08/11/2026"
+      ],
+      "trecho": [
+        "criada pela agência <strong class=\"font-medium\">Agência 418 088023</strong> ",
+        "em 08/11/2026"
+      ]
+    }
+  ],
+  "restam": 0
+}
