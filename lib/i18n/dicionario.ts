@@ -13004,6 +13004,16 @@ export const DICIONARIO: Traducoes = {
   "Chat do site reaberto.": { es: "Chat del sitio reabierto." },
   "Não foi possível reabrir o chat do site.": { es: "No fue posible reabrir el chat del sitio." },
   "O chat do site desta conversa não está parado.": { es: "El chat del sitio de esta conversación no está detenido." },
+  "O remetente pediu para parar o e-mail desta conversa. Nada foi enviado.": {
+    es: "El remitente pidió detener el correo de esta conversación. No se envió nada.",
+  },
+  "O remetente pediu para parar e o domínio dele não foi verificado. Nada sai por esta conversa de e-mail.": {
+    es: "El remitente pidió detener y su dominio no fue verificado. No sale nada por esta conversación de correo.",
+  },
+  "Reabrir o e-mail": { es: "Reabrir el correo" },
+  "E-mail da conversa reaberto.": { es: "Correo de la conversación reabierto." },
+  "Não foi possível reabrir o e-mail.": { es: "No fue posible reabrir el correo." },
+  "O e-mail desta conversa não está parado.": { es: "El correo de esta conversación no está detenido." },
   "Não foi possível carregar a conversa.": { es: "No fue posible cargar la conversación." },
   "Contato anonimizado não pode ser compartilhado.": {
     es: "No se puede compartir un contacto anonimizado.",

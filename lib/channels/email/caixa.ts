@@ -58,6 +58,13 @@ export interface ConfigDaCaixa extends ServidoresDaCaixa {
   uidValidity?: string;
   ultimaLeitura?: string;
   erro?: string | null;
+  /**
+   * O e-mail que falhou ao entrar e ainda vai ser tentado: o ponteiro espera nele
+   * até `tentativas` chegar ao teto da leitura, e então passa dele.
+   */
+  falhaPendente?: { uid: number; tentativas: number; erro: string } | null;
+  /** O último e-mail pulado depois de falhar todas as tentativas. */
+  ultimaPulada?: { uid: number; erro: string; em: string } | null;
 }
 
 const configSchema = z.object({
@@ -71,6 +78,8 @@ const configSchema = z.object({
   uidValidity: z.string().optional(),
   ultimaLeitura: z.string().optional(),
   erro: z.string().nullable().optional(),
+  falhaPendente: z.object({ uid: z.number(), tentativas: z.number(), erro: z.string() }).nullable().optional(),
+  ultimaPulada: z.object({ uid: z.number(), erro: z.string(), em: z.string() }).nullable().optional(),
 });
 
 export function lerConfigDaCaixa(metadata: unknown): ConfigDaCaixa | null {

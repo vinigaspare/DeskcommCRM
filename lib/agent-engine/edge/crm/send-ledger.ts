@@ -1,6 +1,7 @@
 import { ApiError } from "@/lib/api/types";
 import { OrgNaoOperanteError } from "@/lib/organizacao/operante";
 import { ChatDoSiteParadoError } from "@/lib/channels/site/parada";
+import { EmailParadoError } from "@/lib/channels/email/parada";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Queryable } from "../../queue/queue";
@@ -75,6 +76,8 @@ export async function sendWithLedger(
       // pedido valeu só para o chat do site, e os follow-ups dos outros canais
       // continuam. Sobe com `terminal: true`, como o de cima.
       if (error instanceof ChatDoSiteParadoError) throw error;
+      // E-mail parado (migration 9952): o mesmo caso, para a conversa de e-mail.
+      if (error instanceof EmailParadoError) throw error;
       if (error instanceof ApiError && error.status === 403) {
         await store.update(input.tenantId, key, "vetoed", null, "handler 403");
         return { kind: "blocked", idempotencyKey: key };

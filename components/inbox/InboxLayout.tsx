@@ -15,6 +15,7 @@ import { composerBloqueadoAteAssumir } from "@/lib/inbox/bloqueio-ate-assumir";
 import { JanelaFechadaAviso } from "@/components/inbox/JanelaFechadaAviso";
 import { NumeroForaDoAr } from "@/components/inbox/NumeroForaDoAr";
 import { ChatDoSiteParado } from "@/components/inbox/ChatDoSiteParado";
+import { EmailParado } from "@/components/inbox/EmailParado";
 import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
 import { useCloseConversation } from "@/hooks/inbox/useCloseConversation";
 import { useMarkAsRead } from "@/hooks/inbox/useMarkAsRead";
@@ -1146,6 +1147,12 @@ export function InboxLayout({
               provider={selectedConversation.channel_sessions?.provider ?? null}
               // O mesmo critério da rota (`requireRole("manager")`); quem não
               // reabre lê o motivo.
+              podeReabrir={!supportReadonly && roleAtLeast(activeOrg?.role, "manager")}
+            />
+            <EmailParado
+              key={`parada-do-email:${selectedConversation.id}`}
+              conversationId={selectedConversation.id}
+              provider={selectedConversation.channel_sessions?.provider ?? null}
               podeReabrir={!supportReadonly && roleAtLeast(activeOrg?.role, "manager")}
             />
             {selectedConversation.contacts?.id && (

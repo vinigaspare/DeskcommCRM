@@ -67,8 +67,9 @@ import { nomeDoAgenteDeIA } from "@/lib/messaging/nome-do-agente-de-ia";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { nomesDosAtendentes } from "@/lib/users/nome-do-atendente";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { CHANNEL_PROVIDER_SITE } from "@/lib/channels/capabilities";
+import { CHANNEL_PROVIDER_EMAIL, CHANNEL_PROVIDER_SITE } from "@/lib/channels/capabilities";
 import { ChatDoSiteParadoError, chatDoSiteParado } from "@/lib/channels/site/parada";
+import { EmailParadoError, emailParadoEm } from "@/lib/channels/email/parada";
 import { enderecoDaUltimaRecebida } from "@/lib/channels/endereco-da-ultima-recebida";
 import type { Message } from "@/lib/types/messaging";
 
@@ -582,6 +583,25 @@ export async function sendMessageHandler(
       );
     }
     if (parado) throw new ChatDoSiteParadoError(ctx.requestId, ctx.idioma ?? "pt-BR");
+  }
+
+  // E-mail parado (migration 9952): o remetente sem prova de domínio pediu para
+  // parar, e o pedido vale só para o e-mail desta conversa. Mesma leitura pelo
+  // admin client, com a organização da conversa já escopada acima.
+  if (c.channel_sessions?.provider === CHANNEL_PROVIDER_EMAIL) {
+    let paradoEm: string | null;
+    try {
+      paradoEm = await emailParadoEm(createAdminClient(), ctx.organization_id, c.id);
+    } catch {
+      throw new ApiError(
+        503,
+        "internal_error",
+        undefined,
+        ctx.requestId,
+        traduzir("Não foi possível conferir o contato desta conversa — nada foi alterado. Tente de novo.", ctx.idioma ?? "pt-BR"),
+      );
+    }
+    if (paradoEm) throw new EmailParadoError(ctx.requestId, ctx.idioma ?? "pt-BR");
   }
 
   // ─── De quem é o número desta conversa (#3642) ─────────────────────────────

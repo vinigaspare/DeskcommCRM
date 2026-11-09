@@ -112,6 +112,22 @@ export const MENSAGEM_QUE_NAO_ENTROU = {
     "depois de conferir, marque-o como resolvido para voltar a ser avisado.",
 } as const;
 
+/**
+ * O e-mail que a leitura da caixa não conseguiu gravar, depois de todas as
+ * tentativas, e pulou para não travar os seguintes (`lib/channels/email/entrada.ts`).
+ * Família própria pelo mesmo motivo da de cima: o cliente escreveu e a mensagem
+ * não está no CRM. O dreno de handlers a exclui do seu dedupe.
+ */
+export const EMAIL_QUE_NAO_ENTROU = {
+  titulo: "Um e-mail recebido não entrou no CRM",
+  consequencia:
+    "Um e-mail chegou à caixa conectada, mas não pôde ser gravado no CRM mesmo depois de várias tentativas, e a leitura passou dele para não travar os seguintes. " +
+    "Ele não aparece no Inbox e a IA não o respondeu: ele continua na caixa de entrada do e-mail, confira por lá e responda se for o caso.",
+  rearme:
+    "Enquanto este aviso estiver aberto, outros e-mails que também não entrarem não abrem aviso novo: " +
+    "depois de conferir, marque-o como resolvido para voltar a ser avisado.",
+} as const;
+
 export const TITULO_GENERICO = "Uma tarefa automática parou de tentar";
 
 const CONSEQUENCIA_GENERICA =

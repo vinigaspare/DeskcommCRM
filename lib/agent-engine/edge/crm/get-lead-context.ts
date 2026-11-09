@@ -262,14 +262,38 @@ export async function getLeadContext(
   // provar que é dela, na conversa do turno (a do job, ou a 1:1 mais recente,
   // pela mesma regra do histórico abaixo). Com ele, o turno atende como a um
   // visitante novo: nada da ficha, nada anterior ao segredo.
+  //
+  // O E-MAIL SEM PROVA DE DOMÍNIO (migration 9952) cai na mesma marca: quando a
+  // última mensagem recebida da conversa é um e-mail que o servidor de entrada
+  // não aprovou (`metadata.email.sem_prova`), o turno começa na primeira
+  // recebida dessa sequência sem prova, depois da última recebida com prova.
+  // (`public.messages` aqui de propósito: os dublês de teste reconhecem a
+  // consulta do HISTÓRICO pelo texto "from messages".)
   const { rows: contactRows } = await db.query<ContactRow>(
-    `select name, display_name, email, phone_number, tags, is_blocked, is_personal, source, consent, is_anonymized,
-            (select max(v.created_at) from site_chat_visitors v
-              where v.organization_id = $1 and v.contact_id = $2 and v.ficha_existente
-                and v.conversation_id = coalesce($3::uuid, (
-                  select c.id from conversations c
-                   where c.organization_id = $1 and c.contact_id = $2 and c.is_group = false
-                   order by c.last_message_at desc nulls last limit 1))) as sem_prova_desde
+    `with conversa as (
+       select c.id, c.channel from conversations c
+        where c.organization_id = $1
+          and c.id = coalesce($3::uuid, (
+            select c2.id from conversations c2
+             where c2.organization_id = $1 and c2.contact_id = $2 and c2.is_group = false
+             order by c2.last_message_at desc nulls last limit 1))
+     )
+     select name, display_name, email, phone_number, tags, is_blocked, is_personal, source, consent, is_anonymized,
+            coalesce(
+              (select max(v.created_at) from site_chat_visitors v, conversa
+                where v.organization_id = $1 and v.contact_id = $2 and v.ficha_existente
+                  and v.conversation_id = conversa.id),
+              case when (select channel from conversa) = 'email' then
+              (select min(m.created_at) from public.messages m, conversa
+                where m.organization_id = $1 and m.conversation_id = conversa.id
+                  and m.direction = 'inbound' and m.metadata->'email'->>'sem_prova' = 'true'
+                  and m.created_at > coalesce((
+                    select max(p.created_at) from public.messages p
+                     where p.organization_id = $1 and p.conversation_id = conversa.id
+                       and p.direction = 'inbound'
+                       and (p.metadata->'email'->>'sem_prova') is distinct from 'true'), '-infinity'::timestamptz))
+              end
+            ) as sem_prova_desde
      from contacts where organization_id = $1 and id = $2`,
     [input.tenantId, input.leadId, input.conversationId ?? null],
   );
