@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { beforeAll, describe, expect, it } from "vitest";
+import pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { getLeadContext } from "@/lib/agent-engine/edge/crm/get-lead-context";
 
 import { columnExists, sql } from "./gov-helpers";
 
@@ -15,6 +18,10 @@ import { columnExists, sql } from "./gov-helpers";
  * linha nova, o preenchimento das linhas que já existiam quando a coluna nasce, e
  * o bloco reaplicado sem mudar nada. A decisão do código está em
  * `lib/channels/site/visitante.test.ts`.
+ *
+ * O último bloco leva o montador de contexto do turno da IA ao banco real: com um
+ * visitante sem prova na conversa, `getLeadContext` não traz a ficha nem nada
+ * anterior ao segredo dele (o SQL que o teste unit de `get-lead-context` não mede).
  */
 
 const id = (n: number) => `f6000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -100,5 +107,68 @@ describe("o preenchimento das linhas que já existiam", () => {
     const linhas = out.split("\n").filter((l) => l.includes("="));
     const esperado = `${VISITANTE_DA_ANTIGA}=true,${VISITANTE_DA_NOVA}=false`;
     expect(linhas).toEqual([esperado, esperado]);
+  });
+});
+
+const pool = new pg.Pool({
+  connectionString: `postgresql://postgres:postgres@127.0.0.1:${process.env.TEST_DB_PORT ?? 54329}/postgres`,
+  max: 2,
+});
+afterAll(async () => {
+  await pool.end();
+});
+
+/** Uma conversa do site com uma mensagem antes e outra depois do segredo do visitante. */
+async function contextoDoTurno(base: number, fichaExistente: boolean) {
+  const contato = id(base);
+  const conversa = id(base + 1);
+  await pool.query(
+    "insert into contacts(id, organization_id, name, display_name, email, tags) values ($1, $2, 'Dona da Ficha', 'Dona da Ficha', $3, '{vip}')",
+    [contato, ORG, `dona-${base}@invariant.test`],
+  );
+  await pool.query(
+    `insert into conversations(id, organization_id, contact_id, channel_session_id, channel, status, is_group)
+     values ($1, $2, $3, $4, 'site', 'open', false)`,
+    [conversa, ORG, contato, SESSAO],
+  );
+  const msg = async (corpo: string, minutosAtras: number) =>
+    pool.query(
+      `insert into messages(organization_id, conversation_id, channel_session_id, contact_id, type, direction, status,
+                            sent_via, body, sent_at, created_at)
+       values ($1, $2, $3, $4, 'text', 'inbound', 'delivered', 'external_device', $5,
+               clock_timestamp() - make_interval(mins => $6), clock_timestamp() - make_interval(mins => $6))`,
+      [ORG, conversa, SESSAO, contato, corpo, minutosAtras],
+    );
+  await msg("ANTES_DO_SEGREDO", 120);
+  await pool.query(
+    `insert into site_chat_visitors(organization_id, channel_session_id, contact_id, conversation_id, token_hash, ficha_existente, created_at)
+     values ($1, $2, $3, $4, $5, $6, clock_timestamp() - interval '60 minutes')`,
+    [ORG, SESSAO, contato, conversa, `lote1-site-turno-${base}`, fichaExistente],
+  );
+  await msg("DEPOIS_DO_SEGREDO", 0);
+  const r = await getLeadContext(
+    pool,
+    {} as never,
+    { tenantId: ORG, leadId: contato, conversationId: conversa, fuso: "America/Sao_Paulo" },
+    { historyLimit: 20, maxTokens: 4000 },
+  );
+  if (!r.ok) throw new Error(JSON.stringify(r));
+  return r;
+}
+
+describe("o contexto do turno da IA com visitante sem prova de posse, no banco", () => {
+  it("nada anterior ao segredo e nada da ficha; a marca segue para o turno", async () => {
+    const r = await contextoDoTurno(100, true);
+    expect(r.visitanteSemProva).toBe(true);
+    expect(r.context.messages.map((m) => m.body)).toEqual(["DEPOIS_DO_SEGREDO"]);
+    expect(r.context.contact).toMatchObject({ name: null, email: null, tags: [] });
+  });
+
+  it("controle: visitante que criou a própria ficha vê a conversa inteira, com a ficha", async () => {
+    const r = await contextoDoTurno(200, false);
+    expect(r.visitanteSemProva).toBeUndefined();
+    expect(r.context.messages.map((m) => m.body)).toEqual(["ANTES_DO_SEGREDO", "DEPOIS_DO_SEGREDO"]);
+    expect(r.context.contact.name).toBe("Dona da Ficha");
+    expect(r.context.contact.tags).toEqual(["vip"]);
   });
 });

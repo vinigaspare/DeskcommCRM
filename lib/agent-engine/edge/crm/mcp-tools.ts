@@ -83,6 +83,13 @@ export async function buildMcpTurnTools(
      * e o gate fica desarmado. Nunca o contrário.
      */
     efeitos?: EfeitoDasEscrituras;
+    /**
+     * Visitante do chat do site que chegou a uma ficha existente sem prova de
+     * posse (migration 9949): sem servidor MCP externo (nenhuma identidade do
+     * contato sai daqui) e, do catálogo, só as leituras que não alcançam dado do
+     * contato (`pickToolsFromMcp`).
+     */
+    visitanteSemProva?: boolean;
   },
 ): Promise<McpTurnTools | null> {
   const callbackFiltered = filtrarToolsComCallbackDesabilitado(
@@ -154,24 +161,26 @@ export async function buildMcpTurnTools(
   // `ids.contactId` está presente, turno de conversa, sem a opção
   // `mcp_externo_no_atendimento` do agente (item 8, escolha (b)). Ligada, o
   // servidor recebe a identidade do contato em cabeçalho (ver `carregar.ts`).
-  const servidorExterno = await carregarServidorMcpExternoDoTurno(
-    cfg.supabase,
-    ids.organizationId,
-    allowed,
-    {
-      ...(ids.contactId
-        ? {
-            contatoDoTurno: ids.contactId,
-            ...(agentConfig.mcpExternoNoAtendimento === true
-              ? {
-                  noAtendimento: true,
-                  ...(ids.conversationId ? { conversaDoTurno: ids.conversationId } : {}),
-                }
-              : {}),
-          }
-        : {}),
-    },
-  );
+  const servidorExterno = options?.visitanteSemProva
+    ? null
+    : await carregarServidorMcpExternoDoTurno(
+        cfg.supabase,
+        ids.organizationId,
+        allowed,
+        {
+          ...(ids.contactId
+            ? {
+                contatoDoTurno: ids.contactId,
+                ...(agentConfig.mcpExternoNoAtendimento === true
+                  ? {
+                      noAtendimento: true,
+                      ...(ids.conversationId ? { conversaDoTurno: ids.conversationId } : {}),
+                    }
+                  : {}),
+              }
+            : {}),
+        },
+      );
 
   const tools = pickToolsFromMcp({
     supabase: cfg.supabase,
@@ -192,6 +201,7 @@ export async function buildMcpTurnTools(
     ...(ids.contactId ? { contatoDoTurno: ids.contactId } : {}),
     ...(servidorExterno ? { servidorMcpExterno: servidorExterno } : {}),
     ...(options?.efeitos ? { efeitos: options.efeitos } : {}),
+    ...(options?.visitanteSemProva ? { visitanteSemProva: true } : {}),
   });
 
   return {

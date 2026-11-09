@@ -185,6 +185,7 @@ import {
   provideCaseUpdateInputSchema,
 } from './human-cases';
 import { buildMcpTurnTools } from '../edge/crm/mcp-tools';
+import { desligarMemoriaDaFicha } from './visitante-sem-prova';
 import { definicaoNaConexao } from '@/lib/channels/linha-do-espelho';
 import { cancelPendingCronsForLead } from '../cron/scheduler';
 import {
@@ -2707,7 +2708,7 @@ async function executarTurnoDoAgente(
   // juntos, o pico chega a 32 leituras sobre 10 conexões (default do pg, knob
   // DB_POOL_MAX). O pg enfileira e nenhuma destas leituras segura conexão, então
   // o pior caso é espera de fila no pico, não erro nem deadlock.
-  const [playbook, [skills, inboundDoJob], orgMemory, [previous, leadState]] =
+  const [playbook, [skills, inboundDoJob], orgMemory, [previousLido, leadStateLido]] =
     await Promise.all([
       (async () => {
         const prospectingContext =
@@ -2785,6 +2786,20 @@ async function executarTurnoDoAgente(
     // sumiu) — ambos re-tentam pela fila e morrem em 'dead' se persistirem.
     throw new Error(`abertura do turno falhou em get_lead_context (${openingContext.error.code})`);
   }
+  // CHAT DO SITE SEM PROVA DE POSSE (migration 9949): o visitante desta conversa
+  // chegou a uma ficha que já existia sem provar que é dela. O turno o atende como
+  // a um visitante novo: o contexto já veio cortado por `getLeadContext`, e aqui
+  // sai o resto que é da ficha (memória entre sessões, estado do funil, índice de
+  // notas, compromissos, origem) e as ferramentas que leem dado do contato. A
+  // equipe segue vendo tudo junto: nada disto mexe na Inbox.
+  const visitanteSemProva = !preview && openingContext.visitanteSemProva === true;
+  if (visitanteSemProva) {
+    runLog.info('visitante do chat do site sem prova de posse — turno sem a memória da ficha', {
+      conversation_id: input.conversationId,
+    });
+  }
+  const previous = visitanteSemProva ? null : previousLido;
+  const leadState = visitanteSemProva ? null : leadStateLido;
 
   // Seam de canal (F2-25): o envio vai SÓ pela interface ChannelAdapter — o
   // default WAHA-via-CRM envolve o sink F2-06. Instanciado por job (o pool é
@@ -3208,7 +3223,10 @@ async function executarTurnoDoAgente(
                 (preview.notes ??= []).push(note);
               },
             }
-          : {}),
+          : visitanteSemProva
+            ? // Sem prova de posse, a conversa não escreve na memória da ficha.
+              { noteSink: () => {} }
+            : {}),
       },
     );
     if (compacted !== null) {
@@ -3255,10 +3273,14 @@ async function executarTurnoDoAgente(
   const [notesIndexBlock, compromissosBlock, origemBlock, noteIdRows] = await Promise.all([
     preview
       ? (preview.notes ?? []).map((n) => n.headline + ': ' + n.body).join('\n')
-      : buildNotesIndexBlock(pool, tenantId, leadId, deps.knobs.notesIndexMaxTokens),
-    preview?.kind === 'sandbox' ? '' : buildCompromissosBlock(pool, tenantId, leadId, new Date()),
-    preview ? '' : buildOrigemBlock(pool, tenantId, leadId, new Date()),
-    preview
+      : visitanteSemProva
+        ? ''
+        : buildNotesIndexBlock(pool, tenantId, leadId, deps.knobs.notesIndexMaxTokens),
+    preview?.kind === 'sandbox' || visitanteSemProva
+      ? ''
+      : buildCompromissosBlock(pool, tenantId, leadId, new Date()),
+    preview || visitanteSemProva ? '' : buildOrigemBlock(pool, tenantId, leadId, new Date()),
+    preview || visitanteSemProva
       ? null
       : pool
           .query<{ id: string }>(
@@ -4992,7 +5014,11 @@ async function executarTurnoDoAgente(
           runLog,
           // #3333 — o MESMO coletor que o gate lê. A ponte anota o desfecho de cada escrita
           // (o `success` do audit), e `registroDoTurno()` o entrega ao `before-send`.
-          preview ? { readOnly: true, efeitos: efeitosDoTurno } : { readOnly: false, efeitos: efeitosDoTurno },
+          {
+            ...(preview ? { readOnly: true, efeitos: efeitosDoTurno } : { readOnly: false, efeitos: efeitosDoTurno }),
+            // Chat do site sem prova de posse: só as leituras sem dado do contato.
+            visitanteSemProva,
+          },
         );
         if (mcp !== null) {
           mcpCleanup = mcp.cleanup;
@@ -5075,6 +5101,11 @@ async function executarTurnoDoAgente(
         entregues,
       });
     }
+
+    // Visitante do chat do site sem prova de posse: as ferramentas da memória da
+    // ficha ficam, mas respondem que não há o que ler nem onde gravar. Tirar o nome
+    // faria o modelo chamar uma ferramenta inexistente se o prompt a citar.
+    if (visitanteSemProva) desligarMemoriaDaFicha(rawTools);
 
     // Circuit breaker de tools (F2-15): estado no closure DESTA invocação — zera
     // entre runs por construção (mesma garantia de isolamento do resto do run).
@@ -5895,137 +5926,147 @@ async function executarTurnoDoAgente(
       return;
     }
 
-    // Wave 3 (2.4): o checkpoint anterior é lido ANTES de gravar o novo — a
-    // timeline recebe o DIFF, nunca o snapshot. Emitir a cada turno encheria a
-    // tela com "a IA pensou" e enterraria a única linha que muda o que alguém
-    // faria a seguir.
-    const checkpointAnterior = await latestCheckpoint(pool, tenantId, leadId);
-    await insertCheckpoint(pool, { tenantId, leadId, jobId: liveJob().id, content });
-
-    // ── O TURNO DO OPERADOR (spec 16 §3.2) ─────────────────────────────────────
-    //
-    // Enfileirado AQUI, pelo RUNTIME, logo depois de o checkpoint existir — nunca
-    // por decisão do modelo. Um Conversador que "chama" o Operador devolveria o
-    // problema inteiro: voltaria a depender de o modelo lembrar, e o turno em que
-    // ele não achasse necessário seria um lead parado no funil, em silêncio.
-    //
-    // Depois do checkpoint porque a declaração É o insumo do Operador; enfileirar
-    // antes criaria uma corrida em que ele leria o checkpoint do turno ANTERIOR e
-    // agiria sobre um turno que não é o seu.
-    //
-    // Fire-and-forget: falha ao enfileirar NÃO derruba um turno que já respondeu
-    // ao cliente. O `sourceEventId` é o job do Conversador, então o retry da fila
-    // não gera um segundo Operador para o mesmo turno.
-    const disparo = decidirSeEnfileiraOperador({
-      temAgentePublicado: agentConfig !== null,
-      papelLigado: agentConfig?.operatorEnabled ?? false,
-    });
-    if (!disparo.enfileira) {
-      runLog.info('turno do operador não enfileirado', { porque: disparo.porque });
+    // CHAT DO SITE SEM PROVA DE POSSE (migration 9949): a memória não vai nos dois
+    // sentidos. A conversa deste visitante não lê a memória da ficha e também não
+    // escreve nela: sem checkpoint (que a próxima conversa do contato, por qualquer
+    // canal, leria), sem o Operador (que lê esse checkpoint e age na ficha) e sem a
+    // atividade do diff, que nasce do checkpoint. O que a equipe vê (negócio,
+    // horário marcado pelas ferramentas) segue pelo caminho de sempre.
+    if (visitanteSemProva) {
+      runLog.info('visitante do chat do site sem prova de posse — checkpoint e operador não gravados');
     } else {
-      try {
-        const { deduped } = await enqueueJob(pool, tenantId, {
-          kind: 'operator_turn',
-          leadId,
-          sourceEventId: liveJob().id,
-          payload: {
-            conversation_id: input.conversationId,
-            origin_job_id: liveJob().id,
-            agent_id: agentConfig?.agentId ?? null,
-          },
-        });
-        runLog.info('turno do operador enfileirado', { deduped });
-      } catch (err) {
-        runLog.error('turno do operador NÃO foi enfileirado (o turno segue)', {
-          error: (err instanceof Error ? err.message : String(err)).slice(0, 120),
-        });
-        // O CATCH TINHA A DOUTRINA CERTA E A CONCLUSÃO ERRADA.
-        //
-        // "O aviso não pode derrubar o turno que já respondeu ao cliente" está certo.
-        // "Então basta um log" não: o enfileiramento é o ÚNICO mecanismo que garante o
-        // disparo do papel, e falhar aqui significa que a promessa que o Conversador
-        // acabou de fazer não terá dono e ninguém vai saber.
-        //
-        // É a mesma lição que este arquivo já aplicou no catch das capacidades MCP,
-        // onde o comentário diz que a versão anterior "dizia 'o humano vê o log'. Não
-        // vê." Lição aplicada numa ocorrência e não na irmã.
-        //
-        // Só quando HÁ promessa: sem ela o Operador teria decidido "nada a fazer", e
-        // item sem ação é ruído — ruído ensina a ignorar a Central.
-        const promessas = promessasEmAberto(content.declaracao ?? null);
-        if (promessas.length > 0) {
-          try {
-            await insertInboxItem(
-              pool,
-              tenantId,
-              {
-                kind: 'promise_unfulfilled',
-                severity: 'warn',
-                title: 'Um retorno prometido a um cliente ficou sem dono',
-                body:
-                  'O assistente prometeu algo a esta pessoa nesta conversa e o passo que registra ' +
-                  'o cumprimento não chegou a ser agendado. Abra a conversa, veja o que foi ' +
-                  'combinado e cumpra você mesmo.',
-                refKind: 'conversation',
-                refId: input.conversationId,
-              },
-              'kind_e_ref',
-            );
-          } catch (erroDoAviso) {
-            runLog.error('aviso de promessa sem dono não foi gravado', {
-              error: (erroDoAviso instanceof Error
-                ? erroDoAviso.message
-                : String(erroDoAviso)
-              ).slice(0, 120),
-            });
+      // Wave 3 (2.4): o checkpoint anterior é lido ANTES de gravar o novo — a
+      // timeline recebe o DIFF, nunca o snapshot. Emitir a cada turno encheria a
+      // tela com "a IA pensou" e enterraria a única linha que muda o que alguém
+      // faria a seguir.
+      const checkpointAnterior = await latestCheckpoint(pool, tenantId, leadId);
+      await insertCheckpoint(pool, { tenantId, leadId, jobId: liveJob().id, content });
+
+      // ── O TURNO DO OPERADOR (spec 16 §3.2) ─────────────────────────────────────
+      //
+      // Enfileirado AQUI, pelo RUNTIME, logo depois de o checkpoint existir — nunca
+      // por decisão do modelo. Um Conversador que "chama" o Operador devolveria o
+      // problema inteiro: voltaria a depender de o modelo lembrar, e o turno em que
+      // ele não achasse necessário seria um lead parado no funil, em silêncio.
+      //
+      // Depois do checkpoint porque a declaração É o insumo do Operador; enfileirar
+      // antes criaria uma corrida em que ele leria o checkpoint do turno ANTERIOR e
+      // agiria sobre um turno que não é o seu.
+      //
+      // Fire-and-forget: falha ao enfileirar NÃO derruba um turno que já respondeu
+      // ao cliente. O `sourceEventId` é o job do Conversador, então o retry da fila
+      // não gera um segundo Operador para o mesmo turno.
+      const disparo = decidirSeEnfileiraOperador({
+        temAgentePublicado: agentConfig !== null,
+        papelLigado: agentConfig?.operatorEnabled ?? false,
+      });
+      if (!disparo.enfileira) {
+        runLog.info('turno do operador não enfileirado', { porque: disparo.porque });
+      } else {
+        try {
+          const { deduped } = await enqueueJob(pool, tenantId, {
+            kind: 'operator_turn',
+            leadId,
+            sourceEventId: liveJob().id,
+            payload: {
+              conversation_id: input.conversationId,
+              origin_job_id: liveJob().id,
+              agent_id: agentConfig?.agentId ?? null,
+            },
+          });
+          runLog.info('turno do operador enfileirado', { deduped });
+        } catch (err) {
+          runLog.error('turno do operador NÃO foi enfileirado (o turno segue)', {
+            error: (err instanceof Error ? err.message : String(err)).slice(0, 120),
+          });
+          // O CATCH TINHA A DOUTRINA CERTA E A CONCLUSÃO ERRADA.
+          //
+          // "O aviso não pode derrubar o turno que já respondeu ao cliente" está certo.
+          // "Então basta um log" não: o enfileiramento é o ÚNICO mecanismo que garante o
+          // disparo do papel, e falhar aqui significa que a promessa que o Conversador
+          // acabou de fazer não terá dono e ninguém vai saber.
+          //
+          // É a mesma lição que este arquivo já aplicou no catch das capacidades MCP,
+          // onde o comentário diz que a versão anterior "dizia 'o humano vê o log'. Não
+          // vê." Lição aplicada numa ocorrência e não na irmã.
+          //
+          // Só quando HÁ promessa: sem ela o Operador teria decidido "nada a fazer", e
+          // item sem ação é ruído — ruído ensina a ignorar a Central.
+          const promessas = promessasEmAberto(content.declaracao ?? null);
+          if (promessas.length > 0) {
+            try {
+              await insertInboxItem(
+                pool,
+                tenantId,
+                {
+                  kind: 'promise_unfulfilled',
+                  severity: 'warn',
+                  title: 'Um retorno prometido a um cliente ficou sem dono',
+                  body:
+                    'O assistente prometeu algo a esta pessoa nesta conversa e o passo que registra ' +
+                    'o cumprimento não chegou a ser agendado. Abra a conversa, veja o que foi ' +
+                    'combinado e cumpra você mesmo.',
+                  refKind: 'conversation',
+                  refId: input.conversationId,
+                },
+                'kind_e_ref',
+              );
+            } catch (erroDoAviso) {
+              runLog.error('aviso de promessa sem dono não foi gravado', {
+                error: (erroDoAviso instanceof Error
+                  ? erroDoAviso.message
+                  : String(erroDoAviso)
+                ).slice(0, 120),
+              });
+            }
           }
         }
       }
-    }
 
-    const mudanca = diffCheckpoint(
-      checkpointAnterior
-        ? {
-            commitments: (checkpointAnterior.commitments ?? []) as string[],
-            objections: (checkpointAnterior.objections ?? []) as string[],
-            next_action: checkpointAnterior.next_action ?? null,
-            rolling_summary: checkpointAnterior.rolling_summary ?? null,
+      const mudanca = diffCheckpoint(
+        checkpointAnterior
+          ? {
+              commitments: (checkpointAnterior.commitments ?? []) as string[],
+              objections: (checkpointAnterior.objections ?? []) as string[],
+              next_action: checkpointAnterior.next_action ?? null,
+              rolling_summary: checkpointAnterior.rolling_summary ?? null,
+            }
+          : null,
+        content,
+      );
+
+      if (mudanca.emit) {
+        try {
+          const r = await emitAgentActivityForContact({
+            pool,
+            organizationId: tenantId,
+            contactId: leadId,
+            type: 'ai_turn',
+            sourceModule: 'agent',
+            sourceId: liveJob().id,
+            // O lastro é a chamada de modelo que PRODUZIU este checkpoint
+            // (llm_calls.id). Sem ele a linha entraria como 'system' e perderia a
+            // autoria justamente no evento mais "de IA" que existe.
+            ...(closing.callId ? { evidence: { llm_call_ids: [closing.callId] } } : {}),
+            ...(agentConfig?.agentId ? { agentId: agentConfig.agentId } : {}),
+            reason: mudanca.reason,
+            payload: {
+              added_commitments: mudanca.addedCommitments,
+              added_objections: mudanca.addedObjections,
+              next_action_changed: mudanca.nextActionChanged,
+            },
+          });
+          if (!r.routed) {
+            runLog.info('checkpoint sem negócio para pendurar: registrado no event_log', {
+              reason: r.reason,
+            });
           }
-        : null,
-      content,
-    );
-
-    if (mudanca.emit) {
-      try {
-        const r = await emitAgentActivityForContact({
-          pool,
-          organizationId: tenantId,
-          contactId: leadId,
-          type: 'ai_turn',
-          sourceModule: 'agent',
-          sourceId: liveJob().id,
-          // O lastro é a chamada de modelo que PRODUZIU este checkpoint
-          // (llm_calls.id). Sem ele a linha entraria como 'system' e perderia a
-          // autoria justamente no evento mais "de IA" que existe.
-          ...(closing.callId ? { evidence: { llm_call_ids: [closing.callId] } } : {}),
-          ...(agentConfig?.agentId ? { agentId: agentConfig.agentId } : {}),
-          reason: mudanca.reason,
-          payload: {
-            added_commitments: mudanca.addedCommitments,
-            added_objections: mudanca.addedObjections,
-            next_action_changed: mudanca.nextActionChanged,
-          },
-        });
-        if (!r.routed) {
-          runLog.info('checkpoint sem negócio para pendurar: registrado no event_log', {
-            reason: r.reason,
+        } catch (err) {
+          // A timeline do turno não pode derrubar o turno.
+          runLog.error('falha ao registrar atividade de checkpoint (segue)', {
+            error: err instanceof Error ? err.name : 'unknown',
           });
         }
-      } catch (err) {
-        // A timeline do turno não pode derrubar o turno.
-        runLog.error('falha ao registrar atividade de checkpoint (segue)', {
-          error: err instanceof Error ? err.name : 'unknown',
-        });
       }
     }
 

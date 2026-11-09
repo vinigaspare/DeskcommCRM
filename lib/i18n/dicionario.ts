@@ -12997,6 +12997,14 @@ export const DICIONARIO: Traducoes = {
   "O visitante pediu para parar o chat do site. Nada foi enviado.": {
     es: "El visitante pidió detener el chat del sitio. No se envió nada.",
   },
+  "O visitante pediu para parar o chat do site. Nada sai por esta conversa.": {
+    es: "El visitante pidió detener el chat del sitio. No sale nada por esta conversación.",
+  },
+  "Reabrir o chat do site": { es: "Reabrir el chat del sitio" },
+  "Chat do site reaberto.": { es: "Chat del sitio reabierto." },
+  "Não foi possível reabrir o chat do site.": { es: "No fue posible reabrir el chat del sitio." },
+  "O chat do site desta conversa não está parado.": { es: "El chat del sitio de esta conversación no está detenido." },
+  "Não foi possível carregar a conversa.": { es: "No fue posible cargar la conversación." },
   "Contato anonimizado não pode ser compartilhado.": {
     es: "No se puede compartir un contacto anonimizado.",
   },
