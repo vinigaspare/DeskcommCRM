@@ -95,6 +95,10 @@ export const MOTIVOS_DA_PASSAGEM = [
   // pediu uma pessoa — mentir no rótulo faria quem assume abrir com um
   // agradecimento que ninguém pediu. Par da migration 0693.
   "verificacao_manual",
+  // O contato chegou ao teto de turnos de IA nas últimas 24 horas
+  // (`lib/agent-engine/agent/limite-de-turnos.ts`). O cliente não pediu uma
+  // pessoa. Par da migration 9953.
+  "limite_de_turnos",
 ] as const;
 export type MotivoDaPassagem = (typeof MOTIVOS_DA_PASSAGEM)[number];
 
@@ -140,6 +144,7 @@ export const FRASE_DO_MOTIVO = {
   refund_mention: "A conversa tocou em reembolso",
   caso_escalado: "Uma pessoa da equipe escalou um atendimento",
   verificacao_manual: "Um fluxo automático coletou dados e passou a conversa para verificação humana",
+  limite_de_turnos: "O contato chegou ao limite de turnos de IA do dia, e o cliente não pediu uma pessoa",
 } satisfies Record<MotivoDaPassagem, string>;
 
 /**

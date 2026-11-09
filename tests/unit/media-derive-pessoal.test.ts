@@ -121,6 +121,9 @@ vi.mock("@/lib/supabase/admin", () => ({
 vi.mock("@/lib/messaging/media/derive", () => ({
   deriveMediaText: vi.fn(async () => "transcrição da nota de voz"),
 }));
+// A guarda dos 5 minutos MEDE a duração decodificando (ffmpeg). O buffer deste
+// teste não é áudio de verdade: a medição devolve uma nota de voz curta.
+vi.mock("@/lib/messaging/media/medir-duracao", () => ({ medirDuracaoDecodificando: async () => 8 }));
 
 vi.mock("@/lib/agent-engine/edge/llm/credentials", () => ({
   resolveOrgLlmConfig: vi.fn(async () => ({

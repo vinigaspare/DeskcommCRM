@@ -38,7 +38,7 @@ export async function applyProposal(
 
   const { data: proposal } = await admin
     .from("flywheel_distiller_proposals")
-    .select("id, type, content, applied_at")
+    .select("id, type, content, evidence, applied_at")
     .eq("id", proposalId)
     .eq("organization_id", orgId)
     .maybeSingle();
@@ -53,21 +53,38 @@ export async function applyProposal(
     };
   }
   if (proposal.type === "org_memory_entry") {
+    // A proposta que a ferramenta `crm_save_org_memory` deixou traz o título que
+    // a IA escreveu e vira entrada com a origem 'agent' (a tela distingue o que a
+    // IA anotou do que a pessoa escreveu); a do flywheel segue como antes.
+    const evidencia = (proposal.evidence ?? {}) as { origem?: unknown; titulo?: unknown };
+    const daFerramenta = evidencia.origem === "crm_save_org_memory";
+    const tituloDaFerramenta =
+      daFerramenta && typeof evidencia.titulo === "string" && evidencia.titulo.trim().length > 0
+        ? evidencia.titulo.trim().slice(0, 200)
+        : null;
     const title =
-      proposal.content.length > 80 ? `${proposal.content.slice(0, 77)}...` : proposal.content;
-    const { data: entry, error: entryErr } = await admin
-      .from("org_memory_entries")
-      .insert({
-        organization_id: orgId,
-        title,
-        body: proposal.content,
-        source: "flywheel",
-        status: "active",
-        proposal_id: proposalId,
-        created_by: userId,
-      })
-      .select("id")
-      .single();
+      tituloDaFerramenta ??
+      (proposal.content.length > 80 ? `${proposal.content.slice(0, 77)}...` : proposal.content);
+    const insercao = daFerramenta
+      ? admin.from("org_memory_entries").insert({
+          organization_id: orgId,
+          title,
+          body: proposal.content,
+          source: "agent",
+          status: "active",
+          proposal_id: proposalId,
+          created_by: userId,
+        })
+      : admin.from("org_memory_entries").insert({
+          organization_id: orgId,
+          title,
+          body: proposal.content,
+          source: "flywheel",
+          status: "active",
+          proposal_id: proposalId,
+          created_by: userId,
+        });
+    const { data: entry, error: entryErr } = await insercao.select("id").single();
     if (entryErr || !entry) {
       return { ok: false, code: "internal_error", message: "Falha ao gravar a memória da org." };
     }

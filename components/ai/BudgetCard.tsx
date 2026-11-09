@@ -321,6 +321,9 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
   const [thresholdPct, setThresholdPct] = useState<number>(status.alarm_threshold_pct);
   const [modo, setModo] = useState<Modo>(status.enforcement_mode);
   const [imediato, setImediato] = useState(false);
+  const [turnosPorContato, setTurnosPorContato] = useState<string>(
+    String(status.max_ai_turns_per_contact_day),
+  );
 
   useEffect(() => {
     if (open) {
@@ -328,8 +331,15 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
       setThresholdPct(status.alarm_threshold_pct);
       setModo(status.enforcement_mode);
       setImediato(false);
+      setTurnosPorContato(String(status.max_ai_turns_per_contact_day));
     }
   }, [open, status]);
+
+  // O mesmo intervalo do CHECK do banco (1 a 10000). Campo apagado é inválido,
+  // nunca "sem limite".
+  const turnosDigitados = Number(turnosPorContato.trim());
+  const turnosValidos =
+    turnosPorContato.trim() !== "" && Number.isInteger(turnosDigitados) && turnosDigitados >= 1 && turnosDigitados <= 10000;
 
   // Campo vazio é INVÁLIDO, e não zero: `Number("")` é 0, e cair em "sem teto"
   // por um campo apagado seria desarmar a proteção sem ninguém escolher isso.
@@ -364,12 +374,13 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!centsValidos || tetoInsuficiente) return;
+    if (!centsValidos || tetoInsuficiente || !turnosValidos) return;
     update.mutate(
       {
         enforcement_mode: modo,
         monthly_limit_cents: centsDigitados,
         alarm_threshold_pct: limiarEfetivo,
+        max_ai_turns_per_contact_day: turnosDigitados,
         ...(armando && imediato ? { confirmar_imediato: true } : {}),
       },
       { onSuccess: () => setOpen(false) },
@@ -480,6 +491,25 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
             </div>
           )}
 
+          <div className="space-y-1.5">
+            <Label htmlFor="turnos-por-contato">{t("Turnos de IA por contato em 24 horas")}</Label>
+            <Input
+              id="turnos-por-contato"
+              type="number"
+              min={1}
+              max={10000}
+              step={1}
+              value={turnosPorContato}
+              onChange={(e) => setTurnosPorContato(e.target.value)}
+              aria-invalid={!turnosValidos}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "Quando um mesmo contato chega a este número de respostas da IA em 24 horas, a IA para de responder a ele e a conversa vai para a equipe. Vale em qualquer modo acima.",
+              )}
+            </p>
+          </div>
+
           {armando && (
             <div className="space-y-1.5 rounded-lg border border-warning/40 bg-warning/10 p-3">
               <p className="text-xs">
@@ -506,7 +536,7 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
             >
               {t("Cancelar")}
             </Button>
-            <Button type="submit" disabled={update.isPending || !centsValidos || tetoInsuficiente}>
+            <Button type="submit" disabled={update.isPending || !centsValidos || tetoInsuficiente || !turnosValidos}>
               {update.isPending ? t("Salvando...") : t("Salvar")}
             </Button>
           </DialogFooter>

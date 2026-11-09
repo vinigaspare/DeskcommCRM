@@ -439,11 +439,14 @@ describe("crm_query_external_data durante a conversa: só as linhas do cliente",
     vi.mocked(lerTabela).mockResolvedValue({ colunas: ["id"], linhas: [], limite: 20, offset: 0 });
   });
 
-  it("conexão sem a coluna configurada: a consulta segue como antes, sem filtro do cliente", async () => {
+  it("conexão sem a coluna configurada: na conversa a consulta não roda e ensina", async () => {
+    // Antes a consulta seguia aberta na conversa; decisão do dono do produto
+    // (09/11/2026): sem a coluna que diz de quem é a linha, não se lê.
     const { ctx, eq } = ctxDoTurno({ phone_number: "+5511999998888", email: null });
     const r = (await crmQueryExternalData.handler(PEDIDO, ctx)) as Record<string, unknown>;
-    expect(r.erro).toBeUndefined();
-    expect(vi.mocked(lerTabela).mock.calls[0]![0].filtros).toEqual([]);
+    expect(r.erro).toBe("conexao_sem_identificador_do_cliente");
+    expect(String(r.mensagem)).toMatch(/equipe confirma/);
+    expect(lerTabela).not.toHaveBeenCalled();
     // Sem coluna, o contato nem é lido.
     expect(eq).not.toContainEqual(["id", "contato-1"]);
   });

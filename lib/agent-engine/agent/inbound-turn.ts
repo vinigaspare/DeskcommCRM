@@ -76,6 +76,7 @@ import {
 } from '../edge/llm/run-model-call';
 import type { ProviderRegistry } from '../edge/llm/providers';
 import { HANDOFF_REASON_ORCAMENTO } from '../edge/llm/orcamento';
+import { conferirLimiteDeTurnos, LimiteDeTurnosDoContatoError } from './limite-de-turnos';
 import { abreAvisoDoEspelhoRecusado, mirrorLeadStageToCrm } from '../edge/crm/move-lead-stage';
 import { insertInboxItem } from '../db/repository';
 import { criarConferidorDeAfirmacoes } from '@/lib/ai/decisao/afirmacao-de-fato';
@@ -770,6 +771,25 @@ export const RESUMO_DO_HANDOFF_POR_ORCAMENTO =
 export const TITULO_DO_HANDOFF_POR_ORCAMENTO = 'Teto de gasto com IA atingido — assumir a conversa';
 
 /**
+ * Razão gravada em `conversations.last_handoff_reason` (e motivo da passagem)
+ * quando o teto de turnos de IA por contato interrompe o turno
+ * (`./limite-de-turnos.ts`). Par de `MOTIVOS_DA_PASSAGEM` e do CHECK de
+ * `passagens_de_atendimento.motivo_codigo` (migration 9953).
+ */
+export const HANDOFF_REASON_LIMITE_DE_TURNOS = 'limite_de_turnos';
+
+/** Primeira linha do resumo do handoff por teto de turnos. Texto fixo: nenhum modelo é chamado. */
+export const RESUMO_DO_HANDOFF_POR_LIMITE_DE_TURNOS =
+  'A IA parou de responder este contato porque ele chegou ao limite de turnos de IA por ' +
+  'contato nas últimas 24 horas. O lead NÃO pediu atendimento humano. Assuma a conversa; ' +
+  'o limite é ajustado em Uso de IA › Orçamento, e "Devolver ao automático" no cabeçalho da ' +
+  'conversa devolve esta conversa à IA.';
+
+/** Título do item da Central do handoff por teto de turnos. */
+export const TITULO_DO_HANDOFF_POR_LIMITE_DE_TURNOS =
+  'Limite de turnos de IA do contato atingido: assumir a conversa';
+
+/**
  * Título do item da Central do handoff por SUSPEITA de opt-out (#1713).
  *
  * Ele descreve só a ação que existe HOJE, e é o mesmo nos dois caminhos que
@@ -853,7 +873,7 @@ export async function comHandoffSeOrcamentoAcabar<T>(
      * guarda as quatro colunas que ele carrega. Um campo, um significado: "o
      * contexto que vai para quem assume".
      */
-    briefingDoCheckpoint: () => Promise<BriefingDaPassagem>;
+    briefingDoCheckpoint: (motivo?: 'orcamento_de_ia' | 'limite_de_turnos') => Promise<BriefingDaPassagem>;
     /**
      * Avisa o lead de que uma pessoa vai assumir, ANTES do handoff.
      *
@@ -870,8 +890,13 @@ export async function comHandoffSeOrcamentoAcabar<T>(
   try {
     return await chamada();
   } catch (err) {
-    if (!(err instanceof LlmBudgetExceededError)) throw err;
-    const doCheckpoint = await ctx.briefingDoCheckpoint();
+    // O teto de turnos por contato (`./limite-de-turnos.ts`) segue EXATAMENTE
+    // este caminho: avisa o lead, passa à equipe sem gastar token e relança.
+    // Só mudam os textos e o motivo, porque o cliente também não pediu ninguém.
+    const porTurnos = err instanceof LimiteDeTurnosDoContatoError;
+    if (!(err instanceof LlmBudgetExceededError) && !porTurnos) throw err;
+    const motivo = porTurnos ? HANDOFF_REASON_LIMITE_DE_TURNOS : HANDOFF_REASON_ORCAMENTO;
+    const doCheckpoint = await ctx.briefingDoCheckpoint(motivo);
     // AVISA antes de silenciar — ver a nota de ORDEM no gatilho determinístico:
     // `performHumanHandoff` arma a trava que o gate de envio lê, então a única
     // janela em que o aviso passa é ANTES dela.
@@ -898,23 +923,28 @@ export async function comHandoffSeOrcamentoAcabar<T>(
     // aqui, e é o ponto: o motivo do desvio é justamente não haver orçamento.
     const briefing: BriefingDaPassagem = {
       ...doCheckpoint,
-      body: `${RESUMO_DO_HANDOFF_POR_ORCAMENTO}\n\n${doCheckpoint.body}`,
+      body: `${porTurnos ? RESUMO_DO_HANDOFF_POR_LIMITE_DE_TURNOS : RESUMO_DO_HANDOFF_POR_ORCAMENTO}\n\n${doCheckpoint.body}`,
     };
     await performHumanHandoff(
       ctx.pool,
       { tenantId: ctx.tenantId, leadId: ctx.leadId, conversationId: ctx.conversationId },
       {
-        reason: HANDOFF_REASON_ORCAMENTO,
+        reason: motivo,
         conversationSummary: briefing.body,
-        inboxTitle: TITULO_DO_HANDOFF_POR_ORCAMENTO,
-        passagem: { origem: 'teto_de_gasto', motivoCodigo: 'orcamento_de_ia', briefing },
+        inboxTitle: porTurnos ? TITULO_DO_HANDOFF_POR_LIMITE_DE_TURNOS : TITULO_DO_HANDOFF_POR_ORCAMENTO,
+        // A origem é a mesma escolta de gasto: o teto de turnos é o teto de
+        // gasto por contato. O motivo é que diz qual dos dois.
+        passagem: { origem: 'teto_de_gasto', motivoCodigo: motivo, briefing },
         avisoAoLead: aviso,
         log: ctx.log,
       },
     );
-    ctx.log.warn('turno interrompido pelo teto de gasto — conversa devolvida à fila humana', {
-      lead_avisado: aviso.avisado,
-    });
+    ctx.log.warn(
+      porTurnos
+        ? 'turno interrompido pelo limite de turnos do contato — conversa devolvida à fila humana'
+        : 'turno interrompido pelo teto de gasto — conversa devolvida à fila humana',
+      { lead_avisado: aviso.avisado },
+    );
     throw err;
   }
 }
@@ -929,9 +959,10 @@ async function briefingDoCheckpointDuravel(
   tenantId: string,
   leadId: string,
   log: Logger,
+  motivo: 'orcamento_de_ia' | 'limite_de_turnos' = 'orcamento_de_ia',
 ): Promise<BriefingDaPassagem> {
   const montar = (checkpoint: Awaited<ReturnType<typeof latestCheckpoint>>) =>
-    montarBriefingDaPassagem({ checkpoint, motivo: { codigo: 'orcamento_de_ia' } });
+    montarBriefingDaPassagem({ checkpoint, motivo: { codigo: motivo } });
   try {
     return montar(await latestCheckpoint(pool, tenantId, leadId));
   } catch (err) {
@@ -1972,8 +2003,8 @@ export async function runAgentTurn(
         tenantId: job.organization_id,
         leadId: leadIdDoJob,
         conversationId: input.conversationId,
-        briefingDoCheckpoint: () =>
-          briefingDoCheckpointDuravel(pool, job.organization_id, leadIdDoJob, logDaEscolta),
+        briefingDoCheckpoint: (motivo) =>
+          briefingDoCheckpointDuravel(pool, job.organization_id, leadIdDoJob, logDaEscolta, motivo),
         // O canal nasce DENTRO da closure: instanciá-lo aqui faria todo turno feliz
         // pagar por um adapter que só o caminho de erro usa. Sem `agentActorId` de
         // propósito — quando o teto estoura antes da primeira chamada, não houve
@@ -2235,6 +2266,17 @@ async function executarTurnoDoAgente(
   input: AgentTurnInput,
   preview?: TurnPreview,
 ): Promise<void> {
+  // O teto de turnos de IA por contato (60 em 24 horas por padrão,
+  // `./limite-de-turnos.ts`): lido ANTES de qualquer coisa do turno real. Esta
+  // função só roda dentro da escolta (`runAgentTurn`), que é quem passa a
+  // conversa à equipe quando ele estoura. A prévia (sem job) não conta.
+  if (job && job.contact_id) {
+    await conferirLimiteDeTurnos(
+      pool,
+      { tenantId: job.organization_id, leadId: job.contact_id, jobId: job.id },
+      withFields(deps.log, { job_id: job.id, tenant_id: job.organization_id, lead_id: job.contact_id }),
+    );
+  }
   const liveJob = (): JobRow => {
     if (!job) throw new Error('preview_operational_job_forbidden');
     return job;

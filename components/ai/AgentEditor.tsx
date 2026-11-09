@@ -426,6 +426,24 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
                   "1,0 é a velocidade padrão do modelo — abaixo disso fala mais devagar, acima fala mais rápido. Vale a partir da próxima ligação.",
                 )}
               </p>
+              <div className="space-y-1">
+                <Label htmlFor="voice-max-minutes">{t("Duração máxima de cada ligação (minutos)")}</Label>
+                <Input
+                  id="voice-max-minutes"
+                  type="number"
+                  step="1"
+                  min={1}
+                  max={120}
+                  value={formState.config.voice_max_minutes}
+                  onChange={(e) => patchConfig({ voice_max_minutes: Number(e.target.value) })}
+                  disabled={disabled}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "Um minuto antes, a IA se despede; no limite, a ligação é encerrada. A voz é o gasto de IA mais caro por minuto.",
+                  )}
+                </p>
+              </div>
             </Card>
           </TabsContent>
         )}

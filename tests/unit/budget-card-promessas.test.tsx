@@ -49,6 +49,7 @@ function estado(over: Partial<BudgetStatus> = {}): BudgetStatus {
     enforcement_env: "on",
     blocked_now: false,
     gasto_incompleto: false,
+    max_ai_turns_per_contact_day: 60,
     // Propositalmente ANTIGO: é o valor que a coluna congelada devolve para uma
     // organização instalada meses atrás.
     current_period_start: "2026-03-01",

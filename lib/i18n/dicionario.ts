@@ -4090,6 +4090,8 @@ export const DICIONARIO: Traducoes = {
     es: "Esto es solo seguimiento. La IA no se va a detener sola por gasto.",
   },
   "Já decididas": { es: "Ya decididas" },
+  "Turnos de IA por contato em 24 horas": { es: "Turnos de IA por contacto en 24 horas" },
+  "Quando um mesmo contato chega a este número de respostas da IA em 24 horas, a IA para de responder a ele e a conversa vai para a equipe. Vale em qualquer modo acima.": { es: "Cuando un mismo contacto llega a este número de respuestas de la IA en 24 horas, la IA deja de responderle y la conversación pasa al equipo. Vale en cualquier modo de arriba." },
   "Limite mensal (US$)": { es: "Límite mensual (US$)" },
   "Linha do tempo do aprendizado": { es: "Línea de tiempo del aprendizaje" },
   "Marcar resolvido": { es: "Marcar resuelto" },
@@ -13172,8 +13174,8 @@ export const DICIONARIO: Traducoes = {
     es: "Cierra un caso dejando registrado cómo terminó, para que deje de ocupar la fila de quien atiende. No se puede reabrir por aquí.",
   },
   "Funil de vendas": { es: "Embudo de ventas" },
-  "Guarda um aprendizado que vale para todos os atendimentos, marcado como escrito pelo assistente para você distinguir do que anotou.": {
-    es: "Guarda un aprendizaje que aplica a todas las atenciones, marcado como escrito por el asistente para que puedas distinguirlo de lo que anotaste tú.",
+  "Propõe um aprendizado para todos os atendimentos. Ele só passa a valer depois que alguém da equipe aprova em Propostas, na tela do assistente.": {
+    es: "Propone un aprendizaje para todas las atenciones. Solo empieza a valer después de que alguien del equipo lo apruebe en Propuestas, en la pantalla del asistente.",
   },
   "Interrompe o atendimento automático e chama uma pessoa, entregando um resumo do que já aconteceu na conversa.": {
     es: "Interrumpe la atención automática y llama a una persona, con un resumen de lo que ya pasó en la conversación.",
@@ -13974,6 +13976,8 @@ export const DICIONARIO: Traducoes = {
   "Modelo de voz": { es: "Modelo de voz" },
   "Voz do modelo": { es: "Voz del modelo" },
   "Velocidade da fala (0,25–1,5)": { es: "Velocidad del habla (0,25–1,5)" },
+  "Duração máxima de cada ligação (minutos)": { es: "Duración máxima de cada llamada (minutos)" },
+  "Um minuto antes, a IA se despede; no limite, a ligação é encerrada. A voz é o gasto de IA mais caro por minuto.": { es: "Un minuto antes, la IA se despide; al llegar al límite, la llamada se cierra. La voz es el gasto de IA más caro por minuto." },
   "1,0 é a velocidade padrão do modelo — abaixo disso fala mais devagar, acima fala mais rápido. Vale a partir da próxima ligação.": {
     es: "1,0 es la velocidad predeterminada del modelo. Por debajo habla más despacio y por encima, más rápido. Se aplica desde la próxima llamada.",
   },
@@ -14805,6 +14809,7 @@ export const DICIONARIO: Traducoes = {
     { es: "El cliente pidió hablar con una persona" },
   "O cliente parece ter pedido para não receber mais mensagens":
     { es: "El cliente parece haber pedido no recibir más mensajes" },
+  "O contato chegou ao limite de turnos de IA do dia, e o cliente não pediu uma pessoa": { es: "El contacto llegó al límite de turnos de IA del día; el cliente no pidió una persona" },
   "O limite de gasto com IA foi atingido — o cliente não pediu uma pessoa":
     { es: "Se alcanzó el límite de gasto en IA — el cliente no pidió hablar con una persona" },
   "O cliente demonstrou irritação na conversa":
@@ -15426,7 +15431,7 @@ export const DICIONARIO: Traducoes = {
   "O que identifica o cliente": { es: "Qué identifica al cliente" },
   "Na conversa com um cliente, o assistente só lê as linhas em que esta coluna é igual ao telefone ou ao e-mail de quem está falando. Sem isso, ele consulta este banco nas conversas sem limitar ao cliente.": { es: "En la conversación con un cliente, el asistente solo lee las filas en que esta columna es igual al teléfono o al correo de quien está hablando. Sin esto, consulta esta base de datos en las conversaciones sin limitarse al cliente." },
   "O telefone precisa estar gravado só com números, com ou sem o código do país ou o sinal + (5511999998888, 11999998888 ou +5511999998888).": { es: "El teléfono debe estar guardado solo con números, con o sin el código de país o el signo + (5511999998888, 11999998888 o +5511999998888)." },
-  "Nas conversas, o assistente consulta este banco sem limitar ao cliente que está falando. Escolha, em Editar, a coluna que identifica o cliente.": { es: "En las conversaciones, el asistente consulta esta base de datos sin limitarse al cliente que está hablando. Elige, en Editar, la columna que identifica al cliente." },
+  "Nas conversas, o assistente não consulta este banco enquanto você não escolher, em Editar, a coluna que identifica o cliente.": { es: "En las conversaciones, el asistente no consulta esta base de datos mientras no elijas, en Editar, la columna que identifica al cliente." },
   "Quanto o assistente e a grade podem ler desta fonte. Aumente se o seu processo precisar.": {
     es: "Cuánto pueden leer de esta fuente el asistente y la cuadrícula. Auméntalos si tu proceso lo requiere.",
   },

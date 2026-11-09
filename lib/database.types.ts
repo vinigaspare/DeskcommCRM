@@ -1225,6 +1225,7 @@ export type Database = {
           is_disabled: boolean;
           is_throttled: boolean;
           last_alarm_sent_at: string | null;
+          max_ai_turns_per_contact_day: number;
           monthly_limit_cents: number;
           organization_id: string;
           updated_at: string;
@@ -1240,6 +1241,7 @@ export type Database = {
           is_disabled?: boolean;
           is_throttled?: boolean;
           last_alarm_sent_at?: string | null;
+          max_ai_turns_per_contact_day?: number;
           monthly_limit_cents?: number;
           organization_id: string;
           updated_at?: string;
@@ -1254,6 +1256,7 @@ export type Database = {
           is_disabled?: boolean;
           is_throttled?: boolean;
           last_alarm_sent_at?: string | null;
+          max_ai_turns_per_contact_day?: number;
           monthly_limit_cents?: number;
           organization_id?: string;
           updated_at?: string;

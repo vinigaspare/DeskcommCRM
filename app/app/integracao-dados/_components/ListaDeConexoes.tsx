@@ -198,7 +198,7 @@ export function ListaDeConexoes({ initialData, canWrite }: Props) {
               {!conexao.customer_key_column && (
                 <p className="text-xs text-warning-fg">
                   {t(
-                    "Nas conversas, o assistente consulta este banco sem limitar ao cliente que está falando. Escolha, em Editar, a coluna que identifica o cliente.",
+                    "Nas conversas, o assistente não consulta este banco enquanto você não escolher, em Editar, a coluna que identifica o cliente.",
                   )}
                 </p>
               )}

@@ -319,15 +319,18 @@ describe("a visão de imagem respeita o teto de gasto", () => {
     expect(avisoInsertMock).not.toHaveBeenCalled();
   });
 
-  it("os degraus 1 e 2 da transcrição ficam fora do gate: com o teto estourado o áudio ainda vira texto", async () => {
+  it("os degraus de serviço da transcrição também passam pelo gate: com o teto estourado o áudio não sai", async () => {
+    // Antes os degraus 1 a 3 ficavam fora do teto e o áudio seguia cobrado com
+    // a empresa em "parar a IA". Agora todo degrau passa pelo mesmo gate.
     armarTeto();
     linhaDaMensagem = { ...linhaDaMensagem, type: "audio", media_mime: "audio/ogg", media_storage_path: "org1/conv1/msg1.ogg" };
 
     await deriveMessageMedia(eventRow());
     const texto = await depsDaChamada().transcriber.transcribe(Buffer.from("ogg"), "audio/ogg");
 
-    expect(texto).toBe("transcrição de mentira");
-    expect(transcribeDoSvcMock).toHaveBeenCalledTimes(1);
-    expect(statementsDoGate("fn_gasto_de_ia_do_mes")).toHaveLength(0);
+    expect(texto).toBe(MARCADOR_NAO_LIDA);
+    expect(transcribeDoSvcMock).not.toHaveBeenCalled();
+    expect(statementsDoGate("fn_gasto_de_ia_do_mes").length).toBeGreaterThan(0);
+    expect(JSON.stringify(avisoInsertMock.mock.calls[0]?.[0])).toContain("limite de gasto com IA");
   });
 });

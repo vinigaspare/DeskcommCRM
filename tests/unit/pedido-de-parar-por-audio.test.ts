@@ -39,6 +39,9 @@ vi.mock("@/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: 
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => criarAdmin() }));
 vi.mock("@/lib/escalacao/handoff-tecnico", () => ({ reagirAConclusaoDeDerivacao: reagirMock }));
 vi.mock("@/lib/messaging/media/derive", () => ({ deriveMediaText: vi.fn(async () => H.transcricao) }));
+// A guarda dos 5 minutos MEDE a duração decodificando (ffmpeg). O buffer deste
+// teste não é áudio de verdade: a medição devolve uma nota de voz curta.
+vi.mock("@/lib/messaging/media/medir-duracao", () => ({ medirDuracaoDecodificando: async () => 8 }));
 vi.mock("@/lib/agent-engine/edge/llm/credentials", () => ({
   resolveOrgLlmConfig: vi.fn(async () => ({
     provider: "openai",

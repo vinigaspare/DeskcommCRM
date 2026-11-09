@@ -48,6 +48,8 @@ import {
   duracaoDoAudioEmSegundos,
   duracaoLegivel,
 } from "@/lib/messaging/media/duracao-do-audio";
+import { medirDuracaoDecodificando } from "@/lib/messaging/media/medir-duracao";
+import { custoEstimadoDaTranscricaoCents } from "@/lib/messaging/media/custo-da-transcricao";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { motivoDaRecusaDeDestino } from "@/lib/automation/destinos-internos-autorizados";
 import { DETALHE_TECNICO } from "@/lib/event-log/aviso-de-evento-morto";
@@ -290,8 +292,33 @@ export async function deriveMessageMedia(row: EventRow): Promise<HandlerResult> 
     if (dl.error || !dl.data) throw new Error(`storage_download_failed: ${dl.error?.message ?? "no_data"}`);
     const buffer = Buffer.from(await dl.data.arrayBuffer());
 
+    // A duração que decide se o áudio vai ao serviço pago é MEDIDA, não lida:
+    // o cabeçalho de um Ogg é escrito por quem gerou o arquivo, e os outros
+    // formatos nem declaram. Quando o cabeçalho já passa do limite, não há o
+    // que medir; senão o ffmpeg decodifica e mede. Não deu para medir = não
+    // vai para a transcrição (a conversa passa para a equipe, como o longo).
+    let segundosDoAudio: number | null = null;
     if (audioDoCliente) {
-      const segundos = duracaoDoAudioEmSegundos(buffer);
+      const doCabecalho = duracaoDoAudioEmSegundos(buffer);
+      const segundos = audioLongoDemaisParaIA(doCabecalho) ? doCabecalho : await medirDuracaoDecodificando(buffer);
+      if (segundos === null) {
+        const motivo =
+          "não foi possível medir a duração do áudio, então ele não foi enviado para transcrição " +
+          `(a IA só responde sozinha a áudio de até ${duracaoLegivel(LIMITE_DO_AUDIO_PARA_IA_SEGUNDOS)})`;
+        const comPessoa = await passarAudioParaAtendente(motivo, { segundos: null });
+        const { error } = await markFailed(motivo);
+        if (error) return { consumer_key, status: "error", detail: "failed_status_update_failed" };
+        await avisarMidiaNaoLida(
+          msg.organization_id,
+          rotuloDoTipo,
+          motivo,
+          comPessoa ? CONSEQUENCIA_DO_AUDIO_LONGO.comPessoa : CONSEQUENCIA_DO_AUDIO_LONGO.semPassagem,
+          undefined,
+          PARA_RESOLVER_O_AUDIO_LONGO,
+        );
+        return { consumer_key, status: "skipped", detail: "audio_sem_duracao_medida" };
+      }
+      segundosDoAudio = segundos;
       if (audioLongoDemaisParaIA(segundos)) {
         const motivo =
           `o áudio tem ${duracaoLegivel(segundos!)}, acima do limite de ` +
@@ -493,7 +520,7 @@ export async function deriveMessageMedia(row: EventRow): Promise<HandlerResult> 
 
     // O 5º argumento é a `base_url` do binding: o factory precisa dela para não
     // cair no endpoint padrão do provedor (ver o comentário lá em cima).
-    const deps = buildDeriveDeps(llm, decisao, row.organization_id, admin, baseUrlDaVisao, chaveEhDaInstalacao, origemDoModelo);
+    const deps = buildDeriveDeps(llm, decisao, row.organization_id, admin, baseUrlDaVisao, chaveEhDaInstalacao, origemDoModelo, segundosDoAudio);
 
     const text = await deriveMediaText(msg.type, buffer, msg.media_mime ?? "application/octet-stream", deps);
 
@@ -724,6 +751,9 @@ function buildDeriveDeps(
   // De onde veio o MODELO (issue #2377): o log da recusa de par precisa dizer
   // se veio do binding do ponto ou do padrao da organizacao.
   origemDoModelo = "padrao",
+  // A duração medida do áudio do cliente (a guarda dos 5 minutos): é com ela
+  // que a transcrição por serviço, que não informa o custo, entra na soma do mês.
+  segundosDoAudio: number | null = null,
 ): DeriveDeps {
   const registry = createDefaultRegistry();
   // Thunk, não consulta: nada vai ao banco até a visão ser de fato perguntada,
@@ -749,11 +779,12 @@ function buildDeriveDeps(
   };
   // O gate de orçamento do seam, não uma cópia: mesmo veredito, mesmo item
   // `budget_exceeded` na Central, mesma linha `orcamento_esgotado` em
-  // Execuções. Vale para toda chamada de LLM cobrada por token que este
-  // worker faz — a visão e o degrau 4 da transcrição (o modelo de conversa da
-  // organização). Os serviços dos degraus 1 a 3 conservam o comportamento
-  // anterior, sem este gate de LLM. O custo informado pela OpenRouter pode
-  // entrar na soma de gastos; sua ausência continua null, sem estimativa.
+  // Execuções. Vale para toda chamada paga que este worker faz: a visão e
+  // TODOS os degraus da transcrição (serviço da instalação, chave OpenAI,
+  // OpenRouter e o modelo de conversa da organização). Com a empresa em
+  // "parar a IA" e o teto estourado, o áudio não sai para nenhum deles. O
+  // custo que o serviço não informa entra na soma pela duração medida
+  // (`custoEstimadoDaTranscricaoCents`).
   const barradoPeloTeto = async (d: {
     tipo: "imagem" | "áudio";
     oQueNaoSaiu: string;
@@ -1017,10 +1048,12 @@ function buildDeriveDeps(
           : decisao.anuncio.provider,
       model: decisao.anuncio.modelId ?? "desconhecido",
       origem: decisao.origem,
+      segundosDoAudio,
     });
-  // O degrau 4 é o modelo de conversa da organização: chamada de LLM cobrada
-  // por token, então passa pelo teto antes de o áudio sair, como a visão.
-  const transcriberDoModelo = (servico: TranscriptionProvider): TranscriptionProvider => ({
+  // Todo degrau passa pelo teto antes de o áudio sair, como a visão: o degrau
+  // 4 cobra por token, os degraus 1 a 3 cobram por minuto, e os dois são gasto
+  // de IA da empresa.
+  const comTeto = (servico: TranscriptionProvider): TranscriptionProvider => ({
     transcribe: async (audio, mime) => {
       if (
         await barradoPeloTeto({
@@ -1040,10 +1073,8 @@ function buildDeriveDeps(
   const transcriber: DeriveDeps["transcriber"] = !decisao.transcriber
     ? semTranscricao
     : decisao.origem === "servico_da_instalacao"
-      ? transcriberDeServico(comCusto(decisao.transcriber))
-      : decisao.origem === "modelo_da_organizacao"
-        ? transcriberDoModelo(comCusto(decisao.transcriber))
-        : comCusto(decisao.transcriber);
+      ? transcriberDeServico(comTeto(comCusto(decisao.transcriber)))
+      : comTeto(comCusto(decisao.transcriber));
   return {
     transcriber,
     describeImage,
@@ -1188,6 +1219,8 @@ function comCustoRegistrado(
     provider: string;
     model: string;
     origem: OrigemDaTranscricao;
+    /** A duração medida pela guarda; sem ela, a do cabeçalho do Ogg (o vídeo gera o dele). */
+    segundosDoAudio?: number | null;
   },
 ): TranscriptionProvider {
   return {
@@ -1225,12 +1258,31 @@ function comCustoRegistrado(
         output_tokens: uso?.outputTokens ?? 0,
         cache_read_tokens: uso?.cacheReadTokens ?? 0,
         cache_write_tokens: uso?.cacheWriteTokens ?? 0,
-        cost_cents: custoInformado !== undefined ? custoInformado : uso ? costCents(ctx.model, uso) : null,
+        cost_cents: custoDaTranscricao(ctx, audio, custoInformado, uso),
         latency_ms: Date.now() - inicio,
       }));
       return texto;
     },
   };
+}
+
+/**
+ * O custo da linha de `llm_calls` de uma transcrição. O informado pela API vale
+ * primeiro. O modelo de conversa (com uso de tokens) segue a tabela de preços,
+ * nulo quando o modelo não está nela. O serviço por minuto que não informou
+ * entra pela duração do áudio vezes o preço publicado: sem isso, a soma do mês
+ * contava a transcrição como zero e ela nunca aproximava o teto.
+ */
+function custoDaTranscricao(
+  ctx: { model: string; segundosDoAudio?: number | null },
+  audio: Buffer,
+  custoInformado: number | null | undefined,
+  uso: TokenUsage | null,
+): number | null {
+  if (custoInformado !== undefined && custoInformado !== null) return custoInformado;
+  if (uso) return costCents(ctx.model, uso);
+  const segundos = ctx.segundosDoAudio ?? duracaoDoAudioEmSegundos(audio);
+  return custoEstimadoDaTranscricaoCents(ctx.model, segundos);
 }
 
 // Mora em lib/messaging/media/derivable.ts (sem import nenhum) porque o balão
