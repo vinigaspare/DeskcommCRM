@@ -102,6 +102,8 @@ vi.mock("@/lib/auth/server", () => ({
   })),
   // A org ATIVA no momento do submit — o cookie foi trocado por OUTRA aba.
   resolveActiveOrg: vi.fn(async () => ({ orgId: ORG_B, name: "Org B", role: "admin" })),
+  // O guarda do onboarding cobra a prova do segundo fator, como `requireRole`.
+  mfaEmDivida: vi.fn(async () => false),
 }));
 
 import { acceptWelcome } from "@/app/actions/onboarding/acceptWelcome";

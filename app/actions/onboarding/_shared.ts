@@ -5,10 +5,20 @@
  * session). The body may only CHOOSE among the user's own memberships —
  * validated here, against the same operant-org rule as `resolveActiveOrg` —
  * never name an arbitrary org id.
+ *
+ * Todo passo do onboarding grava algo da EMPRESA (nome e fuso, convites,
+ * agente padrão, memória, chave de IA, quadro, conclusão e o próprio estado
+ * do wizard). Por isso o guarda cobra aqui, para todos, o que as rotas REST
+ * equivalentes cobram em `requireRole("admin")`: papel de administrador
+ * (`podeAdministrarEmpresa`) e a prova do segundo fator de quem o tem
+ * (`mfaEmDivida`). O layout de `/onboarding` não protege a execução de uma
+ * action, então a régua não pode morar só nele.
  */
 import { invalidarOrg } from "@/lib/auth/cache-curto";
 import { supportWriteError } from "@/lib/impersonate/support";
-import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
+import { loadAuthUser, mfaEmDivida, resolveActiveOrg } from "@/lib/auth/server";
+import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
+import type { ActiveOrg, AuthUser } from "@/lib/auth/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ehOperante } from "@/lib/organizacao/operante";
 import { redirect } from "next/navigation";
@@ -20,6 +30,8 @@ export class OnboardingError extends Error {
       | "auth_required"
       | "no_active_org"
       | "forbidden"
+      | "forbidden_role"
+      | "mfa_required"
       | "not_found"
       | "db_error"
       | "org_ja_configurada",
@@ -56,6 +68,11 @@ export async function requireOnboardingCtx(orgIdDaAba?: string): Promise<Onboard
       // A mesma régua do `resolveActiveOrg`: org não operante não recebe
       // escrita — este caminho não passa por ele, então repete o portão.
       if (!ehOperante(membro.org_status)) redirect("/account-suspended");
+      await exigirAdministrador(user, {
+        orgId: membro.organization_id,
+        name: membro.organization_name,
+        role: membro.role,
+      });
       return {
         userId: user.id,
         orgId: membro.organization_id,
@@ -74,6 +91,7 @@ export async function requireOnboardingCtx(orgIdDaAba?: string): Promise<Onboard
 
   const activeOrg = await resolveActiveOrg(user);
   if (!activeOrg) throw new OnboardingError("no_active_org", "Sem organização ativa.");
+  await exigirAdministrador(user, activeOrg);
   return {
     userId: user.id,
     orgId: activeOrg.orgId,
@@ -82,6 +100,35 @@ export async function requireOnboardingCtx(orgIdDaAba?: string): Promise<Onboard
     fullName: user.full_name,
     email: user.email,
   };
+}
+
+/**
+ * A régua de `requireRole("admin")` para quem configura a empresa: o papel
+ * primeiro (recusa sem perguntar nada mais ao banco), depois a dívida de MFA.
+ */
+async function exigirAdministrador(
+  user: Pick<AuthUser, "is_platform_admin" | "platform_admin_scope" | "support">,
+  org: ActiveOrg,
+): Promise<void> {
+  if (!podeAdministrarEmpresa(user, org)) {
+    throw new OnboardingError(
+      "forbidden_role",
+      "Só um administrador da empresa pode fazer a configuração inicial.",
+    );
+  }
+  if (await mfaEmDivida()) {
+    throw new OnboardingError("mfa_required", "Confirme o código do aplicativo de verificação para continuar.");
+  }
+}
+
+/**
+ * O texto para a pessoa quando o guarda recusa, nos passos que devolvem
+ * mensagem pronta: papel e segundo fator dizem o que de fato aconteceu, e o
+ * resto é sessão que precisa ser refeita.
+ */
+export function mensagemDaRecusa(err: OnboardingError): string {
+  if (err.code === "forbidden_role" || err.code === "mfa_required") return err.message;
+  return "Sua sessão expirou. Entre de novo.";
 }
 
 export async function loadOnboardingState(orgId: string): Promise<{

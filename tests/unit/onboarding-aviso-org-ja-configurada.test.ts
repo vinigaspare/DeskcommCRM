@@ -90,6 +90,8 @@ vi.mock("@/lib/auth/server", () => ({
     support: null,
   })),
   resolveActiveOrg: vi.fn(async () => ({ orgId: ORG, name: "Org Antiga", role: "admin" })),
+  // O guarda do onboarding cobra a prova do segundo fator, como `requireRole`.
+  mfaEmDivida: vi.fn(async () => false),
 }));
 
 import { acceptWelcome } from "@/app/actions/onboarding/acceptWelcome";
