@@ -1,5 +1,6 @@
 import { ApiError } from "@/lib/api/types";
 import { OrgNaoOperanteError } from "@/lib/organizacao/operante";
+import { ChatDoSiteParadoError } from "@/lib/channels/site/parada";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Queryable } from "../../queue/queue";
@@ -70,6 +71,10 @@ export async function sendWithLedger(
       // follow-ups do contato como opt-out irrevogável (`applySendOutcome`).
       // Sobe como está: `terminal: true` encerra o job sem tocar no contato.
       if (error instanceof OrgNaoOperanteError) throw error;
+      // Chat do site parado (migration 9949) também não é veto do contato: o
+      // pedido valeu só para o chat do site, e os follow-ups dos outros canais
+      // continuam. Sobe com `terminal: true`, como o de cima.
+      if (error instanceof ChatDoSiteParadoError) throw error;
       if (error instanceof ApiError && error.status === 403) {
         await store.update(input.tenantId, key, "vetoed", null, "handler 403");
         return { kind: "blocked", idempotencyKey: key };

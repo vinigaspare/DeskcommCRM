@@ -12994,6 +12994,9 @@ export const DICIONARIO: Traducoes = {
 
   // ─── Conversations + Messages: handlers compartidos REST/MCP ───
   "Contato bloqueou o atendimento.": { es: "El contacto bloqueó la atención." },
+  "O visitante pediu para parar o chat do site. Nada foi enviado.": {
+    es: "El visitante pidió detener el chat del sitio. No se envió nada.",
+  },
   "Contato anonimizado não pode ser compartilhado.": {
     es: "No se puede compartir un contacto anonimizado.",
   },
