@@ -680,6 +680,16 @@ fi
 # faltam e, se não conseguir, mantém o CRM parado. Sair antes dela deixaria o
 # trap subir o app sem regra — tela vazia para todo mundo.
 [ -z "$BANCO_RESTANTE" ] || die "O banco NÃO terminou limpo e os erros acima repetir não cura: a migration NÃO chegou. A atualização PARA aqui."
+# E o banco que caiu em TODAS as passadas também para aqui. Antes, conexão perdida
+# era só "disputa": BANCO_RESTANTE ficava vazio, a conferência das regras via as
+# regras da versão anterior de pé, e o passo 5 trocava a imagem por cima de um
+# schema que não chegou. Parar aqui, antes de `gravar_imagens`, deixa o `.env` com
+# a versão anterior, e o gatilho de saída sobe o app que já estava no ar.
+if [ -n "$BANCO_INCOMPLETO" ] && banco_caiu_na_conexao "$BANCO_INCOMPLETO"; then
+  die "O banco não respondeu até o fim em nenhuma das $BASELINE_PASSADAS passadas: a migration NÃO chegou inteira.
+     A atualização PARA aqui e o app continua na versão anterior. Confira se o banco está no ar e repita:
+       bash hostgator-setup-kit/update.sh --to $TARGET_TAG --force"
+fi
 [ -n "${DESKCOMM_AGENT_REPORT:-}" ] && eval "${DESKCOMM_AGENT_REPORT_CMD}" banco
 
 # ── 4.5 E-mails de acesso, para quem já estava instalado ────────────────────
