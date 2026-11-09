@@ -88,6 +88,8 @@ export const POLITICAS_DE_AVISO = {
   // Nautilus (9917): o vigia do Instagram leva à tela da conta, onde se reconecta.
   instagram_alerta: { refs: [], orientacao: "Abra a tela do Instagram: o aviso diz o que falta, e reconectar resolve a maioria dos casos.", geral: { papel: "manager", href: "/app/settings/instagram", rotulo: "Abrir o Instagram" } },
   // Nautilus (9922): a saúde do envio leva à aba que mostra o motivo; reconectar é na Configuração ao lado.
+  // 9945: quem confere a pessoa nova é quem administra a equipe.
+  conta_adicionada_pela_agencia: { refs: [], orientacao: "Confira na Equipe se a pessoa e o papel estão certos. Se não reconhece a entrada, revogue o acesso dela.", geral: { papel: "admin", href: "/app/team", rotulo: "Abrir a equipe" } },
   conversao_alerta: { refs: [], orientacao: "Abra a saúde do envio: ela mostra o motivo de cada recusa. Token vencido se resolve conectando a plataforma de novo.", geral: { papel: "admin", href: "/app/settings/conversoes?aba=saude", rotulo: "Abrir a saúde do envio" } },
   // Sem `geral`, ao contrário do vizinho acima: o `canal-mudo-watcher` SEMPRE
   // nasce apontando para a conexão que ficou muda (`ref_kind: channel_session`),

@@ -152,13 +152,16 @@ describe("a revogação do dono vale contra o painel da agência", () => {
     expect(linha(pessoa)).toBe("admin|false|true|false");
   });
 
-  it("colega da agência ainda reativa quem não veio dela", () => {
+  // Mudança de contrato (9945, decisão do dono de 08/11/2026): antes o colega da
+  // agência reativava o membro comum revogado. Agora quem volta, volta pelo dono.
+  it("colega da agência não reativa nem quem não veio dela, e o dono reativa", () => {
     const atendente = novaPessoa();
     vinculo(atendente, EMPRESA, "agent");
     expect(writeCountAs(COLEGA, revogar(atendente))).toBe(1);
-    expect(
-      writeCountAs(COLEGA, `update public.user_organizations set revoked_at = null where user_id = '${atendente}' and organization_id = '${EMPRESA}'`),
-    ).toBe(1);
+    const reativar = `update public.user_organizations set revoked_at = null where user_id = '${atendente}' and organization_id = '${EMPRESA}'`;
+    expect(recusaDe(() => writeCountAs(COLEGA, reativar))).toContain("agencia_nao_reativa_vinculo_revogado");
+    expect(linha(atendente)).toBe("agent|true|false|false");
+    expect(writeCountAs(DONO, reativar)).toBe(1);
   });
 });
 

@@ -15,6 +15,16 @@ export const TEXTOS_AGENCIA = {
   "Só quem administra a empresa sem vir da agência devolve o acesso de alguém da agência.": {
     es: "Solo quien administra la empresa sin venir de la agencia devuelve el acceso de alguien de la agencia.",
   },
+  "Só quem administra a empresa sem vir da agência devolve o acesso de quem foi revogado.": {
+    es: "Solo quien administra la empresa sin venir de la agencia devuelve el acceso de quien fue revocado.",
+  },
+  "Esta pessoa teve o acesso revogado. Só quem administra a empresa sem vir da agência pode convidá-la de novo.": {
+    es: "Esta persona tuvo el acceso revocado. Solo quien administra la empresa sin venir de la agencia puede invitarla de nuevo.",
+  },
+  "A agência adicionou uma pessoa à equipe": { es: "La agencia agregó a una persona al equipo" },
+  "Confira na Equipe se a pessoa e o papel estão certos. Se não reconhece a entrada, revogue o acesso dela.": {
+    es: "Revisa en Equipo si la persona y el rol son correctos. Si no reconoces la entrada, revoca su acceso.",
+  },
   "As empresas dos clientes da agência, criadas a partir de um modelo.": {
     es: "Las empresas de los clientes de la agencia, creadas a partir de un modelo.",
   },

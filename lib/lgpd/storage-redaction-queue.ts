@@ -15,6 +15,38 @@ export interface DrainStats {
   deleted: number;
   failed: number;
   skipped: number;
+  /** Linhas recusadas por apontar fora do bucket ou da pasta da própria empresa. */
+  foraDaEmpresa: number;
+}
+
+/**
+ * Os buckets em que a fila remove. São os três que as cascatas de redação, a
+ * retenção e o cron de avatares enfileiram: mídia do canal, mídia de nota
+ * interna e PDF de proposta. Bucket fora desta lista nunca é tocado pela fila.
+ */
+export const BUCKETS_DA_FILA_DE_REMOCAO = ["whatsapp-media", "internal-media", "propostas"] as const;
+
+/** Marca gravada em `error_message` da linha recusada, para quem contar depois. */
+export const MOTIVO_FORA_DA_EMPRESA = "fora_do_bucket_ou_da_pasta_da_empresa";
+
+/**
+ * O objeto é da empresa dona da linha?
+ *
+ * Todo arquivo desses buckets nasce em `<organization_id>/...` (mídia, nota,
+ * avatar, proposta). A fila guarda o par (bucket, caminho) e a chave de serviço
+ * remove qualquer objeto de qualquer bucket, então a linha só é obedecida quando
+ * o bucket é um dos três e o primeiro segmento do caminho é a própria empresa.
+ * Segmento vazio, `.` ou `..` e barra invertida também recusam: não há caminho
+ * legítimo assim, e eles são a forma de sair da pasta.
+ */
+export function objetoDaEmpresa(row: { organization_id: string; bucket: string; object_path: string }): boolean {
+  if (!(BUCKETS_DA_FILA_DE_REMOCAO as readonly string[]).includes(row.bucket)) return false;
+  const caminho = row.object_path ?? "";
+  if (caminho.includes("\\")) return false;
+  const partes = caminho.split("/");
+  if (partes.length < 2) return false;
+  if (partes.some((p) => p === "" || p === "." || p === "..")) return false;
+  return (partes[0] ?? "").toLowerCase() === String(row.organization_id).toLowerCase();
 }
 
 interface QueueRow {
@@ -40,7 +72,7 @@ export async function drainStorageRedactionQueue(
   const admin = createAdminClient();
   const limit = opts.limit ?? DEFAULT_BATCH;
 
-  const stats: DrainStats = { attempted: 0, deleted: 0, failed: 0, skipped: 0 };
+  const stats: DrainStats = { attempted: 0, deleted: 0, failed: 0, skipped: 0, foraDaEmpresa: 0 };
 
   const { data: rows, error } = await admin
     .from("storage_redaction_queue")
@@ -61,6 +93,27 @@ export async function drainStorageRedactionQueue(
   for (const row of queueRows) {
     stats.attempted++;
     const nextAttempts = row.attempts + 1;
+
+    // Linha que aponta para fora da empresa fica na fila, marcada, e é contada.
+    // Nunca é removida: a remoção é com a chave de serviço, que alcança tudo.
+    if (!objetoDaEmpresa(row)) {
+      await admin
+        .from("storage_redaction_queue")
+        .update({
+          status: "skipped",
+          attempts: nextAttempts,
+          processed_at: new Date().toISOString(),
+          error_message: MOTIVO_FORA_DA_EMPRESA,
+        })
+        .eq("id", row.id);
+      stats.foraDaEmpresa++;
+      logger.warn("[lgpd-redact-worker] linha fora do bucket ou da pasta da empresa; não removida", {
+        queue_id: row.id,
+        organization_id: row.organization_id,
+        bucket: row.bucket,
+      });
+      continue;
+    }
 
     try {
       const { error: removeErr } = await admin.storage

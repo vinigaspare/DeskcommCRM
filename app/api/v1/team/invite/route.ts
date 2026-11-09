@@ -77,6 +77,8 @@ export async function POST(req: NextRequest): Promise<Response> {
   // resolvemos email↔usuário pela GoTrue admin API (getUserById) — mesmo padrão de
   // app/api/v1/team/route.ts. N pequeno (poucos membros por org no perfil BPO).
   const memberEmails = new Set<string>();
+  // E-mails de quem foi revogado, preenchido só quando quem convida veio da agência.
+  const revokedEmails = new Set<string>();
   if (admin) {
     const { data: members } = await admin
       .from("user_organizations")
@@ -112,6 +114,28 @@ export async function POST(req: NextRequest): Promise<Response> {
       const memberEmail = u?.user?.email?.trim().toLowerCase();
       if (memberEmail) memberEmails.add(memberEmail);
     }
+
+    // Quem está aqui pela agência não convida de volta quem foi revogado: a volta
+    // é do dono ou de admin da própria empresa (decisão do dono, 08/11/2026). O
+    // banco recusa no aceite; aqui a recusa sai legível antes do e-mail.
+    const { data: eu } = await admin
+      .from("user_organizations")
+      .select("via_agencia")
+      .eq("organization_id", activeOrg.orgId)
+      .eq("user_id", authUser.id)
+      .maybeSingle();
+    if (eu?.via_agencia === true) {
+      const { data: revogados } = await admin
+        .from("user_organizations")
+        .select("user_id")
+        .eq("organization_id", activeOrg.orgId)
+        .not("revoked_at", "is", null);
+      for (const r of revogados ?? []) {
+        const { data: u } = await admin.auth.admin.getUserById(r.user_id as string);
+        const revogadoEmail = u?.user?.email?.trim().toLowerCase();
+        if (revogadoEmail) revokedEmails.add(revogadoEmail);
+      }
+    }
   }
 
   for (const inv of input.invitations) {
@@ -120,6 +144,10 @@ export async function POST(req: NextRequest): Promise<Response> {
     // já é membro ativo → pula (não reenvia convite)
     if (memberEmails.has(email)) {
       failed.push({ email, reason: "already_member" });
+      continue;
+    }
+    if (revokedEmails.has(email)) {
+      failed.push({ email, reason: "revogado_pelo_dono" });
       continue;
     }
 

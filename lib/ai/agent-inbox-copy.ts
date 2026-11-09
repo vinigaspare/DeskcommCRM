@@ -69,6 +69,8 @@ export const KIND_LABEL = {
   instagram_alerta: "A conta do Instagram precisa de atenção",
   // Nautilus (9922): o vigia do envio de eventos para as plataformas.
   conversao_alerta: "O envio de eventos para as plataformas precisa de atenção",
+  // 9945: a agência pôs uma pessoa na equipe da empresa.
+  conta_adicionada_pela_agencia: "A agência adicionou uma pessoa à equipe",
   // "ninguém cumpriu" é um veredito que NENHUMA linha de código apura — o
   // sistema não sabe se a promessa foi cumprida, e agendar um retorno não é
   // cumprir. "ninguém ficou responsável" é exatamente o que `apuraDonoDaPromessa`
