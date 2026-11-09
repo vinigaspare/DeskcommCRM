@@ -21,7 +21,8 @@ import { loadAuthUser } from "@/lib/auth/server";
 import { orgAtivaDaApi } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { logger } from "@/lib/logger";
-import { cabecalhoDeDownload, urlAssinadaParaDownload } from "@/lib/messaging/media/download-com-nome";
+import { urlAssinadaParaDownload } from "@/lib/messaging/media/download-com-nome";
+import { cabecalhosDaMidiaDoCanal } from "@/lib/messaging/media/resposta-da-midia-do-canal";
 import { VALIDADE_DO_LINK_DE_MIDIA_S } from "@/lib/messaging/media/link-temporario";
 import { nomeOriginalDaMensagem } from "@/lib/messaging/media/nome-de-arquivo";
 import { isMediaPathInOrganization } from "@/lib/messaging/media/upload-validation";
@@ -262,13 +263,13 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
       return new Response(new Uint8Array(media.buffer), {
         status: 200,
         headers: {
-          "Content-Type": media.mime,
+          // Os bytes saem da NOSSA origem, com tipo vindo de fora: só tipo
+          // passivo abre no navegador, o resto é download, e a resposta leva
+          // `nosniff` e `sandbox` (regra em `resposta-da-midia-do-canal.ts`).
+          // O nome original, quando pedido com `?baixar=1`, segue no
+          // `Content-Disposition`, como no caminho persistido.
+          ...cabecalhosDaMidiaDoCanal(media.mime, nomeDoArquivo),
           "Cache-Control": "private, max-age=60",
-          // Mesmo nome do caminho persistido, pelo cabeçalho: aqui os bytes
-          // saem da NOSSA resposta (o worker ainda não subiu pro Storage), e
-          // sem isto o download desta janela perderia o nome mesmo tendo sido
-          // pedido com `?baixar=1`.
-          ...(nomeDoArquivo ? { "Content-Disposition": cabecalhoDeDownload(nomeDoArquivo) } : {}),
           "X-Request-Id": requestId,
         },
       });

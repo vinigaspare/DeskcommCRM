@@ -1440,6 +1440,11 @@ export const AUDIT_ACTIONS = [
   // Nautilus: o chat do site (criar o canal e trocar a aparência).
   "site_chat.created",
   "site_chat.updated",
+  // O visitante que chegou a uma ficha existente, sem prova de posse, pediu para
+  // parar: só o chat do site daquele contato parou (migration 9949).
+  "site_chat.visitor_stopped",
+  // Quem gerencia reabriu o chat do site parado (rota parada-do-site).
+  "site_chat.visitor_unstopped",
   // Nautilus: o e-mail como canal (conectar e desconectar a caixa; rodada de leitura).
   "email_channel.connected",
   "email_channel.disconnected",

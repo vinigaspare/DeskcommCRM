@@ -29,6 +29,7 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createLgpdRequest, findContactByExternalId } from "@/lib/lgpd/repository";
+import { cabecalhosParaOArquivo } from "@/lib/nuvemshop/webhook-recebido";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -169,12 +170,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     })();
 
   // Collect safe headers (strip sensitive ones) for the log
-  const safeHeaders: Record<string, string> = {};
-  req.headers.forEach((value, key) => {
-    const k = key.toLowerCase();
-    if (k === "authorization" || k === "cookie") return;
-    safeHeaders[key] = value;
-  });
+  // Sem o cabeçalho de assinatura: ver lib/nuvemshop/webhook-recebido.ts.
+  const safeHeaders = cabecalhosParaOArquivo(req.headers);
 
   const { error: logInsertErr, data: logInserted } = await admin
     .from("webhook_events_log")
@@ -185,7 +182,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       headers: safeHeaders,
       raw_body: rawBody,
       payload_parsed: body as unknown as Record<string, unknown>,
-      signature_header: sigHeader ?? null,
+      signature_header: null,
       valid_signature: true,
       event_type: "customer/data_request",
       external_id: externalEventId,

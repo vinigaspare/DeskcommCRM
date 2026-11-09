@@ -59,6 +59,17 @@ export function ApproveButton({ requestId, requestType, status, titular }: Appro
   // Only show if status is 'received'
   if (status !== "received") return null;
 
+  // Anonimizar a empresa inteira é aprovado pelo administrador da instalação,
+  // no painel da plataforma (lib/lgpd/aprovacao-da-plataforma.ts). Aqui a
+  // empresa só vê que o pedido espera por ele.
+  if (requestType === "store_redact") {
+    return (
+      <p className="text-sm text-muted-foreground" role="status">
+        {t("Aguardando o administrador da instalação")}
+      </p>
+    );
+  }
+
   const labels = VARIANT_LABELS[requestType];
   const isValid = reason.trim().length >= 10;
 

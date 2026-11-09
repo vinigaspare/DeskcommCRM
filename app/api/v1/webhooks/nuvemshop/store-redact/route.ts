@@ -29,6 +29,12 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createLgpdRequest } from "@/lib/lgpd/repository";
+import { logger } from "@/lib/logger";
+import {
+  CABECALHO_DE_ASSINATURA_NUVEMSHOP,
+  cabecalhosParaOArquivo,
+  ehPedidoDeApagarALoja,
+} from "@/lib/nuvemshop/webhook-recebido";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -127,9 +133,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   const clientSecret = dec.data as string;
-  const sigHeader =
-    req.headers.get("x-linkedstore-hmac-sha256") ??
-    req.headers.get("X-Linkedstore-Hmac-Sha256");
+  const sigHeader = req.headers.get(CABECALHO_DE_ASSINATURA_NUVEMSHOP);
 
   if (!verifyHmacSha256(rawBody, sigHeader, clientSecret)) {
     await audit({
@@ -141,6 +145,18 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return fail("unauthenticated", "invalid_signature", 401);
   }
 
+  // 4b. A assinatura prova que a Nuvemshop mandou estes bytes, não que os
+  //     mandou para ESTA rota: o HMAC cobre só o corpo, e o tipo do evento sai
+  //     da URL. Um corpo assinado de outro evento (pedido, produto, cliente) não
+  //     abre a anonimização da empresa inteira. Ver lib/nuvemshop/webhook-recebido.ts.
+  if (!ehPedidoDeApagarALoja(body)) {
+    logger.warn("[lgpd-store-redact] corpo assinado não é pedido de apagar a loja", {
+      organization_id: orgId,
+      campos: Object.keys(body).slice(0, 20),
+    });
+    return fail("invalid_request", "not_a_store_redact", 400);
+  }
+
   // 5. Idempotency — webhook_events_log unique (org, provider, event_type, external_id)
   const externalEventId =
     body.event_id ??
@@ -149,12 +165,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return createHmac("sha256", clientSecret).update(raw).digest("hex").slice(0, 32);
     })();
 
-  const safeHeaders: Record<string, string> = {};
-  req.headers.forEach((value, key) => {
-    const k = key.toLowerCase();
-    if (k === "authorization" || k === "cookie") return;
-    safeHeaders[key] = value;
-  });
+  // Sem o cabeçalho de assinatura: corpo + assinatura guardados juntos seriam
+  // um par reenviável para sempre (lib/nuvemshop/webhook-recebido.ts).
+  const safeHeaders = cabecalhosParaOArquivo(req.headers);
 
   const { error: logInsertErr, data: logInserted } = await admin
     .from("webhook_events_log")
@@ -165,7 +178,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       headers: safeHeaders,
       raw_body: rawBody,
       payload_parsed: body as unknown as Record<string, unknown>,
-      signature_header: sigHeader ?? null,
+      signature_header: null,
       valid_signature: true,
       event_type: "store/redact",
       external_id: externalEventId,

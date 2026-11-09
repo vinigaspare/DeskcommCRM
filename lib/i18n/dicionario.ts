@@ -8798,6 +8798,7 @@ export const DICIONARIO: Traducoes = {
 
   // ─── Onboarding: funil (quadro de clientes) ───
   "Onde ele organiza seus clientes": { es: "Dónde organiza a tus clientes" },
+  "Só quem administra a empresa configura esta etapa.": { es: "Solo quien administra la empresa configura esta etapa." },
   "Cada cliente vira um cartão que anda por essas colunas. Ele mesmo move o cartão conforme a conversa avança — por isso cada coluna diz também quando ele deve usá-la.": {
     es: "Cada cliente se convierte en una tarjeta que avanza por estas columnas. Él mismo mueve la tarjeta a medida que avanza la conversación, por eso cada columna indica también cuándo debe usarla.",
   },
@@ -12993,6 +12994,17 @@ export const DICIONARIO: Traducoes = {
 
   // ─── Conversations + Messages: handlers compartidos REST/MCP ───
   "Contato bloqueou o atendimento.": { es: "El contacto bloqueó la atención." },
+  "O visitante pediu para parar o chat do site. Nada foi enviado.": {
+    es: "El visitante pidió detener el chat del sitio. No se envió nada.",
+  },
+  "O visitante pediu para parar o chat do site. Nada sai por esta conversa.": {
+    es: "El visitante pidió detener el chat del sitio. No sale nada por esta conversación.",
+  },
+  "Reabrir o chat do site": { es: "Reabrir el chat del sitio" },
+  "Chat do site reaberto.": { es: "Chat del sitio reabierto." },
+  "Não foi possível reabrir o chat do site.": { es: "No fue posible reabrir el chat del sitio." },
+  "O chat do site desta conversa não está parado.": { es: "El chat del sitio de esta conversación no está detenido." },
+  "Não foi possível carregar a conversa.": { es: "No fue posible cargar la conversación." },
   "Contato anonimizado não pode ser compartilhado.": {
     es: "No se puede compartir un contacto anonimizado.",
   },
@@ -18865,6 +18877,17 @@ export const DICIONARIO: Traducoes = {
   "Se o serviço já está no ar, confira o endereço configurado: subir de novo não resolve um endereço errado.": { es: "Si el servicio ya está en marcha, revisa la dirección configurada: levantarlo de nuevo no arregla una dirección equivocada." },
   "Atende e age": { es: "Atiende y actúa" },
   "Só responde": { es: "Solo responde" },
+  "A anonimização da empresa inteira só começa com a sua aprovação, como administrador da instalação. O prazo de 15 dias continua contando.": { es: "La anonimización de toda la empresa solo empieza con su aprobación, como administrador de la instalación. El plazo de 15 días sigue corriendo." },
+  "Anonimização da empresa inteira: quem aprova é o administrador da instalação, nesta tela.": { es: "Anonimización de toda la empresa: quien aprueba es el administrador de la instalación, en esta pantalla." },
+  "Aguardando o administrador da instalação": { es: "Esperando al administrador de la instalación" },
+  "Aprovação registrada. A anonimização da empresa começou.": { es: "Aprobación registrada. La anonimización de la empresa empezó." },
+  "Aprovar anonimização da empresa": { es: "Aprobar anonimización de la empresa" },
+  "Ao confirmar, todos os contatos desta empresa são anonimizados e a empresa fica marcada como anonimizada. Não dá para desfazer.": { es: "Al confirmar, todos los contactos de esta empresa se anonimizan y la empresa queda marcada como anonimizada. No se puede deshacer." },
+  "sem prazo definido": { es: "sin plazo definido" },
+  "1 pedido de anonimizar uma empresa inteira aguarda a sua aprovação": { es: "1 solicitud de anonimizar una empresa entera espera su aprobación" },
+  "pedidos de anonimizar uma empresa inteira aguardam a sua aprovação": { es: "solicitudes de anonimizar una empresa entera esperan su aprobación" },
+  "Revisar e aprovar": { es: "Revisar y aprobar" },
+  "Quem aprova a anonimização da empresa inteira é o administrador da instalação.": { es: "Quien aprueba la anonimización de toda la empresa es el administrador de la instalación." },
 };
 
 /**

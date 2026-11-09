@@ -23,7 +23,7 @@ import {
   type PropostaDeFunil,
 } from "@/lib/onboarding/proposta-de-funil";
 import { escolherPacotePorTexto, sugerirFunil, type Sugestao } from "@/lib/onboarding/sugerir-funil";
-import { requireOnboardingCtx, patchOnboardingState, loadOnboardingState, OnboardingError } from "./_shared";
+import { requireOnboardingCtx, patchOnboardingState, loadOnboardingState, OnboardingError, mensagemDaRecusa } from "./_shared";
 
 /** O funil que o gatilho semeou — o que a pessoa tem antes deste passo. */
 export interface QuadroAtual {
@@ -125,8 +125,13 @@ export interface DadosDoPasso {
  * Roda no SERVIDOR, no render da página — não num clique. A pessoa chega no
  * passo com a proposta pronta na tela; pedir que ela clique em "gerar sugestão"
  * primeiro seria cobrar um passo a mais para chegar ao mesmo lugar.
+ *
+ * Lança `OnboardingError` para quem não administra a empresa.
  */
-export async function dadosDoPasso(orgId: string, negocio: string): Promise<DadosDoPasso> {
+export async function dadosDoPasso(negocio: string): Promise<DadosDoPasso> {
+  // Exportada de arquivo "use server", ela é alcançável como action: a empresa sai
+  // da sessão, com o mesmo piso de papel dos outros passos, e nunca do argumento.
+  const { orgId } = await requireOnboardingCtx();
   const admin = createAdminClient();
   const atual = await carregarQuadroAtual(admin, orgId);
 
@@ -193,7 +198,7 @@ export async function aplicarQuadro(formData: FormData): Promise<ResultadoDoQuad
   try {
     ctx = await requireOnboardingCtx();
   } catch (err) {
-    if (err instanceof OnboardingError) return { ok: false, erro: "Sua sessão expirou. Entre de novo." };
+    if (err instanceof OnboardingError) return { ok: false, erro: mensagemDaRecusa(err) };
     throw err;
   }
 

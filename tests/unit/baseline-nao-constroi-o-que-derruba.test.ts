@@ -414,7 +414,13 @@ function concessoesTransitorias(sql: string): ConcessaoTransitoria[] {
   const historico = new Map<string, { tipo: "grant" | "revoke"; linha: number }[]>();
   for (const m of semComentarios.matchAll(/\b(grant|revoke)\b[^;]*;/gi)) {
     const texto = m[0].replace(/\s+/g, " ");
-    if (/alter\s+default\s+privileges/i.test(texto)) continue;
+    // O comando começa no `;` anterior, não no `grant`/`revoke`: em
+    // `ALTER DEFAULT PRIVILEGES … GRANT ALL ON TABLES TO anon` o casamento pega
+    // só a cauda, e o default ACL (que não é concessão a objeto nenhum) passava
+    // por `tables :: anon`.
+    const inicio = semComentarios.lastIndexOf(";", m.index!) + 1;
+    const comando = semComentarios.slice(inicio, m.index! + m[0].length);
+    if (/alter\s+default\s+privileges/i.test(comando)) continue;
     const alvo = /\bon\s+([\s\S]*?)\s+(?:to|from)\s+([\s\S]*)$/i.exec(texto.replace(/;\s*$/, ""));
     if (!alvo) continue;
     const objeto = objetoCanonico(alvo[1]!);

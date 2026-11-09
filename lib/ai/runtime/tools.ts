@@ -112,7 +112,36 @@ export interface PickToolsInput {
    * nunca libera uma escrita.
    */
   efeitos?: EfeitoDasEscrituras;
+  /**
+   * Visitante do chat do site que chegou a uma ficha existente sem prova de posse
+   * (migration 9949): a IA o atende como a um visitante novo. Das LEITURAS só
+   * montam as de `LEITURAS_SEM_DADO_DO_CONTATO`, e nenhuma ferramenta remota
+   * monta. Ausente vale como "não é".
+   */
+  visitanteSemProva?: boolean;
 }
+
+/**
+ * As leituras do catálogo que não alcançam dado de contato nenhum: catálogo de
+ * produtos, base de conhecimento, agenda livre, tipos de evento, etapas, etiquetas,
+ * funis, memória da organização, fila e quem atende.
+ *
+ * É lista de PERMISSÃO de propósito: leitura nova nasce fora dela, e o visitante
+ * sem prova de posse só a ganha quando alguém conferir que ela não lê a ficha.
+ */
+export const LEITURAS_SEM_DADO_DO_CONTATO: ReadonlySet<string> = new Set([
+  "crm_search_products",
+  "crm_search_knowledge",
+  "crm_list_knowledge_sources",
+  "crm_find_free_slots",
+  "crm_list_event_types",
+  "crm_list_stages",
+  "crm_list_tags",
+  "crm_list_pipelines",
+  "crm_get_org_memory",
+  "crm_get_queue_status",
+  "crm_list_available_attendants",
+]);
 
 /**
  * `lead_id` que é o id do CONTATO do turno → o negócio ABERTO desse contato.
@@ -658,6 +687,16 @@ export function pickToolsFromMcp(input: PickToolsInput): Record<string, Tool> {
         result[nome] = wrapMcpTool(tool, input, executarEscrita);
       }
     }
+  }
+
+  // Visitante sem prova de posse: fora as leituras que alcançam a ficha, e as
+  // remotas (abaixo) nem montam. Escrita segue com o escopo de sempre.
+  if (input.visitanteSemProva) {
+    for (const nome of Object.keys(result)) {
+      const def = getToolByName(nome);
+      if (!def || (def.category === "read" && !LEITURAS_SEM_DADO_DO_CONTATO.has(nome))) delete result[nome];
+    }
+    return result;
   }
 
   // ── Ferramentas remotas ESCOLHIDAS pelo agente (#2147, itens 6, 7 e 8) ───

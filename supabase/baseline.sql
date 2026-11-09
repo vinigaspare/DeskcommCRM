@@ -71887,6 +71887,39 @@ create trigger trg_agencia_conta_adicionada_avisa
 notify pgrst, 'reload schema';
 -- ---- fim: resíduos: grupo anonimizado e limites da agência (migration 9945) ----
 
+-- manifest: A sessão não troca o endereço nem o caminho guardado da mídia de uma mensagem e não grava mensagem recebida com endereço de mídia: os dois só mudam pelo servidor, que é quem baixa e guarda a mídia do canal. Idempotente.
+-- ---- mídia da mensagem só pelo servidor (migration 9947) ----
+--
+-- `media_url` e `media_storage_path` decidem de onde o servidor baixa a mídia
+-- (com a credencial do canal) e qual objeto do Storage ele assina. Quem grava a
+-- mídia recebida é a ingestão do canal e o worker de persistência, pelo
+-- servidor; a tela nunca troca essas colunas de uma mensagem que já existe. A
+-- mensagem enviada pela tela continua nascendo com a mídia que a rota validou.
+--
+-- `current_user`, e não `auth.uid()`: as funções `security definer` que limpam
+-- a mídia (anonimização, poda por retenção) rodam como dono e passam; testar
+-- `auth.uid()` não separaria os dois caminhos.
+create or replace function public.fn_midia_da_mensagem_so_pelo_servidor()
+returns trigger language plpgsql security invoker set search_path = '' as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if tg_op = 'INSERT' then
+    if new.direction = 'inbound' and new.media_url is not null then
+      raise exception 'midia_da_mensagem_so_pelo_servidor' using errcode = '42501';
+    end if;
+  elsif new.media_url is distinct from old.media_url
+        or new.media_storage_path is distinct from old.media_storage_path then
+    raise exception 'midia_da_mensagem_so_pelo_servidor' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fn_midia_da_mensagem_so_pelo_servidor() from public, anon, authenticated;
+drop trigger if exists trg_midia_da_mensagem_so_pelo_servidor on public.messages;
+create trigger trg_midia_da_mensagem_so_pelo_servidor
+  before insert or update on public.messages
+  for each row execute function public.fn_midia_da_mensagem_so_pelo_servidor();
+-- ---- fim: mídia da mensagem só pelo servidor (migration 9947) ----
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
@@ -77393,3 +77426,62 @@ alter table public.email_descadastros
 comment on column public.email_descadastros.email_hash is
   'h1: + HMAC-SHA256(chave derivada da chave da instalação, propósito email_descadastros.email_hash) de organização|e-mail normalizado; o formato antigo, SHA-256 puro do e-mail, segue aceito até o worker regravar.';
 -- ---- fim: TRUNCATE fora da sessão e hash do descadastro (migration 9946) ----
+
+-- ---- arquivo da Nuvemshop sem assinatura (migration 9948) ----
+--
+-- As rotas de webhook da Nuvemshop conferem a assinatura na chegada e guardam o
+-- resultado em `valid_signature`. Ninguém relê o cabeçalho depois, então tirá-lo
+-- do arquivo não muda o que o produto faz. A atualização roda de novo a cada
+-- aplicação do baseline e só toca linha que ainda tem a assinatura.
+update public.webhook_events_log
+   set signature_header = null,
+       headers = case
+                   when jsonb_typeof(headers) = 'object'
+                     then headers - 'x-linkedstore-hmac-sha256' - 'X-Linkedstore-Hmac-Sha256'
+                   else headers
+                 end
+ where provider = 'nuvemshop'
+   and (signature_header is not null
+        or (jsonb_typeof(headers) = 'object'
+            and (headers ? 'x-linkedstore-hmac-sha256' or headers ? 'X-Linkedstore-Hmac-Sha256')));
+-- ---- fim: arquivo da Nuvemshop sem assinatura (migration 9948) ----
+
+-- ---- chat do site: visitante sem prova de posse (migration 9949) ----
+--
+-- 1. `ficha_existente`: o visitante chegou a uma ficha que já existia. O widget
+--    dele só mostra as mensagens criadas a partir de `created_at` (o instante do
+--    segredo), nada do histórico anterior. A ficha nascida do próprio visitante
+--    fica `false` e segue vendo a conversa inteira, como antes.
+--    As linhas que já existiam ganham a marca quando a ficha é mais velha que o
+--    segredo (a ficha que o formulário cria nasce no mesmo instante da linha).
+--    O preenchimento roda uma vez só, quando a coluna nasce.
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+     where table_schema = 'public' and table_name = 'site_chat_visitors' and column_name = 'ficha_existente'
+  ) then
+    alter table public.site_chat_visitors add column ficha_existente boolean not null default false;
+    update public.site_chat_visitors v set ficha_existente = true
+      from public.contacts c
+     where c.id = v.contact_id
+       and c.organization_id = v.organization_id
+       and c.created_at < v.created_at - interval '1 minute';
+  end if;
+end $$;
+
+-- 2. `parado_em`: o pedido de parar de um visitante sem prova vale só para o chat
+--    do site daquele contato. Não grava `contacts.is_blocked`, não encerra negócio
+--    nem demanda; o formulário recusa abrir o chat de novo e o envio recusa
+--    responder na conversa do site (lib/channels/site/parada.ts).
+alter table public.site_chat_visitors add column if not exists parado_em timestamptz;
+
+create index if not exists site_chat_visitors_parado_idx
+  on public.site_chat_visitors (organization_id, channel_session_id, contact_id)
+  where parado_em is not null;
+
+comment on column public.site_chat_visitors.ficha_existente is
+  'O visitante chegou a uma ficha que já existia, sem prova de posse: o widget só mostra mensagens criadas a partir de created_at, e o pedido de parar dele para só o chat do site (parado_em).';
+comment on column public.site_chat_visitors.parado_em is
+  'Quando o chat do site desta conversa parou a pedido de um visitante sem prova de posse. Vale para o contato no canal do site, não grava is_blocked.';
+-- ---- fim: chat do site: visitante sem prova de posse (migration 9949) ----

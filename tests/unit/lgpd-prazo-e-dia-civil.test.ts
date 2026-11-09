@@ -843,6 +843,9 @@ const LEEM_PELO_HELPER: readonly string[] = [
   "app/app/lgpd/requests/[id]/SlaTimeline.tsx",
   "app/admin/(protected)/lgpd/requests/[id]/_client.tsx",
   "app/api/v1/admin/dashboard/kpis/route.ts",
+  // O aviso do pedido de apagar a empresa que espera o administrador da
+  // instalação conta os dias até o prazo pelo helper (`diasAtePrazo`).
+  "components/admin/lgpd/LgpdRiskBanner.tsx",
 ];
 
 /**
@@ -862,6 +865,9 @@ const REPASSA_O_VALOR: readonly string[] = [
   "hooks/useAdminLGPDRequests.ts",
   "app/api/v1/admin/lgpd/requests/[id]/route.ts",
   "app/api/v1/cron/lgpd-sla-watcher/route.ts",
+  // A aprovação da anonimização da empresa pela plataforma repassa o prazo no
+  // evento, como a aprovação da empresa.
+  "app/api/v1/admin/lgpd/requests/[id]/approve/route.ts",
 ];
 
 /**

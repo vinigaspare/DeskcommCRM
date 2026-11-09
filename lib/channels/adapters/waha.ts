@@ -286,8 +286,8 @@ export const wahaAdapter: ChannelAdapter = {
    *
    * Delega em `fetchWahaMedia`, que o worker de persistência chamava FIXO — era
    * essa linha que fazia a mídia de qualquer outro canal virar linha sem bytes.
-   * O comportamento aqui é idêntico ao de antes: mesma função, mesmos
-   * argumentos. O que mudou é quem a escolhe.
+   * Mesma função de antes, agora com a sessão da mensagem, que ela usa para
+   * conferir a pasta do arquivo.
    */
   async fetchInboundMedia(input: {
     sessionRef: string;
@@ -297,7 +297,9 @@ export const wahaAdapter: ChannelAdapter = {
     // Devolve o objeto INTEIRO, sem remontar campo a campo: `FetchedMedia` é o
     // mesmo tipo dos dois lados, e reconstruí-lo faria a próxima adição de
     // campo sumir em silêncio aqui no meio.
-    return fetchWahaMedia(input.url, input.hintMime ?? null);
+    // A sessão vai junto para o caminho do arquivo ser conferido contra a da
+    // própria mensagem.
+    return fetchWahaMedia(input.url, input.hintMime ?? null, input.sessionRef);
   },
 
   async send(envelope: OutboundEnvelope): Promise<{ externalId: string | null }> {

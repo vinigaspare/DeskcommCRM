@@ -15,6 +15,7 @@ import type { NextRequest, NextResponse } from "next/server";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { ARCHIVED_AT, queryTolerantToMissingArchived } from "@/lib/channels/archived";
+import { CHANNEL_PROVIDER_WAHA } from "@/lib/channels/capabilities";
 import { carregarComportamentoDaInstalacao } from "@/lib/instalacao/comportamento-servidor";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -103,7 +104,13 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
       .select(
         "id, organization_id, waha_session_name, webhook_secret_encrypted, status, is_warmup_complete, warmup_started_at",
       )
-      .eq("webhook_path_token", token);
+      .eq("webhook_path_token", token)
+      // A coluna `webhook_path_token` serve a mais de um provedor, e para o chat
+      // do site ela é a chave PÚBLICA colada no código do site. Esta rota só
+      // atende sessão do WAHA: token de outro provedor responde como token
+      // desconhecido, e cada provedor entra pela própria rota, com o próprio
+      // controle de entrada.
+      .eq("provider", CHANNEL_PROVIDER_WAHA);
   // Memória de 30 s por processo: conexão + segredo decifrado. Ver
   // lib/waha/sessao-do-webhook.ts — eram 2 chamadas ao banco por evento.
   const chaveDaSessao = `token:${token}`;

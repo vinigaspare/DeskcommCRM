@@ -357,9 +357,20 @@ export const zernioAdapter: ChannelAdapter = {
     // graça o que dá (esquema, http em produção, literal IPv6, faixa privada)
     // e o outro paga o DNS e julga o IP resolvido, fechando o rebinding.
     assertSafeOutboundUrl(input.url);
-    await assertDestinoResolvidoSeguro(new URL(input.url).hostname);
+    const destino = new URL(input.url);
+    await assertDestinoResolvidoSeguro(destino.hostname);
 
-    const res = await fetch(input.url, zernioMediaFetchInit(creds.apiKey));
+    // A guarda acima diz se o destino é interno, não se ele é o provedor. A
+    // chave só vai para a API do próprio provedor (mesma origem e mesmo prefixo
+    // da base); qualquer outro host público é buscado SEM credencial, como faz
+    // o irmão social (`lib/channels/social/adapter.ts`). Buscar sem chave, e não
+    // recusar, porque um anexo servido de um link público continua chegando, e
+    // quem escolheu esse host não ganha nada que já não pudesse baixar sozinho.
+    const base = new URL(creds.baseUrl);
+    const prefixoDaApi = base.pathname.endsWith("/") ? base.pathname : `${base.pathname}/`;
+    const daApiDoProvedor = destino.origin === base.origin && destino.pathname.startsWith(prefixoDaApi);
+
+    const res = await fetch(input.url, daApiDoProvedor ? zernioMediaFetchInit(creds.apiKey) : {});
     if (!res.ok) {
       // 400 costuma ser mídia já descartada pela plataforma, e 401 credencial —
       // desfechos diferentes, e o status no erro é o que distingue os dois para
