@@ -30,11 +30,16 @@ function adminCom(o: {
   membros: Array<{ user_id: string; provisional_until_handover: boolean }>;
   limite: number | null;
   erroDoLimite?: boolean;
+  /** Quem convida está na empresa pela agência. */
+  viaAgencia?: boolean;
+  revogados?: string[];
 }) {
   const cadeia = {
     select: () => cadeia,
     eq: () => cadeia,
     is: async () => ({ data: o.membros, error: null }),
+    not: async () => ({ data: (o.revogados ?? []).map((user_id) => ({ user_id })), error: null }),
+    maybeSingle: async () => ({ data: { via_agencia: o.viaAgencia ?? false }, error: null }),
   };
   return {
     from: () => cadeia,
@@ -112,5 +117,34 @@ describe("convite e o limite de pessoas do plano", () => {
       expect.stringContaining("limite do plano"),
       expect.objectContaining({ causa: expect.stringContaining("42883") }),
     );
+  });
+});
+
+describe("quem está na empresa pela agência não convida de volta quem foi revogado", () => {
+  const pedidoPara = (email: string) =>
+    new NextRequest("http://localhost/api/v1/team/invite", {
+      method: "POST",
+      body: JSON.stringify({ invitations: [{ email, role: "agent" }] }),
+    });
+
+  it("o e-mail de quem foi revogado volta em failed com motivo, e nenhum convite sai", async () => {
+    h.admin = adminCom({ membros: DOIS_ATIVOS, limite: null, viaAgencia: true, revogados: ["rev"] });
+    const res = await POST(pedidoPara("rev@x.test"));
+    const body = await res.json();
+    expect(res.status).toBe(201);
+    expect(body.data.failed).toEqual([{ email: "rev@x.test", reason: "revogado_pelo_dono" }]);
+    expect(h.emitir).not.toHaveBeenCalled();
+  });
+
+  it("conta nova pela agência segue saindo", async () => {
+    h.admin = adminCom({ membros: DOIS_ATIVOS, limite: null, viaAgencia: true, revogados: ["rev"] });
+    expect((await POST(pedidoPara("nova@x.test"))).status).toBe(201);
+    expect(h.emitir).toHaveBeenCalledTimes(1);
+  });
+
+  it("o admin da própria empresa convida de volta quem foi revogado (controle)", async () => {
+    h.admin = adminCom({ membros: DOIS_ATIVOS, limite: null, viaAgencia: false, revogados: ["rev"] });
+    expect((await POST(pedidoPara("rev@x.test"))).status).toBe(201);
+    expect(h.emitir).toHaveBeenCalledTimes(1);
   });
 });

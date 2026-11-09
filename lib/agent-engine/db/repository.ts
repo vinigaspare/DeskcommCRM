@@ -65,6 +65,9 @@ export type InboxKind =
   | 'instagram_alerta'
   // (migration 9922, Nautilus) a saúde do envio para as plataformas: um aviso aberto por empresa.
   | 'conversao_alerta'
+  // (migration 9945) a agência pôs uma pessoa na equipe da empresa do cliente: um aviso
+  // por admin que não veio da agência, gravado pelo gatilho de `user_organizations`.
+  | 'conta_adicionada_pela_agencia'
   | 'midia_nao_lida'
   | 'promise_unfulfilled'
   | 'contact_proposal_expired'
