@@ -43,19 +43,30 @@ async function credencialDaAssinatura(org: string, modelos: string[]) {
 }
 
 /** Uma empresa com o canal conectado e UM rascunho `openai-assinatura`. */
-async function rascunho(modelo: string, credencial: (org: string) => Promise<string | null>) {
+async function rascunho(
+  modelo: string,
+  credencial: (org: string) => Promise<string | null>,
+  comoLinhaAntiga = false,
+) {
   const f = await replyFixture(pool);
   await pool.query("update ai_agents set published_version_id=null where id=$1", [f.agent]);
   await pool.query("delete from ai_agent_versions where agent_id=$1", [f.agent]);
   await pool.query("update channel_sessions set status='WORKING' where id=$1", [f.channel]);
   const credential = await credencial(f.org);
   const version = randomUUID();
-  await pool.query(
-    `insert into ai_agent_versions
-       (id,organization_id,agent_id,version_number,system_prompt,provider,model,credential_id,channel_session_id,status)
-     values ($1,$2,$3,1,'Atenda quem chegar.',$4,$5,$6,$7,'draft')`,
-    [version, f.org, f.agent, PROVEDOR, modelo, credential, f.channel],
-  );
+  // Desde a 9943 a versão com credencial de outra empresa nem nasce; a bancada a
+  // planta como linha antiga de clone para medir a recusa da publicação.
+  if (comoLinhaAntiga) await pool.query("alter table ai_agent_versions disable trigger zzz_ponteiros_da_mesma_empresa");
+  try {
+    await pool.query(
+      `insert into ai_agent_versions
+         (id,organization_id,agent_id,version_number,system_prompt,provider,model,credential_id,channel_session_id,status)
+       values ($1,$2,$3,1,'Atenda quem chegar.',$4,$5,$6,$7,'draft')`,
+      [version, f.org, f.agent, PROVEDOR, modelo, credential, f.channel],
+    );
+  } finally {
+    if (comoLinhaAntiga) await pool.query("alter table ai_agent_versions enable trigger zzz_ponteiros_da_mesma_empresa");
+  }
   return { ...f, version };
 }
 
@@ -91,7 +102,8 @@ it("o modelo que só a conta de OUTRA empresa lista é recusado", async () => {
 it("versão apontando para a credencial de OUTRA empresa é recusada, mesmo com o modelo na lista dela", async () => {
   const outra = await replyFixture(pool);
   const alheia = await credencialDaAssinatura(outra.org, [MODELO_DA_CONTA]);
-  const f = await rascunho(MODELO_DA_CONTA, async () => alheia);
+  await expect(rascunho(MODELO_DA_CONTA, async () => alheia)).rejects.toThrow("referencia_fora_da_empresa");
+  const f = await rascunho(MODELO_DA_CONTA, async () => alheia, true);
   await expect(publicar(f)).rejects.toThrow("credential_not_found");
   expect(await publicada(f.agent)).toBeNull();
 });

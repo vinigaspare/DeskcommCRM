@@ -131,12 +131,20 @@ describe("parcela paga: nem manager apaga ou reescreve pela sessão", () => {
   });
 
   it("⭐ manager não pendura parcela em contrato de outra organização", () => {
-    expect(
-      writeCountAs(
-        GOV_MANAGER,
-        `insert into public.honorarios_parcelas (organization_id, contrato_id, numero, vencimento, valor_cents) values ('${GOV_ORG}', '${CONTRATO_OUTRA_ORG}', 1, '2026-12-01', 1)`,
-      ),
-    ).toBe(0);
+    // Desde a 9943 quem recusa primeiro é a conferência de ponteiros (23503), antes
+    // da policy: as duas recusas valem, e nenhuma linha nasce.
+    let desfecho: string;
+    try {
+      desfecho = String(
+        writeCountAs(
+          GOV_MANAGER,
+          `insert into public.honorarios_parcelas (organization_id, contrato_id, numero, vencimento, valor_cents) values ('${GOV_ORG}', '${CONTRATO_OUTRA_ORG}', 1, '2026-12-01', 1)`,
+        ),
+      );
+    } catch (err) {
+      desfecho = String((err as { stderr?: string }).stderr ?? err);
+    }
+    expect(desfecho).toMatch(/^0$|referencia_fora_da_empresa/);
   });
 });
 

@@ -58,6 +58,20 @@ async function especialistaSemNumero(org: string) {
   return { agent, version };
 }
 
+/**
+ * Desde a 9943 o roteador e o membro que apontam para outra empresa nem nascem. A
+ * bancada os planta como linha antiga de clone, para medir a recusa da publicação.
+ */
+async function comoLinhaAntiga(plantar: () => Promise<unknown>): Promise<void> {
+  const tabelas = ["ai_routers", "ai_router_members"];
+  for (const t of tabelas) await pool.query(`alter table ${t} disable trigger zzz_ponteiros_da_mesma_empresa`);
+  try {
+    await plantar();
+  } finally {
+    for (const t of tabelas) await pool.query(`alter table ${t} enable trigger zzz_ponteiros_da_mesma_empresa`);
+  }
+}
+
 async function membro(org: string, router: string, agent: string) {
   await pool.query(
     "insert into ai_router_members(organization_id,router_id,agent_id,intent_name,intent_description) values($1,$2,$3,$4,'Intenção')",
@@ -101,11 +115,19 @@ it("membro da empresa A apontando para roteador da empresa B sobre um canal de A
   await pool.query("update channel_sessions set status='WORKING' where id=$1", [a.channel]);
   const esp = await especialistaSemNumero(a.org);
   const routerDeB = randomUUID();
-  await pool.query(
-    "insert into ai_routers(id,organization_id,name,channel_session_id,is_active) values($1,$2,$3,$4,false)",
-    [routerDeB, b.org, `Roteador ${routerDeB}`, a.channel],
-  );
-  await membro(a.org, routerDeB, esp.agent);
+  await expect(
+    pool.query(
+      "insert into ai_routers(id,organization_id,name,channel_session_id,is_active) values($1,$2,$3,$4,false)",
+      [routerDeB, b.org, `Roteador ${routerDeB}`, a.channel],
+    ),
+  ).rejects.toThrow("referencia_fora_da_empresa");
+  await comoLinhaAntiga(async () => {
+    await pool.query(
+      "insert into ai_routers(id,organization_id,name,channel_session_id,is_active) values($1,$2,$3,$4,false)",
+      [routerDeB, b.org, `Roteador ${routerDeB}`, a.channel],
+    );
+    await membro(a.org, routerDeB, esp.agent);
+  });
 
   await expect(
     pool.query("select * from fn_publish_ai_agent_version($1,$2,$3,true)", [
@@ -133,7 +155,8 @@ it("membro da empresa A apontando para roteador da empresa B com canal WORKING d
     "insert into ai_routers(id,organization_id,name,channel_session_id,is_active) values($1,$2,$3,$4,false)",
     [routerDeB, b.org, `Roteador ${routerDeB}`, b.channel],
   );
-  await membro(a.org, routerDeB, esp.agent);
+  await expect(membro(a.org, routerDeB, esp.agent)).rejects.toThrow("referencia_fora_da_empresa");
+  await comoLinhaAntiga(() => membro(a.org, routerDeB, esp.agent));
 
   await expect(
     pool.query("select * from fn_publish_ai_agent_version($1,$2,$3,true)", [
