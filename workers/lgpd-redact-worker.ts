@@ -4,6 +4,8 @@
  * Pipeline (S-08.05):
  *   1. Load lgpd_requests row (programmatic org filter).
  *   2. Status guard (skip when already completed/failed beyond cap).
+ *      Tenant scope (store_redact) also waits for the platform admin's
+ *      approval (lib/lgpd/aprovacao-da-plataforma.ts).
  *   3. attempts++ (cap 3 → status='failed').
  *   4. Branch by scope:
  *      - 'contact': resolve contactId (req.contact_id || external_customer_id);
@@ -31,6 +33,7 @@ import { valorDaInstalacao } from "@/lib/instalacao/config";
 import { perfilDaOrganizacao } from "@/lib/legal/perfil-do-pais";
 import { findContactByExternalId, findLgpdRequest } from "@/lib/lgpd/repository";
 import { evidenciaDoPedido, exclusaoForaDoBrasil, type DadosDoAtestado } from "@/lib/lgpd/atestado-de-anonimizacao";
+import { aprovadoPelaPlataforma, exigeAprovacaoDaPlataforma } from "@/lib/lgpd/aprovacao-da-plataforma";
 import { avisarTitularAposApagamento } from "@/lib/lgpd/aviso-apos-apagar";
 import { emitirAtestadoDeAnonimizacao, type AtestadoEmitido } from "@/lib/lgpd/emitir-atestado";
 import { cascadeRedactContact } from "@/lib/lgpd/redact-cascade";
@@ -139,6 +142,21 @@ export async function processLgpdRedact(event: EventRow): Promise<HandlerResult>
       consumer_key: "lgpd-redact-worker.v1",
       status: "skipped",
       detail: "wrong_request_type",
+    };
+  }
+
+  // 1b. Anonimizar a EMPRESA INTEIRA espera o administrador da instalação
+  //     (lib/lgpd/aprovacao-da-plataforma.ts). O evento do webhook chega sem a
+  //     marca e é consumido sem efeito: o pedido fica `received`, o prazo segue
+  //     contando, e quem o move é a aprovação na tela do painel da plataforma.
+  if (
+    exigeAprovacaoDaPlataforma({ request_type: req.request_type, scope: req.scope ?? scopeFromEvent }) &&
+    !(await aprovadoPelaPlataforma(admin, event.payload))
+  ) {
+    return {
+      consumer_key: "lgpd-redact-worker.v1",
+      status: "skipped",
+      detail: "awaiting_platform_approval",
     };
   }
 

@@ -1,6 +1,7 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
+import { randomId } from "@/lib/random-id";
 import type { AdminLgpdRequest } from "./useAdminLGPDRequests";
 
 // ---------------------------------------------------------------------------
@@ -51,5 +52,24 @@ export function useAdminLgpdRequest(id: string) {
       apiClient.get<DetailResponse>(`/api/v1/admin/lgpd/requests/${id}`),
     staleTime: 30_000,
     enabled: !!id,
+  });
+}
+
+/**
+ * O administrador da instalação aprova a anonimização da empresa inteira
+ * (`store_redact`). Ver `app/api/v1/admin/lgpd/requests/[id]/approve/route.ts`.
+ */
+export function useAprovarAnonimizacaoDaEmpresa() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, approved_reason }: { id: string; approved_reason: string }) =>
+      apiClient.post<{ data: { request_id: string; status: "processing" } }>(
+        `/api/v1/admin/lgpd/requests/${id}/approve`,
+        { approved_reason },
+        { idempotencyKey: randomId() },
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "lgpd"] });
+    },
   });
 }
