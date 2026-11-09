@@ -1448,6 +1448,11 @@ export const AUDIT_ACTIONS = [
   // Nautilus: o e-mail como canal (conectar e desconectar a caixa; rodada de leitura).
   "email_channel.connected",
   "email_channel.disconnected",
+  // O remetente cujo domínio não passou na verificação do servidor que recebeu
+  // pediu para parar: só o e-mail daquela conversa parou (migration 9952).
+  "email_channel.sender_stopped",
+  // Quem gerencia reabriu o e-mail parado da conversa (rota parada-do-email).
+  "email_channel.sender_unstopped",
   "cron.email_inbound",
   "instagram_channel.connected",
   "instagram_channel.disconnected",

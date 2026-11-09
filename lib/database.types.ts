@@ -6555,6 +6555,7 @@ export type Database = {
           contato_trava_humano: boolean;
           created_at: string;
           current_demanda_id: string | null;
+          email_parado_em: string | null;
           group_chat_id: string | null;
           id: string;
           is_group: boolean;
@@ -6604,6 +6605,7 @@ export type Database = {
           contato_trava_humano?: boolean;
           created_at?: string;
           current_demanda_id?: string | null;
+          email_parado_em?: string | null;
           group_chat_id?: string | null;
           id?: string;
           is_group?: boolean;
@@ -6650,6 +6652,7 @@ export type Database = {
           contato_trava_humano?: boolean;
           created_at?: string;
           current_demanda_id?: string | null;
+          email_parado_em?: string | null;
           group_chat_id?: string | null;
           id?: string;
           is_group?: boolean;

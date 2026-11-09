@@ -2144,6 +2144,15 @@ async function handleSessionStatus(
  * vem de `payload.from`; assim o casamento EXIGE o chat — a mensagem de outra
  * conversa tem outro composto e NÃO é tocada. A cauda preserva o caminho da
  * mensagem enviada, que já funcionava (a linha do envio é bare).
+ *
+ * ─── Quem mandou o evento só alcança o que é seu ────────────────────────────
+ *
+ * O evento do CONTATO (`fromMe` falso) só alcança mensagem RECEBIDA, e só pelo
+ * composto com o chat dele: a cauda sozinha não entra, porque é com ela que a
+ * linha do nosso envio é gravada, e o contato conhece o id das mensagens que
+ * recebeu. O evento do próprio número (`fromMe`) só alcança mensagem ENVIADA.
+ * `direcaoDoAlvo` vai junto no filtro do UPDATE: sem ela, a edição de um contato
+ * reescreveria o que a equipe ou a IA disse a ele.
  */
 function formasDaMensagemOriginal(
   idDoEvento: string,
@@ -2151,13 +2160,25 @@ function formasDaMensagemOriginal(
   fromMe: boolean | null | undefined,
 ): string[] {
   const bare = bareWaMessageId(idDoEvento);
-  const prefixo = fromMe ? "true" : "false";
+  if (fromMe !== true) {
+    if (!chat) return [];
+    const composta = `false_${chat}_${bare}`;
+    // O engine que já manda o id inteiro entra como veio, desde que seja do mesmo
+    // chat e de recebida (em grupo o id inteiro leva o participante no fim).
+    const doMesmoChat = idDoEvento.startsWith(`false_${chat}_`);
+    return [...new Set([composta, ...(doMesmoChat ? [idDoEvento] : [])])];
+  }
   // `idDoEvento` entra como veio (para o engine que já manda o composto), `bare`
-  // cobre o envio nosso, e a composta cobre a mensagem recebida.
-  const composta = chat ? `${prefixo}_${chat}_${bare}` : null;
+  // cobre o envio nosso, e a composta cobre o eco gravado inteiro.
+  const composta = chat ? `true_${chat}_${bare}` : null;
   return [
     ...new Set([idDoEvento, bare, ...(composta ? [composta] : [])].filter((f) => f.length > 0)),
   ];
+}
+
+/** A direção da linha que o evento pode alcançar: a do próprio autor. */
+function direcaoDoAlvo(fromMe: boolean | null | undefined): "inbound" | "outbound" {
+  return fromMe === true ? "outbound" : "inbound";
 }
 
 /**
@@ -2183,11 +2204,14 @@ async function handleMessageEdited(
   const corpo = typeof p.body === "string" ? p.body : null;
   if (corpo === null) return;
 
+  const formas = formasDaMensagemOriginal(p.editedMessageId, p.from ?? "", p.fromMe);
+  if (formas.length === 0) return;
   await admin
     .from("messages")
     .update({ body: corpo, edited_at: new Date().toISOString() })
     .eq("organization_id", session.organization_id)
-    .in("external_id", formasDaMensagemOriginal(p.editedMessageId, p.from ?? "", p.fromMe));
+    .eq("direction", direcaoDoAlvo(p.fromMe))
+    .in("external_id", formas);
 }
 
 /**
@@ -2230,11 +2254,14 @@ async function handleMessageRevoked(
         ? depois.fromMe
         : undefined;
 
+  const formas = formasDaMensagemOriginal(p.revokedMessageId, chat, fromMe);
+  if (formas.length === 0) return;
   const { data: apagadas, error: erroDoCarimbo } = await admin
     .from("messages")
     .update({ revoked_at: new Date().toISOString() })
     .eq("organization_id", session.organization_id)
-    .in("external_id", formasDaMensagemOriginal(p.revokedMessageId, chat, fromMe))
+    .eq("direction", direcaoDoAlvo(fromMe))
+    .in("external_id", formas)
     // Só a linha que AINDA não estava apagada. O WAHA ecoa o que o próprio
     // número faz: apagar pela tela do CRM carimba a linha na rota (e audita
     // `message.revoked`, com o ator) e, depois, o eco `message.revoked` chega

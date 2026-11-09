@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ENTRADA_DE_VIDEO, deriveVideoText } from "@/lib/messaging/media/video-derive";
+import { EventEmitter } from "node:events";
+
+import {
+  ENTRADA_DE_VIDEO,
+  TETO_DO_STDERR,
+  deriveVideoText,
+  rodarFfmpegComPrazo,
+} from "@/lib/messaging/media/video-derive";
 
 // Evita tocar o filesystem real / ffmpeg: mocka fs/promises usado pelo módulo.
 // vi.hoisted p/ o factory (hoisted) alcançar as refs.
@@ -78,5 +85,60 @@ describe("deriveVideoText", () => {
     // frames falharam → só transcrição sobra; e o rm foi chamado (cleanup).
     expect(out).toContain("Transcrição do áudio");
     expect(fsMock.rm).toHaveBeenCalled();
+  });
+});
+
+/**
+ * O ffmpeg da derivação roda dentro do dreno do event_log, que anda em série.
+ * Um vídeo que não termina não pode segurar a fila: estourado o prazo, o
+ * processo morre e a chamada falha. O stderr guardado tem teto.
+ */
+describe("rodarFfmpegComPrazo", () => {
+  function processoFalso() {
+    const proc = new EventEmitter() as EventEmitter & { stderr: EventEmitter; kill: ReturnType<typeof vi.fn> };
+    proc.stderr = new EventEmitter();
+    proc.kill = vi.fn();
+    return proc;
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("mata o processo que passa do prazo e falha a chamada", async () => {
+    vi.useFakeTimers();
+    const proc = processoFalso();
+    const chamada = rodarFfmpegComPrazo(["-i", "in.mp4", "audio.ogg"], "/tmp/x", {
+      spawnFn: (() => proc) as never,
+      prazoMs: 1_000,
+    });
+    const resultado = chamada.then(
+      () => "resolveu",
+      (e: Error) => e.message,
+    );
+    await vi.advanceTimersByTimeAsync(1_001);
+    expect(proc.kill).toHaveBeenCalledWith("SIGKILL");
+    expect(await resultado).toMatch(/^ffmpeg_prazo_estourado/);
+  });
+
+  it("guarda só o fim do stderr, por mais que o ffmpeg escreva", async () => {
+    const proc = processoFalso();
+    const chamada = rodarFfmpegComPrazo(["-i", "in.mp4"], "/tmp/x", { spawnFn: (() => proc) as never, prazoMs: 60_000 });
+    for (let i = 0; i < 1000; i++) proc.stderr.emit("data", Buffer.from("x".repeat(1000)));
+    proc.stderr.emit("data", Buffer.from("FIM-DO-ERRO"));
+    proc.emit("close", 1);
+    const erro = await chamada.then(() => null, (e: Error) => e.message);
+    expect(erro).toContain("FIM-DO-ERRO");
+    expect(erro!.length).toBeLessThanOrEqual(TETO_DO_STDERR + 20);
+  });
+
+  it("CONTROLE: o ffmpeg que termina a tempo resolve e não é morto", async () => {
+    vi.useFakeTimers();
+    const proc = processoFalso();
+    const chamada = rodarFfmpegComPrazo(["-i", "in.mp4"], "/tmp/x", { spawnFn: (() => proc) as never, prazoMs: 1_000 });
+    proc.emit("close", 0);
+    await expect(chamada).resolves.toBeUndefined();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(proc.kill).not.toHaveBeenCalled();
   });
 });
