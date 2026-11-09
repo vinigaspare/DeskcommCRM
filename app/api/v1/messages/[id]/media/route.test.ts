@@ -247,13 +247,15 @@ describe("janela do worker (bytes ainda no canal)", () => {
     expect(cd).toContain(`filename*=UTF-8''${encodeURIComponent("Relatório Ção.xlsx")}`);
   });
 
-  it("sem nome original, o proxy não inventa Content-Disposition", async () => {
+  it("sem nome original, o proxy não inventa nome", async () => {
     semBytes({ raw_type: "document" });
 
     const res = await GET(new NextRequest(url("?baixar=1")), PARAMS);
 
     expect(res.status).toBe(200);
-    expect(res.headers.get("content-disposition")).toBeNull();
+    // Planilha não é tipo passivo: sai como download, mas sem `filename`
+    // nenhum, porque não há nome original a preservar.
+    expect(res.headers.get("content-disposition")).toBe("attachment");
   });
 });
 
