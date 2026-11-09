@@ -7,6 +7,7 @@ import { ipDoCliente } from "@/lib/http/ip-do-cliente";
 import { createClient } from "@/lib/supabase/server";
 import { resetPasswordSchema, type ResetPasswordInput } from "@/lib/auth/schemas";
 import { audit } from "@/lib/audit";
+import { AUTH_LIMITS, limparFalhasDaConta } from "@/lib/auth/rate-limit";
 
 export type UpdatePasswordResult = {
   ok: false;
@@ -85,6 +86,11 @@ export async function updatePassword(
     });
     return { ok: false, error: "update_failed" };
   }
+
+  // A pessoa acabou de provar a posse da conta pelo link do e-mail: as falhas
+  // de senha que outra origem acumulou contra ela não podem mandá-la de volta
+  // a um login trancado.
+  if (user.email) await limparFalhasDaConta(user.email, AUTH_LIMITS.login);
 
   await audit({
     action: "auth.password_reset_completed",

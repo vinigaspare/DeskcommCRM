@@ -1487,6 +1487,10 @@ export const AUDIT_ACTIONS = [
   // A lista de descadastro de e-mail regravou hashes antigos (SHA-256 puro) no
   // formato com chave, a partir do e-mail do contato (migration 9946).
   "email.unsubscribe_hashes_rekeyed",
+  // Código de recuperação do segundo fator errado, ou barrado pelo teto de
+  // tentativas antes da busca da conta (o acerto segue em auth.recovery_code_used).
+  "auth.recovery_code_failed",
+  "auth.recovery_code_rate_limited",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

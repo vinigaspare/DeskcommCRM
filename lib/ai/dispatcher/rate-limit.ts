@@ -215,3 +215,28 @@ export async function peekRateLimit(bucket: string, windowSec: number): Promise<
     return emMemoria();
   }
 }
+
+/**
+ * Zera o contador da janela ATUAL (Redis e memória).
+ *
+ * Existe para o desbloqueio legítimo: quem acabou de provar a posse da conta
+ * (redefiniu a senha pelo link do e-mail) não pode continuar trancado pelo
+ * contador de falhas que outra pessoa encheu. Só a janela corrente importa,
+ * porque a chave embute o início da janela e as anteriores nunca são relidas.
+ * Falha aberta: erro do Redis aqui não pode derrubar quem chamou.
+ */
+export async function zerarRateLimit(bucket: string, windowSec: number): Promise<void> {
+  const windowStart = Math.floor(Date.now() / (windowSec * 1000));
+  const key = `${bucket}:${windowStart}`;
+  _memBuckets.delete(key);
+  const redis = getRedis();
+  if (!redis) return;
+  try {
+    await redis.del(key);
+  } catch (err) {
+    logger.warn("[ai-dispatcher.rate-limit] redis del failed", {
+      error: err instanceof Error ? err.message : String(err),
+      bucket,
+    });
+  }
+}

@@ -27,20 +27,40 @@ import { isIP } from "node:net";
 import { ipEhEspecial } from "@/lib/automation/outbound-ip";
 
 /**
- * O primeiro salto do `x-forwarded-for`, ou o `x-real-ip`. Sem proxy à frente o
- * Next já preenche o `x-forwarded-for` com o endereço do socket (ver
- * `chegouPelaBorda`), então `null` aqui é raro — não é sinal de "sem proxy".
+ * O salto do `x-forwarded-for` que o proxy da frente escreveu, ou o
+ * `x-real-ip`. Sem proxy à frente o Next já preenche o `x-forwarded-for` com o
+ * endereço do socket (ver `chegouPelaBorda`), então `null` aqui é raro — não é
+ * sinal de "sem proxy".
+ *
+ * ═══ Por que o salto da DIREITA, e não o primeiro ═══
+ *
+ * Cada proxy ACRESCENTA ao fim da lista o endereço de quem falou com ele; o
+ * começo da lista é o que o cliente mandou, e o cliente escreve o que quiser.
+ * Nos proxies que o produto documenta:
+ *
+ *   Caddy do kit        — substitui a lista: um salto só, o cliente real;
+ *   Nginx dos runbooks  — `proxy_add_x_forwarded_for`: "<o que veio>, <cliente>";
+ *   Traefik             — sem `trustedIPs`, descarta o que veio e escreve o cliente;
+ *   túnel da Cloudflare — acrescenta; o real vai no `cf-connecting-ip` (abaixo).
+ *
+ * Nos quatro, o último salto é o que a borda viu. Saltos de rede interna
+ * (loopback, faixas privadas, link-local) à direita são proxies nossos em
+ * cadeia e são pulados; salto que não é IP é lixo do cliente e é ignorado. Se
+ * TODOS os saltos forem internos, vale o último (a chamada veio de dentro).
+ *
+ * O limite desta régua: numa rede local sem borda pública, um cliente com
+ * endereço privado ainda escolhe o que fica à esquerda do dele. Para isolar
+ * balde de rate limit isso não abre nada que a forja do primeiro salto não
+ * abrisse antes, e a borda pública, que é o caso real, fica fechada.
  *
  * ═══ Quando a borda declara o cabeçalho (`IP_DO_CLIENTE_HEADER`) ═══
  *
- * O primeiro salto só é o cliente quando o proxy da frente SUBSTITUI o
- * `x-forwarded-for` recebido — é o que o Caddy do kit faz. A borda da
- * Cloudflare (`docker-compose.cloudflared.yml`) ACRESCENTA ao que o cliente
- * mandou, e o endereço real vai no `cf-connecting-ip`, que ela sobrescreve.
- * Por isso o override do túnel declara `IP_DO_CLIENTE_HEADER=cf-connecting-ip`
- * no app. Sem a variável, esse cabeçalho é ignorado: no modo Caddy quem o
- * escreveria é o próprio cliente. Valor ausente ou que não é IP cai na régua
- * de sempre.
+ * A borda da Cloudflare (`docker-compose.cloudflared.yml`) acrescenta ao que o
+ * cliente mandou, e o endereço real vai no `cf-connecting-ip`, que ela
+ * sobrescreve. Por isso o override do túnel declara
+ * `IP_DO_CLIENTE_HEADER=cf-connecting-ip` no app. Sem a variável, esse
+ * cabeçalho é ignorado: no modo Caddy quem o escreveria é o próprio cliente.
+ * Valor ausente ou que não é IP cai na régua do `x-forwarded-for`.
  */
 export function ipDoCliente(headers: Headers): string | null {
   const declarado = process.env.IP_DO_CLIENTE_HEADER?.trim();
@@ -48,10 +68,46 @@ export function ipDoCliente(headers: Headers): string | null {
     const daBorda = headers.get(declarado)?.trim();
     if (daBorda && isIP(daBorda) !== 0) return daBorda;
   }
-  const encaminhado = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const encaminhado = saltoDaBorda(headers.get("x-forwarded-for"));
   if (encaminhado) return encaminhado;
   const real = headers.get("x-real-ip")?.trim();
   return real || null;
+}
+
+/** O salto mais à direita que não é rede interna; senão o último IP válido. */
+function saltoDaBorda(valor: string | null): string | null {
+  if (!valor) return null;
+  const saltos = valor
+    .split(",")
+    .map((salto) => salto.trim())
+    .filter((salto) => isIP(salto) !== 0);
+  for (let i = saltos.length - 1; i >= 0; i--) {
+    const salto = saltos[i]!;
+    if (!ehRedeInterna(salto)) return salto;
+  }
+  return saltos.at(-1) ?? null;
+}
+
+/**
+ * Loopback, faixas privadas e link-local: endereços de proxy nosso, nunca de
+ * visitante vindo da internet. Mais estreito que `ipEhEspecial` de propósito:
+ * as faixas de documentação e de benchmark não são "dentro de casa".
+ */
+function ehRedeInterna(ip: string): boolean {
+  const normal = ip.toLowerCase();
+  const mapeado = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(normal);
+  if (mapeado?.[1]) return ehRedeInterna(mapeado[1]);
+  if (isIP(normal) === 4) {
+    const [a, b] = normal.split(".").map(Number) as [number, number];
+    return (
+      a === 10 ||
+      a === 127 ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 169 && b === 254)
+    );
+  }
+  return normal === "::1" || normal.startsWith("fe80") || /^f[cd]/.test(normal);
 }
 
 /**

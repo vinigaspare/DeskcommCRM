@@ -22,14 +22,23 @@
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 
-import { checkRateLimit, peekRateLimit } from "@/lib/ai/dispatcher/rate-limit";
+import { checkRateLimit, peekRateLimit, zerarRateLimit } from "@/lib/ai/dispatcher/rate-limit";
 import { ipDoCliente } from "@/lib/http/ip-do-cliente";
 
 export interface AuthRateLimits {
   /** Tentativas por IP na janela. */
   ip: number;
-  /** Tentativas por identificador na janela (omita para não contar por ele). */
+  /**
+   * Tentativas por identificador na janela (omita para não contar por ele).
+   * Nos baldes de FALHA (`contaBloqueadaPorFalhas`), é o teto do par conta e
+   * origem: as falhas de um mesmo IP contra a mesma conta.
+   */
   id?: number;
+  /**
+   * Só nos baldes de falha: o teto de TODAS as origens somadas contra a conta.
+   * Mais alto que `id` de propósito (ver `contaBloqueadaPorFalhas`).
+   */
+  contaTotal?: number;
   windowSec: number;
 }
 
@@ -102,9 +111,10 @@ const LOGIN_IP_DEFAULT = 60;
  * com "Muitas tentativas" — foi o que derrubou `risk-radar` (13ª de 15 na parte 1).
  *
  * Por que afrouxar ISTO é seguro, e afrouxar o resto não seria: o limite que
- * barra brute force é `id` (5 falhas na MESMA conta em 5 min), e ele NÃO é
- * configurável — continua valendo inclusive para quem distribui as tentativas
- * por muitos IPs. O teto por IP é anti-flood genérico, já folgado de propósito
+ * barra brute force é o de FALHAS por conta (`id`, 5 falhas do mesmo IP na
+ * mesma conta em 5 min, e `contaTotal`, 30 de todas as origens somadas), e ele
+ * NÃO é configurável: continua valendo inclusive para quem distribui as
+ * tentativas por muitos IPs. O teto por IP é anti-flood genérico, já folgado de propósito
  * por causa de NAT corporativo; no CI o "NAT" é o runner inteiro.
  *
  * Valor inválido ou ausente cai no default de produção: a falha é fechada.
@@ -117,7 +127,9 @@ function loginIpLimit(): number {
 }
 
 export const AUTH_LIMITS = {
-  login: { ip: loginIpLimit(), id: 5, windowSec: 300 },
+  // `id` conta as falhas do par conta e IP; `contaTotal`, as de todas as
+  // origens juntas (ver `contaBloqueadaPorFalhas`).
+  login: { ip: loginIpLimit(), id: 5, contaTotal: 30, windowSec: 300 },
   signup: { ip: 20, windowSec: 3600 },
   reset: { ip: 30, id: 3, windowSec: 3600 },
   invite_accept: { ip: 60, windowSec: 3600 },
@@ -126,31 +138,96 @@ export const AUTH_LIMITS = {
   // usado UMA vez na vida de uma conta — 3 por hora por identidade já é
   // folga para quem errou o nome duas vezes.
   org_recovery: { ip: 5, id: 3, windowSec: 3600 },
+  // Código de recuperação do segundo fator: cada acerto remove todos os
+  // fatores da conta. `ip` conta toda tentativa (cada uma custa uma busca de
+  // conta com a chave de serviço); `id` e `contaTotal` contam só as erradas,
+  // pelo par conta e IP e pela conta inteira. Quem usa o caminho legítimo usa
+  // um código, uma vez.
+  recovery_code: { ip: 20, id: 5, contaTotal: 20, windowSec: 3600 },
 } satisfies Record<string, AuthRateLimits>;
 
 export const __LOGIN_IP_DEFAULT_PARA_TESTE = LOGIN_IP_DEFAULT;
 
 /**
- * Bloqueio por FALHA, para o login.
+ * Bloqueio por FALHA (login e código de recuperação).
  *
- * `authRateLimited` conta toda tentativa — certo para IP, errado para conta:
- * quem digita a senha certa não pode gastar o próprio orçamento de bloqueio.
- * Aqui a consulta vem antes do provedor (só assim o ataque é barrado *antes*
- * de acontecer) e o incremento vem depois, apenas quando a senha errou.
+ * `authRateLimited` conta toda tentativa: certo para IP, errado para conta,
+ * porque quem digita a senha certa não pode gastar o próprio orçamento de
+ * bloqueio. Aqui a consulta vem antes do provedor (só assim o ataque é barrado
+ * antes de acontecer) e o incremento vem depois, apenas quando a tentativa
+ * errou.
  *
- * Efeito: N senhas erradas trancam a conta pela janela, inclusive contra quem
- * distribui as tentativas por muitos IPs. Acertar na 3ª não custa nada.
+ * DOIS baldes, e é isto que impede um estranho de trancar a conta de outra
+ * pessoa sabendo só o e-mail dela:
+ *
+ *  - o PAR conta e origem (`limits.id`, 5 no login): quem erra daqui fica
+ *    barrado daqui. As falhas de um IP não trancam a dona da conta, que entra
+ *    de outro lugar;
+ *  - a CONTA inteira (`limits.contaTotal`, 30 no login): o teto de todas as
+ *    origens somadas, que segue barrando a adivinhação distribuída por muitos
+ *    IPs. Ele é bem mais alto que o do par, então trancar a conta por ele exige
+ *    muitas origens diferentes, cada uma limitada ao seu próprio par.
+ *
+ * Sem IP identificável (raro: sem proxy o Next preenche o `x-forwarded-for`
+ * com o endereço do socket), o par vira "conta e origem desconhecida", que é
+ * o comportamento de antes desta separação. A redefinição de senha limpa os
+ * dois baldes da conta (`limparFalhasDaConta`).
  */
-export async function contaBloqueadaPorFalhas(email: string, limits: AuthRateLimits): Promise<boolean> {
-  if (limits.id === undefined) return false;
-  const atual = await peekRateLimit(`auth:login_fail:id:${opaque(email)}`, limits.windowSec);
-  return atual >= limits.id;
+export async function contaBloqueadaPorFalhas(
+  email: string,
+  limits: AuthRateLimits,
+  acao = "login",
+): Promise<boolean> {
+  const ip = ipDoCliente(await headers());
+  if (limits.id !== undefined) {
+    const doPar = await peekRateLimit(chaveDeFalhaDoPar(acao, email, ip), limits.windowSec);
+    if (doPar >= limits.id) return true;
+  }
+  if (limits.contaTotal !== undefined) {
+    const daConta = await peekRateLimit(chaveDeFalhaDaConta(acao, email), limits.windowSec);
+    if (daConta >= limits.contaTotal) return true;
+  }
+  return false;
 }
 
-/** Registra uma senha errada no contador da conta. */
-export async function registrarFalhaDeLogin(email: string, limits: AuthRateLimits): Promise<void> {
-  if (limits.id === undefined) return;
-  await checkRateLimit(`auth:login_fail:id:${opaque(email)}`, limits.id, limits.windowSec);
+/** Registra uma tentativa errada nos dois baldes da conta. */
+export async function registrarFalhaDeLogin(
+  email: string,
+  limits: AuthRateLimits,
+  acao = "login",
+): Promise<void> {
+  const ip = ipDoCliente(await headers());
+  if (limits.id !== undefined) {
+    await checkRateLimit(chaveDeFalhaDoPar(acao, email, ip), limits.id, limits.windowSec);
+  }
+  if (limits.contaTotal !== undefined) {
+    await checkRateLimit(chaveDeFalhaDaConta(acao, email), limits.contaTotal, limits.windowSec);
+  }
+}
+
+/**
+ * Zera o contador de falhas da conta: o total e o par da origem atual.
+ *
+ * Chamada quando a pessoa PROVA a posse da conta por outro caminho (concluiu a
+ * redefinição de senha pelo link do e-mail). Os pares das outras origens
+ * ficam: quem errou de lá continua barrado de lá, e não atinge a dona.
+ */
+export async function limparFalhasDaConta(
+  email: string,
+  limits: AuthRateLimits,
+  acao = "login",
+): Promise<void> {
+  const ip = ipDoCliente(await headers());
+  await zerarRateLimit(chaveDeFalhaDaConta(acao, email), limits.windowSec);
+  await zerarRateLimit(chaveDeFalhaDoPar(acao, email, ip), limits.windowSec);
+}
+
+function chaveDeFalhaDaConta(acao: string, email: string): string {
+  return `auth:${acao}_fail:id:${opaque(email)}`;
+}
+
+function chaveDeFalhaDoPar(acao: string, email: string, ip: string | null): string {
+  return `auth:${acao}_fail:par:${opaque(`${email.trim().toLowerCase()}|${ip ?? "sem-ip"}`)}`;
 }
 
 /**

@@ -130,3 +130,28 @@ describe("sem IP identificável — o balde global que era um DoS", () => {
     expect(veredito).toEqual([false, false, true]);
   });
 });
+
+describe("limparFalhasDaConta — a redefinição de senha destranca a dona", () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  it("zera o teto da conta inteira e o par da origem atual", async () => {
+    const { contaBloqueadaPorFalhas, registrarFalhaDeLogin, limparFalhasDaConta } = await import("./rate-limit");
+    const limites = { ip: 100, id: 2, contaTotal: 4, windowSec: 300 };
+    const alvo = "dona-que-redefiniu@example.com";
+    for (let ip = 0; ip < 2; ip++) {
+      comIp(`198.51.100.${ip + 50}`);
+      for (let i = 0; i < 2; i++) await registrarFalhaDeLogin(alvo, limites, "teste_limpa");
+    }
+    comIp("203.0.113.60");
+    expect(await contaBloqueadaPorFalhas(alvo, limites, "teste_limpa")).toBe(true);
+
+    await limparFalhasDaConta(alvo, limites, "teste_limpa");
+    expect(await contaBloqueadaPorFalhas(alvo, limites, "teste_limpa")).toBe(false);
+
+    // A origem que errou segue barrada pelo próprio par: limpar não a anistia.
+    comIp("198.51.100.50");
+    expect(await contaBloqueadaPorFalhas(alvo, limites, "teste_limpa")).toBe(true);
+  });
+});

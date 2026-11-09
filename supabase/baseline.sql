@@ -71920,6 +71920,38 @@ create trigger trg_midia_da_mensagem_so_pelo_servidor
   for each row execute function public.fn_midia_da_mensagem_so_pelo_servidor();
 -- ---- fim: mídia da mensagem só pelo servidor (migration 9947) ----
 
+-- ---- encerrar as sessões de uma conta (migration 9951) ----
+--
+-- O código de recuperação remove todos os fatores de segundo passo da conta.
+-- Sem fator, toda sessão aal1 que já estava aberta passaria a contar como
+-- provada. Por isso, junto com a remoção, o servidor encerra todas as sessões
+-- da pessoa: quem continuar precisa entrar de novo.
+--
+-- Apagar a linha de `auth.sessions` é o que o próprio Auth faz no "sair de
+-- todos os lugares": no Supabase as refresh tokens da sessão caem junto (chave
+-- estrangeira com cascade) e o `getUser()` passa a recusar o token de acesso
+-- daquela sessão. Só o servidor chama: nenhum papel do PostgREST executa.
+create or replace function public.fn_encerrar_sessoes_do_usuario(p_user_id uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_n integer := 0;
+begin
+  if p_user_id is null then
+    return 0;
+  end if;
+  delete from auth.sessions where user_id = p_user_id;
+  get diagnostics v_n = row_count;
+  return v_n;
+end
+$$;
+revoke execute on function public.fn_encerrar_sessoes_do_usuario(uuid) from public, anon, authenticated;
+grant execute on function public.fn_encerrar_sessoes_do_usuario(uuid) to service_role;
+-- ---- fim: encerrar as sessões de uma conta (migration 9951) ----
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria

@@ -16009,6 +16009,7 @@ export type Database = {
         };
       };
       fn_encerrar_roteiros_vencidos: { Args: { p_limite?: number }; Returns: number };
+      fn_encerrar_sessoes_do_usuario: { Args: { p_user_id: string }; Returns: number };
       fn_encrypt_oauth: { Args: { plaintext: string }; Returns: string };
       fn_end_support: { Args: { p_actor: string; p_session: string }; Returns: Json };
       fn_enfileirar_midia_vencida: { Args: { p_limite?: number }; Returns: Json };

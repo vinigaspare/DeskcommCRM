@@ -12228,6 +12228,18 @@ export const DICIONARIO: Traducoes = {
   "Este endereço deixa de receber os e-mails de acesso desta conta.": {
     es: "Esta dirección deja de recibir los correos de acceso de esta cuenta.",
   },
+  "Um código de recuperação foi usado na sua conta": {
+    es: "Se usó un código de recuperación en tu cuenta",
+  },
+  "Em {data}, um código de recuperação desligou a verificação em duas etapas da sua conta e encerrou as sessões abertas.": {
+    es: "El {data}, un código de recuperación desactivó la verificación en dos pasos de tu cuenta y cerró las sesiones abiertas.",
+  },
+  "Se foi você, entre de novo e configure a verificação em duas etapas.": {
+    es: "Si fuiste tú, vuelve a iniciar sesión y configura la verificación en dos pasos.",
+  },
+  "Se não foi você, troque a sua senha agora pelo esqueci a senha e fale com o administrador da sua empresa.": {
+    es: "Si no fuiste tú, cambia tu contraseña ahora con olvidé mi contraseña y habla con el administrador de tu empresa.",
+  },
   "Suspensa por falta de pagamento: não pode ser excluída enquanto houver cobrança pendente.": {
     es: "Suspendida por falta de pago: no se puede eliminar mientras haya un cobro pendiente.",
   },
