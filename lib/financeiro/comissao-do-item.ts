@@ -7,6 +7,10 @@
  *
  * Só regra em vigor (`is_active`): a inativa fica na tabela para explicar comanda
  * antiga e não pode participar da conta de hoje.
+ *
+ * Desde a migration 9942 o banco refaz esta conta (e a do total da linha) quando o
+ * item é gravado pela sessão, no gatilho `trg_item_da_comanda_valores_do_servidor`:
+ * o valor que a sessão manda não vale. As duas contas precisam continuar iguais.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 

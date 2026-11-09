@@ -657,6 +657,36 @@ describe("POST /api/v1/proposals/[id]/send", () => {
     expect(mundo.mensagemEnviada).toBe(false);
   });
 
+  it("o total gravado no rascunho não vale: o envio recalcula pelos itens e grava o recalculado", async () => {
+    const mundo = montarMundoDeEnvio({
+      papel: "manager",
+      propostaOriginal: { total_cents: 1, pricing_status: "catalog" },
+    });
+    const res = await mundo.POST();
+    expect(res.status).toBe(200);
+    expect(mundo.propostaEnviada?.total_cents).toBe(500000);
+    expect(mundo.propostaEnviada?.pricing_status).toBe("manual");
+    expect(mundo.leadValueCentsDepois).toBe(500000);
+    expect(mundo.updatesCrmProposals).toContainEqual({
+      id: PROPOSTA_ID,
+      dados: { status: "enviando", ultima_falha_envio: null, total_cents: 500000, pricing_status: "manual" },
+    });
+  });
+
+  it("pendência de preço gravada como resolvida não libera o envio: quem decide são os itens", async () => {
+    const mundo = montarMundoDeEnvio({
+      papel: "manager",
+      propostaOriginal: { pricing_status: "catalog" },
+      itemSemPreco: true,
+    });
+    const res = await mundo.POST();
+    expect(res.status).toBe(422);
+    const body = await res.json();
+    expect(body.error.message).toContain("Item sem preço");
+    expect(mundo.mensagemEnviada).toBe(false);
+    expect(mundo.numeroFoiAlocado).toBe(false);
+  });
+
   it("proposta com conversation_id gravado: usa ESSA conversa, não a mais recente do contato — E confere que é do MESMO contato (revisão C3)", async () => {
     const mundo = montarMundoDeEnvio({
       papel: "manager",
