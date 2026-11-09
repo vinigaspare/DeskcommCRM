@@ -32,6 +32,17 @@ import { describe, expect, it } from "vitest";
  *     21931), então referenciá-la ali seria anacrônico. Ficam declaradas, com o
  *     motivo, e a régua impede que uma NOVA apareça sem declaração.
  *
+ * ## A pergunta da policy restritiva também é guarda forte (migration 9944)
+ *
+ * `fn_sessao_alcanca_dados` é o que a policy `mfa_provada` pergunta, e a 9944 a
+ * pôs na entrada das definer que a sessão chama e que gravam. As intermediárias
+ * de `decrypt_cpf` passaram a ser iguais à final (decisão do dono de 06/11: o
+ * corpo antigo não vale durante a passada). As de `emit_event`,
+ * `fn_conversation_assign`, `fn_mesclar_contatos` e
+ * `fn_vocabulario_de_tags_operar` ficam declaradas: gatilhos e preenchimentos do
+ * arquivo as executam, e a guarda chamaria uma função que o clone antigo ainda
+ * não tem naquele ponto da passada.
+ *
  * Fora do escopo: as 86 intermediárias restantes não mexem em guarda forte
  * (corpo, colunas, definer) — história reaplicada sem efeito de autorização. A
  * definição final de cada função continua sendo comparada com a cadeia pela
@@ -71,7 +82,7 @@ function definicoes(sql: string): Definicao[] {
       guardas: {
         full: cont(/fn_is_platform_admin_full/gi),
         support: cont(/fn_support_write_allowed/gi),
-        mfa: cont(/fn_session_mfa_proven/gi),
+        mfa: cont(/fn_session_mfa_proven|fn_sessao_alcanca_dados/gi),
       },
       corpo: bruto
         .split("\n")
@@ -136,20 +147,29 @@ function intermediariasSemGuarda(sql: string): Intermediaria[] {
  * referenciá-la ali seria anacrônico. Resolveu (a guarda deixou de faltar)?
  * Remova daqui — a asserção de que as declaradas continuam existindo reprova.
  */
+function declaradasDa9944(nome: string, de: number, ate: number): Array<[string, string]> {
+  const motivo =
+    "sem `fn_sessao_alcanca_dados`; a guarda nasceu na migration 9944, e esta intermediária roda nos " +
+    "gatilhos e preenchimentos do próprio arquivo, onde a função da guarda ainda não existe num clone antigo";
+  return Array.from({ length: ate - de + 1 }, (_, i): [string, string] => [`${nome} #${de + i}`, motivo]);
+}
+
 const SEM_GUARDA_DECLARADAS = new Map<string, string>([
   ["fn_conversation_assign #1", "sem `fn_support_write_allowed`; a guarda nasceu depois (linha 18687)"],
   ["fn_conversation_assign #2", "sem `fn_support_write_allowed`; a guarda nasceu depois (linha 18687)"],
   ["fn_conversation_assign #3", "sem `fn_support_write_allowed`; a guarda nasceu depois (linha 18687)"],
   ["fn_conversation_assign #4", "sem `fn_support_write_allowed`; a guarda nasceu depois (linha 18687)"],
   ["fn_conversation_assign #5", "sem `fn_support_write_allowed`; a guarda nasceu depois (linha 18687)"],
-  ["decrypt_cpf #1", "sem `fn_session_mfa_proven`; a guarda nasceu depois (migration 9927)"],
-  ["decrypt_cpf #2", "sem `fn_session_mfa_proven`; a guarda nasceu depois (migration 9927)"],
   ["emit_event #1", "sem `fn_support_write_allowed`; a guarda nasceu depois (linha 18687)"],
   ["fn_mesclar_contatos #1", "sem `fn_support_write_allowed`; a guarda nasceu depois (linha 18687)"],
   ["fn_agenda_settings #1", "sem `fn_session_mfa_proven`; a guarda nasceu depois (linha 21931)"],
   ["fn_appointment_change_core #1", "sem `fn_session_mfa_proven`; a guarda nasceu depois (linha 21931)"],
   ["fn_google_selection #1", "sem `fn_session_mfa_proven`; a guarda nasceu depois (linha 21931)"],
   ["fn_google_resolve #1", "sem `fn_session_mfa_proven`; a guarda nasceu depois (linha 21931)"],
+  ...declaradasDa9944("emit_event", 2, 13),
+  ...declaradasDa9944("fn_conversation_assign", 6, 10),
+  ...declaradasDa9944("fn_mesclar_contatos", 2, 8),
+  ...declaradasDa9944("fn_vocabulario_de_tags_operar", 1, 4),
 ]);
 
 const SINTETICO = `
