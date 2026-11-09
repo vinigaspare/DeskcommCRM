@@ -4090,6 +4090,8 @@ export const DICIONARIO: Traducoes = {
     es: "Esto es solo seguimiento. La IA no se va a detener sola por gasto.",
   },
   "Já decididas": { es: "Ya decididas" },
+  "Turnos de IA por contato em 24 horas": { es: "Turnos de IA por contacto en 24 horas" },
+  "Quando um mesmo contato chega a este número de respostas da IA em 24 horas, a IA para de responder a ele e a conversa vai para a equipe. Vale em qualquer modo acima.": { es: "Cuando un mismo contacto llega a este número de respuestas de la IA en 24 horas, la IA deja de responderle y la conversación pasa al equipo. Vale en cualquier modo de arriba." },
   "Limite mensal (US$)": { es: "Límite mensual (US$)" },
   "Linha do tempo do aprendizado": { es: "Línea de tiempo del aprendizaje" },
   "Marcar resolvido": { es: "Marcar resuelto" },
@@ -14779,6 +14781,7 @@ export const DICIONARIO: Traducoes = {
     { es: "El cliente pidió hablar con una persona" },
   "O cliente parece ter pedido para não receber mais mensagens":
     { es: "El cliente parece haber pedido no recibir más mensajes" },
+  "O contato chegou ao limite de turnos de IA do dia, e o cliente não pediu uma pessoa": { es: "El contacto llegó al límite de turnos de IA del día; el cliente no pidió una persona" },
   "O limite de gasto com IA foi atingido — o cliente não pediu uma pessoa":
     { es: "Se alcanzó el límite de gasto en IA — el cliente no pidió hablar con una persona" },
   "O cliente demonstrou irritação na conversa":

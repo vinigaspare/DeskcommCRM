@@ -19,6 +19,8 @@ export interface BudgetPatch {
   enforcement_mode?: "off" | "avisar" | "bloquear";
   /** Renuncia às 72h de carência ao armar a parada. */
   confirmar_imediato?: boolean;
+  /** Turnos de IA por contato nas últimas 24 horas (1 a 10000). */
+  max_ai_turns_per_contact_day?: number;
 }
 
 interface SingleResponse {
@@ -70,6 +72,9 @@ export function useUpdateBudget() {
           // vem do servidor — otimizá-lo aqui seria a tela inventar uma data.
           ...(patch.enforcement_mode !== undefined
             ? { enforcement_mode: patch.enforcement_mode }
+            : {}),
+          ...(patch.max_ai_turns_per_contact_day !== undefined
+            ? { max_ai_turns_per_contact_day: patch.max_ai_turns_per_contact_day }
             : {}),
         };
         qc.setQueryData(aiBudgetQueryKey, optimistic);
