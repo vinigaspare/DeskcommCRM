@@ -41,7 +41,7 @@ import {
   contatosJaEmCampanha,
   contatosQueRecusaramMarketingNaPlataforma,
 } from "./consulta-de-audiencia";
-import { hashDoEndereco, hashesExcluidos } from "./exclusoes";
+import { hashesExcluidos, hashParaConsultar } from "./exclusoes";
 import {
   classificarAudiencia,
   contarExclusoes,
@@ -171,7 +171,8 @@ async function classificar(
       excluidosAMao: new Set(entrada.filtro.excluir_contatos),
       jaEmCampanha,
       suprimidos,
-      hashDoEndereco: canal === "email" ? hashDoEmail : hashDoEndereco,
+      hashDoEndereco:
+        canal === "email" ? hashDoEmail : hashParaConsultar(entrada.organizationId, suprimidos),
       canal,
       renderizar: modelo
         ? (c: CandidatoDaAudiencia) => {

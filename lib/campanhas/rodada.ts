@@ -58,7 +58,7 @@ import {
   type CampanhaDeEmailRow,
 } from "@/lib/email-marketing/rodada";
 import { motivoParaExcluir, recusouMarketing, statusDaSaida } from "./elegibilidade";
-import { hashDoEndereco } from "./exclusoes";
+import { hashesPossiveisDoEndereco } from "./exclusoes";
 import type { ConteudoDoEnvio } from "./modelo";
 import { renderizar } from "./renderizador";
 import { RAJADA, rodarEmRajada } from "./rajada";
@@ -458,7 +458,9 @@ async function rodarUmaCampanha(
       .from("campaign_suppressions")
       .select("id")
       .eq("organization_id", campanha.organization_id)
-      .eq("recipient_address_hash", hashDoEndereco(enderecoAtual))
+      // O hash atual e o antigo: a linha gravada antes da chave segue vetando.
+      .in("recipient_address_hash", hashesPossiveisDoEndereco(campanha.organization_id, enderecoAtual))
+      .limit(1)
       .maybeSingle();
     if (suprimido) {
       await admin

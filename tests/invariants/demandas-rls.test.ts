@@ -34,6 +34,8 @@ const CT_A = "0392aaaa-3333-4000-8000-000000000001";
 const CT_B = "0392bbbb-3333-4000-8000-000000000002";
 const CV_A = "0392aaaa-4444-4000-8000-000000000001";
 const CV_B = "0392bbbb-4444-4000-8000-000000000002";
+const CV_B2 = "0392bbbb-4444-4000-8000-000000000003";
+const CT_B2 = "0392bbbb-3333-4000-8000-000000000003";
 const DM_A = "0392aaaa-5555-4000-8000-000000000001";
 const DM_B = "0392bbbb-5555-4000-8000-000000000002";
 
@@ -121,12 +123,18 @@ describe("o lado `with check`: usuário de A NÃO escreve COM o organization_id 
 
   it("demanda_conversas", () => {
     // A demanda e a conversa são de B: o vínculo novo só pode ser recusado pela
-    // policy. O par (DM_B, CV_A) não existe, então não há conflito de chave.
+    // policy. Desde a 9943 a conversa de outra empresa já é recusada antes, pela
+    // conferência de ponteiros, então o par usa uma segunda conversa de B, que
+    // ainda não tem vínculo e não cruza empresa nenhuma.
+    sql(`insert into public.contacts (id, organization_id, display_name)
+           values ('${CT_B2}', '${ORG_B}', 'Contato B2') on conflict (id) do nothing;
+         insert into public.conversations (id, organization_id, contact_id, channel_session_id)
+           values ('${CV_B2}', '${ORG_B}', '${CT_B2}', '${SESS_B}') on conflict (id) do nothing;`);
     expect(
       writeCountAs(
         USER_A,
         `insert into public.demanda_conversas (organization_id, demanda_id, conversation_id)
-           values ('${ORG_B}', '${DM_B}', '${CV_A}')`,
+           values ('${ORG_B}', '${DM_B}', '${CV_B2}')`,
       ),
     ).toBe(0);
   });

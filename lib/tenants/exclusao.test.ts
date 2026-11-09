@@ -65,7 +65,7 @@ const ATOR = "7e0a1111-0000-4000-8000-0000000000ff";
 interface Cenario {
   status?: string;
   suspendedKind?: string | null;
-  rpcErro?: { code: string; message: string } | null;
+  rpcErro?: { code: string; message: string; details?: string } | null;
   arquivos?: Array<{ bucket_id: string; name: string }>;
   removiveis?: string[];
   deleteUserFalhaPara?: string[];
@@ -342,6 +342,28 @@ describe("o banco recusou — nada lá fora caiu", () => {
     expect(tocouTransporte()).toBe(false);
     expect(audit).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["organizacao_presa_por_outra_empresa", "conversations.contact_id (1)"],
+    ["organizacao_presa_por_referencia", "payment_methods (payment_methods_account_id_fkey)"],
+  ])(
+    "PT409 %s (linha fora da exclusão aponta para esta empresa): recusa legível com a tabela",
+    async (motivo, detalhe) => {
+      const admin = adminFalso({
+        status: "suspended",
+        rpcErro: { code: "PT409", message: motivo, details: detalhe },
+      });
+      const recusa = await excluirOrganizacao(admin as never, entrada).catch((e: unknown) => e);
+      expect(recusa).toBeInstanceOf(ExclusaoRecusada);
+      expect(recusa).toMatchObject({ codigo: "exclusao_presa_por_referencia" });
+      const mensagem = (recusa as Error).message;
+      expect(mensagem).toContain(detalhe);
+      expect(mensagem).toMatch(/nada foi apagado/);
+      expect(mensagem).not.toMatch(/não está mais suspensa/);
+      expect(tocouTransporte()).toBe(false);
+      expect(audit).not.toHaveBeenCalled();
+    },
+  );
 
   it("a resposta da rpc se perdeu (sem código): ExclusaoInterrompida — o commit pode ter acontecido, 'nada foi apagado' seria falso", async () => {
     const admin = adminFalso({
