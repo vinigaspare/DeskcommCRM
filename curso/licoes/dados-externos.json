@@ -132,7 +132,7 @@
         {
           "id": "p4",
           "titulo": "Os avisos em laranja",
-          "texto": "As frases em laranja embaixo do cartão dizem o que falta. \"O assistente ainda não enxerga nada deste banco\" quer dizer que nenhuma tabela foi liberada: o link \"Escolher o que ele pode ler\" leva direto a essa escolha. O segundo aviso diz que, nas conversas, o assistente consultaria o banco sem se limitar ao paciente que está falando. Para corrigir, use \"Editar\" e diga qual coluna identifica o cliente.",
+          "texto": "As frases em laranja embaixo do cartão dizem o que falta. \"O assistente ainda não enxerga nada deste banco\" quer dizer que nenhuma tabela foi liberada: o link \"Escolher o que ele pode ler\" leva direto a essa escolha. O segundo aviso diz que, nas conversas, o assistente não consulta este banco enquanto ninguém disser qual coluna identifica o paciente. Para liberar, use \"Editar\" e escolha essa coluna.",
           "destaques": [
             {
               "alvo": {
@@ -146,7 +146,7 @@
             },
             {
               "alvo": {
-                "texto": "^Nas conversas, o assistente consulta este banco sem limitar",
+                "texto": "^Nas conversas, o assistente não consulta este banco enquanto",
                 "regex": true,
                 "dentro": {
                   "css": "div.rounded-lg.p-4:has(a[href='/app/integracao-dados/de100000-0000-4000-8000-000000000001'])"

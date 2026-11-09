@@ -122,7 +122,7 @@ describe("alvos em espanhol das fotografias do curso", () => {
   });
 
   it.each([
-    ["^Nas conversas, o assistente consulta este banco sem limitar", "Nas conversas, o assistente consulta este banco sem limitar ao cliente que está falando. Escolha, em Editar, a coluna que identifica o cliente."],
+    ["^Nas conversas, o assistente não consulta este banco enquanto", "Nas conversas, o assistente não consulta este banco enquanto você não escolher, em Editar, a coluna que identifica o cliente."],
     ["^Conecte um banco de dados de outro sistema", "Conecte um banco de dados de outro sistema — o seu segundo CRM, um ERP, uma planilha num banco PostgreSQL ou MySQL — e o agente passa a consultá-lo em tempo real. A conexão é sempre somente leitura: nada que o agente faz altera o banco de origem."],
     ["^A senha é cifrada antes de gravar", "A senha é cifrada antes de gravar e nunca é mostrada de volta. A conexão é somente leitura e só aceita TLS por padrão."],
     ["Este modelo quase não pede nada ao cliente", "Este modelo quase não pede nada ao cliente: a IA não saberá o que perguntar. Troque por {{campo}} o que muda de um projeto para outro."],

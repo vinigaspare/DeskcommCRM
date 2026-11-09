@@ -5263,7 +5263,7 @@
   "Nada para alterar.": "Değiştirilecek bir şey yok.",
   "Nada para salvar.": "Kaydedilecek bir şey yok.",
   "Nada pedindo decisão no momento.": "Şu anda karar bekleyen bir şey yok.",
-  "Nas conversas, o assistente consulta este banco sem limitar ao cliente que está falando. Escolha, em Editar, a coluna que identifica o cliente.": "Konuşmalarda asistan bu veritabanını konuşan müşteriyle sınırlamadan sorgular. Düzenle bölümünden müşteriyi tanımlayan sütunu seçin.",
+  "Nas conversas, o assistente não consulta este banco enquanto você não escolher, em Editar, a coluna que identifica o cliente.": "Konuşmalarda asistan, Düzenle bölümünden müşteriyi tanımlayan sütunu seçene kadar bu veritabanını sorgulamaz.",
   "Nas conversas, o assistente não consegue consultá-la.": "Konuşmalarda asistan bunu sorgulayamaz.",
   "Nas instalações que ainda dependem dele, o cliente fica sem resposta e a conversa não avança.": "Hâlâ ona bağlı olan kurulumlarda müşteri yanıtsız kalır ve konuşma ilerlemez.",
   "Nasce como conta a pagar, nunca como paga: o sistema sabe que vence, não sabe se você pagou.": "Ödenecek hesap olarak oluşur, asla ödenmiş olarak değil: sistem vadesini bilir, ödeyip ödemediğinizi bilmez.",

@@ -122,10 +122,14 @@ id do turno) e acrescenta `coluna in (...)` aos filtros do modelo — parametriz
 somado com `and`, sem o modelo escolher o valor. Com a coluna configurada, a
 consulta na conversa é recusada quando o contato não tem o dado no cadastro
 (`cliente_sem_identificador`) ou a tabela não tem a coluna
-(`tabela_sem_identificador_do_cliente`). Sem a coluna configurada, a consulta
-segue como antes (versão menor, decisão do mantenedor), e a lista de **Dados
-externos** avisa em destaque até a coluna ser escolhida. Fora do turno, nada muda. Prova:
-`lib/mcp/tools/dados-externos.test.ts`.
+(`tabela_sem_identificador_do_cliente`). Sem a coluna configurada, a consulta não
+roda na conversa (`conexao_sem_identificador_do_cliente`; decisão do dono do produto em
+09/11/2026, antes ela seguia aberta), e a lista de **Dados externos** avisa em destaque
+até a coluna ser escolhida. A `crm_consultar_receita` segue a mesma regra: na conversa,
+só a receita de tabela única (`tabela-direta`) roda, presa à coluna do cliente; as de
+catálogo (WordPress, WooCommerce) não rodam (`receita_sem_identificador_do_cliente`).
+Fora do turno, nada muda. Prova: `lib/mcp/tools/dados-externos.test.ts` e
+`lib/mcp/tools/receitas-externas-cliente-da-conversa.test.ts`.
 
 ## Segurança
 

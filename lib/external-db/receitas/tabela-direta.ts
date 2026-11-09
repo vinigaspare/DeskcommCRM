@@ -310,7 +310,8 @@ export const RECEITA_TABELA_DIRETA: DefinicaoDeReceita = {
     if (f.esconder_quando?.coluna) colunas.push(f.esconder_quando.coluna);
     return { [f.tabela ?? ""]: colunas };
   },
-  montar: (fixos, busca, limite) => {
+  aceitaFiltroDoCliente: true,
+  montar: (fixos, busca, limite, filtroDoCliente) => {
     const f = (fixos ?? {}) as FixosDaReceita;
     const tabela = quotarIdentificadorMysql(f.tabela ?? "");
     const colunaId = quotarIdentificadorMysql(f.coluna_id ?? "");
@@ -367,6 +368,18 @@ export const RECEITA_TABELA_DIRETA: DefinicaoDeReceita = {
         // `NULL not in (...)` é NULL, não verdadeiro: sem o `is null`, o item
         // sem situação preenchida sumiria junto com os escondidos.
         clausulas.push(`(${coluna} is null or ${coluna} not in (${marcas}))`);
+      }
+    }
+
+    // Na conversa com um cliente, só as linhas dele: a coluna vem da conexão e
+    // os valores do cadastro do contato do turno, nunca da busca do modelo.
+    // Sem valor nenhum, nada casa (lista vazia viraria `in ()`, que o MySQL recusa).
+    if (filtroDoCliente) {
+      const coluna = `t.${quotarIdentificadorMysql(filtroDoCliente.coluna)}`;
+      if (filtroDoCliente.valores.length === 0) {
+        clausulas.push("1 = 0");
+      } else {
+        clausulas.push(`${coluna} in (${filtroDoCliente.valores.map((v) => marcador(v)).join(", ")})`);
       }
     }
 

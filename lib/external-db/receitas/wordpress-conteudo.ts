@@ -439,6 +439,8 @@ function comparacaoNumerica(campo: CampoMapeado, alias: string): string {
 export const RECEITA_WORDPRESS_CONTEUDO: DefinicaoDeReceita = {
   id: "wordpress-conteudo",
   familia: "wordpress",
+  // Só lê post publicado (status fixo no SQL): catálogo, sem linha de pessoa.
+  catalogoPublico: true,
   motores: ["mysql"],
   rotulo: "Conteúdo do WordPress (qualquer tipo de post)",
   resumo:
