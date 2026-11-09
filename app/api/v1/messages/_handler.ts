@@ -67,6 +67,8 @@ import { nomeDoAgenteDeIA } from "@/lib/messaging/nome-do-agente-de-ia";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { nomesDosAtendentes } from "@/lib/users/nome-do-atendente";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { CHANNEL_PROVIDER_SITE } from "@/lib/channels/capabilities";
+import { ChatDoSiteParadoError, chatDoSiteParado } from "@/lib/channels/site/parada";
 import { enderecoDaUltimaRecebida } from "@/lib/channels/endereco-da-ultima-recebida";
 import type { Message } from "@/lib/types/messaging";
 
@@ -560,6 +562,26 @@ export async function sendMessageHandler(
       ctx.requestId,
       traduzir("Contato marcado como pessoal.", ctx.idioma ?? "pt-BR"),
     );
+  }
+
+  // Chat do site parado (migration 9949): o visitante que chegou a uma ficha
+  // existente pediu para parar, e o pedido dele vale só para o chat do site. A
+  // tabela é do servidor (sem policy), então a leitura é pelo admin client, com
+  // a organização da conversa já escopada acima. Erro de leitura não deixa sair.
+  if (c.channel_sessions?.provider === CHANNEL_PROVIDER_SITE) {
+    let parado: boolean;
+    try {
+      parado = await chatDoSiteParado(createAdminClient(), ctx.organization_id, { conversationId: c.id });
+    } catch {
+      throw new ApiError(
+        503,
+        "internal_error",
+        undefined,
+        ctx.requestId,
+        traduzir("Não foi possível conferir o contato desta conversa — nada foi alterado. Tente de novo.", ctx.idioma ?? "pt-BR"),
+      );
+    }
+    if (parado) throw new ChatDoSiteParadoError(ctx.requestId, ctx.idioma ?? "pt-BR");
   }
 
   // ─── De quem é o número desta conversa (#3642) ─────────────────────────────
