@@ -13150,8 +13150,8 @@ export const DICIONARIO: Traducoes = {
     es: "Cierra un caso dejando registrado cómo terminó, para que deje de ocupar la fila de quien atiende. No se puede reabrir por aquí.",
   },
   "Funil de vendas": { es: "Embudo de ventas" },
-  "Guarda um aprendizado que vale para todos os atendimentos, marcado como escrito pelo assistente para você distinguir do que anotou.": {
-    es: "Guarda un aprendizaje que aplica a todas las atenciones, marcado como escrito por el asistente para que puedas distinguirlo de lo que anotaste tú.",
+  "Propõe um aprendizado para todos os atendimentos. Ele só passa a valer depois que alguém da equipe aprova em Propostas, na tela do assistente.": {
+    es: "Propone un aprendizaje para todas las atenciones. Solo empieza a valer después de que alguien del equipo lo apruebe en Propuestas, en la pantalla del asistente.",
   },
   "Interrompe o atendimento automático e chama uma pessoa, entregando um resumo do que já aconteceu na conversa.": {
     es: "Interrumpe la atención automática y llama a una persona, con un resumen de lo que ya pasó en la conversación.",

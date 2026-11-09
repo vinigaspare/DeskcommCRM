@@ -116,9 +116,11 @@ describe("org_memory_entries.source — o que o código grava cabe no CHECK", ()
     const gravadas = origensGravadas();
     // Controle positivo: os três gravadores conhecidos têm de ser achados. Sem
     // isto, um regex quebrado devolveria zero achados e o teste abaixo passaria.
+    // A origem 'agent' é gravada na APROVAÇÃO da proposta que a ferramenta
+    // `crm_save_org_memory` deixou (a ferramenta não grava mais a entrada direto).
     expect(gravadas).toEqual(
       expect.arrayContaining([
-        { arquivo: "lib/mcp/tools/evolucao.ts", valor: "agent" },
+        { arquivo: "lib/ai/apply-proposal.ts", valor: "agent" },
         { arquivo: "lib/ai/apply-proposal.ts", valor: "flywheel" },
         { arquivo: "app/api/v1/ai/memory/entries/route.ts", valor: "manual" },
       ]),

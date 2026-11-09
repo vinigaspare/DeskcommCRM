@@ -7128,7 +7128,7 @@
   "Fecha a oportunidade dizendo se ela foi ganha ou perdida e por quê, para o que já acabou parar de ser cobrado.": "Closes the opportunity by stating whether it was won or lost and why, so what's already over stops being chased.",
   "Fecha um chamado deixando registrado como ele terminou, para ele parar de ocupar a fila de quem atende. Não dá para reabrir por aqui.": "Closes a ticket recording how it ended, so it stops taking up space in the support queue. It can't be reopened from here.",
   "Funil de vendas": "Sales pipeline",
-  "Guarda um aprendizado que vale para todos os atendimentos, marcado como escrito pelo assistente para você distinguir do que anotou.": "Saves a learning that applies to all support interactions, marked as written by the assistant so you can tell it apart from what you noted.",
+  "Propõe um aprendizado para todos os atendimentos. Ele só passa a valer depois que alguém da equipe aprova em Propostas, na tela do assistente.": "Proposes a learning for all support interactions. It only takes effect after someone on the team approves it in Proposals, on the assistant's screen.",
   "Interrompe o atendimento automático e chama uma pessoa, entregando um resumo do que já aconteceu na conversa.": "Interrupts automatic support and calls a person, handing over a summary of what's already happened in the conversation.",
   "Lê o conteúdo de uma tabela do banco que você conectou, com filtros, para o assistente responder ao cliente com o dado real em vez de estimar.": "Reads the contents of a table in the database you connected, with filters, so the assistant can answer the client with the real data instead of guessing.",
   "Ler o histórico da conversa": "Read the conversation history",

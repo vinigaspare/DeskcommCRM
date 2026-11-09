@@ -11,6 +11,8 @@
  * A regra de busca NAO e reimplementada: vive em `lib/ai/knowledge/busca.ts` e
  * e a mesma para o agente e para a pessoa.
  */
+import { randomUUID } from "node:crypto";
+
 import { z } from "zod";
 
 import {
@@ -187,11 +189,15 @@ const gravarMemoriaInputShape = {
   corpo: z.string().trim().min(10).max(4000),
 };
 
+/** Marca, na evidência da proposta, que ela veio desta ferramenta (e não do flywheel). */
+export const ORIGEM_PROPOSTA_DA_FERRAMENTA = "crm_save_org_memory";
+
 export const crmSaveOrgMemory: McpToolDefinition<typeof gravarMemoriaInputShape> = {
   name: "crm_save_org_memory",
   description:
-    "Registra um aprendizado que vale para toda a operação, não para um cliente só. Nasce com " +
-    "origem 'agent' para o humano distinguir o que a IA anotou do que ele mesmo escreveu.",
+    "Propõe um aprendizado que valeria para toda a operação, não para um cliente só. A anotação " +
+    "entra como PROPOSTA e só passa a valer nos atendimentos depois que uma pessoa da equipe a " +
+    "aprova na tela de Propostas do assistente. Não diga ao cliente que a regra já vale.",
   inputSchema: gravarMemoriaInputShape,
   category: "write",
   // `ai_operator`: a rota equivalente (`ai/memory/entries` POST) exige `manager`
@@ -200,19 +206,36 @@ export const crmSaveOrgMemory: McpToolDefinition<typeof gravarMemoriaInputShape>
   requiresRole: "ai_operator",
   requiresScope: "mcp:write",
   handler: async (input, ctx) => {
+    // A memória comum entra no system de TODO atendimento da empresa. O que a IA
+    // escreve a partir de uma conversa (onde o texto pode ter vindo do cliente)
+    // não vai direto para lá: vira proposta na mesma fila do flywheel, e só a
+    // aprovação de uma pessoa na tela de Propostas a torna memória ativa (ver
+    // `lib/ai/apply-proposal.ts`, que grava a entrada com a origem 'agent').
     const { data, error } = await ctx.supabase
-      .from("org_memory_entries")
+      .from("flywheel_distiller_proposals")
       .insert({
         organization_id: ctx.organizationId,
-        title: input.titulo,
-        body: input.corpo,
-        source: "agent",
-        status: "active",
+        run_id: randomUUID(),
+        dataset: ORIGEM_PROPOSTA_DA_FERRAMENTA,
+        type: "org_memory_entry",
+        target: "org",
+        content: input.corpo,
+        evidence: {
+          origem: ORIGEM_PROPOSTA_DA_FERRAMENTA,
+          titulo: input.titulo,
+          ator: ctx.actor.id,
+          ...(ctx.contatoDoTurno ? { contato_do_turno: ctx.contatoDoTurno } : {}),
+        },
       })
-      .select("id, title, status, created_at")
+      .select("id, proposed_at")
       .single();
 
-    if (error) throw new Error(`gravar_memoria_falhou: ${error.message}`);
-    return { anotacao: data };
+    if (error) throw new Error(`propor_memoria_falhou: ${error.message}`);
+    return {
+      proposta: { id: data.id, titulo: input.titulo, status: "pendente", proposta_em: data.proposed_at },
+      aviso:
+        "a anotação ficou como proposta e ainda não vale nos atendimentos: uma pessoa da equipe precisa " +
+        "aprovar na tela de Propostas do assistente.",
+    };
   },
 };
