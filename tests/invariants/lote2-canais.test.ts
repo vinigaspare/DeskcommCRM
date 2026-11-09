@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { getLeadContext } from "@/lib/agent-engine/edge/crm/get-lead-context";
 
-import { columnExists, sql } from "./gov-helpers";
+import { columnExists, sql, writeCountAs } from "./gov-helpers";
 
 /**
  * E-MAIL SEM PROVA DE DOMÍNIO (migration 9952), no banco.
@@ -19,6 +19,10 @@ import { columnExists, sql } from "./gov-helpers";
  * da mensagem: com a última recebida sem prova, o turno não traz a ficha nem nada
  * anterior à sequência sem prova. A decisão do código está em
  * `lib/channels/email/entrada.test.ts`.
+ *
+ * A parada só muda pelo servidor: a sessão (`authenticated`) atualiza a conversa
+ * como sempre, mas não grava nem limpa `email_parado_em` (gatilho da 9952). Quem
+ * reabre é a rota, que exige gerente e usa o admin client.
  */
 
 const id = (n: number) => `f9000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -159,5 +163,69 @@ describe("o contexto do turno da IA com e-mail sem prova de domínio, no banco",
   it("CONTROLE: a marca só vale em conversa de e-mail", async () => {
     const r = await contextoDoTurno(400, "whatsapp", [{ corpo: "WHATS", minutosAtras: 0, semProva: true }]);
     expect(r.visitanteSemProva).toBeUndefined();
+  });
+});
+
+describe("a parada do e-mail só muda pelo servidor", () => {
+  const ATENDENTE = id(900);
+  const GERENTE = id(901);
+  const CONTATO = id(902);
+  const PARADA = id(903);
+  const LIVRE = id(904);
+
+  beforeAll(() => {
+    sql(`
+      insert into auth.users (id, email) values
+        ('${ATENDENTE}', 'lote2-canais-atendente@invariant.test'),
+        ('${GERENTE}', 'lote2-canais-gerente@invariant.test') on conflict do nothing;
+      insert into public.user_organizations (user_id, organization_id, role, accepted_at) values
+        ('${ATENDENTE}', '${ORG}', 'agent', now()),
+        ('${GERENTE}', '${ORG}', 'manager', now()) on conflict do nothing;
+      insert into public.contacts (id, organization_id, name) values ('${CONTATO}', '${ORG}', 'Parada') on conflict do nothing;
+      insert into public.conversations (id, organization_id, contact_id, channel_session_id, channel, status,
+                                        assigned_to_user_id, assigned_at, email_parado_em)
+        values ('${PARADA}', '${ORG}', '${CONTATO}', '${SESSAO}', 'email', 'claimed', '${ATENDENTE}', now(), now()),
+               ('${LIVRE}', '${ORG}', '${CONTATO}', '${SESSAO}', 'email', 'claimed', '${ATENDENTE}', now(), null)
+        on conflict do nothing;
+    `);
+  });
+
+  const paradoEm = (conversa: string) =>
+    sql(`select coalesce(email_parado_em::text, 'null') from public.conversations where id = '${conversa}';`);
+
+  it("o atendente e o gerente, pela sessão, não limpam a parada", () => {
+    for (const quem of [ATENDENTE, GERENTE]) {
+      expect(() =>
+        writeCountAs(quem, `update public.conversations set email_parado_em = null where id = '${PARADA}'`),
+      ).toThrow(/email_parado_so_pelo_servidor/);
+    }
+    expect(paradoEm(PARADA)).not.toBe("null");
+  });
+
+  it("a sessão não grava a parada numa conversa livre", () => {
+    expect(() =>
+      writeCountAs(ATENDENTE, `update public.conversations set email_parado_em = now() where id = '${LIVRE}'`),
+    ).toThrow(/email_parado_so_pelo_servidor/);
+    expect(paradoEm(LIVRE)).toBe("null");
+  });
+
+  it("CONTROLE: a sessão segue atualizando o resto da conversa parada", () => {
+    expect(
+      writeCountAs(ATENDENTE, `update public.conversations set bot_silenced_until = now() where id = '${PARADA}'`),
+    ).toBe(1);
+  });
+
+  it("CONTROLE: o servidor (service_role) limpa e grava a parada", () => {
+    const out = sql(`
+      set role service_role;
+      update public.conversations set email_parado_em = null where id = '${PARADA}';
+      update public.conversations set email_parado_em = now() where id = '${LIVRE}';
+      reset role;
+      select coalesce(email_parado_em::text, 'null') from public.conversations where id = '${PARADA}';
+      select (email_parado_em is not null)::text from public.conversations where id = '${LIVRE}';
+    `);
+    const linhas = out.split("\n");
+    expect(linhas.at(-2)).toBe("null");
+    expect(linhas.at(-1)).toBe("true");
   });
 });
