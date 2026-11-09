@@ -64,7 +64,8 @@ import { buscarConhecimento, resolverAcervoDoAgente } from "@/lib/ai/knowledge/b
 import { ehOperante } from "@/lib/organizacao/operante";
 import { registrarChamadaDeIa } from "@/lib/ai/usage/registrar-chamada";
 import { logger } from "@/lib/logger";
-import { linhaDaLigacao } from "./uso-da-sessao";
+import { linhaDaLigacao, PURPOSE_DA_VOZ } from "./uso-da-sessao";
+import { podeGastarComIa } from "@/lib/ai/budget/pode-gastar";
 import {
   FERRAMENTA_REGISTRAR_RESULTADO,
   REGISTRAR_RESULTADO_TOOL_NAME,
@@ -421,6 +422,21 @@ export async function handleAudioSocketConnection(socket: net.Socket, uuid: stri
     return;
   }
 
+  // O teto de gasto da empresa vale também para a voz: com a organização em
+  // "parar a IA" e o teto atingido, a sessão paga não abre (a mesma decisão do
+  // turno de texto, `podeGastarComIa`; leitura que falha deixa seguir).
+  const orcamento = await podeGastarComIa(callRow.organization_id, PURPOSE_DA_VOZ);
+  if (!orcamento.pode) {
+    logger.warn("[voice-agent] teto de gasto de IA atingido: a ligação não abre a sessão de voz", {
+      organization_id: callRow.organization_id,
+      call_id: callRow.id,
+      gasto_cents: orcamento.gastoCents,
+      teto_cents: orcamento.tetoCents,
+    });
+    socket.end();
+    return;
+  }
+
   const agent = await getActiveVoiceAgent(callRow.organization_id);
   if (!agent) {
     console.error(`[audiosocket] nenhum agente de voz ativo pra org ${callRow.organization_id}`);
@@ -477,6 +493,7 @@ export async function handleAudioSocketConnection(socket: net.Socket, uuid: stri
     voice: agent.voice,
     voiceSpeed: agent.voiceSpeed,
     voiceModel: agent.voiceModel,
+    duracaoMaximaMs: agent.duracaoMaximaMs,
     apiKey: agent.apiKey,
     onTranscriptTurn: (turn) => appendAudioSocketTranscriptTurn(uuid, turn),
     onCallEnded: () => finalizeAudioSocketCall(uuid),

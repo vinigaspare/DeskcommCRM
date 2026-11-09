@@ -13952,6 +13952,8 @@ export const DICIONARIO: Traducoes = {
   "Modelo de voz": { es: "Modelo de voz" },
   "Voz do modelo": { es: "Voz del modelo" },
   "Velocidade da fala (0,25–1,5)": { es: "Velocidad del habla (0,25–1,5)" },
+  "Duração máxima de cada ligação (minutos)": { es: "Duración máxima de cada llamada (minutos)" },
+  "Um minuto antes, a IA se despede; no limite, a ligação é encerrada. A voz é o gasto de IA mais caro por minuto.": { es: "Un minuto antes, la IA se despide; al llegar al límite, la llamada se cierra. La voz es el gasto de IA más caro por minuto." },
   "1,0 é a velocidade padrão do modelo — abaixo disso fala mais devagar, acima fala mais rápido. Vale a partir da próxima ligação.": {
     es: "1,0 es la velocidad predeterminada del modelo. Por debajo habla más despacio y por encima, más rápido. Se aplica desde la próxima llamada.",
   },
