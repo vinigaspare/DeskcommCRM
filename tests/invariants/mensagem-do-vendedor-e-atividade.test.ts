@@ -198,8 +198,11 @@ function mensagemSQL(b: Ids, m: Mensagem): string {
   // Desde a 9936 o banco recusa a linha que aponta para outra empresa. A bancada desliga
   // essa trava, dentro da transação que termina em rollback, para medir a outra camada:
   // o gatilho que carimba o negócio também tem de conferir a organização.
+  // A 9943 pôs a segunda trava (a conferência de ponteiros do catálogo), que a
+  // bancada desliga junto.
   const semATrava = m.organizacaoDeOutra && !m.comATravaDeEmpresa
-    ? "alter table public.messages disable trigger trg_mensagem_so_liga_a_propria_empresa;"
+    ? "alter table public.messages disable trigger trg_mensagem_so_liga_a_propria_empresa;" +
+      " alter table public.messages disable trigger zzz_ponteiros_da_mesma_empresa;"
     : "";
   return `
     ${semATrava}

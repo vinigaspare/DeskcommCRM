@@ -20,7 +20,12 @@ import type { NextRequest } from "next/server";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
-import { enderecoValido, finalDoEndereco, hashDoEndereco } from "@/lib/campanhas/exclusoes";
+import {
+  enderecoValido,
+  finalDoEndereco,
+  hashDoEndereco,
+  hashLegadoDoEndereco,
+} from "@/lib/campanhas/exclusoes";
 import { criarExclusaoSchema } from "@/lib/campanhas/schemas";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
@@ -73,12 +78,24 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
 
   const admin = createAdminClient();
+  // O número já pode estar na lista no formato antigo do hash (SHA-256 puro, de
+  // antes da chave). É o mesmo veto, então a resposta é a de quem já estava.
+  const { data: antiga, error: erroAntiga } = await admin
+    .from("campaign_suppressions")
+    .select("id")
+    .eq("organization_id", authz.org.orgId)
+    .eq("recipient_address_hash", hashLegadoDoEndereco(address))
+    .limit(1)
+    .maybeSingle();
+  if (erroAntiga) return fail("internal_error", erroAntiga.message, 500, { requestId });
+  if (antiga) return ok({ ja_estava: true }, { requestId });
+
   const { data, error } = await admin
     .from("campaign_suppressions")
     .insert({
       organization_id: authz.org.orgId,
       contact_id: contact_id ?? null,
-      recipient_address_hash: hashDoEndereco(address),
+      recipient_address_hash: hashDoEndereco(authz.org.orgId, address),
       address_tail: finalDoEndereco(address),
       reason: reason ?? null,
       source: "manual",

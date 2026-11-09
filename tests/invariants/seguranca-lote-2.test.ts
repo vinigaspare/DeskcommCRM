@@ -166,7 +166,10 @@ describe("item de comanda", () => {
   });
 
   it("total negativo não entra", () => {
-    expect(erro(() => como(AGENTE_A, item(A, COMANDA_A, "", "", "-900")))).toContain("sale_items_total_nao_negativo");
+    // Desde a 9942 o total mandado pela sessão não vale: o banco refaz a conta da
+    // linha. A regra contra o negativo segue de pé para quem grava pelo servidor.
+    expect(erro(() => servidor(item(A, COMANDA_A, "", "", "-900")))).toContain("sale_items_total_nao_negativo");
+    expect(como(AGENTE_A, `with w as (${item(A, COMANDA_A, "", "", "-900")} returning total_cents) select total_cents from w;`)).toBe("100");
   });
 
   it("a regra sobrevive a uma nova provisão do módulo", () => {

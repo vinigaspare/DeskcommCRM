@@ -101,6 +101,10 @@ export const ApiErrorCodes = {
   // recusa a exclusão (PT409 organizacao_com_assinatura_viva). Não é falta de
   // pagamento — é cobrança que seguiria correndo sem ninguém para cancelar.
   exclusao_com_assinatura_viva: "exclusao_com_assinatura_viva",
+  // POST /admin/tenants/[id]/delete quando uma linha que a exclusão não alcança
+  // (de outra empresa, ou fora da cascata) aponta para dado desta (migration 9943).
+  // `fn_excluir_organizacao` recusa antes de apagar e diz a tabela.
+  exclusao_presa_por_referencia: "exclusao_presa_por_referencia",
   // POST /admin/tenants/[id]/suspend|reactivate quando o descarte da fila bate
   // na trava do aviso do Meet (`appointment_notice_busy`, 40001): outra escrita
   // do mesmo contato está em curso. Nada foi gravado; tentar de novo resolve.

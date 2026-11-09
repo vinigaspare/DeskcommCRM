@@ -43,6 +43,10 @@ const OUTRA_ORG_CONTATO = "1964a000-1111-4000-8000-000000000003";
 const AGENTE = "1964a000-3333-4000-8000-000000000001";
 const AGENTE_VERSAO = "1964a000-4444-4000-8000-000000000001";
 const SESS = "1964a000-5555-4000-8000-000000000001";
+/** Agente, versão e canal da outra organização: a run dela aponta para os dela (9943). */
+const AGENTE_OUTRA = "1964a000-3333-4000-8000-000000000002";
+const AGENTE_VERSAO_OUTRA = "1964a000-4444-4000-8000-000000000002";
+const SESS_OUTRA = "1964a000-5555-4000-8000-000000000002";
 
 /** SDK de acesso SQL no container de teste (mesma forma do 0391). */
 beforeAll(() => {
@@ -62,17 +66,21 @@ beforeAll(() => {
     -- Sessão de canal, agente e versão que as runs do experimento referenciam
     -- (FKs obrigatórias de ai_agent_runs / ai_agent_versions).
     insert into public.channel_sessions (id, organization_id, waha_session_name, webhook_secret_encrypted)
-    values ('${SESS}', '${ORG}', 'lgpd-1964-sess', '\\x00'::bytea)
+    values ('${SESS}', '${ORG}', 'lgpd-1964-sess', '\\x00'::bytea),
+           ('${SESS_OUTRA}', '${OUTRA_ORG}', 'lgpd-1964-sess-outra', '\\x00'::bytea)
     on conflict (id) do nothing;
 
     insert into public.ai_agents (id, organization_id, name, model, system_prompt)
-    values ('${AGENTE}', '${ORG}', 'Agente LGPD 1964', 'anthropic/claude-sonnet-4-6', 'agente de teste')
+    values ('${AGENTE}', '${ORG}', 'Agente LGPD 1964', 'anthropic/claude-sonnet-4-6', 'agente de teste'),
+           ('${AGENTE_OUTRA}', '${OUTRA_ORG}', 'Agente LGPD 1964 outra', 'anthropic/claude-sonnet-4-6', 'agente de teste')
     on conflict (id) do nothing;
 
     insert into public.ai_agent_versions
       (id, organization_id, agent_id, version_number, system_prompt, provider, model, channel_session_id, status)
     values ('${AGENTE_VERSAO}', '${ORG}', '${AGENTE}', 1, 'agente de teste', 'anthropic',
-            'anthropic/claude-sonnet-4-6', '${SESS}', 'published')
+            'anthropic/claude-sonnet-4-6', '${SESS}', 'published'),
+           ('${AGENTE_VERSAO_OUTRA}', '${OUTRA_ORG}', '${AGENTE_OUTRA}', 1, 'agente de teste', 'anthropic',
+            'anthropic/claude-sonnet-4-6', '${SESS_OUTRA}', 'published')
     on conflict (id) do nothing;
 
     -- O vizinho do contato e o de outra org guardam o MESMO texto crú: só as
@@ -90,7 +98,10 @@ beforeAll(() => {
 
     insert into public.ai_agent_runs
       (id, organization_id, agent_id, agent_version_id, contact_id, status, tool_calls)
-    select gen_random_uuid(), c.organization_id, '${AGENTE}', '${AGENTE_VERSAO}', c.id, 'completed',
+    select gen_random_uuid(), c.organization_id,
+           case when c.organization_id = '${ORG}' then '${AGENTE}' else '${AGENTE_OUTRA}' end::uuid,
+           case when c.organization_id = '${ORG}' then '${AGENTE_VERSAO}' else '${AGENTE_VERSAO_OUTRA}' end::uuid,
+           c.id, 'completed',
            jsonb_build_array(jsonb_build_object(
              'step', 1,
              'text', 'buscando lead de Bruno',

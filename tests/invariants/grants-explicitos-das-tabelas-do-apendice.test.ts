@@ -150,6 +150,8 @@ const EXCECOES: Record<string, string> = {
 const EXCESSO_DECLARADO: Record<string, string> = {
   automation_rule_runs:
     "webhooks-rls.test.ts mede a recusa de escrita pela RLS, não pelo privilégio",
+  demandas:
+    "9942: a sessão só lê, e demandas-rls.test.ts mede a recusa da escrita pela RLS, não pelo privilégio",
 };
 
 // ── régua derivada do baseline (do #3612, @webtecnica) ─────────────────────────

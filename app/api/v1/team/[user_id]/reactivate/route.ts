@@ -94,12 +94,13 @@ export async function POST(
     // devolver esta pessoa passaria do teto — é instrução para quem clicou.
     const limite = traduzirLimiteDoPlano(updErr, authz.user.idioma);
     if (limite) return fail(limite.code, limite.message, 409, { requestId, details: limite.details });
-    // Quem está aqui pela agência não traz de volta um colega da agência: se o dono
-    // o revogou, a volta passa pelo dono. O banco é quem recusa.
+    // Quem está aqui pela agência não traz de volta ninguém que foi revogado, da
+    // agência ou não: a volta passa pelo dono ou por admin da própria empresa. O
+    // banco é quem recusa.
     if (/agencia_nao_reativa_vinculo_revogado/.test(updErr.message ?? "")) {
       return fail(
         "agencia_nao_reativa_vinculo_revogado",
-        t("Só quem administra a empresa sem vir da agência devolve o acesso de alguém da agência."),
+        t("Só quem administra a empresa sem vir da agência devolve o acesso de quem foi revogado."),
         403,
         { requestId },
       );

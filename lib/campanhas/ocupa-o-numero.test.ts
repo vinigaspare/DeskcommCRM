@@ -7,6 +7,12 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
+// A rodada calcula o hash da lista de exclusão com a chave da instalação, e
+// `lib/env.ts` lê o processo no carregamento do módulo.
+vi.hoisted(() => {
+  process.env.AI_CRED_AES_KEY ??= "iBc1Z2gYaAH4rEHs1dHQ2dvNQ6t4OfrdE1/Y6OSvtZY=";
+});
+
 vi.mock("@/lib/logger", () => ({ logger: { info: () => undefined, warn: () => undefined, error: () => undefined } }));
 vi.mock("@/lib/agent-engine/db/request-pool", () => ({ getRequestPool: () => ({}) }));
 vi.mock("@/lib/agent-engine/pacing/store", () => ({

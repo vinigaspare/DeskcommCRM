@@ -2330,6 +2330,19 @@ tls_do_banco() {
 #   da passada) existem para a suíte de shell não esperar de verdade.
 BASELINE_ERROS_BENIGNOS='already exists|multiple primary keys|multiple default values|is already a member|already a partition'
 BASELINE_ERROS_DE_DISPUTA='deadlock detected|could not serialize access|lock timeout|could not obtain lock|terminating connection|server closed the connection|connection to server was lost|SSL connection has been closed unexpectedly|SSL SYSCALL error|remaining connection slots|too many clients|max client(s| connections) reached|the database system is (starting up|shutting down|in recovery mode|not yet accepting connections)|Temporary failure in name resolution|Connection refused|Connection timed out|timeout expired|Network (is )?unreachable'
+# O recorte de CONEXÃO dentro da disputa: o banco caiu, recusou ou nem abriu, e o
+# psql não chegou ao fim do arquivo. Deadlock e lock ficam de fora de propósito:
+# neles o psql segue até a última linha e o resto do arquivo aplicou.
+BASELINE_ERROS_DE_CONEXAO='terminating connection|server closed the connection|connection to server was lost|SSL connection has been closed unexpectedly|SSL SYSCALL error|remaining connection slots|too many clients|max client(s| connections) reached|the database system is (starting up|shutting down|in recovery mode|not yet accepting connections)|Temporary failure in name resolution|Connection refused|Connection timed out|timeout expired|Network (is )?unreachable|não chegou ao fim do arquivo'
+# banco_caiu_na_conexao <linhas que sobraram da última passada>
+#   0 → a última passada morreu por conexão (ou o psql não chegou ao fim): a
+#       migration não chegou inteira, e a imagem nova não pode subir sobre ela.
+#   1 → vazio, ou só erro de outra natureza.
+# Here-string, e não pipe: sob pipefail o `grep -q` que sai cedo cegaria a sonda.
+banco_caiu_na_conexao() {
+  [ -n "${1:-}" ] || return 1
+  grep -qiE "$BASELINE_ERROS_DE_CONEXAO" <<<"$1"
+}
 # listar_erros_do_banco <linhas> <máximo> [recuo]: as de disputa ou conexão primeiro
 # — são as que explicam uma nova passada, e numa lista de milhares de "must be
 # owner" ficariam fora do corte —, depois o resto, dizendo quantas ficaram de fora.

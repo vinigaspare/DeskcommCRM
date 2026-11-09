@@ -8,6 +8,8 @@
  */
 const MOTIVOS_DE_FALHA: Record<string, string> = {
   already_member: "Já é membro desta organização.",
+  revogado_pelo_dono:
+    "Esta pessoa teve o acesso revogado. Só quem administra a empresa sem vir da agência pode convidá-la de novo.",
 };
 
 /** Código sem tradução conhecida: devolve o próprio código, nunca some da tela. */

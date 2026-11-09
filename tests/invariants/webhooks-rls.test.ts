@@ -17,7 +17,10 @@ import {
  * docs/superpowers/specs/2026-07-17-webhooks-design.md).
  *
  * Invariantes RLS:
- *  - select org-scoped (membro da org ou platform admin) nas 3 tabelas;
+ *  - select org-scoped nas 3 tabelas, e de gerente para cima desde as
+ *    migrations 9935 (automation_rules) e 9944 (webhook_sources e
+ *    automation_rule_runs); o recorte por papel é provado em
+ *    tests/invariants/residuos-grants.test.ts;
  *  - write manager+ em webhook_sources/automation_rules (agent bloqueado);
  *  - automation_rule_runs é select-only p/ authenticated — escrita só via
  *    service_role (bypassa RLS), nunca pelo usuário logado.

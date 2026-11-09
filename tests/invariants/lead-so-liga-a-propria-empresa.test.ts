@@ -253,13 +253,16 @@ describe("a cura dos vínculos cruzados que já existem", () => {
 
   it("anula o contato e o responsável de fora, preserva o desligado, e é idempotente", async () => {
     // Planta o estado que a REST permitia, com o gatilho desligado.
+    // Desde a 9943 a conferência de ponteiros do catálogo também recusa; sai junto.
     await pool.query("alter table crm_leads disable trigger trg_lead_so_liga_a_propria_empresa");
+    await pool.query("alter table crm_leads disable trigger zzz_ponteiros_da_mesma_empresa");
     let cruzado: string, desligado: string;
     try {
       cruzado = await novoLead({ contact_id: contatoB, owner_user_id: membroB });
       desligado = await novoLead({ contact_id: contatoA, owner_user_id: desligadoA });
     } finally {
       await pool.query("alter table crm_leads enable trigger trg_lead_so_liga_a_propria_empresa");
+      await pool.query("alter table crm_leads enable trigger zzz_ponteiros_da_mesma_empresa");
     }
 
     await pool.query(cura());

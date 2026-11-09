@@ -10,6 +10,12 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// A rodada calcula o hash da lista de exclusão com a chave da instalação, e
+// `lib/env.ts` lê o processo no carregamento do módulo.
+vi.hoisted(() => {
+  process.env.AI_CRED_AES_KEY ??= "iBc1Z2gYaAH4rEHs1dHQ2dvNQ6t4OfrdE1/Y6OSvtZY=";
+});
+
 import { PACING_DEFAULTS, type PacingKnobs } from "@/lib/agent-engine/pacing/defaults";
 import type * as Capabilities from "@/lib/channels/capabilities";
 

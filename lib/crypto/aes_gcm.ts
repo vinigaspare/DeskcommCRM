@@ -19,7 +19,7 @@
  * antigo ainda abre, para quem atualiza não perder o que já guardou, e
  * `recifrar-legados.ts` o converte na primeira passada do worker.
  */
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
 
 import { env } from "@/lib/env";
 
@@ -62,6 +62,23 @@ function getKey(): Buffer {
 function dadoAssociado(c: ContextoDoSegredo): Buffer {
   if (!c.linha) throw new Error("contexto do segredo sem linha");
   return Buffer.from(`segredo/v2|${c.proposito}|${c.organizacao ?? "-"}|${c.linha}`, "utf8");
+}
+
+const chavesDerivadas = new Map<string, Buffer>();
+
+/**
+ * Uma chave própria de um propósito, derivada da chave da instalação (HKDF-SHA256).
+ * Não cifra nada: serve a HMAC, como o hash da lista de exclusão das campanhas. A
+ * chave da instalação nunca sai daqui, e trocar o propósito dá outra chave.
+ */
+export function chaveDerivada(proposito: string): Buffer {
+  const pronta = chavesDerivadas.get(proposito);
+  if (pronta) return pronta;
+  const chave = Buffer.from(
+    hkdfSync("sha256", getKey(), Buffer.from("segredo/chave-derivada/v1", "utf8"), Buffer.from(proposito, "utf8"), 32),
+  );
+  chavesDerivadas.set(proposito, chave);
+  return chave;
 }
 
 /** O texto cifrado ainda está no formato antigo, sem amarra à linha. */

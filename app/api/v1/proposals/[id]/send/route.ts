@@ -13,6 +13,8 @@ import { decidirVersao } from "@/lib/propostas/versao";
 import { salvarPdfDaProposta } from "@/lib/propostas/storage";
 import { montarPdfDaProposta } from "@/lib/propostas/pdf-da-proposta";
 import { montarDocumentoDaProposta } from "@/lib/propostas/documento/documento-da-proposta";
+import { calcularPricingStatus } from "@/lib/propostas/precificacao";
+import { calcularTotal } from "@/lib/propostas/total";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { agendaRetornoNoCrm } from "@/lib/followup/retorno-crm";
@@ -81,8 +83,18 @@ export async function POST(_req: NextRequest, ctx: Ctx): Promise<Response> {
     return fail("validation_failed", t("A proposta não tem itens."), 422, { requestId });
   }
 
+  // O total e a pendência de preço saem dos ITENS, nunca do que está gravado na
+  // proposta. O rascunho é editado com a sessão do atendente, e as duas colunas
+  // podiam chegar ali sem passar pela conta das rotas. O envio é o que fixa o
+  // valor do documento, da proposta enviada e do negócio, então recalcula aqui,
+  // com a mesma função que a criação e a edição usam.
+  const totalDosItens = calcularTotal(itens);
+  const precoDosItens = calcularPricingStatus(itens);
+  proposta.total_cents = totalDosItens;
+  proposta.pricing_status = precoDosItens;
+
   // §5.2 — enviar com qualquer item sem preço é recusado, com a lista.
-  if (proposta.pricing_status === "missing") {
+  if (precoDosItens === "missing") {
     const semPreco = itens
       .filter((it) => (it as { preco_unitario_cents: number | null }).preco_unitario_cents === null)
       .map((it) => (it as { descricao: string }).descricao);
@@ -190,6 +202,9 @@ export async function POST(_req: NextRequest, ctx: Ctx): Promise<Response> {
   // responsabilidade exclusiva da rota de revisão — o envio nunca mais cria
   // versão: `propostaAlvo` é sempre a própria proposta.
   const propostaAlvo = proposta;
+  // O valor recalculado dos itens entra na linha junto com `enviando`: a partir
+  // daí a proposta, o PDF e o negócio dizem o mesmo número.
+  const valorDosItens = { total_cents: totalDosItens, pricing_status: precoDosItens };
 
   // ─── Entra em `enviando` e aloca numero (D3+D9) — número reservado ao
   // entrar em `enviando`, não ao confirmar entrega ───
@@ -201,12 +216,12 @@ export async function POST(_req: NextRequest, ctx: Ctx): Promise<Response> {
     // `numero is null`) nunca casaria, sempre lançando.
     numeroEAno = { numero: propostaAlvo.numero, ano: propostaAlvo.ano };
     await admin.from("crm_proposals")
-      .update({ status: "enviando", ultima_falha_envio: null })
+      .update({ status: "enviando", ultima_falha_envio: null, ...valorDosItens })
       .eq("organization_id", authz.org.orgId).eq("id", propostaAlvo.id);
   } else {
     numeroEAno = await alocarNumero(admin, { orgId: authz.org.orgId, propostaId: propostaAlvo.id });
     await admin.from("crm_proposals")
-      .update({ status: "enviando", ultima_falha_envio: null })
+      .update({ status: "enviando", ultima_falha_envio: null, ...valorDosItens })
       .eq("organization_id", authz.org.orgId).eq("id", propostaAlvo.id);
   }
 

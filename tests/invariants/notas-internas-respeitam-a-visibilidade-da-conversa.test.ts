@@ -64,9 +64,13 @@ beforeAll(() => {
     insert into public.organizations (id, slug, display_name, legal_name)
       values ('${ORG_2}', 'org-2-0478', 'outra org', 'outra org')
       on conflict (id) do nothing;
+    -- Desde a 9943 a conversa que aponta para contato e canal de outra empresa
+    -- nem nasce; ela entra como linha antiga de clone, sem os gatilhos.
+    set session_replication_role = replica;
     insert into public.conversations (id, organization_id, contact_id, channel_session_id, status)
       values ('${CONV_2}', '${ORG_2}', '${GOV_CONTACT_1}', '${GOV_SESSION}', 'open')
       on conflict (id) do nothing;
+    set session_replication_role = origin;
 
     insert into public.conversation_notes
       (id, organization_id, conversation_id, body, created_by_name) values
