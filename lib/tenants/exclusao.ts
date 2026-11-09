@@ -101,6 +101,7 @@ export class ExclusaoRecusada extends Error {
       | "state_conflict"
       | "exclusao_com_cobranca_pendente"
       | "exclusao_com_assinatura_viva"
+      | "exclusao_presa_por_referencia"
       | "provedor_indisponivel"
       | "confirmacao_divergente"
       | "motivo_curto",
@@ -170,6 +171,17 @@ const MENSAGEM_DE_PROVEDOR_INDISPONIVEL =
  */
 const MENSAGEM_DE_ASSINATURA_VIVA =
   "Esta empresa ainda tem assinatura ativa no provedor de cobrança. Cancele a assinatura antes de excluir: excluí-la agora deixaria o provedor cobrando sem ninguém aqui para cancelar.";
+
+/**
+ * A recusa de `fn_excluir_organizacao` quando uma linha que a exclusão não alcança
+ * aponta para um dado desta empresa (migration 9943): linha de outra empresa com
+ * coluna obrigatória (`organizacao_presa_por_outra_empresa`) ou qualquer 23503 da
+ * cascata (`organizacao_presa_por_referencia`). O `details` diz a tabela.
+ */
+function mensagemDeExclusaoPresa(detalhe: string | null | undefined): string {
+  const onde = detalhe?.trim() ? ` Onde: ${detalhe.trim()}.` : "";
+  return `A exclusão foi recusada e nada foi apagado: há dados fora desta empresa que apontam para ela.${onde} Corrija ou remova essas linhas e tente de novo.`;
+}
 
 /** Passo 3 — a voz é por organização, não por canal; o id veio do inventário. */
 async function desligarVoz(orgId: string, sessaoDeVoz: string | null): Promise<DesfechoExterno> {
@@ -375,7 +387,10 @@ export async function excluirOrganizacao(
   const loja = await inventariarNuvemshop(admin, entrada.orgId);
 
   // 2. O banco, numa transação.
-  let rpc: { data: unknown; error: { code?: string; message: string } | null };
+  let rpc: {
+    data: unknown;
+    error: { code?: string; message: string; details?: string | null } | null;
+  };
   try {
     rpc = await admin.rpc("fn_excluir_organizacao", {
       p_org: entrada.orgId,
@@ -396,6 +411,12 @@ export async function excluirOrganizacao(
       throw new ExclusaoRecusada("exclusao_com_cobranca_pendente", MENSAGEM_DE_COBRANCA);
     if (rpcErr.code === "PT409" && rpcErr.message === "organizacao_com_assinatura_viva")
       throw new ExclusaoRecusada("exclusao_com_assinatura_viva", MENSAGEM_DE_ASSINATURA_VIVA);
+    if (
+      rpcErr.code === "PT409" &&
+      (rpcErr.message === "organizacao_presa_por_outra_empresa" ||
+        rpcErr.message === "organizacao_presa_por_referencia")
+    )
+      throw new ExclusaoRecusada("exclusao_presa_por_referencia", mensagemDeExclusaoPresa(rpcErr.details));
     if (rpcErr.code === "PT409")
       throw new ExclusaoRecusada("state_conflict", "A organização não está mais suspensa.");
     if (rpcErr.code === "PT404")

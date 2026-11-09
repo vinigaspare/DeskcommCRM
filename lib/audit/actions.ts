@@ -1469,6 +1469,16 @@ export const AUDIT_ACTIONS = [
   // Nautilus 6.6: a ligação da IA pedida pela ficha e o horário de ligação da empresa.
   "voice.ai_call_requested",
   "settings.ligacao_ia_updated",
+
+  // Migration 9943: a linha antiga que apontava para dado de outra empresa perdeu o
+  // ponteiro anulável (uma linha por empresa, tabela e coluna, com a contagem).
+  "integrity.cross_org_reference_cleared",
+  // Migration 9943: conta do Instagram ativa sem token, gravada pela sessão antes da
+  // 9936, foi arquivada e liberou o id da conta para a dona real.
+  "instagram_channel.reservation_released",
+  // A lista de exclusão das campanhas regravou hashes antigos (SHA-256 puro) no
+  // formato com chave, a partir do telefone do contato.
+  "campaign.suppression_hashes_rekeyed",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */
