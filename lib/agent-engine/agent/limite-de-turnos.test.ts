@@ -120,3 +120,22 @@ describe("teto de turnos estourado: a conversa vai para a equipe pelo caminho do
     expect(tudo).toContain(RESUMO_DO_HANDOFF_POR_LIMITE_DE_TURNOS.slice(0, 40));
   });
 });
+
+describe("o fio: o turno real confere o teto antes de qualquer coisa, dentro da escolta", () => {
+  it("executarTurnoDoAgente chama conferirLimiteDeTurnos como primeira instrução, e só com job", async () => {
+    const { readFileSync } = await import("node:fs");
+    const ts = (await import("typescript")).default;
+    const fonte = readFileSync("lib/agent-engine/agent/inbound-turn.ts", "utf8");
+    const ast = ts.createSourceFile("inbound-turn.ts", fonte, ts.ScriptTarget.Latest, true);
+    const nucleo = ast.statements
+      .filter(ts.isFunctionDeclaration)
+      .find((f) => f.name?.text === "executarTurnoDoAgente");
+    expect(nucleo?.body, "executarTurnoDoAgente sumiu de inbound-turn.ts").toBeDefined();
+    const primeira = nucleo!.body!.statements[0]!;
+    // `if (job && job.contact_id) { await conferirLimiteDeTurnos(...) }`
+    expect(ts.isIfStatement(primeira)).toBe(true);
+    const texto = primeira.getText(ast);
+    expect(texto).toMatch(/^if \(job/);
+    expect(texto).toContain("await conferirLimiteDeTurnos(");
+  });
+});
