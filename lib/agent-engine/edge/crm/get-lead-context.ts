@@ -170,7 +170,22 @@ export type LeadContextErrorCode = 'lead_not_found' | 'crm_error' | 'crm_unavail
  * instrutiva, sem stack e sem credencial.
  */
 export type LeadContextResult =
-  | { ok: true; context: LeadContext; tokenCount: number; lgpd: LgpdInput }
+  | {
+      ok: true;
+      context: LeadContext;
+      tokenCount: number;
+      lgpd: LgpdInput;
+      /**
+       * A conversa é do chat do site e um visitante dela chegou a uma ficha que já
+       * existia, sem prova de posse (migration 9949). O contexto acima já vem
+       * cortado; o turno usa a marca para cortar o resto (memória, notas,
+       * compromissos, origem e ferramentas que leem dado do contato).
+       *
+       * Opcional: quem monta contexto à mão num teste não precisa dela, e ausente
+       * vale como "não é".
+       */
+      visitanteSemProva?: boolean;
+    }
   | { ok: false; error: { code: LeadContextErrorCode; message: string } };
 
 function teach(code: LeadContextErrorCode, message: string): LeadContextResult {
@@ -189,6 +204,11 @@ interface ContactRow {
   source: string | null;
   consent: Record<string, unknown> | null;
   is_anonymized: boolean;
+  /**
+   * O segredo mais recente de visitante do chat do site que chegou a esta ficha
+   * sem prova de posse, na conversa do turno. `null`/ausente: não há.
+   */
+  sem_prova_desde?: Date | string | null;
 }
 
 interface DecisionRow {
@@ -237,10 +257,21 @@ export async function getLeadContext(
   input: { tenantId: string; leadId: string; conversationId?: string | null; fuso: string },
   knobs: LeadContextKnobs,
 ): Promise<LeadContextResult> {
+  // O CHAT DO SITE SEM PROVA DE POSSE (migration 9949): na mesma leitura do
+  // contato, o segredo mais recente de visitante que chegou a esta ficha sem
+  // provar que é dela, na conversa do turno (a do job, ou a 1:1 mais recente,
+  // pela mesma regra do histórico abaixo). Com ele, o turno atende como a um
+  // visitante novo: nada da ficha, nada anterior ao segredo.
   const { rows: contactRows } = await db.query<ContactRow>(
-    `select name, display_name, email, phone_number, tags, is_blocked, is_personal, source, consent, is_anonymized
+    `select name, display_name, email, phone_number, tags, is_blocked, is_personal, source, consent, is_anonymized,
+            (select max(v.created_at) from site_chat_visitors v
+              where v.organization_id = $1 and v.contact_id = $2 and v.ficha_existente
+                and v.conversation_id = coalesce($3::uuid, (
+                  select c.id from conversations c
+                   where c.organization_id = $1 and c.contact_id = $2 and c.is_group = false
+                   order by c.last_message_at desc nulls last limit 1))) as sem_prova_desde
      from contacts where organization_id = $1 and id = $2`,
-    [input.tenantId, input.leadId],
+    [input.tenantId, input.leadId, input.conversationId ?? null],
   );
   const contact = contactRows[0];
   if (!contact) {
@@ -249,6 +280,7 @@ export async function getLeadContext(
       'não encontrei esse lead nesta organização — confira o lead antes de continuar; se o problema persistir, peça handoff humano.',
     );
   }
+  const semProvaDesde = contact.sem_prova_desde ?? null;
 
   // Daqui em diante tudo depende só do contato, e nada depende entre si além da
   // conversa (histórico e desfechos precisam do id dela). Cada `await` em série
@@ -285,13 +317,14 @@ export async function getLeadContext(
                from messages
                where organization_id = $1 and conversation_id = $2
                  and direction in ('inbound', 'outbound')
+                 and ($4::timestamptz is null or messages.created_at >= $4::timestamptz)
                  and exists(select 1 from conversations c where c.organization_id=$1 and c.id=$2
                    and ((messages.direction='inbound' and messages.service_revision=c.service_revision
                      and messages.demanda_id is not distinct from c.current_demanda_id)
                      or (messages.direction='outbound' and messages.sent_at >= c.service_started_at)))
                order by sent_at desc, id desc
                limit $3`,
-              [input.tenantId, conversationId, knobs.historyLimit],
+              [input.tenantId, conversationId, knobs.historyLimit, semProvaDesde],
             )
             .then((r) => r.rows.reverse())
         : Promise.resolve<HistoryRow[]>([]),
@@ -351,8 +384,15 @@ export async function getLeadContext(
     }
   };
 
-  const [{ conversationId, history, previousOutcomes }, lastHumanDecision, last_proposal] =
+  const [{ conversationId, history, previousOutcomes: desfechosLidos }, decisaoLida, propostaLida] =
     await Promise.all([conversaHistoricoEDesfechos(), ultimaDecisao(), ultimaProposta()]);
+  // Visitante sem prova: o que é da ficha (decisões da equipe, propostas,
+  // desfechos de atendimentos anteriores, nome, telefone, e-mail e etiquetas) não
+  // entra. O bloqueio e a marca de pessoal ficam: são os vetos do envio.
+  const semProva = semProvaDesde !== null;
+  const previousOutcomes = semProva ? [] : desfechosLidos;
+  const lastHumanDecision = semProva ? null : decisaoLida;
+  const last_proposal = semProva ? null : propostaLida;
 
   // LGPD: base legal derivada DIRETO do contato (fonte da verdade, mesmo banco).
   // isProspecting=false: o MVP é inbound + follow-up — ambos respondem a lead que
@@ -380,14 +420,16 @@ export async function getLeadContext(
       // acertar; as descrições das ferramentas apontam para ela.
       lead_id: input.leadId,
       contact_id: input.leadId,
-      contact: {
-        name: nomeDoContato(contact),
-        phone: contact.phone_number,
-        email: contact.email,
-        tags: contact.tags ?? [],
-        is_blocked: contact.is_blocked,
-        is_personal: contact.is_personal,
-      },
+      contact: semProva
+        ? { name: null, phone: null, email: null, tags: [], is_blocked: contact.is_blocked, is_personal: contact.is_personal }
+        : {
+            name: nomeDoContato(contact),
+            phone: contact.phone_number,
+            email: contact.email,
+            tags: contact.tags ?? [],
+            is_blocked: contact.is_blocked,
+            is_personal: contact.is_personal,
+          },
       conversation_id: conversationId,
       last_human_decision: lastHumanDecision,
       last_proposal,
@@ -396,7 +438,13 @@ export async function getLeadContext(
     knobs.maxTokens,
     input.fuso,
   );
-  return { ok: true, context, tokenCount: countPayloadTokens(JSON.stringify(context)), lgpd };
+  return {
+    ok: true,
+    context,
+    tokenCount: countPayloadTokens(JSON.stringify(context)),
+    lgpd,
+    ...(semProva ? { visitanteSemProva: true } : {}),
+  };
 }
 
 /** As colunas do CRM de que o corpo de UMA mensagem depende. */

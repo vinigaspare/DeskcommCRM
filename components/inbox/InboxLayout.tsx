@@ -14,6 +14,7 @@ import { motivoDaJanelaFechada, motivoDoContato } from "@/lib/inbox/motivo-do-en
 import { composerBloqueadoAteAssumir } from "@/lib/inbox/bloqueio-ate-assumir";
 import { JanelaFechadaAviso } from "@/components/inbox/JanelaFechadaAviso";
 import { NumeroForaDoAr } from "@/components/inbox/NumeroForaDoAr";
+import { ChatDoSiteParado } from "@/components/inbox/ChatDoSiteParado";
 import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
 import { useCloseConversation } from "@/hooks/inbox/useCloseConversation";
 import { useMarkAsRead } from "@/hooks/inbox/useMarkAsRead";
@@ -1139,6 +1140,14 @@ export function InboxLayout({
               />
             </div>
             <RetentionNotice conversationId={selectedConversation.id} />
+            <ChatDoSiteParado
+              key={`parada-do-site:${selectedConversation.id}`}
+              conversationId={selectedConversation.id}
+              provider={selectedConversation.channel_sessions?.provider ?? null}
+              // O mesmo critério da rota (`requireRole("manager")`); quem não
+              // reabre lê o motivo.
+              podeReabrir={!supportReadonly && roleAtLeast(activeOrg?.role, "manager")}
+            />
             {selectedConversation.contacts?.id && (
               <NumeroForaDoAr
                 key={`numero:${selectedConversation.id}`}

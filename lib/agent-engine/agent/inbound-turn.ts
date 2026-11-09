@@ -185,6 +185,7 @@ import {
   provideCaseUpdateInputSchema,
 } from './human-cases';
 import { buildMcpTurnTools } from '../edge/crm/mcp-tools';
+import { desligarMemoriaDaFicha } from './visitante-sem-prova';
 import { definicaoNaConexao } from '@/lib/channels/linha-do-espelho';
 import { cancelPendingCronsForLead } from '../cron/scheduler';
 import {
@@ -2707,7 +2708,7 @@ async function executarTurnoDoAgente(
   // juntos, o pico chega a 32 leituras sobre 10 conexões (default do pg, knob
   // DB_POOL_MAX). O pg enfileira e nenhuma destas leituras segura conexão, então
   // o pior caso é espera de fila no pico, não erro nem deadlock.
-  const [playbook, [skills, inboundDoJob], orgMemory, [previous, leadState]] =
+  const [playbook, [skills, inboundDoJob], orgMemory, [previousLido, leadStateLido]] =
     await Promise.all([
       (async () => {
         const prospectingContext =
@@ -2785,6 +2786,20 @@ async function executarTurnoDoAgente(
     // sumiu) — ambos re-tentam pela fila e morrem em 'dead' se persistirem.
     throw new Error(`abertura do turno falhou em get_lead_context (${openingContext.error.code})`);
   }
+  // CHAT DO SITE SEM PROVA DE POSSE (migration 9949): o visitante desta conversa
+  // chegou a uma ficha que já existia sem provar que é dela. O turno o atende como
+  // a um visitante novo: o contexto já veio cortado por `getLeadContext`, e aqui
+  // sai o resto que é da ficha (memória entre sessões, estado do funil, índice de
+  // notas, compromissos, origem) e as ferramentas que leem dado do contato. A
+  // equipe segue vendo tudo junto: nada disto mexe na Inbox.
+  const visitanteSemProva = !preview && openingContext.visitanteSemProva === true;
+  if (visitanteSemProva) {
+    runLog.info('visitante do chat do site sem prova de posse — turno sem a memória da ficha', {
+      conversation_id: input.conversationId,
+    });
+  }
+  const previous = visitanteSemProva ? null : previousLido;
+  const leadState = visitanteSemProva ? null : leadStateLido;
 
   // Seam de canal (F2-25): o envio vai SÓ pela interface ChannelAdapter — o
   // default WAHA-via-CRM envolve o sink F2-06. Instanciado por job (o pool é
@@ -3208,7 +3223,10 @@ async function executarTurnoDoAgente(
                 (preview.notes ??= []).push(note);
               },
             }
-          : {}),
+          : visitanteSemProva
+            ? // Sem prova de posse, a conversa não escreve na memória da ficha.
+              { noteSink: () => {} }
+            : {}),
       },
     );
     if (compacted !== null) {
@@ -3255,10 +3273,14 @@ async function executarTurnoDoAgente(
   const [notesIndexBlock, compromissosBlock, origemBlock, noteIdRows] = await Promise.all([
     preview
       ? (preview.notes ?? []).map((n) => n.headline + ': ' + n.body).join('\n')
-      : buildNotesIndexBlock(pool, tenantId, leadId, deps.knobs.notesIndexMaxTokens),
-    preview?.kind === 'sandbox' ? '' : buildCompromissosBlock(pool, tenantId, leadId, new Date()),
-    preview ? '' : buildOrigemBlock(pool, tenantId, leadId, new Date()),
-    preview
+      : visitanteSemProva
+        ? ''
+        : buildNotesIndexBlock(pool, tenantId, leadId, deps.knobs.notesIndexMaxTokens),
+    preview?.kind === 'sandbox' || visitanteSemProva
+      ? ''
+      : buildCompromissosBlock(pool, tenantId, leadId, new Date()),
+    preview || visitanteSemProva ? '' : buildOrigemBlock(pool, tenantId, leadId, new Date()),
+    preview || visitanteSemProva
       ? null
       : pool
           .query<{ id: string }>(
@@ -4992,7 +5014,11 @@ async function executarTurnoDoAgente(
           runLog,
           // #3333 — o MESMO coletor que o gate lê. A ponte anota o desfecho de cada escrita
           // (o `success` do audit), e `registroDoTurno()` o entrega ao `before-send`.
-          preview ? { readOnly: true, efeitos: efeitosDoTurno } : { readOnly: false, efeitos: efeitosDoTurno },
+          {
+            ...(preview ? { readOnly: true, efeitos: efeitosDoTurno } : { readOnly: false, efeitos: efeitosDoTurno }),
+            // Chat do site sem prova de posse: só as leituras sem dado do contato.
+            visitanteSemProva,
+          },
         );
         if (mcp !== null) {
           mcpCleanup = mcp.cleanup;
@@ -5075,6 +5101,11 @@ async function executarTurnoDoAgente(
         entregues,
       });
     }
+
+    // Visitante do chat do site sem prova de posse: as ferramentas da memória da
+    // ficha ficam, mas respondem que não há o que ler nem onde gravar. Tirar o nome
+    // faria o modelo chamar uma ferramenta inexistente se o prompt a citar.
+    if (visitanteSemProva) desligarMemoriaDaFicha(rawTools);
 
     // Circuit breaker de tools (F2-15): estado no closure DESTA invocação — zera
     // entre runs por construção (mesma garantia de isolamento do resto do run).
