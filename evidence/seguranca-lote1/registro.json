@@ -1,0 +1,392 @@
+{
+  "inicio": "2026-11-09T19:21:20.810Z",
+  "fim": "2026-11-09T19:22:21.567Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "passos": [
+    {
+      "nome": "preparo: a empresa A não tem agente de IA (nenhum turno de IA possível)",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "mídia: o atendente enxerga a mensagem pela REST (a recusa não é de RLS de leitura)",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "mídia: a REST com a sessão do atendente recusa trocar media_url (42501 do gatilho)",
+      "esperado": [
+        "42501",
+        true
+      ],
+      "medido": [
+        "42501",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "mídia: a REST com a sessão do atendente recusa trocar media_storage_path",
+      "esperado": [
+        "42501",
+        true
+      ],
+      "medido": [
+        "42501",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "mídia: depois das duas tentativas a mensagem segue com a mídia original",
+      "esperado": [
+        "https://exemplo.test/p44-original.jpg",
+        null
+      ],
+      "medido": [
+        "https://exemplo.test/p44-original.jpg",
+        null
+      ],
+      "ok": true
+    },
+    {
+      "nome": "mídia: a REST com a sessão do atendente recusa inserir mensagem de entrada com media_url",
+      "esperado": [
+        "42501",
+        true
+      ],
+      "medido": [
+        "42501",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "mídia: nenhuma mensagem nasceu da tentativa",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "mídia (controle): o service role troca media_url da mesma mensagem",
+      "esperado": [
+        null,
+        "https://exemplo.test/p44-pelo-servidor.jpg"
+      ],
+      "medido": [
+        null,
+        "https://exemplo.test/p44-pelo-servidor.jpg"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "waha: POST sem assinatura com a chave do chat do site responde token desconhecido",
+      "esperado": [
+        404,
+        "not_found"
+      ],
+      "medido": [
+        404,
+        "not_found"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "waha (controle): um token inventado responde igual",
+      "esperado": [
+        404,
+        "not_found"
+      ],
+      "medido": [
+        404,
+        "not_found"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "waha (controle): a mesma chave é uma chave de site válida (a rota do site pede o visitante)",
+      "esperado": 401,
+      "medido": 401,
+      "ok": true
+    },
+    {
+      "nome": "waha: nada nasceu na empresa (contatos, mensagens, arquivo de eventos)",
+      "esperado": [
+        1,
+        1,
+        0
+      ],
+      "medido": [
+        1,
+        1,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "site: o formulário com o telefone da ficha antiga abre a conversa",
+      "esperado": 201,
+      "medido": 201,
+      "ok": true
+    },
+    {
+      "nome": "site: o visitante caiu na ficha e conversa que já existiam, marcado ficha_existente",
+      "esperado": [
+        1,
+        true,
+        true,
+        true
+      ],
+      "medido": [
+        1,
+        true,
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "site (a): o GET de mensagens do visitante não traz a mensagem antiga",
+      "esperado": [
+        200,
+        0,
+        false
+      ],
+      "medido": [
+        200,
+        0,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "site (b): o visitante manda parar",
+      "esperado": 201,
+      "medido": 201,
+      "ok": true
+    },
+    {
+      "nome": "site (b): a ficha segue sem bloqueio, o negócio segue aberto e o chat do site ficou parado",
+      "esperado": [
+        false,
+        [
+          "open"
+        ],
+        true
+      ],
+      "medido": [
+        false,
+        [
+          "open"
+        ],
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "site (b): depois do parar o visitante vê só o que ele mesmo mandou",
+      "esperado": [
+        [
+          "parar"
+        ],
+        false
+      ],
+      "medido": [
+        [
+          "parar"
+        ],
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "site (c, controle): o atendente vê a faixa de chat parado e não vê o botão de reabrir",
+      "esperado": [
+        true,
+        0
+      ],
+      "medido": [
+        true,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "site (c, controle): a rota de reabrir recusa o atendente",
+      "esperado": 403,
+      "medido": 403,
+      "ok": true
+    },
+    {
+      "nome": "site (c): o gerente vê a faixa e o botão de reabrir",
+      "esperado": [
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "site (c): depois do clique a faixa some da tela",
+      "esperado": false,
+      "medido": false,
+      "ok": true
+    },
+    {
+      "nome": "site (c): parado_em voltou a nulo e há uma linha site_chat.visitor_unstopped do gerente",
+      "esperado": [
+        [
+          null
+        ],
+        1,
+        true
+      ],
+      "medido": [
+        [
+          null
+        ],
+        1,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "site (b): há uma linha site_chat.visitor_stopped",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "onboarding: o viewer chega à tela de boas-vindas",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "onboarding: a recusa aparece na tela para o viewer",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "onboarding: o banco não mudou (nome, onboarding_state, convites)",
+      "esperado": [
+        "Empresa B de prova 272f26",
+        {},
+        0
+      ],
+      "medido": [
+        "Empresa B de prova 272f26",
+        {},
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "onboarding (controle): o admin grava as boas-vindas e segue para o próximo passo",
+      "esperado": [
+        "Empresa B configurada 272f26",
+        true,
+        true
+      ],
+      "medido": [
+        "Empresa B configurada 272f26",
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "lgpd: a tela da empresa mostra aguardando o administrador da instalação, sem botão de aprovar",
+      "esperado": [
+        true,
+        0
+      ],
+      "medido": [
+        true,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "lgpd: a rota de aprovar da empresa recusa o store_redact",
+      "esperado": [
+        403,
+        "forbidden"
+      ],
+      "medido": [
+        403,
+        "forbidden"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "lgpd: o painel da plataforma avisa no topo o pedido pendente com os dias até o prazo",
+      "esperado": "visível, com contagem e dias",
+      "medido": {
+        "visivel": true,
+        "pendentesNaInstancia": 1,
+        "texto": "1 pedido de anonimizar uma empresa inteira aguarda a sua aprovação · Empresa A de prova 272f26: 15d restantes"
+      },
+      "ok": true
+    },
+    {
+      "nome": "lgpd: sem aprovação da plataforma o pedido segue received e nenhum contato da empresa foi anonimizado",
+      "esperado": [
+        "received",
+        0
+      ],
+      "medido": [
+        "received",
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "envio: nenhuma mensagem de saída nas empresas de prova",
+      "esperado": [
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0
+      ],
+      "ok": true
+    }
+  ],
+  "naoProvado": [
+    "lgpd: a aprovação pela plataforma não foi exercida (decisão do briefing: não aprovar); a execução do worker só depois da aprovação não foi medida no ar"
+  ],
+  "prints": [
+    "4a-faixa-vista-pelo-atendente.png",
+    "4b-faixa-antes-de-reabrir-gerente.png",
+    "4c-faixa-depois-de-reabrir-gerente.png",
+    "3a-onboarding-viewer-recusado.png",
+    "3b-onboarding-admin-gravou.png",
+    "5a-lgpd-tela-da-empresa.png",
+    "5b-lgpd-aviso-na-plataforma.png",
+    "5c-lgpd-pedido-na-plataforma-sem-aprovar.png"
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "mensagensDasEmpresasDeProva": {
+    "a": {
+      "total": 3,
+      "saida": 0
+    },
+    "b": {
+      "total": 0,
+      "saida": 0
+    }
+  },
+  "mensagensNaJanelaForaDaProva": 0,
+  "saidaNaJanelaForaDaProva": 0,
+  "restam": 0
+}

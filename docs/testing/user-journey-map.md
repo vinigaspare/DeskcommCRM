@@ -4365,3 +4365,30 @@ Capturas:
 - `evidence/seguranca-residuos/4b-fontes-vista-pela-dona.png`
 - `evidence/seguranca-residuos/5a-descadastro-aberto.png`
 - `evidence/seguranca-residuos/5b-descadastro-confirmado.png`
+
+## Lote 1 da triagem de segurança, provado no ar `[P1]` (2026-11-09, fork)
+
+O PR #36 do fork (migrations 9947 a 9949) subiu no crm-teste com a imagem `93a2451`, trazida do GHCR. As migrations foram aplicadas antes da troca de imagem, com backup do schema: as contagens de mensagens, contatos e empresas não mudaram. Depois do deploy, `/` respondeu 200, `/app` 307 e `/api/v1/health` 200.
+
+A prova (`evidence/seguranca-lote1/prova-lote1.mjs`) usou duas empresas temporárias com dados fictícios, contas `@exemplo.test` e uma conta de administrador da plataforma temporária, todas apagadas no fim. Terminou com 33 medições e nenhuma falha, sem erro de JS, sem resposta 5xx e sem mensagem de saída. Nenhuma sessão do WAHA foi criada e o WAHA não foi chamado. Registro em `evidence/seguranca-lote1/registro.json`.
+
+- Mídia: pela sessão de um atendente, trocar o endereço ou o arquivo guardado da mídia de uma mensagem é recusado, e gravar mensagem de entrada com mídia também. O servidor troca normalmente (controle).
+- Entrada do WhatsApp: a chave pública do chat do site no endereço de entrada do WAHA responde como token inexistente, e nada é gravado.
+- Configuração inicial: o viewer de uma empresa ainda não configurada é recusado ao gravar as boas-vindas e nada muda no banco. O admin da mesma empresa grava e segue (controle).
+- Chat do site: quem informa o telefone de uma ficha que já existia não vê a mensagem antiga. O "parar" dele não bloqueia a ficha nem fecha o negócio, e para só o chat do site. Na Inbox, o atendente vê o aviso sem o botão e recebe 403 na rota; o gerente reabre pelo botão, e a reabertura fica na auditoria.
+- Anonimizar a empresa inteira: a empresa vê o pedido como aguardando o administrador da instalação, sem botão e com 403 na rota dela. Na administração da plataforma, o aviso no topo de `/admin/lgpd` mostra o pedido com os dias até o prazo. O pedido não foi aprovado, e nenhum contato foi tocado.
+
+Sem prova no ar: a execução depois da aprovação da plataforma, porque aprovar anonimizaria a empresa de prova. A trava do worker está coberta pelos testes do PR #36, com sabotagem.
+
+Achado de interface, sem conserto ainda: a recusa no passo de boas-vindas aparece como o código cru `forbidden_role` em vez da frase que o servidor já tem para isso.
+
+Capturas:
+
+- `evidence/seguranca-lote1/3a-onboarding-viewer-recusado.png`
+- `evidence/seguranca-lote1/3b-onboarding-admin-gravou.png`
+- `evidence/seguranca-lote1/4a-faixa-vista-pelo-atendente.png`
+- `evidence/seguranca-lote1/4b-faixa-antes-de-reabrir-gerente.png`
+- `evidence/seguranca-lote1/4c-faixa-depois-de-reabrir-gerente.png`
+- `evidence/seguranca-lote1/5a-lgpd-tela-da-empresa.png`
+- `evidence/seguranca-lote1/5b-lgpd-aviso-na-plataforma.png`
+- `evidence/seguranca-lote1/5c-lgpd-pedido-na-plataforma-sem-aprovar.png`
