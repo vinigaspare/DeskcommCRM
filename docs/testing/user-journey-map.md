@@ -4339,3 +4339,29 @@ Capturas:
 - `evidence/seguranca-sobras/4-integracao-de-dados.png`
 
 Sem prova no ar: a recifragem dos segredos antigos. O worker a roda três horas depois de subir, e esta sessão não esperou. No crm-teste havia, antes do deploy, uma credencial de IA e três segredos da instalação no formato antigo. A passada está coberta por `tests/invariants/segredos-recifrados-na-linha.test.ts`.
+
+A recifragem rodou no ar depois, em 2026-11-09 às 04:14 UTC, três horas depois do worker subir: 4 segredos recifrados, nenhum que não abriu e nenhum que mudou no meio. Cada um abriu de novo com o contexto da própria linha.
+
+## Resíduos da auditoria de segurança, provados no ar `[P1]` (2026-11-09, fork)
+
+O PR #34 do fork (migrations 9942 a 9946) subiu no crm-teste com a imagem `6d56bed`, trazida do GHCR. As cinco migrations foram aplicadas antes da troca de imagem, com backup do schema: as contagens de mensagens, contatos e empresas não mudaram, as tabelas que davam TRUNCATE à sessão foram de 71 para 0, e 121 tabelas ganharam a conferência de ponteiros entre empresas. Nenhuma linha antiga apontava para outra empresa. Depois do deploy, `/` respondeu 200, `/app` 307 e `/api/v1/health` 200.
+
+A prova (`evidence/seguranca-residuos/prova-residuos.mjs`) usou contas `@exemplo.test` e uma empresa temporária com dados fictícios, e terminou com 19 medições e nenhuma falha, sem erro de JS, sem resposta 5xx, sem mensagem criada e sem conta sobrando. Registro em `evidence/seguranca-residuos/registro.json`.
+
+- Agência: a conta nova que entra por convite da pessoa da agência gera a linha `agencia.conta_adicionada` na auditoria e um aviso na Central da dona. Pela tela, a dona vê em `/app/ai/inbox` o nome e o papel de quem entrou, sem o e-mail.
+- Revogado: o aceite de convite da agência sobre um vínculo revogado é recusado (`agencia_nao_reativa_vinculo_revogado`). A pessoa da agência tentando reativar pela Equipe recebe 403 e a linha segue revogada. A dona, na mesma rota, reativa (controle).
+- Fontes de captação: o atendente lê 0 linhas de `webhook_sources` pela REST, recebe 403 na rota e, em `/app/webhooks?aba=receber`, é redirecionado sem ver nome nem endereço. A dona vê a fonte (controle).
+- Descadastro de e-mail: o link assinado abre a confirmação, e depois do clique a lista tem uma linha com hash `h1:`, diferente do SHA-256 puro do endereço, que aparece mascarado.
+- TRUNCATE: no banco do crm-teste, nenhuma tabela de `public` dá TRUNCATE a `anon` nem a `authenticated`.
+
+Sem prova no ar: o valor do item de comanda recalculado pelo servidor. O módulo financeiro não está instalado no crm-teste, e instalá-lo vale para a instalação inteira. A regra está coberta por `tests/invariants/residuos-comandas.test.ts`, com sabotagem.
+
+Capturas:
+
+- `evidence/seguranca-residuos/1-central-da-dona.png`
+- `evidence/seguranca-residuos/2-equipe-vista-pela-agencia.png`
+- `evidence/seguranca-residuos/2b-equipe-vista-pela-dona-depois.png`
+- `evidence/seguranca-residuos/4a-fontes-vista-pelo-atendente.png`
+- `evidence/seguranca-residuos/4b-fontes-vista-pela-dona.png`
+- `evidence/seguranca-residuos/5a-descadastro-aberto.png`
+- `evidence/seguranca-residuos/5b-descadastro-confirmado.png`
