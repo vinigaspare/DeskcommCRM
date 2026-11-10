@@ -4392,3 +4392,43 @@ Capturas:
 - `evidence/seguranca-lote1/5a-lgpd-tela-da-empresa.png`
 - `evidence/seguranca-lote1/5b-lgpd-aviso-na-plataforma.png`
 - `evidence/seguranca-lote1/5c-lgpd-pedido-na-plataforma-sem-aprovar.png`
+
+## Lote 2 da triagem de segurança, provado no ar `[P1]` (2026-11-10, fork)
+
+O PR #38 do fork (migrations 9951 a 9953) subiu no crm-teste com a imagem `afe9d28`, trazida do GHCR. As migrations foram aplicadas antes da troca de imagem, com backup do schema, e as contagens de mensagens, contatos, conversas, orçamentos de IA e empresas não mudaram. Depois do deploy, `/` respondeu 200, `/app` 307 e `/api/v1/health` 200, e a instalação ficou com cadastro só por convite.
+
+A prova (`evidence/seguranca-lote2/prova-lote2.mjs`) usou empresas temporárias com dados fictícios e contas `@exemplo.test` com senha aleatória, todas apagadas no fim. A IA ficou desligada e as empresas de prova não tinham canal de WhatsApp. Foram duas rodadas: a primeira parou no e-mail por erro de montagem do script, e a segunda refez o que faltava. Ao todo, 60 medições ok, nenhuma resposta 5xx e nenhuma mensagem de saída no banco inteiro (447 no começo e 447 no fim). Registros em `evidence/seguranca-lote2/registro-rodada1.json` e `registro.json`.
+
+- Captação: corpo de 300 KB responde 413, com ou sem tamanho declarado, e nada nasce além do rastro da recusa. Sem assinatura, o envio que tenta conceder consentimento não muda o contato que tinha recusado, e o envio com recusa é aplicado. Assinado, concede (controle). O 61º envio do mesmo remetente no minuto responde 429, mesmo trocando o `X-Forwarded-For` a cada pedido.
+- Login: depois de 5 senhas erradas, a senha certa é recusada com "Muitas tentativas". Outra conta entra normalmente da mesma máquina (controle).
+- Código de recuperação: numa conta com segundo fator e códigos, a 6ª tentativa errada da mesma origem é recusada pelo teto, e cada falha está na auditoria (`auth.recovery_code_failed`, e-mail só em hash).
+- Chat do site: o teto por origem vale pelo salto que o proxy escreveu, e não pelo cabeçalho que o visitante manda. O teto do canal recusa a 61ª abertura no minuto. Como a prova só tinha uma origem, as 59 aberturas de outros visitantes foram simuladas no Redis, numa chave só do canal de prova.
+- E-mail parado: pela REST, o atendente não consegue mudar a marca da conversa. Na Inbox, ele vê a faixa sem o botão e recebe 403 na rota. O gerente reabre pelo botão, e a reabertura fica na auditoria.
+- Teto de turnos de IA: em Custos de IA o admin vê 60, salva 45 e o banco guarda 45. Fora de 1 a 10000, o Salvar fica desligado e a rota responde 422. O atendente cai em 403.
+- Duração da ligação: na aba Voz de um agente desligado, o admin vê 15 e salva 20.
+- Proposta de memória: pelo MCP da instalação, `crm_save_org_memory` cria uma proposta pendente e nenhuma entrada ativa. Na aba Propostas, o admin aprova e a entrada aparece ativa em `/app/ai/memory`.
+- Cadastro: o visitante de `/signup` lê que a instalação só aceita convite e não vê formulário.
+
+Sem prova no ar: o acerto do código de recuperação (remover o fator, encerrar as sessões e avisar por e-mail), a troca de senha, o banco externo, e-mail com SPF, DKIM e DMARC reais, e transcrição e voz reais (cota paga).
+
+Achados fora do lote, sem conserto ainda: a tela de login segue mostrando "Criar conta" com o cadastro só por convite (o link leva à recusa); `/app/ai/memory` deu um erro React #418 de hidratação ao abrir com o admin, sem impedir nada.
+
+Capturas:
+
+- `evidence/seguranca-lote2/2a-login-bloqueado-com-a-senha-certa.png`
+- `evidence/seguranca-lote2/2b-login-controle-outra-conta-entra.png`
+- `evidence/seguranca-lote2/3a-recuperacao-codigo-errado.png`
+- `evidence/seguranca-lote2/3b-recuperacao-teto-na-sexta.png`
+- `evidence/seguranca-lote2/5a-email-parado-visto-pelo-atendente.png`
+- `evidence/seguranca-lote2/5b-email-parado-gerente-antes.png`
+- `evidence/seguranca-lote2/5c-email-parado-gerente-depois.png`
+- `evidence/seguranca-lote2/6a-teto-de-turnos-60.png`
+- `evidence/seguranca-lote2/6b-teto-de-turnos-45-salvo.png`
+- `evidence/seguranca-lote2/6c-teto-de-turnos-fora-do-intervalo.png`
+- `evidence/seguranca-lote2/6d-teto-de-turnos-atendente-sem-acesso.png`
+- `evidence/seguranca-lote2/7a-duracao-da-ligacao-15.png`
+- `evidence/seguranca-lote2/7b-duracao-da-ligacao-20-salva.png`
+- `evidence/seguranca-lote2/8a-proposta-de-memoria-pendente.png`
+- `evidence/seguranca-lote2/8b-proposta-de-memoria-aplicada.png`
+- `evidence/seguranca-lote2/8c-memoria-ativa-na-tela.png`
+- `evidence/seguranca-lote2/9-cadastro-visto-pelo-visitante.png`
