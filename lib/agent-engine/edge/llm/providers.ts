@@ -299,6 +299,14 @@ export function createDefaultRegistry(opts?: {
   const esforcoOpenAI =
     opts?.openaiReasoningEffort !== undefined ? opts.openaiReasoningEffort : esforcoDeRaciocinioOpenAI();
   const contain = (endpoint: string): typeof fetch => fetchDoProvedor(endpoint, extra);
+  // O endereço que chega pelo terceiro parâmetro foi escolhido por uma EMPRESA
+  // no painel de provedores (`ai_purpose_bindings.base_url`, ou a credencial do
+  // provedor personalizado). Ele passa pela mesma régua de destino de
+  // organização do provedor personalizado: nada de rede interna do servidor, e
+  // redirect não é seguido. Sem endereço próprio, o endpoint é o canônico (ou o
+  // da instalação, pela variável de ambiente) e não há o que julgar.
+  const containEscolhido = (endpoint: string, baseUrl: string | undefined): typeof fetch =>
+    baseUrl ? fetchParaDestinoDaOrganizacao(contain(endpoint)) : contain(endpoint);
   return {
     anthropic: (apiKey, modelId) =>
       createAnthropic({ apiKey, fetch: contain(ANTHROPIC_ENDPOINT) })(modelId),
@@ -347,7 +355,7 @@ export function createDefaultRegistry(opts?: {
         apiKey,
         baseURL: endpoint,
         headers: cabecalhosDeAtribuicaoOpenRouter(),
-        fetch: contain(endpoint),
+        fetch: containEscolhido(endpoint, baseUrl),
       });
       // Chat Completions, NÃO Responses: a OpenRouter fala a API da OpenAI
       // (chat/completions). O `createOpenAI()(modelId)` desta versão do SDK usa
@@ -367,7 +375,7 @@ export function createDefaultRegistry(opts?: {
      */
     deepseek: (apiKey, modelId, baseUrl) => {
       const endpoint = baseUrl ?? DEEPSEEK_ENDPOINT;
-      const contido = contain(endpoint);
+      const contido = containEscolhido(endpoint, baseUrl);
       const fetchFinal =
         opts?.deepseekThinking === 'disabled' ? comRaciocinioDesligado(contido) : contido;
       return createOpenAI({ apiKey, baseURL: endpoint, fetch: fetchFinal })(modelId);
@@ -380,7 +388,7 @@ export function createDefaultRegistry(opts?: {
      */
     requesty: (apiKey, modelId, baseUrl) => {
       const endpoint = baseUrl ?? REQUESTY_ENDPOINT;
-      return createOpenAI({ apiKey, baseURL: endpoint, fetch: contain(endpoint) }).chat(modelId);
+      return createOpenAI({ apiKey, baseURL: endpoint, fetch: containEscolhido(endpoint, baseUrl) }).chat(modelId);
     },
     /**
      * Provedor personalizado (#1642): o endpoint É DO OPERADOR e vem na
