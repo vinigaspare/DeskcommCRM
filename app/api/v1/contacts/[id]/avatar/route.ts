@@ -40,6 +40,8 @@ import { fail } from "@/lib/api/wrappers";
 import { loadAuthUser } from "@/lib/auth/server";
 import { orgAtivaDaApi } from "@/lib/auth/require-role";
 import { extractBearer } from "@/lib/mcp/auth";
+import { logger } from "@/lib/logger";
+import { isMediaPathInOrganization } from "@/lib/messaging/media/upload-validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -122,6 +124,19 @@ export async function GET(
   if (!row?.avatar_storage_path || row.is_anonymized) {
     // 404 e não erro: "sem foto" é o estado normal da maioria dos contatos, e o
     // <AvatarFallback> das iniciais assume sozinho.
+    return new Response(null, { status: 404 });
+  }
+
+  // O filtro de organização prova que a LINHA é desta organização, não que o
+  // objeto apontado por ela seja: o admin ignora a RLS do Storage. Foto de
+  // fora da pasta da organização é tratada como "sem foto".
+  if (!isMediaPathInOrganization(row.avatar_storage_path, orgId)) {
+    logger.warn("contacts.avatar: foto fora da pasta da empresa, não assinada", {
+      request_id: requestId,
+      organization_id: orgId,
+      contact_id: id,
+      motivo: "media_path_outside_organization",
+    });
     return new Response(null, { status: 404 });
   }
 

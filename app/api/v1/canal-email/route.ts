@@ -18,7 +18,13 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { CHANNEL_PROVIDER_EMAIL } from "@/lib/channels/capabilities";
 import { fecharAvisoDePausaDoCanalArquivado } from "@/lib/channels/central-de-pausa";
-import { conexaoSchema, lerConfigDaCaixa, MODELOS_DE_CAIXA, testarCaixa } from "@/lib/channels/email/caixa";
+import {
+  conexaoSchema,
+  fraseDaRecusaDosServidores,
+  lerConfigDaCaixa,
+  MODELOS_DE_CAIXA,
+  testarCaixa,
+} from "@/lib/channels/email/caixa";
 import { lerLimiteEstourado } from "@/lib/cobranca/limites";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -70,10 +76,22 @@ export async function POST(req: NextRequest): Promise<Response> {
   const t = (texto: string) => traduzir(texto, authz.user.idioma);
 
   const parsed = conexaoSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return fail("validation_failed", t("Dados inválidos."), 422, { requestId });
+  if (!parsed.success) {
+    const porta = parsed.error.issues.find((i) => i.path[0] === "imapPort" || i.path[0] === "smtpPort");
+    if (porta) {
+      const codigo = porta.path[0] === "imapPort" ? "porta_imap_fora_das_usuais" : "porta_smtp_fora_das_usuais";
+      return fail("validation_failed", t(fraseDaRecusaDosServidores(codigo)), 422, { requestId });
+    }
+    return fail("validation_failed", t("Dados inválidos."), 422, { requestId });
+  }
   const d = parsed.data;
 
   const teste = await testarCaixa(d);
+  if (!teste.ok && teste.etapa === "servidor") {
+    // Recusado ANTES de abrir conexão: a frase diz o que trocar, e nada do
+    // servidor escolhido volta na resposta.
+    return fail("email_servidor_recusado", t(teste.erro), 422, { requestId });
+  }
   if (!teste.ok) {
     return fail(
       teste.etapa === "imap" ? "email_imap_failed" : "email_smtp_failed",

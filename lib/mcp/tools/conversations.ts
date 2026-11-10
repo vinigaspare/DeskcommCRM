@@ -19,7 +19,9 @@ import {
   JANELA_MAXIMA_HORAS,
   TEXTO_MAXIMO,
 } from "@/lib/inbox/rascunho-sugerido";
+import { logger } from "@/lib/logger";
 import { VALIDADE_DO_LINK_DE_MIDIA_S } from "@/lib/messaging/media/link-temporario";
+import { isMediaPathInOrganization } from "@/lib/messaging/media/upload-validation";
 import { getQueuePositions } from "@/lib/routing/queue";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveUserNames } from "./_users";
@@ -290,10 +292,14 @@ const expirou = (m: MensagemComMidia) =>
  * `comLink`, gera o link temporário do arquivo guardado. Nunca lança: falha ao
  * assinar vira `pending` (a conversa continua legível). Só toca no storage se
  * houver link a assinar.
+ *
+ * O cliente admin ignora a RLS do Storage: a linha é da organização, mas o
+ * objeto que ela aponta só é assinado se morar na pasta dela. Caminho de fora
+ * sai `pending`, sem link, e vai para o log.
  */
 export async function resolverMidiasDoHistorico(
   messages: ReadonlyArray<MensagemComMidia>,
-  { comLink = true }: { comLink?: boolean } = {},
+  { organizationId, comLink = true }: { organizationId: string; comLink?: boolean },
 ): Promise<Map<string, MediaDoHistorico>> {
   const out = new Map<string, MediaDoHistorico>();
   const comMidia = messages.filter((m) => m.media_storage_path || m.media_url || expirou(m));
@@ -303,7 +309,14 @@ export async function resolverMidiasDoHistorico(
   for (const m of comMidia) {
     if (expirou(m)) out.set(m.id, { status: "expired", signedUrl: null });
     else if (!m.media_storage_path) out.set(m.id, { status: "pending", signedUrl: null });
-    else if (!comLink) out.set(m.id, { status: "ready", signedUrl: null });
+    else if (!isMediaPathInOrganization(m.media_storage_path, organizationId)) {
+      logger.warn("mcp.historico: mídia fora da pasta da empresa, link não assinado", {
+        organization_id: organizationId,
+        message_id: m.id,
+        motivo: "media_path_outside_organization",
+      });
+      out.set(m.id, { status: "pending", signedUrl: null });
+    } else if (!comLink) out.set(m.id, { status: "ready", signedUrl: null });
     else aAssinar.push({ id: m.id, caminho: m.media_storage_path });
   }
   if (aAssinar.length === 0) return out;
@@ -411,7 +424,10 @@ export const crmGetConversationHistory: McpToolDefinition<typeof historyInputSha
     // por 1h para foto ou áudio de cliente, iria para o provedor de IA e para os
     // registros da rodada, e o agente não tem como abri-lo. Tipo e estado ficam.
     // Pela API (sem contato do turno) o link sai normalmente.
-    const media = await resolverMidiasDoHistorico(result.messages, { comLink: !ctx.contatoDoTurno });
+    const media = await resolverMidiasDoHistorico(result.messages, {
+      organizationId: ctx.organizationId,
+      comLink: !ctx.contatoDoTurno,
+    });
     return {
       messages: result.messages.map((m) => ({
         id: m.id,

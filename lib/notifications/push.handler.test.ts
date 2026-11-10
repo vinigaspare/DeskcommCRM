@@ -185,6 +185,80 @@ describe("webPushInboundHandler", () => {
       expect(enviarPushAQuemVeAConversaMock).not.toHaveBeenCalled();
     });
   });
+  describe("ícone do aviso: a foto do contato só se morar na pasta da organização", () => {
+    const ORG = "fb000000-0000-4000-8000-0000000000a1";
+    const OUTRA = "fb000000-0000-4000-8000-0000000000a2";
+    let assinados: string[] = [];
+
+    function adminComContato(caminho: string) {
+      const consulta = {
+        select: () => consulta,
+        eq: () => consulta,
+        maybeSingle: async () => ({
+          data: { name: "Ana", avatar_storage_path: caminho, is_anonymized: false, is_personal: false },
+          error: null,
+        }),
+      };
+      return {
+        from: () => consulta,
+        storage: {
+          from: () => ({
+            createSignedUrl: async (path: string) => {
+              assinados.push(path);
+              return { data: { signedUrl: `https://storage.test/${path}` }, error: null };
+            },
+          }),
+        },
+      };
+    }
+
+    function linha() {
+      return {
+        id: "e-icone",
+        organization_id: ORG,
+        event_type: "message.received",
+        entity_kind: "message",
+        entity_id: "m-icone",
+        payload: { conversation_id: "conv-1", contact_id: "contato-1", body_preview: "oi", type: "text" },
+        metadata: {},
+        consumed_by: [],
+        attempts: 0,
+      };
+    }
+
+    beforeEach(() => {
+      state.vapidPronto = true;
+      assinados = [];
+    });
+
+    it("foto apontando para a pasta de outra organização: sem ícone e nada assinado", async () => {
+      createAdminClientMock.mockReturnValue(adminComContato(`${OUTRA}/avatars/contato-1.jpg`));
+      try {
+        const result = await webPushInboundHandler.handle(linha());
+        expect(result.status).toBe("ok");
+        expect(assinados).toEqual([]);
+        const payload = enviarPushAQuemVeAConversaMock.mock.calls[0]![2];
+        expect(payload.icon).toBeUndefined();
+      } finally {
+        createAdminClientMock.mockReset();
+        createAdminClientMock.mockImplementation(() => ({ from: fromMock }) as unknown);
+      }
+    });
+
+    it("controle: foto da pasta da própria organização vira ícone", async () => {
+      createAdminClientMock.mockReturnValue(adminComContato(`${ORG}/avatars/contato-1.jpg`));
+      try {
+        await webPushInboundHandler.handle(linha());
+        expect(assinados).toEqual([`${ORG}/avatars/contato-1.jpg`]);
+        const payload = enviarPushAQuemVeAConversaMock.mock.calls[0]![2];
+        expect(payload.icon).toBe(`https://storage.test/${ORG}/avatars/contato-1.jpg`);
+      } finally {
+        createAdminClientMock.mockReset();
+        createAdminClientMock.mockImplementation(() => ({ from: fromMock }) as unknown);
+      }
+    });
+  });
+
   describe("mensagem recebida (message.received) — responsável + admins, ou todos", () => {
     // Sem `contact_id` o handler não busca nome/avatar: o foco aqui é o destino.
     function inboundRow(payload: Record<string, unknown> = {}) {

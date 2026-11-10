@@ -8,11 +8,21 @@
  * `platform_config` e o administrador da plataforma grava pela tela.
  *
  * O `state` do login carrega a empresa e a pessoa ASSINADOS: o retorno do
- * Instagram chega sem o cookie da sessão quando o endereço público não é o do
- * app (o desvio `/local/` do teste, por exemplo), e é pela assinatura que a
- * rota sabe para quem gravar.
+ * Instagram chega sem o cookie da sessão (SameSite estrito), e é pela
+ * assinatura que a rota sabe para quem gravar.
+ *
+ * A assinatura prova a origem do `state`, não quem o trouxe de volta. Por isso
+ * o login começa gravando no navegador um cookie de vínculo (o de
+ * `lib/agenda/google/vinculo.ts`, assinado sobre o nonce) no caminho do
+ * retorno, e o retorno só aceita o `state` que volta para o mesmo navegador. O
+ * nonce é queimado no uso. Consequência: o login precisa começar no MESMO
+ * endereço em que o retorno chega. Com `INSTAGRAM_URL_PUBLICA` apontando para
+ * outro endereço (o desvio `/local/` do teste), a pessoa abre o app por esse
+ * endereço para conectar.
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+
+import { assinarVinculo } from "@/lib/agenda/google/vinculo";
 
 import { env } from "@/lib/env";
 import { valorDaInstalacao } from "@/lib/instalacao/config";
@@ -86,14 +96,18 @@ export interface EstadoDoLogin {
   usuario: string;
   /** Para onde a pessoa volta no fim (a tela de Instagram do app de onde saiu). */
   volta: string;
+  /** A sessão de login de quem iniciou (`session_id` do token), para a régua de suporte. */
+  sessao?: string;
   exp: number;
+  /** O nonce: casa com o cookie de vínculo e é queimado no retorno. */
+  n: string;
 }
 
-export function assinarEstado(dados: Omit<EstadoDoLogin, "exp">, agora = Date.now()): string {
-  const carga: EstadoDoLogin & { n: string } = {
+export function assinarEstado(dados: Omit<EstadoDoLogin, "exp" | "n">, agora = Date.now()): string {
+  const carga: EstadoDoLogin = {
     ...dados,
     exp: agora + VALIDADE_DO_ESTADO_MS,
-    n: randomBytes(8).toString("hex"),
+    n: randomBytes(16).toString("hex"),
   };
   const corpo = Buffer.from(JSON.stringify(carga), "utf8").toString("base64url");
   return `${corpo}.${hmac(PREFIXO_DO_ESTADO, corpo).toString("base64url")}`;
@@ -109,10 +123,36 @@ export function lerEstado(estado: string, agora = Date.now()): EstadoDoLogin | n
     const d = JSON.parse(Buffer.from(corpo, "base64url").toString("utf8")) as Partial<EstadoDoLogin>;
     if (typeof d.org !== "string" || typeof d.usuario !== "string" || typeof d.volta !== "string") return null;
     if (typeof d.exp !== "number" || d.exp < agora) return null;
-    return { org: d.org, usuario: d.usuario, volta: d.volta, exp: d.exp };
+    if (typeof d.n !== "string" || d.n.length < 16) return null;
+    return {
+      org: d.org,
+      usuario: d.usuario,
+      volta: d.volta,
+      exp: d.exp,
+      n: d.n,
+      ...(typeof d.sessao === "string" ? { sessao: d.sessao } : {}),
+    };
   } catch {
     return null;
   }
+}
+
+/** O valor do cookie de vínculo para o nonce deste `state`. */
+export function vinculoDoLogin(n: string): string {
+  return assinarVinculo(n, segredoInterno());
+}
+
+/** O caminho em que o retorno chega, como o navegador o vê: o cookie de vínculo só viaja para ele. */
+export async function caminhoDoRetorno(): Promise<string> {
+  return new URL(await urlDoRetorno()).pathname;
+}
+
+/** O prazo do cookie de vínculo, em segundos: o mesmo do `state`. */
+export const VALIDADE_DO_VINCULO_DO_LOGIN_S = VALIDADE_DO_ESTADO_MS / 1000;
+
+/** A chave do nonce na tabela de nonces queimados, separada dos outros fluxos. */
+export function chaveDoNonceDoLogin(n: string): string {
+  return `instagram-login:${n}`;
 }
 
 /**

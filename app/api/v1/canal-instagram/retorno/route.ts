@@ -1,9 +1,10 @@
 /**
  * GET /api/v1/canal-instagram/retorno — a volta do login do Instagram (Nautilus).
  *
- * Pública: quem chega é o navegador vindo do Instagram, e pode chegar sem o
- * cookie da sessão (o endereço público do teste local não é o do app). Por isso
- * a empresa e a pessoa vêm do `state` ASSINADO, nunca da URL solta.
+ * Pública: quem chega é o navegador vindo do Instagram, sem o cookie da sessão.
+ * Por isso a empresa e a pessoa vêm do `state` ASSINADO, nunca da URL solta. E
+ * o `state` só vale no navegador que iniciou (cookie de vínculo gravado pelo
+ * `conectar`) e uma vez só (o nonce é queimado antes da troca do código).
  *
  * Troca o código por token, estende para 60 dias, lê a conta e grava a sessão
  * com o token cifrado. Uma conta fica ligada a uma empresa só: se já está em
@@ -16,7 +17,9 @@ import { metadataInicialDoCanal } from "@/lib/ai/elegibilidade/pre-go-live";
 import { audit } from "@/lib/audit";
 import { CHANNEL_PROVIDER_INSTAGRAM } from "@/lib/channels/capabilities";
 import { assinarConta, lerConta, tokenDeLongaDuracao, trocarCodigo } from "@/lib/channels/instagram/api";
-import { appDoInstagram, lerEstado, urlDoRetorno } from "@/lib/channels/instagram/app";
+import { appDoInstagram, chaveDoNonceDoLogin, lerEstado, urlDoRetorno } from "@/lib/channels/instagram/app";
+import { NOME_DO_VINCULO, vinculoConfere } from "@/lib/agenda/google/vinculo";
+import { supportCallbackWriteAllowed } from "@/lib/impersonate/support";
 import { lerMetadataDoInstagram, type MetadataDoInstagram } from "@/lib/channels/instagram/conta";
 import { lerLimiteEstourado } from "@/lib/cobranca/limites";
 import { env } from "@/lib/env";
@@ -51,13 +54,33 @@ export async function GET(req: NextRequest): Promise<Response> {
   const p = req.nextUrl.searchParams;
   const estado = lerEstado(p.get("state") ?? "");
   if (!estado) return NextResponse.redirect(destino(null, "erro", "estado_invalido"));
+  // O navegador que volta é o que saiu. Antes da queima do nonce: queimar
+  // primeiro daria a quem tem um `state` alheio como derrubar a volta legítima.
+  if (!vinculoConfere(req.cookies.get(NOME_DO_VINCULO)?.value, estado.n, env.INTERNAL_SECRET)) {
+    logger.warn("[canal-instagram/retorno] vínculo do navegador não confere", { org: estado.org });
+    return NextResponse.redirect(destino(estado.volta, "erro", "navegador_diferente"));
+  }
   if (p.get("error")) return NextResponse.redirect(destino(estado.volta, "cancelado"));
   const codigo = (p.get("code") ?? "").replace(/#_$/, "");
   if (!codigo) return NextResponse.redirect(destino(estado.volta, "erro", "sem_codigo"));
   const app = await appDoInstagram();
   if (!app) return NextResponse.redirect(destino(estado.volta, "erro", "app_nao_configurado"));
+  if (!(await supportCallbackWriteAllowed(estado.org, estado.usuario, estado.sessao))) {
+    return NextResponse.redirect(destino(estado.volta, "erro", "estado_invalido"));
+  }
 
   const admin = createAdminClient();
+
+  // O retorno vale UMA vez: o nonce é queimado antes da troca do código, na
+  // mesma tabela dos retornos do Google e da Nuvemshop. Qualquer erro recusa.
+  const { error: erroDoNonce } = await admin.from("calendar_oauth_nonces").insert({
+    nonce: chaveDoNonceDoLogin(estado.n),
+    organization_id: estado.org,
+    user_id: estado.usuario,
+    expira_em: new Date(estado.exp).toISOString(),
+  });
+  if (erroDoNonce) return NextResponse.redirect(destino(estado.volta, "erro", "estado_invalido"));
+
   try {
     const curto = await trocarCodigo(app, await urlDoRetorno(), codigo);
     const longo = await tokenDeLongaDuracao(app.appSecret, curto.token);

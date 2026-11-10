@@ -5,7 +5,8 @@
  * etapa, agente, grupo); credencial, número ou base de conhecimento da origem
  * viajando no agente; agente ou automação nascendo ligados; responsável e
  * calendário da origem no tipo de agenda; mídia de outro armazenamento na
- * resposta; macro que transfere para uma pessoa da origem.
+ * resposta; macro que transfere para uma pessoa da origem; destino e segredo
+ * de webhook da origem viajando na automação.
  */
 import { describe, expect, it } from "vitest";
 
@@ -20,6 +21,7 @@ import {
   prepararResposta,
   prepararTipoDeAgenda,
   prepararVersaoDoAgente,
+  temAcaoDeWebhook,
   trocarIds,
 } from "./copiar-modelo";
 
@@ -170,6 +172,48 @@ describe("automação", () => {
       mapa,
     );
     expect(a).toMatchObject({ is_active: false, organization_id: DESTINO, actions: [{ agent_id: NOVO_AGENTE }], created_by_user_id: AUTOR });
+  });
+});
+
+describe("automação com webhook", () => {
+  const webhook = (extra: Record<string, unknown> = {}) => ({
+    type: "call_webhook",
+    config: { url: "https://origem.example.test/gancho", secret_enc: "cifrado-da-origem", secret: "aberto-da-origem", include_owner: true, ...extra },
+  });
+
+  it("a ação de webhook chega sem endereço nem segredo, no topo, dentro do ai_decide e nos caminhos do se", () => {
+    const a = prepararAutomacao(
+      {
+        name: "Avisar o ERP",
+        trigger_event: "lead.created",
+        conditions: [],
+        actions: [
+          webhook(),
+          {
+            type: "ai_decide",
+            config: { custo_de_token: true, instrucao: "x", opcoes: [{ id: "a", rotulo: "A", acao: webhook() }, { id: "b", rotulo: "B", acao: { type: "add_tag", config: { tags: ["t"] } } }] },
+          },
+          { type: "se", config: { combinar: "todas", condicoes: [], sim: [webhook()], nao: [{ type: "se", config: { combinar: "todas", condicoes: [], sim: [], nao: [webhook()] } }] } },
+        ],
+      },
+      DESTINO,
+      AUTOR,
+      mapa,
+    );
+    const texto = JSON.stringify(a.actions);
+    expect(texto).not.toContain("origem.example.test");
+    expect(texto).not.toContain("cifrado-da-origem");
+    expect(texto).not.toContain("aberto-da-origem");
+    // A ação continua lá, com o que não é da origem, para a empresa nova configurar.
+    expect((a.actions as Array<{ type: string; config: Record<string, unknown> }>)[0]).toEqual({ type: "call_webhook", config: { include_owner: true } });
+    expect(temAcaoDeWebhook(a.actions)).toBe(true);
+  });
+
+  it("regra sem webhook segue igual e não pede revisão por isso", () => {
+    const acoes = [{ type: "add_tag", config: { tags: ["vip"] } }];
+    const a = prepararAutomacao({ name: "Etiqueta", trigger_event: "lead.created", actions: acoes, conditions: [] }, DESTINO, AUTOR, mapa);
+    expect(a.actions).toEqual(acoes);
+    expect(temAcaoDeWebhook(a.actions)).toBe(false);
   });
 });
 

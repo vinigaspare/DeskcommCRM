@@ -7,6 +7,7 @@ import { corpoDoAvisoDeMensagem, montarPayloadDeInbound, truncar } from "./push_
 import { enviarPushAoUsuario, enviarPushAQuemVeAConversa, enviarPushDaOrg } from "./web_push";
 import { carregarDestinatariosDaMensagem, type DestinatariosDaMensagem } from "./destinatarios-da-mensagem";
 import { logger } from "@/lib/logger";
+import { isMediaPathInOrganization } from "@/lib/messaging/media/upload-validation";
 import { vapidPronto } from "./vapid";
 import { pushDoAvisoDaCentral } from "./push-dos-avisos";
 import type { PushPayload } from "./push_payload";
@@ -80,7 +81,17 @@ async function handleInbound(row: EventRow): Promise<HandlerResult> {
     // trocá-lo por "Sem nome" pioraria o título sem ninguém pedir.
     const rotulo = rotuloDoContato(c);
     contactName = rotulo === SEM_NOME ? null : rotulo;
-    if (c?.avatar_storage_path && !c.is_anonymized) {
+    // A foto só vira ícone se morar na pasta da organização do evento: o admin
+    // ignora a RLS do Storage, e a linha do contato não prova posse do objeto.
+    const fotoDaEmpresa =
+      !!c?.avatar_storage_path && isMediaPathInOrganization(c.avatar_storage_path, row.organization_id);
+    if (c?.avatar_storage_path && !fotoDaEmpresa) {
+      logger.warn("push.inbound: foto do contato fora da pasta da empresa, sem ícone", {
+        organization_id: row.organization_id,
+        motivo: "media_path_outside_organization",
+      });
+    }
+    if (c?.avatar_storage_path && fotoDaEmpresa && !c.is_anonymized) {
       const { data: signed } = await admin.storage
         .from("whatsapp-media")
         .createSignedUrl(c.avatar_storage_path, 300);

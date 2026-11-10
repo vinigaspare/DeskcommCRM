@@ -18,3 +18,20 @@
 export function nomeDaSessaoDeVoz(organizationId: string): string {
   return `org_${organizationId}`;
 }
+
+/**
+ * O nome da sessão aponta para OUTRA organização?
+ *
+ * O WaCalls é um processo só para a instalação inteira, e lista as sessões de
+ * todas as empresas. O nome `org_<uuid>` (ou o legado `org_XXXXXXXX`, os oito
+ * primeiros caracteres) diz de quem é a sessão. Só responde `true` quando o
+ * nome afirma outra empresa: sessão sem nome no padrão não é recusada aqui,
+ * porque a régua de quem grava o id é o banco (só o servidor grava).
+ */
+export function sessaoEhDeOutraEmpresa(nome: string | null | undefined, organizationId: string): boolean {
+  if (!nome || !nome.startsWith("org_")) return false;
+  const resto = nome.slice("org_".length);
+  if (resto === organizationId) return false;
+  if (resto.length === 8 && organizationId.startsWith(resto)) return false;
+  return true;
+}

@@ -71992,6 +71992,354 @@ create trigger trg_email_parado_so_pelo_servidor
   for each row execute function public.fn_email_parado_so_pelo_servidor();
 -- ---- fim: e-mail: remetente sem prova de domínio (migration 9952) ----
 
+-- manifest: A sessão não troca o sentido, o canal nem o tipo de arquivo de uma mensagem que já existe, além do endereço e do caminho da mídia que a 9947 já travava; e só grava a foto do contato com caminho dentro da pasta da própria empresa. Quem baixa e assina mídia com a chave de serviço decide pelo que a linha diz, e essas colunas eram regraváveis pela tela. Idempotente.
+-- ---- mídia e foto na pasta da empresa (migration 9954) ----
+--
+-- Mensagem: `direction`, `channel_session_id` e `media_mime` decidem qual
+-- mensagem é a última recebida do turno, por qual canal ela chegou e se o
+-- arquivo vai como imagem ou documento para o modelo. Quem grava as três é a
+-- ingestão do canal, pelo servidor; nenhuma tela as troca numa mensagem que
+-- já existe. A mensagem enviada pela tela continua nascendo com elas.
+--
+-- Foto do contato: `avatar_storage_path` é assinado com a chave de serviço,
+-- que ignora a RLS do Storage. Quem grava é o cron de fotos, pelo servidor, na
+-- forma `{org}/avatars/{contato}.jpg`. A sessão só pode gravar caminho dentro
+-- da pasta da empresa da linha, com a mesma régua de
+-- `isMediaPathInOrganization` (lib/messaging/media/upload-validation.ts):
+-- primeiro segmento igual à empresa, ao menos dois segmentos, nenhum segmento
+-- vazio, `.` ou `..`, e nada de `%`, `\`, `?`, `#`, caractere de controle ou
+-- espaço no fim. Limpar a foto (nulo) segue livre.
+--
+-- `current_user`, e não `auth.uid()`: as funções `security definer` que
+-- limpam a mídia e a foto (anonimização, poda por retenção) rodam como dono e
+-- passam.
+create or replace function public.fn_midia_da_mensagem_so_pelo_servidor()
+returns trigger language plpgsql security invoker set search_path = '' as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if tg_op = 'INSERT' then
+    if new.direction = 'inbound' and new.media_url is not null then
+      raise exception 'midia_da_mensagem_so_pelo_servidor' using errcode = '42501';
+    end if;
+  elsif new.media_url is distinct from old.media_url
+        or new.media_storage_path is distinct from old.media_storage_path
+        or new.direction is distinct from old.direction
+        or new.channel_session_id is distinct from old.channel_session_id
+        or new.media_mime is distinct from old.media_mime then
+    raise exception 'midia_da_mensagem_so_pelo_servidor' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fn_midia_da_mensagem_so_pelo_servidor() from public, anon, authenticated;
+drop trigger if exists trg_midia_da_mensagem_so_pelo_servidor on public.messages;
+create trigger trg_midia_da_mensagem_so_pelo_servidor
+  before insert or update on public.messages
+  for each row execute function public.fn_midia_da_mensagem_so_pelo_servidor();
+
+create or replace function public.fn_foto_do_contato_na_pasta_da_empresa()
+returns trigger language plpgsql security invoker set search_path = '' as $$
+declare
+  v_caminho text := new.avatar_storage_path;
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if v_caminho is null then return new; end if;
+  if tg_op = 'UPDATE'
+     and v_caminho is not distinct from old.avatar_storage_path
+     and new.organization_id is not distinct from old.organization_id then
+    return new;
+  end if;
+  if split_part(v_caminho, '/', 1) is distinct from new.organization_id::text
+     or strpos(v_caminho, '/') = 0
+     or v_caminho ~ '[%\\?#[:cntrl:]]'
+     or right(v_caminho, 1) = ' '
+     or exists (
+       select 1 from unnest(string_to_array(v_caminho, '/')) as s(segmento)
+        where s.segmento in ('', '.', '..')
+     ) then
+    raise exception 'foto_do_contato_fora_da_pasta_da_empresa' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fn_foto_do_contato_na_pasta_da_empresa() from public, anon, authenticated;
+drop trigger if exists trg_foto_do_contato_na_pasta_da_empresa on public.contacts;
+create trigger trg_foto_do_contato_na_pasta_da_empresa
+  before insert or update on public.contacts
+  for each row execute function public.fn_foto_do_contato_na_pasta_da_empresa();
+-- ---- fim: mídia e foto na pasta da empresa (migration 9954) ----
+
+-- ---- identidade entre empresas: vínculos que só o servidor prova (migration 9956) ----
+--
+-- 1. A loja da Nuvemshop decide para qual empresa vão os pedidos, os eventos e
+--    os três pedidos de LGPD da loja. Ela precisa estar numa empresa só, e só o
+--    retorno da autorização da loja (servidor) grava o id dela.
+--
+--    Antes do índice, as repetições: fica com a loja a empresa com a integração
+--    ligada e, entre essas, a que ligou primeiro. As outras linhas continuam
+--    gravadas (token e histórico), com o id movido para `store_id_em_conflito`
+--    e a integração desligada; nada é apagado.
+with repetidas as (
+  select id,
+         row_number() over (
+           partition by store_metadata->>'store_id'
+           order by (status = 'disconnected'), created_at, id
+         ) as ordem
+    from public.tenant_integrations
+   where provider = 'nuvemshop'
+     and store_metadata->>'store_id' is not null
+)
+update public.tenant_integrations t
+   set store_metadata = (t.store_metadata - 'store_id')
+                        || jsonb_build_object('store_id_em_conflito', t.store_metadata->>'store_id'),
+       status = 'disconnected',
+       status_reason = 'loja_ligada_a_outra_empresa',
+       updated_at = now()
+  from repetidas r
+ where r.id = t.id
+   and r.ordem > 1;
+
+create unique index if not exists tenant_integrations_loja_nuvemshop_uk
+  on public.tenant_integrations ((store_metadata->>'store_id'))
+  where provider = 'nuvemshop' and store_metadata->>'store_id' is not null;
+
+-- `current_user`, e não `auth.uid()`, como na 9947: as funções `security
+-- definer` rodam como dono e passam, e o service role do servidor também.
+create or replace function public.fn_loja_da_integracao_so_pelo_servidor()
+returns trigger language plpgsql security invoker set search_path = '' as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if tg_op = 'INSERT' then
+    if new.store_metadata is distinct from '{}'::jsonb then
+      raise exception 'loja_da_integracao_so_pelo_servidor' using errcode = '42501';
+    end if;
+  elsif new.store_metadata is distinct from old.store_metadata then
+    raise exception 'loja_da_integracao_so_pelo_servidor' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fn_loja_da_integracao_so_pelo_servidor() from public, anon, authenticated;
+drop trigger if exists trg_loja_da_integracao_so_pelo_servidor on public.tenant_integrations;
+create trigger trg_loja_da_integracao_so_pelo_servidor
+  before insert or update on public.tenant_integrations
+  for each row execute function public.fn_loja_da_integracao_so_pelo_servidor();
+
+-- 2. A página do Facebook escolhe a empresa de cada formulário do Lead Ads. Só
+--    o servidor a liga, depois de perguntar à Meta, com a conexão da própria
+--    empresa, se ela tem acesso à página. A tela pode desligar (gravar nulo).
+create or replace function public.fn_pagina_do_lead_ads_so_pelo_servidor()
+returns trigger language plpgsql security invoker set search_path = '' as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if new.meta_page_id is not null
+     and (tg_op = 'INSERT' or new.meta_page_id is distinct from old.meta_page_id) then
+    raise exception 'pagina_do_lead_ads_so_pelo_servidor' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fn_pagina_do_lead_ads_so_pelo_servidor() from public, anon, authenticated;
+drop trigger if exists trg_pagina_do_lead_ads_so_pelo_servidor on public.webhook_sources;
+create trigger trg_pagina_do_lead_ads_so_pelo_servidor
+  before insert or update on public.webhook_sources
+  for each row execute function public.fn_pagina_do_lead_ads_so_pelo_servidor();
+
+-- 3. O id da sessão no serviço de voz escolhe o aparelho que liga, recebe e é
+--    desligado. Só a rota de pareamento (servidor) grava; a tela pode limpar.
+create or replace function public.fn_sessao_de_voz_so_pelo_servidor()
+returns trigger language plpgsql security invoker set search_path = '' as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if new.wacalls_session_id is not null
+     and (tg_op = 'INSERT' or new.wacalls_session_id is distinct from old.wacalls_session_id) then
+    raise exception 'sessao_de_voz_so_pelo_servidor' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fn_sessao_de_voz_so_pelo_servidor() from public, anon, authenticated;
+drop trigger if exists trg_sessao_de_voz_so_pelo_servidor on public.channel_sessions;
+create trigger trg_sessao_de_voz_so_pelo_servidor
+  before insert or update on public.channel_sessions
+  for each row execute function public.fn_sessao_de_voz_so_pelo_servidor();
+
+-- 4. Quem fez a atividade do negócio. Abaixo de gerente, a sessão só grava a
+--    própria pessoa (ou nenhuma); gerente e admin seguem podendo registrar em
+--    nome de outra pessoa da equipe.
+create or replace function public.fn_autor_da_atividade_e_quem_grava()
+returns trigger language plpgsql security invoker set search_path = '' as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if new.performed_by_user_id is null or new.performed_by_user_id = auth.uid() then return new; end if;
+  if tg_op = 'UPDATE' and new.performed_by_user_id is not distinct from old.performed_by_user_id then
+    return new;
+  end if;
+  if public.fn_role_at_least(new.organization_id, 'manager') then return new; end if;
+  raise exception 'autor_da_atividade_e_quem_grava' using errcode = '42501';
+end $$;
+revoke execute on function public.fn_autor_da_atividade_e_quem_grava() from public, anon, authenticated;
+drop trigger if exists trg_autor_da_atividade_e_quem_grava on public.crm_lead_activities;
+create trigger trg_autor_da_atividade_e_quem_grava
+  before insert or update on public.crm_lead_activities
+  for each row execute function public.fn_autor_da_atividade_e_quem_grava();
+
+-- 5. A agência dá à equipe dela um vínculo de admin em cada empresa cliente
+--    (`via_agencia`). Apagar a agência já encerra esses vínculos (gatilho da
+--    9945, antes da cascata), mas os tokens de API e os convites pendentes
+--    continuavam valendo. Corpo inteiro da função da 9945, com o que falta:
+--
+--    - tokens: caem os tokens de API que as pessoas do vínculo via agência
+--      criaram na cliente;
+--    - convites pendentes na cliente (decisão do dono do produto):
+--      * para pessoa da agência, caem, quem quer que tenha mandado. Pessoa da
+--        agência é quem tem e-mail de membro ativo da empresa da agência, ou de
+--        quem tinha vínculo via agência na cliente;
+--      * de admin para quem NÃO é da agência ficam, mesmo mandados pela
+--        agência, para a cliente não ficar sem nenhum admin;
+--      * os outros mandados por pessoa da agência caem, como na remoção da
+--        agência pelo dono (`fn_empresa_remover_agencia`).
+--
+--    Roda antes da cascata, enquanto a agência, os membros dela e a ligação
+--    ainda existem.
+create or replace function public.fn_agencia_apagada_encerra_vinculos()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_vinculo record;
+  v_cliente uuid;
+begin
+  for v_vinculo in
+    update public.user_organizations uo
+       set revoked_at = now(), updated_at = now(), encerrado_pela_agencia = true
+      from public.agencia_empresas ae
+     where ae.agencia_id = old.id
+       and uo.organization_id = ae.organization_id
+       and uo.via_agencia
+       and uo.revoked_at is null
+    returning uo.id, uo.organization_id, uo.user_id
+  loop
+    insert into public.api_audit_log (organization_id, action, actor_user_id, resource_type, resource_id, metadata, bypassed_rls)
+    values (v_vinculo.organization_id, 'agencia.vinculo_encerrado', auth.uid(), 'membership', v_vinculo.id,
+            jsonb_build_object('agencia_id', old.id, 'target_user_id', v_vinculo.user_id, 'motivo', 'agencia_apagada'), true);
+    update public.api_tokens
+       set revoked_at = now(), updated_at = now()
+     where organization_id = v_vinculo.organization_id
+       and created_by = v_vinculo.user_id
+       and revoked_at is null;
+  end loop;
+
+  for v_cliente in
+    select ae.organization_id from public.agencia_empresas ae where ae.agencia_id = old.id
+  loop
+    with da_agencia as (
+      select uo.user_id
+        from public.user_organizations uo
+       where (uo.organization_id = old.id and uo.revoked_at is null)
+          or (uo.organization_id = v_cliente and uo.via_agencia)
+    ),
+    emails_da_agencia as (
+      select lower(u.email) as email
+        from auth.users u join da_agencia d on d.user_id = u.id
+       where u.email is not null
+    )
+    update public.team_invites ti
+       set revoked_at = now(), updated_at = now()
+     where ti.organization_id = v_cliente
+       and ti.accepted_at is null
+       and ti.revoked_at is null
+       and (
+         lower(ti.email) in (select e.email from emails_da_agencia e)
+         or (ti.role <> 'admin'
+             and ti.invited_by in (select d.user_id from da_agencia d))
+       );
+  end loop;
+  return old;
+end $$;
+revoke execute on function public.fn_agencia_apagada_encerra_vinculos() from public, anon, authenticated;
+-- ---- fim: identidade entre empresas: vínculos que só o servidor prova (migration 9956) ----
+
+-- ---- tronco derivado e a vez das campanhas (migration 9957) ----
+--
+-- 1. O nome do endpoint do tronco SIP. A tela de Trunk SIP grava sempre o nome
+-- derivado da organização, `org-<uuid>-trunk-endpoint`, que é a seção que ela
+-- manda colar no pjsip.conf do Asterisk, compartilhado entre as empresas da
+-- instalação. A policy de escrita dá ao admin todas as colunas da própria linha
+-- pela REST, então o nome derivado era garantido só pela rota. O app passa a
+-- discar sempre pelo derivado, sem ler a coluna; aqui o banco recusa que a sessão
+-- grave outro nome, e as linhas que já têm outro voltam ao derivado (a tela
+-- mostra a coluna no bloco do pjsip.conf). O nome nunca foi digitável pela tela.
+--
+-- `current_user`, e não `auth.uid()`, como na 9947: a chave de serviço e as
+-- funções `security definer` seguem passando.
+update public.voip_trunk_settings
+   set endpoint_name = 'org-' || organization_id::text || '-trunk-endpoint'
+ where endpoint_name is distinct from 'org-' || organization_id::text || '-trunk-endpoint';
+
+create or replace function public.fn_endpoint_do_tronco_derivado()
+returns trigger language plpgsql security invoker set search_path = '' as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if (tg_op = 'INSERT'
+      or new.endpoint_name is distinct from old.endpoint_name
+      or new.organization_id is distinct from old.organization_id)
+     and new.endpoint_name is distinct from 'org-' || new.organization_id::text || '-trunk-endpoint' then
+    raise exception 'endpoint_do_tronco_derivado' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fn_endpoint_do_tronco_derivado() from public, anon, authenticated;
+drop trigger if exists trg_endpoint_do_tronco_derivado on public.voip_trunk_settings;
+create trigger trg_endpoint_do_tronco_derivado
+  before insert or update on public.voip_trunk_settings
+  for each row execute function public.fn_endpoint_do_tronco_derivado();
+
+-- 2. A vez das campanhas na rodada de um minuto. A rodada lia as 30 campanhas em
+-- andamento mais antigas da instalação inteira, e campanha que espera o próprio
+-- ritmo (janela de horário, teto do dia) continua em andamento e na janela: com
+-- 30 delas paradas no ritmo, as campanhas iniciadas depois, de qualquer empresa,
+-- não eram avaliadas. A escolha passa a ser repartida: a primeira campanha de
+-- cada empresa, depois a segunda de cada uma, e assim por diante, sempre na ordem
+-- de início dentro da empresa (a mais antiga do número segue com a vez). A ordem
+-- entre as empresas gira a cada minuto (`p_vez`), para que o teto de números por
+-- rodada não deixe sempre as mesmas empresas por último. Só empresa operante
+-- (`status = 'active'`, a régua de `fn_org_operante`) entra.
+create or replace function public.fn_campanhas_da_rodada(p_teto integer, p_vez bigint default 0)
+returns table (campaign_id uuid)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  with em_andamento as (
+    select c.id, c.organization_id, c.started_at,
+           row_number() over (partition by c.organization_id
+                              order by c.started_at asc nulls last, c.id) as vez_na_empresa
+      from public.campaigns c
+     where c.status = 'running'
+       and exists (select 1 from public.organizations o
+                    where o.id = c.organization_id and o.status = 'active')
+  ),
+  empresas as (
+    select organization_id,
+           row_number() over (order by min(started_at) asc nulls last, organization_id) - 1 as posicao,
+           count(*) over () as quantas
+      from em_andamento
+     group by organization_id
+  )
+  select e.id
+    from em_andamento e
+    join empresas p on p.organization_id = e.organization_id
+   where e.vez_na_empresa <= greatest(coalesce(p_teto, 1), 1)
+   order by e.vez_na_empresa,
+            (p.posicao + p.quantas - mod(abs(coalesce(p_vez, 0)), p.quantas)) % p.quantas,
+            e.id
+   limit greatest(coalesce(p_teto, 1), 1);
+$$;
+revoke execute on function public.fn_campanhas_da_rodada(integer, bigint) from public, anon, authenticated;
+grant execute on function public.fn_campanhas_da_rodada(integer, bigint) to service_role;
+
+notify pgrst, 'reload schema';
+-- ---- fim: tronco derivado e a vez das campanhas (migration 9957) ----
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria

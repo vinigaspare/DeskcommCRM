@@ -39,6 +39,14 @@ export const FRASES_DE_FALHA: Record<string, string> = {
   zernio_error: "O canal recusou o envio. Confira a conexão em Conexões.",
   // Falha do NOSSO Storage ao preparar a mídia — não é do canal.
   storage_sign_failed: "Não conseguimos preparar o arquivo para envio.",
+  storage_upload_failed: "Não conseguimos preparar o arquivo para envio.",
+  // A mídia por endereço externo é baixada pelo servidor antes do envio. Recusada
+  // (destino interno, redirecionamento para dentro, arquivo grande demais) ou fora
+  // do ar, a mensagem falha e o endereço não é entregue ao canal.
+  midia_externa_recusada:
+    "O endereço da mídia não pôde ser usado: ele aponta para um destino que o servidor não acessa, ou o arquivo passa de 50 MB. Nada foi enviado.",
+  midia_externa_indisponivel:
+    "Não conseguimos baixar a mídia do endereço informado. Confira se o link está no ar e tente de novo.",
   // O watchdog desistiu de uma linha parada em `sending`: o canal pode ter
   // aceitado sem confirmar, então a frase não promete que não saiu.
   send_timeout: "O WhatsApp não confirmou o envio a tempo. Pode ser que a mensagem tenha chegado.",

@@ -29,7 +29,7 @@ async function handle(req: NextRequest): Promise<Response> {
       action: "cron.email_inbound",
       requestId,
       bypassedRls: true,
-      metadata: { caixas: r.caixas, lidos: r.lidos, pulados: r.pulados, falhas: r.falhas },
+      metadata: { caixas: r.caixas, lidos: r.lidos, pulados: r.pulados, falhas: r.falhas, adiadas: r.adiadas },
     });
   }
   return ok(r, { requestId });

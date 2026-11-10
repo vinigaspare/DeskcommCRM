@@ -168,6 +168,9 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   // digitado por ninguém entra na chave.
   { arquivo: "lib/lgpd/emitir-atestado.ts", fronteira: "storage.chave-de-objeto" },
   { arquivo: "workers/media-persist-worker.ts", fronteira: "storage.chave-de-objeto" },
+  // Mídia de endereço externo guardada antes do envio: a chave é a mesma do
+  // worker acima (`storagePathFor`), com org, conversa e mensagem do servidor.
+  { arquivo: "lib/messaging/media/midia-externa-para-envio.ts", fronteira: "storage.chave-de-objeto" },
   { arquivo: "lib/ai/skills/install.ts", fronteira: "storage.chave-de-objeto" },
   // Herança de arquivos do pacote no save textual (#2047): a chave é montada
   // com os MESMOS pedaços do install — org (uuid do JWT), name (vem da

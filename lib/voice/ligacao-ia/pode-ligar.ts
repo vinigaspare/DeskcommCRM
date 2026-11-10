@@ -20,6 +20,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ehOperante } from "@/lib/organizacao/operante";
 import { dayStartInTz } from "@/lib/agent-engine/pacing/engine";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
+import { nomeDoEndpoint } from "@/lib/voip/discagem";
 
 import { configDaLigacaoIa, type ConfigDaLigacaoIa } from "./config";
 import { type MotivoDeNaoLigar } from "./missao";
@@ -74,9 +75,9 @@ export function decidirSePodeLigar(f: FatosParaLigar): DecisaoDeLigar {
 }
 
 /**
- * O endpoint que o ARI disca. A tela grava só o nome da seção do pjsip.conf
- * (`org-<uuid>-trunk-endpoint`, `lib/voip/guardar-trunk.ts`), e o
- * `originateCall` espera `PJSIP/<nome>`: sem o prefixo, o `split("/")` de lá
+ * O endpoint que o ARI disca a partir do nome da seção do pjsip.conf
+ * (`org-<uuid>-trunk-endpoint`, derivado em `lib/voip/discagem.ts`): o
+ * `originateCall` espera `PJSIP/<nome>`, e sem o prefixo o `split("/")` de lá
  * devolvia o nome como tecnologia e nenhum endpoint.
  */
 export function enderecoDoTronco(endpointName: string): string {
@@ -128,7 +129,7 @@ export async function carregarContextoParaLigar(
       .eq("is_active", true)
       .limit(1)
       .maybeSingle(),
-    admin.from("voip_trunk_settings").select("endpoint_name, is_active").eq("organization_id", organizationId).maybeSingle(),
+    admin.from("voip_trunk_settings").select("is_active").eq("organization_id", organizationId).maybeSingle(),
     admin
       .from("crm_leads")
       .select("id, title, status, stage_id, owner_user_id, contact_id")
@@ -141,8 +142,11 @@ export async function carregarContextoParaLigar(
   const config = configDaLigacaoIa(o?.settings);
   const fuso = fusoUtilizavel(o?.timezone);
   const n = (negocio as NegocioParaLigar | null) ?? null;
-  const t = tronco as { endpoint_name?: string; is_active?: boolean } | null;
-  const troncoEndpoint = t?.is_active && t.endpoint_name ? t.endpoint_name : null;
+  // O endpoint é o derivado da organização, nunca o valor gravado na linha: a
+  // coluna é só exibição (a tela mostra o bloco do pjsip.conf), e o Asterisk é
+  // compartilhado entre as empresas da instalação (`lib/voip/discagem.ts`).
+  const t = tronco as { is_active?: boolean } | null;
+  const troncoEndpoint = t?.is_active ? nomeDoEndpoint(organizationId) : null;
 
   let contato: ContatoParaLigar | null = null;
   let ligacoesDaIaHoje = 0;

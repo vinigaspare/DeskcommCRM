@@ -40,6 +40,7 @@ import {
 } from "@/lib/reports/atividades";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { idsDaEmpresa } from "@/lib/users/membros-da-empresa";
 
 export const dynamic = "force-dynamic";
 
@@ -154,8 +155,11 @@ async function resolveNomes(
 
   if (idsDeUsuario.length > 0 && isServiceRoleConfigured()) {
     const admin = createAdminClient();
+    // O autor vem de coluna da empresa; o Auth responde por qualquer conta da
+    // instalação. Só quem é ou foi da empresa tem o nome procurado.
+    const daEmpresa = await idsDaEmpresa(admin, orgId, idsDeUsuario);
     await Promise.all(
-      idsDeUsuario.map(async (id) => {
+      idsDeUsuario.filter((id) => daEmpresa.has(id)).map(async (id) => {
         const { data } = await admin.auth.admin.getUserById(id);
         usuarios[id] =
           (data?.user?.user_metadata?.full_name as string | undefined) ??

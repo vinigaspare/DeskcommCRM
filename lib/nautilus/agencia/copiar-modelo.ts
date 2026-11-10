@@ -9,7 +9,8 @@
  *
  * Fica de fora o que é da empresa de origem e não faz sentido do outro lado:
  * WhatsApp e canais, credencial de IA, base de conhecimento (decisão do
- * Vinicius em 03/11/2026), responsável de agenda, calendário de destino,
+ * Vinicius em 03/11/2026), destino e segredo das ações de webhook,
+ * responsável de agenda, calendário de destino,
  * mídia guardada no armazenamento da origem, respostas pessoais e dado de
  * cliente (contatos, conversas, negócios).
  *
@@ -202,14 +203,51 @@ export function prepararVersaoDoAgente(src: Linha, agenteNovo: string, destino: 
   return { ...versionPayloadFrom(src), ...ajustesDaVersaoDoAgente(src, agenteNovo, destino, autor, mapa) };
 }
 
-/** A automação nasce pausada, com os ids trocados. */
+/** Campos da ação de webhook que são da empresa de origem: o destino e o segredo. */
+const CAMPOS_DO_DESTINO_DO_WEBHOOK = ["url", "secret", "secret_enc"] as const;
+
+function ehAcaoDeWebhook(v: unknown): v is { type: "call_webhook"; config?: unknown } {
+  return !!v && typeof v === "object" && (v as Linha).type === "call_webhook";
+}
+
+/**
+ * Tira, em qualquer profundidade (dentro de `ai_decide` e dos caminhos do
+ * "se" inclusive), o destino e o segredo das ações de webhook. O endereço que
+ * recebe as entregas e o segredo que as assina são da empresa de origem; a
+ * ação fica na regra copiada sem destino, para a empresa nova configurar o
+ * dela antes de ligar.
+ */
+export function semDestinoDeWebhook<T>(valor: T): T {
+  if (Array.isArray(valor)) return valor.map((v) => semDestinoDeWebhook(v)) as T;
+  if (valor && typeof valor === "object") {
+    const copia = Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, semDestinoDeWebhook(v)])) as Linha;
+    if (ehAcaoDeWebhook(copia) && copia.config && typeof copia.config === "object") {
+      const config = { ...(copia.config as Linha) };
+      for (const campo of CAMPOS_DO_DESTINO_DO_WEBHOOK) delete config[campo];
+      copia.config = config;
+    }
+    return copia as T;
+  }
+  return valor;
+}
+
+/** A regra tem alguma ação de webhook, em qualquer profundidade. */
+export function temAcaoDeWebhook(valor: unknown): boolean {
+  if (Array.isArray(valor)) return valor.some(temAcaoDeWebhook);
+  if (valor && typeof valor === "object") {
+    return ehAcaoDeWebhook(valor) || Object.values(valor).some(temAcaoDeWebhook);
+  }
+  return false;
+}
+
+/** A automação nasce pausada, com os ids trocados e o webhook sem destino. */
 export function prepararAutomacao(src: Linha, destino: string, autor: string, mapa: MapaDeIds): Linha {
   return {
     organization_id: destino,
     name: src.name,
     trigger_event: src.trigger_event,
     conditions: trocarIds(src.conditions ?? [], mapa),
-    actions: trocarIds(src.actions ?? [], mapa),
+    actions: semDestinoDeWebhook(trocarIds(src.actions ?? [], mapa)),
     trigger_config: trocarIds(src.trigger_config ?? {}, mapa),
     is_active: false,
     created_by_user_id: autor,
@@ -351,7 +389,10 @@ export async function copiarModelo(
   if (automacoes.length) {
     const preparadas = automacoes.map((r) => prepararAutomacao(r, destino, autor, mapa));
     preparadas.forEach((p) => {
-      if (idsSemPar([p.conditions, p.actions, p.trigger_config], mapa, novos).length) automacoesParaRevisar.push(String(p.name));
+      // A ação de webhook chega sem destino: a regra precisa do endereço da
+      // empresa nova antes de ligar.
+      if (idsSemPar([p.conditions, p.actions, p.trigger_config], mapa, novos).length || temAcaoDeWebhook(p.actions))
+        automacoesParaRevisar.push(String(p.name));
     });
     await gravar(admin.from("automation_rules").insert(preparadas), "automações");
   }

@@ -17,6 +17,7 @@ import { isServiceRoleConfigured } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { idsDaEmpresa } from "@/lib/users/membros-da-empresa";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { normalizarEtiqueta } from "@/lib/metrics/mediana-e-recorte-por-etiqueta";
 
@@ -107,8 +108,16 @@ export async function GET(req: NextRequest): Promise<Response> {
   const names = new Map<string, { name: string | null; email: string | null }>();
   if (isServiceRoleConfigured() && metrics.attendants.length > 0) {
     const admin = createAdminClient();
+    // O dono da ligação e o responsável vêm de colunas da empresa; o Auth
+    // responde por qualquer conta da instalação. Só quem é ou foi da empresa
+    // tem nome e e-mail procurados.
+    const daEmpresa = await idsDaEmpresa(
+      admin,
+      activeOrg.orgId,
+      metrics.attendants.map((a) => a.user_id),
+    );
     await Promise.all(
-      metrics.attendants.map(async (a) => {
+      metrics.attendants.filter((a) => daEmpresa.has(a.user_id)).map(async (a) => {
         const { data: userRes } = await admin.auth.admin.getUserById(a.user_id);
         const u = userRes?.user;
         names.set(a.user_id, {

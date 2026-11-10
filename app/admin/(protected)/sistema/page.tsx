@@ -18,7 +18,10 @@ import {
 } from "@/lib/recursos-opcionais/catalogo";
 import { detectarServidor } from "@/lib/recursos-opcionais/estado";
 
+import { redePrivadaLiberadaParaBancoExterno } from "@/lib/external-db/rede-privada";
+
 import { FormularioDeComportamento, FormularioDeModulos } from "./_form";
+import { FormularioDaRedePrivadaDoBanco } from "./_rede-privada";
 
 export const metadata = { title: "Recursos opcionais" };
 
@@ -88,11 +91,12 @@ export default async function Page() {
   // O valor EFETIVO (linha acima, `.env` como piso): a tela mostra o que está
   // valendo de verdade, e não o que a linha diria se ela existisse.
   const admin = createAdminClient();
-  const [comportamento, ligados, servidor, assinatura] = await Promise.all([
+  const [comportamento, ligados, servidor, assinatura, redePrivadaDoBanco] = await Promise.all([
     carregarComportamentoDaInstalacao(),
     modulosLigados(admin),
     detectarServidor(),
     lerAssinaturaDasEntregas(admin),
+    redePrivadaLiberadaParaBancoExterno(admin),
   ]);
   // Spec da cobrança §7(h): o aviso de quantas o desligar libera só existe com ela ligada.
   const suspensasPorCobranca = ligados.includes("cobranca") ? await contarSuspensasPorCobranca(admin) : 0;
@@ -131,6 +135,8 @@ export default async function Page() {
           {traduzir("Módulos", idioma)}
         </h2>
         <FormularioDeModulos ligados={ligados} escondidos={escondidos} suspensasPorCobranca={suspensasPorCobranca} />
+        {/* Só com o banco externo ligado: sem ele não há conexão a que a chave se aplique. */}
+        {ligados.includes("banco_externo") && <FormularioDaRedePrivadaDoBanco inicial={redePrivadaDoBanco} />}
         {modulosDeOutraTela.length > 0 && (
           <ul className="space-y-3">
             {modulosDeOutraTela.map((r) => {

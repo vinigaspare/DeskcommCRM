@@ -89,6 +89,36 @@ const VAZIA: ResultadoDaRodada = {
 /** Teto de números atendidos por rodada — a rodada é de um minuto, não de um dia. */
 export const NUMEROS_POR_RODADA = 10;
 
+/** Quantas campanhas em andamento a rodada examina: três por número atendido. */
+const JANELA_DA_RODADA = NUMEROS_POR_RODADA * 3;
+
+/**
+ * A ordem da vez nesta rodada, repartida entre as empresas e girando a cada
+ * minuto (`fn_campanhas_da_rodada`). `null` quando a função não respondeu (banco
+ * ainda sem a 9957, falha de rede): a rodada segue pela ordem de início, como
+ * antes, e o aviso fica no log, em vez de parar todas as campanhas.
+ */
+async function vezDaRodada(admin: SupabaseClient, agora: Date): Promise<string[] | null> {
+  try {
+    const { data, error } = await admin.rpc("fn_campanhas_da_rodada", {
+      p_teto: JANELA_DA_RODADA,
+      p_vez: Math.floor(agora.getTime() / 60_000),
+    });
+    if (error) {
+      logger.warn("[campanha] a vez repartida da rodada falhou; seguindo pela ordem de início", {
+        motivo: error.message,
+      });
+      return null;
+    }
+    return ((data ?? []) as Array<{ campaign_id: string }>).map((linha) => linha.campaign_id);
+  } catch (err) {
+    logger.warn("[campanha] a vez repartida da rodada falhou; seguindo pela ordem de início", {
+      motivo: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
+}
+
 /** Teto de agendadas promovidas por rodada: a sobra vira `running` no minuto seguinte. */
 const PROMOVIDAS_POR_RODADA = 100;
 
@@ -147,13 +177,22 @@ export async function rodarUmaRodadaDeCampanha(
   // fila é `fn_suspender_organizacao`, que falha os jobs pendentes.
   const promovidas = await promoverAgendadas(admin, agora);
 
-  const { data: campanhas, error: falhaDaBusca } = await admin
+  // A vez repartida entre as empresas (`fn_campanhas_da_rodada`, migration 9957).
+  // Sem ela, a fila era a das 30 mais antigas da instalação inteira, e campanha
+  // parada no próprio ritmo segue em andamento: 30 delas de uma empresa tiravam a
+  // vez de toda campanha iniciada depois, de qualquer empresa.
+  const vez = await vezDaRodada(admin, agora);
+  if (vez && vez.length === 0) {
+    return promovidas > 0 ? { ...VAZIA, promovidas, detalhe: "promovidas" } : VAZIA;
+  }
+  const busca = admin
     .from("campaigns")
     .select(COLUNAS_DA_CAMPANHA_COM_EMBED)
     .eq("status", "running")
-    .eq("organizations.status", STATUS_OPERANTE)
-    .order("started_at", { ascending: true })
-    .limit(NUMEROS_POR_RODADA * 3);
+    .eq("organizations.status", STATUS_OPERANTE);
+  const { data: campanhas, error: falhaDaBusca } = await (vez
+    ? busca.in("id", vez)
+    : busca.order("started_at", { ascending: true }).limit(JANELA_DA_RODADA));
   if (falhaDaBusca) {
     // Sem isto a falha virava "nada_a_fazer": indistinguível de rodada vazia.
     logger.warn("[campanha] busca das campanhas em andamento falhou", { motivo: falhaDaBusca.message });
@@ -167,6 +206,11 @@ export async function rodarUmaRodadaDeCampanha(
   const emExecucao = ((campanhas ?? []) as unknown as Array<
     CampanhaRow & { organizations?: { status?: string | null } | Array<{ status?: string | null }> | null }
   >).filter((campanha) => ehOperante(statusDaOrgEmbutida(campanha.organizations)));
+  // O `in` não guarda ordem: a da vez é a que a função devolveu.
+  if (vez) {
+    const posicao = new Map(vez.map((id, i) => [id, i]));
+    emExecucao.sort((a, b) => (posicao.get(a.id) ?? 0) - (posicao.get(b.id) ?? 0));
+  }
   if (emExecucao.length === 0) {
     return promovidas > 0 ? { ...VAZIA, promovidas, detalhe: "promovidas" } : VAZIA;
   }

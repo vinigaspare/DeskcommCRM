@@ -27,6 +27,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { fail } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { logger } from "@/lib/logger";
+import { isMediaPathInOrganization } from "@/lib/messaging/media/upload-validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -75,6 +77,19 @@ export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
   if (error) return fail("internal_error", t("Erro ao buscar nota."), 500, { requestId });
   if (!nota || !nota.media_storage_path) {
     // Nota sem anexo não é erro de servidor: não há o que servir.
+    return fail("not_found", t("Nota sem anexo."), 404, { requestId });
+  }
+
+  // A RLS autoriza a LINHA da nota; o objeto que ela aponta só é assinado se
+  // morar na pasta desta organização, porque o admin ignora a RLS do Storage.
+  // Fora dela, a nota fica como sem anexo.
+  if (!isMediaPathInOrganization(nota.media_storage_path, org.orgId)) {
+    logger.warn("conversations.notes.media: anexo fora da pasta da empresa, não assinado", {
+      request_id: requestId,
+      organization_id: org.orgId,
+      note_id: nota.id,
+      motivo: "media_path_outside_organization",
+    });
     return fail("not_found", t("Nota sem anexo."), 404, { requestId });
   }
 

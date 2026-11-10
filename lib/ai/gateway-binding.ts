@@ -857,6 +857,10 @@ function instanciar(
   modelId: string,
   baseUrl: string | null,
 ): LanguageModel | null {
+  // Endereço próprio do ponto = escolha de uma EMPRESA: mesma régua de destino
+  // de organização do provedor personalizado (nada de rede interna, redirect
+  // não seguido). Sem ele, o endpoint é o canônico e não há o que julgar.
+  const doEscolhido = baseUrl ? { fetch: fetchParaDestinoDaOrganizacao() } : {};
   switch (provider) {
     case "anthropic":
       return createAnthropic({ apiKey })(modelId);
@@ -865,14 +869,14 @@ function instanciar(
     case "google":
       return createGoogleGenerativeAI({ apiKey })(modelId);
     case "openrouter":
-      return createOpenAI({ apiKey, baseURL: baseUrl ?? OPENROUTER_BASE_URL }).chat(modelId); // ver providers.ts
+      return createOpenAI({ apiKey, baseURL: baseUrl ?? OPENROUTER_BASE_URL, ...doEscolhido }).chat(modelId); // ver providers.ts
     // A DeepSeek fala a API da OpenAI. Sem este caso, uma organização em
     // DeepSeek cairia no `default` (null) e a pilha antiga seguiria para o
     // padrão com aviso — a tela ofereceria um provedor que estes workers ignoram.
     case "deepseek":
-      return createOpenAI({ apiKey, baseURL: baseUrl ?? DEEPSEEK_ENDPOINT })(modelId);
+      return createOpenAI({ apiKey, baseURL: baseUrl ?? DEEPSEEK_ENDPOINT, ...doEscolhido })(modelId);
     case "requesty":
-      return createOpenAI({ apiKey, baseURL: baseUrl ?? REQUESTY_ENDPOINT }).chat(modelId); // ver providers.ts
+      return createOpenAI({ apiKey, baseURL: baseUrl ?? REQUESTY_ENDPOINT, ...doEscolhido }).chat(modelId); // ver providers.ts
     // Provedor personalizado (#1642): endpoint do operador. Sem `baseUrl` não
     // há onde ir — `null` deixa o chamador cair no padrão COM AVISO, que é o
     // contrato deste switch; inventar um endpoint seria mandar a chave do
