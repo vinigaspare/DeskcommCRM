@@ -26,6 +26,7 @@
  *   0x00 HANGUP    — Asterisk avisando que a chamada terminou
  */
 
+import { FalaElevenLabs, type ConfigDaVozElevenLabs } from "./voz-elevenlabs";
 import WebSocket from "ws";
 import type { Socket } from "node:net";
 import { pcm16ToUlaw, ulawToPcm16 } from "@/lib/voip/ulaw";
@@ -118,6 +119,12 @@ export interface AudioSocketCallContext {
    * seguir. Ausente, vale `DURACAO_MAXIMA_PADRAO_MS` (15 minutos).
    */
   duracaoMaximaMs?: number;
+  /**
+   * NAUTILUS (6.6): a fala sai pela ElevenLabs em vez da voz da OpenAI. A
+   * sessão em tempo real passa a responder em texto; ouvir e pensar seguem
+   * com ela. Ausente, nada muda.
+   */
+  vozExterna?: ConfigDaVozElevenLabs;
 }
 
 /** Teto padrão de duração de uma ligação com IA: 15 minutos (decisão do dono do produto). */
@@ -199,6 +206,8 @@ export class AudioSocketCallBridge {
   private pacerTimer: NodeJS.Timeout | null = null;
 
   private readonly realtimeModel: string;
+  /** Presente quando a fala sai pela ElevenLabs (`ctx.vozExterna`). */
+  private readonly fala: FalaElevenLabs | null;
 
   /**
    * O uso medido da sessão, somado a cada `response.done` — vira a linha de
@@ -210,8 +219,18 @@ export class AudioSocketCallBridge {
   private erroDeAbertura: { message: string; status?: number } | null = null;
 
   /** O que a ligação consumiu até agora, e se a sessão falhou ao abrir. */
-  usoDaSessao(): { modelo: string; uso: UsoDaSessao; erro: { message: string; status?: number } | null } {
-    return { modelo: this.realtimeModel, uso: this.uso, erro: this.erroDeAbertura };
+  usoDaSessao(): {
+    modelo: string;
+    uso: UsoDaSessao;
+    erro: { message: string; status?: number } | null;
+    caracteresDeVozExterna: number | null;
+  } {
+    return {
+      modelo: this.realtimeModel,
+      uso: this.uso,
+      erro: this.erroDeAbertura,
+      caracteresDeVozExterna: this.fala ? this.fala.caracteres : null,
+    };
   }
 
   constructor(
@@ -219,6 +238,16 @@ export class AudioSocketCallBridge {
     private ctx: AudioSocketCallContext,
   ) {
     this.realtimeModel = ctx.voiceModel ?? REALTIME_MODEL_FALLBACK;
+    this.fala = ctx.vozExterna
+      ? new FalaElevenLabs(ctx.vozExterna, (ulaw) => this.sendAudioToAsterisk(ulaw), {
+          callId: ctx.callId,
+          ferramentas: [
+            ENCERRAR_CHAMADA_TOOL_NAME,
+            CONSULTAR_CONHECIMENTO_TOOL_NAME,
+            ...(ctx.missao?.ferramentas ?? []).map((f) => f.name),
+          ],
+        })
+      : null;
     const apiKey = ctx.apiKey || process.env.OPENAI_API_KEY!;
     const realtimeUrl = `wss://api.openai.com/v1/realtime?model=${this.realtimeModel}`;
     this.realtimeWs = new WebSocket(realtimeUrl, {
@@ -281,6 +310,8 @@ export class AudioSocketCallBridge {
     // pediu (endCallRequested) — a despedida some do meio da frase se a
     // gente fechar sem antes drenar o restinho que sobrou (< 1 frame).
     if (!this.endCallRequested) return;
+    // A despedida pela ElevenLabs ainda pode estar chegando.
+    if (this.fala?.ocupada) return;
     if (this.outboundQueue.length > 0) {
       this.socket.write(buildFrame(FRAME_TYPE.AUDIO, this.outboundQueue));
       this.outboundQueue = Buffer.alloc(0);
@@ -340,7 +371,7 @@ export class AudioSocketCallBridge {
           session: {
             type: "realtime",
             model: this.realtimeModel,
-            output_modalities: ["audio"],
+            output_modalities: this.fala ? ["text"] : ["audio"],
             instructions: this.ctx.agentInstructions + INSTRUCAO_ENCERRAR_CHAMADA + (this.ctx.missao?.instrucoes ?? ""),
             audio: {
               input: {
@@ -432,7 +463,7 @@ export class AudioSocketCallBridge {
     this.realtimeWs.on("message", (raw) => {
       const event = JSON.parse(raw.toString());
 
-      if (event.type !== "response.output_audio.delta") {
+      if (event.type !== "response.output_audio.delta" && event.type !== "response.output_text.delta") {
         console.info(`[realtime] call=${this.ctx.callId} evento: ${event.type}`);
       }
 
@@ -443,38 +474,25 @@ export class AudioSocketCallBridge {
           break;
         case "input_audio_buffer.speech_started":
           this.conversaComecou = true;
+          // A pessoa começou a falar: a OpenAI cancela a resposta dela, mas o
+          // que já estava na nossa fila seguia tocando por cima da pessoa
+          // (ouvido na primeira ligação real, 10/11/2026). Corta aqui.
+          this.outboundQueue = Buffer.alloc(0);
+          this.fala?.interromper();
+          break;
+        case "response.output_text.delta":
+          this.fala?.chegouTexto(event.delta ?? "");
+          break;
+        case "response.output_text.done":
+          this.fala?.terminouResposta();
+          this.registrarFalaDaIa(event.text ?? "");
           break;
         case "response.output_audio.delta":
           this.sendAudioToAsterisk(Buffer.from(event.delta, "base64"));
           break;
-        case "response.output_audio_transcript.done": {
-          // Visto ao vivo em 17/09: o modelo às vezes NARRA a function em vez
-          // de chamá-la de verdade -- duas variações JÁ vistas na mesma
-          // sessão de testes: "...Até mais! \n\n(functions.encerrar_chamada)"
-          // e "...\n\n{chamar função: encerrar_chamada}" -- sem nenhum
-          // response.function_call_arguments.done correspondente em nenhuma
-          // das duas. Não é um formato fixo (parênteses/chaves, inglês/
-          // português variam), então a detecção é só pelo NOME da tool
-          // aparecer no texto -- um identificador técnico que não ocorre em
-          // fala natural -- em vez de casar uma sintaxe específica. Sem isto
-          // a ligação nunca desliga sozinha nesses casos: response.done
-          // (abaixo) só vê function_call de verdade quando o mecanismo
-          // estruturado da Realtime API é usado, que aqui não aconteceu.
-          const narracaoDeEncerrar = new RegExp(ENCERRAR_CHAMADA_TOOL_NAME, "i").test(event.transcript);
-          if (narracaoDeEncerrar) {
-            console.info(`[realtime] call=${this.ctx.callId} modelo narrou a function de encerrar em texto (fallback ativado)`);
-            this.endCallRequested = true;
-          }
-          // A limpeza tira qualquer trecho entre parênteses/chaves que
-          // mencione a tool, mais a forma solta sem wrapper nenhum -- não dá
-          // pra saber de antemão qual sintaxe o modelo vai improvisar.
-          const transcriptLimpo = event.transcript
-            .replace(new RegExp(`[\\(\\{][^)}]*${ENCERRAR_CHAMADA_TOOL_NAME}[^)}]*[\\)\\}]`, "gi"), "")
-            .replace(new RegExp(`functions?\\.${ENCERRAR_CHAMADA_TOOL_NAME}`, "gi"), "")
-            .trim();
-          this.ctx.onTranscriptTurn({ speaker: "agent", text: transcriptLimpo });
+        case "response.output_audio_transcript.done":
+          this.registrarFalaDaIa(event.transcript ?? "");
           break;
-        }
         case "conversation.item.input_audio_transcription.completed":
           this.ctx.onTranscriptTurn({ speaker: "customer", text: event.transcript });
           break;
@@ -547,6 +565,35 @@ export class AudioSocketCallBridge {
     });
   }
 
+  /** O que a IA disse (em áudio ou, com a ElevenLabs, em texto) vira turno da transcrição. */
+  private registrarFalaDaIa(texto: string) {
+    // Visto ao vivo em 17/09: o modelo às vezes NARRA a function em vez
+    // de chamá-la de verdade -- duas variações JÁ vistas na mesma
+    // sessão de testes: "...Até mais! \n\n(functions.encerrar_chamada)"
+    // e "...\n\n{chamar função: encerrar_chamada}" -- sem nenhum
+    // response.function_call_arguments.done correspondente em nenhuma
+    // das duas. Não é um formato fixo (parênteses/chaves, inglês/
+    // português variam), então a detecção é só pelo NOME da tool
+    // aparecer no texto -- um identificador técnico que não ocorre em
+    // fala natural -- em vez de casar uma sintaxe específica. Sem isto
+    // a ligação nunca desliga sozinha nesses casos: response.done
+    // (abaixo) só vê function_call de verdade quando o mecanismo
+    // estruturado da Realtime API é usado, que aqui não aconteceu.
+    const narracaoDeEncerrar = new RegExp(ENCERRAR_CHAMADA_TOOL_NAME, "i").test(texto);
+    if (narracaoDeEncerrar) {
+      console.info(`[realtime] call=${this.ctx.callId} modelo narrou a function de encerrar em texto (fallback ativado)`);
+      this.endCallRequested = true;
+    }
+    // A limpeza tira qualquer trecho entre parênteses/chaves que
+    // mencione a tool, mais a forma solta sem wrapper nenhum -- não dá
+    // pra saber de antemão qual sintaxe o modelo vai improvisar.
+    const transcriptLimpo = texto
+      .replace(new RegExp(`[\\(\\{][^)}]*${ENCERRAR_CHAMADA_TOOL_NAME}[^)}]*[\\)\\}]`, "gi"), "")
+      .replace(new RegExp(`functions?\\.${ENCERRAR_CHAMADA_TOOL_NAME}`, "gi"), "")
+      .trim();
+    this.ctx.onTranscriptTurn({ speaker: "agent", text: transcriptLimpo });
+  }
+
   private sendAudioToRealtime(ulawChunk: Buffer) {
     if (!this.realtimeReady) {
       this.preOpenAudioBuffer.push(ulawChunk);
@@ -613,6 +660,7 @@ export class AudioSocketCallBridge {
     if (this.timerDoAlo) clearTimeout(this.timerDoAlo);
     if (this.timerDoTeto) clearTimeout(this.timerDoTeto);
     if (this.timerDoAvisoDoTeto) clearTimeout(this.timerDoAvisoDoTeto);
+    this.fala?.interromper();
     this.realtimeWs.close();
     if (!this.socket.destroyed) this.socket.end();
   }

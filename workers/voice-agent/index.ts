@@ -520,6 +520,7 @@ async function finalizeAudioSocketCall(uuid: string) {
     entrada_cache: sessao.uso.entradaCache,
     saida_audio: sessao.uso.saidaAudio,
     saida_texto: sessao.uso.saidaTexto,
+    caracteres_elevenlabs: sessao.caracteresDeVozExterna,
     duracao_ms: durationMs,
   });
 }
@@ -636,6 +637,17 @@ export async function handleAudioSocketConnection(socket: net.Socket, uuid: stri
     voiceModel: agent.voiceModel,
     duracaoMaximaMs: agent.duracaoMaximaMs,
     apiKey: agent.apiKey,
+    // Fase A do 6.6: a voz da ElevenLabs vale para a instalação inteira, pelo
+    // ambiente. Por agente (na aba Voz) fica para a Fase B.
+    ...(process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_VOICE_ID
+      ? {
+          vozExterna: {
+            apiKey: process.env.ELEVENLABS_API_KEY,
+            voiceId: process.env.ELEVENLABS_VOICE_ID,
+            ...(process.env.ELEVENLABS_MODEL ? { modelo: process.env.ELEVENLABS_MODEL } : {}),
+          },
+        }
+      : {}),
     onTranscriptTurn: (turn) => appendAudioSocketTranscriptTurn(uuid, turn),
     onCallEnded: () => finalizeAudioSocketCall(uuid),
     knowledgeSourceIdsPromise,
