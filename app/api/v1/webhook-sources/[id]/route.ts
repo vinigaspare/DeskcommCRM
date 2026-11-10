@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { opcaoSemAssinatura } from "@/lib/webhooks/assinatura-autorizacao";
 import { encryptWebhookSecret } from "@/lib/webhooks/secrets";
+import { empresaTemAcessoAPagina, FRASE_DA_RECUSA_DA_PAGINA } from "@/lib/plataformas-de-anuncio/meta/posse-da-pagina";
 import { traduzir } from "@/lib/i18n/dicionario";
 
 export const dynamic = "force-dynamic";
@@ -68,7 +69,7 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx): Promise<Response> 
   const supabase = await createClient();
   const { data: existing, error: fetchErr } = await supabase
     .from("webhook_sources")
-    .select("id, authorize_ai_on_capture, update_existing_lead_on_capture, reuse_open_lead_on_capture, secret_encrypted")
+    .select("id, authorize_ai_on_capture, update_existing_lead_on_capture, reuse_open_lead_on_capture, secret_encrypted, meta_page_id")
     .eq("id", id)
     .eq("organization_id", activeOrg.orgId)
     .maybeSingle();
@@ -89,14 +90,53 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx): Promise<Response> 
     );
   }
 
+  // A página do Facebook do Lead Ads (Nautilus, 9919). Desligar (nulo) é da
+  // tela; LIGAR uma página nova só o servidor faz (gatilho da 9956), depois de
+  // provar com a conexão da Meta desta empresa que ela administra a página. A
+  // página que já estava ligada fica como está.
+  const paginaNova =
+    parsed.data.meta_page_id && parsed.data.meta_page_id !== (existing as unknown as { meta_page_id?: string | null }).meta_page_id
+      ? parsed.data.meta_page_id
+      : null;
+  if (paginaNova) {
+    const admin = createAdminClient();
+    const { data: emOutra, error: erroOutra } = await admin
+      .from("webhook_sources")
+      .select("id")
+      .eq("meta_page_id", paginaNova)
+      .neq("organization_id", activeOrg.orgId)
+      .limit(1);
+    if (erroOutra) return fail("internal_error", erroOutra.message, 500, { requestId });
+    if ((emOutra ?? []).length > 0) {
+      return fail(
+        "state_conflict",
+        t("Esta página do Facebook já está ligada a outra empresa nesta instalação. Quem administra a instalação resolve."),
+        409,
+        { requestId },
+      );
+    }
+    const posse = await empresaTemAcessoAPagina(admin, activeOrg.orgId, paginaNova);
+    if (!posse.ok) {
+      return fail(
+        posse.motivo === "meta_nao_respondeu" ? "upstream_unavailable" : "page_not_accessible",
+        t(FRASE_DA_RECUSA_DA_PAGINA[posse.motivo]),
+        posse.motivo === "meta_nao_respondeu" ? 503 : 422,
+        { requestId },
+      );
+    }
+  }
+
   // secret plaintext do input vira secret_encrypted (migration 0041); a coluna
   // em claro não existe mais. `secret: null` remove o segredo da fonte.
   const { secret: patchedSecret, ...restPatch } = parsed.data;
   // A autoria vai junto de TODA escrita, pelo mesmo helper que o agente usa: a
   // tela precisa distinguir o que ela mesma mudou do que o assistente mudou, e
   // duas contas de "quem mexeu" divergiriam no primeiro ajuste (migration 0101).
+  // A página nova vai pelo servidor, logo abaixo; nula ou igual, vai junto.
+  const camposDaSessao: Record<string, unknown> = { ...restPatch };
+  if (paginaNova) delete camposDaSessao.meta_page_id;
   const patch: Record<string, unknown> = {
-    ...restPatch,
+    ...camposDaSessao,
     updated_at: new Date().toISOString(),
     ...autoriaDaMudanca({ type: "user", id: user.id, role: activeOrg.role }),
   };
@@ -117,14 +157,29 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx): Promise<Response> 
     }
   }
 
-  const { data: updated, error: updErr } = await supabase
+  const { data: atualizada, error: erroDaSessao } = await supabase
     .from("webhook_sources")
     .update(patch)
     .eq("id", id)
     .eq("organization_id", activeOrg.orgId)
     .select("*")
     .single();
-  if (updErr) {
+  let updated = atualizada;
+  let updErr = erroDaSessao;
+  if (!updErr && paginaNova) {
+    const pagina: Record<string, unknown> = { meta_page_id: paginaNova };
+    const ligada = await createAdminClient()
+      .from("webhook_sources")
+      .update(pagina)
+      .eq("id", id)
+      .eq("organization_id", activeOrg.orgId)
+      .select("*")
+      .single();
+    updated = ligada.data;
+    updErr = ligada.error;
+  }
+  if (updErr || !updated) {
+    if (!updErr) return fail("internal_error", t("Fonte não encontrada."), 500, { requestId });
     // A página do Facebook só pode apontar para uma fonte (índice único da 9919).
     if (updErr.code === "23505" && "meta_page_id" in restPatch)
       return fail("state_conflict", t("Esta página do Facebook já está ligada a outra fonte."), 409, { requestId });
