@@ -1,0 +1,870 @@
+{
+  "inicio": "2026-11-10T23:39:28.295Z",
+  "fim": "2026-11-10T23:41:00.848Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "imagem": "5422d03",
+  "passos": [
+    {
+      "nome": "preparo: as empresas A e B nascem sem agente de IA, sem automação e sem canal",
+      "esperado": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "mídia (a, controle): a atendente de A enxerga o contato pela REST (a recusa não é de RLS)",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "mídia (a): a sessão da atendente de A grava foto com caminho da pasta de B e o banco recusa (42501 foto_do_contato_fora_da_pasta_da_empresa)",
+      "esperado": "42501 com o nome da recusa",
+      "medido": {
+        "code": "42501",
+        "recusa": true,
+        "linhas": 0,
+        "msg": "foto_do_contato_fora_da_pasta_da_empresa"
+      },
+      "ok": true
+    },
+    {
+      "nome": "mídia (a): começar pela pasta de A e subir com .. até B também é recusado",
+      "esperado": "42501 com o nome da recusa",
+      "medido": {
+        "code": "42501",
+        "recusa": true,
+        "linhas": 0,
+        "msg": "foto_do_contato_fora_da_pasta_da_empresa"
+      },
+      "ok": true
+    },
+    {
+      "nome": "mídia (a, controle): com caminho da pasta de A a mesma sessão grava",
+      "esperado": {
+        "code": null,
+        "linhas": 1
+      },
+      "medido": {
+        "code": null,
+        "linhas": 1
+      },
+      "ok": true
+    },
+    {
+      "nome": "mídia (a, controle): limpar a foto (nulo) segue livre",
+      "esperado": {
+        "code": null,
+        "linhas": 1
+      },
+      "medido": {
+        "code": null,
+        "linhas": 1
+      },
+      "ok": true
+    },
+    {
+      "nome": "mídia (b, controle): a atendente enxerga a mensagem recebida pela REST",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "mídia (b): a sessão não troca direction da mensagem que já existe (42501 midia_da_mensagem_so_pelo_servidor)",
+      "esperado": "42501 com o nome da recusa",
+      "medido": {
+        "code": "42501",
+        "recusa": true,
+        "linhas": 0,
+        "msg": "midia_da_mensagem_so_pelo_servidor"
+      },
+      "ok": true
+    },
+    {
+      "nome": "mídia (b): a sessão não troca channel_session_id da mensagem que já existe (42501 midia_da_mensagem_so_pelo_servidor)",
+      "esperado": "42501 com o nome da recusa",
+      "medido": {
+        "code": "42501",
+        "recusa": true,
+        "linhas": 0,
+        "msg": "midia_da_mensagem_so_pelo_servidor"
+      },
+      "ok": true
+    },
+    {
+      "nome": "mídia (b): a sessão não troca media_mime da mensagem que já existe (42501 midia_da_mensagem_so_pelo_servidor)",
+      "esperado": "42501 com o nome da recusa",
+      "medido": {
+        "code": "42501",
+        "recusa": true,
+        "linhas": 0,
+        "msg": "midia_da_mensagem_so_pelo_servidor"
+      },
+      "ok": true
+    },
+    {
+      "nome": "mídia (b): a mensagem segue recebida, no canal de origem e sem tipo de arquivo",
+      "esperado": [
+        "inbound",
+        true,
+        null
+      ],
+      "medido": [
+        "inbound",
+        true,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "nome": "mídia (c, controle): com a foto na pasta de A a rota do avatar assina e redireciona (307)",
+      "esperado": 307,
+      "medido": 307,
+      "ok": true
+    },
+    {
+      "nome": "mídia (c): na tela, a lista pede a foto, a rota responde 404 e o contato aparece sem foto, só com as iniciais",
+      "esperado": "pedido 404, nenhuma <img>, iniciais visíveis",
+      "medido": {
+        "pedidos": [
+          404
+        ],
+        "img": 0,
+        "iniciais": true
+      },
+      "ok": true
+    },
+    {
+      "nome": "mídia (c): a rota do avatar responde 404 para o caminho da pasta de B, mesmo com o arquivo existindo lá",
+      "esperado": 404,
+      "medido": 404,
+      "ok": true
+    },
+    {
+      "nome": "IA (a): o cartão do ponto oferece o campo de endereço próprio para um provedor compatível",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "IA (a): a tela salva OpenRouter com http://127.0.0.1:9/v1 e o servidor recusa (422 base_url_recusada) antes de gravar",
+      "esperado": [
+        422,
+        "base_url_recusada"
+      ],
+      "medido": [
+        422,
+        "base_url_recusada"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "IA (a): a tela mostra o motivo em português",
+      "esperado": "aviso de endereço recusado",
+      "medido": "Este endereço não pode ser usado: ele aponta para a rede interna do servidor, não resolve, ou não usa https em produção. Informe o endereço público da API.",
+      "ok": true
+    },
+    {
+      "nome": "IA (a): o motivo da régua para http://127.0.0.1:9/v1",
+      "esperado": "unsafe_url:*",
+      "medido": "unsafe_url:https_required",
+      "ok": true
+    },
+    {
+      "nome": "IA (a): com https://127.0.0.1:9/v1 também recusa, e o motivo é o endereço interno, não o http",
+      "esperado": [
+        422,
+        "base_url_recusada",
+        true
+      ],
+      "medido": [
+        422,
+        "base_url_recusada",
+        "unsafe_url:private_host"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "IA (a): nada ficou gravado em ai_purpose_bindings de A",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "e-mail (b): IMAP e SMTP em 127.0.0.1 (portas 993 e 465) são recusados com 422 email_servidor_recusado",
+      "esperado": [
+        422,
+        "email_servidor_recusado"
+      ],
+      "medido": [
+        422,
+        "email_servidor_recusado"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "e-mail (b): a tela diz que o servidor aponta para a rede interna",
+      "esperado": "frase da rede interna",
+      "medido": "O servidor de e-mail informado não pode ser usado: ele aponta para a rede interna deste servidor. Use o endereço público do seu provedor de e-mail. ID: 59557ffc-aea7-4b76-ae14-f7f97d488560",
+      "ok": true
+    },
+    {
+      "nome": "e-mail (b): servidor público de documentação (example.com) na porta 22 é recusado pela porta (422)",
+      "esperado": [
+        422,
+        "validation_failed",
+        true
+      ],
+      "medido": [
+        422,
+        "validation_failed",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "e-mail (b): a tela diz quais portas valem",
+      "esperado": "frase das portas",
+      "medido": "A porta do IMAP precisa ser 993 ou 143. ID: eadb52e4-66e9-453d-b02e-53dd5651a5c6",
+      "ok": true
+    },
+    {
+      "nome": "e-mail (b): nenhuma caixa de e-mail nasceu em A",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "banco (c, preparo): antes da prova o módulo de banco externo está desligado e a chave da rede privada não existe (padrão desligado)",
+      "esperado": [
+        "desligado",
+        null
+      ],
+      "medido": [
+        "desligado",
+        null
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco (c): com o módulo desligado, /admin/sistema abre para a administração da instalação e não mostra a chave da rede privada",
+      "esperado": [
+        "/admin/sistema",
+        0
+      ],
+      "medido": [
+        "/admin/sistema",
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco (c): com o módulo ligado, Recursos opcionais mostra a chave da rede privada DESLIGADA (padrão)",
+      "esperado": [
+        true,
+        "false"
+      ],
+      "medido": [
+        true,
+        "false"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco (c): cadastrar conexão para 10.255.255.1 é recusado com 422 e o motivo rede_privada_desligada",
+      "esperado": [
+        422,
+        "external_db_rede_privada_bloqueada",
+        "rede_privada_desligada"
+      ],
+      "medido": [
+        422,
+        "external_db_rede_privada_bloqueada",
+        "rede_privada_desligada"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco (c): nada ficou cadastrado com o endereço privado",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "banco (c, preparo): a conexão guardada existe em A apontando para 10.255.255.1",
+      "esperado": [
+        201,
+        1
+      ],
+      "medido": [
+        201,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco (c): o teste da conexão guardada responde 422 external_db_rede_privada_bloqueada, sem conectar",
+      "esperado": [
+        422,
+        "external_db_rede_privada_bloqueada"
+      ],
+      "medido": [
+        422,
+        "external_db_rede_privada_bloqueada"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco (c): o teste grava o motivo na conexão e a tela o mostra no aviso",
+      "esperado": [
+        false,
+        true,
+        true
+      ],
+      "medido": [
+        false,
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco (c): ao reabrir a tela, o cartão da conexão guardada mostra o motivo da rede privada desligada",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "banco (c): ligar a chave pela tela grava ligado",
+      "esperado": "ligado",
+      "medido": "ligado",
+      "ok": true
+    },
+    {
+      "nome": "banco (c): desligar pela tela grava desligado",
+      "esperado": "desligado",
+      "medido": "desligado",
+      "ok": true
+    },
+    {
+      "nome": "banco (c): a auditoria tem as duas trocas, de desligado para ligado e de volta",
+      "esperado": [
+        {
+          "de": false,
+          "para": true
+        },
+        {
+          "de": true,
+          "para": false
+        }
+      ],
+      "medido": [
+        {
+          "de": false,
+          "para": true
+        },
+        {
+          "de": true,
+          "para": false
+        }
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco (c): no fim a instalação ficou como estava (módulo com o mesmo valor e o mesmo autor, chave da rede ausente)",
+      "esperado": [
+        "desligado",
+        null,
+        null
+      ],
+      "medido": [
+        "desligado",
+        null,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "nome": "Nuvemshop (a): a mesma loja gravada pelo servidor em A passa e em B é recusada pelo índice único (23505)",
+      "esperado": [
+        null,
+        "23505",
+        true
+      ],
+      "medido": [
+        null,
+        "23505",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "Nuvemshop (a, controle): a dona de A enxerga a integração pela REST",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "Nuvemshop (a): a sessão da dona não troca store_metadata (42501 loja_da_integracao_so_pelo_servidor)",
+      "esperado": "42501 com o nome da recusa",
+      "medido": {
+        "code": "42501",
+        "recusa": true,
+        "linhas": 0,
+        "msg": "loja_da_integracao_so_pelo_servidor"
+      },
+      "ok": true
+    },
+    {
+      "nome": "Nuvemshop (a): a sessão também não cria integração já com loja",
+      "esperado": "42501 com o nome da recusa",
+      "medido": {
+        "code": "42501",
+        "recusa": true,
+        "linhas": 0,
+        "msg": "loja_da_integracao_so_pelo_servidor"
+      },
+      "ok": true
+    },
+    {
+      "nome": "Nuvemshop (a, controle): a mesma sessão troca outra coluna da integração",
+      "esperado": {
+        "code": null,
+        "linhas": 1
+      },
+      "medido": {
+        "code": null,
+        "linhas": 1
+      },
+      "ok": true
+    },
+    {
+      "nome": "Nuvemshop (a): a loja de A segue a mesma",
+      "esperado": "p461794354032908",
+      "medido": "p461794354032908",
+      "ok": true
+    },
+    {
+      "nome": "OAuth (b): o retorno da Nuvemshop com state qualquer e sem cookie recusa e redireciona sem trocar o código",
+      "esperado": "redirecionamento com erro",
+      "medido": {
+        "status": 307,
+        "erro": "not_configured"
+      },
+      "ok": true
+    },
+    {
+      "nome": "OAuth (b): o retorno do Instagram com state válido mas sem o cookie do navegador que iniciou recusa com navegador_diferente",
+      "esperado": [
+        "erro",
+        "navegador_diferente"
+      ],
+      "medido": [
+        "erro",
+        "navegador_diferente"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "OAuth (b): o nonce não foi queimado (a recusa veio antes da queima e da troca do código)",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "OAuth (b, controle): com state qualquer o Instagram recusa como estado_invalido",
+      "esperado": "estado_invalido",
+      "medido": "estado_invalido",
+      "ok": true
+    },
+    {
+      "nome": "OAuth (b): nenhum canal de Instagram nasceu em A",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "Lead Ads (c): pela REST a sessão da dona não liga página (42501 pagina_do_lead_ads_so_pelo_servidor)",
+      "esperado": "42501 com o nome da recusa",
+      "medido": {
+        "code": "42501",
+        "recusa": true,
+        "linhas": 0,
+        "msg": "pagina_do_lead_ads_so_pelo_servidor"
+      },
+      "ok": true
+    },
+    {
+      "nome": "Lead Ads (c): a rota da fonte recusa ligar a página sem conexão da Meta (422 page_not_accessible, frase de conectar a Meta)",
+      "esperado": [
+        422,
+        "page_not_accessible",
+        true
+      ],
+      "medido": [
+        422,
+        "page_not_accessible",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "Lead Ads (c): sem conexão da Meta, a tela de Conversões nem oferece o campo do ID da Página",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "Lead Ads (c): nada ficou ligado (nem na fonte nem na identidade da empresa)",
+      "esperado": [
+        null,
+        null
+      ],
+      "medido": [
+        null,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "nome": "atividade (d): a atendente grava atividade com autor de outra pessoa e o banco recusa (42501 autor_da_atividade_e_quem_grava)",
+      "esperado": "42501 com o nome da recusa",
+      "medido": {
+        "code": "42501",
+        "recusa": true,
+        "linhas": 0,
+        "msg": "autor_da_atividade_e_quem_grava"
+      },
+      "ok": true
+    },
+    {
+      "nome": "atividade (d, controle): a atendente grava com ela mesma de autora",
+      "esperado": null,
+      "medido": null,
+      "ok": true
+    },
+    {
+      "nome": "atividade (d, controle): a gerente registra em nome da atendente",
+      "esperado": null,
+      "medido": null,
+      "ok": true
+    },
+    {
+      "nome": "atividade (d): ficaram só as duas atividades permitidas, nenhuma com a gerente como autora",
+      "esperado": [
+        2,
+        0
+      ],
+      "medido": [
+        2,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "voz (e): pela REST a dona (admin) não grava wacalls_session_id (42501 sessao_de_voz_so_pelo_servidor)",
+      "esperado": "42501 com o nome da recusa",
+      "medido": {
+        "code": "42501",
+        "recusa": true,
+        "linhas": 0,
+        "msg": "sessao_de_voz_so_pelo_servidor"
+      },
+      "ok": true
+    },
+    {
+      "nome": "voz (e, controle): a mesma sessão renomeia o canal",
+      "esperado": {
+        "code": null,
+        "linhas": 1
+      },
+      "medido": {
+        "code": null,
+        "linhas": 1
+      },
+      "ok": true
+    },
+    {
+      "nome": "voz (e): o canal segue sem sessão de voz",
+      "esperado": null,
+      "medido": null,
+      "ok": true
+    },
+    {
+      "nome": "agência (f): a agência cria a empresa cliente a partir do próprio modelo (201), sem convite de dono (nenhum e-mail)",
+      "esperado": 201,
+      "medido": 201,
+      "ok": true
+    },
+    {
+      "nome": "agência (f): a regra copiada chega pausada, com a ação de webhook sem endereço e sem segredo",
+      "esperado": [
+        1,
+        false,
+        true,
+        false,
+        false
+      ],
+      "medido": [
+        1,
+        false,
+        true,
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "agência (f, preparo): a pessoa da agência tem vínculo via agência ativo na cliente",
+      "esperado": [
+        true,
+        null
+      ],
+      "medido": [
+        true,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "nome": "agência (f): apagar a linha da agência pelo service role passa",
+      "esperado": null,
+      "medido": null,
+      "ok": true
+    },
+    {
+      "nome": "agência (f): o vínculo via agência foi encerrado e o token dsk_ da pessoa revogado",
+      "esperado": [
+        true,
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "agência (f): caem o convite de atendente mandado pela agência e o convite para a própria pessoa da agência; fica o convite de admin para quem é de fora",
+      "esperado": {
+        "agenteRevogado": true,
+        "daAgenciaRevogado": true,
+        "donoDeForaRevogado": false
+      },
+      "medido": {
+        "agenteRevogado": true,
+        "daAgenciaRevogado": true,
+        "donoDeForaRevogado": false
+      },
+      "ok": true
+    },
+    {
+      "nome": "agência (f): ficou a linha agencia.vinculo_encerrado na auditoria da cliente",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "relatório (g): o relatório de atividades de A responde 200 e traz o nome de quem é da empresa (controle)",
+      "esperado": [
+        200,
+        true
+      ],
+      "medido": [
+        200,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "relatório (g): o relatório de A não traz nome nem e-mail da pessoa de B que foi plantada como autora",
+      "esperado": [
+        false,
+        false
+      ],
+      "medido": [
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "relatório (g, controle): a atividade com autor de B está no relatório (a contagem a inclui)",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "tronco (a): pela REST a dona grava endpoint com outro nome e o banco recusa (42501 endpoint_do_tronco_derivado); nada é gravado",
+      "esperado": [
+        "42501 com o nome da recusa",
+        0
+      ],
+      "medido": [
+        {
+          "code": "42501",
+          "recusa": true,
+          "linhas": 0,
+          "msg": "endpoint_do_tronco_derivado"
+        },
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "tronco (a, controle): com o nome derivado a mesma sessão grava",
+      "esperado": {
+        "code": null,
+        "linhas": 1
+      },
+      "medido": {
+        "code": null,
+        "linhas": 1
+      },
+      "ok": true
+    },
+    {
+      "nome": "tronco (a): trocar o nome depois também é recusado",
+      "esperado": "42501 com o nome da recusa",
+      "medido": {
+        "code": "42501",
+        "recusa": true,
+        "linhas": 0,
+        "msg": "endpoint_do_tronco_derivado"
+      },
+      "ok": true
+    },
+    {
+      "nome": "tronco (a): o gravado é o derivado org-<uuid>-trunk-endpoint",
+      "esperado": "org-d9545e80-54e5-4c63-8373-eb93b25b5140-trunk-endpoint",
+      "medido": "org-d9545e80-54e5-4c63-8373-eb93b25b5140-trunk-endpoint",
+      "ok": true
+    },
+    {
+      "nome": "tronco (a, defeito fora do lote): salvar a tela sem senha nova deveria manter a senha gravada e responder 200",
+      "esperado": 200,
+      "medido": 500,
+      "ok": false
+    },
+    {
+      "nome": "tronco (a): salvar pela tela com senha nova responde 200 e o tronco segue desligado",
+      "esperado": [
+        200,
+        false
+      ],
+      "medido": [
+        200,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "tronco (a): a tela de Trunk SIP mostra no bloco do pjsip.conf o mesmo nome gravado (o derivado)",
+      "esperado": [
+        true,
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "relógio (b): a batida manual com a sessão da admin de A (sem o segredo interno) é recusada com 403",
+      "esperado": [
+        403,
+        "forbidden"
+      ],
+      "medido": [
+        403,
+        "forbidden"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "relógio (b): nenhuma linha de auditoria de batida da dona",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "envio e IA: nenhuma mensagem de saída e nenhuma chamada de IA na empresa A",
+      "esperado": [
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0
+      ],
+      "ok": true
+    }
+  ],
+  "naoProvado": [
+    "banco (c): a data de atualização da linha MODULO_BANCO_EXTERNO mudou (o gatilho trg_platform_config_touch carimba toda escrita); valor e autor voltaram ao que eram",
+    "OAuth (b): a Nuvemshop não está configurada no crm-teste (sem NUVEMSHOP_APP_ID e CLIENT_ID): o retorno para em not_configured antes até de ler o state, então a amarra ao navegador da Nuvemshop não foi exercida no ar",
+    "Lead Ads (c): a recusa pela tela de Conversões não foi exercida: o campo do ID da Página só aparece com a Meta conectada, e uma conexão fictícia faria o servidor perguntar à Graph; a recusa foi provada pela rota da fonte (422 page_not_accessible) e pelo gatilho do banco",
+    "Lead Ads (c): que nenhuma chamada à Graph saiu é afirmado pelo código (empresaTemAcessoAPagina devolve sem_conexao_da_meta antes de qualquer fetch quando a empresa não tem credencial da Meta), não por captura de rede do servidor",
+    "tronco (a): o roteiro esperava que o banco gravasse o derivado no lugar do nome enviado; o gatilho da 9957 RECUSA (42501) o nome diferente, e só a correção dos dados antigos (update da migration) troca para o derivado. Medido o comportamento do código"
+  ],
+  "prints": [
+    "1c-inbox-contato-com-foto-de-outra-empresa-aparece-sem-foto.png",
+    "2a-ia-endereco-proprio-127-recusado.png",
+    "2a-ia-endereco-proprio-https-127-recusado.png",
+    "2b-email-servidor-127-recusado.png",
+    "2b-email-porta-22-recusada.png",
+    "2c-1-recursos-opcionais-modulo-desligado.png",
+    "2c-2-recursos-opcionais-rede-privada-desligada.png",
+    "2c-3-teste-da-conexao-guardada-recusado.png",
+    "2c-3b-cartao-da-conexao-com-o-motivo.png",
+    "2c-4-rede-privada-ligada-por-instantes.png",
+    "2c-5-rede-privada-desligada-de-novo.png",
+    "3c-conversoes-sem-meta-sem-campo-da-pagina.png",
+    "4a-0-trunk-salvar-sem-senha-nova-erro-500.png",
+    "4a-trunk-sip-nome-derivado.png"
+  ],
+  "errosJs": [],
+  "respostas5xx": [
+    "500 /api/v1/voip/trunk"
+  ],
+  "falhaGeral": null,
+  "resumoDaEmpresaA": {
+    "mensagens": 1,
+    "saida": 0,
+    "chamadasDeIa": 0,
+    "automacoesA": 0
+  },
+  "saidaNoBancoNoComeco": 448,
+  "saidaNoBancoNoFim": 448,
+  "saidaNaJanela": 0,
+  "ligacoesNoComeco": {
+    "voice_calls": 3,
+    "org_voice_calls": 0
+  },
+  "ligacoesNoFim": {
+    "voice_calls": 3,
+    "org_voice_calls": 0
+  },
+  "ligacoesNaJanela": 0,
+  "moduloBancoExternoNoFim": "desligado",
+  "chaveRedePrivadaNoFim": "ausente",
+  "restam": 0
+}
