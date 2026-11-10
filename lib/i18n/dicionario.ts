@@ -47,6 +47,8 @@ import { TEXTOS_DOIS_MCPS } from "./dois-mcps";
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
 
 export const DICIONARIO: Traducoes = {
+  "O endereço da mídia não pôde ser usado: ele aponta para um destino que o servidor não acessa, ou o arquivo passa de 50 MB. Nada foi enviado.": { es: "La dirección del archivo no se pudo usar: apunta a un destino al que el servidor no accede, o el archivo supera los 50 MB. No se envió nada." },
+  "Não conseguimos baixar a mídia do endereço informado. Confira se o link está no ar e tente de novo.": { es: "No pudimos descargar el archivo de la dirección indicada. Verifique que el enlace esté disponible e intente de nuevo." },
   "A porta do IMAP precisa ser 993 ou 143.": { es: "El puerto IMAP debe ser 993 o 143." },
   "A porta do SMTP precisa ser 465, 587, 25 ou 2525.": { es: "El puerto SMTP debe ser 465, 587, 25 o 2525." },
   "O nome do servidor não foi encontrado. Confira o endereço do IMAP e do SMTP.": { es: "No se encontró el nombre del servidor. Revise la dirección del IMAP y del SMTP." },

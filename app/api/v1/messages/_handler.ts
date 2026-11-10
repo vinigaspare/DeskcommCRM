@@ -47,6 +47,7 @@ import { contatoJaConversou, ehEnvioAutomaticoDeFluxo, recusaPrimeiroContato } f
 import { estadoDaJanela } from "@/lib/channels/janela";
 import { isMediaPathOwnedBy } from "@/lib/messaging/media/upload-validation";
 import { assertUrlDeMidiaSegura } from "@/lib/messaging/media/url-de-midia-externa";
+import { prepararMidiaExternaParaEnvio } from "@/lib/messaging/media/midia-externa-para-envio";
 import {
   buildVcard,
   normalizePhoneForDisplay,
@@ -1307,7 +1308,20 @@ export async function sendMessageHandler(
         // texto puro, com corpo vazio — nenhum arquivo saía. A URL já passou
         // pela guarda anti-SSRF antes de a linha existir
         // (`assertUrlDeMidiaSegura`): ela chega também pela API pública e
-        // pelo MCP, e quem a baixa é o gateway, de dentro da rede do servidor.
+        // pelo MCP. Quem a baixa agora é o SERVIDOR, salto a salto, com teto e
+        // prazo; o arquivo sobe para o nosso Storage e o canal recebe a URL
+        // assinada dele, nunca o endereço externo
+        // (`lib/messaging/media/midia-externa-para-envio.ts`). Busca recusada
+        // falha a mensagem com o motivo, sem cair no endereço externo.
+        await checkBoundary();
+        const midia = await prepararMidiaExternaParaEnvio({
+          admin: createAdminClient(),
+          organizationId: ctx.organization_id,
+          conversationId: c.id,
+          messageId: message.id,
+          url: input.media_url,
+          mimeDeclarado: input.media_mime ?? null,
+        });
         await checkBoundary();
         ({ externalId } = await adapter.send({
           beforeSend: checkBoundary,
@@ -1317,8 +1331,8 @@ export async function sendMessageHandler(
           providerConversationId: c.provider_conversation_id,
           kind: input.type,
           media: {
-            url: input.media_url,
-            mime: input.media_mime ?? "application/octet-stream",
+            url: midia.url,
+            mime: midia.mime,
             caption: corpoDoCanal(input.body ?? null),
           },
           replyToExternalId: citada?.external_id ?? null,
@@ -1442,7 +1456,11 @@ export async function sendMessageHandler(
       // canal — a URL assinada é montada antes de qualquer coisa tocar o adapter.
       const code = msg.startsWith("storage_sign_failed")
         ? "storage_sign_failed"
-        : adapter.codes.sendFailed;
+        : // A mídia externa recusada ou indisponível, e o upload dela, também são
+          // nossos: o canal nem chegou a ser chamado.
+          (["midia_externa_recusada", "midia_externa_indisponivel", "storage_upload_failed"].find((c) =>
+            msg.startsWith(c),
+          ) ?? adapter.codes.sendFailed);
 
       // Falta de CREDENCIAL não é falha desta mensagem: é canal ainda não
       // conectado, e o desfecho certo é `queued` — a mesma coisa que o ramo de

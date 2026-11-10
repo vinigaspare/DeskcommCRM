@@ -19,7 +19,7 @@ import { assertDestinoResolvidoSeguro } from "@/lib/automation/outbound-ip";
 import { env } from "@/lib/env";
 import { MAX_MEDIA_BYTES, MediaTooLargeError } from "@/lib/messaging/media/types";
 
-function ehUrlAssinadaDoProprioStorage(url: URL): boolean {
+export function ehUrlAssinadaDoProprioStorage(url: URL): boolean {
   let base: URL;
   try {
     base = new URL(env.NEXT_PUBLIC_SUPABASE_URL);
