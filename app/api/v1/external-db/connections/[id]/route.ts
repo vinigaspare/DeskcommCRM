@@ -27,7 +27,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-import { seModuloDesligado } from "../../_falha";
+import { MENSAGEM_DA_REDE_PRIVADA_BLOQUEADA, seModuloDesligado } from "../../_falha";
 
 export const dynamic = "force-dynamic";
 
@@ -115,6 +115,12 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
   if (input.host !== undefined) {
     const alvo = await validarHostDeBanco(input.host);
     if (!alvo.ok) {
+      if (alvo.motivo === "rede_privada_desligada") {
+        return fail("external_db_rede_privada_bloqueada", t(MENSAGEM_DA_REDE_PRIVADA_BLOQUEADA), 422, {
+          requestId,
+          details: { motivo: alvo.motivo },
+        });
+      }
       const dns = alvo.motivo === "dns_falhou" || alvo.motivo === "dns_vazio";
       return fail(
         dns ? "validation_failed" : "external_db_destino_bloqueado",
