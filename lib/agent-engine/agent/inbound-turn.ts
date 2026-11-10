@@ -5447,6 +5447,8 @@ async function executarTurnoDoAgente(
             model: agentConfig?.model ?? '',
             multimodalInput: agentConfig?.multimodalInput ?? false,
             admin: deps.crmCfg.supabase,
+            organizationId: tenantId,
+            log: runLog,
           });
     const nativeParts = midiaDoTurno.parts;
     // Bloco 6, passo 6.1: a conversa mostra ao atendente se a IA viu o arquivo

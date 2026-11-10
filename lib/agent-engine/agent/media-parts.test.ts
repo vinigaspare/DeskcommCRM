@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { buildNativeMediaParts } from "./media-parts";
+import { buildNativeMediaParts, buildNativeMediaPartsComLeitura } from "./media-parts";
 import type { LeadContextMessage } from "@/lib/agent-engine/edge/crm/get-lead-context";
 
 /**
@@ -39,7 +39,7 @@ const imageInbound: LeadContextMessage = {
 describe("buildNativeMediaParts — regressão da visão nativa", () => {
   it("imagem inbound + provider capaz + multimodal on → 1 file part com mediaType MIME e bytes Buffer", async () => {
     const bytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0]); // header JPEG
-    const parts = await buildNativeMediaParts({
+    const parts = await buildNativeMediaParts({ organizationId: "org",
       messages: [imageInbound],
       provider: "openai",
       model: "gpt-4o",
@@ -54,7 +54,7 @@ describe("buildNativeMediaParts — regressão da visão nativa", () => {
   });
 
   it("multimodalInput=false → [] (feature desligada no agente)", async () => {
-    const parts = await buildNativeMediaParts({
+    const parts = await buildNativeMediaParts({ organizationId: "org",
       messages: [imageInbound],
       provider: "openai",
       model: "gpt-4o",
@@ -65,7 +65,7 @@ describe("buildNativeMediaParts — regressão da visão nativa", () => {
   });
 
   it("provider sem capacidade de visão → [] (derivado textual cobre)", async () => {
-    const parts = await buildNativeMediaParts({
+    const parts = await buildNativeMediaParts({ organizationId: "org",
       messages: [imageInbound],
       provider: "desconhecido",
       model: "modelo-x",
@@ -76,7 +76,7 @@ describe("buildNativeMediaParts — regressão da visão nativa", () => {
   });
 
   it("última inbound sem mídia → [] (não re-anexa mídia antiga do histórico)", async () => {
-    const parts = await buildNativeMediaParts({
+    const parts = await buildNativeMediaParts({ organizationId: "org",
       messages: [imageInbound, { direction: "inbound", body: "e aí?", sent_at: "2026-07-23T10:05:00Z" }],
       provider: "openai",
       model: "gpt-4o",
@@ -87,7 +87,7 @@ describe("buildNativeMediaParts — regressão da visão nativa", () => {
   });
 
   it("download do storage falha → [] sem lançar (turno nunca aborta pela mídia)", async () => {
-    const parts = await buildNativeMediaParts({
+    const parts = await buildNativeMediaParts({ organizationId: "org",
       messages: [imageInbound],
       provider: "openai",
       model: "gpt-4o",
@@ -147,7 +147,7 @@ describe("buildNativeMediaParts — no roteador quem decide é o catálogo", () 
     // `openai/` e afirma que enxerga, o motor anexa os bytes, e o provedor
     // recusa — derrubando a resposta daquela mensagem para o cliente.
     const db = fakeAdminComCatalogo(bytes, false);
-    const parts = await buildNativeMediaParts({
+    const parts = await buildNativeMediaParts({ organizationId: "org",
       messages: [imageInbound],
       provider: "openrouter",
       model: "openai/gpt-3.5-turbo",
@@ -162,7 +162,7 @@ describe("buildNativeMediaParts — no roteador quem decide é o catálogo", () 
     // Controle: sem ele, "no roteador nunca anexe" satisfaria o caso acima e a
     // visão morreria para quem usa OpenRouter com um modelo que enxerga.
     const db = fakeAdminComCatalogo(bytes, true);
-    const parts = await buildNativeMediaParts({
+    const parts = await buildNativeMediaParts({ organizationId: "org",
       messages: [imageInbound],
       provider: "openrouter",
       model: "openai/gpt-4o",
@@ -174,7 +174,7 @@ describe("buildNativeMediaParts — no roteador quem decide é o catálogo", () 
 
   it("openrouter SEM linha no catálogo → cai no prefixo, que é melhor que nada", async () => {
     const db = fakeAdminComCatalogo(bytes, null);
-    const parts = await buildNativeMediaParts({
+    const parts = await buildNativeMediaParts({ organizationId: "org",
       messages: [imageInbound],
       provider: "openrouter",
       model: "openai/gpt-4o",
@@ -192,7 +192,7 @@ describe("buildNativeMediaParts — no roteador quem decide é o catálogo", () 
     (db.admin as unknown as { from: () => never }).from = () => {
       throw new Error("provedor direto NÃO pode consultar o catálogo");
     };
-    const parts = await buildNativeMediaParts({
+    const parts = await buildNativeMediaParts({ organizationId: "org",
       messages: [imageInbound],
       provider: "openai",
       model: "gpt-4o",
@@ -207,7 +207,7 @@ describe("buildNativeMediaParts — no roteador quem decide é o catálogo", () 
     (db.admin as unknown as { from: () => never }).from = () => {
       throw new Error("banco fora");
     };
-    const parts = await buildNativeMediaParts({
+    const parts = await buildNativeMediaParts({ organizationId: "org",
       messages: [imageInbound],
       provider: "openrouter",
       model: "openai/gpt-4o",
@@ -215,5 +215,68 @@ describe("buildNativeMediaParts — no roteador quem decide é o catálogo", () 
       admin: db.admin,
     });
     expect(parts).toHaveLength(1);
+  });
+});
+
+describe("buildNativeMediaPartsComLeitura — só baixa o que mora na pasta da empresa", () => {
+  const ORG = "fb000000-0000-4000-8000-000000000001";
+  const OUTRA = "fb000000-0000-4000-8000-000000000002";
+  const bytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+
+  function admin() {
+    const download = vi.fn(async () => ({
+      data: { arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) },
+      error: null,
+    }));
+    return { download, client: { storage: { from: () => ({ download }) } } as never };
+  }
+
+  const comCaminho = (caminho: string): LeadContextMessage => ({ ...imageInbound, media_storage_path: caminho });
+
+  it("caminho de outra empresa: não baixa, a parte some e o log registra", async () => {
+    const a = admin();
+    const warn = vi.fn();
+    const r = await buildNativeMediaPartsComLeitura({
+      messages: [comCaminho(`${OUTRA}/conv/msg.jpg`)],
+      provider: "openai",
+      model: "gpt-4o",
+      multimodalInput: true,
+      admin: a.client,
+      organizationId: ORG,
+      log: { warn },
+    });
+    expect(a.download).not.toHaveBeenCalled();
+    expect(r).toEqual({ parts: [], leitura: null });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![1]).toEqual({ motivo: "media_path_outside_organization" });
+  });
+
+  it("caminho com escape que a URL normaliza: não baixa", async () => {
+    const a = admin();
+    const r = await buildNativeMediaPartsComLeitura({
+      messages: [comCaminho(`${ORG}/conv/%2e%2e/%2e%2e/${OUTRA}/conv/msg.jpg`)],
+      provider: "openai",
+      model: "gpt-4o",
+      multimodalInput: true,
+      admin: a.client,
+      organizationId: ORG,
+    });
+    expect(a.download).not.toHaveBeenCalled();
+    expect(r.parts).toEqual([]);
+  });
+
+  it("controle: caminho da própria empresa segue baixado", async () => {
+    const a = admin();
+    const r = await buildNativeMediaPartsComLeitura({
+      messages: [comCaminho(`${ORG}/conv/msg.jpg`)],
+      provider: "openai",
+      model: "gpt-4o",
+      multimodalInput: true,
+      admin: a.client,
+      organizationId: ORG,
+    });
+    expect(a.download).toHaveBeenCalledWith(`${ORG}/conv/msg.jpg`);
+    expect(r.parts).toHaveLength(1);
+    expect(r.leitura).toEqual({ storagePath: `${ORG}/conv/msg.jpg`, modo: "nativa" });
   });
 });
