@@ -38,6 +38,11 @@ function consulta(tabela: string) {
   };
   for (const f of ["eq", "neq", "is", "in", "select"]) q[f] = () => q;
   q.maybeSingle = async () => resultado();
+  // A busca da loja lê até duas linhas (lib/nuvemshop/loja.ts).
+  q.limit = async () => {
+    const r = resultado();
+    return tabela === "tenant_integrations" ? { data: [r.data], error: null } : r;
+  };
   q.single = async () => resultado();
   q.then = (ok: (r: unknown) => unknown) => Promise.resolve(resultado()).then(ok);
   return q;

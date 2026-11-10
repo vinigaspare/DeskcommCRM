@@ -53,12 +53,13 @@ export async function GET(): Promise<Response> {
   if (!authz.ok) return authz.response;
   const { org: activeOrg } = authz;
 
-  if (!getWacallsClient()) {
+  const wacalls = getWacallsClient();
+  if (!wacalls) {
     return new Response(null, { status: 503 });
   }
 
   const supabase = await createClient();
-  const session = await resolveWacallsSession(supabase, activeOrg.orgId);
+  const session = await resolveWacallsSession(supabase, activeOrg.orgId, wacalls);
   // Sem sessão ainda não é erro: é o primeiro pareamento, e a stream precisa
   // estar aberta antes de a sessão existir. O nome fecha a lacuna.
   const nossas = new Set<string>(session ? [session.wacallsSessionId] : []);

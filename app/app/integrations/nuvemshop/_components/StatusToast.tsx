@@ -14,6 +14,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   network_error: "Falha de rede ao contatar a Nuvemshop.",
   encrypt_failed: "Falha ao criptografar o token. Verifique NUVEMSHOP_OAUTH_ENCRYPTION_KEY.",
   db_upsert_failed: "Falha ao gravar a integração no banco.",
+  navegador_diferente:
+    "A autorização precisa terminar no mesmo navegador em que começou. Clique em Conectar de novo.",
+  loja_em_outra_empresa:
+    "Esta loja já está ligada a outra empresa nesta instalação. Quem administra a instalação resolve.",
 };
 
 export function StatusToast() {

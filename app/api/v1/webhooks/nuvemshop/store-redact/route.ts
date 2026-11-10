@@ -28,6 +28,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { integracaoDaLoja } from "@/lib/nuvemshop/loja";
 import { createLgpdRequest } from "@/lib/lgpd/repository";
 import { logger } from "@/lib/logger";
 import {
@@ -103,14 +104,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   // 3. Resolve organization_id from trusted source (DB lookup by store_id),
   //    never from the request body.
-  const { data: integration, error: lookupErr } = await admin
-    .from("tenant_integrations")
-    .select("id, organization_id, webhook_secret_encrypted")
-    .eq("provider", "nuvemshop")
-    .eq("store_metadata->>store_id", storeId)
-    .maybeSingle();
+  // Uma empresa por loja (índice único da 9956); a busca não depende de
+  // linha única e só devolve a empresa quando há uma só.
+  const busca = await integracaoDaLoja(admin, storeId);
+  const integration = busca.ok ? busca.integracao : null;
 
-  if (lookupErr || !integration) {
+  if (!integration) {
     console.warn(`[lgpd-store-redact] tenant not found for store_id=${storeId}`);
     return fail("not_found", "integration_not_found", 404);
   }

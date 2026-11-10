@@ -13643,6 +13643,7 @@ export const DICIONARIO: Traducoes = {
   "Instagram conectado. As mensagens do Direct aparecem em Conversas.": { es: "Instagram conectado. Los mensajes del Direct aparecen en Conversaciones." },
   "Conexão cancelada no Instagram.": { es: "Conexión cancelada en Instagram." },
   "Esta conta do Instagram já está conectada em outra empresa.": { es: "Esta cuenta de Instagram ya está conectada en otra empresa." },
+  "O login do Instagram precisa terminar no mesmo navegador e no mesmo endereço em que começou. Clique em Conectar de novo.": { es: "El inicio de sesión de Instagram debe terminar en el mismo navegador y en la misma dirección en que comenzó. Haz clic en Conectar de nuevo." },
   "Não deu para conectar o Instagram. Tente de novo.": { es: "No se pudo conectar Instagram. Inténtalo de nuevo." },
   "Instagram desconectado.": { es: "Instagram desconectado." },
   "Conectada em": { es: "Conectada el" },
@@ -18929,6 +18930,12 @@ export const DICIONARIO: Traducoes = {
   "pedidos de anonimizar uma empresa inteira aguardam a sua aprovação": { es: "solicitudes de anonimizar una empresa entera esperan su aprobación" },
   "Revisar e aprovar": { es: "Revisar y aprobar" },
   "Quem aprova a anonimização da empresa inteira é o administrador da instalação.": { es: "Quien aprueba la anonimización de toda la empresa es el administrador de la instalación." },
+  "Esta página do Facebook já está ligada a outra empresa nesta instalação. Quem administra a instalação resolve.": { es: "Esta página de Facebook ya está vinculada a otra empresa en esta instalación. Quien administra la instalación lo resuelve." },
+  "Conecte a conta da Meta desta empresa em Configurações › Conversões antes de ligar uma página do Facebook.": { es: "Conecta la cuenta de Meta de esta empresa en Configuración › Conversiones antes de vincular una página de Facebook." },
+  "A conta da Meta conectada nesta empresa não administra esta página do Facebook. Confira o ID da página ou conecte a conta que a administra.": { es: "La cuenta de Meta conectada en esta empresa no administra esta página de Facebook. Revisa el ID de la página o conecta la cuenta que la administra." },
+  "Não consegui confirmar a página com a Meta agora. Tente de novo em instantes.": { es: "No pude confirmar la página con Meta ahora. Inténtalo de nuevo en unos instantes." },
+  "A autorização precisa terminar no mesmo navegador em que começou. Clique em Conectar de novo.": { es: "La autorización debe terminar en el mismo navegador en que comenzó. Haz clic en Conectar de nuevo." },
+  "Esta loja já está ligada a outra empresa nesta instalação. Quem administra a instalação resolve.": { es: "Esta tienda ya está vinculada a otra empresa en esta instalación. Quien administra la instalación lo resuelve." },
 };
 
 /**
