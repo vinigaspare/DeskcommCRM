@@ -17,8 +17,9 @@ import { indexExists, lastLine, sql } from "./gov-helpers";
  * - Abaixo de gerente, a sessão só grava a própria pessoa como autora da
  *   atividade do negócio; gerente registra em nome de outra pessoa.
  * - Apagar a agência já encerrava os vínculos `via_agencia` dela nas empresas
- *   clientes (9945); agora revoga também os tokens e os convites pendentes que
- *   essas pessoas criaram ali.
+ *   clientes (9945); agora revoga também os tokens dessas pessoas ali e os
+ *   convites pendentes para gente da agência. Convite de admin para quem não é
+ *   da agência fica, mesmo mandado pela agência.
  */
 
 const id = (n: number) => `fd000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -251,7 +252,11 @@ describe("excluir a agência encerra os vínculos dela nas clientes", () => {
       on conflict do nothing;
       insert into public.team_invites (organization_id, email, role, invited_by, expires_at) values
         ('${CLIENTE}', 'lote3-ident-convite-agencia@invariant.test', 'agent', '${EQUIPE_2}', now() + interval '1 day'),
-        ('${CLIENTE}', 'lote3-ident-convite-dono@invariant.test', 'agent', '${DONO_CLIENTE}', now() + interval '1 day');
+        ('${CLIENTE}', 'lote3-ident-convite-dono@invariant.test', 'agent', '${DONO_CLIENTE}', now() + interval '1 day'),
+        -- para pessoa da agência (membro dela), mesmo mandado pelo dono: cai
+        ('${CLIENTE}', 'LOTE3-IDENT-EQUIPE1@invariant.test', 'manager', '${DONO_CLIENTE}', now() + interval '1 day'),
+        -- de admin para quem não é da agência, mandado pela agência: fica
+        ('${CLIENTE}', 'lote3-ident-novo-dono@invariant.test', 'admin', '${EQUIPE_2}', now() + interval '1 day');
       delete from public.organizations where id = '${AGENCIA}';
     `);
     const vinculos = lastLine(
@@ -267,9 +272,12 @@ describe("excluir a agência encerra os vínculos dela nas clientes", () => {
     );
     expect(tokens).toBe("da agência:true,do dono:false");
     const convites = lastLine(
-      sql(`select string_agg(email || ':' || (revoked_at is not null), ',' order by email) from public.team_invites where organization_id = '${CLIENTE}';`),
+      sql(`select string_agg(email || ':' || (revoked_at is not null), ',' order by email collate "C") from public.team_invites where organization_id = '${CLIENTE}';`),
     );
-    expect(convites).toBe("lote3-ident-convite-agencia@invariant.test:true,lote3-ident-convite-dono@invariant.test:false");
+    expect(convites).toBe(
+      "LOTE3-IDENT-EQUIPE1@invariant.test:true,lote3-ident-convite-agencia@invariant.test:true," +
+        "lote3-ident-convite-dono@invariant.test:false,lote3-ident-novo-dono@invariant.test:false",
+    );
     // A empresa cliente continua de pé, sem o elo com a agência.
     expect(lastLine(sql(`select count(*) from public.organizations where id = '${CLIENTE}';`))).toBe("1");
   });

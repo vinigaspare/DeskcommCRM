@@ -72181,10 +72181,22 @@ create trigger trg_autor_da_atividade_e_quem_grava
 
 -- 5. A agência dá à equipe dela um vínculo de admin em cada empresa cliente
 --    (`via_agencia`). Apagar a agência já encerra esses vínculos (gatilho da
---    9945, antes da cascata), mas os tokens de API e os convites pendentes que
---    essas pessoas criaram nas clientes continuavam valendo. Agora caem junto,
---    como na remoção da agência pelo dono (`fn_empresa_remover_agencia`). Corpo
---    inteiro da função da 9945, com as duas revogações a mais no laço.
+--    9945, antes da cascata), mas os tokens de API e os convites pendentes
+--    continuavam valendo. Corpo inteiro da função da 9945, com o que falta:
+--
+--    - tokens: caem os tokens de API que as pessoas do vínculo via agência
+--      criaram na cliente;
+--    - convites pendentes na cliente (decisão do dono do produto):
+--      * para pessoa da agência, caem, quem quer que tenha mandado. Pessoa da
+--        agência é quem tem e-mail de membro ativo da empresa da agência, ou de
+--        quem tinha vínculo via agência na cliente;
+--      * de admin para quem NÃO é da agência ficam, mesmo mandados pela
+--        agência, para a cliente não ficar sem nenhum admin;
+--      * os outros mandados por pessoa da agência caem, como na remoção da
+--        agência pelo dono (`fn_empresa_remover_agencia`).
+--
+--    Roda antes da cascata, enquanto a agência, os membros dela e a ligação
+--    ainda existem.
 create or replace function public.fn_agencia_apagada_encerra_vinculos()
 returns trigger
 language plpgsql
@@ -72193,6 +72205,7 @@ set search_path = ''
 as $$
 declare
   v_vinculo record;
+  v_cliente uuid;
 begin
   for v_vinculo in
     update public.user_organizations uo
@@ -72212,12 +72225,32 @@ begin
      where organization_id = v_vinculo.organization_id
        and created_by = v_vinculo.user_id
        and revoked_at is null;
-    update public.team_invites
+  end loop;
+
+  for v_cliente in
+    select ae.organization_id from public.agencia_empresas ae where ae.agencia_id = old.id
+  loop
+    with da_agencia as (
+      select uo.user_id
+        from public.user_organizations uo
+       where (uo.organization_id = old.id and uo.revoked_at is null)
+          or (uo.organization_id = v_cliente and uo.via_agencia)
+    ),
+    emails_da_agencia as (
+      select lower(u.email) as email
+        from auth.users u join da_agencia d on d.user_id = u.id
+       where u.email is not null
+    )
+    update public.team_invites ti
        set revoked_at = now(), updated_at = now()
-     where organization_id = v_vinculo.organization_id
-       and invited_by = v_vinculo.user_id
-       and accepted_at is null
-       and revoked_at is null;
+     where ti.organization_id = v_cliente
+       and ti.accepted_at is null
+       and ti.revoked_at is null
+       and (
+         lower(ti.email) in (select e.email from emails_da_agencia e)
+         or (ti.role <> 'admin'
+             and ti.invited_by in (select d.user_id from da_agencia d))
+       );
   end loop;
   return old;
 end $$;
