@@ -6,6 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as ModuloDeEnv from "@/lib/env";
 
+// O endereço da empresa passa pela régua de destino, que resolve o nome antes de
+// chamar. Aqui o nome sintético resolve para um IP público, sem DNS de verdade.
+vi.mock("node:dns/promises", () => {
+  const lookup = vi.fn(async () => [{ address: "93.184.216.34", family: 4 }]);
+  return { lookup, default: { lookup } };
+});
+
 vi.mock("@/lib/env", async (importOriginal) => {
   const real = await importOriginal<typeof ModuloDeEnv>();
   return {
