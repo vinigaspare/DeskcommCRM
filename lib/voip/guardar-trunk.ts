@@ -11,14 +11,15 @@
  * caractere, com o bloco `[org-<uuid>-trunk-endpoint]` em `asterisk/pjsip.conf`
  * (aplicado manualmente por enquanto, ver migration 0349). Derivar em vez de
  * deixar a pessoa digitar elimina a única forma de os dois lados divergirem.
+ * O banco recusa que a sessão grave outro nome (migration 9957), e quem disca
+ * recalcula o derivado em vez de ler a coluna (`lib/voip/discagem.ts`).
  */
 import { audit } from "@/lib/audit";
 import { bufToBytea, encryptKey } from "@/lib/crypto/aes_gcm";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { nomeDoEndpoint } from "@/lib/voip/discagem";
 
-export function nomeDoEndpoint(organizationId: string): string {
-  return `org-${organizationId}-trunk-endpoint`;
-}
+export { nomeDoEndpoint };
 
 export type ResultadoDeGuardarTrunk =
   | { ok: true }

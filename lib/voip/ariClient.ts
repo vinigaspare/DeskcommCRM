@@ -18,6 +18,8 @@
 
 import WebSocket from "ws";
 
+import { FORMATO_DO_TRONCO, numeroDeDestino } from "./discagem";
+
 const ARI_URL = process.env.ARI_URL!;
 const ARI_USERNAME = process.env.ARI_USERNAME!;
 const ARI_PASSWORD = process.env.ARI_PASSWORD!;
@@ -77,11 +79,19 @@ export interface OriginateParams {
  * primeiro frame (tipo UUID) chega, sem StasisStart, sem race.
  */
 export async function originateCall(params: OriginateParams) {
+  // As duas metades da string de discagem passam pela régua de novo aqui, e
+  // não só na rota: o Asterisk é compartilhado entre as empresas, e um `@` ou
+  // uma `/` a mais no número ou no tronco mudaria por onde a ligação sai. Quem
+  // chama já normalizou; o que chegar fora do formato não vai ao ARI.
+  const numero = numeroDeDestino(params.toNumber);
+  if (!numero) throw new Error("numero_de_destino_invalido");
+  if (!FORMATO_DO_TRONCO.test(params.trunkEndpoint)) throw new Error("tronco_invalido");
+
   // PJSIP rejeita "+" no dial string ("Could not create dialog to invalid
   // URI") — E.164 com "+" é o formato de armazenamento/exibição (crm_calls,
   // phone_numbers), não o que vai na URI SIP. Provedores variam bastante
   // aqui (alguns querem prefixo "00", outros nada); "+" cru nunca funciona.
-  const dialNumber = params.toNumber.replace(/^\+/, "");
+  const dialNumber = numero.replace(/^\+/, "");
 
   // Formato PJSIP/<endpoint>/<uri> falha com "Could not create dialog to
   // invalid URI" pra número cru (testado ao vivo, os dois com e sem "+").
