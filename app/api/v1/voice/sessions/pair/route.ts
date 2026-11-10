@@ -49,6 +49,7 @@ import { ok, fail } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { logger } from "@/lib/logger";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { exigirVozLigada } from "@/lib/voice/guarda";
 import {
@@ -57,7 +58,7 @@ import {
   type WacallsClient,
   type WacallsSessionInfo,
 } from "@/lib/wacalls/client";
-import { nomeDaSessaoDeVoz } from "@/lib/wacalls/nome-da-sessao";
+import { nomeDaSessaoDeVoz, sessaoEhDeOutraEmpresa } from "@/lib/wacalls/nome-da-sessao";
 
 export const dynamic = "force-dynamic";
 
@@ -174,6 +175,13 @@ export async function POST(request: Request): Promise<Response> {
   // WaCalls uma sessão com o nome desta organização em laço de QR, que o relay
   // repassaria à tela junto com a verdadeira.
   let criadaSemRegistro: string | null = null;
+  // O id da sessão no serviço de voz só é gravado pelo servidor (gatilho da
+  // migration 9956): a gravação vai pelo cliente de serviço, sempre com a
+  // organização da sessão autenticada no filtro e no insert.
+  const servidor = createAdminClient();
+  // Sessão cujo nome afirma outra empresa nunca é desta, nem pelo id gravado.
+  const minha = (s: { id: string; name?: string | null }) =>
+    !sessaoEhDeOutraEmpresa(s.name, activeOrg.orgId) && (s.id === existing?.wacalls_session_id || s.name === nome);
 
   try {
     let channelSessionId = existing?.id ?? null;
@@ -182,11 +190,7 @@ export async function POST(request: Request): Promise<Response> {
     // pode deslogar um aparelho vinculado.
     const noWacalls = await wacalls.listSessions();
 
-    const pareada = noWacalls.find(
-      (s) =>
-        pareadaNoWacalls(s) &&
-        (s.id === existing?.wacalls_session_id || s.name === nome),
-    );
+    const pareada = noWacalls.find((s) => pareadaNoWacalls(s) && minha(s));
     if (pareada) {
       // O banco estava atrasado. Grava o que o WaCalls já sabe e devolve 409 —
       // a tela recarrega o estado e passa a dizer "pareado".
@@ -199,12 +203,12 @@ export async function POST(request: Request): Promise<Response> {
         last_status_change_at: agora,
       };
       const { error: recErr } = channelSessionId
-        ? await supabase
+        ? await servidor
             .from("channel_sessions")
             .update(vinculo)
             .eq("id", channelSessionId)
             .eq("organization_id", activeOrg.orgId)
-        : await supabase.from("channel_sessions").insert({
+        : await servidor.from("channel_sessions").insert({
             organization_id: activeOrg.orgId,
             provider: "wacalls",
             webhook_secret_encrypted: Buffer.from([0]),
@@ -220,8 +224,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const descartadas: string[] = [];
     for (const s of noWacalls) {
-      const minha = s.id === existing?.wacalls_session_id || s.name === nome;
-      if (!minha) continue;
+      if (!minha(s)) continue;
       await descartarSessaoNaoPareada(wacalls, s.id);
       descartadas.push(s.id);
     }
@@ -231,7 +234,7 @@ export async function POST(request: Request): Promise<Response> {
     criadaSemRegistro = wacallsSessionId;
 
     if (channelSessionId) {
-      const { error: updErr } = await supabase
+      const { error: updErr } = await servidor
         .from("channel_sessions")
         .update({ wacalls_session_id: wacallsSessionId, status: "STARTING" })
         .eq("id", channelSessionId)
@@ -249,7 +252,7 @@ export async function POST(request: Request): Promise<Response> {
       // 'NOWEB' da coluna, que não significa nada pra este provider mas
       // satisfaz o CHECK. Mesmo padrão do canal oficial/parceiro, que
       // também não grava `engine`.
-      const { data: inserted, error: insertErr } = await supabase
+      const { data: inserted, error: insertErr } = await servidor
         .from("channel_sessions")
         .insert({
           organization_id: activeOrg.orgId,
