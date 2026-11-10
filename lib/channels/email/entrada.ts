@@ -28,7 +28,13 @@ import { avisoDeEventoMorto, EMAIL_QUE_NAO_ENTROU } from "@/lib/event-log/aviso-
 import { logger } from "@/lib/logger";
 import { ehPedidoDeOptOut } from "@/lib/opt-out/deteccao";
 
-import { clienteImap, mensagemDoErro, type CaixaConectada } from "./caixa";
+import {
+  clienteImap,
+  fraseDaRecusaDosServidores,
+  mensagemDoErro,
+  motivoDaRecusaDosServidores,
+  type CaixaConectada,
+} from "./caixa";
 import { emailParadoEm, pararEmailDaConversa } from "./parada";
 
 export const CANAL_DO_EMAIL = "email";
@@ -173,7 +179,12 @@ export async function lerCaixa(admin: SupabaseClient, caixa: CaixaConectada): Pr
   let validade = caixa.config.uidValidity;
   let falhaPendente = caixa.config.falhaPendente ?? null;
   let ultimaPulada = caixa.config.ultimaPulada ?? null;
+  let recusa: string | null = null;
   try {
+    // A configuração mora no banco e o nome do servidor pode ter passado a
+    // resolver para dentro depois de salvo: a régua roda antes de toda conexão.
+    recusa = await motivoDaRecusaDosServidores(caixa.config);
+    if (recusa) throw new Error(recusa);
     await imap.connect();
     const trava = await imap.getMailboxLock("INBOX", { readOnly: true });
     try {
@@ -224,7 +235,14 @@ export async function lerCaixa(admin: SupabaseClient, caixa: CaixaConectada): Pr
     await imap.logout();
   } catch (err) {
     imap.close();
-    r.erro = mensagemDoErro(err);
+    if (recusa) {
+      logger.warn("[email] servidor da caixa recusado pela régua de destino; a leitura não conectou", {
+        organization_id: caixa.organizationId,
+        channel_session_id: caixa.id,
+        motivo: recusa,
+      });
+    }
+    r.erro = recusa ? fraseDaRecusaDosServidores(recusa) : mensagemDoErro(err);
   }
   await admin
     .from("channel_sessions")

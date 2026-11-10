@@ -11,7 +11,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 import { CHANNEL_PROVIDER_EMAIL } from "../capabilities";
 import type { ChannelAdapter } from "../types";
-import { caixaPeloEndereco, transporteSmtp } from "./caixa";
+import { caixaPeloEndereco, motivoDaRecusaDosServidores, transporteSmtp } from "./caixa";
 
 interface EmailDoCliente {
   assunto: string | null;
@@ -74,6 +74,9 @@ export const emailAdapter: ChannelAdapter = {
     if (!destino || !destino.includes("@")) throw new Error("email_sem_destinatario");
     const caixa = await caixaPeloEndereco(createAdminClient(), envelope.organizationId, envelope.sessionRef);
     if (!caixa) throw new Error("email_caixa_indisponivel");
+    // Mesma régua da leitura, antes de abrir a conexão de envio.
+    const recusa = await motivoDaRecusaDosServidores(caixa.config);
+    if (recusa) throw new Error(`email_servidor_recusado: ${recusa}`);
     const anterior = await ultimoEmailDoCliente(envelope.organizationId, caixa.id, destino);
     await envelope.beforeSend?.();
     const fio = anterior?.messageId ? [...anterior.references, anterior.messageId] : [];

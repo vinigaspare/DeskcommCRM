@@ -47,6 +47,10 @@ import { TEXTOS_DOIS_MCPS } from "./dois-mcps";
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
 
 export const DICIONARIO: Traducoes = {
+  "A porta do IMAP precisa ser 993 ou 143.": { es: "El puerto IMAP debe ser 993 o 143." },
+  "A porta do SMTP precisa ser 465, 587, 25 ou 2525.": { es: "El puerto SMTP debe ser 465, 587, 25 o 2525." },
+  "O nome do servidor não foi encontrado. Confira o endereço do IMAP e do SMTP.": { es: "No se encontró el nombre del servidor. Revise la dirección del IMAP y del SMTP." },
+  "O servidor de e-mail informado não pode ser usado: ele aponta para a rede interna deste servidor. Use o endereço público do seu provedor de e-mail.": { es: "El servidor de correo indicado no se puede usar: apunta a la red interna de este servidor. Use la dirección pública de su proveedor de correo." },
   "Este endereço não pode ser usado: ele aponta para a rede interna do servidor, não resolve, ou não usa https em produção. Informe o endereço público da API.": { es: "Esta dirección no se puede usar: apunta a la red interna del servidor, no se resuelve o no usa https en producción. Indique la dirección pública de la API." },
   "Este endereço é da rede privada do servidor, e esta instalação não libera rede privada para o banco externo. A conexão fica guardada, mas não conecta até quem administra a instalação liberar em Administração › Recursos opcionais.": { es: "Esta dirección pertenece a la red privada del servidor, y esta instalación no habilita la red privada para la base de datos externa. La conexión queda guardada, pero no se conecta hasta que quien administra la instalación la habilite en Administración › Recursos opcionales." },
   "Banco externo na rede privada do servidor": { es: "Base de datos externa en la red privada del servidor" },
