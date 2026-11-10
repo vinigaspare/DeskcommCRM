@@ -1,0 +1,344 @@
+{
+  "inicio": "2026-11-10T14:37:11.707Z",
+  "fim": "2026-11-10T14:40:38.011Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "passos": [
+    {
+      "nome": "preparo: a empresa de prova nasce sem agente de IA, sem automação e sem canal",
+      "esperado": [
+        0,
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "cadastro: o visitante em /signup não vê formulário de senha e lê a recusa por convite",
+      "esperado": "sem formulário, com texto de convite",
+      "medido": {
+        "rota": "/signup",
+        "temFormulario": false,
+        "trecho": "Cadastro apenas por convite Esta instalação não aceita cadastro aberto. Se você foi convidado, use o link que chegou no seu e-mail — ele já vem com o convite. Entrar"
+      },
+      "ok": true
+    },
+    {
+      "nome": "captação (a): POST de 300 KB com tamanho declarado responde 413 payload_too_large",
+      "esperado": [
+        413,
+        "payload_too_large"
+      ],
+      "medido": [
+        413,
+        "payload_too_large"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "captação (a): o mesmo tamanho em fluxo, sem tamanho declarado, também responde 413",
+      "esperado": 413,
+      "medido": 413,
+      "ok": true
+    },
+    {
+      "nome": "captação (a): nada útil nasceu (contatos, negócios, arquivo de recebimento)",
+      "esperado": {
+        "contatos": 0,
+        "negocios": 0,
+        "arquivo": 0
+      },
+      "medido": {
+        "contatos": 0,
+        "negocios": 0,
+        "arquivo": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "captação (a): só o rastro da recusa na tela Leads recebidos (no máximo uma linha por minuto)",
+      "esperado": [
+        {
+          "outcome": "recusado",
+          "reject_reason": "corpo_grande_demais"
+        }
+      ],
+      "medido": [
+        {
+          "outcome": "recusado",
+          "reject_reason": "corpo_grande_demais"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "nome": "captação (b): os dois envios sem assinatura que tentam conceder são aceitos como captação",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "captação (b): o contato que recusou segue recusado no rastreio e sem concessão de mensagem",
+      "esperado": {
+        "rastreio": "recusado",
+        "mensagemConcedida": false,
+        "recusaGravada": true
+      },
+      "medido": {
+        "rastreio": "recusado",
+        "mensagemConcedida": false,
+        "recusaGravada": true
+      },
+      "ok": true
+    },
+    {
+      "nome": "captação (c): os dois envios sem assinatura com recusa são aceitos",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "captação (c): a recusa sem assinatura vale, no rastreio e na mensagem",
+      "esperado": {
+        "rastreio": "recusado",
+        "mensagemConcedida": false,
+        "recusaGravada": true
+      },
+      "medido": {
+        "rastreio": "recusado",
+        "mensagemConcedida": false,
+        "recusaGravada": true
+      },
+      "ok": true
+    },
+    {
+      "nome": "captação (d, controle): a fonte com segredo recusa o envio sem assinatura (401)",
+      "esperado": 401,
+      "medido": 401,
+      "ok": true
+    },
+    {
+      "nome": "captação (d): os dois envios assinados são aceitos",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "captação (d): o envio assinado concede, no rastreio e na mensagem",
+      "esperado": {
+        "rastreio": "aceito",
+        "mensagemConcedida": true
+      },
+      "medido": {
+        "rastreio": "aceito",
+        "mensagemConcedida": true,
+        "recusaGravada": false
+      },
+      "ok": true
+    },
+    {
+      "nome": "captação (e): o 61º envio do mesmo remetente no minuto é recusado com 429 rate_limited",
+      "esperado": [
+        429,
+        "rate_limited"
+      ],
+      "medido": [
+        429,
+        "rate_limited"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "captação (e): os 60 primeiros passaram do limite (400 do corpo inválido) mesmo com IP forjado variando",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "captação (e): a rajada não criou contato, negócio nem arquivo de recebimento",
+      "esperado": {
+        "contatos": 3,
+        "negocios": 6,
+        "arquivo": 6
+      },
+      "medido": {
+        "contatos": 3,
+        "negocios": 6,
+        "arquivo": 6
+      },
+      "ok": true
+    },
+    {
+      "nome": "captação (e): a recusa deixou uma linha limite_de_envios em Leads recebidos",
+      "esperado": [
+        {
+          "reject_reason": "limite_de_envios"
+        }
+      ],
+      "medido": [
+        {
+          "reject_reason": "limite_de_envios"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "nome": "site: com X-Forwarded-For forjado diferente em cada pedido, os 5 primeiros abrem e o 6º é recusado com 429 (teto por IP de 5)",
+      "esperado": [
+        201,
+        201,
+        201,
+        201,
+        201,
+        429
+      ],
+      "medido": [
+        201,
+        201,
+        201,
+        201,
+        201,
+        429
+      ],
+      "ok": true
+    },
+    {
+      "nome": "site: os baldes deste canal estão no Redis da instalação (um por IP e um do canal)",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "site: com o canal em 59 no minuto, a 60ª abertura passa e a 61ª é recusada com 429 pelo teto do canal",
+      "esperado": [
+        "59",
+        201,
+        429
+      ],
+      "medido": [
+        "64",
+        429,
+        429
+      ],
+      "ok": false
+    },
+    {
+      "nome": "site: conversas e visitantes criados no canal (mesmo telefone, a ficha é reaproveitada)",
+      "esperado": "1 conversa, 6 visitantes",
+      "medido": {
+        "conversas": 1,
+        "visitantes": 5
+      },
+      "ok": false
+    },
+    {
+      "nome": "login: as 5 senhas erradas mostram senha incorreta",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "login: na 6ª, com a senha CERTA, segue recusado com a mensagem de espera e fica em /login",
+      "esperado": [
+        "Muitas tentativas. Aguarde alguns minutos.",
+        true
+      ],
+      "medido": [
+        "Muitas tentativas. Aguarde alguns minutos.",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "login (controle): a senha usada na 6ª é a certa (o provedor de autenticação aceita direto)",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "login (controle): outra conta de prova entra normalmente da mesma máquina",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "recuperação (preparo): a conta tem fator verificado e 10 códigos sem uso",
+      "esperado": [
+        true,
+        10
+      ],
+      "medido": [
+        true,
+        10
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recuperação: as 5 tentativas erradas mostram código inválido",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "recuperação: a 6ª tentativa errada da mesma origem é recusada pelo teto",
+      "esperado": "Muitas tentativas. Aguarde alguns minutos.",
+      "medido": "Muitas tentativas. Aguarde alguns minutos.",
+      "ok": true
+    },
+    {
+      "nome": "recuperação: cada falha gravou auth.recovery_code_failed (5 linhas, motivo codigo_invalido, e-mail só em hash)",
+      "esperado": [
+        5,
+        true
+      ],
+      "medido": [
+        5,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recuperação: a 6ª gravou auth.recovery_code_rate_limited",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "recuperação: depois das 6 tentativas o fator segue e nenhum código foi gasto",
+      "esperado": [
+        true,
+        0
+      ],
+      "medido": [
+        true,
+        0
+      ],
+      "ok": true
+    }
+  ],
+  "naoProvado": [
+    "recuperação: o acerto (que remove o fator, encerra sessões e avisa por e-mail) não foi exercido, de propósito"
+  ],
+  "prints": [
+    "9-cadastro-visto-pelo-visitante.png",
+    "2a-login-bloqueado-com-a-senha-certa.png",
+    "2b-login-controle-outra-conta-entra.png",
+    "3a-recuperacao-codigo-errado.png",
+    "3b-recuperacao-teto-na-sexta.png"
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": "caixa de e-mail: null value in column \"webhook_secret_encrypted\" of relation \"channel_sessions\" violates not-null constraint",
+  "resumoDasEmpresasDeProva": {
+    "conversasDoSite": 1,
+    "visitantesDoSite": 5
+  },
+  "saidaNoBancoNoComeco": 447,
+  "saidaNoBancoNoFim": 447,
+  "saidaNaJanelaDepoisDaLimpeza": 0,
+  "restam": 0
+}

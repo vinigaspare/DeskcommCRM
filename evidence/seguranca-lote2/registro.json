@@ -1,0 +1,351 @@
+{
+  "inicio": "2026-11-10T14:44:35.668Z",
+  "fim": "2026-11-10T14:46:09.617Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "passos": [
+    {
+      "nome": "preparo: a empresa de prova nasce sem agente de IA, sem automação e sem canal",
+      "esperado": [
+        0,
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "site: com o canal em 59 no minuto, a 60ª abertura passa e a 61ª é recusada com 429 pelo teto do canal",
+      "esperado": [
+        "59",
+        201,
+        429
+      ],
+      "medido": [
+        "59",
+        201,
+        429
+      ],
+      "ok": true
+    },
+    {
+      "nome": "site: uma conversa no canal (mesmo telefone, a ficha é reaproveitada) e um visitante por abertura aceita",
+      "esperado": "1 conversa, 1 visitante",
+      "medido": {
+        "conversas": 1,
+        "visitantes": 1
+      },
+      "ok": true
+    },
+    {
+      "nome": "e-mail (a): o atendente enxerga a conversa pela REST (a recusa não é de RLS)",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "e-mail (a): a REST com a sessão do atendente recusa limpar email_parado_em (42501 do gatilho)",
+      "esperado": [
+        "42501",
+        true
+      ],
+      "medido": [
+        "42501",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "e-mail (a): e recusa trocar a data",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "e-mail (a): a conversa segue parada",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "e-mail (c, controle): o atendente vê a faixa e não vê o botão de reabrir",
+      "esperado": [
+        true,
+        0
+      ],
+      "medido": [
+        true,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "e-mail (c, controle): a rota de reabrir recusa o atendente",
+      "esperado": 403,
+      "medido": 403,
+      "ok": true
+    },
+    {
+      "nome": "e-mail (b): o gerente vê a faixa e o botão de reabrir",
+      "esperado": [
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "e-mail (b): depois do clique a faixa some da tela",
+      "esperado": false,
+      "medido": false,
+      "ok": true
+    },
+    {
+      "nome": "e-mail (b): email_parado_em voltou a nulo e há uma linha email_channel.sender_unstopped do gerente",
+      "esperado": [
+        null,
+        1,
+        true
+      ],
+      "medido": [
+        null,
+        1,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "e-mail: nenhuma mensagem saiu pela conversa",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "turnos: o admin vê o campo com 60",
+      "esperado": "60",
+      "medido": "60",
+      "ok": true
+    },
+    {
+      "nome": "turnos: depois de salvar, ai_budgets.max_ai_turns_per_contact_day é 45",
+      "esperado": 45,
+      "medido": 45,
+      "ok": true
+    },
+    {
+      "nome": "turnos: o diálogo reabre mostrando 45",
+      "esperado": "45",
+      "medido": "45",
+      "ok": true
+    },
+    {
+      "nome": "turnos: com 0 e com 10001 o Salvar fica desligado",
+      "esperado": [
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "turnos: a rota recusa 0 e 10001 do admin com 422",
+      "esperado": [
+        422,
+        422
+      ],
+      "medido": [
+        422,
+        422
+      ],
+      "ok": true
+    },
+    {
+      "nome": "turnos (controle): o atendente vai para /403 na tela e a rota recusa o PATCH com 403",
+      "esperado": [
+        "/403",
+        403
+      ],
+      "medido": [
+        "/403",
+        403
+      ],
+      "ok": true
+    },
+    {
+      "nome": "turnos: depois das recusas o valor segue 45",
+      "esperado": 45,
+      "medido": 45,
+      "ok": true
+    },
+    {
+      "nome": "voz: o admin vê a duração máxima com 15",
+      "esperado": "15",
+      "medido": "15",
+      "ok": true
+    },
+    {
+      "nome": "voz: config.voice_max_minutes ficou 20 e o agente segue desligado",
+      "esperado": [
+        20,
+        false
+      ],
+      "medido": [
+        20,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "memória: o MCP da instalação responde à ferramenta com proposta pendente, sem erro",
+      "esperado": [
+        200,
+        false,
+        "pendente"
+      ],
+      "medido": [
+        200,
+        false,
+        "pendente"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "memória: nasceu uma proposta org_memory_entry pendente com a origem da ferramenta",
+      "esperado": [
+        1,
+        "org_memory_entry",
+        null,
+        "crm_save_org_memory",
+        "Regra de prova p45 53d9e9"
+      ],
+      "medido": [
+        1,
+        "org_memory_entry",
+        null,
+        "crm_save_org_memory",
+        "Regra de prova p45 53d9e9"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "memória: nenhuma entrada nasceu na memória da empresa",
+      "esperado": [
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "memória: o token de prova foi apagado logo depois do uso",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "memória: a proposta aparece pendente na tela de Propostas com o botão de aplicar",
+      "esperado": [
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "memória: depois de aprovar há uma entrada ativa, origem agent, com o título da IA e o autor da aprovação",
+      "esperado": [
+        1,
+        "active",
+        "agent",
+        "Regra de prova p45 53d9e9",
+        "Prova p45: em pedido de troca, conferir a nota fiscal antes de responder (53d9e9).",
+        "c1f0d3e9-0116-44e4-9e8d-9b6507eeb184",
+        "84dfe81e-8a3e-4ded-a8fa-8a24fb86a846"
+      ],
+      "medido": [
+        1,
+        "active",
+        "agent",
+        "Regra de prova p45 53d9e9",
+        "Prova p45: em pedido de troca, conferir a nota fiscal antes de responder (53d9e9).",
+        "c1f0d3e9-0116-44e4-9e8d-9b6507eeb184",
+        "84dfe81e-8a3e-4ded-a8fa-8a24fb86a846"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "memória: a proposta ficou aplicada",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "memória: a entrada aparece na tela de memória da empresa",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "envio e IA: nenhuma mensagem de saída, chamada de IA ou turno de IA na empresa de prova",
+      "esperado": [
+        0,
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0,
+        0
+      ],
+      "ok": true
+    }
+  ],
+  "naoProvado": [],
+  "prints": [
+    "5a-email-parado-visto-pelo-atendente.png",
+    "5b-email-parado-gerente-antes.png",
+    "5c-email-parado-gerente-depois.png",
+    "6a-teto-de-turnos-60.png",
+    "6b-teto-de-turnos-45-salvo.png",
+    "6c-teto-de-turnos-fora-do-intervalo.png",
+    "6d-teto-de-turnos-atendente-sem-acesso.png",
+    "7a-duracao-da-ligacao-15.png",
+    "7b-duracao-da-ligacao-20-salva.png",
+    "8a-proposta-de-memoria-pendente.png",
+    "8b-proposta-de-memoria-aplicada.png",
+    "8c-memoria-ativa-na-tela.png"
+  ],
+  "errosJs": [
+    "dona /app/ai/memory: Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-mi"
+  ],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "resumoDasEmpresasDeProva": {
+    "conversasDoSite": 1,
+    "visitantesDoSite": 1,
+    "mensagens": 0,
+    "saida": 0,
+    "chamadasDeIa": 0,
+    "turnosDeIa": 0,
+    "automacoes": 0
+  },
+  "saidaNoBancoNoComeco": 447,
+  "saidaNoBancoNoFim": 447,
+  "saidaNaJanelaDepoisDaLimpeza": 0,
+  "restam": 0
+}
