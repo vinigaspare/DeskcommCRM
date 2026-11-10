@@ -85,9 +85,18 @@ export async function guardarTrunk(p: PedidoDeGuardarTrunk): Promise<ResultadoDe
     };
   }
 
-  const { error } = await p.admin
-    .from("voip_trunk_settings")
-    .upsert({ ...camposComuns, ...camposDeSenha }, { onConflict: "organization_id" });
+  // Linha que já existe vai por UPDATE, nunca por upsert: o Postgres confere o
+  // NOT NULL da linha proposta ao INSERT antes de resolver o conflito, então um
+  // upsert sem as colunas de senha ("deixe em branco para manter") morria com
+  // `password_encrypted` nulo em vez de manter a senha cifrada.
+  const { error } = existente
+    ? await p.admin
+        .from("voip_trunk_settings")
+        .update({ ...camposComuns, ...camposDeSenha })
+        .eq("organization_id", p.orgId)
+    : await p.admin
+        .from("voip_trunk_settings")
+        .upsert({ ...camposComuns, ...camposDeSenha }, { onConflict: "organization_id" });
 
   if (error) {
     return { ok: false, motivo: "banco", detalhe: error.message };
