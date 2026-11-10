@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { decidirSePodeLigar, enderecoDoTronco, MENSAGEM_DE_NAO_LIGAR, MOTIVOS_DE_NAO_LIGAR, type FatosParaLigar } from "./pode-ligar";
+import {
+  carregarContextoParaLigar,
+  decidirSePodeLigar,
+  enderecoDoTronco,
+  MENSAGEM_DE_NAO_LIGAR,
+  MOTIVOS_DE_NAO_LIGAR,
+  type FatosParaLigar,
+} from "./pode-ligar";
 
 const PODE: FatosParaLigar = {
   empresaOperante: true,
@@ -64,5 +71,39 @@ describe("a IA pode ligar?", () => {
   it("o endereço do tronco ganha o PJSIP/ que o ARI espera", () => {
     expect(enderecoDoTronco("org-1-trunk-endpoint")).toBe("PJSIP/org-1-trunk-endpoint");
     expect(enderecoDoTronco("PJSIP/meu-tronco")).toBe("PJSIP/meu-tronco");
+  });
+});
+
+describe("o tronco que a IA disca", () => {
+  const ORG = "fe000000-0000-4000-8000-000000000001";
+
+  /** Cliente de serviço em memória: só a linha do tronco responde. */
+  function admin(tronco: { endpoint_name: string; is_active: boolean } | null) {
+    const de = (tabela: string) => {
+      const b: Record<string, unknown> = {};
+      for (const m of ["select", "eq", "limit"]) b[m] = () => b;
+      b.maybeSingle = async () => ({ data: tabela === "voip_trunk_settings" ? tronco : null, error: null });
+      return b;
+    };
+    return { from: de } as never;
+  }
+
+  it("é o derivado da organização, não o nome gravado na linha", async () => {
+    const ctx = await carregarContextoParaLigar(
+      admin({ endpoint_name: "org-outra-empresa-trunk-endpoint", is_active: true }),
+      ORG,
+      "negocio-1",
+      new Date(),
+    );
+    expect(ctx.fatos.troncoEndpoint).toBe(`org-${ORG}-trunk-endpoint`);
+    expect(ctx.troncoDiscagem).toBe(`PJSIP/org-${ORG}-trunk-endpoint`);
+  });
+
+  it("CONTROLE: tronco desligado ou ausente fica sem tronco", async () => {
+    for (const tronco of [{ endpoint_name: `org-${ORG}-trunk-endpoint`, is_active: false }, null]) {
+      const ctx = await carregarContextoParaLigar(admin(tronco), ORG, "negocio-1", new Date());
+      expect(ctx.fatos.troncoEndpoint).toBeNull();
+      expect(ctx.troncoDiscagem).toBeNull();
+    }
   });
 });
