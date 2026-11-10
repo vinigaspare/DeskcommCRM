@@ -209,4 +209,44 @@ describe("applyProposal — guards e fluxo publish-por-ponteiro", () => {
     // Valida que NÃO foi criada versão de agent
     expect(publishAgentVersion).not.toHaveBeenCalled();
   });
+
+  it("proposta deixada por crm_save_org_memory: aprovada vira entrada ativa com origem 'agent' e o título da IA", async () => {
+    const ENTRY = "99999999-0000-4000-8000-000000000010";
+    const baseAdmin = stubAdmin({
+      flywheel_distiller_proposals: [
+        {
+          id: PROPOSAL,
+          type: "org_memory_entry",
+          content: "Combinado: entrega grátis acima de R$ 200.",
+          evidence: { origem: "crm_save_org_memory", titulo: "Frete grátis" },
+          applied_at: null,
+        },
+        {},
+      ],
+      org_memory_entries: [{ id: ENTRY }],
+    });
+    const captured: Record<string, unknown> = {};
+    const admin = {
+      from: (table: string) => {
+        const chain = baseAdmin.from(table) as unknown as Record<string, unknown>;
+        const originalInsert = chain.insert as (payload: unknown) => unknown;
+        chain.insert = vi.fn((payload: unknown) => {
+          captured[`${table}_insert`] = payload;
+          return originalInsert(payload);
+        });
+        return chain as unknown;
+      },
+    } as unknown as SupabaseClient;
+
+    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER });
+    expect(r).toEqual({ ok: true, entryId: ENTRY });
+    expect(captured["org_memory_entries_insert"]).toMatchObject({
+      title: "Frete grátis",
+      body: "Combinado: entrega grátis acima de R$ 200.",
+      source: "agent",
+      status: "active",
+      proposal_id: PROPOSAL,
+      created_by: USER,
+    });
+  });
 });

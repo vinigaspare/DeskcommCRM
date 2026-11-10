@@ -37,19 +37,57 @@ export interface VideoDeriveDeps {
   runFfmpeg?: (args: string[], cwd: string) => Promise<void>;
 }
 
-function defaultRunFfmpeg(args: string[], cwd: string): Promise<void> {
+/**
+ * Prazo de cada chamada de ffmpeg. A derivação roda dentro do dreno do
+ * `event_log`, que anda em série: um vídeo que não termina seguraria os eventos
+ * de todas as empresas atrás dele. Estourado, o processo morre (SIGKILL) e a
+ * trilha falha como falharia um vídeo sem áudio.
+ */
+export const PRAZO_DO_FFMPEG_MS = 120_000;
+/** Quanto do stderr do ffmpeg fica em memória: só o fim, onde vem o erro. */
+export const TETO_DO_STDERR = 500;
+
+type Spawn = (cmd: string, args: string[], opts: { cwd: string }) => ReturnType<typeof spawn>;
+
+/** ffmpeg com prazo e stderr cortado. `spawnFn` e `prazoMs` são injetáveis para teste. */
+export function rodarFfmpegComPrazo(
+  args: string[],
+  cwd: string,
+  opcoes: { spawnFn?: Spawn; prazoMs?: number } = {},
+): Promise<void> {
+  const spawnFn = opcoes.spawnFn ?? (spawn as Spawn);
+  const prazoMs = opcoes.prazoMs ?? PRAZO_DO_FFMPEG_MS;
   return new Promise((resolve, reject) => {
-    const proc = spawn("ffmpeg", ["-nostdin", "-y", ...args], { cwd });
+    const proc = spawnFn("ffmpeg", ["-nostdin", "-y", ...args], { cwd });
     let stderr = "";
-    proc.stderr.on("data", (d) => {
-      stderr += String(d);
+    let encerrado = false;
+    const prazo = setTimeout(() => {
+      if (encerrado) return;
+      encerrado = true;
+      proc.kill("SIGKILL");
+      reject(new Error(`ffmpeg_prazo_estourado: ${prazoMs}ms`));
+    }, prazoMs);
+    proc.stderr?.on("data", (d) => {
+      stderr = (stderr + String(d)).slice(-TETO_DO_STDERR);
     });
-    proc.on("error", (err) => reject(new Error(`ffmpeg_spawn_failed: ${err.message}`)));
+    proc.on("error", (err) => {
+      if (encerrado) return;
+      encerrado = true;
+      clearTimeout(prazo);
+      reject(new Error(`ffmpeg_spawn_failed: ${err.message}`));
+    });
     proc.on("close", (code) => {
+      if (encerrado) return;
+      encerrado = true;
+      clearTimeout(prazo);
       if (code === 0) resolve();
-      else reject(new Error(`ffmpeg_exit_${code}: ${stderr.slice(-200)}`));
+      else reject(new Error(`ffmpeg_exit_${code}: ${stderr}`));
     });
   });
+}
+
+function defaultRunFfmpeg(args: string[], cwd: string): Promise<void> {
+  return rodarFfmpegComPrazo(args, cwd);
 }
 
 /**

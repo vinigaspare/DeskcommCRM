@@ -303,7 +303,8 @@ describe("edição e apagar de mensagem RECEBIDA chegam ao CRM", () => {
 
 describe("a edição da mensagem ENVIADA continua funcionando", () => {
   it("casa a linha do envio (bare) sem depender do composto", async () => {
-    const rows = [linha("m-env", "3EB0ENVIADA", "valor errado")];
+    // A linha do envio é de SAÍDA: o evento do próprio número só alcança essa direção.
+    const rows = [linha("m-env", "3EB0ENVIADA", "valor errado", "outbound")];
     await dispatchWahaEvent(
       makeAdmin(rows),
       SESSION,
@@ -347,5 +348,40 @@ describe("o casamento EXIGE o chat — id ambíguo entre conversas", () => {
     await dispatchWahaEvent(makeAdmin(rows), SESSION, recebidaEditada(CHAT_A, "3EB0FANTASMA", "x"), "req-6");
     expect(rows[0]!.body).toBe("intocada");
     expect(rows[0]!.edited_at).toBeNull();
+  });
+});
+
+describe("o evento do contato só alcança o que o contato mandou", () => {
+  it("edição do contato com o id de uma mensagem ENVIADA não reescreve o que a equipe disse", async () => {
+    // O contato conhece o id das mensagens que recebeu; a linha do nosso envio é
+    // gravada só com a cauda. O evento dele não pode mudar a fala da empresa.
+    const rows = [linha("m-env", "3EB0NOSSA", "o desconto é de 5%", "outbound")];
+    await dispatchWahaEvent(makeAdmin(rows), SESSION, recebidaEditada(CHAT_A, "3EB0NOSSA", "o desconto é de 90%"), "req-c1");
+    expect(rows[0]!.body).toBe("o desconto é de 5%");
+    expect(rows[0]!.edited_at).toBeNull();
+  });
+
+  it("apagar do contato com o id de uma mensagem ENVIADA não carimba nem deixa trilha", async () => {
+    const rows = [linha("m-env", "3EB0NOSSA", "proposta enviada", "outbound")];
+    await dispatchWahaEvent(makeAdmin(rows), SESSION, recebidaApagada(CHAT_A, "3EB0NOSSA"), "req-c2");
+    await dispatchWahaEvent(makeAdmin(rows), SESSION, recebidaApagadaFlat(CHAT_A, "3EB0NOSSA"), "req-c3");
+    expect(rows[0]!.revoked_at).toBeNull();
+    expect(vi.mocked(audit)).not.toHaveBeenCalled();
+  });
+
+  it("o evento do próprio número não alcança mensagem RECEBIDA", async () => {
+    const rows = [linha("m1", `false_${CHAT_A}_3EB0DELE`, "texto do cliente")];
+    await dispatchWahaEvent(makeAdmin(rows), SESSION, enviadaEditada(CHAT_A, "3EB0DELE", "texto trocado"), "req-c4");
+    expect(rows[0]!.body).toBe("texto do cliente");
+  });
+
+  it("CONTROLE: a edição do contato na mensagem dele, no mesmo chat, segue valendo", async () => {
+    const rows = [
+      linha("m1", `false_${CHAT_A}_3EB0DELE`, "quero 2"),
+      linha("m-env", "3EB0DELE", "fala da equipe", "outbound"),
+    ];
+    await dispatchWahaEvent(makeAdmin(rows), SESSION, recebidaEditada(CHAT_A, "3EB0DELE", "quero 3"), "req-c5");
+    expect(rows[0]!.body).toBe("quero 3");
+    expect(rows[1]!.body).toBe("fala da equipe");
   });
 });

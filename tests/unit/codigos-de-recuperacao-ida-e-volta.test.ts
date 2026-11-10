@@ -96,7 +96,20 @@ const cliente = createSupabaseJs("http://banco.teste", "chave-de-servico", {
 
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => ({ get: () => null })) }));
-vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined), isServiceRoleConfigured: () => true }));
+vi.mock("@/lib/audit", () => ({
+  audit: vi.fn(async () => undefined),
+  hashEmail: (e: string) => `h:${e.length}`,
+  isServiceRoleConfigured: () => true,
+}));
+// O teto de tentativas do código tem teste próprio (app/actions/auth/useRecoveryCode.test.ts);
+// aqui a mesma conta erra de propósito mais vezes que ele deixaria, e o assunto é o hash.
+vi.mock("@/lib/auth/rate-limit", async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  authRateLimited: async () => false,
+  contaBloqueadaPorFalhas: async () => false,
+  registrarFalhaDeLogin: async () => undefined,
+}));
+vi.mock("@/lib/email/roteador", () => ({ sendEmail: async () => ({ ok: false, error: "not_configured" }) }));
 vi.mock("@/lib/auth/server", () => ({ sessionAal: async () => "aal2" }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({

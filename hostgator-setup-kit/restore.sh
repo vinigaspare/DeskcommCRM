@@ -266,6 +266,31 @@ if [ "${erros_impressos:-0}" -gt 0 ]; then
 fi
 c_grn "✓ banco restaurado — $tabelas_conferidas tabela(s) de public/auth.users conferidas contra os COPY do dump ($linhas_conferidas linha(s))"
 
+# ── AS PERMISSÕES VOLTAM COM O BASELINE ─────────────────────────────────────
+#
+# O dump sai com `--no-privileges`: nenhum GRANT nem REVOKE viaja nele. Num
+# Supabase, o default ACL de `public` concede tudo aos papéis do PostgREST a
+# toda tabela e função criada, então o banco recém-restaurado nasce com as
+# funções internas executáveis pela chave pública e sem as restrições de
+# coluna e de auditoria. Quem guarda essas regras é o `baseline.sql` (os
+# revokes de cada apêndice e a varredura de anon no fim), e ele é idempotente:
+# reaplicá-lo aqui, pela MESMA conta do restore e da atualização, devolve as
+# permissões sem tocar nos dados. É a mesma rotina do update.sh.
+if [ -f "$PROJECT_DIR/supabase/baseline.sql" ]; then
+  step "Reaplicando as permissões do banco (supabase/baseline.sql)"
+  if reaplicar_baseline "$PROJECT_DIR/supabase/baseline.sql" "$PROJECT_DIR/.deskcomm-banco.log"; then
+    c_grn "✓ permissões do banco reaplicadas"
+  else
+    c_ylw "⚠ O baseline não aplicou inteiro depois do restore (log: .deskcomm-banco.log):"
+    listar_erros_do_banco "$BASELINE_INESPERADO" 20 "    "
+    c_ylw "  Os dados voltaram, mas as permissões podem estar abertas. Antes de abrir o app,"
+    c_ylw "  rode: bash hostgator-setup-kit/update.sh --force"
+  fi
+else
+  c_ylw "⚠ Não achei supabase/baseline.sql nesta pasta: os dados voltaram, mas as permissões do banco"
+  c_ylw "  não foram reaplicadas. Antes de abrir o app, rode: bash hostgator-setup-kit/update.sh --force"
+fi
+
 # Restaura o estado das sessões do WhatsApp (WAHA) se o snapshot emparelhado existir
 if [ -f "$WAHA_TAR" ]; then
   step "Restaurando sessões do WhatsApp de $WAHA_TAR"

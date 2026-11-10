@@ -70,6 +70,8 @@ type BuscaWoocommerce = z.output<typeof PARAMETROS_DA_BUSCA_WOOCOMMERCE>;
 export const RECEITA_WOOCOMMERCE_PRODUTOS: DefinicaoDeReceita = {
   id: "woocommerce-produtos",
   familia: "woocommerce",
+  // Só lê post publicado (status fixo no SQL): catálogo, sem linha de pessoa.
+  catalogoPublico: true,
   motores: ["mysql"],
   rotulo: "Produtos da loja WooCommerce",
   resumo: "Os produtos publicados da loja: título, preço, SKU e estoque.",

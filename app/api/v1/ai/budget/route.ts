@@ -41,6 +41,7 @@ import {
   type ModoDeOrcamento,
 } from "@/lib/agent-engine/edge/llm/orcamento";
 import { logger } from "@/lib/logger";
+import { limiteEmVigor } from "@/lib/agent-engine/agent/limite-de-turnos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { traduzir } from "@/lib/i18n/dicionario";
 
@@ -77,13 +78,16 @@ const patchSchema = z
     enforcement_mode: z.enum(["off", "avisar", "bloquear"]).optional(),
     /** Renuncia à carência ao armar. Sozinho não é mutação — ver o refine. */
     confirmar_imediato: z.boolean().optional(),
+    /** Turnos de IA por contato nas últimas 24 horas (migration 9953). */
+    max_ai_turns_per_contact_day: z.number().int().min(1).max(10000).optional(),
   })
   .refine(
     (v) =>
       v.monthly_limit_cents !== undefined ||
       v.alarm_threshold_pct !== undefined ||
-      v.enforcement_mode !== undefined,
-    { message: "Informe ao menos um campo: teto, limiar ou modo." },
+      v.enforcement_mode !== undefined ||
+      v.max_ai_turns_per_contact_day !== undefined,
+    { message: "Informe ao menos um campo: teto, limiar, modo ou turnos por contato." },
   );
 
 export async function GET(_req: NextRequest): Promise<Response> {
@@ -125,7 +129,7 @@ export async function PATCH(req: NextRequest): Promise<Response> {
 
   const { data: existing, error: readErr } = await admin
     .from("ai_budgets")
-    .select("monthly_limit_cents, alarm_threshold_pct, enforcement_mode, enforcement_effective_at")
+    .select("monthly_limit_cents, alarm_threshold_pct, enforcement_mode, enforcement_effective_at, max_ai_turns_per_contact_day")
     .eq("organization_id", activeOrg.orgId)
     .maybeSingle();
   if (readErr) {
@@ -201,6 +205,13 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   if (parsed.data.enforcement_mode !== undefined) {
     patch.enforcement_mode = parsed.data.enforcement_mode;
   }
+  if (parsed.data.max_ai_turns_per_contact_day !== undefined) {
+    patch.max_ai_turns_per_contact_day = parsed.data.max_ai_turns_per_contact_day;
+  }
+  const turnosAntes = limiteEmVigor(
+    (existing as { max_ai_turns_per_contact_day?: number | null } | null)?.max_ai_turns_per_contact_day ?? null,
+  );
+  const turnosDepois = parsed.data.max_ai_turns_per_contact_day ?? turnosAntes;
   // `enforcement_effective_at` só é escrito na TRANSIÇÃO para `bloquear`. Rearmar
   // devolve a carência inteira (afrouxa, direção certa); mexer no teto de quem já
   // está armado não a devolve — senão bastaria salvar o diálogo para adiar por
@@ -271,6 +282,7 @@ export async function PATCH(req: NextRequest): Promise<Response> {
       enforcement_mode: { antes: modoAntes, depois: modoDepois },
       monthly_limit_cents: { antes: tetoAntes, depois: tetoDepois },
       alarm_threshold_pct: { antes: limiarAntes, depois: limiarDepois },
+      max_ai_turns_per_contact_day: { antes: turnosAntes, depois: turnosDepois },
       ...(armando
         ? {
             enforcement_effective_at: efetivoEm,

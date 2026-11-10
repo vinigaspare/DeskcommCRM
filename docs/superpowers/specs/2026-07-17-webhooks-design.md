@@ -144,7 +144,7 @@ Executores em `lib/automation/actions/` (um arquivo por ação, interface comum 
 
 ### Throttle anti-banimento (novo — hoje inexistente no repo)
 Aplicado ao envio automatizado (`send_whatsapp_message`):
-- Respeita `channel_sessions.daily_message_limit` (coluna existente) via contagem do dia em `channel_session_warmup`.
+- Respeita `channel_sessions.daily_message_limit` (coluna existente) via contagem do dia em `channel_session_warmup`. (Estado atual: a tabela nunca teve escritor; desde o lote 2 da auditoria o teto conta no `pacing_ledger`, o mesmo do agente e das campanhas, e a ação grava nele o que manda. Ver `lib/automation/throttle.ts`.)
 - Janela 7h-22h (horário do servidor; configurável na config da ação em v2).
 - Espaçamento ≥1.2s + jitter ≤800ms entre envios automatizados por sessão dentro de um mesmo lote do drain.
 - **Fora da janela/limite: não falha nem perde** — o evento volta a `pending` com `next_attempt_at` = próxima janela válida (o `event_log` é a fila; sem scheduler novo).

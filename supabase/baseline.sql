@@ -30292,7 +30292,7 @@ create table if not exists public.passagens_de_atendimento (
   motivo_codigo    text not null check (motivo_codigo in (
                      'requested_human','suspected_optout','orcamento_de_ia','low_sentiment',
                      'low_confidence','critical_stage','legal_mention','refund_mention',
-                     'caso_escalado','verificacao_manual')),
+                     'caso_escalado','verificacao_manual','limite_de_turnos')),
 
   -- ─── OS QUATRO NOMES QUE O GATE DE LGPD LÊ (ver o cabeçalho) ─────────────
   --   title   ← "o que o cliente quer", em uma linha (é o título do cartão)
@@ -30385,7 +30385,7 @@ alter table public.passagens_de_atendimento
   check (motivo_codigo in (
     'requested_human','suspected_optout','orcamento_de_ia','low_sentiment',
     'low_confidence','critical_stage','legal_mention','refund_mention',
-    'caso_escalado','verificacao_manual'));
+    'caso_escalado','verificacao_manual','limite_de_turnos'));
 
 alter table public.passagens_de_atendimento
   drop constraint if exists passagens_de_atendimento_aviso_motivo_codigo_check;
@@ -71920,6 +71920,78 @@ create trigger trg_midia_da_mensagem_so_pelo_servidor
   for each row execute function public.fn_midia_da_mensagem_so_pelo_servidor();
 -- ---- fim: mídia da mensagem só pelo servidor (migration 9947) ----
 
+-- ---- encerrar as sessões de uma conta (migration 9951) ----
+--
+-- O código de recuperação remove todos os fatores de segundo passo da conta.
+-- Sem fator, toda sessão aal1 que já estava aberta passaria a contar como
+-- provada. Por isso, junto com a remoção, o servidor encerra todas as sessões
+-- da pessoa: quem continuar precisa entrar de novo.
+--
+-- Apagar a linha de `auth.sessions` é o que o próprio Auth faz no "sair de
+-- todos os lugares": no Supabase as refresh tokens da sessão caem junto (chave
+-- estrangeira com cascade) e o `getUser()` passa a recusar o token de acesso
+-- daquela sessão. Só o servidor chama: nenhum papel do PostgREST executa.
+create or replace function public.fn_encerrar_sessoes_do_usuario(p_user_id uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_n integer := 0;
+begin
+  if p_user_id is null then
+    return 0;
+  end if;
+  delete from auth.sessions where user_id = p_user_id;
+  get diagnostics v_n = row_count;
+  return v_n;
+end
+$$;
+revoke execute on function public.fn_encerrar_sessoes_do_usuario(uuid) from public, anon, authenticated;
+grant execute on function public.fn_encerrar_sessoes_do_usuario(uuid) to service_role;
+-- ---- fim: encerrar as sessões de uma conta (migration 9951) ----
+
+-- ---- e-mail: remetente sem prova de domínio (migration 9952) ----
+--
+-- O e-mail que chega sem SPF, DKIM ou DMARC aprovados pelo servidor que o
+-- recebeu não prova que veio de quem diz o From. Ele entra na ficha do endereço,
+-- mas o pedido de parar dele não grava `contacts.is_blocked`, não encerra negócio
+-- nem demanda: para só o e-mail desta conversa. Com a marca, a mensagem que
+-- chega fica gravada sem efeito e o envio recusa responder por esta conversa
+-- (lib/channels/email/parada.ts). Quem gerencia reabre pela Inbox.
+alter table public.conversations add column if not exists email_parado_em timestamptz;
+
+comment on column public.conversations.email_parado_em is
+  'Quando o e-mail desta conversa parou a pedido de um remetente sem prova de domínio (SPF, DKIM ou DMARC sem pass). Vale só para esta conversa de e-mail, não grava is_blocked.';
+
+-- Só o servidor grava e limpa a parada. Quem para é a leitura da caixa; quem
+-- reabre é a rota `parada-do-email`, que exige gerente ou admin e então usa o
+-- admin client. A sessão (`authenticated`, `anon`) pode atualizar a conversa
+-- como sempre, mas não muda esta coluna: sem isto, um atendente limparia a
+-- parada pela REST sem passar pelo papel que a rota exige. Mesmo molde da 9947:
+-- `current_user`, e não `auth.uid()`, para as funções `security definer` (que
+-- rodam como dono) seguirem passando.
+create or replace function public.fn_email_parado_so_pelo_servidor()
+returns trigger language plpgsql security invoker set search_path = '' as $$
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if tg_op = 'INSERT' then
+    if new.email_parado_em is not null then
+      raise exception 'email_parado_so_pelo_servidor' using errcode = '42501';
+    end if;
+  elsif new.email_parado_em is distinct from old.email_parado_em then
+    raise exception 'email_parado_so_pelo_servidor' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke execute on function public.fn_email_parado_so_pelo_servidor() from public, anon, authenticated;
+drop trigger if exists trg_email_parado_so_pelo_servidor on public.conversations;
+create trigger trg_email_parado_so_pelo_servidor
+  before insert or update on public.conversations
+  for each row execute function public.fn_email_parado_so_pelo_servidor();
+-- ---- fim: e-mail: remetente sem prova de domínio (migration 9952) ----
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
@@ -77485,3 +77557,43 @@ comment on column public.site_chat_visitors.ficha_existente is
 comment on column public.site_chat_visitors.parado_em is
   'Quando o chat do site desta conversa parou a pedido de um visitante sem prova de posse. Vale para o contato no canal do site, não grava is_blocked.';
 -- ---- fim: chat do site: visitante sem prova de posse (migration 9949) ----
+
+-- ---- teto de turnos de IA por contato (migration 9953) ----
+--
+-- 1. O knob da empresa. Nasce 60 pelo DEFAULT (decisão do dono do produto);
+--    a empresa sem linha em `ai_budgets` recebe o mesmo 60 do código
+--    (`LIMITE_PADRAO_DE_TURNOS_POR_CONTATO_POR_DIA`). Escrito só por
+--    PATCH /api/v1/ai/budget (admin, auditado).
+alter table public.ai_budgets
+  add column if not exists max_ai_turns_per_contact_day integer not null default 60;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+     where conname = 'ai_budgets_max_ai_turns_per_contact_day_check'
+       and conrelid = 'public.ai_budgets'::regclass
+  ) then
+    alter table public.ai_budgets
+      add constraint ai_budgets_max_ai_turns_per_contact_day_check
+      check (max_ai_turns_per_contact_day between 1 and 10000);
+  end if;
+end $$;
+
+comment on column public.ai_budgets.max_ai_turns_per_contact_day is
+  'Quantos turnos de IA um mesmo contato pode gerar nas últimas 24 horas. Ao bater, o turno não roda e a conversa vai para a equipe (lib/agent-engine/agent/limite-de-turnos.ts). Padrão 60.';
+
+-- 2. A contagem por contato em cada turno. Sem este índice ela varreria o
+--    traço da organização inteira a cada mensagem.
+create index if not exists agent_turn_traces_contato_created_idx
+  on public.agent_turn_traces (organization_id, contact_id, created_at desc)
+  where job_id is not null;
+
+-- 3. O motivo `limite_de_turnos` da passagem entrou no bloco ÚNICO de
+--    `passagens_de_atendimento_motivo_codigo_check` (logo depois do
+--    `create table public.passagens_de_atendimento`) e no CHECK inline, e não
+--    aqui: reconstruir a constraint num segundo bloco é o que
+--    `tests/unit/baseline-constraint-reconstruida.test.ts` reprova.
+
+notify pgrst, 'reload schema';
+-- ---- fim: teto de turnos de IA por contato (migration 9953) ----

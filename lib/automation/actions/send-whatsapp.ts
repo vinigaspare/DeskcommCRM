@@ -5,6 +5,7 @@ import type { ActionCtx, ActionResultDetail } from "@/lib/automation/types";
 import { renderTemplate } from "@/lib/automation/template";
 import { serviceForAutomation } from "@/lib/atendimento/origem-automacao";
 import { checkDailyLimit, espacarEnvio } from "@/lib/automation/throttle";
+import { contarEnvioDaAutomacao } from "@/lib/automation/contar-envio";
 import { adiarAteAJanelaAbrir } from "@/lib/automation/janela-do-canal";
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
 import { reportarEnvio, type MensagemEnviada } from "@/lib/automation/desfecho-do-envio";
@@ -105,6 +106,9 @@ async function execute(ctx: ActionCtx, config: Record<string, unknown>): Promise
     // O desfecho vem do ESTADO DA MENSAGEM, nunca da ausência de exceção:
     // `sendMessageHandler` marca `failed`/`queued` e devolve normalmente (ver
     // lib/automation/desfecho-do-envio.ts para o defeito medido).
+    // Conta no ritmo do número: é o que faz o teto diário da automação valer, e
+    // o que deixa o agente e as campanhas verem o que esta ação já mandou.
+    await contarEnvioDaAutomacao(ctx.admin, ctx.organizationId, sessionId, message as { status?: string | null });
     return await reportarEnvio(ctx, "send_whatsapp_message", message as unknown as MensagemEnviada, conversationId);
   } catch (err) {
     return {

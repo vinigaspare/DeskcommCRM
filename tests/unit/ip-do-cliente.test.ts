@@ -26,24 +26,52 @@ describe("ipDoCliente — topologia declarada pela borda", () => {
     expect(ipDoClienteParaInet(atrasDoTunel(REAL))).toBe(REAL);
   });
 
-  it("com a variável, cabeçalho ausente ou que não é IP cai na régua de sempre", () => {
+  // Até o lote 2 da auditoria estes casos esperavam o PRIMEIRO salto: era a
+  // régua de então. O primeiro salto é o que o cliente escreveu; o que a borda
+  // acrescentou é o da direita, e é ele que vale agora.
+  it("com a variável, cabeçalho ausente ou que não é IP cai no salto da borda do XFF", () => {
     vi.stubEnv("IP_DO_CLIENTE_HEADER", "cf-connecting-ip");
-    expect(ipDoCliente(atrasDoTunel(null))).toBe(PRIMEIRO_SALTO);
-    expect(ipDoCliente(atrasDoTunel("nao-e-ip"))).toBe(PRIMEIRO_SALTO);
-    expect(ipDoCliente(atrasDoTunel(`${REAL}, 1.1.1.1`))).toBe(PRIMEIRO_SALTO);
+    expect(ipDoCliente(atrasDoTunel(null))).toBe(REAL);
+    expect(ipDoCliente(atrasDoTunel("nao-e-ip"))).toBe(REAL);
+    expect(ipDoCliente(atrasDoTunel(`${REAL}, 1.1.1.1`))).toBe(REAL);
   });
 
   it("sem a variável, o cf-connecting-ip é ignorado — no modo Caddy quem o escreve é o cliente", () => {
     vi.stubEnv("IP_DO_CLIENTE_HEADER", "");
-    expect(ipDoCliente(atrasDoTunel(REAL))).toBe(PRIMEIRO_SALTO);
+    expect(ipDoCliente(atrasDoTunel("9.9.9.9"))).toBe(REAL);
     expect(ipDoCliente(new Headers({ "cf-connecting-ip": REAL }))).toBeNull();
   });
 
-  it("sem a variável, a régua de hoje: 1º salto do XFF, depois x-real-ip, depois null", () => {
+  it("sem a variável: salto da borda do XFF, depois x-real-ip, depois null", () => {
     vi.stubEnv("IP_DO_CLIENTE_HEADER", "");
     expect(ipDoCliente(new Headers({ "x-forwarded-for": ` ${REAL} , 10.0.0.1` }))).toBe(REAL);
     expect(ipDoCliente(new Headers({ "x-real-ip": REAL }))).toBe(REAL);
     expect(ipDoCliente(new Headers())).toBeNull();
+  });
+});
+
+describe("ipDoCliente — o salto que a borda escreveu, não o que o cliente mandou", () => {
+  it("Nginx com proxy_add_x_forwarded_for: o que o cliente mandou fica à esquerda e é ignorado", () => {
+    vi.stubEnv("IP_DO_CLIENTE_HEADER", "");
+    expect(ipDoCliente(new Headers({ "x-forwarded-for": `${PRIMEIRO_SALTO}, ${REAL}` }))).toBe(REAL);
+    expect(ipDoCliente(new Headers({ "x-forwarded-for": `1.2.3.4, 5.6.7.8, ${REAL}` }))).toBe(REAL);
+  });
+
+  it("proxies nossos em cadeia (rede interna) à direita são pulados", () => {
+    vi.stubEnv("IP_DO_CLIENTE_HEADER", "");
+    expect(ipDoCliente(new Headers({ "x-forwarded-for": `${PRIMEIRO_SALTO}, ${REAL}, 172.18.0.5, 127.0.0.1` }))).toBe(REAL);
+    expect(ipDoCliente(new Headers({ "x-forwarded-for": `${REAL}, ::ffff:10.0.4.2` }))).toBe(REAL);
+  });
+
+  it("salto que não é IP é lixo do cliente e não vira balde", () => {
+    vi.stubEnv("IP_DO_CLIENTE_HEADER", "");
+    expect(ipDoCliente(new Headers({ "x-forwarded-for": `${REAL}, qualquer-coisa` }))).toBe(REAL);
+    expect(ipDoCliente(new Headers({ "x-forwarded-for": "lixo", "x-real-ip": REAL }))).toBe(REAL);
+  });
+
+  it("chamada de dentro (todos os saltos internos): vale o último", () => {
+    vi.stubEnv("IP_DO_CLIENTE_HEADER", "");
+    expect(ipDoCliente(new Headers({ "x-forwarded-for": "10.0.0.9, 10.0.4.2" }))).toBe("10.0.4.2");
   });
 });
 

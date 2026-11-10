@@ -39,6 +39,10 @@ import { ORIGENS_DA_TRANSCRICAO_POR_SERVICO } from "@/lib/messaging/media/transc
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  LIMITE_PADRAO_DE_TURNOS_POR_CONTATO_POR_DIA,
+  limiteEmVigor,
+} from "@/lib/agent-engine/agent/limite-de-turnos";
 import { carregarComportamentoDaInstalacao } from "@/lib/instalacao/comportamento-servidor";
 
 export interface BudgetStatus {
@@ -97,13 +101,20 @@ export interface BudgetStatus {
    * ficava em SILÊNCIO justamente enquanto o gate recusava.
    */
   blocked_now: boolean;
+  /**
+   * Quantos turnos de IA um mesmo contato pode gerar nas últimas 24 horas
+   * (`ai_budgets.max_ai_turns_per_contact_day`, migration 9953). Ao bater, o
+   * turno não roda e a conversa vai para a equipe
+   * (`lib/agent-engine/agent/limite-de-turnos.ts`). Sem linha, o padrão (60).
+   */
+  max_ai_turns_per_contact_day: number;
   current_period_start: string;
   last_alarm_sent_at: string | null;
   updated_at: string;
 }
 
 const COLUMNS =
-  "organization_id, monthly_limit_cents, current_month_consumed_cents, alarm_threshold_pct, enforcement_mode, enforcement_effective_at, current_period_start, last_alarm_sent_at, updated_at";
+  "organization_id, monthly_limit_cents, current_month_consumed_cents, alarm_threshold_pct, enforcement_mode, enforcement_effective_at, max_ai_turns_per_contact_day, current_period_start, last_alarm_sent_at, updated_at";
 
 const DEFAULTS = {
   // Organização sem linha em `ai_budgets` cai em "sem teto", nunca em "teto
@@ -247,6 +258,7 @@ export async function getBudgetStatus(orgId: string): Promise<BudgetStatus> {
       enforcement_env: enforcementEnv,
       blocked_now: blockedNow,
       gasto_incompleto: gastoIncompleto,
+      max_ai_turns_per_contact_day: LIMITE_PADRAO_DE_TURNOS_POR_CONTATO_POR_DIA,
       current_period_start: periodStart,
       last_alarm_sent_at: null,
       updated_at: new Date().toISOString(),
@@ -267,6 +279,9 @@ export async function getBudgetStatus(orgId: string): Promise<BudgetStatus> {
     enforcement_env: enforcementEnv,
     blocked_now: blockedNow,
     gasto_incompleto: gastoIncompleto,
+    max_ai_turns_per_contact_day: limiteEmVigor(
+      (data as { max_ai_turns_per_contact_day?: number | null }).max_ai_turns_per_contact_day ?? null,
+    ),
     current_period_start: String(data.current_period_start),
     last_alarm_sent_at: (data.last_alarm_sent_at as string | null) ?? null,
     updated_at: String(data.updated_at),

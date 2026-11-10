@@ -19,6 +19,8 @@ export interface VoiceAgentConfig {
   ragTopK: number;
   ragSimilarityThreshold: number;
   voiceModel: string;
+  /** Teto de duração de cada ligação (aba Voz, `voice_max_minutes`; 15 min por padrão). */
+  duracaoMaximaMs: number;
   /**
    * Chave da OpenAI pra abrir a sessão Realtime (WebSocket cru, não passa
    * pelo AI Gateway). Vem, em ordem: credencial cadastrada em IA >
@@ -91,6 +93,7 @@ export async function getActiveVoiceAgent(organizationId: string): Promise<Voice
     voice: cfg.voice,
     voiceSpeed: cfg.voice_speed,
     voiceModel: cfg.voice_model,
+    duracaoMaximaMs: cfg.voice_max_minutes * 60_000,
     ragTopK: cfg.rag_top_k,
     ragSimilarityThreshold: cfg.rag_similarity_threshold,
     apiKey: await resolverChaveOpenAiDaVoz(organizationId),

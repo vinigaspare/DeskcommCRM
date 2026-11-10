@@ -145,6 +145,13 @@ export const agentConfigSchema = z.object({
   voice_speed: z.number().min(0.25).max(1.5).default(0.85),
   voice_model: agentVoiceModelSchema.default("gpt-realtime"),
   /**
+   * Teto de duração de cada ligação com IA, em minutos (decisão do dono do
+   * produto: 15 por padrão). A sessão em tempo real é o gasto mais caro por
+   * minuto do produto; sem teto ela fica aberta enquanto a linha seguir. Lido
+   * por `workers/voice-agent/audioSocketBridge.ts`.
+   */
+  voice_max_minutes: z.number().int().min(1).max(120).default(15),
+  /**
    * Aceita os comandos de controle `#on`/`#off` enviados pelo CELULAR do
    * operador (C-076)? `false` (default do produto) = o ingest NÃO reconhece os
    * comandos; qualquer mensagem do celular continua pausando a IA normalmente.
@@ -174,6 +181,7 @@ export const AGENT_CONFIG_DEFAULTS: AgentConfig = {
   voice: "marin",
   voice_speed: 0.85,
   voice_model: "gpt-realtime",
+  voice_max_minutes: 15,
   aceita_comandos_celular: false,
   mcp_externo_no_atendimento: false,
   sentiment_threshold: DEFAULT_SENTIMENT_THRESHOLD,
@@ -200,6 +208,7 @@ export const agentConfigPatchSchema = agentConfigSchema
     voice: cfg.voice.removeDefault(),
     voice_speed: cfg.voice_speed.removeDefault(),
     voice_model: cfg.voice_model.removeDefault(),
+    voice_max_minutes: cfg.voice_max_minutes.removeDefault(),
     aceita_comandos_celular: cfg.aceita_comandos_celular.removeDefault(),
     mcp_externo_no_atendimento: cfg.mcp_externo_no_atendimento.removeDefault(),
     // Sem `.default()`, senão um PATCH de outra chave reescrevia o limiar de

@@ -1448,6 +1448,11 @@ export const AUDIT_ACTIONS = [
   // Nautilus: o e-mail como canal (conectar e desconectar a caixa; rodada de leitura).
   "email_channel.connected",
   "email_channel.disconnected",
+  // O remetente cujo domínio não passou na verificação do servidor que recebeu
+  // pediu para parar: só o e-mail daquela conversa parou (migration 9952).
+  "email_channel.sender_stopped",
+  // Quem gerencia reabriu o e-mail parado da conversa (rota parada-do-email).
+  "email_channel.sender_unstopped",
   "cron.email_inbound",
   "instagram_channel.connected",
   "instagram_channel.disconnected",
@@ -1487,6 +1492,10 @@ export const AUDIT_ACTIONS = [
   // A lista de descadastro de e-mail regravou hashes antigos (SHA-256 puro) no
   // formato com chave, a partir do e-mail do contato (migration 9946).
   "email.unsubscribe_hashes_rekeyed",
+  // Código de recuperação do segundo fator errado, ou barrado pelo teto de
+  // tentativas antes da busca da conta (o acerto segue em auth.recovery_code_used).
+  "auth.recovery_code_failed",
+  "auth.recovery_code_rate_limited",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

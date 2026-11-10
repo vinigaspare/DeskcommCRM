@@ -54,10 +54,39 @@ export interface DefinicaoDeReceita {
   tabelas: (fixos: unknown) => string[];
   /** Por tabela, as colunas que o JOIN usa — entra na lista de fontes liberadas. */
   colunas: (fixos: unknown) => Record<string, string[]>;
-  /** Monta `{ sql, valores }` a partir de fixos + busca + limite. Valor só por `?`. */
-  montar: (fixos: unknown, busca: unknown, limite: number) => { sql: string; valores: unknown[] };
+  /**
+   * Monta `{ sql, valores }` a partir de fixos + busca + limite. Valor só por `?`.
+   *
+   * `filtroDoCliente` existe só na conversa com um cliente: a coluna da conexão
+   * que diz de quem é a linha e os valores do contato do turno. Só a receita que
+   * declara `aceitaFiltroDoCliente` o recebe; as outras nem rodam na conversa.
+   */
+  montar: (
+    fixos: unknown,
+    busca: unknown,
+    limite: number,
+    filtroDoCliente?: FiltroDoClienteDaReceita,
+  ) => { sql: string; valores: unknown[] };
+  /**
+   * A receita lê uma tabela só e sabe prender a leitura à coluna do cliente.
+   * Na conversa com cliente ela só roda com esse filtro.
+   */
+  aceitaFiltroDoCliente?: true;
+  /**
+   * A receita só lê conteúdo PUBLICADO de catálogo (produto, post com status
+   * `publish`), fixo no SQL dela: não há linha de pessoa a restringir, e ela
+   * roda na conversa como antes. Receita sem esta marca e sem
+   * `aceitaFiltroDoCliente` não roda na conversa com cliente.
+   */
+  catalogoPublico?: true;
   /** Teto absoluto de itens desta fatia (5: o C2 de tokens não foi medido). */
   tetoDeItens: number;
+}
+
+/** A coluna do cliente e os valores do contato do turno (nunca do modelo). */
+export interface FiltroDoClienteDaReceita {
+  coluna: string;
+  valores: string[];
 }
 
 /** O resultado de montar: SQL com placeholders e os valores ligados. */

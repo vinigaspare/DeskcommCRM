@@ -1225,6 +1225,7 @@ export type Database = {
           is_disabled: boolean;
           is_throttled: boolean;
           last_alarm_sent_at: string | null;
+          max_ai_turns_per_contact_day: number;
           monthly_limit_cents: number;
           organization_id: string;
           updated_at: string;
@@ -1240,6 +1241,7 @@ export type Database = {
           is_disabled?: boolean;
           is_throttled?: boolean;
           last_alarm_sent_at?: string | null;
+          max_ai_turns_per_contact_day?: number;
           monthly_limit_cents?: number;
           organization_id: string;
           updated_at?: string;
@@ -1254,6 +1256,7 @@ export type Database = {
           is_disabled?: boolean;
           is_throttled?: boolean;
           last_alarm_sent_at?: string | null;
+          max_ai_turns_per_contact_day?: number;
           monthly_limit_cents?: number;
           organization_id?: string;
           updated_at?: string;
@@ -6555,6 +6558,7 @@ export type Database = {
           contato_trava_humano: boolean;
           created_at: string;
           current_demanda_id: string | null;
+          email_parado_em: string | null;
           group_chat_id: string | null;
           id: string;
           is_group: boolean;
@@ -6604,6 +6608,7 @@ export type Database = {
           contato_trava_humano?: boolean;
           created_at?: string;
           current_demanda_id?: string | null;
+          email_parado_em?: string | null;
           group_chat_id?: string | null;
           id?: string;
           is_group?: boolean;
@@ -6650,6 +6655,7 @@ export type Database = {
           contato_trava_humano?: boolean;
           created_at?: string;
           current_demanda_id?: string | null;
+          email_parado_em?: string | null;
           group_chat_id?: string | null;
           id?: string;
           is_group?: boolean;
@@ -16009,6 +16015,7 @@ export type Database = {
         };
       };
       fn_encerrar_roteiros_vencidos: { Args: { p_limite?: number }; Returns: number };
+      fn_encerrar_sessoes_do_usuario: { Args: { p_user_id: string }; Returns: number };
       fn_encrypt_oauth: { Args: { plaintext: string }; Returns: string };
       fn_end_support: { Args: { p_actor: string; p_session: string }; Returns: Json };
       fn_enfileirar_midia_vencida: { Args: { p_limite?: number }; Returns: Json };

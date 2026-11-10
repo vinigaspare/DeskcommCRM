@@ -43,13 +43,13 @@ function sqlLiteral(v: unknown): string {
   return sqlString(String(v));
 }
 
-type QResult = { data: unknown; error: { message: string; code?: string } | null };
+type QResult = { data: unknown; error: { message: string; code?: string } | null; count?: number | null };
 type RowResult = {
   data: Record<string, unknown> | null;
   error: { message: string; code?: string } | null;
 };
 
-type FilterOp = "eq" | "in" | "gt";
+type FilterOp = "eq" | "in" | "gt" | "gte";
 interface Filter {
   op: FilterOp;
   col: string;
@@ -74,6 +74,10 @@ const EMBED_TABLE: Record<string, string> = {
  * `failed` por um motivo que não era o do teste. Só apareceu quando um caso
  * passou a rodar a ação com compromisso SEMEADO no banco (nenhum caso anterior
  * chegava à segunda página).
+ *
+ * `gte` e `select(cols, { count: "exact", head: true })` entraram com o teto
+ * diário da automação, que conta o dia no `pacing_ledger`
+ * (`lerEstadoDoPacing`).
  */
 class FakeQuery implements PromiseLike<QResult> {
   private mode: "select" | "update" | "insert" | null = null;
@@ -84,10 +88,12 @@ class FakeQuery implements PromiseLike<QResult> {
   private orderCol?: string;
   private orderAsc = true;
   private limitN?: number;
+  private soContagem = false;
 
   constructor(private table: string) {}
 
-  select(cols: string): this {
+  select(cols: string, opts?: { count?: string; head?: boolean }): this {
+    if (opts?.head) this.soContagem = true;
     if (this.mode === "insert" || this.mode === "update") {
       this.selectAfterMutation = true;
       this.selectCols = cols;
@@ -122,6 +128,11 @@ class FakeQuery implements PromiseLike<QResult> {
 
   gt(col: string, val: unknown): this {
     this.filters.push({ op: "gt", col, val });
+    return this;
+  }
+
+  gte(col: string, val: unknown): this {
+    this.filters.push({ op: "gte", col, val });
     return this;
   }
 
@@ -167,6 +178,7 @@ class FakeQuery implements PromiseLike<QResult> {
         return `${prefix}${f.col} in (${vals})`;
       }
       if (f.op === "gt") return `${prefix}${f.col} > ${sqlLiteral(f.val)}`;
+      if (f.op === "gte") return `${prefix}${f.col} >= ${sqlLiteral(f.val)}`;
       return `${prefix}${f.col} = ${sqlLiteral(f.val)}`;
     });
     return ` where ${clauses.join(" and ")}`;
@@ -252,6 +264,10 @@ class FakeQuery implements PromiseLike<QResult> {
 
   private async execute(): Promise<QResult> {
     try {
+      if (this.mode === "select" && this.soContagem) {
+        const out = sql(`select count(*) from (${this.toSql()}) t;`);
+        return { data: null, error: null, count: Number(out) };
+      }
       const needsRows = this.mode === "select" || this.selectAfterMutation;
       if (needsRows) {
         const inner = this.toSql();
@@ -491,42 +507,81 @@ describe("send_whatsapp_message — postponeUntil (Task 11)", () => {
     expect(noFusoDoTenant).toContain("07:00");
   });
 
-  it("4. limite diário atingido: adia pra 7h de amanhã (daily_limit)", async () => {
+  it("4. limite diário atingido no pacing_ledger: adia pra abertura da janela de amanhã (daily_limit)", async () => {
     // Instante ABSOLUTO dentro da janela do tenant (13:00Z = 10:00 em São
     // Paulo). Era `"2026-07-17T10:00:00"` sem `Z`, lido no fuso do PROCESSO:
     // em Asia/Tokyo isso cai às 22:00 de São Paulo do dia anterior — FORA da
     // janela —, então a checagem de janela vencia e este caso reprovava com
     // `expected 19 to be 7`. Medido rodando com TZ=Asia/Tokyo.
     //
-    // ⚠️ O QUE ESTE CASO NÃO PROVA, e é maior que ele: `channel_session_warmup`
-    // NÃO TEM ESCRITOR no produto — `grep -rn channel_session_warmup app/ lib/
-    // workers/ scripts/` devolve só o LEITOR (`lib/automation/throttle.ts`) e
-    // este `insert`, que é do próprio teste. O contador que o pacing de verdade
-    // usa é `pacing_ledger` (escrito em `lib/agent-engine/pacing/store.ts`).
-    // Ou seja: `sent` é sempre 0 em produção e o cap diário da automação NUNCA
-    // dispara — um controle que não controla. Este caso exercita o leitor
-    // contra uma tabela semeada à mão, e é isso que ele prova.
-    //
-    // E `checkDailyLimit` ainda calcula "hoje" em UTC e a volta com `setHours`
-    // no fuso do PROCESSO — o mesmo defeito de fuso que a janela acabou de
-    // deixar de ter. Não foi consertado aqui porque ligar a automação ao
-    // `pacing_ledger` muda comportamento anti-ban real e é frente própria; a
-    // asserção abaixo congela o comportamento ATUAL, não o desejado.
+    // O teto diário da automação conta no `pacing_ledger`, o mesmo contador do
+    // agente e das campanhas. Até o lote 2 da auditoria ele lia
+    // `channel_session_warmup`, tabela sem escritor no produto, e este caso
+    // semeava essa tabela à mão: provava um leitor que em produção sempre lia
+    // zero. Agora o dia é semeado no ledger, e a volta é a abertura da janela
+    // no fuso do tenant, não `setHours` no relógio do processo.
     vi.setSystemTime(new Date("2026-07-17T13:00:00Z"));
     sql(`
-      insert into public.channel_session_warmup (channel_session_id, organization_id, day, messages_sent)
-        values ('${SESSION_ID}', '${GOV_ORG}', '2026-07-17', 300)
-        on conflict do nothing;
+      insert into public.pacing_ledger (organization_id, channel_session_id, sent_at)
+        select '${GOV_ORG}', '${SESSION_ID}', timestamptz '2026-07-17T12:00:00Z' + (g || ' seconds')::interval
+        from generate_series(1, 300) g;
     `);
-    const executor = getAction("send_whatsapp_message")!;
-    const until = await executor.postponeUntil!(baseCtx(), {
-      channel_session_id: SESSION_ID,
-      template: "x",
-    });
-    expect(until).not.toBeNull();
-    const next = new Date(until!);
-    expect(next.getHours()).toBe(7);
-    expect(next.getDate()).toBe(18);
+    try {
+      const executor = getAction("send_whatsapp_message")!;
+      const until = await executor.postponeUntil!(baseCtx(), {
+        channel_session_id: SESSION_ID,
+        template: "x",
+      });
+      expect(until).not.toBeNull();
+      const noFusoDoTenant = new Date(until!).toLocaleString("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      expect(noFusoDoTenant).toContain("18/07");
+      expect(noFusoDoTenant).toContain("07:00");
+    } finally {
+      sql(`
+        delete from public.pacing_ledger
+          where channel_session_id = '${SESSION_ID}'
+            and sent_at >= '2026-07-17T12:00:00Z' and sent_at < '2026-07-17T12:10:00Z';
+      `);
+    }
+  });
+
+  it("4b. sessão ANTIGA sem linha em channel_knobs não cai no teto de número novo (20/dia)", async () => {
+    // Sem `channel_knobs`, a idade do número sai de `channel_sessions`
+    // (`warmup_started_at`, depois `created_at`). Sem isso um número antigo de
+    // cliente real, que nunca teve a linha, passaria a 20 mensagens por dia na
+    // automação depois da atualização.
+    vi.setSystemTime(new Date("2026-07-17T13:00:00Z"));
+    expect(rows(`select 1 from public.channel_knobs where channel_session_id = '${SESSION_ID}'`)).toHaveLength(0);
+    const criadaAntes = rows(`select created_at from public.channel_sessions where id = '${SESSION_ID}'`)[0]!
+      .created_at as string;
+    sql(`
+      update public.channel_sessions set created_at = '2025-01-10T12:00:00Z', warmup_started_at = null
+        where id = '${SESSION_ID}';
+      insert into public.pacing_ledger (organization_id, channel_session_id, sent_at)
+        select '${GOV_ORG}', '${SESSION_ID}', timestamptz '2026-07-17T12:20:00Z' + (g || ' seconds')::interval
+        from generate_series(1, 25) g;
+    `);
+    try {
+      const executor = getAction("send_whatsapp_message")!;
+      const until = await executor.postponeUntil!(baseCtx(), {
+        channel_session_id: SESSION_ID,
+        template: "x",
+      });
+      expect(until).toBeNull();
+    } finally {
+      sql(`
+        delete from public.pacing_ledger
+          where channel_session_id = '${SESSION_ID}'
+            and sent_at >= '2026-07-17T12:20:00Z' and sent_at < '2026-07-17T12:30:00Z';
+        update public.channel_sessions set created_at = '${criadaAntes}' where id = '${SESSION_ID}';
+      `);
+    }
   });
 });
 

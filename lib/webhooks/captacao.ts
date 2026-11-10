@@ -45,7 +45,11 @@ export type MotivoDaRecusa =
   | "recusa_da_regra"
   /** Recusa que não é nem do funil nem da etapa da fonte — o rótulo não mente. */
   | "erro_inesperado"
-  | "campo_numerico_invalido";
+  | "campo_numerico_invalido"
+  /** O corpo passou do tamanho máximo que a rota lê. */
+  | "corpo_grande_demais"
+  /** Chegaram mais envios por minuto do que a fonte aceita. Registrado no máximo uma vez por minuto. */
+  | "limite_de_envios";
 
 /** O que a tela mostra para cada motivo, em português de gente. */
 export const MOTIVO_DA_RECUSA_LABEL: Record<MotivoDaRecusa, string> = {
@@ -63,6 +67,10 @@ export const MOTIVO_DA_RECUSA_LABEL: Record<MotivoDaRecusa, string> = {
     "Os dados chegaram, mas a criação do negócio falhou por outro motivo — não é nem o funil nem a etapa da fonte.",
   campo_numerico_invalido:
     "Uma resposta numérica não estava no formato aceito pelo formulário. Confira se o campo contém apenas números e use o formato BRL na pergunta de moeda.",
+  corpo_grande_demais:
+    "O envio passou do tamanho máximo aceito pela captação e não foi lido. Um formulário comum fica muito abaixo desse limite; confira se a ferramenta está mandando arquivo ou texto longo demais.",
+  limite_de_envios:
+    "Chegaram mais envios por minuto do que esta fonte aceita, e os que passaram do limite foram recusados. Esta linha aparece no máximo uma vez por minuto; confira de onde estão vindo os envios.",
 };
 
 /**

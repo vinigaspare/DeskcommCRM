@@ -112,7 +112,24 @@ export interface AudioSocketCallContext {
   };
   /** Chamada a cada ferramenta da missão, com os argumentos crus (JSON). */
   onFerramentaDaMissao?: (nome: string, argumentosJson: string) => void;
+  /**
+   * Teto de duração da ligação, em ms. A sessão em tempo real é o gasto mais
+   * caro por minuto do produto, e sem teto ela fica aberta enquanto a linha
+   * seguir. Ausente, vale `DURACAO_MAXIMA_PADRAO_MS` (15 minutos).
+   */
+  duracaoMaximaMs?: number;
 }
+
+/** Teto padrão de duração de uma ligação com IA: 15 minutos (decisão do dono do produto). */
+export const DURACAO_MAXIMA_PADRAO_MS = 15 * 60_000;
+
+/** Quanto antes do teto a IA é avisada para se despedir. */
+const AVISO_ANTES_DO_TETO_MS = 60_000;
+
+const INSTRUCAO_DE_FIM_POR_TEMPO =
+  "A ligação chegou ao tempo máximo e vai ser encerrada em instantes. Avise o cliente com educação " +
+  "que precisa encerrar, diga que a equipe dá continuidade pelos outros canais, despeça-se e chame " +
+  `a function "encerrar_chamada".`;
 
 /** Quanto a IA espera a pessoa dizer "alô" antes de falar primeiro. */
 const ESPERA_DO_ALO_MS = 3_000;
@@ -156,6 +173,9 @@ export class AudioSocketCallBridge {
   /** A pessoa já falou, ou a IA já começou uma resposta: o "alô" não precisa mais da IA. */
   private conversaComecou = false;
   private timerDoAlo: NodeJS.Timeout | null = null;
+  /** Encerra a ligação no teto de duração, e o aviso que vem um minuto antes. */
+  private timerDoTeto: NodeJS.Timeout | null = null;
+  private timerDoAvisoDoTeto: NodeJS.Timeout | null = null;
   /** Ferramenta da missão respondida: pede a próxima fala se o modelo não encerrou. */
   private respostaPendenteDaMissao = false;
 
@@ -206,6 +226,34 @@ export class AudioSocketCallBridge {
     this.setupRealtime();
 
     this.pacerTimer = setInterval(() => this.pumpOutboundQueue(), FRAME_MS);
+    this.armarTetoDeDuracao();
+  }
+
+  /**
+   * O teto vale desde a abertura da ponte. Um minuto antes, a IA recebe a
+   * instrução de se despedir e desligar; no teto, a ligação é encerrada de
+   * qualquer jeito (a despedida pode não ter terminado, e o gasto para ali).
+   */
+  private armarTetoDeDuracao() {
+    const pedido = this.ctx.duracaoMaximaMs;
+    const teto = typeof pedido === "number" && Number.isFinite(pedido) && pedido > 0 ? pedido : DURACAO_MAXIMA_PADRAO_MS;
+    if (teto > AVISO_ANTES_DO_TETO_MS) {
+      this.timerDoAvisoDoTeto = setTimeout(() => this.pedirDespedidaPorTempo(), teto - AVISO_ANTES_DO_TETO_MS);
+    }
+    this.timerDoTeto = setTimeout(() => this.handleEnd("teto de duração da ligação"), teto);
+  }
+
+  private pedirDespedidaPorTempo() {
+    if (this.closed || this.endCallRequested) return;
+    if (this.realtimeWs.readyState !== WebSocket.OPEN) return;
+    console.info(`[audiosocket] call=${this.ctx.callId} perto do teto de duração: IA avisada para encerrar`);
+    this.realtimeWs.send(
+      JSON.stringify({
+        type: "conversation.item.create",
+        item: { type: "message", role: "system", content: [{ type: "input_text", text: INSTRUCAO_DE_FIM_POR_TEMPO }] },
+      }),
+    );
+    this.realtimeWs.send(JSON.stringify({ type: "response.create" }));
   }
 
   /** Roda a cada 20ms — manda NO MÁXIMO um frame por tick, nunca a fila inteira de uma vez. */
@@ -548,6 +596,8 @@ export class AudioSocketCallBridge {
   close() {
     if (this.pacerTimer) clearInterval(this.pacerTimer);
     if (this.timerDoAlo) clearTimeout(this.timerDoAlo);
+    if (this.timerDoTeto) clearTimeout(this.timerDoTeto);
+    if (this.timerDoAvisoDoTeto) clearTimeout(this.timerDoAvisoDoTeto);
     this.realtimeWs.close();
     if (!this.socket.destroyed) this.socket.end();
   }

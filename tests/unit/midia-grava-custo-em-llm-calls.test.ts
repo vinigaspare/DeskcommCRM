@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as ModuloDeTranscricao from "@/lib/messaging/media/transcription";
@@ -282,6 +284,20 @@ describe("worker de mídia: chamada paga grava em llm_calls", () => {
       cost_cents: null,
       status: "ok",
     });
+  });
+
+  it("serviço que não informa o custo, com a duração do áudio conhecida: entra na soma pelo preço por minuto", async () => {
+    comAudio();
+    // A nota de voz real de 8 s: a duração vem do áudio, o preço do whisper-1 (0,6 centavo/min).
+    const notaDeVoz = readFileSync("tests/fixtures/midia/audio-curto.ogg");
+
+    await deriveMessageMedia(eventRow());
+    await depsDaChamada().transcriber.transcribe(notaDeVoz, "audio/ogg");
+
+    const linha = llmCallsInsertMock.mock.calls[0]![0] as { cost_cents: number | null };
+    expect(linha.cost_cents).not.toBeNull();
+    expect(linha.cost_cents!).toBeGreaterThan(0.07);
+    expect(linha.cost_cents!).toBeLessThan(0.09);
   });
 
   it("transcrição pelo serviço grava o degrau da escada, que é o que a separa do furo de medição", async () => {

@@ -30,7 +30,7 @@
   "^Meta de vendas": "^Meta de ventas",
   "^Minhas": "^Mías",
   "^Modelos de proposta": "^Modelos de propuesta",
-  "^Nas conversas, o assistente consulta este banco sem limitar": "^En las conversaciones, el asistente consulta esta base de datos sin limitarse",
+  "^Nas conversas, o assistente não consulta este banco enquanto": "^En las conversaciones, el asistente no consulta esta base de datos mientras",
   "^Notificações": "^Notificaciones",
   "^O endereço precisa ser um servidor público em https": "^La dirección debe ser un servidor público en https",
   "^O envio não trazia nome": "^El envío no incluía un nombre",

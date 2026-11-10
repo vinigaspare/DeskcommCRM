@@ -86,6 +86,60 @@ describe("signInWithPassword — teto de tentativas", () => {
   });
 });
 
+describe("signInWithPassword — quem só sabe o e-mail não tranca a conta", () => {
+  const signInCerto = vi.fn();
+  function comIp(ip: string) {
+    vi.mocked(headers).mockResolvedValue({
+      get: (k: string) => (k === "x-forwarded-for" ? ip : null),
+    } as never);
+  }
+
+  beforeEach(() => {
+    vi.resetModules();
+    signInCerto.mockReset();
+    // O provedor só aceita a senha certa; qualquer outra é recusada.
+    signInCerto.mockImplementation(async ({ password }: { password: string }) =>
+      password === "senha-certa-123"
+        ? { data: { user: { id: "u-dona" }, session: {} }, error: null }
+        : { data: { user: null, session: null }, error: { message: "Invalid login credentials", status: 400 } },
+    );
+    vi.mocked(createClient).mockResolvedValue({
+      auth: {
+        signInWithPassword: signInCerto,
+        mfa: { listFactors: vi.fn(async () => ({ data: { totp: [{ id: "f1", status: "verified" }] } })) },
+      },
+    } as never);
+  });
+
+  it("as falhas de um IP não barram a dona com a senha certa em outro IP", async () => {
+    const { signInWithPassword } = await import("./signInWithPassword");
+    comIp("203.0.113.90");
+    for (let i = 0; i < 6; i++) {
+      await signInWithPassword({ email: "dona@example.com", password: "senha-errada-123" });
+    }
+    comIp("198.51.100.200");
+    const r = await signInWithPassword({ email: "dona@example.com", password: "senha-certa-123" });
+    expect(r?.error).not.toBe("rate_limited");
+    expect(signInCerto).toHaveBeenLastCalledWith({ email: "dona@example.com", password: "senha-certa-123" });
+  });
+
+  it("o teto da conta inteira continua barrando a adivinhação espalhada por muitos IPs", async () => {
+    const { signInWithPassword } = await import("./signInWithPassword");
+    // 5 erros por IP (o teto do par) em 6 IPs = 30, o teto da conta.
+    for (let ip = 0; ip < 6; ip++) {
+      comIp(`198.51.100.${ip + 10}`);
+      for (let i = 0; i < 5; i++) {
+        await signInWithPassword({ email: "dona@example.com", password: "senha-errada-123" });
+      }
+    }
+    comIp("198.51.100.99");
+    const chamadas = signInCerto.mock.calls.length;
+    const r = await signInWithPassword({ email: "dona@example.com", password: "senha-errada-123" });
+    expect(r?.error).toBe("rate_limited");
+    expect(signInCerto.mock.calls.length).toBe(chamadas);
+  });
+});
+
 describe("signInWithPassword — dispositivo confiável", () => {
   beforeEach(() => {
     vi.resetModules();

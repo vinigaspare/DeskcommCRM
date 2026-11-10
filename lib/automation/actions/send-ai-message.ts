@@ -21,6 +21,7 @@ import { assertServiceBoundarySupabase } from "@/lib/atendimento/origem";
 import type { ServiceBoundary } from "@/lib/atendimento/fronteira";
 import { adiarAteAJanelaAbrir } from "@/lib/automation/janela-do-canal";
 import { checkDailyLimit, espacarEnvio } from "@/lib/automation/throttle";
+import { contarEnvioDaAutomacao } from "@/lib/automation/contar-envio";
 import { reportarEnvio, type MensagemEnviada } from "@/lib/automation/desfecho-do-envio";
 import { dadosDoFormularioDoContexto } from "@/lib/automation/dados-do-formulario";
 import { checarGuardasDeContato } from "@/lib/automation/guarda-do-contato";
@@ -245,6 +246,8 @@ async function execute(ctx: ActionCtx, config: Record<string, unknown>): Promise
         typeof sendMessageHandler
       >[2],
     );
+    // Conta no ritmo do número: é o que faz o teto diário da automação valer.
+    await contarEnvioDaAutomacao(ctx.admin, ctx.organizationId, sessionId, message as { status?: string | null });
     const desfecho = await reportarEnvio(
       ctx,
       TIPO,

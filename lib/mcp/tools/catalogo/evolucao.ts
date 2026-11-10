@@ -66,7 +66,7 @@ export const TOOLS_EVOLUCAO = declararTools([
     category: "write",
     rotulo: "Anotar uma regra aprendida",
     explicacao:
-      "Guarda um aprendizado que vale para todos os atendimentos, marcado como escrito pelo assistente para você distinguir do que anotou.",
+      "Propõe um aprendizado para todos os atendimentos. Ele só passa a valer depois que alguém da equipe aprova em Propostas, na tela do assistente.",
     oQueToca: "Regras da empresa",
     risco: "atencao",
     pacotes: ["evoluir"],
