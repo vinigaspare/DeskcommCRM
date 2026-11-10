@@ -4432,3 +4432,44 @@ Capturas:
 - `evidence/seguranca-lote2/8b-proposta-de-memoria-aplicada.png`
 - `evidence/seguranca-lote2/8c-memoria-ativa-na-tela.png`
 - `evidence/seguranca-lote2/9-cadastro-visto-pelo-visitante.png`
+
+## Lote 3 da triagem de segurança, provado no ar `[P1]` (2026-11-10, fork)
+
+O PR #40 do fork (migrations 9954, 9956 e 9957) subiu no crm-teste com a imagem `5422d03`, trazida do GHCR. As migrations foram aplicadas antes da troca de imagem, com backup do schema, e as contagens de mensagens, contatos, integrações, troncos e empresas não mudaram. Depois do deploy, `/` respondeu 200, `/app` 307 e `/api/v1/health` 200.
+
+A prova (`evidence/seguranca-lote3/prova-lote3.mjs`) usou empresas temporárias com dados fictícios e contas `@exemplo.test` com senha aleatória, todas apagadas no fim. A IA ficou desligada, as empresas de prova não tinham canal de WhatsApp, e a prova não chamou a rota de discagem, o WAHA, a Graph da Meta nem nenhum OAuth real. Foram 80 medições, 79 ok; a única falha é um defeito anterior ao lote (abaixo). Nenhum erro de JS, uma resposta 5xx (a do defeito), nenhuma mensagem de saída no banco inteiro (448 no começo e 448 no fim) e nenhuma ligação nova. Registro em `evidence/seguranca-lote3/registro.json`.
+
+- Mídia e foto: pela REST, a atendente não grava no contato uma foto da pasta de outra empresa, nem com `..` subindo de dentro da pasta dela; a da própria pasta grava (controle). A sessão não troca o sentido, o canal nem o tipo de arquivo de uma mensagem recebida. Com um caminho de outra empresa plantado no contato, a rota da foto responde 404 e a Inbox mostra só as iniciais; com o caminho da própria empresa, responde 307 (controle).
+- Provedor de IA: o endereço próprio do OpenRouter em `127.0.0.1` é recusado na tela (`base_url_recusada`), com `http` e com `https`, e nada é gravado.
+- Caixa de e-mail: servidor em `127.0.0.1` é recusado como rede interna, e a porta 22 é recusada pela lista de portas. Nenhuma caixa é criada, e a recusa vem antes de abrir conexão.
+- Banco externo: o administrador da instalação vê em Recursos opcionais a liberação da rede privada desligada. Cadastrar conexão em `10.255.255.1` é recusado com `rede_privada_desligada`, e testar uma conexão guardada nesse endereço é recusado sem conectar, com o motivo no cartão. Ligar e desligar a liberação fica na auditoria.
+- Nuvemshop: a mesma loja em outra empresa é recusada pelo índice único, e a sessão não grava a loja da integração.
+- Instagram: o retorno do login com `state` válido, mas sem o cookie do navegador que iniciou, é recusado (`navegador_diferente`), e o link segue sem uso.
+- Lead Ads: ligar a página sem a Meta conectada é recusado pela rota (`page_not_accessible`) e pelo banco.
+- Autor da atividade: o banco recusa a atendente que grava atividade em nome de outra pessoa; a gerente pode (controle). O relatório de atividades não traz nome nem e-mail de autor de outra empresa.
+- Sessão de voz: a sessão não grava o id da sessão de voz do canal.
+- Agência: a regra copiada do modelo chega pausada, sem endereço e sem segredo de webhook. Apagada a agência, o vínculo da equipe dela na cliente é encerrado, o token dela revogado e os convites mandados por ela caem; o convite de admin para alguém de fora fica.
+- Tronco SIP: o banco recusa nome de endpoint diferente do derivado, e a tela mostra o mesmo nome gravado. A batida manual do relógio pela admin de uma empresa responde 403.
+
+Para mostrar a liberação da rede privada, a prova ligou o módulo de banco externo da instalação por cerca de um minuto e devolveu como estava; só a data de atualização da linha mudou.
+
+Sem prova no ar: a amarra ao navegador do retorno da Nuvemshop (ela não está configurada no crm-teste, e o retorno para antes de ler o `state`), a recusa do Lead Ads pela tela de Conversões (o campo só aparece com a Meta conectada), a rota de mídia da nota, a discagem pelo tronco derivado, a mídia enviada por endereço externo e a rodada de campanhas.
+
+Achado fora do lote, sem conserto ainda: na tela de Trunk SIP, salvar um tronco já gravado sem preencher a senha nova responde 500 (`password_encrypted` não pode ser nulo). O `upsert` de `lib/voip/guardar-trunk.ts` não leva as colunas de senha, e o Postgres confere o NOT NULL da linha nova antes de resolver o conflito. O lote só mudou um import nesse arquivo.
+
+Capturas:
+
+- `evidence/seguranca-lote3/1c-inbox-contato-com-foto-de-outra-empresa-aparece-sem-foto.png`
+- `evidence/seguranca-lote3/2a-ia-endereco-proprio-127-recusado.png`
+- `evidence/seguranca-lote3/2a-ia-endereco-proprio-https-127-recusado.png`
+- `evidence/seguranca-lote3/2b-email-servidor-127-recusado.png`
+- `evidence/seguranca-lote3/2b-email-porta-22-recusada.png`
+- `evidence/seguranca-lote3/2c-1-recursos-opcionais-modulo-desligado.png`
+- `evidence/seguranca-lote3/2c-2-recursos-opcionais-rede-privada-desligada.png`
+- `evidence/seguranca-lote3/2c-3-teste-da-conexao-guardada-recusado.png`
+- `evidence/seguranca-lote3/2c-3b-cartao-da-conexao-com-o-motivo.png`
+- `evidence/seguranca-lote3/2c-4-rede-privada-ligada-por-instantes.png`
+- `evidence/seguranca-lote3/2c-5-rede-privada-desligada-de-novo.png`
+- `evidence/seguranca-lote3/3c-conversoes-sem-meta-sem-campo-da-pagina.png`
+- `evidence/seguranca-lote3/4a-0-trunk-salvar-sem-senha-nova-erro-500.png`
+- `evidence/seguranca-lote3/4a-trunk-sip-nome-derivado.png`
