@@ -12,9 +12,20 @@ export type MessageKind = "image" | "video" | "audio" | "document";
 export function isMediaPathInOrganization(path: string, orgId: string): boolean {
   const segmentos = path.split("/");
   if (segmentos.length < 2 || segmentos[0] !== orgId) return false;
-  if (/[%\\?#\p{Cc}]/u.test(path) || path.endsWith(" ")) return false;
-  return segmentos.every((segmento) => segmento !== "" && segmento !== "." && segmento !== "..");
+  return caminhoSemEscape(path) && segmentos.every(segmentoComum);
 }
+
+/**
+ * O SDK põe o caminho na URL sem codificar, e a camada de URL normaliza o que
+ * a conferência de segmento não vê: `%2e%2e` vira `..` depois da checagem.
+ * Escape, consulta, fragmento, barra invertida e caractere de controle não
+ * entram em caminho nenhum que o servidor assina ou baixa.
+ */
+function caminhoSemEscape(path: string): boolean {
+  return !/[%\\?#\p{Cc}]/u.test(path) && !path.endsWith(" ");
+}
+
+const segmentoComum = (s: string) => s !== "" && s !== "." && s !== "..";
 
 /**
  * Posse do objeto para envio: o path DEVE estar sob {org}/{conversation}/.
@@ -30,10 +41,11 @@ export function isMediaPathOwnedBy(path: string, orgId: string, conversationId: 
   if (!path.startsWith(prefixo)) return false;
   // O prefixo sozinho não prova posse: `{org}/{conv}/../../{outra}/x` começa certo e,
   // se o Storage resolver o `..`, aponta para o arquivo de outra conversa ou organização.
-  // Só segmento de nome comum depois do prefixo — nada de `..`, `.`, vazio ou barra invertida.
-  const resto = path.slice(prefixo.length);
-  if (resto.includes("\\")) return false;
-  return resto.split("/").every((s) => s !== "" && s !== "." && s !== "..");
+  // Só segmento de nome comum depois do prefixo: nada de `..`, `.` ou vazio.
+  // A mesma régua de `isMediaPathInOrganization` contra escape: o `%2e%2e`
+  // passa pela conferência de segmento e vira `..` na URL que o SDK monta.
+  if (!caminhoSemEscape(path)) return false;
+  return path.slice(prefixo.length).split("/").every(segmentoComum);
 }
 
 /**

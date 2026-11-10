@@ -9,6 +9,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LeadContextMessage } from "@/lib/agent-engine/edge/crm/get-lead-context";
 import { modelCapabilities } from "@/lib/agent-engine/edge/llm/capabilities";
 import { visaoEmVigor } from "@/lib/ai/pontos/capacidade-em-vigor";
+import { isMediaPathInOrganization } from "@/lib/messaging/media/upload-validation";
+import type { Logger } from "../obs/logger";
 
 
 /**
@@ -27,8 +29,34 @@ export interface BuildNativeMediaPartsArgs {
   model: string;
   multimodalInput: boolean;
   admin: SupabaseClient;
+  /**
+   * Empresa do turno. O `admin` ignora a RLS do Storage: a linha é da empresa,
+   * mas o objeto que ela aponta só é baixado se morar na pasta dela.
+   */
+  organizationId: string;
+  /** Onde avisar que um caminho de fora da pasta da empresa foi recusado. */
+  log?: Pick<Logger, "warn">;
   /** teto de mídias anexadas (default 1: só a inbound mais recente). */
   maxItems?: number;
+}
+
+/**
+ * Caminho da última inbound, só se morar na pasta da empresa do turno. Fora
+ * dela a mídia conta como indisponível: nem parte nativa, nem leitura gravada.
+ */
+function caminhoDaUltimaInbound(args: BuildNativeMediaPartsArgs): {
+  mensagem: LeadContextMessage | undefined;
+  caminho: string | null;
+} {
+  const mensagem = [...args.messages].reverse().find((m) => m.direction === "inbound");
+  const caminho = mensagem?.media_storage_path ?? null;
+  if (caminho && !isMediaPathInOrganization(caminho, args.organizationId)) {
+    args.log?.warn("mídia do turno fora da pasta da empresa: não baixada", {
+      motivo: "media_path_outside_organization",
+    });
+    return { mensagem, caminho: null };
+  }
+  return { mensagem, caminho };
 }
 
 export async function buildNativeMediaParts(args: BuildNativeMediaPartsArgs): Promise<NativeMediaPart[]> {
@@ -52,14 +80,13 @@ export interface LeituraDaMidia {
 export async function buildNativeMediaPartsComLeitura(
   args: BuildNativeMediaPartsArgs,
 ): Promise<{ parts: NativeMediaPart[]; leitura: LeituraDaMidia | null }> {
-  const latestInbound = [...args.messages].reverse().find((m) => m.direction === "inbound");
-  const path = latestInbound?.media_storage_path ?? null;
+  const { mensagem: latestInbound, caminho: path } = caminhoDaUltimaInbound(args);
   const leituraSemParte = (): LeituraDaMidia | null =>
     path && latestInbound
       ? { storagePath: path, modo: latestInbound.type === "audio" ? "transcricao" : "descricao" }
       : null;
-  const parts = await partesNativas(args);
-  if (!path) return { parts, leitura: null };
+  if (!path) return { parts: [], leitura: null };
+  const parts = await partesNativas(args, latestInbound!, path);
   return { parts, leitura: parts.length > 0 ? { storagePath: path, modo: "nativa" } : leituraSemParte() };
 }
 
@@ -103,7 +130,11 @@ export async function registrarLeituraDaMidia(
   }
 }
 
-async function partesNativas(args: BuildNativeMediaPartsArgs): Promise<NativeMediaPart[]> {
+async function partesNativas(
+  args: BuildNativeMediaPartsArgs,
+  latestInbound: LeadContextMessage,
+  caminho: string,
+): Promise<NativeMediaPart[]> {
   if (!args.multimodalInput) return [];
   // ⚠️ A imagem NÃO pergunta ao registro direto. Num roteador (openrouter) o
   // registro responde pelo prefixo do fabricante — `openai/gpt-3.5-turbo` casa
@@ -145,8 +176,9 @@ async function partesNativas(args: BuildNativeMediaPartsArgs): Promise<NativeMed
   // todo turno de texto seguinte. Acha a última inbound (qualquer tipo); só vira
   // candidata se ELA MESMA carrega mídia. WhatsApp = 1 mídia/msg, então isso já é
   // no máximo 1 item — maxItems fica só como teto declarado na assinatura.
-  const latestInbound = [...args.messages].reverse().find((m) => m.direction === "inbound");
-  const candidates = latestInbound?.media_storage_path ? [latestInbound].slice(0, maxItems) : [];
+  // A última inbound e o caminho dela já vêm conferidos contra a pasta da
+  // empresa (`caminhoDaUltimaInbound`): só chega aqui caminho que é dela.
+  const candidates = [latestInbound].slice(0, maxItems);
   // A retenção (migration 0557, #1534) anula `media_storage_path` E `media_url`
   // ao expirar, então quem expirou nem entra em `candidates` — o download abaixo
   // é inalcançável para mídia podada. O comentário fica porque a guarda é
@@ -165,7 +197,7 @@ async function partesNativas(args: BuildNativeMediaPartsArgs): Promise<NativeMed
         const isPdf = m.type === "document" && mime === "application/pdf" && caps.pdf;
         if (!isImage && !isPdf) continue;
 
-        const dl = await args.admin.storage.from("whatsapp-media").download(m.media_storage_path!);
+        const dl = await args.admin.storage.from("whatsapp-media").download(caminho);
         if (dl.error || !dl.data) continue;
         // Buffer do Node (não Uint8Array cru) — mesmo shape que o derive worker usa
         // com sucesso; alguns adapters do AI SDK tratam Buffer e Uint8Array diferente.
