@@ -29,6 +29,10 @@ export interface PedidoDeOriginar {
   channelId: string;
   callerLabel: string;
   fromNumber?: string;
+  /** A linha em `voice_calls`: a discagem pela API4COM leva estes ids no `metadata`. */
+  ligacaoId: string;
+  organizationId: string;
+  leadId: string;
 }
 
 export interface ResumoDaFila {
@@ -142,6 +146,9 @@ export async function rodarFilaDaLigacaoIa(
         trunkEndpoint: ctx.troncoDiscagem!,
         channelId: linha.asterisk_channel_id,
         callerLabel: "ai",
+        ligacaoId: linha.id,
+        organizationId: linha.organization_id,
+        leadId: linha.lead_id,
         ...(deps.fromNumber ? { fromNumber: deps.fromNumber } : {}),
       });
       resumo.discadas += 1;

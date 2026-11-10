@@ -165,6 +165,8 @@ export interface AriEvent {
   channel?: AriChannel;
   /** Só em ChannelDestroyed -- motivo do fim da chamada (texto ITU Q.850). */
   cause_txt?: string;
+  /** Só em StasisStart -- os argumentos do `Stasis(app,...)` do dialplan. */
+  args?: string[];
 }
 
 export type AriEventHandler = (event: AriEvent) => void | Promise<void>;

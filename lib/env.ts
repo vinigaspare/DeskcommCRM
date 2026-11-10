@@ -313,6 +313,11 @@ const schema = z.object({
   VERCEL_AI_GATEWAY_URL: z.string().optional().default(""),
   ANTHROPIC_API_KEY: z.string().optional().default(""),
   OPENAI_API_KEY: z.string().optional().default(""),
+  // Webhook da API4COM (6.6, Fase A): o segredo no caminho da rota e o gateway
+  // que a ligação leva no `metadata`. Vazio = a rota responde 404. O token e a
+  // escolha da discagem são do voice-agent e ficam só no `.env.example`.
+  API4COM_WEBHOOK_SECRET: z.string().optional().default(""),
+  API4COM_GATEWAY: z.string().optional().default("nautilus"),
   // Esforço de raciocínio dos modelos da OpenAI (o*, gpt-5*, gpt-6*). `z.string()`
   // e NUNCA `z.enum` (motivo mais abaixo, em AGENT_DISPATCH_CONSUMER): quem valida
   // a grafia é o boot do worker, em `lib/agent-engine/env.ts`.

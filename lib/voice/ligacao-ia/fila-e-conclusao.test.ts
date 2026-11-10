@@ -233,7 +233,15 @@ describe("a fila do agente de voz", () => {
     const r = await rodarFilaDaLigacaoIa(admin, { originar, agora: AGORA });
     expect(r).toMatchObject({ discadas: 1 });
     expect(discagens).toEqual([
-      { toNumber: "+5511999990000", trunkEndpoint: "PJSIP/org-1-trunk-endpoint", channelId: "canal-1", callerLabel: "ai" },
+      {
+        toNumber: "+5511999990000",
+        trunkEndpoint: "PJSIP/org-1-trunk-endpoint",
+        channelId: "canal-1",
+        callerLabel: "ai",
+        ligacaoId: "ligacao-1",
+        organizationId: "org-1",
+        leadId: "negocio-1",
+      },
     ]);
     expect(tabelas.voice_calls![0]).toMatchObject({ status: "ringing", started_at: AGORA.toISOString() });
     // Segunda rodada: a linha já não está em `starting`, ninguém disca de novo.
