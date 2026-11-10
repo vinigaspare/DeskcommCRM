@@ -40,6 +40,8 @@ interface EstadoDaLigacaoIa {
   disponivel: boolean;
   pode: boolean;
   mensagem: string | null;
+  /** Sem horário marcado não há o que confirmar: a opção fica desligada. */
+  tem_horario_marcado: boolean;
   na_fila: { id: string; status: string; motivo: MotivoDaLigacao; agendada_para: string } | null;
   ultima: { resultado: ResultadoDaLigacao | null; motivo: MotivoDaLigacao; terminou_em: string | null } | null;
 }
@@ -55,7 +57,8 @@ export function LigarComIa({ leadId }: { leadId: string }) {
   const idioma = useTagDeIdioma();
   const qc = useQueryClient();
   const [aberto, setAberto] = useState(false);
-  const [motivo, setMotivo] = useState<MotivoDaLigacao>("confirmar_agenda");
+  // `null` = ainda não escolhido: o padrão depende de haver horário marcado.
+  const [escolhido, setEscolhido] = useState<MotivoDaLigacao | null>(null);
   const [observacao, setObservacao] = useState("");
   const chave = ["ligacao-ia", leadId];
 
@@ -63,6 +66,9 @@ export function LigarComIa({ leadId }: { leadId: string }) {
     queryKey: chave,
     queryFn: async () => (await apiClient.get<{ data: EstadoDaLigacaoIa }>(`/api/v1/leads/${leadId}/ligacao-ia`)).data,
   });
+
+  const temHorario = estado.data?.tem_horario_marcado ?? false;
+  const motivo: MotivoDaLigacao = escolhido ?? (temHorario ? "confirmar_agenda" : "qualificar");
 
   const pedir = useMutation({
     mutationFn: () =>
@@ -74,6 +80,7 @@ export function LigarComIa({ leadId }: { leadId: string }) {
     onSuccess: () => {
       setAberto(false);
       setObservacao("");
+      setEscolhido(null);
       void qc.invalidateQueries({ queryKey: chave });
       void qc.invalidateQueries({ queryKey: ["calls"] });
     },
@@ -118,10 +125,19 @@ export function LigarComIa({ leadId }: { leadId: string }) {
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-2">
-            <RadioGroup value={motivo} onValueChange={(v) => setMotivo(v as MotivoDaLigacao)} aria-label={t("Motivo da ligação")}>
-              {MOTIVOS_DA_LIGACAO.map((m) => (
-                <RadioGroupItem key={m} value={m} label={t(ROTULO_DO_MOTIVO[m])} description={t(EXPLICACAO[m])} />
-              ))}
+            <RadioGroup value={motivo} onValueChange={(v) => setEscolhido(v as MotivoDaLigacao)} aria-label={t("Motivo da ligação")}>
+              {MOTIVOS_DA_LIGACAO.map((m) => {
+                const semHorario = m === "confirmar_agenda" && !temHorario;
+                return (
+                  <RadioGroupItem
+                    key={m}
+                    value={m}
+                    disabled={semHorario}
+                    label={t(ROTULO_DO_MOTIVO[m])}
+                    description={semHorario ? t("Este contato não tem horário marcado para confirmar.") : t(EXPLICACAO[m])}
+                  />
+                );
+              })}
             </RadioGroup>
             <div className="grid gap-1.5">
               <Label htmlFor="ligacao-ia-recado">{t("Recado para a IA (opcional)")}</Label>
@@ -134,6 +150,11 @@ export function LigarComIa({ leadId }: { leadId: string }) {
                 placeholder={t("Ex.: ela pediu para ligarem depois do almoço")}
               />
             </div>
+            {pedir.isError && (
+              <p role="alert" className="text-sm text-destructive">
+                {pedir.error instanceof Error ? pedir.error.message : t("Não foi possível pôr a ligação na fila.")}
+              </p>
+            )}
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setAberto(false)}>

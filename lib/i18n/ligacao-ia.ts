@@ -45,6 +45,7 @@ export const TEXTOS_LIGACAO_IA = {
   "Negócio inválido.": { es: "Negocio inválido." },
   "Esse horário não é do contato deste negócio.": { es: "Ese horario no es del contacto de este negocio." },
   "Este contato não tem horário marcado para confirmar.": { es: "Este contacto no tiene horario agendado para confirmar." },
+  "Não foi possível pôr a ligação na fila.": { es: "No fue posible poner la llamada en la fila." },
   "Ligação feita pela IA": { es: "Llamada hecha por la IA" },
   "Quando a IA pode ligar para os contatos. Fora deste horário a ligação espera na fila. A IA só liga para quem já é negócio da empresa e nunca para quem pediu para sair ou recusou ligação.": { es: "Cuándo la IA puede llamar a los contactos. Fuera de este horario la llamada espera en la fila. La IA solo llama a quien ya es negocio de la empresa y nunca a quien pidió salir o rechazó llamadas." },
   "Começa às": { es: "Empieza a las" },

@@ -106,7 +106,7 @@ describe("aviso do webhook", () => {
   const AGORA = new Date("2026-11-10T15:00:00Z");
   const base = { version: "v1.8", id: "2ee13fa4", direction: "outbound", metadata: { gateway: "nautilus", empresa: ORG, ligacao: LIG } };
 
-  function ligacao(extra: Linha = {}) {
+  function ligacao(extra: Linha = {}): Linha[] {
     return [{ id: LIG, organization_id: ORG, metadata: { ligacao_ia: { motivo: "retomar" }, api4com: { pedida_em: "x" } }, ...extra }];
   }
 
@@ -116,7 +116,7 @@ describe("aviso do webhook", () => {
     const aviso = avisoDaApi4comSchema.parse({ ...base, eventType: "channel-answer", startedAt: "2026-11-10 12:00:05" });
     expect(await aplicarAvisoDaApi4com(db, aviso, { gateway: "nautilus", agora: AGORA })).toBe("aplicado");
     expect(await aplicarAvisoDaApi4com(db, aviso, { gateway: "nautilus", agora: AGORA })).toBe("repetido");
-    const m = linhas[0]!.metadata as { api4com: { atendida_em: string; avisos: string[] }; ligacao_ia: unknown };
+    const m = linhas[0]!.metadata as unknown as { api4com: { atendida_em: string; avisos: string[] }; ligacao_ia: unknown };
     expect(m.api4com.atendida_em).toBe(AGORA.toISOString());
     expect(m.api4com.avisos).toEqual(["channel-answer:2ee13fa4"]);
     expect(m.ligacao_ia).toEqual({ motivo: "retomar" });
@@ -133,7 +133,7 @@ describe("aviso do webhook", () => {
       recordUrl: "https://listener.api4com.com/files/listen/x.mp3",
     });
     expect(await aplicarAvisoDaApi4com(bancoFalso(linhas), aviso, { gateway: "nautilus", agora: AGORA })).toBe("aplicado");
-    const m = linhas[0]!.metadata as { api4com: { fim: { duracao_s: number; causa: string }; gravacao: string } };
+    const m = linhas[0]!.metadata as unknown as { api4com: { fim: { duracao_s: number; causa: string }; gravacao: string } };
     expect(m.api4com.fim.duracao_s).toBe(42);
     expect(m.api4com.fim.causa).toBe("NORMAL_CLEARING");
     expect(m.api4com.gravacao).toContain("listener.api4com.com");
