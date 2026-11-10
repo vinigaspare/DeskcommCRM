@@ -16,8 +16,9 @@ import { indexExists, lastLine, sql } from "./gov-helpers";
  *   a sessão pode limpar.
  * - Abaixo de gerente, a sessão só grava a própria pessoa como autora da
  *   atividade do negócio; gerente registra em nome de outra pessoa.
- * - Excluir a agência encerra os vínculos `via_agencia` dela nas empresas
- *   clientes, com os tokens e os convites pendentes que essas pessoas criaram.
+ * - Apagar a agência já encerrava os vínculos `via_agencia` dela nas empresas
+ *   clientes (9945); agora revoga também os tokens e os convites pendentes que
+ *   essas pessoas criaram ali.
  */
 
 const id = (n: number) => `fd000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -130,7 +131,7 @@ describe("o bloco da 9956", () => {
                           || '/' || has_function_privilege('authenticated', 'public.' || f || '()', 'execute')::text, ',' order by f)
           from unnest(array['fn_loja_da_integracao_so_pelo_servidor', 'fn_pagina_do_lead_ads_so_pelo_servidor',
                             'fn_sessao_de_voz_so_pelo_servidor', 'fn_autor_da_atividade_e_quem_grava',
-                            'fn_agencia_excluida_encerra_vinculos']) as f;
+                            'fn_agencia_apagada_encerra_vinculos']) as f;
       `),
     );
     expect(linha).not.toContain("true");

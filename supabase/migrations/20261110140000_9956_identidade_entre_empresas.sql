@@ -1,4 +1,4 @@
--- manifest: Identidade entre empresas: a loja Nuvemshop fica numa empresa só (dedupe que preserva a linha ativa mais antiga e índice único) e só o servidor grava store_metadata; a página do Facebook do Lead Ads e a sessão de voz só são gravadas pelo servidor, que prova a posse; abaixo de gerente a atividade do negócio só leva o próprio autor; excluir a agência encerra os vínculos dela nas empresas clientes, com tokens e convites. Idempotente.
+-- manifest: Identidade entre empresas: a loja Nuvemshop fica numa empresa só (dedupe que preserva a linha ativa mais antiga e índice único) e só o servidor grava store_metadata; a página do Facebook do Lead Ads e a sessão de voz só são gravadas pelo servidor, que prova a posse; abaixo de gerente a atividade do negócio só leva o próprio autor; apagar a agência, que já encerrava os vínculos dela nas clientes, revoga também os tokens e convites que essas pessoas criaram lá. Idempotente.
 -- ---- identidade entre empresas: vínculos que só o servidor prova (migration 9956) ----
 --
 -- 1. A loja da Nuvemshop decide para qual empresa vão os pedidos, os eventos e
@@ -112,40 +112,46 @@ create trigger trg_autor_da_atividade_e_quem_grava
   for each row execute function public.fn_autor_da_atividade_e_quem_grava();
 
 -- 5. A agência dá à equipe dela um vínculo de admin em cada empresa cliente
---    (`via_agencia`). Excluir a agência apaga o elo em `agencia_empresas` em
---    cascata, mas o vínculo é linha da empresa cliente e ficava. Antes de a
---    agência sair, os vínculos dela nas clientes são encerrados, com os tokens
---    de API e os convites pendentes que essas pessoas criaram ali, como a
---    remoção da agência pelo dono (`fn_empresa_remover_agencia`) já faz.
-create or replace function public.fn_agencia_excluida_encerra_vinculos()
-returns trigger language plpgsql security invoker set search_path = '' as $$
+--    (`via_agencia`). Apagar a agência já encerra esses vínculos (gatilho da
+--    9945, antes da cascata), mas os tokens de API e os convites pendentes que
+--    essas pessoas criaram nas clientes continuavam valendo. Agora caem junto,
+--    como na remoção da agência pelo dono (`fn_empresa_remover_agencia`). Corpo
+--    inteiro da função da 9945, com as duas revogações a mais no laço.
+create or replace function public.fn_agencia_apagada_encerra_vinculos()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
 declare
-  v_empresa uuid;
-  v_pessoas uuid[];
+  v_vinculo record;
 begin
-  for v_empresa in
-    select ae.organization_id from public.agencia_empresas ae where ae.agencia_id = old.id
+  for v_vinculo in
+    update public.user_organizations uo
+       set revoked_at = now(), updated_at = now(), encerrado_pela_agencia = true
+      from public.agencia_empresas ae
+     where ae.agencia_id = old.id
+       and uo.organization_id = ae.organization_id
+       and uo.via_agencia
+       and uo.revoked_at is null
+    returning uo.id, uo.organization_id, uo.user_id
   loop
-    select coalesce(array_agg(uo.user_id), '{}') into v_pessoas
-      from public.user_organizations uo
-     where uo.organization_id = v_empresa and uo.via_agencia and uo.revoked_at is null;
-    if cardinality(v_pessoas) = 0 then continue; end if;
-    update public.user_organizations
-       set revoked_at = now(), updated_at = now()
-     where organization_id = v_empresa and via_agencia and revoked_at is null;
+    insert into public.api_audit_log (organization_id, action, actor_user_id, resource_type, resource_id, metadata, bypassed_rls)
+    values (v_vinculo.organization_id, 'agencia.vinculo_encerrado', auth.uid(), 'membership', v_vinculo.id,
+            jsonb_build_object('agencia_id', old.id, 'target_user_id', v_vinculo.user_id, 'motivo', 'agencia_apagada'), true);
     update public.api_tokens
        set revoked_at = now(), updated_at = now()
-     where organization_id = v_empresa and revoked_at is null and created_by = any(v_pessoas);
+     where organization_id = v_vinculo.organization_id
+       and created_by = v_vinculo.user_id
+       and revoked_at is null;
     update public.team_invites
        set revoked_at = now(), updated_at = now()
-     where organization_id = v_empresa and accepted_at is null and revoked_at is null
-       and invited_by = any(v_pessoas);
+     where organization_id = v_vinculo.organization_id
+       and invited_by = v_vinculo.user_id
+       and accepted_at is null
+       and revoked_at is null;
   end loop;
   return old;
 end $$;
-revoke execute on function public.fn_agencia_excluida_encerra_vinculos() from public, anon, authenticated;
-drop trigger if exists trg_agencia_excluida_encerra_vinculos on public.organizations;
-create trigger trg_agencia_excluida_encerra_vinculos
-  before delete on public.organizations
-  for each row execute function public.fn_agencia_excluida_encerra_vinculos();
+revoke execute on function public.fn_agencia_apagada_encerra_vinculos() from public, anon, authenticated;
 -- ---- fim: identidade entre empresas: vínculos que só o servidor prova (migration 9956) ----
