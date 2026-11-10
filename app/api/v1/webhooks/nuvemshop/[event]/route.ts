@@ -17,6 +17,7 @@ import type { NextRequest, NextResponse } from "next/server";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { integracaoDaLoja } from "@/lib/nuvemshop/loja";
 import { slugToEvent } from "@/lib/nuvemshop/config";
 import { verifyHmac } from "@/lib/nuvemshop/oauth";
 import { cabecalhosParaOArquivo } from "@/lib/nuvemshop/webhook-recebido";
@@ -64,14 +65,12 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
   const admin = createAdminClient();
 
   // Look up the tenant integration by store_id stored in store_metadata.
-  const { data: integration, error: lookupErr } = await admin
-    .from("tenant_integrations")
-    .select("id, organization_id, webhook_secret_encrypted")
-    .eq("provider", "nuvemshop")
-    .eq("store_metadata->>store_id", storeId)
-    .maybeSingle();
+  // Uma empresa por loja (índice único da 9956); a busca não depende de
+  // linha única e só devolve a empresa quando há uma só.
+  const busca = await integracaoDaLoja(admin, storeId);
+  const integration = busca.ok ? busca.integracao : null;
 
-  if (lookupErr || !integration) {
+  if (!integration) {
     // No tenant matches — could be a stale subscription or test ping. We
     // intentionally return 200 so Nuvemshop stops retrying, but log silently.
     return ok({ accepted: false, reason: "tenant_not_found" });
