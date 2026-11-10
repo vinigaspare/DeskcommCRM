@@ -207,6 +207,8 @@ function mensagemDeAcesso(motivo: string): string {
       return "a chave de criptografia da instalação não está disponível; isso é configuração do servidor.";
     case "host_bloqueado":
       return "o endereço dessa conexão não é um destino permitido pela política de rede.";
+    case "rede_privada_desligada":
+      return "o endereço dessa conexão é da rede privada do servidor, e a instalação não libera rede privada para o banco externo; quem administra a instalação libera em Administração › Recursos opcionais.";
     case "dns_falhou":
       return "não foi possível resolver o endereço dessa conexão agora.";
     case "modulo_desligado":

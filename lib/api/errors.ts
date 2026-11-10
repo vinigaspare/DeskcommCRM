@@ -242,6 +242,7 @@ export const ApiErrorCodes = {
   // distingue "destino bloqueado pela política de rede" de "senha cifrada não
   // pôde ser lida" — cada um pede uma ação diferente de quem lê.
   external_db_destino_bloqueado: "external_db_destino_bloqueado",
+  external_db_rede_privada_bloqueada: "external_db_rede_privada_bloqueada",
   external_db_label_em_uso: "external_db_label_em_uso",
   external_db_desativada: "external_db_desativada",
   external_db_sem_chave: "external_db_sem_chave",

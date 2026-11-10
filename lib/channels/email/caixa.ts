@@ -12,6 +12,7 @@ import nodemailer from "nodemailer";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import { motivoDaRecusaDeDestino } from "@/lib/automation/destinos-internos-autorizados";
 import { decryptWebhookSecret } from "@/lib/webhooks/secrets";
 
 import { CHANNEL_PROVIDER_EMAIL } from "../capabilities";
@@ -38,15 +39,30 @@ const host = z
   .max(200)
   .regex(/^[a-z0-9.-]+$/i, "servidor inválido");
 
+/**
+ * As portas que um servidor de e-mail usa de verdade. Fora delas, o pedido não é
+ * "minha caixa", é o servidor abrindo conexão com qualquer porta que alguém
+ * escolheu. IMAP: 143 (STARTTLS) e 993 (TLS). SMTP: 25, 465 (TLS), 587
+ * (STARTTLS) e 2525 (a alternativa que os provedores de envio oferecem).
+ */
+export const PORTAS_IMAP = [143, 993] as const;
+export const PORTAS_SMTP = [25, 465, 587, 2525] as const;
+
+const portaDe = (lista: readonly number[], rotulo: string) =>
+  z
+    .number()
+    .int()
+    .refine((p) => lista.includes(p), `porta ${rotulo} fora das usuais (${lista.join(", ")})`);
+
 export const conexaoSchema = z.object({
   endereco: z.string().trim().toLowerCase().email().max(200),
   nome: z.string().trim().min(1).max(80),
   usuario: z.string().trim().max(200).optional(),
   senha: z.string().min(4).max(200),
   imapHost: host,
-  imapPort: z.number().int().min(1).max(65535),
+  imapPort: portaDe(PORTAS_IMAP, "IMAP"),
   smtpHost: host,
-  smtpPort: z.number().int().min(1).max(65535),
+  smtpPort: portaDe(PORTAS_SMTP, "SMTP"),
 });
 export type DadosDeConexao = z.infer<typeof conexaoSchema>;
 
@@ -87,6 +103,39 @@ export function lerConfigDaCaixa(metadata: unknown): ConfigDaCaixa | null {
   return r.success ? r.data : null;
 }
 
+/**
+ * Por que os servidores desta caixa não podem ser destino, ou `null` quando
+ * podem. Quem os escolhe é uma EMPRESA e quem abre a conexão é o servidor: os
+ * dois hosts passam pela régua de destino de organização (nada de loopback,
+ * metadado de nuvem, rede privada ou serviço do compose, pelo IP resolvido), e
+ * as portas ficam nas usuais. Roda ao salvar e ANTES de toda conexão (leitura e
+ * envio), porque a configuração mora no banco e um nome pode passar a resolver
+ * para dentro depois de salvo.
+ *
+ * O endereço é montado como URL só para a régua ler o host; o esquema https é
+ * o que a régua aceita em produção, e a porta não entra no julgamento dela.
+ */
+export async function motivoDaRecusaDosServidores(c: ServidoresDaCaixa): Promise<string | null> {
+  if (!(PORTAS_IMAP as readonly number[]).includes(c.imapPort)) return "porta_imap_fora_das_usuais";
+  if (!(PORTAS_SMTP as readonly number[]).includes(c.smtpPort)) return "porta_smtp_fora_das_usuais";
+  for (const h of [c.imapHost, c.smtpHost]) {
+    if (!/^[a-z0-9.-]+$/i.test(h)) return "servidor_invalido";
+    const recusa = await motivoDaRecusaDeDestino(`https://${h}/`, "organizacao");
+    if (recusa) return recusa;
+  }
+  return null;
+}
+
+/** A frase para quem configura a caixa, a partir do código da recusa. */
+export function fraseDaRecusaDosServidores(codigo: string): string {
+  if (codigo === "porta_imap_fora_das_usuais") return "A porta do IMAP precisa ser 993 ou 143.";
+  if (codigo === "porta_smtp_fora_das_usuais") return "A porta do SMTP precisa ser 465, 587, 25 ou 2525.";
+  if (codigo === "unsafe_url:dns_failed" || codigo === "unsafe_url:dns_empty") {
+    return "O nome do servidor não foi encontrado. Confira o endereço do IMAP e do SMTP.";
+  }
+  return "O servidor de e-mail informado não pode ser usado: ele aponta para a rede interna deste servidor. Use o endereço público do seu provedor de e-mail.";
+}
+
 /** IMAP na 993 é TLS direto; SMTP na 465 também, na 587 sobe com STARTTLS. */
 export function clienteImap(c: ServidoresDaCaixa & { usuario: string }, senha: string): ImapFlow {
   return new ImapFlow({
@@ -113,7 +162,9 @@ export function transporteSmtp(c: ServidoresDaCaixa & { usuario: string }, senha
   });
 }
 
-export type ResultadoDoTeste = { ok: true; uidNext: number; uidValidity: string } | { ok: false; etapa: "imap" | "smtp"; erro: string };
+export type ResultadoDoTeste =
+  | { ok: true; uidNext: number; uidValidity: string }
+  | { ok: false; etapa: "servidor" | "imap" | "smtp"; erro: string };
 
 /**
  * Testa as DUAS pontas antes de gravar: entrar na caixa por IMAP e autenticar
@@ -122,6 +173,8 @@ export type ResultadoDoTeste = { ok: true; uidNext: number; uidValidity: string 
  */
 export async function testarCaixa(d: DadosDeConexao): Promise<ResultadoDoTeste> {
   const c = { ...d, usuario: d.usuario || d.endereco };
+  const recusa = await motivoDaRecusaDosServidores(c);
+  if (recusa) return { ok: false, etapa: "servidor", erro: fraseDaRecusaDosServidores(recusa) };
   const imap = clienteImap(c, d.senha);
   let uidNext = 0;
   let uidValidity = "";

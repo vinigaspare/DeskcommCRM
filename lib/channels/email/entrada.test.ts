@@ -29,6 +29,9 @@ vi.mock("@/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: 
 vi.mock("./caixa", async (original) => ({
   ...(await original<typeof CaixaModulo>()),
   clienteImap: () => deps.imap,
+  // A régua de destino dos servidores tem casos próprios em
+  // `tests/unit/email-servidor-passa-pela-regua.test.ts`; aqui o servidor é aceito.
+  motivoDaRecusaDosServidores: async () => null,
 }));
 
 import { lerCaixa, provaDoRemetente, receberEmail, TENTATIVAS_POR_EMAIL } from "./entrada";

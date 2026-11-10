@@ -69,9 +69,14 @@ describe("validarHostDeBanco", () => {
     });
   });
 
-  it("aceita literal de IP público e IP de LAN", async () => {
-    await expect(validarHostDeBanco("8.8.8.8")).resolves.toEqual({ ok: true, enderecos: ["8.8.8.8"] });
-    await expect(validarHostDeBanco("10.0.0.7")).resolves.toEqual({ ok: true, enderecos: ["10.0.0.7"] });
+  it("aceita literal de IP público e, com a rede privada liberada pela instalação, IP de LAN", async () => {
+    await expect(validarHostDeBanco("8.8.8.8", { propriaRede: [] })).resolves.toEqual({
+      ok: true,
+      enderecos: ["8.8.8.8"],
+    });
+    await expect(
+      validarHostDeBanco("10.0.0.7", { redePrivadaLiberada: true, propriaRede: [] }),
+    ).resolves.toEqual({ ok: true, enderecos: ["10.0.0.7"] });
   });
 
   it("aceita IPv6 literal entre colchetes", async () => {
@@ -93,5 +98,39 @@ describe("validarHostDeBanco", () => {
       ok: false,
       motivo: "dns_falhou",
     });
+  });
+});
+
+describe("rede privada: bloqueada por padrão, liberada pela instalação", () => {
+  const DOCKER = ["172.18.0.0/16"];
+
+  it.each(["10.0.0.7", "172.20.1.2", "192.168.0.10", "::ffff:10.0.0.7"])(
+    "com a chave desligada, recusa %s com o motivo da rede privada",
+    async (ip) => {
+      await expect(
+        validarHostDeBanco(ip, { redePrivadaLiberada: false, propriaRede: DOCKER }),
+      ).resolves.toEqual({ ok: false, motivo: "rede_privada_desligada" });
+    },
+  );
+
+  it("com a chave ligada, aceita a LAN do servidor", async () => {
+    await expect(
+      validarHostDeBanco("192.168.0.10", { redePrivadaLiberada: true, propriaRede: DOCKER }),
+    ).resolves.toEqual({ ok: true, enderecos: ["192.168.0.10"] });
+  });
+
+  it.each(["172.18.0.5", "172.18.0.1", "172.17.0.1", "127.0.0.1", "169.254.169.254"])(
+    "mesmo com a chave ligada, recusa %s (rede do próprio Docker, loopback e metadado)",
+    async (ip) => {
+      await expect(
+        validarHostDeBanco(ip, { redePrivadaLiberada: true, propriaRede: [...DOCKER, "172.17.0.0/16"] }),
+      ).resolves.toEqual({ ok: false, motivo: "ip_especial" });
+    },
+  );
+
+  it("endereço público não depende da chave", async () => {
+    await expect(
+      validarHostDeBanco("8.8.8.8", { redePrivadaLiberada: false, propriaRede: DOCKER }),
+    ).resolves.toEqual({ ok: true, enderecos: ["8.8.8.8"] });
   });
 });

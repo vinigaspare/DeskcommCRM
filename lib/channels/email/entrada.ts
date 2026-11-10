@@ -28,7 +28,13 @@ import { avisoDeEventoMorto, EMAIL_QUE_NAO_ENTROU } from "@/lib/event-log/aviso-
 import { logger } from "@/lib/logger";
 import { ehPedidoDeOptOut } from "@/lib/opt-out/deteccao";
 
-import { clienteImap, mensagemDoErro, type CaixaConectada } from "./caixa";
+import {
+  clienteImap,
+  fraseDaRecusaDosServidores,
+  mensagemDoErro,
+  motivoDaRecusaDosServidores,
+  type CaixaConectada,
+} from "./caixa";
 import { emailParadoEm, pararEmailDaConversa } from "./parada";
 
 export const CANAL_DO_EMAIL = "email";
@@ -166,14 +172,49 @@ export interface ResultadoDaLeitura {
   erro: string | null;
 }
 
-export async function lerCaixa(admin: SupabaseClient, caixa: CaixaConectada): Promise<ResultadoDaLeitura> {
+/**
+ * Prazo de uma caixa numa rodada. O cliente IMAP só tem prazo de INATIVIDADE
+ * (`socketTimeout`), que recomeça a cada byte: um servidor lento, ou que manda
+ * pouco de cada vez, seguraria a leitura por quanto tempo quisesse. Passado este
+ * prazo a conexão é fechada, o que já entrou fica gravado (o ponteiro anda até
+ * o último e-mail lido) e o resto fica para a próxima rodada.
+ */
+export const PRAZO_POR_CAIXA_MS = 20_000;
+
+export interface OpcoesDaLeitura {
+  /** Prazo desta caixa nesta rodada. A rodada passa o que sobra do prazo dela. */
+  prazoMs?: number;
+}
+
+export async function lerCaixa(
+  admin: SupabaseClient,
+  caixa: CaixaConectada,
+  opcoes: OpcoesDaLeitura = {},
+): Promise<ResultadoDaLeitura> {
   const r: ResultadoDaLeitura = { lidos: 0, pulados: 0, erro: null };
   const imap = clienteImap(caixa.config, caixa.senha);
+  const prazoMs = opcoes.prazoMs ?? PRAZO_POR_CAIXA_MS;
+  let estourou = false;
+  const relogio = setTimeout(() => {
+    estourou = true;
+    // Fechar a conexão faz o comando em andamento (conexão, trava da caixa ou
+    // busca) desistir, e a leitura cai no catch abaixo.
+    try {
+      imap.close();
+    } catch {
+      // Já fechada: nada a fazer.
+    }
+  }, prazoMs);
   let ultima = caixa.config.ultimaUid;
   let validade = caixa.config.uidValidity;
   let falhaPendente = caixa.config.falhaPendente ?? null;
   let ultimaPulada = caixa.config.ultimaPulada ?? null;
+  let recusa: string | null = null;
   try {
+    // A configuração mora no banco e o nome do servidor pode ter passado a
+    // resolver para dentro depois de salvo: a régua roda antes de toda conexão.
+    recusa = await motivoDaRecusaDosServidores(caixa.config);
+    if (recusa) throw new Error(recusa);
     await imap.connect();
     const trava = await imap.getMailboxLock("INBOX", { readOnly: true });
     try {
@@ -190,6 +231,9 @@ export async function lerCaixa(admin: SupabaseClient, caixa: CaixaConectada): Pr
         const fim = Math.min(uidNext - 1, ultima + POR_RODADA);
         let parouNumaFalha = false;
         for await (const msg of imap.fetch(`${ultima + 1}:${fim}`, { uid: true, source: true }, { uid: true })) {
+          // O prazo estourou entre um e-mail e outro: o que já entrou fica, e o
+          // ponteiro não passa do último lido.
+          if (estourou) throw new Error("prazo_da_caixa");
           if (!msg.source || msg.uid <= ultima) continue;
           // Um e-mail que não consegue entrar não trava a caixa: cada um tem o
           // próprio catch, e o ponteiro só espera por ele `TENTATIVAS_POR_EMAIL`
@@ -224,7 +268,20 @@ export async function lerCaixa(admin: SupabaseClient, caixa: CaixaConectada): Pr
     await imap.logout();
   } catch (err) {
     imap.close();
-    r.erro = mensagemDoErro(err);
+    if (recusa) {
+      logger.warn("[email] servidor da caixa recusado pela régua de destino; a leitura não conectou", {
+        organization_id: caixa.organizationId,
+        channel_session_id: caixa.id,
+        motivo: recusa,
+      });
+    }
+    r.erro = recusa
+      ? fraseDaRecusaDosServidores(recusa)
+      : estourou
+        ? `a leitura passou do prazo de ${Math.round(prazoMs / 1000)} s; o que faltou entra na próxima rodada`
+        : mensagemDoErro(err);
+  } finally {
+    clearTimeout(relogio);
   }
   await admin
     .from("channel_sessions")

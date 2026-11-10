@@ -1496,6 +1496,10 @@ export const AUDIT_ACTIONS = [
   // tentativas antes da busca da conta (o acerto segue em auth.recovery_code_used).
   "auth.recovery_code_failed",
   "auth.recovery_code_rate_limited",
+  // Quem administra a instalação liberou ou bloqueou a rede privada do servidor
+  // como destino do banco externo (linha em `platform_config`). A linha guarda o
+  // estado, não o histórico: "desde quando isto estava liberado?" só tem resposta aqui.
+  "platform.banco_externo_rede_privada_updated",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */
