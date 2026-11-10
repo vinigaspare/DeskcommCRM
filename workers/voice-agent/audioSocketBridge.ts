@@ -145,6 +145,15 @@ function buildFrame(type: number, payload: Buffer): Buffer {
 const FRAME_MS = 20;
 const FRAME_BYTES = 320; // 20ms @ 8kHz, PCM16 mono
 
+/**
+ * 20 ms de silêncio. O `AudioSocket()` do Asterisk desliga a chamada depois de
+ * 2 s sem receber nada do outro lado (`app_audiosocket.c`, "Reached timeout
+ * after 2000 ms of no activity"): quem segura a ligação antes de abrir a voz
+ * (a espera do destino pela API4COM) manda isto a cada `FRAME_MS`.
+ */
+export const QUADRO_DE_SILENCIO = buildFrame(FRAME_TYPE.AUDIO, Buffer.alloc(FRAME_BYTES));
+export const DURACAO_DO_QUADRO_MS = FRAME_MS;
+
 export class AudioSocketCallBridge {
   private realtimeWs: WebSocket;
   private recvBuffer = Buffer.alloc(0);
@@ -350,6 +359,12 @@ export class AudioSocketCallBridge {
                 // ambígua), transcrevendo em outro idioma no meio da
                 // ligação. Forçar "pt" corta a detecção errada de vez.
                 transcription: { model: "whisper-1", language: "pt" },
+                // Na primeira ligação real (10/11/2026) a transcrição trouxe
+                // falas que a pessoa não disse, com cara de eco da própria IA
+                // e ruído de linha. A redução de ruído da OpenAI limpa o áudio
+                // antes da detecção de turno; "near_field" é a de quem fala
+                // perto do microfone, como no celular.
+                noise_reduction: { type: "near_field" },
               },
               output: {
                 format: { type: "audio/pcmu" },

@@ -140,8 +140,23 @@ const ROTEIRO: Record<MotivoDaLigacao, string> = {
   retomar:
     "Você está ligando para retomar uma conversa que parou. Pergunte se a pessoa ainda tem interesse e se surgiu alguma dúvida. Se ela quiser seguir, ofereça que alguém da equipe retorne e registre \"pediu_humano\". Se não quiser, agradeça e registre \"sem_interesse\".",
   qualificar:
-    "Você está ligando para entender a necessidade da pessoa. Faça no máximo três perguntas curtas sobre o que ela procura, o prazo e se é ela quem decide. Se houver interesse, diga que alguém da equipe vai retornar e registre \"qualificado\" com o resumo na observação.",
+    "Você está ligando para entender a necessidade da pessoa. Faça no máximo três perguntas curtas, uma de cada vez: o que ela procura, para quando e se é ela quem decide. Só registre \"qualificado\" se ela respondeu de verdade pelo menos o que procura e mostrou interesse; ponha as respostas na observação. Se ela não respondeu ou as respostas não fizeram sentido, registre \"outro\" e explique na observação.",
 };
+
+/**
+ * Como falar ao telefone. Saiu da primeira ligação real (10/11/2026): a IA
+ * falou por cima do filtro de chamadas do celular, emendou a segunda pergunta
+ * sem esperar a primeira resposta e registrou "qualificado" sem resposta
+ * nenhuma.
+ */
+const AO_TELEFONE = [
+  "## Como falar ao telefone",
+  "Fale uma frase curta por vez e faça uma pergunta por vez. Depois de perguntar, fique em silêncio e espere a resposta. Nunca faça a pergunta seguinte antes de a pessoa responder a anterior.",
+  "Se a pessoa ficar calada, pergunte uma vez se ela está te ouvindo. Não siga o roteiro sozinha.",
+  "Se o que você ouviu estiver cortado, sem sentido ou fora do assunto, peça para a pessoa repetir. Não invente o que ela disse.",
+  "Se quem atender for um assistente automático do celular pedindo seu nome e o motivo da ligação, responda numa frase só com seu nome, a empresa e o motivo, e espere em silêncio a pessoa atender.",
+  "Se cair na caixa postal ou numa gravação, não deixe recado: registre \"outro\" com a observação \"caixa postal\" e encerre.",
+];
 
 /**
  * O texto que vai depois do prompt do agente. Escrito para ser lido por um
@@ -159,6 +174,10 @@ export function instrucoesDaMissao(ctx: ContextoDaMissao): string {
   if (ctx.horarioMarcado) linhas.push(`Horário marcado: ${ctx.horarioMarcado}.`);
   if (ctx.observacao) linhas.push(`Recado da equipe: ${ctx.observacao}`);
   linhas.push(
+    "",
+    ...AO_TELEFONE,
+    "",
+    "## O que fazer nesta ligação",
     ROTEIRO[ctx.motivo],
     "Se a pessoa pedir para falar com alguém da equipe, diga que uma pessoa vai ligar de volta e registre \"pediu_humano\".",
     "Se a pessoa disser que não quer receber ligação, peça desculpas, diga que não vai mais ligar e registre \"nao_ligar_mais\".",

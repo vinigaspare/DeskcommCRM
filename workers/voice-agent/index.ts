@@ -49,7 +49,7 @@ import {
   originateCall,
   type AriEvent,
 } from "@/lib/voip/ariClient";
-import { AudioSocketCallBridge } from "./audioSocketBridge";
+import { AudioSocketCallBridge, DURACAO_DO_QUADRO_MS, QUADRO_DE_SILENCIO } from "./audioSocketBridge";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getActiveVoiceAgent } from "@/lib/ai/agents";
 import { resolveOrCreateCallerContact, type ContatoDaChamada } from "@/lib/voip/resolve-caller";
@@ -282,7 +282,7 @@ const INTERVALO_DA_ESPERA_MS = 400;
  * do toque. `false` quando a perna caiu antes (ninguém atendeu) ou o tempo
  * acabou.
  */
-async function esperarDestinoAtender(socket: net.Socket, ligacaoId: string): Promise<boolean> {
+export async function esperarDestinoAtender(socket: net.Socket, ligacaoId: string): Promise<boolean> {
   let caiu = false;
   const descartar = () => undefined;
   const aoCair = () => {
@@ -291,6 +291,11 @@ async function esperarDestinoAtender(socket: net.Socket, ligacaoId: string): Pro
   socket.on("data", descartar);
   socket.once("close", aoCair);
   socket.once("end", aoCair);
+  // Sem isto o Asterisk desliga a perna em 2 s (visto na primeira ligação real,
+  // 10/11/2026: a API4COM cancelou o destino com ORIGINATOR_CANCEL).
+  const silencio = setInterval(() => {
+    if (!caiu && socket.writable) socket.write(QUADRO_DE_SILENCIO);
+  }, DURACAO_DO_QUADRO_MS);
   try {
     const limite = Date.now() + ESPERA_MAXIMA_DO_DESTINO_MS;
     while (!caiu && Date.now() < limite) {
@@ -300,6 +305,7 @@ async function esperarDestinoAtender(socket: net.Socket, ligacaoId: string): Pro
     }
     return false;
   } finally {
+    clearInterval(silencio);
     socket.off("data", descartar);
     socket.off("close", aoCair);
     socket.off("end", aoCair);
