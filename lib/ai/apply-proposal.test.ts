@@ -74,7 +74,7 @@ describe("composeAppliedPrompt — bullet vira seção aditiva, diff auditável"
 describe("applyProposal — guards e fluxo publish-por-ponteiro", () => {
   it("proposta inexistente → proposal_not_found", async () => {
     const admin = stubAdmin({ flywheel_distiller_proposals: [null] });
-    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER });
+    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER, conteudoVisto: "x" });
     expect(r).toMatchObject({ ok: false, code: "proposal_not_found" });
   });
 
@@ -84,8 +84,25 @@ describe("applyProposal — guards e fluxo publish-por-ponteiro", () => {
         { id: PROPOSAL, type: "playbook_bullet", content: "x", applied_at: "2026-07-20T00:00:00Z" },
       ],
     });
-    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER });
+    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER, conteudoVisto: "x" });
     expect(r).toMatchObject({ ok: false, code: "proposal_already_applied" });
+  });
+
+  it("texto gravado diferente do que a tela mostrou → proposal_changed, nada é aplicado", async () => {
+    const admin = stubAdmin({
+      flywheel_distiller_proposals: [
+        { id: PROPOSAL, type: "playbook_bullet", content: "texto gravado agora", applied_at: null },
+      ],
+    });
+    const r = await applyProposal(admin, {
+      orgId: ORG,
+      agentId: AGENT,
+      proposalId: PROPOSAL,
+      userId: USER,
+      conteudoVisto: "texto que a pessoa leu",
+    });
+    expect(r).toMatchObject({ ok: false, code: "proposal_changed" });
+    expect(publishAgentVersion).not.toHaveBeenCalled();
   });
 
   it("tipo não-playbook → proposal_type_unsupported", async () => {
@@ -94,7 +111,7 @@ describe("applyProposal — guards e fluxo publish-por-ponteiro", () => {
         { id: PROPOSAL, type: "golden_case", content: "x", applied_at: null },
       ],
     });
-    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER });
+    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER, conteudoVisto: "x" });
     expect(r).toMatchObject({ ok: false, code: "proposal_type_unsupported" });
   });
 
@@ -105,7 +122,7 @@ describe("applyProposal — guards e fluxo publish-por-ponteiro", () => {
       ],
       ai_agents: [{ id: AGENT, published_version_id: null }],
     });
-    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER });
+    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER, conteudoVisto: "x" });
     expect(r).toMatchObject({ ok: false, code: "agent_not_published" });
   });
 
@@ -129,7 +146,7 @@ describe("applyProposal — guards e fluxo publish-por-ponteiro", () => {
         { id: NEW_VERSION, version_number: 4 }, // insert retornando
       ],
     });
-    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER });
+    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER, conteudoVisto: "sempre confirme o CEP" });
     expect(r).toEqual({ ok: true, versionId: NEW_VERSION, versionNumber: 4 });
     expect(publishAgentVersion).toHaveBeenCalledWith(admin, {
       orgId: ORG,
@@ -151,7 +168,7 @@ describe("applyProposal — guards e fluxo publish-por-ponteiro", () => {
       ai_agents: [{ id: AGENT, published_version_id: PUB_VERSION }],
       ai_agent_versions: [BASE_VERSION, { version_number: 3 }, { id: NEW_VERSION, version_number: 4 }],
     });
-    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER });
+    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER, conteudoVisto: "y" });
     expect(r).toMatchObject({ ok: false, code: "publish_failed" });
     expect((r as { message: string }).message).toContain("channel_session_offline");
   });
@@ -185,7 +202,7 @@ describe("applyProposal — guards e fluxo publish-por-ponteiro", () => {
       },
     } as unknown as SupabaseClient;
 
-    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER });
+    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER, conteudoVisto: "A loja não vende aos domingos." });
     expect(r).toEqual({ ok: true, entryId: ENTRY });
 
     // Valida payload do insert na org_memory_entries
@@ -238,7 +255,7 @@ describe("applyProposal — guards e fluxo publish-por-ponteiro", () => {
       },
     } as unknown as SupabaseClient;
 
-    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER });
+    const r = await applyProposal(admin, { orgId: ORG, agentId: AGENT, proposalId: PROPOSAL, userId: USER, conteudoVisto: "Combinado: entrega grátis acima de R$ 200." });
     expect(r).toEqual({ ok: true, entryId: ENTRY });
     expect(captured["org_memory_entries_insert"]).toMatchObject({
       title: "Frete grátis",

@@ -40,7 +40,7 @@ export function ProposalsPanel({
 
   const handleApply = async (p: ProposalRow) => {
     try {
-      await apply.mutateAsync(p.id);
+      await apply.mutateAsync(p);
       toast.success(
         p.type === "org_memory_entry"
           ? t("Proposta aplicada como memória da organização.")

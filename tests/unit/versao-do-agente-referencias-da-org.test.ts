@@ -12,7 +12,10 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/impersonate/support", () => ({ requireSupportWrite: vi.fn(async () => null) }));
+vi.mock("@/lib/impersonate/support", () => ({
+  requireSupportWrite: vi.fn(async () => null),
+  supportWriteError: vi.fn(() => null),
+}));
 vi.mock("@/lib/auth/require-role", () => ({ requireRole: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 // O PATCH autentica por `resolveAuthDual`; o ramo sessão (sem Bearer) chama
@@ -32,6 +35,8 @@ vi.mock("@/lib/ai/agents/legacy-notice", () => ({
 vi.mock("@/lib/auth/server", () => ({
   loadAuthUser: vi.fn(async () => ({ id: USER, email: "u@example.com" })),
   resolveActiveOrg: vi.fn(async () => ({ orgId: ORG, name: "Org", role: "admin" })),
+  // As ações de agente cobram a prova do segundo fator (régua de requireRole).
+  mfaEmDivida: vi.fn(async () => false),
 }));
 
 import { requireRole } from "@/lib/auth/require-role";

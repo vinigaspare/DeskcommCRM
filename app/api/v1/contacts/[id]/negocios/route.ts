@@ -15,6 +15,7 @@ import { type NextRequest } from "next/server";
 
 import { ALVO_DE_CONTATO, VINCULO_DE_CONTATO } from "@/app/api/v1/leads/[id]/contatos-relacionados/route";
 import { ok, fail } from "@/lib/api/wrappers";
+import { recusaDeCadastroDeMfaDaSessao } from "@/lib/auth/cadastro-de-mfa-na-sessao";
 import type { NegocioDaFicha } from "@/lib/nautilus/ficha";
 import { createClient } from "@/lib/supabase/server";
 
@@ -69,6 +70,9 @@ export async function GET(
   if (authErr || !user) {
     return fail("unauthenticated", "Auth required.", 401, { requestId });
   }
+  // A política de cadastro de MFA vale aqui como em `requireRole`.
+  const recusaDoCadastro = await recusaDeCadastroDeMfaDaSessao(requestId);
+  if (recusaDoCadastro) return recusaDoCadastro;
 
   const { data: contactScope, error: scopeError } = await supabase
     .from("contacts")

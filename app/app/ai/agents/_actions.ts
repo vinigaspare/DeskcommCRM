@@ -13,7 +13,8 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 
 import { audit } from "@/lib/audit";
-import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
+import { loadAuthUser, mfaEmDivida, resolveActiveOrg } from "@/lib/auth/server";
+import { supportWriteError } from "@/lib/impersonate/support";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Role } from "@/lib/auth/types";
@@ -28,14 +29,22 @@ type AdminGuard =
   | { kind: "ok"; authUser: { id: string }; activeOrg: { orgId: string; role: Role } }
   | { kind: "fail"; result: { ok: false; error: string } };
 
+/**
+ * A régua de `requireRole("admin")`: papel, depois a prova do segundo fator de
+ * quem o tem. As ações gravam pelo cliente de serviço, fora do alcance da policy
+ * restritiva de MFA do banco, então a cobrança mora aqui. Acompanhamento somente
+ * leitura ou encerrado não grava.
+ */
 async function ensureAdmin(): Promise<AdminGuard> {
   const authUser = await loadAuthUser();
   if (!authUser) return { kind: "fail", result: { ok: false, error: "unauthenticated" } };
+  if (supportWriteError(authUser.support)) return { kind: "fail", result: { ok: false, error: "forbidden" } };
   const activeOrg = await resolveActiveOrg(authUser);
   if (!activeOrg) return { kind: "fail", result: { ok: false, error: "forbidden_tenant" } };
   if (ROLE_RANK[activeOrg.role] < ROLE_RANK.admin) {
     return { kind: "fail", result: { ok: false, error: "forbidden_role" } };
   }
+  if (await mfaEmDivida()) return { kind: "fail", result: { ok: false, error: "mfa_required" } };
   return { kind: "ok", authUser, activeOrg };
 }
 

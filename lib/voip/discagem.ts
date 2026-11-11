@@ -39,3 +39,24 @@ export function numeroDeDestino(bruto: string): string | null {
   const limpo = bruto.replace(SEPARADORES_VISUAIS, "");
   return FORMATO_DO_NUMERO.test(limpo) ? limpo : null;
 }
+
+/**
+ * O id do canal que NÓS escolhemos: `voice_calls.asterisk_channel_id`, o
+ * `channelId` do originate e o primeiro argumento do `AudioSocket()` do
+ * dialplan, que exige UUID. Todo caminho gera `randomUUID()` (minúsculo), e o
+ * banco recusa outro formato (CHECK `voice_calls_asterisk_channel_id_formato`,
+ * migration 9961): uma vírgula aqui reescreveria os argumentos do AudioSocket.
+ */
+export const FORMATO_DO_CANAL = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * O id NATIVO que o Asterisk dá ao canal que ele mesmo criou (a chamada de
+ * entrada): `<epoch>.<sequência>`, ex.: "1789081888.0". Só o ARI o recebe
+ * (answer, hangup, variável, continue); nunca vai ao AudioSocket.
+ */
+export const FORMATO_DO_CANAL_NATIVO = /^[0-9]{1,20}\.[0-9]{1,10}$/;
+
+/** O canal pode ir no caminho de uma rota do ARI? UUID nosso ou id nativo. */
+export function canalDoAri(id: string): boolean {
+  return FORMATO_DO_CANAL.test(id) || FORMATO_DO_CANAL_NATIVO.test(id);
+}
