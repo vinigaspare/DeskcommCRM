@@ -77972,6 +77972,12 @@ select
   elevenlabs_key_last4, elevenlabs_agent_id, elevenlabs_phone_number_id, elevenlabs_synced_at
 from public.voip_trunk_settings;
 
+-- A tabela dá leitura coluna por coluna (o cifrado nunca), e a view roda com
+-- o privilégio de quem consulta: sem esta linha, a tela recebia 500 ao ler as
+-- colunas novas. Medido pela prova da tela em 11/11/2026.
+grant select (elevenlabs_key_last4, elevenlabs_agent_id, elevenlabs_phone_number_id, elevenlabs_synced_at)
+  on public.voip_trunk_settings to authenticated;
+
 revoke all on public.voip_trunk_settings_safe from anon;
 grant select on public.voip_trunk_settings_safe to authenticated;
 

@@ -189,8 +189,11 @@ export async function acompanharLigacoesDaElevenLabs(
         agora: deps.agora,
       },
       {
-        resumir: async () =>
-          conversa.resumo ? { resumo: conversa.resumo, resultado: registro?.resultado ?? "outro" } : null,
+        // O resumo coletado em português vence o da ElevenLabs, que às vezes vem em inglês.
+        resumir: async () => {
+          const resumo = (conversa.dados.resumo ?? "").trim() || conversa.resumo;
+          return resumo ? { resumo, resultado: registro?.resultado ?? "outro" } : null;
+        },
       },
     );
   }

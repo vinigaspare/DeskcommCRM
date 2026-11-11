@@ -11,7 +11,7 @@ import { HorarioDaLigacaoIa } from "./_horario-da-ia";
 export const dynamic = "force-dynamic";
 
 const SAFE_COLUMNS =
-  "organization_id, host, port, username, password_last4, from_domain, endpoint_name, is_active, updated_by, created_at, updated_at";
+  "organization_id, host, port, username, password_last4, from_domain, endpoint_name, is_active, updated_by, created_at, updated_at, elevenlabs_key_last4, elevenlabs_agent_id, elevenlabs_phone_number_id, elevenlabs_synced_at";
 
 export default async function TrunkSettingsPage() {
   const user = await requireAuth();

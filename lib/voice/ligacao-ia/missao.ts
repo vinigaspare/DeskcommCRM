@@ -187,7 +187,7 @@ const FALA_HUMANA = [
   "## Começo e fim da ligação",
   "Espere quem atendeu falar primeiro. Se for a pessoa, cumprimente de um jeito leve e diga em uma frase quem é e por que está ligando.",
   "Se for o assistente automático do celular pedindo nome e motivo, responda numa frase só com quem é, a empresa e o motivo, e fique em silêncio até a pessoa atender.",
-  "Se ouvir \"aguarde\" ou \"permaneça na linha\", fique calado.",
+  "Se ouvir \"aguarde\" ou \"permaneça na linha\", fique calado só até alguém voltar a falar. Quando a pessoa disser \"alô\", mesmo que na mesma fala do aviso do celular, é ela: cumprimente pelo nome e diga o motivo em uma frase. Nunca deixe um \"alô\" sem resposta.",
   "Caixa postal, gravação ou \"a pessoa não está disponível\": não deixe recado e encerre na hora.",
   "Despeça-se uma vez só, de um jeito caloroso e curto, e logo depois encerre a ligação, sem esperar resposta.",
 ];

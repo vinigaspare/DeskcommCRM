@@ -136,11 +136,11 @@ export async function ligarElevenLabs(p: { admin: Admin; orgId: string; userId: 
       .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle(),
-    p.admin.from("organizations").select("name").eq("id", p.orgId).maybeSingle(),
+    p.admin.from("organizations").select("display_name").eq("id", p.orgId).maybeSingle(),
   ]);
   const a = agente as { id: string; name: string | null; system_prompt: string | null; config: Record<string, unknown> | null } | null;
   if (!a) return { ok: false, motivo: "sem_agente_de_voz" };
-  const empresa = (org as { name?: string } | null)?.name ?? "empresa";
+  const empresa = (org as { display_name?: string } | null)?.display_name ?? "empresa";
   const minutos = typeof a.config?.voice_max_minutes === "number" ? a.config.voice_max_minutes : null;
 
   let agenteId: string;

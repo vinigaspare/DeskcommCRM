@@ -125,6 +125,23 @@ describe("acompanhar as ligações na ElevenLabs", () => {
     expect(fakes.conclusoes).toHaveLength(1);
   });
 
+  it("o resumo coletado em português vence o resumo da ElevenLabs", async () => {
+    const linhas = [linhaBase("connected")];
+    await acompanharLigacoesDaElevenLabs(bancoFalso(linhas), {
+      agora: AGORA,
+      fetch: (async () =>
+        conversa("done", {
+          analysis: {
+            transcript_summary: "The agent called Renan.",
+            data_collection_results: { resultado: { value: "outro" }, resumo: { value: "O filtro do celular atendeu e a pessoa não chegou a falar." } },
+          },
+        })) as never,
+    });
+    expect(fakes.conclusoes).toEqual([
+      expect.objectContaining({ resumo: { resumo: "O filtro do celular atendeu e a pessoa não chegou a falar.", resultado: "outro" } }),
+    ]);
+  });
+
   it("ninguém falou: termina como não atendida", async () => {
     const linhas = [linhaBase()];
     await acompanharLigacoesDaElevenLabs(bancoFalso(linhas), {

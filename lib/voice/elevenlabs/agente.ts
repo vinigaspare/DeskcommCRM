@@ -71,6 +71,10 @@ export function configuracaoDoAgente(agente: AgenteDeVozParaElevenLabs) {
           enum: [...RESULTADOS_DA_IA],
           description: `O resultado da ligação, exatamente um destes valores: ${RESULTADOS_DA_IA.join(", ")}. Use o que a missão manda registrar; "outro" quando nenhum servir.`,
         },
+        resumo: {
+          type: "string",
+          description: "Resumo da ligação em português do Brasil, em até três frases: quem atendeu, o que a pessoa disse e o que ficou combinado.",
+        },
         observacao: {
           type: "string",
           description: "Uma frase com o detalhe que a equipe precisa saber (o dia e o período que a pessoa prefere, a dúvida dela, por que não quis seguir).",
