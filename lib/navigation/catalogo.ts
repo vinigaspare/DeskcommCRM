@@ -361,6 +361,18 @@ export const NAV_CATALOG = [
     minRole: "manager",
   },
   {
+    // Nautilus 6.6, parte 2. Sem `sidebar` pelo mesmo motivo de Chamadas logo
+    // acima (telefonia é módulo opcional); a porta é o botão no topo de
+    // Chamadas, o hub do grupo CRM e o ⌘K.
+    href: "/app/calls/campanhas",
+    label: "Campanhas de ligação",
+    description: "A IA liga para uma lista de negócios: validar número, qualificar ou retomar.",
+    icon: "Phone",
+    group: "crm",
+    section: "O dia a dia da venda",
+    minRole: "manager",
+  },
+  {
     // ⚠️ Esta tela nasceu porque a FERRAMENTA já existia sem ela. O agente de IA
     // vinha com "procurar produto na loja" ligada por padrão, lendo uma tabela
     // que ninguém nunca preencheu — e o efeito não era silêncio: era o agente

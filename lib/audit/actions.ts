@@ -899,6 +899,10 @@ export const AUDIT_ACTIONS = [
   // Rodada do cron da ligação da IA pela ElevenLabs que discou, viu atender ou
   // concluiu alguma ligação. Rodada vazia não audita.
   "cron.ligacao_ia_elevenlabs",
+  // Nautilus 6.6, parte 2: campanha de ligação da IA criada, iniciada ou pausada.
+  "voice_campaign.created",
+  "voice_campaign.started",
+  "voice_campaign.paused",
 
   // Chamada de voz WhatsApp (spec 18, migration 0234). Ligá-la vincula um
   // SEGUNDO aparelho ao número que já atende, por um caminho que não é o

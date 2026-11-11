@@ -12,13 +12,14 @@
  */
 import { z } from "zod";
 
-export const MOTIVOS_DA_LIGACAO = ["confirmar_agenda", "retomar", "qualificar"] as const;
+export const MOTIVOS_DA_LIGACAO = ["confirmar_agenda", "retomar", "qualificar", "validar_numero"] as const;
 export type MotivoDaLigacao = (typeof MOTIVOS_DA_LIGACAO)[number];
 
 export const ROTULO_DO_MOTIVO: Record<MotivoDaLigacao, string> = {
   confirmar_agenda: "Confirmar o horário marcado",
   retomar: "Retomar a conversa",
   qualificar: "Qualificar o contato",
+  validar_numero: "Validar o número",
 };
 
 export const MOTIVOS_DE_NAO_LIGAR = [
@@ -57,6 +58,8 @@ export const RESULTADOS_DA_IA = [
   "sem_interesse",
   "pediu_humano",
   "nao_ligar_mais",
+  "numero_confirmado",
+  "numero_errado",
   "outro",
 ] as const;
 export type ResultadoDaIa = (typeof RESULTADOS_DA_IA)[number];
@@ -72,6 +75,8 @@ export const ROTULO_DO_RESULTADO: Record<ResultadoDaLigacao, string> = {
   sem_interesse: "Não tem interesse",
   pediu_humano: "Pediu para falar com uma pessoa",
   nao_ligar_mais: "Pediu para não receber ligação",
+  numero_confirmado: "Número confirmado",
+  numero_errado: "Número errado",
   outro: "Conversou",
   nao_atendeu: "Não atendeu",
   recusada: "Não ligou",
@@ -112,7 +117,7 @@ export const FERRAMENTA_REGISTRAR_RESULTADO = {
         type: "string",
         enum: [...RESULTADOS_DA_IA],
         description:
-          "confirmou: vai comparecer ao horário marcado. remarcar: quer outro horário. qualificado: respondeu às perguntas e tem interesse. sem_interesse: não quer seguir. pediu_humano: quer falar com uma pessoa da equipe. nao_ligar_mais: pediu para não receber ligação. outro: nenhum dos anteriores.",
+          "confirmou: vai comparecer ao horário marcado. remarcar: quer outro horário. qualificado: respondeu às perguntas e tem interesse. sem_interesse: não quer seguir. pediu_humano: quer falar com uma pessoa da equipe. nao_ligar_mais: pediu para não receber ligação. numero_confirmado: a pessoa confirmou que o número é dela. numero_errado: o número não é da pessoa. outro: nenhum dos anteriores.",
       },
       observacao: {
         type: "string",
@@ -139,6 +144,8 @@ const ROTEIRO: Record<MotivoDaLigacao, string> = {
     "Você está ligando para confirmar o horário marcado. Diga o dia e a hora e pergunte se a pessoa vai comparecer. Se ela confirmar, registre \"confirmou\". Se quiser outro horário, pergunte qual período ela prefere, diga que alguém da equipe vai retornar para remarcar e registre \"remarcar\" com a preferência na observação. Não marque nem desmarque nada por conta própria.",
   retomar:
     "Você está ligando para retomar uma conversa que parou. Pergunte se a pessoa ainda tem interesse e se surgiu alguma dúvida. Se ela quiser seguir, ofereça que alguém da equipe retorne e registre \"pediu_humano\". Se não quiser, agradeça e registre \"sem_interesse\".",
+  validar_numero:
+    "Você está ligando só para confirmar se este número é mesmo da pessoa. Cumprimente pelo nome (\"Opa, Fulano, boa tarde, tudo bem?\"). Se ela confirmar que é ela, agradeça numa frase curta, diga que alguém da equipe entra em contato e registre \"numero_confirmado\". Se disser que não é ela ou que não conhece a pessoa, peça desculpas pelo engano e registre \"numero_errado\". Não ofereça nada nem faça perguntas além disso: a ligação dura poucos segundos.",
   qualificar:
     "Você está ligando para entender a necessidade da pessoa. Faça no máximo três perguntas curtas, uma de cada vez: o que ela procura, para quando e se é ela quem decide. Só registre \"qualificado\" se ela respondeu de verdade pelo menos o que procura e mostrou interesse; ponha as respostas na observação. Se ela não respondeu ou as respostas não fizeram sentido, registre \"outro\" e explique na observação.",
 };
@@ -233,7 +240,7 @@ export const metadadoDaLigacaoIaSchema = z.object({
   motivo: z.enum(MOTIVOS_DA_LIGACAO),
   agendada_para: z.string(),
   pedida_em: z.string(),
-  pedida_por: z.object({ tipo: z.enum(["usuario", "automacao", "recuperacao"]), id: z.string().nullable() }),
+  pedida_por: z.object({ tipo: z.enum(["usuario", "automacao", "recuperacao", "campanha"]), id: z.string().nullable() }),
   appointment_id: z.string().uuid().nullable().default(null),
   observacao: z.string().nullable().default(null),
   resultado: z.enum(RESULTADOS_DA_LIGACAO).nullable().default(null),

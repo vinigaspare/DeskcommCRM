@@ -18,6 +18,7 @@ import { autorizaCron } from "@/lib/auth/cron-auth";
 import { logger } from "@/lib/logger";
 import { idsDeOrgsParadas } from "@/lib/organizacao/operante";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { rodarCampanhasDeLigacao } from "@/lib/voice/campanhas/rodada";
 import { acompanharLigacoesDaElevenLabs } from "@/lib/voice/elevenlabs/acompanhar";
 import { empresasComElevenLabs } from "@/lib/voice/elevenlabs/config";
 import { criarDiscagemPelaElevenLabs } from "@/lib/voice/elevenlabs/discar";
@@ -38,6 +39,8 @@ async function handle(req: NextRequest): Promise<Response> {
     // até o fim: concluir não gasta nada e fecha a linha.
     const paradas = new Set(await idsDeOrgsParadas(admin));
     const empresas = (await empresasComElevenLabs(admin)).filter((id) => !paradas.has(id));
+    // As campanhas põem ligações na fila antes de a fila rodar (6.6, parte 2).
+    const campanhas = await rodarCampanhasDeLigacao(admin, { agora, organizacoes: empresas });
     const fila = await rodarFilaDaLigacaoIa(admin, {
       originar: criarDiscagemPelaElevenLabs(admin, { agora: () => new Date() }),
       agora,
@@ -46,16 +49,23 @@ async function handle(req: NextRequest): Promise<Response> {
     const acompanhamento = await acompanharLigacoesDaElevenLabs(admin, { agora });
 
     const houveEfeito =
-      fila.examinadas > 0 || acompanhamento.atendidas > 0 || acompanhamento.concluidas > 0 || acompanhamento.falharam > 0;
+      fila.examinadas > 0 ||
+      acompanhamento.atendidas > 0 ||
+      acompanhamento.concluidas > 0 ||
+      acompanhamento.falharam > 0 ||
+      campanhas.liberadas > 0 ||
+      campanhas.concluidos > 0 ||
+      campanhas.devolvidos > 0 ||
+      campanhas.campanhasConcluidas > 0;
     if (houveEfeito) {
       await audit({
         action: "cron.ligacao_ia_elevenlabs",
         resourceType: "voice_calls",
         requestId,
-        metadata: { fila, acompanhamento },
+        metadata: { campanhas, fila, acompanhamento },
       });
     }
-    return ok({ empresas: empresas.length, fila, acompanhamento }, { requestId });
+    return ok({ empresas: empresas.length, campanhas, fila, acompanhamento }, { requestId });
   } catch (err) {
     logger.error("[cron/ligacao-ia] rodada falhou", { error: err instanceof Error ? err.message : String(err), requestId });
     return fail("internal_error", "Falha na rodada da ligação da IA.", 500, { requestId });

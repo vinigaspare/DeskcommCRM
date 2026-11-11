@@ -50,6 +50,7 @@ const EXPLICACAO: Record<MotivoDaLigacao, string> = {
   confirmar_agenda: "A IA lembra o horário marcado e pergunta se a pessoa vem.",
   retomar: "A IA pergunta se ainda há interesse e oferece o retorno de alguém da equipe.",
   qualificar: "A IA faz até três perguntas sobre necessidade, prazo e decisão.",
+  validar_numero: "A IA só confirma se o número é mesmo da pessoa e desliga.",
 };
 
 export function LigarComIa({ leadId }: { leadId: string }) {

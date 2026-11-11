@@ -38,6 +38,10 @@ import type { TurnoDaLigacao } from "./resumo";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = SupabaseClient<any>;
 
+/** Etiquetas que a ligação de validação de número põe no contato. */
+export const ETIQUETA_TELEFONE_VALIDADO = "telefone validado";
+export const ETIQUETA_TELEFONE_ERRADO = "telefone errado";
+
 export interface LigacaoParaConcluir {
   id: string;
   organization_id: string;
@@ -179,6 +183,32 @@ export async function concluirLigacaoDaIa(
         metadata: { canal: "ligacao", recusou: true, origem: "ligacao_ia", voice_call_id: e.ligacao.id },
       });
     }
+  }
+
+  // ②b validação do número (6.6, parte 2): etiqueta e data no contato, para o
+  // filtro e para a campanha seguinte. Uma etiqueta tira a outra.
+  if ((resultado === "numero_confirmado" || resultado === "numero_errado") && e.ligacao.contact_id) {
+    const { data: c } = await admin
+      .from("contacts")
+      .select("tags, custom_fields")
+      .eq("organization_id", orgId)
+      .eq("id", e.ligacao.contact_id)
+      .maybeSingle();
+    const atual = (c as { tags?: string[] | null; custom_fields?: Record<string, unknown> | null } | null) ?? null;
+    const nova = resultado === "numero_confirmado" ? ETIQUETA_TELEFONE_VALIDADO : ETIQUETA_TELEFONE_ERRADO;
+    const tags = [...new Set([...(atual?.tags ?? []).filter((t) => t !== ETIQUETA_TELEFONE_VALIDADO && t !== ETIQUETA_TELEFONE_ERRADO), nova])];
+    const { error } = await admin
+      .from("contacts")
+      .update({
+        tags,
+        custom_fields: {
+          ...(atual?.custom_fields ?? {}),
+          telefone_validado: { resultado, em: e.agora.toISOString(), voice_call_id: e.ligacao.id },
+        },
+      })
+      .eq("organization_id", orgId)
+      .eq("id", e.ligacao.contact_id);
+    if (error) logger.error("[ligacao-ia] não marcou a validação do número", { voice_call_id: e.ligacao.id, error: error.message });
   }
 
   // ③ uma pessoa liga de volta

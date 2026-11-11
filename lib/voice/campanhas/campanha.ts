@@ -1,0 +1,153 @@
+/**
+ * NAUTILUS (6.6, parte 2): criar, iniciar, pausar e ler uma campanha de
+ * ligação da IA.
+ *
+ * O público é uma foto tirada na criação: os negócios abertos de um funil (e,
+ * se escolhida, de uma etapa), ou os negócios abertos de quem tem uma etiqueta.
+ * Negócio que entrar depois não entra na campanha. A IA só liga para quem já é
+ * negócio da empresa, e cada ligação ainda passa pela regra de quem pode
+ * receber ligação na hora de discar.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+
+import { audit } from "@/lib/audit";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Admin = SupabaseClient<any>;
+
+export const LIMITE_DO_PUBLICO = 2000;
+
+export const publicoSchema = z
+  .object({
+    pipeline_id: z.string().uuid().optional(),
+    stage_id: z.string().uuid().optional(),
+    etiqueta: z.string().trim().min(1).max(80).optional(),
+  })
+  .refine((p) => Boolean(p.pipeline_id) || Boolean(p.etiqueta), { message: "escolha um funil ou uma etiqueta" })
+  .refine((p) => !p.stage_id || Boolean(p.pipeline_id), { message: "a etapa precisa do funil" });
+
+export const novaCampanhaSchema = z.object({
+  nome: z.string().trim().min(1).max(120),
+  motivo: z.enum(["validar_numero", "qualificar", "retomar"]),
+  publico: publicoSchema,
+  simultaneas: z.number().int().min(1).max(10).default(1),
+  tentativas_max: z.number().int().min(1).max(5).default(3),
+  intervalo_minutos: z.number().int().min(15).max(2880).default(120),
+});
+export type NovaCampanha = z.infer<typeof novaCampanhaSchema>;
+
+export async function negociosDoPublico(admin: Admin, orgId: string, publico: z.infer<typeof publicoSchema>) {
+  let consulta = admin
+    .from("crm_leads")
+    .select("id, contact_id")
+    .eq("organization_id", orgId)
+    .eq("status", "open")
+    .not("contact_id", "is", null);
+  if (publico.pipeline_id) consulta = consulta.eq("pipeline_id", publico.pipeline_id);
+  if (publico.stage_id) consulta = consulta.eq("stage_id", publico.stage_id);
+  if (publico.etiqueta) {
+    const { data: comEtiqueta } = await admin
+      .from("contacts")
+      .select("id")
+      .eq("organization_id", orgId)
+      .contains("tags", [publico.etiqueta])
+      .limit(LIMITE_DO_PUBLICO);
+    const ids = ((comEtiqueta ?? []) as Array<{ id: string }>).map((c) => c.id);
+    if (ids.length === 0) return [];
+    consulta = consulta.in("contact_id", ids);
+  }
+  const { data, error } = await consulta.order("created_at", { ascending: true }).limit(LIMITE_DO_PUBLICO);
+  if (error) throw new Error(`público da campanha: ${error.message}`);
+  return (data ?? []) as Array<{ id: string; contact_id: string }>;
+}
+
+export async function criarCampanha(admin: Admin, p: { orgId: string; userId: string; dados: NovaCampanha; agora: Date }) {
+  const negocios = await negociosDoPublico(admin, p.orgId, p.dados.publico);
+  const { data, error } = await admin
+    .from("voice_call_campaigns")
+    .insert({
+      organization_id: p.orgId,
+      nome: p.dados.nome,
+      motivo: p.dados.motivo,
+      publico: p.dados.publico,
+      simultaneas: p.dados.simultaneas,
+      tentativas_max: p.dados.tentativas_max,
+      intervalo_minutos: p.dados.intervalo_minutos,
+      criada_por: p.userId,
+    })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error(`criar campanha: ${error?.message ?? "sem id"}`);
+  const id = (data as { id: string }).id;
+  if (negocios.length > 0) {
+    const { error: erroDosContatos } = await admin.from("voice_call_campaign_contacts").insert(
+      negocios.map((n) => ({
+        organization_id: p.orgId,
+        campanha_id: id,
+        lead_id: n.id,
+        contact_id: n.contact_id,
+        proxima_em: p.agora.toISOString(),
+      })),
+    );
+    if (erroDosContatos) throw new Error(`contatos da campanha: ${erroDosContatos.message}`);
+  }
+  await audit({
+    action: "voice_campaign.created",
+    actorUserId: p.userId,
+    organizationId: p.orgId,
+    resourceType: "voice_call_campaigns",
+    resourceId: id,
+    metadata: { motivo: p.dados.motivo, contatos: negocios.length, simultaneas: p.dados.simultaneas },
+  });
+  return { id, contatos: negocios.length };
+}
+
+/** Rascunho ou pausada → rodando; rodando → pausada. Concluída não muda. */
+export async function mudarSituacao(admin: Admin, p: { orgId: string; userId: string; id: string; para: "rodando" | "pausada"; agora: Date }) {
+  const de = p.para === "rodando" ? ["rascunho", "pausada"] : ["rodando"];
+  const { data } = await admin
+    .from("voice_call_campaigns")
+    .update({
+      situacao: p.para,
+      atualizada_em: p.agora.toISOString(),
+      ...(p.para === "rodando" ? { iniciada_em: p.agora.toISOString() } : {}),
+    })
+    .eq("organization_id", p.orgId)
+    .eq("id", p.id)
+    .in("situacao", de)
+    .select("id")
+    .maybeSingle();
+  if (!data) return false;
+  await audit({
+    action: p.para === "rodando" ? "voice_campaign.started" : "voice_campaign.paused",
+    actorUserId: p.userId,
+    organizationId: p.orgId,
+    resourceType: "voice_call_campaigns",
+    resourceId: p.id,
+  });
+  return true;
+}
+
+export interface RelatorioDaCampanha {
+  total: number;
+  porSituacao: Record<string, number>;
+  porResultado: Record<string, number>;
+}
+
+/** Contagens da rodada: por situação do contato e por resultado da ligação. */
+export async function relatorioDaCampanha(admin: Admin, orgId: string, id: string): Promise<RelatorioDaCampanha> {
+  const { data } = await admin
+    .from("voice_call_campaign_contacts")
+    .select("situacao, resultado")
+    .eq("organization_id", orgId)
+    .eq("campanha_id", id)
+    .limit(LIMITE_DO_PUBLICO);
+  const r: RelatorioDaCampanha = { total: 0, porSituacao: {}, porResultado: {} };
+  for (const l of (data ?? []) as Array<{ situacao: string; resultado: string | null }>) {
+    r.total += 1;
+    r.porSituacao[l.situacao] = (r.porSituacao[l.situacao] ?? 0) + 1;
+    if (l.resultado) r.porResultado[l.resultado] = (r.porResultado[l.resultado] ?? 0) + 1;
+  }
+  return r;
+}
