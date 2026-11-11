@@ -32,6 +32,7 @@ import type { Socket } from "node:net";
 import { pcm16ToUlaw, ulawToPcm16 } from "@/lib/voip/ulaw";
 import { somarUsoDaResposta, usoVazio, type UsoDaSessao } from "./uso-da-sessao";
 import { REGISTRAR_RESULTADO_TOOL_NAME } from "@/lib/voice/ligacao-ia/missao";
+import { CAUDA_DO_ECO_MS, PortaDoEco } from "./porta-do-eco";
 import { INSTRUCAO_AO_FILTRO, INSTRUCAO_SEM_REPETIR_A_SAUDACAO, quemAtendeu, type QuemAtendeu } from "./abertura";
 
 // Fallback só pra quem ainda não configurou nada na aba Voz do agente
@@ -215,6 +216,9 @@ export class AudioSocketCallBridge {
   private timerDoAvisoDoTeto: NodeJS.Timeout | null = null;
   /** Ferramenta da missão respondida: pede a próxima fala se o modelo não encerrou. */
   private respostaPendenteDaMissao = false;
+  /** Segura o eco da própria voz da IA (`./porta-do-eco.ts`). */
+  private readonly portaDoEco = new PortaDoEco();
+  private ultimoQuadroDaIaEm = 0;
 
   // Fila de PCM16 pendente pra mandar pro Asterisk + um pacer que dreia um
   // frame de 320 bytes a cada 20ms — SEM isto, "response.output_audio.delta"
@@ -325,6 +329,7 @@ export class AudioSocketCallBridge {
       const frame = this.outboundQueue.subarray(0, FRAME_BYTES);
       this.outboundQueue = this.outboundQueue.subarray(FRAME_BYTES);
       this.socket.write(buildFrame(FRAME_TYPE.AUDIO, frame));
+      this.ultimoQuadroDaIaEm = Date.now();
       this.isTalkspurtStart = false;
       return;
     }
@@ -363,7 +368,8 @@ export class AudioSocketCallBridge {
       this.recvBuffer = this.recvBuffer.subarray(3 + len);
 
       if (type === FRAME_TYPE.AUDIO) {
-        this.sendAudioToRealtime(pcm16ToUlaw(payload));
+        const iaFalando = this.outboundQueue.length > 0 || Date.now() - this.ultimoQuadroDaIaEm < CAUDA_DO_ECO_MS;
+        this.sendAudioToRealtime(pcm16ToUlaw(this.portaDoEco.filtrar(payload, iaFalando)));
       } else if (type === FRAME_TYPE.HANGUP) {
         this.handleEnd("hangup frame");
       }
@@ -502,6 +508,8 @@ export class AudioSocketCallBridge {
           // A pessoa começou a falar: a OpenAI cancela a resposta dela, mas o
           // que já estava na nossa fila seguia tocando por cima da pessoa
           // (ouvido na primeira ligação real, 10/11/2026). Corta aqui.
+          // Na despedida, não: o "tá bom" da pessoa engolia o "até breve".
+          if (this.endCallRequested) break;
           this.outboundQueue = Buffer.alloc(0);
           this.fala?.interromper();
           break;
@@ -519,7 +527,7 @@ export class AudioSocketCallBridge {
           this.registrarFalaDaIa(event.transcript ?? "");
           break;
         case "input_audio_buffer.committed":
-          if (this.respondeSozinha) break;
+          if (this.respondeSozinha || this.endCallRequested) break;
           if (this.abertura === "conversa") {
             this.pedirResposta();
           } else if (!this.timerDaTranscricao) {

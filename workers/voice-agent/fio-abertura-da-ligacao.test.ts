@@ -144,6 +144,19 @@ describe("abertura da ligação que a IA fez", () => {
     t.ponte.close();
   });
 
+  it("depois de a IA pedir para encerrar, a fala da pessoa não pede outra resposta", async () => {
+    const t = await abrir(true);
+    t.evento({ type: "input_audio_buffer.committed" });
+    t.evento({ type: "conversation.item.input_audio_transcription.completed", transcript: "Alô?" });
+    expect(t.pedidosDeResposta()).toBe(1);
+    t.evento({ type: "response.created" });
+    t.evento({ type: "response.done", response: { output: [{ type: "function_call", name: "encerrar_chamada" }] } });
+    t.evento({ type: "input_audio_buffer.speech_started" });
+    t.evento({ type: "input_audio_buffer.committed" });
+    expect(t.pedidosDeResposta()).toBe(1);
+    t.ponte.close();
+  });
+
   it("a transcrição não chega: segue como pessoa depois da espera", async () => {
     const t = await abrir(true);
     t.evento({ type: "input_audio_buffer.speech_started" });
