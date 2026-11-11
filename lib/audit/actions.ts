@@ -903,6 +903,10 @@ export const AUDIT_ACTIONS = [
   "voice_campaign.created",
   "voice_campaign.started",
   "voice_campaign.paused",
+  // Nautilus 6.6, Fase 4: a empresa ligou ou desligou a nota das conversas, e a
+  // rodada do cron que deu nota a alguma conversa. Rodada vazia não audita.
+  "conversation_review.toggled",
+  "cron.nota_da_conversa",
 
   // Chamada de voz WhatsApp (spec 18, migration 0234). Ligá-la vincula um
   // SEGUNDO aparelho ao número que já atende, por um caminho que não é o

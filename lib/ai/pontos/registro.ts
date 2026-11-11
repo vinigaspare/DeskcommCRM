@@ -643,6 +643,20 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     registraEm: "llm_calls",
   },
   {
+    // Nautilus 6.6 (Fase 4 do plano de paridade com a 3C): a mesma nota da
+    // ligação da IA, nas conversas de texto. Só roda na empresa que ligou a nota.
+    id: "conversation_review",
+    rotulo: "Dar nota às conversas do agente",
+    oQueFaz:
+      "Lê a conversa que o agente atendeu, depois que ela para, e dá uma nota de 0 a 10 com um ponto forte e um ponto a melhorar. Só roda quando a empresa liga a nota em Acompanhar a IA.",
+    papel: "melhorar",
+    exige: { tools: true },
+    emissor: "lib/atendimento/nota-da-conversa.ts",
+    sintomaDeFalha:
+      "A tela Acompanhar a IA para de mostrar notas novas; o atendimento do agente segue normal.",
+    registraEm: "llm_calls",
+  },
+  {
     id: "connection_test",
     rotulo: "Testar a conexão com o provedor",
     oQueFaz:

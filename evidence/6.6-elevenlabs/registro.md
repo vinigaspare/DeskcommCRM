@@ -25,3 +25,11 @@ Público: só o contato de teste do Vinicius, marcado com uma etiqueta exclusiva
 
 9. Campanha criada pela lista colada (só o celular de teste), com horário próprio das 08:00 às 22:00 e repetição padrão (não atendeu: 120 min; falhou: 30). O contato já existente foi reaproveitado, sem duplicar, e ganhou a etiqueta da campanha. A ligação terminou em "Número confirmado", nota 9 e ponto a melhorar preenchido; o relatório da campanha mostra a nota média. `09-campanha-da-lista-colada-com-nota-media.jpg`.
    A repetição por resultado e o horário da campanha estão provados por teste de unidade; a ligação desta prova foi atendida, então a repetição não passou por ligação real.
+
+## Fases 4 e 5 do plano de paridade (11/11/2026)
+
+10. Painel do gestor, 30 dias: a seção "Ligações da IA" com os números lidos do banco de teste (14 ligações, 13 atendidas, 14 min falados, nota média 9), a tabela por campanha com o botão de planilha e a linha "Fora de campanha". `10-painel-ligacoes-da-ia.jpg`.
+11. A mesma seção, mais abaixo: atendimento por faixa de 2 horas no fuso da empresa. `11-painel-atendimento-por-horario.jpg`.
+12. Acompanhar a IA: a seção "Nota das conversas", que nasce desligada, ligada pelo botão (a primeira versão ligava e desligava no mesmo toque, porque o botão estava dentro de um `<label>`; consertado antes desta captura). `12-nota-das-conversas-ligada.jpg`.
+    Para a prova foi semeada na Beta uma conversa de teste com o contato de teste, com a marca `historico_importado`, que não gera evento nem acorda a IA. O cron achou a conversa e chamou o modelo, mas a chamada não sai neste Mac: o `.env.local` não tem `SUPABASE_DB_URL`, que todo ponto de IA pelo `runModelCall` exige. A nota real pelo modelo ainda não foi provada; a seleção, a gravação e a falha estão provadas por teste de unidade e por esta rodada.
+13. Campanhas de ligação: o modelo "Pesquisa de satisfação" preencheu nome e motivo, a lista colada levou só o celular de teste, e a campanha nasceu em rascunho com 1 contato. Não foi iniciada: iniciar liga para o celular. `13-campanha-de-pesquisa-em-rascunho.jpg`.

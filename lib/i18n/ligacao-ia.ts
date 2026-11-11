@@ -165,4 +165,15 @@ export const TEXTOS_LIGACAO_IA = {
   "Atendimento por horário": { es: "Contestación por horario" },
   "{de}h às {ate}h": { es: "De {de}h a {ate}h" },
   "{a} de {n} atendidas": { es: "{a} de {n} contestadas" },
+  // A nota das conversas do agente de texto (6.6, Fase 4), em Acompanhar a IA.
+  "A IA vai dar nota às conversas.": { es: "La IA va a calificar las conversaciones." },
+  "Nota das conversas desligada.": { es: "Nota de las conversaciones desactivada." },
+  "Dar nota às conversas do agente": { es: "Calificar las conversaciones del agente" },
+  "Depois que a conversa para por 2 horas, a IA dá uma nota de 0 a 10 ao atendimento, com um ponto forte e um ponto a melhorar. Usa a chave de IA da empresa.": { es: "Cuando la conversación se detiene por 2 horas, la IA da una nota de 0 a 10 a la atención, con un punto fuerte y un punto a mejorar. Usa la clave de IA de la empresa." },
+  "Nota das conversas": { es: "Nota de las conversaciones" },
+  "Nenhuma conversa com nota nestes dias.": { es: "Ninguna conversación con nota en estos días." },
+  "Nota média {nota} em {n} conversas": { es: "Nota media {nota} en {n} conversaciones" },
+  "Nota {nota}": { es: "Nota {nota}" },
+  "Lê a conversa que o agente atendeu, depois que ela para, e dá uma nota de 0 a 10 com um ponto forte e um ponto a melhorar. Só roda quando a empresa liga a nota em Acompanhar a IA.": { es: "Lee la conversación que atendió el agente, cuando se detiene, y da una nota de 0 a 10 con un punto fuerte y un punto a mejorar. Solo funciona cuando la empresa activa la nota en Acompañar la IA." },
+  "A tela Acompanhar a IA para de mostrar notas novas; o atendimento do agente segue normal.": { es: "La pantalla Acompañar la IA deja de mostrar notas nuevas; la atención del agente sigue normal." },
 } as const;

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ComponentType, ReactNode } from "react";
 
+import { lerNotaLigada, notasRecentes } from "@/lib/atendimento/nota-da-conversa";
+import { isServiceRoleConfigured } from "@/lib/audit";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { getBudgetStatus } from "@/lib/ai/budget/check";
@@ -10,9 +12,12 @@ import { FRASE_DO_MOTIVO } from "@/lib/escalacao/passagem";
 import { tagDeIdioma } from "@/lib/i18n/datas";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { DIAS_DO_ACOMPANHAR, carregarAcompanhar, ehMotivoConhecido } from "@/lib/nautilus/acompanhar-ia";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { ArrowRight, ChatCircle, CurrencyDollar, UsersThree } from "@/lib/ui/icons";
+
+import { LigarNotaDaConversa } from "./_ligar-nota";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Acompanhar a IA" };
@@ -36,6 +41,19 @@ export default async function AcompanharIaPage() {
     carregarAcompanhar(supabase, { orgId: org.orgId, agora }),
     getBudgetStatus(org.orgId),
   ]);
+
+  // A nota das conversas (6.6, Fase 4) mora na metadata da conversa e na
+  // settings da empresa; a leitura é do admin, filtrada pela organização ativa.
+  const notas = isServiceRoleConfigured()
+    ? await Promise.all([
+        lerNotaLigada(createAdminClient(), org.orgId),
+        notasRecentes(createAdminClient(), {
+          orgId: org.orgId,
+          desde: new Date(agora.getTime() - DIAS_DO_ACOMPANHAR * 24 * 60 * 60_000),
+          limite: 8,
+        }),
+      ]).catch(() => null)
+    : null;
 
   const quando = (iso: string) =>
     new Date(iso).toLocaleString(tag, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: fuso });
@@ -109,6 +127,38 @@ export default async function AcompanharIaPage() {
           ))}
         </Lista>
       </div>
+
+      {notas ? (
+        <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" data-nota-das-conversas="">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="text-base font-semibold">{t("Nota das conversas")}</h2>
+              <p className="text-sm text-muted-foreground">
+                {notas[1].media === null
+                  ? t("Nenhuma conversa com nota nestes dias.")
+                  : t("Nota média {nota} em {n} conversas")
+                      .replace("{nota}", String(notas[1].media).replace(".", ","))
+                      .replace("{n}", String(notas[1].total))}
+              </p>
+            </div>
+            <LigarNotaDaConversa ligada={notas[0]} />
+          </div>
+          {notas[1].conversas.length > 0 ? (
+            <ul className="-mx-2 divide-y divide-border">
+              {notas[1].conversas.map((c) => (
+                <Linha
+                  key={c.conversaId}
+                  href={`/app/inbox?id=${c.conversaId}`}
+                  titulo={`${c.contato || t("Contato")} · ${t("Nota {nota}").replace("{nota}", String(c.nota))}`}
+                  quando={quando(c.avaliadaEm)}
+                >
+                  {[c.pontoForte, c.pontoFraco ? `${t("A melhorar")}: ${c.pontoFraco}` : null].filter(Boolean).join(" ")}
+                </Linha>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
 
       <Link
         href="/app/ai/usage"

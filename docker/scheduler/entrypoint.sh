@@ -119,6 +119,9 @@ CRONS="
 # das empresas com a ElevenLabs ligada e acompanha as ligações até concluir.
 # Sem empresa ligada, a rodada só lê a tabela do tronco.
 * * * * *|55|api/v1/cron/ligacao-ia
+# A NOTA DA CONVERSA (Nautilus, 6.6). A cada 15 minutos: só nas empresas que
+# ligaram a nota, e só conversa parada há 2 horas, até 5 por empresa por rodada.
+*/15 * * * *|120|api/v1/cron/nota-da-conversa
 # A RECUPERAÇÃO DE LEAD (Nautilus, 6.3). De hora em hora: o toque é por dia,
 # e o horário comercial do fuso da empresa (9h às 20h) é conferido na rota.
 17 * * * *|120|api/v1/cron/recuperacao-de-lead
