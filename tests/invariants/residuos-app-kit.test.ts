@@ -341,17 +341,22 @@ describe("3. conta nova pela agência fica registrada", () => {
     ).toBe("0");
   });
 
-  it("a agência pondo a linha direto pela sessão também fica registrada", () => {
+  // Até a 9958 a agência podia pôr a linha direto pela sessão, e este caso
+  // conferia que ela ficava registrada. Hoje incluir membro direto pela sessão
+  // é só do admin da instalação: a linha nem nasce, e não há o que registrar.
+  it("a agência não põe a linha direto pela sessão", () => {
     const nova = novaPessoa("Otto Direto");
     expect(
-      writeCountAs(
-        DA_AGENCIA,
-        `insert into public.user_organizations(user_id, organization_id, role, accepted_at)
-           values ('${nova}', '${EMPRESA}', 'viewer', now())`,
+      recusaDe(() =>
+        writeCountAs(
+          DA_AGENCIA,
+          `insert into public.user_organizations(user_id, organization_id, role, accepted_at)
+             values ('${nova}', '${EMPRESA}', 'viewer', now())`,
+        ),
       ),
-    ).toBe(1);
-    expect(auditoria(nova)).toBe(`1|${DA_AGENCIA}|equipe`);
-    expect(avisos("Otto Direto")).toMatch(/^2\|/);
+    ).toContain("row-level security");
+    expect(auditoria(nova)).toBe("0|-|-");
+    expect(avisos("Otto Direto")).toBe("0|-");
   });
 
   it("conta posta pelo dono não gera aviso de agência (controle)", () => {
