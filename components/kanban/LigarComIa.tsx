@@ -51,6 +51,8 @@ const EXPLICACAO: Record<MotivoDaLigacao, string> = {
   retomar: "A IA pergunta se ainda há interesse e oferece o retorno de alguém da equipe.",
   qualificar: "A IA faz até três perguntas sobre necessidade, prazo e decisão.",
   validar_numero: "A IA só confirma se o número é mesmo da pessoa e desliga.",
+  cobrar: "A IA lembra o pagamento em aberto e oferece só o que o recado da equipe permite.",
+  pesquisa_nps: "A IA pergunta a nota de 0 a 10 e o motivo.",
 };
 
 export function LigarComIa({ leadId }: { leadId: string }) {

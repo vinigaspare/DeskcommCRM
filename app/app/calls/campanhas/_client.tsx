@@ -53,7 +53,30 @@ interface Detalhe {
   }>;
 }
 
-const MOTIVOS_DA_CAMPANHA: MotivoDaLigacao[] = ["validar_numero", "qualificar", "retomar"];
+const MOTIVOS_DA_CAMPANHA: MotivoDaLigacao[] = ["validar_numero", "qualificar", "retomar", "cobrar", "pesquisa_nps"];
+
+/** Modelos prontos (como os cenários da 3C): preenchem o formulário, que continua editável. */
+const MODELOS: Array<{ id: string; rotulo: string; motivo: MotivoDaLigacao; instrucoes: string; naoAtendeu: string; tentativas: string }> = [
+  { id: "validar", rotulo: "Validar uma lista de prospecção", motivo: "validar_numero", instrucoes: "", naoAtendeu: "240", tentativas: "3" },
+  { id: "qualificar", rotulo: "Qualificar quem chegou pelo site", motivo: "qualificar", instrucoes: "", naoAtendeu: "120", tentativas: "3" },
+  {
+    id: "reativar",
+    rotulo: "Reativar quem sumiu",
+    motivo: "retomar",
+    instrucoes: "Se a pessoa ainda tiver interesse, ofereça uma avaliação sem custo e diga que alguém da equipe confirma o horário.",
+    naoAtendeu: "1440",
+    tentativas: "2",
+  },
+  {
+    id: "cobrar",
+    rotulo: "Lembrar parcelas em atraso",
+    motivo: "cobrar",
+    instrucoes: "Pode oferecer pagar em até 3 vezes sem juros, com a primeira parcela em até 7 dias. Não ofereça desconto.",
+    naoAtendeu: "240",
+    tentativas: "3",
+  },
+  { id: "nps", rotulo: "Pesquisa de satisfação", motivo: "pesquisa_nps", instrucoes: "", naoAtendeu: "1440", tentativas: "2" },
+];
 
 const ROTULO_DA_SITUACAO: Record<string, string> = {
   rascunho: "Rascunho",
@@ -89,6 +112,7 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
   const [repNaoAtendeu, setRepNaoAtendeu] = useState("120");
   const [repFalhou, setRepFalhou] = useState("30");
   const [repRemarcar, setRepRemarcar] = useState("0");
+  const [instrucoes, setInstrucoes] = useState("");
   const [criando, startCriar] = useTransition();
   const [mudando, startMudar] = useTransition();
 
@@ -130,6 +154,7 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
           tentativas_max: Number(tentativas),
           repeticao,
           janela,
+          ...(instrucoes.trim() ? { instrucoes: instrucoes.trim() } : {}),
           ...(linhas.length > 0 ? { lista: linhas } : {}),
         });
         toast.success(t("Campanha criada com {n} contatos.").replace("{n}", String(r.data.contatos)));
@@ -182,6 +207,30 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
           <Card className="flex flex-col gap-3 p-4">
             <h2 className="text-base font-medium">{t("Nova campanha")}</h2>
             <div className="flex flex-col gap-1.5">
+              <Label htmlFor="campanha-modelo">{t("Começar de um modelo (opcional)")}</Label>
+              <select
+                id="campanha-modelo"
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                defaultValue=""
+                onChange={(e) => {
+                  const m = MODELOS.find((x) => x.id === e.target.value);
+                  if (!m) return;
+                  setMotivo(m.motivo);
+                  setInstrucoes(m.instrucoes);
+                  setRepNaoAtendeu(m.naoAtendeu);
+                  setTentativas(m.tentativas);
+                  if (!nome.trim()) setNome(t(m.rotulo));
+                }}
+              >
+                <option value="">{t("Sem modelo")}</option>
+                {MODELOS.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {t(m.rotulo)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="campanha-nome">{t("Nome")}</Label>
               <Input id="campanha-nome" value={nome} onChange={(e) => setNome(e.target.value)} placeholder={t("Ex.: validar a lista de clínicas de Caxias")} />
             </div>
@@ -199,6 +248,21 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="campanha-instrucoes">{t("Recado da equipe para a IA (opcional)")}</Label>
+              <textarea
+                id="campanha-instrucoes"
+                className="min-h-16 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                value={instrucoes}
+                onChange={(e) => setInstrucoes(e.target.value)}
+                placeholder={t("O que a IA pode oferecer e o que não pode dizer.")}
+              />
+              {motivo === "cobrar" && (
+                <p className="text-xs text-muted-foreground">
+                  {t("Cobrança segue o Código de Defesa do Consumidor: a IA só fala com o titular, não ameaça e só oferece o que estiver aqui. Confira as regras com o seu jurídico antes de usar.")}
+                </p>
+              )}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="campanha-funil">{t("Funil")}</Label>

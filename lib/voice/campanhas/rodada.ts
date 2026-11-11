@@ -42,6 +42,8 @@ interface Campanha {
   repeticao: Record<string, number> | null;
   /** Horário da campanha, no formato do horário da empresa. Vazio: o da empresa. */
   janela: unknown;
+  /** O recado da equipe para a IA, em cada ligação da campanha. */
+  instrucoes?: string | null;
 }
 
 interface ContatoDaCampanha {
@@ -65,7 +67,7 @@ export async function rodarCampanhasDeLigacao(admin: Admin, deps: { agora: Date;
   if (deps.organizacoes && deps.organizacoes.length === 0) return r;
   let consulta = admin
     .from("voice_call_campaigns")
-    .select("id, organization_id, motivo, simultaneas, tentativas_max, intervalo_minutos, repeticao, janela")
+    .select("id, organization_id, motivo, simultaneas, tentativas_max, intervalo_minutos, repeticao, janela, instrucoes")
     .eq("situacao", "rodando");
   if (deps.organizacoes) consulta = consulta.in("organization_id", [...deps.organizacoes]);
   const { data, error } = await consulta.order("iniciada_em", { ascending: true }).limit(50);
@@ -170,6 +172,7 @@ async function rodarUmaCampanha(admin: Admin, c: Campanha, agora: Date, r: Resum
         organizationId: c.organization_id,
         leadId: p.lead_id,
         motivo: c.motivo,
+        observacao: c.instrucoes ?? null,
         pedidaPor: { tipo: "campanha", id: c.id },
         agora,
       });

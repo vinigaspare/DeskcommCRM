@@ -32,7 +32,9 @@ export const publicoSchema = z
 
 export const novaCampanhaSchema = z.object({
   nome: z.string().trim().min(1).max(120),
-  motivo: z.enum(["validar_numero", "qualificar", "retomar"]),
+  motivo: z.enum(["validar_numero", "qualificar", "retomar", "cobrar", "pesquisa_nps"]),
+  /** O recado da equipe para a IA em cada ligação: o que pode oferecer, o que não pode dizer. */
+  instrucoes: z.string().trim().max(1000).optional(),
   publico: publicoSchema,
   simultaneas: z.number().int().min(1).max(10).default(1),
   tentativas_max: z.number().int().min(1).max(5).default(3),
@@ -93,6 +95,7 @@ export async function criarCampanha(admin: Admin, p: { orgId: string; userId: st
       intervalo_minutos: p.dados.intervalo_minutos,
       repeticao: p.dados.repeticao ?? { nao_atendeu: p.dados.intervalo_minutos, falhou: p.dados.intervalo_minutos },
       janela: p.dados.janela ?? null,
+      instrucoes: p.dados.instrucoes || null,
       criada_por: p.userId,
     })
     .select("id")

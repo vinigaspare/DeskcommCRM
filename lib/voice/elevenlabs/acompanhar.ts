@@ -226,6 +226,7 @@ export async function acompanharLigacoesDaElevenLabs(
         registroDaIa: registro,
         duracaoMs,
         agora: deps.agora,
+        extras: { notaNps: Number.isInteger(Number(conversa.dados.nota_nps)) && conversa.dados.nota_nps ? Number(conversa.dados.nota_nps) : null },
       },
       {
         // O resumo coletado em português vence o da ElevenLabs, que às vezes vem em inglês.

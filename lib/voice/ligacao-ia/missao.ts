@@ -12,7 +12,7 @@
  */
 import { z } from "zod";
 
-export const MOTIVOS_DA_LIGACAO = ["confirmar_agenda", "retomar", "qualificar", "validar_numero"] as const;
+export const MOTIVOS_DA_LIGACAO = ["confirmar_agenda", "retomar", "qualificar", "validar_numero", "cobrar", "pesquisa_nps"] as const;
 export type MotivoDaLigacao = (typeof MOTIVOS_DA_LIGACAO)[number];
 
 export const ROTULO_DO_MOTIVO: Record<MotivoDaLigacao, string> = {
@@ -20,6 +20,8 @@ export const ROTULO_DO_MOTIVO: Record<MotivoDaLigacao, string> = {
   retomar: "Retomar a conversa",
   qualificar: "Qualificar o contato",
   validar_numero: "Validar o número",
+  cobrar: "Lembrar um pagamento em aberto",
+  pesquisa_nps: "Pesquisa de satisfação (NPS)",
 };
 
 export const MOTIVOS_DE_NAO_LIGAR = [
@@ -75,6 +77,9 @@ export const RESULTADOS_DA_IA = [
   "nao_ligar_mais",
   "numero_confirmado",
   "numero_errado",
+  "acordo_fechado",
+  "sem_acordo",
+  "nps_respondido",
   "outro",
 ] as const;
 export type ResultadoDaIa = (typeof RESULTADOS_DA_IA)[number];
@@ -92,6 +97,9 @@ export const ROTULO_DO_RESULTADO: Record<ResultadoDaLigacao, string> = {
   nao_ligar_mais: "Pediu para não receber ligação",
   numero_confirmado: "Número confirmado",
   numero_errado: "Número errado",
+  acordo_fechado: "Acordo fechado",
+  sem_acordo: "Sem acordo",
+  nps_respondido: "Respondeu a pesquisa",
   outro: "Conversou",
   nao_atendeu: "Não atendeu",
   recusada: "Não ligou",
@@ -132,7 +140,7 @@ export const FERRAMENTA_REGISTRAR_RESULTADO = {
         type: "string",
         enum: [...RESULTADOS_DA_IA],
         description:
-          "confirmou: vai comparecer ao horário marcado. remarcar: quer outro horário. qualificado: respondeu às perguntas e tem interesse. sem_interesse: não quer seguir. pediu_humano: quer falar com uma pessoa da equipe. nao_ligar_mais: pediu para não receber ligação. numero_confirmado: a pessoa confirmou que o número é dela. numero_errado: o número não é da pessoa. outro: nenhum dos anteriores.",
+          "confirmou: vai comparecer ao horário marcado. remarcar: quer outro horário. qualificado: respondeu às perguntas e tem interesse. sem_interesse: não quer seguir. pediu_humano: quer falar com uma pessoa da equipe. nao_ligar_mais: pediu para não receber ligação. acordo_fechado: aceitou uma proposta de pagamento. sem_acordo: não aceitou a proposta de pagamento. nps_respondido: respondeu a nota de 0 a 10. numero_confirmado: a pessoa confirmou que o número é dela. numero_errado: o número não é da pessoa. outro: nenhum dos anteriores.",
       },
       observacao: {
         type: "string",
@@ -159,6 +167,10 @@ const ROTEIRO: Record<MotivoDaLigacao, string> = {
     "Você está ligando para confirmar o horário marcado. Diga o dia e a hora e pergunte se a pessoa vai comparecer. Se ela confirmar, registre \"confirmou\". Se quiser outro horário, pergunte qual período ela prefere, diga que alguém da equipe vai retornar para remarcar e registre \"remarcar\" com a preferência na observação. Não marque nem desmarque nada por conta própria.",
   retomar:
     "Você está ligando para retomar uma conversa que parou. Pergunte se a pessoa ainda tem interesse e se surgiu alguma dúvida. Se ela quiser seguir, ofereça que alguém da equipe retorne e registre \"pediu_humano\". Se não quiser, agradeça e registre \"sem_interesse\".",
+  cobrar:
+    "Você está ligando para lembrar um pagamento em aberto, com educação e sem pressão. Só fale do assunto com o titular: se não for a pessoa, diga que é um assunto pessoal, pergunte o melhor horário para falar com ela e registre \"outro\". Diga o assunto em uma frase e escute. Ofereça só o que está no recado da equipe (parcelas, desconto, datas); nunca prometa nada além disso, nunca ameace e nunca fale em protesto ou negativação. Se a pessoa aceitar uma proposta, repita o valor, as parcelas e a data e registre \"acordo_fechado\" com isso na observação. Se não aceitar, agradeça e registre \"sem_acordo\" com o motivo.",
+  pesquisa_nps:
+    "Você está ligando para ouvir a opinião da pessoa sobre a empresa. Pergunte, numa frase, de zero a dez, quanto ela recomendaria a empresa a um amigo. Depois pergunte o principal motivo da nota e escute sem discutir. Agradeça e registre \"nps_respondido\" com a nota e o motivo na observação. Se ela não quiser responder, agradeça e registre \"outro\".",
   validar_numero:
     "Você está ligando só para confirmar se este número é mesmo da pessoa. Cumprimente pelo nome (\"Opa, Fulano, boa tarde, tudo bem?\"). Se ela confirmar que é ela, agradeça numa frase curta, diga que alguém da equipe entra em contato e registre \"numero_confirmado\". Se disser que não é ela ou que não conhece a pessoa, peça desculpas pelo engano e registre \"numero_errado\". Não ofereça nada nem faça perguntas além disso: a ligação dura poucos segundos.",
   qualificar:
