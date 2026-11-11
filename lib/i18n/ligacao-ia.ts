@@ -176,4 +176,8 @@ export const TEXTOS_LIGACAO_IA = {
   "Nota {nota}": { es: "Nota {nota}" },
   "Lê a conversa que o agente atendeu, depois que ela para, e dá uma nota de 0 a 10 com um ponto forte e um ponto a melhorar. Só roda quando a empresa liga a nota em Acompanhar a IA.": { es: "Lee la conversación que atendió el agente, cuando se detiene, y da una nota de 0 a 10 con un punto fuerte y un punto a mejorar. Solo funciona cuando la empresa activa la nota en Acompañar la IA." },
   "A tela Acompanhar a IA para de mostrar notas novas; o atendimento do agente segue normal.": { es: "La pantalla Acompañar la IA deja de mostrar notas nuevas; la atención del agente sigue normal." },
+  // O NPS no relatório da campanha de pesquisa (6.6, Fase 5).
+  "NPS": { es: "NPS" },
+  "Média {media} em {n} respostas": { es: "Media {media} en {n} respuestas" },
+  "Média {media} em 1 resposta": { es: "Media {media} en 1 respuesta" },
 } as const;

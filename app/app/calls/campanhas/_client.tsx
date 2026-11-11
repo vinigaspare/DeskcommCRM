@@ -45,7 +45,10 @@ interface Campanha {
 
 interface Detalhe {
   campanha: Campanha;
-  relatorio: { notaMedia: number | null; total: number; porSituacao: Record<string, number>; porResultado: Record<string, number> };
+  relatorio: {
+    notaMedia: number | null;
+    nps: { nps: number; media: number; respostas: number } | null;
+    total: number; porSituacao: Record<string, number>; porResultado: Record<string, number> };
   contatos: Array<{
     id: string;
     situacao: string;
@@ -422,10 +425,22 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
                   [t("Em ligação"), detalhe.relatorio.porSituacao.em_ligacao ?? 0],
                   [t("Encerrados"), (detalhe.relatorio.porSituacao.concluido ?? 0) + (detalhe.relatorio.porSituacao.esgotado ?? 0) + (detalhe.relatorio.porSituacao.recusado ?? 0)],
                   ...(detalhe.relatorio.notaMedia != null ? [[t("Nota média"), detalhe.relatorio.notaMedia] as const] : []),
-                ].map(([rotulo, n]) => (
+                  ...(detalhe.relatorio.nps
+                    ? [
+                        [
+                          t("NPS"),
+                          detalhe.relatorio.nps.nps,
+                          t(detalhe.relatorio.nps.respostas === 1 ? "Média {media} em 1 resposta" : "Média {media} em {n} respostas")
+                            .replace("{media}", String(detalhe.relatorio.nps.media).replace(".", ","))
+                            .replace("{n}", String(detalhe.relatorio.nps.respostas)),
+                        ] as const,
+                      ]
+                    : []),
+                ].map(([rotulo, n, detalheDoNumero]) => (
                   <div key={String(rotulo)} role="listitem" className="rounded-md border p-3">
                     <p className="text-xs text-muted-foreground">{rotulo}</p>
                     <p className="text-xl font-semibold tabular-nums">{n}</p>
+                    {detalheDoNumero ? <p className="text-xs text-muted-foreground">{detalheDoNumero}</p> : null}
                   </div>
                 ))}
               </div>

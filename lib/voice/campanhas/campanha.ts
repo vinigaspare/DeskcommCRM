@@ -154,21 +154,45 @@ export async function mudarSituacao(admin: Admin, p: { orgId: string; userId: st
 export interface RelatorioDaCampanha {
   /** Média da nota da conversa dada pela IA, nas ligações que tiveram nota. */
   notaMedia: number | null;
+  /** A pesquisa de satisfação: NPS (promotores menos detratores, em pontos), média e quantas responderam. */
+  nps: ResumoDoNps | null;
   total: number;
   porSituacao: Record<string, number>;
   porResultado: Record<string, number>;
+}
+
+export interface ResumoDoNps {
+  nps: number;
+  media: number;
+  respostas: number;
+}
+
+/**
+ * O NPS das notas de 0 a 10: % de promotores (9 e 10) menos % de detratores (0 a
+ * 6), arredondado. Sem resposta, nulo.
+ */
+export function resumoDoNps(notas: readonly number[]): ResumoDoNps | null {
+  const validas = notas.filter((n) => Number.isInteger(n) && n >= 0 && n <= 10);
+  if (validas.length === 0) return null;
+  const promotores = validas.filter((n) => n >= 9).length;
+  const detratores = validas.filter((n) => n <= 6).length;
+  return {
+    nps: Math.round(((promotores - detratores) / validas.length) * 100),
+    media: Math.round((validas.reduce((a, b) => a + b, 0) / validas.length) * 10) / 10,
+    respostas: validas.length,
+  };
 }
 
 /** Contagens da rodada: por situação do contato e por resultado da ligação. */
 export async function relatorioDaCampanha(admin: Admin, orgId: string, id: string): Promise<RelatorioDaCampanha> {
   const { data } = await admin
     .from("voice_call_campaign_contacts")
-    .select("situacao, resultado, ultima_ligacao_id")
+    .select("contact_id, situacao, resultado, ultima_ligacao_id")
     .eq("organization_id", orgId)
     .eq("campanha_id", id)
     .limit(LIMITE_DO_PUBLICO);
-  const r: RelatorioDaCampanha = { notaMedia: null, total: 0, porSituacao: {}, porResultado: {} };
-  const linhas = (data ?? []) as Array<{ situacao: string; resultado: string | null; ultima_ligacao_id: string | null }>;
+  const r: RelatorioDaCampanha = { notaMedia: null, nps: null, total: 0, porSituacao: {}, porResultado: {} };
+  const linhas = (data ?? []) as Array<{ contact_id: string | null; situacao: string; resultado: string | null; ultima_ligacao_id: string | null }>;
   const ids = linhas.map((l) => l.ultima_ligacao_id).filter((x): x is string => Boolean(x));
   if (ids.length > 0) {
     const { data: ligacoes } = await admin.from("voice_calls").select("metadata").eq("organization_id", orgId).in("id", ids);
@@ -176,6 +200,20 @@ export async function relatorioDaCampanha(admin: Admin, orgId: string, id: strin
       .map((l) => l.metadata?.elevenlabs?.avaliacao?.nota)
       .filter((n): n is number => typeof n === "number");
     if (notas.length > 0) r.notaMedia = Math.round((notas.reduce((a, b) => a + b, 0) / notas.length) * 10) / 10;
+
+    // A nota da pesquisa mora no contato (`custom_fields.nps`, gravada na conclusão
+    // da ligação) e só conta a que veio de uma ligação desta campanha.
+    const contatos = [...new Set(linhas.filter((l) => l.resultado === "nps_respondido").map((l) => l.contact_id).filter((x): x is string => Boolean(x)))];
+    if (contatos.length > 0) {
+      const daCampanha = new Set(ids);
+      const { data: cs } = await admin.from("contacts").select("custom_fields").eq("organization_id", orgId).in("id", contatos);
+      const notasNps = ((cs ?? []) as Array<{ custom_fields: { nps?: { nota?: unknown; voice_call_id?: unknown } } | null }>)
+        .map((c) => c.custom_fields?.nps)
+        .filter((n) => typeof n?.voice_call_id === "string" && daCampanha.has(n.voice_call_id))
+        .map((n) => n?.nota)
+        .filter((n): n is number => typeof n === "number");
+      r.nps = resumoDoNps(notasNps);
+    }
   }
   for (const l of linhas) {
     r.total += 1;
