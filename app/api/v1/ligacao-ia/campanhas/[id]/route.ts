@@ -41,7 +41,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
     relatorioDaCampanha(admin, orgId, id.data),
     admin
       .from("voice_call_campaign_contacts")
-      .select("id, lead_id, contact_id, situacao, tentativas, resultado, motivo_da_recusa, ultima_ligacao_id, atualizada_em, contacts(display_name), crm_leads(title)")
+      .select("id, lead_id, contact_id, situacao, tentativas, resultado, motivo_da_recusa, ultima_ligacao_id, atualizada_em, contacts(name, display_name, phone_number), crm_leads(title)")
       .eq("organization_id", orgId)
       .eq("campanha_id", id.data)
       .order("atualizada_em", { ascending: false })

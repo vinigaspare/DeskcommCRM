@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import { nomeDoContato, rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { lerListaColada } from "@/lib/voice/campanhas/lista-colada";
 import { ROTULO_DO_MOTIVO, ROTULO_DO_RESULTADO, type MotivoDaLigacao, type ResultadoDaLigacao } from "@/lib/voice/ligacao-ia/missao";
 
@@ -51,7 +52,7 @@ interface Detalhe {
     tentativas: number;
     resultado: string | null;
     ultima_ligacao_id: string | null;
-    contacts: { display_name: string | null } | null;
+    contacts: { name: string | null; display_name: string | null; phone_number: string | null } | null;
     crm_leads: { title: string | null } | null;
   }>;
 }
@@ -453,7 +454,7 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
                   <tbody>
                     {detalhe.contatos.map((c) => (
                       <tr key={c.id} className="border-t">
-                        <td className="py-2 pr-3">{c.contacts?.display_name ?? c.crm_leads?.title ?? "—"}</td>
+                        <td className="py-2 pr-3">{nomeDoContato(c.contacts) ?? c.crm_leads?.title ?? rotuloDoContato(c.contacts, t)}</td>
                         <td className="py-2 pr-3">{t(ROTULO_DA_SITUACAO[c.situacao] ?? c.situacao)}</td>
                         <td className="py-2 pr-3">{t(rotuloDoResultado(c.resultado as ResultadoDaLigacao | null))}</td>
                         <td className="py-2 pr-3 tabular-nums">{c.tentativas}</td>

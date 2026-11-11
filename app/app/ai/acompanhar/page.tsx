@@ -51,6 +51,7 @@ export default async function AcompanharIaPage() {
           orgId: org.orgId,
           desde: new Date(agora.getTime() - DIAS_DO_ACOMPANHAR * 24 * 60 * 60_000),
           limite: 8,
+          t,
         }),
       ]).catch(() => null)
     : null;
@@ -149,7 +150,7 @@ export default async function AcompanharIaPage() {
                 <Linha
                   key={c.conversaId}
                   href={`/app/inbox?id=${c.conversaId}`}
-                  titulo={`${c.contato || t("Contato")} · ${t("Nota {nota}").replace("{nota}", String(c.nota))}`}
+                  titulo={`${c.contato} · ${t("Nota {nota}").replace("{nota}", String(c.nota))}`}
                   quando={quando(c.avaliadaEm)}
                 >
                   {[c.pontoForte, c.pontoFraco ? `${t("A melhorar")}: ${c.pontoFraco}` : null].filter(Boolean).join(" ")}

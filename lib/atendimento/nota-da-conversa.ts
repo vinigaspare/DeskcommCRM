@@ -24,6 +24,7 @@ import { z } from "zod";
 import { llmEdgeConfigFromEnv } from "@/lib/agent-engine/edge/llm/credentials";
 import { runModelCall, tool, type ModelMessage } from "@/lib/agent-engine/edge/llm/run-model-call";
 import { getSkillsPool } from "@/lib/ai/skills/db";
+import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { STATUS_OPERANTE, ehOperante } from "@/lib/organizacao/operante";
@@ -264,7 +265,7 @@ export interface ConversaComNota {
 /** As notas dos últimos `dias`, para a tela Acompanhar a IA. */
 export async function notasRecentes(
   admin: Admin,
-  p: { orgId: string; desde: Date; limite: number },
+  p: { orgId: string; desde: Date; limite: number; t?: (texto: string) => string },
 ): Promise<{ media: number | null; total: number; conversas: ConversaComNota[] }> {
   const { data, error } = await admin
     .from("conversations")
@@ -286,7 +287,7 @@ export async function notasRecentes(
     if (!n || n.nota === null) continue;
     conversas.push({
       conversaId: l.id,
-      contato: l.contacts?.display_name || l.contacts?.name || l.contacts?.phone_number || "",
+      contato: rotuloDoContato(l.contacts, p.t),
       nota: n.nota,
       pontoForte: n.ponto_forte,
       pontoFraco: n.ponto_fraco,
