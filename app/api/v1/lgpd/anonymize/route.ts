@@ -37,7 +37,9 @@ import {
   type ClienteDaCascata,
 } from "@/lib/lgpd/cascata";
 import { ok, fail } from "@/lib/api/wrappers";
+import { prepararArquivosDoTitular, type ArquivosDoTitular } from "@/lib/lgpd/redact-cascade";
 import { requireRole } from "@/lib/auth/require-role";
+import { logger } from "@/lib/logger";
 import { lgpdAnonymizeSchema, validateRequest } from "@/lib/schemas";
 import { createClient } from "@/lib/supabase/server";
 
@@ -116,6 +118,27 @@ export async function POST(req: NextRequest): Promise<Response> {
   // O passo 1 continua rodando uma vez só — repetí-lo reescreveria
   // `anonymized_at` e apagaria a data real do exercício do direito, que é o que
   // responde ao prazo legal.
+  // ARQUIVOS DO TITULAR antes do passo transacional, na mesma ordem do pedido
+  // formal (`lib/lgpd/redact-cascade.ts`): foto de perfil, mídia de nota e
+  // anexos dos negócios. O botão deixava os três para trás, e o mesmo titular
+  // tinha dois desfechos conforme a porta. Roda também na retomada (é
+  // idempotente), e falha FECHADA: sem a fila, o passo 1 não roda.
+  let arquivos: ArquivosDoTitular;
+  try {
+    arquivos = await prepararArquivosDoTitular({
+      organizationId: existing.organization_id,
+      contactId: existing.id,
+      requestId: null,
+    });
+  } catch (erro) {
+    logger.error("[lgpd.anonymize] arquivos do titular não removidos", {
+      requestId,
+      organizationId: existing.organization_id,
+      erro: erro instanceof Error ? erro.message : String(erro),
+    });
+    return fail("internal_error", "Não foi possível remover os arquivos do contato. Tente novamente.", 500, { requestId });
+  }
+
   // O passo transacional adquire o mutex antes de conferir a retomada e escrever.
   // A leitura acima só resolveu organização/autorização; não decide idempotência.
   const { data: stepData, error: c1Err } = await supabase.rpc("fn_lgpd_anonymize_contact", {
@@ -186,6 +209,8 @@ export async function POST(req: NextRequest): Promise<Response> {
       redacted_activities: redacao.atividadesRedigidas,
       ...(redacao.falhas.length > 0 ? { failures: redacao.falhas } : {}),
       storage_media_deletion: "deferred_epic_08",
+      avatar_enqueued: arquivos.fotoEnfileirada,
+      lead_attachments_removed: arquivos.anexosApagados,
     },
   });
 
@@ -195,7 +220,12 @@ export async function POST(req: NextRequest): Promise<Response> {
   // `already_anonymized` — e o diálogo mostrava "Contato já estava
   // anonimizado.", exatamente a frase que descreve o DEFEITO que esta rota
   // conserta. Quem chama não tinha como saber que houve trabalho.
-  const desfecho = !retomada ? "anonymized" : houveRedacao(redacao) ? "resumed" : "already_anonymized";
+  const tocouArquivos = arquivos.fotoEnfileirada || arquivos.anexosApagados > 0;
+  const desfecho = !retomada
+    ? "anonymized"
+    : houveRedacao(redacao) || tocouArquivos
+      ? "resumed"
+      : "already_anonymized";
 
   return ok(
     {

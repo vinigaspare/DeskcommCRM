@@ -65,6 +65,7 @@ import type { ContatoDoAparelho } from "@/lib/channels";
 import { contatosDonosDosExtras } from "@/lib/channels/contato-por-telefone";
 import { phoneLookupVariants } from "@/lib/channels/phone-variants";
 import { nomeGravavel } from "@/lib/contacts/nome-da-agenda";
+import { titularApagadoAPedido } from "@/lib/lgpd/marca-de-apagamento";
 import { ORIGEM_AGENDA_DO_CELULAR } from "@/lib/leads/origem-do-contato";
 import { logger } from "@/lib/logger";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -108,8 +109,13 @@ export interface ResumoDaAgenda {
   importados: number;
   /** Já estavam no CRM pelo mesmo telefone — nada foi reescrito nem duplicado. */
   ja_existentes: number;
-  /** Fora da régua (não salvo na agenda, número do operador, grupo, sem WhatsApp ou sem número utilizável) ou repetido na própria agenda. */
+  /** Fora da régua (não salvo na agenda, número do operador, grupo, sem WhatsApp ou sem número utilizável), repetido na própria agenda ou apagado a pedido do titular. */
   ignorados: number;
+  /**
+   * Dos `ignorados`, os números de titular apagado a pedido (LGPD): a marca de
+   * apagamento barra a volta pela agenda. Só aparece quando houve algum.
+   */
+  ignorados_por_apagamento?: number;
   /** Falhas de gravação — cada uma logada, e as demais seguem. */
   erros: number;
   /** Bateu num teto (leitura ou importação) — clicar de novo continua. */
@@ -162,6 +168,11 @@ export interface AgendaDeps {
    * mesmo `Set` decidir tanto o pré-filtro quanto o dedup dentro do lote.
    */
   telefonesExistentes(organizationId: string, variantes: string[]): Promise<Set<string>>;
+  /**
+   * O número é de titular apagado a pedido (`fn_titular_apagado_a_pedido`)?
+   * Lança quando não deu para saber: o contato não nasce na dúvida.
+   */
+  titularApagado(organizationId: string, telefone: string): Promise<boolean>;
   /** O upsert ATÔMICO do webhook (`fn_upsert_wa_contact`). Devolve o id do contato. */
   upsertContato(e: { organizationId: string; telefone: string; chatId: string; notify: string | null }): Promise<string | null>;
   /** `contact.created` para o contato que NASCEU agora — o mesmo evento do import de planilha. */
@@ -353,6 +364,27 @@ export async function sincronizarAgendaDoCelular(
       resumo.ja_existentes += 1;
       continue;
     }
+    // Titular apagado a pedido não volta pela agenda (LGPD): a anonimização
+    // zera o telefone do cadastro, então a pré-leitura acima não o acha e a RPC
+    // criaria uma ficha nova com o número e o nome do aparelho. Na dúvida (erro
+    // na pergunta), a linha conta como erro e não é gravada.
+    let apagado: boolean;
+    try {
+      apagado = await deps.titularApagado(e.organizationId, candidato.telefone);
+    } catch (err) {
+      resumo.erros += 1;
+      logger.warn("contacts.sync-agenda: marca de apagamento não conferida (contato não gravado)", {
+        organization_id: e.organizationId,
+        request_id: e.requestId,
+        detail: err instanceof Error ? err.message.slice(0, 160) : String(err),
+      });
+      continue;
+    }
+    if (apagado) {
+      resumo.ignorados += 1;
+      resumo.ignorados_por_apagamento = (resumo.ignorados_por_apagamento ?? 0) + 1;
+      continue;
+    }
     try {
       const id = await deps.upsertContato({
         organizationId: e.organizationId,
@@ -471,6 +503,7 @@ export function criarDepsDeAgenda(
       }
       return achados;
     },
+    titularApagado: (organizationId, telefone) => titularApagadoAPedido(admin, { organizationId, telefone }),
     upsertContato: async ({ organizationId, telefone, chatId, notify }) => {
       const { data, error } = await admin.rpc("fn_upsert_wa_contact" as never, {
         p_org: organizationId,

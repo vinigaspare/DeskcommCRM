@@ -3,6 +3,7 @@ import { type NextRequest } from "next/server";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
+import { leituraDaConversaPelaOperacao } from "@/lib/contacts/contato-pessoal";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { logger } from "@/lib/logger";
 import { dadosDoCopiloto } from "@/lib/nautilus/copiloto";
@@ -37,6 +38,11 @@ export async function GET(_req: NextRequest, { params }: RouteParams): Promise<R
     .eq("organization_id", org.orgId)
     .maybeSingle();
   if (!conversa) return fail("not_found", t("Conversa não encontrada."), 404, { requestId });
+  // Contato pessoal sai da operação em todos os papéis (spec 21): o mesmo 404
+  // mudo da conversa, também para esta rota irmã.
+  const leitura = await leituraDaConversaPelaOperacao(supabase, { organizationId: org.orgId, conversationId: id });
+  if (leitura === "erro") return fail("internal_error", t("Não foi possível carregar o Copiloto."), 500, { requestId });
+  if (leitura === "pessoal") return fail("not_found", t("Conversa não encontrada."), 404, { requestId });
 
   const { data, error } = await supabase
     .from("lead_checkpoints")
