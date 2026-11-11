@@ -44,13 +44,31 @@ export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
   // Garante que o lead existe e pertence à organização da sessão
   const { data: lead, error: leadErr } = await supabase
     .from("crm_leads")
-    .select("id")
+    .select("id, contact_id")
     .eq("id", leadId)
     .eq("organization_id", org.orgId)
     .maybeSingle();
 
   if (leadErr) return fail("internal_error", t("Erro ao buscar negócio."), 500, { requestId });
   if (!lead) return fail("not_found", t("Negócio não encontrado."), 404, { requestId });
+
+  // Titular anonimizado: o anexo do negócio dele não é assinado. A anonimização
+  // apaga os anexos (botão e pedido formal); o que sobrou de antes dela, ou de
+  // uma anonimização que caiu no meio, não abre por aqui. Na dúvida (leitura com
+  // erro), não assina.
+  const contatoDoNegocio = (lead as { contact_id?: string | null }).contact_id ?? null;
+  if (contatoDoNegocio) {
+    const { data: titular, error: titularErr } = await supabase
+      .from("contacts")
+      .select("is_anonymized")
+      .eq("id", contatoDoNegocio)
+      .eq("organization_id", org.orgId)
+      .maybeSingle();
+    if (titularErr) return fail("internal_error", t("Erro ao buscar negócio."), 500, { requestId });
+    if ((titular as { is_anonymized?: boolean } | null)?.is_anonymized === true) {
+      return fail("not_found", t("Anexo não encontrado."), 404, { requestId });
+    }
+  }
 
   // Busca o anexo na tabela crm_lead_attachments
   const { data: anexo, error: anexoErr } = await supabase
