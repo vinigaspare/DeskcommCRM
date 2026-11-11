@@ -20,3 +20,8 @@ Público: só o contato de teste do Vinicius, marcado com uma etiqueta exclusiva
 
 7. Pausa por resultado: o botão "IA liga" ficou desligado na ficha, com "Numa ligação recente o contato disse que não tem interesse, ou o número estava errado. A IA espera antes de ligar de novo." (havia uma ligação de teste com "sem interesse" no mesmo dia). `07-pausa-por-resultado-na-ficha.jpg`. Para seguir a prova, as ligações de teste com esse resultado tiveram o fim empurrado 31 dias para trás.
 8. Nota da conversa: ligação `ec2570af` (qualificar, 2 min 17 s, 1.023 créditos), resultado "Qualificado", nota 9/10 com ponto forte e ponto a melhorar, aberta direto pelo link `?ligacao=` em Chamadas. `08-chamadas-nota-da-ia.jpg`.
+
+## Fase 1 do plano de paridade (11/11/2026)
+
+9. Campanha criada pela lista colada (só o celular de teste), com horário próprio das 08:00 às 22:00 e repetição padrão (não atendeu: 120 min; falhou: 30). O contato já existente foi reaproveitado, sem duplicar, e ganhou a etiqueta da campanha. A ligação terminou em "Número confirmado", nota 9 e ponto a melhorar preenchido; o relatório da campanha mostra a nota média. `09-campanha-da-lista-colada-com-nota-media.jpg`.
+   A repetição por resultado e o horário da campanha estão provados por teste de unidade; a ligação desta prova foi atendida, então a repetição não passou por ligação real.
