@@ -76,7 +76,7 @@ describe("0670 — contact.phone_added alcança a origem (#2812)", () => {
       begin;
       set local role authenticated;
       select set_config('request.jwt.claims', '{"sub":"${GOV_VIEWER}"}', true) is not null;
-      select 'EMITIU:' || public.emit_event('contact.tag_added', 'contact', '${CONTATO}'::uuid,
+      select 'EMITIU:' || public.emit_event('user.profile_updated', 'contact', '${CONTATO}'::uuid,
         '{}'::jsonb, '{}'::jsonb, '${GOV_ORG}'::uuid);
       rollback;`);
     expect(saida).toContain("EMITIU:");

@@ -357,7 +357,7 @@ describe("0279 — `emit_event` reserva os eventos de caso ao servidor", () => {
     // modo somente leitura) leria exatamente como "a reserva funcionou".
     const [emitido] = sondasDesfeitas(`
       ${comoMembro(AGENTE, true)}
-      select '${MARCA}' || (public.emit_event('ai.case_sonda', 'agent_case', '${CASO}'::uuid,
+      select '${MARCA}' || (public.emit_event('lead.updated', 'agent_case', '${CASO}'::uuid,
         '{}'::jsonb, '{}'::jsonb, '${ORG}'::uuid) is not null);
     `);
     // `'SONDA|' || <boolean>` sai como `true`, e não como o `t` que o psql

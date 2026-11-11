@@ -172,6 +172,8 @@ function fakeAdmin(t: {
           currency: "BRL",
           closed_at: new Date(Date.now() - 60_000).toISOString(),
           contact_id: CONTATO,
+          // O consumidor de regras relê a etapa no negócio antes de enviar.
+          stage_id: "44444444-4444-4444-8444-444444444444",
         },
         contacts: {
           phone_number: "+55 11 98888-0000",

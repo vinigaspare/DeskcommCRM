@@ -48,14 +48,14 @@ describe("suporte temporário vinculado à sessão real",()=>{
  ${denied(`update contacts set organization_id='${b}' where organization_id='${a}' and name='Allowed A'`)}
  `));
  for(const statement of [
- `perform emit_event('test.event','contact','${contact}','{}','{}','${b}')`,
- `perform fn_log_event('${b}','test.event','{}')`,
+ `perform emit_event('contact.updated','contact','${contact}','{}','{}','${b}')`,
+ `perform fn_log_event('${b}','contact.updated','{}')`,
  `perform fn_conversation_assign('${b}','${contact}',null,'manual')`,
  `perform fn_mesclar_contatos('${b}','${contact}',array['${contact}']::uuid[])`,
  ]) it(`RPC readonly recusa antes do efeito: ${statement.split('(')[0]}`,()=>prove(`${start("support_readonly")} ${claims()} set local role authenticated; ${denied(statement)}`));
  it("emissão sem org durante full aponta B; modo atual só reduz",()=>prove(`${start()} ${claims()}
- select emit_event('test.event','contact','${contact}');
- ${assert(`exists(select 1 from event_log where organization_id='${b}' and event_type='test.event')`)}
+ select emit_event('contact.updated','contact','${contact}');
+ ${assert(`exists(select 1 from event_log where organization_id='${b}' and event_type='contact.updated')`)}
  update platform_admins set scope='support_readonly' where user_id='${actor}';
  ${assert(`fn_user_role_in_org('${b}')='viewer' and not fn_support_write_allowed('${b}')`)}
  `));

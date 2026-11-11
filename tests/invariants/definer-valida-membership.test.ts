@@ -122,9 +122,11 @@ describe("0149 — definer confere a organização de quem chamou", () => {
   });
 
   it("CONTROLE POSITIVO: viewer EMITE evento na PRÓPRIA organização", () => {
+    // `user.profile_updated`: o tipo da sessão de quem só lê na lista de
+    // permissão do emit_event (9959); `lead.moved` não é emitido por tela nenhuma.
     const r = callAs(
       GOV_VIEWER,
-      `select public.emit_event('lead.moved', 'lead', null, '{}'::jsonb, '{}'::jsonb, '${GOV_ORG}');`,
+      `select public.emit_event('user.profile_updated', 'user', null, '{}'::jsonb, '{}'::jsonb, '${GOV_ORG}');`,
     );
     expect(r.ok).toBe(true);
   });
