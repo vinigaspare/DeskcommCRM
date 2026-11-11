@@ -31,6 +31,8 @@ import WebSocket from "ws";
 import type { Socket } from "node:net";
 import { pcm16ToUlaw, ulawToPcm16 } from "@/lib/voip/ulaw";
 import { somarUsoDaResposta, usoVazio, type UsoDaSessao } from "./uso-da-sessao";
+import { REGISTRAR_RESULTADO_TOOL_NAME } from "@/lib/voice/ligacao-ia/missao";
+import { INSTRUCAO_AO_FILTRO, INSTRUCAO_SEM_REPETIR_A_SAUDACAO, quemAtendeu, type QuemAtendeu } from "./abertura";
 
 // Fallback só pra quem ainda não configurou nada na aba Voz do agente
 // (config.voice_model) -- normalmente this.ctx.voiceModel já vem preenchido
@@ -140,6 +142,10 @@ const INSTRUCAO_DE_FIM_POR_TEMPO =
 
 /** Quanto a IA espera a pessoa dizer "alô" antes de falar primeiro. */
 const ESPERA_DO_ALO_MS = 3_000;
+/** Fala terminada no começo da ligação e a transcrição não veio: conversa como pessoa. */
+const ESPERA_DA_TRANSCRICAO_MS = 4_000;
+/** Quantas vezes a IA se identifica a quem pede nome e motivo. */
+const MAXIMO_DE_IDENTIFICACOES = 2;
 
 /** Monta um frame AudioSocket (tipo + tamanho BE + payload). */
 function buildFrame(type: number, payload: Buffer): Buffer {
@@ -186,9 +192,24 @@ export class AudioSocketCallBridge {
    */
   private realtimeReady = false;
   private preOpenAudioBuffer: Buffer[] = [];
-  /** A pessoa já falou, ou a IA já começou uma resposta: o "alô" não precisa mais da IA. */
-  private conversaComecou = false;
   private timerDoAlo: NodeJS.Timeout | null = null;
+  /**
+   * Na ligação que a IA fez, a sessão não responde sozinha (`create_response`
+   * desligado): no começo ("ouvindo") a ponte espera a transcrição para saber
+   * se quem atendeu é a pessoa, o filtro de chamadas do celular ou a caixa
+   * postal (`./abertura.ts`); depois ("conversa") pede a resposta a cada fim
+   * de fala, como a sessão faria. Na ligação recebida nada disso vale.
+   */
+  private readonly respondeSozinha: boolean;
+  private abertura: "ouvindo" | "conversa";
+  private iaJaFalou = false;
+  private identificacoes = 0;
+  private timerDaTranscricao: NodeJS.Timeout | null = null;
+  /** `response.create` enviado e ainda sem `response.created`. */
+  private respostaPedida = false;
+  /** Entre `response.created` e `response.done`. */
+  private respostaEmCurso = false;
+  private responderAoTerminar = false;
   /** Encerra a ligação no teto de duração, e o aviso que vem um minuto antes. */
   private timerDoTeto: NodeJS.Timeout | null = null;
   private timerDoAvisoDoTeto: NodeJS.Timeout | null = null;
@@ -238,6 +259,8 @@ export class AudioSocketCallBridge {
     private ctx: AudioSocketCallContext,
   ) {
     this.realtimeModel = ctx.voiceModel ?? REALTIME_MODEL_FALLBACK;
+    this.respondeSozinha = !ctx.missao;
+    this.abertura = ctx.missao ? "ouvindo" : "conversa";
     this.fala = ctx.vozExterna
       ? new FalaElevenLabs(ctx.vozExterna, (ulaw) => this.sendAudioToAsterisk(ulaw), {
           callId: ctx.callId,
@@ -291,7 +314,7 @@ export class AudioSocketCallBridge {
         item: { type: "message", role: "system", content: [{ type: "input_text", text: INSTRUCAO_DE_FIM_POR_TEMPO }] },
       }),
     );
-    this.realtimeWs.send(JSON.stringify({ type: "response.create" }));
+    this.pedirResposta();
   }
 
   /** Roda a cada 20ms — manda NO MÁXIMO um frame por tick, nunca a fila inteira de uma vez. */
@@ -384,7 +407,7 @@ export class AudioSocketCallBridge {
                 // ruído/eco. eagerness "low": espera mais confiança antes de
                 // considerar que a pessoa terminou de falar, custa alguma
                 // latência mas evita a IA emendar resposta em cima de nada.
-                turn_detection: { type: "semantic_vad", eagerness: "low" },
+                turn_detection: { type: "semantic_vad", eagerness: "low", create_response: this.respondeSozinha },
                 // Sem `language`, o Whisper detecta automaticamente a cada
                 // trecho -- e erra de vez em quando (ruído de linha, palavra
                 // ambígua), transcrevendo em outro idioma no meio da
@@ -451,13 +474,7 @@ export class AudioSocketCallBridge {
 
       // Na ligação que a IA fez, quem atende costuma dizer "alô" e a IA
       // responde. Se a pessoa atender calada, a IA cumprimenta sozinha.
-      if (this.ctx.missao?.abrirFalando) {
-        this.timerDoAlo = setTimeout(() => {
-          if (this.conversaComecou || this.realtimeWs.readyState !== WebSocket.OPEN) return;
-          this.conversaComecou = true;
-          this.realtimeWs.send(JSON.stringify({ type: "response.create" }));
-        }, ESPERA_DO_ALO_MS);
-      }
+      this.armarAlo();
     });
 
     this.realtimeWs.on("message", (raw) => {
@@ -470,10 +487,14 @@ export class AudioSocketCallBridge {
       switch (event.type) {
         case "response.created":
           this.isTalkspurtStart = true;
-          this.conversaComecou = true;
+          this.respostaPedida = false;
+          this.respostaEmCurso = true;
+          if (this.abertura === "ouvindo") this.iaJaFalou = true;
           break;
         case "input_audio_buffer.speech_started":
-          this.conversaComecou = true;
+          // Alguém está falando: o "alô" da IA espera a transcrição.
+          if (this.timerDoAlo) clearTimeout(this.timerDoAlo);
+          this.timerDoAlo = null;
           // A pessoa começou a falar: a OpenAI cancela a resposta dela, mas o
           // que já estava na nossa fila seguia tocando por cima da pessoa
           // (ouvido na primeira ligação real, 10/11/2026). Corta aqui.
@@ -493,8 +514,20 @@ export class AudioSocketCallBridge {
         case "response.output_audio_transcript.done":
           this.registrarFalaDaIa(event.transcript ?? "");
           break;
+        case "input_audio_buffer.committed":
+          if (this.respondeSozinha) break;
+          if (this.abertura === "conversa") {
+            this.pedirResposta();
+          } else if (!this.timerDaTranscricao) {
+            this.timerDaTranscricao = setTimeout(() => this.decidirAbertura("pessoa"), ESPERA_DA_TRANSCRICAO_MS);
+          }
+          break;
         case "conversation.item.input_audio_transcription.completed":
           this.ctx.onTranscriptTurn({ speaker: "customer", text: event.transcript });
+          if (this.abertura === "ouvindo") this.decidirAbertura(quemAtendeu(event.transcript ?? ""));
+          break;
+        case "conversation.item.input_audio_transcription.failed":
+          if (this.abertura === "ouvindo") this.decidirAbertura("pessoa");
           break;
         case "response.output_item.added": {
           const item = event.item as { type?: string; call_id?: string; name?: string } | undefined;
@@ -533,15 +566,16 @@ export class AudioSocketCallBridge {
           // O resultado foi registrado sem a despedida na mesma resposta: o
           // modelo precisa de um novo turno para continuar (o output sozinho
           // não dispara resposta). Se ele já pediu para encerrar, nada a fazer.
-          if (this.respostaPendenteDaMissao) {
-            this.respostaPendenteDaMissao = false;
-            if (!this.endCallRequested && this.realtimeWs.readyState === WebSocket.OPEN) {
-              this.realtimeWs.send(JSON.stringify({ type: "response.create" }));
-            }
-          }
+          // O mesmo vale para a fala pedida enquanto esta resposta corria.
+          this.respostaEmCurso = false;
+          const pedirDeNovo = this.respostaPendenteDaMissao || this.responderAoTerminar;
+          this.respostaPendenteDaMissao = false;
+          this.responderAoTerminar = false;
+          if (pedirDeNovo && !this.endCallRequested) this.pedirResposta();
           break;
         }
         case "error":
+          this.respostaPedida = false;
           console.error(`[realtime] call=${this.ctx.callId} erro:`, JSON.stringify(event.error));
           break;
       }
@@ -563,6 +597,80 @@ export class AudioSocketCallBridge {
       console.info(`[realtime] call=${this.ctx.callId} ws fechado, code=${code} reason=${reason}`);
       this.handleEnd("openai ws fechado");
     });
+  }
+
+  /** Pede a próxima fala; com uma em curso, pede quando ela terminar. */
+  private pedirResposta() {
+    if (this.closed || this.realtimeWs.readyState !== WebSocket.OPEN) return;
+    if (this.respostaPedida || this.respostaEmCurso) {
+      this.responderAoTerminar = true;
+      return;
+    }
+    this.respostaPedida = true;
+    this.realtimeWs.send(JSON.stringify({ type: "response.create" }));
+  }
+
+  private mandarInstrucao(texto: string) {
+    if (this.realtimeWs.readyState !== WebSocket.OPEN) return;
+    this.realtimeWs.send(
+      JSON.stringify({
+        type: "conversation.item.create",
+        item: { type: "message", role: "system", content: [{ type: "input_text", text: texto }] },
+      }),
+    );
+  }
+
+  /** Se ninguém falar, a IA cumprimenta depois de `ESPERA_DO_ALO_MS`. */
+  private armarAlo() {
+    if (!this.ctx.missao?.abrirFalando) return;
+    if (this.timerDoAlo) clearTimeout(this.timerDoAlo);
+    this.timerDoAlo = setTimeout(() => {
+      this.timerDoAlo = null;
+      if (this.abertura !== "ouvindo" || this.iaJaFalou) return;
+      this.pedirResposta();
+    }, ESPERA_DO_ALO_MS);
+  }
+
+  /** O começo da ligação que a IA fez: decide pela primeira fala de quem atendeu. */
+  private decidirAbertura(quem: QuemAtendeu) {
+    if (this.abertura !== "ouvindo" || this.closed) return;
+    if (this.timerDaTranscricao) clearTimeout(this.timerDaTranscricao);
+    this.timerDaTranscricao = null;
+    console.info(`[abertura] call=${this.ctx.callId} quem atendeu: ${quem}`);
+    switch (quem) {
+      case "aguarde":
+        return;
+      case "nada":
+        // Ruído sem palavra. Antes de a IA falar, ela ainda cumprimenta; depois,
+        // segue a conversa como se fosse a pessoa (a missão manda perguntar se
+        // ela está ouvindo).
+        if (this.iaJaFalou) this.decidirAbertura("pessoa");
+        else this.armarAlo();
+        return;
+      case "filtro":
+        if (this.identificacoes >= MAXIMO_DE_IDENTIFICACOES) return;
+        this.identificacoes += 1;
+        this.mandarInstrucao(INSTRUCAO_AO_FILTRO);
+        this.pedirResposta();
+        return;
+      case "caixa_postal":
+        // Sem recado: a missão já pedia isso ao modelo, mas ele só decidia
+        // depois de falar por cima da gravação.
+        this.outboundQueue = Buffer.alloc(0);
+        this.fala?.interromper();
+        this.ctx.onFerramentaDaMissao?.(
+          REGISTRAR_RESULTADO_TOOL_NAME,
+          JSON.stringify({ resultado: "outro", observacao: "caixa postal ou gravação" }),
+        );
+        this.abertura = "conversa";
+        this.handleEnd("caixa postal ou gravação");
+        return;
+      case "pessoa":
+        this.abertura = "conversa";
+        if (this.iaJaFalou) this.mandarInstrucao(INSTRUCAO_SEM_REPETIR_A_SAUDACAO);
+        this.pedirResposta();
+        return;
+    }
   }
 
   /** O que a IA disse (em áudio ou, com a ElevenLabs, em texto) vira turno da transcrição. */
@@ -641,7 +749,7 @@ export class AudioSocketCallBridge {
         item: { type: "function_call_output", call_id: callId, output },
       }),
     );
-    this.realtimeWs.send(JSON.stringify({ type: "response.create" }));
+    this.pedirResposta();
   }
 
   private outboundFramesLogged = false;
@@ -658,6 +766,7 @@ export class AudioSocketCallBridge {
   close() {
     if (this.pacerTimer) clearInterval(this.pacerTimer);
     if (this.timerDoAlo) clearTimeout(this.timerDoAlo);
+    if (this.timerDaTranscricao) clearTimeout(this.timerDaTranscricao);
     if (this.timerDoTeto) clearTimeout(this.timerDoTeto);
     if (this.timerDoAvisoDoTeto) clearTimeout(this.timerDoAvisoDoTeto);
     this.fala?.interromper();
