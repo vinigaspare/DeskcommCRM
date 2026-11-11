@@ -51,6 +51,8 @@ export interface ConversaDaElevenLabs {
   motivoDoFim: string | null;
   resumo: string | null;
   dados: Record<string, string | null>;
+  /** Ferramentas que o agente chamou na conversa (`end_call`, `voicemail_detection`...). */
+  ferramentas?: string[];
 }
 
 async function chamar(chave: string, caminho: string, init: RequestInit, f: Fetch): Promise<unknown> {
@@ -183,7 +185,7 @@ export async function pedirLigacao(
 export async function lerConversa(chave: string, conversaId: string, f: Fetch = fetch): Promise<ConversaDaElevenLabs> {
   const d = (await chamar(chave, `/v1/convai/conversations/${encodeURIComponent(conversaId)}`, { method: "GET" }, f)) as {
     status?: string;
-    transcript?: Array<{ role?: string; message?: string | null; time_in_call_secs?: number | null }>;
+    transcript?: Array<{ role?: string; message?: string | null; time_in_call_secs?: number | null; tool_calls?: Array<{ tool_name?: string }> | null }>;
     metadata?: { call_duration_secs?: number; cost?: number; termination_reason?: string };
     analysis?: { transcript_summary?: string; data_collection_results?: Record<string, { value?: unknown }> };
   };
@@ -202,5 +204,6 @@ export async function lerConversa(chave: string, conversaId: string, f: Fetch = 
     motivoDoFim: d.metadata?.termination_reason ?? null,
     resumo: d.analysis?.transcript_summary ?? null,
     dados,
+    ferramentas: (d.transcript ?? []).flatMap((t) => (t.tool_calls ?? []).map((c) => c.tool_name ?? "")).filter(Boolean),
   };
 }

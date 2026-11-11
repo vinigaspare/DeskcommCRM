@@ -24,6 +24,8 @@ import { registrarChamadaDeIa } from "@/lib/ai/usage/registrar-chamada";
 import { concluirLigacaoDaIa } from "@/lib/voice/ligacao-ia/concluir";
 import type { TurnoDaLigacao } from "@/lib/voice/ligacao-ia/resumo";
 
+import { quemAtendeu } from "@/lib/voice/ligacao-ia/abertura";
+
 import { resultadoColetado } from "./agente";
 import { lerConversa, type ConversaDaElevenLabs } from "./cliente";
 import { lerConfigDaElevenLabs } from "./config";
@@ -58,6 +60,18 @@ function elevenlabsDoMetadado(metadata: Record<string, unknown> | null) {
 }
 
 /** Transcrição da ElevenLabs no formato de `voice_calls.transcript`. */
+/**
+ * Caiu na caixa postal ou numa gravação? A ferramenta de caixa postal da
+ * ElevenLabs encerra a ligação; e, sem ela, a fala da gravação ("deixe sua
+ * mensagem após o sinal") entra na transcrição como se fosse a pessoa. Nos dois
+ * casos a ligação conta como não atendida: na campanha, tenta de novo.
+ */
+export function caiuNaCaixaPostal(conversa: ConversaDaElevenLabs): boolean {
+  if ((conversa.ferramentas ?? []).includes("voicemail_detection")) return true;
+  if (/voicemail|answering machine|caixa postal/i.test(conversa.motivoDoFim ?? "")) return true;
+  return conversa.transcript.some((t) => t.role === "user" && quemAtendeu(t.message ?? "") === "caixa_postal");
+}
+
 export function turnosDaConversa(conversa: ConversaDaElevenLabs, inicio: Date): Array<TurnoDaLigacao & { ts: string }> {
   return conversa.transcript
     .filter((t) => (t.message ?? "").trim().length > 0)
@@ -137,9 +151,18 @@ export async function acompanharLigacoesDaElevenLabs(
     }
 
     const turnos = turnosDaConversa(conversa, pedidaEm);
-    const atendeu = turnos.some((t) => t.speaker === "customer");
+    const caixaPostal = caiuNaCaixaPostal(conversa);
+    const atendeu = !caixaPostal && turnos.some((t) => t.speaker === "customer");
     const duracaoMs = conversa.duracaoS !== null ? Math.round(conversa.duracaoS * 1000) : null;
-    const endReason = !terminou ? "timeout" : conversa.status === "failed" ? "failed" : atendeu ? "user_ended" : "no_answer";
+    const endReason = !terminou
+      ? "timeout"
+      : conversa.status === "failed"
+        ? "failed"
+        : caixaPostal
+          ? "voicemail"
+          : atendeu
+            ? "user_ended"
+            : "no_answer";
     const metadata = {
       ...(linha.metadata ?? {}),
       elevenlabs: {
@@ -147,6 +170,7 @@ export async function acompanharLigacoesDaElevenLabs(
         status: conversa.status,
         creditos: conversa.custo,
         motivo_do_fim: conversa.motivoDoFim,
+        ...(caixaPostal ? { caixa_postal: true } : {}),
         ...(atendeu ? { avaliacao: avaliacaoDaConversa(conversa.dados) } : {}),
       },
     };

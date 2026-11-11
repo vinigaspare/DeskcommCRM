@@ -25,7 +25,7 @@ export const LLM_PADRAO = "claude-haiku-5-5";
  * antiga de resultados e a validação de número voltava "confirmou" (prova de
  * 11/11/2026).
  */
-export const CONFIGURACAO_DO_AGENTE_MUDOU_EM = "2026-11-11T20:35:00.000Z";
+export const CONFIGURACAO_DO_AGENTE_MUDOU_EM = "2026-11-11T20:42:00.000Z";
 
 export interface AgenteDeVozParaElevenLabs {
   nome: string;
@@ -95,7 +95,7 @@ export function configuracaoDoAgente(agente: AgenteDeVozParaElevenLabs) {
         },
         ponto_fraco: {
           type: "string",
-          description: "Uma frase em português: o que a IA deveria ter feito melhor nesta ligação.",
+          description: "Uma frase em português: o que a IA deveria ter feito melhor nesta ligação. Sempre aponte uma coisa, mesmo pequena (ritmo, uma frase longa, uma pergunta que faltou); nunca diga que não há.",
         },
         observacao: {
           type: "string",

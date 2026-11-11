@@ -142,6 +142,19 @@ describe("acompanhar as ligações na ElevenLabs", () => {
     ]);
   });
 
+  it("caixa postal conta como não atendida, pela ferramenta ou pela fala da gravação", async () => {
+    for (const extra of [
+      { transcript: [{ role: "agent", message: "Oi!", time_in_call_secs: 1, tool_calls: [{ tool_name: "voicemail_detection" }] }] },
+      { transcript: [{ role: "user", message: "Deixe sua mensagem após o sinal.", time_in_call_secs: 1 }] },
+    ]) {
+      fakes.conclusoes = [];
+      const linhas = [linhaBase()];
+      await acompanharLigacoesDaElevenLabs(bancoFalso(linhas), { agora: AGORA, fetch: (async () => conversa("done", extra)) as never });
+      expect(linhas[0]!.end_reason).toBe("voicemail");
+      expect(fakes.conclusoes).toEqual([{ entrada: expect.objectContaining({ atendeu: false }), resumo: expect.anything() }]);
+    }
+  });
+
   it("ninguém falou: termina como não atendida", async () => {
     const linhas = [linhaBase()];
     await acompanharLigacoesDaElevenLabs(bancoFalso(linhas), {
