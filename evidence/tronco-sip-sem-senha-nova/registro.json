@@ -1,0 +1,239 @@
+{
+  "inicio": "2026-11-11T12:07:49.750Z",
+  "fim": "2026-11-11T12:08:16.449Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "imagem": "921eaa9",
+  "passos": [
+    {
+      "nome": "preparo: a empresa de prova nasce sem tronco SIP",
+      "esperado": null,
+      "medido": null,
+      "ok": true
+    },
+    {
+      "nome": "1: a admin chega ao Trunk SIP pela navegação",
+      "esperado": "/app/settings/voip-trunk pelo link",
+      "medido": {
+        "caminho": "menu > Configurações > Avançado > Trunk SIP",
+        "url": "/app/settings/voip-trunk"
+      },
+      "ok": true
+    },
+    {
+      "nome": "1: salvar o primeiro cadastro responde 200 com a senha no corpo, e o tronco fica desligado",
+      "esperado": [
+        200,
+        true,
+        "false",
+        false
+      ],
+      "medido": [
+        200,
+        true,
+        "false",
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "1: o banco tem a linha com host, porta e password_last4 dos últimos 4 da senha fictícia",
+      "esperado": [
+        "sip.exemplo.test",
+        5060,
+        true,
+        true
+      ],
+      "medido": [
+        "sip.exemplo.test",
+        5060,
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "2: depois de recarregar, a tela diz que a senha está configurada (com os últimos 4) e oferece deixar em branco",
+      "esperado": [
+        true,
+        "Deixe em branco para manter a atual",
+        ""
+      ],
+      "medido": [
+        true,
+        "Deixe em branco para manter a atual",
+        ""
+      ],
+      "ok": true
+    },
+    {
+      "nome": "2: salvar sem senha nova responde 200 (antes era 500) e o corpo não leva senha",
+      "esperado": [
+        200,
+        false,
+        null
+      ],
+      "medido": [
+        200,
+        false,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "nome": "2: a tela mostra o sucesso (o bloco do pjsip.conf aparece com o host e a porta novos e diz que a senha não foi alterada)",
+      "esperado": [
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "2: no banco o host e a porta mudaram, e password_last4, password_encrypted, iv e tag ficaram iguais",
+      "esperado": [
+        "sip2.exemplo.test",
+        5070,
+        true,
+        true,
+        true,
+        true,
+        "false",
+        false
+      ],
+      "medido": [
+        "sip2.exemplo.test",
+        5070,
+        true,
+        true,
+        true,
+        true,
+        "false",
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "3 (controle): salvar com senha nova fictícia responde 200 com a senha no corpo",
+      "esperado": [
+        200,
+        true
+      ],
+      "medido": [
+        200,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "3 (controle): password_last4 passa a ser os últimos 4 da senha nova e a cifra muda; host e porta seguem os do passo 2",
+      "esperado": [
+        true,
+        true,
+        true,
+        "sip2.exemplo.test",
+        5070,
+        false
+      ],
+      "medido": [
+        true,
+        true,
+        true,
+        "sip2.exemplo.test",
+        5070,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "3 (controle): ao recarregar, a tela mostra a senha terminando nos 4 novos",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "4: a auditoria tem voip_trunk.created (senha alterada) e dois voip_trunk.updated, com senha_alterada false no passo 2 e true no passo 3",
+      "esperado": [
+        [
+          "voip_trunk.created",
+          true
+        ],
+        [
+          "voip_trunk.updated",
+          false
+        ],
+        [
+          "voip_trunk.updated",
+          true
+        ]
+      ],
+      "medido": [
+        [
+          "voip_trunk.created",
+          true
+        ],
+        [
+          "voip_trunk.updated",
+          false
+        ],
+        [
+          "voip_trunk.updated",
+          true
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "nome": "4: a linha do passo 2 registra o host e a porta novos",
+      "esperado": [
+        "sip2.exemplo.test",
+        5070
+      ],
+      "medido": [
+        "sip2.exemplo.test",
+        5070
+      ],
+      "ok": true
+    },
+    {
+      "nome": "4: nenhuma linha de auditoria guarda a senha fictícia",
+      "esperado": false,
+      "medido": false,
+      "ok": true
+    },
+    {
+      "nome": "tronco de outra empresa: os troncos que já existiam seguem iguais (mesmas empresas, carimbo e últimos 4)",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    }
+  ],
+  "naoProvado": [],
+  "prints": [
+    "1-0-configuracoes-com-a-porta-do-trunk-sip.png",
+    "1-trunk-sip-primeiro-cadastro-salvo.png",
+    "2-trunk-sip-salvo-sem-senha-nova-200.png",
+    "3-trunk-sip-senha-nova-recarregado.png"
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "saidaNoBancoNoComeco": 450,
+  "saidaNoBancoNoFim": 450,
+  "saidaNaJanela": 0,
+  "ligacoesNoComeco": {
+    "voice_calls": 4,
+    "org_voice_calls": 0
+  },
+  "ligacoesNoFim": {
+    "voice_calls": 4,
+    "org_voice_calls": 0
+  },
+  "ligacoesNaJanela": 0,
+  "troncosNoComeco": 1,
+  "troncosNoFim": 1,
+  "troncosDeOutrasEmpresasIguais": true,
+  "restam": 0
+}

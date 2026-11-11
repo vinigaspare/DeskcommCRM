@@ -4473,3 +4473,21 @@ Capturas:
 - `evidence/seguranca-lote3/3c-conversoes-sem-meta-sem-campo-da-pagina.png`
 - `evidence/seguranca-lote3/4a-0-trunk-salvar-sem-senha-nova-erro-500.png`
 - `evidence/seguranca-lote3/4a-trunk-sip-nome-derivado.png`
+
+## Trunk SIP salvo sem senha nova, provado no ar `[P1]` (2026-11-11, fork)
+
+O PR #42 do fork subiu no crm-teste com a imagem `921eaa9`. O defeito tinha aparecido na prova do lote 3 de segurança: salvar um tronco já gravado com a senha em branco, como a tela orienta, respondia 500.
+
+A prova (`evidence/tronco-sip-sem-senha-nova/prova-tronco.mjs`) usou uma empresa temporária e uma conta `@exemplo.test`, apagadas no fim, com host `sip.exemplo.test` e senha fictícia; o tronco ficou desligado o tempo todo. Foram 15 medições, todas ok, sem erro de JS, sem 5xx, sem mensagem de saída (450 antes e depois) e sem ligação nova. O tronco de outra empresa que já existia no crm-teste ficou intacto.
+
+- A admin chega ao Trunk SIP pelo menu, em Configurações › Avançado, e o primeiro cadastro grava a senha cifrada.
+- Recarregada a tela, ela troca host e porta, deixa a senha em branco e salva: 200, o bloco do `pjsip.conf` aparece com o host novo, e no banco a senha cifrada e os últimos 4 ficam iguais.
+- Com uma senha nova, os últimos 4 e a cifra mudam (controle).
+- A auditoria registra `voip_trunk.updated` com `senha_alterada` falso no salvamento sem senha e verdadeiro no com senha nova.
+
+Capturas:
+
+- `evidence/tronco-sip-sem-senha-nova/1-0-configuracoes-com-a-porta-do-trunk-sip.png`
+- `evidence/tronco-sip-sem-senha-nova/1-trunk-sip-primeiro-cadastro-salvo.png`
+- `evidence/tronco-sip-sem-senha-nova/2-trunk-sip-salvo-sem-senha-nova-200.png`
+- `evidence/tronco-sip-sem-senha-nova/3-trunk-sip-senha-nova-recarregado.png`
