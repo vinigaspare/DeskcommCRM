@@ -334,7 +334,9 @@ export async function DELETE(
   if (await mfaEmDivida()) return fail("mfa_required", "Confirme a verificação em duas etapas.", 403, { requestId });
 
   const supabase = await createClient();
-  const { data: session } = await supabase
+  // A credencial cifrada da Meta não é legível pela sessão (grant de coluna, 9958):
+  // a linha é lida pela chave de serviço, com a empresa resolvida da sessão.
+  const { data: session } = await createAdminClient()
     .from("channel_sessions")
     .select(
       "id, provider, waha_session_name, display_name, phone_number, meta_phone_number_id, meta_token_encrypted",
