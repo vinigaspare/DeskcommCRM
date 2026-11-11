@@ -1,22 +1,21 @@
 import { loadOnboardingChannel } from "@/lib/channels/onboarding-session";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
-import { loadAuthUser } from "@/lib/auth/server";
-import { orgAtivaDaApi } from "@/lib/auth/require-role";
+import { requireRole } from "@/lib/auth/require-role";
 
 /**
  * Proxy WAHA's QR endpoint so the browser can <img src="..." /> without
  * exposing the API key.
  *
  * WAHA exposes: GET /api/{session}/auth/qr?format=image → image/png bytes.
+ *
+ * Só administrador, como `onboarding/whatsapp/session` e as rotas de canal: o
+ * QR pareia um aparelho no número da empresa.
  */
 export async function GET() {
-  const user = await loadAuthUser();
-  if (!user) return new NextResponse(null, { status: 401 });
-  const ativa = await orgAtivaDaApi(user);
-  if (!ativa.ok) return ativa.response;
-  const activeOrg = ativa.org;
-  if (!activeOrg) return new NextResponse(null, { status: 404 });
+  const authz = await requireRole("admin", { resource: "channel_sessions", allowPlatformAdmin: true });
+  if (!authz.ok) return authz.response;
+  const activeOrg = authz.org;
 
   const baseUrl = process.env.WAHA_API_BASE_URL;
   const apiKey = process.env.WAHA_API_KEY;
