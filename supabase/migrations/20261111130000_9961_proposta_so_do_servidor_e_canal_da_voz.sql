@@ -9,12 +9,9 @@
 -- fica só com a leitura. A aplicação também confere o texto que a tela mostrou
 -- (`lib/ai/apply-proposal.ts`).
 alter table public.flywheel_distiller_proposals enable row level security;
-drop policy if exists tenant_isolation_flywheel_distiller_proposals_all
-  on public.flywheel_distiller_proposals;
-drop policy if exists flywheel_distiller_proposals_select_membro
-  on public.flywheel_distiller_proposals;
-create policy flywheel_distiller_proposals_select_membro
-  on public.flywheel_distiller_proposals
+drop policy if exists tenant_isolation_flywheel_distiller_proposals_all on public.flywheel_distiller_proposals;
+drop policy if exists flywheel_distiller_proposals_select_membro on public.flywheel_distiller_proposals;
+create policy flywheel_distiller_proposals_select_membro on public.flywheel_distiller_proposals
   for select to authenticated
   using (organization_id in (select * from public.fn_user_org_ids()));
 revoke all on table public.flywheel_distiller_proposals from anon;

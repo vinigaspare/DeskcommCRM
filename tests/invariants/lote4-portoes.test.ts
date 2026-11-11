@@ -151,11 +151,19 @@ describe("propostas do flywheel: a sessão só lê", () => {
     );
   });
 
-  it("a policy genérica por organização não existe mais na tabela", () => {
+  it("a policy genérica por organização não existe mais: a única permissiva é a leitura", () => {
     expect(
       sql(`select string_agg(policyname || ':' || cmd, ',' order by policyname) from pg_policies
-            where schemaname = 'public' and tablename = 'flywheel_distiller_proposals';`),
+            where schemaname = 'public' and tablename = 'flywheel_distiller_proposals'
+              and permissive = 'PERMISSIVE';`),
     ).toBe("flywheel_distiller_proposals_select_membro:SELECT");
+  });
+
+  it("sem escrita pela sessão, a tabela não leva as travas de escrita do suporte", () => {
+    expect(
+      sql(`select count(*) from pg_policies where schemaname = 'public'
+            and tablename = 'flywheel_distiller_proposals' and policyname like 'support_write%';`),
+    ).toBe("0");
   });
 });
 
