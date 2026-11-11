@@ -73,7 +73,10 @@ export class FalaElevenLabs {
   private pendente = "";
   private fila: Promise<void> = Promise.resolve();
   private pedidosEmCurso = 0;
-  private abortar: AbortController | null = null;
+  /** Um por geração: `interromper()` cancela de uma vez tudo o que está aberto. */
+  private abortar = new AbortController();
+  /** Resolve quando a última frase pedida começa a tocar (ou desiste). */
+  private ultimaComecou: Promise<void> = Promise.resolve();
   /** Caracteres mandados à ElevenLabs: é por eles que ela cobra. */
   caracteres = 0;
 
@@ -108,38 +111,55 @@ export class FalaElevenLabs {
   interromper() {
     this.geracao += 1;
     this.pendente = "";
-    this.abortar?.abort();
-    this.abortar = null;
+    this.abortar.abort();
+    this.abortar = new AbortController();
   }
 
+  private pedir(frase: string, signal: AbortSignal): Promise<Response> {
+    this.caracteres += frase.length;
+    const url =
+      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(this.cfg.voiceId)}/stream` +
+      `?output_format=ulaw_8000`;
+    return (this.opcoes.fetch ?? fetch)(url, {
+      method: "POST",
+      headers: {
+        "xi-api-key": this.cfg.apiKey,
+        "Content-Type": "application/json",
+        Accept: "audio/basic",
+      },
+      body: JSON.stringify({
+        text: frase,
+        model_id: this.cfg.modelo ?? MODELO_ELEVENLABS_PADRAO,
+        language_code: "pt",
+      }),
+      signal,
+    });
+  }
+
+  /**
+   * A frase seguinte é pedida quando a anterior COMEÇA a tocar, não quando
+   * termina. Pedir só depois do fim deixava um buraco de 0,2 a 0,3 s entre
+   * uma frase e outra (medido na gravação da ligação de 11/11/2026). Nunca há
+   * mais de dois pedidos abertos: o plano gratuito da ElevenLabs aceita dois
+   * ao mesmo tempo.
+   */
   private falar(fraseBruta: string) {
     const frase = limparParaFalar(fraseBruta, this.opcoes.ferramentas);
     if (!frase) return;
     const minhaGeracao = this.geracao;
+    const signal = this.abortar.signal;
     this.pedidosEmCurso += 1;
+    let comecou: () => void = () => undefined;
+    const anteriorComecou = this.ultimaComecou;
+    this.ultimaComecou = new Promise<void>((r) => (comecou = r));
+    const pedido = anteriorComecou.then(() => (minhaGeracao === this.geracao ? this.pedir(frase, signal) : null));
+    // A falha é tratada quando a vez dela chega; sem isto o Node a acusa antes.
+    pedido.catch(() => undefined);
     this.fila = this.fila
       .then(async () => {
-        if (minhaGeracao !== this.geracao) return;
-        const controle = new AbortController();
-        this.abortar = controle;
-        this.caracteres += frase.length;
-        const url =
-          `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(this.cfg.voiceId)}/stream` +
-          `?output_format=ulaw_8000`;
-        const resposta = await (this.opcoes.fetch ?? fetch)(url, {
-          method: "POST",
-          headers: {
-            "xi-api-key": this.cfg.apiKey,
-            "Content-Type": "application/json",
-            Accept: "audio/basic",
-          },
-          body: JSON.stringify({
-            text: frase,
-            model_id: this.cfg.modelo ?? MODELO_ELEVENLABS_PADRAO,
-            language_code: "pt",
-          }),
-          signal: controle.signal,
-        });
+        const resposta = await pedido;
+        comecou();
+        if (!resposta || minhaGeracao !== this.geracao) return;
         if (!resposta.ok || !resposta.body) {
           console.error(
             `[elevenlabs] call=${this.opcoes.callId} fala recusada: HTTP ${resposta.status}`,
@@ -167,6 +187,7 @@ export class FalaElevenLabs {
         }
       })
       .finally(() => {
+        comecou();
         this.pedidosEmCurso -= 1;
       });
   }

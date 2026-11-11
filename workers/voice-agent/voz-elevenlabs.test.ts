@@ -60,6 +60,33 @@ describe("FalaElevenLabs", () => {
     expect(fala.ocupada).toBe(false);
   });
 
+  it("a frase seguinte é pedida enquanto a anterior toca, nunca mais de duas abertas", async () => {
+    const pedidos: string[] = [];
+    let soltarPrimeira: () => void = () => undefined;
+    const f = vi.fn(async (_url: string, init: RequestInit) => {
+      const texto = (JSON.parse(init.body as string) as { text: string }).text;
+      pedidos.push(texto);
+      if (texto === "Um.") {
+        // A primeira frase toca devagar: o fluxo só termina quando o teste soltar.
+        const corpo = new ReadableStream<Uint8Array>({
+          start(c) {
+            c.enqueue(new Uint8Array([1]));
+            soltarPrimeira = () => c.close();
+          },
+        });
+        return new Response(corpo, { status: 200 });
+      }
+      return respostaDeAudio([2]);
+    });
+    const fala = new FalaElevenLabs({ apiKey: "k", voiceId: "v" }, () => undefined, { ferramentas: [], callId: "c", fetch: f as never });
+    fala.chegouTexto("Um. Dois. Três. ");
+    for (let i = 0; i < 10; i += 1) await esperar();
+    expect(pedidos).toEqual(["Um.", "Dois."]);
+    soltarPrimeira();
+    for (let i = 0; i < 20 && fala.ocupada; i += 1) await esperar();
+    expect(pedidos).toEqual(["Um.", "Dois.", "Três."]);
+  });
+
   it("interromper descarta o que ainda não tocou", async () => {
     let soltar: () => void = () => undefined;
     const pedidos: string[] = [];

@@ -412,7 +412,11 @@ export class AudioSocketCallBridge {
                 // trecho -- e erra de vez em quando (ruído de linha, palavra
                 // ambígua), transcrevendo em outro idioma no meio da
                 // ligação. Forçar "pt" corta a detecção errada de vez.
-                transcription: { model: "whisper-1", language: "pt" },
+                // whisper-1 inventava frase em trecho curto de telefone ("Alô?"
+                // virou "Então, até o próximo vídeo" na ligação de 11/11/2026);
+                // o gpt-4o-transcribe acertou todas as falas da mesma gravação.
+                // A abertura da ligação da IA decide por esta transcrição.
+                transcription: { model: "gpt-4o-transcribe", language: "pt" },
                 // Na primeira ligação real (10/11/2026) a transcrição trouxe
                 // falas que a pessoa não disse, com cara de eco da própria IA
                 // e ruído de linha. A redução de ruído da OpenAI limpa o áudio
