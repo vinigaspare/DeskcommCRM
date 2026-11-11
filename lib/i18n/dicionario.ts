@@ -47,6 +47,16 @@ import { TEXTOS_DOIS_MCPS } from "./dois-mcps";
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
 
 export const DICIONARIO: Traducoes = {
+  "O endereço da mídia não pôde ser usado: ele aponta para um destino que o servidor não acessa, ou o arquivo passa de 50 MB. Nada foi enviado.": { es: "La dirección del archivo no se pudo usar: apunta a un destino al que el servidor no accede, o el archivo supera los 50 MB. No se envió nada." },
+  "Não conseguimos baixar a mídia do endereço informado. Confira se o link está no ar e tente de novo.": { es: "No pudimos descargar el archivo de la dirección indicada. Verifique que el enlace esté disponible e intente de nuevo." },
+  "A porta do IMAP precisa ser 993 ou 143.": { es: "El puerto IMAP debe ser 993 o 143." },
+  "A porta do SMTP precisa ser 465, 587, 25 ou 2525.": { es: "El puerto SMTP debe ser 465, 587, 25 o 2525." },
+  "O nome do servidor não foi encontrado. Confira o endereço do IMAP e do SMTP.": { es: "No se encontró el nombre del servidor. Revise la dirección del IMAP y del SMTP." },
+  "O servidor de e-mail informado não pode ser usado: ele aponta para a rede interna deste servidor. Use o endereço público do seu provedor de e-mail.": { es: "El servidor de correo indicado no se puede usar: apunta a la red interna de este servidor. Use la dirección pública de su proveedor de correo." },
+  "Este endereço não pode ser usado: ele aponta para a rede interna do servidor, não resolve, ou não usa https em produção. Informe o endereço público da API.": { es: "Esta dirección no se puede usar: apunta a la red interna del servidor, no se resuelve o no usa https en producción. Indique la dirección pública de la API." },
+  "Este endereço é da rede privada do servidor, e esta instalação não libera rede privada para o banco externo. A conexão fica guardada, mas não conecta até quem administra a instalação liberar em Administração › Recursos opcionais.": { es: "Esta dirección pertenece a la red privada del servidor, y esta instalación no habilita la red privada para la base de datos externa. La conexión queda guardada, pero no se conecta hasta que quien administra la instalación la habilite en Administración › Recursos opcionales." },
+  "Banco externo na rede privada do servidor": { es: "Base de datos externa en la red privada del servidor" },
+  "Desligado, nenhuma empresa conecta um banco por endereço da rede privada (10.x, 172.16 a 172.31, 192.168.x), e as conexões que já apontam para lá ficam guardadas, mas não conectam. Ligue só se o banco de uma empresa mora na rede local deste servidor e você confia em quem administra as empresas daqui. A rede interna dos serviços desta instalação e o próprio servidor seguem fora de alcance mesmo ligado.": { es: "Desactivado, ninguna empresa conecta una base de datos por una dirección de la red privada (10.x, 172.16 a 172.31, 192.168.x), y las conexiones que ya apuntan allí quedan guardadas, pero no se conectan. Actívelo solo si la base de datos de una empresa está en la red local de este servidor y usted confía en quien administra las empresas de aquí. La red interna de los servicios de esta instalación y el propio servidor siguen fuera de alcance aunque esté activado." },
   "Com regras nesta lista, o telefone vinculado à conversa escolhe o agente antes da IA. Os demais números usam o fallback público. Intenções, campanhas e o agente anterior não mudam essa escolha.": { es: "Con reglas en esta lista, el teléfono vinculado a la conversación elige el agente antes de la IA. Los demás números usan el agente público de reserva. Las intenciones, campañas y el agente anterior no cambian esta elección." },
   "Telefone com DDI": { es: "Teléfono con código de país" },
   "Agente reservado": { es: "Agente reservado" },
@@ -13635,6 +13645,7 @@ export const DICIONARIO: Traducoes = {
   "Instagram conectado. As mensagens do Direct aparecem em Conversas.": { es: "Instagram conectado. Los mensajes del Direct aparecen en Conversaciones." },
   "Conexão cancelada no Instagram.": { es: "Conexión cancelada en Instagram." },
   "Esta conta do Instagram já está conectada em outra empresa.": { es: "Esta cuenta de Instagram ya está conectada en otra empresa." },
+  "O login do Instagram precisa terminar no mesmo navegador e no mesmo endereço em que começou. Clique em Conectar de novo.": { es: "El inicio de sesión de Instagram debe terminar en el mismo navegador y en la misma dirección en que comenzó. Haz clic en Conectar de nuevo." },
   "Não deu para conectar o Instagram. Tente de novo.": { es: "No se pudo conectar Instagram. Inténtalo de nuevo." },
   "Instagram desconectado.": { es: "Instagram desconectado." },
   "Conectada em": { es: "Conectada el" },
@@ -18921,6 +18932,12 @@ export const DICIONARIO: Traducoes = {
   "pedidos de anonimizar uma empresa inteira aguardam a sua aprovação": { es: "solicitudes de anonimizar una empresa entera esperan su aprobación" },
   "Revisar e aprovar": { es: "Revisar y aprobar" },
   "Quem aprova a anonimização da empresa inteira é o administrador da instalação.": { es: "Quien aprueba la anonimización de toda la empresa es el administrador de la instalación." },
+  "Esta página do Facebook já está ligada a outra empresa nesta instalação. Quem administra a instalação resolve.": { es: "Esta página de Facebook ya está vinculada a otra empresa en esta instalación. Quien administra la instalación lo resuelve." },
+  "Conecte a conta da Meta desta empresa em Configurações › Conversões antes de ligar uma página do Facebook.": { es: "Conecta la cuenta de Meta de esta empresa en Configuración › Conversiones antes de vincular una página de Facebook." },
+  "A conta da Meta conectada nesta empresa não administra esta página do Facebook. Confira o ID da página ou conecte a conta que a administra.": { es: "La cuenta de Meta conectada en esta empresa no administra esta página de Facebook. Revisa el ID de la página o conecta la cuenta que la administra." },
+  "Não consegui confirmar a página com a Meta agora. Tente de novo em instantes.": { es: "No pude confirmar la página con Meta ahora. Inténtalo de nuevo en unos instantes." },
+  "A autorização precisa terminar no mesmo navegador em que começou. Clique em Conectar de novo.": { es: "La autorización debe terminar en el mismo navegador en que comenzó. Haz clic en Conectar de nuevo." },
+  "Esta loja já está ligada a outra empresa nesta instalação. Quem administra a instalação resolve.": { es: "Esta tienda ya está vinculada a otra empresa en esta instalación. Quien administra la instalación lo resuelve." },
 };
 
 /**

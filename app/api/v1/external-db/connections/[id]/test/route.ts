@@ -19,6 +19,7 @@ import { type NextRequest } from "next/server";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
+import { motivoDeAcessoDoHost } from "@/lib/external-db/acesso";
 import { carregarConexao } from "@/lib/external-db/credenciais";
 import { testarConexao } from "@/lib/external-db/drivers";
 import { validarHostDeBanco } from "@/lib/external-db/guardas";
@@ -26,7 +27,7 @@ import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { respostaDeAcesso, seModuloDesligado } from "../../../_falha";
+import { MENSAGEM_DA_REDE_PRIVADA_BLOQUEADA, respostaDeAcesso, seModuloDesligado } from "../../../_falha";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,28 @@ export async function POST(_req: NextRequest, ctx: { params: Promise<{ id: strin
   if (!leitura.ok) return respostaDeAcesso(leitura.motivo, { requestId, idioma: authUser.idioma });
 
   const alvo = await validarHostDeBanco(leitura.conexao.host);
-  if (!alvo.ok) return respostaDeAcesso("host_bloqueado", { requestId, idioma: authUser.idioma });
+  if (!alvo.ok) {
+    const motivo = motivoDeAcessoDoHost(alvo.motivo);
+    // Rede privada bloqueada é estado da INSTALAÇÃO, não erro de digitação: a
+    // conexão guardada continua lá e o cartão dela precisa dizer, sem ninguém
+    // abrir log, por que não conecta. O teste grava isso como o resultado dele.
+    if (motivo === "rede_privada_desligada") {
+      await admin
+        .from("external_db_connections")
+        .update({
+          last_tested_at: new Date().toISOString(),
+          last_test_ok: false,
+          last_test_error: MENSAGEM_DA_REDE_PRIVADA_BLOQUEADA,
+          last_test_aviso: null,
+        })
+        .eq("organization_id", activeOrg.orgId)
+        .eq("id", id);
+    }
+    return respostaDeAcesso(motivo === "dns_falhou" ? "host_bloqueado" : motivo, {
+      requestId,
+      idioma: authUser.idioma,
+    });
+  }
 
   const resultado = await testarConexao(leitura.conexao);
   const agora = new Date().toISOString();

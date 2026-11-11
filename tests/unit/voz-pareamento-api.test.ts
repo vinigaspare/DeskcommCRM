@@ -43,8 +43,11 @@ vi.mock("@/lib/wacalls/client", () => ({
   getWacallsClient: () => mocks,
   wacallsFriendlyError: () => "Falha no serviço de voz.",
 }));
-vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({
+// A leitura vai pelo cliente da sessão; a gravação do id da sessão de voz, pelo
+// cliente de serviço (só o servidor grava a coluna, migration 9956). Os dois
+// são o mesmo banco falso aqui: o que se mede é o que foi gravado.
+function bancoFalso() {
+  return {
     from: () => {
       const query = {
         select: () => query,
@@ -67,8 +70,10 @@ vi.mock("@/lib/supabase/server", () => ({
       };
       return query;
     },
-  }),
-}));
+  };
+}
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => bancoFalso() }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => bancoFalso() }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -257,6 +262,20 @@ describe("o banco pode estar atrasado — o WaCalls é perguntado antes de apaga
     expect((await parear({})).status).toBe(200);
     expect(mocks.deleteSession).toHaveBeenCalledExactlyOnceWith("orfa");
     expect(mocks.createSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("id gravado que aponta para sessão com o nome de OUTRA empresa: não é adotada nem apagada", async () => {
+    const OUTRA = "org_22222222-2222-4222-8222-222222222222";
+    mocks.canal = { id: "canal", wacalls_session_id: "alheia", wacalls_paired_at: null };
+    mocks.listSessions.mockResolvedValue([
+      noWacalls("alheia", { name: OUTRA, jid: "5511900000000:1@s.whatsapp.net", state: "open", paired: true }),
+      noWacalls("alheia-qr", { name: OUTRA }),
+    ]);
+    const res = await parear({});
+    expect(res.status).toBe(200);
+    expect(mocks.deleteSession).not.toHaveBeenCalled();
+    expect(JSON.stringify(mocks.atualizadas)).not.toContain("5511900000000");
+    expect(mocks.createSession).toHaveBeenCalledExactlyOnceWith(NOME);
   });
 
   it("sem conseguir ler o WaCalls, nada é apagado nem criado", async () => {

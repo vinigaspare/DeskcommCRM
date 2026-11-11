@@ -18,10 +18,24 @@ import { moduloLigado } from "@/lib/instalacao/modulos";
 import { carregarConexao, type MotivoSemConexao } from "./credenciais";
 import type { Dialeto } from "./dialeto";
 import { abrirDialeto } from "./drivers";
-import { validarHostDeBanco } from "./guardas";
+import { validarHostDeBanco, type MotivoHostBloqueado } from "./guardas";
 import type { ConexaoExterna } from "./types";
 
-export type MotivoAcesso = MotivoSemConexao | "host_bloqueado" | "dns_falhou" | "modulo_desligado";
+export type MotivoAcesso =
+  | MotivoSemConexao
+  | "host_bloqueado"
+  | "rede_privada_desligada"
+  | "dns_falhou"
+  | "modulo_desligado";
+
+/** A tradução do motivo da guarda para o motivo de acesso, igual em toda rota. */
+export function motivoDeAcessoDoHost(motivo: MotivoHostBloqueado): MotivoAcesso {
+  if (motivo === "dns_falhou" || motivo === "dns_vazio") return "dns_falhou";
+  // A conexão continua gravada; ela só não abre enquanto quem administra a
+  // instalação não liberar a rede privada. A mensagem diz isso.
+  if (motivo === "rede_privada_desligada") return "rede_privada_desligada";
+  return "host_bloqueado";
+}
 
 export type Acesso =
   | { ok: true; conexao: ConexaoExterna; dialeto: Dialeto }
@@ -45,12 +59,7 @@ export async function abrirAcesso(
   // "Bloqueado" e "não resolveu" são coisas diferentes para quem lê: a primeira
   // pede trocar o host, a segunda pode ser DNS indisponível agora. O código da
   // resposta carrega essa diferença.
-  if (!alvo.ok) {
-    return {
-      ok: false,
-      motivo: alvo.motivo === "dns_falhou" || alvo.motivo === "dns_vazio" ? "dns_falhou" : "host_bloqueado",
-    };
-  }
+  if (!alvo.ok) return { ok: false, motivo: motivoDeAcessoDoHost(alvo.motivo) };
 
   return {
     ok: true,

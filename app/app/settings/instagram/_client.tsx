@@ -78,6 +78,8 @@ export function CanalDoInstagramClient() {
     else if (resultado === "cancelado") toast.info(t("Conexão cancelada no Instagram."));
     else if (motivo === "conta_em_outra_empresa") toast.error(t("Esta conta do Instagram já está conectada em outra empresa."));
     else if (motivo === "limite_do_plano") toast.error(t("O plano da empresa não tem vaga para mais um canal."));
+    else if (motivo === "navegador_diferente")
+      toast.error(t("O login do Instagram precisa terminar no mesmo navegador e no mesmo endereço em que começou. Clique em Conectar de novo."));
     else toast.error(t("Não deu para conectar o Instagram. Tente de novo."));
     window.history.replaceState(null, "", window.location.pathname);
   }, [t]);

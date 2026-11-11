@@ -7,11 +7,12 @@
  * dele, para cair no mesmo fio no programa de e-mail do cliente. O remetente é
  * o endereço da caixa, com o nome que a empresa escolheu.
  */
+import { buscarMidiaExterna } from "@/lib/messaging/media/url-de-midia-externa";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { CHANNEL_PROVIDER_EMAIL } from "../capabilities";
 import type { ChannelAdapter } from "../types";
-import { caixaPeloEndereco, transporteSmtp } from "./caixa";
+import { caixaPeloEndereco, motivoDaRecusaDosServidores, transporteSmtp } from "./caixa";
 
 interface EmailDoCliente {
   assunto: string | null;
@@ -74,17 +75,37 @@ export const emailAdapter: ChannelAdapter = {
     if (!destino || !destino.includes("@")) throw new Error("email_sem_destinatario");
     const caixa = await caixaPeloEndereco(createAdminClient(), envelope.organizationId, envelope.sessionRef);
     if (!caixa) throw new Error("email_caixa_indisponivel");
+    // Mesma régua da leitura, antes de abrir a conexão de envio.
+    const recusa = await motivoDaRecusaDosServidores(caixa.config);
+    if (recusa) throw new Error(`email_servidor_recusado: ${recusa}`);
     const anterior = await ultimoEmailDoCliente(envelope.organizationId, caixa.id, destino);
     await envelope.beforeSend?.();
     const fio = anterior?.messageId ? [...anterior.references, anterior.messageId] : [];
+    // O anexo é baixado AQUI, salto a salto e com teto (`buscarMidiaExterna`),
+    // e vai ao nodemailer como conteúdo pronto. Entregue como `href`, o
+    // nodemailer o buscaria sozinho, seguindo redirecionamento sem guarda
+    // nenhuma, e o que viesse da rede interna sairia por e-mail.
+    const anexo = envelope.media?.url ? await buscarMidiaExterna(envelope.media.url) : null;
     const info = await transporteSmtp(caixa.config, caixa.senha).sendMail({
       from: { name: caixa.config.nome, address: caixa.endereco },
       to: destino,
       subject: assuntoDaResposta(anterior?.assunto ?? null),
+      // Nenhuma parte da mensagem é buscada por URL nem lida do disco pelo
+      // nodemailer: um `href` ou `path` esquecido vira erro, não busca.
+      disableUrlAccess: true,
+      disableFileAccess: true,
       text: envelope.body ?? envelope.media?.caption ?? "",
       ...(anterior?.messageId ? { inReplyTo: anterior.messageId, references: fio } : {}),
-      ...(envelope.media?.url
-        ? { attachments: [{ filename: envelope.media.filename ?? "arquivo", href: envelope.media.url, contentType: envelope.media.mime }] }
+      ...(anexo && envelope.media
+        ? {
+            attachments: [
+              {
+                filename: envelope.media.filename ?? "arquivo",
+                content: anexo.buffer,
+                contentType: envelope.media.mime,
+              },
+            ],
+          }
         : {}),
     });
     return { externalId: `email:${info.messageId}` };

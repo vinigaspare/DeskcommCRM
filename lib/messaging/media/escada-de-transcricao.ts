@@ -74,6 +74,7 @@ import {
   createDefaultRegistry,
   fetchDoProvedor,
 } from "@/lib/agent-engine/edge/llm/providers";
+import { fetchParaDestinoDaOrganizacao } from "@/lib/automation/destinos-internos-autorizados";
 import { env } from "@/lib/env";
 
 import type { TranscriptionProvider } from "@/lib/messaging/media/transcription";
@@ -305,7 +306,9 @@ export async function decidirTranscricao(entrada: {
         headers: cabecalhosDeAtribuicaoOpenRouter(),
         maxAudioBytes: LIMITE_MULTIPART_OPENROUTER_BYTES,
         medirCustoEmUsd: true,
-      }, fetchDoProvedor(endpoint)),
+      // Endereço próprio do ponto foi escolhido pela empresa: régua de destino
+      // de organização antes de o áudio e a chave saírem (decisão 22-d).
+      }, conversa.baseUrl ? fetchParaDestinoDaOrganizacao(fetchDoProvedor(endpoint)) : fetchDoProvedor(endpoint)),
       motivo: MOTIVOS_DA_TRANSCRICAO.openrouterDaConversa,
       // É ESTE anúncio — e não `whisper-1` — que a tela mostra: o provedor é
       // o da conversa, e o modelo é o do serviço de transcrição deles.

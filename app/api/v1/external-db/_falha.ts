@@ -33,6 +33,14 @@ export async function seModuloDesligado(requestId: string): Promise<NextResponse
   return fail("not_found", "Not found.", 404, { requestId });
 }
 
+/**
+ * A frase da rede privada bloqueada. Uma só, porque ela aparece no cadastro, no
+ * teste e na abertura da conexão, e a pessoa precisa ler a mesma saída nos três:
+ * quem resolve é quem administra a instalação, não quem cadastrou.
+ */
+export const MENSAGEM_DA_REDE_PRIVADA_BLOQUEADA =
+  "Este endereço é da rede privada do servidor, e esta instalação não libera rede privada para o banco externo. A conexão fica guardada, mas não conecta até quem administra a instalação liberar em Administração › Recursos opcionais.";
+
 export function respostaDeAcesso(
   motivo: MotivoAcesso,
   { requestId, idioma }: { requestId: string; idioma?: Idioma },
@@ -55,6 +63,13 @@ export function respostaDeAcesso(
       return fail(
         "external_db_destino_bloqueado",
         t("O endereço desta conexão não é um destino permitido pela política de rede."),
+        422,
+        { requestId },
+      );
+    case "rede_privada_desligada":
+      return fail(
+        "external_db_rede_privada_bloqueada",
+        t(MENSAGEM_DA_REDE_PRIVADA_BLOQUEADA),
         422,
         { requestId },
       );

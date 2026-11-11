@@ -39,6 +39,7 @@ import { listarModelosDaAssinaturaOuVazio } from "@/lib/ai/catalogo/modelos-da-a
 import { validarBinding } from "@/lib/ai/pontos/validar-binding";
 import { lerAmbiente } from "@/lib/instalacao/ambiente";
 import { decidirTranscricao } from "@/lib/messaging/media/escada-de-transcricao";
+import { motivoDaRecusaDeDestino } from "@/lib/automation/destinos-internos-autorizados";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -356,6 +357,23 @@ export async function PUT(req: NextRequest): Promise<Response> {
 
   const ponto = PONTO_POR_ID.get(corpo.purpose);
   if (!ponto) return fail("ponto_desconhecido", `"${corpo.purpose}" não é um ponto do sistema`, 404);
+
+  // O endereço próprio é escolha de uma EMPRESA, e quem o chama é o servidor:
+  // mesma régua de destino de organização do provedor personalizado (decisão
+  // 22-d). A chamada também é julgada a cada vez (`providers.ts`), porque um
+  // nome pode passar a apontar para dentro depois de gravado; recusar aqui é
+  // para a tela dizer o motivo na hora, e não no primeiro atendimento.
+  if (corpo.base_url) {
+    const recusa = await motivoDaRecusaDeDestino(corpo.base_url, "organizacao");
+    if (recusa) {
+      return fail(
+        "base_url_recusada",
+        t("Este endereço não pode ser usado: ele aponta para a rede interna do servidor, não resolve, ou não usa https em produção. Informe o endereço público da API."),
+        422,
+        { details: { motivo: recusa } },
+      );
+    }
+  }
 
   const db = await createClient();
 

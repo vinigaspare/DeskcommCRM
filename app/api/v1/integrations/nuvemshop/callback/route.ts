@@ -18,6 +18,8 @@ import { getConfig, SUBSCRIBED_EVENTS, eventToSlug } from "@/lib/nuvemshop/confi
 import { exchangeCodeForToken } from "@/lib/nuvemshop/oauth";
 import { NuvemshopApiClient } from "@/lib/nuvemshop/api-client";
 import { verifyState } from "@/lib/nuvemshop/state";
+import { lojaEmOutraEmpresa } from "@/lib/nuvemshop/loja";
+import { NOME_DO_VINCULO, vinculoConfere } from "@/lib/agenda/google/vinculo";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +45,19 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       metadata: { reason: "invalid_state" },
     });
     return redirectTo(`/app/integrations/nuvemshop?error=invalid_state`);
+  }
+
+  // O navegador que volta é o que saiu: o cookie de vínculo é gravado por
+  // `connectNuvemshop` na sessão de quem iniciou e só casa com o nonce deste
+  // `state`. Antes da queima do nonce, como no Google: queimar primeiro daria a
+  // quem tem um `state` alheio como derrubar a volta legítima.
+  if (!vinculoConfere(req.cookies.get(NOME_DO_VINCULO)?.value, state.nonce, env.INTERNAL_SECRET)) {
+    await audit({
+      action: "nuvemshop.oauth_failed",
+      organizationId: state.orgId,
+      metadata: { reason: "browser_mismatch" },
+    });
+    return redirectTo(`/app/integrations/nuvemshop?error=navegador_diferente`);
   }
 
   if (!code) {
@@ -92,6 +107,20 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 
   const { accessToken, scope, storeId } = tokenRes;
+
+  // Uma loja, uma empresa. Ligada em outra, a conexão daqui é recusada (quem
+  // resolve é o administrador da instalação); desligada lá, a loja é liberada.
+  const lojaAqui = await lojaEmOutraEmpresa(admin, String(storeId), state.orgId);
+  if (lojaAqui !== "livre") {
+    await audit({
+      action: "nuvemshop.oauth_failed",
+      organizationId: state.orgId,
+      metadata: { reason: lojaAqui === "ligada_em_outra" ? "store_in_other_organization" : "store_lookup_failed", store_id: storeId },
+    });
+    return redirectTo(
+      `/app/integrations/nuvemshop?error=${lojaAqui === "ligada_em_outra" ? "loja_em_outra_empresa" : "db_upsert_failed"}`,
+    );
+  }
 
   // Encrypt access token + webhook secret (we keep the client_secret in env, but
   // tenant_integrations.webhook_secret_encrypted is NOT NULL — we store the
@@ -145,12 +174,15 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     ).select("id").single();
 
   if (upsertErr) {
+    // 23505 aqui é o índice único da loja: outra empresa ligou a mesma loja
+    // entre a conferência acima e esta gravação.
+    const emOutra = upsertErr.code === "23505";
     await audit({
       action: "nuvemshop.oauth_failed",
       organizationId: state.orgId,
-      metadata: { reason: "db_upsert_failed", error: upsertErr.message },
+      metadata: { reason: emOutra ? "store_in_other_organization" : "db_upsert_failed", error: upsertErr.message },
     });
-    return redirectTo(`/app/integrations/nuvemshop?error=db_upsert_failed`);
+    return redirectTo(`/app/integrations/nuvemshop?error=${emOutra ? "loja_em_outra_empresa" : "db_upsert_failed"}`);
   }
 
   // Register the 8 webhooks. Best-effort: log failures but don't roll back.

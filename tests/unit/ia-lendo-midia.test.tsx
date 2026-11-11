@@ -68,31 +68,31 @@ const aud = { direction: "inbound" as const, body: "[audio]", sent_at: "t", type
 
 describe("o turno sabe como leu a mídia", () => {
   it("modelo que enxerga, com entrada multimodal: nativa", async () => {
-    const r = await buildNativeMediaPartsComLeitura({ messages: [img], provider: "anthropic", model: "claude-haiku-5-5", multimodalInput: true, admin: admin() as never });
+    const r = await buildNativeMediaPartsComLeitura({ organizationId: "o", messages: [img], provider: "anthropic", model: "claude-haiku-5-5", multimodalInput: true, admin: admin() as never });
     expect(r.leitura).toEqual({ storagePath: "o/c/m.jpg", modo: "nativa" });
     expect(r.parts).toHaveLength(1);
   });
 
   it("modelo que não enxerga: descrição", async () => {
-    const r = await buildNativeMediaPartsComLeitura({ messages: [img], provider: "nova-ia", model: "x", multimodalInput: true, admin: admin() as never });
+    const r = await buildNativeMediaPartsComLeitura({ organizationId: "o", messages: [img], provider: "nova-ia", model: "x", multimodalInput: true, admin: admin() as never });
     expect(r.leitura?.modo).toBe("descricao");
     expect(r.parts).toEqual([]);
   });
 
   it("entrada multimodal desligada: descrição, mesmo em modelo que enxerga", async () => {
-    const r = await buildNativeMediaPartsComLeitura({ messages: [img], provider: "anthropic", model: "claude-haiku-5-5", multimodalInput: false, admin: admin() as never });
+    const r = await buildNativeMediaPartsComLeitura({ organizationId: "o", messages: [img], provider: "anthropic", model: "claude-haiku-5-5", multimodalInput: false, admin: admin() as never });
     expect(r.leitura?.modo).toBe("descricao");
   });
 
   it("arquivo que não desceu: descrição", async () => {
-    const r = await buildNativeMediaPartsComLeitura({ messages: [img], provider: "anthropic", model: "claude-haiku-5-5", multimodalInput: true, admin: admin(false) as never });
+    const r = await buildNativeMediaPartsComLeitura({ organizationId: "o", messages: [img], provider: "anthropic", model: "claude-haiku-5-5", multimodalInput: true, admin: admin(false) as never });
     expect(r.leitura?.modo).toBe("descricao");
   });
 
   it("áudio: transcrição; texto puro: nada a registrar", async () => {
-    const a = await buildNativeMediaPartsComLeitura({ messages: [aud], provider: "anthropic", model: "claude-haiku-5-5", multimodalInput: true, admin: admin() as never });
+    const a = await buildNativeMediaPartsComLeitura({ organizationId: "o", messages: [aud], provider: "anthropic", model: "claude-haiku-5-5", multimodalInput: true, admin: admin() as never });
     expect(a.leitura?.modo).toBe("transcricao");
-    const t = await buildNativeMediaPartsComLeitura({ messages: [{ direction: "inbound", body: "oi", sent_at: "t" }], provider: "anthropic", model: "x", multimodalInput: true, admin: admin() as never });
+    const t = await buildNativeMediaPartsComLeitura({ organizationId: "o", messages: [{ direction: "inbound", body: "oi", sent_at: "t" }], provider: "anthropic", model: "x", multimodalInput: true, admin: admin() as never });
     expect(t.leitura).toBeNull();
   });
 

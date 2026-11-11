@@ -130,8 +130,12 @@ describe("o que cada canal faz com a URL", () => {
   });
 
   it("e o `content-type` da resposta manda sobre a dica do webhook", () => {
+    // A busca mora em `buscarMidiaExterna` (salto a salto, com teto e prazo), que
+    // devolve o `content-type` da resposta final; o adaptador o põe antes da dica.
     const z = readFileSync("lib/channels/adapters/zernio.ts", "utf8");
-    expect(z).toMatch(/res\.headers\.get\("content-type"\)/);
+    expect(z).toMatch(/baixada\.mime \|\| input\.hintMime/);
+    const busca = readFileSync("lib/messaging/media/url-de-midia-externa.ts", "utf8");
+    expect(busca).toMatch(/res\.headers\.get\("content-type"\)/);
   });
 
   it("o canal por QR delega no que já existia — comportamento idêntico", () => {

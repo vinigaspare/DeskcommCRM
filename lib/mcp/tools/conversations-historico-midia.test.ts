@@ -35,7 +35,7 @@ beforeEach(() => {
 
 describe("resolverMidiasDoHistorico", () => {
   it("não toca no storage quando nenhuma mensagem tem mídia", async () => {
-    const r = await resolverMidiasDoHistorico([msg({ id: "a", body: "oi" })]);
+    const r = await resolverMidiasDoHistorico([msg({ id: "a", body: "oi" })], { organizationId: "org" });
     expect(r.size).toBe(0);
     expect(createAdminClient).not.toHaveBeenCalled();
   });
@@ -46,7 +46,7 @@ describe("resolverMidiasDoHistorico", () => {
       msg({ id: "audio", media_storage_path: "org/conv/a.ogg", media_url: "https://gateway.exemplo/a" }),
       msg({ id: "novo", media_url: "https://gateway.exemplo/b" }),
       msg({ id: "texto", body: "oi" }),
-    ]);
+    ], { organizationId: "org" });
     expect(r.get("audio")).toEqual({ status: "ready", signedUrl: "https://s/x?token=1" });
     expect(r.get("novo")).toEqual({ status: "pending", signedUrl: null });
     expect(r.has("texto")).toBe(false);
@@ -60,10 +60,10 @@ describe("resolverMidiasDoHistorico", () => {
     createSignedUrl.mockRejectedValueOnce(new Error("rede"));
     createSignedUrl.mockResolvedValueOnce({ data: { signedUrl: "" }, error: null });
     const r = await resolverMidiasDoHistorico([
-      msg({ id: "a", media_storage_path: "p/a" }),
-      msg({ id: "b", media_storage_path: "p/b" }),
-      msg({ id: "c", media_storage_path: "p/c" }),
-    ]);
+      msg({ id: "a", media_storage_path: "org/a" }),
+      msg({ id: "b", media_storage_path: "org/b" }),
+      msg({ id: "c", media_storage_path: "org/c" }),
+    ], { organizationId: "org" });
     for (const id of ["a", "b", "c"]) expect(r.get(id)).toEqual({ status: "pending", signedUrl: null });
   });
 
@@ -71,16 +71,54 @@ describe("resolverMidiasDoHistorico", () => {
     const r = await resolverMidiasDoHistorico([
       msg({ id: "podada", type: "audio", metadata: { media_status: "expired", media_retention_days: 90 } }),
       msg({ id: "texto", body: "oi", metadata: {} }),
-    ]);
+    ], { organizationId: "org" });
     expect(r.get("podada")).toEqual({ status: "expired", signedUrl: null });
     expect(r.has("texto")).toBe(false);
     expect(createAdminClient).not.toHaveBeenCalled();
   });
 
   it("sem link: guardada vira ready sem assinar nada", async () => {
-    const r = await resolverMidiasDoHistorico([msg({ id: "audio", media_storage_path: "p/a" })], { comLink: false });
+    const r = await resolverMidiasDoHistorico([msg({ id: "audio", media_storage_path: "org/a" })], {
+      organizationId: "org",
+      comLink: false,
+    });
     expect(r.get("audio")).toEqual({ status: "ready", signedUrl: null });
     expect(createSignedUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe("resolverMidiasDoHistorico: só assina o que mora na pasta da empresa", () => {
+  it("caminho de outra empresa sai pending, sem link e sem tocar no storage", async () => {
+    createSignedUrl.mockResolvedValue({ data: { signedUrl: "https://s/z" }, error: null });
+    const r = await resolverMidiasDoHistorico(
+      [
+        msg({ id: "alheia", media_storage_path: "outra-org/conv/a.jpg" }),
+        msg({ id: "escape", media_storage_path: "org/conv/%2e%2e/%2e%2e/outra-org/conv/a.jpg" }),
+      ],
+      { organizationId: "org" },
+    );
+    expect(r.get("alheia")).toEqual({ status: "pending", signedUrl: null });
+    expect(r.get("escape")).toEqual({ status: "pending", signedUrl: null });
+    expect(createSignedUrl).not.toHaveBeenCalled();
+  });
+
+  it("pela ferramenta: o portador do token não recebe link de caminho alheio", async () => {
+    createSignedUrl.mockResolvedValue({ data: { signedUrl: "https://s/w" }, error: null });
+    mockedList.mockResolvedValue({
+      messages: [
+        msg({ id: "alheia", type: "image", media_storage_path: "outra-org/conv/a.jpg" }),
+        msg({ id: "propria", type: "image", media_storage_path: "org/conv/b.jpg" }),
+      ],
+      cursor: null,
+      has_more: false,
+    } as never);
+    const out = (await crmGetConversationHistory.handler({ conversation_id: CONVERSATION_ID, limit: 20 } as never, ctx)) as {
+      messages: Record<string, unknown>[];
+    };
+    expect(out.messages[0]).toMatchObject({ id: "alheia", media_status: "pending", media_signed_url: null });
+    expect(out.messages[1]).toMatchObject({ id: "propria", media_status: "ready", media_signed_url: "https://s/w" });
+    expect(createSignedUrl).toHaveBeenCalledTimes(1);
+    expect(createSignedUrl).toHaveBeenCalledWith("org/conv/b.jpg", VALIDADE_DO_LINK_DE_MIDIA_S);
   });
 });
 
@@ -88,7 +126,7 @@ describe("crm_get_conversation_history", () => {
   it("devolve tipo, tamanho, estado e link da mídia, e mantém os campos de sempre", async () => {
     createSignedUrl.mockResolvedValue({ data: { signedUrl: "https://s/y" }, error: null });
     mockedList.mockResolvedValue({
-      messages: [msg({ id: "m1", type: "audio", media_mime: "audio/ogg", media_size_bytes: 1234, media_storage_path: "p/m1.ogg" }), msg({ id: "m2", body: "oi" })],
+      messages: [msg({ id: "m1", type: "audio", media_mime: "audio/ogg", media_size_bytes: 1234, media_storage_path: "org/conv/m1.ogg" }), msg({ id: "m2", body: "oi" })],
       cursor: null,
       has_more: false,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -105,7 +143,7 @@ describe("crm_get_conversation_history", () => {
     const conversa = { contact_id: "c1" };
     vi.mocked(getConversationHandler).mockResolvedValue(conversa as never);
     mockedList.mockResolvedValue({
-      messages: [msg({ id: "m1", type: "audio", media_mime: "audio/ogg", media_storage_path: "p/m1.ogg" })],
+      messages: [msg({ id: "m1", type: "audio", media_mime: "audio/ogg", media_storage_path: "org/conv/m1.ogg" })],
       cursor: null,
       has_more: false,
     } as never);

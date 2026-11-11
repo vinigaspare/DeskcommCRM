@@ -69,7 +69,7 @@ export async function POST(req: Request): Promise<Response> {
   });
   if (vozDesligada) return vozDesligada;
 
-  const session = await resolveWacallsSession(supabase, activeOrg.orgId);
+  const session = await resolveWacallsSession(supabase, activeOrg.orgId, wacalls);
   if (!session) {
     return fail(
       "wacalls_not_paired",

@@ -153,10 +153,13 @@ function tokenOk(
   } as never);
 }
 
+/** A forma que o cron grava: a foto mora na pasta da própria organização. */
+const CAMINHO_DA_FOTO = `${ORG_ID}/avatars/${CONTATO_ID}.jpg`;
+
 const COM_FOTO: ContatoFake = {
   id: CONTATO_ID,
   organization_id: ORG_ID,
-  avatar_storage_path: "contatos/foto.jpg",
+  avatar_storage_path: CAMINHO_DA_FOTO,
   is_anonymized: false,
 };
 
@@ -181,13 +184,13 @@ describe("GET .../avatar — Bearer dsk_ com contacts:read (#3420, caso A)", () 
     const res = await GET(reqComBearer(), PARAMS);
 
     expect(res.status).toBe(307);
-    expect(res.headers.get("Location")).toBe("https://storage.test/signed/contatos/foto.jpg");
+    expect(res.headers.get("Location")).toBe(`https://storage.test/signed/${CAMINHO_DA_FOTO}`);
     expect(res.headers.get("Cache-Control")).toBe("private, max-age=240");
     // Org do TOKEN no filtro — nunca do path, nunca do cliente.
     expect(FILTROS).toContainEqual(["organization_id", ORG_ID]);
     expect(FILTROS).toContainEqual(["id", CONTATO_ID]);
     expect(ASSINATURAS).toEqual([
-      { bucket: "whatsapp-media", path: "contatos/foto.jpg", ttl: 300 },
+      { bucket: "whatsapp-media", path: CAMINHO_DA_FOTO, ttl: 300 },
     ]);
     // A porta do Bearer NÃO passa pelo caminho da sessão.
     expect(loadAuthUser).not.toHaveBeenCalled();
@@ -278,6 +281,28 @@ describe("GET .../avatar — organização de quem tem o token (#3420, caso E)",
   });
 });
 
+describe("GET .../avatar — o objeto precisa morar na pasta da organização", () => {
+  it("caminho gravado que aponta para a pasta de outra organização: 404 e nada assinado", async () => {
+    tokenOk({ organizationId: ORG_ID, scopes: ["contacts:read"] });
+    CONTATOS = [{ ...COM_FOTO, avatar_storage_path: `${OUTRA_ORG}/avatars/${CONTATO_ID}.jpg` }];
+    const { GET } = await import("./route");
+    const res = await GET(reqComBearer(), PARAMS);
+
+    expect(res.status).toBe(404);
+    expect(ASSINATURAS).toHaveLength(0);
+  });
+
+  it("caminho com escape que a URL normalizaria: 404 e nada assinado", async () => {
+    sessaoOk();
+    CONTATOS = [{ ...COM_FOTO, avatar_storage_path: `${ORG_ID}/avatars/%2e%2e/%2e%2e/${OUTRA_ORG}/avatars/x.jpg` }];
+    const { GET } = await import("./route");
+    const res = await GET(reqSemBearer(), PARAMS);
+
+    expect(res.status).toBe(404);
+    expect(ASSINATURAS).toHaveLength(0);
+  });
+});
+
 describe("GET .../avatar — sessão do navegador (#3420, caso C: regressão zero)", () => {
   it("continua devolvendo o mesmo 307, sem passar por Bearer nenhum", async () => {
     sessaoOk();
@@ -286,7 +311,7 @@ describe("GET .../avatar — sessão do navegador (#3420, caso C: regressão zer
     const res = await GET(reqSemBearer(), PARAMS);
 
     expect(res.status).toBe(307);
-    expect(res.headers.get("Location")).toBe("https://storage.test/signed/contatos/foto.jpg");
+    expect(res.headers.get("Location")).toBe(`https://storage.test/signed/${CAMINHO_DA_FOTO}`);
     expect(res.headers.get("Cache-Control")).toBe("private, max-age=240");
     expect(FILTROS).toContainEqual(["organization_id", ORG_ID]);
     expect(vi.mocked(loadAuthUser)).toHaveBeenCalledTimes(1);

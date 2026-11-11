@@ -10,12 +10,19 @@
  */
 
 import { supportWriteError, authenticatedSessionId } from "@/lib/impersonate/support";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { assinarVinculo, NOME_DO_VINCULO, VALIDADE_DO_VINCULO_S } from "@/lib/agenda/google/vinculo";
+import { env } from "@/lib/env";
+import { cookieSecure } from "@/lib/supabase/cookie-secure";
 import { loadAuthUser, mfaEmDivida, resolveActiveOrg } from "@/lib/auth/server";
 import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
 import { buildAuthorizeUrl } from "@/lib/nuvemshop/oauth";
 import { getConfig } from "@/lib/nuvemshop/config";
-import { issueState } from "@/lib/nuvemshop/state";
+import { issueState, verifyState } from "@/lib/nuvemshop/state";
+
+/** O caminho do retorno: o cookie de vínculo só viaja para ele. */
+const CAMINHO_DO_RETORNO = "/api/v1/integrations/nuvemshop/callback";
 
 export type ConnectResult =
   | { ok: false; error: "auth_required" | "no_active_org" | "forbidden" | "mfa_required" | "not_configured" };
@@ -42,6 +49,17 @@ export async function connectNuvemshop(): Promise<ConnectResult> {
   if (!cfg) return { ok: false, error: "not_configured" };
 
   const state = issueState(activeOrg.orgId, { userId: user.id, authSessionId: await authenticatedSessionId() });
+  const verificado = verifyState(state);
+  if (!verificado) return { ok: false, error: "not_configured" };
+  // O vínculo do navegador: o retorno só aceita o `state` que volta para este
+  // navegador, o mesmo que iniciou com a sessão de quem administra a empresa.
+  (await cookies()).set(NOME_DO_VINCULO, assinarVinculo(verificado.nonce, env.INTERNAL_SECRET), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: cookieSecure(),
+    path: CAMINHO_DO_RETORNO,
+    maxAge: VALIDADE_DO_VINCULO_S,
+  });
   const url = buildAuthorizeUrl({ appId: cfg.appId, state });
   redirect(url);
 }

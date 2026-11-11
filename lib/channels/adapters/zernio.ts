@@ -41,8 +41,7 @@ import { zernioTemplateOps } from "../zernio/templates";
 import { zernioReportConversion } from "../zernio/conversoes";
 import { parametrosDoParceiro } from "../zernio/parametros-do-modelo";
 import type { TemplateContract } from "../meta/template-contract";
-import { assertDestinoResolvidoSeguro } from "@/lib/automation/outbound-ip";
-import { assertSafeOutboundUrl } from "@/lib/automation/outbound-url";
+import { buscarMidiaExterna } from "@/lib/messaging/media/url-de-midia-externa";
 import { zernioMediaFetchInit } from "../zernio/webhook";
 import type {
   ChannelAdapter,
@@ -356,33 +355,44 @@ export const zernioAdapter: ChannelAdapter = {
     // já usa em `lib/automation/actions/call-webhook.ts`: o textual recusa de
     // graça o que dá (esquema, http em produção, literal IPv6, faixa privada)
     // e o outro paga o DNS e julga o IP resolvido, fechando o rebinding.
-    assertSafeOutboundUrl(input.url);
-    const destino = new URL(input.url);
-    await assertDestinoResolvidoSeguro(destino.hostname);
-
-    // A guarda acima diz se o destino é interno, não se ele é o provedor. A
-    // chave só vai para a API do próprio provedor (mesma origem e mesmo prefixo
-    // da base); qualquer outro host público é buscado SEM credencial, como faz
-    // o irmão social (`lib/channels/social/adapter.ts`). Buscar sem chave, e não
-    // recusar, porque um anexo servido de um link público continua chegando, e
-    // quem escolheu esse host não ganha nada que já não pudesse baixar sozinho.
+    // A guarda roda em CADA salto (`buscarMidiaExterna`): o redirecionamento é
+    // seguido à mão e o novo endereço é julgado antes do próximo pedido, porque
+    // um host público que responde 302 para a rede interna furaria uma guarda
+    // que só olhou o primeiro. Há teto de bytes e prazo total.
+    //
+    // A guarda diz se o destino é interno, não se ele é o provedor. A chave só
+    // vai para a API do próprio provedor (mesma origem e mesmo prefixo da base),
+    // e isso também é decidido por salto: um redirecionamento para outra origem
+    // segue SEM credencial, como faz o irmão social
+    // (`lib/channels/social/adapter.ts`). Buscar sem chave, e não recusar,
+    // porque um anexo servido de um link público continua chegando, e quem
+    // escolheu esse host não ganha nada que já não pudesse baixar sozinho.
     const base = new URL(creds.baseUrl);
     const prefixoDaApi = base.pathname.endsWith("/") ? base.pathname : `${base.pathname}/`;
-    const daApiDoProvedor = destino.origin === base.origin && destino.pathname.startsWith(prefixoDaApi);
+    const daApiDoProvedor = (destino: URL) =>
+      destino.origin === base.origin && destino.pathname.startsWith(prefixoDaApi);
 
-    const res = await fetch(input.url, daApiDoProvedor ? zernioMediaFetchInit(creds.apiKey) : {});
-    if (!res.ok) {
-      // 400 costuma ser mídia já descartada pela plataforma, e 401 credencial —
-      // desfechos diferentes, e o status no erro é o que distingue os dois para
-      // quem for investigar depois.
-      throw new Error(`zernio_media_failed: ${res.status} ${res.statusText}`.trim());
+    let baixada;
+    try {
+      baixada = await buscarMidiaExterna(input.url, {
+        cabecalhosPara: (destino) =>
+          daApiDoProvedor(destino)
+            ? (zernioMediaFetchInit(creds.apiKey).headers as Record<string, string>)
+            : {},
+      });
+    } catch (erro) {
+      // 400 costuma ser mídia já descartada pela plataforma, e 401 credencial:
+      // o status no erro é o que distingue os dois para quem investigar depois.
+      if (erro instanceof Error && erro.message.startsWith("media_fetch_failed:")) {
+        throw new Error(erro.message.replace("media_fetch_failed:", "zernio_media_failed:"));
+      }
+      throw erro;
     }
 
-    const buffer = Buffer.from(await res.arrayBuffer());
     // O `content-type` da resposta manda sobre a dica do webhook: é o que o
     // arquivo REALMENTE é, e é ele que vai no `contentType` do upload.
-    const mime = res.headers.get("content-type")?.split(";")[0]?.trim() || input.hintMime || "application/octet-stream";
-    return { buffer, mime };
+    const mime = baixada.mime || input.hintMime || "application/octet-stream";
+    return { buffer: baixada.buffer, mime };
   },
 
   /**

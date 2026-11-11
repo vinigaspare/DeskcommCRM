@@ -10,10 +10,16 @@
  *
  * `assertDestinoResolvidoSeguro` bloqueia TODA faixa privada, porque um webhook
  * é cadastrado por `manager` e não deve alcançar a rede interna do compose. Aqui
- * quem cadastra é `admin` — na prática, o dono da VPS — e o caso de uso legítimo
- * inclui um Postgres na mesma rede local. Então:
+ * quem cadastra é `admin` da EMPRESA, e o caso de uso legítimo inclui um
+ * Postgres na mesma rede local do servidor. Numa instalação com várias
+ * empresas, porém, esse admin não é o dono da máquina. Então:
  *
- *   - RFC1918 (10/8, 172.16/12, 192.168/16) é PERMITIDO: LAN é caso real.
+ *   - RFC1918 (10/8, 172.16/12, 192.168/16) é BLOQUEADO por padrão, e quem
+ *     administra a INSTALAÇÃO o libera (`rede-privada.ts`). Liberado, a LAN do
+ *     servidor volta a ser destino, como antes.
+ *   - a rede do próprio Docker da instalação (as faixas das interfaces do
+ *     contêiner, mais a ponte padrão 172.17/16) fica BLOQUEADA SEMPRE: é lá que
+ *     moram os serviços do compose, e nenhum deles é o banco de um cliente.
  *   - link-local/metadata (169.254/16), loopback, CGNAT, multicast, reservadas
  *     e TEST-NET continuam BLOQUEADOS SEMPRE: nenhum deles é um banco de dados
  *     de cliente, e o 169.254.169.254 entrega credencial de instância de nuvem.
@@ -24,13 +30,66 @@
  * destinos. A dívida fica declarada, não escondida.
  */
 import { lookup } from "node:dns/promises";
+import { existsSync } from "node:fs";
 import { isIP, isIPv4, isIPv6 } from "node:net";
+import { networkInterfaces } from "node:os";
+
+import { faixasDeclaradas, listaCobreIp } from "@/lib/automation/destinos-internos-autorizados";
+
+import { redePrivadaLiberadaParaBancoExterno } from "./rede-privada";
 
 export type MotivoHostBloqueado =
   | "host_invalido"
   | "ip_especial"
+  | "rede_privada_desligada"
   | "dns_falhou"
   | "dns_vazio";
+
+/**
+ * O que a guarda precisa saber além do endereço. `redePrivadaLiberada` ausente
+ * = lida de `platform_config` agora (a guarda roda no cadastro e em toda
+ * abertura de conexão, então desligar a chave vale para a próxima leitura).
+ * `propriaRede` ausente = detectada pelas interfaces do contêiner; os testes a
+ * passam para não depender da máquina de quem roda.
+ */
+export interface PoliticaDeRedeDoBanco {
+  redePrivadaLiberada?: boolean;
+  propriaRede?: readonly string[];
+}
+
+/** RFC1918: a rede privada que a chave da instalação libera. */
+const REDE_PRIVADA = faixasDeclaradas(["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]);
+
+/** A ponte padrão do Docker: a rede do host vista de dentro do contêiner. */
+const PONTE_PADRAO_DO_DOCKER = "172.17.0.0/16";
+
+let propriaRedeMemo: readonly string[] | null = null;
+
+/**
+ * As faixas da rede do próprio Docker da instalação: as sub-redes IPv4 das
+ * interfaces do contêiner (a rede do compose, onde moram os serviços vizinhos e
+ * o gateway para o host) e a ponte padrão. Só dentro de um contêiner: fora dele
+ * (desenvolvimento) as interfaces são a LAN de quem desenvolve, e bloqueá-la
+ * trocaria a regra por outra.
+ */
+function propriaRedeDetectada(): readonly string[] {
+  if (propriaRedeMemo) return propriaRedeMemo;
+  const faixas = [PONTE_PADRAO_DO_DOCKER];
+  try {
+    if (existsSync("/.dockerenv")) {
+      for (const lista of Object.values(networkInterfaces())) {
+        for (const iface of lista ?? []) {
+          if (iface.family === "IPv4" && !iface.internal && iface.cidr) faixas.push(iface.cidr);
+        }
+      }
+    }
+  } catch {
+    // Sem como ler as interfaces, vale a ponte padrão; o resto das faixas
+    // especiais continua bloqueado pela tabela.
+  }
+  propriaRedeMemo = faixas;
+  return faixas;
+}
 
 export type ResultadoDeHost = { ok: true; enderecos: string[] } | { ok: false; motivo: MotivoHostBloqueado };
 
@@ -180,6 +239,33 @@ export function ipDeBancoProibido(ip: string): boolean {
   return true; // nem IPv4 nem IPv6
 }
 
+/** O IPv4 por trás de um IPv6 mapeado (`::ffff:a.b.c.d`), ou o próprio IPv4. */
+function ipv4Efetivo(ip: string): string | null {
+  if (isIPv4(ip)) return ip;
+  if (!isIPv6(ip)) return null;
+  const bytes = ipv6ParaBytes(ip);
+  if (!bytes || bytes.length !== 16) return null;
+  const dezZeros = bytes.slice(0, 10).every((b) => b === 0);
+  if (dezZeros && byte(bytes, 10) === 0xff && byte(bytes, 11) === 0xff) {
+    return `${byte(bytes, 12)}.${byte(bytes, 13)}.${byte(bytes, 14)}.${byte(bytes, 15)}`;
+  }
+  return null;
+}
+
+/** Julga um endereço resolvido. `null` = pode ser destino. */
+function julgarEndereco(
+  ip: string,
+  redePrivadaLiberada: boolean,
+  propriaRede: readonly string[],
+): MotivoHostBloqueado | null {
+  if (ipDeBancoProibido(ip)) return "ip_especial";
+  const v4 = ipv4Efetivo(ip);
+  if (v4 === null) return null;
+  if (listaCobreIp(v4, faixasDeclaradas(propriaRede))) return "ip_especial";
+  if (!redePrivadaLiberada && listaCobreIp(v4, REDE_PRIVADA)) return "rede_privada_desligada";
+  return null;
+}
+
 /** Tira colchetes de IPv6 literal e recusa host com espaço, barra ou vazio. */
 function normalizarHost(host: string): string | null {
   const h = host.trim().replace(/^\[/, "").replace(/\]$/, "");
@@ -193,26 +279,50 @@ function normalizarHost(host: string): string | null {
  * recusado se QUALQUER endereço cair em faixa proibida (rebinding devolve um
  * público e um privado; o `pg` pode escolher o privado, então recusa tudo).
  */
-export async function validarHostDeBanco(host: string): Promise<ResultadoDeHost> {
+export async function validarHostDeBanco(
+  host: string,
+  politica: PoliticaDeRedeDoBanco = {},
+): Promise<ResultadoDeHost> {
   const h = normalizarHost(host);
   if (h === null) return { ok: false, motivo: "host_invalido" };
 
+  let enderecos: string[];
   if (isIP(h) !== 0) {
-    if (ipDeBancoProibido(h)) return { ok: false, motivo: "ip_especial" };
-    return { ok: true, enderecos: [h] };
+    enderecos = [h];
+  } else {
+    let resolvidos: Array<{ address: string }>;
+    try {
+      resolvidos = await lookup(h, { all: true });
+    } catch {
+      // Falha fechado: recusar custa um cadastro; falhar aberto custa a rede interna.
+      return { ok: false, motivo: "dns_falhou" };
+    }
+    if (resolvidos.length === 0) return { ok: false, motivo: "dns_vazio" };
+    enderecos = resolvidos.map((e) => e.address);
   }
 
-  let enderecos: Array<{ address: string }>;
-  try {
-    enderecos = await lookup(h, { all: true });
-  } catch {
-    // Falha fechado: recusar custa um cadastro; falhar aberto custa a rede interna.
-    return { ok: false, motivo: "dns_falhou" };
-  }
-  if (enderecos.length === 0) return { ok: false, motivo: "dns_vazio" };
+  const propriaRede = politica.propriaRede ?? propriaRedeDetectada();
+  // A chave só é lida quando algum endereço é da rede privada: um destino
+  // público não paga a ida ao banco.
+  let liberada = politica.redePrivadaLiberada;
+  const veredito = async (ip: string): Promise<MotivoHostBloqueado | null> => {
+    const sem = julgarEndereco(ip, true, propriaRede);
+    if (sem) return sem;
+    const comChave = julgarEndereco(ip, false, propriaRede);
+    if (!comChave) return null;
+    liberada ??= await redePrivadaLiberadaParaBancoExterno();
+    return liberada ? null : comChave;
+  };
 
-  for (const { address } of enderecos) {
-    if (ipDeBancoProibido(address)) return { ok: false, motivo: "ip_especial" };
+  // Recusa se QUALQUER endereço cair fora: o driver pode escolher qualquer um.
+  // Faixa especial vence a rede privada, porque a segunda tem saída pela chave
+  // e a primeira não, e a mensagem precisa dizer a verdade.
+  let motivo: MotivoHostBloqueado | null = null;
+  for (const ip of enderecos) {
+    const m = await veredito(ip);
+    if (m === "ip_especial") return { ok: false, motivo: m };
+    motivo ??= m;
   }
-  return { ok: true, enderecos: enderecos.map((e) => e.address) };
+  if (motivo) return { ok: false, motivo };
+  return { ok: true, enderecos };
 }

@@ -27,6 +27,7 @@ import { loadAuthUser, mfaEmDivida, resolveActiveOrg } from "@/lib/auth/server";
 import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
 import { supportWriteError } from "@/lib/impersonate/support";
 import { FORMA_DO_ID_META } from "@/lib/plataformas-de-anuncio/meta/identidade";
+import { empresaTemAcessoAPagina } from "@/lib/plataformas-de-anuncio/meta/posse-da-pagina";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type ResultadoIdentidadeDaConversao =
@@ -39,7 +40,11 @@ export type ResultadoIdentidadeDaConversao =
         | "forbidden_tenant"
         | "forbidden_role"
         | "mfa_required"
-        | "erro_ao_gravar";
+        | "erro_ao_gravar"
+        | "pagina_em_outra_empresa"
+        | "sem_conexao_da_meta"
+        | "sem_acesso_a_pagina"
+        | "meta_nao_respondeu";
     };
 
 /**
@@ -88,6 +93,22 @@ export async function definirIdentidadeDaConversao(
   const conversions = (settings.conversions ?? {}) as Record<string, unknown>;
   const pageId = entrada.data.page_id || null;
   const wabaId = entrada.data.whatsapp_business_account_id || null;
+
+  // A página nova só entra com prova de posse: a conexão da Meta desta empresa
+  // administra a página, e nenhuma outra empresa a declarou. A que já estava
+  // gravada fica como está; apagar é sempre livre.
+  if (pageId && pageId !== conversions.meta_page_id) {
+    const { data: outras, error: erroOutras } = await admin
+      .from("organizations")
+      .select("id")
+      .neq("id", org.orgId)
+      .eq("settings->conversions->>meta_page_id", pageId)
+      .limit(1);
+    if (erroOutras) return { ok: false, error: "erro_ao_gravar" };
+    if ((outras ?? []).length > 0) return { ok: false, error: "pagina_em_outra_empresa" };
+    const posse = await empresaTemAcessoAPagina(admin, org.orgId, pageId);
+    if (!posse.ok) return { ok: false, error: posse.motivo };
+  }
   const novo = {
     ...settings,
     conversions: {

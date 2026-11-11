@@ -2,16 +2,28 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
 /**
  * POST /api/v1/system/relogio/tick — uma batida do relógio.
  *
- * Auth: sessão admin OU Bearer INTERNAL_SECRET (GitHub Actions / cron externo).
+ * Auth: Bearer INTERNAL_SECRET (GitHub Actions / cron externo) OU sessão do
+ * administrador da INSTALAÇÃO (platform admin com escrita). O tick roda as
+ * tarefas de minuto de todas as empresas da instalação; admin de uma empresa
+ * não é operador da instância, então o papel dele não basta.
+ *
+ * A resposta diz só quais tarefas rodaram e se deram certo. O detalhe de cada
+ * uma (eventos pulados, erros, ids) é da instalação inteira e vai para o log do
+ * servidor, nunca para quem chamou: o workflow do relógio imprime o corpo no
+ * log do Actions.
  */
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import {
+  falhaDaEscritaDePlatformAdmin,
+  requirePlatformAdminEscrita,
+} from "@/lib/auth/requirePlatformAdmin";
 import { loadAuthUser } from "@/lib/auth/server";
-import { requireRole } from "@/lib/auth/require-role";
 import { env } from "@/lib/env";
+import { logger } from "@/lib/logger";
 import { executarTickDoRelogio } from "@/lib/relogio/executar";
 
 export const dynamic = "force-dynamic";
@@ -44,18 +56,17 @@ function bearerValido(req: NextRequest): boolean {
 }
 
 /**
- * Via `requireRole`, e não a comparação manual de antes: ganha o gate de MFA
- * de graça — uma sessão admin `aal1` não deve conseguir disparar manualmente
- * um tick de produção só porque tem o rank. `allowPlatformAdmin` replica o
- * bypass que já existia aqui.
+ * A sessão só dispara o tick se for do administrador da instalação, com escrita
+ * (`scope = full`) e sem dívida de segundo fator: a mesma régua de
+ * `system/update`. Admin de empresa recebe 403 como quem não tem sessão.
  */
-async function sessaoAdmin(requestId: string): Promise<boolean> {
-  const authz = await requireRole("admin", {
-    requestId,
-    resource: "system_relogio_tick",
-    allowPlatformAdmin: true,
-  });
-  return authz.ok;
+async function recusaDaSessao(requestId: string): Promise<Response | null> {
+  try {
+    await requirePlatformAdminEscrita();
+    return null;
+  } catch (err) {
+    return falhaDaEscritaDePlatformAdmin(err, requestId, "Cron secret missing or invalid.");
+  }
 }
 
 export async function POST(req: NextRequest): Promise<Response> {
@@ -64,8 +75,9 @@ export async function POST(req: NextRequest): Promise<Response> {
 
   const requestId = randomUUID();
   const porSegredo = bearerValido(req);
-  if (!porSegredo && !(await sessaoAdmin(requestId))) {
-    return fail("forbidden", "Cron secret missing or invalid.", 403, { requestId });
+  if (!porSegredo) {
+    const recusa = await recusaDaSessao(requestId);
+    if (recusa) return recusa;
   }
 
   try {
@@ -81,10 +93,13 @@ export async function POST(req: NextRequest): Promise<Response> {
         metadata: { tarefas: resultado.tarefas.map((t) => ({ id: t.id, ok: t.ok })) },
       });
     }
-    return ok(resultado, { requestId });
+    return ok(
+      { mexeu: resultado.mexeu, tarefas: resultado.tarefas.map((t) => ({ id: t.id, ok: t.ok })) },
+      { requestId },
+    );
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
-    return fail("internal_error", detail, 500, { requestId });
+    logger.error("[relogio] tick falhou", { error: err instanceof Error ? err.message : String(err) });
+    return fail("internal_error", "A batida do relógio falhou; o motivo está no log do servidor.", 500, { requestId });
   }
 }
 

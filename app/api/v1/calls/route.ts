@@ -14,7 +14,8 @@
  * O endpoint do trunk vem de `voip_trunk_settings` (Configurações > Trunk
  * SIP, migration 0349) — um trunk por organização, cadastrado numa tela em
  * vez de fixo em env. `VOIP_TRUNK_ENDPOINT` continua como fallback pra quem
- * ainda não migrou pra tela (compatibilidade, não fica pra sempre).
+ * ainda não migrou pra tela (compatibilidade, não fica pra sempre); quem
+ * cadastrou o tronco e o desligou não liga pelo global.
  *
  * "mode: human" fica pra quando o atendente quer discar direto (a IA não
  * entra na ponte de áudio) — mesmo endpoint, o worker decide com base nesse
@@ -34,7 +35,8 @@ import { validateRequest } from "@/lib/schemas/_validate";
 import { createClient } from "@/lib/supabase/server";
 import { originateCall } from "@/lib/voip/ariClient";
 import { idsDeContatosPessoais } from "@/app/api/v1/conversations/_handler";
-import { enderecoDoTronco, MENSAGEM_DE_NAO_LIGAR, recusouLigacao } from "@/lib/voice/ligacao-ia/pode-ligar";
+import { MENSAGEM_DE_NAO_LIGAR, recusouLigacao } from "@/lib/voice/ligacao-ia/pode-ligar";
+import { troncoDaOrganizacao } from "@/lib/voip/discagem";
 import { lerMetadadoDaLigacaoIa } from "@/lib/voice/ligacao-ia/missao";
 import { END_REASON_IA_RECUSADA } from "@/lib/voice/ligacao-ia/discar";
 
@@ -224,16 +226,30 @@ export async function POST(req: NextRequest): Promise<Response> {
     }
   }
 
-  // Trunk da organização (Configurações > Trunk SIP) — fallback pro env pra
-  // quem ainda não cadastrou nada na tela.
-  const { data: trunkConfig } = await supabase
+  // Trunk da organização (Configurações > Trunk SIP). O tronco global
+  // (`VOIP_TRUNK_ENDPOINT`) só vale para quem nunca cadastrou o próprio: quem
+  // cadastrou e DESLIGOU decidiu não ligar, e a ligação manual não pode furar
+  // essa decisão pelo tronco do servidor (a fila da IA já recusa nesse caso,
+  // `pode-ligar.ts`).
+  const { data: trunkConfig, error: erroDoTronco } = await supabase
     .from("voip_trunk_settings")
-    .select("endpoint_name, is_active")
+    .select("is_active")
     .eq("organization_id", activeOrg.orgId)
     .maybeSingle();
-  // A tela grava só o nome da seção do pjsip.conf; o ARI precisa de `PJSIP/<nome>`.
-  const trunkEndpoint =
-    trunkConfig && trunkConfig.is_active ? enderecoDoTronco(trunkConfig.endpoint_name) : process.env.VOIP_TRUNK_ENDPOINT;
+  if (erroDoTronco) {
+    return fail("internal_error", "Não consegui ler o trunk SIP desta organização.", 500, { requestId });
+  }
+  if (trunkConfig && !trunkConfig.is_active) {
+    return fail(
+      "trunk_disabled",
+      "O trunk SIP desta organização está desligado. Para fazer ligações, ative-o em Configurações > Trunk SIP.",
+      422,
+      { requestId },
+    );
+  }
+  // O endpoint é sempre o derivado da organização, nunca o valor gravado na
+  // linha: é o nome da seção que a tela manda colar no pjsip.conf.
+  const trunkEndpoint = trunkConfig ? troncoDaOrganizacao(activeOrg.orgId) : process.env.VOIP_TRUNK_ENDPOINT;
   if (!trunkEndpoint) {
     return fail(
       "trunk_not_configured",
