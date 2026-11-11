@@ -15,3 +15,8 @@ Público: só o contato de teste do Vinicius, marcado com uma etiqueta exclusiva
 
 5. Chamadas › Campanhas de ligação: campanha criada pela tela com 1 contato, motivo Validar o número, 5 ao mesmo tempo, 3 tentativas. `05-campanha-criada.jpg`.
 6. Iniciar: a rodada liberou a ligação e a fila discou na mesma passada. A IA respondeu ao "alô" depois do filtro do iPhone, perguntou se o número era dele, ouviu "É sim" e desligou. Na 1ª campanha o resultado veio "confirmou" porque o agente da ElevenLabs tinha a lista antiga de resultados (consertado em `43d38dca6`: o cron reenvia o agente quando a configuração muda). Na 2ª: resultado "Número confirmado", etiqueta "telefone validado" e a data em `custom_fields.telefone_validado`, campanha Concluída. `06-campanha-concluida-numero-confirmado.jpg`.
+
+## Parte 3: o que veio da 3C (11/11/2026)
+
+7. Pausa por resultado: o botão "IA liga" ficou desligado na ficha, com "Numa ligação recente o contato disse que não tem interesse, ou o número estava errado. A IA espera antes de ligar de novo." (havia uma ligação de teste com "sem interesse" no mesmo dia). `07-pausa-por-resultado-na-ficha.jpg`. Para seguir a prova, as ligações de teste com esse resultado tiveram o fim empurrado 31 dias para trás.
+8. Nota da conversa: ligação `ec2570af` (qualificar, 2 min 17 s, 1.023 créditos), resultado "Qualificado", nota 9/10 com ponto forte e ponto a melhorar, aberta direto pelo link `?ligacao=` em Chamadas. `08-chamadas-nota-da-ia.jpg`.
