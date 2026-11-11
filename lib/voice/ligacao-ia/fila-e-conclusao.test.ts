@@ -130,7 +130,7 @@ function contexto(parcial: Partial<ContextoParaLigar["fatos"]> = {}): ContextoPa
       maxPorDia: 1,
       ...parcial,
     },
-    config: { janela: JANELA_PADRAO, max_por_dia: 1, na_recuperacao: false },
+    config: { janela: JANELA_PADRAO, max_por_dia: 1, na_recuperacao: false, pausa_por_resultado: { sem_interesse: 30, numero_errado: 365 } },
     fuso: "America/Sao_Paulo",
     empresa: "Empresa Beta",
     negocio: { id: "negocio-1", title: "Mentoria", status: "open", stage_id: null, owner_user_id: null, contact_id: "contato-1" },

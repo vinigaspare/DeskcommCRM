@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import { lerListaColada } from "@/lib/voice/campanhas/lista-colada";
 import { ROTULO_DO_MOTIVO, ROTULO_DO_RESULTADO, type MotivoDaLigacao, type ResultadoDaLigacao } from "@/lib/voice/ligacao-ia/missao";
 
 export interface FunilParaEscolher {
@@ -82,6 +83,12 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
   const [etiqueta, setEtiqueta] = useState("");
   const [simultaneas, setSimultaneas] = useState("5");
   const [tentativas, setTentativas] = useState("3");
+  const [lista, setLista] = useState("");
+  const [inicio, setInicio] = useState("");
+  const [fim, setFim] = useState("");
+  const [repNaoAtendeu, setRepNaoAtendeu] = useState("120");
+  const [repFalhou, setRepFalhou] = useState("30");
+  const [repRemarcar, setRepRemarcar] = useState("0");
   const [criando, startCriar] = useTransition();
   const [mudando, startMudar] = useTransition();
 
@@ -102,18 +109,32 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
   function criar() {
     startCriar(async () => {
       try {
-        const publico = etiqueta.trim()
-          ? { etiqueta: etiqueta.trim(), ...(funilId ? { pipeline_id: funilId } : {}) }
-          : { pipeline_id: funilId, ...(etapaId ? { stage_id: etapaId } : {}) };
+        const linhas = lerListaColada(lista);
+        const publico =
+          linhas.length > 0
+            ? { pipeline_id: funilId }
+            : etiqueta.trim()
+              ? { etiqueta: etiqueta.trim(), ...(funilId ? { pipeline_id: funilId } : {}) }
+              : { pipeline_id: funilId, ...(etapaId ? { stage_id: etapaId } : {}) };
+        const repeticao: Record<string, number> = {};
+        if (Number(repNaoAtendeu) > 0) repeticao.nao_atendeu = Number(repNaoAtendeu);
+        if (Number(repFalhou) > 0) repeticao.falhou = Number(repFalhou);
+        if (Number(repRemarcar) > 0) repeticao.remarcar = Number(repRemarcar);
+        const janela =
+          inicio && fim ? { dias: [0, 1, 2, 3, 4, 5, 6], inicio, fim, pausas: [] } : null;
         const r = await apiClient.post<{ data: { id: string; contatos: number } }>("/api/v1/ligacao-ia/campanhas", {
           nome: nome.trim(),
           motivo,
           publico,
           simultaneas: Number(simultaneas),
           tentativas_max: Number(tentativas),
+          repeticao,
+          janela,
+          ...(linhas.length > 0 ? { lista: linhas } : {}),
         });
         toast.success(t("Campanha criada com {n} contatos.").replace("{n}", String(r.data.contatos)));
         setNome("");
+        setLista("");
         setEscolhida(r.data.id);
         await queryClient.invalidateQueries({ queryKey: ["campanhas-de-ligacao"] });
       } catch (err) {
@@ -137,7 +158,8 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
     });
   }
 
-  const podeCriar = nome.trim().length > 0 && (Boolean(funilId) || etiqueta.trim().length > 0) && !criando;
+  const podeCriar =
+    nome.trim().length > 0 && (Boolean(funilId) || etiqueta.trim().length > 0) && Boolean(inicio) === Boolean(fim) && !criando;
 
   return (
     <div className="flex h-full min-w-0 flex-col gap-6 p-4 sm:p-6">
@@ -216,6 +238,54 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
               <Label htmlFor="campanha-etiqueta">{t("Ou só quem tem a etiqueta (opcional)")}</Label>
               <Input id="campanha-etiqueta" value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)} />
             </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="campanha-lista">{t("Ou cole a lista da planilha (nome; telefone por linha)")}</Label>
+              <textarea
+                id="campanha-lista"
+                className="min-h-20 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                value={lista}
+                onChange={(e) => setLista(e.target.value)}
+                placeholder={"Renan; (54) 99999-0000"}
+              />
+              {lista.trim() && (
+                <p className="text-xs text-muted-foreground">
+                  {t("{n} contatos na lista. Entram como negócios no funil escolhido.").replace("{n}", String(lerListaColada(lista).length))}
+                </p>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="campanha-inicio">{t("Liga a partir de (opcional)")}</Label>
+                <Input id="campanha-inicio" type="time" value={inicio} onChange={(e) => setInicio(e.target.value)} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="campanha-fim">{t("Até")}</Label>
+                <Input id="campanha-fim" type="time" value={fim} onChange={(e) => setFim(e.target.value)} />
+              </div>
+            </div>
+            <fieldset className="flex flex-col gap-2 rounded-md border p-3">
+              <legend className="px-1 text-xs text-muted-foreground">{t("Tentar de novo em quantos minutos (0 = não tentar)")}</legend>
+              {[
+                ["campanha-rep-nao-atendeu", t("Não atendeu ou caixa postal"), repNaoAtendeu, setRepNaoAtendeu],
+                ["campanha-rep-falhou", t("Falhou ao ligar"), repFalhou, setRepFalhou],
+                ["campanha-rep-remarcar", t("Pediu para ligar depois"), repRemarcar, setRepRemarcar],
+              ].map(([id, rotulo, valor, mudar]) => (
+                <div key={id as string} className="flex items-center justify-between gap-3">
+                  <Label htmlFor={id as string} className="text-sm font-normal">
+                    {rotulo as string}
+                  </Label>
+                  <Input
+                    id={id as string}
+                    type="number"
+                    min={0}
+                    max={10080}
+                    className="w-24"
+                    value={valor as string}
+                    onChange={(e) => (mudar as (v: string) => void)(e.target.value)}
+                  />
+                </div>
+              ))}
+            </fieldset>
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="campanha-simultaneas">{t("Ao mesmo tempo")}</Label>

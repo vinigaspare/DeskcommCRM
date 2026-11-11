@@ -34,6 +34,8 @@ interface FormNaTela {
   pausaFim: string;
   maxPorDia: string;
   naRecuperacao: boolean;
+  pausaSemInteresse: string;
+  pausaNumeroErrado: string;
 }
 
 function paraTela(c: ConfigDaLigacaoIa): FormNaTela {
@@ -47,6 +49,8 @@ function paraTela(c: ConfigDaLigacaoIa): FormNaTela {
     pausaFim: pausa?.fim ?? "14:00",
     maxPorDia: String(c.max_por_dia),
     naRecuperacao: c.na_recuperacao,
+    pausaSemInteresse: String(c.pausa_por_resultado.sem_interesse),
+    pausaNumeroErrado: String(c.pausa_por_resultado.numero_errado),
   };
 }
 
@@ -60,6 +64,7 @@ function paraApi(f: FormNaTela) {
     },
     max_por_dia: Number(f.maxPorDia),
     na_recuperacao: f.naRecuperacao,
+    pausa_por_resultado: { sem_interesse: Number(f.pausaSemInteresse), numero_errado: Number(f.pausaNumeroErrado) },
   };
 }
 
@@ -172,6 +177,33 @@ function Editor({ inicial, podeEditar }: { inicial: ConfigDaLigacaoIa; podeEdita
             disabled={!podeEditar}
             onChange={(e) => mudar({ maxPorDia: e.target.value })}
           />
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="ligacao-pausa-sem-interesse">{t("Dias sem ligar depois de \"não tem interesse\"")}</Label>
+            <Input
+              id="ligacao-pausa-sem-interesse"
+              type="number"
+              min={0}
+              max={365}
+              value={form.pausaSemInteresse}
+              disabled={!podeEditar}
+              onChange={(e) => mudar({ pausaSemInteresse: e.target.value })}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="ligacao-pausa-numero-errado">{t("Dias sem ligar depois de \"número errado\"")}</Label>
+            <Input
+              id="ligacao-pausa-numero-errado"
+              type="number"
+              min={0}
+              max={3650}
+              value={form.pausaNumeroErrado}
+              disabled={!podeEditar}
+              onChange={(e) => mudar({ pausaNumeroErrado: e.target.value })}
+            />
+          </div>
         </div>
 
         <div className="flex items-start justify-between gap-4">

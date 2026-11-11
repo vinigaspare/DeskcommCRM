@@ -49,7 +49,12 @@ describe("horário de ligação da IA (padrão do Ivanio)", () => {
 
 describe("configuração da ligação da IA", () => {
   it("sem nada salvo, vale o padrão aceito em 03/11/2026", () => {
-    expect(configDaLigacaoIa({})).toEqual({ janela: JANELA_PADRAO, max_por_dia: 1, na_recuperacao: false });
+    expect(configDaLigacaoIa({})).toEqual({
+      janela: JANELA_PADRAO,
+      max_por_dia: 1,
+      na_recuperacao: false,
+      pausa_por_resultado: { sem_interesse: 30, numero_errado: 365 },
+    });
   });
 
   it("valor estragado vira o padrão, em vez de derrubar quem lê", () => {

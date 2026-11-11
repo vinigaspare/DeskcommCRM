@@ -103,6 +103,8 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
   recusou_ligacao: "O contato pediu para não receber ligação.",
   contato_sem_telefone: "O contato não tem telefone.",
   limite_do_dia: "A IA já ligou para este contato hoje.",
+  pausa_por_resultado: "Numa ligação recente o contato disse que não tem interesse, ou o número estava errado. A IA espera antes de ligar de novo.",
+  numero_excluido: "O número está na lista de exclusão da empresa.",
   contact_blocked: "O contato pediu para não receber mensagens (opt-out).",
   no_phone: "O contato não tem telefone cadastrado.",
   missing_config: "Falta preencher alguma configuração desta ação — abra a automação e revise.",

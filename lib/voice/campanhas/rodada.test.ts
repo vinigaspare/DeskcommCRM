@@ -139,6 +139,40 @@ describe("rodada das campanhas de ligação", () => {
     expect(t.voice_call_campaigns[0]!.situacao).toBe("concluida");
   });
 
+  it("repetição por resultado: cada resultado espera o seu tempo, e fora do mapa encerra", async () => {
+    const t = {
+      voice_call_campaigns: [campanha({ simultaneas: 1, tentativas_max: 3, repeticao: { nao_atendeu: 30, remarcar: 1440 } })],
+      voice_call_campaign_contacts: [
+        contato("a", { situacao: "em_ligacao", tentativas: 1, ultima_ligacao_id: "l1" }),
+        contato("b", { situacao: "em_ligacao", tentativas: 1, ultima_ligacao_id: "l2" }),
+        contato("c", { situacao: "em_ligacao", tentativas: 1, ultima_ligacao_id: "l3" }),
+      ],
+      voice_calls: [
+        { id: "l1", organization_id: ORG, status: "ended", metadata: { ligacao_ia: metaCom("nao_atendeu") } },
+        { id: "l2", organization_id: ORG, status: "ended", metadata: { ligacao_ia: metaCom("remarcar") } },
+        { id: "l3", organization_id: ORG, status: "ended", metadata: { ligacao_ia: metaCom("falhou") } },
+      ],
+    };
+    await rodarCampanhasDeLigacao(banco(t), { agora: AGORA });
+    const [a, b, c] = t.voice_call_campaign_contacts;
+    expect(a).toMatchObject({ situacao: "pendente", proxima_em: "2026-11-11T15:30:00.000Z" });
+    expect(b).toMatchObject({ situacao: "pendente", proxima_em: "2026-11-12T15:00:00.000Z" });
+    expect(c).toMatchObject({ situacao: "esgotado", resultado: "falhou" });
+  });
+
+  it("fora do horário da campanha não libera e empurra a vez para a abertura", async () => {
+    const t = {
+      voice_call_campaigns: [campanha({ janela: { dias: [1, 2, 3, 4, 5], inicio: "18:00", fim: "20:00", pausas: [] } })],
+      voice_call_campaign_contacts: [contato("a")],
+      voice_calls: [],
+      organizations: [{ id: ORG, timezone: "America/Sao_Paulo" }],
+    };
+    const r = await rodarCampanhasDeLigacao(banco(t), { agora: AGORA });
+    expect(r.liberadas).toBe(0);
+    expect(fakes.pedidos).toEqual([]);
+    expect(t.voice_call_campaign_contacts[0]!.proxima_em).toBe("2026-11-11T21:00:00.000Z");
+  });
+
   it("campanha de empresa fora da lista não roda", async () => {
     const t = { voice_call_campaigns: [campanha()], voice_call_campaign_contacts: [contato("a")], voice_calls: [] };
     const r = await rodarCampanhasDeLigacao(banco(t), { agora: AGORA, organizacoes: ["outra"] });

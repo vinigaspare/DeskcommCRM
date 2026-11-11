@@ -14332,6 +14332,8 @@ export type Database = {
           atualizada_em: string;
           iniciada_em: string | null;
           concluida_em: string | null;
+          repeticao: Json;
+          janela: Json | null;
         };
         Insert: {
           id?: string;
@@ -14348,6 +14350,8 @@ export type Database = {
           atualizada_em?: string;
           iniciada_em?: string | null;
           concluida_em?: string | null;
+          repeticao?: Json;
+          janela?: Json | null;
         };
         Update: {
           id?: string;
@@ -14364,6 +14368,8 @@ export type Database = {
           atualizada_em?: string;
           iniciada_em?: string | null;
           concluida_em?: string | null;
+          repeticao?: Json;
+          janela?: Json | null;
         };
         Relationships: [
           {

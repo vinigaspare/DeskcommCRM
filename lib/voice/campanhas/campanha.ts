@@ -12,6 +12,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { audit } from "@/lib/audit";
+import { janelaSchema } from "@/lib/voice/ligacao-ia/config";
+
+import { importarLista, linhaDaListaSchema } from "./lista";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = SupabaseClient<any>;
@@ -34,6 +37,12 @@ export const novaCampanhaSchema = z.object({
   simultaneas: z.number().int().min(1).max(10).default(1),
   tentativas_max: z.number().int().min(1).max(5).default(3),
   intervalo_minutos: z.number().int().min(15).max(2880).default(120),
+  /** Minutos até tentar de novo, por resultado. Vazio: não atendeu e falhou, depois do intervalo. */
+  repeticao: z.record(z.string(), z.number().int().min(5).max(10080)).optional(),
+  /** Horário da campanha, dentro do horário da empresa. */
+  janela: janelaSchema.nullable().optional(),
+  /** Lista colada da planilha: vira contatos e negócios no funil do público, com a etiqueta da campanha. */
+  lista: z.array(linhaDaListaSchema).max(LIMITE_DO_PUBLICO).optional(),
 });
 export type NovaCampanha = z.infer<typeof novaCampanhaSchema>;
 
@@ -63,17 +72,27 @@ export async function negociosDoPublico(admin: Admin, orgId: string, publico: z.
 }
 
 export async function criarCampanha(admin: Admin, p: { orgId: string; userId: string; dados: NovaCampanha; agora: Date }) {
-  const negocios = await negociosDoPublico(admin, p.orgId, p.dados.publico);
+  let publico = p.dados.publico;
+  let daLista: { importados: number; ignorados: number } | null = null;
+  if (p.dados.lista && p.dados.lista.length > 0) {
+    if (!publico.pipeline_id) throw new Error("a lista precisa de um funil");
+    const etiqueta = `campanha ${p.dados.nome.slice(0, 40)} ${p.agora.toISOString().slice(0, 10)}`;
+    daLista = await importarLista(admin, { orgId: p.orgId, pipelineId: publico.pipeline_id, etiqueta, linhas: p.dados.lista });
+    publico = { pipeline_id: publico.pipeline_id, etiqueta };
+  }
+  const negocios = await negociosDoPublico(admin, p.orgId, publico);
   const { data, error } = await admin
     .from("voice_call_campaigns")
     .insert({
       organization_id: p.orgId,
       nome: p.dados.nome,
       motivo: p.dados.motivo,
-      publico: p.dados.publico,
+      publico,
       simultaneas: p.dados.simultaneas,
       tentativas_max: p.dados.tentativas_max,
       intervalo_minutos: p.dados.intervalo_minutos,
+      repeticao: p.dados.repeticao ?? { nao_atendeu: p.dados.intervalo_minutos, falhou: p.dados.intervalo_minutos },
+      janela: p.dados.janela ?? null,
       criada_por: p.userId,
     })
     .select("id")
@@ -98,9 +117,9 @@ export async function criarCampanha(admin: Admin, p: { orgId: string; userId: st
     organizationId: p.orgId,
     resourceType: "voice_call_campaigns",
     resourceId: id,
-    metadata: { motivo: p.dados.motivo, contatos: negocios.length, simultaneas: p.dados.simultaneas },
+    metadata: { motivo: p.dados.motivo, contatos: negocios.length, simultaneas: p.dados.simultaneas, da_lista: daLista },
   });
-  return { id, contatos: negocios.length };
+  return { id, contatos: negocios.length, ignorados: daLista?.ignorados ?? 0 };
 }
 
 /** Rascunho ou pausada → rodando; rodando → pausada. Concluída não muda. */

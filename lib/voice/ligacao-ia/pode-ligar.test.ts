@@ -53,6 +53,7 @@ describe("a IA pode ligar?", () => {
     ["recusou_ligacao", com({}, { consent: { ligacao: { declined_at: "2026-11-01T10:00:00Z" } } })],
     ["contato_sem_telefone", com({}, { phone_number: null })],
     ["contato_sem_telefone", com({}, { phone_number: "123" })],
+    ["numero_excluido", com({ numeroExcluido: true })],
     ["pausa_por_resultado", com({ pausaPorResultado: true })],
     ["limite_do_dia", com({ ligacoesDaIaHoje: 1 })],
   ])("recusa com %s", (motivo, fatos) => {

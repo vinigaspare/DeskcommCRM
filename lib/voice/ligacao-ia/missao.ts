@@ -34,6 +34,7 @@ export const MOTIVOS_DE_NAO_LIGAR = [
   "contato_sem_telefone",
   "limite_do_dia",
   "pausa_por_resultado",
+  "numero_excluido",
 ] as const;
 export type MotivoDeNaoLigar = (typeof MOTIVOS_DE_NAO_LIGAR)[number];
 
@@ -49,12 +50,14 @@ export const MENSAGEM_DE_NAO_LIGAR: Record<MotivoDeNaoLigar, string> = {
   recusou_ligacao: "O contato pediu para não receber ligação.",
   contato_sem_telefone: "O contato não tem telefone.",
   limite_do_dia: "A IA já ligou para este contato hoje.",
+  numero_excluido: "O número está na lista de exclusão da empresa.",
   pausa_por_resultado: "Numa ligação recente o contato disse que não tem interesse, ou o número estava errado. A IA espera antes de ligar de novo.",
 };
 
 /**
  * Por quantos dias a IA não liga de novo depois de cada resultado (como o
- * bloqueio por qualificação com prazo da 3C). "Não ligar mais" não entra aqui:
+ * bloqueio por qualificação com prazo da 3C). É o padrão: a empresa ajusta em
+ * `settings.ligacao_ia.pausa_por_resultado`. "Não ligar mais" não entra aqui:
  * vira recusa de ligação no contato, sem prazo.
  */
 export const PAUSA_POR_RESULTADO_DIAS: Partial<Record<string, number>> = {

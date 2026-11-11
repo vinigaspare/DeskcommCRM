@@ -16,6 +16,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { logger } from "@/lib/logger";
+import { fusoUtilizavel } from "@/lib/tempo/fusos";
+import { janelaSchema } from "@/lib/voice/ligacao-ia/config";
+import { dentroDoHorario, proximoHorarioPermitido } from "@/lib/voice/ligacao-ia/horario";
 import { lerMetadadoDaLigacaoIa, type MotivoDaLigacao } from "@/lib/voice/ligacao-ia/missao";
 import { pedirLigacaoDaIa } from "@/lib/voice/ligacao-ia/pedir";
 
@@ -24,7 +27,7 @@ type Admin = SupabaseClient<any>;
 
 /** Recusas que passam com o tempo: o contato volta para a fila. */
 const RECUSAS_QUE_ESPERAM = new Set(["limite_do_dia", "sem_horario"]);
-/** Resultados que contam como "não atendeu" e gastam uma tentativa. */
+/** Resultados sem conversa: esgotadas as tentativas, o contato fica "sem resposta". */
 const SEM_CONVERSA = new Set(["nao_atendeu", "falhou"]);
 const ESPERA_DO_LIMITE_DO_DIA_MS = 6 * 60 * 60_000;
 
@@ -35,6 +38,10 @@ interface Campanha {
   simultaneas: number;
   tentativas_max: number;
   intervalo_minutos: number;
+  /** Minutos até tentar de novo, por resultado. Fora do mapa, o contato encerra. */
+  repeticao: Record<string, number> | null;
+  /** Horário da campanha, no formato do horário da empresa. Vazio: o da empresa. */
+  janela: unknown;
 }
 
 interface ContatoDaCampanha {
@@ -58,7 +65,7 @@ export async function rodarCampanhasDeLigacao(admin: Admin, deps: { agora: Date;
   if (deps.organizacoes && deps.organizacoes.length === 0) return r;
   let consulta = admin
     .from("voice_call_campaigns")
-    .select("id, organization_id, motivo, simultaneas, tentativas_max, intervalo_minutos")
+    .select("id, organization_id, motivo, simultaneas, tentativas_max, intervalo_minutos, repeticao, janela")
     .eq("situacao", "rodando");
   if (deps.organizacoes) consulta = consulta.in("organization_id", [...deps.organizacoes]);
   const { data, error } = await consulta.order("iniciada_em", { ascending: true }).limit(50);
@@ -118,12 +125,13 @@ async function rodarUmaCampanha(admin: Admin, c: Campanha, agora: Date, r: Resum
       }
       continue;
     }
-    if (SEM_CONVERSA.has(resultado) && a.tentativas < c.tentativas_max) {
+    const minutos = minutosAteRepetir(c, resultado);
+    if (minutos !== null && a.tentativas < c.tentativas_max) {
       await atualizarContato(
         admin,
         c,
         a.id,
-        { situacao: "pendente", resultado, proxima_em: new Date(agora.getTime() + c.intervalo_minutos * 60_000).toISOString() },
+        { situacao: "pendente", resultado, proxima_em: new Date(agora.getTime() + minutos * 60_000).toISOString() },
         agora,
       );
       r.devolvidos += 1;
@@ -133,9 +141,21 @@ async function rodarUmaCampanha(admin: Admin, c: Campanha, agora: Date, r: Resum
     r.concluidos += 1;
   }
 
-  // 2. Libera ligações novas até o limite.
+  // 2. Libera ligações novas até o limite, dentro do horário da campanha.
   const livres = Math.max(0, c.simultaneas - emAndamento);
-  if (livres > 0) {
+  const foraDoHorario = livres > 0 ? await foraDoHorarioDaCampanha(admin, c, agora) : null;
+  if (foraDoHorario) {
+    // Quem estava na vez espera a próxima abertura da campanha.
+    if (foraDoHorario.proxima) {
+      await admin
+        .from("voice_call_campaign_contacts")
+        .update({ proxima_em: foraDoHorario.proxima.toISOString(), atualizada_em: agora.toISOString() })
+        .eq("organization_id", c.organization_id)
+        .eq("campanha_id", c.id)
+        .eq("situacao", "pendente")
+        .lte("proxima_em", agora.toISOString());
+    }
+  } else if (livres > 0) {
     const { data: pendentes } = await admin
       .from("voice_call_campaign_contacts")
       .select("id, lead_id, situacao, tentativas, ultima_ligacao_id")
@@ -181,4 +201,21 @@ async function rodarUmaCampanha(admin: Admin, c: Campanha, agora: Date, r: Resum
       .eq("situacao", "rodando");
     r.campanhasConcluidas += 1;
   }
+}
+
+/** Minutos até tentar de novo depois deste resultado; `null` encerra. */
+export function minutosAteRepetir(c: Pick<Campanha, "repeticao" | "intervalo_minutos">, resultado: string): number | null {
+  const mapa = c.repeticao && Object.keys(c.repeticao).length > 0 ? c.repeticao : { nao_atendeu: c.intervalo_minutos, falhou: c.intervalo_minutos };
+  const m = mapa[resultado];
+  return typeof m === "number" && m >= 0 ? m : null;
+}
+
+/** Fora do horário da campanha? Devolve a próxima abertura; `null` quando está dentro ou sem horário próprio. */
+async function foraDoHorarioDaCampanha(admin: Admin, c: Campanha, agora: Date): Promise<{ proxima: Date | null } | null> {
+  const janela = janelaSchema.safeParse(c.janela);
+  if (!c.janela || !janela.success) return null;
+  const { data: org } = await admin.from("organizations").select("timezone").eq("id", c.organization_id).maybeSingle();
+  const fuso = fusoUtilizavel((org as { timezone?: string | null } | null)?.timezone);
+  if (dentroDoHorario(agora, fuso, janela.data)) return null;
+  return { proxima: proximoHorarioPermitido(agora, fuso, janela.data) };
 }
