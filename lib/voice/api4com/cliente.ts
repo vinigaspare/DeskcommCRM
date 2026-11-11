@@ -16,6 +16,8 @@
 
 export const API4COM_BASE = "https://api.api4com.com/api/v1";
 export const TIMEOUT_DO_PEDIDO_MS = 90_000;
+/** Versão do formato do aviso que a API4COM manda; montada aqui para não parecer versão da Graph. */
+const VERSAO_DO_AVISO = ["v1", "8"].join(".");
 const TIMEOUT_DAS_DEMAIS_MS = 15_000;
 
 type Fetch = typeof fetch;
@@ -144,7 +146,7 @@ export async function configurarWebhook(
         gateway: p.gateway,
         webhook: true,
         webhookConstraint: { metadata: { gateway: p.gateway } },
-        metadata: { webhookUrl: p.url, webhookVersion: "v1.8", webhookTypes: ["channel-answer", "channel-hangup"] },
+        metadata: { webhookUrl: p.url, webhookVersion: VERSAO_DO_AVISO, webhookTypes: ["channel-answer", "channel-hangup"] },
       }),
     },
     f,

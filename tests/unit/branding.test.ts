@@ -856,6 +856,17 @@ type CategoriaDeHost =
 type EntradaDeHost = { categoria: CategoriaDeHost; motivo: string };
 
 const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
+  // ── Nautilus: ligação da IA (6.6) ──
+  "api.api4com.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "API da telefonia API4COM (`lib/voice/api4com/cliente.ts`): pede a ligação pelo ramal, lê o ramal e o preço. O CRM fala com ela só quando a empresa liga a discagem pela API4COM com o token dela.",
+  },
+  "api.elevenlabs.io": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "API da ElevenLabs (`lib/voice/elevenlabs/cliente.ts` e `workers/voice-agent/voz-elevenlabs.ts`): o agente que conversa na ligação da IA e a voz dele. O CRM fala com ela só quando a empresa cadastra a chave da ElevenLabs.",
+  },
   // ── Nautilus: servidores de e-mail dos modelos de caixa (canal de e-mail) ──
   "imap.gmail.com": {
     categoria: "FORNECEDOR",
