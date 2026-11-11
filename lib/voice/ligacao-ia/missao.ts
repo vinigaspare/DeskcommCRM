@@ -152,7 +152,7 @@ const ROTEIRO: Record<MotivoDaLigacao, string> = {
 const AO_TELEFONE = [
   "## Como falar ao telefone",
   "Fale uma frase curta por vez e faça uma pergunta por vez. Depois de perguntar, fique em silêncio e espere a resposta. Nunca faça a pergunta seguinte antes de a pessoa responder a anterior.",
-  "Se a pessoa ficar calada, pergunte uma vez se ela está te ouvindo. Não siga o roteiro sozinha.",
+  "Se a pessoa ficar calada, pergunte uma vez se ela está te ouvindo. Não siga o roteiro sem a resposta dela.",
   "Se o que você ouviu estiver cortado, sem sentido ou fora do assunto, peça para a pessoa repetir. Não invente o que ela disse.",
   "Se quem atender for um assistente automático do celular pedindo seu nome e o motivo da ligação, responda numa frase só com seu nome, a empresa e o motivo, e espere em silêncio a pessoa atender.",
   "Se cair na caixa postal ou numa gravação, não deixe recado: registre \"outro\" com a observação \"caixa postal\" e encerre.",
@@ -168,7 +168,7 @@ export function instrucoesDaMissao(ctx: ContextoDaMissao): string {
     "",
     "## Esta ligação foi feita por você",
     `Você ligou em nome de ${ctx.empresa}${ctx.primeiroNome ? ` para ${ctx.primeiroNome}` : ""}.`,
-    "Quando a pessoa atender, cumprimente, diga seu nome, que é a assistente virtual da empresa, e o motivo da ligação em uma frase.",
+    "Quando a pessoa atender, cumprimente, diga seu nome, que é assistente virtual da empresa, e o motivo da ligação em uma frase.",
   ];
   if (ctx.negocio) linhas.push(`Assunto no CRM: ${ctx.negocio}${ctx.etapa ? ` (etapa ${ctx.etapa})` : ""}.`);
   if (ctx.horarioMarcado) linhas.push(`Horário marcado: ${ctx.horarioMarcado}.`);
