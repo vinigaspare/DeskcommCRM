@@ -50,6 +50,7 @@ describe("missão da ligação", () => {
     expect(texto).toContain("no máximo duas frases");
     expect(texto).toContain("Apresente-se uma vez só");
     expect(texto).toContain("Não insista");
+    expect(texto).toContain("Não anuncie o que vai fazer no sistema");
     expect(texto).toContain('Só registre "qualificado" se ela respondeu de verdade');
   });
 

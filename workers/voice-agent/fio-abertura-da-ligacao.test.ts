@@ -41,7 +41,8 @@ function socketDeBrinquedo() {
 async function abrir(comMissao: boolean) {
   const encerrou = vi.fn();
   const ferramentas: Array<[string, string]> = [];
-  const ponte = new AudioSocketCallBridge(socketDeBrinquedo() as never, {
+  const socket = socketDeBrinquedo();
+  const ponte = new AudioSocketCallBridge(socket as never, {
     callId: "call1",
     organizationId: "org1",
     agentInstructions: "",
@@ -66,7 +67,8 @@ async function abrir(comMissao: boolean) {
   const enviados = () => ws.send.mock.calls.map((c) => JSON.parse(String(c[0])) as { type: string; session?: unknown; item?: { content?: Array<{ text: string }> } });
   const pedidosDeResposta = () => enviados().filter((m) => m.type === "response.create").length;
   const instrucoes = () => enviados().flatMap((m) => (m.type === "conversation.item.create" ? (m.item?.content ?? []).map((c) => c.text) : []));
-  return { ponte, encerrou, ferramentas, evento, enviados, pedidosDeResposta, instrucoes };
+  const quadrosTocados = () => (socket.write as ReturnType<typeof vi.fn>).mock.calls.length;
+  return { ponte, encerrou, ferramentas, evento, enviados, pedidosDeResposta, instrucoes, quadrosTocados };
 }
 
 const FILTRO = "Se você disser seu nome e o motivo da ligação, eu vou ver se essa pessoa está disponível.";
@@ -154,6 +156,26 @@ describe("abertura da ligação que a IA fez", () => {
     t.evento({ type: "input_audio_buffer.speech_started" });
     t.evento({ type: "input_audio_buffer.committed" });
     expect(t.pedidosDeResposta()).toBe(1);
+    t.ponte.close();
+  });
+
+  it("a pessoa volta a falar: o resto da resposta cortada não toca e a resposta é cancelada", async () => {
+    const t = await abrir(true);
+    t.evento({ type: "input_audio_buffer.committed" });
+    t.evento({ type: "conversation.item.input_audio_transcription.completed", transcript: "Alô?" });
+    t.evento({ type: "response.created", response: { id: "resp_1" } });
+    t.evento({ type: "input_audio_buffer.speech_started" });
+    expect(t.enviados().some((m) => m.type === "response.cancel")).toBe(true);
+    // O áudio que ainda chega da resposta cortada é descartado.
+    t.evento({ type: "response.output_audio.delta", response_id: "resp_1", delta: Buffer.alloc(800, 0x7f).toString("base64") });
+    vi.advanceTimersByTime(200);
+    expect(t.quadrosTocados()).toBe(0);
+    // CONTROLE: o da resposta seguinte toca.
+    t.evento({ type: "response.done", response: { id: "resp_1", output: [] } });
+    t.evento({ type: "response.created", response: { id: "resp_2" } });
+    t.evento({ type: "response.output_audio.delta", response_id: "resp_2", delta: Buffer.alloc(800, 0x7f).toString("base64") });
+    vi.advanceTimersByTime(200);
+    expect(t.quadrosTocados()).toBeGreaterThan(0);
     t.ponte.close();
   });
 

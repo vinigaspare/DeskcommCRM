@@ -211,6 +211,14 @@ export class AudioSocketCallBridge {
   /** Entre `response.created` e `response.done`. */
   private respostaEmCurso = false;
   private responderAoTerminar = false;
+  private respostaAtualId: string | null = null;
+  /**
+   * Respostas cortadas porque a pessoa voltou a falar. Na ligação de
+   * 11/11/2026 o resto do texto de uma resposta cortada seguia chegando e era
+   * falado mesmo assim, emendado na resposta seguinte ("O que você gostaria
+   * de saber é se a avaliação serve...").
+   */
+  private respostasCortadas = new Set<string>();
   /** Encerra a ligação no teto de duração, e o aviso que vem um minuto antes. */
   private timerDoTeto: NodeJS.Timeout | null = null;
   private timerDoAvisoDoTeto: NodeJS.Timeout | null = null;
@@ -499,6 +507,7 @@ export class AudioSocketCallBridge {
           this.isTalkspurtStart = true;
           this.respostaPedida = false;
           this.respostaEmCurso = true;
+          this.respostaAtualId = event.response?.id ?? null;
           if (this.abertura === "ouvindo") this.iaJaFalou = true;
           break;
         case "input_audio_buffer.speech_started":
@@ -512,18 +521,32 @@ export class AudioSocketCallBridge {
           if (this.endCallRequested) break;
           this.outboundQueue = Buffer.alloc(0);
           this.fala?.interromper();
+          if (this.respostaEmCurso && this.respostaAtualId) {
+            this.respostasCortadas.add(this.respostaAtualId);
+            this.realtimeWs.send(JSON.stringify({ type: "response.cancel" }));
+          }
           break;
         case "response.output_text.delta":
+          if (this.respostasCortadas.has(event.response_id)) break;
           this.fala?.chegouTexto(event.delta ?? "");
           break;
         case "response.output_text.done":
+          if (this.respostasCortadas.has(event.response_id)) {
+            this.registrarFalaDaIa(`${event.text ?? ""} (cortada: a pessoa voltou a falar)`);
+            break;
+          }
           this.fala?.terminouResposta();
           this.registrarFalaDaIa(event.text ?? "");
           break;
         case "response.output_audio.delta":
+          if (this.respostasCortadas.has(event.response_id)) break;
           this.sendAudioToAsterisk(Buffer.from(event.delta, "base64"));
           break;
         case "response.output_audio_transcript.done":
+          if (this.respostasCortadas.has(event.response_id)) {
+            this.registrarFalaDaIa(`${event.transcript ?? ""} (cortada: a pessoa voltou a falar)`);
+            break;
+          }
           this.registrarFalaDaIa(event.transcript ?? "");
           break;
         case "input_audio_buffer.committed":
