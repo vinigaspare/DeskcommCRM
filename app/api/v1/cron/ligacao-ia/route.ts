@@ -20,7 +20,8 @@ import { idsDeOrgsParadas } from "@/lib/organizacao/operante";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rodarCampanhasDeLigacao } from "@/lib/voice/campanhas/rodada";
 import { acompanharLigacoesDaElevenLabs } from "@/lib/voice/elevenlabs/acompanhar";
-import { empresasComElevenLabs } from "@/lib/voice/elevenlabs/config";
+import { CONFIGURACAO_DO_AGENTE_MUDOU_EM } from "@/lib/voice/elevenlabs/agente";
+import { empresasComElevenLabsESincronia, ligarElevenLabs } from "@/lib/voice/elevenlabs/config";
 import { criarDiscagemPelaElevenLabs } from "@/lib/voice/elevenlabs/discar";
 import { rodarFilaDaLigacaoIa } from "@/lib/voice/ligacao-ia/discar";
 
@@ -38,7 +39,16 @@ async function handle(req: NextRequest): Promise<Response> {
     // Empresa parada não disca. A ligação já em andamento segue sendo acompanhada
     // até o fim: concluir não gasta nada e fecha a linha.
     const paradas = new Set(await idsDeOrgsParadas(admin));
-    const empresas = (await empresasComElevenLabs(admin)).filter((id) => !paradas.has(id));
+    const ligadas = (await empresasComElevenLabsESincronia(admin)).filter((e) => !paradas.has(e.organizationId));
+    const empresas = ligadas.map((e) => e.organizationId);
+    // Agente enviado antes da última mudança da configuração: reenvia antes de ligar.
+    let reenviados = 0;
+    for (const e of ligadas) {
+      if (e.sincronizadoEm && e.sincronizadoEm >= CONFIGURACAO_DO_AGENTE_MUDOU_EM) continue;
+      const r = await ligarElevenLabs({ admin, orgId: e.organizationId, userId: null, agora });
+      if (r.ok) reenviados += 1;
+      else logger.warn("[cron/ligacao-ia] não reenviou o agente", { organization_id: e.organizationId, motivo: r.motivo, requestId });
+    }
     // As campanhas põem ligações na fila antes de a fila rodar (6.6, parte 2).
     const campanhas = await rodarCampanhasDeLigacao(admin, { agora, organizacoes: empresas });
     const fila = await rodarFilaDaLigacaoIa(admin, {
@@ -49,6 +59,7 @@ async function handle(req: NextRequest): Promise<Response> {
     const acompanhamento = await acompanharLigacoesDaElevenLabs(admin, { agora });
 
     const houveEfeito =
+      reenviados > 0 ||
       fila.examinadas > 0 ||
       acompanhamento.atendidas > 0 ||
       acompanhamento.concluidas > 0 ||
@@ -62,10 +73,10 @@ async function handle(req: NextRequest): Promise<Response> {
         action: "cron.ligacao_ia_elevenlabs",
         resourceType: "voice_calls",
         requestId,
-        metadata: { campanhas, fila, acompanhamento },
+        metadata: { reenviados, campanhas, fila, acompanhamento },
       });
     }
-    return ok({ empresas: empresas.length, campanhas, fila, acompanhamento }, { requestId });
+    return ok({ empresas: empresas.length, reenviados, campanhas, fila, acompanhamento }, { requestId });
   } catch (err) {
     logger.error("[cron/ligacao-ia] rodada falhou", { error: err instanceof Error ? err.message : String(err), requestId });
     return fail("internal_error", "Falha na rodada da ligação da IA.", 500, { requestId });

@@ -18,6 +18,15 @@ export const VOZ_PADRAO = "4J31DrhygVjvFsoj7BsM";
 export const MODELO_DE_VOZ_PADRAO = "eleven_v3_conversational";
 export const LLM_PADRAO = "claude-haiku-5-5";
 
+/**
+ * Quando a configuração montada aqui muda (o resultado a coletar, as
+ * ferramentas, o modelo de voz), a data sobe: o cron reenvia o agente das
+ * empresas sincronizadas antes dela. Sem isto, a ElevenLabs seguia com a lista
+ * antiga de resultados e a validação de número voltava "confirmou" (prova de
+ * 11/11/2026).
+ */
+export const CONFIGURACAO_DO_AGENTE_MUDOU_EM = "2026-11-11T20:20:00.000Z";
+
 export interface AgenteDeVozParaElevenLabs {
   nome: string;
   systemPrompt: string;

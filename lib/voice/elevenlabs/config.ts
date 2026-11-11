@@ -122,7 +122,7 @@ export type ResultadoDeLigar =
   | { ok: true; agenteId: string; numeroId: string }
   | { ok: false; motivo: "sem_config" | "sem_agente_de_voz" | "elevenlabs" | "banco"; detalhe?: string };
 
-export async function ligarElevenLabs(p: { admin: Admin; orgId: string; userId: string; agora?: Date; fetch?: Fetch }): Promise<ResultadoDeLigar> {
+export async function ligarElevenLabs(p: { admin: Admin; orgId: string; userId: string | null; agora?: Date; fetch?: Fetch }): Promise<ResultadoDeLigar> {
   const cfg = await lerConfigDaElevenLabs(p.admin, p.orgId);
   if (!cfg) return { ok: false, motivo: "sem_config" };
 
@@ -168,14 +168,14 @@ export async function ligarElevenLabs(p: { admin: Admin; orgId: string; userId: 
       elevenlabs_agent_id: agenteId,
       elevenlabs_phone_number_id: numeroId,
       elevenlabs_synced_at: (p.agora ?? new Date()).toISOString(),
-      updated_by: p.userId,
+      ...(p.userId ? { updated_by: p.userId } : {}),
     })
     .eq("organization_id", p.orgId);
   if (error) return { ok: false, motivo: "banco", detalhe: error.message };
 
   await audit({
     action: "voip_trunk.elevenlabs_synced",
-    actorUserId: p.userId,
+    ...(p.userId ? { actorUserId: p.userId } : {}),
     organizationId: p.orgId,
     resourceType: "voip_trunk_settings",
     resourceId: p.orgId,
@@ -186,13 +186,21 @@ export async function ligarElevenLabs(p: { admin: Admin; orgId: string; userId: 
 
 /** As empresas com a ElevenLabs ligada (chave e ids gravados, tronco ativo): a fila delas é do cron. */
 export async function empresasComElevenLabs(admin: Admin): Promise<string[]> {
+  return (await empresasComElevenLabsESincronia(admin)).map((e) => e.organizationId);
+}
+
+/** As mesmas empresas, com a data em que o agente foi enviado à ElevenLabs. */
+export async function empresasComElevenLabsESincronia(admin: Admin): Promise<Array<{ organizationId: string; sincronizadoEm: string | null }>> {
   const { data, error } = await admin
     .from("voip_trunk_settings")
-    .select("organization_id")
+    .select("organization_id, elevenlabs_synced_at")
     .eq("is_active", true)
     .not("elevenlabs_key_encrypted", "is", null)
     .not("elevenlabs_agent_id", "is", null)
     .not("elevenlabs_phone_number_id", "is", null);
   if (error) throw new Error(`empresas com a ElevenLabs: ${error.message}`);
-  return ((data ?? []) as Array<{ organization_id: string }>).map((l) => l.organization_id);
+  return ((data ?? []) as Array<{ organization_id: string; elevenlabs_synced_at: string | null }>).map((l) => ({
+    organizationId: l.organization_id,
+    sincronizadoEm: l.elevenlabs_synced_at,
+  }));
 }
