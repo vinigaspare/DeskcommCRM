@@ -40,6 +40,7 @@ import {
   type ConversaParaPdf,
   type MensagemParaPdf,
 } from "@/lib/conversas/exporta-pdf";
+import { leituraDaConversaPelaOperacao } from "@/lib/contacts/contato-pessoal";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createClient } from "@/lib/supabase/server";
 import { nomesDosAtendentes } from "@/lib/users/nome-do-atendente";
@@ -106,6 +107,11 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
     return fail("internal_error", t("Erro ao ler a conversa."), 500, { requestId });
   }
   if (!conversa) return fail("not_found", t("Conversa não encontrada."), 404, { requestId });
+  // Contato pessoal sai da operação em todos os papéis (spec 21): o mesmo 404
+  // mudo da conversa, também para esta rota irmã.
+  const leitura = await leituraDaConversaPelaOperacao(supabase, { organizationId: authz.org.orgId, conversationId: id });
+  if (leitura === "erro") return fail("internal_error", t("Erro ao ler a conversa."), 500, { requestId });
+  if (leitura === "pessoal") return fail("not_found", t("Conversa não encontrada."), 404, { requestId });
 
   // DESC + limite: o corte fica no FIM do histórico (as recentes entram), e a
   // ordem da página é refeita por `linhasDoHistorico` — a garantia de ordem

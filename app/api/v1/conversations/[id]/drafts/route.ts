@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/api/types";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireSupportWrite } from "@/lib/impersonate/support";
+import { leituraDaConversaPelaOperacao } from "@/lib/contacts/contato-pessoal";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
 import { validateRequest } from "@/lib/schemas";
@@ -103,6 +104,14 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
   // não leva para dentro dela o estreitamento de `authz.ok` nem o tipo do `let`.
   const { supabase, organizationId, actor, apiTokenId } = authz;
   const dados = input;
+
+  // Contato pessoal sai da operação em todos os papéis (spec 21). Com token, o
+  // cliente é o de serviço e a RLS não alcança: a pergunta é explícita, antes de
+  // reservar a chave de idempotência, e a resposta é o mesmo 404 de conversa que
+  // não existe.
+  const leitura = await leituraDaConversaPelaOperacao(supabase, { organizationId, conversationId: id });
+  if (leitura === "erro") return fail("internal_error", t("Erro ao ler a conversa."), 500, { requestId });
+  if (leitura === "pessoal") return fail("not_found", t("Conversa não encontrada."), 404, { requestId });
 
   /**
    * O efeito. Lança em falha de propósito: recibo de operação que falhou seria

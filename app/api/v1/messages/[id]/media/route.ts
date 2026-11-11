@@ -19,6 +19,7 @@ import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
 import { fail } from "@/lib/api/wrappers";
 import { loadAuthUser } from "@/lib/auth/server";
 import { orgAtivaDaApi } from "@/lib/auth/require-role";
+import { leituraDaConversaPelaOperacao } from "@/lib/contacts/contato-pessoal";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { logger } from "@/lib/logger";
 import { urlAssinadaParaDownload } from "@/lib/messaging/media/download-com-nome";
@@ -167,7 +168,7 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   // Filtro explícito de organization_id por doutrina (defense-in-depth).
   const { data: msg, error } = await supabase
     .from("messages")
-    .select("id, media_url, media_mime, media_size_bytes, media_storage_path, metadata, channel_session_id")
+    .select("id, conversation_id, media_url, media_mime, media_size_bytes, media_storage_path, metadata, channel_session_id")
     .eq("id", messageId)
     .eq("organization_id", activeOrg.orgId)
     .maybeSingle();
@@ -177,6 +178,15 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   if (!msg) {
     return fail("not_found", t("Mensagem sem mídia."), 404, { requestId });
   }
+  // Contato pessoal sai da operação em todos os papéis (spec 21): a mídia dele
+  // não é assinada nem buscada no canal, com o mesmo 404 de mensagem sem mídia.
+  const conversaDaMensagem = (msg as { conversation_id?: string | null }).conversation_id ?? null;
+  const leitura = await leituraDaConversaPelaOperacao(supabase, {
+    organizationId: activeOrg.orgId,
+    conversationId: conversaDaMensagem,
+  });
+  if (leitura === "erro") return fail("internal_error", t("Erro ao buscar mensagem."), 500, { requestId });
+  if (leitura === "pessoal") return fail("not_found", t("Mensagem sem mídia."), 404, { requestId });
 
   // O nome original guardado pela ingestão (#2613), lido SÓ quando o pedido é
   // download — o preview abre como sempre. `null` significa "não há nome a
