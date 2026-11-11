@@ -47,6 +47,8 @@ describe("missão da ligação", () => {
     expect(texto).toContain("Nunca faça a pergunta seguinte antes de a pessoa responder");
     expect(texto).toContain("assistente automático do celular");
     expect(texto).toContain("caixa postal");
+    expect(texto).toContain("no máximo duas frases");
+    expect(texto).toContain("Apresente-se uma vez só");
     expect(texto).toContain('Só registre "qualificado" se ela respondeu de verdade');
   });
 

@@ -152,6 +152,8 @@ const ROTEIRO: Record<MotivoDaLigacao, string> = {
 const AO_TELEFONE = [
   "## Como falar ao telefone",
   "Fale uma frase curta por vez e faça uma pergunta por vez. Depois de perguntar, fique em silêncio e espere a resposta. Nunca faça a pergunta seguinte antes de a pessoa responder a anterior.",
+  "Cada fala sua tem no máximo duas frases. Se a pessoa pedir uma explicação, dê a parte principal e pergunte se ela quer saber mais.",
+  "Apresente-se uma vez só na ligação. Se a pessoa disser alô depois que você já se apresentou, cumprimente de volta pelo nome e siga a conversa, sem repetir quem você é.",
   "Se a pessoa ficar calada, pergunte uma vez se ela está te ouvindo. Não siga o roteiro sem a resposta dela.",
   "Se o que você ouviu estiver cortado, sem sentido ou fora do assunto, peça para a pessoa repetir. Não invente o que ela disse.",
   "Se quem atender for um assistente automático do celular pedindo seu nome e o motivo da ligação, responda numa frase só com seu nome, a empresa e o motivo, e espere em silêncio a pessoa atender.",
