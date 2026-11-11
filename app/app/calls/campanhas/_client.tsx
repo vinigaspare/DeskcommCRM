@@ -22,6 +22,9 @@ import { apiClient } from "@/lib/api/client";
 import { lerListaColada } from "@/lib/voice/campanhas/lista-colada";
 import { ROTULO_DO_MOTIVO, ROTULO_DO_RESULTADO, type MotivoDaLigacao, type ResultadoDaLigacao } from "@/lib/voice/ligacao-ia/missao";
 
+/** Ids dos campos de repetição, fora do JSX para não serem lidos como texto de tela. */
+const ID_DA_REPETICAO = { naoAtendeu: "campanha-rep-nao-atendeu", falhou: "campanha-rep-falhou", remarcar: "campanha-rep-remarcar" } as const;
+
 export interface FunilParaEscolher {
   id: string;
   nome: string;
@@ -330,22 +333,22 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
             <fieldset className="flex flex-col gap-2 rounded-md border p-3">
               <legend className="px-1 text-xs text-muted-foreground">{t("Tentar de novo em quantos minutos (0 = não tentar)")}</legend>
               {[
-                ["campanha-rep-nao-atendeu", t("Não atendeu ou caixa postal"), repNaoAtendeu, setRepNaoAtendeu],
-                ["campanha-rep-falhou", t("Falhou ao ligar"), repFalhou, setRepFalhou],
-                ["campanha-rep-remarcar", t("Pediu para ligar depois"), repRemarcar, setRepRemarcar],
-              ].map(([id, rotulo, valor, mudar]) => (
-                <div key={id as string} className="flex items-center justify-between gap-3">
-                  <Label htmlFor={id as string} className="text-sm font-normal">
-                    {rotulo as string}
+                { id: ID_DA_REPETICAO.naoAtendeu, rotulo: t("Não atendeu ou caixa postal"), valor: repNaoAtendeu, mudar: setRepNaoAtendeu },
+                { id: ID_DA_REPETICAO.falhou, rotulo: t("Falhou ao ligar"), valor: repFalhou, mudar: setRepFalhou },
+                { id: ID_DA_REPETICAO.remarcar, rotulo: t("Pediu para ligar depois"), valor: repRemarcar, mudar: setRepRemarcar },
+              ].map(({ id, rotulo, valor, mudar }) => (
+                <div key={id} className="flex items-center justify-between gap-3">
+                  <Label htmlFor={id} className="text-sm font-normal">
+                    {rotulo}
                   </Label>
                   <Input
-                    id={id as string}
+                    id={id}
                     type="number"
                     min={0}
                     max={10080}
                     className="w-24"
-                    value={valor as string}
-                    onChange={(e) => (mudar as (v: string) => void)(e.target.value)}
+                    value={valor}
+                    onChange={(e) => mudar(e.target.value)}
                   />
                 </div>
               ))}
