@@ -31,10 +31,15 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/auth/server", () => ({
   loadAuthUser: vi.fn(async () => ({ id: USER, email: "u@example.com" })),
   resolveActiveOrg: vi.fn(async () => ({ orgId: ORG, name: "Org", role: "admin" })),
+  // As ações de agente cobram a prova do segundo fator (régua de requireRole).
+  mfaEmDivida: vi.fn(async () => false),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
-vi.mock("@/lib/impersonate/support", () => ({ requireSupportWrite: vi.fn(async () => null) }));
+vi.mock("@/lib/impersonate/support", () => ({
+  requireSupportWrite: vi.fn(async () => null),
+  supportWriteError: vi.fn(() => null),
+}));
 vi.mock("@/lib/ai/agents/escopo", () => ({
   validarEscopoDaVersao: vi.fn(async () => ({ ok: true })),
   mensagemDoEscopo: () => "Escopo inválido.",
