@@ -18,7 +18,7 @@
 
 import WebSocket from "ws";
 
-import { FORMATO_DO_TRONCO, numeroDeDestino } from "./discagem";
+import { FORMATO_DO_CANAL, FORMATO_DO_TRONCO, canalDoAri, numeroDeDestino } from "./discagem";
 
 const ARI_URL = process.env.ARI_URL!;
 const ARI_USERNAME = process.env.ARI_USERNAME!;
@@ -86,6 +86,8 @@ export async function originateCall(params: OriginateParams) {
   const numero = numeroDeDestino(params.toNumber);
   if (!numero) throw new Error("numero_de_destino_invalido");
   if (!FORMATO_DO_TRONCO.test(params.trunkEndpoint)) throw new Error("tronco_invalido");
+  // O id vira o canal no ARI E o `AUDIOSOCKET_UUID` do dialplan: só UUID.
+  if (!FORMATO_DO_CANAL.test(params.channelId)) throw new Error("canal_invalido");
 
   // PJSIP rejeita "+" no dial string ("Could not create dialog to invalid
   // URI") — E.164 com "+" é o formato de armazenamento/exibição (crm_calls,
@@ -119,12 +121,21 @@ export async function originateCall(params: OriginateParams) {
 
 // ---------- Controle de canal ----------
 
+/**
+ * O id do canal entra no CAMINHO da rota do ARI: só UUID nosso ou o id nativo
+ * do Asterisk passam (`canalDoAri`), e o resto é recusado antes da rede.
+ */
+function caminhoDoCanal(channelId: string): string {
+  if (!canalDoAri(channelId)) throw new Error("canal_invalido");
+  return `/ari/channels/${encodeURIComponent(channelId)}`;
+}
+
 export async function answerChannel(channelId: string) {
-  return ariFetch(`/ari/channels/${channelId}/answer`, { method: "POST" });
+  return ariFetch(`${caminhoDoCanal(channelId)}/answer`, { method: "POST" });
 }
 
 export async function hangupChannel(channelId: string, reason = "normal") {
-  return ariFetch(`/ari/channels/${channelId}?reason=${reason}`, { method: "DELETE" });
+  return ariFetch(`${caminhoDoCanal(channelId)}?reason=${encodeURIComponent(reason)}`, { method: "DELETE" });
 }
 
 // ---------- Entrega pro dialplan (AudioSocket, chamadas de ENTRADA) ----------
@@ -143,7 +154,9 @@ export async function hangupChannel(channelId: string, reason = "normal") {
  * de devolver o canal pro dialplan (`continueDialplan`).
  */
 export async function setChannelVariable(channelId: string, variable: string, value: string) {
-  return ariFetch(`/ari/channels/${channelId}/variable?variable=${encodeURIComponent(variable)}&value=${encodeURIComponent(value)}`, {
+  // `AUDIOSOCKET_UUID` vai direto ao `AudioSocket()` do dialplan: só UUID.
+  if (variable === "AUDIOSOCKET_UUID" && !FORMATO_DO_CANAL.test(value)) throw new Error("canal_invalido");
+  return ariFetch(`${caminhoDoCanal(channelId)}/variable?variable=${encodeURIComponent(variable)}&value=${encodeURIComponent(value)}`, {
     method: "POST",
   });
 }
@@ -155,7 +168,7 @@ export async function setChannelVariable(channelId: string, variable: string, va
  * extensions.conf, sem bridge nenhuma no meio.
  */
 export async function continueDialplan(channelId: string, context: string, extension: string, priority = 1) {
-  return ariFetch(`/ari/channels/${channelId}/continue`, {
+  return ariFetch(`${caminhoDoCanal(channelId)}/continue`, {
     method: "POST",
     body: JSON.stringify({ context, extension, priority }),
   });
