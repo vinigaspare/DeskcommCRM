@@ -131,3 +131,20 @@ describe("resumo da ligação", () => {
     expect(lerRespostaDoResumo("sem json")).toBeNull();
   });
 });
+
+describe("negócio do CRM como contexto", () => {
+  const base = { empresa: "Clínica Beta", primeiroNome: "Vinicius", negocio: "Pediu informação sobre implante", etapa: null, horarioMarcado: null, observacao: null };
+
+  it("na pesquisa, na cobrança e na validação o negócio não vira assunto da ligação", () => {
+    for (const motivo of ["pesquisa_nps", "cobrar", "validar_numero"] as const) {
+      const texto = instrucoesDaMissao({ ...base, motivo }, { fala: "elevenlabs" });
+      expect(texto).toContain("Não puxe este assunto");
+      expect(texto).not.toContain("Assunto no CRM:");
+    }
+    expect(instrucoesDaMissao({ ...base, motivo: "pesquisa_nps" }, { fala: "elevenlabs" })).toContain("vá direto à pesquisa");
+  });
+
+  it("na qualificação e na retomada o negócio continua sendo o assunto", () => {
+    expect(instrucoesDaMissao({ ...base, motivo: "qualificar" }, { fala: "elevenlabs" })).toContain("Assunto no CRM: Pediu informação sobre implante.");
+  });
+});

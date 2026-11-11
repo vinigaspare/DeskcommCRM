@@ -162,6 +162,13 @@ export interface ContextoDaMissao {
   observacao: string | null;
 }
 
+/**
+ * Motivos em que o negócio do CRM é só contexto. Na primeira pesquisa de
+ * satisfação real (11/11/2026) a IA leu "Assunto no CRM: pediu informação sobre
+ * implante" e explicou o implante antes de fazer a pesquisa.
+ */
+const MOTIVOS_SEM_ASSUNTO_DE_VENDA: ReadonlySet<MotivoDaLigacao> = new Set(["validar_numero", "cobrar", "pesquisa_nps"]);
+
 const ROTEIRO: Record<MotivoDaLigacao, string> = {
   confirmar_agenda:
     "Você está ligando para confirmar o horário marcado. Diga o dia e a hora e pergunte se a pessoa vai comparecer. Se ela confirmar, registre \"confirmou\". Se quiser outro horário, pergunte qual período ela prefere, diga que alguém da equipe vai retornar para remarcar e registre \"remarcar\" com a preferência na observação. Não marque nem desmarque nada por conta própria.",
@@ -170,7 +177,7 @@ const ROTEIRO: Record<MotivoDaLigacao, string> = {
   cobrar:
     "Você está ligando para lembrar um pagamento em aberto, com educação e sem pressão. Só fale do assunto com o titular: se não for a pessoa, diga que é um assunto pessoal, pergunte o melhor horário para falar com ela e registre \"outro\". Diga o assunto em uma frase e escute. Ofereça só o que está no recado da equipe (parcelas, desconto, datas); nunca prometa nada além disso, nunca ameace e nunca fale em protesto ou negativação. Se a pessoa aceitar uma proposta, repita o valor, as parcelas e a data e registre \"acordo_fechado\" com isso na observação. Se não aceitar, agradeça e registre \"sem_acordo\" com o motivo.",
   pesquisa_nps:
-    "Você está ligando para ouvir a opinião da pessoa sobre a empresa. Pergunte, numa frase, de zero a dez, quanto ela recomendaria a empresa a um amigo. Depois pergunte o principal motivo da nota e escute sem discutir. Agradeça e registre \"nps_respondido\" com a nota e o motivo na observação. Se ela não quiser responder, agradeça e registre \"outro\".",
+    "Você está ligando para ouvir a opinião da pessoa sobre a empresa. Depois de dizer quem é, vá direto à pesquisa. Pergunte, numa frase, de zero a dez, quanto ela recomendaria a empresa a um amigo. Depois pergunte o principal motivo da nota e escute sem discutir. Agradeça e registre \"nps_respondido\" com a nota e o motivo na observação. Se ela não quiser responder, agradeça e registre \"outro\".",
   validar_numero:
     "Você está ligando só para confirmar se este número é mesmo da pessoa. Cumprimente pelo nome (\"Opa, Fulano, boa tarde, tudo bem?\"). Se ela confirmar que é ela, agradeça numa frase curta, diga que alguém da equipe entra em contato e registre \"numero_confirmado\". Se disser que não é ela ou que não conhece a pessoa, peça desculpas pelo engano e registre \"numero_errado\". Não ofereça nada nem faça perguntas além disso: a ligação dura poucos segundos.",
   qualificar:
@@ -243,7 +250,14 @@ export function instrucoesDaMissao(ctx: ContextoDaMissao, opcoes: { fala?: "temp
   if (!elevenlabs) {
     linhas.push("Quando a pessoa atender, cumprimente, diga seu nome, que é assistente virtual da empresa, e o motivo da ligação em uma frase.");
   }
-  if (ctx.negocio) linhas.push(`Assunto no CRM: ${ctx.negocio}${ctx.etapa ? ` (etapa ${ctx.etapa})` : ""}.`);
+  if (ctx.negocio) {
+    const assunto = `${ctx.negocio}${ctx.etapa ? ` (etapa ${ctx.etapa})` : ""}`;
+    linhas.push(
+      MOTIVOS_SEM_ASSUNTO_DE_VENDA.has(ctx.motivo)
+        ? `Contexto do CRM, só para você saber quem é a pessoa: ${assunto}. Não puxe este assunto nem ofereça nada: a ligação é só para o que está em "O que fazer nesta ligação".`
+        : `Assunto no CRM: ${assunto}.`,
+    );
+  }
   if (ctx.horarioMarcado) linhas.push(`Horário marcado: ${ctx.horarioMarcado}.`);
   if (ctx.observacao) linhas.push(`Recado da equipe: ${ctx.observacao}`);
   linhas.push(
