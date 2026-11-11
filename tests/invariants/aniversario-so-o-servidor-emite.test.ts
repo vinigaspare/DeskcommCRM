@@ -43,7 +43,10 @@ describe("0551 — emit_event reserva contact.birthday ao servidor", () => {
   it("CONTROLE: o MESMO viewer emite um tipo não reservado", () => {
     // Sem isto, um 42501 vindo de outro lugar (membership, suporte somente
     // leitura) leria exatamente como "a reserva funcionou".
-    expect(sql(comoViewer("contact.tag_added"))).toContain("EMITIU:");
+    // `user.profile_updated`: desde a 9959 é o tipo que a sessão de quem só lê
+    // emite (a lista de permissão do emit_event); `contact.tag_added` pela
+    // sessão passou a ser só do admin.
+    expect(sql(comoViewer("user.profile_updated"))).toContain("EMITIU:");
   });
 
   it("o cron (sem sessão) segue emitindo contact.birthday", () => {

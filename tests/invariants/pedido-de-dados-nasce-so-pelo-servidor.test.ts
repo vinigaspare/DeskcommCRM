@@ -86,7 +86,10 @@ describe("os eventos que acordam os workers de LGPD nascem só do servidor", () 
         const antes = eventos(tipo, PEDIDO);
         const e = erroDe(comoUsuario(usuario, emitir(tipo, PEDIDO)));
         expect(e, `${papel} emitiu ${tipo}`).toContain("42501");
-        expect(e).toContain("reserved_server_event");
+        // Desde a 9959 a lista de permissão do emit_event recusa antes, na
+        // entrada (o tipo não é emitido por tela nenhuma); a reserva do gatilho
+        // segue como a segunda camada.
+        expect(e).toMatch(/reserved_server_event|session_event_not_allowed/);
         expect(eventos(tipo, PEDIDO)).toBe(antes);
       });
     }

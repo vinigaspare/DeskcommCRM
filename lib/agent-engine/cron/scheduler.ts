@@ -65,6 +65,38 @@ function specFromRow(row: CronJobRow): CronSpec {
   }
 }
 
+/**
+ * Os jobs que um agendamento de um disparo (`kind='at'`) pode enfileirar. Quem
+ * agenda é o servidor (motor de follow-up, retorno pelo CRM, reativação do
+ * Radar), e todos agendam `followup_turn`; turno de entrada e resposta de caso
+ * nascem da mensagem que chegou, nunca de um agendamento.
+ */
+const JOBS_DE_UM_DISPARO: readonly JobKind[] = ['followup_turn', 'watchdog', 'flywheel'];
+
+/**
+ * O agendador revalida a linha antes de copiá-la para a fila de turnos.
+ * `cron_jobs` é escrita só do servidor desde a migration 9959; esta conferência
+ * é a segunda camada, para linha gravada antes disso ou por outro caminho:
+ *  - um disparo só enfileira os jobs que o servidor agenda;
+ *  - a fronteira de atendimento do payload, quando existe, é da MESMA
+ *    organização da linha (a fronteira é o que autoriza o turno a agir).
+ * Devolve o motivo da recusa, ou `null` quando a linha pode disparar.
+ */
+export function motivoParaNaoDisparar(
+  cron: Pick<CronJobRow, 'kind' | 'job_kind' | 'organization_id' | 'payload'>,
+): string | null {
+  if (cron.kind === 'at' && !JOBS_DE_UM_DISPARO.includes(cron.job_kind)) {
+    return 'cron_recusado: job_kind_fora_do_agendamento';
+  }
+  const fronteira = (cron.payload ?? {})['service_boundary'];
+  if (fronteira !== undefined && fronteira !== null) {
+    const org =
+      typeof fronteira === 'object' ? (fronteira as Record<string, unknown>)['organization_id'] : undefined;
+    if (org !== cron.organization_id) return 'cron_recusado: fronteira_de_outra_organizacao';
+  }
+  return null;
+}
+
 export interface ScheduleCronInput {
   leadId: string;
   spec: CronSpec;
@@ -242,6 +274,18 @@ async function fireOneDue(
       await client.query('commit');
       log.info('cron: organização não operante — disparo pulado sem enfileirar', { cron_job_id: cron.id });
       return 'skipped';
+    }
+    const recusa = motivoParaNaoDisparar(cron);
+    if (recusa !== null) {
+      // Recusa permanente: a linha não dispara agora nem depois. Sem aviso na
+      // Central, porque não há o que alguém da empresa conserte nela.
+      await client.query(
+        `update cron_jobs set enabled = false, last_error = $2, updated_at = now() where id = $1`,
+        [cron.id, recusa],
+      );
+      await client.query('commit');
+      log.warn('cron: linha recusada pelo agendador — não enfileirada', { cron_job_id: cron.id, motivo: recusa });
+      return 'disabled';
     }
     try {
       await client.query('savepoint fire');

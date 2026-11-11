@@ -61,7 +61,9 @@ describe("0743 — emit_event reserva lead.date_field_due ao servidor", () => {
   it("CONTROLE: o MESMO viewer emite um tipo não reservado", () => {
     // Sem isto, um 42501 de outra origem (membership, suporte somente leitura)
     // leria como "a reserva funcionou".
-    expect(sql(emitirComo("viewer", "contact.tag_added", "contact", GOV_CONTACT_1))).toContain("CARIMBO:");
+    // `user.profile_updated`: o tipo que a sessão de quem só lê emite desde a
+    // 9959 (lista de permissão do emit_event).
+    expect(sql(emitirComo("viewer", "user.profile_updated", "contact", GOV_CONTACT_1))).toContain("CARIMBO:");
   });
 
   it("o servidor (service_role, como o cron) emite lead.date_field_due e o evento nasce com origem", () => {
