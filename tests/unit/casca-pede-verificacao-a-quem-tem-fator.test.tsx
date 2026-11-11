@@ -28,6 +28,8 @@ const h = vi.hoisted(() => ({
   semProxy: null as null | Record<string, string>,
   org: null as null | { orgId: string; role: string; interface_settings: null },
   politica: false,
+  /** Com que entradas a régua da política foi perguntada (a última vez). */
+  perguntaDaPolitica: null as null | unknown[],
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
@@ -46,7 +48,10 @@ vi.mock("@/lib/auth/server", async (importOriginal) => {
     loadAuthUser: async () => user,
     requireAuth: async () => user,
     resolveActiveOrg: async () => h.org,
-    requiresMfa: async () => h.politica,
+    requiresMfa: async (...entradas: unknown[]) => {
+      h.perguntaDaPolitica = entradas;
+      return h.politica;
+    },
   };
 });
 // Os cabeçalhos são os que o `proxy.ts` REAL entrega para a URL do caso — o
@@ -174,6 +179,7 @@ beforeEach(() => {
   h.semProxy = null;
   h.org = { orgId: O, role: "admin", interface_settings: null };
   h.politica = false;
+  h.perguntaDaPolitica = null;
   bancoDaOrganizacao();
 });
 
@@ -256,6 +262,29 @@ describe("/onboarding: a mesma regra", () => {
   it("controle: sem fator → renderiza", async () => {
     sessao([], "aal1");
     await expect(onboarding()).resolves.toBeTruthy();
+  });
+
+  // Lote 4: as rotas com sessão recusam quem a política obriga e não cadastrou
+  // (`mfa_enrollment_required`), e `/app` devolve a organização sem onboarding
+  // para cá. O cadastro tem de acontecer AQUI, antes dos passos.
+  it("política exige e não há fator → o cadastro aparece antes dos passos", async () => {
+    h.politica = true;
+    sessao([], "aal1");
+    const arvore = await onboarding();
+    const gate = acha(arvore, "MfaEnrollGate");
+    expect(gate).not.toBeNull();
+    expect(gate?.props.enrolled).toBe(false);
+    // Os passos estão DENTRO do bloqueador, que os troca pelo cadastro.
+    expect(acha(gate?.props.children, "Stepper")).not.toBeNull();
+    // A mesma régua do layout de `/app`: papel e organização do onboarding.
+    expect(h.perguntaDaPolitica).toEqual(["admin", false, U, O]);
+  });
+
+  it("controle: sem política → o wizard é o mesmo de sempre, sem bloqueador", async () => {
+    sessao([], "aal1");
+    const arvore = await onboarding();
+    expect(acha(arvore, "MfaEnrollGate")).toBeNull();
+    expect(acha(arvore, "Stepper")).not.toBeNull();
   });
 });
 
