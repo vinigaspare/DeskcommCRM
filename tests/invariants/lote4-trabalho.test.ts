@@ -208,8 +208,9 @@ describe("cron_jobs: a sessão lê a fila e só o servidor grava", () => {
              and policyname like 'support_write_%';`),
     ).toBe("0");
     expect(
+      // A restritiva `mfa_provada` (for all) continua: ela estreita também a leitura.
       sql(`select count(*) from pg_policies where schemaname = 'public' and tablename = 'cron_jobs'
-             and cmd = 'ALL';`),
+             and cmd = 'ALL' and permissive = 'PERMISSIVE';`),
     ).toBe("0");
   });
 });
