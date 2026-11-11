@@ -38,6 +38,8 @@ export interface CallRow {
     resultado: string | null;
     resumo: string | null;
     motivo_da_recusa: string | null;
+    /** A nota da conversa dada pela IA (6.6, parte 3). */
+    avaliacao?: { nota: number | null; ponto_forte: string | null; ponto_fraco: string | null } | null;
   } | null;
 }
 

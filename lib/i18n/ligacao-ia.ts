@@ -117,4 +117,9 @@ export const TEXTOS_LIGACAO_IA = {
   "Sem resposta": { es: "Sin respuesta" },
   "Campanha criada com {n} contatos.": { es: "Campaña creada con {n} contactos." },
   "A IA liga para uma lista de negócios: validar número, qualificar ou retomar.": { es: "La IA llama a una lista de negocios: validar número, calificar o retomar." },
+  "Numa ligação recente o contato disse que não tem interesse, ou o número estava errado. A IA espera antes de ligar de novo.": { es: "En una llamada reciente el contacto dijo que no tiene interés, o el número estaba equivocado. La IA espera antes de volver a llamar." },
+  "Nota da IA": { es: "Nota de la IA" },
+  "Ponto forte": { es: "Punto fuerte" },
+  "A melhorar": { es: "A mejorar" },
+  "Nota média": { es: "Nota media" },
 } as const;

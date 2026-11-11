@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { configuracaoDoAgente, promptDaLigacao, resultadoColetado } from "./agente";
 import { identificadorDoRamal, lerConversa, pedirLigacao, salvarNumero, validarChave } from "./cliente";
-import { turnosDaConversa } from "./acompanhar";
+import { avaliacaoDaConversa, turnosDaConversa } from "./acompanhar";
 
 function resposta(corpo: unknown, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
@@ -141,5 +141,19 @@ describe("agente da ElevenLabs", () => {
       { speaker: "customer", text: "Alô?", ts: "2026-11-11T20:00:02.000Z" },
       { speaker: "agent", text: "Oi!", ts: "2026-11-11T20:00:04.000Z" },
     ]);
+  });
+});
+
+describe("nota da conversa", () => {
+  it("vale de 0 a 10; fora da régua ou vazia fica de fora", () => {
+    expect(avaliacaoDaConversa({ nota: "8", ponto_forte: "Escutou.", ponto_fraco: " Falou demais. " })).toEqual({
+      nota: 8,
+      ponto_forte: "Escutou.",
+      ponto_fraco: "Falou demais.",
+    });
+    expect(avaliacaoDaConversa({ nota: "11" }).nota).toBeNull();
+    expect(avaliacaoDaConversa({ nota: "7.5" }).nota).toBeNull();
+    expect(avaliacaoDaConversa({ nota: null })).toEqual({ nota: null, ponto_forte: null, ponto_fraco: null });
+    expect(avaliacaoDaConversa({ nota: "0" }).nota).toBe(0);
   });
 });

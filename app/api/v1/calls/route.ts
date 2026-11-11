@@ -146,7 +146,11 @@ export async function GET(req: NextRequest): Promise<Response> {
       contact: (row as { contact?: unknown }).contact ?? null,
       ligacao_ia: (() => {
         const m = lerMetadadoDaLigacaoIa(row.metadata);
-        return m ? { motivo: m.motivo, resultado: m.resultado, resumo: m.resumo, motivo_da_recusa: m.motivo_da_recusa } : null;
+        // A nota da conversa vem da ElevenLabs (6.6, parte 3), quando houve conversa.
+        const avaliacao = ((row.metadata as { elevenlabs?: { avaliacao?: unknown } } | null)?.elevenlabs?.avaliacao ?? null) as
+          | { nota: number | null; ponto_forte: string | null; ponto_fraco: string | null }
+          | null;
+        return m ? { motivo: m.motivo, resultado: m.resultado, resumo: m.resumo, motivo_da_recusa: m.motivo_da_recusa, avaliacao } : null;
       })(),
     };
   });

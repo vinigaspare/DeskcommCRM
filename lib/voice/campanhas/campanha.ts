@@ -130,6 +130,8 @@ export async function mudarSituacao(admin: Admin, p: { orgId: string; userId: st
 }
 
 export interface RelatorioDaCampanha {
+  /** Média da nota da conversa dada pela IA, nas ligações que tiveram nota. */
+  notaMedia: number | null;
   total: number;
   porSituacao: Record<string, number>;
   porResultado: Record<string, number>;
@@ -139,12 +141,21 @@ export interface RelatorioDaCampanha {
 export async function relatorioDaCampanha(admin: Admin, orgId: string, id: string): Promise<RelatorioDaCampanha> {
   const { data } = await admin
     .from("voice_call_campaign_contacts")
-    .select("situacao, resultado")
+    .select("situacao, resultado, ultima_ligacao_id")
     .eq("organization_id", orgId)
     .eq("campanha_id", id)
     .limit(LIMITE_DO_PUBLICO);
-  const r: RelatorioDaCampanha = { total: 0, porSituacao: {}, porResultado: {} };
-  for (const l of (data ?? []) as Array<{ situacao: string; resultado: string | null }>) {
+  const r: RelatorioDaCampanha = { notaMedia: null, total: 0, porSituacao: {}, porResultado: {} };
+  const linhas = (data ?? []) as Array<{ situacao: string; resultado: string | null; ultima_ligacao_id: string | null }>;
+  const ids = linhas.map((l) => l.ultima_ligacao_id).filter((x): x is string => Boolean(x));
+  if (ids.length > 0) {
+    const { data: ligacoes } = await admin.from("voice_calls").select("metadata").eq("organization_id", orgId).in("id", ids);
+    const notas = ((ligacoes ?? []) as Array<{ metadata: { elevenlabs?: { avaliacao?: { nota?: unknown } } } | null }>)
+      .map((l) => l.metadata?.elevenlabs?.avaliacao?.nota)
+      .filter((n): n is number => typeof n === "number");
+    if (notas.length > 0) r.notaMedia = Math.round((notas.reduce((a, b) => a + b, 0) / notas.length) * 10) / 10;
+  }
+  for (const l of linhas) {
     r.total += 1;
     r.porSituacao[l.situacao] = (r.porSituacao[l.situacao] ?? 0) + 1;
     if (l.resultado) r.porResultado[l.resultado] = (r.porResultado[l.resultado] ?? 0) + 1;

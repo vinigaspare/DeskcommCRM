@@ -68,6 +68,20 @@ export function turnosDaConversa(conversa: ConversaDaElevenLabs, inicio: Date): 
     }));
 }
 
+/**
+ * A nota da conversa (como o AuditorIA da 3C): a ElevenLabs dá de 0 a 10, com
+ * um ponto forte e um a melhorar, a partir da transcrição. Nota fora da régua
+ * fica de fora.
+ */
+export function avaliacaoDaConversa(dados: Record<string, string | null>) {
+  const n = Number(dados.nota);
+  return {
+    nota: Number.isInteger(n) && n >= 0 && n <= 10 && dados.nota !== null && dados.nota !== "" ? n : null,
+    ponto_forte: (dados.ponto_forte ?? "").trim().slice(0, 300) || null,
+    ponto_fraco: (dados.ponto_fraco ?? "").trim().slice(0, 300) || null,
+  };
+}
+
 export async function acompanharLigacoesDaElevenLabs(
   admin: Admin,
   deps: { agora: Date; fetch?: typeof fetch; limite?: number },
@@ -133,6 +147,7 @@ export async function acompanharLigacoesDaElevenLabs(
         status: conversa.status,
         creditos: conversa.custo,
         motivo_do_fim: conversa.motivoDoFim,
+        ...(atendeu ? { avaliacao: avaliacaoDaConversa(conversa.dados) } : {}),
       },
     };
 

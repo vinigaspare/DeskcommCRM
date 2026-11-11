@@ -158,6 +158,23 @@ function LigacaoDaIa({ ligacao }: { ligacao: NonNullable<CallRow["ligacao_ia"]> 
       )}
       {recusa && MENSAGEM_DE_NAO_LIGAR[recusa] && <p className="text-muted-foreground">{t(MENSAGEM_DE_NAO_LIGAR[recusa])}</p>}
       {ligacao.resumo && <p className="break-words">{ligacao.resumo}</p>}
+      {ligacao.avaliacao?.nota != null && (
+        <div className="flex flex-col gap-0.5">
+          <p>
+            <span className="text-muted-foreground">{t("Nota da IA")}:</span> <span className="tabular-nums">{ligacao.avaliacao.nota}/10</span>
+          </p>
+          {ligacao.avaliacao.ponto_forte && (
+            <p className="break-words">
+              <span className="text-muted-foreground">{t("Ponto forte")}:</span> {ligacao.avaliacao.ponto_forte}
+            </p>
+          )}
+          {ligacao.avaliacao.ponto_fraco && (
+            <p className="break-words">
+              <span className="text-muted-foreground">{t("A melhorar")}:</span> {ligacao.avaliacao.ponto_fraco}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

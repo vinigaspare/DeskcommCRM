@@ -40,7 +40,7 @@ interface Campanha {
 
 interface Detalhe {
   campanha: Campanha;
-  relatorio: { total: number; porSituacao: Record<string, number>; porResultado: Record<string, number> };
+  relatorio: { notaMedia: number | null; total: number; porSituacao: Record<string, number>; porResultado: Record<string, number> };
   contatos: Array<{
     id: string;
     situacao: string;
@@ -283,6 +283,7 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
                   [t("Na fila"), detalhe.relatorio.porSituacao.pendente ?? 0],
                   [t("Em ligação"), detalhe.relatorio.porSituacao.em_ligacao ?? 0],
                   [t("Encerrados"), (detalhe.relatorio.porSituacao.concluido ?? 0) + (detalhe.relatorio.porSituacao.esgotado ?? 0) + (detalhe.relatorio.porSituacao.recusado ?? 0)],
+                  ...(detalhe.relatorio.notaMedia != null ? [[t("Nota média"), detalhe.relatorio.notaMedia] as const] : []),
                 ].map(([rotulo, n]) => (
                   <div key={String(rotulo)} role="listitem" className="rounded-md border p-3">
                     <p className="text-xs text-muted-foreground">{rotulo}</p>
