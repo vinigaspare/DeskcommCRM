@@ -58,19 +58,34 @@ function comMetadado(metadata: Record<string, unknown> | null, parcial: Partial<
 
 export async function rodarFilaDaLigacaoIa(
   admin: Admin,
-  deps: { originar: (p: PedidoDeOriginar) => Promise<unknown>; agora: Date; fromNumber?: string; limite?: number },
+  deps: {
+    originar: (p: PedidoDeOriginar) => Promise<unknown>;
+    agora: Date;
+    fromNumber?: string;
+    limite?: number;
+    /**
+     * Quais empresas esta rodada atende. A ligação pela ElevenLabs roda num cron
+     * (`so`) e a ponte própria no agente de voz (`exceto`): cada empresa tem um
+     * dono só, e nenhuma linha é discada pelos dois.
+     */
+    organizacoes?: { so?: readonly string[]; exceto?: readonly string[] };
+  },
 ): Promise<ResumoDaFila> {
   const resumo: ResumoDaFila = { examinadas: 0, discadas: 0, adiadas: 0, recusadas: 0, falharam: 0 };
-  const { data, error } = await admin
+  if (deps.organizacoes?.so && deps.organizacoes.so.length === 0) return resumo;
+  let consulta = admin
     .from("voice_calls")
     .select("id, organization_id, lead_id, asterisk_channel_id, metadata")
     .eq("provider", "sip")
     .eq("handled_by", "ai")
     .eq("direction", "outbound")
     .eq("status", "starting")
-    .lte("started_at", deps.agora.toISOString())
-    .order("started_at", { ascending: true })
-    .limit(deps.limite ?? 5);
+    .lte("started_at", deps.agora.toISOString());
+  if (deps.organizacoes?.so) consulta = consulta.in("organization_id", [...deps.organizacoes.so]);
+  if (deps.organizacoes?.exceto?.length) {
+    consulta = consulta.not("organization_id", "in", `(${deps.organizacoes.exceto.join(",")})`);
+  }
+  const { data, error } = await consulta.order("started_at", { ascending: true }).limit(deps.limite ?? 5);
   if (error) throw new Error(`fila da ligação da IA: ${error.message}`);
 
   for (const linha of (data ?? []) as LinhaDaFila[]) {

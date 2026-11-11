@@ -81,6 +81,7 @@ import { rodarFilaDaLigacaoIa } from "@/lib/voice/ligacao-ia/discar";
 import { criarDiscagemPelaApi4com } from "@/lib/voice/api4com/discar";
 import { buscarLigacaoPeloNossoId, lerRamal } from "@/lib/voice/api4com/cliente";
 import { lerApi4comDaLigacao } from "@/lib/voice/api4com/aviso";
+import { empresasComElevenLabs } from "@/lib/voice/elevenlabs/config";
 
 const supabaseAdmin = createAdminClient();
 
@@ -833,9 +834,12 @@ async function rodarFila() {
   if (filaRodando) return;
   filaRodando = true;
   try {
+    // As empresas com a ElevenLabs ligada são do cron `ligacao-ia`.
+    const daElevenLabs = await empresasComElevenLabs(supabaseAdmin);
     const resumo = await rodarFilaDaLigacaoIa(supabaseAdmin, {
       originar: discagemPelaApi4com ?? ((p) => originateCall(p)),
       agora: new Date(),
+      organizacoes: { exceto: daElevenLabs },
       ...(process.env.VOIP_DEFAULT_CALLER_ID ? { fromNumber: process.env.VOIP_DEFAULT_CALLER_ID } : {}),
     });
     if (resumo.examinadas > 0) logger.info("[voice-agent] fila da ligação da IA", { ...resumo });

@@ -14436,6 +14436,13 @@ export type Database = {
       };
       voip_trunk_settings: {
         Row: {
+          elevenlabs_agent_id: string | null;
+          elevenlabs_key_encrypted: string | null;
+          elevenlabs_key_iv: string | null;
+          elevenlabs_key_last4: string | null;
+          elevenlabs_key_tag: string | null;
+          elevenlabs_phone_number_id: string | null;
+          elevenlabs_synced_at: string | null;
           created_at: string;
           endpoint_name: string;
           from_domain: string | null;
@@ -14453,6 +14460,13 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          elevenlabs_agent_id?: string | null;
+          elevenlabs_key_encrypted?: string | null;
+          elevenlabs_key_iv?: string | null;
+          elevenlabs_key_last4?: string | null;
+          elevenlabs_key_tag?: string | null;
+          elevenlabs_phone_number_id?: string | null;
+          elevenlabs_synced_at?: string | null;
           created_at?: string;
           endpoint_name: string;
           from_domain?: string | null;
@@ -14469,6 +14483,13 @@ export type Database = {
           username: string;
         };
         Update: {
+          elevenlabs_agent_id?: string | null;
+          elevenlabs_key_encrypted?: string | null;
+          elevenlabs_key_iv?: string | null;
+          elevenlabs_key_last4?: string | null;
+          elevenlabs_key_tag?: string | null;
+          elevenlabs_phone_number_id?: string | null;
+          elevenlabs_synced_at?: string | null;
           created_at?: string;
           endpoint_name?: string;
           from_domain?: string | null;
@@ -15369,6 +15390,10 @@ export type Database = {
       };
       voip_trunk_settings_safe: {
         Row: {
+          elevenlabs_agent_id: string | null;
+          elevenlabs_key_last4: string | null;
+          elevenlabs_phone_number_id: string | null;
+          elevenlabs_synced_at: string | null;
           created_at: string;
           endpoint_name: string;
           from_domain: string | null;

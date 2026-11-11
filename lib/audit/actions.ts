@@ -891,6 +891,14 @@ export const AUDIT_ACTIONS = [
   "call.created",
   "voip_trunk.created",
   "voip_trunk.updated",
+  // Nautilus 6.6, parte 1: a ligação da IA pela ElevenLabs. A chave gravada
+  // (só os quatro últimos dígitos no payload) e o agente e o número criados ou
+  // atualizados na conta da ElevenLabs da empresa.
+  "voip_trunk.elevenlabs_key_saved",
+  "voip_trunk.elevenlabs_synced",
+  // Rodada do cron da ligação da IA pela ElevenLabs que discou, viu atender ou
+  // concluiu alguma ligação. Rodada vazia não audita.
+  "cron.ligacao_ia_elevenlabs",
 
   // Chamada de voz WhatsApp (spec 18, migration 0234). Ligá-la vincula um
   // SEGUNDO aparelho ao número que já atende, por um caminho que não é o

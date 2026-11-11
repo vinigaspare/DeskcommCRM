@@ -115,6 +115,10 @@ CRONS="
 # A FALTA DE QUEM AVISOU (Nautilus, 6.4). A cada 15 minutos: a tolerância
 # depois do início é de 30, então a falta sai entre 30 e 45 minutos depois.
 */15 * * * *|45|api/v1/cron/agenda-falta-avisada
+# A LIGAÇÃO DA IA PELA ELEVENLABS (Nautilus, 6.6). A cada minuto: disca a fila
+# das empresas com a ElevenLabs ligada e acompanha as ligações até concluir.
+# Sem empresa ligada, a rodada só lê a tabela do tronco.
+* * * * *|55|api/v1/cron/ligacao-ia
 # A RECUPERAÇÃO DE LEAD (Nautilus, 6.3). De hora em hora: o toque é por dia,
 # e o horário comercial do fuso da empresa (9h às 20h) é conferido na rota.
 17 * * * *|120|api/v1/cron/recuperacao-de-lead

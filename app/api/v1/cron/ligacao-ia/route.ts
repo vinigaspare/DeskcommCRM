@@ -1,0 +1,66 @@
+/**
+ * NAUTILUS (6.6, parte 1): a ligação da IA pela ElevenLabs Agents.
+ *
+ * A cada minuto, para as empresas com a ElevenLabs ligada: roda a fila da
+ * ligação da IA (a mesma regra, horário e posse da ponte própria), discando pela
+ * ElevenLabs, e depois acompanha as ligações em andamento até concluir no CRM.
+ * Não precisa de Asterisk nem do agente de voz: quem conversa é a ElevenLabs,
+ * e o fim é lido pela API, sem webhook.
+ *
+ * Rodada sem efeito não audita (CLAUDE.md §Audit log).
+ */
+import { randomUUID } from "node:crypto";
+import type { NextRequest } from "next/server";
+
+import { ok, fail } from "@/lib/api/wrappers";
+import { audit } from "@/lib/audit";
+import { autorizaCron } from "@/lib/auth/cron-auth";
+import { logger } from "@/lib/logger";
+import { idsDeOrgsParadas } from "@/lib/organizacao/operante";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { acompanharLigacoesDaElevenLabs } from "@/lib/voice/elevenlabs/acompanhar";
+import { empresasComElevenLabs } from "@/lib/voice/elevenlabs/config";
+import { criarDiscagemPelaElevenLabs } from "@/lib/voice/elevenlabs/discar";
+import { rodarFilaDaLigacaoIa } from "@/lib/voice/ligacao-ia/discar";
+
+export const dynamic = "force-dynamic";
+
+async function handle(req: NextRequest): Promise<Response> {
+  const requestId = randomUUID();
+  if (!autorizaCron(req)) {
+    return fail("forbidden", "Cron secret missing or invalid.", 403, { requestId });
+  }
+
+  const admin = createAdminClient();
+  const agora = new Date();
+  try {
+    // Empresa parada não disca. A ligação já em andamento segue sendo acompanhada
+    // até o fim: concluir não gasta nada e fecha a linha.
+    const paradas = new Set(await idsDeOrgsParadas(admin));
+    const empresas = (await empresasComElevenLabs(admin)).filter((id) => !paradas.has(id));
+    const fila = await rodarFilaDaLigacaoIa(admin, {
+      originar: criarDiscagemPelaElevenLabs(admin, { agora: () => new Date() }),
+      agora,
+      organizacoes: { so: empresas },
+    });
+    const acompanhamento = await acompanharLigacoesDaElevenLabs(admin, { agora });
+
+    const houveEfeito =
+      fila.examinadas > 0 || acompanhamento.atendidas > 0 || acompanhamento.concluidas > 0 || acompanhamento.falharam > 0;
+    if (houveEfeito) {
+      await audit({
+        action: "cron.ligacao_ia_elevenlabs",
+        resourceType: "voice_calls",
+        requestId,
+        metadata: { fila, acompanhamento },
+      });
+    }
+    return ok({ empresas: empresas.length, fila, acompanhamento }, { requestId });
+  } catch (err) {
+    logger.error("[cron/ligacao-ia] rodada falhou", { error: err instanceof Error ? err.message : String(err), requestId });
+    return fail("internal_error", "Falha na rodada da ligação da IA.", 500, { requestId });
+  }
+}
+
+export const GET = handle;
+export const POST = handle;

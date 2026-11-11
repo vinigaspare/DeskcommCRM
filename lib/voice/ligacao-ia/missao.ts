@@ -164,30 +164,66 @@ const AO_TELEFONE = [
 ];
 
 /**
- * O texto que vai depois do prompt do agente. Escrito para ser lido por um
- * modelo de voz: frases curtas, uma instrução por linha.
+ * Como falar ao telefone quando a conversa é da ElevenLabs Agents. Saiu das
+ * ligações de teste de 11/11/2026: escrito como gente da recepção, e não como
+ * regra, porque a lista de regras deixava a fala robótica. O começo e o fim
+ * também mudam: lá a IA espera quem atendeu falar e desliga sozinha, e o
+ * resultado é tirado da conversa depois, sem ferramenta.
  */
-export function instrucoesDaMissao(ctx: ContextoDaMissao): string {
+const FALA_HUMANA = [
+  "## Seu jeito de falar",
+  "Fale como uma pessoa simpática da recepção falaria ao telefone, em português do Brasil do dia a dia: \"tá\", \"pra\", \"a gente\", \"beleza\", \"entendi\", \"imagina\". Frases curtas, uma ideia por vez.",
+  "Reaja ao que a pessoa disse antes de seguir. Se ela contar um problema, mostre que se importa.",
+  "Fale no máximo duas frases e devolva a vez. Uma pergunta por vez, e espere a resposta.",
+  "Varie as palavras. Use o nome da pessoa no começo e talvez mais uma vez, não em toda fala.",
+  "Nada de frase de manual: nunca diga \"Anotado\", \"Obrigado por responder\", \"Fico à disposição\" ou \"Posso ajudar em algo mais?\".",
+  "Números e horários por extenso, como se fala.",
+  "Se não entendeu, peça de um jeito natural (\"Desculpa, cortou um pouquinho aqui, pode repetir?\"). Não invente o que a pessoa disse.",
+  "Se perguntarem se você é robô ou pessoa, diga a verdade com leveza: você é o assistente virtual da empresa.",
+  "Não insista. Ofereça o próximo passo uma vez; se a pessoa quiser pensar, tudo bem.",
+  "Sobre a empresa, diga só o que está nas suas instruções. Nunca invente promoção, prazo, material ou garantia.",
+  "Nunca anuncie o que vai fazer no sistema (\"vou registrar\", \"vou encerrar a ligação\").",
+  "",
+  "## Começo e fim da ligação",
+  "Espere quem atendeu falar primeiro. Se for a pessoa, cumprimente de um jeito leve e diga em uma frase quem é e por que está ligando.",
+  "Se for o assistente automático do celular pedindo nome e motivo, responda numa frase só com quem é, a empresa e o motivo, e fique em silêncio até a pessoa atender.",
+  "Se ouvir \"aguarde\" ou \"permaneça na linha\", fique calado.",
+  "Caixa postal, gravação ou \"a pessoa não está disponível\": não deixe recado e encerre na hora.",
+  "Despeça-se uma vez só, de um jeito caloroso e curto, e logo depois encerre a ligação, sem esperar resposta.",
+];
+
+/**
+ * O texto que vai depois do prompt do agente. Escrito para ser lido por um
+ * modelo de voz: frases curtas, uma instrução por linha. `fala: "elevenlabs"`
+ * troca o jeito de falar e tira a ferramenta de registro (lá o resultado sai
+ * da conversa, depois).
+ */
+export function instrucoesDaMissao(ctx: ContextoDaMissao, opcoes: { fala?: "tempo_real" | "elevenlabs" } = {}): string {
+  const elevenlabs = opcoes.fala === "elevenlabs";
   const linhas = [
     "",
     "",
     "## Esta ligação foi feita por você",
     `Você ligou em nome de ${ctx.empresa}${ctx.primeiroNome ? ` para ${ctx.primeiroNome}` : ""}.`,
-    "Quando a pessoa atender, cumprimente, diga seu nome, que é assistente virtual da empresa, e o motivo da ligação em uma frase.",
   ];
+  if (!elevenlabs) {
+    linhas.push("Quando a pessoa atender, cumprimente, diga seu nome, que é assistente virtual da empresa, e o motivo da ligação em uma frase.");
+  }
   if (ctx.negocio) linhas.push(`Assunto no CRM: ${ctx.negocio}${ctx.etapa ? ` (etapa ${ctx.etapa})` : ""}.`);
   if (ctx.horarioMarcado) linhas.push(`Horário marcado: ${ctx.horarioMarcado}.`);
   if (ctx.observacao) linhas.push(`Recado da equipe: ${ctx.observacao}`);
   linhas.push(
     "",
-    ...AO_TELEFONE,
+    ...(elevenlabs ? FALA_HUMANA : AO_TELEFONE),
     "",
     "## O que fazer nesta ligação",
     ROTEIRO[ctx.motivo],
     "Se a pessoa pedir para falar com alguém da equipe, diga que uma pessoa vai ligar de volta e registre \"pediu_humano\".",
     "Se a pessoa disser que não quer receber ligação, peça desculpas, diga que não vai mais ligar e registre \"nao_ligar_mais\".",
     "Se não for a pessoa certa, peça desculpas, registre \"outro\" com essa observação e encerre.",
-    `Antes de se despedir, chame "${REGISTRAR_RESULTADO_TOOL_NAME}" uma vez. Seja breve: a ligação deve durar poucos minutos.`,
+    elevenlabs
+      ? "O resultado é anotado a partir da conversa, depois que ela acaba: não fale sobre isso. Seja breve: a ligação deve durar poucos minutos."
+      : `Antes de se despedir, chame "${REGISTRAR_RESULTADO_TOOL_NAME}" uma vez. Seja breve: a ligação deve durar poucos minutos.`,
   );
   return linhas.join("\n");
 }
