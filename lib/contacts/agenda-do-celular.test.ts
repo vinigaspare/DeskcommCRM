@@ -41,6 +41,10 @@ function fakeDeps(opcoes: {
   falhaMarca?: boolean;
   /** Gravar o nome da agenda falha — idem: o contato já existe. */
   falhaNome?: boolean;
+  /** Telefones de titular apagado a pedido (LGPD): a marca barra a criação. */
+  apagados?: string[];
+  /** A pergunta à marca de apagamento falha: na dúvida, não cria. */
+  falhaMarcaDeApagamento?: boolean;
 } = {}) {
   const paginas = opcoes.paginas ?? [[]];
   const variantesNoBanco = new Set((opcoes.existentes ?? []).flatMap(phoneLookupVariants));
@@ -50,6 +54,7 @@ function fakeDeps(opcoes: {
   const audits: Array<Record<string, unknown>> = [];
   const marcados: string[] = [];
   const nomes: Array<{ contactId: string; nome: string }> = [];
+  const perguntasAMarca: string[] = [];
   const deps: AgendaDeps = {
     listarPagina: async (_session, pagina) => {
       offsets.push(pagina.offset);
@@ -57,6 +62,11 @@ function fakeDeps(opcoes: {
     },
     telefonesExistentes: async (_org, variantes) =>
       new Set(variantes.filter((v) => variantesNoBanco.has(v))),
+    titularApagado: async (_org, telefone) => {
+      perguntasAMarca.push(telefone);
+      if (opcoes.falhaMarcaDeApagamento) throw new Error("rpc indisponível");
+      return (opcoes.apagados ?? []).includes(telefone);
+    },
     upsertContato: async (e) => {
       upserts.push(e);
       if (opcoes.falhaUpsertEm?.includes(e.telefone)) throw new Error("rpc indisponível");
@@ -83,7 +93,7 @@ function fakeDeps(opcoes: {
       audits.push(entry as unknown as Record<string, unknown>);
     },
   };
-  return { deps, offsets, upserts, emits, audits, marcados, nomes };
+  return { deps, offsets, upserts, emits, audits, marcados, nomes, perguntasAMarca };
 }
 
 async function sincronizar(f: ReturnType<typeof fakeDeps>, offset = 0) {
@@ -485,6 +495,52 @@ describe("sincronizarAgendaDoCelular", () => {
     });
     expect(f.upserts).toHaveLength(0);
     expect(f.audits).toHaveLength(1);
+  });
+});
+
+describe("sincronizarAgendaDoCelular: titular apagado a pedido (LGPD)", () => {
+  it("o número com marca de apagamento não volta ao CRM e conta como ignorado", async () => {
+    const f = fakeDeps({
+      paginas: [[
+        agenda("5511999990001@c.us", { name: "Maria da Agenda" }),
+        agenda("5511999990002@c.us", { name: "Quem pediu para sair" }),
+      ]],
+      apagados: ["+5511999990002"],
+    });
+    const resumo = await sincronizar(f);
+    expect(resumo).toEqual({
+      lidos: 2,
+      importados: 1,
+      ja_existentes: 0,
+      ignorados: 1,
+      ignorados_por_apagamento: 1,
+      erros: 0,
+      truncado: false,
+      proximo_offset: null,
+    });
+    expect(f.upserts.map((u) => u.telefone)).toEqual(["+5511999990001"]);
+    expect(f.nomes.map((n) => n.nome)).toEqual(["Maria da Agenda"]);
+    expect(f.emits).toEqual(["contato-1"]);
+  });
+
+  it("a pergunta vem antes da criação, e só para quem ainda não está no CRM", async () => {
+    const f = fakeDeps({
+      paginas: [[agenda("5511999990001@c.us"), agenda("5511999990002@c.us")]],
+      existentes: ["+5511999990001"],
+    });
+    await sincronizar(f);
+    expect(f.perguntasAMarca).toEqual(["+5511999990002"]);
+    expect(f.upserts.map((u) => u.telefone)).toEqual(["+5511999990002"]);
+  });
+
+  it("falha FECHADA: sem resposta da marca, o contato não nasce e conta como erro", async () => {
+    const f = fakeDeps({
+      paginas: [[agenda("5511999990001@c.us", { name: "Maria" })]],
+      falhaMarcaDeApagamento: true,
+    });
+    const resumo = await sincronizar(f);
+    expect(resumo).toMatchObject({ importados: 0, erros: 1 });
+    expect(f.upserts).toHaveLength(0);
   });
 });
 
