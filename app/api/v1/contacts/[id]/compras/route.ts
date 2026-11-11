@@ -17,6 +17,7 @@ import { type NextRequest } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail } from "@/lib/api/wrappers";
+import { recusaDeCadastroDeMfaDaSessao } from "@/lib/auth/cadastro-de-mfa-na-sessao";
 import { montarCompras, type LeadGanhoRow } from "@/lib/leads/compras-do-contato";
 import { camposDeCompraDaInterface } from "@/lib/navigation/interface";
 
@@ -44,6 +45,9 @@ export async function GET(
   if (authErr || !user) {
     return fail("unauthenticated", "Auth required.", 401, { requestId });
   }
+  // A política de cadastro de MFA vale aqui como em `requireRole`.
+  const recusaDoCadastro = await recusaDeCadastroDeMfaDaSessao(requestId);
+  if (recusaDoCadastro) return recusaDoCadastro;
 
   // A RLS já limita o que este usuário enxerga; a organização vem da LINHA do
   // contato (nunca do corpo) e o filtro por ela é explícito, como no crm-summary.

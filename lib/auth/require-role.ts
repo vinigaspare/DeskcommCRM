@@ -28,6 +28,7 @@ import type { NextResponse } from "next/server";
 
 import { fail, type ApiError } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { recusaSeCadastroDeMfaPendente } from "@/lib/auth/cadastro-de-mfa-na-sessao";
 import { CODIGO_ORG_DIVERGENTE, HEADER_ORG_DA_ABA } from "@/lib/auth/org-da-aba";
 import { loadAuthUser, mfaEmDivida, mfaEmDividaEstrita, orgAtivaSemPortao } from "@/lib/auth/server";
 import { ROLE_RANK, type ActiveOrg, type AuthUser, type Role } from "@/lib/auth/types";
@@ -93,8 +94,16 @@ export async function orgAtivaDaApi(user: AuthUser | null, requestId?: string): 
   if (user && org && !ehOperante(org.org_status)) {
     return { ok: false, response: orgSuspensa(user, requestId) };
   }
+  // A mesma pergunta de `requireRole`: a rota que escolhe o próprio "sem org"
+  // continua sendo rota com sessão, e a política de cadastro vale para ela.
+  // (cerca: `tests/unit/rotas-com-sessao-cobram-cadastro-de-mfa.test.ts`)
+  if (user) {
+    const recusa = await recusaSeCadastroDeMfaPendente(user, org, requestId);
+    if (recusa) return { ok: false, response: recusa };
+  }
   return { ok: true, org };
 }
+
 
 /**
  * A organização que a ABA declara no header `X-Org-Da-Aba`, ou `null`.
@@ -233,6 +242,8 @@ export async function requireRole(min: Role, opts: RequireRoleOpts = {}): Promis
         });
         return { ok: false, response: fail("mfa_required", t(MENSAGEM_DE_MFA), 403, { requestId }) };
       }
+      const recusa = await recusaSeCadastroDeMfaPendente(user, org, requestId);
+      if (recusa) return { ok: false, response: recusa };
       return { ok: true, user, org };
     }
     // `support_readonly` com `true`: sem atalho — segue para o rank do tenant.
@@ -285,6 +296,16 @@ export async function requireRole(min: Role, opts: RequireRoleOpts = {}): Promis
       metadata: { reason: "mfa_required", effective_role: effectiveRole ?? null },
     });
     return { ok: false, response: fail("mfa_required", t(MENSAGEM_DE_MFA), 403, { requestId }) };
+  }
+
+  // A POLÍTICA DE CADASTRO (lib/auth/cadastro-de-mfa.ts): quem a empresa ou a
+  // plataforma obriga a cadastrar o fator e, passada a carência, não cadastrou.
+  // Pergunta separada de `mfaEmDivida` e disjunta dela (uma exige fator, a outra
+  // a falta dele). Mesmo lugar e mesma razão de ordem: depois do papel, para não
+  // revelar o estado de MFA de quem nem chegaria lá.
+  if (rank >= ROLE_RANK[min]) {
+    const recusa = await recusaSeCadastroDeMfaPendente(user, org, requestId, effectiveRole as Role);
+    if (recusa) return { ok: false, response: recusa };
   }
 
   if (rank < ROLE_RANK[min]) {

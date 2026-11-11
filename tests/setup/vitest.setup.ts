@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { vi } from "vitest";
+
 /**
  * Remove um par de aspas (simples ou duplas) que envolva o valor inteiro —
  * mesma convenção que `hostgator-setup-kit/install.sh` grava no `.env` de
@@ -221,3 +223,21 @@ const { esquecerTudo } = await import("@/lib/auth/cache-curto");
 beforeEach(() => {
   esquecerTudo();
 });
+
+/**
+ * A POLÍTICA DE CADASTRO DE MFA NASCE "SEM DÍVIDA" EM TODA SUÍTE DE UNIDADE.
+ *
+ * `requireRole`, `orgAtivaDaApi` e as rotas que deixam a RLS recortar perguntam
+ * `lib/auth/cadastro-de-mfa-na-sessao.ts`, que lê os fatores e a política pela
+ * sessão. As suítes de rota já substituem `@/lib/auth/server` por fábricas que
+ * não trazem essas leituras, como faziam com `mfaEmDivida: async () => false`; o
+ * padrão aqui é o mesmo, num lugar só, em vez de uma linha em cada fábrica.
+ *
+ * Quem mede a pergunta de verdade desfaz isto com `vi.unmock` no próprio
+ * arquivo: `tests/unit/cadastro-de-mfa-nas-rotas.test.ts`.
+ */
+vi.mock("@/lib/auth/cadastro-de-mfa-na-sessao", () => ({
+  cadastroDeMfaEmDivida: vi.fn(async () => false),
+  recusaSeCadastroDeMfaPendente: vi.fn(async () => null),
+  recusaDeCadastroDeMfaDaSessao: vi.fn(async () => null),
+}));

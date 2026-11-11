@@ -6046,6 +6046,9 @@ export const DICIONARIO: Traducoes = {
   "Confirme o código do aplicativo de verificação para continuar.": {
     es: "Confirma el código de la app de verificación para continuar.",
   },
+  "A verificação em duas etapas é obrigatória para você nesta empresa. Cadastre o aplicativo de verificação em Configurações › Segurança para continuar.": {
+    es: "La verificación en dos pasos es obligatoria para ti en esta empresa. Registra la app de verificación en Configuración › Seguridad para continuar.",
+  },
   "Muitas trocas seguidas. Tente de novo em alguns minutos.": {
     es: "Demasiados cambios seguidos. Intenta de nuevo en unos minutos.",
   },

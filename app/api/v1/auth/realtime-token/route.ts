@@ -27,6 +27,7 @@ import type { NextRequest } from "next/server";
 
 import { ok, fail } from "@/lib/api/wrappers";
 import { mfaEmDivida } from "@/lib/auth/server";
+import { recusaDeCadastroDeMfaDaSessao } from "@/lib/auth/cadastro-de-mfa-na-sessao";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +51,13 @@ export async function GET(_req: NextRequest): Promise<Response> {
   // mas o token serve também para falar direto com a REST.
   if (await mfaEmDivida()) {
     return fail("mfa_required", "Confirme o segundo fator para continuar.", 403, { requestId, headers: NO_STORE });
+  }
+  // Nem quem a política obriga a cadastrar o fator e ainda não cadastrou: a tela
+  // dessa pessoa é o cadastro, e o token abriria a REST por trás dela.
+  const recusaDoCadastro = await recusaDeCadastroDeMfaDaSessao(requestId);
+  if (recusaDoCadastro) {
+    recusaDoCadastro.headers.set("cache-control", NO_STORE["cache-control"]);
+    return recusaDoCadastro;
   }
 
   // getSession() aqui NÃO autentica (o getUser acima já autenticou): serve só
