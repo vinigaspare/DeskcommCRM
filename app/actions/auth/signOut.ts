@@ -13,6 +13,30 @@ import { audit } from "@/lib/audit";
 import { encerrarPushDeTodosOsAparelhos } from "@/lib/notifications/encerrar-push-de-todos-os-aparelhos";
 
 export async function signOut(): Promise<void> {
+  await encerrarSessaoDoNavegador();
+  redirect("/login");
+}
+
+/**
+ * O "Sair" da tela de confirmação de link (`/login/continuar`). Com o navegador
+ * já conectado, o link de acesso não troca de conta: a pessoa sai e volta para
+ * a MESMA tela, com o mesmo link, que agora tem o botão "Continuar". O destino é
+ * montado aqui, sempre `/login/continuar`; do formulário só vêm os dois campos
+ * do link, como parâmetros.
+ */
+export async function sairParaAbrirOLink(formulario: FormData): Promise<void> {
+  await encerrarSessaoDoNavegador();
+  const campo = (nome: string) => {
+    const valor = formulario.get(nome);
+    return typeof valor === "string" && valor.length > 0 && valor.length <= 512 ? valor : null;
+  };
+  const tokenHash = campo("token_hash");
+  const type = campo("type");
+  if (!tokenHash || !type) redirect("/login");
+  redirect(`/login/continuar?${new URLSearchParams({ type, token_hash: tokenHash }).toString()}`);
+}
+
+async function encerrarSessaoDoNavegador(): Promise<void> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -54,6 +78,4 @@ export async function signOut(): Promise<void> {
       metadata: { scope: "global" },
     });
   }
-
-  redirect("/login");
 }
