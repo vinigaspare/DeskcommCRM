@@ -124,7 +124,7 @@ CRONS="
 # e grava duração, fim e gravação. Sem ligação aberta, a rodada só lê a tabela.
 * * * * *|55|api/v1/cron/ligacao-humana
 # A TRANSCRIÇÃO DAS LIGAÇÕES DA EQUIPE (Nautilus). A cada 2 minutos: só nas
-# empresas que ligaram "Gravar e transcrever" em Chamadas, até 2 ligações por
+# empresas que ligaram Gravar e transcrever em Chamadas, até 2 ligações por
 # rodada. Sem empresa ligada, a rodada só lê a tabela de empresas.
 */2 * * * *|280|api/v1/cron/transcricao-de-ligacoes
 # A NOTA DA CONVERSA (Nautilus, 6.6). A cada 15 minutos: só nas empresas que
