@@ -50,6 +50,7 @@ export function ActiveCallPanel() {
     toggleMute,
     hangUp,
     ouvirAqui,
+    gravando,
   } = useVoiceCall();
   const contactQuery = useContact(call?.contact_id ?? "");
   const [duracao, setDuracao] = useState(0);
@@ -168,6 +169,12 @@ export function ActiveCallPanel() {
           )}
           {rotuloEstado}
         </p>
+        {/* "Gravar e transcrever" ligado: quem liga vê que está gravando, para avisar o cliente. */}
+        {gravando && (
+          <p className="text-[11px] font-medium text-destructive" data-testid="ligacao-gravando">
+            {t("Gravando esta ligação")}
+          </p>
+        )}
         {avisoDeMidia ? (
           <p
             role="status"

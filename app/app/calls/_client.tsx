@@ -40,6 +40,7 @@ import {
   type MotivoDeNaoLigar,
   type ResultadoDaLigacao,
 } from "@/lib/voice/ligacao-ia/missao";
+import { GravarETranscrever } from "./_gravar-e-transcrever";
 import {
   MENSAGEM_DA_RECUSA,
   ROTULO_DO_RESULTADO_DA_PESSOA,
@@ -184,6 +185,14 @@ function LigacaoDaIa({ ligacao }: { ligacao: NonNullable<CallRow["ligacao_ia"]> 
   );
 }
 
+/** Por que a ligação gravada ainda não tem texto. */
+const FRASE_DA_TRANSCRICAO: Record<string, string> = {
+  falhou: "A transcrição desta ligação ainda não saiu. O CRM tenta de novo sozinho.",
+  sem_audio: "Esta ligação não tem áudio para transcrever.",
+  sem_transcritor: "Não há quem transcreva: cadastre a chave de IA da empresa em Provedores de IA.",
+  barrada: "O limite de gasto com IA deste mês foi atingido, e a transcrição parou.",
+};
+
 /** Fase 2 da paridade com a 3C: a ligação que uma pessoa fez pelo CRM. */
 function LigacaoDaPessoa({ ligacao }: { ligacao: CallRow }) {
   const t = useT();
@@ -199,11 +208,14 @@ function LigacaoDaPessoa({ ligacao }: { ligacao: CallRow }) {
           <span className="text-muted-foreground">{t("Resultado")}:</span> {t(ROTULO_DO_RESULTADO_DA_PESSOA[resultado])}
         </p>
       ) : (
-        !recusa && !h?.sem_retorno && ligacao.status !== "ringing" && ligacao.status !== "in_progress" && (
+        h && !recusa && !h.sem_retorno && ligacao.status !== "ringing" && ligacao.status !== "in_progress" && (
           <p className="text-muted-foreground">{t("Quem ligou ainda não marcou como foi.")}</p>
         )
       )}
       {h?.anotacao && <p className="whitespace-pre-wrap break-words">{h.anotacao}</p>}
+      {ligacao.transcricao && ligacao.transcricao !== "pronta" && FRASE_DA_TRANSCRICAO[ligacao.transcricao] && (
+        <p className="text-muted-foreground">{t(FRASE_DA_TRANSCRICAO[ligacao.transcricao] ?? "")}</p>
+      )}
       {ligacao.tem_gravacao && (
         <div className="grid gap-1">
           <span className="text-muted-foreground">{t("Gravação")}</span>
@@ -244,6 +256,8 @@ export function CallsClient() {
           <DialerDialog />
         </div>
       </header>
+
+      <GravarETranscrever />
 
       <Card className="overflow-hidden">
         {isLoading ? (
@@ -315,15 +329,15 @@ export function CallsClient() {
                 </DialogDescription>
               </DialogHeader>
               {aberta.ligacao_ia && <LigacaoDaIa ligacao={aberta.ligacao_ia} />}
-              {aberta.handled_by === "human" && aberta.ligacao_humana && <LigacaoDaPessoa ligacao={aberta} />}
-              {(aberta.handled_by !== "human" || (aberta.transcript?.length ?? 0) > 0) && <ScrollArea className="max-h-[60vh] pr-4">
+              {((aberta.handled_by === "human" && aberta.ligacao_humana) || aberta.canal === "whatsapp") && <LigacaoDaPessoa ligacao={aberta} />}
+              {(aberta.handled_by === "ai" || (aberta.transcript?.length ?? 0) > 0) && <ScrollArea className="max-h-[60vh] pr-4">
                 {aberta.transcript && aberta.transcript.length > 0 ? (
                   <div className="flex flex-col gap-3 py-2">
                     {aberta.transcript.map((turn, i) => (
                       <div
                         key={i}
                         className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${
-                          turn.speaker === "agent"
+                          turn.speaker === "agent" || turn.speaker === "equipe"
                             ? "self-start bg-muted"
                             : "self-end bg-primary text-primary-foreground"
                         }`}
@@ -331,7 +345,9 @@ export function CallsClient() {
                         <div className="mb-1 text-xs opacity-70">
                           {turn.speaker === "agent"
                             ? t("IA")
-                            : counterpartLabel(aberta)}
+                            : turn.speaker === "equipe"
+                              ? t("Equipe")
+                              : counterpartLabel(aberta)}
                         </div>
                         {turn.text || <span className="italic opacity-60">{t("(sem áudio detectado)")}</span>}
                       </div>

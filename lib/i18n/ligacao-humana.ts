@@ -6,6 +6,7 @@
 export const TEXTOS_LIGACAO_HUMANA = {
   // Ficha do negócio: o botão Ligar e o resultado.
   "Eu ligo": { es: "Yo llamo" },
+  "Ligar pelo WhatsApp": { es: "Llamar por WhatsApp" },
   "Ligando para o contato…": { es: "Llamando al contacto…" },
   "Não deu para ligar agora.": { es: "No se pudo llamar ahora." },
   "Em ligação. Fale pelo Webphone.": { es: "En llamada. Hable por el Webphone." },
@@ -119,4 +120,22 @@ export const TEXTOS_LIGACAO_HUMANA = {
   },
   "Só quem fez a ligação marca o resultado.": { es: "Solo quien hizo la llamada registra el resultado." },
   "A ligação ainda não terminou.": { es: "La llamada todavía no terminó." },
+  // Gravar e transcrever as ligações da equipe.
+  "As ligações da equipe passam a ser gravadas e transcritas.": { es: "Las llamadas del equipo pasan a ser grabadas y transcritas." },
+  "Gravação e transcrição desligadas.": { es: "Grabación y transcripción desactivadas." },
+  "Gravar e transcrever as ligações da equipe": { es: "Grabar y transcribir las llamadas del equipo" },
+  "Vale para o Eu ligo e para o Ligar pelo WhatsApp. O áudio e o texto ficam na ligação, aqui em Chamadas. A transcrição usa a chave de IA da empresa. Avise o cliente, no começo da ligação, que ela é gravada.": {
+    es: "Vale para Yo llamo y para Llamar por WhatsApp. El audio y el texto quedan en la llamada, aquí en Llamadas. La transcripción usa la clave de IA de la empresa. Avise al cliente, al comienzo de la llamada, que está siendo grabada.",
+  },
+  "Gravando esta ligação": { es: "Grabando esta llamada" },
+  "A gravação das ligações está desligada nesta empresa.": { es: "La grabación de las llamadas está desactivada en esta empresa." },
+  "Só quem fez a ligação manda o áudio dela.": { es: "Solo quien hizo la llamada envía su audio." },
+  "Áudio vazio.": { es: "Audio vacío." },
+  "Formato de áudio não aceito.": { es: "Formato de audio no aceptado." },
+  "O áudio passou do tamanho máximo.": { es: "El audio superó el tamaño máximo." },
+  "Não deu para guardar o áudio.": { es: "No se pudo guardar el audio." },
+  "A transcrição desta ligação ainda não saiu. O CRM tenta de novo sozinho.": { es: "La transcripción de esta llamada todavía no salió. El CRM lo intenta de nuevo solo." },
+  "Esta ligação não tem áudio para transcrever.": { es: "Esta llamada no tiene audio para transcribir." },
+  "Não há quem transcreva: cadastre a chave de IA da empresa em Provedores de IA.": { es: "No hay quién transcriba: registre la clave de IA de la empresa en Proveedores de IA." },
+  "O limite de gasto com IA deste mês foi atingido, e a transcrição parou.": { es: "Se alcanzó el límite de gasto con IA de este mes, y la transcripción se detuvo." },
 } as const;
