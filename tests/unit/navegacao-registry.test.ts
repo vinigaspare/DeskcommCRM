@@ -187,6 +187,9 @@ describe("hubSections", () => {
       // menu do dia a dia com os 20 itens de sempre; a porta é o hub e o ⌘K.
       "/app/tasks/planos",
       "/app/calls",
+      // Nautilus 6.6, parte 2: as campanhas de ligação da IA moram ao lado das
+      // Chamadas, na rotina do dia; a porta é o botão no topo de Chamadas.
+      "/app/calls/campanhas",
       "/app/comandas",
       "/app/products",
       "/app/imports",

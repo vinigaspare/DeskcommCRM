@@ -14316,6 +14316,148 @@ export type Database = {
         };
         Relationships: [];
       };
+      voice_call_campaigns: {
+        Row: {
+          id: string;
+          organization_id: string;
+          nome: string;
+          motivo: string;
+          situacao: string;
+          publico: Json;
+          simultaneas: number;
+          tentativas_max: number;
+          intervalo_minutos: number;
+          criada_por: string | null;
+          criada_em: string;
+          atualizada_em: string;
+          iniciada_em: string | null;
+          concluida_em: string | null;
+          repeticao: Json;
+          janela: Json | null;
+          instrucoes: string | null;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          nome: string;
+          motivo: string;
+          situacao?: string;
+          publico?: Json;
+          simultaneas?: number;
+          tentativas_max?: number;
+          intervalo_minutos?: number;
+          criada_por?: string | null;
+          criada_em?: string;
+          atualizada_em?: string;
+          iniciada_em?: string | null;
+          concluida_em?: string | null;
+          repeticao?: Json;
+          janela?: Json | null;
+          instrucoes?: string | null;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          nome?: string;
+          motivo?: string;
+          situacao?: string;
+          publico?: Json;
+          simultaneas?: number;
+          tentativas_max?: number;
+          intervalo_minutos?: number;
+          criada_por?: string | null;
+          criada_em?: string;
+          atualizada_em?: string;
+          iniciada_em?: string | null;
+          concluida_em?: string | null;
+          repeticao?: Json;
+          janela?: Json | null;
+          instrucoes?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "voice_call_campaigns_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      voice_call_campaign_contacts: {
+        Row: {
+          id: string;
+          organization_id: string;
+          campanha_id: string;
+          lead_id: string;
+          contact_id: string | null;
+          situacao: string;
+          tentativas: number;
+          proxima_em: string;
+          ultima_ligacao_id: string | null;
+          resultado: string | null;
+          motivo_da_recusa: string | null;
+          atualizada_em: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          campanha_id: string;
+          lead_id: string;
+          contact_id?: string | null;
+          situacao?: string;
+          tentativas?: number;
+          proxima_em?: string;
+          ultima_ligacao_id?: string | null;
+          resultado?: string | null;
+          motivo_da_recusa?: string | null;
+          atualizada_em?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          campanha_id?: string;
+          lead_id?: string;
+          contact_id?: string | null;
+          situacao?: string;
+          tentativas?: number;
+          proxima_em?: string;
+          ultima_ligacao_id?: string | null;
+          resultado?: string | null;
+          motivo_da_recusa?: string | null;
+          atualizada_em?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "voice_call_campaign_contacts_campanha_id_fkey";
+            columns: ["campanha_id"];
+            isOneToOne: false;
+            referencedRelation: "voice_call_campaigns";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "voice_call_campaign_contacts_lead_id_fkey";
+            columns: ["lead_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_leads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "voice_call_campaign_contacts_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "voice_call_campaign_contacts_ultima_ligacao_id_fkey";
+            columns: ["ultima_ligacao_id"];
+            isOneToOne: false;
+            referencedRelation: "voice_calls";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       voice_calls: {
         Row: {
           ai_agent_id: string | null;
@@ -14436,6 +14578,13 @@ export type Database = {
       };
       voip_trunk_settings: {
         Row: {
+          elevenlabs_agent_id: string | null;
+          elevenlabs_key_encrypted: string | null;
+          elevenlabs_key_iv: string | null;
+          elevenlabs_key_last4: string | null;
+          elevenlabs_key_tag: string | null;
+          elevenlabs_phone_number_id: string | null;
+          elevenlabs_synced_at: string | null;
           created_at: string;
           endpoint_name: string;
           from_domain: string | null;
@@ -14453,6 +14602,13 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          elevenlabs_agent_id?: string | null;
+          elevenlabs_key_encrypted?: string | null;
+          elevenlabs_key_iv?: string | null;
+          elevenlabs_key_last4?: string | null;
+          elevenlabs_key_tag?: string | null;
+          elevenlabs_phone_number_id?: string | null;
+          elevenlabs_synced_at?: string | null;
           created_at?: string;
           endpoint_name: string;
           from_domain?: string | null;
@@ -14469,6 +14625,13 @@ export type Database = {
           username: string;
         };
         Update: {
+          elevenlabs_agent_id?: string | null;
+          elevenlabs_key_encrypted?: string | null;
+          elevenlabs_key_iv?: string | null;
+          elevenlabs_key_last4?: string | null;
+          elevenlabs_key_tag?: string | null;
+          elevenlabs_phone_number_id?: string | null;
+          elevenlabs_synced_at?: string | null;
           created_at?: string;
           endpoint_name?: string;
           from_domain?: string | null;
@@ -15369,6 +15532,10 @@ export type Database = {
       };
       voip_trunk_settings_safe: {
         Row: {
+          elevenlabs_agent_id: string | null;
+          elevenlabs_key_last4: string | null;
+          elevenlabs_phone_number_id: string | null;
+          elevenlabs_synced_at: string | null;
           created_at: string;
           endpoint_name: string;
           from_domain: string | null;

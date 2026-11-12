@@ -47,6 +47,16 @@ export const ligacaoIaSchema = z.object({
   janela: janelaSchema.default(JANELA_PADRAO),
   max_por_dia: z.number().int().min(1).max(5).default(1),
   na_recuperacao: z.boolean().default(false),
+  /**
+   * Dias sem ligar de novo depois de cada resultado (6.6, parte 3; a lista de
+   * bloqueio por qualificação e prazo da 3C). Zero desliga a pausa.
+   */
+  pausa_por_resultado: z
+    .object({
+      sem_interesse: z.number().int().min(0).max(365).default(30),
+      numero_errado: z.number().int().min(0).max(3650).default(365),
+    })
+    .default({ sem_interesse: 30, numero_errado: 365 }),
 });
 export type ConfigDaLigacaoIa = z.infer<typeof ligacaoIaSchema>;
 

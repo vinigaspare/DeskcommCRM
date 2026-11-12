@@ -12,13 +12,16 @@
  */
 import { z } from "zod";
 
-export const MOTIVOS_DA_LIGACAO = ["confirmar_agenda", "retomar", "qualificar"] as const;
+export const MOTIVOS_DA_LIGACAO = ["confirmar_agenda", "retomar", "qualificar", "validar_numero", "cobrar", "pesquisa_nps"] as const;
 export type MotivoDaLigacao = (typeof MOTIVOS_DA_LIGACAO)[number];
 
 export const ROTULO_DO_MOTIVO: Record<MotivoDaLigacao, string> = {
   confirmar_agenda: "Confirmar o horário marcado",
   retomar: "Retomar a conversa",
   qualificar: "Qualificar o contato",
+  validar_numero: "Validar o número",
+  cobrar: "Lembrar um pagamento em aberto",
+  pesquisa_nps: "Pesquisa de satisfação (NPS)",
 };
 
 export const MOTIVOS_DE_NAO_LIGAR = [
@@ -32,6 +35,8 @@ export const MOTIVOS_DE_NAO_LIGAR = [
   "recusou_ligacao",
   "contato_sem_telefone",
   "limite_do_dia",
+  "pausa_por_resultado",
+  "numero_excluido",
 ] as const;
 export type MotivoDeNaoLigar = (typeof MOTIVOS_DE_NAO_LIGAR)[number];
 
@@ -47,6 +52,19 @@ export const MENSAGEM_DE_NAO_LIGAR: Record<MotivoDeNaoLigar, string> = {
   recusou_ligacao: "O contato pediu para não receber ligação.",
   contato_sem_telefone: "O contato não tem telefone.",
   limite_do_dia: "A IA já ligou para este contato hoje.",
+  numero_excluido: "O número está na lista de exclusão da empresa.",
+  pausa_por_resultado: "Numa ligação recente o contato disse que não tem interesse, ou o número estava errado. A IA espera antes de ligar de novo.",
+};
+
+/**
+ * Por quantos dias a IA não liga de novo depois de cada resultado (como o
+ * bloqueio por qualificação com prazo da 3C). É o padrão: a empresa ajusta em
+ * `settings.ligacao_ia.pausa_por_resultado`. "Não ligar mais" não entra aqui:
+ * vira recusa de ligação no contato, sem prazo.
+ */
+export const PAUSA_POR_RESULTADO_DIAS: Partial<Record<string, number>> = {
+  sem_interesse: 30,
+  numero_errado: 365,
 };
 
 /** O que a IA pode registrar na ligação. */
@@ -57,6 +75,11 @@ export const RESULTADOS_DA_IA = [
   "sem_interesse",
   "pediu_humano",
   "nao_ligar_mais",
+  "numero_confirmado",
+  "numero_errado",
+  "acordo_fechado",
+  "sem_acordo",
+  "nps_respondido",
   "outro",
 ] as const;
 export type ResultadoDaIa = (typeof RESULTADOS_DA_IA)[number];
@@ -72,6 +95,11 @@ export const ROTULO_DO_RESULTADO: Record<ResultadoDaLigacao, string> = {
   sem_interesse: "Não tem interesse",
   pediu_humano: "Pediu para falar com uma pessoa",
   nao_ligar_mais: "Pediu para não receber ligação",
+  numero_confirmado: "Número confirmado",
+  numero_errado: "Número errado",
+  acordo_fechado: "Acordo fechado",
+  sem_acordo: "Sem acordo",
+  nps_respondido: "Respondeu a pesquisa",
   outro: "Conversou",
   nao_atendeu: "Não atendeu",
   recusada: "Não ligou",
@@ -112,7 +140,7 @@ export const FERRAMENTA_REGISTRAR_RESULTADO = {
         type: "string",
         enum: [...RESULTADOS_DA_IA],
         description:
-          "confirmou: vai comparecer ao horário marcado. remarcar: quer outro horário. qualificado: respondeu às perguntas e tem interesse. sem_interesse: não quer seguir. pediu_humano: quer falar com uma pessoa da equipe. nao_ligar_mais: pediu para não receber ligação. outro: nenhum dos anteriores.",
+          "confirmou: vai comparecer ao horário marcado. remarcar: quer outro horário. qualificado: respondeu às perguntas e tem interesse. sem_interesse: não quer seguir. pediu_humano: quer falar com uma pessoa da equipe. nao_ligar_mais: pediu para não receber ligação. acordo_fechado: aceitou uma proposta de pagamento. sem_acordo: não aceitou a proposta de pagamento. nps_respondido: respondeu a nota de 0 a 10. numero_confirmado: a pessoa confirmou que o número é dela. numero_errado: o número não é da pessoa. outro: nenhum dos anteriores.",
       },
       observacao: {
         type: "string",
@@ -134,36 +162,116 @@ export interface ContextoDaMissao {
   observacao: string | null;
 }
 
+/**
+ * Motivos em que o negócio do CRM é só contexto. Na primeira pesquisa de
+ * satisfação real (11/11/2026) a IA leu "Assunto no CRM: pediu informação sobre
+ * implante" e explicou o implante antes de fazer a pesquisa.
+ */
+const MOTIVOS_SEM_ASSUNTO_DE_VENDA: ReadonlySet<MotivoDaLigacao> = new Set(["validar_numero", "cobrar", "pesquisa_nps"]);
+
 const ROTEIRO: Record<MotivoDaLigacao, string> = {
   confirmar_agenda:
     "Você está ligando para confirmar o horário marcado. Diga o dia e a hora e pergunte se a pessoa vai comparecer. Se ela confirmar, registre \"confirmou\". Se quiser outro horário, pergunte qual período ela prefere, diga que alguém da equipe vai retornar para remarcar e registre \"remarcar\" com a preferência na observação. Não marque nem desmarque nada por conta própria.",
   retomar:
     "Você está ligando para retomar uma conversa que parou. Pergunte se a pessoa ainda tem interesse e se surgiu alguma dúvida. Se ela quiser seguir, ofereça que alguém da equipe retorne e registre \"pediu_humano\". Se não quiser, agradeça e registre \"sem_interesse\".",
+  cobrar:
+    "Você está ligando para lembrar um pagamento em aberto, com educação e sem pressão. Só fale do assunto com o titular: se não for a pessoa, diga que é um assunto pessoal, pergunte o melhor horário para falar com ela e registre \"outro\". Diga o assunto em uma frase e escute. Ofereça só o que está no recado da equipe (parcelas, desconto, datas); nunca prometa nada além disso, nunca ameace e nunca fale em protesto ou negativação. Se a pessoa aceitar uma proposta, repita o valor, as parcelas e a data e registre \"acordo_fechado\" com isso na observação. Se não aceitar, agradeça e registre \"sem_acordo\" com o motivo.",
+  pesquisa_nps:
+    "Você está ligando para ouvir a opinião da pessoa sobre a empresa. Depois de dizer quem é, vá direto à pesquisa. Pergunte, numa frase, de zero a dez, quanto ela recomendaria a empresa a um amigo. Depois pergunte o principal motivo da nota e escute sem discutir. Agradeça e registre \"nps_respondido\" com a nota e o motivo na observação. Se ela não quiser responder, agradeça e registre \"outro\".",
+  validar_numero:
+    "Você está ligando só para confirmar se este número é mesmo da pessoa. Cumprimente pelo nome (\"Opa, Fulano, boa tarde, tudo bem?\"). Se ela confirmar que é ela, agradeça numa frase curta, diga que alguém da equipe entra em contato e registre \"numero_confirmado\". Se disser que não é ela ou que não conhece a pessoa, peça desculpas pelo engano e registre \"numero_errado\". Não ofereça nada nem faça perguntas além disso: a ligação dura poucos segundos.",
   qualificar:
-    "Você está ligando para entender a necessidade da pessoa. Faça no máximo três perguntas curtas sobre o que ela procura, o prazo e se é ela quem decide. Se houver interesse, diga que alguém da equipe vai retornar e registre \"qualificado\" com o resumo na observação.",
+    "Você está ligando para entender a necessidade da pessoa. Faça no máximo três perguntas curtas, uma de cada vez: o que ela procura, para quando e se é ela quem decide. Só registre \"qualificado\" se ela respondeu de verdade pelo menos o que procura e mostrou interesse; ponha as respostas na observação. Se ela não respondeu ou as respostas não fizeram sentido, registre \"outro\" e explique na observação.",
 };
 
 /**
- * O texto que vai depois do prompt do agente. Escrito para ser lido por um
- * modelo de voz: frases curtas, uma instrução por linha.
+ * Como falar ao telefone. Saiu da primeira ligação real (10/11/2026): a IA
+ * falou por cima do filtro de chamadas do celular, emendou a segunda pergunta
+ * sem esperar a primeira resposta e registrou "qualificado" sem resposta
+ * nenhuma.
  */
-export function instrucoesDaMissao(ctx: ContextoDaMissao): string {
+const AO_TELEFONE = [
+  "## Como falar ao telefone",
+  "Fale uma frase curta por vez e faça uma pergunta por vez. Depois de perguntar, fique em silêncio e espere a resposta. Nunca faça a pergunta seguinte antes de a pessoa responder a anterior.",
+  "Cada fala sua tem no máximo duas frases. Se a pessoa pedir uma explicação, dê a parte principal e pergunte se ela quer saber mais.",
+  "Não insista. Ofereça o próximo passo uma vez, depois de entender o que a pessoa precisa. Se ela pedir uma explicação ou disser que quer pensar, responda e não repita a oferta; volte a ela só se a pessoa mostrar interesse.",
+  "Não anuncie o que vai fazer no sistema (\"vou registrar\", \"vou encerrar a ligação\"): só se despeça.",
+  "Sobre a empresa, diga só o que está nas suas instruções ou na base de conhecimento. Não elogie o serviço com palavras que ninguém te deu, como \"alta qualidade\" ou \"muito seguro\".",
+  "Apresente-se uma vez só na ligação. Se a pessoa disser alô depois que você já se apresentou, cumprimente de volta pelo nome e siga a conversa, sem repetir quem você é.",
+  "Se a pessoa ficar calada, pergunte uma vez se ela está te ouvindo. Não siga o roteiro sem a resposta dela.",
+  "Se o que você ouviu estiver cortado, sem sentido ou fora do assunto, peça para a pessoa repetir. Não invente o que ela disse.",
+  "Se quem atender for um assistente automático do celular pedindo seu nome e o motivo da ligação, responda numa frase só com seu nome, a empresa e o motivo, e espere em silêncio a pessoa atender.",
+  "Se cair na caixa postal ou numa gravação, não deixe recado: registre \"outro\" com a observação \"caixa postal\" e encerre.",
+];
+
+/**
+ * Como falar ao telefone quando a conversa é da ElevenLabs Agents. Saiu das
+ * ligações de teste de 11/11/2026: escrito como gente da recepção, e não como
+ * regra, porque a lista de regras deixava a fala robótica. O começo e o fim
+ * também mudam: lá a IA espera quem atendeu falar e desliga sozinha, e o
+ * resultado é tirado da conversa depois, sem ferramenta.
+ */
+const FALA_HUMANA = [
+  "## Seu jeito de falar",
+  "Fale como uma pessoa simpática da recepção falaria ao telefone, em português do Brasil do dia a dia: \"tá\", \"pra\", \"a gente\", \"beleza\", \"entendi\", \"imagina\". Frases curtas, uma ideia por vez.",
+  "Reaja ao que a pessoa disse antes de seguir. Se ela contar um problema, mostre que se importa.",
+  "Fale no máximo duas frases e devolva a vez. Uma pergunta por vez, e espere a resposta.",
+  "Varie as palavras. Use o nome da pessoa no começo e talvez mais uma vez, não em toda fala.",
+  "Nada de frase de manual: nunca diga \"Anotado\", \"Obrigado por responder\", \"Fico à disposição\" ou \"Posso ajudar em algo mais?\".",
+  "Números e horários por extenso, como se fala.",
+  "Se não entendeu, peça de um jeito natural (\"Desculpa, cortou um pouquinho aqui, pode repetir?\"). Não invente o que a pessoa disse.",
+  "Se perguntarem se você é robô ou pessoa, diga a verdade com leveza: você é o assistente virtual da empresa.",
+  "Não insista. Ofereça o próximo passo uma vez; se a pessoa quiser pensar, tudo bem.",
+  "Sobre a empresa, diga só o que está nas suas instruções. Nunca invente promoção, prazo, material ou garantia.",
+  "Nunca anuncie o que vai fazer no sistema (\"vou registrar\", \"vou encerrar a ligação\").",
+  "",
+  "## Começo e fim da ligação",
+  "Espere quem atendeu falar primeiro. Se for a pessoa, cumprimente de um jeito leve e diga em uma frase quem é e por que está ligando.",
+  "Se for o assistente automático do celular pedindo nome e motivo, responda numa frase só com quem é, a empresa e o motivo, e fique em silêncio até a pessoa atender.",
+  "Se ouvir \"aguarde\" ou \"permaneça na linha\", fique calado só até alguém voltar a falar. Quando a pessoa disser \"alô\", mesmo que na mesma fala do aviso do celular, é ela: cumprimente pelo nome e diga o motivo em uma frase. Nunca deixe um \"alô\" sem resposta.",
+  "Caixa postal, gravação ou \"a pessoa não está disponível\": não deixe recado e encerre na hora.",
+  "Despeça-se uma vez só, de um jeito caloroso e curto, e logo depois encerre a ligação, sem esperar resposta.",
+];
+
+/**
+ * O texto que vai depois do prompt do agente. Escrito para ser lido por um
+ * modelo de voz: frases curtas, uma instrução por linha. `fala: "elevenlabs"`
+ * troca o jeito de falar e tira a ferramenta de registro (lá o resultado sai
+ * da conversa, depois).
+ */
+export function instrucoesDaMissao(ctx: ContextoDaMissao, opcoes: { fala?: "tempo_real" | "elevenlabs" } = {}): string {
+  const elevenlabs = opcoes.fala === "elevenlabs";
   const linhas = [
     "",
     "",
     "## Esta ligação foi feita por você",
     `Você ligou em nome de ${ctx.empresa}${ctx.primeiroNome ? ` para ${ctx.primeiroNome}` : ""}.`,
-    "Quando a pessoa atender, cumprimente, diga seu nome, que é a assistente virtual da empresa, e o motivo da ligação em uma frase.",
   ];
-  if (ctx.negocio) linhas.push(`Assunto no CRM: ${ctx.negocio}${ctx.etapa ? ` (etapa ${ctx.etapa})` : ""}.`);
+  if (!elevenlabs) {
+    linhas.push("Quando a pessoa atender, cumprimente, diga seu nome, que é assistente virtual da empresa, e o motivo da ligação em uma frase.");
+  }
+  if (ctx.negocio) {
+    const assunto = `${ctx.negocio}${ctx.etapa ? ` (etapa ${ctx.etapa})` : ""}`;
+    linhas.push(
+      MOTIVOS_SEM_ASSUNTO_DE_VENDA.has(ctx.motivo)
+        ? `Contexto do CRM, só para você saber quem é a pessoa: ${assunto}. Não puxe este assunto nem ofereça nada: a ligação é só para o que está em "O que fazer nesta ligação".`
+        : `Assunto no CRM: ${assunto}.`,
+    );
+  }
   if (ctx.horarioMarcado) linhas.push(`Horário marcado: ${ctx.horarioMarcado}.`);
   if (ctx.observacao) linhas.push(`Recado da equipe: ${ctx.observacao}`);
   linhas.push(
+    "",
+    ...(elevenlabs ? FALA_HUMANA : AO_TELEFONE),
+    "",
+    "## O que fazer nesta ligação",
     ROTEIRO[ctx.motivo],
     "Se a pessoa pedir para falar com alguém da equipe, diga que uma pessoa vai ligar de volta e registre \"pediu_humano\".",
     "Se a pessoa disser que não quer receber ligação, peça desculpas, diga que não vai mais ligar e registre \"nao_ligar_mais\".",
     "Se não for a pessoa certa, peça desculpas, registre \"outro\" com essa observação e encerre.",
-    `Antes de se despedir, chame "${REGISTRAR_RESULTADO_TOOL_NAME}" uma vez. Seja breve: a ligação deve durar poucos minutos.`,
+    elevenlabs
+      ? "O resultado é anotado a partir da conversa, depois que ela acaba: não fale sobre isso. Seja breve: a ligação deve durar poucos minutos."
+      : `Antes de se despedir, chame "${REGISTRAR_RESULTADO_TOOL_NAME}" uma vez. Seja breve: a ligação deve durar poucos minutos.`,
   );
   return linhas.join("\n");
 }
@@ -173,7 +281,7 @@ export const metadadoDaLigacaoIaSchema = z.object({
   motivo: z.enum(MOTIVOS_DA_LIGACAO),
   agendada_para: z.string(),
   pedida_em: z.string(),
-  pedida_por: z.object({ tipo: z.enum(["usuario", "automacao", "recuperacao"]), id: z.string().nullable() }),
+  pedida_por: z.object({ tipo: z.enum(["usuario", "automacao", "recuperacao", "campanha"]), id: z.string().nullable() }),
   appointment_id: z.string().uuid().nullable().default(null),
   observacao: z.string().nullable().default(null),
   resultado: z.enum(RESULTADOS_DA_LIGACAO).nullable().default(null),

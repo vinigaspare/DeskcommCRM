@@ -60,6 +60,13 @@ const CLASSES: readonly ClasseDeSegredo[] = [
     colunas: { ct: "password_encrypted", iv: "password_iv", tag: "password_tag" },
   },
   {
+    proposito: "voip_trunk_settings.elevenlabs_key",
+    tabela: "voip_trunk_settings",
+    chave: "organization_id",
+    organizacao: "organization_id",
+    colunas: { ct: "elevenlabs_key_encrypted", iv: "elevenlabs_key_iv", tag: "elevenlabs_key_tag" },
+  },
+  {
     proposito: "organizations.mcp_externo_chave",
     tabela: "organizations",
     chave: "id",

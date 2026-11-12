@@ -23,6 +23,7 @@ import { formatarDuracao } from "@/lib/metrics/canais";
 import {
   PERIODOS_DO_PAINEL,
   carregarPainel,
+  janelaDoPeriodo,
   lerPeriodo,
   type ContagemDaAgenda,
   type MetaDeAgendas,
@@ -32,6 +33,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { ArrowRight } from "@/lib/ui/icons";
+import { carregarLigacoesDaIa } from "@/lib/voice/ligacao-ia/painel-carregar";
+import type { ResumoDasLigacoesDaIa } from "@/lib/voice/ligacao-ia/painel";
+
+import { PlanilhaDasLigacoesDaIa } from "./_planilha-ligacoes-ia";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Painel do gestor" };
@@ -81,6 +86,21 @@ export default async function PainelDoGestorPage({
     nomeDaIa: t("IA"),
     nomesDaEquipe,
   });
+
+  // As ligações da IA (6.6, Fase 4). As campanhas são tabela só de servidor, então
+  // a leitura é pelo admin, filtrada pela organização ativa. Falhar aqui não
+  // derruba o painel: a seção some.
+  let ligacoesDaIa: ResumoDasLigacoesDaIa | null = null;
+  if (isServiceRoleConfigured()) {
+    const janela = janelaDoPeriodo(periodo, agora, fuso);
+    ligacoesDaIa = await carregarLigacoesDaIa(createAdminClient(), {
+      orgId: org.orgId,
+      de: janela.de,
+      ate: janela.ate,
+      fuso,
+      foraDeCampanha: t("Fora de campanha"),
+    }).catch(() => null);
+  }
 
   const dinheiro = (centavos: number, m = moeda) =>
     new Intl.NumberFormat(tag, { style: "currency", currency: m, maximumFractionDigits: 0 }).format(centavos / 100);
@@ -319,6 +339,10 @@ export default async function PainelDoGestorPage({
         </Secao>
       </div>
 
+      {ligacoesDaIa && ligacoesDaIa.total > 0 ? (
+        <LigacoesDaIa resumo={ligacoesDaIa} titulo={`${t("Ligações da IA")} · ${rotuloDoPeriodo[periodo]}`} periodo={periodo} t={t} pct={pct} />
+      ) : null}
+
       <Secao
         titulo={`${t("Resultado por pessoa")} · ${rotuloDoPeriodo[periodo]}`}
         rodape={{ href: "/app/metrics", rotulo: t("Ver o desempenho de 30 dias") }}
@@ -468,6 +492,113 @@ function MetaDasAgendas({
 
 function total(c: ContagemDaAgenda): number {
   return c.aAcontecer + c.realizadas + c.faltas + c.semRegistro;
+}
+
+/**
+ * As ligações da IA no período (6.6, Fase 4): os números do topo, a tabela por
+ * campanha e a taxa de atendimento por faixa de horário, para escolher a melhor
+ * hora de ligar.
+ */
+function LigacoesDaIa({
+  resumo,
+  titulo,
+  periodo,
+  t,
+  pct,
+}: {
+  resumo: ResumoDasLigacoesDaIa;
+  titulo: string;
+  periodo: PeriodoDoPainel;
+  t: (texto: string) => string;
+  pct: (x: number) => string;
+}) {
+  const minutos = Math.round(resumo.tempoFaladoS / 60);
+  const numeros = [
+    { rotulo: t("Ligações"), valor: String(resumo.concluidas) },
+    {
+      rotulo: t("Atendidas"),
+      valor: String(resumo.atendidas),
+      detalhe: resumo.taxaDeAtendimento === null ? undefined : t("{taxa} de atendimento").replace("{taxa}", pct(resumo.taxaDeAtendimento)),
+    },
+    { rotulo: t("Tempo falado"), valor: `${minutos} min` },
+    { rotulo: t("Nota média da conversa"), valor: resumo.notaMedia === null ? "—" : String(resumo.notaMedia).replace(".", ",") },
+  ];
+  return (
+    <Secao titulo={titulo} rodape={{ href: "/app/calls/campanhas", rotulo: t("Abrir campanhas de ligação") }}>
+      <div className="flex flex-col gap-4" data-ligacoes-ia="">
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {numeros.map((n) => (
+            <div key={n.rotulo} className="flex min-w-0 flex-col">
+              <dt className="text-xs text-text-muted">{n.rotulo}</dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums text-text">{n.valor}</dd>
+              {n.detalhe ? <dd className="text-xs text-text-muted">{n.detalhe}</dd> : null}
+            </div>
+          ))}
+        </dl>
+
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-medium text-text">{t("Por campanha")}</h3>
+            <PlanilhaDasLigacoesDaIa resumo={resumo} arquivo={`ligacoes-da-ia-${periodo}.csv`} />
+          </div>
+          <table className="w-full text-sm max-md:block" data-por-campanha="">
+            <thead className="text-left text-xs text-text-muted max-md:hidden">
+              <tr>
+                <th className="py-2 pr-2 font-medium">{t("Campanha")}</th>
+                <th className="px-2 py-2 text-right font-medium">{t("Ligações")}</th>
+                <th className="px-2 py-2 text-right font-medium">{t("Atendidas")}</th>
+                <th className="px-2 py-2 text-right font-medium">{t("Números validados")}</th>
+                <th className="px-2 py-2 text-right font-medium">{t("Qualificados")}</th>
+                <th className="px-2 py-2 text-right font-medium">{t("Confirmaram")}</th>
+                <th className="px-2 py-2 text-right font-medium">{t("Acordos")}</th>
+                <th className="py-2 pl-2 text-right font-medium">{t("Nota média")}</th>
+              </tr>
+            </thead>
+            <tbody className="max-md:block">
+              {resumo.porCampanha.map((c) => (
+                <tr
+                  key={c.id ?? "fora"}
+                  className="border-t border-border max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-1 max-md:py-3"
+                  data-campanha={c.id ?? "fora"}
+                >
+                  <td className="py-2 pr-2 font-medium max-md:col-span-2 max-md:p-0">{c.nome}</td>
+                  <Num rotulo={t("Ligações")}>{c.ligacoes}</Num>
+                  <Num rotulo={t("Atendidas")}>
+                    {c.atendidas}
+                    {c.ligacoes > 0 ? <span className="ml-1 text-xs text-text-muted">({pct(c.atendidas / c.ligacoes)})</span> : null}
+                  </Num>
+                  <Num rotulo={t("Números validados")}>{c.validadas}</Num>
+                  <Num rotulo={t("Qualificados")}>{c.qualificadas}</Num>
+                  <Num rotulo={t("Confirmaram")}>{c.confirmaram}</Num>
+                  <Num rotulo={t("Acordos")}>{c.acordos}</Num>
+                  <Num rotulo={t("Nota média")}>{c.notaMedia === null ? "—" : String(c.notaMedia).replace(".", ",")}</Num>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {resumo.porFaixa.length > 0 ? (
+          <div className="flex flex-col gap-2" data-por-faixa="">
+            <h3 className="text-sm font-medium text-text">{t("Atendimento por horário")}</h3>
+            <ul className="flex flex-col gap-1.5">
+              {resumo.porFaixa.map((f) => (
+                <li key={f.inicio} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 text-sm">
+                  <span className="text-text-muted">{t("{de}h às {ate}h").replace("{de}", String(f.inicio)).replace("{ate}", String(f.inicio + 2))}</span>
+                  <span className="h-2 overflow-hidden rounded-full bg-surface-elevated" aria-hidden>
+                    <span className="block h-full rounded-full bg-accent" style={{ width: `${(f.atendidas / f.ligacoes) * 100}%` }} />
+                  </span>
+                  <span className="tabular-nums text-text">
+                    {t("{a} de {n} atendidas").replace("{a}", String(f.atendidas)).replace("{n}", String(f.ligacoes))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+    </Secao>
+  );
 }
 
 /** Número que, no celular, vira "Rótulo valor" dentro do cartão da pessoa. */

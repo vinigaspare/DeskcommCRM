@@ -1,6 +1,8 @@
 "use client";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -156,6 +158,23 @@ function LigacaoDaIa({ ligacao }: { ligacao: NonNullable<CallRow["ligacao_ia"]> 
       )}
       {recusa && MENSAGEM_DE_NAO_LIGAR[recusa] && <p className="text-muted-foreground">{t(MENSAGEM_DE_NAO_LIGAR[recusa])}</p>}
       {ligacao.resumo && <p className="break-words">{ligacao.resumo}</p>}
+      {ligacao.avaliacao?.nota != null && (
+        <div className="flex flex-col gap-0.5">
+          <p>
+            <span className="text-muted-foreground">{t("Nota da IA")}:</span> <span className="tabular-nums">{ligacao.avaliacao.nota}/10</span>
+          </p>
+          {ligacao.avaliacao.ponto_forte && (
+            <p className="break-words">
+              <span className="text-muted-foreground">{t("Ponto forte")}:</span> {ligacao.avaliacao.ponto_forte}
+            </p>
+          )}
+          {ligacao.avaliacao.ponto_fraco && (
+            <p className="break-words">
+              <span className="text-muted-foreground">{t("A melhorar")}:</span> {ligacao.avaliacao.ponto_fraco}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -167,6 +186,11 @@ export function CallsClient() {
   const idioma = useTagDeIdioma();
   const { data: calls, isLoading } = useCallsQuery();
   const [selected, setSelected] = useState<CallRow | null>(null);
+  // `?ligacao=<id>` abre a ligação: a tela de campanhas aponta para cá (6.6, parte 2).
+  const ligacaoDoLink = useSearchParams().get("ligacao");
+  const [fechouALigacaoDoLink, setFechouALigacaoDoLink] = useState(false);
+  const daLigacaoDoLink = !fechouALigacaoDoLink && ligacaoDoLink ? (calls?.find((c) => c.id === ligacaoDoLink) ?? null) : null;
+  const aberta = selected ?? daLigacaoDoLink;
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
@@ -177,7 +201,12 @@ export function CallsClient() {
             {t("Histórico de ligações (voz por IA) com transcrição.")}
           </p>
         </div>
-        <DialerDialog />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline">
+            <Link href="/app/calls/campanhas">{t("Campanhas de ligação")}</Link>
+          </Button>
+          <DialerDialog />
+        </div>
       </header>
 
       <Card className="overflow-hidden">
@@ -228,25 +257,32 @@ export function CallsClient() {
         )}
       </Card>
 
-      <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
+      <Dialog
+        open={!!aberta}
+        onOpenChange={(open) => {
+          if (open) return;
+          setSelected(null);
+          setFechouALigacaoDoLink(true);
+        }}
+      >
         <DialogContent className="max-w-lg">
-          {selected && (
+          {aberta && (
             <>
               <DialogHeader>
                 <DialogTitle>
-                  {t("Chamada com")} {counterpartLabel(selected)}
+                  {t("Chamada com")} {counterpartLabel(aberta)}
                 </DialogTitle>
                 <DialogDescription>
-                  {fmtDate(selected.started_at, idioma)} ·{" "}
-                  {selected.direction === "outbound" ? t("Saída") : t("Entrada")} ·{" "}
-                  {t(STATUS_LABEL[selected.status])}
+                  {fmtDate(aberta.started_at, idioma)} ·{" "}
+                  {aberta.direction === "outbound" ? t("Saída") : t("Entrada")} ·{" "}
+                  {t(STATUS_LABEL[aberta.status])}
                 </DialogDescription>
               </DialogHeader>
-              {selected.ligacao_ia && <LigacaoDaIa ligacao={selected.ligacao_ia} />}
+              {aberta.ligacao_ia && <LigacaoDaIa ligacao={aberta.ligacao_ia} />}
               <ScrollArea className="max-h-[60vh] pr-4">
-                {selected.transcript && selected.transcript.length > 0 ? (
+                {aberta.transcript && aberta.transcript.length > 0 ? (
                   <div className="flex flex-col gap-3 py-2">
-                    {selected.transcript.map((turn, i) => (
+                    {aberta.transcript.map((turn, i) => (
                       <div
                         key={i}
                         className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${
@@ -258,7 +294,7 @@ export function CallsClient() {
                         <div className="mb-1 text-xs opacity-70">
                           {turn.speaker === "agent"
                             ? t("IA")
-                            : counterpartLabel(selected)}
+                            : counterpartLabel(aberta)}
                         </div>
                         {turn.text || <span className="italic opacity-60">{t("(sem áudio detectado)")}</span>}
                       </div>

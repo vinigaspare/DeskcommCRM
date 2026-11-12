@@ -49,7 +49,7 @@ import {
   originateCall,
   type AriEvent,
 } from "@/lib/voip/ariClient";
-import { AudioSocketCallBridge } from "./audioSocketBridge";
+import { AudioSocketCallBridge, DURACAO_DO_QUADRO_MS, QUADRO_DE_SILENCIO } from "./audioSocketBridge";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getActiveVoiceAgent } from "@/lib/ai/agents";
 import { resolveOrCreateCallerContact, type ContatoDaChamada } from "@/lib/voip/resolve-caller";
@@ -78,6 +78,10 @@ import { contextoDaMissao } from "@/lib/voice/ligacao-ia/contexto";
 import { concluirLigacaoDaIa, type LigacaoParaConcluir } from "@/lib/voice/ligacao-ia/concluir";
 import { resumirLigacao } from "@/lib/voice/ligacao-ia/resumo";
 import { rodarFilaDaLigacaoIa } from "@/lib/voice/ligacao-ia/discar";
+import { criarDiscagemPelaApi4com } from "@/lib/voice/api4com/discar";
+import { buscarLigacaoPeloNossoId, lerRamal } from "@/lib/voice/api4com/cliente";
+import { lerApi4comDaLigacao } from "@/lib/voice/api4com/aviso";
+import { empresasComElevenLabs } from "@/lib/voice/elevenlabs/config";
 
 const supabaseAdmin = createAdminClient();
 
@@ -93,6 +97,7 @@ const AUDIOSOCKET_PORT = parseInt(process.env.AUDIOSOCKET_PORT ?? "9092", 10);
 export async function handleStasisStart(event: AriEvent) {
   const channel = event.channel;
   if (!channel) return;
+  if (event.args?.[0] === "api4com") return handleStasisApi4com(channel.id);
 
   // chamada de entrada: resolve o tenant pelo número discado (phone_numbers)
   const dialedNumber = channel.dialplan?.exten ?? "unknown";
@@ -245,6 +250,127 @@ export async function handleStasisStart(event: AriEvent) {
   await continueDialplan(channel.id, "from-trunk-audiosocket", "s", 1);
 }
 
+// ---------- API4COM: a perna do ramal (NAUTILUS 6.6, Fase A) ----------
+
+/**
+ * A ligação pedida por `POST /calls` que espera a perna do ramal. A API4COM
+ * toca primeiro o ramal (este Asterisk) e a perna chega sem os nossos ids;
+ * como a API4COM só faz uma ligação por vez por usuário, a perna que chega é a
+ * do pedido em curso. Perna sem pedido é desligada.
+ */
+let pernaPendente: { ligacaoId: string; organizationId: string; audioSocketUuid: string; desde: number } | null = null;
+const VALIDADE_DA_PERNA_MS = 60_000;
+
+async function handleStasisApi4com(channelId: string) {
+  const pendente = pernaPendente;
+  pernaPendente = null;
+  if (!pendente || Date.now() - pendente.desde > VALIDADE_DA_PERNA_MS) {
+    logger.warn("[voice-agent] perna da API4COM sem ligação pedida: desligada", { channel_id: channelId });
+    await hangupChannel(channelId, "normal");
+    return;
+  }
+  await setChannelVariable(channelId, "AUDIOSOCKET_UUID", pendente.audioSocketUuid);
+  await continueDialplan(channelId, "voice-agent-out", "s", 1);
+}
+
+const ESPERA_MAXIMA_DO_DESTINO_MS = 120_000;
+const INTERVALO_DA_ESPERA_MS = 400;
+
+/**
+ * O Asterisk atendeu o ramal, mas o destino ainda toca: abrir a voz agora
+ * faria a IA falar no toque e pagar por ele. Espera o aviso `channel-answer`
+ * (gravado pelo webhook em `metadata.api4com.atendida_em`) e descarta o áudio
+ * do toque. `false` quando a perna caiu antes (ninguém atendeu) ou o tempo
+ * acabou.
+ */
+export async function esperarDestinoAtender(socket: net.Socket, ligacaoId: string): Promise<boolean> {
+  let caiu = false;
+  const descartar = () => undefined;
+  const aoCair = () => {
+    caiu = true;
+  };
+  socket.on("data", descartar);
+  socket.once("close", aoCair);
+  socket.once("end", aoCair);
+  // Sem isto o Asterisk desliga a perna em 2 s (visto na primeira ligação real,
+  // 10/11/2026: a API4COM cancelou o destino com ORIGINATOR_CANCEL).
+  const silencio = setInterval(() => {
+    if (!caiu && socket.writable) socket.write(QUADRO_DE_SILENCIO);
+  }, DURACAO_DO_QUADRO_MS);
+  try {
+    const limite = Date.now() + ESPERA_MAXIMA_DO_DESTINO_MS;
+    while (!caiu && Date.now() < limite) {
+      const { data } = await supabaseAdmin.from("voice_calls").select("metadata").eq("id", ligacaoId).maybeSingle();
+      if (lerApi4comDaLigacao(data?.metadata)?.atendida_em) return true;
+      await new Promise((r) => setTimeout(r, INTERVALO_DA_ESPERA_MS));
+    }
+    return false;
+  } finally {
+    clearInterval(silencio);
+    socket.off("data", descartar);
+    socket.off("close", aoCair);
+    socket.off("end", aoCair);
+  }
+}
+
+/** A perna do ramal caiu sem o destino atender: "ninguém atendeu" na ficha. */
+async function encerrarSemAtendimento(callRow: Record<string, unknown>) {
+  const { data } = await supabaseAdmin
+    .from("voice_calls")
+    .update({ status: "ended", end_reason: "no_answer", ended_at: new Date().toISOString() })
+    .eq("id", callRow.id as string)
+    .neq("status", "ended")
+    .select("id, organization_id, lead_id, contact_id, ai_agent_id, metadata")
+    .maybeSingle();
+  if (data && lerMetadadoDaLigacaoIa(data.metadata)) {
+    await concluirLigacaoDaIa(
+      supabaseAdmin,
+      { ligacao: data as LigacaoParaConcluir, atendeu: false, turnos: [], registroDaIa: null, duracaoMs: null, agora: new Date() },
+      { resumir: async () => null },
+    );
+  }
+  agendarLeituraDoPreco(callRow.id as string, callRow.organization_id as string);
+}
+
+/**
+ * O preço (`call_price`) só aparece em `GET /calls` alguns minutos depois do
+ * fim. Três tentativas espaçadas; o que achar vai para `metadata.api4com.preco`.
+ */
+function agendarLeituraDoPreco(ligacaoId: string, organizationId: string) {
+  const token = process.env.API4COM_TOKEN;
+  if (!token) return;
+  const tentativas = [3, 6, 12].map((m) => m * 60_000);
+  const tentar = async (i: number) => {
+    try {
+      const achada = await buscarLigacaoPeloNossoId(token, ligacaoId);
+      if (achada && achada.call_price != null) {
+        const { data } = await supabaseAdmin.from("voice_calls").select("metadata").eq("id", ligacaoId).eq("organization_id", organizationId).maybeSingle();
+        const metadata = (data?.metadata as Record<string, unknown> | null) ?? {};
+        const atual = (metadata.api4com as Record<string, unknown> | undefined) ?? {};
+        await supabaseAdmin
+          .from("voice_calls")
+          .update({
+            metadata: {
+              ...metadata,
+              api4com: {
+                ...atual,
+                preco: { call_price: achada.call_price, minute_price: achada.minute_price, lido_em: new Date().toISOString() },
+              },
+            },
+          })
+          .eq("id", ligacaoId)
+          .eq("organization_id", organizationId);
+        logger.info("[voice-agent] preço da ligação pela API4COM", { call_id: ligacaoId, call_price: achada.call_price });
+        return;
+      }
+    } catch (err) {
+      logger.warn("[voice-agent] leitura do preço da API4COM falhou", { call_id: ligacaoId, error: err instanceof Error ? err.message : String(err) });
+    }
+    if (i + 1 < tentativas.length) setTimeout(() => void tentar(i + 1), tentativas[i + 1]! - tentativas[i]!);
+  };
+  setTimeout(() => void tentar(0), tentativas[0]);
+}
+
 type RoteamentoInbound = {
   organization_id: string;
   routing_mode: "ai" | "human" | "ai_then_human";
@@ -295,6 +421,8 @@ interface ActiveAudioSocketCall {
   ligacaoIa: LigacaoParaConcluir | null;
   registroDaIa: ArgumentosDoResultado | null;
   apiKey: string | undefined;
+  /** A ligação saiu por `POST /calls` da API4COM (o preço chega depois). */
+  pelaApi4com: boolean;
 }
 const activeAudioSocketCalls = new Map<string, ActiveAudioSocketCall>(); // key = uuid (== voice_calls.asterisk_channel_id)
 
@@ -381,6 +509,8 @@ async function finalizeAudioSocketCall(uuid: string) {
     }
   }
 
+  if (call.pelaApi4com) agendarLeituraDoPreco(call.callRowId, call.organizationId);
+
   logger.info("[voice-agent] uso da ligação registrado", {
     organization_id: call.organizationId,
     call_id: call.callRowId,
@@ -391,6 +521,7 @@ async function finalizeAudioSocketCall(uuid: string) {
     entrada_cache: sessao.uso.entradaCache,
     saida_audio: sessao.uso.saidaAudio,
     saida_texto: sessao.uso.saidaTexto,
+    caracteres_elevenlabs: sessao.caracteresDeVozExterna,
     duracao_ms: durationMs,
   });
 }
@@ -444,6 +575,18 @@ export async function handleAudioSocketConnection(socket: net.Socket, uuid: stri
     return;
   }
 
+  // NAUTILUS (6.6, Fase A): pela API4COM o Asterisk atende o RAMAL antes de o
+  // destino atender. A voz só abre com o aviso de atendimento do webhook.
+  const pelaApi4com = Boolean(lerApi4comDaLigacao(callRow.metadata)?.pedida_em);
+  if (pelaApi4com) {
+    const atendeu = await esperarDestinoAtender(socket, callRow.id);
+    if (!atendeu) {
+      await encerrarSemAtendimento(callRow);
+      socket.end();
+      return;
+    }
+  }
+
   // Mesmo acervo que o agente de texto (WhatsApp) já usa — reaproveita
   // resolverAcervoDoAgente/buscarConhecimento em vez de reimplementar RAG
   // pro canal de voz. NÃO aguardado aqui: dispara em paralelo com a abertura
@@ -495,6 +638,17 @@ export async function handleAudioSocketConnection(socket: net.Socket, uuid: stri
     voiceModel: agent.voiceModel,
     duracaoMaximaMs: agent.duracaoMaximaMs,
     apiKey: agent.apiKey,
+    // Fase A do 6.6: a voz da ElevenLabs vale para a instalação inteira, pelo
+    // ambiente. Por agente (na aba Voz) fica para a Fase B.
+    ...(process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_VOICE_ID
+      ? {
+          vozExterna: {
+            apiKey: process.env.ELEVENLABS_API_KEY,
+            voiceId: process.env.ELEVENLABS_VOICE_ID,
+            ...(process.env.ELEVENLABS_MODEL ? { modelo: process.env.ELEVENLABS_MODEL } : {}),
+          },
+        }
+      : {}),
     onTranscriptTurn: (turn) => appendAudioSocketTranscriptTurn(uuid, turn),
     onCallEnded: () => finalizeAudioSocketCall(uuid),
     knowledgeSourceIdsPromise,
@@ -533,6 +687,7 @@ export async function handleAudioSocketConnection(socket: net.Socket, uuid: stri
       : null,
     registroDaIa: null,
     apiKey: agent.apiKey,
+    pelaApi4com,
   });
 
   await supabaseAdmin
@@ -583,11 +738,36 @@ function startAudioSocketServer() {
 // ---------- bootstrap ----------
 
 function assertEnv() {
-  const required = ["ARI_URL", "ARI_WS_URL", "ARI_USERNAME", "ARI_PASSWORD", "OPENAI_API_KEY"];
+  const required = ["ARI_URL", "ARI_WS_URL", "ARI_USERNAME", "ARI_PASSWORD"];
+  if (process.env.LIGACAO_IA_DISCAGEM === "api4com") required.push("API4COM_TOKEN");
   const missing = required.filter((k) => !process.env[k]);
   if (missing.length > 0) {
     throw new Error(`[voice-agent] env faltando: ${missing.join(", ")}`);
   }
+  // A chave da empresa (Configurações › IA) vem antes; a do ambiente é o último degrau.
+  if (!process.env.OPENAI_API_KEY) console.warn("[voice-agent] OPENAI_API_KEY ausente: só liga quem tem chave da OpenAI cadastrada");
+}
+
+/** Preenchida no início quando `LIGACAO_IA_DISCAGEM=api4com`. */
+let discagemPelaApi4com: ReturnType<typeof criarDiscagemPelaApi4com> | null = null;
+
+async function prepararDiscagemPelaApi4com() {
+  if (process.env.LIGACAO_IA_DISCAGEM !== "api4com") return;
+  const token = process.env.API4COM_TOKEN!;
+  const ramal = await lerRamal(token);
+  if (!ramal) throw new Error("[voice-agent] a API4COM não devolveu o ramal do dono do token");
+  discagemPelaApi4com = criarDiscagemPelaApi4com(supabaseAdmin, {
+    token,
+    ramal: ramal.username,
+    gateway: process.env.API4COM_GATEWAY || "nautilus",
+    aoPedir: (p) => {
+      pernaPendente = { ...p, desde: Date.now() };
+    },
+    aoDesistir: (ligacaoId) => {
+      if (pernaPendente?.ligacaoId === ligacaoId) pernaPendente = null;
+    },
+  });
+  console.info("[voice-agent] discagem pela API4COM ligada");
 }
 
 /**
@@ -654,9 +834,12 @@ async function rodarFila() {
   if (filaRodando) return;
   filaRodando = true;
   try {
+    // As empresas com a ElevenLabs ligada são do cron `ligacao-ia`.
+    const daElevenLabs = await empresasComElevenLabs(supabaseAdmin);
     const resumo = await rodarFilaDaLigacaoIa(supabaseAdmin, {
-      originar: (p) => originateCall(p),
+      originar: discagemPelaApi4com ?? ((p) => originateCall(p)),
       agora: new Date(),
+      organizacoes: { exceto: daElevenLabs },
       ...(process.env.VOIP_DEFAULT_CALLER_ID ? { fromNumber: process.env.VOIP_DEFAULT_CALLER_ID } : {}),
     });
     if (resumo.examinadas > 0) logger.info("[voice-agent] fila da ligação da IA", { ...resumo });
@@ -667,8 +850,9 @@ async function rodarFila() {
   }
 }
 
-function main() {
+async function main() {
   assertEnv();
+  await prepararDiscagemPelaApi4com();
   console.info("[voice-agent] worker iniciado, conectando ao ARI...");
   connectAriEvents(async (event) => {
     try {
@@ -686,5 +870,8 @@ function main() {
 // importar já ligava o worker (TCP + ARI + assertEnv) dentro do vitest.
 // Produção não define nenhuma das três — comportamento idêntico ao de hoje.
 if (!process.env.VITEST && !process.env.VITEST_WORKER_ID && process.env.NODE_ENV !== "test") {
-  main();
+  main().catch((err) => {
+    console.error(err instanceof Error ? err.message : err);
+    process.exit(1);
+  });
 }

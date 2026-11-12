@@ -31,6 +31,29 @@ describe("missão da ligação", () => {
     expect(texto).toContain("assistente virtual");
   });
 
+  it("ensina a falar ao telefone e não deixa qualificar sem resposta", () => {
+    // A primeira ligação real (10/11/2026) emendou perguntas, falou por cima do
+    // filtro de chamadas do celular e marcou "qualificado" sem resposta.
+    const texto = instrucoesDaMissao({
+      motivo: "qualificar",
+      empresa: "Empresa Beta",
+      primeiroNome: "Ana",
+      negocio: null,
+      etapa: null,
+      horarioMarcado: null,
+      observacao: null,
+    });
+    expect(texto).toContain("uma pergunta por vez");
+    expect(texto).toContain("Nunca faça a pergunta seguinte antes de a pessoa responder");
+    expect(texto).toContain("assistente automático do celular");
+    expect(texto).toContain("caixa postal");
+    expect(texto).toContain("no máximo duas frases");
+    expect(texto).toContain("Apresente-se uma vez só");
+    expect(texto).toContain("Não insista");
+    expect(texto).toContain("Não anuncie o que vai fazer no sistema");
+    expect(texto).toContain('Só registre "qualificado" se ela respondeu de verdade');
+  });
+
   it("a ferramenta oferece exatamente os resultados que o CRM sabe tratar", () => {
     expect(FERRAMENTA_REGISTRAR_RESULTADO.parameters.properties.resultado.enum).toEqual([...RESULTADOS_DA_IA]);
   });
@@ -106,5 +129,22 @@ describe("resumo da ligação", () => {
     });
     expect(lerRespostaDoResumo('{"resumo":"x","resultado":"talvez"}')).toBeNull();
     expect(lerRespostaDoResumo("sem json")).toBeNull();
+  });
+});
+
+describe("negócio do CRM como contexto", () => {
+  const base = { empresa: "Clínica Beta", primeiroNome: "Vinicius", negocio: "Pediu informação sobre implante", etapa: null, horarioMarcado: null, observacao: null };
+
+  it("na pesquisa, na cobrança e na validação o negócio não vira assunto da ligação", () => {
+    for (const motivo of ["pesquisa_nps", "cobrar", "validar_numero"] as const) {
+      const texto = instrucoesDaMissao({ ...base, motivo }, { fala: "elevenlabs" });
+      expect(texto).toContain("Não puxe este assunto");
+      expect(texto).not.toContain("Assunto no CRM:");
+    }
+    expect(instrucoesDaMissao({ ...base, motivo: "pesquisa_nps" }, { fala: "elevenlabs" })).toContain("vá direto à pesquisa");
+  });
+
+  it("na qualificação e na retomada o negócio continua sendo o assunto", () => {
+    expect(instrucoesDaMissao({ ...base, motivo: "qualificar" }, { fala: "elevenlabs" })).toContain("Assunto no CRM: Pediu informação sobre implante.");
   });
 });

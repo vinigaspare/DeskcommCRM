@@ -130,7 +130,7 @@ function contexto(parcial: Partial<ContextoParaLigar["fatos"]> = {}): ContextoPa
       maxPorDia: 1,
       ...parcial,
     },
-    config: { janela: JANELA_PADRAO, max_por_dia: 1, na_recuperacao: false },
+    config: { janela: JANELA_PADRAO, max_por_dia: 1, na_recuperacao: false, pausa_por_resultado: { sem_interesse: 30, numero_errado: 365 } },
     fuso: "America/Sao_Paulo",
     empresa: "Empresa Beta",
     negocio: { id: "negocio-1", title: "Mentoria", status: "open", stage_id: null, owner_user_id: null, contact_id: "contato-1" },
@@ -250,7 +250,15 @@ describe("a fila do agente de voz", () => {
     const r = await rodarFilaDaLigacaoIa(admin, { originar, agora: AGORA });
     expect(r).toMatchObject({ discadas: 1 });
     expect(discagens).toEqual([
-      { toNumber: "+5511999990000", trunkEndpoint: "PJSIP/org-1-trunk-endpoint", channelId: CANAL, callerLabel: "ai" },
+      {
+        toNumber: "+5511999990000",
+        trunkEndpoint: "PJSIP/org-1-trunk-endpoint",
+        channelId: CANAL,
+        callerLabel: "ai",
+        ligacaoId: "ligacao-1",
+        organizationId: "org-1",
+        leadId: "negocio-1",
+      },
     ]);
     expect(tabelas.voice_calls![0]).toMatchObject({ status: "ringing", started_at: AGORA.toISOString() });
     // Segunda rodada: a linha já não está em `starting`, ninguém disca de novo.
@@ -388,6 +396,71 @@ describe("a conclusão da ligação", () => {
       ligacao: { declined_at: AGORA.toISOString(), source: "ligacao_ia", voice_call_id: "ligacao-1" },
     });
     expect(estado.auditorias[0]).toMatchObject({ action: "lgpd.consent_changed", resourceId: "contato-1" });
+  });
+
+  it("número confirmado: etiqueta e data no contato, tirando a etiqueta de errado", async () => {
+    const tabelas: Record<string, Linha[]> = {
+      contacts: [{ id: "contato-1", organization_id: "org-1", tags: ["vip", "telefone errado"], custom_fields: { cpf_final: "12" } }],
+    };
+    await concluirLigacaoDaIa(
+      bancoFalso(tabelas),
+      {
+        ligacao: ligacao(tabelas),
+        atendeu: true,
+        turnos: [{ speaker: "customer", text: "Sou eu" }],
+        registroDaIa: { resultado: "numero_confirmado" },
+        duracaoMs: 20_000,
+        agora: AGORA,
+      },
+      { resumir: async () => null },
+    );
+    expect(tabelas.contacts![0]).toMatchObject({
+      tags: ["vip", "telefone validado"],
+      custom_fields: { cpf_final: "12", telefone_validado: { resultado: "numero_confirmado", em: AGORA.toISOString(), voice_call_id: "ligacao-1" } },
+    });
+  });
+
+  it("pesquisa NPS: a nota fica no contato e nota baixa vira tarefa de retorno", async () => {
+    estado.livres = [{ userId: "sdr-livre", currentLoad: 0, lastAssignedAt: null }];
+    const tabelas: Record<string, Linha[]> = {
+      contacts: [{ id: "contato-1", organization_id: "org-1", custom_fields: {} }],
+      crm_leads: [{ id: "negocio-1", organization_id: "org-1", owner_user_id: null }],
+    };
+    const r = await concluirLigacaoDaIa(
+      bancoFalso(tabelas),
+      {
+        ligacao: ligacao(tabelas),
+        atendeu: true,
+        turnos: [{ speaker: "customer", text: "Dou nota 4, demoraram" }],
+        registroDaIa: { resultado: "nps_respondido", observacao: "Demora no atendimento" },
+        duracaoMs: 40_000,
+        agora: AGORA,
+        extras: { notaNps: 4 },
+      },
+      { resumir: async () => null },
+    );
+    expect(tabelas.contacts![0]!.custom_fields).toMatchObject({ nps: { nota: 4, motivo: "Demora no atendimento" } });
+    expect(r?.tarefaId).toBe("tarefa-1");
+    expect(estado.tarefas[0]!.titulo).toContain("nota baixa na pesquisa");
+  });
+
+  it("acordo fechado na cobrança vira tarefa para confirmar o acordo", async () => {
+    estado.livres = [{ userId: "sdr-livre", currentLoad: 0, lastAssignedAt: null }];
+    const tabelas: Record<string, Linha[]> = { crm_leads: [{ id: "negocio-1", organization_id: "org-1", owner_user_id: null }] };
+    await concluirLigacaoDaIa(
+      bancoFalso(tabelas),
+      {
+        ligacao: ligacao(tabelas),
+        atendeu: true,
+        turnos: [{ speaker: "customer", text: "Pago em 3 vezes" }],
+        registroDaIa: { resultado: "acordo_fechado", observacao: "3x de R$ 100, primeira dia 20" },
+        duracaoMs: 90_000,
+        agora: AGORA,
+      },
+      { resumir: async () => null },
+    );
+    expect(estado.tarefas[0]).toMatchObject({ descricao: "3x de R$ 100, primeira dia 20" });
+    expect(estado.tarefas[0]!.titulo).toContain("Confirmar o acordo");
   });
 
   it("ninguém atendeu: linha de 'sem resposta' na ficha, sem resumo e sem efeito", async () => {

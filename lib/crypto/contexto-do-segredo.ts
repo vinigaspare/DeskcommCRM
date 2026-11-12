@@ -9,6 +9,7 @@ export type PropositoDoSegredo =
   | "ai_provider_credentials.api_key"
   | "external_db_connections.password"
   | "voip_trunk_settings.password"
+  | "voip_trunk_settings.elevenlabs_key"
   | "organizations.mcp_externo_chave"
   | "platform_config.valor";
 

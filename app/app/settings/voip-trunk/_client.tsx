@@ -25,6 +25,11 @@ export interface TrunkSettingsRow {
   updated_by: string | null;
   created_at: string;
   updated_at: string;
+  // Nautilus 6.6, parte 1: lidos pelo cartão da ElevenLabs, que divide esta consulta.
+  elevenlabs_key_last4?: string | null;
+  elevenlabs_agent_id?: string | null;
+  elevenlabs_phone_number_id?: string | null;
+  elevenlabs_synced_at?: string | null;
 }
 
 const queryKey = ["voip", "trunk"] as const;

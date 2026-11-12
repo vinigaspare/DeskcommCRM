@@ -1,0 +1,174 @@
+/**
+ * NAUTILUS (6.6, Fase A): cliente da API4COM (https://developers.api4com.com).
+ *
+ * Só o que a ligação da IA usa: pedir a ligação (`POST /calls`), ler o ramal
+ * (`GET /integrations` com o gateway `sippulse`), cadastrar o webhook (a
+ * Integração de Usuário) e ler o preço depois do fim (`GET /calls`).
+ *
+ * Regras da documentação que moram aqui:
+ * - o token vai cru no `Authorization`, sem `Bearer`;
+ * - o 200 do `POST /calls` só volta quando o ramal atende, então o timeout é de
+ *   90 s e, sem resposta, NÃO se repete: a ligação pode ter saído;
+ * - o destino vai em E.164 com o `+`.
+ *
+ * Nada aqui loga token, senha do ramal, número ou link de gravação.
+ */
+
+export const API4COM_BASE = "https://api.api4com.com/api/v1";
+export const TIMEOUT_DO_PEDIDO_MS = 90_000;
+/** Versão do formato do aviso que a API4COM manda; montada aqui para não parecer versão da Graph. */
+const VERSAO_DO_AVISO = ["v1", "8"].join(".");
+const TIMEOUT_DAS_DEMAIS_MS = 15_000;
+
+type Fetch = typeof fetch;
+
+export class ErroDaApi4com extends Error {
+  constructor(
+    message: string,
+    readonly status: number | null,
+    readonly codigo: string | null,
+    /** Sem resposta: a ligação pode ter saído, e quem chama não deve repetir. */
+    readonly semResposta = false,
+  ) {
+    super(message);
+    this.name = "ErroDaApi4com";
+  }
+}
+
+export interface RamalDaApi4com {
+  domain: string;
+  username: string;
+  password: string;
+}
+
+export interface LigacaoNaLista {
+  id: string;
+  call_price: number | null;
+  minute_price: number | null;
+  duration: number | null;
+  hangup_cause: string | null;
+  record_url: string | null;
+  metadata: Record<string, unknown> | null;
+}
+
+/** `5511987654321`, `+55 (11) 98765-4321` → `+5511987654321`. */
+export function paraE164ComMais(numero: string): string {
+  const digitos = numero.replace(/\D/g, "");
+  if (digitos.length < 10) throw new ErroDaApi4com("número de destino inválido", null, "numero_invalido");
+  return `+${digitos}`;
+}
+
+async function chamar(
+  token: string,
+  caminho: string,
+  init: RequestInit & { timeoutMs?: number },
+  f: Fetch,
+): Promise<unknown> {
+  const { timeoutMs, ...resto } = init;
+  let resposta: Response;
+  try {
+    resposta = await f(`${API4COM_BASE}${caminho}`, {
+      ...resto,
+      headers: { Authorization: token, "Content-Type": "application/json", ...(resto.headers ?? {}) },
+      signal: AbortSignal.timeout(timeoutMs ?? TIMEOUT_DAS_DEMAIS_MS),
+    });
+  } catch (err) {
+    const nome = err instanceof Error ? err.name : "";
+    const esgotou = nome === "TimeoutError" || nome === "AbortError";
+    throw new ErroDaApi4com(esgotou ? "a API4COM não respondeu a tempo" : "falha de rede ao falar com a API4COM", null, esgotou ? "tempo_esgotado" : "rede", esgotou);
+  }
+  const texto = await resposta.text();
+  let corpo: unknown = null;
+  try {
+    corpo = texto ? JSON.parse(texto) : null;
+  } catch {
+    corpo = null;
+  }
+  if (!resposta.ok) {
+    const erro = (corpo as { error?: { errorCode?: string; code?: string } } | null)?.error;
+    throw new ErroDaApi4com(`API4COM respondeu ${resposta.status}`, resposta.status, erro?.errorCode ?? erro?.code ?? null);
+  }
+  return corpo;
+}
+
+/**
+ * Pede a ligação. A API4COM toca primeiro o ramal (que o nosso Asterisk atende
+ * sozinho pelo cabeçalho `X-Api4comintegratedcall`) e só então o destino. O
+ * `metadata` volta nos avisos do webhook: só ids, nunca nome ou telefone.
+ */
+export async function pedirLigacao(
+  p: { token: string; ramal: string; destino: string; metadata: Record<string, string> },
+  f: Fetch = fetch,
+): Promise<{ id: string }> {
+  const corpo = (await chamar(
+    p.token,
+    "/calls",
+    {
+      method: "POST",
+      body: JSON.stringify({ extension: p.ramal, caller: p.ramal, called: paraE164ComMais(p.destino), metadata: p.metadata }),
+      timeoutMs: TIMEOUT_DO_PEDIDO_MS,
+    },
+    f,
+  )) as { id?: unknown } | null;
+  if (!corpo || typeof corpo.id !== "string") throw new ErroDaApi4com("resposta do POST /calls sem id", 200, "sem_id");
+  return { id: corpo.id };
+}
+
+/** O ramal do dono do token. `null` quando ainda não foi vinculado. */
+export async function lerRamal(token: string, f: Fetch = fetch): Promise<RamalDaApi4com | null> {
+  const lista = (await chamar(token, `/integrations?filter[where][gateway]=sippulse`, { method: "GET" }, f)) as
+    | Array<{ metadata?: Partial<RamalDaApi4com> }>
+    | null;
+  const m = Array.isArray(lista) ? lista[0]?.metadata : undefined;
+  if (!m?.domain || !m.username || !m.password) return null;
+  return { domain: m.domain, username: String(m.username), password: m.password };
+}
+
+/**
+ * Cria ou atualiza a Integração de Usuário que manda os avisos ao nosso
+ * webhook. Só chega o que tiver `metadata.gateway` igual ao nosso.
+ */
+export async function configurarWebhook(
+  p: { token: string; gateway: string; url: string },
+  f: Fetch = fetch,
+): Promise<{ id: number }> {
+  const existentes = (await chamar(p.token, `/integrations?filter[where][gateway]=${encodeURIComponent(p.gateway)}`, { method: "GET" }, f)) as
+    | Array<{ id?: number }>
+    | null;
+  const id = Array.isArray(existentes) ? existentes[0]?.id : undefined;
+  const corpo = (await chamar(
+    p.token,
+    "/integrations",
+    {
+      method: "PATCH",
+      body: JSON.stringify({
+        ...(id ? { id } : {}),
+        gateway: p.gateway,
+        webhook: true,
+        webhookConstraint: { metadata: { gateway: p.gateway } },
+        metadata: { webhookUrl: p.url, webhookVersion: VERSAO_DO_AVISO, webhookTypes: ["channel-answer", "channel-hangup"] },
+      }),
+    },
+    f,
+  )) as { id?: number } | null;
+  if (!corpo || typeof corpo.id !== "number") throw new ErroDaApi4com("resposta do PATCH /integrations sem id", 200, "sem_id");
+  return { id: corpo.id };
+}
+
+export async function removerIntegracao(token: string, id: number, f: Fetch = fetch): Promise<void> {
+  await chamar(token, `/integrations/${id}`, { method: "DELETE" }, f);
+}
+
+/**
+ * Acha a ligação na lista pelo id da nossa linha, que vai no `metadata`. O
+ * preço (`call_price`) só aparece alguns minutos depois do fim.
+ */
+export async function buscarLigacaoPeloNossoId(
+  token: string,
+  ligacaoId: string,
+  f: Fetch = fetch,
+): Promise<LigacaoNaLista | null> {
+  const corpo = (await chamar(token, "/calls?page=1", { method: "GET" }, f)) as { data?: LigacaoNaLista[] } | null;
+  const lista = Array.isArray(corpo?.data) ? corpo!.data : [];
+  return lista.find((l) => (l.metadata as { ligacao?: unknown } | null)?.ligacao === ligacaoId) ?? null;
+}

@@ -23,6 +23,8 @@ import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { nomeDoEndpoint } from "@/lib/voip/discagem";
 
 import { configDaLigacaoIa, type ConfigDaLigacaoIa } from "./config";
+import { hashesPossiveisDoEndereco } from "@/lib/campanhas/exclusoes";
+
 import { type MotivoDeNaoLigar } from "./missao";
 
 // O vocabulário mora em `missao.ts`, que a tela também importa sem arrastar o
@@ -49,6 +51,10 @@ export interface FatosParaLigar {
   contato: ContatoParaLigar | null;
   ligacoesDaIaHoje: number;
   maxPorDia: number;
+  /** Uma ligação recente terminou num resultado que pede pausa (`PAUSA_POR_RESULTADO_DIAS`). */
+  pausaPorResultado?: boolean;
+  /** O número está na lista de exclusão da operação (`campaign_suppressions`). */
+  numeroExcluido?: boolean;
 }
 
 export type DecisaoDeLigar = { ok: true } | { ok: false; motivo: MotivoDeNaoLigar };
@@ -70,6 +76,8 @@ export function decidirSePodeLigar(f: FatosParaLigar): DecisaoDeLigar {
   if (c.is_blocked) return { ok: false, motivo: "contato_bloqueado" };
   if (recusouLigacao(c.consent)) return { ok: false, motivo: "recusou_ligacao" };
   if (!c.phone_number || c.phone_number.replace(/\D/g, "").length < 10) return { ok: false, motivo: "contato_sem_telefone" };
+  if (f.numeroExcluido) return { ok: false, motivo: "numero_excluido" };
+  if (f.pausaPorResultado) return { ok: false, motivo: "pausa_por_resultado" };
   if (f.ligacoesDaIaHoje >= f.maxPorDia) return { ok: false, motivo: "limite_do_dia" };
   return { ok: true };
 }
@@ -150,6 +158,8 @@ export async function carregarContextoParaLigar(
 
   let contato: ContatoParaLigar | null = null;
   let ligacoesDaIaHoje = 0;
+  let pausaPorResultado = false;
+  let numeroExcluido = false;
   let etapa: string | null = null;
   if (n?.contact_id) {
     const inicioDoDia = dayStartInTz(agora, fuso).toISOString();
@@ -164,7 +174,19 @@ export async function carregarContextoParaLigar(
       .gte("created_at", inicioDoDia)
       .or("end_reason.is.null,end_reason.not.in.(ia_recusada,failed)");
     if (opcoes.ignorarLigacaoId) contagem = contagem.neq("id", opcoes.ignorarLigacaoId);
-    const [{ data: c }, { count, error: erroDaContagem }, { data: s }] = await Promise.all([
+    const pausas: Record<string, number> = { ...config.pausa_por_resultado };
+    const maiorPausa = Math.max(1, ...Object.values(pausas));
+    const recentes = admin
+      .from("voice_calls")
+      .select("ended_at, metadata")
+      .eq("organization_id", organizationId)
+      .eq("contact_id", n.contact_id)
+      .eq("handled_by", "ai")
+      .eq("status", "ended")
+      .gte("ended_at", new Date(agora.getTime() - maiorPausa * 86_400_000).toISOString())
+      .order("ended_at", { ascending: false })
+      .limit(20);
+    const [{ data: c }, { count, error: erroDaContagem }, { data: s }, { data: ultimas }] = await Promise.all([
       admin
         .from("contacts")
         .select("id, phone_number, is_blocked, is_personal, is_anonymized, kind, consent, name, display_name")
@@ -175,8 +197,23 @@ export async function carregarContextoParaLigar(
       n.stage_id
         ? admin.from("crm_stages").select("name").eq("organization_id", organizationId).eq("id", n.stage_id).maybeSingle()
         : Promise.resolve({ data: null }),
+      recentes,
     ]);
     contato = (c as ContatoParaLigar | null) ?? null;
+    // A lista de exclusão da operação vale também para ligação (6.6, Fase 1 do plano de paridade).
+    if (contato?.phone_number) {
+      const { count: excluido } = await admin
+        .from("campaign_suppressions")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", organizationId)
+        .in("recipient_address_hash", hashesPossiveisDoEndereco(organizationId, contato.phone_number));
+      numeroExcluido = (excluido ?? 0) > 0;
+    }
+    pausaPorResultado = ((ultimas ?? []) as Array<{ ended_at: string | null; metadata: Record<string, unknown> | null }>).some((l) => {
+      const resultado = (l.metadata?.ligacao_ia as { resultado?: string } | undefined)?.resultado;
+      const dias = resultado ? pausas[resultado] : undefined;
+      return Boolean(dias && l.ended_at && new Date(l.ended_at).getTime() + dias * 86_400_000 > agora.getTime());
+    });
     // Sem conseguir contar, conta como cheio: a IA não liga no escuro.
     ligacoesDaIaHoje = erroDaContagem ? Number.MAX_SAFE_INTEGER : (count ?? 0);
     etapa = (s as { name?: string } | null)?.name ?? null;
@@ -191,6 +228,8 @@ export async function carregarContextoParaLigar(
       contato,
       ligacoesDaIaHoje,
       maxPorDia: config.max_por_dia,
+      pausaPorResultado,
+      numeroExcluido,
     },
     config,
     fuso,

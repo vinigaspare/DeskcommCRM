@@ -38,6 +38,10 @@ import type { TurnoDaLigacao } from "./resumo";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = SupabaseClient<any>;
 
+/** Etiquetas que a ligação de validação de número põe no contato. */
+export const ETIQUETA_TELEFONE_VALIDADO = "telefone validado";
+export const ETIQUETA_TELEFONE_ERRADO = "telefone errado";
+
 export interface LigacaoParaConcluir {
   id: string;
   organization_id: string;
@@ -55,6 +59,8 @@ export interface EntradaDaConclusao {
   registroDaIa: ArgumentosDoResultado | null;
   duracaoMs: number | null;
   agora: Date;
+  /** O que a conversa trouxe além do resultado (6.6, Fase 5): a nota da pesquisa NPS. */
+  extras?: { notaNps?: number | null };
 }
 
 export interface DependenciasDaConclusao {
@@ -181,8 +187,57 @@ export async function concluirLigacaoDaIa(
     }
   }
 
+  // ②b validação do número (6.6, parte 2): etiqueta e data no contato, para o
+  // filtro e para a campanha seguinte. Uma etiqueta tira a outra.
+  if ((resultado === "numero_confirmado" || resultado === "numero_errado") && e.ligacao.contact_id) {
+    const { data: c } = await admin
+      .from("contacts")
+      .select("tags, custom_fields")
+      .eq("organization_id", orgId)
+      .eq("id", e.ligacao.contact_id)
+      .maybeSingle();
+    const atual = (c as { tags?: string[] | null; custom_fields?: Record<string, unknown> | null } | null) ?? null;
+    const nova = resultado === "numero_confirmado" ? ETIQUETA_TELEFONE_VALIDADO : ETIQUETA_TELEFONE_ERRADO;
+    const tags = [...new Set([...(atual?.tags ?? []).filter((t) => t !== ETIQUETA_TELEFONE_VALIDADO && t !== ETIQUETA_TELEFONE_ERRADO), nova])];
+    const { error } = await admin
+      .from("contacts")
+      .update({
+        tags,
+        custom_fields: {
+          ...(atual?.custom_fields ?? {}),
+          telefone_validado: { resultado, em: e.agora.toISOString(), voice_call_id: e.ligacao.id },
+        },
+      })
+      .eq("organization_id", orgId)
+      .eq("id", e.ligacao.contact_id);
+    if (error) logger.error("[ligacao-ia] não marcou a validação do número", { voice_call_id: e.ligacao.id, error: error.message });
+  }
+
+  // ②c pesquisa de satisfação: a nota fica no contato, e quem deu 0 a 6 (detrator,
+  // na régua do NPS) vira tarefa de retorno logo abaixo.
+  const notaNps = typeof e.extras?.notaNps === "number" && e.extras.notaNps >= 0 && e.extras.notaNps <= 10 ? e.extras.notaNps : null;
+  if (resultado === "nps_respondido" && notaNps !== null && e.ligacao.contact_id) {
+    const { data: c } = await admin
+      .from("contacts")
+      .select("custom_fields")
+      .eq("organization_id", orgId)
+      .eq("id", e.ligacao.contact_id)
+      .maybeSingle();
+    const campos = ((c as { custom_fields?: Record<string, unknown> | null } | null)?.custom_fields ?? {}) as Record<string, unknown>;
+    const { error } = await admin
+      .from("contacts")
+      .update({ custom_fields: { ...campos, nps: { nota: notaNps, motivo: observacao, em: e.agora.toISOString(), voice_call_id: e.ligacao.id } } })
+      .eq("organization_id", orgId)
+      .eq("id", e.ligacao.contact_id);
+    if (error) logger.error("[ligacao-ia] não gravou a nota do NPS", { voice_call_id: e.ligacao.id, error: error.message });
+  }
+  const pedeRetorno =
+    RESULTADOS_QUE_PEDEM_RETORNO.includes(resultado) ||
+    resultado === "acordo_fechado" ||
+    (resultado === "nps_respondido" && notaNps !== null && notaNps <= 6);
+
   // ③ uma pessoa liga de volta
-  if (RESULTADOS_QUE_PEDEM_RETORNO.includes(resultado) && e.ligacao.lead_id) {
+  if (pedeRetorno && e.ligacao.lead_id) {
     const { data: n } = await admin
       .from("crm_leads")
       .select("owner_user_id")
@@ -202,7 +257,11 @@ export async function concluirLigacaoDaIa(
         titulo:
           resultado === "remarcar"
             ? "Remarcar o horário de {{contact.name}} (pedido na ligação da IA)"
-            : "Ligar de volta para {{contact.name}} (pedido na ligação da IA)",
+            : resultado === "acordo_fechado"
+              ? "Confirmar o acordo de pagamento de {{contact.name}} (fechado na ligação da IA)"
+              : resultado === "nps_respondido"
+                ? "Ligar para {{contact.name}}: nota baixa na pesquisa de satisfação"
+                : "Ligar de volta para {{contact.name}} (pedido na ligação da IA)",
         venceEmDias: 0,
         atribuirA: { usuario_id: responsavel },
         prioridade: "high",

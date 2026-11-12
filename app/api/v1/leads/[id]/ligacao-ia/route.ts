@@ -54,6 +54,30 @@ async function negocioVisivelNaSessao(organizationId: string, leadId: string): P
   return !error && data !== null;
 }
 
+/**
+ * O próximo horário marcado (pendente ou confirmado, ainda por vir) do contato
+ * do negócio. A tela só oferece "Confirmar o horário marcado" quando ele existe,
+ * e o pedido sem horário escolhido confirma este.
+ */
+async function proximoHorarioMarcado(
+  admin: ReturnType<typeof createAdminClient>,
+  organizationId: string,
+  contatoId: string | null,
+): Promise<string | null> {
+  if (!contatoId) return null;
+  const { data } = await admin
+    .from("calendar_appointments")
+    .select("id")
+    .eq("organization_id", organizationId)
+    .eq("contact_id", contatoId)
+    .in("status", ["pending", "confirmed"])
+    .gt("starts_at", new Date().toISOString())
+    .order("starts_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  return (data as { id?: string } | null)?.id ?? null;
+}
+
 export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
   const requestId = randomUUID();
   const authz = await requireRole("viewer", { requestId, resource: "voice_calls" });
@@ -69,6 +93,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
   const contexto = await carregarContextoParaLigar(admin, orgId, leadId, new Date());
   if (!contexto.negocio) return fail("not_found", traduzir("Negócio não encontrado.", authz.user.idioma), 404, { requestId });
   const decisao = decidirSePodeLigar(contexto.fatos);
+  const horarioMarcado = await proximoHorarioMarcado(admin, orgId, contexto.fatos.contato?.id ?? null);
 
   const { data: ligacoes, error } = await admin
     .from("voice_calls")
@@ -93,6 +118,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
       pode: decisao.ok,
       motivo: decisao.ok ? null : decisao.motivo,
       mensagem: decisao.ok ? null : traduzir(MENSAGEM_DE_NAO_LIGAR[decisao.motivo], authz.user.idioma),
+      tem_horario_marcado: horarioMarcado !== null,
       na_fila: aberta
         ? { id: aberta.id, status: aberta.status, motivo: aberta.meta!.motivo, agendada_para: aberta.started_at }
         : null,
@@ -165,19 +191,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       .eq("id", leadId)
       .maybeSingle();
     const contatoId = (negocio as { contact_id?: string | null } | null)?.contact_id ?? null;
-    const { data: proximo } = contatoId
-      ? await admin
-          .from("calendar_appointments")
-          .select("id")
-          .eq("organization_id", authz.org.orgId)
-          .eq("contact_id", contatoId)
-          .in("status", ["pending", "confirmed"])
-          .gt("starts_at", new Date().toISOString())
-          .order("starts_at", { ascending: true })
-          .limit(1)
-          .maybeSingle()
-      : { data: null };
-    appointmentId = (proximo as { id?: string } | null)?.id ?? null;
+    appointmentId = await proximoHorarioMarcado(admin, authz.org.orgId, contatoId);
     if (!appointmentId) {
       return fail("ligacao_recusada", t("Este contato não tem horário marcado para confirmar."), 422, {
         requestId,

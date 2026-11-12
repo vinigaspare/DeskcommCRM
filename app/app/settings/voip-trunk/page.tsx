@@ -5,12 +5,13 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createClient } from "@/lib/supabase/server";
 import { TrunkSettingsClient, type TrunkSettingsRow } from "./_client";
+import { LigacaoPelaElevenLabs } from "./_elevenlabs";
 import { HorarioDaLigacaoIa } from "./_horario-da-ia";
 
 export const dynamic = "force-dynamic";
 
 const SAFE_COLUMNS =
-  "organization_id, host, port, username, password_last4, from_domain, endpoint_name, is_active, updated_by, created_at, updated_at";
+  "organization_id, host, port, username, password_last4, from_domain, endpoint_name, is_active, updated_by, created_at, updated_at, elevenlabs_key_last4, elevenlabs_agent_id, elevenlabs_phone_number_id, elevenlabs_synced_at";
 
 export default async function TrunkSettingsPage() {
   const user = await requireAuth();
@@ -44,6 +45,8 @@ export default async function TrunkSettingsPage() {
         </p>
       </header>
       <TrunkSettingsClient initialData={(data as TrunkSettingsRow | null) ?? null} canWrite={canWrite} />
+      {/* Nautilus 6.6, parte 1: a ligação da IA pela ElevenLabs Agents. Só admin edita, como a rota. */}
+      <LigacaoPelaElevenLabs podeEditar={canWrite} />
       {/* Nautilus 6.6: o horário da ligação feita pela IA. Gerente edita, como a rota. */}
       <HorarioDaLigacaoIa podeEditar={ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager} />
     </div>
