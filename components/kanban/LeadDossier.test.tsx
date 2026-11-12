@@ -67,6 +67,7 @@ vi.mock("./ConversaNoDossie", () => ({ ConversaNoDossie: () => null }));
 vi.mock("./ScoreSlot", () => ({ ScoreSlot: () => null }));
 vi.mock("./LigarComIa", () => ({ LigarComIa: () => null }));
 vi.mock("./LigarEuMesmo", () => ({ LigarEuMesmo: () => null }));
+vi.mock("@/components/voice/DialButton", () => ({ DialButton: () => null }));
 vi.mock("./OwnerBadge", () => ({ OwnerBadge: () => null }));
 vi.mock("./LeadTimeline", () => ({
   LeadTimeline: ({ itens }: { itens: Array<{ id: string; type: string }> }) => (

@@ -6,6 +6,7 @@
 export const TEXTOS_LIGACAO_HUMANA = {
   // Ficha do negócio: o botão Ligar e o resultado.
   "Eu ligo": { es: "Yo llamo" },
+  "Ligar pelo WhatsApp": { es: "Llamar por WhatsApp" },
   "Ligando para o contato…": { es: "Llamando al contacto…" },
   "Não deu para ligar agora.": { es: "No se pudo llamar ahora." },
   "Em ligação. Fale pelo Webphone.": { es: "En llamada. Hable por el Webphone." },
