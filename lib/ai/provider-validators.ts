@@ -13,6 +13,7 @@ import { caminhoDaProva, ORIGEM_PADRAO, type OrigemDoJev } from "@/lib/ai/decisa
 import { PROVEDOR_POR_ASSINATURA, type ProvedorComChave } from "@/lib/ai/pontos/provedores";
 import { motivoDaRecusaDeDestino } from "@/lib/automation/destinos-internos-autorizados";
 import { env } from "@/lib/env";
+import { lerCorpoComTeto } from "@/lib/http/corpo-com-teto";
 
 export interface ValidationOk {
   ok: true;
@@ -29,6 +30,12 @@ export type ValidationResult = ValidationOk | ValidationFail;
 const TIMEOUT_MS = 5000;
 /** Só do provedor personalizado — ver `validateCustomKey`. */
 const TIMEOUT_MS_CUSTOM = 10000;
+/**
+ * Teto do corpo da resposta do provedor personalizado. Um catálogo de modelos
+ * real tem poucos KB; quem responde é um endereço que a empresa escolheu, e o
+ * servidor não lê para a memória o tamanho que o outro lado quiser mandar.
+ */
+export const TETO_DA_RESPOSTA_CUSTOM_BYTES = 1024 * 1024;
 
 async function timedFetch(url: string, init: RequestInit, timeoutMs: number = TIMEOUT_MS): Promise<Response> {
   const ctrl = new AbortController();
@@ -351,23 +358,32 @@ export async function validateCustomKey(
   const recusa = await motivoDaRecusaDeDestino(base, "organizacao");
   if (recusa) return { ok: false, error: recusa };
   try {
-    const res = await timedFetch(`${base}/models`, {
+    // O prazo cobre a resposta INTEIRA, cabeçalhos e corpo: o `timedFetch` dos
+    // provedores de endereço fixo solta o relógio quando chegam os cabeçalhos,
+    // e aqui o corpo vem de um endereço que a empresa escolheu.
+    const res = await fetch(`${base}/models`, {
       method: "GET",
       headers: { Authorization: `Bearer ${apiKey}` },
       // Redirect não é seguido: um endpoint público que responde 3xx para a
       // rede interna furaria a régua acima.
       redirect: "manual",
-    }, TIMEOUT_MS_CUSTOM);
+      signal: AbortSignal.timeout(TIMEOUT_MS_CUSTOM),
+    });
     if (res.status >= 300 && res.status < 400) {
+      await res.body?.cancel().catch(() => undefined);
       return { ok: false, error: "unsafe_url:redirect_not_followed" };
     }
     if (res.status === 401 || res.status === 403) {
+      await res.body?.cancel().catch(() => undefined);
       return { ok: false, error: "auth_failed_401" };
     }
     if (!res.ok) {
+      await res.body?.cancel().catch(() => undefined);
       return { ok: false, error: `provider_status_${res.status}` };
     }
-    const json = (await res.json()) as { data?: { id?: string }[]; models?: { id?: string }[] };
+    const corpo = await lerCorpoComTeto(res, TETO_DA_RESPOSTA_CUSTOM_BYTES);
+    if (!corpo.ok) return { ok: false, error: "resposta_grande_demais" };
+    const json = JSON.parse(corpo.texto) as { data?: { id?: string }[]; models?: { id?: string }[] };
     // OpenAI e quase todo gateway servem `{ data: [{ id }] }`; alguns servem
     // `{ models: [{ id }] }`. Sem catálogo o ENDEREÇO ainda foi provado — a
     // lista é o que a tela mostra, não o que decide se a chave vale.

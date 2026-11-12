@@ -15,10 +15,18 @@
  *    faltar (envio em partes) ou mentir.
  *
  * Mesma régua de `lib/extensions/http.ts`, que já lia documento assim.
+ *
+ * Serve à requisição que chega (a rota de webhook de entrada) e à RESPOSTA que
+ * o servidor recebe de um endereço que a empresa escolheu (o teste do provedor
+ * personalizado): as duas têm cabeçalhos e um corpo em fluxo, e nas duas o
+ * tamanho está nas mãos de quem está do outro lado.
  */
 export type CorpoLido = { ok: true; texto: string } | { ok: false; motivo: "grande_demais" };
 
-export async function lerCorpoComTeto(req: Request, tetoBytes: number): Promise<CorpoLido> {
+/** O que a leitura usa de `Request` ou de `Response`. */
+export type ComCorpo = { headers: Headers; body: ReadableStream<Uint8Array> | null };
+
+export async function lerCorpoComTeto(req: ComCorpo, tetoBytes: number): Promise<CorpoLido> {
   const declarado = req.headers.get("content-length");
   if (declarado !== null && (!/^\d+$/.test(declarado.trim()) || Number(declarado) > tetoBytes)) {
     await req.body?.cancel().catch(() => undefined);
