@@ -11,6 +11,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TETO_DA_RESPOSTA_CUSTOM_BYTES, validateCustomKey } from "@/lib/ai/provider-validators";
 
+/** O teto escrito aqui, e não lido do módulo: o caso não pode mudar junto com o código. */
+const UM_MB = 1024 * 1024;
+
 // A régua de destino resolve o nome antes de a chave sair; aqui ele resolve para
 // um IP público fixo, sem depender da rede de quem roda o teste.
 vi.mock("node:dns/promises", () => {
@@ -47,7 +50,7 @@ afterEach(() => {
 
 describe("o corpo da resposta do provedor personalizado tem teto", () => {
   it("resposta maior que o teto, sem content-length: recusa e para de ler", async () => {
-    const totalDePedacos = (4 * TETO_DA_RESPOSTA_CUSTOM_BYTES) / PEDACO;
+    const totalDePedacos = (4 * UM_MB) / PEDACO;
     const { corpo, estado } = corpoSemFim(totalDePedacos);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(corpo, { status: 200 })));
 
@@ -62,7 +65,7 @@ describe("o corpo da resposta do provedor personalizado tem teto", () => {
     const { corpo, estado } = corpoSemFim(4);
     const res = new Response(corpo, {
       status: 200,
-      headers: { "content-length": String(TETO_DA_RESPOSTA_CUSTOM_BYTES + 1) },
+      headers: { "content-length": String(UM_MB + 1) },
     });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(res));
 
@@ -70,6 +73,10 @@ describe("o corpo da resposta do provedor personalizado tem teto", () => {
     // O fluxo puxa um pedaço sozinho ao nascer; a leitura do validador não puxa nenhum.
     expect(estado.puxados).toBeLessThanOrEqual(1);
     expect(estado.cancelado).toBe(true);
+  });
+
+  it("o teto é de 1 MB", () => {
+    expect(TETO_DA_RESPOSTA_CUSTOM_BYTES).toBe(UM_MB);
   });
 
   it("catálogo de tamanho normal continua lido como antes", async () => {
