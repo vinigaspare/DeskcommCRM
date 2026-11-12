@@ -37,6 +37,19 @@ vi.mock("@/lib/automation/throttle", () => ({ checkDailyLimit: mocks.checkDailyL
 vi.mock("@/lib/propostas/numeracao", () => ({ alocarNumero: mocks.alocarNumero }));
 vi.mock("@/lib/propostas/versao", () => ({ decidirVersao: mocks.decidirVersao }));
 vi.mock("@/lib/propostas/documento/pdf-do-documento", () => ({ renderDocumentoPdf: mocks.renderDocumentoPdf }));
+// A imagem do item é baixada pelo servidor antes do PDF (item 20 do lote 5). O
+// endereço público do catálogo devolve bytes de PNG sem rede; os perigosos vão à
+// busca real, que os recusa pela régua de destino antes de qualquer conexão.
+const PNG_DE_TESTE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+vi.mock("@/lib/messaging/media/url-de-midia-externa", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/messaging/media/url-de-midia-externa")>();
+  return {
+    ...real,
+    buscarMidiaExterna: vi.fn(async (url: string, opcoes: Parameters<typeof real.buscarMidiaExterna>[1]) =>
+      url.startsWith("https://cdn") ? { buffer: PNG_DE_TESTE, mime: "image/png", url } : real.buscarMidiaExterna(url, opcoes),
+    ),
+  };
+});
 vi.mock("@/lib/propostas/storage", () => ({ salvarPdfDaProposta: mocks.salvarPdfDaProposta }));
 vi.mock("@/lib/branding/saida", () => ({ marcaDaSaida: mocks.marcaDaSaida }));
 vi.mock("@/lib/propostas/marca-da-organizacao-para-pdf", () => ({ marcaDaOrganizacaoParaPdf: mocks.marcaDaOrganizacaoParaPdf }));
@@ -736,7 +749,7 @@ describe("POST /api/v1/proposals/[id]/send", () => {
     const res = await mundo.POST();
     expect(res.status).toBe(200);
     expect(mocks.renderDocumentoPdf).toHaveBeenCalledWith(
-      expect.objectContaining({ itens: expect.arrayContaining([expect.objectContaining({ imagemUrl: "https://cdn/produto.png" })]) }),
+      expect.objectContaining({ itens: expect.arrayContaining([expect.objectContaining({ imagemUrl: `data:image/png;base64,${PNG_DE_TESTE.toString("base64")}` })]) }),
     );
   });
 
@@ -767,12 +780,12 @@ describe("POST /api/v1/proposals/[id]/send", () => {
     },
   );
 
-  it("imagem_url do catálogo é https pública normal: PDF recebe a URL normalmente", async () => {
+  it("imagem_url do catálogo é https pública normal: PDF recebe os bytes baixados, nunca o endereço", async () => {
     const mundo = montarMundoDeEnvio({ papel: "manager", itemDeCatalogo: true, imagemUrlDoCatalogo: "https://cdn.exemplo.com/produto.png" });
     const res = await mundo.POST();
     expect(res.status).toBe(200);
     expect(mocks.renderDocumentoPdf).toHaveBeenCalledWith(
-      expect.objectContaining({ itens: expect.arrayContaining([expect.objectContaining({ imagemUrl: "https://cdn.exemplo.com/produto.png" })]) }),
+      expect.objectContaining({ itens: expect.arrayContaining([expect.objectContaining({ imagemUrl: `data:image/png;base64,${PNG_DE_TESTE.toString("base64")}` })]) }),
     );
   });
 

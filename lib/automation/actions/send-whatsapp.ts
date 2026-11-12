@@ -10,6 +10,7 @@ import { adiarAteAJanelaAbrir } from "@/lib/automation/janela-do-canal";
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
 import { reportarEnvio, type MensagemEnviada } from "@/lib/automation/desfecho-do-envio";
 import { checarGuardasDeContato } from "@/lib/automation/guarda-do-contato";
+import { contatoSemProvaDePresenca } from "@/lib/automation/presenca-do-contato";
 import { classificarMidiaComLegenda, type TipoDeMidiaComLegenda } from "@/lib/messaging/media/midia-com-legenda";
 import { recusaDeMidiaForaDaJanela } from "@/lib/messaging/media/recusa-de-midia-fora-da-janela";
 import { mensagemDeErro } from "@/lib/automation/actions/erro-legivel";
@@ -60,6 +61,11 @@ async function execute(ctx: ActionCtx, config: Record<string, unknown>): Promise
   const guarda = checarGuardasDeContato(ctx);
   if (!guarda.ok) return { type: "send_whatsapp_message", status: "skipped", detail: { reason: guarda.reason } };
   const contact = guarda.contact;
+  // Quem nasceu de ligação recebida, de número que ninguém conferiu, espera a
+  // prova de presença (lib/voip/prova-de-presenca.ts).
+  if (await contatoSemProvaDePresenca(ctx)) {
+    return { type: "send_whatsapp_message", status: "skipped", detail: { reason: "sem_prova_de_presenca" } };
+  }
 
   // O espaçamento é COMPARTILHADO com a ação de IA (mesmo número, mesmo
   // contador) — ver lib/automation/throttle.ts.

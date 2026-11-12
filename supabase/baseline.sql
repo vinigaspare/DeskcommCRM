@@ -2914,7 +2914,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS "uniq_crm_lead_links_lead_target_link" ON "pub
 
 
 
-CREATE UNIQUE INDEX IF NOT EXISTS "uniq_crm_leads_org_source_external" ON "public"."crm_leads" USING "btree" ("organization_id", "source", "external_id") WHERE ("external_id" IS NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS "uniq_crm_leads_org_source_external" ON "public"."crm_leads" USING "btree" ("organization_id", "source", "external_id") WHERE (("external_id" IS NOT NULL) AND ("source" <> 'webhook'::"text"));
 
 
 
@@ -72616,6 +72616,467 @@ create policy nota_de_contato_pessoal_fora_da_operacao on public.conversation_no
 notify pgrst, 'reload schema';
 -- ---- fim: contato pessoal fora da operação também pela REST e pelo tempo real (migration 9960) ----
 
+-- ---- autenticação: retorno de OAuth reconfere o vínculo e a empresa do cadastro nasce sob trava (migration 9966) ----
+--
+-- 1) fn_callback_write_allowed. Os retornos de OAuth (Google Ads, Nuvemshop,
+-- Google Agenda, Instagram) chegam sem cookie de sessão e gravam com a chave de
+-- serviço. A identidade vem do `state` assinado, emitido quando quem iniciou
+-- tinha o papel exigido; o retorno pode chegar minutos depois, e até aqui ele
+-- só conferia o acompanhamento de suporte (fn_support_callback_write_allowed),
+-- nunca se a pessoa ainda é membro. Esta função exige as duas coisas: a guarda
+-- de suporte de antes E, no momento do retorno, vínculo ativo com papel pelo
+-- menos `p_papel_minimo`, ou acompanhamento de suporte pleno e válido dessa
+-- pessoa nessa empresa. `p_admin_da_plataforma` aceita também o administrador
+-- da plataforma com escopo pleno e vínculo ativo de qualquer papel, que é a
+-- régua do início da Nuvemshop (podeAdministrarEmpresa). Papel desconhecido
+-- não passa. A função antiga fica, para quem ainda a chama.
+--
+-- 2) fn_provisionar_empresa_do_cadastro. A empresa do cadastro nascia em três
+-- idas separadas (ler vínculo, inserir empresa, inserir vínculo), e dois pedidos
+-- simultâneos da mesma conta criavam duas empresas. Aqui as três acontecem na
+-- mesma transação, sob trava por conta (pg_advisory_xact_lock): o segundo pedido
+-- espera o primeiro e encontra o vínculo que ele criou. O nome já chega validado
+-- do servidor; o corte no corpo é só o piso.
+--
+-- As duas são só do servidor (service_role): nenhum papel do PostgREST executa.
+create or replace function public.fn_callback_write_allowed(
+  p_org uuid,
+  p_actor uuid,
+  p_session uuid,
+  p_papel_minimo text,
+  p_admin_da_plataforma boolean default false
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $f$
+  select p_org is not null
+    and p_actor is not null
+    and public.fn_support_callback_write_allowed(p_org, p_actor, p_session)
+    and (
+      exists (
+        select 1
+          from public.user_organizations m
+         where m.user_id = p_actor
+           and m.organization_id = p_org
+           and m.revoked_at is null
+           and (case m.role when 'admin' then 4 when 'manager' then 3 when 'agent' then 2 when 'viewer' then 1 else 0 end)
+               >= (case p_papel_minimo when 'admin' then 4 when 'manager' then 3 when 'agent' then 2 when 'viewer' then 1 else 99 end)
+      )
+      or (
+        coalesce(p_admin_da_plataforma, false)
+        and exists (
+          select 1
+            from public.platform_admins p
+            join public.user_organizations m
+              on m.user_id = p.user_id and m.organization_id = p_org and m.revoked_at is null
+           where p.user_id = p_actor
+             and p.revoked_at is null
+             and p.scope = 'full'
+        )
+      )
+      or exists (
+        select 1
+          from public.platform_support_sessions s
+          join public.platform_admins p on p.user_id = s.actor_user_id and p.revoked_at is null and p.scope = 'full'
+          join auth.sessions a on a.id = s.auth_session_id and a.user_id = s.actor_user_id
+          join public.organizations o on o.id = s.organization_id and o.status = 'active'
+         where s.organization_id = p_org
+           and s.actor_user_id = p_actor
+           and s.ended_at is null
+           and s.access_mode = 'full'
+           and s.expires_at > now()
+           and (p_session is null or s.auth_session_id = p_session)
+           and (a.not_after is null or a.not_after > now())
+           and not (
+             (p.mfa_required or exists (
+               select 1 from auth.mfa_factors f where f.user_id = s.actor_user_id and f.status = 'verified'))
+             and coalesce(a.aal::text, 'aal1') <> 'aal2'
+           )
+      )
+    );
+$f$;
+revoke execute on function public.fn_callback_write_allowed(uuid, uuid, uuid, text, boolean) from public, anon, authenticated;
+grant execute on function public.fn_callback_write_allowed(uuid, uuid, uuid, text, boolean) to service_role;
+
+create or replace function public.fn_provisionar_empresa_do_cadastro(
+  p_user uuid,
+  p_nome text,
+  p_slug_base text,
+  p_settings jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $f$
+declare
+  v_org uuid;
+  v_slug text;
+  v_nome text := left(btrim(coalesce(p_nome, '')), 120);
+  v_base text := left(coalesce(nullif(btrim(p_slug_base), ''), 'org'), 32);
+begin
+  if p_user is null then
+    raise exception 'signup provisioning: conta ausente' using errcode = '22023';
+  end if;
+  if char_length(v_nome) < 2 then
+    raise exception 'signup provisioning: nome da empresa inválido' using errcode = '22023';
+  end if;
+
+  -- Um provisionamento por conta de cada vez. A trava some com a transação.
+  perform pg_advisory_xact_lock(hashtext('provisiona:' || p_user::text));
+
+  select m.organization_id into v_org
+    from public.user_organizations m
+   where m.user_id = p_user and m.revoked_at is null
+   limit 1;
+  if v_org is not null then
+    return jsonb_build_object('organization_id', v_org, 'provisioned', false);
+  end if;
+
+  for v_tentativa in 0..2 loop
+    v_slug := case when v_tentativa = 0 then v_base else v_base || '-' || substr(md5(random()::text), 1, 4) end;
+    begin
+      insert into public.organizations (slug, display_name, legal_name, status, created_by, settings)
+      values (v_slug, v_nome, v_nome, 'active', p_user, coalesce(p_settings, '{}'::jsonb))
+      returning id into v_org;
+      exit;
+    exception when unique_violation then
+      v_org := null;
+    end;
+  end loop;
+  if v_org is null then
+    raise exception 'signup provisioning: slug exhausted after 3 attempts';
+  end if;
+
+  insert into public.user_organizations (user_id, organization_id, role, accepted_at)
+  values (p_user, v_org, 'admin', now());
+
+  return jsonb_build_object('organization_id', v_org, 'slug', v_slug, 'provisioned', true);
+end
+$f$;
+revoke execute on function public.fn_provisionar_empresa_do_cadastro(uuid, text, text, jsonb) from public, anon, authenticated;
+grant execute on function public.fn_provisionar_empresa_do_cadastro(uuid, text, text, jsonb) to service_role;
+
+notify pgrst, 'reload schema';
+-- ---- fim: autenticação: retorno de OAuth reconfere o vínculo e a empresa do cadastro nasce sob trava (migration 9966) ----
+
+-- ---- vez por empresa nas filas do servidor e teto de emissão da sessão (migration 9969) ----
+--
+-- 1. As rodadas de mensagens agendadas (20 por minuto) e de esperas de
+-- automação (30 por minuto) pegavam as vencidas da instalação inteira só pela
+-- hora, e o dreno de eventos (50 por tique) e o despacho da IA pegavam os
+-- pendentes só pela data de criação. Uma empresa com muitas linhas vencidas
+-- ocupava o lote inteiro e as outras esperavam atrás dela. As três funções
+-- abaixo devolvem o lote na ordem "primeira de cada empresa, depois a segunda
+-- de cada empresa...", e dentro da mesma empresa a ordem continua a de antes
+-- (hora e id). Com uma empresa só, o lote é o mesmo de antes. Só o servidor
+-- as chama (`service_role`); a sessão não tem EXECUTE.
+--
+-- As duas primeiras são plpgsql porque as tabelas que elas leem nascem mais
+-- abaixo no baseline, depois deste bloco (que precisa ficar antes da VARREDURA
+-- anon): o corpo de plpgsql só resolve a tabela quando roda.
+--
+-- 2. `emit_event` (partindo da definição da 9959, com a lista de permissão
+-- inteira) ganha um teto para quem emite pela sessão: acima de 1.000 eventos da
+-- sessão ainda pendentes, criados no último minuto, recusa com 42501
+-- `session_event_rate`. O evento emitido pela sessão leva a marca
+-- `metadata.emitido_pela_sessao`, que é o que a contagem lê.
+
+create or replace function public.fn_lote_justo_de_agendadas(
+  p_agora timestamptz,
+  p_presa_desde timestamptz,
+  p_limite integer
+) returns table(id uuid)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $fn$
+begin
+  return query
+  select x.id
+    from (
+      select s.id, s.send_at,
+             row_number() over (partition by s.organization_id order by s.send_at, s.id) as vez
+        from public.scheduled_messages s
+       where s.send_at <= p_agora
+         and (s.status = 'pending' or (s.status = 'sending' and s.sending_at < p_presa_desde))
+    ) x
+   order by x.vez, x.send_at, x.id
+   limit greatest(coalesce(p_limite, 1), 1);
+end
+$fn$;
+revoke execute on function public.fn_lote_justo_de_agendadas(timestamptz, timestamptz, integer) from public, anon, authenticated;
+grant execute on function public.fn_lote_justo_de_agendadas(timestamptz, timestamptz, integer) to service_role;
+
+create or replace function public.fn_lote_justo_de_esperas(
+  p_agora timestamptz,
+  p_presa_desde timestamptz,
+  p_limite integer
+) returns table(id uuid)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $fn$
+begin
+  return query
+  select x.id
+    from (
+      select w.id, w.retomar_em,
+             row_number() over (partition by w.organization_id order by w.retomar_em, w.id) as vez
+        from public.automation_rule_waits w
+       where w.retomar_em <= p_agora
+         and (w.status = 'pendente' or (w.status = 'retomando' and w.retomando_em < p_presa_desde))
+    ) x
+   order by x.vez, x.retomar_em, x.id
+   limit greatest(coalesce(p_limite, 1), 1);
+end
+$fn$;
+revoke execute on function public.fn_lote_justo_de_esperas(timestamptz, timestamptz, integer) from public, anon, authenticated;
+grant execute on function public.fn_lote_justo_de_esperas(timestamptz, timestamptz, integer) to service_role;
+
+-- Uma leitura por empresa, cada uma pelo índice `event_log_pending_idx`
+-- (organization_id, created_at where status = 'pending') e cortada no próprio
+-- limite: uma empresa com fila enorme custa o mesmo que uma com fila curta.
+create or replace function public.fn_lote_justo_de_eventos(
+  p_tipos text[],
+  p_agora timestamptz,
+  p_limite integer
+) returns table(id uuid)
+language sql
+stable
+security definer
+set search_path = public
+as $fn$
+  select c.id
+    from (
+      select e.id, e.created_at,
+             row_number() over (partition by e.organization_id order by e.created_at, e.id) as vez
+        from public.organizations o
+       cross join lateral (
+         select ev.id, ev.organization_id, ev.created_at
+           from public.event_log ev
+          where ev.organization_id = o.id
+            and ev.status = 'pending'
+            and ev.event_type = any(p_tipos)
+            and (ev.next_attempt_at is null or ev.next_attempt_at <= p_agora)
+          order by ev.created_at, ev.id
+          limit greatest(coalesce(p_limite, 1), 1)
+       ) e
+    ) c
+   order by c.vez, c.created_at, c.id
+   limit greatest(coalesce(p_limite, 1), 1);
+$fn$;
+revoke execute on function public.fn_lote_justo_de_eventos(text[], timestamptz, integer) from public, anon, authenticated;
+grant execute on function public.fn_lote_justo_de_eventos(text[], timestamptz, integer) to service_role;
+
+CREATE OR REPLACE FUNCTION public.emit_event(p_event_type text, p_entity_kind text, p_entity_id uuid, p_payload jsonb DEFAULT '{}'::jsonb, p_metadata jsonb DEFAULT '{}'::jsonb, p_organization_id uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_org_id uuid;
+  v_event_id uuid;
+  v_contact uuid;
+  v_origin jsonb;
+  v_papel_minimo text;
+  v_pela_sessao boolean := false;
+begin
+  -- Quem tem o segundo fator e não o provou nesta sessão não grava por aqui, como já
+  -- não grava pela REST: a mesma pergunta da policy restritiva `mfa_provada`.
+  if auth.uid() is not null and not public.fn_sessao_alcanca_dados() then
+    raise exception 'mfa_required' using errcode = '42501';
+  end if;
+  -- message.received nasce somente do INSERT inbound interno. Um chamador
+  -- público não pode reapresentar uma mensagem existente como evento novo.
+  -- `ai.case_opened`/`ai.case_closed` entram pela mesma razão (0279): o caso é
+  -- do motor, e um evento de caso forjado por login move o funil e acorda o
+  -- agente em nome de uma decisão que ninguém tomou.
+  -- `contact.birthday` entra pela 0551: só o cron (`contact-birthdays`, sem
+  -- sessão) o emite, e a partir desta migration ele alcança a origem e manda
+  -- WhatsApp de verdade — forjado por login, seria envio em nome de um
+  -- aniversário que ninguém fez.
+  -- `contact.phone_added` entra pela 0670, pela mesma razão do aniversário:
+  -- quem o emite é o servidor (o PATCH de contatos, com a chave de serviço,
+  -- depois de gravar o número), e ele alcança a origem e manda WhatsApp.
+  -- `lead.date_field_due` entra pela 0743, como o aniversário: quem o emite é
+  -- só o cron `lead-date-field-due` (sem sessão), e a partir dela ele alcança a
+  -- origem e manda WhatsApp.
+  -- Revogação do turno é fato da tomada nativa, nunca um pedido do login.
+  if auth.uid() is not null and p_event_type in (
+    'message.received','appointment.outcome_confirmed',
+    'ai.case_opened','ai.case_closed','contact.birthday','contact.phone_added',
+    'lead.date_field_due','conversation.autonomous_turn_revoked',
+    -- Nautilus (9915): os gatilhos do Instagram nascem só do webhook assinado
+    -- da Meta; forjados por login, disparariam resposta pública e DM.
+    'instagram.comment_received','instagram.dm_received','instagram.button_clicked',
+    -- Nautilus (9922): o pedido da automação vira evento para a conta de mídia
+    -- da empresa; forjado por login, mandaria conversão que não aconteceu.
+    'ad_event_rule.requested','ad_event_rule.first_reply'
+  ) then
+    raise exception 'reserved_message_received' using errcode='42501';
+  end if;
+  -- Desfecho e responsável do negócio só nascem do gatilho de `crm_leads`
+  -- (`fn_emit_event_on_lead_change`), quando a linha muda de fato. Nenhum
+  -- emissor do app os pede por RPC; os consumidores produzem efeito real
+  -- (push, webhook de saída, conversão de anúncio).
+  if auth.uid() is not null
+     and p_event_type in ('lead.won','lead.lost','lead.reopened','lead.assigned')
+     and coalesce(current_setting('deskcomm.desfecho_pelo_negocio', true), '') <> 'on' then
+    raise exception 'reserved_message_received' using errcode='42501';
+  end if;
+  -- Estes campos autorizam efeitos operacionais; não são payload público.
+  if auth.uid() is not null and (
+    coalesce(p_payload,'{}'::jsonb) ?| array['service_origin','service_boundary']
+    or coalesce(p_metadata,'{}'::jsonb) ?| array['service_origin','service_boundary']
+  ) then raise exception 'reserved_service_origin' using errcode='42501'; end if;
+  v_org_id := coalesce(p_organization_id, (public.fn_support_context()->>'organization_id')::uuid);
+  if v_org_id is null then
+    select organization_id into v_org_id
+      from public.user_organizations
+      where user_id = auth.uid() and revoked_at is null
+      limit 1;
+  end if;
+  if v_org_id is null then
+    raise exception 'emit_event: organization_id obrigatorio';
+  end if;
+
+  if auth.uid() is not null
+     and not public.fn_role_at_least(v_org_id, 'viewer') then
+    raise exception 'caller_not_authorized_for_org'
+      using hint = 'emit_event: caller must be an active member of the organization';
+  end if;
+
+  if not public.fn_support_write_allowed(v_org_id) then raise exception 'support_readonly' using errcode='42501'; end if;
+
+  -- LISTA DE PERMISSÃO DA SESSÃO (migration 9959). Cada tipo com o papel mínimo
+  -- da rota que o emite pela sessão. Gatilho de tabela fica de fora: ele emite
+  -- o fato que acabou de acontecer na linha, com tipo fixo no corpo.
+  if auth.uid() is not null and pg_trigger_depth() = 0 then
+    select m.papel into v_papel_minimo
+      from (values
+        -- Configurações › Perfil (updateProfile, sessão de qualquer membro).
+        ('user.profile_updated',      'viewer'),
+        -- Contatos: criar, editar, apagar e importar CSV (agent).
+        ('contact.created',           'agent'),
+        ('contact.updated',           'agent'),
+        ('contact.deleted',           'agent'),
+        -- Conversas: assumir e transferir (agent).
+        ('conversation.claimed',      'agent'),
+        ('conversation.transferred',  'agent'),
+        -- Negócios: editar, mover pelo quadro e ações em lote (agent; atribuir
+        -- em lote é de manager, como a rota).
+        ('lead.updated',              'agent'),
+        ('lead.stage_changed',        'agent'),
+        ('lead.bulk_moved',           'agent'),
+        ('lead.bulk_tagged',          'agent'),
+        ('lead.bulk_deleted',         'agent'),
+        ('lead.bulk_assigned',        'manager'),
+        -- Mensagem enviada pela tela (agent).
+        ('message.sent',              'agent'),
+        -- Agenda: os gatilhos de `gatilhoDaTransicao` (agent).
+        ('appointment.created',       'agent'),
+        ('appointment.confirmed',     'agent'),
+        ('appointment.rescheduled',   'agent'),
+        ('appointment.cancelled',     'agent'),
+        ('appointment.completed',     'agent'),
+        ('appointment.no_show',       'agent'),
+        -- Devolver a conversa à IA (agent).
+        ('ai.handoff_resolved',       'agent'),
+        -- Aviso de rastro perdido na timeline do negócio (agent).
+        ('crm.activity_write_failed', 'agent'),
+        -- "Cliente pela agenda" (`fn_definir_cliente_pela_agenda`, admin).
+        ('contact.tag_added',         'admin'),
+        -- Anonimizar pelo botão (admin).
+        ('contact.anonymized',        'admin')
+      ) as m(tipo, papel)
+     where m.tipo = p_event_type;
+    if v_papel_minimo is null then
+      raise exception 'session_event_not_allowed' using errcode = '42501',
+        hint = 'emit_event: este tipo de evento não é emitido pela sessão';
+    end if;
+    if not public.fn_role_at_least(v_org_id, v_papel_minimo) then
+      raise exception 'session_event_not_allowed' using errcode = '42501',
+        hint = 'emit_event: o papel de quem chama está abaixo do mínimo deste tipo';
+    end if;
+    -- TETO DE EMISSÃO PELA SESSÃO (migration 9969). Quem emite pela sessão não
+    -- enche a fila de eventos da empresa sem limite: acima de 1.000 eventos da
+    -- sessão ainda pendentes, criados no último minuto, a emissão recusa. O
+    -- teto fica muito acima do uso da tela: as ações em lote emitem um evento
+    -- por lote, e os eventos de registro (contato criado na importação, perfil,
+    -- mensagem enviada) nascem `done` e nem entram na conta. A contagem só olha
+    -- eventos marcados como da sessão, então o que o servidor emite não tira a
+    -- vez de ninguém na tela. Quem a serve é `event_log_pending_idx`.
+    if (select count(*) from (
+          select 1 from public.event_log e
+           where e.organization_id = v_org_id
+             and e.status = 'pending'
+             and e.created_at > now() - interval '1 minute'
+             and e.metadata ? 'emitido_pela_sessao'
+           limit 1000) recentes) >= 1000 then
+      raise exception 'session_event_rate' using errcode = '42501',
+        hint = 'emit_event: a sessão emitiu eventos demais no último minuto; tente de novo em instantes';
+    end if;
+    v_pela_sessao := true;
+  end if;
+
+  -- A ORIGEM E RESERVADA AO SERVIDOR — ENTAO O SERVIDOR TEM DE ESCREVE-LA.
+  --
+  -- O bloco acima recusa `service_origin` vindo de chamador autenticado (42501,
+  -- e com razao: e o campo que AUTORIZA efeito operacional, nao payload
+  -- publico). So que ninguem o escrevia no lugar dele. Efeito medido: quem move
+  -- o negocio pela IA carimba a origem no servidor (`agent-stage-sync`,
+  -- `appointment-stage-move`, `handoff-stage-move`) e o follow-up nasce; quem
+  -- move PELO QUADRO — o operador, pela rota HTTP autenticada — emitia um
+  -- evento SEM origem, `fn_service_event_origin` caia no `service_stale` final
+  -- (40001), `serviceForEvent` engolia como `stale_origin` e o follow-up nunca
+  -- nascia. Sem erro em lugar nenhum: o gatilho de etapa era inalcancavel pelo
+  -- caminho que o produto oferece na tela.
+  --
+  -- O retrato e tirado AQUI, no instante da emissao, que e exatamente a
+  -- semantica de procedencia que a 0223 quer: "quando este evento nasceu, o
+  -- atendimento estava assim". A resolucao do contato vem da mesma tabela de
+  -- `fn_service_event_contact` — se ela nao souber resolver o tipo, nao ha o que
+  -- carimbar e o evento segue sem origem, como antes. Pela sessao, so chega
+  -- aqui tipo da lista de permissao acima, emitido por papel suficiente.
+  if not (coalesce(p_payload,'{}'::jsonb) ? 'service_origin')
+     and not (coalesce(p_metadata,'{}'::jsonb) ? 'service_origin') then
+    select f.contact_id into v_contact
+      from public.fn_service_event_contact(v_org_id, p_event_type, p_entity_kind, p_entity_id) f;
+    if v_contact is not null
+       and exists(select 1 from public.contacts
+                   where organization_id=v_org_id and id=v_contact
+                     and not is_anonymized and is_merged_into is null) then
+      v_origin := jsonb_build_object('kind','command',
+        'observed', public.fn_service_observe_command(v_org_id, v_contact));
+    end if;
+  end if;
+
+  insert into public.event_log
+    (organization_id, event_type, entity_kind, entity_id, payload, metadata)
+  values
+    (v_org_id, p_event_type, p_entity_kind, p_entity_id,
+     coalesce(p_payload, '{}'::jsonb)
+       || case when v_origin is null then '{}'::jsonb else jsonb_build_object('service_origin', v_origin) end,
+     coalesce(p_metadata, '{}'::jsonb)
+       || jsonb_build_object('emitted_at', extract(epoch from now()))
+       || case when v_pela_sessao then jsonb_build_object('emitido_pela_sessao', true) else '{}'::jsonb end)
+  returning id into v_event_id;
+
+  return v_event_id;
+end $function$;
+revoke execute on function public.emit_event(text, text, uuid, jsonb, jsonb, uuid) from public, anon;
+grant execute on function public.emit_event(text, text, uuid, jsonb, jsonb, uuid) to authenticated, service_role;
+
+notify pgrst, 'reload schema';
+-- ---- fim: vez por empresa nas filas do servidor e teto de emissão da sessão (migration 9969) ----
+
 -- ---- anonimização apaga o que foi dito nas ligações e o áudio guardado (migration 9970) ----
 --
 -- A função inteira de novo (é `create or replace`), mudando só o passo 7b. A
@@ -79114,6 +79575,82 @@ alter table public.voice_call_campaigns
   add column if not exists instrucoes text check (instrucoes is null or char_length(instrucoes) <= 1000);
 
 notify pgrst, 'reload schema';
+
+-- ---- external_id do webhook de entrada por fonte (migration 9967) ----
+--
+-- O `external_id` que uma integração manda no webhook de entrada é a chave de
+-- reenvio DAQUELA fonte. O índice único era por organização, `source` e
+-- `external_id`: duas fontes da mesma empresa com o mesmo id disputavam o mesmo
+-- card, e o envio de uma era tratado como reenvio do card da outra. Agora:
+--
+--   * `uniq_crm_leads_org_webhook_fonte_external` (organização, fonte e id) é o
+--     índice do card que o webhook cria (`source = 'webhook'`, com a fonte);
+--   * `uniq_crm_leads_org_source_external` continua com o NOME e a regra de
+--     sempre para as outras origens (o clone de negócio e a criação pela API
+--     contam com ele), mas deixa o `source = 'webhook'` de fora;
+--   * o card de webhook SEM fonte (anterior à 0683, ou de fonte apagada, porque
+--     `webhook_source_id` é `on delete set null`) não tem índice único: a rota
+--     nunca cria card assim, e um único ali faria o apagar de uma fonte falhar
+--     quando duas fontes apagadas tivessem usado o mesmo id. Ele ganha um índice
+--     comum, para a busca do legado na rota.
+--
+-- Os dados que o índice antigo garantia já cumprem os dois únicos novos. O
+-- clone em que o índice antigo nunca chegou a existir (dado repetido) tem a
+-- repetição corrigida antes: a linha mais antiga fica com o id, as outras
+-- perdem só o `external_id` (o card continua inteiro).
+do $$
+begin
+  if exists (
+    select 1 from pg_indexes
+     where schemaname = 'public'
+       and indexname = 'uniq_crm_leads_org_source_external'
+       and indexdef not like '%webhook%'
+  ) then
+    drop index public.uniq_crm_leads_org_source_external;
+  end if;
+end $$;
+
+with repetidos as (
+  select id,
+         row_number() over (partition by organization_id, webhook_source_id, external_id order by created_at, id) as n
+    from public.crm_leads
+   where source = 'webhook' and external_id is not null and webhook_source_id is not null
+)
+update public.crm_leads l
+   set external_id = null
+  from repetidos r
+ where r.id = l.id and r.n > 1;
+
+with repetidos as (
+  select id,
+         row_number() over (partition by organization_id, source, external_id order by created_at, id) as n
+    from public.crm_leads
+   where source <> 'webhook' and external_id is not null
+)
+update public.crm_leads l
+   set external_id = null
+  from repetidos r
+ where r.id = l.id and r.n > 1;
+
+create unique index if not exists uniq_crm_leads_org_webhook_fonte_external
+  on public.crm_leads (organization_id, webhook_source_id, external_id)
+  where source = 'webhook' and external_id is not null and webhook_source_id is not null;
+
+create unique index if not exists uniq_crm_leads_org_source_external
+  on public.crm_leads (organization_id, source, external_id)
+  where external_id is not null and source <> 'webhook';
+
+create index if not exists crm_leads_webhook_sem_fonte_external_idx
+  on public.crm_leads (organization_id, external_id)
+  where source = 'webhook' and external_id is not null and webhook_source_id is null;
+
+comment on index public.uniq_crm_leads_org_webhook_fonte_external is
+  'Reenvio idempotente do webhook de entrada: o external_id é de cada fonte (migration 9967).';
+comment on index public.uniq_crm_leads_org_source_external is
+  'external_id único por organização e origem, fora do webhook de entrada (que é por fonte, migration 9967).';
+
+notify pgrst, 'reload schema';
+-- ---- fim: external_id do webhook de entrada por fonte (migration 9967) ----
 
 -- ---- linha de telefone de cada pessoa, para ligar pelo CRM (migration 9968) ----
 --

@@ -175,21 +175,22 @@ describe("GET /auth/confirm", () => {
   });
 
   it("segundo clique no mesmo link: mantém quem já está logado, não manda pro login", async () => {
-    comSupabase({
+    // Desde o lote 5 de segurança, navegador conectado não gasta token nenhum:
+    // o botão volta para a tela de confirmação, que mostra a conta conectada e
+    // oferece Sair ou voltar para o app. Quem clicou duas vezes continua logado
+    // e não é mandado para o login.
+    const supabase = stubSupabase({
       verifyOtp: { data: { user: null }, error: { message: "Email link is invalid or has expired" } },
       getUser: { data: { user: USUARIO } },
     });
-    vi.mocked(decidirConviteDoSignup).mockReturnValue({
-      tipo: "convite",
-      token: "tok",
-      payload: PAYLOAD,
-    } as ReturnType<typeof decidirConviteDoSignup>);
+    vi.mocked(createClient).mockResolvedValue(supabase as unknown as Awaited<ReturnType<typeof createClient>>);
 
     const { POST } = await import("./route");
     const res = await POST(envio("type=signup&token_hash=ja-usado"));
 
-    expect(destino(res)).toBe("/app");
-    expect(destino(res)).not.toContain("/login");
+    expect(supabase.auth.verifyOtp).not.toHaveBeenCalled();
+    expect(destino(res)).toBe("/login/continuar?type=signup&token_hash=ja-usado");
+    expect(destino(res)).not.toContain("error=");
   });
 
   it("link inválido E sem sessão: continua sendo recusa", async () => {

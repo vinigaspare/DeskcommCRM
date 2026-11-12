@@ -130,7 +130,7 @@ describe("a volta da conexão de anúncios confere quem começou", () => {
     expect((await voltar(state, cookie)).erro).toBe("estado_invalido");
     expect(fake.trocas).toBe(0);
     expect(fake.nonces.size).toBe(0);
-    expect(fake.chamadasDeSuporte).toEqual([[ORG, USER, SESSAO]]);
+    expect(fake.chamadasDeSuporte).toEqual([[ORG, USER, SESSAO, "admin"]]);
   });
 
   it("segredo curto: volta para a tela com estado_invalido e registra no log, sem 500", async () => {

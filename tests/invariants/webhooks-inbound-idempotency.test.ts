@@ -1,10 +1,12 @@
 /**
  * Idempotência do inbound por external_id (spec §5).
  *
- * A fundação é o índice pré-existente `uniq_crm_leads_org_source_external`
- * (organization_id, source, external_id) WHERE external_id IS NOT NULL — este
+ * A fundação é o índice único do external_id. Desde a migration 9967 o card do
+ * webhook de entrada é único por FONTE (`uniq_crm_leads_org_webhook_fonte_external`,
+ * organização + fonte + id), e as outras origens seguem em
+ * `uniq_crm_leads_org_source_external` (organização + source + id). Este
  * arquivo prova as propriedades DB de que a rota depende:
- *  1. segundo INSERT com o mesmo (org, 'webhook', external_id) → 23505;
+ *  1. segundo INSERT com o mesmo (org, fonte, external_id) → 23505;
  *  2. external_id NULL não deduplica (N leads sem id externo convivem);
  *  3. o MESMO external_id em orgs diferentes convive (escopo por tenant);
  *  4. o mesmo external_id com source diferente convive (webhook ≠ nuvemshop).
@@ -22,12 +24,16 @@ const PIPE_A = "ffffffff-d100-4000-8000-000000000001";
 const STAGE_A = "ffffffff-d200-4000-8000-000000000001";
 const PIPE_B = "ffffffff-d100-4000-8000-000000000002";
 const STAGE_B = "ffffffff-d200-4000-8000-000000000002";
+const FONTE_A = "ffffffff-d300-4000-8000-000000000001";
+const FONTE_B = "ffffffff-d300-4000-8000-000000000002";
 
+/** O card do webhook nasce com a fonte (é o que a rota grava); as outras origens, sem. */
 function insertLead(org: string, pipe: string, stage: string, title: string, source: string, externalId: string | null): string {
   const ext = externalId === null ? "null" : `'${externalId}'`;
+  const fonte = source === "webhook" ? `'${org === ORG_A ? FONTE_A : FONTE_B}'` : "null";
   return `insert into public.crm_leads
-    (organization_id, pipeline_id, stage_id, title, status, position_in_stage, source, external_id)
-    values ('${org}', '${pipe}', '${stage}', '${title}', 'open', 1000, '${source}', ${ext});`;
+    (organization_id, pipeline_id, stage_id, title, status, position_in_stage, source, external_id, webhook_source_id)
+    values ('${org}', '${pipe}', '${stage}', '${title}', 'open', 1000, '${source}', ${ext}, ${fonte});`;
 }
 
 beforeAll(() => {
@@ -44,15 +50,19 @@ beforeAll(() => {
       ('${STAGE_A}', '${ORG_A}', '${PIPE_A}', 'Novo', 'novo', 1),
       ('${STAGE_B}', '${ORG_B}', '${PIPE_B}', 'Novo', 'novo', 1)
       on conflict do nothing;
+    insert into public.webhook_sources (id, organization_id, name, path_token, default_pipeline_id, default_stage_id) values
+      ('${FONTE_A}', '${ORG_A}', 'Idem A', 'gov-inv-idem-fonte-a', '${PIPE_A}', '${STAGE_A}'),
+      ('${FONTE_B}', '${ORG_B}', 'Idem B', 'gov-inv-idem-fonte-b', '${PIPE_B}', '${STAGE_B}')
+      on conflict do nothing;
   `);
 });
 
-describe("idempotência inbound — índice uniq_crm_leads_org_source_external", () => {
-  it("1. duplicata (org, webhook, external_id) → 23505", () => {
+describe("idempotência inbound — índice único do external_id", () => {
+  it("1. duplicata (org, fonte, external_id) → 23505", () => {
     sql(insertLead(ORG_A, PIPE_A, STAGE_A, "dup 1", "webhook", "zap-run-001"));
     expect(() =>
       sql(insertLead(ORG_A, PIPE_A, STAGE_A, "dup 2", "webhook", "zap-run-001")),
-    ).toThrowError(/uniq_crm_leads_org_source_external|duplicate key/);
+    ).toThrowError(/uniq_crm_leads_org_webhook_fonte_external|duplicate key/);
     const n = sql(
       `select count(*) from public.crm_leads where organization_id='${ORG_A}' and external_id='zap-run-001';`,
     ).trim();

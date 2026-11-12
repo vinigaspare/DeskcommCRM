@@ -138,7 +138,8 @@ describe('#2506 · queue.ts (claimJobs e completeJob)', () => {
 
     const jobs = await claimJobs(pool, { workerId: 'w1', maxConcurrency: 2 });
 
-    expect(cliente.query).toHaveBeenCalledWith(expect.stringContaining("set status = 'running'"), [2, 'w1']);
+    // O terceiro parâmetro é o teto por empresa (migration 9969): metade de 2.
+    expect(cliente.query).toHaveBeenCalledWith(expect.stringContaining("set status = 'running'"), [2, 'w1', 1]);
     expect(jobs).toEqual([{ id: 'job-1' }]);
     expect(comandosDaTransacao(cliente)).toContain('commit');
     liberouSemErro(cliente);

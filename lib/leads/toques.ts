@@ -199,6 +199,16 @@ export function toqueDoFormulario(
 }
 
 /**
+ * O toque sem nenhum identificador de clique nem do navegador, com a plataforma
+ * deduzida só da UTM. É o toque de um envio que não pode falar pelo contato (o
+ * envio sem assinatura sobre contato que já existia): ele registra que o
+ * formulário chegou, e não leva clique de ninguém para as plataformas.
+ */
+export function toqueSemIdentificadoresDeClique(toque: Toque): Toque {
+  return { ...toque, identificadores: {}, plataforma: plataformaDe({}, toque.utm ?? {}) };
+}
+
+/**
  * Os toques que o script v2 guardou no navegador (`nautilus_toques`): o
  * primeiro e o último, cada um com a hora da visita. JSON inválido, versão
  * desconhecida ou toque sem data não vira nada; o envio segue assim mesmo.

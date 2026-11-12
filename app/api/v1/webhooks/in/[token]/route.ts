@@ -20,7 +20,12 @@ import { createLeadHandler, moveLeadHandler, updateLeadHandler } from "@/app/api
 import type { HandlerCtx } from "@/lib/api/handlers/types";
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { estamparAtribuicaoDoContato } from "@/lib/leads/atribuicao-de-anuncio";
-import { registrarToques, toqueDoFormulario, toquesDoSite } from "@/lib/leads/toques";
+import {
+  registrarToques,
+  toqueDoFormulario,
+  toqueSemIdentificadoresDeClique,
+  toquesDoSite,
+} from "@/lib/leads/toques";
 import {
   aplicarConsentimentoDoRastreio,
   consentimentoDoEnvio,
@@ -107,6 +112,17 @@ const TETO_DO_CORPO_BYTES = 256 * 1024;
  * mesmo corte de campos do histórico de captação (`limitarCampos`).
  */
 const TETO_DO_CORPO_NO_ARQUIVO = 32 * 1024;
+
+/**
+ * Os índices únicos que derrubam o segundo INSERT do mesmo `external_id` (a
+ * corrida do retry). O card desta rota nasce com `source = "webhook"` e com a
+ * fonte, então quem recusa é o da fonte; o nome antigo continua na lista para o
+ * clone que ainda não recebeu a migration 9967.
+ */
+const INDICES_DO_EXTERNAL_ID = [
+  "uniq_crm_leads_org_webhook_fonte_external",
+  "uniq_crm_leads_org_source_external",
+] as const;
 
 /**
  * O 429 e o 413 deixam rastro na tela "Leads recebidos", no máximo uma linha
@@ -435,7 +451,8 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
   // Idempotência (spec §5): `external_id` é campo reservado do envio — quem
   // integra via sistema (Zapier/n8n/loja) manda o ID único do disparo e o
   // reenvio automático (retry por timeout) NUNCA duplica o lead. O índice
-  // uniq_crm_leads_org_source_external garante a corrida; aqui vai o fast-path.
+  // O índice único da fonte (`INDICES_DO_EXTERNAL_ID`) garante a corrida; aqui
+  // vai o fast-path.
   // Respondi não manda `external_id` de topo — manda `respondent.respondent_id`
   // aninhado; sem este fallback, um retry do Respondi (timeout, reenvio manual)
   // criaria um segundo lead para a mesma resposta de formulário.
@@ -444,7 +461,7 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
     typeof externalIdRaw === "string" && externalIdRaw.trim()
       ? externalIdRaw.trim().slice(0, 255)
       // O MESMO corte do ramo acima. A assimetria era de uma linha e o desfecho
-      // não: `uniq_crm_leads_org_source_external` é btree, e btree recusa chave
+      // não: o índice único do `external_id` é btree, e btree recusa chave
       // que não caiba em ~2.704 bytes. Medido em Postgres 17 real, com conteúdo
       // INCOMPRESSÍVEL (o pglz comprime `repeat('a')` e mascara o limite): a
       // partir de ~2.669 bytes o INSERT sai com sqlstate 54000, o handler
@@ -507,37 +524,29 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
    * O card que este `external_id` JÁ IDENTIFICA (#2316) — a régua que manda no
    * reenvio e no `stage` reservado.
    *
-   * Duas leituras, nesta ordem (review do #3366):
+   * O `external_id` é de cada FONTE: duas integrações diferentes podem mandar o
+   * mesmo id sem que uma alcance o card da outra. O índice único segue a mesma
+   * régua (`uniq_crm_leads_org_webhook_fonte_external`, por organização, fonte e
+   * id; migration 9967). Duas leituras, nesta ordem:
    *
-   * 1. `source = "webhook"`: o card que ESTA rota criou, com o índice único
-   *    `uniq_crm_leads_org_source_external` por trás. É a busca de sempre e ela
-   *    não muda;
-   * 2. `webhook_source_id = <ESTA fonte>`: o card de OUTRA origem que ESTA
-   *    fonte ADOPTOU e carimbou (#3357). O card da conversa nasce com
-   *    `source = "whatsapp"` (`ORIGEM_DO_WHATSAPP`, em
+   * 1. `webhook_source_id = <ESTA fonte>`: o card que esta fonte criou ou o card
+   *    de outra origem que ela ADOTOU e carimbou (#3357). O card da conversa
+   *    nasce com `source = "whatsapp"` (`ORIGEM_DO_WHATSAPP`, em
    *    `lib/channels/origem-do-negocio.ts`), e o carimbo grava nele o `id` e a
-   *    fonte — então o id gravado NUNCA é achado pela leitura 1. Sem esta
-   *    segunda leitura o segundo envio do mesmo id não acha o card adotado, o
-   *    envio cai na procura de card aberto de novo e, se o contato tiver outro
-   *    card aberto mais novo, atualiza o card errado; o `stage` reservado
-   *    (#2316) também morria ignorado neste caminho.
+   *    fonte; sem esta leitura o segundo envio do mesmo id não acharia o card
+   *    adotado, cairia na procura de card aberto e, com outro card aberto mais
+   *    novo no contato, atualizaria o card errado;
+   * 2. o card de webhook SEM fonte (anterior à migration 0683, ou de fonte que
+   *    foi apagada, porque a coluna é `on delete set null`): o legado que ainda
+   *    responde pelo id, para o reenvio de uma integração antiga não duplicar.
+   *    Ele nunca é atualizado por este caminho (o portão 2 exige a mesma fonte).
    *
-   * A leitura 2 só roda quando a 1 devolve `null`, e é restrita à ESTA fonte:
-   * `webhook_source_id` é justamente o que diz de quem é o carimbo, então um
-   * card `source = "webhook"` de OUTRA fonte com o mesmo id não ganha da
-   * ordenação.
+   * Card `source = "webhook"` de OUTRA fonte com o mesmo id não é achado por
+   * nenhuma das duas.
    */
   const findLeadByExternalId = async (): Promise<LeadExistente | null> => {
     if (!externalId) return null;
     const { data } = await admin
-      .from("crm_leads")
-      .select(COLUNAS_DO_CARD_POR_ID)
-      .eq("organization_id", source.organization_id)
-      .eq("source", "webhook")
-      .eq("external_id", externalId)
-      .maybeSingle();
-    if (data) return montarCardPorId(data);
-    const { data: carimbado } = await admin
       .from("crm_leads")
       .select(COLUNAS_DO_CARD_POR_ID)
       .eq("organization_id", source.organization_id)
@@ -546,7 +555,18 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    return carimbado ? montarCardPorId(carimbado) : null;
+    if (data) return montarCardPorId(data);
+    const { data: legado } = await admin
+      .from("crm_leads")
+      .select(COLUNAS_DO_CARD_POR_ID)
+      .eq("organization_id", source.organization_id)
+      .eq("source", "webhook")
+      .is("webhook_source_id", null)
+      .eq("external_id", externalId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return legado ? montarCardPorId(legado) : null;
   };
 
   const fieldMap = (source.field_map ?? {}) as FieldMap;
@@ -965,11 +985,22 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
     // Nautilus, Bloco 5.2: as visitas ao site (primeiro e último toque do
     // script v2) e o próprio envio viram toques, do mais antigo ao mais novo; o
     // negócio que nasce logo abaixo fica com o do envio como origem.
-    await registrarToques(admin, source.organization_id, contactId, [
-      ...toquesDoNavegador,
-      toqueDoFormulario(mapped.source_metadata, source.id),
-    ]);
-    const atribuicao = extrairAtribuicaoDoInbound(mapped.source_metadata);
+    //
+    // A mesma régua do consentimento acima: sobre contato que JÁ existia, um
+    // envio sem assinatura não carimba atribuição de anúncio. O telefone do
+    // corpo é escolha de quem posta, e o clique é o que segue para as
+    // plataformas de anúncio em nome do contato. Nesse caso fica só o toque do
+    // próprio envio, sem os identificadores de clique (a UTM continua: ela diz
+    // de onde veio este formulário, não quem a pessoa é).
+    const podeAtribuir = contatoNasceuAqui || envioAssinado;
+    const toqueDoEnvio = toqueDoFormulario(mapped.source_metadata, source.id);
+    await registrarToques(
+      admin,
+      source.organization_id,
+      contactId,
+      podeAtribuir ? [...toquesDoNavegador, toqueDoEnvio] : [toqueSemIdentificadoresDeClique(toqueDoEnvio)],
+    );
+    const atribuicao = podeAtribuir ? extrairAtribuicaoDoInbound(mapped.source_metadata) : null;
     if (atribuicao) {
       await estamparAtribuicaoDoContato(admin, source.organization_id, contactId, atribuicao, {
         canal: null,
@@ -1288,7 +1319,7 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<NextRespons
       // passam ambos pelo fast-path; o índice único derruba o segundo INSERT
       // (23505) — re-seleciona o vencedor e fecha com a MESMA régua de #2316:
       // dado novo atualiza o vencedor, payload idêntico segue idempotente.
-      if (externalId && err.message?.includes("uniq_crm_leads_org_source_external")) {
+      if (externalId && INDICES_DO_EXTERNAL_ID.some((indice) => err.message?.includes(indice))) {
         const vencedor = await findLeadByExternalId();
         if (vencedor) {
           // O contato desta requisição quando existe (foi resolvido acima);

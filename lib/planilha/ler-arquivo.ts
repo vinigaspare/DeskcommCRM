@@ -31,6 +31,24 @@ export const IMPORT_MAX_DATA_ROWS = 2_000;
  * megabytes de memória no servidor.
  */
 const XLSX_MAX_XML_BYTES = 40 * 1024 * 1024;
+/**
+ * Teto da SOMA do XML descompactado que a leitura guarda. O teto por arquivo
+ * sozinho deixava um zip com muitas abas de 40 MB cada virar gigabytes; agora só
+ * entram as partes que a leitura usa (o workbook, a primeira aba e os textos
+ * compartilhados), e a soma delas tem este teto.
+ */
+const XLSX_MAX_XML_TOTAL_BYTES = 60 * 1024 * 1024;
+/** A última coluna que o Excel admite (XFD). Referência além dela não é planilha. */
+const XLSX_MAX_COLUNAS = 16_384;
+/**
+ * Teto de células que a leitura MONTA, contando as vazias que completam a linha.
+ * Uma referência de coluna pula células que o arquivo não traz, e sem teto uma
+ * célula na coluna XFD em cada linha virava milhões de células na memória.
+ */
+const XLSX_MAX_CELULAS = 4_000_000;
+
+const GRANDE_DEMAIS = "Planilha grande demais para importar de uma vez.";
+const ILEGIVEL = "Não consegui ler o arquivo XLSX.";
 
 export type Leitura = { ok: true; sheet: SheetMatrix } | { ok: false; error: string };
 
@@ -89,30 +107,89 @@ function decodificarXml(texto: string): string {
   return texto.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (inteira, e: string) => {
     if (e[0] === "#") {
       const codigo = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      return Number.isFinite(codigo) ? String.fromCodePoint(codigo) : inteira;
+      return Number.isFinite(codigo) && codigo <= 0x10ffff ? String.fromCodePoint(codigo) : inteira;
     }
     return ENTIDADES[e.toLowerCase()] ?? inteira;
   });
 }
 
+/** Elemento aberto e nunca fechado: o arquivo não é uma planilha legível. */
+class XmlMalformado extends Error {}
+
+interface Elemento {
+  /** O que vem depois do nome na tag de abertura, sem o `/` de quem se fecha sozinho. */
+  attrs: string;
+  /** O conteúdo entre a abertura e o fechamento; `""` para quem se fecha sozinho. */
+  corpo: string;
+}
+
+/**
+ * Cada `<nome …>…</nome>` (ou `<nome …/>`) do XML, em ordem, numa varredura só.
+ *
+ * As expressões preguiçosas que moravam aqui (`<si>([\s\S]*?)<\/si>` e as
+ * irmãs) recomeçavam do zero a cada abertura sem fechamento, e o tempo crescia
+ * com o quadrado do tamanho do XML. Aqui cada abertura procura o seu fechamento
+ * UMA vez com `indexOf`, e a busca seguinte começa depois dele: abertura sem
+ * fechamento encerra a leitura com erro, em vez de ser reprocurada.
+ */
+function* elementos(xml: string, nome: string): Generator<Elemento> {
+  const abre = `<${nome}`;
+  const fecha = `</${nome}>`;
+  let pos = 0;
+  for (;;) {
+    const inicio = xml.indexOf(abre, pos);
+    if (inicio < 0) return;
+    const depois = xml[inicio + abre.length];
+    // `<c` não é `<col`, `<sheet` não é `<sheets`: o nome termina no espaço, no `>` ou no `/`.
+    if (depois !== undefined && depois !== ">" && depois !== "/" && !/\s/.test(depois)) {
+      pos = inicio + abre.length;
+      continue;
+    }
+    const fimDaTag = xml.indexOf(">", inicio);
+    if (fimDaTag < 0) throw new XmlMalformado();
+    const dentro = xml.slice(inicio + abre.length, fimDaTag);
+    if (dentro.endsWith("/")) {
+      yield { attrs: dentro.slice(0, -1), corpo: "" };
+      pos = fimDaTag + 1;
+      continue;
+    }
+    const fechamento = xml.indexOf(fecha, fimDaTag + 1);
+    if (fechamento < 0) throw new XmlMalformado();
+    yield { attrs: dentro, corpo: xml.slice(fimDaTag + 1, fechamento) };
+    pos = fechamento + fecha.length;
+  }
+}
+
+/** O primeiro `<nome>` do XML, ou `null`. */
+function primeiro(xml: string, nome: string): Elemento | null {
+  for (const e of elementos(xml, nome)) return e;
+  return null;
+}
+
 /** O texto de um `<si>` ou `<is>`: todos os `<t>`, inclusive os de texto rico (`<r><t>`). */
 function textoDosRuns(xml: string): string {
   let out = "";
-  for (const m of xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)) out += decodificarXml(m[1] ?? "");
+  for (const t of elementos(xml, "t")) out += decodificarXml(t.corpo);
   return out;
 }
 
-/** "A" → 0, "Z" → 25, "AA" → 26. */
+/**
+ * "A" → 0, "Z" → 25, "AA" → 26. Além da coluna XFD (16.384) a referência não é de
+ * planilha, e a leitura recusa o arquivo.
+ */
 function indiceDaColuna(ref: string): number {
+  const letras = ref.replace(/\d+$/, "").toUpperCase();
+  if (letras.length === 0 || letras.length > 3) throw new XmlMalformado();
   let n = 0;
-  for (const ch of ref.replace(/\d+$/, "").toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
+  for (const ch of letras) n = n * 26 + (ch.charCodeAt(0) - 64);
+  if (n > XLSX_MAX_COLUNAS) throw new XmlMalformado();
   return n - 1;
 }
 
 function valorDaCelula(attrs: string, corpo: string, compartilhados: string[]): string {
   const tipo = /\bt="([^"]+)"/.exec(attrs)?.[1];
   if (tipo === "inlineStr") return textoDosRuns(corpo);
-  const v = /<v>([\s\S]*?)<\/v>/.exec(corpo)?.[1];
+  const v = primeiro(corpo, "v")?.corpo;
   if (v === undefined) return "";
   if (tipo === "s") return compartilhados[Number(v)] ?? "";
   if (tipo === "b") return v === "1" ? "TRUE" : "FALSE";
@@ -123,59 +200,93 @@ function valorDaCelula(attrs: string, corpo: string, compartilhados: string[]): 
   return Number.isFinite(n) ? String(n) : v;
 }
 
-function parseXlsx(bytes: ArrayBuffer, maxLinhas: number): Leitura {
-  let arquivos: Record<string, Uint8Array>;
+/**
+ * Descompacta só as partes pedidas, somando o tamanho DESCOMPACTADO de cada uma.
+ * O `originalSize` do cabeçalho do zip é também o tamanho do buffer de saída que
+ * o fflate reserva, então o que passa daqui não cresce depois.
+ */
+function descompactar(
+  bytes: Uint8Array,
+  quer: (nome: string) => boolean,
+  jaUsados: number,
+): { arquivos: Record<string, Uint8Array>; usados: number } | "grande_demais" {
+  let usados = jaUsados;
   let grandeDemais = false;
-  try {
-    arquivos = unzipSync(new Uint8Array(bytes), {
-      filter: (f) => {
-        const util =
-          f.name === "xl/workbook.xml" ||
-          f.name === "xl/_rels/workbook.xml.rels" ||
-          f.name === "xl/sharedStrings.xml" ||
-          /^xl\/worksheets\/[^/]+\.xml$/.test(f.name);
-        if (util && f.originalSize > XLSX_MAX_XML_BYTES) grandeDemais = true;
-        return util && !grandeDemais;
-      },
-    });
-  } catch {
-    return { ok: false, error: "Não consegui ler o arquivo XLSX." };
-  }
-  if (grandeDemais) return { ok: false, error: "Planilha grande demais para importar de uma vez." };
+  const arquivos = unzipSync(bytes, {
+    filter: (f) => {
+      if (grandeDemais || !quer(f.name)) return false;
+      if (f.originalSize > XLSX_MAX_XML_BYTES || usados + f.originalSize > XLSX_MAX_XML_TOTAL_BYTES) {
+        grandeDemais = true;
+        return false;
+      }
+      usados += f.originalSize;
+      return true;
+    },
+  });
+  return grandeDemais ? "grande_demais" : { arquivos, usados };
+}
 
-  const texto = (nome: string) => {
+function parseXlsx(bytes: ArrayBuffer, maxLinhas: number): Leitura {
+  try {
+    return lerXlsx(new Uint8Array(bytes), maxLinhas);
+  } catch {
+    return { ok: false, error: ILEGIVEL };
+  }
+}
+
+function lerXlsx(zip: Uint8Array, maxLinhas: number): Leitura {
+  // Primeira passada: só o índice das abas. A primeira aba na ordem das abas, que
+  // não é necessariamente `sheet1.xml`, é a única que a leitura usa.
+  const indice = descompactar(
+    zip,
+    (n) => n === "xl/workbook.xml" || n === "xl/_rels/workbook.xml.rels",
+    0,
+  );
+  if (indice === "grande_demais") return { ok: false, error: GRANDE_DEMAIS };
+  const texto = (arquivos: Record<string, Uint8Array>, nome: string) => {
     const a = arquivos[nome];
     return a ? strFromU8(a) : null;
   };
-  const workbook = texto("xl/workbook.xml");
-  if (workbook === null) return { ok: false, error: "Não consegui ler o arquivo XLSX." };
+  const workbook = texto(indice.arquivos, "xl/workbook.xml");
+  if (workbook === null) return { ok: false, error: ILEGIVEL };
 
-  // A PRIMEIRA aba na ordem das abas, que não é necessariamente `sheet1.xml`.
-  const rid = /<sheet\b[^>]*\br:id="([^"]+)"/.exec(workbook)?.[1];
-  const rels = texto("xl/_rels/workbook.xml.rels") ?? "";
+  const rid = /\br:id="([^"]+)"/.exec(primeiro(workbook, "sheet")?.attrs ?? "")?.[1];
+  const rels = texto(indice.arquivos, "xl/_rels/workbook.xml.rels") ?? "";
   let alvo: string | undefined;
-  for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) {
-    if (m[0].includes(`Id="${rid}"`)) alvo = /Target="([^"]+)"/.exec(m[0])?.[1];
+  for (const r of elementos(rels, "Relationship")) {
+    if (r.attrs.includes(`Id="${rid}"`)) alvo = /Target="([^"]+)"/.exec(r.attrs)?.[1];
   }
   const caminho = alvo ? `xl/${alvo.replace(/^\/?xl\//, "").replace(/^\//, "")}` : "xl/worksheets/sheet1.xml";
-  const aba = texto(caminho);
+
+  // Segunda passada: a aba escolhida e os textos compartilhados, e nada mais.
+  const partes = descompactar(zip, (n) => n === caminho || n === "xl/sharedStrings.xml", indice.usados);
+  if (partes === "grande_demais") return { ok: false, error: GRANDE_DEMAIS };
+  const aba = texto(partes.arquivos, caminho);
   if (aba === null) return { ok: false, error: "Planilha vazia." };
 
-  const compartilhados = [...(texto("xl/sharedStrings.xml") ?? "").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) =>
-    textoDosRuns(m[1] ?? ""),
-  );
+  const compartilhados: string[] = [];
+  for (const si of elementos(texto(partes.arquivos, "xl/sharedStrings.xml") ?? "", "si")) {
+    compartilhados.push(textoDosRuns(si.corpo));
+  }
 
   const matriz: string[][] = [];
-  for (const linha of aba.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+  let celulasMontadas = 0;
+  for (const linha of elementos(aba, "row")) {
     const celulas: string[] = [];
-    for (const c of (linha[1] ?? "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-      const attrs = c[1] ?? "";
-      const ref = /\br="([A-Z]+\d*)"/i.exec(attrs)?.[1];
+    for (const c of elementos(linha.corpo, "c")) {
+      const ref = /\br="([A-Z]+\d*)"/i.exec(c.attrs)?.[1];
       const i = ref ? indiceDaColuna(ref) : celulas.length;
+      if (i >= celulas.length) {
+        celulasMontadas += i + 1 - celulas.length;
+        if (celulasMontadas > XLSX_MAX_CELULAS) return { ok: false, error: GRANDE_DEMAIS };
+      }
       while (celulas.length < i) celulas.push("");
-      celulas[i] = valorDaCelula(attrs, c[2] ?? "", compartilhados);
+      celulas[i] = valorDaCelula(c.attrs, c.corpo, compartilhados);
     }
     if (celulas.some((v) => v.trim() !== "")) matriz.push(celulas);
+    // O cabeçalho mais `maxLinhas`: passou disso, a resposta já é a recusa de
+    // `matrizParaPlanilha`, e o resto da aba não precisa ser montado.
+    if (matriz.length > maxLinhas + 1) break;
   }
   return matrizParaPlanilha(matriz, maxLinhas);
 }

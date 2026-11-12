@@ -18,7 +18,7 @@ import { assertServiceBoundarySupabase } from "@/lib/atendimento/origem";
  *        pipeline dele, se o tenant tiver criado essa etapa (opt-in — ver
  *        `lib/leads/handoff-stage-move.ts`). Pipeline sem essa etapa: no-op.
  *   3. emit_event('ai.handoff_triggered') no event_log
- *   4. Realtime broadcast no channel 'org:<org>:queue' (event 'handoff_pending')
+ *   4. (sem broadcast de Realtime: a tela acende por postgres_changes da conversa)
  *   5. api_audit_log action='ai.handoff_triggered'
  *   5.5. passagens_de_atendimento INSERT — a linha de fato da passagem, montada
  *        pela MESMA função pura do outro motor (lib/escalacao/briefing-da-passagem)
@@ -361,24 +361,10 @@ export async function triggerHandoff(
       });
     }
 
-    // Step 4 — Realtime broadcast so the agent UI lights up immediately.
-    try {
-      const channel = admin.channel(`org:${input.organizationId}:queue`);
-      await channel.send({
-        type: "broadcast",
-        event: "handoff_pending",
-        payload: {
-          conversation_id: input.conversationId,
-          reason: input.reason,
-        },
-      });
-      await admin.removeChannel(channel);
-    } catch (err) {
-      logger.warn("[handoff-orchestrator] realtime broadcast failed", {
-        conversation_id: input.conversationId,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
+    // Step 4 — não há broadcast de Realtime. A tela acende pela mudança da
+    // conversa (postgres_changes, sob RLS) e pelo evento do passo 3. Um tópico
+    // de broadcast sem `private` e sem assinante só expunha o motivo da
+    // passagem a quem escutasse o nome do canal.
 
     // Step 5 — audit log (fire-and-forget; never blocks).
     const { error: auditErr } = await admin.from("api_audit_log").insert({

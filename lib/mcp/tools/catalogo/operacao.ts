@@ -201,9 +201,9 @@ export const TOOLS_OPERACAO = declararTools([
   {
     name: "crm_set_automation_rule_active",
     category: "write",
-    rotulo: "Ligar ou desligar uma regra automática",
+    rotulo: "Desligar uma regra automática",
     explicacao:
-      "Faz uma regra passar a rodar sozinha, sempre que o gatilho dela acontecer, ou parar de rodar. Ligada, ela pode falar com clientes de verdade.",
+      "Faz uma regra parar de rodar. Ligar uma regra é feito na tela da automação, por uma pessoa: ligada, ela pode falar com clientes de verdade.",
     oQueToca: "Regras automáticas",
     risco: "critico",
     pacotes: ["organizar"],

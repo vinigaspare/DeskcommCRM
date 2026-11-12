@@ -29,7 +29,7 @@
  */
 import { detectarVazamentoInterno } from '../guardrails/vazamento-interno';
 import type { LeadContext } from '../edge/crm/get-lead-context';
-import { rotuloDoRemetente } from '@/lib/messaging/remetente-de-grupo';
+import { rotuloDoRemetenteParaModelo } from '@/lib/messaging/remetente-de-grupo';
 
 /**
  * QUANDO a projeção arma — e a regra se justifica sozinha.
@@ -157,7 +157,11 @@ export function projetarContexto(ctx: LeadContext): ContextoProjetado {
         m.type !== undefined && m.type !== null && m.type !== 'text'
           ? { ...base, anexo: `[${m.type}]` }
           : base;
-      return m.sender === undefined ? comAnexo : { ...comAnexo, quem: rotuloDoRemetente(m.sender) };
+      // Só o nome (ou "Participante N"): o telefone de quem está no grupo não
+      // vai ao modelo. Ver `rotuloDoRemetenteParaModelo`.
+      return m.sender === undefined
+        ? comAnexo
+        : { ...comAnexo, quem: rotuloDoRemetenteParaModelo(m.sender, m.sender.participante) };
     }),
   };
 }

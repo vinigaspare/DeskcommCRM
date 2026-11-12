@@ -7,6 +7,9 @@
  * Cloudflare…). "Conferir" pede a verificação de novo. Campanha de e-mail só
  * sai de domínio verificado.
  *
+ * O domínio que ainda não verificou mostra até quando pode verificar (depois
+ * disso ele sai da lista sozinho) e tem o botão Remover.
+ *
  * Embaixo, para o administrador da plataforma, o webhook que traz entregue,
  * aberto, clicado e devolvido de volta para as métricas.
  */
@@ -22,11 +25,14 @@ import {
   useConectarDominio,
   useConferirDominio,
   useDominiosDeEmail,
+  useRemoverDominio,
   useWebhookDoEmail,
   type DominioDeEmail,
 } from "@/hooks/email/useDominiosDeEmail";
 import { useT } from "@/hooks/i18n/useT";
 import { copyToClipboard } from "@/lib/clipboard";
+import { tagDeIdioma } from "@/lib/i18n/datas";
+import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 import { cn } from "@/lib/utils";
 
 function SeloDoStatus({ status }: { status: string }) {
@@ -98,6 +104,8 @@ export function DominiosDeEmail() {
   const dominios = useDominiosDeEmail();
   const conectar = useConectarDominio();
   const conferir = useConferirDominio();
+  const remover = useRemoverDominio();
+  const idioma = useIdioma();
   const webhook = useWebhookDoEmail();
   const cadastrarWebhook = useCadastrarWebhookDoEmail();
   const [novo, setNovo] = useState("");
@@ -121,6 +129,19 @@ export function DominiosDeEmail() {
               <SeloDoStatus status={d.status} />
             </div>
             {d.status !== "verified" && (
+              <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={remover.isPending}
+                onClick={() => {
+                  if (!window.confirm(t("Remover este domínio? Ele sai da lista e da conta de e-mail da plataforma."))) return;
+                  remover.mutate(d.id, { onSuccess: () => toast.success(t("Domínio removido")) });
+                }}
+              >
+                {t("Remover")}
+              </Button>
               <Button
                 type="button"
                 size="sm"
@@ -137,8 +158,17 @@ export function DominiosDeEmail() {
               >
                 {conferir.isPending ? t("Conferindo…") : t("Conferir")}
               </Button>
+              </div>
             )}
           </div>
+          {d.status !== "verified" && d.expira_em && (
+            <p className="text-xs text-muted-foreground">
+              {t("Se o DNS não conferir até")}{" "}
+              {new Date(d.expira_em).toLocaleDateString(tagDeIdioma(idioma), { day: "2-digit", month: "2-digit", year: "numeric" })}
+              {", "}
+              {t("o domínio sai da lista e pode ser adicionado de novo.")}
+            </p>
+          )}
           {d.status !== "verified" && <Registros dominio={d} />}
         </div>
       ))}

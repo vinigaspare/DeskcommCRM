@@ -16942,6 +16942,20 @@ export type Database = {
         };
         Returns: string;
       };
+      fn_callback_write_allowed: {
+        Args: {
+          p_actor: string;
+          p_admin_da_plataforma?: boolean;
+          p_org: string;
+          p_papel_minimo: string;
+          p_session: string | null;
+        };
+        Returns: boolean;
+      };
+      fn_provisionar_empresa_do_cadastro: {
+        Args: { p_nome: string; p_settings: Json; p_slug_base: string; p_user: string };
+        Returns: Json;
+      };
       fn_support_callback_write_allowed: {
         Args: { p_actor?: string; p_org: string; p_session?: string };
         Returns: boolean;

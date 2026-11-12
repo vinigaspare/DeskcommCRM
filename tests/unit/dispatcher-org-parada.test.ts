@@ -169,7 +169,9 @@ function dublarAdmin(opts: {
     };
     return q;
   };
-  return { admin: { from } as never, updates };
+  // O lote do dreno global vem de `fn_lote_justo_de_eventos` (migration 9969).
+  const rpc = async () => ({ data: opts.linhas.map((l) => ({ id: l.id })), error: null });
+  return { admin: { from, rpc } as never, updates };
 }
 
 describe("classificação literal dos handlers registrados", () => {

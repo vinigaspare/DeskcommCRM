@@ -71,18 +71,27 @@ export async function rodarEsperas(
   const r: ResultadoDaRodadaDeEsperas = { retomadas: 0, canceladas: 0, reagendadas: 0, erros: [] };
 
   const presaDesde = new Date(agora.getTime() - PRESA_EM_RETOMADA_MS).toISOString();
-  const { data, error } = await admin
-    .from("automation_rule_waits")
-    .select(COLUNAS)
-    .lte("retomar_em", agora.toISOString())
-    .or(`status.eq.pendente,and(status.eq.retomando,retomando_em.lt.${presaDesde})`)
-    .order("retomar_em", { ascending: true })
-    .limit(limite);
+  // A VEZ DE CADA EMPRESA: o lote vem do banco na ordem "a primeira vencida de
+  // cada empresa, depois a segunda...", e dentro da mesma empresa pela hora,
+  // como sempre (`fn_lote_justo_de_esperas`, migration 9969).
+  const { data: vez, error: erroDaVez } = await admin.rpc("fn_lote_justo_de_esperas", {
+    p_agora: agora.toISOString(),
+    p_presa_desde: presaDesde,
+    p_limite: limite,
+  });
+  if (erroDaVez) {
+    r.erros.push(`leitura:${erroDaVez.message.slice(0, 120)}`);
+    return r;
+  }
+  const ordem = ((vez ?? []) as Array<{ id: string }>).map((v) => v.id);
+  if (ordem.length === 0) return r;
+  const { data, error } = await admin.from("automation_rule_waits").select(COLUNAS).in("id", ordem);
   if (error) {
     r.erros.push(`leitura:${error.message.slice(0, 120)}`);
     return r;
   }
-  const linhas = (data ?? []) as Espera[];
+  const posicao = new Map(ordem.map((id, i) => [id, i]));
+  const linhas = ((data ?? []) as Espera[]).sort((a, b) => (posicao.get(a.id) ?? 0) - (posicao.get(b.id) ?? 0));
   const paradas = linhas.length > 0 ? new Set(await idsDeOrgsParadas(admin)) : new Set<string>();
 
   for (const linha of linhas) {

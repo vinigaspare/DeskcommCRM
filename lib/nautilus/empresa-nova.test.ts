@@ -22,6 +22,13 @@ vi.mock("@/lib/audit", () => ({ audit: async () => undefined }));
 vi.mock("@/lib/auth/cache-curto", () => ({ invalidarUsuario: () => undefined }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
+    // A empresa do cadastro nasce pela função da migration 9966, que grava
+    // `p_settings` como o `settings` da organização.
+    rpc: async (fn: string, args: { p_nome: string; p_settings: unknown }) => {
+      if (fn !== "fn_provisionar_empresa_do_cadastro") throw new Error(`rpc inesperada: ${fn}`);
+      h.inseridas.push({ tabela: "organizations", display_name: args.p_nome, settings: args.p_settings });
+      return { data: { organization_id: "org-nova", slug: "clinica", provisioned: true }, error: null };
+    },
     from: (tabela: string) => {
       const chain = {
         select: () => chain,

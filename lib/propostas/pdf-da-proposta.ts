@@ -14,8 +14,8 @@
 // que NÃO passa pela RLS.
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { assertSafeOutboundUrl } from "@/lib/automation/outbound-url";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
+import { buscarMidiaExterna } from "@/lib/messaging/media/url-de-midia-externa";
 import {
   montarDocumentoDaProposta,
   type PropostaParaDocumento,
@@ -46,6 +46,52 @@ export interface OpcoesDoPdfDaProposta {
    * sempre — sem modelo não há seções para renderizar.
    */
   permitirPendencias?: boolean;
+}
+
+/** Teto de bytes de cada imagem de item que vai para o PDF. */
+export const TETO_DA_IMAGEM_DO_PDF_BYTES = 5 * 1024 * 1024;
+/** Prazo de cada busca de imagem, somando saltos e corpo. */
+export const PRAZO_DA_IMAGEM_DO_PDF_MS = 5_000;
+/** Quantas imagens são buscadas ao mesmo tempo. */
+const IMAGENS_SIMULTANEAS = 5;
+
+/**
+ * O formato pelos primeiros bytes, e não pelo `content-type` de quem respondeu:
+ * só PNG e JPEG seguem para o PDF.
+ */
+function formatoDaImagem(bytes: Buffer): "png" | "jpeg" | null {
+  if (bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return "png";
+  }
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpeg";
+  return null;
+}
+
+/** A imagem do item como `data:` pronta para o `<Image>`, ou `null` (sem imagem). */
+async function imagemComoDataUrl(url: string): Promise<string | null> {
+  try {
+    const baixada = await buscarMidiaExterna(url, {
+      maxBytes: TETO_DA_IMAGEM_DO_PDF_BYTES,
+      prazoMs: PRAZO_DA_IMAGEM_DO_PDF_MS,
+    });
+    const formato = formatoDaImagem(baixada.buffer);
+    if (!formato) return null;
+    return `data:image/${formato};base64,${baixada.buffer.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
+/** Roda `fazer` sobre cada item, com no máximo `limite` ao mesmo tempo. */
+async function emParalelo<T>(itens: readonly T[], limite: number, fazer: (item: T) => Promise<void>): Promise<void> {
+  let proximo = 0;
+  const trabalhador = async () => {
+    while (proximo < itens.length) {
+      const item = itens[proximo++] as T;
+      await fazer(item);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limite, itens.length) }, trabalhador));
 }
 
 /** `ok: false` traz o motivo JÁ TRADUZIDO: quem chama só o escreve no 422. */
@@ -121,26 +167,18 @@ export async function montarPdfDaProposta(
       .select("id, imagem_url")
       .eq("organization_id", orgId)
       .in("id", idsDeProduto);
-    // Achado Importante da revisão C4: `imagem_url` é gravável por qualquer
-    // manager+ da organização (rota de produto) e o schema só exige "é uma
-    // URL", sem restringir protocolo/destino — `file://`, IP privado/
-    // link-local e host inalcançável chegavam direto ao `<Image src>` do
-    // react-pdf, que busca no SERVIDOR (leitura de arquivo local do
-    // contêiner, SSRF para a rede interna, ou trava o envio até o timeout).
-    // Mesmo guard textual que `call-webhook.ts` já usa para egress outbound;
-    // falha = trata como "sem imagem" (null), nunca lança nem barra o envio.
-    for (const p of (produtos ?? []) as Array<{ id: string; imagem_url: string | null }>) {
-      if (p.imagem_url === null) {
-        imagensPorProduto.set(p.id, null);
-        continue;
-      }
-      try {
-        assertSafeOutboundUrl(p.imagem_url);
-        imagensPorProduto.set(p.id, p.imagem_url);
-      } catch {
-        imagensPorProduto.set(p.id, null);
-      }
-    }
+    // `imagem_url` é gravável por qualquer manager+ da organização (rota de
+    // produto) e o schema só exige "é uma URL". Quem a buscava era o `<Image
+    // src>` do react-pdf, NO SERVIDOR, depois de só uma guarda textual: sem
+    // resolver o nome e seguindo redirecionamento sozinho. Agora o servidor baixa
+    // a imagem antes, pela mesma busca da mídia externa (régua de destino a cada
+    // salto, redirecionamento à mão, teto de bytes, prazo), confere que é PNG ou
+    // JPEG pelos próprios bytes e entrega ao PDF os bytes, nunca o endereço.
+    // Falha vira "sem imagem" (null), nunca lança nem barra o envio.
+    const lidos = (produtos ?? []) as Array<{ id: string; imagem_url: string | null }>;
+    await emParalelo(lidos, IMAGENS_SIMULTANEAS, async (p) => {
+      imagensPorProduto.set(p.id, p.imagem_url === null ? null : await imagemComoDataUrl(p.imagem_url));
+    });
   }
 
   const { data: contato } = await admin

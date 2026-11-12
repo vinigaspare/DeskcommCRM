@@ -10204,6 +10204,11 @@ export const DICIONARIO: Traducoes = {
   "Não tem conta?": { es: "¿No tienes cuenta?" },
   "Recuperar senha": { es: "Recuperar contraseña" },
   "Confirmar acesso": { es: "Confirmar acceso" },
+  "Você já está conectado": { es: "Ya iniciaste sesión" },
+  "Este navegador está conectado como": { es: "Este navegador tiene la sesión iniciada como" },
+  "outra conta": { es: "otra cuenta" },
+  "Este link pode ser de outra conta. Para abri-lo, saia primeiro.": { es: "Este enlace puede ser de otra cuenta. Para abrirlo, cierra la sesión primero." },
+  "Voltar para o app": { es: "Volver a la app" },
   "Para sua segurança, confirme que foi você quem abriu este link.": { es: "Por tu seguridad, confirma que fuiste tú quien abrió este enlace." },
   "Link inválido ou incompleto": { es: "Enlace inválido o incompleto" },
   "Peça um novo link para continuar.": { es: "Pide un nuevo enlace para continuar." },
@@ -10363,6 +10368,7 @@ export const DICIONARIO: Traducoes = {
   "Recusar": { es: "Rechazar" },
   "Já tem conta?": { es: "¿Ya tienes cuenta?" },
   "Email ou senha incorretos.": { es: "Correo o contraseña incorrectos." },
+  "O login está fora do ar agora. Tente de novo em instantes.": { es: "El inicio de sesión no está disponible ahora. Intenta de nuevo en unos instantes." },
   "Erro inesperado. Tente novamente.": { es: "Error inesperado. Intenta de nuevo." },
   "Entrando...": { es: "Entrando..." },
   "Configurando autenticação em duas etapas...": {
@@ -13182,8 +13188,8 @@ export const DICIONARIO: Traducoes = {
   "Faz uma origem voltar a receber contatos, ou parar. Desligada, o formulário do seu site continua no ar e ninguém do outro lado é avisado.": {
     es: "Reactiva o detiene la recepción de contactos de una fuente. Si la desactivas, el formulario de tu sitio sigue en línea y nadie del otro lado recibe aviso.",
   },
-  "Faz uma regra passar a rodar sozinha, sempre que o gatilho dela acontecer, ou parar de rodar. Ligada, ela pode falar com clientes de verdade.": {
-    es: "Activa una regla para que se ejecute sola cada vez que ocurra su disparador, o la detiene. Mientras esté activa, puede hablar con clientes de verdad.",
+  "Faz uma regra parar de rodar. Ligar uma regra é feito na tela da automação, por uma pessoa: ligada, ela pode falar com clientes de verdade.": {
+    es: "Detiene una regla. Activar una regla se hace en la pantalla de la automatización, por una persona: activa, puede hablar con clientes de verdad.",
   },
   "Fecha a oportunidade dizendo se ela foi ganha ou perdida e por quê, para o que já acabou parar de ser cobrado.": {
     es: "Cierra la oportunidad indicando si se ganó o se perdió y por qué, para que lo que ya terminó deje de aparecer como pendiente.",
@@ -13204,7 +13210,7 @@ export const DICIONARIO: Traducoes = {
   "Ler o histórico da conversa": { es: "Leer el historial de la conversación" },
   "Ler um chamado e o que a pessoa decidiu": { es: "Leer un caso y lo que la persona decidió" },
   "Ligar ou desligar uma entrada de contatos": { es: "Activar o desactivar una entrada de contactos" },
-  "Ligar ou desligar uma regra automática": { es: "Activar o desactivar una regla automática" },
+  "Desligar uma regra automática": { es: "Desactivar una regla automática" },
   "Lista as oportunidades abertas que passaram do prazo sem movimento, das mais críticas para as menos urgentes — e, junto, as pessoas que estão esperando sem que nada esteja marcado para acontecer.": {
     es: "Lista las oportunidades abiertas que pasaron el plazo sin movimiento, de las más críticas a las menos urgentes. Incluye también a las personas que están esperando sin que haya nada programado.",
   },
@@ -13914,6 +13920,16 @@ export const DICIONARIO: Traducoes = {
   "Escreva o e-mail que recebe o teste.": { es: "Escribe el correo que recibe la prueba." },
   "Escreva só o domínio, como suaempresa.com.br.": { es: "Escribe solo el dominio, como tuempresa.com." },
   "Esse domínio já está ligado a outra empresa.": { es: "Ese dominio ya está vinculado a otra empresa." },
+  "O contato nasceu de uma ligação recebida e ainda não confirmou o número (não escreveu nem falou numa ligação atendida). A ação automática espera.": { es: "El contacto nació de una llamada recibida y todavía no confirmó el número (no escribió ni habló en una llamada atendida). La acción automática espera." },
+  "O contato nasceu de uma ligação recebida e ainda não confirmou o número (não escreveu nem falou numa ligação atendida). A ligação automática espera.": { es: "El contacto nació de una llamada recibida y todavía no confirmó el número (no escribió ni habló en una llamada atendida). La llamada automática espera." },
+  "Sua empresa já tem 3 domínios aguardando a verificação do DNS. Remova um deles ou espere verificar antes de adicionar outro.": { es: "Tu empresa ya tiene 3 dominios esperando la verificación del DNS. Quita uno de ellos o espera a que se verifique antes de agregar otro." },
+  "Domínio verificado não sai por aqui. Fale com o suporte.": { es: "Un dominio verificado no se quita por aquí. Habla con soporte." },
+  "Uma campanha usa este domínio. Apague a campanha antes de remover o domínio.": { es: "Una campaña usa este dominio. Borra la campaña antes de quitar el dominio." },
+  "Não deu para remover o domínio agora. Tente de novo em alguns minutos.": { es: "No se pudo quitar el dominio ahora. Inténtalo de nuevo en unos minutos." },
+  "Remover este domínio? Ele sai da lista e da conta de e-mail da plataforma.": { es: "¿Quitar este dominio? Sale de la lista y de la cuenta de correo de la plataforma." },
+  "Domínio removido": { es: "Dominio quitado" },
+  "Se o DNS não conferir até": { es: "Si el DNS no se verifica hasta el" },
+  "o domínio sai da lista e pode ser adicionado de novo.": { es: "el dominio sale de la lista y se puede agregar de nuevo." },
   "A conta de e-mail da plataforma chegou ao limite de domínios. Fale com o suporte.": { es: "La cuenta de correo de la plataforma llegó al límite de dominios. Habla con soporte." },
   "Esse domínio já está cadastrado na conta de e-mail da plataforma. Fale com o suporte.": { es: "Ese dominio ya está registrado en la cuenta de correo de la plataforma. Habla con soporte." },
   "Escreva um e-mail válido para o teste.": { es: "Escribe un correo válido para la prueba." },

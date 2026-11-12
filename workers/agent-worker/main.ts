@@ -560,7 +560,12 @@ export async function startWorker(
 
   const workerLoop = rodarLoopDaFila<JobRow>({
     relogio: () => faltaParaOProximoJob(pool),
-    claimar: () => claimJobs(pool, { workerId, maxConcurrency: env.QUEUE_MAX_CONCURRENCY }),
+    claimar: () =>
+      claimJobs(pool, {
+        workerId,
+        maxConcurrency: env.QUEUE_MAX_CONCURRENCY,
+        maxConcurrencyPorEmpresa: env.QUEUE_MAX_CONCURRENCY_POR_EMPRESA,
+      }),
     aoClaimar: (jobs) => {
       for (const job of jobs) {
         const running = runJob(job);

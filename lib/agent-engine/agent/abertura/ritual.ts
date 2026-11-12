@@ -11,7 +11,7 @@
  */
 
 import { currentExecutionBoundary } from "@/lib/atendimento/fronteira-server";
-import { rotuloDoRemetente } from "@/lib/messaging/remetente-de-grupo";
+import { rotuloDoRemetenteParaModelo } from "@/lib/messaging/remetente-de-grupo";
 
 import type { LeadContext } from "../../edge/crm/get-lead-context";
 import type { LeadStateRow } from "../lead-state";
@@ -197,6 +197,19 @@ export function buildOpeningMessage(
           body: currentInboundText,
           ...(currentInboundSender !== undefined ? { sender: currentInboundSender } : {}),
         };
+  // O número do participante da mensagem atual, quando ela não tem nome: é o
+  // mesmo que o histórico deu à última recebida dele (a mensagem atual é a
+  // última recebida do histórico). Sem nome e sem par no histórico, o rótulo
+  // fica "Participante". O telefone nunca entra no rótulo do modelo.
+  const ultimaRecebida = [...context.messages].reverse().find((m) => m.direction === 'inbound');
+  const participanteAtual =
+    mensagemAtual?.sender !== undefined &&
+    mensagemAtual.sender.name === null &&
+    ultimaRecebida?.sender !== undefined &&
+    ultimaRecebida.sender.name === null &&
+    ultimaRecebida.body === mensagemAtual.body
+      ? ultimaRecebida.sender.participante
+      : undefined;
   const mensagemAtualBlock =
     mensagemAtual !== undefined && mensagemAtual.body.trim() !== ''
       ? [
@@ -214,7 +227,7 @@ export function buildOpeningMessage(
           JSON.stringify({
             texto: mensagemAtual.body,
             ...(mensagemAtual.sender !== undefined
-              ? { remetente: rotuloDoRemetente(mensagemAtual.sender) }
+              ? { remetente: rotuloDoRemetenteParaModelo(mensagemAtual.sender, participanteAtual) }
               : {}),
           }),
         ]

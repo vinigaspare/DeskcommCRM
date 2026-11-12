@@ -7,6 +7,8 @@ import { decidirConviteDoSignup } from "@/lib/auth/convite-no-signup";
 import { modoDeCadastro } from "@/lib/auth/politica-de-cadastro";
 import { aplicarConvite } from "@/lib/auth/aplicar-convite";
 import { invalidarUsuario } from "@/lib/auth/cache-curto";
+import { formularioDeOutraOrigem } from "@/lib/auth/origem-do-formulario";
+import { AUTH_LIMITS, authRateLimited } from "@/lib/auth/rate-limit";
 import { jaEMembro } from "@/lib/auth/ja-e-membro";
 import { audit } from "@/lib/audit";
 import { env } from "@/lib/env";
@@ -99,21 +101,69 @@ export async function GET(request: NextRequest) {
   return confirmar({ tokenHash: null, code, type: type as EmailOtpType | null, request, status: 307 });
 }
 
-/** O botão "Continuar" de `/login/continuar` — o único caminho que gasta o `token_hash`. */
+/**
+ * O botão "Continuar" de `/login/continuar` — o único caminho que gasta o `token_hash`.
+ *
+ * ── O BOTÃO NÃO TROCA A CONTA DE NINGUÉM ────────────────────────────────────
+ *
+ * Gastar o token grava a sessão da conta DONA do token neste navegador. Duas
+ * guardas vêm antes disso, e nenhuma gasta o token (quem é barrado volta para a
+ * tela de confirmação com o mesmo link):
+ *
+ * 1. O pedido tem de vir da própria tela (`formularioDeOutraOrigem`). Um
+ *    formulário de outro site não aperta o botão por ninguém.
+ * 2. Navegador já conectado não troca de conta. O token não diz de quem é antes
+ *    de ser gasto, então a regra é a conservadora: com sessão aberta, a tela de
+ *    confirmação diz com qual conta o navegador está e oferece Sair (decisão do
+ *    dono do produto). Quem tem duas contas no mesmo navegador paga um clique.
+ */
 export async function POST(request: NextRequest) {
   const form = await request.formData().catch(() => null);
   const campo = (nome: string) => {
     const valor = form?.get(nome);
     return typeof valor === "string" && valor.length > 0 ? valor : null;
   };
+  const tokenHash = campo("token_hash");
+  const type = campo("type") as EmailOtpType | null;
+  const requestId = request.headers.get("x-request-id");
+
   // 303 e não 307: o 307 repetiria o POST no destino (`/login/reset`, `/app`…).
-  return confirmar({
-    tokenHash: campo("token_hash"),
-    code: null,
-    type: campo("type") as EmailOtpType | null,
-    request,
-    status: 303,
-  });
+  const voltarParaAConfirmacao = () => {
+    if (!tokenHash || !type) {
+      return NextResponse.redirect(new URL("/login?error=link_invalido", env.NEXT_PUBLIC_APP_URL), 303);
+    }
+    const continuar = new URL("/login/continuar", env.NEXT_PUBLIC_APP_URL);
+    continuar.searchParams.set("type", type);
+    continuar.searchParams.set("token_hash", tokenHash);
+    return NextResponse.redirect(continuar, 303);
+  };
+
+  if (formularioDeOutraOrigem(request.headers, env.NEXT_PUBLIC_APP_URL)) {
+    await audit({
+      action: "auth.email_link_rejected",
+      metadata: { type, formato: "token_hash", reason: "outra_origem" },
+      requestId,
+    });
+    return voltarParaAConfirmacao();
+  }
+
+  if (tokenHash && type) {
+    const supabase = await createClient();
+    const {
+      data: { user: conectado },
+    } = await supabase.auth.getUser();
+    if (conectado) {
+      await audit({
+        action: "auth.email_link_rejected",
+        actorUserId: conectado.id,
+        metadata: { type, formato: "token_hash", reason: "navegador_ja_conectado" },
+        requestId,
+      });
+      return voltarParaAConfirmacao();
+    }
+  }
+
+  return confirmar({ tokenHash, code: null, type, request, status: 303 });
 }
 
 async function confirmar({
@@ -287,6 +337,20 @@ async function confirmar({
   // qualquer outro caminho — uma porta só, e a trava mora na action dela
   // (`recoverOrganization`), não nesta rota.
   if (modo === "com_aprovacao") return redirectTo("/get-started");
+
+  // O mesmo teto do cadastro pela tela, por IP. Este ponto também alcança a
+  // conta criada direto no GoTrue, que nunca passou pela tela. A sessão já está
+  // firmada: quem passa do teto segue para `/get-started`, a porta de quem ficou
+  // sem empresa, que tem o próprio teto.
+  if (await authRateLimited("signup", null, AUTH_LIMITS.signup, request.headers)) {
+    await audit({
+      action: "auth.signup_provision_recusado",
+      actorUserId: usuario.id,
+      metadata: { motivo: "rate_limited" },
+      requestId,
+    });
+    return redirectTo("/get-started");
+  }
 
   try {
     await ensureTenantForUser(usuario);

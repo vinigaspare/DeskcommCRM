@@ -85,7 +85,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
-/** Teto de conversas lidas por rodada; o que sobrar entra na próxima. */
+/**
+ * Teto de conversas lidas de UMA organização por rodada; o que sobrar entra na
+ * próxima. A leitura é por organização, da entrega mais antiga para a mais nova:
+ * com um teto global e sem ordem, uma empresa com muitas conversas com dono
+ * tomava a rodada inteira, e a vencida de outra empresa não era lida.
+ */
 const SCAN_LIMIT = 500;
 
 /**
@@ -105,6 +110,8 @@ export interface DevolucaoAoRodizioResultado {
   examinadas: number;
   devolvidas: number;
   falhas: number;
+  /** Empresas cuja leitura bateu no teto: o resto delas fica para a próxima rodada. */
+  empresas_no_limite?: number;
 }
 
 /**
@@ -263,16 +270,47 @@ export async function devolverConversasAoRodizio(
   if (prazoPorOrg.size === 0) return { organizacoes: 0, examinadas: 0, devolvidas: 0, falhas: 0 };
   const orgIds = [...prazoPorOrg.keys()];
 
+  let devolvidas = 0;
+  let falhas = 0;
+  let examinadas = 0;
+  let empresasNoLimite = 0;
+  for (const orgId of orgIds) {
+    const r = await devolverDaEmpresa(admin, orgId, prazoPorOrg, requestId, agora);
+    devolvidas += r.devolvidas;
+    falhas += r.falhas;
+    examinadas += r.examinadas;
+    if (r.examinadas >= SCAN_LIMIT) empresasNoLimite++;
+  }
+
+  return {
+    organizacoes: prazoPorOrg.size,
+    examinadas,
+    devolvidas,
+    falhas,
+    ...(empresasNoLimite > 0 ? { empresas_no_limite: empresasNoLimite } : {}),
+  };
+}
+
+/** A rodada de UMA organização: lê as conversas dela, com teto e em ordem, e devolve as vencidas. */
+async function devolverDaEmpresa(
+  admin: SupabaseClient,
+  orgId: string,
+  prazoPorOrg: Map<string, number>,
+  requestId: string,
+  agora: Date,
+): Promise<{ examinadas: number; devolvidas: number; falhas: number }> {
   const { data, error } = await admin
     .from("conversations")
     .select("id, organization_id, status, assigned_to_user_id, metadata")
-    .in("organization_id", orgIds)
+    .eq("organization_id", orgId)
     .in("status", ["open", "pending", "claimed", "ai_handling"])
     // Grupo de WhatsApp é sempre de humano: o rodízio nunca o distribui, então
     // não há entrega do rodízio para desfazer.
     .eq("is_group", false)
     // Sem dono não há entrega para desfazer — a conversa já está na fila.
     .not("assigned_to_user_id", "is", null)
+    .order("assigned_at", { ascending: true, nullsFirst: false })
+    .order("id", { ascending: true })
     .limit(SCAN_LIMIT);
   if (error) throw new Error(`conversations: ${error.message}`);
   const linhas = (data ?? []) as Array<{
@@ -342,7 +380,7 @@ export async function devolverConversasAoRodizio(
     });
   }
 
-  return { organizacoes: prazoPorOrg.size, examinadas: linhas.length, devolvidas, falhas };
+  return { examinadas: linhas.length, devolvidas, falhas };
 }
 
 async function handle(req: NextRequest): Promise<Response> {

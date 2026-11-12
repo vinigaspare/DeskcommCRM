@@ -117,6 +117,12 @@ export async function gravarReacaoDeMensagem(
   // o webhook traz o composto — um AND entre as duas formas acharia NADA (medido:
   // as provas falhavam com "sem alvo" para alvo gravado à vista). Mesma
   // doutrina da citação: `resolverMensagemCitada` (lib/waha/ingest.ts).
+  //
+  // As duas leituras ficam no NÚMERO que recebeu a reação (`channel_session_id`):
+  // quem reage só alcança mensagem da conversa que tem com esse número, e a
+  // linha herda dela a conversa e o contato. O sufixo entra com `\`, `%` e `_`
+  // escapados: ele vem do payload, e um curinga ali casaria a mensagem de outra
+  // conversa da mesma empresa.
   const lerAlvo = async (): Promise<{
     data: AlvoLido | null;
     error: { message?: string } | null;
@@ -125,6 +131,7 @@ export async function gravarReacaoDeMensagem(
       .from("messages")
       .select("id, conversation_id, contact_id, external_id")
       .eq("organization_id", args.organizationId)
+      .eq("channel_session_id", args.channelSessionId)
       .in("external_id", args.candidatosDoAlvo)
       .limit(1)
       .maybeSingle();
@@ -135,7 +142,8 @@ export async function gravarReacaoDeMensagem(
       .from("messages")
       .select("id, conversation_id, contact_id, external_id")
       .eq("organization_id", args.organizationId)
-      .like("external_id", `%\\${args.sufixoDoAlvo}`)
+      .eq("channel_session_id", args.channelSessionId)
+      .like("external_id", `%${escaparLike(args.sufixoDoAlvo)}`)
       .limit(1)
       .maybeSingle();
     if (porSufixo.error) return { data: null, error: porSufixo.error };
@@ -163,8 +171,10 @@ export async function gravarReacaoDeMensagem(
     return { status: "sem_alvo" };
   }
 
+  const emoji = emojiDaReacao(args.emoji);
+
   // ── A REMOÇÃO ─────────────────────────────────────────────────────────────
-  if (!args.emoji) {
+  if (!emoji) {
     // O WhatsApp guarda UMA reação por autor por mensagem: o "trocar o 👍 por
     // 😐" chega como dois eventos (remoção + reação nova), e apagar a anterior
     // é o que impede a fila de emojis antigos no balão. O apagão é restrito em
@@ -211,7 +221,7 @@ export async function gravarReacaoDeMensagem(
         reply_to_message_id: alvo.id,
         metadata: {
           reaction: {
-            emoji: args.emoji,
+            emoji,
             target_external_id: args.alvoExternalId,
             author: args.author,
           },
@@ -229,4 +239,20 @@ export async function gravarReacaoDeMensagem(
   } catch (err) {
     return { status: "falha", motivo: `mensagem: ${err instanceof Error ? err.message : "erro"}`, codigo: null };
   }
+}
+
+/** `\`, `%` e `_` escapados, para o texto valer literalmente dentro de um LIKE. */
+export function escaparLike(texto: string): string {
+  return texto.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+/**
+ * O emoji como a linha o guarda: aparado e com no máximo 16 pontos de código. O
+ * maior emoji real (família com tons de pele) tem 11; o resto é texto que o
+ * payload carregou no lugar do gesto e que a tela desenharia sobre o balão.
+ */
+export function emojiDaReacao(bruto: string | null): string | null {
+  const limpo = (bruto ?? "").trim();
+  if (!limpo) return null;
+  return Array.from(limpo).slice(0, 16).join("");
 }

@@ -57,8 +57,10 @@ export async function authRateLimited(
   action: string,
   identifier: string | null,
   limits: AuthRateLimits,
+  /** Os cabeçalhos da requisição, para quem os tem à mão (route handler). Sem eles, `headers()` do Next. */
+  cabecalhos?: Headers,
 ): Promise<boolean> {
-  const ip = ipDoCliente(await headers());
+  const ip = ipDoCliente(cabecalhos ?? (await headers()));
 
   // SEM IP identificável, o limite por IP não entra — e isto é decisão de
   // segurança, não relaxamento.
@@ -147,6 +149,30 @@ export const AUTH_LIMITS = {
 } satisfies Record<string, AuthRateLimits>;
 
 export const __LOGIN_IP_DEFAULT_PARA_TESTE = LOGIN_IP_DEFAULT;
+
+/**
+ * `true` só na primeira vez que o par (rótulo, identificador) aparece na janela.
+ *
+ * Existe para a AUDITORIA das recusas, não para barrar ninguém: a recusa por
+ * teto acontece a cada pedido, mas escrever uma linha permanente em
+ * `api_audit_log` a cada pedido recusado deixava quem está sendo barrado
+ * encher a trilha de auditoria. A primeira recusa da janela fica registrada;
+ * as seguintes não escrevem. É o mesmo `INCR` com prazo dos outros baldes, com
+ * teto 1. Falha aberta: sem contador, registra (perder uma linha de auditoria
+ * é pior do que gravar uma a mais).
+ */
+export async function primeiraVezNaJanela(
+  rotulo: string,
+  identificador: string,
+  windowSec: number,
+): Promise<boolean> {
+  try {
+    const r = await checkRateLimit(`auth:${rotulo}:${opaque(identificador)}`, 1, windowSec);
+    return r.allowed;
+  } catch {
+    return true;
+  }
+}
 
 /**
  * Bloqueio por FALHA (login e código de recuperação).

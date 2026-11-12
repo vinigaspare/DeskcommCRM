@@ -155,6 +155,9 @@ vi.mock("@/lib/supabase/admin", () => ({
         is: registrar("is"),
         eq: registrar("eq"),
         or: () => chain,
+        // A leitura é por organização e em ordem; quem decide a vencida segue
+        // sendo `selecionarVencidas`, então a ordem é no-op aqui.
+        order: () => chain,
         limit: () => resolver(),
         then: (res: (v: unknown) => unknown) => resolver().then(res),
       };

@@ -10,6 +10,7 @@
  * fica de fora); "atendida" é a concluída em que alguém falou, isto é, nem
  * "não atendeu" nem "falhou". A caixa postal já chega como "não atendeu".
  */
+import { neutralizarFormula } from "@/lib/csv/neutralizar-formula";
 import type { ResultadoDaLigacao } from "./missao";
 
 export interface LigacaoParaPainel {
@@ -143,24 +144,27 @@ export function resumirLigacoesDaIa(
 export function ligacoesDaIaEmCsv(r: ResumoDasLigacoesDaIa, cabecalho: readonly string[]): string {
   const celula = (v: string | number | null) => {
     const s = v === null ? "" : String(v);
-    const seguro = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-    return /[;"\n]/.test(seguro) ? `"${seguro.replace(/"/g, '""')}"` : seguro;
+    return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
+  // O nome da campanha é texto: a planilha o mostra como texto em todo trecho
+  // que poderia virar célula, não só no começo. Os números ficam de fora, para a
+  // vírgula decimal não ganhar aspa.
+  const texto = (v: string) => celula(neutralizarFormula(v));
   const decimal = (n: number | null) => (n === null ? null : String(n).replace(".", ","));
   const linhas = r.porCampanha.map((c) =>
     [
-      c.nome,
-      c.ligacoes,
-      c.atendidas,
-      c.ligacoes > 0 ? decimal(Math.round((c.atendidas / c.ligacoes) * 1000) / 10) : null,
-      c.validadas,
-      c.qualificadas,
-      c.confirmaram,
-      c.acordos,
-      decimal(c.notaMedia),
-    ]
-      .map(celula)
-      .join(";"),
+      texto(c.nome),
+      ...[
+        c.ligacoes,
+        c.atendidas,
+        c.ligacoes > 0 ? decimal(Math.round((c.atendidas / c.ligacoes) * 1000) / 10) : null,
+        c.validadas,
+        c.qualificadas,
+        c.confirmaram,
+        c.acordos,
+        decimal(c.notaMedia),
+      ].map(celula),
+    ].join(";"),
   );
-  return [cabecalho.map(celula).join(";"), ...linhas].join("\n");
+  return [cabecalho.map(texto).join(";"), ...linhas].join("\n");
 }

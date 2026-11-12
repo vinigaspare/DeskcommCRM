@@ -37,6 +37,7 @@ export const MOTIVOS_DE_NAO_LIGAR = [
   "limite_do_dia",
   "pausa_por_resultado",
   "numero_excluido",
+  "sem_prova_de_presenca",
 ] as const;
 export type MotivoDeNaoLigar = (typeof MOTIVOS_DE_NAO_LIGAR)[number];
 
@@ -54,6 +55,8 @@ export const MENSAGEM_DE_NAO_LIGAR: Record<MotivoDeNaoLigar, string> = {
   limite_do_dia: "A IA já ligou para este contato hoje.",
   numero_excluido: "O número está na lista de exclusão da empresa.",
   pausa_por_resultado: "Numa ligação recente o contato disse que não tem interesse, ou o número estava errado. A IA espera antes de ligar de novo.",
+  sem_prova_de_presenca:
+    "O contato nasceu de uma ligação recebida e ainda não confirmou o número (não escreveu nem falou numa ligação atendida). A ligação automática espera.",
 };
 
 /**

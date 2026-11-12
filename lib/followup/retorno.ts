@@ -90,7 +90,25 @@ export interface RetornoDb {
   ): Promise<boolean>;
   /** Histórico do contato, mais próximo do disparo primeiro. */
   lista(orgId: string, contactId: string, limite: number): Promise<RetornoAgendado[]>;
+  /**
+   * Quantos retornos do contato foram marcados (e não cancelados) depois da
+   * última mensagem que ele mandou. É a contagem que segura a cadeia de
+   * retornos do agente sem resposta (`LIMITE_DE_RETORNOS_SEM_RESPOSTA`).
+   */
+  contaRetornosSemResposta(orgId: string, contactId: string): Promise<number>;
 }
+
+/**
+ * Quantos retornos SEGUIDOS o agente pode marcar sem o contato responder.
+ *
+ * Cada retorno disparado vira um turno pago do agente, e dentro desse turno a
+ * ferramenta de marcar retorno continua oferecida: sem teto, o agente que não
+ * recebe resposta marca o próximo, e o próximo, até o teto diário de turnos.
+ * Três cobre "amanhã, depois de amanhã, semana que vem"; quando o contato
+ * responde, a contagem recomeça. Vale para o AGENTE; a pessoa que marca pela
+ * tela não passa por esta régua (decisão do dono do produto).
+ */
+export const LIMITE_DE_RETORNOS_SEM_RESPOSTA = 3;
 
 // ---------------------------------------------------------------------------
 // A regra, pura
@@ -100,7 +118,8 @@ export type RecusaDeAgendamento =
   | "instante_invalido"
   | "instante_no_passado"
   | "instante_fora_da_janela"
-  | "ja_existe_retorno";
+  | "ja_existe_retorno"
+  | "limite_de_retornos_sem_resposta";
 
 export interface InstanteAceito {
   ok: true;
@@ -108,7 +127,7 @@ export interface InstanteAceito {
 }
 export interface InstanteRecusado {
   ok: false;
-  codigo: Exclude<RecusaDeAgendamento, "ja_existe_retorno">;
+  codigo: Exclude<RecusaDeAgendamento, "ja_existe_retorno" | "limite_de_retornos_sem_resposta">;
 }
 
 /** Duração em português — só ordem de grandeza, nunca PII. */
@@ -178,7 +197,15 @@ export type ResultadoDoAgendamento =
  */
 export async function agendaRetorno(
   db: RetornoDb,
-  cfg: { agora: Date; janela: JanelaDeRetorno },
+  cfg: {
+    agora: Date;
+    janela: JanelaDeRetorno;
+    /**
+     * Teto de retornos seguidos sem resposta do contato. Quem agenda pelo
+     * AGENTE passa `LIMITE_DE_RETORNOS_SEM_RESPOSTA`; a pessoa, nada.
+     */
+    limiteSemResposta?: number;
+  },
   ids: { orgId: string; contactId: string },
   input: AgendaRetornoInput,
 ): Promise<ResultadoDoAgendamento> {
@@ -188,6 +215,15 @@ export async function agendaRetorno(
   const vivo = await db.buscaRetornoVivo(ids.orgId, ids.contactId);
   if (vivo) {
     return { ok: false, codigo: "ja_existe_retorno", existente: vivo, janela: cfg.janela };
+  }
+
+  // Cadeia de retornos sem resposta: o turno disparado por um retorno pode
+  // marcar outro, e sem esta conta o agente que fala sozinho segue marcando.
+  if (cfg.limiteSemResposta !== undefined) {
+    const semResposta = await db.contaRetornosSemResposta(ids.orgId, ids.contactId);
+    if (semResposta >= cfg.limiteSemResposta) {
+      return { ok: false, codigo: "limite_de_retornos_sem_resposta", janela: cfg.janela };
+    }
   }
 
   // Stagger determinístico: dois retornos marcados para o mesmo minuto nascem

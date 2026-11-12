@@ -30,6 +30,7 @@ import type { ActionCtx, ActionResultDetail } from "@/lib/automation/types";
 import { iniciarFluxoDeAtendimento } from "@/lib/followup/atendimento";
 import { enrollFollowupFlow } from "@/lib/followup/enroll";
 import { moduloLigado } from "@/lib/instalacao/modulos";
+import { contatoSemProvaDePresenca } from "@/lib/automation/presenca-do-contato";
 
 const TYPE = "start_message_flow";
 
@@ -65,6 +66,11 @@ export async function executeStartMessageFlow(
   // `checarGuardasDeContato` lê nas ações que mandam mensagem.
   if ((ctx.context.contact as { is_blocked?: boolean } | undefined)?.is_blocked === true) {
     return { type: TYPE, status: "skipped", detail: { reason: "contact_blocked" } };
+  }
+  // O fluxo manda mensagem sozinho: quem nasceu de ligação recebida, de número
+  // que ninguém conferiu, espera a prova de presença (lib/voip/prova-de-presenca.ts).
+  if (await contatoSemProvaDePresenca(ctx)) {
+    return { type: TYPE, status: "skipped", detail: { reason: "sem_prova_de_presenca" } };
   }
 
   // Só `atendimento` desvia. Qualquer outra valor — incluindo ausente — é o

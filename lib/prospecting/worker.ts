@@ -10,6 +10,7 @@ import {
   proximaAberturaDaProspeccao,
 } from "@/lib/agent-engine/pacing/engine";
 import { gerarAbordagemDeFormulario } from "@/lib/agent-engine/agent/abordagem-de-formulario";
+import { conferirAbordagemFria } from "./conferencia-da-abordagem";
 import { llmEdgeConfigFromEnv } from "@/lib/agent-engine/edge/llm/credentials";
 import { assertServiceBoundarySupabase } from "@/lib/atendimento/origem";
 import { comSaida } from "./rodape-de-saida";
@@ -361,6 +362,33 @@ export async function sendNextCandidate(
       // DO CANDIDATO: o modelo não produziu texto para ESTES dados.
       throw new ProspectingError(
         `A IA não produziu uma abordagem: ${generated.reason}.`,
+        422,
+        "candidato",
+      );
+    // A CONFERÊNCIA DA SAÍDA, antes de qualquer envio: parte do que o modelo leu
+    // (o resumo do site, o cadastro) foi escrita por terceiros. Endereço web fora
+    // do que a empresa configurou e do site do candidato, trecho longo do prompt
+    // ou da instrução, ou texto maior que uma mensagem: o candidato vai para
+    // "falhou" com o motivo, e a campanha segue com os outros.
+    const politica = (
+      await db.query<{ privacy_policy_url: string | null }>(
+        "select privacy_policy_url from organizations where id=$1",
+        [c.organization_id],
+      )
+    ).rows[0]?.privacy_policy_url;
+    const conferencia = conferirAbordagemFria(generated.texto, {
+      promptDoAgente: generated.promptDoAgente ?? "",
+      instrucoesDoOperador: [cfg.instruction, cfg.qualification],
+      textosDaEmpresa: [
+        personalizacao.vendedor_apresentacao ?? "",
+        personalizacao.vendedor_diferencial ?? "",
+      ],
+      enderecosDaEmpresa: [politica],
+      sitesDoCandidato: [p.data.website, p.data.site?.final_url],
+    });
+    if (!conferencia.ok)
+      throw new ProspectingError(
+        `A abordagem gerada não passou na conferência: ${conferencia.motivo}.`,
         422,
         "candidato",
       );

@@ -518,7 +518,7 @@ export async function createLeadHandler(
   input: CreateLeadInput & {
     custom_fields?: Record<string, unknown>;
     source_metadata?: Record<string, unknown>;
-    /** Interno (webhook inbound) — idempotência via uniq_crm_leads_org_source_external. */
+    /** Interno (webhook inbound) — idempotência por fonte, via uniq_crm_leads_org_webhook_fonte_external (migration 9967). */
     external_id?: string;
     /**
      * Interno (webhook inbound) — a FONTE que criou este card (issue #2316,

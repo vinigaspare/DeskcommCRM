@@ -70,6 +70,10 @@ const envSchema = z.object({
   // cada knob FAZ é dito aqui, que é semântica e não envelhece; onde mexer e o
   // que medir está em docs/runbooks/custo-e-cota-do-supabase.md.)
   QUEUE_MAX_CONCURRENCY: z.coerce.number().int().positive().default(8),
+  // Teto de turnos rodando ao mesmo tempo de UMA empresa, quando outra empresa
+  // também tem turno esperando vaga. Ausente = metade de QUEUE_MAX_CONCURRENCY
+  // (nunca abaixo de 1). Com uma empresa só na instalação ele não se aplica.
+  QUEUE_MAX_CONCURRENCY_POR_EMPRESA: z.coerce.number().int().positive().optional(),
   QUEUE_VISIBILITY_TIMEOUT_MS: z.coerce.number().int().positive().default(600_000),
   // Porta do /healthz (bind 0.0.0.0 no container; 0 = porta efêmera em teste).
   HEALTH_PORT: z.coerce.number().int().min(0).max(65_535).default(8787),

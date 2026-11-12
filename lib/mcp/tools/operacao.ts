@@ -513,19 +513,37 @@ const setRuleActiveShape = {
   is_active: z.boolean(),
 };
 
+/** A tela onde uma pessoa liga a automação. É o link que a recusa devolve. */
+export function linkDaTelaDaAutomacao(ruleId: string): string {
+  return `/app/webhooks/automacoes/${ruleId}`;
+}
+
 export const crmSetAutomationRuleActive: McpToolDefinition<typeof setRuleActiveShape> = {
   name: "crm_set_automation_rule_active",
   description:
-    "Liga ou desliga uma regra automática. LIGAR faz a regra rodar sozinha em TODO evento que casar, indefinidamente, " +
-    "sem ninguém assistindo — e as ações podem enviar mensagem ao cliente ou mandar dados para fora da empresa. " +
-    "Confira as ações com crm_list_automation_rules antes, e confirme com um humano. " +
-    "Criar, editar e apagar regra não é possível por aqui, de propósito.",
+    "Desliga uma regra automática (is_active=false). LIGAR não é feito por aqui: a regra ligada roda sozinha em " +
+    "TODO evento que casar, sem ninguém assistindo, e as ações podem enviar mensagem ao cliente ou mandar dados " +
+    "para fora da empresa. Com is_active=true a chamada devolve o link da tela da automação, onde uma pessoa " +
+    "confere as ações e liga. Criar, editar e apagar regra não é possível por aqui, de propósito.",
   inputSchema: setRuleActiveShape,
   category: "write",
   requiresRole: "manager",
   requiresScope: "mcp:write",
   handler: async (input, ctx) => {
-    return definirRegraAtiva(deps(ctx), { id: input.rule_id, ativa: input.is_active });
+    // Ligar só pela tela (decisão do dono do produto): a confirmação de uma
+    // pessoa não pode depender de o cliente MCP ler a descrição. Desligar é o
+    // lado seguro e continua aqui, para o agente poder parar uma regra que
+    // está disparando na hora errada.
+    if (input.is_active) {
+      return {
+        erro: "ligar_so_pela_tela",
+        mensagem:
+          "Ligar uma automação é feito na tela, por uma pessoa, depois de conferir as ações. " +
+          "Mande este link para quem pediu.",
+        link: linkDaTelaDaAutomacao(input.rule_id),
+      };
+    }
+    return definirRegraAtiva(deps(ctx), { id: input.rule_id, ativa: false });
   },
 };
 

@@ -3,8 +3,7 @@
  *
  * Usado pelos dois MCPs. A regra passa pelo MESMO schema da rota
  * `POST /api/v1/automation-rules` e nasce PAUSADA, como a da tela: ligar é um
- * segundo passo, de quem pode (`crm_set_automation_rule_active`, gerente para
- * cima). O que o modelo deixa em branco (número, agente) vem dos argumentos; se
+ * segundo passo, feito por uma pessoa na tela da automação (o MCP só desliga). O que o modelo deixa em branco (número, agente) vem dos argumentos; se
  * faltar, a recusa diz o quê, em vez de gravar uma regra que nunca roda.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -30,7 +29,7 @@ export interface PedidoDeAutomacao {
 }
 
 export type ResultadoDaAutomacao =
-  | { ok: true; id: string; nome: string; ligada: false; proximo_passo: string }
+  | { ok: true; id: string; nome: string; ligada: false; proximo_passo: string; link: string }
   | { ok: false; motivo: string };
 
 function preencher(valor: unknown, campos: { channel_session_id?: string; agent_id?: string }): unknown {
@@ -135,6 +134,9 @@ export async function criarAutomacaoDeModelo(
     id: (criada as { id: string }).id,
     nome,
     ligada: false,
-    proximo_passo: "A automação nasceu pausada. Para ligar, use crm_set_automation_rule_active ou a tela de Automações.",
+    proximo_passo:
+      "A automação nasceu pausada. Para ligar, abra a tela da automação, confira as ações e ligue por lá: " +
+      "pelo MCP ela só pode ser desligada.",
+    link: `/app/webhooks/automacoes/${(criada as { id: string }).id}`,
   };
 }
