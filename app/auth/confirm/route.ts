@@ -7,6 +7,7 @@ import { decidirConviteDoSignup } from "@/lib/auth/convite-no-signup";
 import { modoDeCadastro } from "@/lib/auth/politica-de-cadastro";
 import { aplicarConvite } from "@/lib/auth/aplicar-convite";
 import { invalidarUsuario } from "@/lib/auth/cache-curto";
+import { jaEMembro } from "@/lib/auth/ja-e-membro";
 import { audit } from "@/lib/audit";
 import { env } from "@/lib/env";
 
@@ -262,6 +263,14 @@ async function confirmar({
   //
   // Depois de `decidirConviteDoSignup`, de propósito: quem tem convite válido já
   // saiu acima, então esta guarda só alcança quem chegou sem convite nenhum.
+  // ENTRAR NÃO É SE CADASTRAR. Um link de entrada (`magiclink`) de quem já é
+  // membro de alguma empresa cai aqui sem convite, e a trava abaixo o recusava
+  // como cadastro novo: `/login?error=cadastro_por_convite` e uma linha
+  // `auth.signup_provision_recusado` na auditoria para alguém que só entrou
+  // (medido em 12/11/2026, numa instalação "só por convite"). Quem já tem
+  // vínculo vai para o app; quem não tem segue pela trava, como antes.
+  if (type === "magiclink" && (await jaEMembro(usuario.id))) return redirectTo("/app");
+
   const modo = await modoDeCadastro();
   if (modo === "so_convite") {
     await audit({

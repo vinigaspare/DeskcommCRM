@@ -138,4 +138,10 @@ export const TEXTOS_LIGACAO_HUMANA = {
   "Esta ligação não tem áudio para transcrever.": { es: "Esta llamada no tiene audio para transcribir." },
   "Não há quem transcreva: cadastre a chave de IA da empresa em Provedores de IA.": { es: "No hay quién transcriba: registre la clave de IA de la empresa en Proveedores de IA." },
   "O limite de gasto com IA deste mês foi atingido, e a transcrição parou.": { es: "Se alcanzó el límite de gasto con IA de este mes, y la transcripción se detuvo." },
+  // Painel do gestor: as ligações da equipe por pessoa.
+  "Ligações da equipe": { es: "Llamadas del equipo" },
+  "Pessoa que saiu da equipe": { es: "Persona que dejó el equipo" },
+  "Abrir Chamadas": { es: "Abrir Llamadas" },
+  "Marcaram horário": { es: "Agendaron horario" },
+  "Pelo WhatsApp": { es: "Por WhatsApp" },
 } as const;

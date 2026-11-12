@@ -6,6 +6,8 @@ import { decidirConviteDoSignup } from "@/lib/auth/convite-no-signup";
 import { ensureTenantForUser } from "@/lib/auth/provision";
 import { modoDeCadastro } from "@/lib/auth/politica-de-cadastro";
 import { createClient } from "@/lib/supabase/server";
+import { audit } from "@/lib/audit";
+import { jaEMembro } from "@/lib/auth/ja-e-membro";
 
 /**
  * GET /auth/confirm — a rota tem de TERMINAR O SERVIÇO.
@@ -42,6 +44,7 @@ vi.mock("@/lib/auth/convite-no-signup", () => ({ decidirConviteDoSignup: vi.fn()
 vi.mock("@/lib/auth/provision", () => ({ ensureTenantForUser: vi.fn(async () => undefined) }));
 vi.mock("@/lib/auth/politica-de-cadastro", () => ({ modoDeCadastro: vi.fn(async () => "aberto") }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined) }));
+vi.mock("@/lib/auth/ja-e-membro", () => ({ jaEMembro: vi.fn(async () => false) }));
 vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_APP_URL: "http://localhost:3000" } }));
 
 const USUARIO = { id: "11111111-1111-4111-8111-111111111111", email: "convidado@example.com" };
@@ -269,5 +272,40 @@ describe("GET /auth/confirm", () => {
 
     expect(destino(res)).toBe("/app");
     expect(vi.mocked(ensureTenantForUser)).not.toHaveBeenCalled();
+  });
+});
+
+describe("link de entrada de quem já é membro (só por convite)", () => {
+  const comSupabase = (c: Cenario) => vi.mocked(createClient).mockResolvedValue(stubSupabase(c) as never);
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(modoDeCadastro).mockResolvedValue("so_convite");
+    vi.mocked(decidirConviteDoSignup).mockReturnValue({ tipo: "provisionar" });
+  });
+
+  it("⭐ quem já tem vínculo entra no app, sem a recusa de cadastro na auditoria", async () => {
+    comSupabase({ verifyOtp: { data: { user: USUARIO }, error: null }, getUser: { data: { user: null } } });
+    vi.mocked(jaEMembro).mockResolvedValue(true);
+    const { POST } = await import("./route");
+    const res = await POST(envio("type=magiclink&token_hash=abc"));
+    expect(destino(res)).toBe("/app");
+    expect(vi.mocked(audit)).not.toHaveBeenCalledWith(expect.objectContaining({ action: "auth.signup_provision_recusado" }));
+    expect(vi.mocked(ensureTenantForUser)).not.toHaveBeenCalled();
+  });
+
+  it("quem não tem vínculo segue recusado: entrar não abre cadastro", async () => {
+    comSupabase({ verifyOtp: { data: { user: USUARIO }, error: null }, getUser: { data: { user: null } } });
+    vi.mocked(jaEMembro).mockResolvedValue(false);
+    const { POST } = await import("./route");
+    const res = await POST(envio("type=magiclink&token_hash=abc"));
+    expect(destino(res)).toBe("/login?error=cadastro_por_convite");
+  });
+
+  it("o link de cadastro não passa pelo atalho, mesmo de quem já é membro", async () => {
+    comSupabase({ verifyOtp: { data: { user: USUARIO }, error: null }, getUser: { data: { user: null } } });
+    vi.mocked(jaEMembro).mockResolvedValue(true);
+    const { POST } = await import("./route");
+    const res = await POST(envio("type=signup&token_hash=abc"));
+    expect(destino(res)).toBe("/login?error=cadastro_por_convite");
   });
 });
