@@ -56,6 +56,11 @@ import { createClient } from "@/lib/supabase/server";
 vi.mock("@/lib/auth/require-role", () => ({ requireRole: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined) }));
+// A etapa de arquivos (foto e anexos, chave de serviço) tem teste próprio em
+// `tests/unit/lgpd-anonimizar-leva-os-arquivos.test.ts`; aqui ela não achou nada.
+vi.mock("@/lib/lgpd/redact-cascade", () => ({
+  prepararArquivosDoTitular: vi.fn(async () => ({ fotoEnfileirada: false, anexosApagados: 0 })),
+}));
 
 const ORG = "22222222-2222-4222-8222-222222222222";
 const USER = "11111111-1111-4111-8111-111111111111";

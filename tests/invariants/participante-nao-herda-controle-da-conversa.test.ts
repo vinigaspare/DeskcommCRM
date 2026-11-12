@@ -216,8 +216,10 @@ describe("participação não herda o controle da conversa", () => {
       where organization_id = '${ORG_A}' and id = '${CONTATO_A}';`;
     expect(contarComo(CONVIDADA, CONVERSA, marcarPessoal)).toBe(0);
     expect(contarComo(CONVIDADA, MENSAGEM, marcarPessoal)).toBe(0);
-    // A visão raw RLS anterior do dono é preservada: a API é quem a oculta.
-    expect(contarComo(DONO, CONVERSA, marcarPessoal)).toBe(1);
+    // Desde a migration 9960 a RLS também esconde a conversa de contato pessoal
+    // do dono (decisão do dono do produto: ninguém abre pela operação, em nenhum
+    // papel). Antes ela só sumia pela API, e a REST e o tempo real a entregavam.
+    expect(contarComo(DONO, CONVERSA, marcarPessoal)).toBe(0);
   });
 
   it("a convidada não troca o dono por UPDATE direto", () => {

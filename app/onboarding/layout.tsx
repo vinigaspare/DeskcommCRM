@@ -1,6 +1,13 @@
 import { redirect } from "next/navigation";
 
-import { exigirProvaDeMfa, requireAuth, resolveActiveOrg } from "@/lib/auth/server";
+import {
+  exigirProvaDeMfa,
+  isMfaEnrolled,
+  requireAuth,
+  requiresMfa,
+  resolveActiveOrg,
+} from "@/lib/auth/server";
+import { MfaEnrollGate } from "@/components/auth/MfaEnrollGate";
 import { loadOnboardingState } from "@/app/actions/onboarding/_shared";
 import { Stepper } from "./_components/Stepper";
 import { OutrasOrganizacoes } from "./_components/OutrasOrganizacoes";
@@ -31,6 +38,18 @@ export default async function OnboardingLayout({ children }: { children: React.R
   // wizard. Depois dos redirects, para só quem vai VER o wizard pagar a leitura.
   await exigirProvaDeMfa();
 
+  // A POLÍTICA DE CADASTRO, com a mesma régua do layout de `/app`
+  // (`requiresMfa`, lib/auth/politica-mfa.ts): quem a plataforma ou a empresa
+  // obriga a cadastrar o fator e, passada a carência, não cadastrou vê o
+  // cadastro ANTES dos passos. As rotas com sessão recusam essa pessoa
+  // (`mfa_enrollment_required`, lib/auth/cadastro-de-mfa.ts), e `/app` manda a
+  // organização sem onboarding de volta para cá: sem o bloqueador aqui, o
+  // cadastro não tinha onde acontecer. Quem não é obrigado vê o wizard igual.
+  const [enrolled, needsMfaGate] = await Promise.all([
+    isMfaEnrolled(),
+    requiresMfa(activeOrg.role, user.is_platform_admin, user.id, activeOrg.orgId),
+  ]);
+
   // Os passos que ESTA instalação oferece, com o que já foi resolvido. O
   // indicador não decide mais nada sozinho — ele desenha o que recebe.
   const passos = passosVisiveis({ lojaLigada: env.NUVEMSHOP_ENABLED }).map((p) => ({
@@ -57,56 +76,60 @@ export default async function OnboardingLayout({ children }: { children: React.R
     iconeUrl === ICONE_DESENHADO &&
     marcaEhADoProduto({ name: marcaDoIcone.nome, logoUrl: marcaDoIcone.logoUrl });
 
-  return (
-    <IdiomaProvider locale={user.idioma}>
-      <div className="flex min-h-screen flex-col bg-muted/40">
-        <header className="border-b bg-background">
-          <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-6 py-4">
-            <div className="flex items-center gap-3">
-              {/* O nome está escrito logo abaixo — o símbolo é reforço, não legenda. */}
-              {simboloDoProduto ? (
-                <SimboloDoProduto nome={marcaDoIcone.nome} decorativo className="h-9 w-9" />
-              ) : (
-                // <img> em vez de next/image de propósito, mesmo motivo de
-                // `components/shell/Sidebar.tsx`: a URL vem de quem hospeda (banco),
-                // fora da allowlist de domínios fechada no build da imagem pré-buildada.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={iconeUrl}
-                  alt=""
-                  aria-hidden
-                  decoding="async"
-                  className="h-9 w-9 rounded-md object-contain"
-                />
-              )}
-              <div>
-                <p className="text-xs tracking-wider text-muted-foreground uppercase">
-                  {marcaDoIcone.nome}
-                </p>
-                <h1 className="text-lg font-semibold tracking-tight">{activeOrg.name}</h1>
-              </div>
+  const wizard = (
+    <div className="flex min-h-screen flex-col bg-muted/40">
+      <header className="border-b bg-background">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-3">
+            {/* O nome está escrito logo abaixo — o símbolo é reforço, não legenda. */}
+            {simboloDoProduto ? (
+              <SimboloDoProduto nome={marcaDoIcone.nome} decorativo className="h-9 w-9" />
+            ) : (
+              // <img> em vez de next/image de propósito, mesmo motivo de
+              // `components/shell/Sidebar.tsx`: a URL vem de quem hospeda (banco),
+              // fora da allowlist de domínios fechada no build da imagem pré-buildada.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={iconeUrl}
+                alt=""
+                aria-hidden
+                decoding="async"
+                className="h-9 w-9 rounded-md object-contain"
+              />
+            )}
+            <div>
+              <p className="text-xs tracking-wider text-muted-foreground uppercase">
+                {marcaDoIcone.nome}
+              </p>
+              <h1 className="text-lg font-semibold tracking-tight">{activeOrg.name}</h1>
             </div>
-            <div className="flex items-center gap-1">
-              {/*
+          </div>
+          <div className="flex items-center gap-1">
+            {/*
               A SAÍDA, para quem tem outra organização. Ver o cabeçalho de
               `OutrasOrganizacoes`: sem ela, trocar de organização pelo seletor
               do topo levava a um wizard sem porta de volta — o layout de `/app`
               sai da árvore e leva o `TenantSwitcher` junto.
             */}
-              <OutrasOrganizacoes
-                outras={user.organizations
-                  .filter((o) => o.organization_id !== activeOrg.orgId)
-                  .map((o) => ({ id: o.organization_id, nome: o.organization_name }))}
-              />
-              {isDev ? <SkipToEnd /> : null}
-            </div>
+            <OutrasOrganizacoes
+              outras={user.organizations
+                .filter((o) => o.organization_id !== activeOrg.orgId)
+                .map((o) => ({ id: o.organization_id, nome: o.organization_name }))}
+            />
+            {isDev ? <SkipToEnd /> : null}
           </div>
-          <div className="mx-auto w-full max-w-3xl px-4 pb-2">
-            <Stepper passos={passos} />
-          </div>
-        </header>
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">{children}</main>
-      </div>
+        </div>
+        <div className="mx-auto w-full max-w-3xl px-4 pb-2">
+          <Stepper passos={passos} />
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">{children}</main>
+    </div>
+  );
+
+  return (
+    <IdiomaProvider locale={user.idioma}>
+      {needsMfaGate ? <MfaEnrollGate enrolled={enrolled}>{wizard}</MfaEnrollGate> : wizard}
     </IdiomaProvider>
   );
 }

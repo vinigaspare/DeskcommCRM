@@ -4852,16 +4852,7 @@ values (
 on conflict (id) do nothing;
 
 drop policy if exists "tenant_read_lgpd_exports" on storage.objects;
-create policy "tenant_read_lgpd_exports" on storage.objects for select
-  using (
-    bucket_id = 'lgpd-exports'
-    and exists (
-      select 1 from public.user_organizations uo
-      where uo.user_id = auth.uid()
-        and uo.revoked_at is null
-        and uo.organization_id = (split_part(name, '/', 1))::uuid
-    )
-  );
+-- A leitura pela sessão é instalada só na 9958, no fim do arquivo, e pede admin.
 
 -- ---- bucket de assets de skills (migration 0068) ----
 insert into storage.buckets (id, name, public, file_size_limit)
@@ -72340,6 +72331,287 @@ grant execute on function public.fn_campanhas_da_rodada(integer, bigint) to serv
 notify pgrst, 'reload schema';
 -- ---- fim: tronco derivado e a vez das campanhas (migration 9957) ----
 
+-- ---- trabalho do servidor só pelo servidor: lista de permissão do emit_event (migration 9959) ----
+--
+-- 1. `emit_event` tem grant para `authenticated`, e até aqui a régua da sessão
+-- era uma lista de NEGAÇÃO (os tipos reservados) mais "ser membro". Qualquer
+-- membro, inclusive quem só lê, emitia qualquer outro tipo, e o evento nascia
+-- com a origem do atendimento carimbada como comando. Os consumidores (regras de
+-- conversão, follow-up, automação, webhook de saída) tratam esse evento como
+-- fato real.
+--
+-- A régua passa a ser uma lista de PERMISSÃO, dentro da função: cada tipo que
+-- um emissor de sessão do código emite, com o papel mínimo de quem pode
+-- emiti-lo (o papel da rota que o emite). Tipo fora da lista, ou papel abaixo
+-- do mínimo, recusa com 42501 `session_event_not_allowed`. A lista de reservados
+-- continua como estava: ela é o "nunca pela sessão".
+--
+-- Vale para quem chama com sessão (`auth.uid()` preenchido) FORA de gatilho de
+-- tabela (`pg_trigger_depth() = 0`): a chamada direta pela REST, `fn_log_event`
+-- pela REST, e as funções que a sessão chama e que emitem
+-- (`fn_definir_cliente_pela_agenda` emite `contact.tag_added`). Gatilho de tabela
+-- emite pelo fato que acabou de acontecer na linha, com tipo fixo no corpo, e
+-- segue como estava (a reserva continua valendo para ele). O servidor, sem
+-- sessão, não passa por esta lista.
+--
+-- A lista sai da varredura dos emissores de sessão do código, e quem a vigia é
+-- `tests/unit/emit-event-lista-de-permissao.test.ts`: emissor novo pela sessão
+-- com tipo fora da lista reprova o teste, em vez de virar 42501 em tela real.
+
+CREATE OR REPLACE FUNCTION public.emit_event(p_event_type text, p_entity_kind text, p_entity_id uuid, p_payload jsonb DEFAULT '{}'::jsonb, p_metadata jsonb DEFAULT '{}'::jsonb, p_organization_id uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_org_id uuid;
+  v_event_id uuid;
+  v_contact uuid;
+  v_origin jsonb;
+  v_papel_minimo text;
+begin
+  -- Quem tem o segundo fator e não o provou nesta sessão não grava por aqui, como já
+  -- não grava pela REST: a mesma pergunta da policy restritiva `mfa_provada`.
+  if auth.uid() is not null and not public.fn_sessao_alcanca_dados() then
+    raise exception 'mfa_required' using errcode = '42501';
+  end if;
+  -- message.received nasce somente do INSERT inbound interno. Um chamador
+  -- público não pode reapresentar uma mensagem existente como evento novo.
+  -- `ai.case_opened`/`ai.case_closed` entram pela mesma razão (0279): o caso é
+  -- do motor, e um evento de caso forjado por login move o funil e acorda o
+  -- agente em nome de uma decisão que ninguém tomou.
+  -- `contact.birthday` entra pela 0551: só o cron (`contact-birthdays`, sem
+  -- sessão) o emite, e a partir desta migration ele alcança a origem e manda
+  -- WhatsApp de verdade — forjado por login, seria envio em nome de um
+  -- aniversário que ninguém fez.
+  -- `contact.phone_added` entra pela 0670, pela mesma razão do aniversário:
+  -- quem o emite é o servidor (o PATCH de contatos, com a chave de serviço,
+  -- depois de gravar o número), e ele alcança a origem e manda WhatsApp.
+  -- `lead.date_field_due` entra pela 0743, como o aniversário: quem o emite é
+  -- só o cron `lead-date-field-due` (sem sessão), e a partir dela ele alcança a
+  -- origem e manda WhatsApp.
+  -- Revogação do turno é fato da tomada nativa, nunca um pedido do login.
+  if auth.uid() is not null and p_event_type in (
+    'message.received','appointment.outcome_confirmed',
+    'ai.case_opened','ai.case_closed','contact.birthday','contact.phone_added',
+    'lead.date_field_due','conversation.autonomous_turn_revoked',
+    -- Nautilus (9915): os gatilhos do Instagram nascem só do webhook assinado
+    -- da Meta; forjados por login, disparariam resposta pública e DM.
+    'instagram.comment_received','instagram.dm_received','instagram.button_clicked',
+    -- Nautilus (9922): o pedido da automação vira evento para a conta de mídia
+    -- da empresa; forjado por login, mandaria conversão que não aconteceu.
+    'ad_event_rule.requested','ad_event_rule.first_reply'
+  ) then
+    raise exception 'reserved_message_received' using errcode='42501';
+  end if;
+  -- Desfecho e responsável do negócio só nascem do gatilho de `crm_leads`
+  -- (`fn_emit_event_on_lead_change`), quando a linha muda de fato. Nenhum
+  -- emissor do app os pede por RPC; os consumidores produzem efeito real
+  -- (push, webhook de saída, conversão de anúncio).
+  if auth.uid() is not null
+     and p_event_type in ('lead.won','lead.lost','lead.reopened','lead.assigned')
+     and coalesce(current_setting('deskcomm.desfecho_pelo_negocio', true), '') <> 'on' then
+    raise exception 'reserved_message_received' using errcode='42501';
+  end if;
+  -- Estes campos autorizam efeitos operacionais; não são payload público.
+  if auth.uid() is not null and (
+    coalesce(p_payload,'{}'::jsonb) ?| array['service_origin','service_boundary']
+    or coalesce(p_metadata,'{}'::jsonb) ?| array['service_origin','service_boundary']
+  ) then raise exception 'reserved_service_origin' using errcode='42501'; end if;
+  v_org_id := coalesce(p_organization_id, (public.fn_support_context()->>'organization_id')::uuid);
+  if v_org_id is null then
+    select organization_id into v_org_id
+      from public.user_organizations
+      where user_id = auth.uid() and revoked_at is null
+      limit 1;
+  end if;
+  if v_org_id is null then
+    raise exception 'emit_event: organization_id obrigatorio';
+  end if;
+
+  if auth.uid() is not null
+     and not public.fn_role_at_least(v_org_id, 'viewer') then
+    raise exception 'caller_not_authorized_for_org'
+      using hint = 'emit_event: caller must be an active member of the organization';
+  end if;
+
+  if not public.fn_support_write_allowed(v_org_id) then raise exception 'support_readonly' using errcode='42501'; end if;
+
+  -- LISTA DE PERMISSÃO DA SESSÃO (migration 9959). Cada tipo com o papel mínimo
+  -- da rota que o emite pela sessão. Gatilho de tabela fica de fora: ele emite
+  -- o fato que acabou de acontecer na linha, com tipo fixo no corpo.
+  if auth.uid() is not null and pg_trigger_depth() = 0 then
+    select m.papel into v_papel_minimo
+      from (values
+        -- Configurações › Perfil (updateProfile, sessão de qualquer membro).
+        ('user.profile_updated',      'viewer'),
+        -- Contatos: criar, editar, apagar e importar CSV (agent).
+        ('contact.created',           'agent'),
+        ('contact.updated',           'agent'),
+        ('contact.deleted',           'agent'),
+        -- Conversas: assumir e transferir (agent).
+        ('conversation.claimed',      'agent'),
+        ('conversation.transferred',  'agent'),
+        -- Negócios: editar, mover pelo quadro e ações em lote (agent; atribuir
+        -- em lote é de manager, como a rota).
+        ('lead.updated',              'agent'),
+        ('lead.stage_changed',        'agent'),
+        ('lead.bulk_moved',           'agent'),
+        ('lead.bulk_tagged',          'agent'),
+        ('lead.bulk_deleted',         'agent'),
+        ('lead.bulk_assigned',        'manager'),
+        -- Mensagem enviada pela tela (agent).
+        ('message.sent',              'agent'),
+        -- Agenda: os gatilhos de `gatilhoDaTransicao` (agent).
+        ('appointment.created',       'agent'),
+        ('appointment.confirmed',     'agent'),
+        ('appointment.rescheduled',   'agent'),
+        ('appointment.cancelled',     'agent'),
+        ('appointment.completed',     'agent'),
+        ('appointment.no_show',       'agent'),
+        -- Devolver a conversa à IA (agent).
+        ('ai.handoff_resolved',       'agent'),
+        -- Aviso de rastro perdido na timeline do negócio (agent).
+        ('crm.activity_write_failed', 'agent'),
+        -- "Cliente pela agenda" (`fn_definir_cliente_pela_agenda`, admin).
+        ('contact.tag_added',         'admin'),
+        -- Anonimizar pelo botão (admin).
+        ('contact.anonymized',        'admin')
+      ) as m(tipo, papel)
+     where m.tipo = p_event_type;
+    if v_papel_minimo is null then
+      raise exception 'session_event_not_allowed' using errcode = '42501',
+        hint = 'emit_event: este tipo de evento não é emitido pela sessão';
+    end if;
+    if not public.fn_role_at_least(v_org_id, v_papel_minimo) then
+      raise exception 'session_event_not_allowed' using errcode = '42501',
+        hint = 'emit_event: o papel de quem chama está abaixo do mínimo deste tipo';
+    end if;
+  end if;
+
+  -- A ORIGEM E RESERVADA AO SERVIDOR — ENTAO O SERVIDOR TEM DE ESCREVE-LA.
+  --
+  -- O bloco acima recusa `service_origin` vindo de chamador autenticado (42501,
+  -- e com razao: e o campo que AUTORIZA efeito operacional, nao payload
+  -- publico). So que ninguem o escrevia no lugar dele. Efeito medido: quem move
+  -- o negocio pela IA carimba a origem no servidor (`agent-stage-sync`,
+  -- `appointment-stage-move`, `handoff-stage-move`) e o follow-up nasce; quem
+  -- move PELO QUADRO — o operador, pela rota HTTP autenticada — emitia um
+  -- evento SEM origem, `fn_service_event_origin` caia no `service_stale` final
+  -- (40001), `serviceForEvent` engolia como `stale_origin` e o follow-up nunca
+  -- nascia. Sem erro em lugar nenhum: o gatilho de etapa era inalcancavel pelo
+  -- caminho que o produto oferece na tela.
+  --
+  -- O retrato e tirado AQUI, no instante da emissao, que e exatamente a
+  -- semantica de procedencia que a 0223 quer: "quando este evento nasceu, o
+  -- atendimento estava assim". A resolucao do contato vem da mesma tabela de
+  -- `fn_service_event_contact` — se ela nao souber resolver o tipo, nao ha o que
+  -- carimbar e o evento segue sem origem, como antes. Pela sessao, so chega
+  -- aqui tipo da lista de permissao acima, emitido por papel suficiente.
+  if not (coalesce(p_payload,'{}'::jsonb) ? 'service_origin')
+     and not (coalesce(p_metadata,'{}'::jsonb) ? 'service_origin') then
+    select f.contact_id into v_contact
+      from public.fn_service_event_contact(v_org_id, p_event_type, p_entity_kind, p_entity_id) f;
+    if v_contact is not null
+       and exists(select 1 from public.contacts
+                   where organization_id=v_org_id and id=v_contact
+                     and not is_anonymized and is_merged_into is null) then
+      v_origin := jsonb_build_object('kind','command',
+        'observed', public.fn_service_observe_command(v_org_id, v_contact));
+    end if;
+  end if;
+
+  insert into public.event_log
+    (organization_id, event_type, entity_kind, entity_id, payload, metadata)
+  values
+    (v_org_id, p_event_type, p_entity_kind, p_entity_id,
+     coalesce(p_payload, '{}'::jsonb)
+       || case when v_origin is null then '{}'::jsonb else jsonb_build_object('service_origin', v_origin) end,
+     coalesce(p_metadata, '{}'::jsonb)
+       || jsonb_build_object('emitted_at', extract(epoch from now())))
+  returning id into v_event_id;
+
+  return v_event_id;
+end $function$;
+revoke execute on function public.emit_event(text, text, uuid, jsonb, jsonb, uuid) from public, anon;
+grant execute on function public.emit_event(text, text, uuid, jsonb, jsonb, uuid) to authenticated, service_role;
+
+notify pgrst, 'reload schema';
+-- ---- fim: trabalho do servidor só pelo servidor, lista de permissão do emit_event (migration 9959) ----
+
+-- ---- contato pessoal fora da operação também pela REST e pelo tempo real (migration 9960) ----
+--
+-- Spec 21: a conversa de contato marcado como pessoal sai da operação, em
+-- todos os papéis. A rota da conversa e a do histórico já respondiam 404, mas a
+-- RLS só olhava a marca no ramo de participante de `conversations_select`.
+-- Quem tinha escopo na conversa lia a linha, as mensagens e as notas pela REST e
+-- recebia tudo pelo `postgres_changes` do Realtime, que aplica a mesma RLS.
+--
+-- A régua mora numa policy RESTRITIVA de SELECT, separada das permissivas: ela
+-- soma com qualquer ramo que conceda a linha (escopo, participante, plataforma),
+-- e nenhuma troca futura da permissiva de leitura a desfaz.
+--
+-- Os ids vêm de uma função `security definer` estável, e não de um `select` em
+-- `contacts` dentro da policy: a leitura de `contacts` pela sessão passa por
+-- outras policies restritivas (MFA, suporte) e, quando elas escondem a ficha, a
+-- lista sairia vazia e a conversa voltaria a aparecer. A forma `not in
+-- (select ...)`, sem correlação, vira um subplano único por consulta: a caixa de
+-- entrada não paga a pergunta por linha (ver
+-- tests/invariants/escopo-da-conversa-avaliado-uma-vez.test.ts).
+--
+-- `messages_select` e `conversation_notes_select` dependem da visibilidade da
+-- conversa, então caem junto para quem é membro. O ramo do admin da plataforma
+-- nas duas não passa pela conversa; ele ganha a mesma restrição aqui.
+-- Escrita do servidor (chave de serviço e funções `security definer`) não muda.
+create or replace function public.fn_contatos_pessoais_da_sessao()
+returns setof uuid
+language sql stable security definer
+set search_path = public, pg_temp as $$
+  select c.id
+    from public.contacts c
+   where c.is_personal
+     and ((select public.fn_is_platform_admin())
+          or c.organization_id in (select public.fn_user_org_ids()));
+$$;
+revoke execute on function public.fn_contatos_pessoais_da_sessao() from public, anon;
+grant execute on function public.fn_contatos_pessoais_da_sessao() to authenticated, service_role;
+
+drop policy if exists conversa_de_contato_pessoal_fora_da_operacao on public.conversations;
+create policy conversa_de_contato_pessoal_fora_da_operacao on public.conversations
+  as restrictive for select to anon, authenticated
+  using (
+    contact_id is null
+    or contact_id not in (select public.fn_contatos_pessoais_da_sessao())
+  );
+
+drop policy if exists mensagem_de_contato_pessoal_fora_da_operacao on public.messages;
+create policy mensagem_de_contato_pessoal_fora_da_operacao on public.messages
+  as restrictive for select to anon, authenticated
+  using (
+    not coalesce((select public.fn_is_platform_admin()), false)
+    or exists (
+      select 1 from public.conversations c
+       where c.id = messages.conversation_id
+         and c.organization_id = messages.organization_id
+    )
+  );
+
+drop policy if exists nota_de_contato_pessoal_fora_da_operacao on public.conversation_notes;
+create policy nota_de_contato_pessoal_fora_da_operacao on public.conversation_notes
+  as restrictive for select to anon, authenticated
+  using (
+    not coalesce((select public.fn_is_platform_admin()), false)
+    or exists (
+      select 1 from public.conversations c
+       where c.id = conversation_notes.conversation_id
+         and c.organization_id = conversation_notes.organization_id
+    )
+  );
+
+notify pgrst, 'reload schema';
+-- ---- fim: contato pessoal fora da operação também pela REST e pelo tempo real (migration 9960) ----
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
@@ -73423,7 +73695,8 @@ drop policy if exists "api_tokens_admin_only" on "public"."api_tokens";
 drop policy if exists "api_tokens_tenant_read" on "public"."api_tokens";
 create policy "api_tokens_tenant_read" on "public"."api_tokens" for select using (public.fn_role_at_least("organization_id",'admin') or public.fn_is_platform_admin());
 drop policy if exists "api_tokens_admin_write" on "public"."api_tokens";
-create policy "api_tokens_admin_write" on "public"."api_tokens" for all using (public.fn_role_at_least("organization_id",'admin') or public.fn_is_platform_admin_full()) with check (public.fn_role_at_least("organization_id",'admin') or public.fn_is_platform_admin_full());
+-- A escrita de api_tokens pela sessão é instalada só na 9958, no fim do arquivo:
+-- recriar aqui a `for all` reabriria, a cada update, a troca de dono e de hash.
 
 drop policy if exists "nuvemshop_products_tenant" on "public"."nuvemshop_products";
 drop policy if exists "nuvemshop_products_read" on "public"."nuvemshop_products";
@@ -73483,7 +73756,7 @@ create policy "user_orgs_delete" on "public"."user_organizations" for delete usi
 
 drop policy if exists "user_orgs_insert" on "public"."user_organizations";
 drop policy if exists "user_orgs_insert" on "public"."user_organizations";
-create policy "user_orgs_insert" on "public"."user_organizations" for insert with check (public.fn_role_at_least("organization_id",'admin') or public.fn_is_platform_admin_full());
+-- A definição final de `user_orgs_insert` é a da 9958, no fim do arquivo.
 
 drop policy if exists "user_orgs_update" on "public"."user_organizations";
 drop policy if exists "user_orgs_update" on "public"."user_organizations";
@@ -73637,6 +73910,66 @@ begin
   grant select, insert, update, delete on table public.system_version to service_role;
 end
 $grants_9037$;
+
+-- ---- proposta só do servidor e canal da voz (migration 9961) ----
+--
+-- 1. Propostas do flywheel. A tabela nasceu sem RLS e recebeu da varredura
+-- `fn_proteger_tabelas_de_organizacao` a policy genérica `for all` por
+-- organização: qualquer membro, inclusive viewer, gravava `content` pela REST.
+-- Quem escreve de verdade é o servidor (o destilador e a ferramenta de memória,
+-- pela chave de serviço, e a aplicação, que marca `applied_*`), então a sessão
+-- fica só com a leitura. A aplicação também confere o texto que a tela mostrou
+-- (`lib/ai/apply-proposal.ts`).
+alter table public.flywheel_distiller_proposals enable row level security;
+drop policy if exists tenant_isolation_flywheel_distiller_proposals_all on public.flywheel_distiller_proposals;
+drop policy if exists flywheel_distiller_proposals_select_membro on public.flywheel_distiller_proposals;
+create policy flywheel_distiller_proposals_select_membro on public.flywheel_distiller_proposals
+  for select to authenticated
+  using (organization_id in (select * from public.fn_user_org_ids()));
+revoke all on table public.flywheel_distiller_proposals from anon;
+revoke insert, update, delete, truncate on table public.flywheel_distiller_proposals
+  from authenticated;
+grant select on table public.flywheel_distiller_proposals to authenticated;
+
+-- 2. O canal da ligação. `asterisk_channel_id` vira o id do canal no ARI e o
+-- primeiro argumento do `AudioSocket()` do dialplan, que exige UUID. Todo
+-- caminho que grava a coluna gera `randomUUID()` (a rota de ligação, a ligação
+-- pedida pela IA e as chamadas de entrada), mas a coluna aceitava qualquer
+-- texto de quem tem papel para gravar a linha. Antes do CHECK, o que já está
+-- fora do formato é saneado: a ligação ainda na fila (`starting`) é encerrada
+-- como falha, para não ser discada, e o valor fora do formato é apagado.
+update public.voice_calls
+   set status = 'ended',
+       end_reason = 'failed',
+       ended_at = coalesce(ended_at, now())
+ where status = 'starting'
+   and asterisk_channel_id is not null
+   and asterisk_channel_id !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+
+update public.voice_calls
+   set asterisk_channel_id = null
+ where asterisk_channel_id is not null
+   and asterisk_channel_id !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+     where conname = 'voice_calls_asterisk_channel_id_formato'
+       and conrelid = 'public.voice_calls'::regclass
+  ) then
+    alter table public.voice_calls
+      add constraint voice_calls_asterisk_channel_id_formato
+      check (
+        asterisk_channel_id is null
+        or asterisk_channel_id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      ) not valid;
+  end if;
+end $$;
+alter table public.voice_calls validate constraint voice_calls_asterisk_channel_id_formato;
+
+notify pgrst, 'reload schema';
+-- ---- fim: proposta só do servidor e canal da voz (migration 9961) ----
 
 -- ---- travas do modo somente leitura do suporte, depois de toda tabela (migration 0274) ----
 --
@@ -77945,3 +78278,141 @@ create index if not exists agent_turn_traces_contato_created_idx
 
 notify pgrst, 'reload schema';
 -- ---- fim: teto de turnos de IA por contato (migration 9953) ----
+
+-- ---- credenciais: token de uso, exportação do titular e token do canal (migration 9958) ----
+--
+-- Não cria função, então fica depois da VARREDURA anon. Mexe só em policy e grant,
+-- e mantém o INSERT de tabela de `api_tokens` e `user_organizations`: as travas do
+-- suporte (0274) e a `mfa_provada` (9927) continuam vendo as duas tabelas como
+-- graváveis pela sessão, e o conjunto de travas não muda entre a primeira e a
+-- segunda aplicação.
+--
+-- 1. api_tokens. Pela sessão, quem administra a empresa cria token de INTEGRAÇÃO
+-- em nome próprio (a tela de Tokens de API) e revoga. Token de uso e de
+-- implantação nascem só pelo servidor (`/api/v1/mcp-tokens`), sempre em nome de
+-- quem pede: o de uso carrega o papel e a responsabilidade da pessoa, e uma linha
+-- que não troca de dono nem de hash pela sessão é o que garante isso. Antes, a
+-- policy `for all` deixava o admin gravar qualquer `tipo`, `user_id` e
+-- `token_hash`, inclusive por UPDATE numa linha que já existia.
+drop policy if exists "api_tokens_admin_write" on public.api_tokens;
+drop policy if exists api_tokens_sessao_cria_integracao on public.api_tokens;
+create policy api_tokens_sessao_cria_integracao on public.api_tokens for insert
+  with check (
+    (public.fn_role_at_least(organization_id, 'admin') or public.fn_is_platform_admin_full())
+    and created_by = auth.uid()
+    and tipo = 'integracao'
+    and user_id is null
+  );
+drop policy if exists api_tokens_sessao_revoga on public.api_tokens;
+create policy api_tokens_sessao_revoga on public.api_tokens for update
+  using (public.fn_role_at_least(organization_id, 'admin') or public.fn_is_platform_admin_full())
+  with check (
+    (public.fn_role_at_least(organization_id, 'admin') or public.fn_is_platform_admin_full())
+    and revoked_at is not null
+    and revoked_by = auth.uid()
+  );
+-- Sem policy de DELETE: a sessão não apaga token, revoga. A revogação só toca as
+-- três colunas que a rota grava (`updated_at` também é do gatilho de toque). O
+-- `revoke` de tabela leva junto o grant de coluna anterior: reaplicar não acumula.
+revoke update on table public.api_tokens from anon, authenticated;
+grant update (revoked_at, revoked_by, updated_at) on table public.api_tokens to authenticated;
+
+-- O vínculo com a empresa nasce só pelo servidor (cadastro, convite aceito,
+-- agência), todos `security definer` ou com a chave de serviço. Pela sessão, só o
+-- admin da instalação com o código provado, como medem as invariantes da 0757.
+-- A mesma pessoa não troca de linha por UPDATE: `user_id` e `organization_id`
+-- saem do grant de coluna, e o resto (papel, revogação, interface) segue como era.
+drop policy if exists "user_orgs_insert" on public.user_organizations;
+create policy "user_orgs_insert" on public.user_organizations for insert
+  with check (public.fn_is_platform_admin_full());
+
+do $$
+declare
+  v_cols text;
+begin
+  select string_agg(quote_ident(a.attname), ', ' order by a.attnum) into v_cols
+    from pg_attribute a
+   where a.attrelid = 'public.user_organizations'::regclass
+     and a.attnum > 0 and not a.attisdropped and a.attgenerated = ''
+     and a.attname <> all (array['user_id', 'organization_id']);
+  revoke update on table public.user_organizations from authenticated;
+  execute format('grant update (%s) on table public.user_organizations to authenticated', v_cols);
+end $$;
+
+-- 2. Bucket lgpd-exports. Guarda a exportação do titular (todos os dados pessoais
+-- dele) e o atestado de apagamento. Quem os gera e entrega é o servidor, depois de
+-- conferir que a pessoa administra a empresa; pela sessão a leitura passa a pedir
+-- o mesmo papel.
+do $$
+begin
+  if to_regclass('storage.objects') is not null then
+    drop policy if exists "tenant_read_lgpd_exports" on storage.objects;
+    create policy "tenant_read_lgpd_exports" on storage.objects for select
+      using (
+        bucket_id = 'lgpd-exports'
+        and exists (
+          select 1 from public.user_organizations uo
+          where uo.user_id = auth.uid()
+            and uo.revoked_at is null
+            and uo.organization_id = (split_part(name, '/', 1))::uuid
+        )
+        and public.fn_role_at_least((split_part(name, '/', 1))::uuid, 'admin')
+      );
+  end if;
+exception when insufficient_privilege then
+  raise notice 'tenant_read_lgpd_exports em storage.objects exige o dono da tabela; siga pelo painel do Supabase';
+end $$;
+
+-- 3. channel_sessions. `webhook_path_token` é o segredo da URL de entrada do canal
+-- (WAHA, Meta, social, chat do site), e `meta_webhook_override_uri` é essa mesma
+-- URL registrada na Meta. As colunas `*_encrypted` guardam a credencial do canal
+-- cifrada com a chave da instalação. Quem as lê é sempre a chave de serviço: a
+-- ingestão, a conexão, a rotação e a tela do canal oficial, que mostra a URL ao
+-- admin pela rota. A sessão segue lendo o resto da linha. Molde da 0150 e da 9940:
+-- a lista sai do catálogo a cada aplicação, então coluna nova entra sozinha sem o
+-- "permission denied" que esvaziaria a tela, e o `revoke` de tabela leva junto o
+-- grant de coluna anterior.
+-- `anon` fica com o grant do corpo do dump: a policy de leitura chama funções
+-- fechadas para ele, e revogar só aqui seria concessão refeita a cada update.
+do $$
+declare
+  v_cols text;
+begin
+  select string_agg(quote_ident(a.attname), ', ' order by a.attnum) into v_cols
+    from pg_attribute a
+   where a.attrelid = 'public.channel_sessions'::regclass
+     and a.attnum > 0 and not a.attisdropped
+     and a.attname <> all (array['webhook_path_token', 'meta_webhook_override_uri'])
+     and a.attname not like '%\_encrypted';
+  revoke select on table public.channel_sessions from authenticated;
+  execute format('grant select (%s) on table public.channel_sessions to authenticated', v_cols);
+end $$;
+
+notify pgrst, 'reload schema';
+-- ---- fim: credenciais: token de uso, exportação do titular e token do canal (migration 9958) ----
+
+
+-- ---- trabalho do servidor só pelo servidor: cron_jobs (migration 9959) ----
+--
+-- 2. `cron_jobs` nasceu com a policy genérica de isolamento (`for all`), então
+-- qualquer membro gravava um agendamento com `job_kind` e `payload` livres, e o
+-- agendador o copiava para a fila de turnos, que manda WhatsApp. Quem agenda é
+-- o servidor: o motor de follow-up, o retorno pelo CRM e, desde esta migration,
+-- a reativação do Radar, que grava pela chave de serviço com a organização da
+-- sessão. A sessão segue LENDO a fila (a tela de Follow-ups e o Radar), como
+-- hoje; gravar, alterar e apagar passam a ser do servidor.
+drop policy if exists tenant_isolation_cron_jobs_all on public.cron_jobs;
+drop policy if exists tenant_isolation_cron_jobs_select on public.cron_jobs;
+create policy tenant_isolation_cron_jobs_select on public.cron_jobs for select
+  using (organization_id in (select public.fn_user_org_ids()));
+revoke insert, update, delete, truncate on table public.cron_jobs from authenticated, anon;
+
+-- As travas do suporte e do segundo fator leem o privilégio de `authenticated`
+-- de cada tabela: sem escrita, a tabela volta ao contrato só do servidor.
+do $$ begin
+  perform public.fn_aplicar_travas_de_suporte();
+  perform public.fn_aplicar_mfa_provada();
+end $$;
+
+notify pgrst, 'reload schema';
+-- ---- fim: trabalho do servidor só pelo servidor, cron_jobs (migration 9959) ----

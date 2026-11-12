@@ -269,7 +269,7 @@ export interface FatoDoGatilho {
   regraId?: string | null;
 }
 
-const normalizar = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
+export const normalizar = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 
 /**
  * As regras que este fato dispara. Pura, para o teste julgar sem banco. A etapa

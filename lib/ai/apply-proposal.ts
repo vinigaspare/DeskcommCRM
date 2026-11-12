@@ -5,6 +5,13 @@
  * publicada + bullet proposto no fim do system_prompt) e o ponteiro flipa via
  * fn_publish_ai_agent_version. O gate humano é o clique de aplicar — nada
  * auto-aplica; o rastro fica em applied_at/applied_version_id/applied_by (0053).
+ *
+ * A APROVAÇÃO VALE PARA O TEXTO QUE A PESSOA VIU. Quem clica em aplicar aprova
+ * o conteúdo que a tela mostrou, e é ele que a tela devolve em `conteudoVisto`.
+ * Se o conteúdo gravado não for o mesmo, nada é aplicado (`proposal_changed`):
+ * a pessoa recarrega e decide sobre o texto novo. Escrever em
+ * `flywheel_distiller_proposals` é só do servidor (migration 9961); a
+ * comparação é a outra metade, e cobre qualquer mudança entre ver e aprovar.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -25,6 +32,7 @@ export type ApplyProposalResult =
 export type ApplyProposalErrorCode =
   | "proposal_not_found"
   | "proposal_already_applied"
+  | "proposal_changed"
   | "proposal_type_unsupported"
   | "agent_not_published"
   | "publish_failed"
@@ -32,9 +40,16 @@ export type ApplyProposalErrorCode =
 
 export async function applyProposal(
   admin: SupabaseClient,
-  params: { orgId: string; agentId: string; proposalId: string; userId: string },
+  params: {
+    orgId: string;
+    agentId: string;
+    proposalId: string;
+    userId: string;
+    /** O conteúdo que a tela mostrou a quem aprovou. Tem de ser o gravado. */
+    conteudoVisto: string;
+  },
 ): Promise<ApplyProposalResult> {
-  const { orgId, agentId, proposalId, userId } = params;
+  const { orgId, agentId, proposalId, userId, conteudoVisto } = params;
 
   const { data: proposal } = await admin
     .from("flywheel_distiller_proposals")
@@ -50,6 +65,13 @@ export async function applyProposal(
       ok: false,
       code: "proposal_already_applied",
       message: "Proposta já foi aplicada.",
+    };
+  }
+  if (proposal.content !== conteudoVisto) {
+    return {
+      ok: false,
+      code: "proposal_changed",
+      message: "O texto desta proposta mudou desde que a tela foi aberta. Recarregue e confira antes de aplicar.",
     };
   }
   if (proposal.type === "org_memory_entry") {

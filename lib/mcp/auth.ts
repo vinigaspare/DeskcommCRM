@@ -318,6 +318,12 @@ export async function validateBearerToken(
   // papel não vem do token, vem do vínculo de agora: quem saiu da empresa perde
   // o acesso, e quem caiu de papel perde o que o papel dava.
   if (resolved.tipo === "uso" || resolved.tipo === "implantacao") {
+    // O token de uso é emitido pela própria pessoa (`/api/v1/mcp-tokens` grava
+    // `user_id = created_by`). Linha em que os dois divergem não saiu desse
+    // caminho, e agir nela seria agir em nome de quem não pediu o token.
+    if (resolved.tipo === "uso" && resolved.userId !== resolved.createdBy) {
+      throw new McpAuthError(-32001, 401, "This usage token was not issued by the person it belongs to.");
+    }
     const pessoa = resolved.tipo === "uso" ? resolved.userId : resolved.createdBy;
     const papel = pessoa ? await papelNaEmpresa(resolved.organizationId, pessoa) : null;
     if (!pessoa || !papel) {

@@ -27,6 +27,10 @@ export const ApiErrorCodes = {
   token_revoked: "token_revoked",
   invalid_credentials: "invalid_credentials",
   mfa_required: "mfa_required",
+  // A política da empresa (ou da plataforma) obriga a CADASTRAR o fator, a
+  // carência acabou e não há fator. Diferente de `mfa_required` (tem fator e não
+  // provou): a saída é a tela de cadastro, não o desafio do código.
+  mfa_enrollment_required: "mfa_enrollment_required",
   auth_in_query_forbidden: "auth_in_query_forbidden",
 
   // 403 — authz

@@ -59,7 +59,7 @@ export interface CascadeArgs {
  */
 async function enfileirarMidiaNaFila(
   admin: ReturnType<typeof createAdminClient>,
-  alvo: { organizationId: string; requestId: string; bucket: string; objectPath: string },
+  alvo: { organizationId: string; requestId: string | null; bucket: string; objectPath: string },
 ): Promise<void> {
   const { error } = await admin.from("storage_redaction_queue").upsert(
     {
@@ -86,8 +86,31 @@ async function enfileirarMidiaNaFila(
   }
 }
 
-export async function cascadeRedactContact(args: CascadeArgs): Promise<CascadeResult> {
+/** O que a etapa de arquivos tocou: a foto e quantos anexos de negócio. */
+export interface ArquivosDoTitular {
+  fotoEnfileirada: boolean;
+  anexosApagados: number;
+}
+
+/**
+ * A ETAPA DE ARQUIVOS da anonimização: foto de perfil, mídia de nota interna e
+ * anexos dos negócios do titular. Roda ANTES da RPC nos DOIS caminhos, o pedido
+ * formal (`cascadeRedactContact`, abaixo) e o botão da ficha
+ * (`app/api/v1/lgpd/anonymize/route.ts`), para o mesmo titular ter o mesmo
+ * desfecho seja qual for a porta (decisão do dono: anonimizar APAGA a foto e os
+ * anexos dos negócios).
+ *
+ * `requestId` é o pedido formal; o botão não tem pedido e passa `null`, que a
+ * fila aceita. O `organizationId` vem de quem chama, já autorizado: o cliente
+ * daqui é o de serviço e filtra a organização em toda leitura e escrita.
+ */
+export async function prepararArquivosDoTitular(args: {
+  organizationId: string;
+  contactId: string;
+  requestId: string | null;
+}): Promise<ArquivosDoTitular> {
   const admin = createAdminClient();
+  const feito: ArquivosDoTitular = { fotoEnfileirada: false, anexosApagados: 0 };
 
   // FOTO DE PERFIL — enfileirada ANTES da cascata, e a ordem importa.
   //
@@ -145,6 +168,7 @@ export async function cascadeRedactContact(args: CascadeArgs): Promise<CascadeRe
       .update({ avatar_storage_path: null, avatar_updated_at: new Date().toISOString() })
       .eq("id", args.contactId)
       .eq("organization_id", args.organizationId);
+    feito.fotoEnfileirada = true;
   }
 
   // MÍDIA DA NOTA INTERNA (#1863, F3) — ANTES da RPC, na mesma ordem do avatar.
@@ -246,7 +270,18 @@ export async function cascadeRedactContact(args: CascadeArgs): Promise<CascadeRe
     if (apagarErro) {
       throw new Error(`[lgpd-redact-cascade] anexos dos leads não apagados: ${apagarErro.message}`);
     }
+    feito.anexosApagados = (anexosDosLeads ?? []).length;
   }
+
+  return feito;
+}
+
+export async function cascadeRedactContact(args: CascadeArgs): Promise<CascadeResult> {
+  const admin = createAdminClient();
+
+  // Foto, mídia de nota e anexos dos negócios: a mesma etapa que o botão da
+  // ficha roda. Falha FECHADA: se ela lançar, a RPC não roda e o pedido volta.
+  await prepararArquivosDoTitular(args);
 
   const { data, error } = await admin.rpc("fn_lgpd_cascade_redact_contact" as never, {
     p_organization_id: args.organizationId,

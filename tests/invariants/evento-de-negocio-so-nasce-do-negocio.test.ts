@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { GOV_LEAD, GOV_MANAGER, GOV_ORG, GOV_VIEWER, seedGov, sql } from "./gov-helpers";
+import { GOV_AGENT_A, GOV_LEAD, GOV_MANAGER, GOV_ORG, GOV_VIEWER, seedGov, sql } from "./gov-helpers";
 import { motivoDoErro } from "./psql-transporte";
 
 /**
@@ -64,10 +64,16 @@ describe("eventos de desfecho do negócio são do gatilho do negócio", () => {
     expect(erro).toContain("reserved_message_received");
   });
 
-  it("CONTROLE: o MESMO viewer emite lead.stage_changed, que a rota de mover emite pela sessão", () => {
+  it("CONTROLE: o MESMO viewer emite um tipo que não é de desfecho (o da tela de perfil)", () => {
     // Sem isto, um 42501 vindo de outro lugar (membership, suporte somente
-    // leitura) leria exatamente como "a reserva funcionou".
-    expect(sql(comoSessao(GOV_VIEWER, emitePorEmitEvent("lead.stage_changed")))).toContain("EMITIU:");
+    // leitura) leria exatamente como "a reserva funcionou". Desde a 9959 quem
+    // só lê não emite `lead.stage_changed` (a rota de mover é de agent): o
+    // controle usa o tipo que a sessão dele emite.
+    expect(sql(comoSessao(GOV_VIEWER, emitePorEmitEvent("user.profile_updated")))).toContain("EMITIU:");
+  });
+
+  it("CONTROLE: o atendente emite lead.stage_changed, que a rota de mover emite pela sessão", () => {
+    expect(sql(comoSessao(GOV_AGENT_A, emitePorEmitEvent("lead.stage_changed")))).toContain("EMITIU:");
   });
 
   it("ganhar o negócio pela sessão segue emitindo lead.won — e a janela fecha em seguida", () => {

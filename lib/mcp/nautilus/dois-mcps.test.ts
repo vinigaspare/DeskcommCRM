@@ -113,7 +113,7 @@ describe("cada token alcança só a sua lista", () => {
 describe("o token de uso é da pessoa, com o papel de agora", () => {
   it("o papel vem do vínculo, não do `role:` gravado no token", async () => {
     vi.mocked(createAdminClient).mockReturnValue(
-      banco(token({ tipo: "uso", user_id: PESSOA }), { [PESSOA]: vivo("agent") }) as never,
+      banco(token({ tipo: "uso", user_id: PESSOA, created_by: PESSOA }), { [PESSOA]: vivo("agent") }) as never,
     );
     const r = await validateBearerToken(BEARER, MCP);
     expect(r).toMatchObject({ tipo: "uso", role: "agent", userId: PESSOA, actor: { type: "user", id: PESSOA, role: "agent" } });
@@ -121,14 +121,23 @@ describe("o token de uso é da pessoa, com o papel de agora", () => {
 
   it("quem saiu da empresa é recusado", async () => {
     vi.mocked(createAdminClient).mockReturnValue(
-      banco(token({ tipo: "uso", user_id: PESSOA }), { [PESSOA]: { ...vivo("manager"), revoked_at: "2026-11-01T00:00:00Z" } }) as never,
+      banco(token({ tipo: "uso", user_id: PESSOA, created_by: PESSOA }), { [PESSOA]: { ...vivo("manager"), revoked_at: "2026-11-01T00:00:00Z" } }) as never,
+    );
+    await expect(validateBearerToken(BEARER, MCP)).rejects.toMatchObject({ httpStatus: 401 });
+  });
+
+  it("token de uso cujo dono não é quem o emitiu é recusado, mesmo com o dono vivo na empresa", async () => {
+    // A rota de emissão grava sempre `user_id = created_by`. Uma linha em que os
+    // dois divergem não saiu dela: agir nela seria agir em nome de quem não pediu.
+    vi.mocked(createAdminClient).mockReturnValue(
+      banco(token({ tipo: "uso", user_id: PESSOA, created_by: ADMIN }), { [PESSOA]: vivo("agent"), [ADMIN]: vivo("admin") }) as never,
     );
     await expect(validateBearerToken(BEARER, MCP)).rejects.toMatchObject({ httpStatus: 401 });
   });
 
   it("convite não aceito não vale como vínculo", async () => {
     vi.mocked(createAdminClient).mockReturnValue(
-      banco(token({ tipo: "uso", user_id: PESSOA }), { [PESSOA]: { ...vivo("agent"), accepted_at: null, invited_at: "2026-11-01T00:00:00Z" } }) as never,
+      banco(token({ tipo: "uso", user_id: PESSOA, created_by: PESSOA }), { [PESSOA]: { ...vivo("agent"), accepted_at: null, invited_at: "2026-11-01T00:00:00Z" } }) as never,
     );
     await expect(validateBearerToken(BEARER, MCP)).rejects.toBeInstanceOf(McpAuthError);
   });

@@ -65,3 +65,57 @@ describe('fireOneDue × organização parada', () => {
     expect(r.fired).toBe(1);
   });
 });
+
+/**
+ * O agendador revalida a linha antes de copiá-la para a fila de turnos. A linha
+ * de `cron_jobs` é escrita só do servidor (migration 9959); esta é a segunda
+ * camada, para linha que tenha entrado antes disso.
+ */
+describe('fireOneDue × linha que o servidor não agendaria', () => {
+  const FRONTEIRA = {
+    organization_id: 'org-1', contact_id: 'contato-1', conversation_id: 'conversa-1',
+    service_revision: 1, demanda_id: null, demanda_revision: null,
+  };
+
+  it("um disparo ('at') de turno de entrada não enfileira e se encerra recusado", async () => {
+    const { pool, sqls } = poolCom(
+      cron({ kind: 'at', interval_ms: null, job_kind: 'inbound_turn', operante: true }),
+    );
+    const r = await tickCron(pool, cfg, log);
+    expect(sqls.some((s) => s.sql.includes('insert into job_queue'))).toBe(false);
+    const recusa = sqls.find((s) => s.sql.startsWith('update cron_jobs set enabled = false'));
+    expect(recusa?.params).toEqual(['cron-1', 'cron_recusado: job_kind_fora_do_agendamento']);
+    expect(r).toEqual({ fired: 0, retried: 0, disabled: 1, skipped: 0 });
+  });
+
+  it('fronteira de atendimento de outra organização não enfileira', async () => {
+    const { pool, sqls } = poolCom(
+      cron({
+        kind: 'at', interval_ms: null, operante: true,
+        payload: { service_boundary: { ...FRONTEIRA, organization_id: 'org-2' } },
+      }),
+    );
+    await tickCron(pool, cfg, log);
+    expect(sqls.some((s) => s.sql.includes('insert into job_queue'))).toBe(false);
+    expect(sqls.find((s) => s.sql.startsWith('update cron_jobs set enabled = false'))?.params).toEqual([
+      'cron-1', 'cron_recusado: fronteira_de_outra_organizacao',
+    ]);
+  });
+
+  it('controle: o follow-up que o servidor agenda, com a fronteira da própria organização, enfileira', async () => {
+    const { pool, sqls } = poolCom(
+      cron({ kind: 'at', interval_ms: null, operante: true, payload: { service_boundary: FRONTEIRA } }),
+    );
+    const r = await tickCron(pool, cfg, log);
+    expect(sqls.some((s) => s.sql.includes('insert into job_queue'))).toBe(true);
+    expect(r.fired).toBe(1);
+  });
+
+  it('controle: follow-up sem fronteira (a reativação do Radar) enfileira', async () => {
+    const { pool, sqls } = poolCom(
+      cron({ kind: 'at', interval_ms: null, operante: true, payload: { source: 'reactivation' } }),
+    );
+    expect((await tickCron(pool, cfg, log)).fired).toBe(1);
+    expect(sqls.some((s) => s.sql.includes('insert into job_queue'))).toBe(true);
+  });
+});

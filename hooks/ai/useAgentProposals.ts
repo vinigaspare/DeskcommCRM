@@ -33,8 +33,11 @@ export function useAgentProposals(agentId: string, enabled: boolean) {
 export function useApplyProposal(agentId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (proposalId: string) =>
-      apiClient.post(`/api/v1/ai/agents/${agentId}/proposals/${proposalId}/apply`, {}),
+    // O texto mostrado vai junto: o servidor só aplica se for o que está gravado.
+    mutationFn: (proposal: Pick<ProposalRow, "id" | "content">) =>
+      apiClient.post(`/api/v1/ai/agents/${agentId}/proposals/${proposal.id}/apply`, {
+        content: proposal.content,
+      }),
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: ["agent-proposals", agentId] });
       void qc.invalidateQueries({ queryKey: ["agent-versions", agentId] });

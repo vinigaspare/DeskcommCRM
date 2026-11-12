@@ -18,7 +18,9 @@ import { abrirConversaDoContatoNovo } from "@/lib/contacts/conversa-ao-criar";
 import { camposCpfParaGravar } from "@/lib/contacts/cpf";
 import { CSV_MAX_DATA_ROWS, mapHeader, mapLinha, parseCsv } from "@/lib/contacts/csv";
 import { perfilDaOrganizacao } from "@/lib/legal/perfil-do-pais";
+import { titularApagadoAPedido } from "@/lib/lgpd/marca-de-apagamento";
 import { contactCreateSchemaDoPais } from "@/lib/schemas";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const SOURCE_IMPORT_CSV = "import_csv";
 
@@ -31,6 +33,11 @@ export interface ImportSummary {
   total_linhas: number;
   imported: number;
   skipped_duplicates: number;
+  /**
+   * Linhas de titular apagado a pedido (LGPD): a marca de apagamento barra a
+   * volta pela planilha. Só aparece quando houve alguma.
+   */
+  skipped_erased?: number;
   errors: LinhaErro[];
 }
 
@@ -168,6 +175,10 @@ export async function importarContatosDoCsv(
   // ─── Insert linha a linha com desfecho individual ─────────────────────────
   let imported = 0;
   let skippedDuplicates = 0;
+  let skippedErased = 0;
+  // A marca de apagamento só a chave de serviço pergunta; o cliente nasce na
+  // primeira linha com telefone que chega até aqui.
+  let servico: ReturnType<typeof createAdminClient> | null = null;
 
   for (const { linha, contato } of candidatos) {
     const phone = contato.phone_number as string | undefined;
@@ -181,6 +192,26 @@ export async function importarContatosDoCsv(
     ) {
       skippedDuplicates += 1;
       continue;
+    }
+
+    // Titular apagado a pedido não volta pela planilha (LGPD): a anonimização
+    // zera o telefone do cadastro, então o pré-filtro de duplicados não o acha e
+    // o insert criaria a ficha de novo. A planilha é entrada em lote, sem a
+    // pessoa agir; o cadastro manual e a mensagem dela seguem criando. Na dúvida
+    // (erro na pergunta), a linha não é gravada.
+    if (phone) {
+      let apagado: boolean;
+      try {
+        servico ??= createAdminClient();
+        apagado = await titularApagadoAPedido(servico, { organizationId: orgId, telefone: phone });
+      } catch {
+        errors.push({ linha, motivo: t("não foi possível conferir a marca de apagamento deste número") });
+        continue;
+      }
+      if (apagado) {
+        skippedErased += 1;
+        continue;
+      }
     }
 
     const insertRow: Record<string, unknown> = {
@@ -285,6 +316,7 @@ export async function importarContatosDoCsv(
       total_linhas: dataRows.length,
       imported,
       skipped_duplicates: skippedDuplicates,
+      ...(skippedErased > 0 ? { skipped_erased: skippedErased } : {}),
       erros: errors.length,
     },
   });
@@ -293,6 +325,7 @@ export async function importarContatosDoCsv(
     total_linhas: dataRows.length,
     imported,
     skipped_duplicates: skippedDuplicates,
+    ...(skippedErased > 0 ? { skipped_erased: skippedErased } : {}),
     errors,
   };
   return { ok: true, resumo };

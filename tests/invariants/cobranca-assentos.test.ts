@@ -98,8 +98,12 @@ describe("inv. 5 — assentos", () => {
     expect(valor(`select count(*) from public.user_organizations where organization_id = '${org(5)}' and provisional_until_handover;`)).toBe("0");
   });
 
-  it("controle: pela sessão o admin ainda inclui membro comum e revoga o provisório existente (rotas de Equipe)", () => {
-    expect(writeCountAs(pessoa(11), insercaoDeVinculo(pessoa(14), org(5)))).toBe(1);
+  // Desde a 9958 o vínculo comum também nasce só pelo servidor (convite aceito,
+  // cadastro, agência): nenhuma rota o insere pela sessão. O controle passa a
+  // incluir pelo servidor e segue revogando pela sessão, como a tela de Equipe.
+  it("controle: o servidor inclui membro comum e, pela sessão, o admin revoga o provisório existente (rotas de Equipe)", () => {
+    vincular(pessoa(14), org(5));
+    expect(valor(`select count(*) from public.user_organizations where organization_id = '${org(5)}' and user_id = '${pessoa(14)}' and revoked_at is null;`)).toBe("1");
     sql(`insert into public.user_organizations (user_id, organization_id, role, accepted_at, provisional_until_handover)
            values ('${pessoa(15)}', '${org(5)}', 'admin', now(), true);`);
     expect(writeCountAs(pessoa(11),

@@ -20,7 +20,8 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 
 import { audit } from "@/lib/audit";
-import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
+import { loadAuthUser, mfaEmDivida, resolveActiveOrg } from "@/lib/auth/server";
+import { supportWriteError } from "@/lib/impersonate/support";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { codigoDoEscopo, mensagemDoEscopo, validarEscopoDaVersao } from "@/lib/ai/agents/escopo";
@@ -45,14 +46,22 @@ type ActionResult<T = void> =
   | { ok: true; data?: T }
   | { ok: false; error: string; message?: string; details?: unknown };
 
+/**
+ * A régua de `requireRole("admin")` para as ações do editor: papel, depois a
+ * prova do segundo fator de quem o tem. As ações gravam pelo cliente de serviço,
+ * então a policy restritiva de MFA do banco não as alcança: a cobrança tem de
+ * morar aqui. Acompanhamento somente leitura ou encerrado não grava.
+ */
 async function ensureAdmin() {
   const authUser = await loadAuthUser();
   if (!authUser) return { ok: false as const, error: "unauthenticated" };
+  if (supportWriteError(authUser.support)) return { ok: false as const, error: "forbidden" };
   const activeOrg = await resolveActiveOrg(authUser);
   if (!activeOrg) return { ok: false as const, error: "forbidden_tenant" };
   if (ROLE_RANK[activeOrg.role] < ROLE_RANK.admin) {
     return { ok: false as const, error: "forbidden_role" };
   }
+  if (await mfaEmDivida()) return { ok: false as const, error: "mfa_required" };
   return { ok: true as const, authUser, activeOrg };
 }
 

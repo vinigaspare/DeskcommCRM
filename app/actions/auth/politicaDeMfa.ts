@@ -19,7 +19,7 @@ import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/audit";
 import { loadAuthUser, resolveActiveOrg, sessionAal, isMfaEnrolled, mfaEmDivida } from "@/lib/auth/server";
 import { esquecerDispositivosConfiaveis } from "@/lib/auth/dispositivo-confiavel";
-import { invalidarUsuario } from "@/lib/auth/cache-curto";
+import { invalidarOrg, invalidarUsuario } from "@/lib/auth/cache-curto";
 import {
   empresaExigeMfa,
   exigeCadastroDeMfa,
@@ -129,6 +129,9 @@ export async function definirExigenciaDeMfa(
 
   const { error } = await admin.from("organizations").update({ settings: novo }).eq("id", org.orgId);
   if (error) return { ok: false, erro: "Não consegui salvar essa mudança agora." };
+  // A recusa das rotas (`cadastroDeMfaEmDivida`) guarda a resposta da política
+  // no cache curto: sem derrubar, a regra nova esperaria o TTL para valer na API.
+  invalidarOrg(org.orgId);
 
   // A troca fica auditada com o valor ANTERIOR e o NOVO — o critério de aceite
   // da issue. O código de ação continua sendo o de sempre (exigida/dispensada),

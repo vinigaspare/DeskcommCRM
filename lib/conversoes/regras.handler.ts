@@ -35,6 +35,7 @@ import {
   GATILHOS,
   ehChaveDeRegraDeEvento,
   gatilhoDoEvento,
+  normalizar,
   regraDaChave,
   regrasDoGatilho,
   regrasQueDisparam,
@@ -51,7 +52,28 @@ const ignorar = (detail: string): HandlerResult => ({ consumer_key: KEY, status:
 interface Alvo {
   leadId: string;
   fato: FatoDoGatilho;
+  /**
+   * Quando o fato aconteceu, lido no banco (o negócio nasceu, o agendamento foi
+   * marcado, a entrada na etapa ficou na timeline). Fato anterior à regra não
+   * envia, mesmo que o evento seja novo.
+   */
+  fatoEm?: string;
+  /** A situação do agendamento lida junto com o contato (gatilhos da agenda). */
+  compromisso?: { status: string | null; criadoEm: string | null };
 }
+
+/**
+ * O evento diz o que aconteceu; o banco diz se aconteceu. Antes de mandar para a
+ * plataforma, o fato do gatilho é relido: a etapa, a etiqueta, o agendamento e o
+ * negócio novo. Fato que não confere não sai (`fato_nao_confere`): o evento
+ * pode ter sido emitido por quem não fez a mudança, ou o estado já mudou de novo
+ * antes deste consumidor rodar, e nos dois casos não há o que reportar.
+ */
+const FATO_NAO_CONFERE = "fato_nao_confere" as const;
+type AlvoOuRecusa = Alvo | null | typeof FATO_NAO_CONFERE;
+
+/** Folga entre a entrada na etapa gravada na timeline e o evento que a anuncia. */
+const JANELA_DA_ETAPA_MS = 10 * 60 * 1000;
 
 const uuid = z.uuid();
 const texto = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null);
@@ -152,7 +174,69 @@ async function ehPrimeiraResposta(
   return (count ?? 0) === 0;
 }
 
-/** O negócio e o fato de cada gatilho. `null` = o evento não tem negócio a reportar. */
+/**
+ * O negócio entrou na etapa: a entrada está na timeline perto do evento, ou ele
+ * está na etapa agora. A timeline vem primeiro porque ela diz QUANDO entrou.
+ */
+async function entradaNaEtapa(
+  admin: SupabaseClient,
+  org: string,
+  leadId: string,
+  etapaId: string,
+  eventoEm: string | undefined,
+): Promise<{ confere: boolean; em?: string }> {
+  const { data: lead, error } = await admin
+    .from("crm_leads")
+    .select("stage_id")
+    .eq("organization_id", org)
+    .eq("id", leadId)
+    .maybeSingle();
+  if (error) throw new Error("Não foi possível ler o negócio.");
+  if (!lead) return { confere: false };
+
+  const { data: atividades, error: erroAtividades } = await admin
+    .from("crm_lead_activities")
+    .select("payload, created_at")
+    .eq("organization_id", org)
+    .eq("lead_id", leadId)
+    .eq("type", "stage_changed")
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (erroAtividades) throw new Error("Não foi possível ler a timeline do negócio.");
+  const evento = eventoEm ? Date.parse(eventoEm) : Number.NaN;
+  const entrada = ((atividades ?? []) as Array<{ payload: Record<string, unknown> | null; created_at: string }>).find(
+    (a) =>
+      a.payload?.to_stage_id === etapaId &&
+      Number.isFinite(evento) &&
+      Math.abs(Date.parse(a.created_at) - evento) <= JANELA_DA_ETAPA_MS,
+  );
+  if (entrada) return { confere: true, em: entrada.created_at };
+  return { confere: (lead as { stage_id: string | null }).stage_id === etapaId };
+}
+
+/** As etiquetas do evento que o negócio ou o contato TEM agora. */
+async function etiquetasPresentes(
+  admin: SupabaseClient,
+  org: string,
+  tabela: "crm_leads" | "contacts",
+  id: string,
+  etiquetas: readonly string[],
+): Promise<string[]> {
+  const { data, error } = await admin
+    .from(tabela)
+    .select("tags")
+    .eq("organization_id", org)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error("Não foi possível ler as etiquetas.");
+  const tags = (data as { tags: unknown } | null)?.tags;
+  const atuais = new Set(
+    (Array.isArray(tags) ? tags : []).filter((t): t is string => typeof t === "string").map(normalizar),
+  );
+  return etiquetas.filter((e) => atuais.has(normalizar(e)));
+}
+
+/** O negócio e o fato de cada gatilho, como o evento os conta. `null` = o evento não tem negócio a reportar. */
 async function alvoDoEvento(
   admin: SupabaseClient,
   row: EventRow,
@@ -191,15 +275,25 @@ async function alvoDoEvento(
       if (!id) return null;
       const { data, error } = await admin
         .from("calendar_appointments")
-        .select("contact_id")
+        .select("contact_id, status, created_at")
         .eq("organization_id", org)
         .eq("id", id)
         .maybeSingle();
       if (error) throw new Error("Não foi possível ler o agendamento.");
-      const contactId = (data as { contact_id: string | null } | null)?.contact_id;
-      if (!contactId) return null;
-      const leadId = await negocioDoContato(admin, org, contactId);
-      return leadId ? { leadId, fato: {} } : null;
+      const compromisso = data as {
+        contact_id: string | null;
+        status?: string | null;
+        created_at?: string | null;
+      } | null;
+      if (!compromisso?.contact_id) return null;
+      const leadId = await negocioDoContato(admin, org, compromisso.contact_id);
+      return leadId
+        ? {
+            leadId,
+            fato: {},
+            compromisso: { status: compromisso.status ?? null, criadoEm: compromisso.created_at ?? null },
+          }
+        : null;
     }
     case "primeira_resposta": {
       const conversa = texto(row.payload.conversation_id);
@@ -210,6 +304,64 @@ async function alvoDoEvento(
       if (!(await ehPrimeiraResposta(admin, org, conversa, mensagem, negocio.criadoEm))) return null;
       return { leadId: negocio.leadId, fato: {} };
     }
+  }
+}
+
+/**
+ * Relê no banco o fato que o evento conta, só depois de haver regra que ele
+ * dispararia. A primeira resposta já é relida em `alvoDoEvento`; ganho, perdido
+ * e o pedido da automação só nascem do servidor ou do gatilho do negócio.
+ */
+async function conferirFato(
+  admin: SupabaseClient,
+  row: EventRow,
+  gatilho: Gatilho,
+  alvo: Alvo,
+): Promise<AlvoOuRecusa> {
+  const org = row.organization_id;
+  switch (gatilho) {
+    case "novo_negocio": {
+      const { data, error } = await admin
+        .from("crm_leads")
+        .select("created_at")
+        .eq("organization_id", org)
+        .eq("id", alvo.leadId)
+        .maybeSingle();
+      if (error) throw new Error("Não foi possível ler o negócio.");
+      if (!data) return FATO_NAO_CONFERE;
+      const criadoEm = (data as { created_at?: string | null }).created_at ?? undefined;
+      return criadoEm ? { ...alvo, fatoEm: criadoEm } : alvo;
+    }
+    case "etapa": {
+      const etapaId = alvo.fato.etapaId;
+      if (!etapaId) return FATO_NAO_CONFERE;
+      const entrada = await entradaNaEtapa(admin, org, alvo.leadId, etapaId, row.created_at);
+      if (!entrada.confere) return FATO_NAO_CONFERE;
+      return entrada.em ? { ...alvo, fatoEm: entrada.em } : alvo;
+    }
+    case "etiqueta": {
+      if (!row.entity_id) return FATO_NAO_CONFERE;
+      const presentes = await etiquetasPresentes(
+        admin,
+        org,
+        row.event_type === "lead.tag_added" ? "crm_leads" : "contacts",
+        row.entity_id,
+        alvo.fato.etiquetas ?? [],
+      );
+      if (presentes.length === 0) return FATO_NAO_CONFERE;
+      return { ...alvo, fato: { ...alvo.fato, etiquetas: presentes } };
+    }
+    case "agendamento_marcado":
+    case "compareceu": {
+      // Marcado: existe e não foi cancelado. Compareceu: está como concluído.
+      const status = alvo.compromisso?.status ?? null;
+      const confere = gatilho === "compareceu" ? status === "completed" : status !== "cancelled";
+      if (!confere) return FATO_NAO_CONFERE;
+      const criadoEm = gatilho === "agendamento_marcado" ? alvo.compromisso?.criadoEm : null;
+      return criadoEm ? { ...alvo, fatoEm: criadoEm } : alvo;
+    }
+    default:
+      return alvo;
   }
 }
 
@@ -255,6 +407,8 @@ async function enviarRegra(
     });
   }
   if (!row.created_at || Date.parse(row.created_at) < Date.parse(regra.configuradaEm))
+    return ignorar("anterior_a_configuracao");
+  if (alvo.fatoEm && Date.parse(alvo.fatoEm) < Date.parse(regra.configuradaEm))
     return ignorar("anterior_a_configuracao");
 
   if (regra.gatilho === "etapa") {
@@ -310,10 +464,14 @@ async function handle(row: EventRow): Promise<HandlerResult> {
     const regras = await regrasDoGatilho(admin, row.organization_id, gatilho);
     if (regras.length === 0) return ignorar("sem_regra");
 
-    const alvo = await alvoDoEvento(admin, row, gatilho);
-    if (!alvo) return ignorar("sem_negocio");
-    const disparam = regrasQueDisparam(regras, gatilho, alvo.fato);
-    if (disparam.length === 0) return ignorar("sem_regra");
+    const contado = await alvoDoEvento(admin, row, gatilho);
+    if (!contado) return ignorar("sem_negocio");
+    const candidatas = regrasQueDisparam(regras, gatilho, contado.fato);
+    if (candidatas.length === 0) return ignorar("sem_regra");
+    const alvo = await conferirFato(admin, row, gatilho, contado);
+    if (alvo === FATO_NAO_CONFERE || !alvo) return ignorar(FATO_NAO_CONFERE);
+    const disparam = regrasQueDisparam(candidatas, gatilho, alvo.fato);
+    if (disparam.length === 0) return ignorar(FATO_NAO_CONFERE);
 
     const resultados: HandlerResult[] = [];
     for (const regra of disparam) resultados.push(await enviarRegra(admin, row, alvo, regra));

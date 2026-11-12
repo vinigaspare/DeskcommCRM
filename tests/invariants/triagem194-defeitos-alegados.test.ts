@@ -3,6 +3,8 @@ import pg from "pg";
 
 import type { HandlerCtx } from "@/lib/api/handlers/types";
 
+import { createAdminClient } from "@/lib/supabase/admin";
+
 import { pgComoSupabase } from "../pg-como-supabase";
 
 /**
@@ -77,6 +79,11 @@ vi.mock("@/lib/auth/require-role", () => ({
   requireRole: async () => ({ ok: true }),
 }));
 
+// A anonimização pela ficha passa pela etapa de arquivos do pedido formal
+// (foto, mídia de nota, anexos dos negócios), que usa o cliente de serviço.
+// O mesmo transporte, como superusuário: é o papel que ignora a RLS.
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
+
 function ctx(): HandlerCtx {
   return {
     organization_id: ORG,
@@ -104,6 +111,7 @@ async function criarContato(campos: Record<string, unknown> = {}): Promise<strin
 }
 
 beforeAll(async () => {
+  vi.mocked(createAdminClient).mockReturnValue(db as never);
   await pool.query(
     `insert into organizations (id, slug, legal_name, display_name)
      values ($1, 'org-triagem-194', 'Triagem LTDA', 'Triagem') on conflict (id) do nothing`,

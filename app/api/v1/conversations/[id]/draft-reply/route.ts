@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { requireRole } from "@/lib/auth/require-role";
+import { leituraDaConversaPelaOperacao } from "@/lib/contacts/contato-pessoal";
 import { createClient } from "@/lib/supabase/server";
 import { getRequestPool } from "@/lib/agent-engine/db/request-pool";
 import { requestTurnDeps } from "@/lib/agent-engine/agent/request-deps";
@@ -27,6 +28,13 @@ async function context(ctx: Ctx, requestId: string) {
     .eq("id", id)
     .maybeSingle();
   if (!conversation)
+    return { response: fail("not_found", t("Conversa não encontrada."), 404, { requestId }) } as const;
+  // Contato pessoal sai da operação em todos os papéis (spec 21): nem a lista de
+  // sugestões nem a sugestão nova leem a conversa dele.
+  const leitura = await leituraDaConversaPelaOperacao(db, { organizationId: auth.org.orgId, conversationId: id });
+  if (leitura === "erro")
+    return { response: fail("internal_error", t("Erro ao ler a conversa."), 500, { requestId }) } as const;
+  if (leitura === "pessoal")
     return { response: fail("not_found", t("Conversa não encontrada."), 404, { requestId }) } as const;
   return { auth, conversation, t } as const;
 }
