@@ -20,7 +20,7 @@ export const ROTULO_DO_RESULTADO_DA_PESSOA: Record<ResultadoDaPessoa, string> = 
   conversou: "Conversou",
   agendou: "Marcou horário",
   pediu_retorno: "Pediu retorno",
-  sem_interesse: "Sem interesse",
+  sem_interesse: "Não tem interesse",
   numero_errado: "Número errado",
   nao_atendeu: "Não atendeu",
   caixa_postal: "Caixa postal",

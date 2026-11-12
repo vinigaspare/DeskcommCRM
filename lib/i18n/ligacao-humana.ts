@@ -29,7 +29,6 @@ export const TEXTOS_LIGACAO_HUMANA = {
   "Não deu para salvar agora.": { es: "No se pudo guardar ahora." },
   "Marcou horário": { es: "Agendó un horario" },
   "Pediu retorno": { es: "Pidió que lo llamen de nuevo" },
-  "Sem interesse": { es: "Sin interés" },
   "Caixa postal": { es: "Buzón de voz" },
   // Perfil: o telefone da pessoa.
   "Telefone para ligar pelo CRM": { es: "Teléfono para llamar desde el CRM" },
