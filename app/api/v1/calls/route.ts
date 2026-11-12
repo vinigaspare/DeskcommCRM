@@ -39,11 +39,15 @@ import { MENSAGEM_DE_NAO_LIGAR, recusouLigacao } from "@/lib/voice/ligacao-ia/po
 import { troncoDaOrganizacao } from "@/lib/voip/discagem";
 import { lerMetadadoDaLigacaoIa } from "@/lib/voice/ligacao-ia/missao";
 import { END_REASON_IA_RECUSADA } from "@/lib/voice/ligacao-ia/discar";
+import { lerApi4comDaLigacao } from "@/lib/voice/api4com/aviso";
+import { enderecoDaGravacao } from "@/lib/voice/api4com/cliente";
+import { lerLigacaoHumana } from "@/lib/voice/api4com/vocabulario";
+import { lerGravacaoNoCrm, lerTranscricao } from "@/lib/voice/transcricao/transcrever";
 
 export const dynamic = "force-dynamic";
 
 const LIST_COLS =
-  "id, direction, status, end_reason, peer_phone, handled_by, started_at, answered_at, ended_at, duration_ms, transcript, metadata, contact:contacts(id, name, display_name)";
+  "id, provider, direction, status, end_reason, peer_phone, handled_by, started_at, answered_at, ended_at, duration_ms, transcript, metadata, contact:contacts(id, name, display_name)";
 
 /**
  * Traduz o vocabulário compartilhado (status do binário WaCalls upstream +
@@ -84,9 +88,10 @@ export function mapStatusParaApi(status: string, endReason: string | null): stri
 }
 
 /**
- * GET /api/v1/calls — lista chamadas SIP da org ativa, mais recente primeiro.
- * `provider=eq.sip` sempre: chamada de WhatsApp (WaCalls) tem tela própria
- * (app/api/v1/voice/calls/*), não entra aqui.
+ * GET /api/v1/calls — lista as ligações da org ativa, mais recente primeiro: as
+ * de telefone (SIP: IA e "Eu ligo") e, desde a transcrição das ligações, as do
+ * WhatsApp (WaCalls), para o histórico, o áudio e o texto ficarem num lugar só.
+ * O painel ao vivo da ligação pelo WhatsApp segue em `app/api/v1/voice/calls/*`.
  */
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
@@ -106,7 +111,8 @@ export async function GET(req: NextRequest): Promise<Response> {
     .from("voice_calls")
     .select(LIST_COLS)
     .eq("organization_id", activeOrg.orgId)
-    .eq("provider", "sip")
+    // A ligação pelo WhatsApp entra também: o histórico é de todas as ligações.
+    .in("provider", ["sip", "wacalls"])
     .order("started_at", { ascending: false })
     .limit(q.limit);
 
@@ -152,6 +158,20 @@ export async function GET(req: NextRequest): Promise<Response> {
           | null;
         return m ? { motivo: m.motivo, resultado: m.resultado, resumo: m.resumo, motivo_da_recusa: m.motivo_da_recusa, avaliacao } : null;
       })(),
+      // A ligação que uma pessoa fez pelo CRM (Fase 2 da paridade com a 3C): o
+      // que ela marcou e se há gravação. O endereço da gravação não sai daqui;
+      // o áudio vem por `/api/v1/calls/[id]/gravacao`.
+      ligacao_humana: (() => {
+        const m = lerLigacaoHumana(row.metadata);
+        return m
+          ? { resultado: m.resultado ?? null, anotacao: m.anotacao ?? null, recusa: m.recusa ?? null, sem_retorno: m.sem_retorno === true }
+          : null;
+      })(),
+      tem_gravacao:
+        row.answered_at != null &&
+        (lerGravacaoNoCrm(row.metadata) !== null || enderecoDaGravacao(lerApi4comDaLigacao(row.metadata)?.gravacao) !== null),
+      canal: (row as { provider?: string }).provider === "wacalls" ? "whatsapp" : "telefone",
+      transcricao: lerTranscricao(row.metadata)?.situacao ?? null,
     };
   });
 

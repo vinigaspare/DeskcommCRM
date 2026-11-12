@@ -12,12 +12,17 @@
  * `eventType:id` aplicado fica em `metadata.api4com.avisos` e o repetido é
  * ignorado.
  *
+ * Na ligação que uma pessoa fez pelo CRM (`handled_by = 'human'`), o aviso
+ * também fecha a linha: `refletirAvisoNaLigacaoHumana`.
+ *
  * O `channel-answer` é o sinal que o agente de voz espera para abrir a voz da
  * OpenAI (`metadata.api4com.atendida_em`): o 200 do `POST /calls` volta quando
  * o RAMAL atende, com o destino ainda tocando.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+
+import { refletirAvisoNaLigacaoHumana } from "./ligacao-humana";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = SupabaseClient<any>;
@@ -92,9 +97,14 @@ export async function aplicarAvisoDaApi4com(
   let desfecho: DesfechoDoAviso = "repetido";
   for (let tentativa = 0; tentativa < 3; tentativa += 1) {
     const rodada = await aplicarUmaVez(admin, aviso, meta.empresa, meta.ligacao, ctx.agora);
-    if (rodada !== "aplicado") return tentativa === 0 ? rodada : desfecho;
+    if (rodada !== "aplicado") {
+      if (tentativa === 0) return rodada;
+      break;
+    }
     desfecho = "aplicado";
   }
+  // A ligação feita por pessoa fecha aqui; a da IA, pelo agente de voz.
+  await refletirAvisoNaLigacaoHumana(admin, aviso, { empresa: meta.empresa, ligacao: meta.ligacao }, ctx.agora);
   return desfecho;
 }
 

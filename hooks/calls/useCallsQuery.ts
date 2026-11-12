@@ -7,7 +7,8 @@ export type CallDirection = "outbound" | "inbound";
 export type CallStatus = "queued" | "ringing" | "in_progress" | "completed" | "no_answer" | "busy" | "failed" | "canceled";
 
 export interface CallTranscriptTurn {
-  speaker: "agent" | "customer";
+  /** `agent`/`customer` na ligação da IA; `equipe`/`cliente` na ligação de gente transcrita. */
+  speaker: "agent" | "customer" | "equipe" | "cliente";
   text: string;
   ts: string;
 }
@@ -41,6 +42,18 @@ export interface CallRow {
     /** A nota da conversa dada pela IA (6.6, parte 3). */
     avaliacao?: { nota: number | null; ponto_forte: string | null; ponto_fraco: string | null } | null;
   } | null;
+  /** A ligação que uma pessoa fez pelo CRM, com o que ela marcou depois. Null nas outras. */
+  ligacao_humana?: {
+    resultado: string | null;
+    anotacao: string | null;
+    recusa: string | null;
+    sem_retorno: boolean;
+  } | null;
+  /** O áudio vem de `/api/v1/calls/<id>/gravacao`. */
+  tem_gravacao?: boolean;
+  canal?: "telefone" | "whatsapp";
+  /** A transcrição da ligação de gente (`lib/voice/transcricao/transcrever.ts`). */
+  transcricao?: "pronta" | "falhou" | "sem_audio" | "sem_transcritor" | "barrada" | null;
 }
 
 export interface CallsFilters {

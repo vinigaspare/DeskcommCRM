@@ -67,6 +67,13 @@ const CLASSES: readonly ClasseDeSegredo[] = [
     colunas: { ct: "elevenlabs_key_encrypted", iv: "elevenlabs_key_iv", tag: "elevenlabs_key_tag" },
   },
   {
+    proposito: "voice_user_lines.token",
+    tabela: "voice_user_lines",
+    chave: "id",
+    organizacao: "organization_id",
+    colunas: { ct: "token_encrypted", iv: "token_iv", tag: "token_tag" },
+  },
+  {
     proposito: "organizations.mcp_externo_chave",
     tabela: "organizations",
     chave: "id",

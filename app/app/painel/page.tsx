@@ -35,6 +35,7 @@ import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { ArrowRight } from "@/lib/ui/icons";
 import { carregarLigacoesDaIa } from "@/lib/voice/ligacao-ia/painel-carregar";
 import type { ResumoDasLigacoesDaIa } from "@/lib/voice/ligacao-ia/painel";
+import { carregarLigacoesDaEquipe, resumirLigacoesDaEquipe, type ResumoDasLigacoesDaEquipe } from "@/lib/voice/ligacoes-da-equipe-painel";
 
 import { PlanilhaDasLigacoesDaIa } from "./_planilha-ligacoes-ia";
 
@@ -100,6 +101,19 @@ export default async function PainelDoGestorPage({
       fuso,
       foraDeCampanha: t("Fora de campanha"),
     }).catch(() => null);
+  }
+
+  // As ligações da equipe por pessoa (o "por SDR" da Fase 4): o "Eu ligo" e o
+  // "Ligar pelo WhatsApp". Mesmo molde da seção da IA: falhar faz a seção sumir.
+  let ligacoesDaEquipe: ResumoDasLigacoesDaEquipe | null = null;
+  if (isServiceRoleConfigured()) {
+    const janela = janelaDoPeriodo(periodo, agora, fuso);
+    ligacoesDaEquipe = await carregarLigacoesDaEquipe(createAdminClient(), { orgId: org.orgId, de: janela.de, ate: janela.ate })
+      .then(async (ligacoes) => {
+        const donos = [...new Set(ligacoes.map((l) => l.dono).filter((d): d is string => d !== null))];
+        return resumirLigacoesDaEquipe(ligacoes, await nomesDaEquipe(donos), t("Pessoa que saiu da equipe"));
+      })
+      .catch(() => null);
   }
 
   const dinheiro = (centavos: number, m = moeda) =>
@@ -339,6 +353,10 @@ export default async function PainelDoGestorPage({
         </Secao>
       </div>
 
+      {ligacoesDaEquipe && ligacoesDaEquipe.total > 0 ? (
+        <LigacoesDaEquipe resumo={ligacoesDaEquipe} titulo={`${t("Ligações da equipe")} · ${rotuloDoPeriodo[periodo]}`} t={t} pct={pct} />
+      ) : null}
+
       {ligacoesDaIa && ligacoesDaIa.total > 0 ? (
         <LigacoesDaIa resumo={ligacoesDaIa} titulo={`${t("Ligações da IA")} · ${rotuloDoPeriodo[periodo]}`} periodo={periodo} t={t} pct={pct} />
       ) : null}
@@ -499,6 +517,56 @@ function total(c: ContagemDaAgenda): number {
  * campanha e a taxa de atendimento por faixa de horário, para escolher a melhor
  * hora de ligar.
  */
+function LigacoesDaEquipe({
+  resumo,
+  titulo,
+  t,
+  pct,
+}: {
+  resumo: ResumoDasLigacoesDaEquipe;
+  titulo: string;
+  t: (texto: string) => string;
+  pct: (x: number) => string;
+}) {
+  // Abaixo de um minuto, em segundos: "0 min" escondia a ligação curta que aconteceu.
+  const min = (s: number) => (s < 60 ? `${s} s` : `${Math.round(s / 60)} min`);
+  return (
+    <Secao titulo={titulo} rodape={{ href: "/app/calls", rotulo: t("Abrir Chamadas") }}>
+      <table className="w-full text-sm max-md:block" data-ligacoes-da-equipe="">
+        <thead className="text-left text-xs text-text-muted max-md:hidden">
+          <tr>
+            <th className="py-2 pr-2 font-medium">{t("Pessoa")}</th>
+            <th className="px-2 py-2 text-right font-medium">{t("Ligações")}</th>
+            <th className="px-2 py-2 text-right font-medium">{t("Atendidas")}</th>
+            <th className="px-2 py-2 text-right font-medium">{t("Tempo falado")}</th>
+            <th className="px-2 py-2 text-right font-medium">{t("Marcaram horário")}</th>
+            <th className="py-2 pl-2 text-right font-medium">{t("Pelo WhatsApp")}</th>
+          </tr>
+        </thead>
+        <tbody className="max-md:block">
+          {resumo.porPessoa.map((p) => (
+            <tr
+              key={p.id ?? "sem-dono"}
+              className="border-t border-border max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-1 max-md:py-3"
+              data-pessoa={p.id ?? "sem-dono"}
+            >
+              <td className="py-2 pr-2 font-medium max-md:col-span-2 max-md:p-0">{p.nome}</td>
+              <Num rotulo={t("Ligações")}>{p.ligacoes}</Num>
+              <Num rotulo={t("Atendidas")}>
+                {p.atendidas}
+                {p.ligacoes > 0 ? <span className="ml-1 text-xs text-text-muted">({pct(p.atendidas / p.ligacoes)})</span> : null}
+              </Num>
+              <Num rotulo={t("Tempo falado")}>{min(p.tempoFaladoS)}</Num>
+              <Num rotulo={t("Marcaram horário")}>{p.marcaramHorario}</Num>
+              <Num rotulo={t("Pelo WhatsApp")}>{p.peloWhatsapp}</Num>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Secao>
+  );
+}
+
 function LigacoesDaIa({
   resumo,
   titulo,

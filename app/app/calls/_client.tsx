@@ -40,6 +40,12 @@ import {
   type MotivoDeNaoLigar,
   type ResultadoDaLigacao,
 } from "@/lib/voice/ligacao-ia/missao";
+import { GravarETranscrever } from "./_gravar-e-transcrever";
+import {
+  MENSAGEM_DA_RECUSA,
+  ROTULO_DO_RESULTADO_DA_PESSOA,
+  type ResultadoDaPessoa,
+} from "@/lib/voice/api4com/vocabulario";
 
 function fmtDate(iso: string | null, idioma: string): string {
   if (!iso) return "—";
@@ -113,7 +119,7 @@ function DialerDialog() {
           <DialogHeader>
             <DialogTitle>{t("Nova ligação")}</DialogTitle>
             <DialogDescription>
-              {t("A IA liga pra esse número e conduz a chamada — falar você mesmo ainda não está disponível.")}
+              {t("A IA liga para esse número e conduz a chamada. Para falar você mesmo, use o botão Eu ligo na ficha do negócio.")}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2 py-4">
@@ -179,6 +185,48 @@ function LigacaoDaIa({ ligacao }: { ligacao: NonNullable<CallRow["ligacao_ia"]> 
   );
 }
 
+/** Por que a ligação gravada ainda não tem texto. */
+const FRASE_DA_TRANSCRICAO: Record<string, string> = {
+  falhou: "A transcrição desta ligação ainda não saiu. O CRM tenta de novo sozinho.",
+  sem_audio: "Esta ligação não tem áudio para transcrever.",
+  sem_transcritor: "Não há quem transcreva: cadastre a chave de IA da empresa em Provedores de IA.",
+  barrada: "O limite de gasto com IA deste mês foi atingido, e a transcrição parou.",
+};
+
+/** Fase 2 da paridade com a 3C: a ligação que uma pessoa fez pelo CRM. */
+function LigacaoDaPessoa({ ligacao }: { ligacao: CallRow }) {
+  const t = useT();
+  const h = ligacao.ligacao_humana;
+  const resultado = h?.resultado as ResultadoDaPessoa | null | undefined;
+  const recusa = h?.recusa as keyof typeof MENSAGEM_DA_RECUSA | null | undefined;
+  return (
+    <div className="space-y-2 rounded-lg border border-border bg-muted/40 p-3 text-sm" data-testid="ligacao-da-pessoa">
+      {recusa && MENSAGEM_DA_RECUSA[recusa] && <p className="text-muted-foreground">{t(MENSAGEM_DA_RECUSA[recusa])}</p>}
+      {h?.sem_retorno && <p className="text-muted-foreground">{t("A API4COM não devolveu o resultado desta ligação.")}</p>}
+      {resultado && ROTULO_DO_RESULTADO_DA_PESSOA[resultado] ? (
+        <p>
+          <span className="text-muted-foreground">{t("Resultado")}:</span> {t(ROTULO_DO_RESULTADO_DA_PESSOA[resultado])}
+        </p>
+      ) : (
+        h && !recusa && !h.sem_retorno && ligacao.status !== "ringing" && ligacao.status !== "in_progress" && (
+          <p className="text-muted-foreground">{t("Quem ligou ainda não marcou como foi.")}</p>
+        )
+      )}
+      {h?.anotacao && <p className="whitespace-pre-wrap break-words">{h.anotacao}</p>}
+      {ligacao.transcricao && ligacao.transcricao !== "pronta" && FRASE_DA_TRANSCRICAO[ligacao.transcricao] && (
+        <p className="text-muted-foreground">{t(FRASE_DA_TRANSCRICAO[ligacao.transcricao] ?? "")}</p>
+      )}
+      {ligacao.tem_gravacao && (
+        <div className="grid gap-1">
+          <span className="text-muted-foreground">{t("Gravação")}</span>
+          {/* O áudio passa pelo servidor: o endereço da API4COM abre sem senha. */}
+          <audio controls preload="none" className="w-full" src={`/api/v1/calls/${ligacao.id}/gravacao`} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CallsClient() {
   const t = useT();
   // A data segue o idioma de quem lê — `tests/unit/i18n-a-data-segue-o-idioma`
@@ -198,7 +246,7 @@ export function CallsClient() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t("Chamadas")}</h1>
           <p className="text-sm text-muted-foreground">
-            {t("Histórico de ligações (voz por IA) com transcrição.")}
+            {t("Histórico das ligações da IA e das ligações feitas pela equipe no CRM.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -208,6 +256,8 @@ export function CallsClient() {
           <DialerDialog />
         </div>
       </header>
+
+      <GravarETranscrever />
 
       <Card className="overflow-hidden">
         {isLoading ? (
@@ -279,14 +329,15 @@ export function CallsClient() {
                 </DialogDescription>
               </DialogHeader>
               {aberta.ligacao_ia && <LigacaoDaIa ligacao={aberta.ligacao_ia} />}
-              <ScrollArea className="max-h-[60vh] pr-4">
+              {((aberta.handled_by === "human" && aberta.ligacao_humana) || aberta.canal === "whatsapp") && <LigacaoDaPessoa ligacao={aberta} />}
+              {(aberta.handled_by === "ai" || (aberta.transcript?.length ?? 0) > 0) && <ScrollArea className="max-h-[60vh] pr-4">
                 {aberta.transcript && aberta.transcript.length > 0 ? (
                   <div className="flex flex-col gap-3 py-2">
                     {aberta.transcript.map((turn, i) => (
                       <div
                         key={i}
                         className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${
-                          turn.speaker === "agent"
+                          turn.speaker === "agent" || turn.speaker === "equipe"
                             ? "self-start bg-muted"
                             : "self-end bg-primary text-primary-foreground"
                         }`}
@@ -294,7 +345,9 @@ export function CallsClient() {
                         <div className="mb-1 text-xs opacity-70">
                           {turn.speaker === "agent"
                             ? t("IA")
-                            : counterpartLabel(aberta)}
+                            : turn.speaker === "equipe"
+                              ? t("Equipe")
+                              : counterpartLabel(aberta)}
                         </div>
                         {turn.text || <span className="italic opacity-60">{t("(sem áudio detectado)")}</span>}
                       </div>
@@ -305,7 +358,7 @@ export function CallsClient() {
                     {t("Sem transcrição pra esta chamada.")}
                   </p>
                 )}
-              </ScrollArea>
+              </ScrollArea>}
             </>
           )}
         </DialogContent>

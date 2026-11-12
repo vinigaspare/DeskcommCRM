@@ -907,6 +907,20 @@ export const AUDIT_ACTIONS = [
   // rodada do cron que deu nota a alguma conversa. Rodada vazia não audita.
   "conversation_review.toggled",
   "cron.nota_da_conversa",
+  // Nautilus, Fase 2 da paridade com a 3C: a pessoa conectou ou tirou a própria
+  // linha da API4COM, ligou pelo CRM e marcou o resultado; e a rodada do cron que
+  // fechou alguma ligação feita pelo CRM. Rodada vazia não audita.
+  "voice_line.connected",
+  "voice_line.disconnected",
+  "voice.human_call_started",
+  "voice.human_call_result_saved",
+  "cron.ligacao_humana",
+  // A empresa ligou ou desligou a gravação e transcrição das ligações da equipe;
+  // a transcrição de uma ligação foi gravada; e a rodada que transcreveu alguma.
+  "call_transcription.toggled",
+  "call_transcription.saved",
+  "call_recording.uploaded",
+  "cron.transcricao_de_ligacoes",
 
   // Chamada de voz WhatsApp (spec 18, migration 0234). Ligá-la vincula um
   // SEGUNDO aparelho ao número que já atende, por um caminho que não é o
