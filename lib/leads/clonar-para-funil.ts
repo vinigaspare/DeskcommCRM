@@ -187,8 +187,9 @@ export function escolheEtapaDeDestino(
  * `source_metadata.clonado_de`. Não herda:
  *
  * - `external_id` — é a chave do pedido na origem; repetir o valor colide com
- *   `uniq_crm_leads_org_source_external` (org + source + external_id) e o clone
- *   nem nasceria;
+ *   o índice único do `external_id` (`uniq_crm_leads_org_source_external`, org +
+ *   source + external_id; no webhook de entrada, por fonte, migration 9967) e o
+ *   clone nem nasceria;
  * - `status`/`lost_reason`/`closed_at` — o clone NASCE aberto (o banco fecha pelo
  *   trigger da etapa, que aqui é sempre uma etapa aberta);
  * - `position_in_stage` — quem posiciona é o handler de criação (MAX + 1000), que

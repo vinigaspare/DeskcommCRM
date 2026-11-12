@@ -219,7 +219,33 @@ insert into public.ai_models
   (provider, model_id, display_name, input_price_per_million_cents, output_price_per_million_cents)
 values ('openrouter', 'openai/gpt-4o-mini', 'GPT-4o mini (OpenRouter)', 14, 60)
 on conflict (provider, model_id) do nothing;
+
+-- Migration 9967: o mesmo external_id do webhook de entrada em duas fontes da
+-- mesma empresa, que agora é permitido. O índice que o corpo do dump recria
+-- tem de deixar o webhook de fora; se voltar à forma antiga, a re-aplicação
+-- abaixo falha aqui com 23505.
+insert into public.webhook_sources (id, organization_id, name, path_token, default_pipeline_id, default_stage_id)
+select v.id::uuid, '22222222-0000-4000-8000-00000000000a', v.nome, v.token, p.id, s.id
+  from (values ('44444444-0000-4000-8000-000000000001', 'Loja', 'update-dados-fonte-1'),
+               ('44444444-0000-4000-8000-000000000002', 'Agenda', 'update-dados-fonte-2')) v(id, nome, token)
+ cross join lateral (select id from public.crm_pipelines
+                      where organization_id = '22222222-0000-4000-8000-00000000000a'
+                      order by created_at limit 1) p
+ cross join lateral (select id from public.crm_stages where pipeline_id = p.id order by position limit 1) s
+on conflict do nothing;
+
+insert into public.crm_leads (organization_id, pipeline_id, stage_id, title, source, external_id, webhook_source_id)
+select w.organization_id, w.default_pipeline_id, w.default_stage_id, 'Pedido de ' || w.name, 'webhook', 'pedido-9967', w.id
+  from public.webhook_sources w
+ where w.id in ('44444444-0000-4000-8000-000000000001', '44444444-0000-4000-8000-000000000002');
 SQL
+caso_9967=$(docker exec "$CONTAINER" psql -U postgres -d postgres -tAc "
+  select count(*) from public.crm_leads where external_id = 'pedido-9967' and source = 'webhook';")
+[ "$caso_9967" = "2" ] || {
+  echo "FATAL: o caso da 9967 não foi plantado (cards com o mesmo id em duas fontes = $caso_9967, esperado 2)." >&2
+  echo "       Sem ele, o update não exercita o índice do external_id por fonte." >&2
+  exit 1
+}
 linhas=$(docker exec "$CONTAINER" psql -U postgres -d postgres -tAc "
   select (select count(*) from public.organizations)
        + (select count(*) from public.contacts)
