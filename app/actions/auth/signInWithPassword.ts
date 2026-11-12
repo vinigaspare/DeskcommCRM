@@ -9,18 +9,20 @@ import { ipDoCliente } from "@/lib/http/ip-do-cliente";
 import { createClient } from "@/lib/supabase/server";
 import { loginSchema, type LoginInput } from "@/lib/auth/schemas";
 import { audit, hashEmail } from "@/lib/audit";
+import { classificarErroDeLogin } from "@/lib/auth/erro-de-login";
 import { reconhecerDispositivoConfiavel } from "@/lib/auth/dispositivo-confiavel";
 import { invalidarUsuario } from "@/lib/auth/cache-curto";
 import {
   authRateLimited,
   contaBloqueadaPorFalhas,
+  primeiraVezNaJanela,
   registrarFalhaDeLogin,
   AUTH_LIMITS,
 } from "@/lib/auth/rate-limit";
 
 export type SignInResult = {
   ok: false;
-  error: "invalid_credentials" | "rate_limited" | "validation_error" | "mfa_required";
+  error: "invalid_credentials" | "rate_limited" | "validation_error" | "mfa_required" | "provider_unavailable";
   details?: Record<string, unknown>;
   challengeId?: string;
 };
@@ -58,13 +60,19 @@ export async function signInWithPassword(input: LoginInput, next?: string): Prom
     (await authRateLimited("login", null, AUTH_LIMITS.login)) ||
     (await contaBloqueadaPorFalhas(parsed.data.email, AUTH_LIMITS.login))
   ) {
-    await audit({
-      action: "auth.login_rate_limited",
-      metadata: { email_hash: hashEmail(parsed.data.email) },
-      requestId,
-      ip,
-      userAgent,
-    });
+    // A recusa vale a cada pedido; a linha de auditoria, só a primeira da
+    // janela por origem (sem IP, por conta). Gravar uma linha permanente por
+    // pedido recusado deixava quem está barrado encher a auditoria.
+    const identificador = ip !== null ? `ip:${ip}` : `conta:${hashEmail(parsed.data.email)}`;
+    if (await primeiraVezNaJanela("login_recusa_auditada", identificador, AUTH_LIMITS.login.windowSec)) {
+      await audit({
+        action: "auth.login_rate_limited",
+        metadata: { email_hash: hashEmail(parsed.data.email) },
+        requestId,
+        ip,
+        userAgent,
+      });
+    }
     return { ok: false, error: "rate_limited" };
   }
 
@@ -74,18 +82,27 @@ export async function signInWithPassword(input: LoginInput, next?: string): Prom
   });
 
   if (error || !data.user) {
-    // Só senha errada gasta o orçamento da conta.
-    await registrarFalhaDeLogin(parsed.data.email, AUTH_LIMITS.login);
+    // Só a credencial recusada gasta o orçamento da conta. Provedor fora do ar
+    // ou com o próprio limite estourado não é chute de senha: debitar ali
+    // trancava a dona da conta por uma falha que não era dela, e a tela dizia
+    // "senha incorreta" para quem digitou a certa.
+    const classe = classificarErroDeLogin(error);
+    if (classe === "credencial_recusada") {
+      await registrarFalhaDeLogin(parsed.data.email, AUTH_LIMITS.login);
+    }
     await audit({
       action: "auth.login_failed",
       metadata: {
         email_hash: hashEmail(parsed.data.email),
         reason: error?.message ?? "unknown",
+        classe,
       },
       requestId,
       ip,
       userAgent,
     });
+    if (classe === "limite_do_provedor") return { ok: false, error: "rate_limited" };
+    if (classe === "provedor_fora") return { ok: false, error: "provider_unavailable" };
     return { ok: false, error: "invalid_credentials" };
   }
 

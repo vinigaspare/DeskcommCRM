@@ -48,6 +48,23 @@ interface AuditEntry {
   actingAsPlatformAdmin?: boolean;
 }
 
+/**
+ * Teto dos dois campos de texto livre que vêm do cabeçalho da requisição.
+ *
+ * `actor_user_agent` e `request_id` chegam do navegador ou do proxy sem corte, e a
+ * linha de auditoria fica cinco anos sem poder ser apagada (0258). Sem teto, cada
+ * pedido podia gravar quanto texto quisesse, inclusive nos eventos de quem nem
+ * entrou (login recusado). Um user-agent real tem menos de 300 caracteres e um
+ * `X-Request-Id` é um UUID: os limites não alcançam o uso comum, que sai igual.
+ */
+export const LIMITE_DO_USER_AGENT = 512;
+export const LIMITE_DO_REQUEST_ID = 128;
+
+export function cortarCampoDoCabecalho(valor: string | null | undefined, limite: number): string | null {
+  if (valor == null) return null;
+  return valor.length > limite ? valor.slice(0, limite) : valor;
+}
+
 export async function audit(entry: AuditEntry): Promise<void> {
   try {
     // Prefer service-role admin (bypasses RLS, works for unauthenticated audit
@@ -89,9 +106,9 @@ export async function audit(entry: AuditEntry): Promise<void> {
       resource_type: entry.resourceType ?? null,
       resource_id: entry.resourceId ?? null,
       metadata: { ...entry.metadata, ...supportMetadata },
-      request_id: entry.requestId ?? null,
+      request_id: cortarCampoDoCabecalho(entry.requestId, LIMITE_DO_REQUEST_ID),
       actor_ip: entry.ip ?? null,
-      actor_user_agent: entry.userAgent ?? null,
+      actor_user_agent: cortarCampoDoCabecalho(entry.userAgent, LIMITE_DO_USER_AGENT),
       bypassed_rls: entry.bypassedRls ?? false,
       acting_as_platform_admin: !!supportMetadata.support_session_id || (entry.actingAsPlatformAdmin ?? false),
     });
@@ -128,9 +145,9 @@ export async function auditForOrganizations(
         resource_type: entry.resourceType ?? null,
         resource_id: entry.resourceId ?? null,
         metadata: entry.metadata ?? {},
-        request_id: entry.requestId ?? null,
+        request_id: cortarCampoDoCabecalho(entry.requestId, LIMITE_DO_REQUEST_ID),
         actor_ip: entry.ip ?? null,
-        actor_user_agent: entry.userAgent ?? null,
+        actor_user_agent: cortarCampoDoCabecalho(entry.userAgent, LIMITE_DO_USER_AGENT),
         bypassed_rls: entry.bypassedRls ?? false,
         acting_as_platform_admin: entry.actingAsPlatformAdmin ?? false,
       })),

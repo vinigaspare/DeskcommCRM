@@ -10361,6 +10361,7 @@ export const DICIONARIO: Traducoes = {
   "Recusar": { es: "Rechazar" },
   "Já tem conta?": { es: "¿Ya tienes cuenta?" },
   "Email ou senha incorretos.": { es: "Correo o contraseña incorrectos." },
+  "O login está fora do ar agora. Tente de novo em instantes.": { es: "El inicio de sesión no está disponible ahora. Intenta de nuevo en unos instantes." },
   "Erro inesperado. Tente novamente.": { es: "Error inesperado. Intenta de nuevo." },
   "Entrando...": { es: "Entrando..." },
   "Configurando autenticação em duas etapas...": {

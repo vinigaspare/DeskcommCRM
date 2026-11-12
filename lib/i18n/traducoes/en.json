@@ -5418,6 +5418,7 @@
   "Recusar": "Decline",
   "Já tem conta?": "Already have an account?",
   "Email ou senha incorretos.": "Incorrect email or password.",
+  "O login está fora do ar agora. Tente de novo em instantes.": "Sign-in is unavailable right now. Try again in a moment.",
   "Erro inesperado. Tente novamente.": "Unexpected error. Please try again.",
   "Entrando...": "Signing in...",
   "Configurando autenticação em duas etapas...": "Setting up two-factor authentication...",
