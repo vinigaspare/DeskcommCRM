@@ -593,11 +593,35 @@ export async function despacharEventoWacalls(
     }
     return;
   }
+  if (type === 'session-list') {
+    // O retrato das sessões que o WaCalls manda a todo assinante NOVO, isto é, a
+    // cada (re)conexão desta ponte. Era ignorado com a premissa de que o
+    // `auth-state` incremental chegava "de minuto em minuto"; medido em
+    // 12/11/2026 com a imagem fixada no compose, não chega: em 75 s de stream só
+    // vieram `ping`. Um aparelho pareado com a ponte caída (worker reiniciando,
+    // atrasado) ficava pareado no WaCalls e "não pareado" no CRM para sempre, e
+    // o botão de ligar não aparecia. O retrato cura isso: a sessão pareada passa
+    // pelo mesmo `handleAuthState` (que só escreve quando algo MUDA). A sessão
+    // não pareada do retrato não desfaz nada: só o `logged_out` incremental
+    // desfaz (ver `handleAuthState`).
+    const sessoes = Array.isArray(ev['sessions']) ? (ev['sessions'] as Record<string, unknown>[]) : [];
+    for (const s of sessoes) {
+      if (typeof s['id'] !== 'string' || s['paired'] !== true) continue;
+      const sess = await resolveSession(pool, cache, s['id']);
+      if (!sess) continue; // sessão de outra instalação/teste — não é nossa
+      try {
+        await handleAuthState(pool, sess, { paired: true, state: typeof s['state'] === 'string' ? s['state'] : 'open' }, log);
+      } catch (err) {
+        log.error('wacalls: retrato de sessão não aplicado', {
+          channel_session_id: sess.channelSessionId,
+          error: (err instanceof Error ? err.message : String(err)).slice(0, 300),
+        });
+      }
+    }
+    return;
+  }
   const sessionId = ev['sessionId'];
   if (typeof type !== 'string' || typeof sessionId !== 'string') return;
-  // `session-list` é snapshot pro client React do próprio WaCalls — a
-  // `auth-state` incremental já diz tudo o que o banco precisa.
-  if (type === 'session-list') return;
 
   const sess = await resolveSession(pool, cache, sessionId);
   if (!sess) return; // sessão de outra instalação/teste — não é nossa

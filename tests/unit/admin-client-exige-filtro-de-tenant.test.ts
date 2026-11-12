@@ -179,6 +179,12 @@ const ESTEIRAS: readonly { caminho: string; motivo: string }[] = [
  */
 const CHAVE_SEM_TENANT_LIBERADA: readonly { arquivo: string; tabela: string; motivo: string }[] = [
   {
+    arquivo: "lib/auth/ja-e-membro.ts",
+    tabela: "user_organizations",
+    motivo:
+      "A pergunta é ENTRE empresas por definição: a pessoa da sessão (user_id do provedor de auth, nunca do body) tem vínculo ativo com ALGUMA? É o que separa entrar de se cadastrar no link de entrada (`app/auth/confirm`). Lê só se existe linha (select id, limit 1), sem devolver dado de organização nenhuma.",
+  },
+  {
     arquivo: "app/api/v1/ai/skills/[name]/route.ts",
     tabela: "skill_versions",
     motivo:
