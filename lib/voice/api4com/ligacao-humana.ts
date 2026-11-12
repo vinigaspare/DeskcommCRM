@@ -27,7 +27,7 @@ import { idsDeOrgsParadas } from "@/lib/organizacao/operante";
 
 import { carregarContextoParaLigar, decidirSePodeLigar, type FatosParaLigar } from "../ligacao-ia/pode-ligar";
 import type { MotivoDeNaoLigar } from "../ligacao-ia/missao";
-import { ErroDaApi4com, lerRamal, listarLigacoesDoRamal, pedirLigacao, type LigacaoDoRamal } from "./cliente";
+import { ErroDaApi4com, horaDaApi4com, lerRamal, listarLigacoesDoRamal, pedirLigacao, type LigacaoDoRamal } from "./cliente";
 import { lerLinha, marcarTokenInvalido } from "./linha";
 import { recusaDoStatus, type RecusaDaApi4com, type ResultadoDaPessoa } from "./vocabulario";
 
@@ -371,9 +371,8 @@ export async function fecharLigacoesPelaLista(admin: Admin, ctx: { agora: Date }
       const achada = lista?.find((c) => (c.metadata as { ligacao?: unknown } | null)?.ligacao === l.id);
       try {
         if (achada?.ended_at) {
-          const terminou = new Date(achada.ended_at);
           const fechou = await fecharLigacaoHumana(admin, l, {
-            terminou: Number.isNaN(terminou.getTime()) ? ctx.agora : terminou,
+            terminou: horaDaApi4com(achada.ended_at) ?? ctx.agora,
             duracaoS: achada.duration,
             causa: achada.hangup_cause,
             gravacao: achada.record_url,

@@ -6,6 +6,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type * as ModuloPodeLigar from "../ligacao-ia/pode-ligar";
+import type * as ModuloDaLinha from "./linha";
+
 const estado = vi.hoisted(() => ({
   linha: null as null | Record<string, unknown>,
   fatos: null as null | Record<string, unknown>,
@@ -27,7 +30,7 @@ vi.mock("./linha", () => ({
   marcarTokenInvalido: async (_db: unknown, _org: string, id: string) => void estado.tokenInvalido.push(id),
 }));
 vi.mock("../ligacao-ia/pode-ligar", async (original) => ({
-  ...(await original<typeof import("../ligacao-ia/pode-ligar")>()),
+  ...(await original<typeof ModuloPodeLigar>()),
   carregarContextoParaLigar: async () => ({ fatos: estado.fatos, negocio: estado.fatos?.negocio ?? null }),
 }));
 
@@ -268,7 +271,8 @@ describe("o fim da ligação", () => {
     });
     const r = await fecharLigacoesPelaLista(bancoFalso(tabelas), { agora: AGORA }, { fetch: f as never });
     expect(r).toEqual({ verificadas: 2, fechadas: 1, sem_retorno: 1, falharam: 0 });
-    expect(tabelas.voice_calls[0]).toMatchObject({ status: "ended", end_reason: "timeout", duration_ms: 0, answered_at: null, ended_at: "2026-11-12T14:56:40.000Z" });
+    // A lista diz "14:56:40Z", mas é hora de Brasília: 17:56:40 UTC.
+    expect(tabelas.voice_calls[0]).toMatchObject({ status: "ended", end_reason: "timeout", duration_ms: 0, answered_at: null, ended_at: "2026-11-12T17:56:40.000Z" });
     expect(tabelas.voice_calls[1]).toMatchObject({ status: "ended", end_reason: "failed", metadata: { ligacao_humana: { sem_retorno: true } } });
     expect(tabelas.voice_calls[2]!.status).toBe("ringing");
     expect(estado.atividades.map((a) => a.type)).toEqual(["voice_call_unanswered"]);
@@ -293,9 +297,39 @@ describe("o resultado que a pessoa marca", () => {
   });
 });
 
+describe("a hora da lista da API4COM", () => {
+  it("é a de Brasília, mesmo marcada como UTC (medido: pedida 15:00:56 UTC, voltou 12:01:06Z)", async () => {
+    const { horaDaApi4com } = await import("./cliente");
+    expect(horaDaApi4com("2026-11-12T12:01:06.000Z")?.toISOString()).toBe("2026-11-12T15:01:06.000Z");
+    expect(horaDaApi4com("2026-10-23 14:02:11")?.toISOString()).toBe("2026-10-23T17:02:11.000Z");
+    expect(horaDaApi4com(null)).toBeNull();
+    expect(horaDaApi4com("lixo")).toBeNull();
+  });
+});
+
+describe("a gravação", () => {
+  it("segue o 302 do listener só para https em *.api4com.com", async () => {
+    const { buscarGravacao } = await import("./cliente");
+    const saltos: string[] = [];
+    const f = (destino: string) =>
+      (async (u: URL) => {
+        saltos.push(u.hostname);
+        return u.hostname === "listener.api4com.com"
+          ? new Response(null, { status: 302, headers: { location: destino } })
+          : new Response("mp3", { status: 200, headers: { "content-type": "audio/mpeg" } });
+      }) as never;
+    const url = new URL("https://listener.api4com.com/files/listen/a.mp3");
+    expect((await buscarGravacao(url, null, f("https://fs6.api4com.com/recordings/a.mp3"))).status).toBe(200);
+    expect(saltos).toEqual(["listener.api4com.com", "fs6.api4com.com"]);
+    expect((await buscarGravacao(url, null, f("https://evil.example.com/a.mp3"))).status).toBe(502);
+    expect((await buscarGravacao(url, null, f("http://fs6.api4com.com/a.mp3"))).status).toBe(502);
+    expect((await buscarGravacao(url, null, f("https://api4com.com.evil.io/a.mp3"))).status).toBe(502);
+  });
+});
+
 describe("para onde vão os avisos da linha", () => {
   it("só com https público e segredo", async () => {
-    const { webhookDaLinha } = await vi.importActual<typeof import("./linha")>("./linha");
+    const { webhookDaLinha } = await vi.importActual<typeof ModuloDaLinha>("./linha");
     expect(webhookDaLinha("https://crm.exemplo.com.br/", "seg", "nautilus")).toEqual({
       url: "https://crm.exemplo.com.br/api/v1/webhooks/api4com/seg",
       gateway: "nautilus",

@@ -6,7 +6,8 @@
  * busca o áudio e repassa a quem pode ouvir: quem fez a ligação, ou gerente para
  * cima. Só sai para o host da gravação da API4COM, em https.
  *
- * O `Range` passa adiante para o player conseguir pular no áudio.
+ * O `Range` passa adiante para o player conseguir pular no áudio. O listener
+ * redireciona para o servidor de arquivos da API4COM (`buscarGravacao`).
  */
 import { randomUUID } from "node:crypto";
 
@@ -19,7 +20,7 @@ import { roleAtLeast } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { enderecoDaGravacao } from "@/lib/voice/api4com/cliente";
+import { buscarGravacao, enderecoDaGravacao } from "@/lib/voice/api4com/cliente";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -49,8 +50,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
 
   let resposta: Response;
   try {
-    const range = req.headers.get("range");
-    resposta = await fetch(url, { headers: range ? { Range: range } : {}, redirect: "error", signal: AbortSignal.timeout(20_000) });
+    resposta = await buscarGravacao(url, req.headers.get("range"));
   } catch (err) {
     logger.warn("[calls/gravacao] gravação não buscada", { error: err instanceof Error ? err.name : "erro" });
     return fail("upstream_error", t("Não deu para buscar a gravação agora. Tente de novo."), 502, { requestId });
