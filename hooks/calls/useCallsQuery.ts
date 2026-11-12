@@ -7,7 +7,8 @@ export type CallDirection = "outbound" | "inbound";
 export type CallStatus = "queued" | "ringing" | "in_progress" | "completed" | "no_answer" | "busy" | "failed" | "canceled";
 
 export interface CallTranscriptTurn {
-  speaker: "agent" | "customer";
+  /** `agent`/`customer` na ligação da IA; `equipe`/`cliente` na ligação de gente transcrita. */
+  speaker: "agent" | "customer" | "equipe" | "cliente";
   text: string;
   ts: string;
 }
@@ -50,6 +51,9 @@ export interface CallRow {
   } | null;
   /** O áudio vem de `/api/v1/calls/<id>/gravacao`. */
   tem_gravacao?: boolean;
+  canal?: "telefone" | "whatsapp";
+  /** A transcrição da ligação de gente (`lib/voice/transcricao/transcrever.ts`). */
+  transcricao?: "pronta" | "falhou" | "sem_audio" | "sem_transcritor" | "barrada" | null;
 }
 
 export interface CallsFilters {

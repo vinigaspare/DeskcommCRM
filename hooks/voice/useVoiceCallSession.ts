@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useRealtimeChannel } from "@/hooks/realtime/useRealtimeChannel";
 import { randomId } from "@/lib/random-id";
 import { float32ToInt16LE, int16LEToFloat32 } from "@/lib/wacalls/pcm";
+import { enviarGravacao, gravarLigacao, type GravadorDaLigacao } from "@/lib/voice/transcricao/gravador-do-navegador";
 
 export type VoiceCallStatus = "starting" | "ringing" | "connected" | "ended";
 
@@ -260,6 +261,15 @@ export function useVoiceCallSession(remoteAudioRef: RefObject<HTMLAudioElement |
    * ref deixa o `setState` acontecer exatamente uma vez, no primeiro quadro.
    */
   const recebeuAudioRef = useRef(false);
+  /**
+   * "Gravar e transcrever" (Chamadas): com a empresa ligada, a ligação é gravada
+   * aqui (`lib/voice/transcricao/gravador-do-navegador.ts`) e o áudio vai ao
+   * servidor no fim. Ref, e não estado, porque `conectarMidia` é um callback
+   * estável que lê o valor na hora de abrir a mídia.
+   */
+  const gravarRef = useRef(false);
+  const [gravando, setGravando] = useState(false);
+  const gravadorRef = useRef<{ callId: string; gravador: GravadorDaLigacao } | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const callRef = useRef<VoiceCallRow | null>(null);
@@ -323,6 +333,18 @@ export function useVoiceCallSession(remoteAudioRef: RefObject<HTMLAudioElement |
 
   const teardownMedia = useCallback(() => {
     geracaoDaMidiaRef.current++;
+    // O gravador para ANTES de o contexto fechar, para o último pedaço entrar.
+    // "Ouvir aqui" também passa por aqui no meio da ligação: o servidor aceita
+    // o primeiro áudio que chegar, e o resto da ligação fica sem gravação.
+    const gravacao = gravadorRef.current;
+    gravadorRef.current = null;
+    setGravando(false);
+    if (gravacao) {
+      void gravacao.gravador
+        .parar()
+        .then((audio) => (audio ? enviarGravacao(gravacao.callId, audio) : undefined))
+        .catch((err: unknown) => console.warn("[voz] gravação da ligação não enviada", err));
+    }
     try {
       dcRef.current?.close();
     } catch {}
@@ -590,6 +612,14 @@ export function useVoiceCallSession(remoteAudioRef: RefObject<HTMLAudioElement |
         playbackNode.port.postMessage(int16LEToFloat32(e.data));
       };
 
+      if (gravarRef.current) {
+        const gravador = gravarLigacao(ctx, micSource, playbackNode);
+        if (gravador) {
+          gravadorRef.current = { callId, gravador };
+          setGravando(true);
+        }
+      }
+
       if (remoteAudioRef.current) {
         remoteAudioRef.current.srcObject = streamDest.stream;
         void remoteAudioRef.current.play().catch(() => {});
@@ -789,8 +819,27 @@ export function useVoiceCallSession(remoteAudioRef: RefObject<HTMLAudioElement |
 
   useEffect(() => teardownMedia, [teardownMedia]);
 
+  // A empresa grava as ligações? Lido uma vez por organização; sem resposta,
+  // não grava (falha fechada: gravar voz sem a empresa ter ligado é o pior lado).
+  useEffect(() => {
+    gravarRef.current = false;
+    if (!orgId) return;
+    let vivo = true;
+    void apiClient
+      .get<{ data: { ligada: boolean } }>("/api/v1/settings/transcricao-de-ligacoes")
+      .then((r) => {
+        if (vivo) gravarRef.current = r.data.ligada === true;
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [orgId]);
+
   return {
     call,
+    /** A ligação está sendo gravada neste navegador ("Gravar e transcrever"). */
+    gravando,
     /** `true` só quando quem está vendo é quem está na linha. */
     minha,
     muted,
