@@ -10206,7 +10206,6 @@ export const DICIONARIO: Traducoes = {
   "Este navegador está conectado como": { es: "Este navegador tiene la sesión iniciada como" },
   "outra conta": { es: "otra cuenta" },
   "Este link pode ser de outra conta. Para abri-lo, saia primeiro.": { es: "Este enlace puede ser de otra cuenta. Para abrirlo, cierra la sesión primero." },
-  "Sair": { es: "Cerrar sesión" },
   "Voltar para o app": { es: "Volver a la app" },
   "Para sua segurança, confirme que foi você quem abriu este link.": { es: "Por tu seguridad, confirma que fuiste tú quien abrió este enlace." },
   "Link inválido ou incompleto": { es: "Enlace inválido o incompleto" },
