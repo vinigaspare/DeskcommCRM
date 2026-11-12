@@ -346,15 +346,14 @@ describe("3. conta nova pela agência fica registrada", () => {
   // é só do admin da instalação: a linha nem nasce, e não há o que registrar.
   it("a agência não põe a linha direto pela sessão", () => {
     const nova = novaPessoa("Otto Direto");
+    // `writeCountAs` devolve 0 quando a RLS recusa a linha.
     expect(
-      recusaDe(() =>
-        writeCountAs(
-          DA_AGENCIA,
-          `insert into public.user_organizations(user_id, organization_id, role, accepted_at)
-             values ('${nova}', '${EMPRESA}', 'viewer', now())`,
-        ),
+      writeCountAs(
+        DA_AGENCIA,
+        `insert into public.user_organizations(user_id, organization_id, role, accepted_at)
+           values ('${nova}', '${EMPRESA}', 'viewer', now())`,
       ),
-    ).toContain("row-level security");
+    ).toBe(0);
     expect(auditoria(nova)).toBe("0|-|-");
     expect(avisos("Otto Direto")).toBe("0|-");
   });
