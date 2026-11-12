@@ -119,6 +119,12 @@ export interface ClaimOptions {
   workerId: string;
   /** Cap GLOBAL de jobs 'running' simultâneos — knob QUEUE_MAX_CONCURRENCY (env.ts), nunca constante. */
   maxConcurrency: number;
+  /**
+   * Teto de jobs 'running' de UMA empresa quando outra empresa também tem job na
+   * vez — knob QUEUE_MAX_CONCURRENCY_POR_EMPRESA (env.ts). Ausente, vale a metade
+   * do cap global, nunca abaixo de 1. Ver `tetoPorEmpresa`.
+   */
+  maxConcurrencyPorEmpresa?: number;
   /** Máximo de jobs por rodada de claim (default: o próprio maxConcurrency). */
   batchSize?: number;
 }
@@ -192,10 +198,36 @@ const CLAIM_SQL = `
                           where r.contact_id = j.contact_id and r.status = 'running'))
     order by coalesce(j.contact_id, j.id), j.priority, j.run_after
   ),
+  empresas_na_disputa as (
+    select count(distinct j.organization_id) as n
+    from job_queue j join dedup d on d.id = j.id
+  ),
+  rodando_por_empresa as (
+    select r.organization_id, count(*) as n
+    from job_queue r
+    where r.status = 'running'
+    group by r.organization_id
+  ),
+  na_vez as (
+    -- etapa (a'): a vez de cada empresa. Com mais de uma empresa disputando, uma
+    -- empresa não passa de $3 jobs 'running' (os que já rodam mais os deste
+    -- lote, na ordem de prioridade dela). Com uma empresa só, o teto não se
+    -- aplica: ninguém espera, e a instalação de uma empresa usa o cap inteiro.
+    select x.id
+    from (
+      select j.id, j.organization_id,
+             row_number() over (partition by j.organization_id
+                                order by j.priority, j.run_after, j.id) as vez
+      from job_queue j join dedup d on d.id = j.id
+    ) x
+    left join rodando_por_empresa r on r.organization_id = x.organization_id
+    where (select n from empresas_na_disputa) <= 1
+       or x.vez + coalesce(r.n, 0) <= $3
+  ),
   runnable as (
     -- etapa (b): lock sem bloquear ninguém
     select j.id from job_queue j
-    join dedup d on d.id = j.id
+    join na_vez d on d.id = j.id
     where j.status = 'pending'
     order by j.priority, j.run_after
     limit $1
@@ -273,6 +305,16 @@ export async function faltaParaOProximoJob(pool: Pool): Promise<number | null> {
   return rows[0]?.falta_ms ?? null;
 }
 
+/**
+ * O teto de jobs 'running' de uma empresa quando há disputa: o knob, ou a metade
+ * do cap global, nunca abaixo de 1. Sem ele, uma empresa com fila grande ocupava
+ * todas as vagas do worker e a outra esperava a fila dela esvaziar.
+ */
+export function tetoPorEmpresa(maxConcurrency: number, porEmpresa?: number): number {
+  const teto = porEmpresa ?? Math.floor(maxConcurrency / 2);
+  return Math.max(1, Math.min(teto, maxConcurrency));
+}
+
 export async function claimJobs(pool: Pool, opts: ClaimOptions): Promise<JobRow[]> {
   const client = await pool.connect();
   // #2506: consulta que estoura o query_timeout rejeita a promessa mas NÃO destrói
@@ -294,7 +336,11 @@ export async function claimJobs(pool: Pool, opts: ClaimOptions): Promise<JobRow[
       await client.query('rollback');
       return [];
     }
-    const { rows } = await client.query<JobRow>(CLAIM_SQL, [free, opts.workerId]);
+    const { rows } = await client.query<JobRow>(CLAIM_SQL, [
+      free,
+      opts.workerId,
+      tetoPorEmpresa(opts.maxConcurrency, opts.maxConcurrencyPorEmpresa),
+    ]);
     await client.query('commit');
     return rows;
   } catch (err) {

@@ -425,6 +425,7 @@ function bancoEmMemoria(tabelas: Record<string, Linha[]>): SupabaseClient {
     select() { return this; }
     update(m: Linha) { this.mudanca = m; return this; }
     eq(c: string, v: unknown) { this.filtros.push((l) => l[c] === v); return this; }
+    in(c: string, vs: unknown[]) { this.filtros.push((l) => vs.includes(l[c])); return this; }
     neq(c: string, v: unknown) { this.filtros.push((l) => l[c] !== v); return this; }
     lte(c: string, v: string) { this.filtros.push((l) => String(l[c]) <= v); return this; }
     gt(c: string, v: string) { this.filtros.push((l) => String(l[c]) > v); return this; }
@@ -446,7 +447,21 @@ function bancoEmMemoria(tabelas: Record<string, Linha[]>): SupabaseClient {
       return Promise.resolve({ data: this.rodar(), error: null }).then(ok, erro);
     }
   }
-  return { from: (t: string) => new Consulta(t) } as unknown as SupabaseClient;
+  // O lote da rodada (`fn_lote_justo_de_esperas`): pendente vencida, ou
+  // retomando há mais que o limite. A vez por empresa é medida no banco real
+  // (`tests/invariants/lote5-recursos.test.ts`); aqui há uma empresa só.
+  const rpc = async (_fn: string, a: { p_agora: string; p_presa_desde: string; p_limite: number }) => ({
+    data: (tabelas.automation_rule_waits ?? [])
+      .filter(
+        (l) =>
+          String(l.retomar_em) <= a.p_agora &&
+          (l.status === "pendente" || (l.status === "retomando" && String(l.retomando_em) < a.p_presa_desde)),
+      )
+      .slice(0, a.p_limite)
+      .map((l) => ({ id: l.id })),
+    error: null,
+  });
+  return { from: (t: string) => new Consulta(t), rpc } as unknown as SupabaseClient;
 }
 
 describe("a rodada das esperas", () => {

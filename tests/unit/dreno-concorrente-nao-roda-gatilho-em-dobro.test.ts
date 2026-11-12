@@ -82,7 +82,23 @@ function banco(tabelas: Record<string, Linha[]>, antesDoClaim?: () => Promise<un
     };
     return q;
   }
-  return { from } as never;
+  // O lote do dreno global (`fn_lote_justo_de_eventos`, migration 9969): pendente
+  // dos tipos pedidos, sem espera ou com a espera vencida. A vez por empresa é
+  // medida no banco real (`tests/invariants/lote5-recursos.test.ts`).
+  const rpc = async (_fn: string, a: { p_tipos: string[]; p_agora: string; p_limite: number }) => ({
+    data: (tabelas.event_log ?? [])
+      .filter(
+        (l) =>
+          l.status === "pending" &&
+          a.p_tipos.includes(String(l.event_type)) &&
+          (l.next_attempt_at == null || String(l.next_attempt_at) <= a.p_agora),
+      )
+      .sort((x, y) => (String(x.created_at) < String(y.created_at) ? -1 : 1))
+      .slice(0, a.p_limite)
+      .map((l) => ({ id: l.id })),
+    error: null,
+  });
+  return { from, rpc } as never;
 }
 
 const RETORNO = "followup-gatilho-retorno.v1";

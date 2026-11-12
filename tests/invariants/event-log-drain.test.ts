@@ -219,7 +219,17 @@ function fakeAdminClient(antesDoClaim?: () => Promise<void>): SupabaseClient {
     pendente = undefined;
     await executar?.();
   };
-  return { from: (table: string) => new FakeQuery(table, intercalar) } as unknown as SupabaseClient;
+  // O lote do dreno global sai de `fn_lote_justo_de_eventos` (migration 9969),
+  // executada aqui no Postgres real, como as demais leituras do dublê.
+  const rpc = async (fn: string, args: { p_tipos: string[]; p_agora: string; p_limite: number }) => {
+    if (fn !== "fn_lote_justo_de_eventos") throw new Error(`fakeAdminClient: unsupported rpc: ${fn}`);
+    const out = sql(
+      `select coalesce(json_agg(t.id), '[]') from public.fn_lote_justo_de_eventos(
+         ${sqlLiteral(args.p_tipos)}, ${sqlString(args.p_agora)}::timestamptz, ${args.p_limite}) t;`,
+    );
+    return { data: (JSON.parse(out) as string[]).map((id) => ({ id })), error: null };
+  };
+  return { from: (table: string) => new FakeQuery(table, intercalar), rpc } as unknown as SupabaseClient;
 }
 
 function emitDrainCase(mode: string, eventType = "test.drain_case"): string {
