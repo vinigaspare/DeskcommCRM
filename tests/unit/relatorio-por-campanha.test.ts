@@ -204,4 +204,20 @@ describe("a planilha", () => {
     const csv = relatorioEmCsv(r, ["Plataforma", "Campanha", "Nome", "Leads", "Agendamentos", "Vendas", "Valor", "Custo", "CPL", "CPV", "Retorno"]);
     expect(csv.split("\n")[1]).toBe('meta_ads;;"Natal; ""promo""";1;0;1;1234,56;;;;');
   });
+
+  it("mostra como texto a campanha que o contato escreveu como fórmula, e deixa os números intactos", () => {
+    const r = montarRelatorio({
+      ...base,
+      nivel: "campanha",
+      modelo: "ultimo",
+      toques: [toque("t8", "c1", "2026-10-02T00:00:00.000Z", { campanhaId: "=SOMA(1;2)", campanhaNome: null })],
+      negocios: [negocio({ status: "won", fechadoEm: "2026-10-20T00:00:00.000Z", valorCentavos: 10_00, toqueDeOrigemId: "t8" })],
+    });
+    const csv = relatorioEmCsv(r, ["Plataforma", "Campanha", "Nome", "Leads", "Agendamentos", "Vendas", "Valor", "Custo", "CPL", "CPV", "Retorno"]);
+    const linha = csv.split("\n")[1]!;
+    // Nenhum trecho que vire célula começa com "=": nem o começo, nem o que vem depois do ";".
+    expect(linha).not.toMatch(/(^|[;"])=/);
+    expect(linha).toContain(`"'=SOMA(1;2)"`);
+    expect(linha.endsWith(";1;0;1;10,00;;;;")).toBe(true);
+  });
 });
