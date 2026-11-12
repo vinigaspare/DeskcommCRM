@@ -1516,6 +1516,10 @@ export const AUDIT_ACTIONS = [
   // como destino do banco externo (linha em `platform_config`). A linha guarda o
   // estado, não o histórico: "desde quando isto estava liberado?" só tem resposta aqui.
   "platform.banco_externo_rede_privada_updated",
+  // Domínio de e-mail de campanha que não verificou: removido pela empresa, ou
+  // solto pelo prazo de verificação (cron `email-dominios-pendentes`).
+  "email.dominio_removido",
+  "email.dominio_expirado",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

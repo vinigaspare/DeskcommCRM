@@ -65,6 +65,7 @@ import { ehIdentificadorTecnico, rotuloDoContato, SEM_NOME } from "@/lib/contact
 import { decidirPelaVenda, lerVendaAnterior } from "./cliente-pela-venda";
 import { emitLeadActivity } from "./activity-emitter";
 import { removerProvaMetaLeadSubmitted } from "./prova-meta-lead-submitted";
+import { faltaProvaDePresenca } from "@/lib/voip/prova-de-presenca";
 
 /**
  * O rótulo que aparece no card do funil quando o lead nasceu de um clique em
@@ -617,6 +618,13 @@ export async function garantirLeadDaConversa(
   // carimba a origem do atendimento quando o payload não traz uma; falha aqui
   // não desfaz o card.
   if (!dados.messageId) {
+    const semProvaDePresenca =
+      origem.source === "voip" &&
+      (await faltaProvaDePresenca(db, organizationId, {
+        id: contactId,
+        source: contato?.source,
+        source_metadata: contato?.source_metadata,
+      }));
     const { error: erroEvento } = await db.rpc("emit_event", {
       p_event_type: "lead.created",
       p_entity_kind: "crm_lead",
@@ -626,7 +634,13 @@ export async function garantirLeadDaConversa(
         stage_id: destino.stageId,
         conversation_id: conversationId,
       },
-      p_metadata: { source: "nascimento-da-conversa" },
+      p_metadata: {
+        source: "nascimento-da-conversa",
+        // Quem nasceu de uma ligação recebida, de número que ninguém conferiu,
+        // e ainda não provou presença: o follow-up do gatilho "Lead criado"
+        // não o inscreve (`lib/voip/prova-de-presenca.ts`).
+        ...(semProvaDePresenca ? { telefone_verificado: false } : {}),
+      },
       p_organization_id: organizationId,
     });
     if (erroEvento) {

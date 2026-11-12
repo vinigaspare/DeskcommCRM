@@ -69,6 +69,8 @@ function adminFalso(linhas: Array<Partial<Linha>>): SupabaseClient {
   const messages: Linha[] = linhas.map((m, i) => ({
     id: `pre-${i + 1}`,
     organization_id: "org-1",
+    // O alvo é do número que recebeu a reação: a busca do alvo filtra por ele.
+    channel_session_id: "sessao-1",
     conversation_id: "conversa-1",
     contact_id: "contato-1",
     external_id: null,

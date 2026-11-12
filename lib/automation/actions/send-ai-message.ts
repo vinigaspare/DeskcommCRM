@@ -25,6 +25,7 @@ import { contarEnvioDaAutomacao } from "@/lib/automation/contar-envio";
 import { reportarEnvio, type MensagemEnviada } from "@/lib/automation/desfecho-do-envio";
 import { dadosDoFormularioDoContexto } from "@/lib/automation/dados-do-formulario";
 import { checarGuardasDeContato } from "@/lib/automation/guarda-do-contato";
+import { contatoSemProvaDePresenca } from "@/lib/automation/presenca-do-contato";
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
 import { gerarAbordagemDeFormulario } from "@/lib/agent-engine/agent/abordagem-de-formulario";
 import { getRequestPool } from "@/lib/agent-engine/db/request-pool";
@@ -69,6 +70,11 @@ async function execute(ctx: ActionCtx, config: Record<string, unknown>): Promise
   const guarda = checarGuardasDeContato(ctx);
   if (!guarda.ok) return { type: TIPO, status: "skipped", detail: { reason: guarda.reason } };
   const contact = guarda.contact;
+  // Quem nasceu de ligação recebida, de número que ninguém conferiu, espera a
+  // prova de presença (lib/voip/prova-de-presenca.ts).
+  if (await contatoSemProvaDePresenca(ctx)) {
+    return { type: TIPO, status: "skipped", detail: { reason: "sem_prova_de_presenca" } };
+  }
 
   // Esta ação abre um primeiro contato e por isso ainda não tem conversa para
   // passar pelo gate comum. No pré-go-live ela precisa parar AQUI, antes da

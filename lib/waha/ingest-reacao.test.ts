@@ -34,6 +34,8 @@ const carimbos = vi.hoisted(() => ({
   marcadas: [] as unknown[],
   efeitos: [] as unknown[],
   avisos: [] as Array<[string, unknown]>,
+  /** Os padrões de LIKE que a busca do alvo pediu ao banco. */
+  likes: [] as string[],
 }));
 
 vi.mock("@/lib/channels/marcar-conversa", () => ({
@@ -96,6 +98,8 @@ function bancoDeMentira(preexistentes: Array<Partial<LinhaMessage>> = []): Duplo
   const messages: LinhaMessage[] = preexistentes.map((m, i) => ({
     id: `pre-${i + 1}`,
     organization_id: "org-1",
+    // O alvo é do número que recebeu a reação: a busca do alvo filtra por ele.
+    channel_session_id: "sessao-1",
     conversation_id: "conversa-1",
     contact_id: "contato-1",
     external_id: null,
@@ -149,6 +153,7 @@ function bancoDeMentira(preexistentes: Array<Partial<LinhaMessage>> = []): Duplo
         return cadeia;
       },
       like(coluna: string, padrao: string) {
+        carimbos.likes.push(padrao);
         if (coluna === "external_id" && padrao.startsWith("%\\_")) sufixo = "_" + padrao.slice(3);
         return cadeia;
       },
@@ -288,6 +293,7 @@ function reset() {
   carimbos.marcadas.length = 0;
   carimbos.efeitos.length = 0;
   carimbos.avisos.length = 0;
+  carimbos.likes.length = 0;
 }
 
 describe("a reação do cliente vira linha LIGADA à mensagem alvo (#2797)", () => {
@@ -398,6 +404,40 @@ describe("o transporte assina o gesto — sem a lista, nada chega (#2797)", () =
 });
 
 describe("reação sem alvo é descartada com log — nunca linha cega (#2797)", () => {
+  it("cauda que não é id do WhatsApp (só letra e dígito) não roda a busca por sufixo", async () => {
+    reset();
+    const { admin, messages } = bancoDeMentira([BOLHA_DA_IA]);
+    const antes = messages.length;
+
+    await dispatchWahaEvent(
+      admin as never,
+      SESSION as never,
+      reacao({
+        id: `false_${CHAT}_3EB0REACAO09`,
+        reaction: { text: "👍", messageId: `true_${CHAT}_%%%%%%%%%%%%%%%%%%%%` },
+      }),
+      "req-1",
+    );
+
+    expect(carimbos.likes).toEqual([]);
+    expect(messages.length).toBe(antes);
+  });
+
+  it("controle: a cauda de id real ainda roda a busca por sufixo", async () => {
+    reset();
+    const { admin } = bancoDeMentira([BOLHA_DA_IA]);
+    await dispatchWahaEvent(
+      admin as never,
+      SESSION as never,
+      reacao({
+        id: `false_${CHAT}_3EB0REACAO10`,
+        reaction: { text: "👍", messageId: `true_${CHAT}_3EB0F0E1D2C3B4A596877869` },
+      }),
+      "req-1",
+    );
+    expect(carimbos.likes).toEqual(["%\\_3EB0F0E1D2C3B4A596877869"]);
+  });
+
   it("alvo desconhecido do CRM: nenhuma linha nova e o descarte fica contável", async () => {
     reset();
     const { admin, messages } = bancoDeMentira([BOLHA_DA_IA]);

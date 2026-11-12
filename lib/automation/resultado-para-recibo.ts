@@ -28,6 +28,7 @@ const CODIGOS_DAS_ACOES = new Set([
   "commercial_requires_human_sem_passagem",
   "config_invalida",
   "consent_declined",
+  "sem_prova_de_presenca",
   "contato_pessoal",
   "contato_anonimizado",
   "contact_blocked",

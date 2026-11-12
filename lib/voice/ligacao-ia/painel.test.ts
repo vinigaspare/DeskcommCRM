@@ -65,6 +65,15 @@ describe("ligações da IA no painel", () => {
     expect(csv.split("\n")[1]).toBe("'=HYPERLINK(1);2;1;50;0;1;0;0;7");
   });
 
+  it("a planilha neutraliza a fórmula também no meio do nome, depois de um separador", () => {
+    const r = resumirLigacoesDaIa([l({ campanhaId: "c9", nota: 7 })], {
+      ...opcoes,
+      nomes: new Map([["c9", "Cobrança;=1+1"]]),
+    });
+    const csv = ligacoesDaIaEmCsv(r, ["Campanha", "Ligações", "Atendidas", "Taxa", "Validadas", "Qualificadas", "Confirmaram", "Acordos", "Nota"]);
+    expect(csv.split("\n")[1]).toBe(`"Cobrança;'=1+1";1;1;100;0;1;0;0;7`);
+  });
+
   it("lê a linha do banco: hora da discagem, campanha, nota e duração", () => {
     const lida = ligacaoParaPainel({
       started_at: "2026-11-11T13:00:00Z",

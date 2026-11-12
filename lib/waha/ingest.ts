@@ -2359,8 +2359,10 @@ async function handleReaction(admin: Admin, session: Session, p: WahaPayload): P
     alvoExternalId: alvoId,
     candidatosDoAlvo: wahaEchoExternalIds(alvoId, chat),
     // Mesmo teto da resolução da citada: abaixo de 16 caracteres o LIKE
-    // casaria outra mensagem por coincidência em vez de achar esta.
-    sufixoDoAlvo: cauda.length >= 16 ? `_${cauda}` : null,
+    // casaria outra mensagem por coincidência em vez de achar esta. E só letra
+    // e dígito, que é como o WhatsApp escreve o id: fora disso a cauda não é id
+    // de mensagem, e a busca por sufixo não roda.
+    sufixoDoAlvo: /^[A-Za-z0-9]{16,}$/.test(cauda) ? `_${cauda}` : null,
     // `text` vazio é a REMOÇÃO do gesto — o caso que apaga a linha anterior.
     emoji: typeof miolo?.text === "string" ? miolo.text.trim() : null,
     author: autor,

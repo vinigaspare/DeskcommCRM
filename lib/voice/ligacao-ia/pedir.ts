@@ -16,6 +16,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { proximoHorarioPermitido } from "./horario";
 import type { MetadadoDaLigacaoIa, MotivoDaLigacao } from "./missao";
 import { carregarContextoParaLigar, decidirSePodeLigar, MENSAGEM_DE_NAO_LIGAR, type MotivoDeNaoLigar } from "./pode-ligar";
+import { faltaProvaDePresencaDoContato } from "@/lib/voip/prova-de-presenca";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = SupabaseClient<any>;
@@ -55,6 +56,17 @@ export async function pedirLigacaoDaIa(admin: Admin, p: PedidoDeLigacaoIa): Prom
   const ctx = await carregarContextoParaLigar(admin, p.organizationId, p.leadId, p.agora);
   const decisao = decidirSePodeLigar(ctx.fatos);
   if (!decisao.ok) return { ok: false, motivo: decisao.motivo, mensagem: MENSAGEM_DE_NAO_LIGAR[decisao.motivo] };
+
+  // O pedido que ninguém fez à mão (automação, recuperação) não liga para quem
+  // nasceu de uma ligação recebida e ainda não provou que está no número
+  // (`lib/voip/prova-de-presenca.ts`). A pessoa na ficha e a campanha que a
+  // equipe montou decidem por si.
+  if (
+    (p.pedidaPor.tipo === "automacao" || p.pedidaPor.tipo === "recuperacao") &&
+    (await faltaProvaDePresencaDoContato(admin, p.organizationId, ctx.fatos.contato!.id))
+  ) {
+    return { ok: false, motivo: "sem_prova_de_presenca", mensagem: MENSAGEM_DE_NAO_LIGAR.sem_prova_de_presenca };
+  }
 
   const alvo = p.naoAntesDe && p.naoAntesDe.getTime() > p.agora.getTime() ? p.naoAntesDe : p.agora;
   const quando = proximoHorarioPermitido(alvo, ctx.fuso, ctx.config.janela);
