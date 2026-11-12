@@ -37,3 +37,8 @@ Público: só o contato de teste do Vinicius, marcado com uma etiqueta exclusiva
     Achado: antes da pesquisa, a IA explicou o implante, porque a missão trazia o negócio do CRM como "Assunto". Na pesquisa, na cobrança e na validação o negócio passou a ser só contexto, com a ordem de não puxar o assunto.
 15. O relatório da campanha de pesquisa passou a mostrar o NPS (promotores menos detratores) com a média e o número de respostas: NPS 100, média 10 em 1 resposta, ao lado da nota média da conversa. `15-campanha-com-nps.jpg`.
 16. A pesquisa com o conserto, pela ficha ("IA liga", motivo Pesquisa de satisfação). Ligação `693201ff`: 1 min 18 s, 583 créditos. Depois do filtro do iPhone a IA foi direto à pergunta da nota, sem falar do implante. NPS 10 e o motivo no contato, resultado "Respondeu a pesquisa", nota da conversa 9. O reconhecimento de fala entendeu a nota errado três vezes ("Alma", "Notaba", "Deve"); a IA confirmou "dez?" antes de gravar.
+
+## No ar no crm-teste (12/11/2026)
+
+17. PR #49 mesclado (`83ac3d8ac`), imagens `83ac3d8` puxadas do GHCR e `maestro/subir.sh` rodado: o baseline foi reaplicado sem nenhum erro (o conserto da view `voip_trunk_settings_safe` valeu na instalação de verdade), `/` 200, `/app` 307 e `/api/v1/health` 200. O scheduler ganhou `ligacao-ia` a cada minuto e `nota-da-conversa` a cada 15.
+18. A nota das conversas de texto, que não saía no Mac por falta de `SUPABASE_DB_URL`, saiu no ar: a rodada das 01:30 UTC deu nota 8 à conversa de teste da Beta, pelo modelo da empresa (`claude-haiku-5-5`, registrado em `llm_calls` com o ponto `conversation_review`), com ponto forte e ponto a melhorar.
