@@ -4491,3 +4491,42 @@ Capturas:
 - `evidence/tronco-sip-sem-senha-nova/1-trunk-sip-primeiro-cadastro-salvo.png`
 - `evidence/tronco-sip-sem-senha-nova/2-trunk-sip-salvo-sem-senha-nova-200.png`
 - `evidence/tronco-sip-sem-senha-nova/3-trunk-sip-senha-nova-recarregado.png`
+
+## Lote 4 da triagem de segurança, provado no ar `[P1]` (2026-11-11, fork)
+
+O PR #50 do fork (migrations 9958 a 9961) subiu no crm-teste com a imagem `ddbe6bf`. As migrations foram aplicadas antes da troca de imagem, com backup do schema, e as contagens de mensagens, contatos, tokens, vínculos, canais, `cron_jobs` e ligações não mudaram. No meio da prova o PR #49 entrou na `main` e outra sessão publicou a imagem `83ac3d8`, que contém o lote 4; a rodada válida correu inteira contra ela. Nos arquivos do lote, `83ac3d8` só muda o `asterisk/extensions.conf`, que manteve o `FILTER`. Depois do deploy, `/` respondeu 200, `/app` 307 e `/api/v1/health` 200.
+
+A prova (`evidence/seguranca-lote4/prova-lote4.mjs`) usou empresas temporárias com dados fictícios e contas `@exemplo.test` com senha aleatória, todas apagadas no fim, inclusive os objetos de Storage e as linhas da fila de remoção. A IA ficou desligada, e a prova não chamou o WAHA, a discagem, a Meta, e-mail nem provedor de IA. Foram 94 medições, todas ok, sem erro de JS e sem resposta 5xx. No banco inteiro, mensagens de saída (475), ligações (16), `job_queue` (121) e `cron_jobs` (1) ficaram iguais do começo ao fim. Registro em `evidence/seguranca-lote4/registro.json`.
+
+- Tokens de API: pela tela, a dona cria um token de integração em nome próprio. Pela REST, criar token com `user_id` ou `created_by` de outra pessoa, trocar hash, dono ou tipo e desfazer uma revogação são recusados. O MCP responde 401 ao token de uso que não foi emitido pela própria pessoa e 200 ao legítimo.
+- Equipe: pela REST, a admin não insere vínculo nem troca a pessoa ou a empresa de um vínculo. Pela tela, a Equipe carrega e a troca de papel grava (controle).
+- Exportações da LGPD: a atendente não lê o arquivo; a admin lê.
+- Canais: a sessão não lê o token de caminho do webhook, o endereço da Meta nem as colunas cifradas, e `select=*` é recusado. A tela de Conexões carrega sem aviso de falha e sem erro de JS.
+- Eventos da sessão: tipo fora da lista e tipo acima do papel recebem `session_event_not_allowed`; a atualização do próprio perfil passa (controle). A sessão lê `cron_jobs` e não grava, não altera nem apaga.
+- Contato pessoal: a conversa não aparece na Inbox e, aberta pela URL, mostra "Conversa não encontrada". Exportação, notas, rascunhos (pela sessão e por token), mídia da mensagem, copiloto e sugestões respondem 404, e a REST devolve mensagens e notas vazias. Na conversa comum, notas e exportação respondem 200 (controle).
+- Anonimizar pela ficha: a foto e o anexo do negócio entram na fila de remoção, a linha do anexo sai do banco e a rota do anexo passa de 302 para 404. A marca de apagamento nasce da própria anonimização, e a importação de CSV pula o titular (`skipped_erased` 1) e grava o contato novo.
+- Segundo fator: com a política ligada para atendente e a carência vencida, a rota com sessão responde 403 `mfa_enrollment_required`, com o caminho de Configurações › Segurança, e a tela mostra o cadastro do fator. O token `dsk_` de integração segue respondendo 200. No onboarding, a empresa cuja política obriga o admin mostra primeiro o cadastro do fator; a sem política mostra a tela de sempre. Nenhum fator foi cadastrado.
+- QR do canal: a gerente recebe 403 no QR do canal e no do onboarding.
+- Proposta da IA: a sessão não altera o texto. Aplicar depois que o texto mudou responde 409 `proposal_changed`, com o motivo no aviso; recarregada a tela, aplica com o texto atual.
+- Voz: o banco recusa `asterisk_channel_id` que não é UUID e aceita o UUID. O `extensions.conf` do servidor filtra o valor antes do AudioSocket.
+
+Sem prova no ar: a releitura do fato nas regras de conversão (o consumidor mandaria o evento para a Meta), o canal desenhado na tela de Conexões (uma linha de WAHA ou Meta faria a tela e o cron de saúde chamarem o serviço; a lista foi provada pela rota que a tela usa) e a remoção física dos arquivos, que é do dreno diário da fila e varre todas as empresas.
+
+Achados fora do lote, sem conserto ainda: o cadastro obrigatório do fator diz que a verificação é exigida "de quem administra" também quando a política vale para atendente (`components/auth/MfaEnrollModal.tsx`), e o diálogo de importação de CSV mostra "2 linhas lidas, 1 importado" sem dizer que a outra linha era de um titular apagado.
+
+Capturas:
+
+- `evidence/seguranca-lote4/1a-token-de-integracao-criado-pela-tela-valor-oculto.png`
+- `evidence/seguranca-lote4/1c-equipe-troca-de-papel-pela-tela.png`
+- `evidence/seguranca-lote4/1e-conexoes-carrega-sem-erro.png`
+- `evidence/seguranca-lote4/3a-1-inbox-sem-a-conversa-do-contato-pessoal.png`
+- `evidence/seguranca-lote4/3a-2-conversa-pessoal-pela-url-sem-conteudo.png`
+- `evidence/seguranca-lote4/3b-1-ficha-antes-de-anonimizar.png`
+- `evidence/seguranca-lote4/3b-2-ficha-depois-de-anonimizar.png`
+- `evidence/seguranca-lote4/3c-importacao-csv-titular-nao-volta.png`
+- `evidence/seguranca-lote4/4a-atendente-sem-fator-ve-o-cadastro.png`
+- `evidence/seguranca-lote4/4b-1-onboarding-com-politica-mostra-o-cadastro-do-fator.png`
+- `evidence/seguranca-lote4/4b-2-onboarding-sem-politica-tela-de-sempre.png`
+- `evidence/seguranca-lote4/4d-1-proposta-na-tela.png`
+- `evidence/seguranca-lote4/4d-2-aplicar-recusado-texto-mudou.png`
+- `evidence/seguranca-lote4/4d-3-aplicada-com-o-texto-atual.png`

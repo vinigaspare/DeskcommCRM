@@ -1,0 +1,1007 @@
+{
+  "inicio": "2026-11-12T01:30:15.746Z",
+  "fim": "2026-11-12T01:32:28.361Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "imagem": "ddbe6bf",
+  "passos": [
+    {
+      "nome": "preparo: a empresa A nasce sem agente de IA, sem automação, sem canal e sem política de MFA",
+      "esperado": [
+        0,
+        0,
+        0,
+        false
+      ],
+      "medido": [
+        0,
+        0,
+        0,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "credenciais (1a, controle): pela tela de Tokens de API a dona cria um token de integração em nome próprio (201)",
+      "esperado": [
+        201,
+        true,
+        "integracao",
+        null,
+        true
+      ],
+      "medido": [
+        201,
+        true,
+        "integracao",
+        null,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "credenciais (1a): pela REST a dona não cria token de uso com user_id da gerente (42501)",
+      "esperado": "42501, nada gravado",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "new row violates row-level security policy for table \"api_tokens\""
+      },
+      "ok": true
+    },
+    {
+      "nome": "credenciais (1a): nem token de integração com user_id de outra pessoa (42501)",
+      "esperado": "42501, nada gravado",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "new row violates row-level security policy for table \"api_tokens\""
+      },
+      "ok": true
+    },
+    {
+      "nome": "credenciais (1a): nem token com created_by de outra pessoa (42501)",
+      "esperado": "42501, nada gravado",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "new row violates row-level security policy for table \"api_tokens\""
+      },
+      "ok": true
+    },
+    {
+      "nome": "credenciais (1a, controle): pela REST a dona cria token de integração em nome próprio",
+      "esperado": {
+        "code": null,
+        "linhas": 1
+      },
+      "medido": {
+        "code": null,
+        "linhas": 1
+      },
+      "ok": true
+    },
+    {
+      "nome": "credenciais (1a): a sessão não troca token_hash de um token (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "permission denied for table api_tokens"
+      },
+      "ok": true
+    },
+    {
+      "nome": "credenciais (1a): a sessão não troca user_id de um token (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "permission denied for table api_tokens"
+      },
+      "ok": true
+    },
+    {
+      "nome": "credenciais (1a): a sessão não troca tipo de um token (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "permission denied for table api_tokens"
+      },
+      "ok": true
+    },
+    {
+      "nome": "credenciais (1a, controle): a sessão revoga o token (revoked_at e revoked_by)",
+      "esperado": {
+        "code": null,
+        "linhas": 1
+      },
+      "medido": {
+        "code": null,
+        "linhas": 1
+      },
+      "ok": true
+    },
+    {
+      "nome": "credenciais (1a): desfazer a revogação é recusado (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "new row violates row-level security policy for table \"api_tokens\""
+      },
+      "ok": true
+    },
+    {
+      "nome": "credenciais (1a): o token segue revogado, com o mesmo hash, sem dono de uso e como integração",
+      "esperado": [
+        true,
+        true,
+        null,
+        "integracao"
+      ],
+      "medido": [
+        true,
+        true,
+        null,
+        "integracao"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "credenciais (1a): nenhum token com user_id da gerente nem created_by da gerente nasceu em A",
+      "esperado": [
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "credenciais (1b): o MCP responde 401 ao token de uso cujo user_id (gerente) não é o created_by (dona), na inicialização",
+      "esperado": [
+        401,
+        true
+      ],
+      "medido": [
+        401,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "credenciais (1b, controle): o token de uso legítimo da mesma dona passa da autenticação (200 na inicialização)",
+      "esperado": 200,
+      "medido": 200,
+      "ok": true
+    },
+    {
+      "nome": "equipe (1c): pela REST a admin de A não inclui uma pessoa direto em user_organizations (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "new row violates row-level security policy for table \"user_organizations\""
+      },
+      "ok": true
+    },
+    {
+      "nome": "equipe (1c): a sessão não troca user_id de um vínculo (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "permission denied for table user_organizations"
+      },
+      "ok": true
+    },
+    {
+      "nome": "equipe (1c): a sessão não troca organization_id de um vínculo (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "permission denied for table user_organizations"
+      },
+      "ok": true
+    },
+    {
+      "nome": "equipe (1c): o vínculo do leitor segue com a mesma pessoa e a mesma empresa; a pessoa de fora não entrou em A",
+      "esperado": [
+        true,
+        true,
+        0
+      ],
+      "medido": [
+        true,
+        true,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "equipe (1c, controle): a tela de Equipe carrega a lista com os membros p48",
+      "esperado": [
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "equipe (1c, controle): pela tela a dona troca o papel do leitor para Atendente (200 e gravado)",
+      "esperado": [
+        200,
+        "agent"
+      ],
+      "medido": [
+        200,
+        "agent"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "lgpd-exports (1d, preparo): o service role sobe a exportação fictícia na pasta de A",
+      "esperado": null,
+      "medido": null,
+      "ok": true
+    },
+    {
+      "nome": "lgpd-exports (1d): a atendente de A não lê a exportação pela sessão",
+      "esperado": "erro, sem conteúdo",
+      "medido": {
+        "erro": true,
+        "bytes": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "lgpd-exports (1d, controle): a admin de A lê a mesma exportação",
+      "esperado": {
+        "erro": false,
+        "temConteudo": true
+      },
+      "medido": {
+        "erro": false,
+        "temConteudo": true
+      },
+      "ok": true
+    },
+    {
+      "nome": "canal (1e): a sessão da admin não lê webhook_path_token (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "linhas": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "canal (1e): a sessão da admin não lê meta_webhook_override_uri (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "linhas": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "canal (1e): a sessão da admin não lê webhook_secret_encrypted (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "linhas": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "canal (1e): a sessão da admin não lê meta_token_encrypted (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "linhas": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "canal (1e): a sessão da admin não lê zernio_token_encrypted (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "linhas": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "canal (1e): a sessão da admin não lê datafy_token_encrypted (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "linhas": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "canal (1e): a sessão da admin não lê email_password_encrypted (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "linhas": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "canal (1e): a sessão da admin não lê instagram_token_encrypted (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "linhas": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "canal (1e): select=* em channel_sessions falha para a sessão (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "linhas": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "canal (1e, controle): as colunas que a rota da lista de canais lê seguem legíveis pela sessão",
+      "esperado": {
+        "erro": null,
+        "linhas": 1
+      },
+      "medido": {
+        "erro": null,
+        "linhas": 1
+      },
+      "ok": true
+    },
+    {
+      "nome": "canal (1e): a tela de Conexões de A carrega a lista (200, com o canal de A) e não mostra o aviso de lista que falhou",
+      "esperado": [
+        200,
+        true,
+        0
+      ],
+      "medido": [
+        200,
+        true,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "canal (1e): nenhum erro de JS na tela de Conexões",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "trabalho (2a): pela REST a atendente emite lead.created (fora da lista) e recebe 42501 session_event_not_allowed",
+      "esperado": [
+        "42501",
+        true
+      ],
+      "medido": [
+        "42501",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "trabalho (2a): contact.tag_added (mínimo admin) emitido pela atendente também recusa com session_event_not_allowed",
+      "esperado": [
+        "42501",
+        true
+      ],
+      "medido": [
+        "42501",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "trabalho (2a, controle): user.profile_updated (na lista, sem consumidor) passa e nasce como registro",
+      "esperado": [
+        null,
+        "user.profile_updated",
+        "done"
+      ],
+      "medido": [
+        null,
+        "user.profile_updated",
+        "done"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "trabalho (2a): nenhum lead.created nem contact.tag_added nasceu em A",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "trabalho (2b, controle): a sessão da admin lê cron_jobs de A",
+      "esperado": {
+        "erro": null,
+        "linhas": 0
+      },
+      "medido": {
+        "erro": null,
+        "linhas": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "trabalho (2b): a sessão não grava em cron_jobs (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "permission denied for table cron_jobs"
+      },
+      "ok": true
+    },
+    {
+      "nome": "trabalho (2b): a sessão não altera cron_jobs (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "permission denied for table cron_jobs"
+      },
+      "ok": true
+    },
+    {
+      "nome": "trabalho (2b): a sessão não apaga cron_jobs (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "permission denied for table cron_jobs"
+      },
+      "ok": true
+    },
+    {
+      "nome": "trabalho (2b): nenhuma linha de cron_jobs em A",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a): na caixa de entrada (aba Todas) a admin vê a conversa comum e não vê a do contato pessoal nem o conteúdo dela",
+      "esperado": [
+        true,
+        false,
+        false
+      ],
+      "medido": [
+        true,
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a): abrindo a conversa pessoal pela URL, o histórico não mostra mensagem nem nota",
+      "esperado": [
+        false,
+        false
+      ],
+      "medido": [
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a): a tela diz que a conversa não foi encontrada (como hoje)",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a): a rota de export responde 404 para a conversa do contato pessoal",
+      "esperado": 404,
+      "medido": 404,
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a): a rota de notas responde 404 para a conversa do contato pessoal",
+      "esperado": 404,
+      "medido": 404,
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a): a rota de rascunho (sessão) responde 404 para a conversa do contato pessoal",
+      "esperado": 404,
+      "medido": 404,
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a): a rota de mídia da mensagem responde 404 para a conversa do contato pessoal",
+      "esperado": 404,
+      "medido": 404,
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a): a rota de copiloto responde 404 para a conversa do contato pessoal",
+      "esperado": 404,
+      "medido": 404,
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a): a rota de sugestão de resposta (lista) responde 404 para a conversa do contato pessoal",
+      "esperado": 404,
+      "medido": 404,
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a, controle): para a conversa comum, notas e exportação respondem 200",
+      "esperado": [
+        200,
+        200
+      ],
+      "medido": [
+        200,
+        200
+      ],
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a): o rascunho por integração (Bearer dsk_, chave de serviço por trás) responde 404 para a conversa pessoal",
+      "esperado": 404,
+      "medido": 404,
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a): nenhum rascunho sugerido nasceu na conversa pessoal",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a): pela REST, messages, conversation_notes e a conversa pessoal voltam vazias para a admin de A",
+      "esperado": [
+        0,
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a, controle): a mesma sessão lê a mensagem da conversa comum",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "pessoal (3a): as duas mensagens e a nota seguem no banco (nada apagado)",
+      "esperado": [
+        2,
+        1
+      ],
+      "medido": [
+        2,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "nome": "LGPD (3b, controle): antes, a rota de mídia do anexo assina e redireciona (302)",
+      "esperado": 302,
+      "medido": 302,
+      "ok": true
+    },
+    {
+      "nome": "LGPD (3b): a ficha anonimiza (200) e a tela confirma",
+      "esperado": [
+        200,
+        true
+      ],
+      "medido": [
+        200,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "LGPD (3b): o contato ficou anonimizado, sem foto e sem telefone",
+      "esperado": [
+        true,
+        null,
+        null
+      ],
+      "medido": [
+        true,
+        null,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "nome": "LGPD (3b): a foto está na storage_redaction_queue (whatsapp-media)",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "LGPD (3b): o anexo saiu do banco e está na fila de remoção do Storage (internal-media)",
+      "esperado": [
+        0,
+        true
+      ],
+      "medido": [
+        0,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "LGPD (3b): a rota de mídia do anexo responde 404 depois",
+      "esperado": 404,
+      "medido": 404,
+      "ok": true
+    },
+    {
+      "nome": "LGPD (3c, preparo): a anonimização pela ficha gravou a marca (gatilho trg_lgpd_guardar_marca_de_apagamento) e a pergunta do servidor reconhece o telefone",
+      "esperado": [
+        1,
+        true
+      ],
+      "medido": [
+        1,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "LGPD (3c): a importação lê 2 linhas, grava 1 e pula 1 pela marca de apagamento",
+      "esperado": [
+        200,
+        2,
+        1,
+        1
+      ],
+      "medido": [
+        200,
+        2,
+        1,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "nome": "LGPD (3c): o titular apagado não voltou e o contato novo entrou",
+      "esperado": [
+        0,
+        1
+      ],
+      "medido": [
+        0,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "nome": "portões (4c): a gerente de A pede o QR de um canal p48 e recebe 403 (requireRole admin antes de qualquer chamada ao WAHA)",
+      "esperado": 403,
+      "medido": 403,
+      "ok": true
+    },
+    {
+      "nome": "portões (4c): o QR do onboarding também responde 403 à gerente",
+      "esperado": 403,
+      "medido": 403,
+      "ok": true
+    },
+    {
+      "nome": "portões (4d): pela REST a sessão de dona não altera o texto da proposta (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "permission denied for table flywheel_distiller_proposals"
+      },
+      "ok": true
+    },
+    {
+      "nome": "portões (4d, controle): a sessão de dona lê a proposta",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "portões (4d): pela REST a sessão de atendente não altera o texto da proposta (42501)",
+      "esperado": "42501",
+      "medido": {
+        "code": "42501",
+        "recusa": null,
+        "linhas": 0,
+        "msg": "permission denied for table flywheel_distiller_proposals"
+      },
+      "ok": true
+    },
+    {
+      "nome": "portões (4d, controle): a sessão de atendente lê a proposta",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "portões (4d): o texto da proposta segue o original",
+      "esperado": "Texto original da proposta de prova p48",
+      "medido": "Texto original da proposta de prova p48",
+      "ok": true
+    },
+    {
+      "nome": "portões (4d): a aba Propostas do agente mostra o texto original",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "portões (4d): aplicar com o texto que a tela mostrou, depois da troca pelo servidor, responde 409 proposal_changed",
+      "esperado": [
+        409,
+        "proposal_changed"
+      ],
+      "medido": [
+        409,
+        "proposal_changed"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "portões (4d): a tela mostra o motivo",
+      "esperado": "frase de texto mudou",
+      "medido": "O texto desta proposta mudou desde que a tela foi aberta. Recarregue e confira antes de aplicar.",
+      "ok": true
+    },
+    {
+      "nome": "portões (4d): nada foi aplicado (sem memória e proposta pendente)",
+      "esperado": [
+        0,
+        null
+      ],
+      "medido": [
+        0,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "nome": "portões (4d, controle): com o texto atual a tela aplica (200) e a memória nasce com o texto atual",
+      "esperado": [
+        200,
+        1,
+        "Texto trocado pelo servidor na prova p48"
+      ],
+      "medido": [
+        200,
+        1,
+        "Texto trocado pelo servidor na prova p48"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "voz (4e): gravar asterisk_channel_id que não é UUID é recusado pelo CHECK (23514 voice_calls_asterisk_channel_id_formato)",
+      "esperado": [
+        "23514",
+        true,
+        0
+      ],
+      "medido": [
+        "23514",
+        true,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "voz (4e, controle): com UUID a linha (encerrada, nunca discada) grava",
+      "esperado": [
+        null,
+        1
+      ],
+      "medido": [
+        null,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "nome": "voz (4e): a linha de controle foi apagada na hora",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "voz (4e): o asterisk/extensions.conf do checkout no servidor tem o FILTER no AudioSocket (só leitura)",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "portões (4b): a admin da empresa B (no onboarding, política obriga admin) abre /onboarding e vê primeiro o cadastro do fator",
+      "esperado": [
+        "/onboarding",
+        true
+      ],
+      "medido": [
+        "/onboarding",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "portões (4b, controle): a admin da empresa C (sem política) vê a primeira tela de sempre do onboarding, sem o cadastro",
+      "esperado": [
+        "/onboarding",
+        false,
+        true
+      ],
+      "medido": [
+        "/onboarding",
+        false,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "portões (4b): nenhum fator foi cadastrado",
+      "esperado": [
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "portões (4a): com a política ligada (atendente, carência vencida), a rota de API com sessão responde 403 mfa_enrollment_required",
+      "esperado": [
+        403,
+        "mfa_enrollment_required"
+      ],
+      "medido": [
+        403,
+        "mfa_enrollment_required"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "portões (4a): a resposta leva à tela de cadastro do fator",
+      "esperado": [
+        true,
+        "/app/settings/security"
+      ],
+      "medido": [
+        true,
+        "/app/settings/security"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "portões (4a): na tela, a atendente vê o cadastro do fator",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "portões (4a, controle): o token dsk_ de integração da empresa A segue funcionando numa rota de leitura com Bearer (200)",
+      "esperado": 200,
+      "medido": 200,
+      "ok": true
+    },
+    {
+      "nome": "portões (4a): a política de A foi desligada no fim (settings de volta ao original)",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "envio e IA: nas empresas p48, nenhuma mensagem de saída, nenhuma ligação, nenhuma linha de cron_jobs e nenhuma chamada de IA",
+      "esperado": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "ok": true
+    }
+  ],
+  "naoProvado": [
+    "canal (1e): a tela de Conexões não desenha o canal do chat do site (ele tem tela própria); um canal WhatsApp desenhado exigiria linha waha, meta_cloud, zernio ou datafy, e a verificação de saúde da tela e o cron channel-health chamariam o WAHA ou a Meta por ela. A lista foi provada pela resposta da rota que a tela chama (200 com o canal de A) e pelo select das colunas da rota na REST",
+    "trabalho (2c): regras de conversão (fato_nao_confere) ficaram só na bancada: provar no ar exigiria uma regra de conversão ligada a uma conta de anúncio, e o consumidor mandaria o evento para a Meta",
+    "LGPD (3b): a remoção física da foto e do anexo é do dreno da storage_redaction_queue (cron diário, varre todas as empresas); não o acionei para não tocar na fila de outras empresas. Medido: as duas linhas estão na fila e os arquivos saíram do alcance do banco e da rota; os objetos foram removidos pela limpeza da prova"
+  ],
+  "prints": [
+    "1a-token-de-integracao-criado-pela-tela-valor-oculto.png",
+    "1c-equipe-troca-de-papel-pela-tela.png",
+    "1e-conexoes-carrega-sem-erro.png",
+    "3a-1-inbox-sem-a-conversa-do-contato-pessoal.png",
+    "3a-2-conversa-pessoal-pela-url-sem-conteudo.png",
+    "3b-1-ficha-antes-de-anonimizar.png",
+    "3b-2-ficha-depois-de-anonimizar.png",
+    "3c-importacao-csv-titular-nao-volta.png",
+    "4d-1-proposta-na-tela.png",
+    "4d-2-aplicar-recusado-texto-mudou.png",
+    "4d-3-aplicada-com-o-texto-atual.png",
+    "4b-1-onboarding-com-politica-mostra-o-cadastro-do-fator.png",
+    "4b-2-onboarding-sem-politica-tela-de-sempre.png",
+    "4a-atendente-sem-fator-ve-o-cadastro.png"
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "rastrosNasP48": {
+    "mensagensDeSaida": 0,
+    "voice_calls": 0,
+    "job_queue": 0,
+    "cron_jobs": 0,
+    "chamadasDeIa": 0
+  },
+  "contagensNoComeco": {
+    "mensagensDeSaida": 475,
+    "voice_calls": 16,
+    "job_queue": 121,
+    "cron_jobs": 1
+  },
+  "contagensNoFim": {
+    "mensagensDeSaida": 475,
+    "voice_calls": 16,
+    "job_queue": 121,
+    "cron_jobs": 1
+  },
+  "diferenca": {
+    "mensagensDeSaida": 0,
+    "voice_calls": 0,
+    "job_queue": 0,
+    "cron_jobs": 0
+  },
+  "criadasNaJanela": {
+    "mensagensDeSaida": 0,
+    "voice_calls": 0,
+    "job_queue": 0,
+    "cron_jobs": 0
+  },
+  "restam": 0
+}
