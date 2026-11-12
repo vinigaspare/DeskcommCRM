@@ -58,7 +58,7 @@ export function TelefoneDoPerfil() {
   const pedirToken = !linha || trocando || linha.situacao === "token_invalido";
 
   return (
-    <Card id="telefone" className="flex max-w-2xl scroll-mt-6 flex-col gap-4 p-6" data-testid="telefone-do-perfil">
+    <Card id="telefone" className="flex max-w-xl scroll-mt-6 flex-col gap-4 p-6" data-testid="telefone-do-perfil">
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold">{t("Telefone para ligar pelo CRM")}</h2>
         <p className="text-sm text-muted-foreground">
