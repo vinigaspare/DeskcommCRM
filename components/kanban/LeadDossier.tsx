@@ -12,6 +12,7 @@ import { useLeadTimeline } from "@/hooks/leads/useLeadTimeline";
 import type { Lead } from "@/lib/types/leads";
 import type { Stage } from "@/lib/kanban/types";
 import { LigarComIa } from "./LigarComIa";
+import { LigarEuMesmo } from "./LigarEuMesmo";
 import { ContatoDoNegocio } from "./ContatoDoNegocio";
 import { AtalhosDoNegocio } from "./AtalhosDoCard";
 import { ConversaNoDossie } from "./ConversaNoDossie";
@@ -238,6 +239,9 @@ export function LeadDossier({
           </button>
           {/* Nautilus 6.6: some sozinho quando a empresa não tem voz nem tronco.
               Pedir ligação é agent+, a mesma régua das tarefas logo acima. */}
+          {/* Fase 2 da paridade com a 3C: a pessoa liga pela própria linha da
+              API4COM. Some quando ninguém na empresa conectou linha. */}
+          {podeEditarTarefas && <LigarEuMesmo leadId={lead.id} />}
           {podeEditarTarefas && <LigarComIa leadId={lead.id} />}
         </div>
 

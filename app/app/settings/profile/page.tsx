@@ -4,6 +4,7 @@ import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { SEM_PREFERENCIA_DE_IDIOMA } from "@/lib/schemas/settings";
 import { CampoDaFoto } from "./_foto";
 import { ProfileForm } from "./_form";
+import { TelefoneDoPerfil } from "./_telefone";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,7 @@ export default async function ProfilePage() {
         initialLocale={user.locale ? normalizarIdioma(user.locale) : SEM_PREFERENCIA_DE_IDIOMA}
         initialTimezone={meta.timezone ?? "America/Sao_Paulo"}
       />
+      <TelefoneDoPerfil />
     </div>
   );
 }

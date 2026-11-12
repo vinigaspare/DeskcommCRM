@@ -40,6 +40,7 @@ import { TEXTOS_EVENTOS_PARA_PLATAFORMAS } from "./eventos-para-plataformas";
 import { TEXTOS_GOOGLE_ADS } from "./google-ads";
 import { TEXTOS_AGENCIA } from "./agencia";
 import { TEXTOS_LIGACAO_IA } from "./ligacao-ia";
+import { TEXTOS_LIGACAO_HUMANA } from "./ligacao-humana";
 import { TEXTOS_PAINEL_DO_GESTOR } from "./painel-do-gestor";
 import { TEXTOS_DOIS_MCPS } from "./dois-mcps";
 
@@ -133,6 +134,7 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_GOOGLE_ADS,
   ...TEXTOS_AGENCIA,
   ...TEXTOS_LIGACAO_IA,
+  ...TEXTOS_LIGACAO_HUMANA,
   ...TEXTOS_PAINEL_DO_GESTOR,
   ...TEXTOS_DOIS_MCPS,
   "Etiquetas de contato interno": { es: "Etiquetas de contacto interno" },
