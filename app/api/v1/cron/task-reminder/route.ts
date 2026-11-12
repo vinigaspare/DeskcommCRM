@@ -119,8 +119,19 @@ export const dynamic = "force-dynamic";
  */
 const MAIOR_JANELA_MIN = Math.max(...ANTCEDENCIAS_DE_TAREFA_MIN);
 
-/** Teto de tarefas examinadas por rodada. */
-const LIMITE_DA_VARREDURA = 200;
+/**
+ * A varredura é POR ORGANIZAÇÃO, em páginas. Uma consulta única de todas as
+ * empresas, ordenada por prazo e com teto global, deixava uma empresa com muitas
+ * tarefas abertas na janela tomar o teto inteiro, e o lembrete das outras não
+ * era examinado. Cada empresa tem agora a sua vez e o seu teto, e dentro dela a
+ * leitura pagina por `(due_date, id)` até acabar: a tarefa já avisada, que só é
+ * descartada depois da leitura, não esconde a seguinte.
+ */
+const PAGINA_DA_VARREDURA = 200;
+/** Teto de tarefas examinadas de UMA organização por rodada; o resto fica para a próxima. */
+const LIMITE_POR_EMPRESA = 1_000;
+/** Lote de ids por consulta `in (...)`: a lista vai na URL do PostgREST. */
+const LOTE_DE_IDS = 200;
 
 /**
  * Até quando uma vencida ainda é candidata a `task_overdue`.
@@ -132,12 +143,10 @@ const LIMITE_DA_VARREDURA = 200;
  * MOMENTO em que o prazo passa; com o cron a cada 5 minutos, um dia de folga
  * cobre agendador parado sem trazer de volta o que venceu há semanas.
  */
-// ponytail: piso fixo de 1 dia. Limite que resta: as 200 vagas ainda são
-// divididas por TODA tarefa aberta na janela de ±24 h (as já avisadas, as de org
-// suspensa, as de membro revogado e as vencidas de quem deixou task_overdue
-// desligado). Com 200 delas vencidas nas últimas 24 h, a de daqui a 30 min volta a
-// não ser examinada. Próximo passo: separar a consulta da janela futura da
-// consulta da vencida, cada uma com o seu teto.
+// ponytail: piso fixo de 1 dia. Com a leitura paginada por empresa, o que resta é
+// o teto de cada empresa (`LIMITE_POR_EMPRESA`) dividido por toda tarefa aberta
+// dela na janela de ±24 h; quando ele bate, a rodada registra
+// `empresa_no_limite` e o resto entra na próxima.
 const FOLGA_DA_VENCIDA_MIN = 1440;
 
 /** O recorte de prazo da consulta — puro, para o teste prender o sentido. */
@@ -326,6 +335,38 @@ interface Rodada {
   pulados: Record<string, number>;
 }
 
+/**
+ * As tarefas de UMA organização na janela, em páginas ordenadas por
+ * `(due_date, id)`, até acabar ou até `LIMITE_POR_EMPRESA`.
+ */
+async function tarefasDaEmpresa(
+  admin: ReturnType<typeof createAdminClient>,
+  organizationId: string,
+  piso: string,
+  corte: string,
+): Promise<{ tarefas: TarefaLida[]; noLimite: boolean }> {
+  const tarefas: TarefaLida[] = [];
+  while (tarefas.length < LIMITE_POR_EMPRESA) {
+    const { data, error } = await admin
+      .from("crm_tasks")
+      .select("id, organization_id, assigned_to, due_date, status, title")
+      .eq("organization_id", organizationId)
+      .in("status", ["pending", "in_progress"])
+      .not("assigned_to", "is", null)
+      .not("due_date", "is", null)
+      .gte("due_date", piso)
+      .lte("due_date", corte)
+      .order("due_date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(tarefas.length, tarefas.length + PAGINA_DA_VARREDURA - 1);
+    if (error) throw new Error(`query_tarefas_failed: ${error.message}`);
+    const pagina = (data ?? []) as TarefaLida[];
+    tarefas.push(...pagina);
+    if (pagina.length < PAGINA_DA_VARREDURA) return { tarefas, noLimite: false };
+  }
+  return { tarefas, noLimite: true };
+}
+
 async function rodar(admin: ReturnType<typeof createAdminClient>, requestId: string): Promise<Rodada> {
   const agora = new Date();
   const { piso, corte } = janelaDaVarredura(agora);
@@ -336,30 +377,22 @@ async function rodar(admin: ReturnType<typeof createAdminClient>, requestId: str
   // `tests/unit/cron-respeita-org-operante.test.ts`).
   const paradas = new Set(await idsDeOrgsParadas(admin));
 
-  const { data: tarefas, error: erroTarefas } = await admin
-    .from("crm_tasks")
-    .select("id, organization_id, assigned_to, due_date, status, title")
-    .in("status", ["pending", "in_progress"])
-    .not("assigned_to", "is", null)
-    .not("due_date", "is", null)
-    .gte("due_date", piso)
-    .lte("due_date", corte)
-    .order("due_date", { ascending: true })
-    .limit(LIMITE_DA_VARREDURA);
-  if (erroTarefas) throw new Error(`query_tarefas_failed: ${erroTarefas.message}`);
-
-  // O corte das suspensas é feito AQUI, e não no SQL: encadear `.not(...)` no
-  // construtor do PostgREST explode a inferência de tipo (TS2589) deste repo.
-  // O efeito é o mesmo — a suspensa não recebe item da Central, nem push, nem
-  // WhatsApp — e o preço é modesto e pago só por rodada: as tarefas dela podem
-  // ocupar parte do teto de 200, que é a contagem EXAMINADAS, não a AVISADAS.
-  const linhas = ((tarefas ?? []) as TarefaLida[]).filter(
-    (tarefa) => !paradas.has(tarefa.organization_id),
-  );
   const pulados: Record<string, number> = {};
   const pular = (motivo: string) => {
     pulados[motivo] = (pulados[motivo] ?? 0) + 1;
   };
+
+  // A ORGANIZAÇÃO SUSPENSA fica de fora da lista de empresas, então nem as
+  // tarefas dela são lidas.
+  const { data: orgs, error: erroOrgs } = await admin.from("organizations").select("id");
+  if (erroOrgs) throw new Error(`query_organizacoes_failed: ${erroOrgs.message}`);
+  const linhas: TarefaLida[] = [];
+  for (const org of (orgs ?? []) as Array<{ id: string }>) {
+    if (paradas.has(org.id)) continue;
+    const daEmpresa = await tarefasDaEmpresa(admin, org.id, piso, corte);
+    linhas.push(...daEmpresa.tarefas);
+    if (daEmpresa.noLimite) pular("empresa_no_limite");
+  }
   if (linhas.length === 0) return { examinadas: 0, avisadas: 0, pulados };
 
   // ─── A preferência de cada RESPONSÁVEL, uma leitura por pessoa ────────────
@@ -405,13 +438,17 @@ async function rodar(admin: ReturnType<typeof createAdminClient>, requestId: str
   // originou o aviso (`task_reminder_due_at`, 9038) e o responsável que o
   // recebeu (`para_user_id`, 0689) vêm junto, senão o aviso antigo de um prazo
   // ou de uma pessoa cobre o prazo/pessoa novo.
-  const { data: avisos, error: erroAvisos } = await admin
-    .from("agent_inbox_items")
-    .select("kind, ref_id, para_user_id, task_reminder_due_at")
-    .in("ref_id", linhas.map((t) => t.id))
-    .in("kind", [...TIPOS_DE_AVISO_DE_TAREFA]);
-  if (erroAvisos) throw new Error(`query_avisos_failed: ${erroAvisos.message}`);
-  const jaAvisados = chavesJaAvisadas((avisos ?? []) as AvisoGravado[]);
+  const avisos: AvisoGravado[] = [];
+  for (let i = 0; i < linhas.length; i += LOTE_DE_IDS) {
+    const { data, error: erroAvisos } = await admin
+      .from("agent_inbox_items")
+      .select("kind, ref_id, para_user_id, task_reminder_due_at")
+      .in("ref_id", linhas.slice(i, i + LOTE_DE_IDS).map((t) => t.id))
+      .in("kind", [...TIPOS_DE_AVISO_DE_TAREFA]);
+    if (erroAvisos) throw new Error(`query_avisos_failed: ${erroAvisos.message}`);
+    avisos.push(...((data ?? []) as AvisoGravado[]));
+  }
+  const jaAvisados = chavesJaAvisadas(avisos);
 
   const decididos = lembretesDaRodada({ tarefas: linhas, preferencias, jaAvisados, membrosAtivos }, agora);
   let avisadas = 0;

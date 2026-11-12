@@ -87,7 +87,15 @@ function dublarAdmin(linhas: Array<Record<string, unknown>>) {
     };
     return self;
   }
-  return { admin: { from: (t: string) => cadeia(t) }, chamadas };
+  return {
+    admin: {
+      from: (t: string) => cadeia(t),
+      // O lote do dreno global vem de `fn_lote_justo_de_eventos` (migration 9969);
+      // a vez por empresa é medida no banco real (`tests/invariants/lote5-recursos.test.ts`).
+      rpc: async () => ({ data: linhas.map((l) => ({ id: l.id })), error: null }),
+    },
+    chamadas,
+  };
 }
 
 const LINHA = {

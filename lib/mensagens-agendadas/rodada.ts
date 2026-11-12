@@ -59,19 +59,35 @@ export async function rodarMensagensAgendadas(
   const r: ResultadoDaRodada = { enviadas: 0, canceladas: 0, falhas: 0, erros: [] };
 
   const presaDesde = new Date(agora.getTime() - PRESA_EM_ENVIO_MS).toISOString();
+  // A VEZ DE CADA EMPRESA: o lote vem do banco na ordem "a primeira vencida de
+  // cada empresa, depois a segunda...", e dentro da mesma empresa pela hora,
+  // como sempre (`fn_lote_justo_de_agendadas`, migration 9969). Pela hora só, uma
+  // empresa com muitas vencidas tomava as 20 vagas da rodada e as outras
+  // esperavam atrás dela.
+  const { data: vez, error: erroDaVez } = await admin.rpc("fn_lote_justo_de_agendadas", {
+    p_agora: agora.toISOString(),
+    p_presa_desde: presaDesde,
+    p_limite: limite,
+  });
+  if (erroDaVez) {
+    r.erros.push(`leitura:${erroDaVez.message.slice(0, 120)}`);
+    return r;
+  }
+  const ordem = ((vez ?? []) as Array<{ id: string }>).map((v) => v.id);
+  if (ordem.length === 0) return r;
   const { data, error } = await admin
     .from("scheduled_messages")
     .select(`${COLUNAS}, status, sending_at`)
-    .lte("send_at", agora.toISOString())
-    .or(`status.eq.pending,and(status.eq.sending,sending_at.lt.${presaDesde})`)
-    .order("send_at", { ascending: true })
-    .limit(limite);
+    .in("id", ordem);
   if (error) {
     r.erros.push(`leitura:${error.message.slice(0, 120)}`);
     return r;
   }
 
-  const linhas = (data ?? []) as Array<Agendada & { status: string; sending_at: string | null }>;
+  const posicao = new Map(ordem.map((id, i) => [id, i]));
+  const linhas = ((data ?? []) as Array<Agendada & { status: string; sending_at: string | null }>).sort(
+    (a, b) => (posicao.get(a.id) ?? 0) - (posicao.get(b.id) ?? 0),
+  );
   // Empresa parada (suspensa, redigida, arquivada) não envia. A mensagem vencida
   // dela vira `failed` com o motivo, e não fica esperando: reativar a empresa não
   // pode soltar de uma vez tudo o que venceu parado (reativação é sem rajada).

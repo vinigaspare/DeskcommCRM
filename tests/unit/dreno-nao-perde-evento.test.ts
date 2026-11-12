@@ -141,7 +141,18 @@ function dublarAdmin(
     return self;
   }
 
-  return { admin: { from: (t: string) => cadeia(t) }, chamadas };
+  return {
+    admin: {
+      from: (t: string) => cadeia(t),
+      // O lote do dreno global vem de `fn_lote_justo_de_eventos` (migration 9969);
+      // a vez por empresa é medida no banco real (`tests/invariants/lote5-recursos.test.ts`).
+      rpc: async (fn: string) => {
+        chamadas.push({ tabela: fn, op: "rpc", filtros: [] });
+        return { data: linhas.map((l) => ({ id: l.id })), error: null };
+      },
+    },
+    chamadas,
+  };
 }
 
 const LINHA = {
@@ -268,8 +279,12 @@ describe("drainEventLog — evento preso volta para a fila, e a volta conta", ()
     await drainEventLog(admin as never);
 
     const iReclama = chamadas.findIndex((c) => c.op === "update" && c.payload?.status === "pending");
+    // A seleção do lote é a chamada a `fn_lote_justo_de_eventos` (migration 9969),
+    // que vem antes da leitura das linhas pendentes.
     const iSeleciona = chamadas.findIndex(
-      (c) => c.op === "select" && c.filtros.some(([tipo, col, val]) => tipo === "eq" && col === "status" && val === "pending"),
+      (c) =>
+        (c.op === "rpc" && c.tabela === "fn_lote_justo_de_eventos") ||
+        (c.op === "select" && c.filtros.some(([tipo, col, val]) => tipo === "eq" && col === "status" && val === "pending")),
     );
     expect(iReclama).toBeGreaterThanOrEqual(0);
     expect(iSeleciona).toBeGreaterThan(iReclama);

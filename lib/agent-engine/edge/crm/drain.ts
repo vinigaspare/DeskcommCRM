@@ -88,12 +88,16 @@ export async function drainTick(pool: pg.Pool, knobs: DrainKnobs, log: Logger): 
          consumed_by = array_append(array_remove(coalesce(e.consumed_by, '{}'), $2), $2),
          updated_at = now()
      where e.id in (
-       select id from event_log
-       where event_type = 'ai_agent.dispatch_requested'
-         and status = 'pending'
-         and (next_attempt_at is null or next_attempt_at <= now())
-       order by created_at
-       limit $1
+       -- A vez de cada empresa (migration 9969): o lote é o primeiro despacho
+       -- pendente de cada empresa, depois o segundo..., e dentro da empresa do
+       -- mais antigo ao mais novo. Pela data só, uma empresa com acúmulo grande
+       -- ocupava o lote inteiro e as outras esperavam atrás dela.
+       select ev.id from event_log ev
+       where ev.id in (
+         select l.id from public.fn_lote_justo_de_eventos(
+           array['ai_agent.dispatch_requested'], now(), $1) l
+       )
+         and ev.status = 'pending'
        for update skip locked
      )
      returning e.id, e.organization_id, e.payload, e.attempts, e.created_at`,

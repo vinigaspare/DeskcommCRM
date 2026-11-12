@@ -289,6 +289,29 @@ export async function drainEventLog(
     });
   }
 
+  // ─── A VEZ DE CADA EMPRESA ──────────────────────────────────────────────────
+  //
+  // O dreno de todas as organizações pega o lote pela função
+  // `fn_lote_justo_de_eventos` (migration 9969): o primeiro pendente de cada
+  // empresa, depois o segundo de cada uma, e assim por diante; dentro da mesma
+  // empresa, do mais antigo ao mais novo, como sempre. Do mais antigo da
+  // instalação inteira, uma empresa com um acúmulo grande ocupava o lote todo a
+  // cada tique e os eventos das outras esperavam atrás dele.
+  let ordem: string[] | null = null;
+  if (!escopo) {
+    const { data: vez, error: erroDaVez } = await admin.rpc("fn_lote_justo_de_eventos", {
+      p_tipos: handledTypes,
+      p_agora: nowIso,
+      p_limite: limit,
+    });
+    if (erroDaVez) {
+      logger.error("[event-log.drain] select failed", { error: erroDaVez.message });
+      return summary;
+    }
+    ordem = ((vez ?? []) as Array<{ id: string }>).map((v) => v.id);
+    if (ordem.length === 0) return summary;
+  }
+
   let pendentes = admin
     .from("event_log")
     // `created_at` viaja porque um consumidor não consegue distinguir "evento de
@@ -302,12 +325,17 @@ export async function drainEventLog(
     .or(`next_attempt_at.is.null,next_attempt_at.lte.${nowIso}`)
     .in("event_type", handledTypes);
   if (escopo) pendentes = pendentes.eq("organization_id", escopo.organizationId);
+  if (ordem) pendentes = pendentes.in("id", ordem);
   // O escopado lê do mais NOVO: a mensagem desta requisição acabou de entrar, e
   // do mais antigo um acúmulo da organização (rajada de respostas a uma
   // campanha) ocupava o limite inteiro e ela nunca entrava no lote.
-  const { data: rows, error } = await pendentes
+  const { data: lidos, error } = await pendentes
     .order("created_at", { ascending: !escopo })
     .limit(limit);
+  const posicao = new Map((ordem ?? []).map((id, i) => [id, i]));
+  const rows = ordem
+    ? [...((lidos ?? []) as Array<{ id: string }>)].sort((a, b) => (posicao.get(a.id) ?? 0) - (posicao.get(b.id) ?? 0))
+    : lidos;
 
   if (error) {
     logger.error("[event-log.drain] select failed", { error: error.message });
