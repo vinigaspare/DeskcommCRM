@@ -76,6 +76,8 @@ export interface GatilhoLeadSummary {
   skipped_stale_origin?: number;
   sem_contato: number;
   vindos_de_planilha: number;
+  /** Lead de quem ligou de número que ninguém conferiu e ainda não provou presença. */
+  sem_prova_de_presenca?: number;
 }
 
 export interface GatilhoLeadDeps {
@@ -118,6 +120,15 @@ export async function aplicaGatilhoDeLead(
 
   if (row.metadata?.via === ORIGEM_DA_PLANILHA) {
     summary.vindos_de_planilha = armados.length;
+    return summary;
+  }
+
+  // Quem nasceu de uma ligação recebida, de número que ninguém conferiu, não é
+  // inscrito: o follow-up escreveria sozinho para um número que talvez não seja
+  // de quem ligou (`lib/voip/prova-de-presenca.ts`). Quando a pessoa escreve, a
+  // conversa segue pelo caminho de sempre.
+  if (row.metadata?.telefone_verificado === false) {
+    summary.sem_prova_de_presenca = armados.length;
     return summary;
   }
 
