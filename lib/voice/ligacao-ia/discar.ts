@@ -13,6 +13,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { logger } from "@/lib/logger";
+import { FORMATO_DO_CANAL } from "@/lib/voip/discagem";
 
 import { dentroDoHorario, proximoHorarioPermitido } from "./horario";
 import { lerMetadadoDaLigacaoIa, type MetadadoDaLigacaoIa } from "./missao";
@@ -114,6 +115,15 @@ export async function rodarFilaDaLigacaoIa(
         })
         .eq("id", linha.id);
     };
+
+    // O canal vira o `AUDIOSOCKET_UUID` do dialplan. Fora do formato a linha
+    // não é discada: termina como falha (o banco já recusa gravar outro
+    // formato, migration 9961; isto cobre o que passar antes dela).
+    if (!FORMATO_DO_CANAL.test(linha.asterisk_channel_id ?? "")) {
+      await encerrar("failed", { resultado: "falhou" });
+      resumo.falharam += 1;
+      continue;
+    }
 
     if (!meta || !linha.lead_id) {
       await encerrar(END_REASON_IA_RECUSADA, { resultado: "recusada", motivo_da_recusa: "sem_negocio" });

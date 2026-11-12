@@ -29,9 +29,14 @@
  * `workers/media-derive-worker.ts`.
  */
 
-import type { createAdminClient } from "@/lib/supabase/admin";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-type Admin = ReturnType<typeof createAdminClient>;
+/**
+ * Qualquer cliente que lê `conversations` e `contacts` da organização: o de
+ * serviço (workers, rotas com token) ou o da sessão (rotas da tela).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Admin = SupabaseClient<any>;
 
 /** O mínimo que a régua precisa ver de uma linha de `contacts`. */
 export interface MarcaDePessoal {
@@ -118,4 +123,28 @@ export async function lerPessoalDaConversa(
     return { pessoal: false, erro: mensagemDoErro(err) };
   }
   return lerPessoalDoContato(admin, { organizationId: onde.organizationId, contactId });
+}
+
+/**
+ * A LEITURA PELA OPERAÇÃO de uma conversa: ninguém abre o conteúdo de contato
+ * pessoal, em nenhum papel e por nenhuma rota (decisão do dono, spec 21). A
+ * conversa e o histórico já respondiam 404; as rotas irmãs (exportar, notas,
+ * copiloto, sugestão de resposta, rascunho por integração, mídia da mensagem)
+ * perguntam aqui antes de ler.
+ *
+ * Três respostas, e só `liberada` deixa ler. `pessoal` vira o mesmo 404 mudo de
+ * "conversa não encontrada", para não revelar que ela existe; `erro` é "não deu
+ * para saber" e também não lê (500 da própria rota). A RLS (migration 9960)
+ * fecha a sessão; esta pergunta fecha também quem lê pela chave de serviço (o
+ * rascunho com token).
+ */
+export type LeituraPelaOperacao = "liberada" | "pessoal" | "erro";
+
+export async function leituraDaConversaPelaOperacao(
+  db: Admin,
+  onde: { organizationId: string; conversationId: string | null | undefined },
+): Promise<LeituraPelaOperacao> {
+  const leitura = await lerPessoalDaConversa(db, onde);
+  if (leitura.erro !== null) return "erro";
+  return leitura.pessoal ? "pessoal" : "liberada";
 }

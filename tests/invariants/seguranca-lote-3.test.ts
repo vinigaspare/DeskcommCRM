@@ -297,12 +297,18 @@ describe("quem entrou pela agência não age sobre o dono", () => {
       `update public.user_organizations set revoked_at = now() where ${onde}`,
       `update public.user_organizations set role = 'viewer' where ${onde}`,
       `delete from public.user_organizations where ${onde}`,
-      `update public.user_organizations set user_id = '${novo}' where ${onde}`,
       `update public.user_organizations set provisional_until_handover = true where ${onde}`,
     ];
     for (const dml of tentativas) {
       expect(recusaDe(() => writeCountAs(COLEGA, dml)), dml).toContain("agencia_nao_age_sobre_o_dono");
     }
+    // Trocar a pessoa do vínculo deixou de ser coluna da sessão (9958): a
+    // recusa vem antes do gatilho, para qualquer papel.
+    expect(
+      recusaDe(() =>
+        writeCountAs(COLEGA, `update public.user_organizations set user_id = '${novo}' where ${onde}`),
+      ),
+    ).toContain("permission denied");
     expect(linha(DONO)).toBe("admin|false|false|false");
     expect(papelEContatos(DONO)).toBe("admin|1");
   });

@@ -10,9 +10,9 @@
  * Mede privilégio (o que sobra no dia de uma policy nova) e comportamento
  * (`permission denied`, que distingue "o privilégio não existe" de "a policy
  * devolveu zero linha"). E mede o outro lado: `authenticated` CONTINUA com
- * leitura e escrita, porque a tela de Tokens de API
- * (`app/api/v1/settings/api-tokens`) usa o cliente da sessão sob a policy de
- * admin. Revogar dele quebraria a tela com o gate verde.
+ * leitura, criação e a revogação por coluna (9958), porque a tela de Tokens de
+ * API (`app/api/v1/settings/api-tokens`) usa o cliente da sessão sob a policy
+ * de admin. Revogar dele quebraria a tela com o gate verde.
  *
  * Molde: `tests/invariants/app-da-meta-e-server-side.test.ts`.
  */
@@ -62,8 +62,17 @@ describe("api_tokens fechada à anon key", () => {
 
   it("authenticated mantém o que a tela de Tokens de API usa", () => {
     const privs = privilegiosDe("authenticated").split(",");
-    for (const p of ["SELECT", "INSERT", "UPDATE"]) expect(privs).toContain(p);
+    for (const p of ["SELECT", "INSERT"]) expect(privs).toContain(p);
     expect(erroSob("authenticated", `select id from public.${TABELA} limit 1`)).toBeNull();
+    // Desde a 9958 a revogação é o único UPDATE da tela, e ele é por coluna: o
+    // token não troca de hash, dono nem tipo pela sessão.
+    const colunas = sql(`
+      select string_agg(c || '=' || has_column_privilege('authenticated', 'public.${TABELA}'::regclass, c, 'update'), ',' order by c)
+        from unnest(array['revoked_at', 'revoked_by', 'updated_at', 'token_hash', 'user_id', 'created_by', 'tipo']) as c;
+    `).trim();
+    expect(colunas).toBe(
+      "created_by=false,revoked_at=true,revoked_by=true,tipo=false,token_hash=false,updated_at=true,user_id=false",
+    );
   });
 
   it("service_role continua com tudo (MCP, auth-dual e emissão usam o admin client)", () => {

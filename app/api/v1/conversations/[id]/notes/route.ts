@@ -20,6 +20,7 @@ import {
 } from "@/lib/notifications/mentions";
 import { isMediaPathOwnedBy } from "@/lib/messaging/media/upload-validation";
 import { createNoteSchema } from "@/lib/schemas/notes";
+import { leituraDaConversaPelaOperacao } from "@/lib/contacts/contato-pessoal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -51,6 +52,11 @@ export async function GET(_req: NextRequest, { params }: RouteParams): Promise<R
     .eq("organization_id", org.orgId)
     .maybeSingle();
   if (!conversation) return fail("not_found", t("Conversa não encontrada."), 404, { requestId });
+  // Contato pessoal sai da operação em todos os papéis (spec 21): o mesmo 404
+  // mudo da conversa, também para esta rota irmã.
+  const leitura = await leituraDaConversaPelaOperacao(supabase, { organizationId: org.orgId, conversationId: id });
+  if (leitura === "erro") return fail("internal_error", t("Erro ao ler a conversa."), 500, { requestId });
+  if (leitura === "pessoal") return fail("not_found", t("Conversa não encontrada."), 404, { requestId });
 
   const { data, error } = await supabase
     .from("conversation_notes")
@@ -81,6 +87,11 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<R
     .eq("organization_id", org.orgId)
     .maybeSingle();
   if (!conversation) return fail("not_found", t("Conversa não encontrada."), 404, { requestId });
+  // Contato pessoal sai da operação em todos os papéis (spec 21): o mesmo 404
+  // mudo da conversa, também para esta rota irmã.
+  const leitura = await leituraDaConversaPelaOperacao(supabase, { organizationId: org.orgId, conversationId: id });
+  if (leitura === "erro") return fail("internal_error", t("Erro ao ler a conversa."), 500, { requestId });
+  if (leitura === "pessoal") return fail("not_found", t("Conversa não encontrada."), 404, { requestId });
 
   const raw = await req.json().catch(() => null);
   const parsed = createNoteSchema.safeParse(raw);

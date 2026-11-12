@@ -24,6 +24,7 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { registraFalhaDeAtividade } from "@/lib/leads/activity-write-failure";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 
@@ -104,6 +105,7 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
     .from("crm_leads")
     .select("contact_id")
     .eq("id", leadId)
+    .eq("organization_id", orgId)
     .maybeSingle();
   const contactId = (lead as { contact_id: string | null } | null)?.contact_id ?? null;
 
@@ -120,9 +122,17 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   // confirmações repetidas" — e vale igual aqui. Na prática é raro (lead com
   // follow-up agendado está `em_voo`, não `em_risco`, e não recebe proposta),
   // mas o raro acontece quando o agente agenda ENTRE a proposta e o clique.
+  //
+  // ⚠️ PELA CHAVE DE SERVIÇO. `cron_jobs` é escrita só do servidor (migration
+  // 9959): o agendador copia a linha para a fila de turnos, que manda WhatsApp,
+  // então a sessão lê a fila mas não grava nela. A organização vem da sessão
+  // validada (`requireRole`), o contato vem do negócio lido pela sessão logo
+  // acima, e o payload é montado aqui; nada do corpo da requisição chega à linha
+  // além do `proposal_id` que o UPDATE condicional já conferiu.
   let envioAgendado = false;
   if (decision === "accept" && contactId) {
-    const { data: pendente } = await supabase
+    const admin = createAdminClient();
+    const { data: pendente } = await admin
       .from("cron_jobs")
       .select("id")
       .eq("organization_id", orgId)
@@ -133,7 +143,7 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
       .gt("next_run_at", new Date().toISOString())
       .maybeSingle();
     if (!pendente) {
-      const { error: cronErr } = await supabase.from("cron_jobs").insert({
+      const { error: cronErr } = await admin.from("cron_jobs").insert({
         organization_id: orgId,
         contact_id: contactId,
         kind: "at",

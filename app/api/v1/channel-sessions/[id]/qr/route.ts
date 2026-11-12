@@ -20,11 +20,16 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  *
  * Canal OFICIAL também não passa daqui: ele não tem sessão no transporte (nem QR
  * a mostrar), e o `null` seguia para a URL como se fosse nome de sessão.
+ *
+ * SÓ ADMINISTRADOR. Ver o QR é poder parear um aparelho no número da empresa:
+ * é o mesmo ato de pedir o código de pareamento, reconectar ou criar o canal, e
+ * as três rotas irmãs exigem `requireRole("admin")`. Com qualquer membro aqui, a
+ * régua das irmãs não valia nada. O corpo do erro não importa ao `<img>`; o
+ * status, sim.
  */
 import { NextResponse } from "next/server";
 
-import { loadAuthUser } from "@/lib/auth/server";
-import { orgAtivaDaApi } from "@/lib/auth/require-role";
+import { requireRole } from "@/lib/auth/require-role";
 import { ARCHIVED_AT, queryTolerantToMissingArchived } from "@/lib/channels/archived";
 import { createClient } from "@/lib/supabase/server";
 
@@ -38,12 +43,9 @@ export async function GET(
   if (supportDenied) return supportDenied;
   const { id } = await params;
 
-  const user = await loadAuthUser();
-  if (!user) return new NextResponse(null, { status: 401 });
-  const ativa = await orgAtivaDaApi(user);
-  if (!ativa.ok) return ativa.response;
-  const activeOrg = ativa.org;
-  if (!activeOrg) return new NextResponse(null, { status: 403 });
+  const authz = await requireRole("admin", { resource: "channel_sessions", allowPlatformAdmin: true });
+  if (!authz.ok) return authz.response;
+  const activeOrg = authz.org;
 
   const supabase = await createClient();
   const buscar = (colunas: string) =>

@@ -15,6 +15,23 @@ vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
 vi.mock("@/lib/auth/require-role", () => ({ requireRole: vi.fn() }));
 vi.mock("@/lib/impersonate/support", () => ({ requireSupportWrite: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+// A marca de apagamento (LGPD) é perguntada pela chave de serviço. Por padrão
+// nenhum número tem marca; o caso próprio, no fim, encena os outros desfechos.
+const marca = vi.hoisted(() => ({
+  apagados: new Set<string>(),
+  falha: false,
+  perguntas: [] as Array<Record<string, unknown>>,
+}));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: vi.fn(() => ({
+    rpc: vi.fn(async (nome: string, args: Record<string, unknown>) => {
+      if (nome !== "fn_titular_apagado_a_pedido") return { data: null, error: { message: "rpc inesperada" } };
+      marca.perguntas.push(args);
+      if (marca.falha) return { data: null, error: { message: "indisponível" } };
+      return { data: marca.apagados.has(String(args.p_telefone)), error: null };
+    }),
+  })),
+}));
 
 const ORG = "22222222-2222-4222-8222-222222222222";
 const USER = "11111111-1111-4111-8111-111111111111";
@@ -121,6 +138,9 @@ async function importar(linhas: string[]): Promise<Resumo> {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  marca.apagados.clear();
+  marca.falha = false;
+  marca.perguntas.length = 0;
   vi.mocked(requireSupportWrite).mockResolvedValue(null);
   vi.mocked(requireRole).mockResolvedValue({
     ok: true,
@@ -463,5 +483,35 @@ describe("POST /api/v1/contacts/import — não abre conversa para o lote (#3718
 
     expect(abreConversaAoCriar("importacao_csv")).toBe(false);
     expect(abreConversaAoCriar("manual")).toBe(true);
+  });
+});
+
+describe("POST /api/v1/contacts/import — titular apagado a pedido (LGPD)", () => {
+  it("a linha com marca de apagamento não cria contato e conta à parte", async () => {
+    marca.apagados.add(PHONE);
+    const db = banco();
+    const resumo = await importar([`Ana,${PHONE},`, "Bia,+5521999998888,"]);
+
+    expect(resumo).toEqual({
+      total_linhas: 2,
+      imported: 1,
+      skipped_duplicates: 0,
+      skipped_erased: 1,
+      errors: [],
+    });
+    expect(db.tentativas.map((t) => t.phone_number)).toEqual(["+5521999998888"]);
+    expect(marca.perguntas).toEqual([
+      { p_org: ORG, p_telefone: PHONE, p_lid: null },
+      { p_org: ORG, p_telefone: "+5521999998888", p_lid: null },
+    ]);
+  });
+
+  it("falha FECHADA: sem resposta da marca, a linha não é gravada", async () => {
+    marca.falha = true;
+    const db = banco();
+    const resumo = await importar([`Ana,${PHONE},`, "Bia,,bia@example.com"]);
+
+    expect(db.tentativas.map((t) => t.email)).toEqual(["bia@example.com"]);
+    expect(resumo).toMatchObject({ imported: 1, errors: [{ linha: 2 }] });
   });
 });

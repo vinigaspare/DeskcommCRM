@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createCallSchema } from "@/lib/schemas/calls";
 
-import { originateCall } from "./ariClient";
+import { answerChannel, continueDialplan, hangupChannel, originateCall, setChannelVariable } from "./ariClient";
 import { nomeDoEndpoint, numeroDeDestino, troncoDaOrganizacao } from "./discagem";
 
 const ORG = "11111111-2222-4333-8444-555555555555";
@@ -60,6 +60,9 @@ describe("tronco derivado", () => {
   });
 });
 
+/** O canal é UUID, como todo caminho grava (migration 9961). */
+const CANAL = "4b0d1f0e-3333-4c4c-8888-000000000001";
+
 describe("originateCall confere de novo antes do ARI", () => {
   function fetchDublado() {
     const chamadas: Array<{ url: string; corpo: Record<string, unknown> }> = [];
@@ -78,7 +81,7 @@ describe("originateCall confere de novo antes do ARI", () => {
 
   it("número válido vira <tech>/<dígitos>@<endpoint>", async () => {
     const chamadas = fetchDublado();
-    await originateCall({ toNumber: "+5511999998888", trunkEndpoint: troncoDaOrganizacao(ORG), channelId: "c-1" });
+    await originateCall({ toNumber: "+5511999998888", trunkEndpoint: troncoDaOrganizacao(ORG), channelId: CANAL });
     expect(chamadas).toHaveLength(1);
     expect(chamadas[0]!.corpo.endpoint).toBe(`PJSIP/5511999998888@org-${ORG}-trunk-endpoint`);
   });
@@ -87,17 +90,51 @@ describe("originateCall confere de novo antes do ARI", () => {
     const chamadas = fetchDublado();
     for (const toNumber of ["5511999998888@org-outra-trunk-endpoint", "5511999998888/sip:x@y.invalid"]) {
       await expect(
-        originateCall({ toNumber, trunkEndpoint: troncoDaOrganizacao(ORG), channelId: "c-1" }),
+        originateCall({ toNumber, trunkEndpoint: troncoDaOrganizacao(ORG), channelId: CANAL }),
       ).rejects.toThrow("numero_de_destino_invalido");
     }
     expect(chamadas).toHaveLength(0);
+  });
+
+  it("canal fora do formato de UUID não chega ao ARI (é o AUDIOSOCKET_UUID do dialplan)", async () => {
+    const chamadas = fetchDublado();
+    for (const channelId of ["c-1", "abc,voice-agent:9092", "1789081888.0", CANAL.toUpperCase()]) {
+      await expect(
+        originateCall({ toNumber: "5511999998888", trunkEndpoint: troncoDaOrganizacao(ORG), channelId }),
+      ).rejects.toThrow("canal_invalido");
+    }
+    expect(chamadas).toHaveLength(0);
+  });
+
+  it("answer, hangup, variável e continue só aceitam UUID nosso ou o id nativo do Asterisk", async () => {
+    const chamadas: Array<{ url: string }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        chamadas.push({ url });
+        return new Response(null, { status: 204 });
+      }),
+    );
+    await expect(hangupChannel("../bridges/x")).rejects.toThrow("canal_invalido");
+    await expect(answerChannel("x?y")).rejects.toThrow("canal_invalido");
+    await expect(continueDialplan("a/b", "from-trunk-audiosocket", "s")).rejects.toThrow("canal_invalido");
+    await expect(setChannelVariable("1789081888.0", "AUDIOSOCKET_UUID", "x,voice-agent:1")).rejects.toThrow(
+      "canal_invalido",
+    );
+    expect(chamadas).toHaveLength(0);
+    await hangupChannel("1789081888.0");
+    await answerChannel(CANAL);
+    expect(chamadas.map((c) => c.url)).toEqual([
+      expect.stringMatching(/\/ari\/channels\/1789081888\.0\?reason=normal$/),
+      expect.stringMatching(new RegExp(`/ari/channels/${CANAL}/answer$`)),
+    ]);
   });
 
   it("tronco com @ ou segunda barra não chega ao ARI", async () => {
     const chamadas = fetchDublado();
     for (const trunkEndpoint of ["PJSIP/a@b", "PJSIP/a/sip:x@y.invalid", "org-1-trunk-endpoint"]) {
       await expect(
-        originateCall({ toNumber: "5511999998888", trunkEndpoint, channelId: "c-1" }),
+        originateCall({ toNumber: "5511999998888", trunkEndpoint, channelId: CANAL }),
       ).rejects.toThrow("tronco_invalido");
     }
     expect(chamadas).toHaveLength(0);

@@ -200,6 +200,9 @@ describe("pedir a ligação da IA", () => {
   });
 });
 
+/** O canal é UUID, como todo caminho grava (migration 9961). */
+const CANAL = "4b0d1f0e-2222-4c4c-8888-000000000001";
+
 function naFila(extra: Linha = {}): Linha {
   return {
     id: "ligacao-1",
@@ -210,7 +213,7 @@ function naFila(extra: Linha = {}): Linha {
     direction: "outbound",
     status: "starting",
     started_at: "2026-11-03T12:00:00.000Z",
-    asterisk_channel_id: "canal-1",
+    asterisk_channel_id: CANAL,
     metadata: {
       ligacao_ia: {
         motivo: "confirmar_agenda",
@@ -225,6 +228,20 @@ function naFila(extra: Linha = {}): Linha {
 }
 
 describe("a fila do agente de voz", () => {
+  it("canal fora do formato de UUID: não disca, a linha termina como falha", async () => {
+    const tabelas: Record<string, Linha[]> = {
+      voice_calls: [naFila({ asterisk_channel_id: "abc,voice-agent:9092" })],
+    };
+    const discagens: unknown[] = [];
+    const r = await rodarFilaDaLigacaoIa(bancoFalso(tabelas), {
+      originar: async (p: unknown) => void discagens.push(p),
+      agora: AGORA,
+    });
+    expect(r).toMatchObject({ discadas: 0, falharam: 1 });
+    expect(discagens).toEqual([]);
+    expect(tabelas.voice_calls![0]).toMatchObject({ status: "ended", end_reason: "failed" });
+  });
+
   it("disca uma vez só, com o tronco e o número do contato", async () => {
     const tabelas: Record<string, Linha[]> = { voice_calls: [naFila()] };
     const discagens: unknown[] = [];
@@ -236,7 +253,7 @@ describe("a fila do agente de voz", () => {
       {
         toNumber: "+5511999990000",
         trunkEndpoint: "PJSIP/org-1-trunk-endpoint",
-        channelId: "canal-1",
+        channelId: CANAL,
         callerLabel: "ai",
         ligacaoId: "ligacao-1",
         organizationId: "org-1",

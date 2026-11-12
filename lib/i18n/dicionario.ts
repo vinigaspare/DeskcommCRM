@@ -6046,6 +6046,9 @@ export const DICIONARIO: Traducoes = {
   "Confirme o código do aplicativo de verificação para continuar.": {
     es: "Confirma el código de la app de verificación para continuar.",
   },
+  "A verificação em duas etapas é obrigatória para você nesta empresa. Cadastre o aplicativo de verificação em Configurações › Segurança para continuar.": {
+    es: "La verificación en dos pasos es obligatoria para ti en esta empresa. Registra la app de verificación en Configuración › Seguridad para continuar.",
+  },
   "Muitas trocas seguidas. Tente de novo em alguns minutos.": {
     es: "Demasiados cambios seguidos. Intenta de nuevo en unos minutos.",
   },
@@ -12723,6 +12726,9 @@ export const DICIONARIO: Traducoes = {
     es: "filas por importación — divide la hoja de cálculo.",
   },
   "dados inválidos": { es: "datos inválidos" },
+  "não foi possível conferir a marca de apagamento deste número": {
+    es: "no fue posible verificar la marca de borrado de este número",
+  },
   // ─── Fase A: mensagens de erro de rotas de API (codemod + revisão manual) ───
   "A decisão não pôde ser registrada. Nada foi enviado ao cliente.": { es: "No se pudo registrar la decisión. No se envió nada al cliente." },
   "A etapa escolhida para o gatilho não existe mais neste funil — escolha outra.": { es: "La etapa elegida para el disparador ya no existe en este embudo — elige otra." },

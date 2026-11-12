@@ -178,6 +178,8 @@ beforeEach(() => {
         closed_at: null,
         contact_id: CONTATO,
         created_at: "2026-11-01T10:00:00Z",
+        // O negócio ESTÁ na etapa do evento: o consumidor relê o fato antes de enviar.
+        stage_id: ETAPA,
       },
     ],
     crm_lead_links: [],
@@ -344,6 +346,7 @@ describe("os gatilhos novos", () => {
 
   it("etiqueta no contato usa o negócio aberto do contato, sem diferença de acento", async () => {
     banco.ad_event_rules = [regra({ trigger: "etiqueta", stage_id: null, tag: "Orçamento" })];
+    banco.contacts = [{ id: CONTATO, organization_id: ORG, tags: ["Orçamento"] }];
     const r = await conversaoPorRegraHandler.handle(
       evento({
         event_type: "contact.tag_added",
@@ -358,7 +361,9 @@ describe("os gatilhos novos", () => {
 
   it("compareceu: o agendamento leva ao negócio do contato", async () => {
     banco.ad_event_rules = [regra({ trigger: "compareceu", stage_id: null, meta_event: "Schedule" })];
-    banco.calendar_appointments = [{ id: AGENDA, organization_id: ORG, contact_id: CONTATO }];
+    banco.calendar_appointments = [
+      { id: AGENDA, organization_id: ORG, contact_id: CONTATO, status: "completed" },
+    ];
     const r = await conversaoPorRegraHandler.handle(
       evento({
         event_type: "appointment.completed",
@@ -623,5 +628,142 @@ describe("5.5: a Meta recebe o resto da ficha", () => {
     mocks.enviar.mockResolvedValue({ tipo: "ok", chaves: ["ph", "em"] });
     await conversaoPorRegraHandler.handle(evento());
     expect(livro()[0]).toMatchObject({ status: "sent", match_keys: ["ph", "em"] });
+  });
+});
+
+/**
+ * O evento diz o que aconteceu; o banco diz se aconteceu. O consumidor relê o
+ * fato do gatilho antes de mandar a conversão: evento cujo fato não confere sai
+ * como `fato_nao_confere`, e nada vai para a plataforma.
+ */
+describe("o fato do gatilho é relido no banco antes de enviar", () => {
+  it("etapa: o negócio não está na etapa e a timeline não tem a entrada", async () => {
+    (banco.crm_leads![0] as Linha).stage_id = "99999999-9999-4999-8999-999999999999";
+    const r = await conversaoPorRegraHandler.handle(evento());
+    expect(r).toMatchObject({ status: "skipped", detail: "fato_nao_confere" });
+    expect(mocks.enviar).not.toHaveBeenCalled();
+  });
+
+  it("etapa: já saiu da etapa, mas a entrada está na timeline perto do evento", async () => {
+    (banco.crm_leads![0] as Linha).stage_id = "99999999-9999-4999-8999-999999999999";
+    banco.crm_lead_activities = [
+      {
+        organization_id: ORG,
+        lead_id: LEAD,
+        type: "stage_changed",
+        payload: { to_stage_id: ETAPA },
+        created_at: "2026-11-02T11:59:30.000Z",
+      },
+    ];
+    const r = await conversaoPorRegraHandler.handle(evento());
+    expect(r.status).toBe("ok");
+  });
+
+  it("etapa: a entrada da timeline é de antes da regra existir", async () => {
+    (banco.crm_leads![0] as Linha).stage_id = "99999999-9999-4999-8999-999999999999";
+    banco.ad_event_rules = [regra({ configured_at: "2026-11-02T11:59:50.000Z" })];
+    banco.crm_lead_activities = [
+      {
+        organization_id: ORG,
+        lead_id: LEAD,
+        type: "stage_changed",
+        payload: { to_stage_id: ETAPA },
+        created_at: "2026-11-02T11:59:30.000Z",
+      },
+    ];
+    const r = await conversaoPorRegraHandler.handle(evento());
+    expect(r.detail).toBe("anterior_a_configuracao");
+    expect(mocks.enviar).not.toHaveBeenCalled();
+  });
+
+  it("etiqueta: o contato não tem a etiqueta que o evento diz", async () => {
+    banco.ad_event_rules = [regra({ trigger: "etiqueta", stage_id: null, tag: "Orçamento" })];
+    banco.contacts = [{ id: CONTATO, organization_id: ORG, tags: ["outra"] }];
+    const r = await conversaoPorRegraHandler.handle(
+      evento({
+        event_type: "contact.tag_added",
+        entity_kind: "contact",
+        entity_id: CONTATO,
+        payload: { added_tags: ["orcamento"] },
+      }),
+    );
+    expect(r).toMatchObject({ status: "skipped", detail: "fato_nao_confere" });
+    expect(mocks.enviar).not.toHaveBeenCalled();
+  });
+
+  it("etiqueta no negócio: confere pelas etiquetas do próprio negócio", async () => {
+    banco.ad_event_rules = [regra({ trigger: "etiqueta", stage_id: null, tag: "Orçamento" })];
+    const doNegocio = evento({ event_type: "lead.tag_added", payload: { added_tags: ["Orçamento"] } });
+    expect((await conversaoPorRegraHandler.handle(doNegocio)).detail).toBe("fato_nao_confere");
+    (banco.crm_leads![0] as Linha).tags = ["orçamento"];
+    expect((await conversaoPorRegraHandler.handle(doNegocio)).status).toBe("ok");
+  });
+
+  it("compareceu: o agendamento não está concluído", async () => {
+    banco.ad_event_rules = [regra({ trigger: "compareceu", stage_id: null, meta_event: "Schedule" })];
+    banco.calendar_appointments = [
+      { id: AGENDA, organization_id: ORG, contact_id: CONTATO, status: "confirmed" },
+    ];
+    const r = await conversaoPorRegraHandler.handle(
+      evento({
+        event_type: "appointment.completed",
+        entity_kind: "calendar_appointment",
+        entity_id: AGENDA,
+        payload: {},
+      }),
+    );
+    expect(r).toMatchObject({ status: "skipped", detail: "fato_nao_confere" });
+  });
+
+  it("agendamento marcado: cancelado não conta, e o de outra empresa não é alcançado", async () => {
+    banco.ad_event_rules = [
+      regra({ trigger: "agendamento_marcado", stage_id: null, meta_event: "Schedule" }),
+    ];
+    const marcado = evento({
+      event_type: "appointment.created",
+      entity_kind: "calendar_appointment",
+      entity_id: AGENDA,
+      payload: {},
+    });
+    banco.calendar_appointments = [
+      { id: AGENDA, organization_id: ORG, contact_id: CONTATO, status: "cancelled" },
+    ];
+    expect((await conversaoPorRegraHandler.handle(marcado)).detail).toBe("fato_nao_confere");
+    banco.calendar_appointments = [
+      {
+        id: AGENDA,
+        organization_id: "99999999-9999-4999-8999-999999999999",
+        contact_id: CONTATO,
+        status: "confirmed",
+      },
+    ];
+    expect((await conversaoPorRegraHandler.handle(marcado)).detail).toBe("sem_negocio");
+    banco.calendar_appointments = [
+      {
+        id: AGENDA,
+        organization_id: ORG,
+        contact_id: CONTATO,
+        status: "confirmed",
+        created_at: "2026-11-02T11:59:00Z",
+      },
+    ];
+    expect((await conversaoPorRegraHandler.handle(marcado)).status).toBe("ok");
+  });
+
+  it("negócio novo: o negócio não existe, ou nasceu antes da regra", async () => {
+    banco.ad_event_rules = [regra({ trigger: "novo_negocio", stage_id: null, meta_event: "Lead" })];
+    const novo = evento({
+      event_type: "lead.created",
+      entity_id: "99999999-9999-4999-8999-999999999999",
+      payload: {},
+    });
+    expect((await conversaoPorRegraHandler.handle(novo)).detail).toBe("fato_nao_confere");
+
+    (banco.crm_leads![0] as Linha).created_at = "2026-10-01T00:00:00Z";
+    const antigo = await conversaoPorRegraHandler.handle(
+      evento({ event_type: "lead.created", payload: {} }),
+    );
+    expect(antigo.detail).toBe("anterior_a_configuracao");
+    expect(mocks.enviar).not.toHaveBeenCalled();
   });
 });
