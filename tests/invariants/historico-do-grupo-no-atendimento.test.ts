@@ -131,10 +131,12 @@ describe("#2729 — cada recebida do grupo chega ao modelo com quem a escreveu",
   it("grupo: as duas recebidas trazem o participante, e a enviada não inventa um", async () => {
     const ctx = await cenario(true);
     const recebidas = ctx.messages.filter((m) => m.direction === "inbound");
+    // Nome e ordem de aparição: o telefone do participante não vai ao modelo.
     expect(recebidas.map((m) => m.sender)).toEqual([
-      { name: DONA.name, phone: DONA.phone },
-      { name: CLIENTE.name, phone: CLIENTE.phone },
+      { name: DONA.name, participante: 1 },
+      { name: CLIENTE.name, participante: 2 },
     ]);
+    expect(JSON.stringify(ctx)).not.toContain(DONA.phone);
     const enviada = ctx.messages.find((m) => m.direction === "outbound");
     expect(enviada).toBeDefined();
     expect(enviada).not.toHaveProperty("sender");

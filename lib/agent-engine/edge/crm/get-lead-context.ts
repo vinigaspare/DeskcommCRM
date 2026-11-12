@@ -17,7 +17,7 @@ import { deriveLgpdFromContact, type LgpdInput } from '../../guardrails/lgpd/leg
 import { isoLocalComOffset } from '@/lib/tempo/agora';
 import { logger } from '@/lib/logger';
 import { nomeDoContato } from '@/lib/contacts/rotulo-do-contato';
-import { lerRemetenteDeGrupo } from '@/lib/messaging/remetente-de-grupo';
+import { lerRemetenteDeGrupo, numerarParticipantes } from '@/lib/messaging/remetente-de-grupo';
 import { MARCADOR_NAO_LIDA } from '@/lib/messaging/media/derivable';
 
 /**
@@ -53,11 +53,14 @@ export interface LeadContextMessage {
    * só não chegava aqui.
    *
    * AUSENTE (não `null`) nas conversas 1:1 e nas mensagens enviadas por nós: o
-   * participante é do grupo, e só o grupo tem participante. `lid` fica de fora
-   * de propósito — é identificador interno do WhatsApp, o modelo não decide nada
-   * com ele, e o `phone` já é o que a tela mostra.
+   * participante é do grupo, e só o grupo tem participante. Telefone e `lid`
+   * ficam de fora de propósito: este contexto vai ao modelo, e o modelo não
+   * decide nada com o número de quem está no grupo. `participante` é a ordem de
+   * aparição no histórico (1, 2, 3...), que separa dois participantes sem nome
+   * sem expor o número de nenhum deles. A tela segue mostrando o telefone pelo
+   * `metadata.group_sender`, que não passa por aqui.
    */
-  sender?: { name: string | null; phone: string | null };
+  sender?: { name: string | null; participante: number };
   /**
    * ISO 8601 no FUSO DA ORGANIZAÇÃO, com o offset real daquele instante
    * (`2026-09-02T15:45:38-03:00`) — nunca UTC cru. Um agente instruído a ler o
@@ -523,6 +526,7 @@ function fitToBudget(
   maxTokens: number,
   fuso: string,
 ): LeadContext {
+  const numeroDoParticipante = numerarParticipantes();
   let messages: LeadContextMessage[] = history.map((m) => {
     const hasMedia = Boolean(m.media_storage_path || m.media_url);
     // A composição do corpo é UMA só, exportada logo acima: a linha canônica do
@@ -540,7 +544,7 @@ function fitToBudget(
       // interface acima e o cabeçalho de `isoLocalComOffset`.
       sent_at: isoLocalComOffset(m.sent_at, fuso),
       ...(remetente !== null && (remetente.name !== null || remetente.phone !== null)
-        ? { sender: { name: remetente.name, phone: remetente.phone } }
+        ? { sender: { name: remetente.name, participante: numeroDoParticipante(remetente) } }
         : {}),
       ...(hasMedia ? { type: m.type, media_storage_path: m.media_storage_path, media_mime: m.media_mime } : {}),
     };

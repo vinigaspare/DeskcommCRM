@@ -109,7 +109,7 @@ describe("getLeadContext — remetente do grupo (#2729)", () => {
     ...o,
   });
 
-  it("recebida com group_sender chega com `sender` (nome e telefone, sem lid)", async () => {
+  it("recebida com group_sender chega com `sender` (nome e ordem, sem telefone nem lid)", async () => {
     const { db } = montarDb({
       propostas: [],
       historico: [
@@ -130,11 +130,32 @@ describe("getLeadContext — remetente do grupo (#2729)", () => {
     // A ordem é a da consulta (mais nova primeiro, o chamador inverte); o que
     // este caso mede é o MAPEAMENTO, então procura por direção.
     const recebida = r.context.messages.find((m) => m.direction === "inbound");
-    expect(recebida).toMatchObject({ sender: { name: "Dona", phone: "+5511999990000" } });
-    // `lid` é identificador interno do WhatsApp: não vai ao prompt.
+    expect(recebida).toMatchObject({ sender: { name: "Dona", participante: 1 } });
+    // `lid` é identificador interno do WhatsApp, e o telefone do participante
+    // não é dado de que o modelo precise: nenhum dos dois vai ao prompt.
     expect(JSON.stringify(r.context)).not.toContain("123456789012345");
+    expect(JSON.stringify(r.context)).not.toContain("5511999990000");
     // A enviada é nossa — não tem autor participante para nomear.
     expect(r.context.messages.find((m) => m.direction === "outbound")).not.toHaveProperty("sender");
+  });
+
+  it("dois participantes sem nome ganham números diferentes, e o mesmo repete o número", async () => {
+    const { db } = montarDb({
+      propostas: [],
+      // A consulta devolve a mais nova primeiro; o histórico chega em ordem.
+      historico: [
+        linha({ direction: "inbound", body: "c", metadata: { group_sender: { name: null, phone: "+5511900000001", lid: null } } }),
+        linha({ direction: "inbound", body: "b", metadata: { group_sender: { name: null, phone: "+5511900000002", lid: null } } }),
+        linha({ direction: "inbound", body: "a", metadata: { group_sender: { name: null, phone: "+5511900000001", lid: null } } }),
+      ],
+    });
+    const r = await getLeadContext(db as never, {} as never, INPUT, KNOBS);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const porCorpo = Object.fromEntries(r.context.messages.map((m) => [m.body, m.sender]));
+    expect(porCorpo.a).toEqual({ name: null, participante: porCorpo.c!.participante });
+    expect(porCorpo.b!.participante).not.toBe(porCorpo.a!.participante);
+    expect(JSON.stringify(r.context)).not.toContain("5511900000001");
   });
 
   it("controle 1:1: sem group_sender, nenhuma mensagem ganha `sender`", async () => {
