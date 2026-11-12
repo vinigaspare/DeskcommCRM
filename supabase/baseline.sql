@@ -33557,6 +33557,10 @@ create trigger trg_voip_trunk_settings_set_updated_at
 -- ai_provider_credentials_safe. security_invoker=true: a view roda com o
 -- privilégio de quem CONSULTA, então a RLS da tabela base (acima) se aplica
 -- através dela também — sem isto, uma view SECURITY DEFINER furaria o RLS.
+-- O `drop` vem antes porque a 9962 acrescenta colunas mais adiante neste arquivo:
+-- reaplicado no `update.sh`, o `create or replace` daqui, mais curto, cairia em
+-- "cannot drop columns from view". Nada depende desta view.
+drop view if exists public.voip_trunk_settings_safe;
 create or replace view public.voip_trunk_settings_safe
   with (security_invoker = true) as
 select
@@ -77964,6 +77968,7 @@ alter table public.voip_trunk_settings
   add column if not exists elevenlabs_synced_at timestamptz;
 
 -- A view segura ganha o que pode ir para a tela: nunca a chave, só o fim dela.
+drop view if exists public.voip_trunk_settings_safe;
 create or replace view public.voip_trunk_settings_safe
   with (security_invoker = true) as
 select

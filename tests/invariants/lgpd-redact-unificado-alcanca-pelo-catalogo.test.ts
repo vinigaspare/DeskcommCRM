@@ -358,6 +358,11 @@ const DECISOES: Record<string, Decisao> = {
     razao:
       "Recibo da execucao da regra automatica (#3267 acrescentou o `contact_id`, com `on delete set null` de proposito: o recibo sobrevive ao expurgo do contato). Guarda status, erro e o resultado das acoes — so as falhas vao detalhadas —, e o dado pessoal mora em `contacts`, que a cascata anonimiza. Apagar o recibo destruiria a prova de que a regra executou, que e justamente o que a opcao \"no maximo uma vez por contato\" precisa auditar; a coluna do contato zera sozinha no expurgo.",
   },
+  voice_call_campaign_contacts: {
+    decidida: "manter",
+    razao:
+      "Nautilus 6.6 (migration 9963): o lugar de um negócio numa campanha de ligação da IA. Guarda só identificadores (campanha, negócio, contato, última ligação), a situação na rodada, o número de tentativas e códigos de resultado e de recusa, todos de vocabulário fechado. O dado pessoal mora em `contacts`, que a cascata anonimiza, e a conversa mora em `voice_calls`, que a função única redige. Apagar a linha não protege ninguém e desfaria o relatório da campanha.",
+  },
   before_send_traces: {
     decidida: "manter",
     razao: "Traço de decisão do gate de envio (vetoed_gate/vetoed_code) para auditoria de POR QUE a mensagem não saiu; é código de vocabulário, não o conteúdo enviado — o corpo mora em messages.",
