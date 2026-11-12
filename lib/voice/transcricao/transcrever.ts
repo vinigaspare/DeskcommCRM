@@ -73,6 +73,13 @@ export function lerTranscricao(metadata: unknown): MetadadoDaTranscricao | null 
   return t && typeof t === "object" ? (t as MetadadoDaTranscricao) : null;
 }
 
+/** O arquivo é mesmo o áudio que o navegador grava? webm começa pelo cabeçalho EBML; ogg, por "OggS". */
+export function ehAudioDaLigacao(bytes: Buffer, tipo: string): boolean {
+  if (tipo === "audio/webm") return bytes.length > 4 && bytes.readUInt32BE(0) === 0x1a45dfa3;
+  if (tipo === "audio/ogg") return bytes.subarray(0, 4).toString("latin1") === "OggS";
+  return false;
+}
+
 /** O caminho do áudio de uma ligação: sempre dentro da pasta da empresa. */
 export function caminhoDaGravacao(orgId: string, ligacaoId: string, extensao: "mp3" | "webm"): string {
   return `${orgId}/ligacoes/${ligacaoId}.${extensao}`;

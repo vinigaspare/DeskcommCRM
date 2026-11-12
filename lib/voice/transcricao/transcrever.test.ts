@@ -162,6 +162,16 @@ describe("transcrever a ligação da equipe", () => {
   });
 });
 
+describe("o arquivo que o navegador manda", () => {
+  it("só passa webm e ogg de verdade, pela assinatura, não pelo rótulo", async () => {
+    const { ehAudioDaLigacao } = await import("./transcrever");
+    expect(ehAudioDaLigacao(Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x01]), "audio/webm")).toBe(true);
+    expect(ehAudioDaLigacao(Buffer.from("OggS\0..."), "audio/ogg")).toBe(true);
+    expect(ehAudioDaLigacao(Buffer.from("<!DOCTYPE html><html>"), "audio/webm")).toBe(false);
+    expect(ehAudioDaLigacao(Buffer.from("OggS\0..."), "audio/webm")).toBe(false);
+  });
+});
+
 describe("a rodada", () => {
   it("só pega empresa que ligou a gravação, pula a parada, a ligação da IA e a já transcrita", async () => {
     const tabelas: Record<string, Linha[]> = {

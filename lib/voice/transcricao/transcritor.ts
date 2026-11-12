@@ -23,7 +23,7 @@ import { chaveDeOrcamentoDaInstalacao } from "@/lib/instalacao/comportamento";
 import { logger } from "@/lib/logger";
 import { custoEstimadoDaTranscricaoCents } from "@/lib/messaging/media/custo-da-transcricao";
 import { decidirTranscricao, type OrigemDaTranscricao } from "@/lib/messaging/media/escada-de-transcricao";
-import type { TranscriptionProvider } from "@/lib/messaging/media/transcription";
+import { idiomasDaTranscricao, type TranscriptionProvider } from "@/lib/messaging/media/transcription";
 
 export interface TranscritorDaLigacao {
   transcrever: TranscriptionProvider["transcribe"];
@@ -37,6 +37,20 @@ export interface TranscritorDaLigacao {
 export type ResultadoDoTranscritor =
   | { ok: true; transcritor: TranscritorDaLigacao }
   | { ok: false; motivo: string; barradoPeloTeto: boolean };
+
+/**
+ * O idioma vai junto: sem ele o Whisper adivinha a cada fala, e numa fala curta
+ * de 8 kHz adivinha errado e inventa texto em inglês (medido em 12/11/2026, na
+ * caixa postal de um celular brasileiro: "Thank you. Hello?"). Vale o que a
+ * instalação fixou em `TRANSCRIPTION_LANGUAGES`; sem isso, o da empresa.
+ */
+async function idiomasDaLigacao(orgId: string): Promise<string[]> {
+  const daInstalacao = idiomasDaTranscricao(env.TRANSCRIPTION_LANGUAGES);
+  if (daInstalacao.length) return daInstalacao;
+  const { data } = await createAdminClient().from("organizations").select("locale").eq("id", orgId).maybeSingle();
+  const locale = (data as { locale?: string | null } | null)?.locale ?? "pt-BR";
+  return idiomasDaTranscricao(locale.split(/[-_]/)[0] ?? "pt");
+}
 
 export async function montarTranscritorDaLigacao(pool: pg.Pool, orgId: string): Promise<ResultadoDoTranscritor> {
   const llmCfg: LlmEdgeConfig = {
@@ -62,6 +76,7 @@ export async function montarTranscritorDaLigacao(pool: pg.Pool, orgId: string): 
   const decisao = await decidirTranscricao({
     conversa: llm ? { provider: llm.provider, apiKey: llm.apiKey, modelId: llm.defaultModel } : null,
     chaveOpenai,
+    idiomas: await idiomasDaLigacao(orgId),
   });
   if (!decisao.transcriber) return { ok: false, motivo: decisao.motivo, barradoPeloTeto: false };
 

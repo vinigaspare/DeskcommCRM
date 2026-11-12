@@ -26,14 +26,14 @@ export async function separarLados(gravacao: Buffer, rodar: Rodar = (a, c) => ro
   try {
     await writeFile(join(dir, "entrada"), gravacao);
     // mp3 de 16 kHz mono: pequeno, e o que a transcrição aceita sem conversão.
-    const saida = (lado: Lado, canal: "c0" | "c1") => ["-af", `pan=mono|c0=${canal}`, "-ar", "16000", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "32k", `${lado}.mp3`];
+    const saida = (lado: Lado, canal: "c0" | "c1") => ["-af", `pan=mono|c0=${canal}`, "-ar", "16000", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "64k", `${lado}.mp3`];
     let canais = 2;
     try {
       await rodar(["-i", "entrada", ...saida("equipe", "c0"), ...saida("cliente", "c1")], dir);
     } catch {
       // Arquivo mono: não há canal 1. Transcreve o único canal como a ligação inteira.
       canais = 1;
-      await rodar(["-i", "entrada", "-ar", "16000", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "32k", "equipe.mp3"], dir);
+      await rodar(["-i", "entrada", "-ar", "16000", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "64k", "equipe.mp3"], dir);
       return { equipe: await readFile(join(dir, "equipe.mp3")), cliente: Buffer.alloc(0), canais };
     }
     return { equipe: await readFile(join(dir, "equipe.mp3")), cliente: await readFile(join(dir, "cliente.mp3")), canais };
@@ -50,8 +50,13 @@ export interface Fala {
 
 /** Fala mais longa que isto é partida: o serviço de transcrição devolve só o texto, sem tempo dentro do trecho. */
 export const FALA_MAXIMA_S = 30;
-/** Abaixo disto é ruído (um "hum", o clique do microfone), não fala. */
-const FALA_MINIMA_S = 0.4;
+/**
+ * Abaixo disto é ruído (um "hum", o clique do microfone), não fala. E é numa
+ * fala curta que o Whisper mais inventa ("Thank you." numa caixa postal).
+ */
+const FALA_MINIMA_S = 1;
+/** Pausa menor que isto é respiração no meio da frase: as duas metades viram uma fala. */
+const PAUSA_QUE_JUNTA_S = 1.5;
 
 /**
  * As falas entre os silêncios que o `silencedetect` do ffmpeg acha no stderr.
@@ -71,13 +76,21 @@ export function falasDoSilencio(stderr: string, duracaoS: number): Fala[] {
   }
   if (aberto !== null) silencios.push({ ini: aberto, fim: duracaoS });
 
-  const falas: Fala[] = [];
+  const brutas: Fala[] = [];
   let cursor = 0;
   for (const s of silencios) {
-    if (s.ini - cursor >= FALA_MINIMA_S) falas.push({ inicioS: cursor, fimS: s.ini });
+    if (s.ini > cursor) brutas.push({ inicioS: cursor, fimS: s.ini });
     cursor = Math.max(cursor, s.fim);
   }
-  if (duracaoS - cursor >= FALA_MINIMA_S) falas.push({ inicioS: cursor, fimS: duracaoS });
+  if (duracaoS > cursor) brutas.push({ inicioS: cursor, fimS: duracaoS });
+
+  const juntas: Fala[] = [];
+  for (const f of brutas) {
+    const ultima = juntas.at(-1);
+    if (ultima && f.inicioS - ultima.fimS < PAUSA_QUE_JUNTA_S) ultima.fimS = f.fimS;
+    else juntas.push({ ...f });
+  }
+  const falas = juntas.filter((f) => f.fimS - f.inicioS >= FALA_MINIMA_S);
 
   return falas.flatMap((f) => {
     const partes: Fala[] = [];
@@ -134,7 +147,7 @@ export async function falasDoLado(mono: Buffer, rodar: RodarComStderr = rodarFfm
     const falas = falasDoSilencio(stderr, duracao);
     const saida: Array<Fala & { audio: Buffer }> = [];
     for (const [i, f] of falas.entries()) {
-      await rodar(["-ss", f.inicioS.toFixed(2), "-to", f.fimS.toFixed(2), "-i", "lado.mp3", "-c:a", "libmp3lame", "-b:a", "32k", `f${i}.mp3`], dir);
+      await rodar(["-ss", f.inicioS.toFixed(2), "-to", f.fimS.toFixed(2), "-i", "lado.mp3", "-c:a", "libmp3lame", "-b:a", "64k", `f${i}.mp3`], dir);
       saida.push({ ...f, audio: await readFile(join(dir, `f${i}.mp3`)) });
     }
     return saida;

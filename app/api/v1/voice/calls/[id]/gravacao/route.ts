@@ -18,7 +18,7 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
 import { MAX_MEDIA_BYTES } from "@/lib/messaging/media/types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { lerConfigDaTranscricao } from "@/lib/voice/transcricao/config";
-import { BUCKET_DAS_GRAVACOES, caminhoDaGravacao, lerGravacaoNoCrm, type GravacaoNoCrm } from "@/lib/voice/transcricao/transcrever";
+import { BUCKET_DAS_GRAVACOES, caminhoDaGravacao, ehAudioDaLigacao, lerGravacaoNoCrm, type GravacaoNoCrm } from "@/lib/voice/transcricao/transcrever";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -55,6 +55,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!TIPOS_ACEITOS.has(tipo)) return fail("validation_failed", t("Formato de áudio não aceito."), 422, { requestId });
   if (arquivo.size > MAX_MEDIA_BYTES) return fail("payload_too_large", t("O áudio passou do tamanho máximo."), 413, { requestId });
 
+  // O tipo declarado não basta: confere a assinatura do arquivo. Medido em
+  // 12/11/2026, uma página HTML de erro chegou rotulada `audio/webm` e passava.
+  const bytes = Buffer.from(await arquivo.arrayBuffer());
+  if (!ehAudioDaLigacao(bytes, tipo)) return fail("validation_failed", t("Formato de áudio não aceito."), 422, { requestId });
+
   const gravacao: GravacaoNoCrm = {
     caminho: caminhoDaGravacao(orgId, id, "webm"),
     tipo,
@@ -64,7 +69,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   };
   const { error: erroUpload } = await admin.storage
     .from(BUCKET_DAS_GRAVACOES)
-    .upload(gravacao.caminho, Buffer.from(await arquivo.arrayBuffer()), { contentType: tipo, upsert: false });
+    .upload(gravacao.caminho, bytes, { contentType: tipo, upsert: false });
   if (erroUpload) return fail("internal_error", t("Não deu para guardar o áudio."), 500, { requestId });
   const { error } = await admin
     .from("voice_calls")
