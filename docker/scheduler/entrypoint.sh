@@ -112,6 +112,9 @@ CRONS="
 # com prazo na janela, com responsável, e que ainda não virou item da Central.
 */5 * * * *|45|api/v1/cron/task-reminder
 */15 * * * *|45|api/v1/cron/agenda-expira-pendentes
+# O DOMÍNIO DE E-MAIL QUE NÃO VERIFICOU (Nautilus). De hora em hora: o prazo é
+# de 7 dias, e a rodada só lê os pendentes vencidos (no máximo 50 por vez).
+37 * * * *|60|api/v1/cron/email-dominios-pendentes
 # A FALTA DE QUEM AVISOU (Nautilus, 6.4). A cada 15 minutos: a tolerância
 # depois do início é de 30, então a falta sai entre 30 e 45 minutos depois.
 */15 * * * *|45|api/v1/cron/agenda-falta-avisada

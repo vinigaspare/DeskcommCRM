@@ -149,6 +149,20 @@ export async function lerDominio(id: string): Promise<DominioNoResend | null> {
   return data ? paraDominio(data as unknown as Record<string, unknown>) : null;
 }
 
+/**
+ * Tira o domínio da conta. "Não existe mais lá" conta como removido: o que se
+ * quer é que ele deixe de ocupar a conta, e quem já o tirou chegou no mesmo
+ * lugar.
+ */
+export async function removerDominioNoResend(id: string): Promise<boolean> {
+  const resend = await clienteDaPlataforma();
+  const { error } = await resend.domains.remove(id);
+  if (!error) return true;
+  if (/not.?found|não encontrad/i.test(error.message ?? "")) return true;
+  logger.warn("[email-marketing] remoção do domínio recusada", { error: error.message });
+  return false;
+}
+
 /** Pede ao Resend para conferir o DNS agora (a verificação roda em segundo plano lá). */
 export async function pedirVerificacao(id: string): Promise<boolean> {
   const resend = await clienteDaPlataforma();

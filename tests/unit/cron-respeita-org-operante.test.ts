@@ -56,6 +56,8 @@ const SEM_FILTRO: Record<string, string> = {
   "instagram-tokens":
     "Nautilus: renova o token do Instagram para a conta não cair; empresa parada que volta precisa do token vivo, e a renovação não manda mensagem",
   "agenda-expira-pendentes": "só libera o horário de pedido pendente vencido; escrita interna, sem custo nem saída",
+  "email-dominios-pendentes":
+    "só solta o domínio de e-mail que não verificou no prazo; não manda mensagem nem gasta, e a reserva vencida não pode seguir presa por a empresa estar parada",
   "agenda-google-push": "sincronia com o Google Agenda: deliberadamente não gatilhada (spec §4)",
   "agenda-google-refresh": "renova token do Google Agenda: deliberadamente não gatilhado (spec §4)",
   "agenda-google-sync": "sincronia com o Google Agenda: deliberadamente não gatilhada (spec §4)",

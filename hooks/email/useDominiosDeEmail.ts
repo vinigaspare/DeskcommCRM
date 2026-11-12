@@ -21,6 +21,8 @@ export interface DominioDeEmail {
   registros: RegistroDnsDoDominio[];
   verificado_em: string | null;
   conferido_em: string | null;
+  /** Até quando o DNS pode conferir; depois o domínio sai da lista. `null` quando já verificou. */
+  expira_em: string | null;
 }
 
 const CHAVE = ["email-dominios"] as const;
@@ -47,6 +49,15 @@ export function useConferirDominio() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiClient.post<{ data: DominioDeEmail }>(`/api/v1/email/dominios/${id}/conferir`, {}),
+    onError: showApiError,
+    onSuccess: () => qc.invalidateQueries({ queryKey: CHAVE }),
+  });
+}
+
+export function useRemoverDominio() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiClient.delete<{ data: { id: string; removido: boolean } }>(`/api/v1/email/dominios/${id}`),
     onError: showApiError,
     onSuccess: () => qc.invalidateQueries({ queryKey: CHAVE }),
   });
