@@ -172,3 +172,81 @@ export async function buscarLigacaoPeloNossoId(
   const lista = Array.isArray(corpo?.data) ? corpo!.data : [];
   return lista.find((l) => (l.metadata as { ligacao?: unknown } | null)?.ligacao === ligacaoId) ?? null;
 }
+
+/**
+ * A quem o token pertence (`GET /users/me`). A tela mostra o nome para a pessoa
+ * conferir que colou o próprio token. 401 sobe como `ErroDaApi4com`.
+ */
+export async function lerTitular(token: string, f: Fetch = fetch): Promise<{ nome: string | null }> {
+  const corpo = (await chamar(token, "/users/me", { method: "GET" }, f)) as { name?: unknown } | null;
+  return { nome: typeof corpo?.name === "string" && corpo.name.trim() ? corpo.name.trim().slice(0, 200) : null };
+}
+
+export interface LigacaoDoRamal extends LigacaoNaLista {
+  started_at: string | null;
+  ended_at: string | null;
+}
+
+/**
+ * As últimas ligações de um ramal, da mais nova para a mais velha. O `GET /calls`
+ * traz as ligações da conta inteira, de outras pessoas também: o filtro pelo
+ * ramal vai no pedido, e quem chama ainda confere o nosso id no `metadata`.
+ */
+export async function listarLigacoesDoRamal(
+  token: string,
+  ramal: string,
+  f: Fetch = fetch,
+  limite = 30,
+): Promise<LigacaoDoRamal[]> {
+  const filtro = encodeURIComponent(JSON.stringify({ where: { from: ramal }, order: "started_at DESC", limit: limite }));
+  const corpo = (await chamar(token, `/calls?page=1&filter=${filtro}`, { method: "GET" }, f)) as { data?: LigacaoDoRamal[] } | null;
+  return Array.isArray(corpo?.data) ? corpo!.data : [];
+}
+
+const HOST_DA_GRAVACAO = "listener.api4com.com";
+
+/**
+ * O endereço da gravação, se for mesmo da API4COM em https. Ele abre sem senha:
+ * só o servidor o busca (`app/api/v1/calls/[id]/gravacao/route.ts`), e nunca
+ * para outro host, mesmo que o dado gravado na ligação diga outro.
+ */
+export function enderecoDaGravacao(bruto: unknown): URL | null {
+  if (typeof bruto !== "string" || !URL.canParse(bruto)) return null;
+  const url = new URL(bruto);
+  return url.protocol === "https:" && url.hostname === HOST_DA_GRAVACAO && !url.username && !url.password ? url : null;
+}
+
+/**
+ * A hora que o `GET /calls` devolve. Ela vem marcada como UTC ("...T12:01:06.000Z"),
+ * mas é a hora de Brasília: medido em 12/11/2026, a ligação pedida às 15:00:56 UTC
+ * voltou com `started_at` "12:01:06Z". O Brasil não tem horário de verão desde
+ * 2019, então vale -03:00 fixo. `null` quando não dá para ler.
+ */
+export function horaDaApi4com(bruto: string | null | undefined): Date | null {
+  if (!bruto) return null;
+  const semFuso = bruto.trim().replace(" ", "T").replace(/(Z|[+-]\d{2}:?\d{2})$/, "");
+  const d = new Date(`${semFuso}-03:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** Servidor de arquivos da API4COM: o listener redireciona para um deles (fs6.api4com.com, medido). */
+const HOST_DE_ARQUIVO_DA_API4COM = /^[a-z0-9-]+\.api4com\.com$/;
+
+/**
+ * Busca o áudio da gravação. O listener responde 302 para o servidor de
+ * arquivos; o redirecionamento só é seguido para https em `*.api4com.com`, até
+ * 3 saltos, para o dado gravado na ligação nunca levar o servidor a outro lugar.
+ */
+export async function buscarGravacao(url: URL, range: string | null, f: Fetch = fetch): Promise<Response> {
+  let atual = url;
+  for (let salto = 0; salto < 4; salto += 1) {
+    const r = await f(atual, { headers: range ? { Range: range } : {}, redirect: "manual", signal: AbortSignal.timeout(20_000) });
+    if (r.status < 300 || r.status >= 400) return r;
+    const destino = r.headers.get("location");
+    if (!destino || !URL.canParse(destino, atual)) break;
+    const proximo = new URL(destino, atual);
+    if (proximo.protocol !== "https:" || !HOST_DE_ARQUIVO_DA_API4COM.test(proximo.hostname) || proximo.username || proximo.password) break;
+    atual = proximo;
+  }
+  return new Response(null, { status: 502 });
+}

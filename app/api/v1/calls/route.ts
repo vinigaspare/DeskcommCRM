@@ -39,6 +39,9 @@ import { MENSAGEM_DE_NAO_LIGAR, recusouLigacao } from "@/lib/voice/ligacao-ia/po
 import { troncoDaOrganizacao } from "@/lib/voip/discagem";
 import { lerMetadadoDaLigacaoIa } from "@/lib/voice/ligacao-ia/missao";
 import { END_REASON_IA_RECUSADA } from "@/lib/voice/ligacao-ia/discar";
+import { lerApi4comDaLigacao } from "@/lib/voice/api4com/aviso";
+import { enderecoDaGravacao } from "@/lib/voice/api4com/cliente";
+import { lerLigacaoHumana } from "@/lib/voice/api4com/vocabulario";
 
 export const dynamic = "force-dynamic";
 
@@ -152,6 +155,16 @@ export async function GET(req: NextRequest): Promise<Response> {
           | null;
         return m ? { motivo: m.motivo, resultado: m.resultado, resumo: m.resumo, motivo_da_recusa: m.motivo_da_recusa, avaliacao } : null;
       })(),
+      // A ligação que uma pessoa fez pelo CRM (Fase 2 da paridade com a 3C): o
+      // que ela marcou e se há gravação. O endereço da gravação não sai daqui;
+      // o áudio vem por `/api/v1/calls/[id]/gravacao`.
+      ligacao_humana: (() => {
+        const m = lerLigacaoHumana(row.metadata);
+        return m
+          ? { resultado: m.resultado ?? null, anotacao: m.anotacao ?? null, recusa: m.recusa ?? null, sem_retorno: m.sem_retorno === true }
+          : null;
+      })(),
+      tem_gravacao: row.answered_at != null && enderecoDaGravacao(lerApi4comDaLigacao(row.metadata)?.gravacao) !== null,
     };
   });
 

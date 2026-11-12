@@ -10,10 +10,14 @@ import { countAs, GOV_AGENT_A, sql } from "./gov-helpers";
  * não entram em TABLES porque o `agent` da org não tem SELECT, e o controle
  * positivo de lá falharia por acerto.
  *
+ * A linha de telefone de cada pessoa (`voice_user_lines`, migration 9968, Fase 2
+ * da paridade com a 3C) segue o mesmo molde, com mais razão: guarda o token da
+ * API4COM cifrado, que liga em nome da pessoa.
+ *
  * A prova: RLS de pé, nenhuma policy, nenhum papel de navegador com privilégio
  * (nem da própria organização), e o `service_role` com o que a rodada precisa.
  */
-const TABELAS = ["voice_call_campaigns", "voice_call_campaign_contacts"] as const;
+const TABELAS = ["voice_call_campaigns", "voice_call_campaign_contacts", "voice_user_lines"] as const;
 
 describe.each(TABELAS)("%s: só o servidor passa", (tabela) => {
   const nome = `public.${tabela}`;

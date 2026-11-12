@@ -119,6 +119,10 @@ CRONS="
 # das empresas com a ElevenLabs ligada e acompanha as ligações até concluir.
 # Sem empresa ligada, a rodada só lê a tabela do tronco.
 * * * * *|55|api/v1/cron/ligacao-ia
+# A LIGAÇÃO FEITA PELO CRM (Nautilus, Fase 2 da paridade com a 3C). A cada
+# minuto: procura na lista da API4COM as ligações das pessoas que seguem abertas
+# e grava duração, fim e gravação. Sem ligação aberta, a rodada só lê a tabela.
+* * * * *|55|api/v1/cron/ligacao-humana
 # A NOTA DA CONVERSA (Nautilus, 6.6). A cada 15 minutos: só nas empresas que
 # ligaram a nota, e só conversa parada há 2 horas, até 5 por empresa por rodada.
 */15 * * * *|120|api/v1/cron/nota-da-conversa

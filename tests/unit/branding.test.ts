@@ -862,6 +862,11 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "API da telefonia API4COM (`lib/voice/api4com/cliente.ts`): pede a ligação pelo ramal, lê o ramal e o preço. O CRM fala com ela só quando a empresa liga a discagem pela API4COM com o token dela.",
   },
+  "listener.api4com.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "Onde a API4COM guarda a gravação da ligação (`app/api/v1/calls/[id]/gravacao/route.ts`): o servidor busca o áudio e repassa à tela de quem pode ouvir. O navegador nunca recebe o endereço.",
+  },
   "api.elevenlabs.io": {
     categoria: "FORNECEDOR",
     motivo:
