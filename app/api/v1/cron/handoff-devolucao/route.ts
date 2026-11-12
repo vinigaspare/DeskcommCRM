@@ -49,8 +49,13 @@ import { autorizaCron } from "@/lib/auth/cron-auth";
 
 export const dynamic = "force-dynamic";
 
-/** Teto de conversas lidas por rodada; o que sobrar entra na próxima. */
-const SCAN_LIMIT = 500;
+/**
+ * Teto de conversas lidas de UMA organização por rodada; o que sobrar entra na
+ * próxima. A leitura é por organização, da mais antiga para a mais nova: com um
+ * teto global e sem ordem, uma empresa com muitas conversas em atendimento
+ * humano tomava a rodada inteira, e a vencida de outra empresa não era lida.
+ */
+const SCAN_LIMIT_POR_EMPRESA = 500;
 
 /** Quem age é o produto, não uma pessoa — `emitLeadActivity` grava como sistema. */
 const ATOR_DO_CRON = { type: "webhook_source", id: "cron:handoff-devolucao" } as const;
@@ -60,6 +65,8 @@ export interface DevolucaoResultado {
   examinadas: number;
   devolvidas: number;
   falhas: number;
+  /** Empresas cuja leitura bateu no teto: o resto delas fica para a próxima rodada. */
+  empresas_no_limite?: number;
 }
 
 /**
@@ -138,20 +145,28 @@ export async function devolverHandoffsVencidos(
   if (prazoPorOrg.size === 0) return { organizacoes: 0, examinadas: 0, devolvidas: 0, falhas: 0 };
   const orgIds = [...prazoPorOrg.keys()];
 
-  const { data, error } = await admin
-    .from("conversations")
-    .select(
-      "id, organization_id, channel_session_id, status, assignee_kind, assigned_to_user_id, assigned_at, bot_silenced_until, last_handoff_at, last_outbound_at, status_changed_at",
-    )
-    .in("organization_id", orgIds)
-    .in("status", ["open", "pending", "claimed", "ai_handling"])
-    // Grupo de WhatsApp é sempre de humano: o automático nunca o atende, então
-    // "devolver ao agente" tiraria o grupo da fila humana sem ninguém responder.
-    .eq("is_group", false)
-    .or("bot_silenced_until.eq.infinity,assignee_kind.eq.user,assigned_to_user_id.not.is.null")
-    .limit(SCAN_LIMIT);
-  if (error) throw new Error(`conversations: ${error.message}`);
-  const conversas = (data ?? []) as ConversaEmHandoff[];
+  const conversas: ConversaEmHandoff[] = [];
+  let empresasNoLimite = 0;
+  for (const orgId of orgIds) {
+    const { data, error } = await admin
+      .from("conversations")
+      .select(
+        "id, organization_id, channel_session_id, status, assignee_kind, assigned_to_user_id, assigned_at, bot_silenced_until, last_handoff_at, last_outbound_at, status_changed_at",
+      )
+      .eq("organization_id", orgId)
+      .in("status", ["open", "pending", "claimed", "ai_handling"])
+      // Grupo de WhatsApp é sempre de humano: o automático nunca o atende, então
+      // "devolver ao agente" tiraria o grupo da fila humana sem ninguém responder.
+      .eq("is_group", false)
+      .or("bot_silenced_until.eq.infinity,assignee_kind.eq.user,assigned_to_user_id.not.is.null")
+      .order("last_handoff_at", { ascending: true, nullsFirst: false })
+      .order("id", { ascending: true })
+      .limit(SCAN_LIMIT_POR_EMPRESA);
+    if (error) throw new Error(`conversations: ${error.message}`);
+    const daEmpresa = (data ?? []) as ConversaEmHandoff[];
+    if (daEmpresa.length >= SCAN_LIMIT_POR_EMPRESA) empresasNoLimite++;
+    conversas.push(...daEmpresa);
+  }
 
   const vencidas = selecionarVencidas(conversas, {
     prazoPorOrg,
@@ -205,7 +220,13 @@ export async function devolverHandoffsVencidos(
     });
   }
 
-  return { organizacoes: prazoPorOrg.size, examinadas: conversas.length, devolvidas, falhas };
+  return {
+    organizacoes: prazoPorOrg.size,
+    examinadas: conversas.length,
+    devolvidas,
+    falhas,
+    ...(empresasNoLimite > 0 ? { empresas_no_limite: empresasNoLimite } : {}),
+  };
 }
 
 async function handle(req: NextRequest): Promise<Response> {
