@@ -194,6 +194,9 @@ export const crmScheduleFollowup: McpToolDefinition<typeof agendarShape> = {
           ja_existe_retorno:
             "este cliente JÁ tem um retorno marcado — não marque outro (evita insistir com a mesma pessoa " +
             "várias vezes). Se precisa mudar o horário, cancele o existente antes.",
+          limite_de_retornos_sem_resposta:
+            "o cliente não respondeu aos últimos retornos marcados — não marque outro. Siga sem " +
+            "prometer novo contato; quando ele responder, você pode voltar a marcar.",
         };
         return {
           agendado: false,

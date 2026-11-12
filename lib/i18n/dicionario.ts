@@ -13186,8 +13186,8 @@ export const DICIONARIO: Traducoes = {
   "Faz uma origem voltar a receber contatos, ou parar. Desligada, o formulário do seu site continua no ar e ninguém do outro lado é avisado.": {
     es: "Reactiva o detiene la recepción de contactos de una fuente. Si la desactivas, el formulario de tu sitio sigue en línea y nadie del otro lado recibe aviso.",
   },
-  "Faz uma regra passar a rodar sozinha, sempre que o gatilho dela acontecer, ou parar de rodar. Ligada, ela pode falar com clientes de verdade.": {
-    es: "Activa una regla para que se ejecute sola cada vez que ocurra su disparador, o la detiene. Mientras esté activa, puede hablar con clientes de verdad.",
+  "Faz uma regra parar de rodar. Ligar uma regra é feito na tela da automação, por uma pessoa: ligada, ela pode falar com clientes de verdade.": {
+    es: "Detiene una regla. Activar una regla se hace en la pantalla de la automatización, por una persona: activa, puede hablar con clientes de verdad.",
   },
   "Fecha a oportunidade dizendo se ela foi ganha ou perdida e por quê, para o que já acabou parar de ser cobrado.": {
     es: "Cierra la oportunidad indicando si se ganó o se perdió y por qué, para que lo que ya terminó deje de aparecer como pendiente.",
@@ -13208,7 +13208,7 @@ export const DICIONARIO: Traducoes = {
   "Ler o histórico da conversa": { es: "Leer el historial de la conversación" },
   "Ler um chamado e o que a pessoa decidiu": { es: "Leer un caso y lo que la persona decidió" },
   "Ligar ou desligar uma entrada de contatos": { es: "Activar o desactivar una entrada de contactos" },
-  "Ligar ou desligar uma regra automática": { es: "Activar o desactivar una regla automática" },
+  "Desligar uma regra automática": { es: "Desactivar una regla automática" },
   "Lista as oportunidades abertas que passaram do prazo sem movimento, das mais críticas para as menos urgentes — e, junto, as pessoas que estão esperando sem que nada esteja marcado para acontecer.": {
     es: "Lista las oportunidades abiertas que pasaron el plazo sin movimiento, de las más críticas a las menos urgentes. Incluye también a las personas que están esperando sin que haya nada programado.",
   },

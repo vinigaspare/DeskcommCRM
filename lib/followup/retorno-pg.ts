@@ -113,6 +113,25 @@ export function criaRetornoDbPg(db: pg.Pool): RetornoDb {
       return (rowCount ?? 0) > 0;
     },
 
+    async contaRetornosSemResposta(orgId, contactId) {
+      // Retornos marcados depois da última mensagem RECEBIDA do contato, em
+      // qualquer conversa dele na organização. Cancelado não conta: não saiu.
+      const { rows } = await db.query<{ n: number | string }>(
+        `select count(*)::int as n
+           from cron_jobs cj
+          where cj.organization_id = $1 and cj.contact_id = $2
+            and cj.kind = 'at' and cj.job_kind = 'followup_turn'
+            and cj.cancelled_at is null
+            and cj.created_at > coalesce(
+              (select max(m.sent_at) from messages m
+                where m.organization_id = $1 and m.contact_id = $2
+                  and m.direction = 'inbound'),
+              '-infinity'::timestamptz)`,
+        [orgId, contactId],
+      );
+      return Number(rows[0]?.n ?? 0);
+    },
+
     async lista(orgId, contactId, limite) {
       const { rows } = await db.query<LinhaDeCron>(
         `select ${COLUNAS} from cron_jobs

@@ -46,3 +46,40 @@ export function rotuloDoRemetente(r: RemetenteRotulavel): string {
   if (r.name && r.phone) return `${r.name} · ${r.phone}`;
   return r.name ?? r.phone ?? "Participante";
 }
+
+/**
+ * O rótulo que vai ao MODELO: só o nome, ou "Participante N" quando o
+ * participante não tem nome. O telefone fica de fora de propósito: o modelo não
+ * decide nada com o número de quem está no grupo, e levá-lo ao contexto expunha
+ * o telefone de cada participante (contato do CRM ou não) ao provedor de IA e a
+ * qualquer instrução que pedisse para repeti-lo.
+ *
+ * `ordem` é a ordem de aparição do participante no histórico do turno
+ * (`numerarParticipantes`), e serve só para separar dois sem nome. A inbox e o
+ * PDF continuam com `rotuloDoRemetente`, que mostra o telefone a quem opera.
+ */
+export function rotuloDoRemetenteParaModelo(
+  r: { name: string | null },
+  ordem?: number,
+): string {
+  if (r.name) return r.name;
+  return ordem !== undefined ? `Participante ${ordem}` : "Participante";
+}
+
+/**
+ * Numera os participantes pela ordem em que aparecem (1, 2, 3...). A chave é o
+ * telefone, o lid ou o nome, nessa ordem, e não sai daqui: quem recebe só vê o
+ * número. Devolve uma função que dá o número de cada remetente.
+ */
+export function numerarParticipantes(): (r: RemetenteRotulavel) => number {
+  const ordem = new Map<string, number>();
+  return (r) => {
+    const lid = "lid" in r ? r.lid : null;
+    const chave = r.phone ?? lid ?? (r.name ? `nome:${r.name}` : "sem-chave");
+    const ja = ordem.get(chave);
+    if (ja !== undefined) return ja;
+    const n = ordem.size + 1;
+    ordem.set(chave, n);
+    return n;
+  };
+}

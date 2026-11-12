@@ -4,19 +4,20 @@
  * O que este teste prova, pela tela e pelo caminho real de um cliente MCP:
  *   1. o agente cria uma etapa de funil → ela aparece no funil, marcada como
  *      mudança do assistente;
- *   2. o agente liga uma regra automática que estava pausada → a tela mostra
- *      "Ativa" **com a autoria dele**;
- *   3. a regra que o agente ligou dispara de verdade e o egress externo continua
- *      passando pelo guard anti-SSRF — provado com um receiver HTTP REAL, que
- *      recebe zero requisições.
+ *   2. o agente pede para ligar uma regra automática que estava pausada → a
+ *      chamada é recusada com o link da tela da automação, e a regra continua
+ *      pausada; quem liga é a pessoa, pela tela que o link abre (decisão do dono
+ *      do produto: pelo MCP a automação só desliga);
+ *   3. a regra ligada dispara de verdade e o egress externo continua passando
+ *      pelo guard anti-SSRF — provado com um receiver HTTP REAL, que recebe zero
+ *      requisições; no fim o agente a desliga pelo MCP, que segue permitido.
  *
- * ⚠️ O ITEM 3 É O QUE IMPEDE ESTA WAVE DE ABRIR UM BURACO. Ligar automação é a
- * capacidade mais perigosa que o agente ganhou: a regra passa a rodar sozinha,
- * para sempre, e uma das ações possíveis manda dados para fora da empresa. Provar
- * só que "a tela mostra Ativa" deixaria em aberto a pergunta que importa — se
- * ligar POR AQUI contorna a proteção que existe quando um humano liga. Mock não
- * responderia isso: o guard roda antes do `fetch`, e um mock do `fetch` já teria
- * passado por ele.
+ * ⚠️ O ITEM 2 É O QUE IMPEDE ESTA WAVE DE ABRIR UM BURACO. Ligada, a regra passa
+ * a rodar sozinha, para sempre, e uma das ações possíveis manda dados para fora
+ * da empresa. A confirmação de uma pessoa não pode depender de o cliente MCP ler
+ * a descrição da ferramenta, então ligar não acontece por aqui. Mock não
+ * responderia o item 3: o guard roda antes do `fetch`, e um mock do `fetch` já
+ * teria passado por ele.
  *
  * ⚠️ O TOKEN USA `role:manager`, E ISSO NÃO É UM ATALHO DO TESTE. As seis
  * escritas de configuração são `apenasHumano` por PARIDADE: as rotas HTTP que
@@ -236,7 +237,7 @@ test.describe("o agente organiza a operação e a tela conta quem foi", () => {
         fullPage: true,
       });
 
-      // ---- 2) uma regra automática, criada por HUMANO, ligada pelo AGENTE ----
+      // ---- 2) uma regra automática, criada por HUMANO, que o AGENTE não liga ----
       // A regra nasce pausada (o schema de criação nem aceita is_active) e aponta
       // para o receiver real. Quem a escreve é o humano — de propósito: o agente
       // não escolhe para onde a empresa manda dados.
@@ -260,23 +261,32 @@ test.describe("o agente organiza a operação e a tela conta quem foi", () => {
       // O agente vê O QUE a regra faz, nunca PARA ONDE ela manda.
       expect(JSON.stringify(vistaPeloAgente)).not.toContain("127.0.0.1");
 
-      await agenteChama(agente.bearer, "crm_set_automation_rule_active", {
+      // Ligar pelo MCP é recusado: a resposta traz o link da tela, e a regra
+      // segue pausada.
+      const pedido = await agenteChama(agente.bearer, "crm_set_automation_rule_active", {
         rule_id: ruleId,
         is_active: true,
       });
+      expect(pedido.erro).toBe("ligar_so_pela_tela");
+      expect(pedido.link).toBe(`/app/webhooks/automacoes/${ruleId}`);
+      const depoisDoPedido = (await agenteChama(agente.bearer, "crm_list_automation_rules", {})) as {
+        regras: Array<{ id: string; is_active: boolean }>;
+      };
+      expect(depoisDoPedido.regras.find((r) => r.id === ruleId)!.is_active).toBe(false);
 
-      // ---- a tela mostra "Ativa" COM a autoria do assistente ----
+      // ---- a pessoa abre o link e liga pela tela ----
+      await page.goto(`${APP_URL}${String(pedido.link)}`);
+      await page.getByRole("switch", { name: /Ligar automação/i }).click();
+      await expect(page.getByText(/Automação ligada\./i)).toBeVisible({ timeout: 15_000 });
+
       await page.goto(`${APP_URL}/app/webhooks`);
       await page.getByRole("tab", { name: "Automações" }).click();
       const tituloDaRegra = page.getByText(REGRA, { exact: true }).first();
       await expect(tituloDaRegra).toBeVisible({ timeout: 15_000 });
       const cardDaRegra = cardDe(tituloDaRegra);
       await expect(cardDaRegra).toContainText("Ativa", { timeout: 15_000 });
-      const seloDaRegra = cardDaRegra.locator('[data-autoria="ai"]').first();
-      await expect(seloDaRegra).toBeVisible();
-      await expect(seloDaRegra).toContainText(/alterado pelo assistente/i);
       await page.screenshot({
-        path: path.join(EVIDENCIA, "w4-regra-ligada-pelo-agente.png"),
+        path: path.join(EVIDENCIA, "w4-regra-ligada-pela-tela.png"),
         fullPage: true,
       });
 
@@ -317,6 +327,17 @@ test.describe("o agente organiza a operação e a tela conta quem foi", () => {
         path: path.join(EVIDENCIA, "w4-egress-barrado-com-registro.png"),
         fullPage: true,
       });
+
+      // Desligar continua pelo MCP: é o lado seguro.
+      const desligada = await agenteChama(agente.bearer, "crm_set_automation_rule_active", {
+        rule_id: ruleId,
+        is_active: false,
+      });
+      expect(desligada).not.toHaveProperty("erro");
+      const depoisDeDesligar = (await agenteChama(agente.bearer, "crm_list_automation_rules", {})) as {
+        regras: Array<{ id: string; is_active: boolean }>;
+      };
+      expect(depoisDeDesligar.regras.find((r) => r.id === ruleId)!.is_active).toBe(false);
     } finally {
       await new Promise<void>((r) => receiver.close(() => r()));
       // Limpeza pelo caminho do produto — o banco é compartilhado com outras

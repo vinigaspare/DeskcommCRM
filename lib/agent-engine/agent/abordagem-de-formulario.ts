@@ -62,7 +62,16 @@ export interface AbordagemDeFormularioInput {
 }
 
 export type AbordagemDeFormularioResult =
-  | { ok: true; texto: string }
+  | {
+      ok: true;
+      texto: string;
+      /**
+       * O prompt do agente que escreveu o texto. Vai para a conferência da
+       * abordagem fria (`lib/prospecting/conferencia-da-abordagem.ts`), que
+       * recusa saída que repete trecho longo dele; nunca vai ao cliente.
+       */
+      promptDoAgente?: string;
+    }
   | { ok: false; reason: 'sem_agente_publicado' | 'texto_vazio' };
 
 /** Teto do texto que vai ao modelo — um formulário hostil não vira prompt gigante. */
@@ -280,5 +289,5 @@ export async function gerarAbordagemDeFormulario(
   // (ação `send_ai_message` e prospecção), sem passar pelo turno do agente.
   const texto = formatarParaWhatsApp(result.text ?? '');
   if (!texto) return { ok: false, reason: 'texto_vazio' };
-  return { ok: true, texto };
+  return { ok: true, texto, promptDoAgente: agent.systemPrompt };
 }

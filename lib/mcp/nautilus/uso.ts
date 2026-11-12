@@ -247,8 +247,8 @@ const criarAutomacaoShape = {
 export const crmCriarAutomacaoDeModelo: McpToolDefinition<typeof criarAutomacaoShape> = {
   name: "crm_criar_automacao_de_modelo",
   description:
-    "Cria uma automação a partir de um modelo pronto. Ela nasce PAUSADA: ligar é outro passo, com crm_set_automation_rule_active " +
-    "e a confirmação de quem pediu, porque ligada ela age sozinha.",
+    "Cria uma automação a partir de um modelo pronto. Ela nasce PAUSADA: ligar é outro passo, feito por uma pessoa " +
+    "na tela da automação (o link vem na resposta), porque ligada ela age sozinha.",
   inputSchema: criarAutomacaoShape,
   category: "write",
   requiresRole: "manager",

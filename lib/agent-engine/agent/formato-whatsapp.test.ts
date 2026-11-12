@@ -109,6 +109,11 @@ describe("a mensagem escrita pela IA na automação sai no mesmo formato", () =>
       dados: {},
       origemDaAbordagem: "automacao",
     });
-    expect(r).toEqual({ ok: true, texto: "*Hola*\n\nTenemos *2x1* hoy." });
+    // O prompt volta junto para a conferência da prospecção fria; não vai ao cliente.
+    expect(r).toEqual({
+      ok: true,
+      texto: "*Hola*\n\nTenemos *2x1* hoy.",
+      promptDoAgente: "Você atende a clínica.",
+    });
   });
 });
