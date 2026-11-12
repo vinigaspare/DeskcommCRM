@@ -47,8 +47,24 @@ export const crmSearchKnowledge: McpToolDefinition<typeof buscarInputShape> = {
   requiresRole: "agent",
   requiresScope: "mcp:read",
   handler: async (input, ctx) => {
+    // Agente consulta só o próprio acervo: a identidade vem do contexto
+    // autenticado (`agent_id`, a linha de `ai_agents` que o runtime preenche),
+    // nunca do argumento que o modelo escreve. Pedir o acervo de outro
+    // assistente é recusa nomeada, que volta ao modelo como as demais. Quem não
+    // é agente (cliente MCP de pessoa) segue escolhendo o assistente, e o token
+    // de agente sem identidade conhecida fica como antes.
+    const proprio = ctx.actor.type === "ai_agent" ? (ctx.actor.agent_id ?? null) : null;
+    if (proprio && input.assistente_id !== undefined && input.assistente_id !== proprio) {
+      return {
+        erro: "assistente_de_outro_agente",
+        mensagem:
+          "Cada assistente consulta só o próprio acervo. Busque sem informar outro assistente.",
+      };
+    }
     const agentId =
-      input.assistente_id ?? (ctx.actor.type === "ai_agent" ? ctx.actor.id : undefined);
+      proprio ??
+      input.assistente_id ??
+      (ctx.actor.type === "ai_agent" ? ctx.actor.id : undefined);
 
     if (!agentId) {
       return {
