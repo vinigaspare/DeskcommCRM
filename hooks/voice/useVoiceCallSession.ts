@@ -264,10 +264,10 @@ export function useVoiceCallSession(remoteAudioRef: RefObject<HTMLAudioElement |
   /**
    * "Gravar e transcrever" (Chamadas): com a empresa ligada, a ligação é gravada
    * aqui (`lib/voice/transcricao/gravador-do-navegador.ts`) e o áudio vai ao
-   * servidor no fim. Ref, e não estado, porque `conectarMidia` é um callback
-   * estável que lê o valor na hora de abrir a mídia.
+   * servidor no fim. A pergunta à empresa é feita só quando a ligação abre a
+   * mídia: perguntar no boot sondaria a configuração em toda tela de todo papel,
+   * e só quem atende pode sondar (`voz-so-sonda-quem-pode-atender`).
    */
-  const gravarRef = useRef(false);
   const [gravando, setGravando] = useState(false);
   const gravadorRef = useRef<{ callId: string; gravador: GravadorDaLigacao } | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -506,6 +506,13 @@ export function useVoiceCallSession(remoteAudioRef: RefObject<HTMLAudioElement |
       return true;
     };
 
+    // Em paralelo com o microfone; sem resposta, não grava (falha fechada: gravar
+    // voz sem a empresa ter ligado é o pior lado).
+    const devoGravar = apiClient
+      .get<{ data: { ligada: boolean } }>("/api/v1/settings/transcricao-de-ligacoes")
+      .then((r) => r.data.ligada === true)
+      .catch(() => false);
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       meuStream = stream;
@@ -612,7 +619,8 @@ export function useVoiceCallSession(remoteAudioRef: RefObject<HTMLAudioElement |
         playbackNode.port.postMessage(int16LEToFloat32(e.data));
       };
 
-      if (gravarRef.current) {
+      if (await devoGravar) {
+        if (superada()) return;
         const gravador = gravarLigacao(ctx, micSource, playbackNode);
         if (gravador) {
           gravadorRef.current = { callId, gravador };
@@ -818,23 +826,6 @@ export function useVoiceCallSession(remoteAudioRef: RefObject<HTMLAudioElement |
   }, [muted]);
 
   useEffect(() => teardownMedia, [teardownMedia]);
-
-  // A empresa grava as ligações? Lido uma vez por organização; sem resposta,
-  // não grava (falha fechada: gravar voz sem a empresa ter ligado é o pior lado).
-  useEffect(() => {
-    gravarRef.current = false;
-    if (!orgId) return;
-    let vivo = true;
-    void apiClient
-      .get<{ data: { ligada: boolean } }>("/api/v1/settings/transcricao-de-ligacoes")
-      .then((r) => {
-        if (vivo) gravarRef.current = r.data.ligada === true;
-      })
-      .catch(() => {});
-    return () => {
-      vivo = false;
-    };
-  }, [orgId]);
 
   return {
     call,

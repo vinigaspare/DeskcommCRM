@@ -210,6 +210,12 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   { arquivo: "app/api/v1/ai/knowledge/sources/route.ts", fronteira: "storage.chave-de-objeto" },
   // O PDF da proposta comercial (#1832): `<org>/<proposta>.pdf`, dois uuids.
   { arquivo: "lib/propostas/storage.ts", fronteira: "storage.chave-de-objeto" },
+  // O áudio das ligações da equipe ("Gravar e transcrever"): a chave é
+  // `${org}/ligacoes/${ligacao}.{mp3|webm}` (`caminhoDaGravacao`), org da sessão
+  // ou da linha, ligação = uuid do banco, extensão fixa por origem. No envio do
+  // navegador o tipo é conferido pela ASSINATURA dos bytes (`ehAudioDaLigacao`).
+  { arquivo: "app/api/v1/voice/calls/[id]/gravacao/route.ts", fronteira: "storage.chave-de-objeto" },
+  { arquivo: "lib/voice/transcricao/transcrever.ts", fronteira: "storage.chave-de-objeto" },
   // Chave de idempotência: os geradores (manda UUID) e os validadores (exige UUID).
   { arquivo: "app/onboarding/connect-whatsapp/_client.tsx", fronteira: "api.idempotency-key", papel: "gerador" },
   { arquivo: "components/extensions/ExtensionsManager.tsx", fronteira: "api.idempotency-key", papel: "gerador" },
