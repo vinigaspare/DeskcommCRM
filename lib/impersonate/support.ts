@@ -41,11 +41,33 @@ export async function requireSupportWrite(targetOrganizationId?: string) {
   }
 }
 
-/** Identidade vem do state HMAC já verificado, nunca do body. */
-export async function supportCallbackWriteAllowed(organizationId: string, actorId?: string, sessionId?: string): Promise<boolean> {
+/**
+ * A guarda do retorno de OAuth, antes de queimar o nonce e de qualquer escrita.
+ *
+ * Identidade vem do state HMAC já verificado, nunca do body. O state foi emitido
+ * quando quem iniciou tinha o papel; o retorno chega depois, sem cookie, e é
+ * aqui que se confere de novo no banco (`fn_callback_write_allowed`): a guarda
+ * do acompanhamento de suporte, como antes, E vínculo ativo com pelo menos
+ * `papelMinimo` (o mesmo da rota que iniciou), ou acompanhamento pleno e válido.
+ * Quem saiu da equipe ou perdeu o papel entre a ida e a volta é recusado.
+ * `adminDaPlataforma` aceita também o administrador da plataforma com escopo
+ * pleno e vínculo ativo, quando o início também aceitava (Nuvemshop).
+ */
+export async function supportCallbackWriteAllowed(
+  organizationId: string,
+  actorId: string | undefined,
+  sessionId: string | undefined,
+  papelMinimo: "viewer" | "agent" | "manager" | "admin",
+  opcoes: { adminDaPlataforma?: boolean } = {},
+): Promise<boolean> {
+  if (!actorId) return false;
   const { createAdminClient } = await import("@/lib/supabase/admin");
-  const { data, error } = await createAdminClient().rpc("fn_support_callback_write_allowed", {
-    p_org: organizationId, p_actor: actorId ?? null, p_session: sessionId ?? null,
+  const { data, error } = await createAdminClient().rpc("fn_callback_write_allowed", {
+    p_org: organizationId,
+    p_actor: actorId,
+    p_session: sessionId ?? null,
+    p_papel_minimo: papelMinimo,
+    p_admin_da_plataforma: opcoes.adminDaPlataforma ?? false,
   });
   return !error && data === true;
 }

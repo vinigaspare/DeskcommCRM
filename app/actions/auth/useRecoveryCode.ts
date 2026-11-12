@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { ipDoCliente } from "@/lib/http/ip-do-cliente";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { encerrarPushDeTodosOsAparelhos } from "@/lib/notifications/encerrar-push-de-todos-os-aparelhos";
 import { audit, hashEmail, isServiceRoleConfigured } from "@/lib/audit";
 import { hashRecoveryCode, normalizeRecoveryCode } from "@/lib/auth/recovery-codes";
 import { esquecerDispositivosConfiaveis } from "@/lib/auth/dispositivo-confiavel";
@@ -168,6 +169,8 @@ export async function useRecoveryCode(
   // 4b) Sem fator, toda sessão aal1 que já estava aberta passaria a contar como
   // provada. Encerrar todas obriga quem continuar a entrar de novo, com senha.
   const sessoesEncerradas = await encerrarSessoes(admin, targetUser.id, requestId);
+  // Sessão encerrada em todo aparelho leva os avisos junto, como no "Sair".
+  await encerrarPushDeTodosOsAparelhos(targetUser.id, requestId);
 
   // 4c) A dona da conta fica sabendo. Falha aberta: avisar não pode desfazer o
   // que já aconteceu, e o resultado vai para a auditoria.

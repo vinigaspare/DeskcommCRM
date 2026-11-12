@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { resetPasswordSchema, type ResetPasswordInput } from "@/lib/auth/schemas";
 import { audit } from "@/lib/audit";
 import { AUTH_LIMITS, limparFalhasDaConta } from "@/lib/auth/rate-limit";
+import { encerrarPushDeTodosOsAparelhos } from "@/lib/notifications/encerrar-push-de-todos-os-aparelhos";
 
 export type UpdatePasswordResult = {
   ok: false;
@@ -101,6 +102,10 @@ export async function updatePassword(
     userAgent,
   });
 
+  // O `signOut()` abaixo é `global` (todos os aparelhos). Os avisos acompanham
+  // a sessão, como no "Sair": quem redefine a senha porque perdeu o aparelho não
+  // pode deixá-lo recebendo push da empresa.
+  await encerrarPushDeTodosOsAparelhos(user.id, requestId);
   await supabase.auth.signOut();
   redirect("/login?reset=success");
 }

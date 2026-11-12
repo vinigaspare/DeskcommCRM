@@ -69,7 +69,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return redirectTo(`/app/integrations/nuvemshop?error=missing_code`);
   }
 
-  if (!(await supportCallbackWriteAllowed(state.orgId, state.userId, state.authSessionId))) return redirectTo("/app/integrations/nuvemshop?error=invalid_state");
+  if (!(await supportCallbackWriteAllowed(state.orgId, state.userId, state.authSessionId, "admin", { adminDaPlataforma: true }))) return redirectTo("/app/integrations/nuvemshop?error=invalid_state");
 
   const admin = createAdminClient();
 

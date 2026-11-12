@@ -51,6 +51,8 @@ export function LoginForm({ next, email }: { next?: string; email?: string }) {
         setServerError(t("Email ou senha incorretos."));
       } else if (res.error === "rate_limited") {
         setServerError(t("Muitas tentativas. Aguarde alguns minutos."));
+      } else if (res.error === "provider_unavailable") {
+        setServerError(t("O login está fora do ar agora. Tente de novo em instantes."));
       } else if (res.error === "validation_error") {
         setServerError(t("Dados inválidos. Confira os campos."));
       } else {

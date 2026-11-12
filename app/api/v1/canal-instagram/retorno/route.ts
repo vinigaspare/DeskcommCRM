@@ -65,7 +65,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   if (!codigo) return NextResponse.redirect(destino(estado.volta, "erro", "sem_codigo"));
   const app = await appDoInstagram();
   if (!app) return NextResponse.redirect(destino(estado.volta, "erro", "app_nao_configurado"));
-  if (!(await supportCallbackWriteAllowed(estado.org, estado.usuario, estado.sessao))) {
+  if (!(await supportCallbackWriteAllowed(estado.org, estado.usuario, estado.sessao, "manager"))) {
     return NextResponse.redirect(destino(estado.volta, "erro", "estado_invalido"));
   }
 

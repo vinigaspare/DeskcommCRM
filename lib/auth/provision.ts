@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { audit } from "@/lib/audit";
 import { invalidarUsuario } from "@/lib/auth/cache-curto";
 import { comInterfaceNova } from "@/lib/nautilus/interface-nova";
+import { organizationNameSchema } from "@/lib/auth/schemas";
+import type { Json } from "@/lib/database.types";
 
 /** Normaliza o nome da empresa para um slug candidato (citext unique no DB). */
 export function slugify(name: string): string {
@@ -74,6 +76,19 @@ export async function vinculoAtivo(userId: string): Promise<string | null> {
 }
 
 /**
+ * O nome da empresa que nasce do cadastro, com a MESMA régua da tela
+ * (`organizationNameSchema`). O nome vem de `user_metadata.org_name`, que a
+ * conta criada direto no GoTrue escreve como quiser: fora da régua, cai no
+ * padrão de sempre (a parte do e-mail antes do @, ou "Minha empresa").
+ */
+export function nomeDaEmpresaDoCadastro(user: Pick<ProvisionUser, "email" | "user_metadata">): string {
+  const doCadastro = organizationNameSchema.safeParse(user.user_metadata?.org_name);
+  if (doCadastro.success) return doCadastro.data;
+  const doEmail = organizationNameSchema.safeParse(user.email?.split("@")[0] ?? "");
+  return doEmail.success ? doEmail.data : "Minha empresa";
+}
+
+/**
  * Provisiona o tenant de um usuário recém-confirmado via signup self-service:
  * cria a organização (status `active`, `onboarded_at` null → cai no onboarding)
  * e a membership `admin` do usuário.
@@ -94,51 +109,37 @@ export async function ensureTenantForUser(
   const organizationId = await vinculoAtivo(user.id);
   if (organizationId) return { provisioned: false, organizationId };
 
-  const orgName =
-    (user.user_metadata?.org_name as string | undefined)?.trim() ||
-    user.email?.split("@")[0] ||
-    "Minha empresa";
+  const orgName = nomeDaEmpresaDoCadastro(user);
   const base = slugify(orgName);
 
-  // ponytail: check-then-insert tem janela de corrida se o mesmo link for
-  // confirmado 2x em paralelo (pior caso: org duplicada órfã). Advisory lock
-  // por user_id se isso aparecer na prática.
-  let org: { id: string; slug: string } | null = null;
-  for (let attempt = 0; attempt < 3 && !org; attempt++) {
-    const slug = attempt === 0 ? base : `${base}-${Math.random().toString(36).slice(2, 6)}`;
-    const { data, error } = await admin
-      .from("organizations")
-      .insert({
-        slug,
-        display_name: orgName,
-        legal_name: orgName,
-        status: "active",
-        created_by: user.id,
-        settings: comInterfaceNova(
-          typeof user.user_metadata?.cobranca_plan_id === "string"
-            ? { cobranca_signup_plan_id: user.user_metadata.cobranca_plan_id }
-            : {},
-        ),
-      })
-      .select("id, slug")
-      .single();
-    if (data) {
-      org = data;
-    } else if (error && error.code !== "23505") {
-      throw new Error(`signup provisioning: org insert failed: ${error.message}`);
-    }
-  }
-  if (!org) throw new Error("signup provisioning: slug exhausted after 3 attempts");
-
-  const { error: memberError } = await admin.from("user_organizations").insert({
-    user_id: user.id,
-    organization_id: org.id,
-    role: "admin",
-    accepted_at: new Date().toISOString(),
+  // Ler o vínculo, criar a empresa e criar o vínculo admin acontecem numa
+  // transação só, sob trava por conta (migration 9966). Antes eram três idas
+  // separadas, e dois pedidos simultâneos da mesma conta (o mesmo link aberto
+  // duas vezes, ou a conta criada direto no GoTrue confirmando em paralelo)
+  // criavam duas empresas. A leitura acima é só o atalho do caso comum; quem
+  // decide é a função, que relê o vínculo depois de pegar a trava.
+  const { data: resultado, error } = await admin.rpc("fn_provisionar_empresa_do_cadastro", {
+    p_user: user.id,
+    p_nome: orgName,
+    p_slug_base: base,
+    p_settings: comInterfaceNova(
+      typeof user.user_metadata?.cobranca_plan_id === "string"
+        ? { cobranca_signup_plan_id: user.user_metadata.cobranca_plan_id }
+        : {},
+    ) as Json,
   });
-  if (memberError && memberError.code !== "23505") {
-    throw new Error(`signup provisioning: membership insert failed: ${memberError.message}`);
+  if (error) {
+    throw new Error(`signup provisioning: ${error.message}`);
   }
+  const lido = resultado as { organization_id?: unknown; slug?: unknown; provisioned?: unknown } | null;
+  if (!lido || typeof lido.organization_id !== "string") {
+    throw new Error("signup provisioning: resposta sem organização");
+  }
+  if (lido.provisioned !== true) {
+    // Outro pedido da mesma conta criou a empresa enquanto este esperava a trava.
+    return { provisioned: false, organizationId: lido.organization_id };
+  }
+  const org = { id: lido.organization_id, slug: typeof lido.slug === "string" ? lido.slug : base };
 
   // #3696: vínculo novo não pode conviver com um snapshot em cache que diz
   // "sem organização" (a tela de cadastro já chamou `loadAuthUser` antes).

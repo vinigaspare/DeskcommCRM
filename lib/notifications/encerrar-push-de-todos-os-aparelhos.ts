@@ -17,11 +17,18 @@ import { logger } from "@/lib/logger";
  * `userId` recebido do navegador.
  */
 export async function encerrarPushDeTodosOsAparelhos(userId: string, requestId: string | null): Promise<void> {
-  const { data, error } = await createAdminClient()
-    .from("push_subscriptions")
-    .delete()
-    .eq("user_id", userId)
-    .select("organization_id");
+  let resposta: { data: { organization_id: string }[] | null; error: { message: string } | null };
+  try {
+    resposta = await createAdminClient()
+      .from("push_subscriptions")
+      .delete()
+      .eq("user_id", userId)
+      .select("organization_id");
+  } catch (err) {
+    logger.warn("push_subscriptions_signout_global_failed", { detail: err instanceof Error ? err.message : String(err) });
+    return;
+  }
+  const { data, error } = resposta;
   if (error) {
     logger.warn("push_subscriptions_signout_global_failed", { detail: error.message });
     return;
