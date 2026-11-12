@@ -23,6 +23,6 @@ it("callback sem JWT encaminha identidade do state validado e recurso UUID à au
  const cookie=`${NOME_DO_VINCULO}=${assinarVinculo(verifyState(state)!.nonce,"segredo-sintetico-da-instalacao")}`;
  const response=await GET(new NextRequest(`http://localhost/api/v1/integrations/nuvemshop/callback?code=local&state=${encodeURIComponent(state)}`,{headers:{cookie}}));
  expect(response.status).toBe(307);
- expect(fake.allowed).toHaveBeenCalledWith(org,actor,session);
+ expect(fake.allowed).toHaveBeenCalledWith(org,actor,session,"admin",{adminDaPlataforma:true});
  expect(fake.audit).toHaveBeenCalledWith(expect.objectContaining({action:"nuvemshop.connected",actorUserId:actor,actorAuthSessionId:session,organizationId:org,resourceId:fake.integration}));
 });

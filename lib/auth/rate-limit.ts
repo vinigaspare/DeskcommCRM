@@ -57,8 +57,10 @@ export async function authRateLimited(
   action: string,
   identifier: string | null,
   limits: AuthRateLimits,
+  /** Os cabeçalhos da requisição, para quem os tem à mão (route handler). Sem eles, `headers()` do Next. */
+  cabecalhos?: Headers,
 ): Promise<boolean> {
-  const ip = ipDoCliente(await headers());
+  const ip = ipDoCliente(cabecalhos ?? (await headers()));
 
   // SEM IP identificável, o limite por IP não entra — e isto é decisão de
   // segurança, não relaxamento.

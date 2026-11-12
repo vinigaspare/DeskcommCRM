@@ -92,7 +92,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const app = configuracaoDoGoogleAds(estado.api);
   if (!app) return voltar(base, { erro: "google_ads_nao_configurado" });
 
-  if (!(await supportCallbackWriteAllowed(estado.organizationId, estado.userId, estado.authSessionId))) {
+  if (!(await supportCallbackWriteAllowed(estado.organizationId, estado.userId, estado.authSessionId, "admin"))) {
     return voltar(base, { erro: "estado_invalido" });
   }
 

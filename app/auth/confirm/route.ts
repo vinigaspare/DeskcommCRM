@@ -8,6 +8,7 @@ import { modoDeCadastro } from "@/lib/auth/politica-de-cadastro";
 import { aplicarConvite } from "@/lib/auth/aplicar-convite";
 import { invalidarUsuario } from "@/lib/auth/cache-curto";
 import { formularioDeOutraOrigem } from "@/lib/auth/origem-do-formulario";
+import { AUTH_LIMITS, authRateLimited } from "@/lib/auth/rate-limit";
 import { audit } from "@/lib/audit";
 import { env } from "@/lib/env";
 
@@ -327,6 +328,20 @@ async function confirmar({
   // qualquer outro caminho — uma porta só, e a trava mora na action dela
   // (`recoverOrganization`), não nesta rota.
   if (modo === "com_aprovacao") return redirectTo("/get-started");
+
+  // O mesmo teto do cadastro pela tela, por IP. Este ponto também alcança a
+  // conta criada direto no GoTrue, que nunca passou pela tela. A sessão já está
+  // firmada: quem passa do teto segue para `/get-started`, a porta de quem ficou
+  // sem empresa, que tem o próprio teto.
+  if (await authRateLimited("signup", null, AUTH_LIMITS.signup, request.headers)) {
+    await audit({
+      action: "auth.signup_provision_recusado",
+      actorUserId: usuario.id,
+      metadata: { motivo: "rate_limited" },
+      requestId,
+    });
+    return redirectTo("/get-started");
+  }
 
   try {
     await ensureTenantForUser(usuario);

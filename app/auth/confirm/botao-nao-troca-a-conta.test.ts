@@ -8,12 +8,17 @@
  *  - navegador já conectado volta para a tela de confirmação sem gastar o
  *    token, e a tela diz com qual conta está conectado (decisão do dono).
  * O botão da própria tela, sem sessão, segue gastando o token como antes.
+ *
+ * E o nascimento da empresa por esta rota tem o mesmo teto por IP do cadastro
+ * pela tela: passado o teto, a empresa não nasce aqui e a pessoa segue para
+ * `/get-started`.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 import { audit } from "@/lib/audit";
 import { decidirConviteDoSignup } from "@/lib/auth/convite-no-signup";
+import { ensureTenantForUser } from "@/lib/auth/provision";
 import { createClient } from "@/lib/supabase/server";
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
@@ -107,5 +112,21 @@ describe("POST /auth/confirm: navegador já conectado", () => {
     expect(vi.mocked(audit)).toHaveBeenCalledWith(
       expect.objectContaining({ action: "auth.email_link_rejected", actorUserId: CONECTADA.id }),
     );
+  });
+});
+
+describe("/auth/confirm: teto do nascimento da empresa", () => {
+  it("passado o teto do cadastro por IP, a empresa não nasce aqui", async () => {
+    supabase(null);
+    const { POST } = await import("./route");
+    const ip = { "x-forwarded-for": "203.0.113.150", "sec-fetch-site": "same-origin" };
+
+    const destinos: string[] = [];
+    for (let i = 0; i < 21; i++) destinos.push(destino(await POST(botao(ip, "type=signup&token_hash=tok-cad"))));
+
+    // AUTH_LIMITS.signup.ip = 20 por hora: as 20 primeiras provisionam.
+    expect(vi.mocked(ensureTenantForUser)).toHaveBeenCalledTimes(20);
+    expect(destinos.slice(0, 20)).toEqual(Array(20).fill("/onboarding/welcome"));
+    expect(destinos[20]).toBe("/get-started");
   });
 });
