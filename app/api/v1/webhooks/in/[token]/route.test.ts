@@ -296,18 +296,18 @@ describe("primeiro envio com external_id inédito adota o card aberto (#3357)", 
       "o envio de um id já existente foi procurar card aberto: o id é quem manda",
     ).toHaveLength(0);
 
-    // Duas leituras por id, nesta ordem: a de sempre (`source = "webhook"`,
-    // que ERRA este card) e a do carimbo (`webhook_source_id` desta fonte,
-    // que ACHA). Sem a segunda, o envio voltava para a procura de card aberto.
+    // Desde o lote 5 de segurança o `external_id` vale por FONTE: a primeira
+    // leitura por id já é a do carimbo (`webhook_source_id` desta fonte), que
+    // ACHA este card. A de `source = "webhook"` sem fonte só roda quando ela erra,
+    // para o card legado gravado antes de a coluna existir.
     const buscas = h.banco.cadeias.filter(
       (c) =>
         c.tabela === "crm_leads" &&
         operacao(c) === "select" &&
         valorDoFiltro(c, "eq", "external_id") !== undefined,
     );
-    expect(buscas).toHaveLength(2);
-    expect(valorDoFiltro(buscas[0]!, "eq", "source")).toBe("webhook");
-    expect(valorDoFiltro(buscas[1]!, "eq", "webhook_source_id")).toBe("fonte-1");
+    expect(buscas).toHaveLength(1);
+    expect(valorDoFiltro(buscas[0]!, "eq", "webhook_source_id")).toBe("fonte-1");
 
     expect(h.atualizarLead.mock.calls[0]?.[2]).toBe(CARD_DA_CONVERSA);
     expect(h.atualizarLead.mock.calls[0]?.[3]).toEqual({

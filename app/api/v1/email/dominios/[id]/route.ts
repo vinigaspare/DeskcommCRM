@@ -32,9 +32,10 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const t = (texto: string) => traduzir(texto, authz.user.idioma);
   const id = Id.safeParse((await params).id);
   if (!id.success) return fail("not_found", t("Domínio não encontrado."), 404, { requestId });
+  const dominioId = id.data;
 
   try {
-    const r = await removerDominio(createAdminClient(), authz.org.orgId, id.data);
+    const r = await removerDominio(createAdminClient(), authz.org.orgId, dominioId);
     if (!r.ok) {
       const status = r.motivo === "nao_encontrado" ? 404 : r.motivo === "recusado" ? 502 : 409;
       return fail(r.motivo === "nao_encontrado" ? "not_found" : "email_dominio_invalido", t(r.mensagem), status, {
@@ -47,11 +48,11 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       actorUserId: authz.user.id,
       organizationId: authz.org.orgId,
       resourceType: "email_dominio",
-      resourceId: id.data,
+      resourceId: dominioId,
       requestId,
       metadata: { dominio: r.dominio },
     });
-    return ok({ id: id.data, removido: true }, { requestId });
+    return ok({ id: dominioId, removido: true }, { requestId });
   } catch (erro) {
     if (erro instanceof ResendNaoConfigurado) {
       return fail("email_nao_configurado", t("O envio de e-mail da plataforma não está configurado."), 503, { requestId });

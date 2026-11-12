@@ -53,7 +53,11 @@ function selectDoCapGlobal(): string[] {
     .replace(/^\s*\/\/.*$/gm, "");
   return [...src.matchAll(/`([^`]*from\s+job_queue[^`]*)`/g)]
     .map((m) => m[1] ?? "")
-    .filter((q) => /count\s*\(/.test(q));
+    // O select do cap COMEÇA pela contagem. Desde o lote 5 de segurança o
+    // `CLAIM_SQL` também conta (a vez por empresa, `rodando_por_empresa`) e cita
+    // `job_queue`; casar `count(` em qualquer ponto pegava o claim inteiro, com o
+    // `${CANAL_DO_JOB_SQL}` ainda por interpolar.
+    .filter((q) => /^\s*select\s+count\s*\(/i.test(q));
 }
 
 /** Soma `hit=`/`read=` da PRIMEIRA linha `Buffers:` — a do nó de topo. */
