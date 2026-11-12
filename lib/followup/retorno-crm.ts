@@ -24,6 +24,7 @@ import { resolveJanelaDeRetorno, type JanelaDeRetorno } from "./janela";
 import {
   agendaRetorno,
   cancelaRetorno,
+  LIMITE_DE_RETORNOS_SEM_RESPOSTA,
   listaRetornos,
   situacaoDoRetorno,
   type AgendaRetornoInput,
@@ -153,6 +154,34 @@ export function criaRetornoDbSupabase(admin: SupabaseClient): RetornoDb {
         .limit(limite);
       if (error) throw new Error(`retorno_lista_failed: ${error.message}`);
       return ((data ?? []) as unknown as LinhaDeCron[]).map(paraRetorno);
+    },
+
+    async contaRetornosSemResposta(orgId, contactId) {
+      // Mesma pergunta do adaptador `pg`: retornos não cancelados marcados
+      // depois da última mensagem recebida do contato na organização.
+      const { data: ultima, error: errUltima } = await admin
+        .from("messages")
+        .select("sent_at")
+        .eq("organization_id", orgId)
+        .eq("contact_id", contactId)
+        .eq("direction", "inbound")
+        .order("sent_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (errUltima) throw new Error(`retorno_sem_resposta_failed: ${errUltima.message}`);
+      let q = admin
+        .from("cron_jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", orgId)
+        .eq("contact_id", contactId)
+        .eq("kind", "at")
+        .eq("job_kind", "followup_turn")
+        .is("cancelled_at", null);
+      const desde = (ultima as { sent_at?: string | null } | null)?.sent_at ?? null;
+      if (desde) q = q.gt("created_at", desde);
+      const { count, error } = await q;
+      if (error) throw new Error(`retorno_sem_resposta_failed: ${error.message}`);
+      return count ?? 0;
     },
   };
 }
@@ -385,7 +414,15 @@ export async function agendaRetornoNoCrm(
   const agora = deps.agora ?? new Date();
   const resultado = await agendaRetorno(
     criaRetornoDbSupabase(deps.admin),
-    { agora, janela: janelaDe(deps) },
+    {
+      agora,
+      janela: janelaDe(deps),
+      // A régua de retornos seguidos sem resposta é do AGENTE (catálogo MCP).
+      // A pessoa e a proposta enviada pela tela não passam por ela.
+      ...(deps.actor.type === "ai_agent"
+        ? { limiteSemResposta: LIMITE_DE_RETORNOS_SEM_RESPOSTA }
+        : {}),
+    },
     { orgId: deps.orgId, contactId: alvo.alvo.contactId },
     input,
   );

@@ -64,6 +64,7 @@ function fakeDb(over: Partial<RetornoDb> = {}): Espiao {
       return true;
     },
     lista: async () => [retornoFake()],
+    contaRetornosSemResposta: async () => 0,
     ...over,
   };
   return { db, inseridos, cancelados };

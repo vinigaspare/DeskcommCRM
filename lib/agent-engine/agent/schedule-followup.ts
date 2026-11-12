@@ -21,7 +21,11 @@
 import { z } from 'zod';
 import type pg from 'pg';
 
-import { duracaoLegivel, agendaRetorno } from '@/lib/followup/retorno';
+import {
+  duracaoLegivel,
+  agendaRetorno,
+  LIMITE_DE_RETORNOS_SEM_RESPOSTA,
+} from '@/lib/followup/retorno';
 import { criaRetornoDbPg } from '@/lib/followup/retorno-pg';
 import { emitAgentActivityForContact } from '@/lib/leads/agent-activity';
 
@@ -51,7 +55,12 @@ export type ScheduleFollowupResult =
   | {
       ok: false;
       error: {
-        code: 'invalid_payload' | 'promised_at_in_past' | 'promised_at_out_of_window' | 'already_pending';
+        code:
+          | 'invalid_payload'
+          | 'promised_at_in_past'
+          | 'promised_at_out_of_window'
+          | 'already_pending'
+          | 'too_many_without_reply';
         message: string;
       };
     };
@@ -94,7 +103,9 @@ export async function applyScheduleFollowup(
   const agora = cfg.clock();
   const resultado = await agendaRetorno(
     criaRetornoDbPg(db),
-    { agora, janela: cfg.knobs },
+    // Quem agenda aqui é sempre o agente: vale o teto de retornos seguidos
+    // sem resposta do contato.
+    { agora, janela: cfg.knobs, limiteSemResposta: LIMITE_DE_RETORNOS_SEM_RESPOSTA },
     // No harness, "lead" É o contato (inbound-turn: leadId = job.contact_id) — é
     // exatamente o que `cron_jobs.contact_id` guarda.
     { orgId: ids.tenantId, contactId: ids.leadId },
@@ -141,6 +152,20 @@ export async function applyScheduleFollowup(
           },
         };
       }
+      case 'limite_de_retornos_sem_resposta':
+        // O contato não respondeu aos últimos retornos. Marcar outro seria
+        // insistir com quem não está falando; o próximo passo volta quando ele
+        // responder (a contagem recomeça) ou quando a equipe decidir.
+        return {
+          ok: false,
+          error: {
+            code: 'too_many_without_reply',
+            message:
+              `o lead não respondeu aos últimos ${LIMITE_DE_RETORNOS_SEM_RESPOSTA} retornos marcados — ` +
+              `não agende outro. Encerre o turno sem prometer novo contato; quando o lead responder, ` +
+              `você pode voltar a agendar.`,
+          },
+        };
       case 'ja_existe_retorno': {
         // Guard anti-empilhamento (1 follow-up VIVO por lead): sem isto, o agente
         // marca um "reconfirmar amanhã" a cada turno e o lead vira alvo de N
