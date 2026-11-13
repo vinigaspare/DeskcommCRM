@@ -179,6 +179,15 @@ crédito onde é devido.
 **Mitigação recomendada:** eliminar o literal. Falhar alto (`throw`) quando nenhum secret
 existe, em vez de degradar para um valor público.
 
+**Desde o lote 6 de segurança (12/11/2026), o token sozinho não dá acesso.** O aceite
+(`lib/auth/aplicar-convite.ts`) exige a linha aberta em `team_invites`, do mesmo e-mail e no
+prazo, e tira dela o papel, a interface e quem convidou. Quem assina um token, com o
+literal ou com o `INTERNAL_SECRET` que também autentica os crons, não consegue apontá-lo
+para um convite que nenhum administrador abriu. Todo emissor grava a linha (Equipe,
+assistente inicial, empresa criada pela plataforma e pela agência). O literal continua no
+código para o ambiente de desenvolvimento; o que ele ainda permite é só assinar token para
+uma linha que já existe, para o e-mail dela.
+
 ### T5 — Secrets ausentes do `.env.example` 🟠 CONFIRMADO
 
 `IMPERSONATE_COOKIE_SECRET`, `INTERNAL_CRON_SECRET`, `LGPD_SIGNING_KEY` estão em
