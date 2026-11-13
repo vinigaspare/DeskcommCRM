@@ -1,0 +1,860 @@
+{
+  "inicio": "2026-11-13T20:50:32.240Z",
+  "fim": "2026-11-13T20:52:25.820Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "imagem": "436979c",
+  "passos": [
+    {
+      "nome": "preparo: a conta de teste Beta é administradora de uma empresa só, a Empresa Beta, sem canal com o número da Alfa",
+      "esperado": [
+        1,
+        "admin",
+        "Empresa Beta",
+        false
+      ],
+      "medido": [
+        1,
+        "admin",
+        "Empresa Beta",
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco: fn_mesclar_settings_da_organizacao existe e não tem EXECUTE para anon nem para authenticated",
+      "esperado": [
+        1,
+        false,
+        false
+      ],
+      "medido": [
+        1,
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco: fn_teto_de_tokens_ativos existe e não tem EXECUTE para anon nem para authenticated",
+      "esperado": [
+        1,
+        false,
+        false
+      ],
+      "medido": [
+        1,
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco: fn_email_gravar_leitura existe e não tem EXECUTE para anon nem para authenticated",
+      "esperado": [
+        1,
+        false,
+        false
+      ],
+      "medido": [
+        1,
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco: fn_google_enfileirar_retiradas existe e não tem EXECUTE para anon nem para authenticated",
+      "esperado": [
+        1,
+        false,
+        false
+      ],
+      "medido": [
+        1,
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco: fn_google_redact_contact existe e não tem EXECUTE para anon nem para authenticated",
+      "esperado": [
+        1,
+        false,
+        false
+      ],
+      "medido": [
+        1,
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco: fn_redige_rastros_de_contato_anonimizado existe e não tem EXECUTE para anon nem para authenticated",
+      "esperado": [
+        1,
+        false,
+        false
+      ],
+      "medido": [
+        1,
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco: calendar_google_retiradas com RLS ligada e sem privilégio nenhum para anon e authenticated (tabela só do servidor, sem policy)",
+      "esperado": [
+        true,
+        [],
+        [],
+        0
+      ],
+      "medido": [
+        true,
+        [],
+        [],
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco: automation_rule_event_claims com RLS ligada e sem privilégio nenhum para anon e authenticated (tabela só do servidor, sem policy)",
+      "esperado": [
+        true,
+        [],
+        [],
+        0
+      ],
+      "medido": [
+        true,
+        [],
+        [],
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco: o gatilho trg_teto_de_tokens_ativos está em api_tokens, ligado, antes do insert, chamando fn_teto_de_tokens_ativos com o teto pessoal de 5",
+      "esperado": [
+        1,
+        "O",
+        true,
+        true,
+        true
+      ],
+      "medido": [
+        1,
+        "O",
+        true,
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco: fn_activity_report aceita 92 dias e recusa 93 com 22023 janela_grande_demais",
+      "esperado": [
+        true,
+        false,
+        "22023",
+        true
+      ],
+      "medido": [
+        true,
+        false,
+        "22023",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco: fn_atrito_metrics aceita 366 dias e recusa 367 com 22023 janela_grande_demais",
+      "esperado": [
+        true,
+        false,
+        "22023",
+        true
+      ],
+      "medido": [
+        true,
+        false,
+        "22023",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "telemetria: SENTRY_DSN é igual a off no app e no worker (comparado dentro do contêiner, sem imprimir o valor)",
+      "esperado": [
+        "igual",
+        "igual"
+      ],
+      "medido": [
+        "igual",
+        "igual"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "configurações (preparo): as duas telas abertas em duas sessões; na tela, segundo fator não exigido e aviso fora do app com o nome (o padrão); no banco, sem security nem notificacoes",
+      "esperado": [
+        {
+          "papel": "none",
+          "aviso": "nome"
+        },
+        null,
+        null,
+        1
+      ],
+      "medido": [
+        {
+          "papel": "none",
+          "aviso": "nome"
+        },
+        null,
+        null,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "nome": "configurações (rodada 1): Salvar em Segurança e a escolha em Notificações disparadas ao mesmo tempo; Segurança recarrega mostrando o valor novo, Notificações diz Salvo, e no banco as duas mudanças estão de pé",
+      "esperado": [
+        200,
+        200,
+        true,
+        {
+          "papel": "admin",
+          "dias": "30"
+        },
+        "Salvo",
+        {
+          "mfa_required": true,
+          "mfa_required_min_role": "admin",
+          "mfa_grace_days": 30
+        },
+        "oculto"
+      ],
+      "medido": [
+        200,
+        200,
+        true,
+        {
+          "papel": "admin",
+          "dias": "30"
+        },
+        "Salvo",
+        {
+          "mfa_required": true,
+          "mfa_required_min_role": "admin",
+          "mfa_grace_days": 30
+        },
+        "oculto"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "configurações (rodada 1): as outras chaves do documento seguem as mesmas do começo, mais security e notificacoes",
+      "esperado": [
+        "branding",
+        "canonical_conversation_tags",
+        "interface_nova",
+        "ligacao_ia",
+        "llm",
+        "nota_da_conversa",
+        "notificacoes",
+        "proposals",
+        "recuperacao",
+        "security",
+        "transcricao_de_ligacoes"
+      ],
+      "medido": [
+        "branding",
+        "canonical_conversation_tags",
+        "interface_nova",
+        "ligacao_ia",
+        "llm",
+        "nota_da_conversa",
+        "notificacoes",
+        "proposals",
+        "recuperacao",
+        "security",
+        "transcricao_de_ligacoes"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "configurações (rodada 2): Salvar em Segurança e a escolha em Notificações disparadas ao mesmo tempo; Segurança recarrega mostrando o valor novo, Notificações diz Salvo, e no banco as duas mudanças estão de pé",
+      "esperado": [
+        200,
+        200,
+        true,
+        {
+          "papel": "admin",
+          "dias": "29"
+        },
+        "Salvo",
+        {
+          "mfa_required": true,
+          "mfa_required_min_role": "admin",
+          "mfa_grace_days": 29
+        },
+        "nome_e_previa"
+      ],
+      "medido": [
+        200,
+        200,
+        true,
+        {
+          "papel": "admin",
+          "dias": "29"
+        },
+        "Salvo",
+        {
+          "mfa_required": true,
+          "mfa_required_min_role": "admin",
+          "mfa_grace_days": 29
+        },
+        "nome_e_previa"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "configurações (rodada 2): as outras chaves do documento seguem as mesmas do começo, mais security e notificacoes",
+      "esperado": [
+        "branding",
+        "canonical_conversation_tags",
+        "interface_nova",
+        "ligacao_ia",
+        "llm",
+        "nota_da_conversa",
+        "notificacoes",
+        "proposals",
+        "recuperacao",
+        "security",
+        "transcricao_de_ligacoes"
+      ],
+      "medido": [
+        "branding",
+        "canonical_conversation_tags",
+        "interface_nova",
+        "ligacao_ia",
+        "llm",
+        "nota_da_conversa",
+        "notificacoes",
+        "proposals",
+        "recuperacao",
+        "security",
+        "transcricao_de_ligacoes"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "configurações (rodada 3): Salvar em Segurança e a escolha em Notificações disparadas ao mesmo tempo; Segurança recarrega mostrando o valor novo, Notificações diz Salvo, e no banco as duas mudanças estão de pé",
+      "esperado": [
+        200,
+        200,
+        true,
+        {
+          "papel": "admin",
+          "dias": "28"
+        },
+        "Salvo",
+        {
+          "mfa_required": true,
+          "mfa_required_min_role": "admin",
+          "mfa_grace_days": 28
+        },
+        "oculto"
+      ],
+      "medido": [
+        200,
+        200,
+        true,
+        {
+          "papel": "admin",
+          "dias": "28"
+        },
+        "Salvo",
+        {
+          "mfa_required": true,
+          "mfa_required_min_role": "admin",
+          "mfa_grace_days": 28
+        },
+        "oculto"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "configurações (rodada 3): as outras chaves do documento seguem as mesmas do começo, mais security e notificacoes",
+      "esperado": [
+        "branding",
+        "canonical_conversation_tags",
+        "interface_nova",
+        "ligacao_ia",
+        "llm",
+        "nota_da_conversa",
+        "notificacoes",
+        "proposals",
+        "recuperacao",
+        "security",
+        "transcricao_de_ligacoes"
+      ],
+      "medido": [
+        "branding",
+        "canonical_conversation_tags",
+        "interface_nova",
+        "ligacao_ia",
+        "llm",
+        "nota_da_conversa",
+        "notificacoes",
+        "proposals",
+        "recuperacao",
+        "security",
+        "transcricao_de_ligacoes"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "configurações: recarregadas, Segurança mostra Administradores com 28 dias de carência e Notificações mostra Esconder tudo",
+      "esperado": {
+        "papel": "admin",
+        "dias": "28",
+        "aviso": "oculto"
+      },
+      "medido": {
+        "papel": "admin",
+        "dias": "28",
+        "aviso": "oculto"
+      },
+      "ok": true
+    },
+    {
+      "nome": "configurações: a auditoria tem as três mudanças de cada tela (security.mfa_exigida e notificacoes.tela_bloqueada_alterada)",
+      "esperado": [
+        3,
+        3
+      ],
+      "medido": [
+        3,
+        3
+      ],
+      "ok": true
+    },
+    {
+      "nome": "configurações (volta pela tela): segundo fator não exigido e aviso com o nome",
+      "esperado": [
+        "none",
+        false,
+        "none",
+        "nome"
+      ],
+      "medido": [
+        "none",
+        false,
+        "none",
+        "nome"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "configurações (volta): o documento ficou com as mesmas chaves e os mesmos valores do começo",
+      "esperado": [
+        null,
+        null,
+        [
+          "branding",
+          "canonical_conversation_tags",
+          "interface_nova",
+          "ligacao_ia",
+          "llm",
+          "nota_da_conversa",
+          "proposals",
+          "recuperacao",
+          "transcricao_de_ligacoes"
+        ]
+      ],
+      "medido": [
+        null,
+        null,
+        [
+          "branding",
+          "canonical_conversation_tags",
+          "interface_nova",
+          "ligacao_ia",
+          "llm",
+          "nota_da_conversa",
+          "proposals",
+          "recuperacao",
+          "transcricao_de_ligacoes"
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "nome": "tokens (preparo): a conta Beta não tem token de uso vivo e a empresa está longe do teto de 50",
+      "esperado": [
+        0,
+        true
+      ],
+      "medido": [
+        0,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "tokens: pela tela, os cinco primeiros tokens de uso são criados",
+      "esperado": [
+        201,
+        201,
+        201,
+        201,
+        201
+      ],
+      "medido": [
+        201,
+        201,
+        201,
+        201,
+        201
+      ],
+      "ok": true
+    },
+    {
+      "nome": "tokens: a lista do cartão mostra os 5 tokens p60",
+      "esperado": 5,
+      "medido": 5,
+      "ok": true
+    },
+    {
+      "nome": "tokens: o sexto é recusado com 409 api_token_teto_atingido e a tela mostra a mensagem do limite por pessoa",
+      "esperado": [
+        409,
+        "api_token_teto_atingido",
+        true
+      ],
+      "medido": [
+        409,
+        "api_token_teto_atingido",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "tokens: no banco, 5 tokens de uso vivos da conta, todos p60, e nenhum p60 token 6",
+      "esperado": [
+        5,
+        true,
+        false
+      ],
+      "medido": [
+        5,
+        true,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "tokens (controle): revogado um pela tela, o sexto passa",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "tokens (limpeza pela tela): nenhum token de uso vivo na conta e os 6 tokens p60 revogados",
+      "esperado": [
+        0,
+        6,
+        6
+      ],
+      "medido": [
+        0,
+        6,
+        6
+      ],
+      "ok": true
+    },
+    {
+      "nome": "contato pessoal: para a administradora, a lista de contatos mostra o filtro Pessoais",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "contato pessoal: ligado, o filtro fica marcado e a rota responde 200 para a administradora",
+      "esperado": [
+        "true",
+        200
+      ],
+      "medido": [
+        "true",
+        200
+      ],
+      "ok": true
+    },
+    {
+      "nome": "convite: pela tela, o convite para o e-mail fictício sai como enviado, com o aviso de que a instalação não tem provedor de e-mail",
+      "esperado": [
+        true,
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "convite: na aba Membros a linha do convite aparece como Pendente",
+      "esperado": [
+        1,
+        true
+      ],
+      "medido": [
+        1,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "convite: a lista de Convites fica dentro da aba Membros",
+      "esperado": "true",
+      "medido": "true",
+      "ok": true
+    },
+    {
+      "nome": "convite: no banco a linha de team_invites existe, aberta, para o mesmo e-mail",
+      "esperado": [
+        1,
+        false,
+        false
+      ],
+      "medido": [
+        1,
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "convite (limpeza pela tela): revogado, a tela avisa e a linha passa a Revogado",
+      "esperado": [
+        "Convite revogado.",
+        true
+      ],
+      "medido": [
+        "Convite revogado.",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "convite (limpeza): no banco o convite p60 está revogado e não foi aceito",
+      "esperado": [
+        true,
+        false
+      ],
+      "medido": [
+        true,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "discador (preparo): a Empresa Beta tem tronco SIP ou ramal de voz configurado",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "envio: nenhuma ligação nova na Empresa Beta durante a prova",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "envio: na Empresa Beta, mensagens de saída, ligações, job_queue, cron_jobs e agendadas ficaram iguais do começo ao fim, e nada disso nasceu na janela da prova",
+      "esperado": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "ok": true
+    }
+  ],
+  "naoProvado": [
+    "contato pessoal: o lado do agente (o filtro Pessoais não aparece para quem é agente) não foi medido pela tela: a única conta de teste da Empresa Beta é administradora (papéis na empresa: {\"admin\":2}), e a outra empresa de teste é a da Alfa. Coberto na bancada do PR #59",
+    "discador: sem prova pela tela, por risco de discagem real. A Empresa Beta tem ramal de voz da API4COM configurado (voice_user_lines: 1; voip_trunk_settings: 1). Nenhum contato p60 foi criado e nada foi digitado no discador. Coberto na bancada do PR #59"
+  ],
+  "observacoes": [
+    "configurações: o salvamento antigo só perdia uma das mudanças quando as duas leituras e gravações se cruzavam no servidor; três rodadas simultâneas com as duas de pé mostram o comportamento no ar, e a prova de que o documento inteiro não é mais regravado está na bancada (cerca settings-da-organizacao-so-por-mescla e invariantes da 9971)"
+  ],
+  "prints": [
+    "1-1-seguranca-salva-junto-com-notificacoes.png",
+    "1-2-notificacoes-salva-junto-com-seguranca.png",
+    "2-1-sexto-token-recusado.png",
+    "2-2-tokens-p60-revogados.png",
+    "3-filtro-pessoais-para-administradora.png",
+    "4-1-convite-enviado.png",
+    "4-2-convite-pendente-na-aba-membros.png",
+    "4-3-convite-revogado.png"
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "criados": {
+    "tokens": [
+      "p60 token 1 a02284",
+      "p60 token 2 a02284",
+      "p60 token 3 a02284",
+      "p60 token 4 a02284",
+      "p60 token 5 a02284",
+      "p60 token 6 a02284"
+    ],
+    "convites": [
+      "p60-a02284@example.test"
+    ],
+    "contatos": []
+  },
+  "limpeza": {
+    "settings": {
+      "modo": "restaurar-settings",
+      "erro": null,
+      "removidas": [
+        "security",
+        "notificacoes"
+      ]
+    },
+    "tokens": [
+      {
+        "nome": "p60 token 1 a02284",
+        "revogado": true
+      },
+      {
+        "nome": "p60 token 4 a02284",
+        "revogado": true
+      },
+      {
+        "nome": "p60 token 5 a02284",
+        "revogado": true
+      },
+      {
+        "nome": "p60 token 2 a02284",
+        "revogado": true
+      },
+      {
+        "nome": "p60 token 3 a02284",
+        "revogado": true
+      },
+      {
+        "nome": "p60 token 6 a02284",
+        "revogado": true
+      }
+    ],
+    "convites": [
+      {
+        "email": "p60-a02284@example.test",
+        "role": "agent",
+        "revogado": true,
+        "aceito": false
+      },
+      {
+        "email": "p60-8e2867@example.test",
+        "role": "agent",
+        "revogado": true,
+        "aceito": false
+      },
+      {
+        "email": "p60-56cd91@example.test",
+        "role": "agent",
+        "revogado": true,
+        "aceito": false
+      }
+    ]
+  },
+  "restam": {
+    "tokensP60Vivos": 0,
+    "settingsDiferente": false
+  },
+  "contagensNoComeco": {
+    "modo": "contagens",
+    "mensagensDeSaida": 512,
+    "voice_calls": 22,
+    "job_queue": 123,
+    "cron_jobs": 1,
+    "scheduled_messages": 5,
+    "naEmpresa": {
+      "mensagensDeSaida": 3,
+      "voice_calls": 19,
+      "job_queue": 0,
+      "cron_jobs": 0,
+      "scheduled_messages": 0
+    }
+  },
+  "contagensNoFim": {
+    "modo": "contagens",
+    "mensagensDeSaida": 516,
+    "voice_calls": 22,
+    "job_queue": 123,
+    "cron_jobs": 1,
+    "scheduled_messages": 5,
+    "naEmpresa": {
+      "mensagensDeSaida": 3,
+      "voice_calls": 19,
+      "job_queue": 0,
+      "cron_jobs": 0,
+      "scheduled_messages": 0
+    }
+  },
+  "diferenca": {
+    "bancoInteiro": {
+      "mensagensDeSaida": 4,
+      "voice_calls": 0,
+      "job_queue": 0,
+      "cron_jobs": 0,
+      "scheduled_messages": 0
+    },
+    "empresaBeta": {
+      "mensagensDeSaida": 0,
+      "voice_calls": 0,
+      "job_queue": 0,
+      "cron_jobs": 0,
+      "scheduled_messages": 0
+    }
+  },
+  "criadasNaJanela": {
+    "modo": "contagens",
+    "mensagensDeSaida": 4,
+    "voice_calls": 0,
+    "job_queue": 0,
+    "cron_jobs": 0,
+    "scheduled_messages": 0,
+    "naEmpresa": {
+      "mensagensDeSaida": 0,
+      "voice_calls": 0,
+      "job_queue": 0,
+      "cron_jobs": 0,
+      "scheduled_messages": 0
+    },
+    "saidaPorEmpresa": {
+      "Empresa Alfa": 4
+    }
+  }
+}

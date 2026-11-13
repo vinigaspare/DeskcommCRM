@@ -4572,3 +4572,34 @@ Capturas:
 - `evidence/seguranca-lote5/2d-resultado-por-campanha.png`
 - `evidence/seguranca-lote5/3e-painel-do-admin-da-plataforma.png`
 - `evidence/seguranca-lote5/4c-importacoes-modulo-desligado.png`
+
+## Lote 6 da triagem de segurança, provado no ar `[P1]` (2026-11-13, fork)
+
+O PR #59 do fork (migrations 9971, 9972 e 9973) está no crm-teste com as imagens `436979c` de app, worker e scheduler, as três saudáveis. A prova (`evidence/seguranca-lote6/prova-lote6.mjs`, com `prova-lote6-conteiner.ts.txt` para as conferências que rodam dentro do contêiner do worker, versionado como texto para não entrar no typecheck nem no build) entrou só com a conta de teste Beta do `.contas-teste`, administradora da Empresa Beta, em sessões separadas do navegador. A senha foi lida do servidor na hora e ficou em memória. Tudo o que a prova criou leva o prefixo `p60`. Foram 42 medições, todas ok, sem erro de JS e sem resposta 5xx. Na Empresa Beta, mensagens de saída, ligações, `job_queue`, `cron_jobs` e agendadas ficaram iguais do começo ao fim. Registro em `evidence/seguranca-lote6/registro.json`.
+
+- Configurações por mescla: Segurança (exigir o segundo fator dos administradores, com carência) e Notificações (o que os avisos mostram fora do app) abertas em duas sessões e salvas ao mesmo tempo, em três rodadas com valores diferentes. Em todas, Segurança recarregou com o valor novo, Notificações disse "Salvo" e o banco ficou com as duas mudanças. As outras chaves do documento não mudaram, e a auditoria tem as três gravações de cada tela. No fim as duas telas voltaram ao padrão pela tela, e as duas chaves que a prova criou foram tiradas pelo contêiner, só depois de conferido que estavam com o padrão. O documento ficou igual ao do começo.
+- Teto de tokens por pessoa: em Configurações › Assistente externo, os cinco primeiros tokens de uso foram criados. O sexto recebeu 409 `api_token_teto_atingido`, e a tela mostrou "Você já tem 5 tokens de uso ativos nesta empresa, que é o limite por pessoa." com o caminho para revogar. Com um revogado, o sexto passou (controle). Os seis foram revogados pela tela. O segredo de cada token sumiu da tela antes de qualquer captura.
+- Contato pessoal: para a administradora, a lista de contatos mostra o filtro Pessoais, e ligado ele fica marcado com a rota respondendo 200.
+- Convite: pela Equipe, o convite para `p60-...@example.test` saiu com o papel Atendente. A instalação não tem provedor de e-mail, então a tela avisou que o e-mail não saiu. A linha apareceu como Pendente na lista de Convites da aba Membros, e no banco a linha de `team_invites` estava aberta para o mesmo e-mail. Revogado pela tela, passou a Revogado.
+- Banco, pelo contêiner: `fn_mesclar_settings_da_organizacao`, `fn_teto_de_tokens_ativos`, `fn_email_gravar_leitura`, `fn_google_enfileirar_retiradas`, `fn_google_redact_contact` e `fn_redige_rastros_de_contato_anonimizado` não têm EXECUTE para `anon` nem para `authenticated`. `calendar_google_retiradas` e `automation_rule_event_claims` têm RLS ligada, nenhuma policy e nenhum privilégio para os dois papéis. O gatilho `trg_teto_de_tokens_ativos` está ligado em `api_tokens`, antes do insert, com o teto pessoal de 5. Numa organização que não existe, `fn_activity_report` aceita 92 dias e recusa 93, e `fn_atrito_metrics` aceita 366 e recusa 367, os dois com `22023 janela_grande_demais`.
+- Telemetria: `SENTRY_DSN` é igual a `off` no app e no worker, comparado dentro do contêiner sem imprimir o valor.
+
+Sem prova pela tela:
+
+- O lado do agente no filtro Pessoais. A Empresa Beta só tem administradores, e a outra conta de teste é da Alfa.
+- O discador. A Empresa Beta tem tronco SIP e ramal da API4COM configurados, então digitar um número no discador arriscava uma discagem real. Nenhum contato `p60` foi criado. A recusa do número de contato pessoal e o `numero_de_outro_contato` estão na bancada do PR #59.
+
+Ensaios antes da rodada válida deixaram dois convites `p60` e doze tokens `p60` a mais, todos revogados pela tela, e algumas linhas de auditoria das duas telas de Configurações. Os convites revogados continuam na lista, porque a tela não apaga convite. Durante a rodada, a Empresa Alfa gravou quatro mensagens de saída que não vieram da prova, que não tocou na Alfa.
+
+Achado fora do lote, sem conserto ainda: com o filtro Pessoais ligado e nenhum contato pessoal, a lista de contatos diz "Nenhum contato ainda" e manda esperar contato do WhatsApp, como se a empresa não tivesse contato nenhum (`app/app/contacts/_client.tsx`).
+
+Capturas:
+
+- `evidence/seguranca-lote6/1-1-seguranca-salva-junto-com-notificacoes.png`
+- `evidence/seguranca-lote6/1-2-notificacoes-salva-junto-com-seguranca.png`
+- `evidence/seguranca-lote6/2-1-sexto-token-recusado.png`
+- `evidence/seguranca-lote6/2-2-tokens-p60-revogados.png`
+- `evidence/seguranca-lote6/3-filtro-pessoais-para-administradora.png`
+- `evidence/seguranca-lote6/4-1-convite-enviado.png`
+- `evidence/seguranca-lote6/4-2-convite-pendente-na-aba-membros.png`
+- `evidence/seguranca-lote6/4-3-convite-revogado.png`
