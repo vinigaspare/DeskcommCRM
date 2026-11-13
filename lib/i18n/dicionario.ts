@@ -11543,6 +11543,7 @@ export const DICIONARIO: Traducoes = {
   "Não é possível revogar o próprio acesso.": { es: "No puedes revocar tu propio acceso." },
   "Não foi possível gravar o dado.": { es: "No fue posible guardar el dato." },
   "Não há agenda do Google conectada para esta pessoa.": { es: "Esta persona no tiene un Google Calendar conectado." },
+  "Não foi possível conferir as retiradas do Google.": { es: "No fue posible verificar las retiradas de Google." },
   "Não há proposta pendente para este negócio.": { es: "No hay una propuesta pendiente para este negocio." },
   "Negócio não encontrado.": { es: "Negocio no encontrado." },
   "Nenhuma conexão de parceiro ativa.": { es: "No hay ninguna conexión de partner activa." },

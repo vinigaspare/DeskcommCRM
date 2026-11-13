@@ -6109,6 +6109,7 @@
   "Não gravar": "Kaydetme",
   "Não houve atendimento neste período, então os zeros abaixo querem dizer \"nada aconteceu\", e não \"foi mal\". Mude as datas acima para um período com movimento.": "Bu dönemde görüşme olmadı; bu yüzden aşağıdaki sıfırlar \"bir şey olmadı\" demek, \"kötü gitti\" demek değil. Yukarıdaki tarihleri hareketli bir döneme göre değiştirin.",
   "Não há agenda do Google conectada para esta pessoa.": "Bu kişi için bağlı bir Google takvimi yok.",
+  "Não foi possível conferir as retiradas do Google.": "Google kaldırma işlemleri kontrol edilemedi.",
   "Não há assinatura de webhook para ressincronizar.": "Senkronize edilecek bir webhook aboneliği yok.",
   "Não há base legal (LGPD) para o primeiro contato de prospecção com este lead. O time precisa regularizar o cadastro antes de abordar.": "Bu potansiyel müşteriyle ilk müşteri adayı bulma teması için yasal dayanak (GDPR) yok. Ekibin, iletişime geçmeden önce kaydı düzeltmesi gerekir.",
   "Não há base legal (LGPD) registrada para o primeiro contato com este lead. O time precisa regularizar o cadastro antes de abordar.": "Bu potansiyel müşteriyle ilk temas için kayıtlı bir yasal dayanak (GDPR) yok. Ekibin, iletişime geçmeden önce kaydı düzeltmesi gerekir.",

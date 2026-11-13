@@ -26,6 +26,7 @@ import { NextRequest } from "next/server";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { bancoDeMentira } from "@/tests/helpers/banco-de-mentira-da-retirada";
 
 vi.mock("@/lib/audit", () => ({
   audit: vi.fn(async () => undefined),
@@ -40,10 +41,15 @@ const CONEXAO = "33333333-3333-4333-8333-333333333333";
 
 /** Tabelas de que a rota APAGOU linhas, na ordem. */
 let apagadas: string[] = [];
-/** O que a rota gravou na conexão. */
+/** O que a rota gravou na conexão (a última gravação). */
 let atualizacao: Record<string, unknown> | null = null;
 /** Conexões que o banco devolve — vazio simula "não há o que desconectar". */
-let conexoes: Array<{ id: string; account_email: string }> = [];
+let conexoes: Array<Record<string, unknown>> = [];
+/** Eventos que o CRM publicou na conexão e que a intenção de retirada alcança. */
+let publicados: string[] = [];
+/** A ordem dos efeitos: chamada ao Google e gravação da conexão. */
+let efeitos: string[] = [];
+let banco: ReturnType<typeof bancoDeMentira>;
 
 function pedido(corpo?: unknown): NextRequest {
   return new NextRequest("https://crm.exemplo/api/v1/agenda/google/desconectar", {
@@ -52,15 +58,45 @@ function pedido(corpo?: unknown): NextRequest {
   });
 }
 
+/** O Google de mentira: nada sai da máquina. */
+function googleQueResponde(status: number) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      efeitos.push(`google ${init?.method ?? "GET"} ${String(url)}`);
+      return new Response(status === 204 ? null : "{}", { status });
+    }),
+  );
+}
+
 beforeEach(() => {
   // `clearAllMocks` ANTES de configurar: o caso do 404 assere que `audit` NÃO foi
   // chamado, e sem isto ele herda as chamadas dos casos anteriores e falha por
   // vazamento de fixture — não por defeito da rota. (`clearAllMocks` zera as
   // chamadas e preserva as implementações; `resetAllMocks` apagaria as duas.)
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
   apagadas = [];
   atualizacao = null;
-  conexoes = [{ id: CONEXAO, account_email: "ana@clinica.com.br" }];
+  publicados = [];
+  efeitos = [];
+  conexoes = [
+    {
+      id: CONEXAO,
+      organization_id: ORG,
+      user_id: ANA,
+      provider: "google_calendar",
+      account_email: "ana@clinica.com.br",
+      oauth_access_token_encrypted: "cifrado:token-de-acesso",
+      oauth_refresh_token_encrypted: "cifrado:token-de-renovacao",
+      token_expires_at: null,
+    },
+  ];
+  banco = bancoDeMentira({ calendar_connections: conexoes, calendar_google_retiradas: [] });
+  const cliente = banco.cliente as {
+    from: (t: string) => { select: () => unknown; update: (l: Record<string, unknown>) => unknown };
+    rpc: (n: string, a: Record<string, unknown>) => Promise<unknown>;
+  };
   vi.mocked(requireRole).mockResolvedValue({
     ok: true,
     user: { id: ANA } as never,
@@ -68,13 +104,7 @@ beforeEach(() => {
   });
   vi.mocked(createAdminClient).mockReturnValue({
     from: (tabela: string) => ({
-      select: () => {
-        const cadeia = {
-          eq: () => cadeia,
-          then: (r: (v: unknown) => unknown) => r({ data: conexoes, error: null }),
-        };
-        return cadeia;
-      },
+      select: () => cliente.from(tabela).select(),
       delete: () => {
         apagadas.push(tabela);
         const cadeia = {
@@ -85,15 +115,30 @@ beforeEach(() => {
         return cadeia;
       },
       update: (linha: Record<string, unknown>) => {
-        atualizacao = linha;
-        const cadeia = {
-          eq: () => cadeia,
-          in: () => cadeia,
-          then: (r: (v: unknown) => unknown) => r({ error: null }),
-        };
-        return cadeia;
+        if (tabela === "calendar_connections") {
+          atualizacao = linha;
+          efeitos.push(`conexao ${"oauth_refresh_token_encrypted" in linha ? "sem token" : "com token"}`);
+        }
+        return cliente.from(tabela).update(linha);
       },
     }),
+    rpc: async (nome: string, args: Record<string, unknown>) => {
+      if (nome !== "fn_google_enfileirar_retiradas") return cliente.rpc(nome, args);
+      publicados.forEach((evento, i) =>
+        banco.tabelas.calendar_google_retiradas!.push({
+          id: `55555555-5555-4555-8555-00000000000${i}`,
+          organization_id: ORG,
+          connection_id: CONEXAO,
+          external_calendar_id: "ana@clinica.com.br",
+          external_event_id: evento,
+          tentativas: 0,
+          proxima_em: "2026-11-13T00:00:00.000Z",
+          resultado: null,
+          concluida_em: null,
+        }),
+      );
+      return { data: publicados.length, error: null };
+    },
   } as never);
 });
 
@@ -139,7 +184,7 @@ describe("DELETE /api/v1/agenda/google/desconectar", () => {
   it("não diz que desconectou o que não existe", async () => {
     // 404 e não 200: dizer "desconectei" sobre o que não há é a mesma família de
     // mentira que o "Marcado ✓" sem linha no banco, que esta entrega já pagou.
-    conexoes = [];
+    conexoes.length = 0;
     const { DELETE } = await import("@/app/api/v1/agenda/google/desconectar/route");
     const r = await DELETE(pedido());
     expect(r.status).toBe(404);
@@ -155,6 +200,36 @@ describe("DELETE /api/v1/agenda/google/desconectar", () => {
     const r = await DELETE(pedido({ user_id: "44444444-4444-4444-8444-444444444444" }));
     expect(r.status).toBe(403);
     expect(apagadas, "a checagem de papel falhou e a rota apagou mesmo assim").toEqual([]);
+  });
+
+  it("retira do Google os eventos que o CRM publicou ANTES de apagar o token, sem avisar convidados", async () => {
+    publicados = ["deskcommapp1", "deskcommapp2"];
+    googleQueResponde(204);
+    const { DELETE } = await import("@/app/api/v1/agenda/google/desconectar/route");
+    const r = await DELETE(pedido());
+    expect(r.status).toBe(200);
+    const corpo = (await r.json()) as { data: { eventos_retirados: number; retiradas_pendentes: number } };
+    expect(corpo.data).toMatchObject({ eventos_retirados: 2, retiradas_pendentes: 0 });
+    expect(efeitos).toEqual([
+      expect.stringMatching(/^google DELETE .*\/events\/deskcommapp1\?sendUpdates=none$/),
+      expect.stringMatching(/^google DELETE .*\/events\/deskcommapp2\?sendUpdates=none$/),
+      "conexao sem token",
+    ]);
+    expect(atualizacao?.oauth_refresh_token_encrypted).toBeNull();
+  });
+
+  it("retirada que não saiu agora: desconecta, mas o token fica até a rodada terminar", async () => {
+    publicados = ["deskcommapp1"];
+    googleQueResponde(503);
+    const { DELETE } = await import("@/app/api/v1/agenda/google/desconectar/route");
+    const r = await DELETE(pedido());
+    expect(r.status).toBe(200);
+    const corpo = (await r.json()) as { data: { retiradas_pendentes: number } };
+    expect(corpo.data.retiradas_pendentes).toBe(1);
+    expect(atualizacao?.status).toBe("disconnected");
+    expect(atualizacao).not.toHaveProperty("oauth_refresh_token_encrypted");
+    expect(banco.tabelas.calendar_connections![0]!.oauth_refresh_token_encrypted).toBe("cifrado:token-de-renovacao");
+    expect(efeitos.at(-1)).toBe("conexao com token");
   });
 });
 
