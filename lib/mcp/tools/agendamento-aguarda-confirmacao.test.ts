@@ -111,4 +111,29 @@ describe("crm_book_appointment — marcado não é confirmado", () => {
     expect(String(r.mensagem)).toContain("link ainda está sendo criado");
     expect(String(r.mensagem)).not.toContain("RESERVADO");
   });
+
+  // Decisão do dono (13/11/2026): no compromisso comum quem confirma é o
+  // cliente; só o serviço com aprovação espera a equipe.
+  it("compromisso comum pendente pede a confirmação do CLIENTE e aponta crm_confirm_appointment", async () => {
+    deps.marcar.mockResolvedValue(compromisso({ status: "pending" }));
+
+    const r = (await crmBookAppointment.handler(ENTRADA, CTX)) as Record<string, unknown>;
+    const msg = String(r.mensagem);
+
+    expect(msg).toContain("falta o cliente confirmar que vem");
+    expect(msg).toContain("crm_confirm_appointment");
+    expect(msg).not.toContain("alguém da equipe precisa aprovar");
+  });
+
+  it("serviço pendente continua esperando a EQUIPE", async () => {
+    deps.marcar.mockResolvedValue(
+      compromisso({ status: "pending", service_occurrence_id: "occ-1", service_booking_mode: "individual" }),
+    );
+
+    const r = (await crmBookAppointment.handler(ENTRADA, CTX)) as Record<string, unknown>;
+    const msg = String(r.mensagem);
+
+    expect(msg).toContain("alguém da equipe precisa aprovar");
+    expect(msg).not.toContain("falta o cliente confirmar");
+  });
 });

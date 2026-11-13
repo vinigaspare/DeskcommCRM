@@ -800,8 +800,10 @@ export const crmBookAppointment: McpToolDefinition<typeof marcarShape> = {
        *
        * Um tipo com `requires_confirmation` nasce `pending`: o horário fica
        * RESERVADO (some da lista de livres, e outra marcação no mesmo horário é
-       * recusada), mas alguém da equipe ainda precisa dizer sim. É o arranjo de
-       * quem quer que uma pessoa aprove cada atendimento.
+       * recusada), mas ainda falta um sim. Quem dá esse sim depende do tipo
+       * (decisão do dono, 13/11/2026): no serviço que exige aprovação, é a
+       * equipe; no compromisso comum, é o próprio cliente dizendo que vem, e
+       * então o modelo chama `crm_confirm_appointment`.
        *
        * Até aqui, a única pista disso era `status: "pending"` enterrado dentro
        * de `compromisso` — enquanto a descrição desta tool diz "o cliente conta
@@ -817,10 +819,15 @@ export const crmBookAppointment: McpToolDefinition<typeof marcarShape> = {
       const aguardaConfirmacao = r.status === "pending";
       const avisos = [
         aguardaConfirmacao
-          ? (r.service_booking_mode && r.service_booking_mode !== "individual" ? "A pessoa ficou RESERVADA neste serviço — mas " : "O horário ficou RESERVADO para esta pessoa, e ninguém mais consegue pegá-lo — mas ") +
-            "ainda NÃO está confirmado: alguém da equipe precisa aprovar. Não diga que está " +
-            "confirmado, marcado ou garantido. Diga que o horário foi separado e que a equipe " +
-            "confirma."
+          ? r.service_occurrence_id
+            ? (r.service_booking_mode && r.service_booking_mode !== "individual" ? "A pessoa ficou RESERVADA neste serviço — mas " : "O horário ficou RESERVADO para esta pessoa, e ninguém mais consegue pegá-lo — mas ") +
+              "ainda NÃO está confirmado: alguém da equipe precisa aprovar. Não diga que está " +
+              "confirmado, marcado ou garantido. Diga que o horário foi separado e que a equipe " +
+              "confirma."
+            : "O horário ficou RESERVADO para esta pessoa, e ninguém mais consegue pegá-lo — mas " +
+              "ainda NÃO está confirmado: falta o cliente confirmar que vem. Não diga que está " +
+              "confirmado, marcado ou garantido. Diga que o horário foi separado e peça a " +
+              "confirmação; quando o cliente disser que vem, use `crm_confirm_appointment`."
           : null,
         r.meeting_state === "pending"
           ? "O link ainda está sendo criado. Não invente um link nem afirme que ele já foi enviado."
