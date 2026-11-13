@@ -1,0 +1,815 @@
+{
+  "inicio": "2026-11-13T21:46:38.821Z",
+  "fim": "2026-11-13T21:49:37.680Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "imagens": [
+    "ghcr.io/vinigaspare/nautilus-app:436979c",
+    "ghcr.io/vinigaspare/nautilus-worker:436979c",
+    "ghcr.io/vinigaspare/nautilus-scheduler:436979c"
+  ],
+  "autorizacao": "Vinicius, nesta conversa: \"Pode subir\" (servidor de e-mail descartável no vps-maestro para provar no ar a leitura de caixa de e-mail do lote 6)",
+  "item": "lote 6, item 20: channel-sessions:email-round-stale-metadata-overwrite (migration 9973, fn_email_gravar_leitura)",
+  "caixa": {
+    "endereco": "p60caixa@crm-teste.maestroestrategia.com",
+    "imap": "crm-teste.maestroestrategia.com:143",
+    "smtp": "crm-teste.maestroestrategia.com:2525",
+    "servidor": "GreenMail 2.1.0 (contêiner p60-greenmail), só de dentro da VPS",
+    "canal": "a7569360-5429-4be6-9ff0-f94dac99861d"
+  },
+  "remetente": "p60-remetente@example.test",
+  "paradaNoPreparo": null,
+  "passos": [
+    {
+      "nome": "preparo: a conta de teste Beta tem um vínculo vivo só, administradora da Empresa Beta, empresa operante",
+      "esperado": [
+        1,
+        "admin",
+        "Empresa Beta",
+        false
+      ],
+      "medido": [
+        1,
+        "admin",
+        "Empresa Beta",
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "preparo: a Empresa Beta não tem caixa de e-mail viva (conectar outra por cima trocaria a dela) e a caixa p60 não existe em empresa nenhuma",
+      "esperado": [
+        0,
+        []
+      ],
+      "medido": [
+        0,
+        []
+      ],
+      "ok": true
+    },
+    {
+      "nome": "preparo: nenhum contato da Empresa Beta com o e-mail do remetente fictício",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "preparo: a caixa descartável responde por IMAP de dentro da VPS",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "conectar: pela tela (Configurações › E-mail, Outro, servidores no avançado, Testar e conectar), o teste de IMAP e SMTP passa (201), a tela mostra Caixa conectada e o banco tem uma caixa viva WORKING com o ponteiro no fim da caixa e a IA fechada (allowlist, pre_go_live)",
+      "esperado": [
+        201,
+        true,
+        1,
+        "WORKING",
+        null,
+        "presente",
+        "allowlist",
+        "pre_go_live",
+        true
+      ],
+      "medido": [
+        201,
+        true,
+        1,
+        "WORKING",
+        null,
+        "presente",
+        "allowlist",
+        "pre_go_live",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "IA: desligada pela tela (Configurar acesso da IA › Pausar respostas da IA) antes do primeiro e-mail; a tela diz IA pausada e o banco diz allowlist e pre_go_live",
+      "esperado": [
+        200,
+        "pre_go_live",
+        true,
+        "allowlist",
+        "pre_go_live"
+      ],
+      "medido": [
+        200,
+        "pre_go_live",
+        true,
+        "allowlist",
+        "pre_go_live"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "e-mail 1: aceito pelo SMTP descartável (de dentro da VPS) para a caixa p60",
+      "esperado": [
+        [
+          "p60caixa@crm-teste.maestroestrategia.com"
+        ],
+        []
+      ],
+      "medido": [
+        [
+          "p60caixa@crm-teste.maestroestrategia.com"
+        ],
+        []
+      ],
+      "ok": true
+    },
+    {
+      "nome": "rodada 1: o e-mail entrou (um contato p60 remetente criado pela leitura, uma conversa de canal email nesta caixa, uma mensagem de entrada com o assunto), e o ponteiro andou um (ultimaUid +1, ultimaLeitura gravada, erro nulo)",
+      "esperado": [
+        1,
+        "p60 remetente",
+        1,
+        "email",
+        1,
+        1,
+        true,
+        null,
+        "WORKING"
+      ],
+      "medido": [
+        1,
+        "p60 remetente",
+        1,
+        "email",
+        1,
+        1,
+        true,
+        null,
+        "WORKING"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "inbox: a conversa do p60 remetente aparece na lista da Inbox da Empresa Beta e, aberta, mostra o e-mail lido",
+      "esperado": [
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "ajuste, preparo da corrida: a IA liberada pela tela (Liberar atendimento ao público › Confirmar liberação) fica open no banco",
+      "esperado": [
+        200,
+        "open",
+        "open"
+      ],
+      "medido": [
+        200,
+        "open",
+        "open"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "corrida 1: a foto da caixa foi tirada com a IA aberta (open), antes do clique",
+      "esperado": "open",
+      "medido": "open",
+      "ok": true
+    },
+    {
+      "nome": "corrida 1: com a pausa da IA já no banco, a leitura de verdade (lerCaixa) com a foto velha gravou pela fn_email_gravar_leitura (devolveu true) mandando só as chaves do ponteiro, e a IA continua pausada (allowlist, pre_go_live), não open",
+      "esperado": [
+        true,
+        true,
+        [
+          "erro",
+          "falhaPendente",
+          "uidValidity",
+          "ultimaLeitura",
+          "ultimaPulada",
+          "ultimaUid"
+        ],
+        true,
+        null,
+        "allowlist",
+        "pre_go_live"
+      ],
+      "medido": [
+        true,
+        true,
+        [
+          "erro",
+          "falhaPendente",
+          "uidValidity",
+          "ultimaLeitura",
+          "ultimaPulada",
+          "ultimaUid"
+        ],
+        true,
+        null,
+        "allowlist",
+        "pre_go_live"
+      ],
+      "ok": true,
+      "esperadoNaRodada": [
+        true,
+        true,
+        [
+          "erro",
+          "falhaPendente",
+          "ultimaLeitura",
+          "ultimaPulada",
+          "ultimaUid",
+          "uidValidity"
+        ],
+        true,
+        null,
+        "allowlist",
+        "pre_go_live"
+      ]
+    },
+    {
+      "nome": "corrida 1: a gravação da foto velha aparece no banco (ultimaLeitura avançou para dentro da janela da leitura velha)",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "e-mail 2: aceito pelo SMTP descartável",
+      "esperado": [
+        [
+          "p60caixa@crm-teste.maestroestrategia.com"
+        ],
+        []
+      ],
+      "medido": [
+        [
+          "p60caixa@crm-teste.maestroestrategia.com"
+        ],
+        []
+      ],
+      "ok": true
+    },
+    {
+      "nome": "rodada 2: o segundo e-mail entrou, o ponteiro andou (ultimaUid +1), a IA continua como deixei pela tela (allowlist, pre_go_live) e, entre antes e depois, só chaves do ponteiro em metadata.email mudaram",
+      "esperado": [
+        1,
+        2,
+        "allowlist",
+        "pre_go_live",
+        true
+      ],
+      "medido": [
+        1,
+        2,
+        "allowlist",
+        "pre_go_live",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "corrida 2: com a caixa já desconectada pela tela (Desconectar › Confirmar), a leitura de verdade com a foto de antes pediu a gravação e a função recusou (devolveu false); o canal segue arquivado, STOPPED, sem senha, e o ponteiro (ultimaUid e ultimaLeitura) é o de antes",
+      "esperado": [
+        false,
+        200,
+        true,
+        false,
+        true,
+        "STOPPED",
+        "ausente",
+        2,
+        "2026-11-13T21:47:44.432Z"
+      ],
+      "medido": [
+        false,
+        200,
+        true,
+        false,
+        true,
+        "STOPPED",
+        "ausente",
+        2,
+        "2026-11-13T21:47:44.432Z"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "e-mail 3: aceito pelo SMTP descartável, depois de a caixa ser desconectada",
+      "esperado": [
+        [
+          "p60caixa@crm-teste.maestroestrategia.com"
+        ],
+        []
+      ],
+      "medido": [
+        [
+          "p60caixa@crm-teste.maestroestrategia.com"
+        ],
+        []
+      ],
+      "ok": true
+    },
+    {
+      "nome": "rodada 3: depois do terceiro e-mail e de duas rodadas (a da crontab e a agendada), o canal continua arquivado, STOPPED, sem senha, o metadata é o mesmo de logo depois do arquivamento e o terceiro e-mail não entrou no CRM",
+      "esperado": [
+        true,
+        "STOPPED",
+        "ausente",
+        [],
+        0,
+        2
+      ],
+      "medido": [
+        true,
+        "STOPPED",
+        "ausente",
+        [],
+        0,
+        2
+      ],
+      "ok": true
+    },
+    {
+      "nome": "tela: depois da rodada, Configurações › E-mail não mostra caixa conectada e oferece Conectar a caixa",
+      "esperado": [
+        0,
+        true
+      ],
+      "medido": [
+        0,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "limpeza: a caixa p60 está desconectada (arquivada, STOPPED, sem senha)",
+      "esperado": [
+        true,
+        "STOPPED",
+        "ausente"
+      ],
+      "medido": [
+        true,
+        "STOPPED",
+        "ausente"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "limpeza: o contato p60 remetente criado pela leitura foi apagado pela tela (lixeira da lista de Contatos) e não existe mais no banco",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "outros canais: os canais da Empresa Beta que não são a caixa p60 estão como no começo (mesmos ids, provider, status, arquivamento, pausa e impressão digital do metadata)",
+      "esperado": [
+        {
+          "id": "b85afe8b-f688-42e5-8063-5fa5f8e4541f",
+          "provider": "waha",
+          "status": "FAILED",
+          "arquivado": true,
+          "pausado": false,
+          "metadata": "328eadb4cf321fc2"
+        }
+      ],
+      "medido": [
+        {
+          "id": "b85afe8b-f688-42e5-8063-5fa5f8e4541f",
+          "provider": "waha",
+          "status": "FAILED",
+          "arquivado": true,
+          "pausado": false,
+          "metadata": "328eadb4cf321fc2"
+        }
+      ],
+      "ok": true
+    },
+    {
+      "nome": "nada para fora: nenhuma mensagem de saída nasceu na Empresa Beta durante a prova (nem resposta da IA, nem automação)",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "nada para fora: na caixa descartável (IMAP de dentro da VPS) há só os três e-mails da prova, todos de p60-remetente para a caixa p60, e nenhuma resposta",
+      "esperado": [
+        3,
+        true,
+        0
+      ],
+      "medido": [
+        3,
+        true,
+        0
+      ],
+      "ok": true
+    }
+  ],
+  "observacoes": [
+    "O passo 'corrida 1' saiu FALHA na rodada só pela ordem da lista esperada: o script escreveu as seis chaves do ponteiro numa ordem e o contêiner as ordena com o sort do JavaScript (uidValidity antes de ultimaLeitura). As seis chaves medidas são exatamente as seis esperadas; o esperado foi reescrito na ordem do sort (o original fica em 'esperadoNaRodada') e o script foi corrigido. Nada foi re-executado.",
+    "Rodada 1 pela crontab devolveu lidos 0 e pulados 1: a rodada agendada do mesmo minuto leu o e-mail 1 antes, e a da crontab achou o mesmo Message-ID já gravado (23505, pulado). A rodada 2 pela crontab leu o e-mail 2 (lidos 1). Em todas, 'caixas' conta também a caixa de e-mail viva de outra empresa da instalação, que a rodada lê de qualquer jeito a cada minuto.",
+    "O canal de e-mail não aparece em Conexões (sem botão Pausar): o ajuste fora de metadata.email que a tela dele oferece é o acesso da IA. Para a corrida valer no sentido perigoso, a IA foi liberada pela tela com a caixa vazia de e-mails novos, a foto foi tirada com ela aberta, a IA foi pausada pela tela e só então a leitura velha rodou; o segundo e-mail saiu depois de a pausa estar no banco. Nenhum e-mail foi processado com a IA aberta.",
+    "A captura 7-1 mostra a caixa conectada; o selo 'IA pausada' fica abaixo da dobra da tela (1440x900) e foi medido visível pela própria página (passo 'IA: desligada pela tela')."
+  ],
+  "prints": [
+    "7-1-caixa-conectada.png",
+    "7-2-email-lido-na-inbox.png",
+    "7-3-caixa-arquivada-nao-volta.png"
+  ],
+  "respostas": {
+    "conectar": {
+      "status": 201,
+      "code": null,
+      "message": null
+    },
+    "iaPausadaAoConectar": {
+      "status": 200,
+      "modo": "pre_go_live"
+    },
+    "smtp1": {
+      "modo": "smtp",
+      "aceitos": [
+        "p60caixa@crm-teste.maestroestrategia.com"
+      ],
+      "recusados": [],
+      "resposta": "250 OK"
+    },
+    "rodada1": {
+      "data": {
+        "caixas": 2,
+        "lidos": 0,
+        "pulados": 1,
+        "falhas": 0,
+        "adiadas": 0
+      },
+      "erro": null
+    },
+    "iaLiberada": {
+      "status": 200,
+      "modo": "open"
+    },
+    "iaPausadaNoMeio": {
+      "status": 200,
+      "modo": "pre_go_live"
+    },
+    "corrida1": {
+      "modo": "leitura-velha",
+      "foto": {
+        "ai_gate": "open",
+        "ai_gate_mode": "open",
+        "arquivada": false,
+        "ultimaUid": 1,
+        "ultimaLeitura": "2026-11-13T21:47:07.440Z"
+      },
+      "viuOAjuste": true,
+      "inicioDaLeitura": "2026-11-13T21:47:32.554Z",
+      "fimDaLeitura": "2026-11-13T21:47:32.880Z",
+      "leitura": {
+        "lidos": 0,
+        "pulados": 0,
+        "erro": null
+      },
+      "espiao": [
+        {
+          "funcao": "fn_email_gravar_leitura",
+          "chavesDoPonteiro": [
+            "erro",
+            "falhaPendente",
+            "uidValidity",
+            "ultimaLeitura",
+            "ultimaPulada",
+            "ultimaUid"
+          ],
+          "gravou": true,
+          "erro": null
+        }
+      ]
+    },
+    "smtp2": {
+      "modo": "smtp",
+      "aceitos": [
+        "p60caixa@crm-teste.maestroestrategia.com"
+      ],
+      "recusados": [],
+      "resposta": "250 OK"
+    },
+    "rodada2": {
+      "data": {
+        "caixas": 2,
+        "lidos": 1,
+        "pulados": 0,
+        "falhas": 0,
+        "adiadas": 0
+      },
+      "erro": null
+    },
+    "desconectar": {
+      "status": 200
+    },
+    "corrida2": {
+      "modo": "leitura-velha",
+      "foto": {
+        "ai_gate": "allowlist",
+        "ai_gate_mode": "pre_go_live",
+        "arquivada": false,
+        "ultimaUid": 2,
+        "ultimaLeitura": "2026-11-13T21:47:44.432Z"
+      },
+      "viuOAjuste": true,
+      "inicioDaLeitura": "2026-11-13T21:47:57.860Z",
+      "fimDaLeitura": "2026-11-13T21:47:58.150Z",
+      "leitura": {
+        "lidos": 0,
+        "pulados": 0,
+        "erro": null
+      },
+      "espiao": [
+        {
+          "funcao": "fn_email_gravar_leitura",
+          "chavesDoPonteiro": [
+            "erro",
+            "falhaPendente",
+            "uidValidity",
+            "ultimaLeitura",
+            "ultimaPulada",
+            "ultimaUid"
+          ],
+          "gravou": false,
+          "erro": null
+        }
+      ]
+    },
+    "smtp3": {
+      "modo": "smtp",
+      "aceitos": [
+        "p60caixa@crm-teste.maestroestrategia.com"
+      ],
+      "recusados": [],
+      "resposta": "250 OK"
+    },
+    "rodada3": {
+      "data": {
+        "caixas": 1,
+        "lidos": 0,
+        "pulados": 0,
+        "falhas": 0,
+        "adiadas": 0
+      },
+      "erro": null
+    }
+  },
+  "medidas": {
+    "canaisNoComeco": [
+      {
+        "id": "b85afe8b-f688-42e5-8063-5fa5f8e4541f",
+        "provider": "waha",
+        "status": "FAILED",
+        "arquivado": true,
+        "archived_at": "2026-11-04T00:39:28.326+00:00",
+        "updated_at": "2026-11-04T16:23:19.029304+00:00",
+        "ehACaixaP60": false,
+        "metadataDigital": "328eadb4cf321fc2",
+        "pausado": false
+      }
+    ],
+    "caixaDescartavelNoComeco": [
+      {
+        "pasta": "INBOX",
+        "mensagens": 0,
+        "uidNext": 1,
+        "itens": []
+      }
+    ],
+    "metadataAoConectar": {
+      "email": {
+        "erro": null,
+        "nome": "p60 caixa descartável",
+        "usuario": "p60caixa",
+        "imapHost": "crm-teste.maestroestrategia.com",
+        "imapPort": 143,
+        "smtpHost": "crm-teste.maestroestrategia.com",
+        "smtpPort": 2525,
+        "ultimaUid": 0,
+        "uidValidity": "1794605674"
+      },
+      "ai_gate": "allowlist",
+      "ai_gate_mode": "pre_go_live",
+      "ai_test_phone_numbers": []
+    },
+    "ponteiroDepoisDoEmail1": {
+      "antes": {
+        "ultimaUid": 0,
+        "ultimaLeitura": null
+      },
+      "depois": {
+        "ultimaUid": 1,
+        "ultimaLeitura": "2026-11-13T21:47:07.440Z",
+        "erro": null
+      }
+    },
+    "metadataAntesDoAjuste": {
+      "email": {
+        "erro": null,
+        "nome": "p60 caixa descartável",
+        "usuario": "p60caixa",
+        "imapHost": "crm-teste.maestroestrategia.com",
+        "imapPort": 143,
+        "smtpHost": "crm-teste.maestroestrategia.com",
+        "smtpPort": 2525,
+        "ultimaUid": 1,
+        "uidValidity": "1794605674",
+        "ultimaPulada": null,
+        "falhaPendente": null,
+        "ultimaLeitura": "2026-11-13T21:47:07.440Z"
+      },
+      "ai_gate": "allowlist",
+      "ai_gate_mode": "pre_go_live",
+      "ai_test_phone_numbers": []
+    },
+    "fotoDaCorrida1": {
+      "ai_gate": "open",
+      "ai_gate_mode": "open",
+      "arquivada": false,
+      "ultimaUid": 1,
+      "ultimaLeitura": "2026-11-13T21:47:07.440Z"
+    },
+    "metadataDepoisDaCorrida1": {
+      "email": {
+        "erro": null,
+        "nome": "p60 caixa descartável",
+        "usuario": "p60caixa",
+        "imapHost": "crm-teste.maestroestrategia.com",
+        "imapPort": 143,
+        "smtpHost": "crm-teste.maestroestrategia.com",
+        "smtpPort": 2525,
+        "ultimaUid": 1,
+        "uidValidity": "1794605674",
+        "ultimaPulada": null,
+        "falhaPendente": null,
+        "ultimaLeitura": "2026-11-13T21:47:32.837Z"
+      },
+      "ai_gate": "allowlist",
+      "ai_gate_mode": "pre_go_live",
+      "ai_test_phone_numbers": []
+    },
+    "metadataDepoisDaRodada2": {
+      "email": {
+        "erro": null,
+        "nome": "p60 caixa descartável",
+        "usuario": "p60caixa",
+        "imapHost": "crm-teste.maestroestrategia.com",
+        "imapPort": 143,
+        "smtpHost": "crm-teste.maestroestrategia.com",
+        "smtpPort": 2525,
+        "ultimaUid": 2,
+        "uidValidity": "1794605674",
+        "ultimaPulada": null,
+        "falhaPendente": null,
+        "ultimaLeitura": "2026-11-13T21:47:44.432Z"
+      },
+      "ai_gate": "allowlist",
+      "ai_gate_mode": "pre_go_live",
+      "ai_test_phone_numbers": []
+    },
+    "chavesQueMudaramNaRodada2": [
+      "email.ultimaLeitura",
+      "email.ultimaUid"
+    ],
+    "chavesQueMudaramDesdeConectar": [
+      "email.falhaPendente",
+      "email.ultimaLeitura",
+      "email.ultimaPulada",
+      "email.ultimaUid"
+    ],
+    "fotoDaCorrida2": {
+      "ai_gate": "allowlist",
+      "ai_gate_mode": "pre_go_live",
+      "arquivada": false,
+      "ultimaUid": 2,
+      "ultimaLeitura": "2026-11-13T21:47:44.432Z"
+    },
+    "canalNoFim": {
+      "id": "a7569360-5429-4be6-9ff0-f94dac99861d",
+      "status": "STOPPED",
+      "status_reason": null,
+      "archived_at": "2026-11-13T21:47:57.764+00:00",
+      "updated_at": "2026-11-13T21:47:57.782358+00:00",
+      "senhaCifrada": "ausente",
+      "metadata": {
+        "email": {
+          "erro": null,
+          "nome": "p60 caixa descartável",
+          "usuario": "p60caixa",
+          "imapHost": "crm-teste.maestroestrategia.com",
+          "imapPort": 143,
+          "smtpHost": "crm-teste.maestroestrategia.com",
+          "smtpPort": 2525,
+          "ultimaUid": 2,
+          "uidValidity": "1794605674",
+          "ultimaPulada": null,
+          "falhaPendente": null,
+          "ultimaLeitura": "2026-11-13T21:47:44.432Z"
+        },
+        "ai_gate": "allowlist",
+        "ai_gate_mode": "pre_go_live",
+        "ai_test_phone_numbers": []
+      }
+    },
+    "canaisNoFim": [
+      {
+        "id": "b85afe8b-f688-42e5-8063-5fa5f8e4541f",
+        "provider": "waha",
+        "status": "FAILED",
+        "arquivado": true,
+        "archived_at": "2026-11-04T00:39:28.326+00:00",
+        "updated_at": "2026-11-04T16:23:19.029304+00:00",
+        "ehACaixaP60": false,
+        "metadataDigital": "328eadb4cf321fc2",
+        "pausado": false
+      },
+      {
+        "id": "a7569360-5429-4be6-9ff0-f94dac99861d",
+        "provider": "email",
+        "status": "STOPPED",
+        "arquivado": true,
+        "archived_at": "2026-11-13T21:47:57.764+00:00",
+        "updated_at": "2026-11-13T21:47:57.782358+00:00",
+        "ehACaixaP60": true,
+        "metadataDigital": "88152a7d68f70172",
+        "pausado": false
+      }
+    ],
+    "contagens": {
+      "modo": "contagens",
+      "mensagensDeSaidaNaJanela": 0,
+      "auditoriaNaJanela": {
+        "email_channel.connected": 1,
+        "email_channel.disconnected": 1,
+        "channel.ai_access_updated": 3,
+        "contact.deleted": 1
+      }
+    },
+    "caixaDescartavelNoFim": [
+      {
+        "pasta": "INBOX",
+        "mensagens": 3,
+        "uidNext": 4,
+        "itens": [
+          {
+            "uid": 1,
+            "assunto": "p60 prova leitura",
+            "de": [
+              "p60-remetente@example.test"
+            ],
+            "para": [
+              "p60caixa@crm-teste.maestroestrategia.com"
+            ]
+          },
+          {
+            "uid": 2,
+            "assunto": "p60 prova leitura 2",
+            "de": [
+              "p60-remetente@example.test"
+            ],
+            "para": [
+              "p60caixa@crm-teste.maestroestrategia.com"
+            ]
+          },
+          {
+            "uid": 3,
+            "assunto": "p60 prova leitura 3",
+            "de": [
+              "p60-remetente@example.test"
+            ],
+            "para": [
+              "p60caixa@crm-teste.maestroestrategia.com"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "limpeza": {
+    "canal": {
+      "arquivado": true,
+      "status": "STOPPED",
+      "senha": "ausente"
+    },
+    "textoDoDialogo": "Excluir contato?Isso remove p60 remetente e a conversa associada, se houver. Esta ação não pode ser desfeita.CancelarExcluir",
+    "apagar": [
+      {
+        "status": 204,
+        "code": null
+      }
+    ],
+    "contatosRestantes": 0,
+    "conversasRestantes": 0,
+    "mensagensDoCanalRestantes": 0
+  }
+}
