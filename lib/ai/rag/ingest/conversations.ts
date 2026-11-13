@@ -12,8 +12,10 @@
  *         rag_review_status='pending_review' and SKIP ingest
  *      d. Chunk anonymized text
  *      e. Final PII leak guard on each chunk -> skip conversation if any hit
- *      f. Embed each chunk; insert into ai_chunks under a fresh
- *         ai_knowledge_versions row (one per batch run, status -> ready)
+ *      f. Embed each chunk; re-check that the conversation is still
+ *         eligible; insert into ai_chunks under a fresh
+ *         ai_knowledge_versions row (one per batch run, status -> ready);
+ *         mark `ingested` only if it is still marked and unreviewed
  *      g. Activate version when at least one chunk made it through
  *
  * Tenant isolation: every query filters organization_id from a trusted source
@@ -136,7 +138,8 @@ function buildTranscript(messages: MsgRow[]): string {
 }
 
 /**
- * Tira do lote as conversas de contatos pessoais (spec 21, etapa 9).
+ * Tira do lote as conversas de contatos pessoais (spec 21, etapa 9) e de
+ * contatos anonimizados.
  *
  * Uma leitura a mais por lote, e não por conversa: os contatos do lote são
  * poucos (teto `cap`) e a pergunta é uma só.
@@ -154,9 +157,50 @@ async function semConversasDePessoal(
     .eq("organization_id", organizationId)
     .eq("is_personal", true)
     .in("id", ids);
-  const pessoais = new Set(((data ?? []) as Array<{ id: string }>).map((c) => c.id));
-  if (pessoais.size === 0) return convs;
-  return convs.filter((c) => !pessoais.has(c.contact_id));
+  const { data: anonimizados } = await admin
+    .from("contacts")
+    .select("id")
+    .eq("organization_id", organizationId)
+    .eq("is_anonymized", true)
+    .in("id", ids);
+  const fora = new Set(
+    [...((data ?? []) as Array<{ id: string }>), ...((anonimizados ?? []) as Array<{ id: string }>)].map((c) => c.id),
+  );
+  if (fora.size === 0) return convs;
+  return convs.filter((c) => !fora.has(c.contact_id));
+}
+
+/**
+ * A conversa ainda pode entrar no acervo, AGORA?
+ *
+ * O lote escolhe as conversas no começo e embeda uma a uma, o que leva tempo.
+ * No meio, alguém pode desmarcar a conversa (a rota tira os trechos e zera
+ * `rag_review_status`) ou marcar o contato como pessoal. Sem reler, o lote
+ * gravava os trechos depois da remoção e a conversa saía da fila com o
+ * material ativo. Relida logo antes de gravar.
+ */
+async function aindaElegivel(
+  admin: ReturnType<typeof createAdminClient>,
+  organizationId: string,
+  conversationId: string,
+): Promise<boolean> {
+  const { data: conversa } = await admin
+    .from("conversations")
+    .select("usable_for_rag, rag_review_status, contact_id")
+    .eq("organization_id", organizationId)
+    .eq("id", conversationId)
+    .maybeSingle();
+  const c = conversa as { usable_for_rag?: boolean; rag_review_status?: string | null; contact_id?: string } | null;
+  if (!c || c.usable_for_rag !== true || c.rag_review_status != null) return false;
+  if (!c.contact_id) return true;
+  const { data: contato } = await admin
+    .from("contacts")
+    .select("is_personal, is_anonymized")
+    .eq("organization_id", organizationId)
+    .eq("id", c.contact_id)
+    .maybeSingle();
+  const k = contato as { is_personal?: boolean | null; is_anonymized?: boolean | null } | null;
+  return !(k?.is_personal || k?.is_anonymized);
 }
 
 export async function ingestConversationsBatch(
@@ -249,6 +293,9 @@ export async function ingestConversationsBatch(
   let flaggedReview = 0;
   let skipped = 0;
   let totalChunkInserts = 0;
+  // A próxima posição livre na versão. Anda com todo trecho gravado, inclusive
+  // o de conversa que a remoção alcançou depois, para nunca repetir posição.
+  let proximaPosicao = 0;
 
   // O perfil do PAÍS da organização (issue #1033): o mesmo conjunto de padrões
   // anonimiza e vigia. Resolvido UMA vez por rodada — ler por conversa daria o
@@ -343,18 +390,15 @@ export async function ingestConversationsBatch(
       continue;
     }
 
-    // f. Embed + insert.
-    let convChunkInserts = 0;
+    // f. Embed (todos os trechos da conversa) antes de gravar qualquer um.
+    const embutidos: Array<{ content: string; contentHash: string; embedding: number[] }> = [];
     let convFailed = false;
     for (let i = 0; i < chunks.length; i++) {
       const content = chunks[i] ?? "";
       if (!content) continue;
-      const contentHash = computeContentHash(content);
-
-      let embedding: number[];
       try {
         const embedded = await embedText(content, { organizationId, chave });
-        embedding = embedded.embedding;
+        embutidos.push({ content, contentHash: computeContentHash(content), embedding: embedded.embedding });
       } catch (err) {
         console.error(
           "[kb-conversations] embed failed for conv",
@@ -366,13 +410,29 @@ export async function ingestConversationsBatch(
         convFailed = true;
         break;
       }
+    }
 
+    if (convFailed) {
+      skipped++;
+      continue;
+    }
+
+    // A remoção pode ter chegado durante o embed: relê antes de gravar.
+    if (!(await aindaElegivel(admin, organizationId, conv.id))) {
+      skipped++;
+      continue;
+    }
+
+    let convChunkInserts = 0;
+    const base = proximaPosicao;
+    for (let i = 0; i < embutidos.length; i++) {
+      const { content, contentHash, embedding } = embutidos[i]!;
       const { error: upsertErr } = await admin.from("ai_chunks").upsert(
         {
           organization_id: organizationId,
           kb_version_id: versionId,
           knowledge_source_id: sourceId,
-          position: totalChunkInserts + i,
+          position: base + i,
           content,
           content_hash: contentHash,
           token_count: Math.ceil(content.length / 4),
@@ -407,11 +467,7 @@ export async function ingestConversationsBatch(
         convChunkInserts++;
       }
     }
-
-    if (convFailed) {
-      skipped++;
-      continue;
-    }
+    proximaPosicao += embutidos.length;
 
     // `ingested` é IRREVERSÍVEL: o filtro do lote é `rag_review_status is null`,
     // então marcar sem ter gravado nada tira a conversa da fila para sempre. Era
@@ -422,13 +478,31 @@ export async function ingestConversationsBatch(
       continue;
     }
 
-    totalChunkInserts += convChunkInserts;
-    await admin
+    // A marca só vale se a conversa ainda está como foi relida: marcada e sem
+    // revisão. Zero linhas quer dizer que a remoção chegou entre a releitura e
+    // aqui; o que acabou de ser gravado sai pela mesma função da rota que
+    // desmarca.
+    const { data: marcadas } = await admin
       .from("conversations")
       .update({ rag_review_status: "ingested" })
       .eq("id", conv.id)
-      .eq("organization_id", organizationId);
+      .eq("organization_id", organizationId)
+      .eq("usable_for_rag", true)
+      .is("rag_review_status", null)
+      .select("id");
+    if (!marcadas || marcadas.length === 0) {
+      const { error: remocaoErro } = await admin.rpc("fn_conversa_remove_trechos_do_rag", {
+        p_org: organizationId,
+        p_conversation: conv.id,
+      });
+      if (remocaoErro) {
+        console.error("[kb-conversations] trechos de conversa removida não saíram", conv.id, remocaoErro.message);
+      }
+      skipped++;
+      continue;
+    }
 
+    totalChunkInserts += convChunkInserts;
     processed++;
   }
 
