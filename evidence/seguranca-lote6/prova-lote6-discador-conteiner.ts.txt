@@ -1,0 +1,147 @@
+// Roda DENTRO do contêiner do worker do crm-teste, com o código e o ambiente que já estão lá.
+// Lê o modo e a entrada (base64 de JSON) das variáveis P60_MODO e P60_ENTRADA.
+// Só imprime uma linha `P60JSON:` com medidas; nada de chave, senha, token, hash nem URL de banco.
+// Único efeito possível: o modo "tronco" troca `is_active` da linha de `voip_trunk_settings` de
+// UMA empresa, e só quando o valor atual é o esperado (troca condicional, nunca às cegas).
+// A chave da linha é `organization_id` (a tabela não tem outra coluna de id).
+const modo = process.env.P60_MODO ?? "";
+const entrada = JSON.parse(Buffer.from(process.env.P60_ENTRADA ?? "e30=", "base64").toString("utf8"));
+const out: Record<string, unknown> = { modo };
+
+async function principal() {
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const admin = createAdminClient();
+
+  const contagens = async (org: string, desde?: string) => {
+    const c = async (t: string, filtro?: (q: any) => any, coluna = "id") => {
+      let q = admin.from(t).select(coluna, { count: "exact", head: true }).eq("organization_id", org);
+      if (desde) q = q.gte("created_at", desde);
+      if (filtro) q = filtro(q);
+      const r = await q;
+      return r.error ? `erro ${r.error.code}` : r.count;
+    };
+    return {
+      voice_calls: await c("voice_calls"),
+      org_voice_calls: desde ? null : await c("org_voice_calls", undefined, "organization_id"),
+      mensagensDeSaida: await c("messages", (q) => q.eq("direction", "outbound")),
+    };
+  };
+
+  // Estado antes de qualquer passo: a conta, a empresa, a linha do tronco e as contagens.
+  if (modo === "estado") {
+    const { data: lista } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const conta = (lista?.users ?? []).find((u) => u.email === entrada.email);
+    if (!conta) throw new Error("conta de teste não encontrada");
+    const { data: vinculos } = await admin
+      .from("user_organizations")
+      .select("organization_id, role, accepted_at, revoked_at")
+      .eq("user_id", conta.id);
+    const vivos = (vinculos ?? []).filter((v) => v.accepted_at && !v.revoked_at);
+    out.vinculos = vivos.map((v) => ({ org: v.organization_id, role: v.role }));
+    const org = vivos[0]?.organization_id as string | undefined;
+    if (!org) throw new Error("sem vínculo vivo");
+    const { data: o } = await admin.from("organizations").select("display_name").eq("id", org).single();
+    out.org = org;
+    out.nome = o?.display_name ?? null;
+    const { data: troncos, error: erroTronco } = await admin
+      .from("voip_trunk_settings")
+      .select("organization_id, is_active, updated_at")
+      .eq("organization_id", org);
+    out.erroTronco = erroTronco?.code ?? null;
+    out.troncos = (troncos ?? []).map((t) => ({ id: t.organization_id, is_active: t.is_active, updated_at: t.updated_at }));
+    out.contagens = await contagens(org);
+    // O que a janela com o tronco desligado poderia atrapalhar: ligação em curso e campanha rodando.
+    const { count: emCurso } = await admin
+      .from("voice_calls")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", org)
+      .neq("status", "ended");
+    const { count: campanhas } = await admin
+      .from("voice_call_campaigns")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", org)
+      .eq("situacao", "rodando");
+    out.ligacoesEmCurso = emCurso;
+    out.campanhasRodando = campanhas;
+    // Contatos p60 que sobraram de alguma rodada anterior.
+    const { data: p60 } = await admin.from("contacts").select("id").eq("organization_id", org).like("name", "p60 discador%");
+    out.contatosP60 = (p60 ?? []).length;
+  }
+
+  // Quantas fichas vivas da empresa têm este número (em qualquer grafia, como principal ou extra),
+  // pela mesma função que a rota usa.
+  if (modo === "fichas") {
+    const { fichasDoNumero } = await import("@/lib/voice/recusa-pelo-numero");
+    const r: Record<string, unknown> = {};
+    for (const n of entrada.numeros as string[]) {
+      const f = await fichasDoNumero(admin, entrada.org, n);
+      r[n] = f === null ? "erro" : f.map((x) => ({ id: x.id, pessoal: x.is_personal === true }));
+    }
+    out.fichas = r;
+  }
+
+  // Lê a linha do tronco.
+  if (modo === "ler-tronco") {
+    const { data, error } = await admin
+      .from("voip_trunk_settings")
+      .select("organization_id, is_active, updated_at")
+      .eq("organization_id", entrada.id)
+      .maybeSingle();
+    out.erro = error?.code ?? null;
+    out.existe = Boolean(data);
+    out.is_active = data ? data.is_active : null;
+    out.updated_at = data?.updated_at ?? null;
+  }
+
+  // Troca is_active de UMA linha, e só se o valor atual for o esperado.
+  if (modo === "tronco") {
+    if (typeof entrada.de !== "boolean" || typeof entrada.para !== "boolean") throw new Error("valor fora do roteiro");
+    const { data, error } = await admin
+      .from("voip_trunk_settings")
+      .update({ is_active: entrada.para })
+      .eq("organization_id", entrada.id)
+      .eq("is_active", entrada.de)
+      .select("organization_id, is_active");
+    out.erro = error?.code ?? null;
+    out.mensagemDoErro = error ? String(error.message ?? "").slice(0, 160) : null;
+    out.linhas = (data ?? []).length;
+    out.is_active = data?.[0]?.is_active ?? null;
+  }
+
+  // O contato p60 desta rodada.
+  if (modo === "contato") {
+    const { data } = await admin
+      .from("contacts")
+      .select("id, name, phone_number, is_personal, is_merged_into")
+      .eq("organization_id", entrada.org)
+      .eq("name", entrada.nome);
+    out.contatos = (data ?? []).map((c) => ({ id: c.id, telefone: c.phone_number, pessoal: c.is_personal, juntado: Boolean(c.is_merged_into) }));
+  }
+
+  // Contagens da empresa, no total e na janela da prova, e a auditoria de ligação na janela.
+  if (modo === "contagens") {
+    out.total = await contagens(entrada.org);
+    out.naJanela = await contagens(entrada.org, entrada.desde);
+    const acoes: Record<string, number> = {};
+    for (const prefixo of ["call.%", "contact.%", "contacts.%"]) {
+      const { data: aud } = await admin
+        .from("api_audit_log")
+        .select("action")
+        .eq("organization_id", entrada.org)
+        .gte("created_at", entrada.desde)
+        .like("action", prefixo);
+      for (const a of aud ?? []) acoes[a.action as string] = (acoes[a.action as string] ?? 0) + 1;
+    }
+    out.auditoriaNaJanela = acoes;
+  }
+}
+
+void (async () => {
+  try {
+    await principal();
+  } catch (e) {
+    out.falha = String((e as Error)?.message ?? e).slice(0, 300);
+  }
+  console.log("P60JSON:" + JSON.stringify(out));
+  process.exit(0);
+})();
