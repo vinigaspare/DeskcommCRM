@@ -133,7 +133,10 @@ async function acessoDaConexao(
   // Sem app OAuth configurado não há como renovar: nenhum retry resolve.
   if (!leitura) return { ok: false, passageiro: false };
   if (leitura.ok) return { ok: true, token: leitura.token.access_token };
-  const desfecho = classificarErroDoGoogle({ error: leitura.detalhe, status: leitura.status }, "token").desfecho;
+  const desfecho = classificarErroDoGoogle(
+    { error: leitura.detalhe, status: leitura.status },
+    "token",
+  ).desfecho;
   return { ok: false, passageiro: deveTentarDeNovo(desfecho) };
 }
 
@@ -208,11 +211,15 @@ export async function retirarEventosDoGoogle(
     .is("concluida_em", null);
   if (opcoes.conexoes) {
     if (!opcoes.organizacao || opcoes.conexoes.length === 0) return resumo;
-    consulta = consulta.eq("organization_id", opcoes.organizacao).in("connection_id", [...opcoes.conexoes]);
+    consulta = consulta
+      .eq("organization_id", opcoes.organizacao)
+      .in("connection_id", [...opcoes.conexoes]);
   } else {
     consulta = consulta.lte("proxima_em", agora.toISOString());
   }
-  const { data, error } = await consulta.order("proxima_em", { ascending: true }).limit(opcoes.teto ?? TETO_POR_RODADA);
+  const { data, error } = await consulta
+    .order("proxima_em", { ascending: true })
+    .limit(opcoes.teto ?? TETO_POR_RODADA);
   if (error || !data) return resumo;
   const linhas = data as LinhaDeRetirada[];
 
@@ -225,7 +232,13 @@ export async function retirarEventosDoGoogle(
   for (const grupo of porConexao.values()) {
     const primeira = grupo[0]!;
     if (limite !== null && Date.now() > limite) break;
-    const acesso = await acessoDaConexao(db, primeira.organization_id, primeira.connection_id, agora, renovar);
+    const acesso = await acessoDaConexao(
+      db,
+      primeira.organization_id,
+      primeira.connection_id,
+      agora,
+      renovar,
+    );
     for (const linha of grupo) {
       if (limite !== null && Date.now() > limite) break;
       resumo.examinadas += 1;

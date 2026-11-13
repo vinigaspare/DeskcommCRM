@@ -71,7 +71,10 @@ describe("retirarEventosDoGoogle", () => {
       calendar_connections: [conexao()],
     });
     const google = googleQueResponde(204);
-    const resumo = await retirarEventosDoGoogle(cliente, { agora: AGORA, transport: google.transport });
+    const resumo = await retirarEventosDoGoogle(cliente, {
+      agora: AGORA,
+      transport: google.transport,
+    });
 
     expect(google.chamadas).toHaveLength(1);
     const [chamada] = google.chamadas;
@@ -91,7 +94,10 @@ describe("retirarEventosDoGoogle", () => {
     });
     const google = googleQueResponde(410);
     await retirarEventosDoGoogle(cliente, { agora: AGORA, transport: google.transport });
-    expect(banco.tabelas.calendar_google_retiradas!.map((l) => l.resultado)).toEqual(["ja_nao_existia", "ja_nao_existia"]);
+    expect(banco.tabelas.calendar_google_retiradas!.map((l) => l.resultado)).toEqual([
+      "ja_nao_existia",
+      "ja_nao_existia",
+    ]);
   });
 
   it("acesso revogado conclui como sem_acesso, sem insistir", async () => {
@@ -99,7 +105,10 @@ describe("retirarEventosDoGoogle", () => {
       calendar_google_retiradas: [retirada(1)],
       calendar_connections: [conexao()],
     });
-    await retirarEventosDoGoogle(cliente, { agora: AGORA, transport: googleQueResponde(401).transport });
+    await retirarEventosDoGoogle(cliente, {
+      agora: AGORA,
+      transport: googleQueResponde(401).transport,
+    });
     expect(banco.tabelas.calendar_google_retiradas![0]).toMatchObject({ resultado: "sem_acesso" });
   });
 
@@ -108,36 +117,68 @@ describe("retirarEventosDoGoogle", () => {
       calendar_google_retiradas: [retirada(1), retirada(2, { tentativas: MAX_TENTATIVAS - 1 })],
       calendar_connections: [conexao()],
     });
-    await retirarEventosDoGoogle(cliente, { agora: AGORA, transport: googleQueResponde(503).transport });
+    await retirarEventosDoGoogle(cliente, {
+      agora: AGORA,
+      transport: googleQueResponde(503).transport,
+    });
     const [primeira, ultima] = banco.tabelas.calendar_google_retiradas!;
-    expect(primeira).toMatchObject({ tentativas: 1, resultado: null, proxima_em: "2026-11-13T12:01:00.000Z" });
+    expect(primeira).toMatchObject({
+      tentativas: 1,
+      resultado: null,
+      proxima_em: "2026-11-13T12:01:00.000Z",
+    });
     expect(ultima).toMatchObject({ tentativas: MAX_TENTATIVAS, resultado: "desistiu" });
   });
 
   it("token vencido é renovado só em memória; sem app OAuth, nada vai ao Google", async () => {
     const vencido = { token_expires_at: "2026-11-13T11:00:00.000Z" };
-    const comApp = db({ calendar_google_retiradas: [retirada(1)], calendar_connections: [conexao(vencido)] });
+    const comApp = db({
+      calendar_google_retiradas: [retirada(1)],
+      calendar_connections: [conexao(vencido)],
+    });
     const google = googleQueResponde(204);
     const renovar = vi.fn(async () => ({
       ok: true as const,
-      token: { access_token: "renovado", refresh_token: null, scope: [], token_type: "Bearer", expira_em: "x" },
+      token: {
+        access_token: "renovado",
+        refresh_token: null,
+        scope: [],
+        token_type: "Bearer",
+        expira_em: "x",
+      },
     }));
-    await retirarEventosDoGoogle(comApp.cliente, { agora: AGORA, transport: google.transport, renovar });
+    await retirarEventosDoGoogle(comApp.cliente, {
+      agora: AGORA,
+      transport: google.transport,
+      renovar,
+    });
     expect(renovar).toHaveBeenCalledWith("token-de-renovacao", AGORA);
     expect(google.chamadas[0]!.headers.authorization).toBe("Bearer renovado");
     expect(comApp.banco.escritas.some((e) => e.tabela === "calendar_connections")).toBe(false);
 
-    const semApp = db({ calendar_google_retiradas: [retirada(1)], calendar_connections: [conexao(vencido)] });
+    const semApp = db({
+      calendar_google_retiradas: [retirada(1)],
+      calendar_connections: [conexao(vencido)],
+    });
     const nada = googleQueResponde(204);
-    await retirarEventosDoGoogle(semApp.cliente, { agora: AGORA, transport: nada.transport, renovar: async () => null });
+    await retirarEventosDoGoogle(semApp.cliente, {
+      agora: AGORA,
+      transport: nada.transport,
+      renovar: async () => null,
+    });
     expect(nada.chamadas).toHaveLength(0);
-    expect(semApp.banco.tabelas.calendar_google_retiradas![0]).toMatchObject({ resultado: "sem_acesso" });
+    expect(semApp.banco.tabelas.calendar_google_retiradas![0]).toMatchObject({
+      resultado: "sem_acesso",
+    });
   });
 
   it("a rodada do cron respeita a folga; o desconectar leva todas as da conexão", async () => {
     const futura = { proxima_em: "2026-11-13T12:00:30.000Z" };
     const rodada = db({
-      calendar_google_retiradas: [retirada(1, futura), retirada(2, { connection_id: OUTRA_CONEXAO })],
+      calendar_google_retiradas: [
+        retirada(1, futura),
+        retirada(2, { connection_id: OUTRA_CONEXAO }),
+      ],
       calendar_connections: [conexao(), conexao({ id: OUTRA_CONEXAO })],
     });
     const google = googleQueResponde(204);
@@ -145,7 +186,10 @@ describe("retirarEventosDoGoogle", () => {
     expect(google.chamadas.map((c) => c.url.includes("evento-do-crm-2"))).toEqual([true]);
 
     const desconectar = db({
-      calendar_google_retiradas: [retirada(1, futura), retirada(2, { connection_id: OUTRA_CONEXAO })],
+      calendar_google_retiradas: [
+        retirada(1, futura),
+        retirada(2, { connection_id: OUTRA_CONEXAO }),
+      ],
       calendar_connections: [conexao(), conexao({ id: OUTRA_CONEXAO })],
     });
     const outro = googleQueResponde(204);
@@ -172,7 +216,10 @@ describe("soltarTokensSemRetiradaPendente", () => {
     const soltas = await soltarTokensSemRetiradaPendente(cliente);
     expect(soltas.map((s) => s.id)).toEqual([CONEXAO]);
     const [livre, pendente, viva] = banco.tabelas.calendar_connections!;
-    expect(livre).toMatchObject({ oauth_access_token_encrypted: null, oauth_refresh_token_encrypted: null });
+    expect(livre).toMatchObject({
+      oauth_access_token_encrypted: null,
+      oauth_refresh_token_encrypted: null,
+    });
     expect(pendente!.oauth_refresh_token_encrypted).toBe("cifrado:token-de-renovacao");
     expect(viva!.oauth_refresh_token_encrypted).toBe("cifrado:token-de-renovacao");
   });

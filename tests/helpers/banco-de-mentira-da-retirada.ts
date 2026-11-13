@@ -65,9 +65,12 @@ export function bancoDeMentira(tabelas: Record<string, Linha[]>): BancoDeMentira
     }),
     // `decryptWebhookSecret` chama `fn_decrypt_oauth`; aqui o "cifrado" é o texto com `cifrado:`.
     rpc: async (nome: string, args: { ciphertext?: string }) => {
-      if (nome !== "fn_decrypt_oauth") return { data: null, error: { message: `rpc ${nome} sem dublê` } };
+      if (nome !== "fn_decrypt_oauth")
+        return { data: null, error: { message: `rpc ${nome} sem dublê` } };
       const bruto = (args.ciphertext ?? "").replace(/^\\x/, "");
-      return bruto.startsWith("cifrado:") ? { data: bruto.slice(8), error: null } : { data: null, error: null };
+      return bruto.startsWith("cifrado:")
+        ? { data: bruto.slice(8), error: null }
+        : { data: null, error: null };
     },
   };
   return { tabelas, escritas, cliente };

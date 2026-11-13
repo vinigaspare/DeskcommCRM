@@ -1,7 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { googlePushCandidates } from "@/lib/agenda/google/candidates";
 import { apenasDeMembrosAtivos } from "@/lib/agenda/google/membros";
-import { retirarEventosDoGoogle, soltarTokensSemRetiradaPendente } from "@/lib/agenda/google/retiradas";
+import {
+  retirarEventosDoGoogle,
+  soltarTokensSemRetiradaPendente,
+} from "@/lib/agenda/google/retiradas";
 import { reconcileAppointment } from "@/lib/agenda/google/sync-executor";
 import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";

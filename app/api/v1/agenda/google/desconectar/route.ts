@@ -140,7 +140,10 @@ export async function DELETE(req: NextRequest): Promise<Response> {
     conexoes: ids,
   });
   const pendentes = await retiradasPendentes(admin, org.orgId, ids);
-  if (!pendentes) return fail("internal_error", t("Não foi possível conferir as retiradas do Google."), 500, { requestId });
+  if (!pendentes)
+    return fail("internal_error", t("Não foi possível conferir as retiradas do Google."), 500, {
+      requestId,
+    });
   const comPendencia = ids.filter((id) => (pendentes.get(id) ?? 0) > 0);
   const semPendencia = ids.filter((id) => (pendentes.get(id) ?? 0) === 0);
 
