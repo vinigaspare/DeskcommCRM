@@ -507,6 +507,16 @@ async function concluirDepoisDoCommit(
 
     // 4 e 5. Registrados.
     const arquivos = await limparArquivos(admin, entrada.orgId);
+    // Arquivo que ficou no Storage não fecha a exclusão: sem o registro final,
+    // a nova tentativa com o mesmo identificador entra pela retomada e refaz a
+    // limpeza (o inventário só lista o que sobrou). Fechar aqui deixaria os
+    // arquivos para trás sem caminho de volta, porque depois do registro final
+    // a retomada responde que a organização não existe.
+    if (arquivos.falhas > 0) {
+      throw new ExclusaoInterrompida(
+        `arquivos_pendentes: ${arquivos.falhas} de ${arquivos.encontrados} não saíram do Storage`,
+      );
+    }
     const usuarios = await removerLogins(admin, depois.removiveis);
 
     const saida: ResultadoDaExclusao = {
@@ -547,6 +557,7 @@ async function concluirDepoisDoCommit(
 
     return saida;
   } catch (err) {
+    if (err instanceof ExclusaoInterrompida) throw err;
     throw new ExclusaoInterrompida(`exclusao_depois_do_commit: ${mensagemDe(err)}`);
   }
 }
