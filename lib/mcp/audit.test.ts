@@ -64,7 +64,46 @@ describe("auditMcpToolCall", () => {
     });
     const e = auditSpy.mock.calls[0]![0];
     expect(e.metadata.args.cpf).toBe("[redacted]");
-    expect(e.metadata.args.query).toBe("joana");
+    // Lote 6: texto livre não entra na auditoria; fica só o tamanho.
+    expect(e.metadata.args.query).toBe("[texto: 5 caracteres]");
+  });
+
+  it("guarda a forma dos argumentos, nunca nome, telefone, e-mail ou texto", async () => {
+    const contato = "fb620000-0000-4000-8000-000000000016";
+    await auditMcpToolCall({
+      ctx,
+      toolName: "crm_update_contact",
+      args: {
+        contact_id: contato,
+        name: "Fulana de Tal",
+        phone_number: "+5511987654321",
+        email: "fulana@exemplo.com.br",
+        limit: 20,
+        is_blocked: false,
+        tags: ["vip", contato],
+        custom_fields: { cidade: "Campinas", nivel: { valor: "ouro", fundo: { mais: { x: "y" } } } },
+        observacao: null,
+      },
+      durationMs: 3,
+      success: false,
+      errorMessage: "e-mail fulana@exemplo.com.br já existe para o telefone +5511987654321",
+    });
+    const e = auditSpy.mock.calls[0]![0];
+    expect(e.metadata.args).toEqual({
+      contact_id: contato,
+      name: "[texto: 13 caracteres]",
+      phone_number: "[texto: 14 caracteres]",
+      email: "[texto: 21 caracteres]",
+      limit: 20,
+      is_blocked: false,
+      tags: ["[texto: 3 caracteres]", contato],
+      custom_fields: { cidade: "[texto: 8 caracteres]", nivel: { valor: "[texto: 4 caracteres]", fundo: { mais: "[objeto]" } } },
+      observacao: null,
+    });
+    const gravado = JSON.stringify(e.metadata);
+    for (const pessoal of ["Fulana", "fulana@exemplo.com.br", "+5511987654321", "987654321", "Campinas"]) {
+      expect(gravado).not.toContain(pessoal);
+    }
   });
 
   it("grava só o NÚMERO de bytes da resposta, quando informado", async () => {
