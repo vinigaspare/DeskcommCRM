@@ -7,7 +7,8 @@
  *   dia do 1º passo.
  * - `rodarRecuperacao`: o cron faz os toques vencidos, um por agenda, com o canal
  *   escolhido na hora pela P7 (`canal.ts`), só em horário comercial do fuso da
- *   empresa. Contato bloqueado ou descadastrado para tudo, em todos os canais.
+ *   empresa. Contato bloqueado ou descadastrado para tudo, em todos os canais;
+ *   anonimizado, pessoal ou que recusou marketing também (`motivoParaNaoTocar`).
  * - `respostaDaRecuperacao`: o cliente escreveu. A agenda fecha como respondida,
  *   o negócio volta ao funil com o motivo da perda na timeline, e a conversa
  *   entra no rodízio da equipe do número (a mesma regra da resposta de
@@ -18,6 +19,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
 import { beginServiceAtOrigin } from "@/lib/atendimento/origem";
 import { audit } from "@/lib/audit";
+import { recusouMarketing } from "@/lib/campanhas/elegibilidade";
 import { contatoJaConversou } from "@/lib/channels/primeiro-contato";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { montarEmail } from "@/lib/email-marketing/conteudo";
@@ -50,7 +52,41 @@ export function esperaAteOHorario(agora: Date, fuso: string): number {
   return horas * 3_600_000;
 }
 
-export type ResultadoDaAbertura = "aberta" | "desligada" | "nao_perdido" | "sem_contato" | "bloqueado" | "ja_existe";
+export type ResultadoDaAbertura =
+  | "aberta"
+  | "desligada"
+  | "nao_perdido"
+  | "sem_contato"
+  | "bloqueado"
+  | "fora_de_contato"
+  | "ja_existe";
+
+/** O que a recuperação lê do contato para decidir se pode tocar. */
+export interface MarcasDoContato {
+  is_blocked?: boolean | null;
+  is_personal?: boolean | null;
+  is_anonymized?: boolean | null;
+  consent?: unknown;
+}
+
+/** As colunas de `contacts` que `motivoParaNaoTocar` precisa. */
+const MARCAS_DO_CONTATO = "is_blocked, is_personal, is_anonymized, consent";
+
+/**
+ * Por que a recuperação NÃO pode tocar este contato; `null` quando pode.
+ *
+ * A recuperação é contato comercial com quem já foi cliente em potencial. Ficam
+ * de fora quem pediu para parar (bloqueado), quem foi anonimizado, o contato
+ * pessoal da equipe (que nunca entra em fluxo automático) e quem recusou
+ * contato de marketing, com a MESMA régua da campanha (`recusouMarketing`).
+ */
+export function motivoParaNaoTocar(c: MarcasDoContato): string | null {
+  if (c.is_anonymized) return "anonimizado";
+  if (c.is_blocked) return "contato_fora_de_contato";
+  if (c.is_personal) return "contato_pessoal";
+  if (recusouMarketing(c.consent)) return "recusou_marketing";
+  return null;
+}
 
 export async function abrirRecuperacao(
   admin: Admin,
@@ -69,11 +105,12 @@ export async function abrirRecuperacao(
   if (!lead.contact_id) return "sem_contato";
   const { data: contato } = await admin
     .from("contacts")
-    .select("is_blocked")
+    .select(MARCAS_DO_CONTATO)
     .eq("organization_id", args.organizationId)
     .eq("id", lead.contact_id)
     .maybeSingle();
   if (!contato || contato.is_blocked) return "bloqueado";
+  if (motivoParaNaoTocar(contato as MarcasDoContato)) return "fora_de_contato";
   const primeiro = dataDoPasso(args.agora, config.passos, 0);
   if (!primeiro) return "desligada";
   const { error } = await admin.from("lead_recoveries").insert({
@@ -98,13 +135,12 @@ interface Agenda {
   passo: number;
 }
 
-interface Contato {
+interface Contato extends MarcasDoContato {
   id: string;
   name: string | null;
   display_name: string | null;
   phone_number: string | null;
   email: string | null;
-  is_blocked: boolean | null;
 }
 
 async function fechar(admin: Admin, a: Agenda, situacao: "encerrada" | "parada", motivo: string, agora: Date) {
@@ -303,14 +339,15 @@ export async function rodarRecuperacao(
     const { data: c } = a.contact_id
       ? await admin
           .from("contacts")
-          .select("id, name, display_name, phone_number, email, is_blocked")
+          .select(`id, name, display_name, phone_number, email, ${MARCAS_DO_CONTATO}`)
           .eq("organization_id", a.organization_id)
           .eq("id", a.contact_id)
           .maybeSingle()
       : { data: null };
     const contato = c as Contato | null;
-    if (!contato || contato.is_blocked) {
-      await fechar(admin, a, "parada", "contato_fora_de_contato", args.agora);
+    const foraDeContato = contato ? motivoParaNaoTocar(contato) : "contato_fora_de_contato";
+    if (!contato || foraDeContato) {
+      await fechar(admin, a, "parada", foraDeContato ?? "contato_fora_de_contato", args.agora);
       resumo.fechadas += 1;
       continue;
     }
