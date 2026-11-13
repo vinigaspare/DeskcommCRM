@@ -1,0 +1,1603 @@
+{
+  "inicio": "2026-11-13T22:21:36.684Z",
+  "fim": "2026-11-13T22:26:59.467Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "imagens": [
+    "ghcr.io/vinigaspare/nautilus-app:436979c",
+    "ghcr.io/vinigaspare/nautilus-worker:436979c",
+    "ghcr.io/vinigaspare/nautilus-scheduler:436979c"
+  ],
+  "item": "lote 6, item 17: retirada do Google dos eventos que o CRM publicou para um contato anonimizado e para uma agenda desconectada (migration 9972, calendar_google_retiradas, fn_google_redact_contact, fn_google_enfileirar_retiradas, lib/agenda/google/retiradas.ts)",
+  "sufixo": "de0fc1",
+  "ficticios": {
+    "contatoA": {
+      "nome": "p60 google de0fc1",
+      "email": "p60-google-de0fc1@example.test"
+    },
+    "contatoB": {
+      "nome": "p60 google de0fc1 b",
+      "email": "p60-google-de0fc1-b@example.test"
+    },
+    "contaDaAgenda": "p60-agenda-de0fc1@example.test"
+  },
+  "ids": {
+    "org": "4fe8983d-31be-497c-9e8a-909ebf0056e0",
+    "contatos": {
+      "a": "adba33a3-3d5f-490a-a0eb-31edc2c33848",
+      "b": "d30db872-3c3c-49c8-bb56-0ae7fea994de"
+    },
+    "compromissos": {
+      "a": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+      "b": "ee9243da-cd24-406a-aa68-200bfe146b87"
+    },
+    "conexao": "2c3f5975-daaa-4fc6-a906-ec3461646c31"
+  },
+  "o_que_nao_e_real": [
+    "O próprio Google. No lugar da API do Google Calendar fica um receptor HTTP desta prova (modo receptor de prova-lote6-google-conteiner.ts.txt), processo separado no contêiner do worker, só em 127.0.0.1, que responde como o Google: 404/200 nos GETs, evento com id no POST, 204 no DELETE e 410 no DELETE de evento já apagado. O código do app chega a ele pela injeção de transporte que já existe (transport em reconcileAppointment e retirarEventosDoGoogle); o endereço do Google no código não mudou.",
+    "A conexão de agenda Google e a agenda principal dela nasceram por INSERT (o OAuth do Google pede senha). O token é inventado e foi cifrado pelo helper do app (encryptWebhookSecret, o mesmo do callback). Três valores foram escolhidos para as rodadas agendadas do Google não alcançarem a conexão com o Google real: o token vence em 1 dia (fora da janela de renovação), a agenda nasce com o catálogo em dia e a leitura adiada para o dia seguinte. A conexão nasce connecting e vira healthy depois da agenda.",
+    "Os dois compromissos p60 nasceram por INSERT mínimo (organização, tipo Consulta presencial, contato p60, dono = conta Beta, título p60, início 30 dias à frente, 30 min, confirmado), sem identidade do Google. A rota da agenda (POST /api/v1/agenda/agendamentos), tentada antes com a sessão da conta Beta, recusou com 422 agenda_fora_da_jornada: a conta Beta não publicou horários de atendimento, e publicar mudaria a configuração da Beta. A identidade do Google (conexão, agenda, id deskcommapp+id e a reserva) foi cunhada pela reivindicação do executor, pelo caminho de verdade.",
+    "A publicação e a drenagem rodaram como o cron agenda-google-push as chama (reconcileAppointment e retirarEventosDoGoogle), mas num processo da prova dentro do contêiner do worker, não pela rota do cron: a rota não aceita transporte. A auditoria que a rota do cron grava (agenda.google.retirada_executada) e a soltura de tokens de agendas desconectadas (soltarTokensSemRetiradaPendente, que olha a instalação inteira) não foram chamadas.",
+    "O desconectar não passou pela rota DELETE /api/v1/agenda/google/desconectar nem pelo botão da tela: no ar a rota fala com o Google de verdade e não aceita transporte. O módulo rodou com a opção conexoes, como a rota o chama, e os passos da rota foram repetidos na mesma ordem (enfileirar por conexão, retirar com prazo de 20 s, conferir pendências, apagar eventos externos e agendas, apagar o token). A auditoria que a rota grava não foi escrita.",
+    "A limpeza apagou os compromissos p60 e a conexão fictícia direto no banco (com ela, por cascata, as linhas de calendar_google_retiradas desta prova, que estão neste registro)."
+  ],
+  "primeiraRodada": {
+    "inicio": "2026-11-13T22:18:19.242Z",
+    "fim": "2026-11-13T22:20:45.511Z",
+    "sufixo": "082838",
+    "desfecho": "parou no compromisso A: POST /api/v1/agenda/agendamentos respondeu 422 agenda_fora_da_jornada. Nenhuma conexão foi criada e o receptor não recebeu nada; os dois contatos p60 criados pela tela foram apagados pela lixeira (204 e 204) e a agenda da Beta ficou como no passo 1."
+  },
+  "paradaNoPreparo": null,
+  "freio": null,
+  "passos": [
+    {
+      "nome": "preparo: a conta Beta é administradora da Empresa Beta, vínculo único",
+      "esperado": [
+        1,
+        "admin",
+        "Empresa Beta"
+      ],
+      "medido": [
+        1,
+        "admin",
+        "Empresa Beta"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "preparo: a Empresa Beta não tem conexão de agenda Google, nem agenda conectada, evento externo, retirada, compromisso com Google ou compromisso p60",
+      "esperado": {
+        "conexoes": 0,
+        "agendasDasConexoes": 0,
+        "eventosExternos": 0,
+        "retiradas": 0,
+        "compromissosComGoogle": 0,
+        "compromissosP60": 0
+      },
+      "medido": {
+        "conexoes": 0,
+        "agendasDasConexoes": 0,
+        "eventosExternos": 0,
+        "retiradas": 0,
+        "compromissosComGoogle": 0,
+        "compromissosP60": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "preparo: nenhuma retirada pendente na instalação, nenhuma regra de automação ativa na Beta, tipo Consulta presencial ativo",
+      "esperado": [
+        0,
+        0,
+        true
+      ],
+      "medido": [
+        0,
+        0,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "preparo: o código da 9972 está no contêiner (retiradas.ts e a tabela calendar_google_retiradas)",
+      "esperado": [
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "receptor: um processo separado no contêiner do worker, ouvindo em 127.0.0.1, diário vazio",
+      "esperado": [
+        1,
+        0
+      ],
+      "medido": [
+        1,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "contatos: os dois contatos p60 criados pela tela (Adicionar contato › Criar contato), com o e-mail fictício e não anonimizados",
+      "esperado": [
+        true,
+        true,
+        2,
+        [
+          "p60-google-de0fc1-b@example.test",
+          "p60-google-de0fc1@example.test"
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "medido": [
+        true,
+        true,
+        2,
+        [
+          "p60-google-de0fc1-b@example.test",
+          "p60-google-de0fc1@example.test"
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "nome": "compromisso A: nasceu por INSERT mínimo para o contato p60, 30 dias à frente, confirmado, sem identidade do Google",
+      "esperado": [
+        201,
+        true,
+        null,
+        null
+      ],
+      "medido": [
+        201,
+        true,
+        null,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "nome": "conexão fictícia: healthy, google_calendar, token de acesso cifrado presente, sem token de renovação, vence em ~1 dia; agenda principal de destino, owner, com catálogo em dia e leitura adiada para amanhã",
+      "esperado": [
+        "healthy",
+        "google_calendar",
+        "presente",
+        "ausente",
+        true,
+        true,
+        "owner",
+        true,
+        true
+      ],
+      "medido": [
+        "healthy",
+        "google_calendar",
+        "presente",
+        "ausente",
+        true,
+        true,
+        "owner",
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "publicação A: o executor real do cron (reconcileAppointment) publicou pelo receptor: GET do evento (404), GET da agenda, POST com sendUpdates=all e o id deskcommapp+id do compromisso; o compromisso ficou com conexão, agenda e id externo, etag do receptor, sem escrita pendente e revisão sincronizada",
+      "esperado": [
+        "processed",
+        [
+          "GET",
+          "GET",
+          "POST"
+        ],
+        404,
+        "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+        "all",
+        "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+        "p60-agenda-de0fc1@example.test",
+        true,
+        null,
+        true,
+        "presente"
+      ],
+      "medido": [
+        "processed",
+        [
+          "GET",
+          "GET",
+          "POST"
+        ],
+        404,
+        "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+        "all",
+        "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+        "p60-agenda-de0fc1@example.test",
+        true,
+        null,
+        true,
+        "presente"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "publicação A: a agenda fictícia continua com a leitura adiada para amanhã (a rodada de leitura do Google, a cada minuto, não tem o que ler nela)",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "publicação A: o receptor guardou o evento com o id que o CRM cunhou e o convite do contato p60 (1 convidado)",
+      "esperado": [
+        "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+        1
+      ],
+      "medido": [
+        "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+        1
+      ],
+      "ok": true
+    },
+    {
+      "nome": "anonimização: pela tela (Anonimizar contato › Continuar › ANONIMIZAR › Anonimizar permanentemente) a rota respondeu 200 e o gatilho gravou UMA intenção em calendar_google_retiradas, com a conexão, a agenda e o id do evento publicado, motivo contato_anonimizado, pendente, com 1 min de folga",
+      "esperado": [
+        200,
+        1,
+        "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+        "p60-agenda-de0fc1@example.test",
+        "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+        "contato_anonimizado",
+        null,
+        null,
+        0,
+        60
+      ],
+      "medido": [
+        200,
+        1,
+        "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+        "p60-agenda-de0fc1@example.test",
+        "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+        "contato_anonimizado",
+        null,
+        null,
+        0,
+        60
+      ],
+      "ok": true
+    },
+    {
+      "nome": "anonimização: o receptor não recebeu nada nesse momento (o gatilho não faz HTTP), e o compromisso perdeu a projeção, a reivindicação e o convidado, guardando o id externo",
+      "esperado": [
+        3,
+        null,
+        false,
+        "deskcommappe61c99a43e3e4872be6c44872e05cfb3"
+      ],
+      "medido": [
+        3,
+        null,
+        false,
+        "deskcommappe61c99a43e3e4872be6c44872e05cfb3"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "anonimização: o contato p60 está anonimizado no banco e sem o e-mail",
+      "esperado": [
+        true,
+        null
+      ],
+      "medido": [
+        true,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "nome": "rodada: retirarEventosDoGoogle como o cron a chama (sem recorte, só o transporte no receptor), sem pendência de fora: o receptor recebeu UMA chamada, DELETE no evento do compromisso A, sendUpdates=none, sem If-Match, com Authorization, e respondeu 204",
+      "esperado": [
+        0,
+        1,
+        "DELETE",
+        "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+        {
+          "sendUpdates": "none"
+        },
+        null,
+        "presente",
+        204
+      ],
+      "medido": [
+        0,
+        1,
+        "DELETE",
+        "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+        {
+          "sendUpdates": "none"
+        },
+        null,
+        "presente",
+        204
+      ],
+      "ok": true
+    },
+    {
+      "nome": "rodada: no banco a retirada ficou concluída como retirado, sem nova tentativa; o resumo da rodada conta 1 retirado na Beta",
+      "esperado": [
+        "retirado",
+        true,
+        0,
+        1
+      ],
+      "medido": [
+        "retirado",
+        true,
+        0,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "nome": "compromisso B: marcado do mesmo jeito, para o segundo contato p60",
+      "esperado": [
+        201,
+        true
+      ],
+      "medido": [
+        201,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "publicação B: publicado pelo receptor como o A (GET, GET, POST), com o id deskcommapp+id do compromisso B",
+      "esperado": [
+        "processed",
+        [
+          "GET",
+          "GET",
+          "POST"
+        ],
+        "deskcommappee9243dacd24406aaa68200bfe146b87"
+      ],
+      "medido": [
+        "processed",
+        [
+          "GET",
+          "GET",
+          "POST"
+        ],
+        "deskcommappee9243dacd24406aaa68200bfe146b87"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "desconectar: fn_google_enfileirar_retiradas por conexão gravou a intenção do compromisso B, e a retirada (módulo com a opção conexoes, como a rota o chama) mandou ao receptor o DELETE do evento B, sendUpdates=none, sem If-Match, com Authorization, respondido 204",
+      "esperado": [
+        true,
+        204,
+        {
+          "sendUpdates": "none"
+        },
+        null,
+        "presente"
+      ],
+      "medido": [
+        true,
+        204,
+        {
+          "sendUpdates": "none"
+        },
+        null,
+        "presente"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "desconectar, ORDEM: quando o receptor respondeu ao DELETE do evento B o token ainda estava no banco (presente, conexão healthy); só depois a conexão ficou disconnected e sem token",
+      "esperado": [
+        "presente",
+        "healthy",
+        true,
+        "ausente",
+        "disconnected"
+      ],
+      "medido": [
+        "presente",
+        "healthy",
+        true,
+        "ausente",
+        "disconnected"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "desconectar: no banco, a retirada de B concluída como retirado, nenhuma pendente na conexão, e a conexão ficou disconnected sem token de acesso nem de renovação",
+      "esperado": [
+        "retirado",
+        0,
+        "disconnected",
+        "ausente",
+        "ausente"
+      ],
+      "medido": [
+        "retirado",
+        0,
+        "disconnected",
+        "ausente",
+        "ausente"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "fim: a agenda da Beta voltou ao estado do passo 1 (conexões, agendas, eventos externos, retiradas, compromissos, compromissos com Google e p60)",
+      "esperado": {
+        "conexoes": 0,
+        "agendasDasConexoes": 0,
+        "eventosExternos": 0,
+        "retiradas": 0,
+        "compromissos": 0,
+        "compromissosComGoogle": 0,
+        "compromissosP60": 0
+      },
+      "medido": {
+        "conexoes": 0,
+        "agendasDasConexoes": 0,
+        "eventosExternos": 0,
+        "retiradas": 0,
+        "compromissos": 1,
+        "compromissosComGoogle": 1,
+        "compromissosP60": 0
+      },
+      "ok": false
+    },
+    {
+      "nome": "fim: receptor parado, nenhuma retirada pendente na instalação, e as conexões Google da instalação são as do começo",
+      "esperado": [
+        0,
+        0,
+        1
+      ],
+      "medido": [
+        0,
+        0,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "nome": "fim: do contato A sobra só a ficha anonimizada (irreversível), sem e-mail; o contato B foi apagado pela tela",
+      "esperado": [
+        1,
+        true,
+        null
+      ],
+      "medido": [
+        1,
+        true,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "nome": "nada para fora: nenhuma mensagem de saída nem mensagem agendada nasceu na Empresa Beta durante a prova",
+      "esperado": [
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "nenhuma chamada ao Google: as travas do fetch global não registraram tentativa em nenhum passo",
+      "esperado": [],
+      "medido": [],
+      "ok": true
+    },
+    {
+      "nome": "fim, depois da limpeza complementar: a agenda da Beta voltou ao estado do passo 1",
+      "esperado": {
+        "conexoes": 0,
+        "agendasDasConexoes": 0,
+        "eventosExternos": 0,
+        "retiradas": 0,
+        "compromissos": 0,
+        "compromissosComGoogle": 0,
+        "compromissosP60": 0
+      },
+      "medido": {
+        "conexoes": 0,
+        "agendasDasConexoes": 0,
+        "eventosExternos": 0,
+        "retiradas": 0,
+        "compromissos": 0,
+        "compromissosComGoogle": 0,
+        "compromissosP60": 0
+      },
+      "ok": true
+    }
+  ],
+  "respostas": {
+    "contatoA": {
+      "status": 201,
+      "id": "adba33a3-3d5f-490a-a0eb-31edc2c33848",
+      "code": null
+    },
+    "contatoB": {
+      "status": 201,
+      "id": "d30db872-3c3c-49c8-bb56-0ae7fea994de",
+      "code": null
+    },
+    "compromissoA": {
+      "status": 201,
+      "id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+      "compromisso": {
+        "id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+        "contact_id": "adba33a3-3d5f-490a-a0eb-31edc2c33848",
+        "status": "confirmed",
+        "title": "p60 google de0fc1 a",
+        "starts_at": "2026-12-13T17:00:00+00:00",
+        "google_connection_id": null,
+        "google_calendar_id": null,
+        "google_event_id": null,
+        "google_etag": null,
+        "google_pending_write": null,
+        "projecaoBase": null,
+        "google_local_revision": 1,
+        "google_synced_local_revision": 0,
+        "google_sync_error": null,
+        "google_next_attempt_at": "2026-11-13T22:25:22.676373+00:00",
+        "reivindicada": false,
+        "guest_email": null,
+        "meeting_state": "not_requested"
+      }
+    },
+    "anonimizar": {
+      "status": 200,
+      "action": "anonymized",
+      "code": null,
+      "em": "2026-11-13T22:25:32.948Z"
+    },
+    "compromissoB": {
+      "status": 201,
+      "id": "ee9243da-cd24-406a-aa68-200bfe146b87",
+      "compromisso": {
+        "id": "ee9243da-cd24-406a-aa68-200bfe146b87",
+        "contact_id": "d30db872-3c3c-49c8-bb56-0ae7fea994de",
+        "status": "confirmed",
+        "title": "p60 google de0fc1 b",
+        "starts_at": "2026-12-13T18:00:00+00:00",
+        "google_connection_id": null,
+        "google_calendar_id": null,
+        "google_event_id": null,
+        "google_etag": null,
+        "google_pending_write": null,
+        "projecaoBase": null,
+        "google_local_revision": 1,
+        "google_synced_local_revision": 0,
+        "google_sync_error": null,
+        "google_next_attempt_at": "2026-11-13T22:26:38.103571+00:00",
+        "reivindicada": false,
+        "guest_email": null,
+        "meeting_state": "not_requested"
+      }
+    }
+  },
+  "medidas": {
+    "receptor": {
+      "processos": 1,
+      "diarioNoComeco": 0
+    },
+    "janela": {
+      "inicioDoCiclo": "2026-11-13T22:25:01.050Z",
+      "segundosNoCiclo": 20,
+      "cronsDoGoogleEmVoo": 0
+    },
+    "conexao": {
+      "conexao": {
+        "id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+        "user_id": "55f36a62-197a-4a83-bace-ec9583e6b8a9",
+        "provider": "google_calendar",
+        "account_email": "p60-agenda-de0fc1@example.test",
+        "status": "healthy",
+        "token_expires_at": "2026-11-14T22:25:24.45+00:00",
+        "tokenDeAcesso": "presente",
+        "tokenDeRenovacao": "ausente",
+        "scopes": [
+          "https://www.googleapis.com/auth/calendar.events",
+          "https://www.googleapis.com/auth/calendar.readonly"
+        ],
+        "last_sync_error": null
+      },
+      "agenda": {
+        "is_destination": true,
+        "available": true,
+        "access_role": "owner",
+        "catalog_checked_at": "2026-11-13T22:25:24.484+00:00",
+        "sync_next_attempt_at": "2026-11-14T22:25:24.45+00:00"
+      }
+    },
+    "publicacaoA": {
+      "modo": "publicar",
+      "antes": {
+        "id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+        "contact_id": "adba33a3-3d5f-490a-a0eb-31edc2c33848",
+        "status": "confirmed",
+        "title": "p60 google de0fc1 a",
+        "starts_at": "2026-12-13T17:00:00+00:00",
+        "google_connection_id": null,
+        "google_calendar_id": null,
+        "google_event_id": null,
+        "google_etag": null,
+        "google_pending_write": null,
+        "projecaoBase": null,
+        "google_local_revision": 1,
+        "google_synced_local_revision": 0,
+        "google_sync_error": null,
+        "google_next_attempt_at": "2026-11-13T22:25:22.676373+00:00",
+        "reivindicada": false,
+        "guest_email": null,
+        "meeting_state": "not_requested"
+      },
+      "resultado": "processed",
+      "depois": {
+        "id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+        "contact_id": "adba33a3-3d5f-490a-a0eb-31edc2c33848",
+        "status": "confirmed",
+        "title": "p60 google de0fc1 a",
+        "starts_at": "2026-12-13T17:00:00+00:00",
+        "google_connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+        "google_calendar_id": "p60-agenda-de0fc1@example.test",
+        "google_event_id": "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+        "google_etag": "\"p60-1\"",
+        "google_pending_write": null,
+        "projecaoBase": "presente",
+        "google_local_revision": 1,
+        "google_synced_local_revision": 1,
+        "google_sync_error": null,
+        "google_next_attempt_at": "2026-11-13T22:30:26.839429+00:00",
+        "reivindicada": false,
+        "guest_email": null,
+        "meeting_state": "not_requested"
+      },
+      "chamadasNoReceptor": [
+        {
+          "t": "2026-11-13T22:25:26.712Z",
+          "metodo": "GET",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "query": {},
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 404
+        },
+        {
+          "t": "2026-11-13T22:25:26.720Z",
+          "metodo": "GET",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test",
+          "query": {},
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 200
+        },
+        {
+          "t": "2026-11-13T22:25:26.814Z",
+          "metodo": "POST",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events",
+          "query": {
+            "sendUpdates": "all",
+            "conferenceDataVersion": "1"
+          },
+          "ifMatch": null,
+          "authorization": "presente",
+          "chavesDoCorpo": [
+            "attendees",
+            "end",
+            "extendedProperties",
+            "id",
+            "reminders",
+            "start",
+            "status",
+            "summary",
+            "transparency"
+          ],
+          "convidados": 1,
+          "resposta": 200,
+          "eventoCriado": "deskcommappe61c99a43e3e4872be6c44872e05cfb3"
+        }
+      ],
+      "agendasDaConexao": [
+        {
+          "sync_next_attempt_at": "2026-11-14T22:25:24.45+00:00",
+          "catalog_checked_at": "2026-11-13T22:25:24.484+00:00"
+        }
+      ],
+      "tentativasExternasAoGoogle": [],
+      "chamadasDoTransporte": [
+        {
+          "t": "2026-11-13T22:25:26.709Z",
+          "metodo": "GET",
+          "destinoOriginal": "https://www.googleapis.com/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappe61c99a43e3e4872be6c44872e05cfb3"
+        },
+        {
+          "t": "2026-11-13T22:25:26.714Z",
+          "metodo": "GET",
+          "destinoOriginal": "https://www.googleapis.com/calendar/v3/calendars/p60-agenda-de0fc1%40example.test"
+        },
+        {
+          "t": "2026-11-13T22:25:26.811Z",
+          "metodo": "POST",
+          "destinoOriginal": "https://www.googleapis.com/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events"
+        }
+      ]
+    },
+    "aposAnonimizar": {
+      "modo": "apos-anonimizar",
+      "compromissos": [
+        {
+          "id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+          "contact_id": "adba33a3-3d5f-490a-a0eb-31edc2c33848",
+          "status": "confirmed",
+          "title": "Compromisso anonimizado",
+          "starts_at": "2026-12-13T17:00:00+00:00",
+          "google_connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+          "google_calendar_id": "p60-agenda-de0fc1@example.test",
+          "google_event_id": "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "google_etag": null,
+          "google_pending_write": null,
+          "projecaoBase": null,
+          "google_local_revision": 1,
+          "google_synced_local_revision": 1,
+          "google_sync_error": "Contato anonimizado. Sincronização interrompida.",
+          "google_next_attempt_at": "2026-11-13T22:30:26.839429+00:00",
+          "reivindicada": false,
+          "guest_email": null,
+          "meeting_state": "not_requested"
+        }
+      ],
+      "retiradas": [
+        {
+          "id": "7c2ebf20-b757-4e41-846e-d3a7cfdac38a",
+          "connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+          "appointment_id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+          "external_calendar_id": "p60-agenda-de0fc1@example.test",
+          "external_event_id": "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "motivo": "contato_anonimizado",
+          "tentativas": 0,
+          "proxima_em": "2026-11-13T22:26:32.309641+00:00",
+          "resultado": null,
+          "criada_em": "2026-11-13T22:25:32.309641+00:00",
+          "concluida_em": null
+        }
+      ],
+      "agora": "2026-11-13T22:25:34.619Z",
+      "diario": [
+        {
+          "t": "2026-11-13T22:25:26.712Z",
+          "metodo": "GET",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "query": {},
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 404
+        },
+        {
+          "t": "2026-11-13T22:25:26.720Z",
+          "metodo": "GET",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test",
+          "query": {},
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 200
+        },
+        {
+          "t": "2026-11-13T22:25:26.814Z",
+          "metodo": "POST",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events",
+          "query": {
+            "sendUpdates": "all",
+            "conferenceDataVersion": "1"
+          },
+          "ifMatch": null,
+          "authorization": "presente",
+          "chavesDoCorpo": [
+            "attendees",
+            "end",
+            "extendedProperties",
+            "id",
+            "reminders",
+            "start",
+            "status",
+            "summary",
+            "transparency"
+          ],
+          "convidados": 1,
+          "resposta": 200,
+          "eventoCriado": "deskcommappe61c99a43e3e4872be6c44872e05cfb3"
+        }
+      ],
+      "tentativasExternasAoGoogle": [],
+      "chamadasDoTransporte": []
+    },
+    "drenagem": {
+      "modo": "drenar",
+      "pendentesAntes": 1,
+      "pendentesDeFora": 0,
+      "antes": [
+        {
+          "id": "7c2ebf20-b757-4e41-846e-d3a7cfdac38a",
+          "connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+          "appointment_id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+          "external_calendar_id": "p60-agenda-de0fc1@example.test",
+          "external_event_id": "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "motivo": "contato_anonimizado",
+          "tentativas": 0,
+          "proxima_em": "2026-11-13T22:26:32.309641+00:00",
+          "resultado": null,
+          "criada_em": "2026-11-13T22:25:32.309641+00:00",
+          "concluida_em": null
+        }
+      ],
+      "inicio": "2026-11-13T22:26:36.529Z",
+      "fim": "2026-11-13T22:26:36.713Z",
+      "resumo": {
+        "examinadas": 1,
+        "porOrganizacao": {
+          "4fe8983d-31be-497c-9e8a-909ebf0056e0": {
+            "retirados": 1,
+            "ja_nao_existiam": 0,
+            "sem_acesso": 0,
+            "desistiu": 0,
+            "adiados": 0
+          }
+        }
+      },
+      "depois": [
+        {
+          "id": "7c2ebf20-b757-4e41-846e-d3a7cfdac38a",
+          "connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+          "appointment_id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+          "external_calendar_id": "p60-agenda-de0fc1@example.test",
+          "external_event_id": "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "motivo": "contato_anonimizado",
+          "tentativas": 0,
+          "proxima_em": "2026-11-13T22:26:32.309641+00:00",
+          "resultado": "retirado",
+          "criada_em": "2026-11-13T22:25:32.309641+00:00",
+          "concluida_em": "2026-11-13T22:26:36.53+00:00"
+        }
+      ],
+      "chamadasNoReceptor": [
+        {
+          "t": "2026-11-13T22:26:36.681Z",
+          "metodo": "DELETE",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "query": {
+            "sendUpdates": "none"
+          },
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 204
+        }
+      ],
+      "compromissos": [
+        {
+          "id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+          "contact_id": "adba33a3-3d5f-490a-a0eb-31edc2c33848",
+          "status": "confirmed",
+          "title": "Compromisso anonimizado",
+          "starts_at": "2026-12-13T17:00:00+00:00",
+          "google_connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+          "google_calendar_id": "p60-agenda-de0fc1@example.test",
+          "google_event_id": "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "google_etag": null,
+          "google_pending_write": null,
+          "projecaoBase": null,
+          "google_local_revision": 1,
+          "google_synced_local_revision": 1,
+          "google_sync_error": "Contato anonimizado. Sincronização interrompida.",
+          "google_next_attempt_at": "2026-11-13T22:30:26.839429+00:00",
+          "reivindicada": false,
+          "guest_email": null,
+          "meeting_state": "not_requested"
+        }
+      ],
+      "tentativasExternasAoGoogle": [],
+      "chamadasDoTransporte": [
+        {
+          "t": "2026-11-13T22:26:36.680Z",
+          "metodo": "DELETE",
+          "destinoOriginal": "https://www.googleapis.com/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappe61c99a43e3e4872be6c44872e05cfb3"
+        }
+      ]
+    },
+    "publicacaoB": {
+      "modo": "publicar",
+      "antes": {
+        "id": "ee9243da-cd24-406a-aa68-200bfe146b87",
+        "contact_id": "d30db872-3c3c-49c8-bb56-0ae7fea994de",
+        "status": "confirmed",
+        "title": "p60 google de0fc1 b",
+        "starts_at": "2026-12-13T18:00:00+00:00",
+        "google_connection_id": null,
+        "google_calendar_id": null,
+        "google_event_id": null,
+        "google_etag": null,
+        "google_pending_write": null,
+        "projecaoBase": null,
+        "google_local_revision": 1,
+        "google_synced_local_revision": 0,
+        "google_sync_error": null,
+        "google_next_attempt_at": "2026-11-13T22:26:38.103571+00:00",
+        "reivindicada": false,
+        "guest_email": null,
+        "meeting_state": "not_requested"
+      },
+      "resultado": "processed",
+      "depois": {
+        "id": "ee9243da-cd24-406a-aa68-200bfe146b87",
+        "contact_id": "d30db872-3c3c-49c8-bb56-0ae7fea994de",
+        "status": "confirmed",
+        "title": "p60 google de0fc1 b",
+        "starts_at": "2026-12-13T18:00:00+00:00",
+        "google_connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+        "google_calendar_id": "p60-agenda-de0fc1@example.test",
+        "google_event_id": "deskcommappee9243dacd24406aaa68200bfe146b87",
+        "google_etag": "\"p60-2\"",
+        "google_pending_write": null,
+        "projecaoBase": "presente",
+        "google_local_revision": 1,
+        "google_synced_local_revision": 1,
+        "google_sync_error": null,
+        "google_next_attempt_at": "2026-11-13T22:31:40.270893+00:00",
+        "reivindicada": false,
+        "guest_email": null,
+        "meeting_state": "not_requested"
+      },
+      "chamadasNoReceptor": [
+        {
+          "t": "2026-11-13T22:26:40.130Z",
+          "metodo": "GET",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappee9243dacd24406aaa68200bfe146b87",
+          "query": {},
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 404
+        },
+        {
+          "t": "2026-11-13T22:26:40.138Z",
+          "metodo": "GET",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test",
+          "query": {},
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 200
+        },
+        {
+          "t": "2026-11-13T22:26:40.247Z",
+          "metodo": "POST",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events",
+          "query": {
+            "sendUpdates": "all",
+            "conferenceDataVersion": "1"
+          },
+          "ifMatch": null,
+          "authorization": "presente",
+          "chavesDoCorpo": [
+            "attendees",
+            "end",
+            "extendedProperties",
+            "id",
+            "reminders",
+            "start",
+            "status",
+            "summary",
+            "transparency"
+          ],
+          "convidados": 1,
+          "resposta": 200,
+          "eventoCriado": "deskcommappee9243dacd24406aaa68200bfe146b87"
+        }
+      ],
+      "agendasDaConexao": [
+        {
+          "sync_next_attempt_at": "2026-11-14T22:25:24.45+00:00",
+          "catalog_checked_at": "2026-11-13T22:25:24.484+00:00"
+        }
+      ],
+      "tentativasExternasAoGoogle": [],
+      "chamadasDoTransporte": [
+        {
+          "t": "2026-11-13T22:26:40.125Z",
+          "metodo": "GET",
+          "destinoOriginal": "https://www.googleapis.com/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappee9243dacd24406aaa68200bfe146b87"
+        },
+        {
+          "t": "2026-11-13T22:26:40.134Z",
+          "metodo": "GET",
+          "destinoOriginal": "https://www.googleapis.com/calendar/v3/calendars/p60-agenda-de0fc1%40example.test"
+        },
+        {
+          "t": "2026-11-13T22:26:40.244Z",
+          "metodo": "POST",
+          "destinoOriginal": "https://www.googleapis.com/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events"
+        }
+      ]
+    },
+    "desconectar": {
+      "modo": "desconectar",
+      "conexoesDaPessoa": [
+        "2c3f5975-daaa-4fc6-a906-ec3461646c31"
+      ],
+      "retiradasAntes": [
+        {
+          "id": "7c2ebf20-b757-4e41-846e-d3a7cfdac38a",
+          "connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+          "appointment_id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+          "external_calendar_id": "p60-agenda-de0fc1@example.test",
+          "external_event_id": "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "motivo": "contato_anonimizado",
+          "tentativas": 0,
+          "proxima_em": "2026-11-13T22:26:32.309641+00:00",
+          "resultado": "retirado",
+          "criada_em": "2026-11-13T22:25:32.309641+00:00",
+          "concluida_em": "2026-11-13T22:26:36.53+00:00"
+        }
+      ],
+      "enfileiradas": 2,
+      "retiradasEnfileiradas": [
+        {
+          "id": "7c2ebf20-b757-4e41-846e-d3a7cfdac38a",
+          "connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+          "appointment_id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+          "external_calendar_id": "p60-agenda-de0fc1@example.test",
+          "external_event_id": "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "motivo": "agenda_desconectada",
+          "tentativas": 0,
+          "proxima_em": "2026-11-13T22:26:32.309641+00:00",
+          "resultado": null,
+          "criada_em": "2026-11-13T22:25:32.309641+00:00",
+          "concluida_em": null
+        },
+        {
+          "id": "c9407bd8-0fde-4706-945b-4c2b19bc896d",
+          "connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+          "appointment_id": "ee9243da-cd24-406a-aa68-200bfe146b87",
+          "external_calendar_id": "p60-agenda-de0fc1@example.test",
+          "external_event_id": "deskcommappee9243dacd24406aaa68200bfe146b87",
+          "motivo": "agenda_desconectada",
+          "tentativas": 0,
+          "proxima_em": "2026-11-13T22:26:42.029212+00:00",
+          "resultado": null,
+          "criada_em": "2026-11-13T22:26:42.029212+00:00",
+          "concluida_em": null
+        }
+      ],
+      "resumo": {
+        "examinadas": 2,
+        "porOrganizacao": {
+          "4fe8983d-31be-497c-9e8a-909ebf0056e0": {
+            "retirados": 1,
+            "ja_nao_existiam": 1,
+            "sem_acesso": 0,
+            "desistiu": 0,
+            "adiados": 0
+          }
+        }
+      },
+      "pendentes": {
+        "2c3f5975-daaa-4fc6-a906-ec3461646c31": 0
+      },
+      "marcos": [
+        {
+          "t": "2026-11-13T22:26:42.284Z",
+          "evento": "resposta_do_receptor",
+          "metodo": "DELETE",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "status": 410,
+          "tokenNoBanco": "presente",
+          "statusDaConexao": "healthy"
+        },
+        {
+          "t": "2026-11-13T22:26:42.391Z",
+          "evento": "resposta_do_receptor",
+          "metodo": "DELETE",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappee9243dacd24406aaa68200bfe146b87",
+          "status": 204,
+          "tokenNoBanco": "presente",
+          "statusDaConexao": "healthy"
+        },
+        {
+          "t": "2026-11-13T22:26:42.566Z",
+          "evento": "token_apagado_no_banco",
+          "tokenNoBanco": "ausente",
+          "statusDaConexao": "disconnected"
+        }
+      ],
+      "conexaoDepois": {
+        "id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+        "user_id": "55f36a62-197a-4a83-bace-ec9583e6b8a9",
+        "provider": "google_calendar",
+        "account_email": "p60-agenda-de0fc1@example.test",
+        "status": "disconnected",
+        "token_expires_at": null,
+        "tokenDeAcesso": "ausente",
+        "tokenDeRenovacao": "ausente",
+        "scopes": [
+          "https://www.googleapis.com/auth/calendar.events",
+          "https://www.googleapis.com/auth/calendar.readonly"
+        ],
+        "last_sync_error": null
+      },
+      "retiradasDepois": [
+        {
+          "id": "7c2ebf20-b757-4e41-846e-d3a7cfdac38a",
+          "connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+          "appointment_id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+          "external_calendar_id": "p60-agenda-de0fc1@example.test",
+          "external_event_id": "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "motivo": "agenda_desconectada",
+          "tentativas": 0,
+          "proxima_em": "2026-11-13T22:26:32.309641+00:00",
+          "resultado": "ja_nao_existia",
+          "criada_em": "2026-11-13T22:25:32.309641+00:00",
+          "concluida_em": "2026-11-13T22:26:42.095+00:00"
+        },
+        {
+          "id": "c9407bd8-0fde-4706-945b-4c2b19bc896d",
+          "connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+          "appointment_id": "ee9243da-cd24-406a-aa68-200bfe146b87",
+          "external_calendar_id": "p60-agenda-de0fc1@example.test",
+          "external_event_id": "deskcommappee9243dacd24406aaa68200bfe146b87",
+          "motivo": "agenda_desconectada",
+          "tentativas": 0,
+          "proxima_em": "2026-11-13T22:26:42.029212+00:00",
+          "resultado": "retirado",
+          "criada_em": "2026-11-13T22:26:42.029212+00:00",
+          "concluida_em": "2026-11-13T22:26:42.095+00:00"
+        }
+      ],
+      "chamadasNoReceptor": [
+        {
+          "t": "2026-11-13T22:26:42.248Z",
+          "metodo": "DELETE",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "query": {
+            "sendUpdates": "none"
+          },
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 410
+        },
+        {
+          "t": "2026-11-13T22:26:42.313Z",
+          "metodo": "DELETE",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappee9243dacd24406aaa68200bfe146b87",
+          "query": {
+            "sendUpdates": "none"
+          },
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 204
+        }
+      ],
+      "compromissos": [
+        {
+          "id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+          "contact_id": "adba33a3-3d5f-490a-a0eb-31edc2c33848",
+          "status": "confirmed",
+          "title": "Compromisso anonimizado",
+          "starts_at": "2026-12-13T17:00:00+00:00",
+          "google_connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+          "google_calendar_id": "p60-agenda-de0fc1@example.test",
+          "google_event_id": "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "google_etag": null,
+          "google_pending_write": null,
+          "projecaoBase": null,
+          "google_local_revision": 1,
+          "google_synced_local_revision": 1,
+          "google_sync_error": "Contato anonimizado. Sincronização interrompida.",
+          "google_next_attempt_at": "2026-11-13T22:30:26.839429+00:00",
+          "reivindicada": false,
+          "guest_email": null,
+          "meeting_state": "not_requested"
+        },
+        {
+          "id": "ee9243da-cd24-406a-aa68-200bfe146b87",
+          "contact_id": "d30db872-3c3c-49c8-bb56-0ae7fea994de",
+          "status": "confirmed",
+          "title": "p60 google de0fc1 b",
+          "starts_at": "2026-12-13T18:00:00+00:00",
+          "google_connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+          "google_calendar_id": "p60-agenda-de0fc1@example.test",
+          "google_event_id": "deskcommappee9243dacd24406aaa68200bfe146b87",
+          "google_etag": "\"p60-2\"",
+          "google_pending_write": null,
+          "projecaoBase": "presente",
+          "google_local_revision": 1,
+          "google_synced_local_revision": 1,
+          "google_sync_error": null,
+          "google_next_attempt_at": "2026-11-13T22:31:40.270893+00:00",
+          "reivindicada": false,
+          "guest_email": null,
+          "meeting_state": "not_requested"
+        }
+      ],
+      "tentativasExternasAoGoogle": [],
+      "chamadasDoTransporte": [
+        {
+          "t": "2026-11-13T22:26:42.243Z",
+          "metodo": "DELETE",
+          "destinoOriginal": "https://www.googleapis.com/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappe61c99a43e3e4872be6c44872e05cfb3"
+        },
+        {
+          "t": "2026-11-13T22:26:42.312Z",
+          "metodo": "DELETE",
+          "destinoOriginal": "https://www.googleapis.com/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappee9243dacd24406aaa68200bfe146b87"
+        }
+      ]
+    },
+    "desconectarCompromissoA": {
+      "enfileiradas": 2,
+      "deleteDoA": {
+        "t": "2026-11-13T22:26:42.248Z",
+        "metodo": "DELETE",
+        "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+        "query": {
+          "sendUpdates": "none"
+        },
+        "ifMatch": null,
+        "authorization": "presente",
+        "resposta": 410
+      },
+      "retiradaDoA": {
+        "id": "7c2ebf20-b757-4e41-846e-d3a7cfdac38a",
+        "connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+        "appointment_id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+        "external_calendar_id": "p60-agenda-de0fc1@example.test",
+        "external_event_id": "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+        "motivo": "agenda_desconectada",
+        "tentativas": 0,
+        "proxima_em": "2026-11-13T22:26:32.309641+00:00",
+        "resultado": "ja_nao_existia",
+        "criada_em": "2026-11-13T22:25:32.309641+00:00",
+        "concluida_em": "2026-11-13T22:26:42.095+00:00"
+      }
+    }
+  },
+  "estado": {
+    "inicio": {
+      "modo": "estado",
+      "usuario": "55f36a62-197a-4a83-bace-ec9583e6b8a9",
+      "vinculos": [
+        {
+          "org": "4fe8983d-31be-497c-9e8a-909ebf0056e0",
+          "role": "admin"
+        }
+      ],
+      "org": "4fe8983d-31be-497c-9e8a-909ebf0056e0",
+      "nome": "Empresa Beta",
+      "agenda": {
+        "conexoes": 0,
+        "agendasDasConexoes": 0,
+        "eventosExternos": 0,
+        "retiradas": 0,
+        "compromissos": 0,
+        "compromissosComGoogle": 0,
+        "compromissosP60": 0
+      },
+      "lgpd": {
+        "contatosAnonimizados": 0,
+        "pedidosLgpd": 0,
+        "contatosP60Google": 0
+      },
+      "conexoesNaInstalacao": 1,
+      "retiradasPendentesNaInstalacao": 0,
+      "tiposAtivos": [
+        {
+          "id": "cbe7620e-d7d6-4956-a5a2-32f0cf22b0b5",
+          "name": "Consultoria Editorial",
+          "is_active": true,
+          "duration_minutes": 40,
+          "location_kind": "google_meet",
+          "requires_confirmation": false,
+          "service_enabled": false,
+          "default_owner_user_id": "4fdb1ed3-98ca-47eb-97ad-ca68784cd957"
+        },
+        {
+          "id": "63b797ee-bb5f-4d59-9dca-769c8909bf33",
+          "name": "Consulta",
+          "is_active": true,
+          "duration_minutes": 30,
+          "location_kind": "in_person",
+          "requires_confirmation": false,
+          "service_enabled": false,
+          "default_owner_user_id": "4fdb1ed3-98ca-47eb-97ad-ca68784cd957"
+        },
+        {
+          "id": "05c3a2d9-d7e0-4bc0-8084-9361ead1d3a1",
+          "name": "Reunião",
+          "is_active": true,
+          "duration_minutes": 30,
+          "location_kind": "in_person",
+          "requires_confirmation": false,
+          "service_enabled": false,
+          "default_owner_user_id": "4fdb1ed3-98ca-47eb-97ad-ca68784cd957"
+        },
+        {
+          "id": "4a536310-f122-4597-89af-ad3c7c56cbd9",
+          "name": "Atendimento",
+          "is_active": true,
+          "duration_minutes": 30,
+          "location_kind": "in_person",
+          "requires_confirmation": false,
+          "service_enabled": false,
+          "default_owner_user_id": "4fdb1ed3-98ca-47eb-97ad-ca68784cd957"
+        }
+      ],
+      "regrasAtivas": [],
+      "appOAuthDoGoogleConfigurado": true,
+      "codigoDaRetiradaNoConteiner": true,
+      "tabelaDaRetirada": true,
+      "tentativasExternasAoGoogle": [],
+      "chamadasDoTransporte": []
+    },
+    "fim": {
+      "modo": "agenda",
+      "agenda": {
+        "conexoes": 0,
+        "agendasDasConexoes": 0,
+        "eventosExternos": 0,
+        "retiradas": 0,
+        "compromissos": 1,
+        "compromissosComGoogle": 1,
+        "compromissosP60": 0
+      },
+      "mensagensDeSaidaNaJanela": 0,
+      "mensagensAgendadasNaJanela": 0,
+      "lgpd": {
+        "contatosAnonimizados": 1,
+        "pedidosLgpd": 0,
+        "contatosP60Google": 0
+      },
+      "conexoesNaInstalacao": 1,
+      "retiradasPendentesNaInstalacao": 0,
+      "tentativasExternasAoGoogle": [],
+      "chamadasDoTransporte": []
+    },
+    "contatosNoFim": [
+      {
+        "id": "adba33a3-3d5f-490a-a0eb-31edc2c33848",
+        "nome": "Cliente Anonimizado #065761dd",
+        "email": null,
+        "anonimizado": true
+      }
+    ]
+  },
+  "tentativasExternasAoGoogle": [],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "limpeza": {
+    "banco": {
+      "modo": "limpar",
+      "retiradasAntesDeApagar": [
+        {
+          "id": "7c2ebf20-b757-4e41-846e-d3a7cfdac38a",
+          "connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+          "appointment_id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+          "external_calendar_id": "p60-agenda-de0fc1@example.test",
+          "external_event_id": "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "motivo": "agenda_desconectada",
+          "tentativas": 0,
+          "proxima_em": "2026-11-13T22:26:32.309641+00:00",
+          "resultado": "ja_nao_existia",
+          "criada_em": "2026-11-13T22:25:32.309641+00:00",
+          "concluida_em": "2026-11-13T22:26:42.095+00:00"
+        },
+        {
+          "id": "c9407bd8-0fde-4706-945b-4c2b19bc896d",
+          "connection_id": "2c3f5975-daaa-4fc6-a906-ec3461646c31",
+          "appointment_id": "ee9243da-cd24-406a-aa68-200bfe146b87",
+          "external_calendar_id": "p60-agenda-de0fc1@example.test",
+          "external_event_id": "deskcommappee9243dacd24406aaa68200bfe146b87",
+          "motivo": "agenda_desconectada",
+          "tentativas": 0,
+          "proxima_em": "2026-11-13T22:26:42.029212+00:00",
+          "resultado": "retirado",
+          "criada_em": "2026-11-13T22:26:42.029212+00:00",
+          "concluida_em": "2026-11-13T22:26:42.095+00:00"
+        }
+      ],
+      "compromissosApagados": 1,
+      "erroCompromissos": null,
+      "conexoesApagadas": 1,
+      "erroConexao": null,
+      "agenda": {
+        "conexoes": 0,
+        "agendasDasConexoes": 0,
+        "eventosExternos": 0,
+        "retiradas": 0,
+        "compromissos": 1,
+        "compromissosComGoogle": 1,
+        "compromissosP60": 0
+      },
+      "lgpd": {
+        "contatosAnonimizados": 1,
+        "pedidosLgpd": 0,
+        "contatosP60Google": 1
+      },
+      "tentativasExternasAoGoogle": [],
+      "chamadasDoTransporte": []
+    },
+    "receptor": {
+      "diarioFinal": [
+        {
+          "t": "2026-11-13T22:25:26.712Z",
+          "metodo": "GET",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "query": {},
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 404
+        },
+        {
+          "t": "2026-11-13T22:25:26.720Z",
+          "metodo": "GET",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test",
+          "query": {},
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 200
+        },
+        {
+          "t": "2026-11-13T22:25:26.814Z",
+          "metodo": "POST",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events",
+          "query": {
+            "sendUpdates": "all",
+            "conferenceDataVersion": "1"
+          },
+          "ifMatch": null,
+          "authorization": "presente",
+          "chavesDoCorpo": [
+            "attendees",
+            "end",
+            "extendedProperties",
+            "id",
+            "reminders",
+            "start",
+            "status",
+            "summary",
+            "transparency"
+          ],
+          "convidados": 1,
+          "resposta": 200,
+          "eventoCriado": "deskcommappe61c99a43e3e4872be6c44872e05cfb3"
+        },
+        {
+          "t": "2026-11-13T22:26:36.681Z",
+          "metodo": "DELETE",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "query": {
+            "sendUpdates": "none"
+          },
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 204
+        },
+        {
+          "t": "2026-11-13T22:26:40.130Z",
+          "metodo": "GET",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappee9243dacd24406aaa68200bfe146b87",
+          "query": {},
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 404
+        },
+        {
+          "t": "2026-11-13T22:26:40.138Z",
+          "metodo": "GET",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test",
+          "query": {},
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 200
+        },
+        {
+          "t": "2026-11-13T22:26:40.247Z",
+          "metodo": "POST",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events",
+          "query": {
+            "sendUpdates": "all",
+            "conferenceDataVersion": "1"
+          },
+          "ifMatch": null,
+          "authorization": "presente",
+          "chavesDoCorpo": [
+            "attendees",
+            "end",
+            "extendedProperties",
+            "id",
+            "reminders",
+            "start",
+            "status",
+            "summary",
+            "transparency"
+          ],
+          "convidados": 1,
+          "resposta": 200,
+          "eventoCriado": "deskcommappee9243dacd24406aaa68200bfe146b87"
+        },
+        {
+          "t": "2026-11-13T22:26:42.248Z",
+          "metodo": "DELETE",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+          "query": {
+            "sendUpdates": "none"
+          },
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 410
+        },
+        {
+          "t": "2026-11-13T22:26:42.313Z",
+          "metodo": "DELETE",
+          "caminho": "/calendar/v3/calendars/p60-agenda-de0fc1%40example.test/events/deskcommappee9243dacd24406aaa68200bfe146b87",
+          "query": {
+            "sendUpdates": "none"
+          },
+          "ifMatch": null,
+          "authorization": "presente",
+          "resposta": 204
+        }
+      ],
+      "processosParados": [
+        "6208"
+      ],
+      "processosDepois": 0
+    },
+    "apagarContatoB": {
+      "status": 204
+    }
+  },
+  "limpezaComplementar": {
+    "motivo": "A limpeza do script apagava os compromissos pelo id E pelo título \"p60 google%\". A anonimização trocou o título do compromisso A para \"Compromisso anonimizado\", então ele ficou para trás, e a medição \"fim: a agenda da Beta voltou ao estado do passo 1\" falhou (compromissos 1, compromissosComGoogle 1). A linha já estava sem conexão (google_connection_id nulo pela cascata set null da conexão apagada) e com o contato anonimizado, então nenhuma rodada do Google a alcançaria. Ela foi apagada logo depois, pelo contêiner, por id, empresa, contato p60 e id externo, e a agenda da Beta foi medida de novo. O script foi corrigido para apagar só pelos ids da rodada; esta rodada não foi repetida.",
+    "em": "2026-11-13T22:27:26.721Z",
+    "antes": [
+      {
+        "id": "e61c99a4-3e3e-4872-be6c-44872e05cfb3",
+        "contato": "adba33a3-3d5f-490a-a0eb-31edc2c33848",
+        "titulo": "Compromisso anonimizado",
+        "google_event_id": "deskcommappe61c99a43e3e4872be6c44872e05cfb3",
+        "conexao": null
+      }
+    ],
+    "contatoAnonimizado": true,
+    "apagados": 1,
+    "erro": null,
+    "agendaDepois": {
+      "conexoes": 0,
+      "agendasDasConexoes": 0,
+      "eventosExternos": 0,
+      "retiradas": 0,
+      "compromissos": 0,
+      "compromissosComGoogle": 0,
+      "compromissosP60": 0
+    }
+  }
+}
