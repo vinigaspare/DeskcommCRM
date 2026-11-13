@@ -1,8 +1,6 @@
 import type { EmailDeliveryError } from "@/lib/email/roteador";
 import { requireSupportWrite } from "@/lib/impersonate/support";
-import { issueInvite } from "@/lib/auth/issue-invite";
 import { emitirConvite } from "@/lib/team/convites";
-import { isServiceRoleConfigured } from "@/lib/audit";
 import { lerLimiteDoPlano, mensagemDoLimite } from "@/lib/cobranca/limites";
 import { logger } from "@/lib/logger";
 /**
@@ -70,7 +68,10 @@ export async function POST(req: NextRequest): Promise<Response> {
   const sent: SentItem[] = [];
   const failed: FailedItem[] = [];
 
-  const admin = isServiceRoleConfigured() ? createAdminClient() : null;
+  // A chave de serviço é obrigatória (`lib/env.ts`): todo convite grava a sua
+  // linha em `team_invites`, e é ela que o aceite exige. Não há mais o ramo que
+  // emitia só o token, sem linha.
+  const admin = createAdminClient();
   const inviterName = authUser.full_name ?? authUser.email ?? "Um colega";
   // Emails com membership ATIVA na org — para pular o reconvite de quem já é membro.
   // O schema `auth` NÃO é acessível via PostgREST (erro "Invalid schema: auth"), então
@@ -79,62 +80,60 @@ export async function POST(req: NextRequest): Promise<Response> {
   const memberEmails = new Set<string>();
   // E-mails de quem foi revogado, preenchido só quando quem convida veio da agência.
   const revokedEmails = new Set<string>();
-  if (admin) {
-    const { data: members } = await admin
+  const { data: members } = await admin
+    .from("user_organizations")
+    .select("user_id, provisional_until_handover")
+    .eq("organization_id", activeOrg.orgId)
+    .is("revoked_at", null);
+
+  // Plano cheio: RECUSA antes do e-mail (spec cobrança §5, D-10; decisão do
+  // dono de 30/09), com a saída na frase. A trava do que já foi convidado
+  // segue no gatilho de assentos, no ACEITE. Convite pendente não conta, e o
+  // provisório do handover também não — a mesma contagem do gatilho. Ler o
+  // limite falhou → segue: falhou a informação, e a trava continua no banco.
+  const ativos = (members ?? []).filter((m) => !m.provisional_until_handover).length;
+  let limite: number | null = null;
+  try {
+    limite = await lerLimiteDoPlano(admin, activeOrg.orgId, "assentos");
+  } catch (err) {
+    logger.warn("team.invite: limite do plano não pôde ser lido — o convite segue", {
+      organization_id: activeOrg.orgId,
+      request_id: requestId,
+      causa: err instanceof Error ? err.message : String(err),
+    });
+  }
+  if (limite !== null && ativos >= limite) {
+    return fail("plan_limit_reached", mensagemDoLimite("assentos", limite, authUser.idioma), 409, {
+      requestId,
+      details: { recurso: "assentos", limite },
+    });
+  }
+
+  for (const m of members ?? []) {
+    const { data: u } = await admin.auth.admin.getUserById(m.user_id as string);
+    const memberEmail = u?.user?.email?.trim().toLowerCase();
+    if (memberEmail) memberEmails.add(memberEmail);
+  }
+
+  // Quem está aqui pela agência não convida de volta quem foi revogado: a volta
+  // é do dono ou de admin da própria empresa (decisão do dono, 08/11/2026). O
+  // banco recusa no aceite; aqui a recusa sai legível antes do e-mail.
+  const { data: eu } = await admin
+    .from("user_organizations")
+    .select("via_agencia")
+    .eq("organization_id", activeOrg.orgId)
+    .eq("user_id", authUser.id)
+    .maybeSingle();
+  if (eu?.via_agencia === true) {
+    const { data: revogados } = await admin
       .from("user_organizations")
-      .select("user_id, provisional_until_handover")
+      .select("user_id")
       .eq("organization_id", activeOrg.orgId)
-      .is("revoked_at", null);
-
-    // Plano cheio: RECUSA antes do e-mail (spec cobrança §5, D-10; decisão do
-    // dono de 30/09), com a saída na frase. A trava do que já foi convidado
-    // segue no gatilho de assentos, no ACEITE. Convite pendente não conta, e o
-    // provisório do handover também não — a mesma contagem do gatilho. Ler o
-    // limite falhou → segue: falhou a informação, e a trava continua no banco.
-    const ativos = (members ?? []).filter((m) => !m.provisional_until_handover).length;
-    let limite: number | null = null;
-    try {
-      limite = await lerLimiteDoPlano(admin, activeOrg.orgId, "assentos");
-    } catch (err) {
-      logger.warn("team.invite: limite do plano não pôde ser lido — o convite segue", {
-        organization_id: activeOrg.orgId,
-        request_id: requestId,
-        causa: err instanceof Error ? err.message : String(err),
-      });
-    }
-    if (limite !== null && ativos >= limite) {
-      return fail("plan_limit_reached", mensagemDoLimite("assentos", limite, authUser.idioma), 409, {
-        requestId,
-        details: { recurso: "assentos", limite },
-      });
-    }
-
-    for (const m of members ?? []) {
-      const { data: u } = await admin.auth.admin.getUserById(m.user_id as string);
-      const memberEmail = u?.user?.email?.trim().toLowerCase();
-      if (memberEmail) memberEmails.add(memberEmail);
-    }
-
-    // Quem está aqui pela agência não convida de volta quem foi revogado: a volta
-    // é do dono ou de admin da própria empresa (decisão do dono, 08/11/2026). O
-    // banco recusa no aceite; aqui a recusa sai legível antes do e-mail.
-    const { data: eu } = await admin
-      .from("user_organizations")
-      .select("via_agencia")
-      .eq("organization_id", activeOrg.orgId)
-      .eq("user_id", authUser.id)
-      .maybeSingle();
-    if (eu?.via_agencia === true) {
-      const { data: revogados } = await admin
-        .from("user_organizations")
-        .select("user_id")
-        .eq("organization_id", activeOrg.orgId)
-        .not("revoked_at", "is", null);
-      for (const r of revogados ?? []) {
-        const { data: u } = await admin.auth.admin.getUserById(r.user_id as string);
-        const revogadoEmail = u?.user?.email?.trim().toLowerCase();
-        if (revogadoEmail) revokedEmails.add(revogadoEmail);
-      }
+      .not("revoked_at", "is", null);
+    for (const r of revogados ?? []) {
+      const { data: u } = await admin.auth.admin.getUserById(r.user_id as string);
+      const revogadoEmail = u?.user?.email?.trim().toLowerCase();
+      if (revogadoEmail) revokedEmails.add(revogadoEmail);
     }
   }
 
@@ -151,39 +150,24 @@ export async function POST(req: NextRequest): Promise<Response> {
       continue;
     }
 
-    if (admin) {
-      const { convite, accept_url, email_dispatched, email_error } = await emitirConvite(admin, {
-        email,
-        role: inv.role,
-        interfaceSettings: inv.interface_settings,
-        organizationId: activeOrg.orgId,
-        orgName: activeOrg.name,
-        inviterId: authUser.id,
-        inviterName,
-        requestId,
-      });
-      sent.push({
-        email,
-        invite_id: convite.id,
-        expires_at: convite.expires_at,
-        email_dispatched,
-        email_error,
-        accept_url,
-      });
-    } else {
-      sent.push(
-        await issueInvite({
-          email,
-          role: inv.role,
-          interfaceSettings: inv.interface_settings,
-          organizationId: activeOrg.orgId,
-          orgName: activeOrg.name,
-          inviterId: authUser.id,
-          inviterName,
-          requestId,
-        }),
-      );
-    }
+    const { convite, accept_url, email_dispatched, email_error } = await emitirConvite(admin, {
+      email,
+      role: inv.role,
+      interfaceSettings: inv.interface_settings,
+      organizationId: activeOrg.orgId,
+      orgName: activeOrg.name,
+      inviterId: authUser.id,
+      inviterName,
+      requestId,
+    });
+    sent.push({
+      email,
+      invite_id: convite.id,
+      expires_at: convite.expires_at,
+      email_dispatched,
+      email_error,
+      accept_url,
+    });
   }
 
   return ok({ sent, failed }, { status: 201, requestId });

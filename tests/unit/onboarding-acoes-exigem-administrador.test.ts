@@ -272,6 +272,8 @@ describe("onboarding: só administrador grava a configuração da empresa", () =
         expect.objectContaining({ organization_id: ORG, role: "admin", email: "novo@qa.local" }),
       );
       expect(sendEmail).toHaveBeenCalledTimes(1);
+      // Lote 6: o convite do onboarding grava a sua linha, como o da tela de Equipe.
+      expect(mundo.efeitos).toContain("from:team_invites");
     });
 
     it("aplica o quadro", async () => {

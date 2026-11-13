@@ -8,6 +8,7 @@ import { modoDeCadastro } from "@/lib/auth/politica-de-cadastro";
 import { createClient } from "@/lib/supabase/server";
 import { audit } from "@/lib/audit";
 import { jaEMembro } from "@/lib/auth/ja-e-membro";
+import { acessoFoiRevogado } from "@/lib/auth/vinculo-revogado";
 
 /**
  * GET /auth/confirm — a rota tem de TERMINAR O SERVIÇO.
@@ -45,6 +46,7 @@ vi.mock("@/lib/auth/provision", () => ({ ensureTenantForUser: vi.fn(async () => 
 vi.mock("@/lib/auth/politica-de-cadastro", () => ({ modoDeCadastro: vi.fn(async () => "aberto") }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined) }));
 vi.mock("@/lib/auth/ja-e-membro", () => ({ jaEMembro: vi.fn(async () => false) }));
+vi.mock("@/lib/auth/vinculo-revogado", () => ({ acessoFoiRevogado: vi.fn(async () => false) }));
 vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_APP_URL: "http://localhost:3000" } }));
 
 const USUARIO = { id: "11111111-1111-4111-8111-111111111111", email: "convidado@example.com" };
@@ -308,5 +310,54 @@ describe("link de entrada de quem já é membro (só por convite)", () => {
     const { POST } = await import("./route");
     const res = await POST(envio("type=signup&token_hash=abc"));
     expect(destino(res)).toBe("/login?error=cadastro_por_convite");
+  });
+});
+
+describe("quem teve o acesso revogado não ganha empresa pelo link de entrada (lote 6)", () => {
+  const comSupabase = (c: Cenario) => vi.mocked(createClient).mockResolvedValue(stubSupabase(c) as never);
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(modoDeCadastro).mockResolvedValue("aberto");
+    vi.mocked(decidirConviteDoSignup).mockReturnValue({ tipo: "provisionar" });
+    vi.mocked(jaEMembro).mockResolvedValue(false);
+    vi.mocked(acessoFoiRevogado).mockResolvedValue(false);
+  });
+
+  it("⭐ cadastro aberto, link de entrada de revogado: recusa, audita o motivo e não cria empresa", async () => {
+    comSupabase({ verifyOtp: { data: { user: USUARIO }, error: null }, getUser: { data: { user: null } } });
+    vi.mocked(acessoFoiRevogado).mockResolvedValue(true);
+    const { POST } = await import("./route");
+    const res = await POST(envio("type=magiclink&token_hash=abc"));
+    expect(destino(res)).toBe("/login?error=acesso_revogado");
+    expect(vi.mocked(ensureTenantForUser)).not.toHaveBeenCalled();
+    expect(vi.mocked(audit)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "auth.signup_provision_recusado",
+        actorUserId: USUARIO.id,
+        metadata: expect.objectContaining({ motivo: "acesso_revogado" }),
+      }),
+    );
+  });
+
+  it("revogado e reconvidado segue aceitando o convite novo (a guarda vem depois do convite)", async () => {
+    comSupabase({ verifyOtp: { data: { user: USUARIO }, error: null }, getUser: { data: { user: null } } });
+    vi.mocked(acessoFoiRevogado).mockResolvedValue(true);
+    vi.mocked(decidirConviteDoSignup).mockReturnValue({
+      tipo: "convite",
+      token: "tok",
+      payload: { invite_id: "i", email: USUARIO.email, organization_id: "o", role: "agent", exp: 9999999999 },
+    } as never);
+    vi.mocked(aplicarConvite).mockResolvedValue({ ok: true, membershipId: "m1", mudou: true });
+    const { POST } = await import("./route");
+    const res = await POST(envio("type=signup&token_hash=abc"));
+    expect(destino(res)).toBe("/app");
+  });
+
+  it("controle: quem nunca teve vínculo segue criando a empresa no cadastro aberto", async () => {
+    comSupabase({ verifyOtp: { data: { user: USUARIO }, error: null }, getUser: { data: { user: null } } });
+    const { POST } = await import("./route");
+    const res = await POST(envio("type=signup&token_hash=abc"));
+    expect(vi.mocked(ensureTenantForUser)).toHaveBeenCalledWith(USUARIO);
+    expect(destino(res)).toBe("/onboarding/welcome");
   });
 });

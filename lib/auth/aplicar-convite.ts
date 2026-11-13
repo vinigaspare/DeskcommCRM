@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
 import { audit } from "@/lib/audit";
@@ -37,10 +38,57 @@ import type { InvitePayload } from "@/lib/auth/invite-token";
  *   e-mail fica listado como **Pendente para sempre** na aba Membros, e o
  *   administrador reenvia ou revoga um convite que já foi aceito.
  *
- * Convite sem linha (emitido antes desta migration, ou instalação cujo envio
- * não tinha service-role) segue o fluxo: a checagem de revogação de MEMBERSHIP
- * dentro de `fn_accept_team_invite` continua valendo.
+ * - **Existência e papel (lote 6).** A linha é obrigatória: convite sem linha
+ *   não vale. O token prova só que alguém com a chave da instalação o assinou,
+ *   e essa chave também autentica outras chamadas do servidor; a linha prova
+ *   que um administrador abriu ESTE convite. Por isso papel, interface e quem
+ *   convidou saem da linha, e não do token: reconvidar com papel menor renova a
+ *   mesma linha, e o link do primeiro envio passa a dar o papel de agora. Todo
+ *   emissor grava a linha (tela de Equipe, onboarding, empresa criada pela
+ *   plataforma e pela agência).
  */
+
+/** O que o aceite usa da linha de `team_invites`. */
+export interface ConviteAberto {
+  role: "viewer" | "agent" | "manager" | "admin";
+  interface_settings: InvitePayload["interface_settings"] | null;
+  invited_by: string | null;
+}
+
+/**
+ * A linha do convite que este token aponta, se ela ainda vale para quem aceita.
+ *
+ * Vale quando existe na organização do token, não foi revogada, é do mesmo
+ * e-mail do token e ainda não venceu. Já aceita, vale só para quem a aceitou:
+ * é o replay do mesmo link, que segue idempotente. Qualquer outra coisa é
+ * `null`, e `erro` quando a leitura falhou.
+ */
+export async function lerConviteAberto(
+  admin: SupabaseClient,
+  payload: Pick<InvitePayload, "invite_id" | "organization_id" | "email">,
+  userId: string | null,
+  agora: Date = new Date(),
+): Promise<ConviteAberto | null | "erro"> {
+  const { data: linha, error } = await admin
+    .from("team_invites")
+    .select("email, role, interface_settings, invited_by, expires_at, accepted_at, accepted_by, revoked_at")
+    .eq("id", payload.invite_id)
+    .eq("organization_id", payload.organization_id)
+    .maybeSingle();
+  if (error) return "erro";
+  if (!linha || linha.revoked_at) return null;
+  if (String(linha.email ?? "").trim().toLowerCase() !== payload.email.trim().toLowerCase()) return null;
+  if (linha.accepted_at) {
+    if (!userId || linha.accepted_by !== userId) return null;
+  } else if (!linha.expires_at || Date.parse(linha.expires_at as string) <= agora.getTime()) {
+    return null;
+  }
+  return {
+    role: linha.role as ConviteAberto["role"],
+    interface_settings: (linha.interface_settings as ConviteAberto["interface_settings"]) ?? null,
+    invited_by: (linha.invited_by as string | null) ?? null,
+  };
+}
 
 export type ResultadoDoConvite =
   | { ok: true; membershipId: string; mudou: boolean }
@@ -55,28 +103,24 @@ export async function aplicarConvite(params: {
 
   const admin = createAdminClient();
 
-  // Convite REVOGADO na tela de Equipe. Sem linha, segue — ver o cabeçalho.
-  const { data: linhaDoConvite } = await admin
-    .from("team_invites")
-    .select("revoked_at")
-    .eq("id", payload.invite_id)
-    .eq("organization_id", payload.organization_id)
-    .maybeSingle();
-  if (linhaDoConvite?.revoked_at) return { ok: false, motivo: "invalid_or_expired" };
+  // A linha precisa existir, aberta, do mesmo e-mail e no prazo (ver o cabeçalho).
+  const convite = await lerConviteAberto(admin, payload, userId);
+  if (convite === "erro") return { ok: false, motivo: "internal_error" };
+  if (!convite) return { ok: false, motivo: "invalid_or_expired" };
 
-  // Org, papel e convidador vêm EXCLUSIVAMENTE do token assinado; o usuário,
-  // de quem chamou. Nada aqui vem de body de requisição.
+  // A organização vem do token, que aponta a linha; papel, interface e quem
+  // convidou vêm da LINHA; o usuário, de quem chamou. Nada aqui vem de body.
   // #3696: o snapshot desta identidade pode ter sido gravado na tela do
   // convite, quando ela ainda não tinha vínculo. Derrubar ANTES do RPC impede
   // que uma requisição concorrente o regrave durante a escrita; o
   // `invalidarUsuario` do fim cobre o commit.
   invalidarUsuario(userId);
   const { data: resultado, error } = await admin.rpc("fn_accept_team_invite", {
-    p_interface_settings: payload.interface_settings ?? { preset: "completa" },
+    p_interface_settings: convite.interface_settings ?? { preset: "completa" },
     p_user: userId,
     p_org: payload.organization_id,
-    p_role: payload.role,
-    p_invited_by: payload.invited_by ?? null,
+    p_role: convite.role,
+    p_invited_by: convite.invited_by,
     p_issued_at: payload.iat ? new Date(payload.iat * 1000).toISOString() : null,
     p_invited_at: new Date((payload.iat ?? payload.exp - 86400) * 1000).toISOString(),
   });
@@ -105,7 +149,7 @@ export async function aplicarConvite(params: {
       organizationId: payload.organization_id,
       resourceType: "membership",
       resourceId: resultado.id,
-      metadata: { invite_id: payload.invite_id, role: payload.role },
+      metadata: { invite_id: payload.invite_id, role: convite.role },
       requestId: requestId ?? null,
     });
   }

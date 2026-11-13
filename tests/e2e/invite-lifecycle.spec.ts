@@ -244,12 +244,24 @@ test.describe("ciclo de vida do convite (ponta a ponta + adversarial)", () => {
     // Token válido mintado direto: o convidado já é membro (testes anteriores), então
     // reconvidá-lo seria — corretamente — barrado por already_member. Aqui testamos só
     // a IDEMPOTÊNCIA do aceite em si (aceitar o mesmo token 2x não duplica membership).
+    const inviteId = randomUUID();
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    // A linha que todo emissor grava: o aceite exige a linha aberta e tira dela
+    // o papel (lote 6). Aceita pela mesma pessoa, ela segue valendo no replay.
+    const { error: erroDaLinha } = await svc.from("team_invites").insert({
+      id: inviteId,
+      organization_id: inv.org_id,
+      email: inv.invitee_email,
+      role: "agent",
+      expires_at: new Date(exp * 1000).toISOString(),
+    });
+    if (erroDaLinha) throw erroDaLinha;
     const token = signInviteToken({
-      invite_id: randomUUID(),
+      invite_id: inviteId,
       email: inv.invitee_email,
       organization_id: inv.org_id,
       role: "agent",
-      exp: Math.floor(Date.now() / 1000) + 3600,
+      exp,
     });
     const ctx = await browser.newContext();
     const page = await ctx.newPage();

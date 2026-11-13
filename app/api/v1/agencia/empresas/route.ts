@@ -22,6 +22,7 @@ import { chaveDaRequisicao, comIdempotencia } from "@/lib/api/idempotency";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { issueInvite } from "@/lib/auth/issue-invite";
+import { registrarConviteEmitido } from "@/lib/team/convites";
 import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
@@ -130,18 +131,41 @@ export async function POST(req: NextRequest) {
 
     let convite: Criada["convite"] = null;
     if (entrada.dono_email && entrada.dono_email !== user.email?.trim().toLowerCase()) {
+      const inviterName = agencia.nome || user.email || "Agência";
       const enviado = await issueInvite({
         email: entrada.dono_email,
         role: "admin",
         organizationId: nova.id,
         orgName: nova.display_name,
         inviterId: user.id,
-        inviterName: agencia.nome || user.email || "Agência",
+        inviterName,
         requestId,
         inviteId: nova.invite_id,
         issuedAt: nova.issued_at,
       });
-      convite = { email: entrada.dono_email, enviado: Boolean((enviado as { email_dispatched?: boolean }).email_dispatched) };
+      // A linha em `team_invites` é o que faz o link valer no aceite e o que a
+      // saída da agência revoga. Se ela não for gravada, o convite conta como não
+      // enviado: o link mandado não abriria.
+      let registrado = true;
+      try {
+        await registrarConviteEmitido(admin, {
+          inviteId: enviado.invite_id,
+          organizationId: nova.id,
+          email: enviado.email,
+          role: "admin",
+          inviterId: user.id,
+          inviterName,
+          emailDispatched: enviado.email_dispatched,
+          expiresAt: enviado.expires_at,
+        });
+      } catch (erro) {
+        registrado = false;
+        logger.error("[agencia] convite do dono sem linha; reenvie pela tela de Equipe", {
+          organizationId: nova.id,
+          error: erro instanceof Error ? erro.message : String(erro),
+        });
+      }
+      convite = { email: entrada.dono_email, enviado: registrado && Boolean(enviado.email_dispatched) };
     }
 
     await audit({

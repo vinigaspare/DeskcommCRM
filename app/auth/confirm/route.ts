@@ -10,6 +10,7 @@ import { invalidarUsuario } from "@/lib/auth/cache-curto";
 import { formularioDeOutraOrigem } from "@/lib/auth/origem-do-formulario";
 import { AUTH_LIMITS, authRateLimited } from "@/lib/auth/rate-limit";
 import { jaEMembro } from "@/lib/auth/ja-e-membro";
+import { acessoFoiRevogado } from "@/lib/auth/vinculo-revogado";
 import { audit } from "@/lib/audit";
 import { env } from "@/lib/env";
 
@@ -320,6 +321,21 @@ async function confirmar({
   // (medido em 12/11/2026, numa instalação "só por convite"). Quem já tem
   // vínculo vai para o app; quem não tem segue pela trava, como antes.
   if (type === "magiclink" && (await jaEMembro(usuario.id))) return redirectTo("/app");
+
+  // Quem teve o acesso revogado não ganha empresa nova por aqui (o link de
+  // entrada de quem já foi membro cai neste ponto, porque `jaEMembro` só olha
+  // vínculo vivo). A mesma guarda do retorno do Google e de `recoverOrganization`.
+  // Fica DEPOIS do ramo de convite de propósito: revogado e reconvidado segue
+  // podendo aceitar o convite novo.
+  if (await acessoFoiRevogado(usuario.id)) {
+    await audit({
+      action: "auth.signup_provision_recusado",
+      actorUserId: usuario.id,
+      metadata: { motivo: "acesso_revogado" },
+      requestId,
+    });
+    return redirectTo("/login?error=acesso_revogado");
+  }
 
   const modo = await modoDeCadastro();
   if (modo === "so_convite") {
