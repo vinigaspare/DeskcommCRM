@@ -62,6 +62,8 @@ function supabaseVazio() {
     return n;
   };
   n.maybeSingle = async () => ({ data: null, error: null });
+  // A lista de versões termina no `order`: devolve vazio, como o banco sem linha.
+  n.order = async () => ({ data: [], error: null });
   return n;
 }
 
@@ -215,6 +217,13 @@ const PORTAS_DE_ESCRITA: Porta[] = [
     },
   },
   {
+    nome: "POST /agents/:id/versions (salvar nova versão)",
+    chamar: async () => {
+      const { POST } = await import("@/app/api/v1/ai/agents/[id]/versions/route");
+      return POST(req("/versions", "POST", {}), { params: Promise.resolve({ id: AGENT }) });
+    },
+  },
+  {
     nome: "POST /agents/:id/versions/:vid/test (testar)",
     chamar: async () => {
       const { POST } = await import("@/app/api/v1/ai/agents/[id]/versions/[vid]/test/route");
@@ -234,6 +243,13 @@ const PORTAS_DE_LEITURA: Porta[] = [
     },
   },
   { nome: "GET /agents/:id/versions/:vid", chamar: () => get({ authorization: "Bearer dsk_abc_def" }) },
+  {
+    nome: "GET /agents/:id/versions (lista)",
+    chamar: async () => {
+      const { GET } = await import("@/app/api/v1/ai/agents/[id]/versions/route");
+      return GET(req("/versions", "GET"), { params: Promise.resolve({ id: AGENT }) });
+    },
+  },
 ];
 
 describe("token que JÁ existe não ganha poder de configuração (decisão do PR #2194)", () => {
@@ -266,6 +282,38 @@ describe("token que JÁ existe não ganha poder de configuração (decisão do P
 
     expect(res.status).toBe(403);
     expect(filtros).toEqual([]);
+  });
+});
+
+// As portas de leitura da configuração pedem o mesmo par: escopo próprio
+// `config:read` e papel admin do token. A lista de versões traz o prompt e as
+// ferramentas de todas as versões, então não é leitura mais branda que a de uma.
+describe("ler a configuração por token pede config:read e papel admin", () => {
+  it.each(PORTAS_DE_LEITURA)("$nome: mcp:read sozinho → 403", async ({ chamar }) => {
+    token({ scopes: ["mcp:read"], role: "admin" });
+
+    const res = await chamar();
+
+    expect(res.status).toBe(403);
+    expect(filtros).toEqual([]);
+  });
+
+  it.each(PORTAS_DE_LEITURA)("$nome: config:read sem papel admin → 403", async ({ chamar }) => {
+    token({ scopes: ["config:read", "role:manager"], role: "manager" });
+
+    const res = await chamar();
+
+    expect(res.status).toBe(403);
+    expect(filtros).toEqual([]);
+  });
+
+  it.each(PORTAS_DE_LEITURA)("$nome: config:read + role:admin passa da auth", async ({ chamar }) => {
+    token({ scopes: ["config:read", "role:admin"], role: "admin" });
+
+    const res = await chamar();
+
+    expect([401, 403]).not.toContain(res.status);
+    expect(filtros).toContainEqual(["organization_id", ORG_DO_TOKEN]);
   });
 });
 
