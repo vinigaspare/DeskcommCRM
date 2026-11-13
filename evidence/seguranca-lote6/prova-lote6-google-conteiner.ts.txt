@@ -1,0 +1,583 @@
+// Roda DENTRO do contêiner do worker do crm-teste, com o código e o ambiente que já estão lá.
+// Lê o modo e a entrada (base64 de JSON) das variáveis P60_MODO e P60_ENTRADA. Só imprime
+// linhas `P60JSON:` com medidas; nada de token, chave, hash de segredo nem URL de banco.
+//
+// Prova da retirada, do Google, dos eventos que o CRM publicou para um contato anonimizado
+// (lote 6, item 17, migration 9972). O Google é substituído por um RECEPTOR HTTP real, processo
+// separado neste mesmo contêiner, ouvindo só em 127.0.0.1 (modo "receptor"). O código do app
+// chega a ele pela injeção de transporte que já existe (`transport?: GoogleFetch` em
+// `reconcileAppointment` e em `retirarEventosDoGoogle`): o endereço do Google fica fixo no
+// código, e o transporte desta prova reescreve só o destino, mantendo caminho, query, método,
+// cabeçalhos e corpo.
+//
+// Duas travas contra chamar o Google de verdade:
+// 1. o transporte desta prova recusa qualquer destino que não seja os dois endereços do Google
+//    que o código usa, e manda esses dois para 127.0.0.1;
+// 2. o `fetch` global deste processo recusa qualquer host do Google (e anota a tentativa).
+//
+// Efeitos possíveis, e só estes, todos na Empresa Beta e só em linhas desta prova:
+// - "conectar": cria a conexão de agenda Google FICTÍCIA da conta Beta (token inventado,
+//   cifrado por `encryptWebhookSecret`, o helper que o callback do OAuth usa) e a agenda
+//   principal dela, por INSERT (o OAuth do Google não tem como ser real aqui);
+// - "publicar": roda `reconcileAppointment` (o executor que o cron `agenda-google-push` chama)
+//   num compromisso p60, com o transporte no receptor;
+// - "drenar": roda `retirarEventosDoGoogle` como o cron a chama, com o transporte no receptor;
+// - "desconectar": roda, na mesma ordem, os passos da rota de desconectar sobre a conexão
+//   fictícia, com o transporte no receptor;
+// - "limpar": apaga os compromissos p60 e a conexão fictícia.
+import { createServer } from "node:http";
+import { appendFileSync, writeFileSync } from "node:fs";
+
+const modo = process.env.P60_MODO ?? "";
+const entrada = JSON.parse(Buffer.from(process.env.P60_ENTRADA ?? "e30=", "base64").toString("utf8"));
+const out: Record<string, unknown> = { modo };
+
+const PORTA = Number(entrada.porta ?? 18760);
+const RECEPTOR = `http://127.0.0.1:${PORTA}`;
+const DIARIO = "/tmp/p60-receptor.jsonl";
+const ENDERECOS_DO_GOOGLE = ["https://www.googleapis.com/calendar/v3", "https://meet.googleapis.com/v2/spaces"];
+
+// ───────────────────────── trava 2: o fetch global ─────────────────────────
+const fetchOriginal = globalThis.fetch.bind(globalThis);
+const tentativasExternas: string[] = [];
+const hrefDe = (e: unknown) => (typeof e === "string" ? e : e instanceof URL ? e.href : (e as Request).url);
+globalThis.fetch = (async (e: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+  const host = new URL(hrefDe(e)).hostname;
+  if (/(^|\.)google(apis)?\.com$/i.test(host) || /(^|\.)googleusercontent\.com$/i.test(host)) {
+    tentativasExternas.push(host);
+    throw new Error(`p60: chamada externa ao Google bloqueada (${host})`);
+  }
+  return fetchOriginal(e, init);
+}) as typeof fetch;
+
+// ───────────────────────── trava 1: o transporte da prova ─────────────────────────
+const chamadasDoTransporte: Array<{ t: string; metodo: string; destinoOriginal: string }> = [];
+let aoResponder: ((metodo: string, caminho: string, status: number) => Promise<void>) | null = null;
+const transporte = (async (e: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+  const href = hrefDe(e);
+  const base = ENDERECOS_DO_GOOGLE.find((b) => href.startsWith(b));
+  if (!base) throw new Error("p60: transporte com destino inesperado");
+  const u = new URL(href);
+  // Só a agenda fictícia desta prova: uma retirada de outra empresa que aparecesse no meio da
+  // rodada não pode ser dada por feita pelo receptor.
+  if (!entrada.calendario || !u.pathname.startsWith(`/calendar/v3/calendars/${encodeURIComponent(entrada.calendario)}`)) {
+    throw new Error("p60: transporte para agenda que não é a desta prova");
+  }
+  chamadasDoTransporte.push({ t: new Date().toISOString(), metodo: init?.method ?? "GET", destinoOriginal: `${u.origin}${u.pathname}` });
+  const r = await fetchOriginal(`${RECEPTOR}${u.pathname}${u.search}`, init);
+  if (aoResponder) await aoResponder(init?.method ?? "GET", u.pathname, r.status);
+  return r;
+}) as typeof fetch;
+
+async function diario(): Promise<Array<Record<string, unknown>>> {
+  const r = await fetchOriginal(`${RECEPTOR}/__p60/log`);
+  return (await r.json()) as Array<Record<string, unknown>>;
+}
+
+// ───────────────────────── modo receptor (processo separado) ─────────────────────────
+function receptor() {
+  const PREFIXO = "/calendar/v3";
+  writeFileSync(DIARIO, "");
+  const eventos = new Map<string, { evento: Record<string, unknown>; apagado: boolean }>();
+  const linhas: Array<Record<string, unknown>> = [];
+  let versao = 0;
+  const registrar = (l: Record<string, unknown>) => {
+    linhas.push(l);
+    appendFileSync(DIARIO, JSON.stringify(l) + "\n");
+  };
+  const responder = (res: import("node:http").ServerResponse, status: number, corpo?: unknown) => {
+    if (corpo === undefined) {
+      res.writeHead(status);
+      res.end();
+      return;
+    }
+    res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify(corpo));
+  };
+  const naoAchou = { error: { code: 404, message: "Not Found" } };
+  const servidor = createServer((req, res) => {
+    const pedacos: Buffer[] = [];
+    req.on("data", (d: Buffer) => pedacos.push(d));
+    req.on("end", () => {
+      const url = new URL(req.url ?? "/", RECEPTOR);
+      if (url.pathname === "/__p60/log") return responder(res, 200, linhas);
+      const texto = Buffer.concat(pedacos).toString("utf8");
+      let corpo: Record<string, unknown> | null = null;
+      try {
+        corpo = texto ? JSON.parse(texto) : null;
+      } catch {
+        corpo = null;
+      }
+      // Do Authorization, só se veio. O valor (o token inventado) não é guardado.
+      const l: Record<string, unknown> = {
+        t: new Date().toISOString(),
+        metodo: req.method,
+        caminho: url.pathname,
+        query: Object.fromEntries(url.searchParams.entries()),
+        ifMatch: req.headers["if-match"] ?? null,
+        authorization: req.headers.authorization ? "presente" : "ausente",
+      };
+      if (corpo && typeof corpo === "object") {
+        l.chavesDoCorpo = Object.keys(corpo).sort();
+        l.convidados = Array.isArray(corpo.attendees) ? corpo.attendees.length : 0;
+      }
+      const resto = url.pathname.startsWith(PREFIXO) ? url.pathname.slice(PREFIXO.length) : null;
+      const m = resto?.match(/^\/calendars\/([^/]+)(\/events(?:\/([^/]+))?)?$/) ?? null;
+      if (!m) {
+        registrar({ ...l, resposta: 404 });
+        return responder(res, 404, naoAchou);
+      }
+      const cal = decodeURIComponent(m[1]!);
+      const ev = m[3] ? decodeURIComponent(m[3]) : null;
+      const chave = (id: string) => `${cal}\u0000${id}`;
+      if (req.method === "GET" && !m[2]) {
+        registrar({ ...l, resposta: 200 });
+        return responder(res, 200, { kind: "calendar#calendar", id: cal, summary: cal, timeZone: "America/Sao_Paulo" });
+      }
+      if (req.method === "GET" && ev) {
+        const g = eventos.get(chave(ev));
+        if (!g || g.apagado) {
+          registrar({ ...l, resposta: 404 });
+          return responder(res, 404, naoAchou);
+        }
+        registrar({ ...l, resposta: 200 });
+        return responder(res, 200, g.evento);
+      }
+      if (req.method === "POST" && m[2] && !ev && corpo && typeof corpo.id === "string") {
+        versao += 1;
+        const agora = new Date().toISOString();
+        const evento = { kind: "calendar#event", ...corpo, id: corpo.id, etag: `"p60-${versao}"`, status: "confirmed", iCalUID: `${corpo.id}@google.com`, created: agora, updated: agora };
+        eventos.set(chave(corpo.id), { evento, apagado: false });
+        registrar({ ...l, resposta: 200, eventoCriado: corpo.id });
+        return responder(res, 200, evento);
+      }
+      if (req.method === "DELETE" && ev) {
+        const g = eventos.get(chave(ev));
+        if (!g) {
+          registrar({ ...l, resposta: 404 });
+          return responder(res, 404, naoAchou);
+        }
+        if (g.apagado) {
+          // O Google responde 410 para evento que já foi apagado.
+          registrar({ ...l, resposta: 410 });
+          return responder(res, 410, { error: { code: 410, message: "Resource has been deleted" } });
+        }
+        g.apagado = true;
+        registrar({ ...l, resposta: 204 });
+        return responder(res, 204);
+      }
+      registrar({ ...l, resposta: 404 });
+      return responder(res, 404, naoAchou);
+    });
+  });
+  servidor.listen(PORTA, "127.0.0.1", () => {
+    process.stdout.write(`p60 receptor em 127.0.0.1:${PORTA}\n`);
+  });
+}
+
+// ───────────────────────── leituras ─────────────────────────
+type Admin = ReturnType<(typeof import("@/lib/supabase/admin"))["createAdminClient"]>;
+
+async function contar(admin: Admin, tabela: string, filtro: (q: any) => any = (q) => q): Promise<number | null> {
+  const { count, error } = await filtro(admin.from(tabela).select("id", { count: "exact", head: true }));
+  return error ? null : count;
+}
+
+async function agendaDaEmpresa(admin: Admin, org: string) {
+  const porOrg = (q: any) => q.eq("organization_id", org);
+  return {
+    conexoes: await contar(admin, "calendar_connections", porOrg),
+    agendasDasConexoes: await contar(admin, "calendar_connection_calendars", porOrg),
+    eventosExternos: await contar(admin, "calendar_external_events", porOrg),
+    retiradas: await contar(admin, "calendar_google_retiradas", porOrg),
+    compromissos: await contar(admin, "calendar_appointments", porOrg),
+    compromissosComGoogle: await contar(admin, "calendar_appointments", (q) => porOrg(q).not("google_event_id", "is", null)),
+    compromissosP60: await contar(admin, "calendar_appointments", (q) => porOrg(q).ilike("title", "p60 google%")),
+  };
+}
+
+async function lgpdDaEmpresa(admin: Admin, org: string) {
+  const porOrg = (q: any) => q.eq("organization_id", org);
+  return {
+    contatosAnonimizados: await contar(admin, "contacts", (q) => porOrg(q).eq("is_anonymized", true)),
+    pedidosLgpd: await contar(admin, "lgpd_requests", porOrg),
+    contatosP60Google: await contar(admin, "contacts", (q) => porOrg(q).ilike("email", "p60-google-%@example.test")),
+  };
+}
+
+async function compromisso(admin: Admin, org: string, id: string) {
+  const { data } = await admin
+    .from("calendar_appointments")
+    .select(
+      "id, contact_id, status, title, starts_at, google_connection_id, google_calendar_id, google_event_id, google_etag, google_pending_write, google_base_projection, google_local_revision, google_synced_local_revision, google_sync_error, google_next_attempt_at, google_claim_token, guest_email, meeting_state",
+    )
+    .eq("organization_id", org)
+    .eq("id", id)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    id: data.id,
+    contact_id: data.contact_id,
+    status: data.status,
+    title: data.title,
+    starts_at: data.starts_at,
+    google_connection_id: data.google_connection_id,
+    google_calendar_id: data.google_calendar_id,
+    google_event_id: data.google_event_id,
+    google_etag: data.google_etag,
+    google_pending_write: data.google_pending_write,
+    projecaoBase: data.google_base_projection ? "presente" : null,
+    google_local_revision: data.google_local_revision,
+    google_synced_local_revision: data.google_synced_local_revision,
+    google_sync_error: data.google_sync_error,
+    google_next_attempt_at: data.google_next_attempt_at,
+    reivindicada: Boolean(data.google_claim_token),
+    guest_email: data.guest_email,
+    meeting_state: data.meeting_state,
+  };
+}
+
+async function retiradas(admin: Admin, org: string) {
+  const { data } = await admin
+    .from("calendar_google_retiradas")
+    .select("id, connection_id, appointment_id, external_calendar_id, external_event_id, motivo, tentativas, proxima_em, resultado, criada_em, concluida_em")
+    .eq("organization_id", org)
+    .order("criada_em", { ascending: true });
+  return data ?? [];
+}
+
+async function conexao(admin: Admin, org: string, id: string) {
+  const { data } = await admin
+    .from("calendar_connections")
+    .select("id, user_id, provider, account_email, status, token_expires_at, oauth_access_token_encrypted, oauth_refresh_token_encrypted, scopes, last_sync_error")
+    .eq("organization_id", org)
+    .eq("id", id)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    id: data.id,
+    user_id: data.user_id,
+    provider: data.provider,
+    account_email: data.account_email,
+    status: data.status,
+    token_expires_at: data.token_expires_at,
+    tokenDeAcesso: data.oauth_access_token_encrypted ? "presente" : "ausente",
+    tokenDeRenovacao: data.oauth_refresh_token_encrypted ? "presente" : "ausente",
+    scopes: data.scopes,
+    last_sync_error: data.last_sync_error,
+  };
+}
+
+async function principal() {
+  if (modo === "receptor") {
+    receptor();
+    return "fica";
+  }
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const admin = createAdminClient();
+
+  if (modo === "estado") {
+    const { data: lista } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const conta = (lista?.users ?? []).find((u) => u.email === entrada.email);
+    if (!conta) throw new Error("conta de teste não encontrada");
+    const { data: vinculos } = await admin.from("user_organizations").select("organization_id, role, accepted_at, revoked_at").eq("user_id", conta.id);
+    const vivos = (vinculos ?? []).filter((v) => v.accepted_at && !v.revoked_at);
+    out.usuario = conta.id;
+    out.vinculos = vivos.map((v) => ({ org: v.organization_id, role: v.role }));
+    const org = vivos[0]?.organization_id as string | undefined;
+    if (!org) throw new Error("sem vínculo vivo");
+    const { data: o } = await admin.from("organizations").select("display_name").eq("id", org).single();
+    out.org = org;
+    out.nome = o?.display_name ?? null;
+    out.agenda = await agendaDaEmpresa(admin, org);
+    out.lgpd = await lgpdDaEmpresa(admin, org);
+    // Na instalação inteira: nenhuma outra conexão Google nem retirada pendente, para que a
+    // drenagem (que, como no cron, olha todas as empresas) só alcance o que é desta prova.
+    out.conexoesNaInstalacao = await contar(admin, "calendar_connections");
+    out.retiradasPendentesNaInstalacao = await contar(admin, "calendar_google_retiradas", (q) => q.is("concluida_em", null));
+    const { data: tipos } = await admin
+      .from("calendar_event_types")
+      .select("id, name, is_active, duration_minutes, location_kind, requires_confirmation, service_enabled, default_owner_user_id")
+      .eq("organization_id", org)
+      .eq("is_active", true);
+    out.tiposAtivos = tipos ?? [];
+    const { data: regras } = await admin.from("automation_rules").select("id, name, trigger_event, is_active").eq("organization_id", org).eq("is_active", true);
+    out.regrasAtivas = (regras ?? []).map((r) => ({ id: r.id, trigger: r.trigger_event }));
+    const { configuracaoDoGoogle } = await import("@/lib/agenda/google/config");
+    out.appOAuthDoGoogleConfigurado = Boolean(await configuracaoDoGoogle().catch(() => null));
+    const { existsSync } = await import("node:fs");
+    out.codigoDaRetiradaNoConteiner = existsSync("/app/lib/agenda/google/retiradas.ts");
+    out.tabelaDaRetirada = (await contar(admin, "calendar_google_retiradas")) !== null;
+  }
+
+  if (modo === "contatos") {
+    const { data } = await admin
+      .from("contacts")
+      .select("id, name, display_name, email, is_anonymized")
+      .eq("organization_id", entrada.org)
+      .in("id", entrada.ids);
+    out.contatos = (data ?? []).map((c) => ({
+      id: c.id,
+      nome: c.name,
+      email: typeof c.email === "string" && /^p60-/.test(c.email) ? c.email : c.email ? "outro" : null,
+      anonimizado: c.is_anonymized,
+    }));
+  }
+
+  if (modo === "agenda") {
+    out.agenda = await agendaDaEmpresa(admin, entrada.org);
+    // Nada para fora: mensagens de saída e ligações que nasceram na Beta desde o começo da prova.
+    out.mensagensDeSaidaNaJanela = await contar(admin, "messages", (q) => q.eq("organization_id", entrada.org).eq("direction", "outbound").gte("created_at", entrada.desde));
+    out.mensagensAgendadasNaJanela = await contar(admin, "scheduled_messages", (q) => q.eq("organization_id", entrada.org).gte("created_at", entrada.desde));
+    out.lgpd = await lgpdDaEmpresa(admin, entrada.org);
+    out.conexoesNaInstalacao = await contar(admin, "calendar_connections");
+    out.retiradasPendentesNaInstalacao = await contar(admin, "calendar_google_retiradas", (q) => q.is("concluida_em", null));
+  }
+
+  if (modo === "diario") {
+    out.diario = await diario();
+  }
+
+  // A conexão fictícia: o que o callback do OAuth grava, mais a agenda principal. Nasce
+  // `connecting` e só vira `healthy` depois da agenda, já com o catálogo em dia e a leitura
+  // adiada, para a rodada de leitura do Google (a cada minuto) não ter o que ler nela.
+  if (modo === "conectar") {
+    const { encryptWebhookSecret } = await import("@/lib/webhooks/secrets");
+    const { ESCOPOS_OBRIGATORIOS } = await import("@/lib/agenda/google/oauth");
+    const { PROVEDOR_GOOGLE } = await import("@/lib/agenda/tipos");
+    const { data: ja } = await admin.from("calendar_connections").select("id").eq("organization_id", entrada.org).eq("user_id", entrada.usuario);
+    if ((ja ?? []).length) throw new Error("a conta já tem conexão de agenda; nada criado");
+    // Token INVENTADO, só para a prova: não abre conta nenhuma.
+    const inventado = `p60-token-inventado-${entrada.sufixo}`;
+    const cifrado = await encryptWebhookSecret(admin, inventado);
+    if (!cifrado) throw new Error("cifra indisponível");
+    const amanha = new Date(Date.now() + 86_400_000).toISOString();
+    const { data: c, error: e1 } = await admin
+      .from("calendar_connections")
+      .insert({
+        organization_id: entrada.org,
+        user_id: entrada.usuario,
+        provider: PROVEDOR_GOOGLE,
+        account_email: entrada.conta,
+        oauth_access_token_encrypted: cifrado,
+        // Vence amanhã: a rodada de renovação (janela de 15 min) não a alcança.
+        token_expires_at: amanha,
+        scopes: [...ESCOPOS_OBRIGATORIOS],
+        status: "connecting",
+      })
+      .select("id")
+      .single();
+    if (e1 || !c) throw new Error(`conexão: ${e1?.code ?? "sem linha"}`);
+    out.conexao = c.id;
+    const { data: k, error: e2 } = await admin
+      .from("calendar_connection_calendars")
+      .insert({
+        organization_id: entrada.org,
+        connection_id: c.id,
+        external_calendar_id: entrada.conta,
+        name: entrada.conta,
+        is_primary: true,
+        time_zone: "America/Sao_Paulo",
+        access_role: "owner",
+        available: true,
+        allowed_conference_types: ["hangoutsMeet"],
+        catalog_checked_at: new Date().toISOString(),
+        sync_next_attempt_at: amanha,
+        counts_for_conflicts: false,
+        is_destination: true,
+      })
+      .select("id")
+      .single();
+    if (e2 || !k) throw new Error(`agenda: ${e2?.code ?? "sem linha"} ${e2?.message ?? ""}`.slice(0, 200));
+    out.agenda = k.id;
+    const { error: e3 } = await admin.from("calendar_connections").update({ status: "healthy" }).eq("organization_id", entrada.org).eq("id", c.id);
+    if (e3) throw new Error(`healthy: ${e3.code}`);
+    out.estadoDaConexao = await conexao(admin, entrada.org, c.id);
+    const { data: kk } = await admin
+      .from("calendar_connection_calendars")
+      .select("is_destination, available, access_role, catalog_checked_at, sync_next_attempt_at")
+      .eq("organization_id", entrada.org)
+      .eq("id", k.id)
+      .single();
+    out.estadoDaAgenda = kk;
+  }
+
+  // O compromisso p60, por INSERT mínimo: a rota da agenda recusou (422 agenda_fora_da_jornada,
+  // a conta Beta não tem jornada publicada, e publicar uma mudaria a configuração da Beta).
+  // Só as colunas que a marcação grava; a identidade do Google fica vazia, e quem a cunha é a
+  // reivindicação do executor, pelo caminho de verdade.
+  if (modo === "compromisso") {
+    const inicio = new Date(entrada.quando);
+    const { data, error } = await admin
+      .from("calendar_appointments")
+      .insert({
+        organization_id: entrada.org,
+        event_type_id: entrada.tipo,
+        contact_id: entrada.contato,
+        owner_user_id: entrada.usuario,
+        title: entrada.titulo,
+        starts_at: inicio.toISOString(),
+        ends_at: new Date(inicio.getTime() + 30 * 60_000).toISOString(),
+        time_zone: "America/Sao_Paulo",
+        status: "confirmed",
+        location_kind: "in_person",
+      })
+      .select("id")
+      .single();
+    if (error || !data) throw new Error(`compromisso: ${error?.code ?? "sem linha"} ${error?.message ?? ""}`.slice(0, 200));
+    out.id = data.id;
+    out.compromisso = await compromisso(admin, entrada.org, data.id);
+  }
+
+  if (modo === "publicar") {
+    const { reconcileAppointment } = await import("@/lib/agenda/google/sync-executor");
+    out.antes = await compromisso(admin, entrada.org, entrada.compromisso);
+    const n0 = (await diario()).length;
+    out.resultado = await reconcileAppointment(admin, entrada.org, entrada.compromisso, { transport: transporte });
+    out.depois = await compromisso(admin, entrada.org, entrada.compromisso);
+    out.chamadasNoReceptor = (await diario()).slice(n0);
+    // A leitura da agenda fictícia continua adiada (a rodada de leitura não tem o que ler nela).
+    const { data: ks } = await admin
+      .from("calendar_connection_calendars")
+      .select("sync_next_attempt_at, catalog_checked_at")
+      .eq("organization_id", entrada.org)
+      .eq("connection_id", out.depois ? (out.depois as { google_connection_id: string }).google_connection_id : "");
+    out.agendasDaConexao = ks ?? [];
+  }
+
+  if (modo === "apos-anonimizar") {
+    out.compromissos = await Promise.all((entrada.compromissos as string[]).map((id) => compromisso(admin, entrada.org, id)));
+    out.retiradas = await retiradas(admin, entrada.org);
+    out.agora = new Date().toISOString();
+    out.diario = await diario();
+  }
+
+  // A drenagem como o cron `agenda-google-push` a chama: `retirarEventosDoGoogle(db)`, sem
+  // recorte de conexão nem de empresa, só com o transporte no receptor. Antes, confere que
+  // nenhuma retirada pendente da instalação é de fora desta prova.
+  if (modo === "drenar") {
+    const { retirarEventosDoGoogle } = await import("@/lib/agenda/google/retiradas");
+    const { data: pend } = await admin.from("calendar_google_retiradas").select("id, organization_id, connection_id").is("concluida_em", null);
+    const deFora = (pend ?? []).filter((r) => r.organization_id !== entrada.org || r.connection_id !== entrada.conexao);
+    out.pendentesAntes = (pend ?? []).length;
+    out.pendentesDeFora = deFora.length;
+    if (deFora.length) throw new Error("há retirada pendente de fora desta prova; nada drenado");
+    out.antes = await retiradas(admin, entrada.org);
+    const n0 = (await diario()).length;
+    out.inicio = new Date().toISOString();
+    const resumo = await retirarEventosDoGoogle(admin, { transport: transporte });
+    out.fim = new Date().toISOString();
+    out.resumo = { examinadas: resumo.examinadas, porOrganizacao: Object.fromEntries(resumo.porOrganizacao) };
+    out.depois = await retiradas(admin, entrada.org);
+    out.chamadasNoReceptor = (await diario()).slice(n0);
+    out.compromissos = await Promise.all((entrada.compromissos as string[]).map((id) => compromisso(admin, entrada.org, id)));
+  }
+
+  // Os passos da rota `DELETE /api/v1/agenda/google/desconectar`, na mesma ordem, sobre a
+  // conexão fictícia. A rota não aceita transporte (no ar ela fala com o Google de verdade);
+  // por isso o módulo roda aqui com a opção `conexoes`, como a rota o chama, e o resto da rota
+  // é repetido passo a passo. A cada resposta do receptor a uma retirada, lê no banco se o
+  // token ainda estava lá.
+  if (modo === "desconectar") {
+    const { retirarEventosDoGoogle, retiradasPendentes, SEM_TOKEN } = await import("@/lib/agenda/google/retiradas");
+    const { PROVEDOR_GOOGLE } = await import("@/lib/agenda/tipos");
+    const org = entrada.org as string;
+    const { data: conexoes } = await admin
+      .from("calendar_connections")
+      .select("id, account_email")
+      .eq("organization_id", org)
+      .eq("user_id", entrada.usuario)
+      .eq("provider", PROVEDOR_GOOGLE);
+    const ids = (conexoes ?? []).map((c) => c.id);
+    out.conexoesDaPessoa = ids;
+    if (ids.length !== 1 || ids[0] !== entrada.conexao) throw new Error("a pessoa tem outra conexão além da fictícia; nada feito");
+    const marcos: Array<Record<string, unknown>> = [];
+    aoResponder = async (metodo, caminho, status) => {
+      if (metodo !== "DELETE") return;
+      const c = await conexao(admin, org, entrada.conexao);
+      marcos.push({ t: new Date().toISOString(), evento: "resposta_do_receptor", metodo, caminho, status, tokenNoBanco: c?.tokenDeAcesso ?? null, statusDaConexao: c?.status ?? null });
+    };
+    const n0 = (await diario()).length;
+    out.retiradasAntes = await retiradas(admin, org);
+    const { data: n, error: erroIntencao } = await admin.rpc("fn_google_enfileirar_retiradas", { p_org: org, p_motivo: "agenda_desconectada", p_conexoes: ids });
+    if (erroIntencao) throw new Error(`intenção: ${erroIntencao.code}`);
+    out.enfileiradas = n;
+    out.retiradasEnfileiradas = await retiradas(admin, org);
+    const retirada = await retirarEventosDoGoogle(admin, { prazoMs: 20_000, organizacao: org, conexoes: ids, transport: transporte });
+    aoResponder = null;
+    out.resumo = { examinadas: retirada.examinadas, porOrganizacao: Object.fromEntries(retirada.porOrganizacao) };
+    const pendentes = await retiradasPendentes(admin, org, ids);
+    if (!pendentes) throw new Error("pendências ilegíveis");
+    const comPendencia = ids.filter((id) => (pendentes.get(id) ?? 0) > 0);
+    const semPendencia = ids.filter((id) => (pendentes.get(id) ?? 0) === 0);
+    out.pendentes = Object.fromEntries(pendentes);
+    const { error: erroEventos } = await admin.from("calendar_external_events").delete().eq("organization_id", org).in("connection_id", ids);
+    if (erroEventos) throw new Error(`eventos externos: ${erroEventos.code}`);
+    const { error: erroCalendarios } = await admin.from("calendar_connection_calendars").delete().eq("organization_id", org).in("connection_id", ids);
+    if (erroCalendarios) throw new Error(`agendas: ${erroCalendarios.code}`);
+    for (const [grupo, tokens] of [
+      [semPendencia, SEM_TOKEN],
+      [comPendencia, {}],
+    ] as const) {
+      if (grupo.length === 0) continue;
+      const { error } = await admin
+        .from("calendar_connections")
+        .update({ status: "disconnected", ...tokens, sync_token: null, last_sync_error: null })
+        .eq("organization_id", org)
+        .in("id", [...grupo]);
+      if (error) throw new Error(`conexão: ${error.code}`);
+    }
+    const c = await conexao(admin, org, entrada.conexao);
+    marcos.push({ t: new Date().toISOString(), evento: "token_apagado_no_banco", tokenNoBanco: c?.tokenDeAcesso ?? null, statusDaConexao: c?.status ?? null });
+    out.marcos = marcos;
+    out.conexaoDepois = c;
+    out.retiradasDepois = await retiradas(admin, org);
+    out.chamadasNoReceptor = (await diario()).slice(n0);
+    out.compromissos = await Promise.all((entrada.compromissos as string[]).map((id) => compromisso(admin, org, id)));
+  }
+
+  if (modo === "limpar") {
+    const org = entrada.org as string;
+    out.retiradasAntesDeApagar = await retiradas(admin, org);
+    const { data: aps, error: e1 } = await admin
+      .from("calendar_appointments")
+      .delete()
+      .eq("organization_id", org)
+      // Pelos ids desta rodada, e não pelo título: a anonimização troca o título do compromisso
+      // do contato para "Compromisso anonimizado" (medido na rodada de 13/11, 22:25).
+      .in("id", entrada.compromissos)
+      .select("id");
+    out.compromissosApagados = (aps ?? []).length;
+    out.erroCompromissos = e1?.code ?? null;
+    if (entrada.conta) {
+      // Pela conta fictícia (e não pelo id), para alcançar também a conexão de uma rodada que
+      // parou no meio do "conectar".
+      const { data: cs, error: e2 } = await admin
+        .from("calendar_connections")
+        .delete()
+        .eq("organization_id", org)
+        .eq("account_email", entrada.conta)
+        .like("account_email", "p60-agenda-%@example.test")
+        .select("id");
+      out.conexoesApagadas = (cs ?? []).length;
+      out.erroConexao = e2?.code ?? null;
+    }
+    out.agenda = await agendaDaEmpresa(admin, org);
+    out.lgpd = await lgpdDaEmpresa(admin, org);
+  }
+  return "fim";
+}
+
+void (async () => {
+  let fica = false;
+  try {
+    fica = (await principal()) === "fica";
+  } catch (e) {
+    out.falha = String((e as Error)?.message ?? e).slice(0, 300);
+  }
+  if (fica) return;
+  out.tentativasExternasAoGoogle = tentativasExternas;
+  out.chamadasDoTransporte = chamadasDoTransporte;
+  console.log("P60JSON:" + JSON.stringify(out));
+  process.exit(0);
+})();
