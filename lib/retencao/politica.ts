@@ -353,6 +353,23 @@ export const RETENCAO_CHECKPOINTS_DIAS_PADRAO = 180;
 export const RETENCAO_CHECKPOINTS_DIAS_PISO = 30;
 
 /**
+ * 30 dias para o PACOTE DO TITULAR (`report.pdf` e `data.json` em
+ * `lgpd-exports`), contados da entrega do pedido (`completed_at`).
+ *
+ * O pacote é a cópia completa do que a empresa sabe da pessoa, e o prazo para
+ * responder ao titular é de 15 dias: guardá-lo além disso não serve a ninguém.
+ * O atestado de anonimização, na mesma pasta, nunca entra nesta conta.
+ *
+ * Sem função no banco, como a captação e o rascunho: quem aplica é o
+ * admin client de `lib/lgpd/pacote-do-titular.ts`, que lê os pedidos vencidos,
+ * põe os dois arquivos na fila de remoção e marca o pedido. O piso mora lá e
+ * aqui.
+ */
+export const RETENCAO_PACOTE_DO_TITULAR_DIAS_PADRAO = 30;
+/** Piso de 7 dias: o tempo de quem entrega à mão reenviar um link que venceu. */
+export const RETENCAO_PACOTE_DO_TITULAR_DIAS_PISO = 7;
+
+/**
  * Teto de 36500 dias (100 anos) para todo knob que passa por
  * `interpretarRetencao`. Os dois do arquivo de webhooks
  * (`WEBHOOK_LOG_*_RETENTION_DAYS`) NÃO passam por essa função, mas importam

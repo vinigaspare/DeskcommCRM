@@ -79,6 +79,8 @@ import {
   RETENCAO_MIDIA_DIAS_PISO,
   RETENCAO_OBSERVACOES_DO_JEV_DIAS_PADRAO,
   RETENCAO_OBSERVACOES_DO_JEV_DIAS_PISO,
+  RETENCAO_PACOTE_DO_TITULAR_DIAS_PADRAO,
+  RETENCAO_PACOTE_DO_TITULAR_DIAS_PISO,
   RETENCAO_PASSAGEM_DIAS_PADRAO,
   RETENCAO_PASSAGEM_DIAS_PISO,
   RETENCAO_PROSPECCAO_DIAS_PADRAO,
@@ -92,6 +94,7 @@ import {
   type ClienteDaCascata,
   type ResultadoDaVarredura,
 } from "@/lib/lgpd/cascata";
+import { expirarPacotesDoTitular, type ResultadoDaExpiracao } from "@/lib/lgpd/pacote-do-titular";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -940,6 +943,49 @@ async function handle(req: NextRequest): Promise<Response> {
     varredura.falhas.push(err instanceof Error ? err.message : String(err));
   }
 
+  // ── O pacote do titular vencido ───────────────────────────────────────
+  //
+  // O `report.pdf` e o `data.json` do pedido de dados saem do Storage passado
+  // o prazo depois da entrega (`lib/lgpd/pacote-do-titular.ts`). Pendurado
+  // aqui pelo mesmo motivo da retomada de anonimização acima: o varredor
+  // diário que todo clone já roda, sem linha nova no scheduler. Try próprio,
+  // pela mesma razão: uma falha aqui não apaga o relatório da poda.
+  const prazoDoPacote = interpretarRetencao(env.LGPD_EXPORT_RETENTION_DAYS, {
+    chave: "LGPD_EXPORT_RETENTION_DAYS",
+    padrao: RETENCAO_PACOTE_DO_TITULAR_DIAS_PADRAO,
+    piso: RETENCAO_PACOTE_DO_TITULAR_DIAS_PISO,
+  });
+  if (prazoDoPacote.aviso) resultado.avisos.push(prazoDoPacote.aviso);
+  let pacotes: ResultadoDaExpiracao = { expirados: [], temResto: false };
+  const falhasDoPacote: string[] = [];
+  try {
+    pacotes = await expirarPacotesDoTitular(admin, {
+      dias: prazoDoPacote.dias,
+      agora: new Date(),
+      limite: TAMANHO_DO_LOTE,
+    });
+  } catch (err) {
+    falhasDoPacote.push(err instanceof Error ? err.message : String(err));
+  }
+  for (const falha of falhasDoPacote) {
+    logger.error("[data-retention] prazo do pacote do titular falhou", { falha, requestId });
+  }
+  // Uma linha por pedido, na organização dele: é a trilha que responde ao titular.
+  // Só quando houve efeito: rodada sem pacote vencido não ocupa a trilha.
+  if (pacotes.expirados.length > 0) {
+    for (const p of pacotes.expirados) {
+      void audit({
+        action: "lgpd.export_expired",
+        organizationId: p.organizationId,
+        bypassedRls: true,
+        resourceType: "lgpd_request",
+        resourceId: p.pedidoId,
+        requestId,
+        metadata: { request_id: p.pedidoId, retencao_dias: prazoDoPacote.dias, origem: "cron.data-retention" },
+      });
+    }
+  }
+
   for (const aviso of resultado.avisos) {
     logger.warn("[data-retention] configuração de retenção ajustada", { aviso, requestId });
   }
@@ -1003,6 +1049,9 @@ async function handle(req: NextRequest): Promise<Response> {
     anonimizacoes_examinadas: varredura.examinados,
     anonimizacoes_completadas: varredura.completados.length,
     anonimizacoes_tem_resto: varredura.temResto,
+    pacotes_do_titular_expirados: pacotes.expirados.length,
+    pacotes_do_titular_tem_resto: pacotes.temResto,
+    retencao_pacote_do_titular_dias: prazoDoPacote.dias,
   };
   // Poda parcial é 500: a rodada NÃO está completa, e o operador precisa poder
   // distinguir isso de um dia em que nada havia a fazer. O detalhe leva o

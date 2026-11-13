@@ -26,6 +26,20 @@ export interface DrainStats {
  */
 export const BUCKETS_DA_FILA_DE_REMOCAO = ["whatsapp-media", "internal-media", "propostas"] as const;
 
+/**
+ * O bucket do pacote do titular (`report.pdf` e `data.json` da exportação). Ele
+ * guarda também o atestado de anonimização (`atestado.pdf`), que é a prova de
+ * que a empresa cumpriu o pedido e precisa ficar. Por isso a fila só alcança
+ * ali os dois arquivos do pacote, pelo nome exato, e nunca outro objeto.
+ */
+export const BUCKET_DO_PACOTE_DO_TITULAR = "lgpd-exports";
+export const ARQUIVOS_DO_PACOTE_DO_TITULAR = ["report.pdf", "data.json"] as const;
+
+/** Os caminhos do pacote de um pedido: os mesmos que o worker de exportação grava. */
+export function arquivosDoPacoteDoTitular(organizationId: string, pedidoId: string): string[] {
+  return ARQUIVOS_DO_PACOTE_DO_TITULAR.map((nome) => `${organizationId}/${pedidoId}/${nome}`);
+}
+
 /** Marca gravada em `error_message` da linha recusada, para quem contar depois. */
 export const MOTIVO_FORA_DA_EMPRESA = "fora_do_bucket_ou_da_pasta_da_empresa";
 
@@ -35,17 +49,27 @@ export const MOTIVO_FORA_DA_EMPRESA = "fora_do_bucket_ou_da_pasta_da_empresa";
  * Todo arquivo desses buckets nasce em `<organization_id>/...` (mídia, nota,
  * avatar, proposta). A fila guarda o par (bucket, caminho) e a chave de serviço
  * remove qualquer objeto de qualquer bucket, então a linha só é obedecida quando
- * o bucket é um dos três e o primeiro segmento do caminho é a própria empresa.
+ * o bucket é um dos três (ou o do pacote do titular, só nos dois nomes do
+ * pacote) e o primeiro segmento do caminho é a própria empresa.
  * Segmento vazio, `.` ou `..` e barra invertida também recusam: não há caminho
  * legítimo assim, e eles são a forma de sair da pasta.
  */
 export function objetoDaEmpresa(row: { organization_id: string; bucket: string; object_path: string }): boolean {
-  if (!(BUCKETS_DA_FILA_DE_REMOCAO as readonly string[]).includes(row.bucket)) return false;
+  const doPacote = row.bucket === BUCKET_DO_PACOTE_DO_TITULAR;
+  if (!doPacote && !(BUCKETS_DA_FILA_DE_REMOCAO as readonly string[]).includes(row.bucket)) return false;
   const caminho = row.object_path ?? "";
   if (caminho.includes("\\")) return false;
   const partes = caminho.split("/");
   if (partes.length < 2) return false;
   if (partes.some((p) => p === "" || p === "." || p === "..")) return false;
+  // No bucket do pacote, só `<org>/<pedido>/report.pdf` e `<org>/<pedido>/data.json`.
+  if (
+    doPacote &&
+    (partes.length !== 3 ||
+      !(ARQUIVOS_DO_PACOTE_DO_TITULAR as readonly string[]).includes(partes[2] ?? ""))
+  ) {
+    return false;
+  }
   return (partes[0] ?? "").toLowerCase() === String(row.organization_id).toLowerCase();
 }
 

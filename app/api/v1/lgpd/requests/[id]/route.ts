@@ -17,6 +17,9 @@
  * duas assinaturas saem juntas, com o MESMO prazo: o arquivo não pode vencer
  * antes do relatório a que acompanha.
  *
+ * Titular anonimizado, ou pacote que passou do prazo de vida, não ganha
+ * assinatura: os arquivos já estão na fila de remoção.
+ *
  * Auth: cookie session, role >= admin.
  * organization_id resolved from session — never from body or path.
  */
@@ -27,6 +30,7 @@ import { ok, fail } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { pacoteExpirado } from "@/lib/lgpd/pacote-do-titular";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -74,11 +78,11 @@ export async function GET(
   // Quem recebe e para onde vai: o admin aprova o envio VENDO o nome do
   // titular e o e-mail de destino (doc 134). O destino é o mesmo que o worker
   // usa — o endereço que veio no pedido, senão o e-mail do contato.
-  let contato: { display_name: string | null; email: string | null } | null = null;
+  let contato: { display_name: string | null; email: string | null; is_anonymized: boolean | null } | null = null;
   if (request.contact_id) {
     const { data: c } = await admin
       .from("contacts")
-      .select("display_name, email")
+      .select("display_name, email, is_anonymized")
       .eq("organization_id", orgId)
       .eq("id", request.contact_id)
       .maybeSingle();
@@ -120,7 +124,17 @@ export async function GET(
   let signed_pdf_url: string | null = null;
   let signed_json_url: string | null = null;
 
-  if ((request.status === "completed" || request.status === "pending_review") && request.result) {
+  // O pacote não é mais assinado quando o titular foi anonimizado (a cascata
+  // põe os dois arquivos na fila de remoção, e entre ela e o dreno da fila o
+  // arquivo ainda existe) ou quando o prazo de vida dele venceu
+  // (`lib/lgpd/pacote-do-titular.ts`).
+  const pacoteForaDoAr = contato?.is_anonymized === true || pacoteExpirado(request.result);
+
+  if (
+    !pacoteForaDoAr &&
+    (request.status === "completed" || request.status === "pending_review") &&
+    request.result
+  ) {
     const result = request.result as Record<string, unknown>;
     const pdfPath = typeof result.pdf_path === "string" ? result.pdf_path : null;
     // `json_path` é gravado pelo worker desde o doc 103; resultado anterior a

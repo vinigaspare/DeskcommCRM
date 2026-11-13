@@ -23,6 +23,8 @@ import { logger } from "@/lib/logger";
 import { isLeadAttachmentPathOwnedBy } from "@/lib/messaging/media/upload-validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+import { arquivosDoPacoteDoTitular, BUCKET_DO_PACOTE_DO_TITULAR } from "./storage-redaction-queue";
+
 export interface CascadeResult {
   alreadyAnonymized: boolean;
   counts: Record<string, number>;
@@ -57,7 +59,7 @@ export interface CascadeArgs {
  * motivo do avatar: um pedido anterior deixa uma linha terminal, que nada
  * purga, e um `insert` bateria na unique.
  */
-async function enfileirarMidiaNaFila(
+export async function enfileirarMidiaNaFila(
   admin: ReturnType<typeof createAdminClient>,
   alvo: { organizationId: string; requestId: string | null; bucket: string; objectPath: string },
 ): Promise<void> {
@@ -93,8 +95,8 @@ export interface ArquivosDoTitular {
 }
 
 /**
- * A ETAPA DE ARQUIVOS da anonimização: foto de perfil, mídia de nota interna e
- * anexos dos negócios do titular. Roda ANTES da RPC nos DOIS caminhos, o pedido
+ * A ETAPA DE ARQUIVOS da anonimização: foto de perfil, mídia de nota interna,
+ * anexos dos negócios, PDF das propostas e o pacote de exportação do titular. Roda ANTES da RPC nos DOIS caminhos, o pedido
  * formal (`cascadeRedactContact`, abaixo) e o botão da ficha
  * (`app/api/v1/lgpd/anonymize/route.ts`), para o mesmo titular ter o mesmo
  * desfecho seja qual for a porta (decisão do dono: anonimizar APAGA a foto e os
@@ -271,6 +273,54 @@ export async function prepararArquivosDoTitular(args: {
       throw new Error(`[lgpd-redact-cascade] anexos dos leads não apagados: ${apagarErro.message}`);
     }
     feito.anexosApagados = (anexosDosLeads ?? []).length;
+  }
+
+  // PDF DAS PROPOSTAS. O arquivo mora num caminho fixo por proposta
+  // (`<org>/<proposta>.pdf`, `lib/propostas/storage.ts`), e nem toda proposta
+  // lembra dele: o envio que falha depois de subir o PDF volta a proposta a
+  // rascunho sem gravar `pdf_path`, e a cascata do banco só enfileira a partir
+  // dessa coluna. Aqui o caminho sai do id, para TODA proposta do titular; a
+  // fila tolera objeto que não existe, e o passo do banco que enfileira pelo
+  // `pdf_path` não conflita (mesmo par bucket e caminho).
+  const { data: propostas, error: propostasErro } = await admin
+    .from("crm_proposals")
+    .select("id")
+    .eq("organization_id", args.organizationId)
+    .eq("contact_id", args.contactId);
+  if (propostasErro) {
+    throw new Error(`[lgpd-redact-cascade] propostas do contato não lidas: ${propostasErro.message}`);
+  }
+  for (const proposta of propostas ?? []) {
+    await enfileirarMidiaNaFila(admin, {
+      organizationId: args.organizationId,
+      requestId: args.requestId,
+      bucket: "propostas",
+      objectPath: `${args.organizationId}/${proposta.id}.pdf`,
+    });
+  }
+
+  // PACOTE DE EXPORTAÇÃO DO TITULAR. O `report.pdf` e o `data.json` de cada
+  // pedido de dados do contato são a cópia completa do que a empresa sabia
+  // dele; anonimizado o titular, a cópia sai do bucket também. O atestado de
+  // anonimização, que mora na mesma pasta, fica: a fila nem o aceita.
+  const { data: pedidos, error: pedidosErro } = await admin
+    .from("lgpd_requests")
+    .select("id")
+    .eq("organization_id", args.organizationId)
+    .eq("contact_id", args.contactId)
+    .eq("request_type", "data_request");
+  if (pedidosErro) {
+    throw new Error(`[lgpd-redact-cascade] pedidos do titular não lidos: ${pedidosErro.message}`);
+  }
+  for (const pedido of pedidos ?? []) {
+    for (const caminho of arquivosDoPacoteDoTitular(args.organizationId, pedido.id)) {
+      await enfileirarMidiaNaFila(admin, {
+        organizationId: args.organizationId,
+        requestId: args.requestId,
+        bucket: BUCKET_DO_PACOTE_DO_TITULAR,
+        objectPath: caminho,
+      });
+    }
   }
 
   return feito;

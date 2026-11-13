@@ -82,6 +82,9 @@ export const AUDIT_ACTIONS = [
   "lgpd.anonymize_executed",
   // A cascata retomando o que uma execução interrompida não terminou (#310).
   "lgpd.anonymize_catchup",
+  // O pacote do titular (relatório e arquivo de dados) saiu do Storage pelo
+  // prazo depois da entrega (`LGPD_EXPORT_RETENTION_DAYS`). Uma linha por pedido.
+  "lgpd.export_expired",
   "member.invited",
   "team.interface_changed",
   /**
