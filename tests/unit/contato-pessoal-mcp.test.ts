@@ -390,6 +390,9 @@ describe("crm_get_lead recusa pessoal; escrita de lead recusa no handler", () =>
 describe("listLeadsHandler exclui pessoal no banco (leitura exclui)", () => {
   function bancoLista() {
     const excluidos = new Set<string>();
+    // `.not("contact_id","in",…)` é `NOT (contact_id = ANY(…))` no Postgres:
+    // nulo não passa. Só o `or=` com `contact_id.is.null` guarda o sem contato.
+    let nuloPassa = true;
     const cadeia = (dados: Array<Record<string, unknown>>) => {
       const q: {
         eq: () => unknown;
@@ -403,6 +406,7 @@ describe("listLeadsHandler exclui pessoal no banco (leitura exclui)", () => {
         eq: () => q,
         in: () => q,
         not: (_c, _op, v) => {
+          nuloPassa = false;
           String(v)
             .replace(/[()]/g, "")
             .split(",")
@@ -421,7 +425,9 @@ describe("listLeadsHandler exclui pessoal no banco (leitura exclui)", () => {
         limit: () => q,
         then: (ok) =>
           Promise.resolve({
-            data: dados.filter((r) => r.contact_id == null || !excluidos.has(String(r.contact_id))),
+            data: dados.filter((r) =>
+              r.contact_id == null ? nuloPassa : !excluidos.has(String(r.contact_id)),
+            ),
             error: null,
           }).then(ok),
       };
