@@ -83,6 +83,8 @@ interface EmitirParams {
   inviterId: string;
   inviterName: string;
   requestId: string;
+  /** De onde o convite saiu, quando não é a tela de Equipe. */
+  origem?: string;
 }
 
 export interface ResultadoEmissao {
@@ -138,6 +140,7 @@ export async function emitirConvite(
     requestId: params.requestId,
     inviteId,
     issuedAt,
+    origem: params.origem,
   });
 
   const nowIso = new Date().toISOString();

@@ -34,3 +34,11 @@ it("replay usa identidade/prazo estáveis e não reenvia", async () => {
   expect(h.send).not.toHaveBeenCalled();
   expect(h.audit).not.toHaveBeenCalled();
 });
+it("a origem do convite vai à auditoria como source, e sem origem não aparece", async () => {
+  h.send.mockResolvedValue({ ok: false, error: "not_configured" });
+  await issueInvite({ ...input, origem: "onboarding" });
+  expect(h.audit.mock.calls[0]?.[0]?.metadata).toMatchObject({ source: "onboarding" });
+  h.audit.mockClear();
+  await issueInvite(input);
+  expect(h.audit.mock.calls[0]?.[0]?.metadata).not.toHaveProperty("source");
+});

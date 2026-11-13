@@ -24,6 +24,8 @@ export async function issueInvite(input: {
   requestId: string;
   inviteId?: string;
   issuedAt?: number;
+  /** De onde o convite saiu, quando não é a tela de Equipe (vai à auditoria como `source`). */
+  origem?: string;
   dispatch?: boolean;
 }) {
   const interfaceSettings = interfaceSettingsSchema.parse(
@@ -100,6 +102,7 @@ export async function issueInvite(input: {
         email_dispatched: dispatched,
         email_error: deliveryError ?? null,
         email_via: via ?? null,
+        ...(input.origem ? { source: input.origem } : {}),
       },
     });
   }

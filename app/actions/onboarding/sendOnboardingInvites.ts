@@ -88,6 +88,7 @@ export async function sendOnboardingInvites(payload: InvitePayload): Promise<Sen
         inviterId: ctx.userId,
         inviterName,
         requestId,
+        origem: "onboarding",
       });
       if (emitido.email_dispatched) sent += 1;
       else {
