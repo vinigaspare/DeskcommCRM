@@ -1,0 +1,303 @@
+// Roda DENTRO do contêiner do worker do crm-teste, com o código e o ambiente que já estão lá.
+// Lê o modo e a entrada (base64 de JSON) das variáveis P60_MODO e P60_ENTRADA; o usuário e a
+// senha da caixa descartável, quando o modo precisa, chegam pela entrada padrão e só ficam em
+// memória. Só imprime linhas `P60PRONTO:` e `P60JSON:` com medidas; nada de senha, chave, token,
+// hash de segredo nem URL de banco. Do `metadata` do canal, toda chave com cara de segredo sai
+// como "presente".
+//
+// Efeitos possíveis, e só estes:
+// - "smtp": manda um e-mail fictício para a caixa descartável, pelo servidor descartável
+//   (GreenMail dentro da VPS, que não repassa nada para fora);
+// - "leitura-velha": roda a MESMA leitura da rodada (`lerCaixa`) com a foto da caixa tirada
+//   ANTES de um ajuste feito pela tela, para provocar a corrida que a migration 9973 fecha.
+//   Grava o que a rodada gravaria: o ponteiro, e só se a função deixar.
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+
+const modo = process.env.P60_MODO ?? "";
+const entrada = JSON.parse(Buffer.from(process.env.P60_ENTRADA ?? "e30=", "base64").toString("utf8"));
+const out: Record<string, unknown> = { modo };
+
+function segredoDaEntradaPadrao(): { usuario: string; senha: string } {
+  const txt = readFileSync(0, "utf8");
+  const j = JSON.parse(txt || "{}");
+  if (!j.usuario || !j.senha) throw new Error("credencial da caixa descartável ausente");
+  return j;
+}
+
+const PARECE_SEGREDO = /senha|password|secret|token|cifrad|encrypted|apikey|api_key/i;
+function semSegredo(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(semSegredo);
+  if (v && typeof v === "object") {
+    const o: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      // O usuário da caixa descartável só fica quando é o fictício p60.
+      const usuarioReal = k === "usuario" && typeof x === "string" && !/^p60/i.test(x);
+      o[k] = PARECE_SEGREDO.test(k) || usuarioReal ? (x === null || x === undefined ? x : "presente") : semSegredo(x);
+    }
+    return o;
+  }
+  return v;
+}
+// Impressão digital do metadata (para conferir no fim que um canal não mudou sem expor o conteúdo).
+function digital(v: unknown): string {
+  const ordenar = (x: unknown): unknown =>
+    Array.isArray(x) ? x.map(ordenar) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, ordenar((x as Record<string, unknown>)[k])])) : x;
+  return createHash("sha256").update(JSON.stringify(ordenar(v ?? null))).digest("hex").slice(0, 16);
+}
+
+async function principal() {
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const admin = createAdminClient();
+
+  const canaisDaEmpresa = async (org: string) => {
+    const { data, error } = await admin
+      .from("channel_sessions")
+      .select("id, provider, status, archived_at, updated_at, email_address, metadata")
+      .eq("organization_id", org)
+      .order("created_at", { ascending: true });
+    if (error) throw new Error(`canais: ${error.code}`);
+    return (data ?? []).map((c) => ({
+      id: c.id,
+      provider: c.provider,
+      status: c.status,
+      arquivado: Boolean(c.archived_at),
+      archived_at: c.archived_at,
+      updated_at: c.updated_at,
+      ehACaixaP60: c.email_address === entrada.endereco,
+      metadataDigital: digital(c.metadata),
+      pausado: (c.metadata as Record<string, unknown> | null)?.disabled === true,
+    }));
+  };
+
+  if (modo === "estado") {
+    const { data: lista } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const conta = (lista?.users ?? []).find((u) => u.email === entrada.email);
+    if (!conta) throw new Error("conta de teste não encontrada");
+    const { data: vinculos } = await admin
+      .from("user_organizations")
+      .select("organization_id, role, accepted_at, revoked_at")
+      .eq("user_id", conta.id);
+    const vivos = (vinculos ?? []).filter((v) => v.accepted_at && !v.revoked_at);
+    out.vinculos = vivos.map((v) => ({ org: v.organization_id, role: v.role }));
+    const org = vivos[0]?.organization_id as string | undefined;
+    if (!org) throw new Error("sem vínculo vivo");
+    const { data: o } = await admin.from("organizations").select("display_name, status").eq("id", org).single();
+    out.org = org;
+    out.nome = o?.display_name ?? null;
+    out.statusDaEmpresa = o?.status ?? null;
+    const { idsDeOrgsParadas } = await import("@/lib/organizacao/operante");
+    out.empresaParada = (await idsDeOrgsParadas(admin)).includes(org);
+    out.canais = await canaisDaEmpresa(org);
+    // Caixa de e-mail viva da empresa: conectar outra por cima trocaria a dela (uma por empresa).
+    out.caixasDeEmailVivas = (out.canais as Array<{ provider: string; arquivado: boolean }>).filter((c) => c.provider === "email" && !c.arquivado).length;
+    // A caixa descartável em qualquer empresa da instalação.
+    const { data: emQualquer } = await admin.from("channel_sessions").select("id, organization_id, archived_at").eq("email_address", entrada.endereco);
+    out.caixaP60EmQualquerEmpresa = (emQualquer ?? []).map((c) => ({ id: c.id, mesmaEmpresa: c.organization_id === org, arquivada: Boolean(c.archived_at) }));
+    const { count: caixasNaInstalacao } = await admin.from("channel_sessions").select("id", { count: "exact", head: true }).eq("provider", "email").is("archived_at", null);
+    out.caixasDeEmailVivasNaInstalacao = caixasNaInstalacao;
+    const { data: contatos } = await admin.from("contacts").select("id").eq("organization_id", org).eq("email_normalized", entrada.remetente);
+    out.contatosDoRemetente = (contatos ?? []).length;
+  }
+
+  if (modo === "canais") {
+    out.canais = await canaisDaEmpresa(entrada.org);
+  }
+
+  // A caixa p60 desta rodada (viva ou arquivada), com o metadata sem segredo.
+  if (modo === "canal") {
+    const { data, error } = await admin
+      .from("channel_sessions")
+      .select("id, status, status_reason, archived_at, updated_at, email_address, email_password_encrypted, metadata")
+      .eq("organization_id", entrada.org)
+      .eq("email_address", entrada.endereco)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(`canal: ${error.code}`);
+    out.linhas = (data ?? []).length;
+    const c = data?.[0];
+    if (c) {
+      out.canal = {
+        id: c.id,
+        status: c.status,
+        status_reason: c.status_reason,
+        archived_at: c.archived_at,
+        updated_at: c.updated_at,
+        senhaCifrada: c.email_password_encrypted ? "presente" : "ausente",
+        metadata: semSegredo(c.metadata),
+      };
+    }
+  }
+
+  // Contato, conversa e mensagens do remetente fictício.
+  if (modo === "conversa") {
+    const { data: contatos } = await admin
+      .from("contacts")
+      .select("id, name, email, source, is_merged_into")
+      .eq("organization_id", entrada.org)
+      .eq("email_normalized", entrada.remetente);
+    out.contatos = (contatos ?? []).map((c) => ({ id: c.id, nome: c.name, email: c.email, origem: c.source, juntado: Boolean(c.is_merged_into) }));
+    const ids = (contatos ?? []).map((c) => c.id);
+    const { data: conversas } = ids.length
+      ? await admin.from("conversations").select("id, channel, channel_session_id, provider_conversation_id").eq("organization_id", entrada.org).in("contact_id", ids)
+      : { data: [] as Array<Record<string, unknown>> };
+    out.conversas = (conversas ?? []).map((c) => ({ id: c.id, canal: c.channel, channel_session_id: c.channel_session_id, fio: c.provider_conversation_id }));
+    const { data: msgs } = entrada.canal
+      ? await admin
+          .from("messages")
+          .select("id, direction, status, created_at, metadata, contact_id, conversation_id")
+          .eq("organization_id", entrada.org)
+          .eq("channel_session_id", entrada.canal)
+          .order("created_at", { ascending: true })
+      : { data: [] as Array<Record<string, unknown>> };
+    out.mensagensDoCanal = (msgs ?? []).map((m) => {
+      const e = ((m.metadata as Record<string, unknown> | null)?.email ?? {}) as Record<string, unknown>;
+      return { direcao: m.direction, status: m.status, criada: m.created_at, assunto: e.assunto ?? null, semProva: e.sem_prova === true, doRemetente: ids.includes(m.contact_id as string) };
+    });
+    // Mensagens de saída para o contato em qualquer canal (resposta da IA ou automação).
+    const { count: saida } = ids.length
+      ? await admin.from("messages").select("id", { count: "exact", head: true }).eq("organization_id", entrada.org).eq("direction", "outbound").in("contact_id", ids)
+      : { count: 0 };
+    out.mensagensDeSaidaParaOContato = saida;
+  }
+
+  // Manda um e-mail fictício para a caixa descartável pelo SMTP descartável (dentro da VPS).
+  if (modo === "smtp") {
+    const cred = segredoDaEntradaPadrao();
+    const nodemailer = (await import("nodemailer")).default;
+    const t = nodemailer.createTransport({
+      host: entrada.host,
+      port: entrada.porta,
+      secure: false,
+      auth: { user: cred.usuario, pass: cred.senha },
+      connectionTimeout: 15_000,
+      greetingTimeout: 15_000,
+      socketTimeout: 30_000,
+    });
+    const info = await t.sendMail({
+      from: { name: "p60 remetente", address: entrada.remetente },
+      to: entrada.endereco,
+      subject: entrada.assunto,
+      text: entrada.corpo,
+    });
+    out.aceitos = info.accepted;
+    out.recusados = info.rejected;
+    out.resposta = String(info.response ?? "").slice(0, 60);
+  }
+
+  // O que há na caixa descartável, por IMAP de dentro da VPS (pastas e cabeçalhos).
+  if (modo === "imap") {
+    const cred = segredoDaEntradaPadrao();
+    const { ImapFlow } = await import("imapflow");
+    const imap = new ImapFlow({ host: entrada.host, port: entrada.porta, secure: false, auth: { user: cred.usuario, pass: cred.senha }, logger: false });
+    await imap.connect();
+    const pastas: Array<Record<string, unknown>> = [];
+    for (const p of await imap.list()) {
+      const st = await imap.status(p.path, { messages: true, uidNext: true });
+      const itens: Array<Record<string, unknown>> = [];
+      if ((st.messages ?? 0) > 0) {
+        const trava = await imap.getMailboxLock(p.path, { readOnly: true });
+        try {
+          for await (const m of imap.fetch("1:*", { envelope: true, uid: true })) {
+            itens.push({ uid: m.uid, assunto: m.envelope?.subject ?? null, de: m.envelope?.from?.map((x) => x.address) ?? [], para: m.envelope?.to?.map((x) => x.address) ?? [] });
+          }
+        } finally {
+          trava.release();
+        }
+      }
+      pastas.push({ pasta: p.path, mensagens: st.messages, uidNext: st.uidNext, itens });
+    }
+    await imap.logout();
+    out.pastas = pastas;
+  }
+
+  // A corrida da migration 9973: foto da caixa ANTES do ajuste pela tela, espera o ajuste
+  // aparecer no banco e então roda a leitura de verdade (`lerCaixa`) com a foto velha. Um espião
+  // em volta do cliente só anota o que a leitura pediu à função do ponteiro e o que ela devolveu.
+  if (modo === "leitura-velha") {
+    const { montarCaixa } = await import("@/lib/channels/email/caixa");
+    const { lerCaixa } = await import("@/lib/channels/email/entrada");
+    const { data: linha } = await admin
+      .from("channel_sessions")
+      .select("id, organization_id, email_address, email_password_encrypted, metadata, archived_at")
+      .eq("organization_id", entrada.org)
+      .eq("id", entrada.canal)
+      .single();
+    const caixaVelha = await montarCaixa(admin, linha);
+    if (!caixaVelha) throw new Error("não montei a caixa");
+    const md = (caixaVelha.metadata ?? {}) as Record<string, unknown>;
+    const foto = {
+      ai_gate: md.ai_gate ?? null,
+      ai_gate_mode: md.ai_gate_mode ?? null,
+      arquivada: Boolean((linha as { archived_at?: string | null }).archived_at),
+      ultimaUid: caixaVelha.config.ultimaUid ?? null,
+      ultimaLeitura: caixaVelha.config.ultimaLeitura ?? null,
+    };
+    out.foto = foto;
+    console.log("P60PRONTO:" + JSON.stringify(foto));
+    const limite = Date.now() + (entrada.esperaMs ?? 120_000);
+    let viu = false;
+    while (Date.now() < limite) {
+      const { data: agora } = await admin.from("channel_sessions").select("metadata, archived_at").eq("id", entrada.canal).single();
+      const m = (agora?.metadata ?? {}) as Record<string, unknown>;
+      if (entrada.condicao === "ia-pausada" && m.ai_gate === "allowlist" && m.ai_gate_mode === "pre_go_live") viu = true;
+      if (entrada.condicao === "arquivada" && agora?.archived_at) viu = true;
+      if (viu) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    out.viuOAjuste = viu;
+    if (!viu) throw new Error("o ajuste não apareceu no banco no prazo; a leitura velha não rodou");
+    const espiao: Array<Record<string, unknown>> = [];
+    const adminEspiao = new Proxy(admin, {
+      get(alvo, prop, rec) {
+        if (prop === "rpc") {
+          return async (nome: string, args: Record<string, unknown>) => {
+            const r = await (alvo as any).rpc(nome, args);
+            if (nome === "fn_email_gravar_leitura") {
+              espiao.push({ funcao: nome, chavesDoPonteiro: Object.keys((args.p_ponteiro ?? {}) as object).sort(), gravou: r.data, erro: r.error?.code ?? null });
+            }
+            return r;
+          };
+        }
+        const v = Reflect.get(alvo, prop, rec);
+        return typeof v === "function" ? v.bind(alvo) : v;
+      },
+    });
+    out.inicioDaLeitura = new Date().toISOString();
+    const r = await lerCaixa(adminEspiao as typeof admin, caixaVelha);
+    out.fimDaLeitura = new Date().toISOString();
+    out.leitura = r;
+    out.espiao = espiao;
+  }
+
+  // Saídas da empresa e auditoria na janela da prova.
+  if (modo === "contagens") {
+    const { count: saidas } = await admin
+      .from("messages")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", entrada.org)
+      .eq("direction", "outbound")
+      .gte("created_at", entrada.desde);
+    out.mensagensDeSaidaNaJanela = saidas;
+    const acoes: Record<string, number> = {};
+    for (const prefixo of ["email%", "channel%", "contact%", "cron.email%"]) {
+      const { data: aud } = await admin
+        .from("api_audit_log")
+        .select("action")
+        .eq("organization_id", entrada.org)
+        .gte("created_at", entrada.desde)
+        .like("action", prefixo);
+      for (const a of aud ?? []) acoes[a.action as string] = (acoes[a.action as string] ?? 0) + 1;
+    }
+    out.auditoriaNaJanela = acoes;
+  }
+}
+
+void (async () => {
+  try {
+    await principal();
+  } catch (e) {
+    out.falha = String((e as Error)?.message ?? e).slice(0, 300);
+  }
+  console.log("P60JSON:" + JSON.stringify(out));
+  process.exit(0);
+})();
