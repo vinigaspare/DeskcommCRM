@@ -4595,7 +4595,7 @@ Sem prova pela tela:
 
 Ensaios antes da rodada válida deixaram dois convites `p60` e doze tokens `p60` a mais, todos revogados pela tela, e algumas linhas de auditoria das duas telas de Configurações. Os convites revogados continuam na lista, porque a tela não apaga convite. Durante a rodada, a Empresa Alfa gravou quatro mensagens de saída que não vieram da prova, que não tocou na Alfa.
 
-Achado fora do lote, sem conserto ainda: com o filtro Pessoais ligado e nenhum contato pessoal, a lista de contatos diz "Nenhum contato ainda" e manda esperar contato do WhatsApp, como se a empresa não tivesse contato nenhum (`app/app/contacts/_client.tsx`).
+Achado fora do lote, consertado no lote 7 (frente pequena): com o filtro Pessoais ligado e nenhum contato pessoal, a lista de contatos diz "Nenhum contato ainda" e manda esperar contato do WhatsApp, como se a empresa não tivesse contato nenhum (`app/app/contacts/_client.tsx`). Com busca, etiqueta, origem ou Pessoais aplicados e lista vazia, a tela agora diz "Nenhum contato bate com os filtros" e oferece Limpar filtros; sem filtro, segue a frase de empresa vazia. Provado só por teste de componente (`app/app/contacts/lista-vazia-com-filtro.test.tsx`), ainda não pela tela.
 
 Capturas:
 
