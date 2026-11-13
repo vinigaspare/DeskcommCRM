@@ -94,6 +94,7 @@ interface Pedaco {
 
 type Resultado =
   | { tipo: "ok"; versionId: string; chunks: number; contentHash: string }
+  | { tipo: "vazio" }
   | { tipo: "pulado"; motivo: string }
   | { tipo: "erro"; detalhe: string }
   | { tipo: "sem_chave" };
@@ -269,6 +270,8 @@ async function pedacosDeCatalogo(fonte: FonteRow): Promise<Pedaco[]> {
   // sem erro nenhum. A função nem aceita um produto avulso para que não exista
   // caminho que leve a isso.
   const produtos = await listarCatalogoDaLoja(fonte.organization_id);
+  // Loja não conectada não é loja vazia: o acervo antigo fica até ela voltar.
+  if (produtos === null) throw new LojaNaoConectada();
 
   const pedacos: Pedaco[] = [];
   for (const p of produtos) {
@@ -326,11 +329,19 @@ const TETO_DE_PAGINAS = 10;
  */
 const TRECHOS_POR_LOTE = 100;
 
-async function listarCatalogoDaLoja(organizationId: string): Promise<NuvemshopProduct[]> {
+/** A loja não está conectada: não há como saber o catálogo, nem se ele esvaziou. */
+class LojaNaoConectada extends Error {
+  constructor() {
+    super("loja_nao_conectada");
+    this.name = "LojaNaoConectada";
+  }
+}
+
+async function listarCatalogoDaLoja(organizationId: string): Promise<NuvemshopProduct[] | null> {
   const creds = await credenciaisDaLoja(organizationId);
   if (!creds) {
     console.warn("[rag-indexer] loja não conectada para a org", organizationId);
-    return [];
+    return null;
   }
   const client = new NuvemshopApiClient({
     storeId: creds.storeId,
@@ -425,6 +436,22 @@ async function credenciaisDaLoja(
 // ---------------------------------------------------------------------------
 
 /**
+ * Tira o ponteiro da versão ativa: a busca só lê a versão ativa
+ * (`fn_buscar_trechos_das_fontes`), então a fonte passa a não responder nada.
+ * Mesmo gesto que a central de ajuda já fazia por conta própria
+ * (`lib/central-de-ajuda/fonte.ts`). O erro sobe: fonte que não esvaziou não
+ * pode ser dada como vazia.
+ */
+async function esvaziarFonte(fonte: FonteRow): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("ai_knowledge_sources")
+    .update({ active_kb_version_id: null, chunks_count: 0 })
+    .eq("organization_id", fonte.organization_id)
+    .eq("id", fonte.id);
+  if (error) throw new Error(`esvaziar_fonte: ${error.message}`);
+}
+
+/**
  * Indexa UMA fonte, do zero, numa versão nova.
  *
  * A versão só é ATIVADA depois de todos os trechos entrarem: se algo falhar no
@@ -469,6 +496,7 @@ export async function indexarFonte(
         return { tipo: "pulado", motivo: "conversas_tem_pipeline_proprio" };
     }
   } catch (err) {
+    if (err instanceof LojaNaoConectada) return { tipo: "pulado", motivo: "sem_conteudo_para_indexar" };
     if (err instanceof ErroDeExtracao) {
       // A mensagem é a chave estável; a causa mora em `detalhe`. Aqui é o
       // único registro da falha numa reindexação — o cartão da fonte e o aviso
@@ -489,6 +517,15 @@ export async function indexarFonte(
   }
 
   if (pedacos.length === 0) {
+    // FAQ sem pergunta, loja sem produto e central sem artigo publicado são
+    // decisão de quem editou, e a leitura respondeu sem erro: o acervo
+    // esvazia. Sem isto a versão antiga seguia ativa e o agente respondia com
+    // o material que alguém tinha acabado de tirar. Documento sem texto é
+    // outra coisa (falha de extração), e fica como estava.
+    if (tipo === "faq" || tipo === "catalogo" || tipo === "central_de_ajuda") {
+      await esvaziarFonte(fonte);
+      return { tipo: "vazio" };
+    }
     return { tipo: "pulado", motivo: "sem_conteudo_para_indexar" };
   }
 
@@ -739,7 +776,16 @@ export async function processRagIndexer(row: EventRow): Promise<HandlerResult> {
     // material coalescem, e materiais diferentes não se atrapalham.
     const chaveDebounce = `rag:debounce:${row.organization_id}:${fonte.id}:${row.event_type}`;
     if (!(await acquireDebounce(chaveDebounce, DEBOUNCE_TTL_SEC))) {
-      return { consumer_key: consumerKey, status: "skipped", detail: "debounced" };
+      // `retry` e não `skipped`: a indexação que segura a trava pode já ter
+      // lido o material ANTES desta edição. Pular deixava a edição (inclusive
+      // uma remoção) fora do acervo até a próxima. Volta depois da janela; se
+      // nada mudou, o pulo por `content_hash` sai barato.
+      return {
+        consumer_key: consumerKey,
+        status: "retry",
+        detail: "debounced",
+        retry_at: new Date(Date.now() + DEBOUNCE_TTL_SEC * 1000).toISOString(),
+      };
     }
 
     // A chave é resolvida UMA vez por indexação — não uma vez por trecho.
@@ -786,6 +832,17 @@ export async function processRagIndexer(row: EventRow): Promise<HandlerResult> {
         status: "ok",
         detail: `fonte=${fonte.id} versao=${resultado.versionId} trechos=${resultado.chunks}`,
       };
+    }
+
+    if (resultado.tipo === "vazio") {
+      await marcarFonte(row.organization_id, fonte.id, {
+        last_index_status: "success",
+        last_index_error: null,
+        last_indexed_at: new Date().toISOString(),
+        chunks_count: 0,
+        content_hash: null,
+      });
+      return { consumer_key: consumerKey, status: "ok", detail: `fonte=${fonte.id} vazia` };
     }
 
     if (resultado.tipo === "pulado") {

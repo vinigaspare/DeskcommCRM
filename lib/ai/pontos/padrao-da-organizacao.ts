@@ -51,6 +51,7 @@
 import { escolherModeloNoCatalogo } from "@/lib/ai/agents/escolher-modelo";
 import { audit } from "@/lib/audit";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { mesclarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 export type ResultadoDoPadrao =
   | {
@@ -95,17 +96,12 @@ export async function definirPadraoDeIaDaOrganizacao(
 
   const settingsAtuais = (orgAtual.settings ?? {}) as Record<string, unknown>;
   const llmAtual = (settingsAtuais.llm ?? {}) as Record<string, unknown>;
-  const settings = {
-    ...settingsAtuais,
-    llm: { ...llmAtual, provider: p.provider, default_model: escolha.modelId },
-  };
-
-  const { data: gravado, error: escritaErr } = await p.admin
-    .from("organizations")
-    .update({ settings })
-    .eq("id", p.orgId)
-    .select("settings")
-    .maybeSingle();
+  // Só a chave `llm`, por mescla atômica de primeiro nível.
+  const { settings: gravado, error: escritaErr } = await mesclarSettingsDaOrganizacao(
+    p.admin,
+    p.orgId,
+    { llm: { ...llmAtual, provider: p.provider, default_model: escolha.modelId } },
+  );
   // Zero linhas volta como SUCESSO no PostgREST: sem esta conferência, o passo
   // diria "gravado" para uma escrita que não aconteceu.
   if (escritaErr || !gravado) return { ok: false, motivo: "escrita_recusada" };

@@ -105,11 +105,15 @@ describe("empresa criada pelo painel do dono", () => {
         };
         return chain;
       },
+      // Mescla de primeiro nível (migration 9971): só a chave nova vai ao
+      // banco, e o que a função SQL gravou fica onde está.
+      rpc: async (_nome: string, args: { p_org: string; p_patch: Record<string, unknown> }) => {
+        gravado.push({ org: args.p_org, patch: args.p_patch });
+        return { data: args.p_patch, error: null };
+      },
     };
     expect(await ligarInterfaceNovaNaEmpresaCriada(admin as never, "org-1")).toBe(true);
-    expect(gravado).toEqual([
-      { settings: { plan: "pro", llm: { provider: "anthropic" }, interface_nova: true } },
-    ]);
+    expect(gravado).toEqual([{ org: "org-1", patch: { interface_nova: true } }]);
   });
 });
 

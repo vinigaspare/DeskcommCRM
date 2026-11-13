@@ -115,6 +115,31 @@ function importsDeQuemEnvia(arquivo: string, texto: string): string[] {
 }
 
 const TABELAS_DA_CONVERSA = new Set(["messages", "conversations", "contacts"]);
+
+/**
+ * Funções do banco que a cerca conhece por dentro: a ÚLTIMA definição delas no
+ * `baseline.sql` (a que o banco instala) é lida, e a função só passa se o corpo
+ * não escrever em tabela da conversa. Qualquer outra `.rpc()` reprova sempre.
+ * `fn_mesclar_settings_da_organizacao` (migration 9971) é como a configuração
+ * do Jev grava em `organizations.settings`, por mescla de primeiro nível.
+ */
+const RPC_CONHECIDAS = new Set(["fn_mesclar_settings_da_organizacao"]);
+
+function corpoDaUltimaDefinicao(funcao: string): string {
+  const baseline = readFileSync("supabase/baseline.sql", "utf8");
+  const i = baseline.toLowerCase().lastIndexOf(`create or replace function public.${funcao}(`);
+  if (i === -1) return "";
+  const inicio = baseline.indexOf("$$", i);
+  const fim = baseline.indexOf("$$", inicio + 2);
+  return inicio === -1 || fim === -1 ? "" : baseline.slice(inicio + 2, fim);
+}
+
+/** A função conhecida, lida no baseline, não escreve em tabela da conversa. */
+function rpcConhecidaQueNaoEscreveNaConversa(funcao: string): boolean {
+  if (!RPC_CONHECIDAS.has(funcao)) return false;
+  const corpo = corpoDaUltimaDefinicao(funcao);
+  return corpo.length > 0 && !ESCRITA_EM_SQL.test(corpo);
+}
 const ESCRITAS = new Set(["insert", "update", "upsert", "delete"]);
 
 function fonteDe(texto: string): ts.SourceFile {
@@ -237,7 +262,9 @@ function escritasNaConversa(texto: string): string[] {
     if (ts.isCallExpression(no) && ts.isPropertyAccessExpression(no.expression)) {
       const metodo = no.expression.name.text;
       if (metodo === "rpc") {
-        achadas.push(`rpc (linha ${linhaDe(no)}): a cerca não vê o que a função escreve`);
+        const nome = no.arguments[0];
+        const conhecida = nome && ts.isStringLiteralLike(nome) && rpcConhecidaQueNaoEscreveNaConversa(nome.text);
+        if (!conhecida) achadas.push(`rpc (linha ${linhaDe(no)}): a cerca não vê o que a função escreve`);
       } else if (ESCRITAS.has(metodo)) {
         const tabela = tabelaDaCadeia(no.expression.expression, new Set());
         if (tabela !== null && (TABELAS_DA_CONVERSA.has(tabela) || tabela === TABELA_DESCONHECIDA)) {
@@ -398,6 +425,10 @@ describe("o Jev nunca cala, bloqueia nem responde o cliente", () => {
     expect(escritasNaConversa(`const q = admin.from("contacts");\nawait q.update({ x: 1 });`)).toHaveLength(1);
     expect(escritasNaConversa(`const t = "messages";\nawait admin.from(t).insert({ body });`)).toHaveLength(1);
     expect(escritasNaConversa(`await admin.rpc("fn_qualquer", { p: 1 });`)).toHaveLength(1);
+    // A função conhecida passa só porque o corpo instalado não escreve na conversa.
+    expect(escritasNaConversa(`await admin.rpc("fn_mesclar_settings_da_organizacao", { p_org: o });`)).toEqual([]);
+    expect(corpoDaUltimaDefinicao("fn_mesclar_settings_da_organizacao")).toContain("update public.organizations");
+    expect(ESCRITA_EM_SQL.test("update public.conversations set x = 1"), "controle do detector do corpo").toBe(true);
     // Um `Set.delete` não é escrita no banco (o aviso tem um).
     expect(escritasNaConversa(`const vistos = new Set<string>();\nvistos.delete(id);`)).toEqual([]);
 

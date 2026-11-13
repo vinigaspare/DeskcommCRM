@@ -32,7 +32,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 interface Consulta {
   table: string;
+  /** `update` é a mescla do settings pela rpc `fn_mesclar_settings_da_organizacao`. */
   op: "select" | "update";
+  /** No `update`, os argumentos da rpc (`p_org`, `p_patch`, `p_remover`). */
   payload: Record<string, unknown> | null;
   filtros: Record<string, unknown>;
   colunas: string;
@@ -49,9 +51,12 @@ const OUTRA_ORG = "99999999-9999-4999-8999-999999999999";
 const USER = "11111111-1111-4111-8111-111111111111";
 
 let responder: (c: Consulta) => Resposta;
-/** Toda UPDATE que o passo mandou — é sobre isto que as asserções falam. */
-let escritas: { orgId: string; settings: Record<string, unknown> }[] = [];
-/** O org id que o `.eq("id", …)` do UPDATE recebeu. */
+/**
+ * Toda mescla que o passo mandou — é sobre isto que as asserções falam:
+ * a organização, as chaves de topo enviadas e o documento como ficou.
+ */
+let escritas: { orgId: string; patch: Record<string, unknown>; settings: Record<string, unknown> }[] = [];
+/** O org id (`p_org`) que a mescla recebeu. */
 let orgIdAtualizado: string | null = null;
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -117,7 +122,20 @@ function clienteFalso() {
     };
     return b;
   };
-  return { from: abrir } as never;
+  // A escrita é a mescla atômica do banco. Rpc com outro nome lança, para não
+  // mascarar chamada nova.
+  const rpc = (nome: string, args: Record<string, unknown>) => {
+    if (nome !== "fn_mesclar_settings_da_organizacao") throw new Error(`rpc não dublada no teste: ${nome}`);
+    const c: Consulta = {
+      table: "organizations",
+      op: "update",
+      payload: args,
+      filtros: { id: args.p_org },
+      colunas: "",
+    };
+    return Promise.resolve(responder(c));
+  };
+  return { from: abrir, rpc } as never;
 }
 
 interface Mundo {
@@ -127,13 +145,13 @@ interface Mundo {
   settings?: Record<string, unknown> | null;
   /** Erro na leitura do settings. */
   erroLeitura?: ErroDb;
-  /** A UPDATE casa zero linhas (o modo de falha mudo do PostgREST). */
+  /** A mescla não acha a organização: a função do banco devolve null, sem erro. */
   escritaCasaZeroLinhas?: boolean;
 }
 
 function montarBanco(mundo: Mundo = {}) {
   const modelos = mundo.modelosPorProvedor ?? { anthropic: "claude-sonnet-5" };
-  const settingsAtuais = mundo.settings === undefined ? { llm: { provider: "anthropic", default_model: "claude-sonnet-5" } } : mundo.settings;
+  let settingsAtuais: Record<string, unknown> | null = mundo.settings === undefined ? { llm: { provider: "anthropic", default_model: "claude-sonnet-5" } } : mundo.settings;
 
   responder = (c) => {
     if (c.table === "ai_models") {
@@ -162,10 +180,14 @@ function montarBanco(mundo: Mundo = {}) {
       if (c.op === "update") {
         const orgId = String(c.filtros.id ?? "");
         orgIdAtualizado = orgId;
-        const settings = (c.payload?.settings ?? {}) as Record<string, unknown>;
         if (mundo.escritaCasaZeroLinhas) return { data: null, error: null };
-        escritas.push({ orgId, settings });
-        return { data: { settings }, error: null };
+        // A função do banco: topo `{ ...atual, ...p_patch }`, depois tira `p_remover`.
+        const patch = (c.payload?.p_patch ?? {}) as Record<string, unknown>;
+        const settings: Record<string, unknown> = { ...(settingsAtuais ?? {}), ...patch };
+        for (const chave of (c.payload?.p_remover ?? []) as string[]) delete settings[chave];
+        settingsAtuais = settings;
+        escritas.push({ orgId, patch, settings });
+        return { data: settings, error: null };
       }
       if (mundo.erroLeitura) return { data: null, error: mundo.erroLeitura };
       return { data: { settings: settingsAtuais }, error: null };
@@ -256,6 +278,8 @@ describe("onboarding: a IA escolhida no passo da chave vale para a empresa intei
 
     await salvarChaveDaIa(formulario());
 
+    // Só a chave `llm` vai ao banco; o resto sobrevive pela mescla.
+    expect(Object.keys(escritas[0]!.patch)).toEqual(["llm"]);
     const s = escritas[0]!.settings;
     expect(s.branding).toEqual({ accent_hex: "#112233" });
     expect(s.security).toEqual({ mfa_required: true });

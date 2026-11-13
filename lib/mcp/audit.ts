@@ -7,6 +7,7 @@
  *
  * Fire-and-forget: falha de write nunca bloqueia retorno da tool.
  */
+import { anonymize } from "@/lib/ai/anonymize";
 import { audit } from "@/lib/audit";
 import type { McpContext } from "./types";
 
@@ -41,10 +42,10 @@ interface AuditMcpToolCallInput {
    * permite a leitura por termo (`fn_agent_tool_usage_por_termo`) contar "não
    * achei por termo" em vez de só "falhou por tool" (#484).
    *
-   * O termo já viaja em `metadata.args` (`redactArgs`, linha 71), mas sob o nome
-   * do argumento de cada tool — o leitor no banco teria de gravar esse nome. Um
-   * campo próprio dá à leitura uma chave única, independente da tool, e sobrevive
-   * a uma tool que redija os próprios args (`redigirParaAuditoria`).
+   * Os argumentos de texto não viajam em `metadata.args` (`redactArgs` guarda
+   * só a forma deles). Um campo próprio dá à leitura uma chave única,
+   * independente da tool, e sobrevive a uma tool que redija os próprios args
+   * (`redigirParaAuditoria`).
    */
   termo?: string;
 }
@@ -57,18 +58,57 @@ const ARGS_REDACT_KEYS = new Set([
   "cpf",
 ]);
 
-function redactArgs(args: Record<string, unknown>): Record<string, unknown> {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Até onde a forma dos argumentos é descrita; abaixo disso, só o tipo. */
+const PROFUNDIDADE_DOS_ARGS = 3;
+
+/**
+ * Os argumentos como a auditoria os guarda: a FORMA, nunca o conteúdo.
+ *
+ * Nome, telefone, e-mail e texto de mensagem chegam aqui como argumento
+ * (criar e atualizar contato, enviar mensagem, buscar), e a auditoria fica
+ * anos sem que a anonimização a alcance (ela é só de acréscimo). Por isso a
+ * regra é de permissão: passam número, booleano, `null` e string que é UUID
+ * (quais registros, quais opções); qualquer outra string vira só o tamanho.
+ * Listas e objetos seguem a mesma regra até `PROFUNDIDADE_DOS_ARGS` níveis.
+ * As chaves de segredo seguem `[redacted]` em qualquer nível.
+ */
+function redigirValor(valor: unknown, nivel: number): unknown {
+  if (valor === null || typeof valor === "number" || typeof valor === "boolean") return valor;
+  if (typeof valor === "string") return UUID.test(valor) ? valor : `[texto: ${valor.length} caracteres]`;
+  if (Array.isArray(valor)) {
+    if (nivel >= PROFUNDIDADE_DOS_ARGS) return `[lista: ${valor.length} itens]`;
+    return valor.map((v) => redigirValor(v, nivel + 1));
+  }
+  if (typeof valor === "object") {
+    if (nivel >= PROFUNDIDADE_DOS_ARGS) return "[objeto]";
+    return redigirObjeto(valor as Record<string, unknown>, nivel + 1);
+  }
+  return valor === undefined ? undefined : `[${typeof valor}]`;
+}
+
+function redigirObjeto(args: Record<string, unknown>, nivel: number): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(args)) {
-    if (ARGS_REDACT_KEYS.has(k.toLowerCase())) {
-      out[k] = "[redacted]";
-    } else if (typeof v === "string" && v.length > 500) {
-      out[k] = `${v.slice(0, 500)}...[truncated]`;
-    } else {
-      out[k] = v;
-    }
+    out[k] = ARGS_REDACT_KEYS.has(k.toLowerCase()) ? "[redacted]" : redigirValor(v, nivel);
   }
   return out;
+}
+
+function redactArgs(args: Record<string, unknown>): Record<string, unknown> {
+  return redigirObjeto(args, 0);
+}
+
+/**
+ * A mensagem de erro pode ecoar o valor recusado (validação que repete o
+ * e-mail ou o telefone). Passa pelo mesmo filtro de e-mail, telefone e
+ * documento que a ingestão de conversas usa, antes do corte.
+ */
+function redigirMensagem(texto: string): string {
+  // O filtro da ingestão não pega o telefone no formato do canal (`+` e DDI);
+  // é justamente o formato que a validação de contato ecoa.
+  return anonymize(texto).anonymized.replace(/\+\d{8,15}\b/g, "[TELEFONE]");
 }
 
 export async function auditMcpToolCall(input: AuditMcpToolCallInput): Promise<void> {
@@ -88,7 +128,7 @@ export async function auditMcpToolCall(input: AuditMcpToolCallInput): Promise<vo
   if (typeof resultBytes === "number" && Number.isFinite(resultBytes) && resultBytes >= 0) {
     metadata.result_bytes = Math.floor(resultBytes);
   }
-  if (errorMessage) metadata.error = errorMessage.slice(0, 500);
+  if (errorMessage) metadata.error = redigirMensagem(errorMessage).slice(0, 500);
   if (desfecho) metadata.desfecho = desfecho;
   if (motivo) metadata.motivo = motivo.slice(0, 200);
   // O termo, para a contagem "não achei POR TERMO" (`fn_agent_tool_usage_por_termo`).

@@ -103,7 +103,9 @@ async function resolveContactsAuth(req: NextRequest, requestId: string): Promise
   return {
     ok: true,
     organizationId: authz.org.orgId,
-    actor: { type: "user", id: authz.user.id },
+    // O papel efetivo do gate (suporte e plataforma inclusos) segue com o ator:
+    // o handler o consulta antes de atender o filtro "Pessoais".
+    actor: { type: "user", id: authz.user.id, role: authz.org.role },
     supabase: await createClient(),
     idioma: authz.user.idioma,
   };

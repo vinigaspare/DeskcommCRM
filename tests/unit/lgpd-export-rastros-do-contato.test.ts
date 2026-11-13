@@ -74,6 +74,19 @@ describe("a cópia do titular traz o que a 9931 limpa", () => {
       { ...dele, passo: 1, situacao: "ativa", motivo_do_fim: null, perdido_em: "t0", ultimo_toque_em: null, ultimo_canal: "whatsapp", criada_em: "t0" },
     ];
     rows.site_chat_visitors = [{ ...dele, created_at: "t0", last_seen_at: "t1", token_hash: "PRIVADO-HASH" }];
+    rows.cron_jobs = [
+      {
+        ...dele,
+        job_kind: "followup_turn",
+        next_run_at: "t3",
+        enabled: true,
+        cancelled_at: null,
+        cancel_reason: null,
+        created_at: "t0",
+        payload: { reason: "pediu retorno", promise: "mando o orçamento", promised_at: "t3", context_snapshot: "falou do preço", source: "PRIVADO-ORIGEM" },
+      },
+      { organization_id: ORG, contact_id: "contato-b", job_kind: "followup_turn", payload: { reason: "PRIVADO-OUTRO" } },
+    ];
 
     const copia = copiaDoTitular(await collectExportData(pedido), "BR");
 
@@ -89,13 +102,27 @@ describe("a cópia do titular traz o que a 9931 limpa", () => {
     expect(copia.trechos_de_conhecimento).toEqual([{ content: "Lead: quero saber o preço", created_at: "t0" }]);
     expect(copia.recuperacoes_de_negocio).toMatchObject([{ passo: 1, situacao: "ativa", ultimo_canal: "whatsapp" }]);
     expect(copia.visitas_ao_chat_do_site).toEqual([{ created_at: "t0", last_seen_at: "t1" }]);
+    // 9972: o retorno agendado, com o que a anonimização tira do payload.
+    expect(copia.retornos_agendados).toEqual([
+      {
+        next_run_at: "t3",
+        enabled: true,
+        cancelled_at: null,
+        cancel_reason: null,
+        created_at: "t0",
+        reason: "pediu retorno",
+        promise: "mando o orçamento",
+        promised_at: "t3",
+        context_snapshot: "falou do preço",
+      },
+    ]);
     expect(JSON.stringify(copia)).not.toContain("PRIVADO");
     expect(colunasLidas.site_chat_visitors).not.toContain("token_hash");
   });
 
   it("sem nada nelas, as seções não aparecem e a cópia segue como era", async () => {
     const payload = await collectExportData(pedido);
-    for (const secao of ["mensagens_agendadas", "automacoes_em_espera", "comentarios_do_instagram", "cliques_em_links", "pesquisas_de_satisfacao", "trechos_de_conhecimento", "recuperacoes_de_negocio", "visitas_ao_chat_do_site"]) {
+    for (const secao of ["mensagens_agendadas", "automacoes_em_espera", "comentarios_do_instagram", "cliques_em_links", "pesquisas_de_satisfacao", "trechos_de_conhecimento", "recuperacoes_de_negocio", "visitas_ao_chat_do_site", "retornos_agendados"]) {
       expect(payload).not.toHaveProperty(secao);
     }
   });

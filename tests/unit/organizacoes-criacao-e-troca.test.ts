@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 const h = vi.hoisted(() => ({
   guard: vi.fn(), mfa: vi.fn(), rpc: vi.fn(), audit: vi.fn(), invite: vi.fn(),
   user: vi.fn(), escrita: vi.fn(), query: vi.fn(), cookie: vi.fn(), getCookie: vi.fn(),
+  upsert: vi.fn(),
 }));
 vi.mock("@/lib/auth/requirePlatformAdmin", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth/requirePlatformAdmin")>()),
@@ -10,7 +11,9 @@ vi.mock("@/lib/auth/requirePlatformAdmin", async (importOriginal) => ({
   requirePlatformAdminEscrita: h.escrita,
 }));
 vi.mock("@/lib/auth/server", () => ({ mfaEmDivida: h.mfa, loadAuthUser: h.user }));
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc: h.rpc }) }));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({ rpc: h.rpc, from: (tabela: string) => ({ upsert: (linha: unknown, opcoes: unknown) => h.upsert(tabela, linha, opcoes) }) }),
+}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: h.query }) }));
 vi.mock("@/lib/audit", () => ({ audit: h.audit }));
 vi.mock("@/lib/auth/issue-invite", () => ({ issueInvite: h.invite }));
@@ -33,7 +36,11 @@ beforeEach(() => {
   h.user.mockResolvedValue({ id: actor, is_platform_admin: true, organizations: [] });
   h.mfa.mockResolvedValue(false);
   h.rpc.mockResolvedValue({ data: { id: org, display_name: "Minha organização", slug: "minha-org", created: true, invite_id: actor, issued_at: 12345 }, error: null });
-  h.invite.mockResolvedValue({ accept_url: "http://localhost/invite", email_dispatched: false });
+  h.invite.mockResolvedValue({
+    accept_url: "http://localhost/invite", email_dispatched: false,
+    invite_id: actor, email: "guest@example.test", expires_at: "2026-11-13T00:00:00.000Z",
+  });
+  h.upsert.mockResolvedValue({ error: null });
 });
 describe("criação administrativa", () => {
   it("não cria nem convida quando a escrita de platform admin é recusada (sem auth, readonly, dívida MFA)", async () => {
@@ -60,6 +67,12 @@ describe("criação administrativa", () => {
     expect((await response.json()).data.owner_invitation.email_dispatched).toBe(false);
     expect(h.rpc.mock.invocationCallOrder[0]).toBeLessThan(h.invite.mock.invocationCallOrder[0]!);
     expect(h.invite).toHaveBeenCalledWith(expect.objectContaining({ organizationId: org, inviterId: actor, role: "admin" }));
+    // Lote 6: o convite do dono vira linha em `team_invites`, que o aceite exige.
+    expect(h.upsert).toHaveBeenCalledWith(
+      "team_invites",
+      expect.objectContaining({ id: actor, organization_id: org, email: "guest@example.test", role: "admin" }),
+      expect.objectContaining({ onConflict: "id", ignoreDuplicates: true }),
+    );
   });
   it("recusa chave inválida; falha SQL não convida", async () => {
     expect((await POST(request("guest@example.test", "bad"))).status).toBe(400);
@@ -72,6 +85,8 @@ describe("criação administrativa", () => {
     expect((await POST(request("guest@example.test"))).status).toBe(201);
     expect(h.invite).toHaveBeenCalledWith(expect.objectContaining({ dispatch: false }));
     expect(h.audit).not.toHaveBeenCalled();
+    // O replay assina o mesmo id; a linha já existe e a escrita não a duplica.
+    expect(h.upsert).toHaveBeenCalledWith("team_invites", expect.objectContaining({ id: actor }), expect.objectContaining({ ignoreDuplicates: true }));
   });
 });
 describe("troca normal exige vínculo ativo mesmo sendo platform admin", () => {

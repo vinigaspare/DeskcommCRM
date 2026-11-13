@@ -45,6 +45,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mesclarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -122,19 +123,13 @@ export async function PUT(req: NextRequest): Promise<Response> {
   const settingsAtuais = ((orgAtual as { settings?: Record<string, unknown> } | null)?.settings ??
     {}) as Record<string, unknown>;
   const baseAtual = (settingsAtuais.base_de_conhecimento ?? {}) as Record<string, unknown>;
-  const { data: gravado, error: escritaErr } = orgAtual
-    ? await admin
-        .from("organizations")
-        .update({
-          settings: {
-            ...settingsAtuais,
-            base_de_conhecimento: { ...baseAtual, familia: provedor },
-          },
-        })
-        .eq("id", org.orgId)
-        .select("id")
-        .maybeSingle()
-    : { data: null, error: null };
+  // Só a chave `base_de_conhecimento`, por mescla atômica: as outras telas
+  // que gravam em `settings` ao mesmo tempo não perdem o que salvaram.
+  const { settings: gravado, error: escritaErr } = orgAtual
+    ? await mesclarSettingsDaOrganizacao(admin, org.orgId, {
+        base_de_conhecimento: { ...baseAtual, familia: provedor },
+      })
+    : { settings: null, error: null };
   // Leitura vazia não pode virar `settings` novo em branco (apagaria marca, MFA
   // e o resto), e zero linhas na escrita volta como SUCESSO no PostgREST: sem
   // esta conferência, a tela diria "trocado" sem nada gravado.

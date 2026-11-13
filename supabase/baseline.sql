@@ -4815,29 +4815,10 @@ create policy "tenant_read_ai_policy" on storage.objects for select
     )
   );
 
-drop policy if exists "tenant_write_ai_policy" on storage.objects;
-create policy "tenant_write_ai_policy" on storage.objects for insert
-  with check (
-    bucket_id = 'ai-policy'
-    and exists (
-      select 1 from public.user_organizations uo
-      where uo.user_id = auth.uid()
-        and uo.revoked_at is null
-        and uo.organization_id = (split_part(name, '/', 1))::uuid
-    )
-  );
-
-drop policy if exists "tenant_delete_ai_policy" on storage.objects;
-create policy "tenant_delete_ai_policy" on storage.objects for delete
-  using (
-    bucket_id = 'ai-policy'
-    and exists (
-      select 1 from public.user_organizations uo
-      where uo.user_id = auth.uid()
-        and uo.revoked_at is null
-        and uo.organization_id = (split_part(name, '/', 1))::uuid
-    )
-  );
+-- Escrita e exclusão neste bucket só pela chave de serviço, depois de a rota
+-- conferir o papel: as policies `tenant_write_ai_policy` e
+-- `tenant_delete_ai_policy` saíram na migration 9971, e o bloco dela no fim do
+-- apêndice as apaga em quem já as tinha.
 
 -- ---- storage: bucket lgpd-exports + policy (migration 0017) ----
 
@@ -73636,6 +73617,848 @@ revoke execute on function public.fn_lgpd_cascade_redact_contact(uuid, uuid, uui
 grant execute on function public.fn_lgpd_cascade_redact_contact(uuid, uuid, uuid) to service_role;
 -- ---- fim: anonimização apaga o que foi dito nas ligações (migration 9970) ----
 
+-- ---- papel e banco: mescla atômica das configurações, teto de tokens por pessoa e janela das métricas (migration 9971) ----
+--
+-- 1. `fn_mesclar_settings_da_organizacao`: as telas de configuração liam
+-- `organizations.settings` inteiro, mesclavam a sua chave e regravavam o
+-- documento todo. Dois salvamentos ao mesmo tempo, em painéis diferentes,
+-- faziam o segundo apagar o primeiro sem aviso (a exigência de segundo fator,
+-- por exemplo, podia voltar ao estado antigo porque alguém salvou o roteamento
+-- no mesmo instante). A função faz a mescla de PRIMEIRO NÍVEL num `update` só:
+-- cada escritor manda apenas as chaves de topo que mudou, e as que tirou em
+-- `p_remover`. A remoção vale depois da mescla; documento nulo ou que não é
+-- objeto conta como vazio, como a tela já o lia. Devolve o documento gravado, ou
+-- null quando a organização não existe. Só o servidor chama (`service_role`):
+-- quem decide se a pessoa pode mudar a configuração é a rota.
+--
+-- 2. `fn_teto_de_tokens_ativos` (partindo da 0415): o token efêmero que o
+-- agente de IA emite a cada turno (escopo `actor:ai_agent`, vida de minutos)
+-- entrava na conta do teto de 50 da empresa, e com o teto cheio todo turno do
+-- agente falhava. Ele sai da conta e nunca é recusado; o que o reconhece é o
+-- escopo, o tipo `integracao` sem dono e a validade de no máximo uma hora, de
+-- modo que um token comum não se passa por ele. O token de uso ganha teto de 5
+-- vivos por pessoa, para que ninguém esgote sozinho o teto da empresa. As
+-- emissões da mesma empresa passam por uma trava de transação, e duas emissões
+-- simultâneas não furam o teto. O corpo lê `tipo` e `user_id`, colunas que o
+-- baseline acrescenta mais abaixo (9924): o plpgsql só as resolve quando roda.
+--
+-- 3. `fn_atrito_metrics` e `fn_activity_report` (partindo das últimas
+-- definições): passam a recusar no corpo janela maior que 366 e 92 dias, com
+-- 22023. As rotas já limitam (ou passam a limitar); a função é chamável direto
+-- pela REST por qualquer membro, e sem teto no corpo uma janela de anos varria
+-- a base inteira. Viram plpgsql só para o `if`; a consulta é a mesma.
+
+create or replace function public.fn_mesclar_settings_da_organizacao(
+  p_org uuid,
+  p_patch jsonb,
+  p_remover text[] default '{}'::text[]
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_settings jsonb;
+begin
+  if p_patch is null or jsonb_typeof(p_patch) <> 'object' then
+    raise exception 'p_patch precisa ser um objeto JSON'
+      using errcode = '22023';
+  end if;
+
+  update public.organizations
+     set settings = ((case when jsonb_typeof(settings) = 'object' then settings
+                           else '{}'::jsonb end) || p_patch)
+                    - coalesce(p_remover, '{}'::text[])
+   where id = p_org
+  returning settings into v_settings;
+
+  return v_settings;
+end;
+$$;
+
+revoke execute on function public.fn_mesclar_settings_da_organizacao(uuid, jsonb, text[]) from public, anon, authenticated;
+grant  execute on function public.fn_mesclar_settings_da_organizacao(uuid, jsonb, text[]) to service_role;
+
+comment on function public.fn_mesclar_settings_da_organizacao(uuid, jsonb, text[]) is
+  'Migration 9971: mescla de primeiro nível em organizations.settings num update só (settings || p_patch, depois - p_remover). Só service_role; a rota decide quem pode. Devolve o documento gravado, ou null sem organização.';
+
+create or replace function public.fn_teto_de_tokens_ativos() returns trigger
+    language plpgsql security definer
+    set search_path = ''
+as $$
+declare
+  v_teto          constant integer := 50;
+  v_teto_pessoal  constant integer := 5;
+  v_ativos integer;
+begin
+  -- O token efêmero do agente de IA (um por turno, vida de minutos) não conta
+  -- e não é recusado: com o teto cheio, recusá-lo derrubaria todo turno.
+  if new.scopes @> '["actor:ai_agent"]'::jsonb
+     and new.tipo = 'integracao'
+     and new.user_id is null
+     and new.expires_at is not null
+     and new.expires_at <= now() + interval '1 hour' then
+    return new;
+  end if;
+
+  -- Uma emissão por vez na mesma empresa: sem isto, duas simultâneas contam o
+  -- mesmo número e as duas passam do teto.
+  perform pg_advisory_xact_lock(hashtextextended('api_tokens_teto:' || new.organization_id::text, 0));
+
+  if new.tipo = 'uso' then
+    select count(*)
+      into v_ativos
+      from public.api_tokens
+     where organization_id = new.organization_id
+       and tipo = 'uso'
+       and user_id = new.user_id
+       and revoked_at is null
+       and (expires_at is null or expires_at > now());
+
+    if v_ativos >= v_teto_pessoal then
+      raise exception
+        'Você já tem % tokens de uso ativos nesta empresa, que é o limite por pessoa. Revogue um que não esteja mais em uso (Configurações → Assistente externo → Revogar) e tente criar outro.',
+        v_ativos
+        using errcode = 'PT409';
+    end if;
+  end if;
+
+  select count(*)
+    into v_ativos
+    from public.api_tokens
+   where organization_id = new.organization_id
+     and revoked_at is null
+     and (expires_at is null or expires_at > now())
+     and not (
+       scopes @> '["actor:ai_agent"]'::jsonb
+       and tipo = 'integracao'
+       and user_id is null
+       and expires_at is not null
+       and expires_at <= created_at + interval '1 hour'
+     );
+
+  if v_ativos >= v_teto then
+    raise exception
+      'Teto de tokens ativos por organização atingido: % de %. Revogue um token que não esteja mais em uso (Configurações → Tokens de API → Revogar) para liberar espaço — tokens revogados ou expirados não contam — e tente criar outro.',
+      v_ativos, v_teto
+      using errcode = 'PT409';
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke execute on function public.fn_teto_de_tokens_ativos() from public, anon, authenticated;
+
+create or replace function public.fn_atrito_metrics(
+  p_org uuid,
+  p_from timestamptz,
+  p_to timestamptz,
+  p_abandono_horas int default 72,
+  p_repeticao_min float8 default 0.7,
+  p_espera_horas int default 4
+) returns jsonb
+language plpgsql stable
+set search_path = public
+as $$
+begin
+  -- Teto da janela no próprio corpo: a função é chamável pela REST por
+  -- qualquer membro, e o teto da rota não alcança quem a chama direto.
+  if p_to - p_from > interval '366 days' then
+    raise exception 'janela_grande_demais: o índice de atrito aceita janela de até 366 dias'
+      using errcode = '22023';
+  end if;
+
+  return (
+
+  with
+  -- DENOMINADOR DEFINITIVO: demandas encerradas na janela. Não mais os casos.
+  demandas_j as (
+    select d.id, d.agent_case_id, d.aberta_em, d.fechada_em, d.desfecho
+      from public.demandas d
+     where d.organization_id = p_org
+       and d.fechada_em is not null
+       and d.fechada_em >= p_from
+       and d.fechada_em <  p_to
+  ),
+  -- Turnos: mensagens de TODAS as conversas da demanda (N:N), dentro da vida
+  -- dela. Uma demanda que atravessou dois canais soma os dois.
+  turnos as (
+    select d.id,
+           (select count(*)
+              from public.demanda_conversas dc
+              join public.messages m
+                on m.conversation_id = dc.conversation_id
+               and m.organization_id = p_org
+               and m.sent_at >= d.aberta_em
+               and m.sent_at <  d.fechada_em
+             where dc.demanda_id = d.id) as n
+      from demandas_j d
+  ),
+  -- Insistência: só existe onde houve caso. O payload declara o denominador
+  -- próprio (`demandas_com_caso`) para o número não ser lido como se fosse
+  -- sobre o total.
+  insistencia as (
+    select avg(c.followup_attempts)::float8 as media,
+           max(c.followup_attempts)         as maximo,
+           count(*)                         as base
+      from demandas_j d
+      join public.agent_cases c on c.id = d.agent_case_id
+  ),
+  humano as (
+    select e.case_id, count(*) as intervencoes, min(e.created_at) as primeiro_toque
+      from public.agent_case_events e
+      join demandas_j d on d.agent_case_id = e.case_id
+     where e.organization_id = p_org and e.actor_kind = 'human'
+     group by e.case_id
+  ),
+  espera_fila as (
+    select extract(epoch from (h.primeiro_toque - d.aberta_em)) as segundos
+      from demandas_j d join humano h on h.case_id = d.agent_case_id
+     where h.primeiro_toque > d.aberta_em
+  ),
+  retrabalho as (
+    select count(distinct e.case_id) as n
+      from public.agent_case_events e
+      join demandas_j d on d.agent_case_id = e.case_id
+     where e.organization_id = p_org
+       and (e.kind = 'escalated' or e.human_action = 'escalate')
+  ),
+  abandono as (
+    select
+      count(*) filter (
+        where cv.last_outbound_at >= p_from and cv.last_outbound_at < p_to
+          and (cv.last_inbound_at is null or cv.last_outbound_at > cv.last_inbound_at)
+          and cv.last_outbound_at < now() - make_interval(hours => p_abandono_horas)
+          and cv.status not in ('resolved', 'closed')
+      ) as abandonadas,
+      count(*) filter (
+        where cv.last_outbound_at >= p_from and cv.last_outbound_at < p_to
+      ) as com_fala_nossa
+      from public.conversations cv
+     where cv.organization_id = p_org and cv.last_outbound_at is not null
+  ),
+  -- INVARIANTE 4, agora VERIFICÁVEL: demanda aberta sem próximo passo é o
+  -- vazamento que a doutrina proíbe. Antes da 0119 isto não era enumerável.
+  sem_proximo_passo as (
+    select count(*) as n
+      from public.demandas d
+     where d.organization_id = p_org
+       and d.fechada_em is null
+       and d.proximo_passo is null
+  ),
+  demandas_abertas as (
+    select count(*) as n from public.demandas d
+     where d.organization_id = p_org and d.fechada_em is null
+  ),
+  inbounds as (
+    select m.conversation_id, m.sent_at, m.body,
+           lag(m.body)    over (partition by m.conversation_id order by m.sent_at) as body_anterior,
+           lag(m.sent_at) over (partition by m.conversation_id order by m.sent_at) as sent_at_anterior
+      from public.messages m
+     where m.organization_id = p_org and m.direction = 'inbound' and m.body is not null
+       and m.sent_at >= p_from and m.sent_at < p_to
+  ),
+  repeticao as (
+    select
+      count(*) filter (
+        where i.body_anterior is not null
+          and exists (select 1 from public.messages o
+                       where o.organization_id = p_org and o.conversation_id = i.conversation_id
+                         and o.direction = 'outbound'
+                         and o.sent_at > i.sent_at_anterior and o.sent_at < i.sent_at)
+          and public.fn_atrito_jaccard(i.body, i.body_anterior) >= p_repeticao_min
+      ) as repetidas,
+      count(*) filter (
+        where i.body_anterior is not null
+          and exists (select 1 from public.messages o
+                       where o.organization_id = p_org and o.conversation_id = i.conversation_id
+                         and o.direction = 'outbound'
+                         and o.sent_at > i.sent_at_anterior and o.sent_at < i.sent_at)
+      ) as com_resposta_no_meio
+      from inbounds i
+  ),
+  espera_calada as (
+    select count(*) filter (where prox.espera_s > p_espera_horas * 3600) as caladas,
+           count(*) as com_resposta,
+           percentile_cont(0.9) within group (order by prox.espera_s) as p90_s
+      from (
+        select extract(epoch from (
+                 (select min(o.sent_at) from public.messages o
+                   where o.organization_id = p_org and o.conversation_id = m.conversation_id
+                     and o.direction = 'outbound' and o.sent_at > m.sent_at) - m.sent_at)) as espera_s
+          from public.messages m
+         where m.organization_id = p_org and m.direction = 'inbound'
+           and m.sent_at >= p_from and m.sent_at < p_to
+      ) prox
+     where prox.espera_s is not null
+  ),
+  envios as (
+    select count(*) filter (where m.sent_via = 'ai')              as por_ia,
+           count(*) filter (where m.sent_via = 'automation')      as por_automacao,
+           count(*) filter (where m.sent_via = 'system')          as por_integracao,
+           count(*) filter (where m.sent_via = 'user')            as por_humano_no_sistema,
+           count(*) filter (where m.sent_via = 'external_device') as por_humano_fora
+      from public.messages m
+     where m.organization_id = p_org and m.direction = 'outbound'
+       and m.sent_at >= p_from and m.sent_at < p_to
+  ),
+  vetos as (
+    select count(*) filter (where t.vetoed_gate is not null) as vetados,
+           count(distinct t.job_id) as execucoes
+      from public.before_send_traces t
+     where t.organization_id = p_org and t.created_at >= p_from and t.created_at < p_to
+  ),
+  descadastros as (
+    select count(*) as n from public.contacts c
+     where c.organization_id = p_org and c.blocked_at is not null
+       and c.blocked_at >= p_from and c.blocked_at < p_to
+  ),
+  pedidos_humano as (
+    select count(*) as n from public.crm_lead_activities a
+     where a.organization_id = p_org and a.type = 'handoff_triggered'
+       and a.performed_at >= p_from and a.performed_at < p_to
+  ),
+  -- ─── O LAÇO DE RETORNO DA PASSAGEM (migration 0294) ──────────────────────
+  -- A pergunta que mede se o briefing serviu para alguma coisa: DEPOIS de a IA
+  -- passar a conversa, o cliente precisou repetir o que já tinha dito? Se o
+  -- contexto chegou a quem assumiu, a repetição cai; se não chegou, ela não
+  -- muda — e a feature é decoração.
+  --
+  -- A RÉGUA, escrita para o número não envelhecer:
+  --   · limiar         = `p_repeticao_min` (0.7), o MESMO do índice de
+  --                      repergunta — dois limiares para o mesmo fenômeno
+  --                      fariam dois números incomparáveis na mesma tela;
+  --   · janela         = 24 h depois da passagem. Mais que isso já é outra
+  --                      conversa; menos deixaria de fora o atendente que
+  --                      assumiu no dia seguinte;
+  --   · denominador    = passagens em que o cliente VOLTOU A FALAR. Sem fala
+  --                      nova não há repetição a medir, e contá-las como "não
+  --                      repetiu" inflaria o número para o lado bonito. É a
+  --                      mesma regra de `lib/metrics/atrito.ts`: ausência de
+  --                      dado é `null`, nunca `0` — e é a razão de as DUAS
+  --                      chaves saírem daqui (numerador e denominador), em vez
+  --                      de uma razão já calculada.
+  repeticao_pos_passagem as (
+    select count(*) filter (where r.repetiu) as repetidas,
+           count(*)                          as medidas
+      from (
+        select p.id,
+               exists (
+                 select 1
+                   from public.messages depois
+                   join public.messages antes
+                     on antes.organization_id = depois.organization_id
+                    and antes.conversation_id = depois.conversation_id
+                    and antes.direction = 'inbound'
+                    and antes.body is not null
+                    and antes.sent_at < p.criado_em
+                  where depois.organization_id = p.organization_id
+                    and depois.conversation_id = p.conversation_id
+                    and depois.direction = 'inbound'
+                    and depois.body is not null
+                    and depois.sent_at > p.criado_em
+                    and depois.sent_at < p.criado_em + interval '24 hours'
+                    and public.fn_atrito_jaccard(depois.body, antes.body) >= p_repeticao_min
+               ) as repetiu
+          from public.passagens_de_atendimento p
+         where p.organization_id = p_org
+           and p.criado_em >= p_from and p.criado_em < p_to
+           and exists (
+             select 1 from public.messages m
+              where m.organization_id = p.organization_id
+                and m.conversation_id = p.conversation_id
+                and m.direction = 'inbound'
+                and m.body is not null
+                and m.sent_at > p.criado_em
+                and m.sent_at < p.criado_em + interval '24 hours'
+           )
+      ) r
+  ),
+  eficiencia as (
+    select count(*) filter (where status = 'won')  as ganhos,
+           count(*) filter (
+             where status = 'lost'
+               -- A transferência entre funis não é perda comercial (migration 0266).
+               and coalesce(lost_reason, '') <> 'moved_to_another_pipeline'
+           ) as perdidos
+      from public.crm_leads
+     where organization_id = p_org and status in ('won', 'lost')
+       and closed_at >= p_from and closed_at < p_to
+  )
+  select jsonb_build_object(
+    'escopo', jsonb_build_object(
+      'demandas',            (select count(*) from demandas_j),
+      'demandas_com_caso',   (select base from insistencia),
+      'demandas_abertas',    (select n from demandas_abertas),
+      'de', p_from, 'ate', p_to,
+      'abandono_horas', p_abandono_horas,
+      'repeticao_min',  p_repeticao_min,
+      'espera_horas',   p_espera_horas,
+      -- Marca a régua do denominador: quem comparar dois períodos precisa saber
+      -- se foram medidos sobre casos ou sobre demandas.
+      'denominador', 'demandas'
+    ),
+    'cliente', jsonb_build_object(
+      'turnos_p50',        (select percentile_cont(0.5) within group (order by n) from turnos),
+      'turnos_p90',        (select percentile_cont(0.9) within group (order by n) from turnos),
+      'insistencia_media', (select media  from insistencia),
+      'insistencia_max',   (select maximo from insistencia),
+      'pedidos_de_humano', (select n from pedidos_humano),
+      'descadastros',      (select n from descadastros),
+      'abandonos',         (select abandonadas   from abandono),
+      'conversas_com_fala_nossa', (select com_fala_nossa from abandono),
+      'reperguntas',              (select repetidas            from repeticao),
+      'perguntas_com_resposta',   (select com_resposta_no_meio from repeticao),
+      'esperas_caladas',          (select caladas      from espera_calada),
+      'esperas_medidas',          (select com_resposta from espera_calada),
+      'espera_resposta_p90_s',    (select p90_s        from espera_calada),
+      -- As duas chaves do laço da passagem (0294). Numerador e denominador
+      -- SEPARADOS de propósito: a razão é calculada na borda, que é onde
+      -- mora a regra de devolver `null` quando o denominador é zero.
+      'repeticao_pos_passagem',   (select repetidas from repeticao_pos_passagem),
+      'passagens_medidas',        (select medidas   from repeticao_pos_passagem)
+    ),
+    'empresa', jsonb_build_object(
+      'intervencoes_por_demanda', (select avg(coalesce(h.intervencoes, 0))::float8
+                                     from demandas_j d left join humano h on h.case_id = d.agent_case_id),
+      'espera_humana_p50_s',      (select percentile_cont(0.5) within group (order by segundos) from espera_fila),
+      'espera_humana_p90_s',      (select percentile_cont(0.9) within group (order by segundos) from espera_fila),
+      'retrabalho',               (select n from retrabalho),
+      'vetos',                    (select vetados  from vetos),
+      'execucoes_medidas',        (select execucoes from vetos),
+      'envios_por_ia',            (select por_ia                from envios),
+      'envios_por_automacao',     (select por_automacao         from envios),
+      'envios_por_integracao',    (select por_integracao        from envios),
+      'envios_humano_no_sistema', (select por_humano_no_sistema from envios),
+      'envios_humano_fora',       (select por_humano_fora       from envios),
+      -- O invariante 4 vira NÚMERO na tela: demanda aberta sem próximo passo é
+      -- vazamento, e vazamento invisível é o que a doutrina inteira combate.
+      'demandas_sem_proximo_passo', (select n from sem_proximo_passo)
+    ),
+    'eficiencia', jsonb_build_object(
+      'ganhos',   (select ganhos   from eficiencia),
+      'perdidos', (select perdidos from eficiencia)
+    )
+  )
+  );
+end;
+$$;
+
+revoke all     on function public.fn_atrito_metrics(uuid, timestamptz, timestamptz, int, float8, int) from public;
+revoke execute on function public.fn_atrito_metrics(uuid, timestamptz, timestamptz, int, float8, int) from anon;
+grant  execute on function public.fn_atrito_metrics(uuid, timestamptz, timestamptz, int, float8, int)
+  to authenticated, service_role;
+
+create or replace function public.fn_activity_report(
+  p_org uuid,
+  p_from timestamptz,
+  p_to timestamptz,
+  p_tz text default 'UTC',
+  p_limit int default 200
+) returns jsonb
+language plpgsql stable
+set search_path = public
+as $$
+begin
+  -- Teto da janela no próprio corpo: a função é chamável pela REST por
+  -- qualquer membro, e o teto da rota não alcança quem a chama direto.
+  if p_to - p_from > interval '92 days' then
+    raise exception 'janela_grande_demais: o relatório de atividades aceita janela de até 92 dias'
+      using errcode = '22023';
+  end if;
+
+  return (
+
+  with janela as (
+    select
+      a.id,
+      a.type,
+      a.actor_kind,
+      a.performed_by_user_id,
+      a.actor_agent_id,
+      a.performed_at,
+      a.reason,
+      a.lead_id,
+      a.contact_id
+    from public.crm_lead_activities a
+    where a.organization_id = p_org
+      and a.performed_at >= p_from
+      and a.performed_at <  p_to
+  )
+  select jsonb_build_object(
+    'total', (select count(*) from janela),
+    -- QUEM fez. Agrupa pela tripla (tipo de ator, pessoa, agente) porque duas
+    -- pessoas diferentes com o mesmo `actor_kind` são duas linhas, não uma.
+    'by_actor', coalesce((
+      select jsonb_agg(
+        jsonb_build_object(
+          'actor_kind', g.actor_kind,
+          'user_id', g.performed_by_user_id,
+          'agent_id', g.actor_agent_id,
+          'count', g.c
+        ) order by g.c desc, coalesce(g.actor_kind, 'zzz')
+      )
+      from (
+        select actor_kind, performed_by_user_id, actor_agent_id, count(*) as c
+        from janela
+        group by 1, 2, 3
+      ) g
+    ), '[]'::jsonb),
+    -- O QUE foi feito. O tipo cru; o rótulo legível é do TypeScript
+    -- (`ACTIVITY_LABELS`), fonte única de escrita e leitura.
+    'by_type', coalesce((
+      select jsonb_agg(
+        jsonb_build_object('type', g.type, 'count', g.c) order by g.c desc, g.type
+      )
+      from (select type, count(*) as c from janela group by 1) g
+    ), '[]'::jsonb),
+    -- QUANDO. Dias sem atividade entram com zero — um buraco no gráfico é a
+    -- informação (a operação parou), e omitir a linha esconde justamente isso.
+    'daily', coalesce((
+      select jsonb_agg(
+        jsonb_build_object('date', to_char(d.dia, 'YYYY-MM-DD'), 'count', coalesce(c.n, 0))
+        order by d.dia
+      )
+      from generate_series(
+             date_trunc('day', p_from at time zone p_tz),
+             date_trunc('day', (p_to - interval '1 microsecond') at time zone p_tz),
+             interval '1 day'
+           ) as d(dia)
+      left join (
+        select date_trunc('day', performed_at at time zone p_tz) as dia, count(*) as n
+        from janela
+        group by 1
+      ) c on c.dia = d.dia
+    ), '[]'::jsonb),
+    -- A LISTA, limitada. O relatório não é a timeline: quem quer o histórico
+    -- inteiro de um negócio abre o negócio, e é para lá que cada linha aponta.
+    'items', coalesce((
+      select jsonb_agg(
+        jsonb_build_object(
+          'id', i.id,
+          'type', i.type,
+          'performed_at', i.performed_at,
+          'actor_kind', i.actor_kind,
+          'user_id', i.performed_by_user_id,
+          'agent_id', i.actor_agent_id,
+          'reason', i.reason,
+          'lead_id', i.lead_id,
+          'lead_title', i.lead_title,
+          'contact_id', i.contact_id,
+          -- Os TRÊS campos crus, não um rótulo pronto: como esta pessoa se chama
+          -- na tela é decisão de `lib/contacts/rotulo-do-contato.ts`, e a cadeia
+          -- já divergiu em seis arquivos uma vez.
+          'contact_display_name', i.contact_display_name,
+          'contact_name', i.contact_name,
+          'contact_phone', i.contact_phone
+        ) order by i.performed_at desc, i.id
+      )
+      from (
+        select
+          j.*,
+          l.title as lead_title,
+          ct.display_name as contact_display_name,
+          ct.name as contact_name,
+          ct.phone_number as contact_phone
+        from janela j
+        left join public.crm_leads l on l.id = j.lead_id
+        left join public.contacts ct on ct.id = j.contact_id
+        order by j.performed_at desc, j.id
+        limit greatest(p_limit, 0)
+      ) i
+    ), '[]'::jsonb),
+    -- A lista foi cortada? Sem isto, um período movimentado pareceria calmo.
+    'items_truncated', (select count(*) from janela) > greatest(p_limit, 0)
+  )
+  );
+end;
+$$;
+
+revoke all on function public.fn_activity_report(uuid, timestamptz, timestamptz, text, int) from public;
+revoke execute on function public.fn_activity_report(uuid, timestamptz, timestamptz, text, int) from anon;
+grant execute on function public.fn_activity_report(uuid, timestamptz, timestamptz, text, int)
+  to authenticated, service_role;
+
+-- ---- fim: papel e banco: mescla atômica das configurações, teto de tokens por pessoa e janela das métricas (migration 9971) ----
+
+-- ---- anonimização no banco: retornos agendados e eventos publicados no Google (migration 9972) ----
+--
+-- Cria tabela e funções: ANTES da VARREDURA anon. O acerto de quem já estava
+-- anonimizado e a conferência de ponteiros da tabela nova ficam no fim do arquivo.
+--
+-- 1. `fn_redige_rastros_de_contato_anonimizado` (partindo da 9931, corpo inteiro
+-- mais dois passos). O retorno agendado (`cron_jobs`) guarda no payload o motivo,
+-- a promessa, a data prometida e o resumo da conversa, que o agente escreve a
+-- partir do que a pessoa disse, e a sessão lê a tabela. Na virada esses quatro
+-- campos saem do payload, e o retorno que ainda ia disparar é cancelado
+-- (`contato_anonimizado`), como a marcação de contato pessoal já fazia. O turno
+-- de follow-up que o agendador já copiou para `job_queue` perde os mesmos quatro
+-- campos; status, lease e ids ficam, porque são a fila.
+--
+-- 2. `calendar_google_retiradas`: a intenção de retirar do Google um evento que
+-- o CRM publicou. Só servidor (RLS ligada sem policy, nenhum privilégio de
+-- navegador). Guarda só identificadores do Google e do compromisso, nenhum dado
+-- da pessoa. Quem drena é a rodada do Google (`agenda-google-push`), pela chave
+-- de serviço, com `sendUpdates=none`: o titular pediu para ser esquecido, e um
+-- aviso de cancelamento seria mais um contato que ele não pediu. Gatilho nunca
+-- faz HTTP: a virada só grava a intenção.
+--
+-- 3. `fn_google_enfileirar_retiradas`: grava a intenção para os compromissos de
+-- um contato ou de um conjunto de conexões. Entra só evento cuja identidade o
+-- próprio CRM cunhou (`deskcommapp` + id do compromisso); no desconectar, o
+-- cancelado já removido e reconhecido fica de fora. O desconectar da agenda chama esta função antes de
+-- apagar o token. A anonimização espera um minuto, para não correr com uma
+-- publicação que já estava em voo.
+--
+-- 4. `fn_google_redact_contact` passa a gravar a intenção ANTES de apagar a
+-- reivindicação e a projeção; o resto do corpo é o mesmo.
+create table if not exists public.calendar_google_retiradas (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  connection_id uuid not null references public.calendar_connections(id) on delete cascade,
+  -- `set null`: o compromisso pode sumir antes; a intenção continua valendo.
+  appointment_id uuid references public.calendar_appointments(id) on delete set null,
+  external_calendar_id text not null check (char_length(external_calendar_id) between 1 and 1024),
+  external_event_id text not null check (char_length(external_event_id) between 1 and 1024),
+  motivo text not null check (motivo in ('contato_anonimizado', 'agenda_desconectada')),
+  tentativas smallint not null default 0 check (tentativas >= 0),
+  proxima_em timestamptz not null default now(),
+  resultado text check (resultado is null or resultado in ('retirado', 'ja_nao_existia', 'sem_acesso', 'desistiu')),
+  criada_em timestamptz not null default now(),
+  concluida_em timestamptz,
+  constraint calendar_google_retiradas_conclusao check ((resultado is null) = (concluida_em is null)),
+  constraint calendar_google_retiradas_evento_key
+    unique (organization_id, connection_id, external_calendar_id, external_event_id)
+);
+
+create index if not exists idx_calendar_google_retiradas_pendentes
+  on public.calendar_google_retiradas (proxima_em)
+  where concluida_em is null;
+create index if not exists idx_calendar_google_retiradas_conexao
+  on public.calendar_google_retiradas (connection_id)
+  where concluida_em is null;
+
+comment on table public.calendar_google_retiradas is
+  'Nautilus (9972): evento que o CRM publicou no Google e precisa sair de lá (contato anonimizado ou agenda desconectada). Só servidor; guarda apenas identificadores, nunca dado da pessoa.';
+
+alter table public.calendar_google_retiradas enable row level security;
+revoke all on table public.calendar_google_retiradas from public, anon, authenticated, service_role;
+grant select, insert, update, delete on table public.calendar_google_retiradas to service_role;
+
+create or replace function public.fn_google_enfileirar_retiradas(
+  p_org uuid,
+  p_motivo text,
+  p_conexoes uuid[] default null,
+  p_contato uuid default null
+) returns integer
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  v_linhas integer;
+begin
+  if p_org is null or (p_conexoes is null and p_contato is null) then
+    raise exception 'retirada sem organização ou sem recorte' using errcode = '22023';
+  end if;
+
+  insert into public.calendar_google_retiradas as r
+    (organization_id, connection_id, appointment_id, external_calendar_id, external_event_id, motivo, proxima_em)
+  select a.organization_id, a.google_connection_id, a.id, a.google_calendar_id, a.google_event_id, p_motivo,
+         now() + case when p_motivo = 'contato_anonimizado' then interval '1 minute' else interval '0' end
+    from public.calendar_appointments a
+   where a.organization_id = p_org
+     and (p_conexoes is null or a.google_connection_id = any (p_conexoes))
+     and (p_contato is null or a.contact_id = p_contato)
+     and a.google_connection_id is not null
+     and a.google_calendar_id is not null
+     and a.google_event_id = 'deskcommapp' || replace(a.id::text, '-', '')
+     -- No desconectar, o compromisso cancelado cuja remoção o Google já
+     -- reconheceu fica de fora. No contato anonimizado, não: o carimbo da
+     -- projeção dá a revisão por sincronizada assim que a ficha é anonimizada,
+     -- e o cancelado ainda pendente pareceria removido.
+     and (p_contato is not null
+          or not (a.status = 'cancelled'
+                  and a.google_synced_local_revision = a.google_local_revision
+                  and a.google_pending_write is null))
+  on conflict (organization_id, connection_id, external_calendar_id, external_event_id) do update set
+    motivo = excluded.motivo,
+    appointment_id = excluded.appointment_id,
+    tentativas = 0,
+    proxima_em = least(r.proxima_em, excluded.proxima_em),
+    resultado = null,
+    concluida_em = null;
+
+  get diagnostics v_linhas = row_count;
+  return v_linhas;
+end
+$$;
+
+revoke execute on function public.fn_google_enfileirar_retiradas(uuid, text, uuid[], uuid) from public, anon, authenticated;
+grant execute on function public.fn_google_enfileirar_retiradas(uuid, text, uuid[], uuid) to service_role;
+
+create or replace function public.fn_google_redact_contact()
+returns trigger language plpgsql security definer set search_path=public as $$
+begin
+ if new.is_anonymized then
+  -- A intenção de retirar do Google vem ANTES: depois do update abaixo a rodada
+  -- do Google não olha mais este compromisso, e a cópia ficaria lá.
+  perform public.fn_google_enfileirar_retiradas(new.organization_id, 'contato_anonimizado', null, new.id);
+  update public.calendar_appointments set google_base_projection=null,google_conflict=null,google_pending_write=null,
+   google_claim_epoch=google_claim_epoch+1,google_claim_token=null,google_claim_until=null,google_etag=null,
+   google_sync_error='Contato anonimizado. Sincronização interrompida.',guest_email=null
+   where organization_id=new.organization_id and contact_id=new.id;
+ end if;return new;
+end;$$;
+revoke all on function public.fn_google_redact_contact() from public,anon,authenticated;
+
+create or replace function public.fn_redige_rastros_de_contato_anonimizado()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path to ''
+as $$
+begin
+  -- O texto que o atendente escreveu para a pessoa. A linha fica; a pendente
+  -- não sai mais. Depois de virar `sent`, o corpo já está em `messages`, que a
+  -- cascata redige.
+  update public.scheduled_messages set
+    body = '[mensagem anonimizada]',
+    error_message = null,
+    cancelled_at = case when status in ('pending', 'sending') then now() else cancelled_at end,
+    cancel_reason = case when status in ('pending', 'sending') then 'contato_anonimizado' else cancel_reason end,
+    status = case when status in ('pending', 'sending') then 'cancelled' else status end
+  where organization_id = new.organization_id and contact_id = new.id;
+
+  -- O evento guarda o payload cru (no Instagram, texto, usuário e id da pessoa).
+  -- Quem cancela a espera é a rodada, que também fecha a linha da Atividade.
+  update public.automation_rule_waits set
+    evento = evento || '{"payload": {}, "metadata": {}}'::jsonb
+  where organization_id = new.organization_id and contact_id = new.id;
+
+  delete from public.instagram_comentarios
+   where organization_id = new.organization_id and contact_id = new.id;
+  delete from public.cliques_em_links
+   where organization_id = new.organization_id and contact_id = new.id;
+  -- Sem a linha, o segredo guardado no navegador deixa de abrir a conversa.
+  delete from public.site_chat_visitors
+   where organization_id = new.organization_id and contact_id = new.id;
+
+  -- A nota e o atendente ficam: é o relatório do atendimento. O texto do erro
+  -- vem do canal e pode trazer o destinatário.
+  update public.csat_surveys set
+    error_message = null
+  where organization_id = new.organization_id and contact_id = new.id
+    and error_message is not null;
+
+  -- A agenda não guarda texto da pessoa; só não pode continuar andando.
+  update public.lead_recoveries set
+    situacao = 'parada',
+    motivo_do_fim = 'contato_anonimizado',
+    atualizada_em = now()
+  where organization_id = new.organization_id and contact_id = new.id
+    and situacao = 'ativa';
+
+  -- O retorno agendado: motivo, promessa, data prometida e resumo saem do
+  -- payload, e o que ainda ia disparar é cancelado. `source` e a agenda ficam.
+  update public.cron_jobs set
+    payload = payload - array['reason', 'promise', 'promised_at', 'context_snapshot'],
+    enabled = case when enabled and cancelled_at is null then false else enabled end,
+    cancel_reason = case when enabled and cancelled_at is null then 'contato_anonimizado' else cancel_reason end,
+    cancelled_at = case when enabled and cancelled_at is null then now() else cancelled_at end,
+    updated_at = now()
+  where organization_id = new.organization_id and contact_id = new.id
+    and (payload ?| array['reason', 'promise', 'promised_at', 'context_snapshot']
+         or (enabled and cancelled_at is null));
+
+  -- A cópia que o agendador já pôs na fila de turnos. Status, lease e ids ficam.
+  update public.job_queue set
+    payload = payload - array['reason', 'promise', 'promised_at', 'context_snapshot']
+  where organization_id = new.organization_id and contact_id = new.id
+    and kind = 'followup_turn'
+    and payload ?| array['reason', 'promise', 'promised_at', 'context_snapshot'];
+
+  return new;
+end$$;
+
+revoke execute on function public.fn_redige_rastros_de_contato_anonimizado() from public, anon, authenticated;
+
+notify pgrst, 'reload schema';
+-- ---- fim: anonimização no banco, retornos agendados e eventos publicados no Google (migration 9972) ----
+
+-- ---- reserva por evento e ponteiro do e-mail: a função do ponteiro (migration 9973) ----
+--
+-- Cria função: entra ANTES da VARREDURA anon.
+--
+-- A rodada do e-mail lê a caixa no começo e grava no fim, e a leitura pode levar
+-- até 20 s por caixa. Gravar `metadata` inteiro com a foto do começo desfazia o
+-- que outra escrita pôs no canal nesse meio: o portão da IA, a pausa, a
+-- reconexão da caixa. Esta função mescla em `metadata.email` só as chaves do
+-- ponteiro da leitura e atualiza o estado do canal, e só quando a caixa ainda é
+-- a que foi lida: não arquivada, com a mesma senha cifrada (a reconexão sempre
+-- grava uma nova) e o mesmo servidor e usuário. Devolve se gravou.
+--
+-- `security invoker` e só para `service_role`, como `fn_definir_pausa_de_canal`:
+-- quem chama é o cron da rodada, com a chave de serviço.
+create or replace function public.fn_email_gravar_leitura(
+  p_org uuid,
+  p_canal uuid,
+  p_senha_lida text,
+  p_imap_host text,
+  p_usuario text,
+  p_ponteiro jsonb
+)
+returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_ponteiro jsonb;
+  v_linhas integer;
+begin
+  if p_ponteiro is null or jsonb_typeof(p_ponteiro) <> 'object' then
+    raise exception 'ponteiro da leitura inválido' using errcode = '22023';
+  end if;
+
+  -- Só as chaves da leitura. Servidor, usuário, nome e qualquer outra chave do
+  -- canal são de quem conecta a caixa, nunca da rodada.
+  select coalesce(jsonb_object_agg(e.k, e.v), '{}'::jsonb)
+    into v_ponteiro
+    from jsonb_each(p_ponteiro) as e(k, v)
+   where e.k in ('ultimaUid', 'uidValidity', 'ultimaLeitura', 'erro', 'falhaPendente', 'ultimaPulada');
+
+  update public.channel_sessions
+     set metadata = jsonb_set(
+           coalesce(metadata, '{}'::jsonb),
+           '{email}',
+           coalesce(metadata -> 'email', '{}'::jsonb) || v_ponteiro,
+           true
+         ),
+         status = case when (v_ponteiro ->> 'erro') is null then 'WORKING' else 'FAILED' end,
+         status_reason = case when (v_ponteiro ->> 'erro') is null then null else 'email_leitura_falhou' end
+   where organization_id = p_org
+     and id = p_canal
+     and archived_at is null
+     -- A senha chega como a REST a serializa (bytea em texto, `\x...`), a
+     -- mesma forma que a rodada leu.
+     and email_password_encrypted::text is not distinct from p_senha_lida
+     and metadata -> 'email' ->> 'imapHost' is not distinct from p_imap_host
+     and metadata -> 'email' ->> 'usuario' is not distinct from p_usuario;
+
+  get diagnostics v_linhas = row_count;
+  return v_linhas > 0;
+end;
+$$;
+
+revoke execute on function public.fn_email_gravar_leitura(uuid, uuid, text, text, text, jsonb)
+  from public, anon, authenticated;
+grant execute on function public.fn_email_gravar_leitura(uuid, uuid, text, text, text, jsonb)
+  to service_role;
+
+-- ---- fim: reserva por evento e ponteiro do e-mail, a função do ponteiro (migration 9973) ----
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
@@ -79694,3 +80517,111 @@ create index if not exists idx_voice_calls_humana_aberta
   where handled_by = 'human' and provider = 'sip' and status <> 'ended';
 
 notify pgrst, 'reload schema';
+
+-- ---- papel e banco: o bucket ai-policy deixa de aceitar escrita e exclusão pela sessão (migration 9971) ----
+--
+-- Não cria função, então fica depois da VARREDURA anon. O bloco da 0014, lá em
+-- cima, deixou de criar as duas policies; este as apaga em quem já as tinha
+-- de uma versão anterior. O envio e a exclusão
+-- dos materiais de conhecimento passam pela chave de serviço, depois de a rota
+-- conferir o papel de gerente; pela sessão, qualquer membro gravava e apagava
+-- arquivos da pasta da empresa. A leitura (`tenant_read_ai_policy`) fica.
+do $$
+begin
+  if to_regclass('storage.objects') is not null then
+    drop policy if exists "tenant_write_ai_policy" on storage.objects;
+    drop policy if exists "tenant_delete_ai_policy" on storage.objects;
+  end if;
+exception when insufficient_privilege then
+  raise notice 'tenant_write_ai_policy e tenant_delete_ai_policy em storage.objects exigem o dono da tabela; apague-as pelo painel do Supabase';
+end $$;
+
+-- ---- fim: papel e banco: o bucket ai-policy deixa de aceitar escrita e exclusão pela sessão (migration 9971) ----
+
+-- ---- anonimização no banco: quem já estava anonimizado e os ponteiros da tabela nova (migration 9972) ----
+--
+-- Sem função nova. Quem já estava anonimizado não passa mais pela virada: o
+-- payload dos retornos e da fila perde os quatro campos, o retorno vivo é
+-- cancelado, e os eventos que o CRM publicou para essas pessoas entram na fila
+-- de retirada do Google. A retirada usa `do nothing`: reaplicar o baseline não
+-- reabre o que a rodada já concluiu.
+update public.cron_jobs j set
+  payload = j.payload - array['reason', 'promise', 'promised_at', 'context_snapshot'],
+  enabled = case when j.enabled and j.cancelled_at is null then false else j.enabled end,
+  cancel_reason = case when j.enabled and j.cancelled_at is null then 'contato_anonimizado' else j.cancel_reason end,
+  cancelled_at = case when j.enabled and j.cancelled_at is null then now() else j.cancelled_at end,
+  updated_at = now()
+from public.contacts c
+where c.id = j.contact_id and c.organization_id = j.organization_id and c.is_anonymized
+  and (j.payload ?| array['reason', 'promise', 'promised_at', 'context_snapshot']
+       or (j.enabled and j.cancelled_at is null));
+
+update public.job_queue q set
+  payload = q.payload - array['reason', 'promise', 'promised_at', 'context_snapshot']
+from public.contacts c
+where c.id = q.contact_id and c.organization_id = q.organization_id and c.is_anonymized
+  and q.kind = 'followup_turn'
+  and q.payload ?| array['reason', 'promise', 'promised_at', 'context_snapshot'];
+
+insert into public.calendar_google_retiradas
+  (organization_id, connection_id, appointment_id, external_calendar_id, external_event_id, motivo)
+select a.organization_id, a.google_connection_id, a.id, a.google_calendar_id, a.google_event_id, 'contato_anonimizado'
+  from public.calendar_appointments a
+  join public.contacts c on c.id = a.contact_id and c.organization_id = a.organization_id
+ where c.is_anonymized
+   and a.google_connection_id is not null
+   and a.google_calendar_id is not null
+   and a.google_event_id = 'deskcommapp' || replace(a.id::text, '-', '')
+on conflict (organization_id, connection_id, external_calendar_id, external_event_id) do nothing;
+
+-- A tabela nova aponta para a conexão e para o compromisso: a conferência de que
+-- os dois são da mesma empresa nasce com ela.
+do $$ begin
+  perform public.fn_amarrar_ponteiros_da_empresa();
+end $$;
+
+notify pgrst, 'reload schema';
+-- ---- fim: anonimização no banco, quem já estava anonimizado e os ponteiros da tabela nova (migration 9972) ----
+
+-- ---- reserva por evento e ponteiro do e-mail: a reserva da regra por evento (migration 9973) ----
+--
+-- Sem função: fica depois da VARREDURA anon, ao lado da reserva por contato (0740).
+--
+-- O motor da automação executava as ações e só depois gravava o run, sem perguntar
+-- se aquela regra já tinha rodado para aquele evento. Um evento que voltava à fila
+-- (gravação final do dreno que falhou, ou handler que passou da janela do
+-- reclamador) rodava a regra de novo: mensagem, e-mail, webhook e troca de etapa
+-- saíam em dobro. A reserva é tomada com `insert ... on conflict do nothing` sobre
+-- a chave única, depois da pré-checagem de adiamento (reservar antes consumiria a
+-- execução de um evento que só foi adiado) e antes das ações: quem insere
+-- executa, quem recebe lista vazia pula a regra.
+--
+-- `on delete cascade` nas três pontas: a reserva é a chave de uma decisão, e a
+-- poda do `event_log` a leva junto (índice por evento para essa poda). Só o
+-- servidor: RLS ligada sem policy e nenhum privilégio de navegador, como a
+-- reserva por contato.
+create table if not exists public.automation_rule_event_claims (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  rule_id uuid not null references public.automation_rules(id) on delete cascade,
+  event_id uuid not null references public.event_log(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create unique index if not exists uq_automation_rule_event_claims_org_regra_evento
+  on public.automation_rule_event_claims (organization_id, rule_id, event_id);
+
+create index if not exists idx_automation_rule_event_claims_evento
+  on public.automation_rule_event_claims (event_id);
+
+alter table public.automation_rule_event_claims enable row level security;
+
+comment on table public.automation_rule_event_claims is
+  'Reserva da chave (organization_id, rule_id, event_id): o motor da automação insere aqui antes de executar as ações de uma regra; quem recebe lista vazia (on conflict do nothing) não executa. Impede que o mesmo evento drenado de novo repita os efeitos da regra. Só o servidor lê e escreve.';
+
+revoke all on public.automation_rule_event_claims from public, anon, authenticated;
+grant all on public.automation_rule_event_claims to service_role;
+
+notify pgrst, 'reload schema';
+
+-- ---- fim: reserva por evento e ponteiro do e-mail, a reserva da regra por evento (migration 9973) ----

@@ -52,6 +52,11 @@ vi.mock("@/lib/supabase/admin", () => ({
       // `organizations` — o PATCH do padrão.
       return cadeia(tabela, [], { settings: {} });
     },
+    // Mescla de primeiro nível de `organizations.settings` (migration 9971).
+    rpc: async (_nome: string, args: { p_patch: unknown }) => {
+      banco.gravacoes.push({ tabela: "organizations", payload: { settings: args.p_patch } });
+      return { data: args.p_patch, error: null };
+    },
   }),
 }));
 

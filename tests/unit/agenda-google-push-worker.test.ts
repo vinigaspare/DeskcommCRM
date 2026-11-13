@@ -12,8 +12,13 @@ vi.mock("@/lib/audit", () => ({
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/agenda/google/sync-executor", () => ({ reconcileAppointment: vi.fn() }));
+vi.mock("@/lib/agenda/google/retiradas", () => ({
+  retirarEventosDoGoogle: vi.fn(async () => ({ examinadas: 0, porOrganizacao: new Map() })),
+  soltarTokensSemRetiradaPendente: vi.fn(async () => []),
+}));
 vi.mock("@/lib/env", () => ({ env: { INTERNAL_CRON_SECRET: "cron", INTERNAL_SECRET: null } }));
 import { apenasDeMembrosAtivos } from "@/lib/agenda/google/membros";
+import { retirarEventosDoGoogle, soltarTokensSemRetiradaPendente } from "@/lib/agenda/google/retiradas";
 import { GET } from "@/app/api/v1/cron/agenda-google-push/route";
 const org = "aaaaaaaa-0000-4000-8000-00000000000a";
 let rows: Array<{ id: string; organization_id: string }>;
@@ -109,4 +114,31 @@ it("titular redigido durante seleção é terminal sem auditar inação repetida
   await GET(request());
   expect(reconcileAppointment).toHaveBeenCalledTimes(2);
   expect(audit).not.toHaveBeenCalled();
+});
+
+describe("a rodada também retira do Google o que o CRM publicou (migration 9972)", () => {
+  it("drena as retiradas mesmo sem publicação pendente e audita só a organização que teve efeito", async () => {
+    rows = [];
+    vi.mocked(retirarEventosDoGoogle).mockResolvedValueOnce({
+      examinadas: 2,
+      porOrganizacao: new Map([
+        [org, { retirados: 1, ja_nao_existiam: 1, sem_acesso: 0, desistiu: 0, adiados: 0 }],
+        ["another-org", { retirados: 0, ja_nao_existiam: 0, sem_acesso: 0, desistiu: 0, adiados: 0 }],
+      ]),
+    });
+    vi.mocked(soltarTokensSemRetiradaPendente).mockResolvedValueOnce([{ id: "conexao", organization_id: org }]);
+    await GET(request());
+    expect(retirarEventosDoGoogle).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(audit).mock.calls.map(([a]) => [a.action, a.organizationId])).toEqual([
+      ["agenda.google.retirada_executada", org],
+      ["agenda.google.token_apagado", org],
+    ]);
+  });
+
+  it("rodada sem retirada nem token para soltar não audita", async () => {
+    rows = [];
+    await GET(request());
+    expect(retirarEventosDoGoogle).toHaveBeenCalledTimes(1);
+    expect(audit).not.toHaveBeenCalled();
+  });
 });

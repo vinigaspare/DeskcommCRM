@@ -37,6 +37,7 @@ import {
 } from "@/lib/metrics/atrito";
 import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mesclarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 import { createClient } from "@/lib/supabase/server";
 import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -44,6 +45,8 @@ import { traduzir } from "@/lib/i18n/dicionario";
 export const dynamic = "force-dynamic";
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+/** O mesmo teto que `fn_atrito_metrics` aplica no corpo (366 dias). */
+const JANELA_MAXIMA_MS = 366 * 24 * 60 * 60 * 1000;
 
 const querySchema = z.object({
   from: z.string().datetime({ offset: true }).optional(),
@@ -120,6 +123,13 @@ export async function GET(req: NextRequest): Promise<Response> {
     : new Date(to.getTime() - THIRTY_DAYS_MS);
   if (from.getTime() >= to.getTime()) {
     return fail("validation_failed", t("Janela inválida: 'from' deve ser anterior a 'to'."), 422, {
+      requestId,
+    });
+  }
+  // Teto da janela: a mesma função recusa no banco (migration 9971) quem a
+  // chama direto; aqui a resposta é a 422 de sempre, antes de chegar lá.
+  if (to.getTime() - from.getTime() > JANELA_MAXIMA_MS) {
+    return fail("validation_failed", t("Janela grande demais: o período pode ter no máximo 366 dias."), 422, {
       requestId,
     });
   }
@@ -233,15 +243,11 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   // e as demais chaves de `atrito` (a Fase 3 vai acrescentar réguas aqui).
   const atuais = (orgRow?.settings as Record<string, unknown> | null) ?? {};
   const atritoAtual = (atuais.atrito as Record<string, unknown> | null) ?? {};
-  const próximas = {
-    ...atuais,
-    atrito: { ...atritoAtual, abandono_horas: parsed.data.abandono_horas },
-  };
 
-  const { error: updErr } = await admin
-    .from("organizations")
-    .update({ settings: próximas })
-    .eq("id", activeOrg.orgId);
+  // Só a chave `atrito` vai ao banco, por mescla atômica de primeiro nível.
+  const { error: updErr } = await mesclarSettingsDaOrganizacao(admin, activeOrg.orgId, {
+    atrito: { ...atritoAtual, abandono_horas: parsed.data.abandono_horas },
+  });
   if (updErr) return fail("internal_error", updErr.message, 500, { requestId });
 
   // Mudar a régua muda a leitura histórica do índice — é mutação relevante e

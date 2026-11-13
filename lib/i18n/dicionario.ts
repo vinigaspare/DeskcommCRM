@@ -11496,6 +11496,7 @@ export const DICIONARIO: Traducoes = {
   "Já existe um contato com este telefone.": { es: "Ya existe un contacto con este teléfono." },
   "Janela inválida.": { es: "Ventana inválida." },
   "Janela inválida: 'from' deve ser anterior a 'to'.": { es: "Ventana inválida: 'from' debe ser anterior a 'to'." },
+  "Janela grande demais: o período pode ter no máximo 366 dias.": { es: "Ventana demasiado grande: el período puede tener como máximo 366 días." },
   "Lead não encontrado.": { es: "Lead no encontrado." },
   "Membro está revogado.": { es: "El acceso del miembro está revocado." },
   "Membro não encontrado.": { es: "Miembro no encontrado." },
@@ -11542,6 +11543,7 @@ export const DICIONARIO: Traducoes = {
   "Não é possível revogar o próprio acesso.": { es: "No puedes revocar tu propio acceso." },
   "Não foi possível gravar o dado.": { es: "No fue posible guardar el dato." },
   "Não há agenda do Google conectada para esta pessoa.": { es: "Esta persona no tiene un Google Calendar conectado." },
+  "Não foi possível conferir as retiradas do Google.": { es: "No fue posible verificar las retiradas de Google." },
   "Não há proposta pendente para este negócio.": { es: "No hay una propuesta pendiente para este negocio." },
   "Negócio não encontrado.": { es: "Negocio no encontrado." },
   "Nenhuma conexão de parceiro ativa.": { es: "No hay ninguna conexión de partner activa." },
@@ -14777,6 +14779,7 @@ export const DICIONARIO: Traducoes = {
   // disciplina. Escrito para que a próxima pessoa saiba que a ausência de um
   // gate aqui não é aprovação.
   "Não deu para abrir a conversa do caso agora.": { es: "No se pudo abrir la conversación del caso ahora." },
+  "Não deu para responder o caso agora.": { es: "No se pudo responder el caso ahora." },
   "Conversa do caso indisponível (configuração).": { es: "Conversación del caso no disponible (configuración)." },
   "Muitas perguntas seguidas. Tente em um minuto.": { es: "Demasiadas preguntas seguidas. Inténtalo en un minuto." },
   "Este caso já recebeu muitas perguntas hoje.": { es: "Este caso ya recibió demasiadas preguntas hoy." },

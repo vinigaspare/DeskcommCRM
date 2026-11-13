@@ -652,6 +652,23 @@ export interface RecuperacaoDeNegocioRow {
   criada_em: string;
 }
 
+/**
+ * O retorno que o agente agendou para ele (migration 9972): quando, o motivo, a
+ * promessa e o resumo da conversa que o agente guardou. A anonimização tira os
+ * quatro do payload; o acesso os entrega.
+ */
+export interface RetornoAgendadoRow {
+  next_run_at: string;
+  enabled: boolean;
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+  created_at: string;
+  reason: string | null;
+  promise: string | null;
+  promised_at: string | null;
+  context_snapshot: string | null;
+}
+
 /** O navegador dele no chat do site. O hash é credencial e nunca é lido aqui. */
 export interface VisitaAoChatDoSiteRow {
   created_at: string;
@@ -857,6 +874,7 @@ export interface ExportPayload {
   trechos_de_conhecimento?: TrechoDeConhecimentoRow[];
   recuperacoes_de_negocio?: RecuperacaoDeNegocioRow[];
   visitas_ao_chat_do_site?: VisitaAoChatDoSiteRow[];
+  retornos_agendados?: RetornoAgendadoRow[];
   /**
    * Casos, linha do tempo do caso e demandas (migration 0280).
    *
@@ -2115,6 +2133,7 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
   const trechos_de_conhecimento: TrechoDeConhecimentoRow[] = [];
   const recuperacoes_de_negocio: RecuperacaoDeNegocioRow[] = [];
   const visitas_ao_chat_do_site: VisitaAoChatDoSiteRow[] = [];
+  const retornos_agendados: RetornoAgendadoRow[] = [];
   if (contactId) {
     const todasAsPaginas = async <T>(
       ler: (de: number, ate: number) => PromiseLike<{ data: unknown; error: unknown }>,
@@ -2215,6 +2234,39 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
           .range(de, ate),
       )),
     );
+    // Do payload saem só os quatro campos do retorno; o resto é configuração do
+    // agendador e não é dele.
+    const texto = (v: unknown) => (typeof v === "string" ? v : null);
+    for (const r of await todasAsPaginas<{
+      next_run_at: string;
+      enabled: boolean;
+      cancelled_at: string | null;
+      cancel_reason: string | null;
+      created_at: string;
+      payload: Record<string, unknown> | null;
+    }>((de, ate) =>
+      admin
+        .from("cron_jobs")
+        .select("next_run_at, enabled, cancelled_at, cancel_reason, created_at, payload")
+        .eq("organization_id", organizationId)
+        .eq("contact_id", contactId)
+        .eq("job_kind", "followup_turn")
+        .order("id")
+        .range(de, ate),
+    )) {
+      const payload = r.payload ?? {};
+      retornos_agendados.push({
+        next_run_at: r.next_run_at,
+        enabled: r.enabled,
+        cancelled_at: r.cancelled_at,
+        cancel_reason: r.cancel_reason,
+        created_at: r.created_at,
+        reason: texto(payload.reason),
+        promise: texto(payload.promise),
+        promised_at: texto(payload.promised_at),
+        context_snapshot: texto(payload.context_snapshot),
+      });
+    }
   }
 
   // Os toques (Nautilus 9918) também ligam o titular aos anúncios em que clicou;
@@ -2793,6 +2845,7 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     ...(trechos_de_conhecimento.length > 0 ? { trechos_de_conhecimento } : {}),
     ...(recuperacoes_de_negocio.length > 0 ? { recuperacoes_de_negocio } : {}),
     ...(visitas_ao_chat_do_site.length > 0 ? { visitas_ao_chat_do_site } : {}),
+    ...(retornos_agendados.length > 0 ? { retornos_agendados } : {}),
     cases,
     case_events,
     demandas,

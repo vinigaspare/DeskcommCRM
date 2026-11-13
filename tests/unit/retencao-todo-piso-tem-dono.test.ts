@@ -100,6 +100,10 @@ const SEM_FUNCAO_NO_SQL: Record<string, string> = {
   // A razão está escrita em `politica.ts`, ao lado da declaração — a captação é
   // a mesma exceção, com a mesma frase.
   RASCUNHO: "admin client",
+  // Lote 6: o pacote do titular (relatório e arquivo de dados). O prazo vale
+  // para objetos do Storage, e quem o aplica é o admin client que enfileira a
+  // remoção e marca o pedido (`lib/lgpd/pacote-do-titular.ts`).
+  PACOTE_DO_TITULAR: "admin client",
 };
 
 function paresDeclarados(): string[] {

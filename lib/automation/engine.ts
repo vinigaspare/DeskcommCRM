@@ -351,6 +351,47 @@ async function reservarExecucaoPorContato(
 }
 
 /**
+ * A RESERVA DA REGRA POR EVENTO — a chave (regra, evento) tomada antes de executar.
+ *
+ * O dreno entrega o mesmo evento outra vez quando a gravação final dele falha ou
+ * quando o handler passa da janela do reclamador, e o motor não tinha como saber
+ * que a regra já tinha rodado: a única reserva era a de "uma vez por contato",
+ * que só vale com a opção ligada. Regra comum repetia mensagem, e-mail, webhook
+ * e troca de etapa.
+ *
+ * Mesmo desenho de `reservarExecucaoPorContato`: `insert ... on conflict do
+ * nothing` sobre a chave única `(organization_id, rule_id, event_id)`
+ * (`automation_rule_event_claims`, migration 9973). Quem insere executa; lista
+ * vazia é a chave de outra passagem, e a regra é pulada sem gravar run (o run
+ * daquela passagem já é o registro). Erro de escrita que não é a chave tomada
+ * é fail-open, com log, pela mesma razão da reserva por contato.
+ */
+async function reservarExecucaoPorEvento(admin: SupabaseClient, row: EventRow, rule: RuleRow): Promise<boolean> {
+  const falhou = (motivo: string) => {
+    logger.warn(
+      "[automation.engine] não foi possível reservar a regra para este evento; a regra segue (fail-open)",
+      { rule_id: rule.id, organization_id: row.organization_id, event_id: row.id, error: motivo },
+    );
+    return true;
+  };
+  try {
+    const { data, error } = await admin
+      .from("automation_rule_event_claims")
+      .upsert(
+        { organization_id: row.organization_id, rule_id: rule.id, event_id: row.id },
+        { onConflict: "organization_id,rule_id,event_id", ignoreDuplicates: true },
+      )
+      .select("id")
+      .maybeSingle();
+    if (error) return falhou(error.message);
+    return data !== null;
+  } catch (err) {
+    // O cliente que lança em vez de devolver `error` também não reservou.
+    return falhou(err instanceof Error ? err.message : String(err));
+  }
+}
+
+/**
  * A DECISÃO DE NÃO RODAR, gravada com a razão (#2974).
  *
  * Mesmo desenho de `registrarAdiamento`: um run que registra o que aconteceu em
@@ -659,6 +700,17 @@ export async function runAutomationForEvent(
   }
 
   for (const rule of paraExecutar) {
+    // A regra já rodou para ESTE evento numa passagem anterior do dreno: nada
+    // sai de novo. Depois do adiamento e da reserva por contato, pela razão
+    // escrita no topo deste bloco.
+    if (!(await reservarExecucaoPorEvento(admin, row, rule))) {
+      logger.info("[automation.engine] regra já executada para este evento; pulada", {
+        rule_id: rule.id,
+        organization_id: row.organization_id,
+        event_id: row.id,
+      });
+      continue;
+    }
     const results: ActionResultDetail[] = [];
     // Nautilus: a lista virou árvore (espera e "se"), e quem anda por ela é
     // `executarFluxo`. As ações passam pelos mesmos executores e pela mesma

@@ -105,6 +105,30 @@ export interface ListContactsResult {
   has_more: boolean;
 }
 
+async function exigirGerenteParaPessoais(supabase: SB, ctx: HandlerCtx): Promise<void> {
+  const recusa = () =>
+    new ApiError(
+      403,
+      "forbidden_role",
+      undefined,
+      ctx.requestId,
+      traduzir("Permissão insuficiente. Requer role >= manager.", ctx.idioma ?? "pt-BR"),
+    );
+  if (ctx.actor.type !== "user") throw recusa();
+  let papel = ctx.actor.role;
+  if (!papel) {
+    const { data } = await supabase
+      .from("user_organizations")
+      .select("role")
+      .eq("user_id", ctx.actor.id)
+      .eq("organization_id", ctx.organization_id)
+      .is("revoked_at", null)
+      .maybeSingle();
+    papel = (data as { role?: string } | null)?.role;
+  }
+  if (!roleAtLeast(papel, "manager")) throw recusa();
+}
+
 export async function listContactsHandler(
   supabase: SB,
   ctx: HandlerCtx,
@@ -140,6 +164,12 @@ export async function listContactsHandler(
   if (termoDeTexto !== undefined && !buscaValeConsulta(termoDeTexto)) {
     return { contacts: [], cursor: null, has_more: false };
   }
+
+  // O filtro "Pessoais" é a porta de quem marca e desmarca (gerente para
+  // cima). Token e agente nunca o usam: a leitura pela integração exclui
+  // pessoal. O papel vem do gate da rota quando ela o conhece e, senão, do
+  // vínculo vivo no banco, como a decifragem do CPF faz na ficha.
+  if (q.pessoais) await exigirGerenteParaPessoais(supabase, ctx);
 
   const sortCol = q.order_by;
   const asc = q.order_dir === "asc";

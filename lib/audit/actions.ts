@@ -82,6 +82,9 @@ export const AUDIT_ACTIONS = [
   "lgpd.anonymize_executed",
   // A cascata retomando o que uma execução interrompida não terminou (#310).
   "lgpd.anonymize_catchup",
+  // O pacote do titular (relatório e arquivo de dados) saiu do Storage pelo
+  // prazo depois da entrega (`LGPD_EXPORT_RETENTION_DAYS`). Uma linha por pedido.
+  "lgpd.export_expired",
   "member.invited",
   "team.interface_changed",
   /**
@@ -793,6 +796,12 @@ export const AUDIT_ACTIONS = [
   // `nossos_ignorados` de propósito: é o número que prova o anti-eco
   // funcionando — sem ele, esses eventos teriam virado compromisso fantasma.
   "agenda.google.sync_executado",
+  // A retirada do que o CRM publicou no Google (migration 9972): por contato
+  // anonimizado ou agenda desconectada. Só audita a rodada que fez algo; a
+  // contagem diz quantos saíram, quantos já não estavam lá e quantos ficaram
+  // sem acesso. O token da agenda desconectada sai quando não falta nenhuma.
+  "agenda.google.retirada_executada",
+  "agenda.google.token_apagado",
   "agenda.google_selection_updated",
   "agenda.google_catalog_updated",
   "agenda.meet_action_requested",

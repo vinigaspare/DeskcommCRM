@@ -115,7 +115,7 @@ function banco() {
 function ctx(org: string) {
   return {
     organization_id: org,
-    actor: { type: "user", id: "u-1" },
+    actor: { type: "user", id: "u-1", role: "manager" },
     requestId: "req-1",
   } as never;
 }

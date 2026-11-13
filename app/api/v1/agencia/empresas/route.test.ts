@@ -53,6 +53,7 @@ const RESUMO = {
 
 let rpc: ReturnType<typeof vi.fn>;
 let apagar: ReturnType<typeof vi.fn>;
+let gravarConvite: ReturnType<typeof vi.fn>;
 
 const req = (body: unknown) =>
   new NextRequest("http://localhost/api/v1/agencia/empresas", {
@@ -68,7 +69,18 @@ beforeEach(() => {
     error: null,
   }));
   apagar = vi.fn(() => ({ eq: vi.fn(async () => ({ error: null })) }));
-  vi.mocked(createAdminClient).mockReturnValue({ rpc, from: vi.fn(() => ({ delete: apagar })) } as never);
+  gravarConvite = vi.fn(async () => ({ error: null }));
+  vi.mocked(createAdminClient).mockReturnValue({
+    rpc,
+    from: vi.fn(() => ({ delete: apagar, upsert: gravarConvite })),
+  } as never);
+  vi.mocked(issueInvite).mockResolvedValue({
+    email: "dono@exemplo.test",
+    invite_id: "inv",
+    expires_at: "2026-11-13T00:00:00.000Z",
+    email_dispatched: false,
+    accept_url: "http://localhost/team/accept-invite/x",
+  } as never);
   vi.mocked(requireRole).mockResolvedValue({
     ok: true,
     user: { id: USER, email: "agencia@exemplo.test", idioma: "pt-BR" },
@@ -115,6 +127,25 @@ describe("POST /api/v1/agencia/empresas", () => {
     expect(issueInvite).toHaveBeenCalledWith(
       expect.objectContaining({ email: "dono@exemplo.test", role: "admin", organizationId: NOVA, inviteId: "inv" }),
     );
+    expect((await r.json()).data.convite).toEqual({ email: "dono@exemplo.test", enviado: false });
+    // Lote 6: a linha do convite é gravada, com o mesmo id assinado no token.
+    expect(gravarConvite).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "inv", organization_id: NOVA, email: "dono@exemplo.test", role: "admin" }),
+      expect.objectContaining({ onConflict: "id", ignoreDuplicates: true }),
+    );
+  });
+
+  it("e-mail enviado mas linha do convite não gravada: o convite conta como não enviado", async () => {
+    vi.mocked(issueInvite).mockResolvedValue({
+      email: "dono@exemplo.test",
+      invite_id: "inv",
+      expires_at: "2026-11-13T00:00:00.000Z",
+      email_dispatched: true,
+      accept_url: "http://localhost/team/accept-invite/x",
+    } as never);
+    gravarConvite.mockResolvedValue({ error: { message: "falhou" } });
+    const r = await POST(req({ nome: "Clínica Sol", modelo_id: MODELO, dono_email: "dono@exemplo.test" }));
+    expect(r.status).toBe(201);
     expect((await r.json()).data.convite).toEqual({ email: "dono@exemplo.test", enviado: false });
   });
 

@@ -139,6 +139,26 @@ export function googleTransport(accessToken: string, transport: GoogleFetch = fe
         throw e;
       }
     },
+    /**
+     * Retira um evento que o CRM publicou, sem avisar os convidados.
+     *
+     * Diferente do `write("DELETE")` do cancelamento comum: não leva `If-Match`
+     * (a retirada vale para qualquer versão do evento, inclusive uma que a
+     * pessoa editou no Google) e usa `sendUpdates=none`, porque quem pede é a
+     * anonimização do titular ou o desligamento da agenda, e um e-mail de
+     * "evento cancelado" seria mais um contato não pedido. Devolve `false`
+     * quando o evento já não estava lá (404/410), sem consultar o calendário:
+     * calendário apagado também leva o evento junto.
+     */
+    async retirar(calendar: string, event: string): Promise<boolean> {
+      try {
+        await request(`${path(calendar, event)}?sendUpdates=none`, "DELETE");
+        return true;
+      } catch (e) {
+        if (e instanceof GoogleHttpError && (e.status === 404 || e.status === 410)) return false;
+        throw e;
+      }
+    },
     async page(calendar: string, cursor: SyncCursor) {
       const q = new URLSearchParams({
         singleEvents: "true",

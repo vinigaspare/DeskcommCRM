@@ -1,6 +1,7 @@
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createTenantSchema } from "@/lib/schemas/tenant-creation";
 import { issueInvite } from "@/lib/auth/issue-invite";
+import { registrarConviteEmitido } from "@/lib/team/convites";
 import { type NextRequest } from "next/server";
 import { z } from "zod";
 import { falhaDaEscritaDePlatformAdmin, requirePlatformAdmin, requirePlatformAdminEscrita, type PlatformAdminContext } from "@/lib/auth/requirePlatformAdmin";
@@ -175,6 +176,8 @@ export async function POST(req: NextRequest) {
       },
     });
   }
+  const inviterName =
+    adminCtx.user.user_metadata?.full_name ?? adminCtx.user.email ?? "Administrador";
   const ownerInvitation =
     request.owner_email === adminCtx.user.email?.trim().toLowerCase()
       ? null
@@ -185,13 +188,28 @@ export async function POST(req: NextRequest) {
           organizationId: org.id,
           orgName: org.display_name,
           inviterId: adminCtx.user.id,
-          inviterName:
-            adminCtx.user.user_metadata?.full_name ?? adminCtx.user.email ?? "Administrador",
+          inviterName,
           requestId,
           inviteId: org.invite_id,
           issuedAt: org.issued_at,
           dispatch: org.created,
         });
+  // O convite do dono vira linha em `team_invites`, como todo convite: é ela que
+  // o aceite exige, e é por ela que a tela de Equipe o lista e revoga. No replay
+  // do mesmo pedido o id é o mesmo e a linha já existe.
+  if (ownerInvitation) {
+    await registrarConviteEmitido(admin, {
+      inviteId: ownerInvitation.invite_id,
+      organizationId: org.id,
+      email: ownerInvitation.email,
+      role: "admin",
+      interfaceSettings: request.owner_interface_settings,
+      inviterId: adminCtx.user.id,
+      inviterName,
+      emailDispatched: ownerInvitation.email_dispatched,
+      expiresAt: ownerInvitation.expires_at,
+    });
+  }
   return ok(
     {
       id: org.id,

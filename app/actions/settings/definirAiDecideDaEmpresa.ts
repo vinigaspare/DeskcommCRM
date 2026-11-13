@@ -24,6 +24,7 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { CHAVE_DAS_AUTOMACOES } from "@/lib/automation/ai-decide-da-org";
 import { supportWriteError } from "@/lib/impersonate/support";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { gravarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 export type ResultadoInterruptorAiDecide =
   | { ok: true }
@@ -65,7 +66,7 @@ export async function definirAiDecideDaEmpresa(ligar: boolean): Promise<Resultad
   const automacoes = (settings[CHAVE_DAS_AUTOMACOES] ?? {}) as Record<string, unknown>;
   const novo = { ...settings, [CHAVE_DAS_AUTOMACOES]: { ...automacoes, ai_decide: entrada.data } };
 
-  const { error } = await admin.from("organizations").update({ settings: novo }).eq("id", org.orgId);
+  const { error } = await gravarSettingsDaOrganizacao(admin, org.orgId, settings, novo);
   if (error) return { ok: false, error: "erro_ao_gravar" };
 
   await audit({

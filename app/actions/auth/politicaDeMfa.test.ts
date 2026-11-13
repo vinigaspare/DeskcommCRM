@@ -20,15 +20,21 @@ vi.mock("@/lib/auth/poder-de-plataforma", () => ({ agindoPeloPoderDePlataforma: 
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 const deps = vi.hoisted(() => ({ update: vi.fn(), audit: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ audit: deps.audit }));
+// A escrita é a mescla atômica do banco (`fn_mesclar_settings_da_organizacao`):
+// o dublê a emula sobre o settings lido (vazio) e registra cada chamada em
+// `deps.update`. Rpc com outro nome lança, para não mascarar chamada nova.
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { settings: {} }, error: null }) }) }),
-      update: (v: unknown) => {
-        deps.update(v);
-        return { eq: async () => ({ error: null }) };
-      },
     }),
+    rpc: async (nome: string, args: { p_org: string; p_patch: Record<string, unknown>; p_remover: string[] }) => {
+      if (nome !== "fn_mesclar_settings_da_organizacao") throw new Error(`rpc não dublada no teste: ${nome}`);
+      deps.update(args);
+      const settings: Record<string, unknown> = { ...args.p_patch };
+      for (const chave of args.p_remover) delete settings[chave];
+      return { data: settings, error: null };
+    },
   }),
 }));
 
@@ -72,6 +78,10 @@ describe("definirExigenciaDeMfa", () => {
     // o #2163, regravar o valor atual não escreve nem audita.
     expect(await definirExigenciaDeMfa(true)).toEqual({ ok: true });
     expect(deps.update).toHaveBeenCalledTimes(1);
+    // Na organização da sessão, e só a chave `security`.
+    expect(deps.update).toHaveBeenCalledWith(
+      expect.objectContaining({ p_org: "org", p_patch: { security: expect.any(Object) } }),
+    );
   });
 
   // MFA é opcional: quem não cadastrou fator não tem o que provar.
@@ -79,5 +89,6 @@ describe("definirExigenciaDeMfa", () => {
     preparar({ temFator: false, aal: "aal1" });
     expect(await definirExigenciaDeMfa(true)).toEqual({ ok: true });
     expect(deps.update).toHaveBeenCalledTimes(1);
+    expect(deps.update).toHaveBeenCalledWith(expect.objectContaining({ p_org: "org" }));
   });
 });

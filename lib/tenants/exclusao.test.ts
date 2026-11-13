@@ -72,6 +72,8 @@ interface Cenario {
   /** Linhas de `api_audit_log` da org (a lápide e o registro final), para a retomada. */
   auditoria?: Array<{ action: string; metadata: Record<string, unknown> }>;
   semVinculo?: string[];
+  /** Quantas chamadas de `remove` do Storage falham antes de voltarem a funcionar. */
+  storageFalhas?: { restantes: number };
 }
 
 function adminFalso(c: Cenario) {
@@ -157,6 +159,11 @@ function adminFalso(c: Cenario) {
     storage: {
       from: (bucket: string) => ({
         remove: vi.fn(async (nomes: string[]) => {
+          if (c.storageFalhas && c.storageFalhas.restantes > 0) {
+            c.storageFalhas.restantes -= 1;
+            passos.push(`storage-falhou:${bucket}:${nomes.length}`);
+            return { error: { message: "storage indisponível" } };
+          }
           passos.push(`storage:${bucket}:${nomes.length}`);
           return { error: null };
         }),
@@ -382,6 +389,37 @@ describe("o banco recusou — nada lá fora caiu", () => {
     });
     await expect(excluirOrganizacao(admin as never, entrada)).rejects.toThrow(/exclusao_banco/);
     expect(tocouTransporte()).toBe(false);
+  });
+});
+
+describe("arquivo que não saiu do Storage não fecha a exclusão", () => {
+  it("um lote falha: interrompida sem registro final nem logins removidos; a retomada termina", async () => {
+    const arquivos = [
+      { bucket_id: "whatsapp-media", name: `${ORG}/a.jpg` },
+      { bucket_id: "whatsapp-media", name: `${ORG}/b.jpg` },
+    ];
+    const falhas = { restantes: 1 };
+    const admin = adminFalso({ status: "suspended", arquivos, removiveis: ["u1"], storageFalhas: falhas });
+    const erro = await excluirOrganizacao(admin as never, entrada).catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(ExclusaoInterrompida);
+    expect((erro as Error).message).toMatch(/arquivos_pendentes: 2 de 2/);
+    expect(vi.mocked(audit).mock.calls.map((c) => (c[0] as { action: string }).action)).not.toContain(
+      "organization.deletion_completed",
+    );
+    expect(passos.some((p) => p.startsWith("auth.delete"))).toBe(false);
+
+    // A nova tentativa entra pela lápide (a org já não existe) e conclui.
+    const lapide = {
+      action: "organization.deleted",
+      metadata: { slug: "acme", contagens: {}, membros: ["u1"], inventario_externo: { canais: [] } },
+    };
+    passos.length = 0;
+    const retomada = adminFalso({ auditoria: [lapide], arquivos, semVinculo: ["u1"], storageFalhas: falhas });
+    const r = await excluirOrganizacao(retomada as never, entrada);
+    expect(r.arquivos).toEqual({ encontrados: 2, removidos: 2, falhas: 0 });
+    expect(r.usuarios.removidos).toEqual(["u1"]);
+    const final = vi.mocked(audit).mock.calls.at(-1)![0] as { action: string };
+    expect(final.action).toBe("organization.deletion_completed");
   });
 });
 

@@ -9,6 +9,7 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  *    os seus iguais: é ele quem pode remover a agência da empresa.
  *  - Quem entrou pela agência não revoga admin que não veio dela (o banco recusa).
  *  - The member's push subscriptions in this org are removed with the membership.
+ *  - Os tokens de MCP do membro (uso, e implantação que ele emitiu) são revogados.
  */
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
@@ -113,6 +114,32 @@ export async function POST(
   // `tests/unit/acesso-revogado-nao-espera-o-cache.test.ts` trava.
   invalidarUsuario(targetUserId);
 
+  // Os tokens de MCP de quem sai: os de uso dele e os de implantação que ele
+  // emitiu. Eles já não autenticam (a validação relê o vínculo a cada chamada),
+  // mas seguiam vivos e ocupando o teto de tokens da empresa. A revogação vai
+  // pelo service role, presa à organização; falhar aqui não desfaz a saída.
+  const { data: tokensRevogados, error: tokensErr } = await createAdminClient()
+    .from("api_tokens")
+    .update({ revoked_at: nowIso, revoked_by: authUser.id })
+    .eq("organization_id", activeOrg.orgId)
+    .is("revoked_at", null)
+    .or(`and(tipo.eq.uso,user_id.eq.${target.user_id}),and(tipo.eq.implantacao,created_by.eq.${target.user_id})`)
+    .select("id, tipo");
+  if (tokensErr) {
+    logger.warn("member_revoke_tokens_cleanup_failed", { detail: tokensErr.message });
+  }
+  for (const token of (tokensRevogados ?? []) as Array<{ id: string; tipo: string }>) {
+    await audit({
+      action: "token.revoked",
+      actorUserId: authUser.id,
+      organizationId: activeOrg.orgId,
+      resourceType: "api_token",
+      resourceId: token.id,
+      requestId,
+      metadata: { tipo: token.tipo, reason: "member_revoked", target_user_id: targetUserId },
+    });
+  }
+
   // A inscrição é do membro, e a RLS de `push_subscriptions` só deixa cada um
   // tocar a própria: a remoção vai pelo service role, presa à organização.
   // Falhar aqui não desfaz a revogação — o envio já exige vínculo ativo.
@@ -161,6 +188,7 @@ export async function POST(
       revoked_role: target.role,
       released_conversations_count: openConvs?.length ?? 0,
       removed_push_subscriptions_count: pushErr ? null : (pushRemovidos ?? 0),
+      revoked_tokens_count: tokensErr ? null : (tokensRevogados?.length ?? 0),
     },
   });
 

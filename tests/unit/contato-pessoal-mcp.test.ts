@@ -390,12 +390,15 @@ describe("crm_get_lead recusa pessoal; escrita de lead recusa no handler", () =>
 describe("listLeadsHandler exclui pessoal no banco (leitura exclui)", () => {
   function bancoLista() {
     const excluidos = new Set<string>();
+    // `.not("contact_id","in",…)` é `NOT (contact_id = ANY(…))` no Postgres:
+    // nulo não passa. Só o `or=` com `contact_id.is.null` guarda o sem contato.
+    let nuloPassa = true;
     const cadeia = (dados: Array<Record<string, unknown>>) => {
       const q: {
         eq: () => unknown;
         in: () => unknown;
         not: (_c: string, _op: string, v: string) => unknown;
-        or: () => unknown;
+        or: (filtro: string) => unknown;
         order: () => unknown;
         limit: () => unknown;
         then: (ok: (v: unknown) => unknown) => unknown;
@@ -403,6 +406,7 @@ describe("listLeadsHandler exclui pessoal no banco (leitura exclui)", () => {
         eq: () => q,
         in: () => q,
         not: (_c, _op, v) => {
+          nuloPassa = false;
           String(v)
             .replace(/[()]/g, "")
             .split(",")
@@ -410,12 +414,20 @@ describe("listLeadsHandler exclui pessoal no banco (leitura exclui)", () => {
             .forEach((id) => excluidos.add(id));
           return q;
         },
-        or: () => q,
+        // A exclusão de pessoal vai num `or=` que guarda o negócio sem contato
+        // (`contact_id.is.null,contact_id.not.in.(…)`); o dublê honra os dois lados.
+        or: (filtro) => {
+          const m = /contact_id\.not\.in\.\(([^)]*)\)/.exec(String(filtro));
+          if (m) m[1]!.split(",").filter(Boolean).forEach((id) => excluidos.add(id));
+          return q;
+        },
         order: () => q,
         limit: () => q,
         then: (ok) =>
           Promise.resolve({
-            data: dados.filter((r) => !excluidos.has(String(r.contact_id ?? r.id))),
+            data: dados.filter((r) =>
+              r.contact_id == null ? nuloPassa : !excluidos.has(String(r.contact_id)),
+            ),
             error: null,
           }).then(ok),
       };
@@ -440,6 +452,12 @@ describe("listLeadsHandler exclui pessoal no banco (leitura exclui)", () => {
                     contact_id: CONTATO_LIVRE,
                     created_at: "2026-10-02T00:00:00.000Z",
                   },
+                  {
+                    id: "lead-sem-contato",
+                    organization_id: ORG,
+                    contact_id: null,
+                    created_at: "2026-10-03T00:00:00.000Z",
+                  },
                 ],
           ),
       }),
@@ -451,6 +469,11 @@ describe("listLeadsHandler exclui pessoal no banco (leitura exclui)", () => {
     const ids = r.leads.map((l) => String(l.id));
     expect(ids).not.toContain("lead-p");
     expect(ids).toContain("lead-ok");
+  });
+
+  it("negócio sem contato continua na lista quando a empresa tem pessoal", async () => {
+    const r = await listLeadsHandler(bancoLista(), ctxHandler(), {});
+    expect(r.leads.map((l) => String(l.id))).toContain("lead-sem-contato");
   });
 });
 

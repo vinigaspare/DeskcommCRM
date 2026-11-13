@@ -10,7 +10,13 @@
 #   gh workflow run maestro-imagens -R vinigaspare/crm-whatsapp-saas
 #
 # Publica em ghcr.io/vinigaspare/nautilus-{app,worker,scheduler,voice-agent} com as tags
-# <sha curto> e latest. O servidor fixa o sha no .env.maestro (APP_IMAGE etc.).
+# <sha curto> e latest. O servidor fixa a imagem no .env.maestro (APP_IMAGE etc.),
+# de preferência com o digest que o resumo do job mostra (<sha>@sha256:...).
+#
+# As actions vão pelo SHA do commit, com a versão em comentário: este job pode
+# publicar as imagens que o servidor roda, e uma tag de action movida rodaria
+# código novo com esse poder. O Dependabot (github-actions) atualiza o SHA e o
+# comentário juntos. Cerca: tests/unit/maestro-imagens-actions-por-sha.test.ts.
 #
 # Com `-f artefato=true`, cada imagem também sai como artefato (.tar.gz, 1 dia).
 # O servidor baixa o artefato por um endereço assinado de uso único, sem token
@@ -53,10 +59,10 @@ jobs:
           - name: nautilus-voice-agent
             dockerfile: Dockerfile.voice-agent
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Login no GHCR
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -66,10 +72,11 @@ jobs:
         id: ver
         run: echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build e push
-        uses: docker/build-push-action@v7
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ${{ matrix.dockerfile }}
@@ -86,6 +93,16 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
+      # O digest é o que o servidor deve fixar: a tag <sha curto> do GHCR pode
+      # ser movida, o digest não. O README do Maestro manda copiá-lo daqui.
+      - name: Digest no resumo
+        env:
+          IMAGEM: ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ matrix.name }}
+          TAG: ${{ steps.ver.outputs.sha }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          printf '%s:%s@%s\n' "$IMAGEM" "$TAG" "$DIGEST" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Imagem como artefato
         if: ${{ inputs.artefato }}
         run: |
@@ -93,7 +110,7 @@ jobs:
           docker save "${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ matrix.name }}:${{ steps.ver.outputs.sha }}" | gzip -1 > "${{ matrix.name }}.tar.gz"
           ls -lh "${{ matrix.name }}.tar.gz"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ inputs.artefato }}
         with:
           name: ${{ matrix.name }}-${{ steps.ver.outputs.sha }}

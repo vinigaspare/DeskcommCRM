@@ -34,6 +34,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { art15DoControlador, art15SettingsSchema, type Art15Settings } from "@/lib/legal/art15";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mesclarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -64,18 +65,7 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   };
 
   const supabase = createAdminClient();
-  const { data: orgRow, error: readErr } = await supabase
-    .from("organizations")
-    .select("settings")
-    .eq("id", authz.org.orgId)
-    .maybeSingle();
-  if (readErr) return fail("internal_error", readErr.message, 500, { requestId });
-
-  const currentSettings = (orgRow?.settings as Record<string, unknown> | null) ?? {};
-  const { error: updErr } = await supabase
-    .from("organizations")
-    .update({ settings: { ...currentSettings, art15: alineas } })
-    .eq("id", authz.org.orgId);
+  const { error: updErr } = await mesclarSettingsDaOrganizacao(supabase, authz.org.orgId, { art15: alineas });
   if (updErr) return fail("internal_error", updErr.message, 500, { requestId });
 
   void audit({

@@ -61,6 +61,7 @@ type Linha = { settings: Record<string, unknown> } | null;
 function adminFalso(linha: Linha, gravaLinhas = true) {
   const filtros: Array<[string, unknown]> = [];
   const updates: Array<Record<string, unknown>> = [];
+  const patches: Array<Record<string, unknown>> = [];
   const admin = {
     from: (tabela: string) => {
       expect(tabela).toBe("organizations");
@@ -83,8 +84,18 @@ function adminFalso(linha: Linha, gravaLinhas = true) {
       };
       return chain;
     },
+    // Mescla de primeiro nível (migration 9971): `updates` guarda o documento
+    // que a função do banco produz; `patches`, o que foi enviado a ela.
+    rpc: async (_nome: string, args: { p_org: string; p_patch: Record<string, unknown>; p_remover: string[] }) => {
+      filtros.push(["id", args.p_org]);
+      patches.push(args.p_patch);
+      const novo: Record<string, unknown> = { ...(linha?.settings ?? {}), ...args.p_patch };
+      for (const chave of args.p_remover) delete novo[chave];
+      updates.push({ settings: novo });
+      return { data: gravaLinhas ? novo : null, error: null };
+    },
   };
-  return { admin: admin as unknown as Parameters<typeof gravarConfigDoJev>[0]["admin"], filtros, updates };
+  return { admin: admin as unknown as Parameters<typeof gravarConfigDoJev>[0]["admin"], filtros, updates, patches };
 }
 
 describe("gravarConfigDoJev", () => {
@@ -102,6 +113,8 @@ describe("gravarConfigDoJev", () => {
     const gravado = f.updates[0]!.settings as Record<string, unknown>;
     expect(gravado.branding).toEqual({ nome: "X" });
     expect(gravado.llm).toEqual({ provider: "anthropic" });
+    // Ao banco vai só a chave `jev`.
+    expect(f.patches.map((p) => Object.keys(p))).toEqual([["jev"]]);
     expect(gravado.jev).toMatchObject({
       ligado: true,
       modo: "observacao",

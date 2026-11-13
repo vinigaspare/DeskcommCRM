@@ -181,6 +181,31 @@ describe("o tipo da suspensão manda", () => {
     expect(decidir(a({ estado: "trial", trialAte: em(24) }), SUSPENSA_POR_COBRANCA).acao).toEqual({ tipo: "reativar" });
   });
 
+  it("teste do provedor depois do nosso trial_ate, com leitura fresca: reativa", () => {
+    const d = decidir(a({ estado: "trial", trialAte: ha(24), relidaEm: ha(0.5) }), SUSPENSA_POR_COBRANCA);
+    expect(d.acao).toEqual({ tipo: "reativar" });
+  });
+
+  it("⭐ entrada pendente com provedor e linha 'trial' que a releitura não alcançou: não reativa", () => {
+    // A criação grava trial_ate = agora e entrada pendente; o checkout põe o
+    // provedor; a releitura ainda não traduziu a linha.
+    const d = decidir(
+      a({ estado: "trial", trialAte: ha(2), entradaPendente: true, assinaturasVivas: 0, relidaEm: null }),
+      SUSPENSA_POR_COBRANCA,
+    );
+    expect(d.acao).not.toEqual({ tipo: "reativar" });
+    // Nem com leitura fresca nem com trial_ate no futuro: entrada pendente nunca é teste.
+    expect(decidir(a({ estado: "trial", trialAte: em(24), entradaPendente: true, relidaEm: ha(0.1) }), SUSPENSA_POR_COBRANCA).acao)
+      .not.toEqual({ tipo: "reativar" });
+  });
+
+  it("⭐ teste vencido com provedor e leitura de mais de 1 h: não reativa", () => {
+    const d = decidir(a({ estado: "trial", trialAte: ha(24), relidaEm: ha(2) }), SUSPENSA_POR_COBRANCA);
+    expect(d.acao).not.toEqual({ tipo: "reativar" });
+    expect(decidir(a({ estado: "trial", trialAte: ha(24), relidaEm: null }), SUSPENSA_POR_COBRANCA).acao)
+      .not.toEqual({ tipo: "reativar" });
+  });
+
   it("suspensa por cobrança e ainda devendo, último aviso há menos de 7 dias: nada", () => {
     expect(decidir(comAvisoFinal(9, 60), SUSPENSA_POR_COBRANCA).acao).toEqual({ tipo: "nada" });
   });

@@ -17,6 +17,10 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.hoisted(() => {
+  process.env.AI_CRED_AES_KEY ??= "iBc1Z2gYaAH4rEHs1dHQ2dvNQ6t4OfrdE1/Y6OSvtZY=";
+});
+
 import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { getWacallsClient } from "@/lib/wacalls/client";
@@ -25,6 +29,9 @@ import { podeEncerrar, type VoiceCallWithSession } from "@/lib/wacalls/calls";
 vi.mock("@/lib/auth/require-role", () => ({ requireRole: vi.fn() }));
 vi.mock("@/lib/impersonate/support", () => ({ requireSupportWrite: vi.fn(async () => null) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+// A lista de exclusão é lida com o cliente de serviço (o hash do telefone não é
+// da sessão); o dublê é o mesmo, e `respostas["campaign_suppressions"]` decide.
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => dubleSupabase() }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => undefined) }));
 vi.mock("@/lib/logger", () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -71,7 +78,7 @@ function dubleSupabase() {
       // `wacalls_call_id` reescreveria toda ligação da organização, e um dublê
       // que ignora `.eq()` deixaria isso verde.
       let filtrosDaEscrita: Array<[string, unknown]> | null = null;
-      for (const m of ["is", "order", "limit"]) {
+      for (const m of ["is", "order", "limit", "in"]) {
         cadeia[m] = () => cadeia;
       }
       cadeia.select = (colunas?: string) => {
@@ -237,6 +244,43 @@ describe("o discador respeita quem pediu para não ser incomodado", () => {
     expect((await corpo(res)).error).toMatchObject({ message: "Contato marcado como pessoal." });
     expect(wacalls.startCall).not.toHaveBeenCalled();
     expect(inseridas).toEqual([]);
+  });
+
+  it("⭐ contato que pediu para não receber ligação não recebe ligação pelo WhatsApp", async () => {
+    respostas["channel_sessions"] = SESSAO_PAREADA;
+    respostas["contacts"] = {
+      data: {
+        id: CONTATO,
+        phone_number: "5511900000000",
+        name: "Fulano",
+        is_blocked: false,
+        is_personal: false,
+        is_anonymized: false,
+        consent: { ligacao: { declined_at: "2026-11-01T00:00:00Z" } },
+      },
+      error: null,
+    };
+    const res = await discar();
+    expect(res.status).toBe(422);
+    expect((await corpo(res)).error).toMatchObject({
+      code: "ligacao_recusada",
+      message: "O contato pediu para não receber ligação.",
+    });
+    expect(wacalls.startCall).not.toHaveBeenCalled();
+    expect(inseridas).toEqual([]);
+  });
+
+  it("⭐ número na lista de exclusão não recebe ligação pelo WhatsApp", async () => {
+    respostas["channel_sessions"] = SESSAO_PAREADA;
+    respostas["contacts"] = {
+      data: { id: CONTATO, phone_number: "5511900000000", name: "Fulano", is_blocked: false, is_anonymized: false },
+      error: null,
+    };
+    respostas["campaign_suppressions"] = { data: null, count: 1, error: null } as Resposta;
+    const res = await discar();
+    expect(res.status).toBe(422);
+    expect((await corpo(res)).error).toMatchObject({ code: "ligacao_recusada" });
+    expect(wacalls.startCall).not.toHaveBeenCalled();
   });
 
   it("contato anonimizado não recebe ligação", async () => {

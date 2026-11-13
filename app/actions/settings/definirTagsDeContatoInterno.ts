@@ -36,6 +36,7 @@ import { normalizarTags, TAMANHO_MAXIMO_DA_TAG } from "@/lib/contacts/tag-normal
 import { supportWriteError } from "@/lib/impersonate/support";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { gravarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 /** Teto da lista. Etiquetas são vocabulário, não uma planilha; 50 é folgado. */
 const TETO_DE_TAGS = 50;
@@ -97,7 +98,7 @@ export async function definirTagsDeContatoInterno(
   const crm = (settings.crm ?? {}) as Record<string, unknown>;
   const novo = { ...settings, crm: { ...crm, internal_contact_tags: tags } };
 
-  const { error } = await admin.from("organizations").update({ settings: novo }).eq("id", org.orgId);
+  const { error } = await gravarSettingsDaOrganizacao(admin, org.orgId, settings, novo);
   if (error) {
     logger.error("[tags-internas] gravação falhou", {
       organization_id: org.orgId,

@@ -43,6 +43,12 @@ function montarMundo(storedProposals: Record<string, unknown> = {}) {
         }),
       };
     },
+    // Mescla de primeiro nível (migration 9971): ao banco vai só `proposals`.
+    rpc: async (_nome: string, args: { p_patch: Record<string, unknown> }) => {
+      expect(Object.keys(args.p_patch)).toEqual(["proposals"]);
+      gravado = args.p_patch.proposals as Record<string, unknown>;
+      return { data: { ...settings, ...args.p_patch }, error: null };
+    },
   };
   vi.mocked(createClient).mockResolvedValue(client as never);
   vi.mocked(createAdminClient).mockReturnValue(client as never);

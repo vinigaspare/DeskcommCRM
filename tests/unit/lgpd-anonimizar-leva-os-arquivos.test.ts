@@ -228,6 +228,32 @@ describe("prepararArquivosDoTitular: a etapa de arquivos dos dois caminhos", () 
   });
 });
 
+describe("prepararArquivosDoTitular: o PDF das propostas e o pacote do titular (lote 6)", () => {
+  const PROPOSTA = "fb620000-0000-4000-8000-000000000151";
+  const PEDIDO = "fb620000-0000-4000-8000-000000000152";
+  const PEDIDO_DE_ANONIMIZAR = "fb620000-0000-4000-8000-000000000153";
+
+  it("enfileira o PDF de toda proposta (mesmo sem pdf_path) e o relatório e os dados de cada pedido de dados", async () => {
+    // A proposta cujo envio falhou depois de subir o PDF não guarda o caminho.
+    h.db.crm_proposals = [{ id: PROPOSTA, organization_id: ORG, contact_id: CONTATO, pdf_path: null }];
+    h.db.lgpd_requests = [
+      { id: PEDIDO, organization_id: ORG, contact_id: CONTATO, request_type: "data_request" },
+      { id: PEDIDO_DE_ANONIMIZAR, organization_id: ORG, contact_id: CONTATO, request_type: "redact" },
+    ];
+
+    await prepararArquivosDoTitular({ organizationId: ORG, contactId: CONTATO, requestId: null });
+
+    const pares = h.filas.map((f) => `${String(f.bucket)}:${String(f.object_path)}`);
+    expect(pares).toContain(`propostas:${ORG}/${PROPOSTA}.pdf`);
+    expect(pares).toContain(`lgpd-exports:${ORG}/${PEDIDO}/report.pdf`);
+    expect(pares).toContain(`lgpd-exports:${ORG}/${PEDIDO}/data.json`);
+    // O atestado fica, e o pedido de anonimização não tem pacote.
+    expect(pares.some((p) => p.includes("atestado"))).toBe(false);
+    expect(pares.some((p) => p.includes(PEDIDO_DE_ANONIMIZAR))).toBe(false);
+    for (const linha of h.filas) expect(linha.organization_id).toBe(ORG);
+  });
+});
+
 describe("POST /api/v1/lgpd/anonymize: o botão leva os arquivos", () => {
   it("roda a etapa de arquivos depois da autorização e ANTES do passo transacional", async () => {
     const res = await anonimizar(pedidoDeAnonimizar());

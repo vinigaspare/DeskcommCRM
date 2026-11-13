@@ -86,6 +86,10 @@ export function ContactsListClient() {
   const t = useT();
   const orgAtiva = useActiveOrg();
   const clientesLigado = orgAtiva?.cliente_pela_agenda === true;
+  // O filtro "Pessoais" lista quem saiu da operação, e a rota só o atende de
+  // gerente para cima (o mesmo papel que marca e desmarca). Abaixo disso o
+  // botão não aparece e uma visão salva com o filtro ligado não o liga.
+  const podeVerPessoais = roleAtLeast(orgAtiva?.role, "manager");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   // VÁRIAS etiquetas com E/OU (#1274). O estado é a LISTA, e uma etiqueta só é
@@ -128,12 +132,12 @@ export function ContactsListClient() {
       tag: tags.length > 0 ? tags : undefined,
       tagMode,
       source,
-      pessoais: soPessoais || undefined,
+      pessoais: (soPessoais && podeVerPessoais) || undefined,
       order_by: orderBy,
       order_dir: orderDir,
       limit,
     }),
-    [search, tags, tagMode, source, soPessoais, orderBy, orderDir, limit],
+    [search, tags, tagMode, source, soPessoais, podeVerPessoais, orderBy, orderDir, limit],
   );
   const q = useContactList(filters);
 
@@ -402,15 +406,17 @@ export function ContactsListClient() {
         {/* Só pessoais: o filtro que acha quem saiu da operação — e a porta do
             desmarcar em lote mental (abre a ficha e desmarca um a um). O
             `data-testid` é contrato do e2e da spec. */}
-        <Button
-          variant={soPessoais ? "default" : "outline"}
-          size="sm"
-          data-testid="filtro-pessoais"
-          aria-pressed={soPessoais}
-          onClick={() => setSoPessoais((v) => !v)}
-        >
-          {t("Pessoais")}
-        </Button>
+        {podeVerPessoais && (
+          <Button
+            variant={soPessoais ? "default" : "outline"}
+            size="sm"
+            data-testid="filtro-pessoais"
+            aria-pressed={soPessoais}
+            onClick={() => setSoPessoais((v) => !v)}
+          >
+            {t("Pessoais")}
+          </Button>
+        )}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -487,7 +493,7 @@ export function ContactsListClient() {
             setTags(v.tags);
             setTagMode(v.tagMode);
             setSource(v.source);
-            setSoPessoais(v.soPessoais);
+            setSoPessoais(v.soPessoais && podeVerPessoais);
             setOrderBy(v.orderBy);
             setOrderDir(v.orderDir);
             setLimit(v.limit);

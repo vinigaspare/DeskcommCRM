@@ -9,6 +9,11 @@
  * Secret resolution: INVITE_TOKEN_SECRET → INTERNAL_SECRET → "dev-fallback".
  * Production deployments MUST set one of the first two. Verification uses
  * `timingSafeEqual` to avoid timing oracles.
+ *
+ * A assinatura não basta para entrar: o aceite (`lib/auth/aplicar-convite.ts`)
+ * exige a linha aberta em `team_invites`, com o mesmo e-mail, e tira dela o
+ * papel. Quem tem a chave consegue assinar um token, mas não consegue fazê-lo
+ * apontar para um convite que nenhum administrador abriu.
  */
 import { z } from "zod";
 import { interfaceSettingsSchema, type InterfaceSettings } from "@/lib/navigation/interface";

@@ -50,6 +50,7 @@ import { type NextRequest } from "next/server";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
+import { filtroDeNegocioSemPessoal, idsDeContatosPessoais } from "@/lib/contacts/contato-pessoal";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { donoDoFiltro, lerFiltrosDaLista } from "@/lib/kanban/filtros-da-lista";
 import { createClient } from "@/lib/supabase/server";
@@ -162,6 +163,11 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
         ? consulta.is("owner_user_id", null).is("owner_agent_id", null)
         : consulta.eq(dono.coluna, dono.id);
   }
+  // Negócio de contato pessoal fica fora da lista, como no quadro
+  // (`board/route.ts`). Aqui é na consulta, antes do `range`, para a página e o
+  // `has_more` descreverem o conjunto visível; o negócio sem contato fica.
+  const semPessoal = filtroDeNegocioSemPessoal(await idsDeContatosPessoais(supabase, orgId));
+  if (semPessoal) consulta = consulta.or(semPessoal);
   const { data, error } = await consulta
     .order("position_in_stage")
     // O DESEMPATE (`.order("id")`). Sem ele, dois negócios com a MESMA

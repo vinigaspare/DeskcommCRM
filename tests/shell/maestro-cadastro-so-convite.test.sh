@@ -52,7 +52,10 @@ arvore() {  # arvore <dir>: a cópia mínima que o subir.sh lê
   printf '%s\n' 'SUPABASE_SERVICE_ROLE_KEY=chave-de-servico-de-mentira' \
     'SUPABASE_DB_URL=postgresql://postgres:***@db.projeto.supabase.co:5432/postgres' > "$1/.env.segredos"
   printf '%s\n' "DOMAIN='crm.exemplo.com'" "NEXT_PUBLIC_SUPABASE_URL='https://projeto.supabase.co'" \
-    "NEXT_PUBLIC_SUPABASE_ANON_KEY='anon-de-mentira'" "OWNER_EMAIL='dono@exemplo.com'" > "$1/.env.maestro"
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY='anon-de-mentira'" "OWNER_EMAIL='dono@exemplo.com'" \
+    "APP_IMAGE='ghcr.io/vinigaspare/nautilus-app:abc1234'" \
+    "WORKER_IMAGE='ghcr.io/vinigaspare/nautilus-worker:abc1234'" \
+    "SCHEDULER_IMAGE='ghcr.io/vinigaspare/nautilus-scheduler:abc1234'" > "$1/.env.maestro"
 }
 
 subir() {  # subir <dir> <saída> → rc

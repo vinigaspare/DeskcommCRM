@@ -43,10 +43,18 @@ function fonteDoHandler(): string {
   return fs.readFileSync(HANDLER, "utf8");
 }
 
+/**
+ * O corte de ids por bytes mora em `lib/contacts/contato-pessoal.ts`
+ * (`idsQueCabemNaURL`), que o handler importa; o teto de linhas fica no handler.
+ */
+const PRIMITIVA_DO_CORTE = path.join(RAIZ, "lib", "contacts", "contato-pessoal.ts");
+
 function lerNumero(nome: string): number {
-  const m = new RegExp(`${nome} = ([\\d_]+)`).exec(fonteDoHandler());
-  if (!m) throw new Error(`não achei ${nome} no handler — o gate ficou cego`);
-  return Number(m[1]!.replace(/_/g, ""));
+  for (const arquivo of [HANDLER, PRIMITIVA_DO_CORTE]) {
+    const m = new RegExp(`${nome} = ([\\d_]+)`).exec(fs.readFileSync(arquivo, "utf8"));
+    if (m) return Number(m[1]!.replace(/_/g, ""));
+  }
+  throw new Error(`não achei ${nome} no handler nem na primitiva do corte — o gate ficou cego`);
 }
 
 /** As colunas REAIS, lidas do fonte: inventá-las mediria outra requisição. */

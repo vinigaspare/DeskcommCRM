@@ -11,10 +11,11 @@
  *      - 'contact': resolve contactId (req.contact_id || external_customer_id);
  *        if absent → status='pending_review' (L-03 no local footprint).
  *        Else call RPC fn_lgpd_cascade_redact_contact (atomic TX).
- *      - 'tenant' (emergency=true, store-level uninstall): batch loop of 100
- *        contacts with checkpointed offset persisted in
- *        request_payload.progress. On finish: organizations.status='redacted'
- *        + redacted_at=now().
+ *      - 'tenant' (emergency=true, store-level uninstall): first closes the
+ *        entrance (channels archived and shut down, capture sources off),
+ *        then a batch loop of 100 contacts with a keyset cursor persisted in
+ *        request_payload.progress, then a recount (live contacts left → retry).
+ *        On finish: organizations.status='redacted' + redacted_at=now().
  *   5. Mark status='completed' (or 'partial_failure' for tenant).
  *   6. Try Nuvemshop callback (stub when adapter missing).
  *   7. Emit lgpd.redact_applied (success) or lgpd.redact_failed (error).
@@ -37,6 +38,7 @@ import { aprovadoPelaPlataforma, exigeAprovacaoDaPlataforma } from "@/lib/lgpd/a
 import { avisarTitularAposApagamento } from "@/lib/lgpd/aviso-apos-apagar";
 import { emitirAtestadoDeAnonimizacao, type AtestadoEmitido } from "@/lib/lgpd/emitir-atestado";
 import { cascadeRedactContact } from "@/lib/lgpd/redact-cascade";
+import { fecharEntradaDaOrganizacao } from "@/lib/channels/desligar-da-organizacao";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const MAX_ATTEMPTS = 3;
@@ -50,20 +52,32 @@ function shortId(id: string): string {
   return id.slice(0, 8);
 }
 
+/**
+ * O checkpoint do escopo tenant. `ultimo_id` é o cursor por chave: o lote
+ * seguinte começa DEPOIS dele. O deslocamento antigo (`batch_offset`) pulava
+ * contatos, porque cada página anonimizada sai do filtro `is_anonymized =
+ * false` e a página seguinte começava cem linhas à frente do que restava.
+ * Checkpoint antigo, só com `batch_offset`, recomeça do início: reprocessar é
+ * inofensivo, o filtro já tira quem foi anonimizado.
+ */
 interface TenantProgress {
   processed: number;
-  batch_offset: number;
+  ultimo_id: string | null;
   failed_contacts: string[];
 }
 
 function readTenantProgress(payload: Record<string, unknown> | null | undefined): TenantProgress {
   const raw = (payload?.["progress"] ?? null) as Record<string, unknown> | null;
+  const ultimoId = typeof raw?.["ultimo_id"] === "string" ? (raw["ultimo_id"] as string) : null;
   return {
     processed: typeof raw?.["processed"] === "number" ? (raw["processed"] as number) : 0,
-    batch_offset: typeof raw?.["batch_offset"] === "number" ? (raw["batch_offset"] as number) : 0,
-    failed_contacts: Array.isArray(raw?.["failed_contacts"])
-      ? ((raw["failed_contacts"] as unknown[]).filter((x) => typeof x === "string") as string[])
-      : [],
+    ultimo_id: ultimoId,
+    // Uma passada nova (sem cursor) recomeça a lista de falhas: quem falhou na
+    // passada anterior é tentado de novo, e só conta se falhar de novo.
+    failed_contacts:
+      ultimoId !== null && Array.isArray(raw?.["failed_contacts"])
+        ? ((raw["failed_contacts"] as unknown[]).filter((x) => typeof x === "string") as string[])
+        : [],
   };
 }
 
@@ -486,17 +500,31 @@ export async function processLgpdRedact(event: EventRow): Promise<HandlerResult>
       const progress = readTenantProgress(req.request_payload);
       const aggregate = { contacts: 0, conversations: 0, messages: 0 };
 
-      // Loop until empty batch — each iteration checkpoints progress.
-      // Uses keyset-style ordering by id with offset (small batches, full table
-      // is bounded by tenant size).
+      // A ENTRADA FECHA ANTES DO PRIMEIRO CONTATO. A empresa anonimizada vira
+      // lápide sem operação: sem isto, mensagem e lead novos voltavam a gravar
+      // dado pessoal durante o laço e depois dele. Canal arquivado é o que as
+      // portas de entrada já recusam; a fonte de captação desligada fecha os
+      // formulários e o Lead Ads. Falha aqui lança: nenhum contato é
+      // anonimizado com a porta aberta, e o pedido volta para nova tentativa.
+      const entrada = await fecharEntradaDaOrganizacao(admin, orgId);
+      const { error: fontesErr } = await admin
+        .from("webhook_sources")
+        .update({ is_active: false })
+        .eq("organization_id", orgId)
+        .eq("is_active", true);
+      if (fontesErr) throw new Error(`tenant_capture_sources_close_failed: ${fontesErr.message}`);
+
+      // Cursor por chave: cada lote começa depois do último id visto.
       while (true) {
-        const { data: batch, error: batchErr } = await admin
+        let consulta = admin
           .from("contacts")
           .select("id")
           .eq("organization_id", orgId)
-          .eq("is_anonymized", false)
+          .eq("is_anonymized", false);
+        if (progress.ultimo_id) consulta = consulta.gt("id", progress.ultimo_id);
+        const { data: batch, error: batchErr } = await consulta
           .order("id", { ascending: true })
-          .range(progress.batch_offset, progress.batch_offset + TENANT_BATCH_SIZE - 1);
+          .limit(TENANT_BATCH_SIZE);
 
         if (batchErr) {
           throw new Error(`tenant_batch_select_failed: ${batchErr.message}`);
@@ -520,7 +548,7 @@ export async function processLgpdRedact(event: EventRow): Promise<HandlerResult>
             progress.processed++;
           } catch (err) {
             const detail = err instanceof Error ? err.message : String(err);
-            progress.failed_contacts.push(row.id);
+            if (!progress.failed_contacts.includes(row.id)) progress.failed_contacts.push(row.id);
             logger.warn("[lgpd-redact-worker] tenant cascade single contact failed", {
               request_id: shortId(requestId),
               organization_id: orgId,
@@ -530,7 +558,7 @@ export async function processLgpdRedact(event: EventRow): Promise<HandlerResult>
           }
         }
 
-        progress.batch_offset += rows.length;
+        progress.ultimo_id = rows[rows.length - 1]!.id;
 
         // Persist checkpoint.
         const updatedPayload = {
@@ -545,6 +573,45 @@ export async function processLgpdRedact(event: EventRow): Promise<HandlerResult>
 
         // If the page was short-read we're done.
         if (rows.length < TENANT_BATCH_SIZE) break;
+      }
+
+      // RECONTAR antes de dar a empresa como anonimizada. Quem falhou já está
+      // na conta das falhas; qualquer OUTRO contato vivo (chegou no meio, ou o
+      // cursor não o alcançou) faz o pedido voltar para uma passada nova, em
+      // vez de terminar `completed` com gente identificável.
+      const falhas = new Set(progress.failed_contacts);
+      const { data: vivos, error: vivosErr } = await admin
+        .from("contacts")
+        .select("id")
+        .eq("organization_id", orgId)
+        .eq("is_anonymized", false)
+        .order("id", { ascending: true })
+        .limit(falhas.size + 1);
+      if (vivosErr) throw new Error(`tenant_recount_failed: ${vivosErr.message}`);
+      const restantes = ((vivos ?? []) as Array<{ id: string }>).filter((v) => !falhas.has(v.id)).length;
+      if (restantes > 0) {
+        await admin
+          .from("lgpd_requests")
+          .update({
+            status: "received",
+            error_message: "contatos_restantes",
+            request_payload: {
+              ...(req.request_payload as Record<string, unknown>),
+              progress: { ...progress, ultimo_id: null, failed_contacts: [] },
+            },
+          })
+          .eq("organization_id", orgId)
+          .eq("id", requestId);
+        logger.warn("[lgpd-redact-worker] tenant pass left live contacts; retrying", {
+          request_id: shortId(requestId),
+          organization_id: orgId,
+        });
+        return {
+          consumer_key: "lgpd-redact-worker.v1",
+          status: "retry",
+          detail: "contatos_restantes",
+          retry_at: new Date(Date.now() + 60_000).toISOString(),
+        };
       }
 
       // Tenant fully processed → flip organizations.status='redacted'.
@@ -577,6 +644,8 @@ export async function processLgpdRedact(event: EventRow): Promise<HandlerResult>
             aggregate_counts: aggregate,
             callback_status: callback.status,
             organization_status: "redacted",
+            // O desfecho de cada canal, como a exclusão registra.
+            entrada_fechada: entrada,
           },
           cascaded_to: aggregate,
           error_message: failedCount > 0 ? "partial_failure" : null,

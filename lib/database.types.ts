@@ -16533,6 +16533,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      fn_mesclar_settings_da_organizacao: {
+        Args: { p_org: string; p_patch: Json; p_remover?: string[] };
+        Returns: Json;
+      };
       fn_meta_ctwa_click_enviado_legado: {
         Args: { p_clid: string; p_org: string };
         Returns: boolean;

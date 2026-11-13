@@ -27,6 +27,7 @@ import { randomUUID } from "node:crypto";
 
 import { bufToBytea, encryptKey } from "@/lib/crypto/aes_gcm";
 import { contextoDaCredencialDeIa } from "@/lib/crypto/contexto-do-segredo";
+import { mesclarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 import { carregarEnvLocal } from "../scripts/lib/env-de-teste";
 
 const env = carregarEnvLocal();
@@ -112,11 +113,9 @@ async function ensureDefaultModel(orgId: string): Promise<void> {
     return;
   }
   const model = arg("model", "claude-sonnet-4-5");
-  const next = { ...settings, llm: { ...llm, provider: "anthropic", default_model: model } };
-  const { error: upErr } = await admin
-    .from("organizations")
-    .update({ settings: next } as never)
-    .eq("id", orgId);
+  const { error: upErr } = await mesclarSettingsDaOrganizacao(admin, orgId, {
+    llm: { ...llm, provider: "anthropic", default_model: model },
+  });
   if (upErr) throw new Error(`update organizations.settings: ${upErr.message}`);
   console.log(`[provoke] default_model definido: ${model}`);
 }

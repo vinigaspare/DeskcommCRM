@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { googlePushCandidates } from "@/lib/agenda/google/candidates";
 import { apenasDeMembrosAtivos } from "@/lib/agenda/google/membros";
+import {
+  retirarEventosDoGoogle,
+  soltarTokensSemRetiradaPendente,
+} from "@/lib/agenda/google/retiradas";
 import { reconcileAppointment } from "@/lib/agenda/google/sync-executor";
 import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -13,6 +17,9 @@ async function executar(req: NextRequest) {
       { status: 401 },
     );
   const db = createAdminClient();
+  // Primeiro o que tem de SAIR do Google: eventos de contato anonimizado e de
+  // agenda desconectada (migration 9972). Independe da pendência de publicação.
+  await retirarDoGoogle(db);
   const { data, error } = await googlePushCandidates(db);
   if (error)
     return NextResponse.json(
@@ -43,6 +50,38 @@ async function executar(req: NextRequest) {
       });
   }
   return NextResponse.json({ data: { candidatos: data?.length ?? 0, organizacoes: effects.size } });
+}
+/**
+ * A rodada das retiradas. Audita por organização só quando fez algo: rodada
+ * vazia não é mutação. A conexão desconectada que guardava o token só para
+ * terminar as retiradas o perde aqui, quando não falta nenhuma.
+ */
+async function retirarDoGoogle(db: ReturnType<typeof createAdminClient>) {
+  let resumo: Awaited<ReturnType<typeof retirarEventosDoGoogle>>;
+  try {
+    resumo = await retirarEventosDoGoogle(db);
+  } catch {
+    return;
+  }
+  for (const [organizationId, r] of resumo.porOrganizacao) {
+    if (r.retirados + r.ja_nao_existiam + r.sem_acesso + r.desistiu + r.adiados > 0)
+      await audit({
+        action: "agenda.google.retirada_executada",
+        organizationId,
+        metadata: { ...r },
+      });
+  }
+  const soltas = await soltarTokensSemRetiradaPendente(db).catch(() => []);
+  if (soltas.length > 0) {
+    for (const conexao of soltas)
+      await audit({
+        action: "agenda.google.token_apagado",
+        organizationId: conexao.organization_id,
+        resourceType: "calendar_connections",
+        resourceId: conexao.id,
+        metadata: { motivo: "retiradas_concluidas" },
+      });
+  }
 }
 export const GET = executar;
 export const POST = executar;

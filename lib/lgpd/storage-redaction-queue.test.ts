@@ -83,6 +83,22 @@ describe("objetoDaEmpresa", () => {
   });
 });
 
+describe("objetoDaEmpresa: o pacote do titular", () => {
+  const PEDIDO = "fb620000-0000-4000-8000-000000000181";
+  it("aceita só o relatório e o arquivo de dados do pedido, na pasta da empresa", () => {
+    expect(objetoDaEmpresa(linha("a", "lgpd-exports", `${ORG}/${PEDIDO}/report.pdf`))).toBe(true);
+    expect(objetoDaEmpresa(linha("b", "lgpd-exports", `${ORG}/${PEDIDO}/data.json`))).toBe(true);
+  });
+  it("o atestado de anonimização nunca entra; outro nome, outra profundidade e outra empresa também não", () => {
+    expect(objetoDaEmpresa(linha("a", "lgpd-exports", `${ORG}/${PEDIDO}/atestado.pdf`))).toBe(false);
+    expect(objetoDaEmpresa(linha("b", "lgpd-exports", `${ORG}/${PEDIDO}/outro.pdf`))).toBe(false);
+    expect(objetoDaEmpresa(linha("c", "lgpd-exports", `${ORG}/report.pdf`))).toBe(false);
+    expect(objetoDaEmpresa(linha("d", "lgpd-exports", `${ORG}/${PEDIDO}/x/report.pdf`))).toBe(false);
+    expect(objetoDaEmpresa(linha("e", "lgpd-exports", `${OUTRA}/${PEDIDO}/report.pdf`))).toBe(false);
+    expect(objetoDaEmpresa(linha("f", "lgpd-exports", `${ORG}/../${PEDIDO}/report.pdf`))).toBe(false);
+  });
+});
+
 describe("drainStorageRedactionQueue: só a pasta da empresa sai do bucket", () => {
   it("remove o da empresa e deixa marcado, sem remover, o que aponta para fora", async () => {
     fila = [

@@ -106,7 +106,20 @@ function criarAdmin(estado: { paradoEm?: string | null; quebraSe?: (corpo: strin
     };
     return q;
   };
-  const admin = { from, rpc: async () => ({ data: CONVERSA, error: null }) };
+  // O ponteiro da leitura vai pela função `fn_email_gravar_leitura` (9973): o
+  // registro guarda o que ela recebeu no formato da linha do canal, que é o que
+  // os casos leem (`metadata.email` e `status`).
+  const admin = {
+    from,
+    rpc: async (fn: string, args: Record<string, unknown>) => {
+      if (fn === "fn_email_gravar_leitura") {
+        const ponteiro = args.p_ponteiro as Record<string, unknown>;
+        r.sessoes.push({ metadata: { email: ponteiro }, status: ponteiro.erro ? "FAILED" : "WORKING", args });
+        return { data: true, error: null };
+      }
+      return { data: CONVERSA, error: null };
+    },
+  };
   return { admin: admin as never, r };
 }
 
@@ -115,6 +128,7 @@ const CAIXA: CaixaConectada = {
   organizationId: ORG,
   endereco: "contato@empresa.com",
   senha: "x",
+  senhaCifrada: "\\x00",
   metadata: {},
   config: {
     nome: "Empresa",
@@ -299,5 +313,24 @@ describe("um e-mail que falha ao entrar não trava a caixa", () => {
     const res = await lerCaixa(admin, CAIXA);
     expect(res).toMatchObject({ lidos: 2, erro: null });
     expect(caixaApos(r)).toMatchObject({ ultimaUid: 12, falhaPendente: null });
+  });
+
+  it("⭐ a rodada grava só o ponteiro, pela função, e diz qual caixa leu", async () => {
+    deps.imap = imapCom([{ uid: 11, source: bruto({ ar: AR_APROVADO, id: "a" }) }]);
+    const { admin, r } = criarAdmin();
+    await lerCaixa(admin, { ...CAIXA, metadata: { ai_gate: "fechado", disabled: true } });
+    // Nada de `update` do canal com o metadata inteiro.
+    expect(r.sessoes).toHaveLength(1);
+    const args = r.sessoes[0]!.args as Record<string, unknown>;
+    expect(args).toMatchObject({
+      p_org: ORG,
+      p_canal: SESSAO,
+      p_senha_lida: CAIXA.senhaCifrada,
+      p_imap_host: CAIXA.config.imapHost,
+      p_usuario: CAIXA.config.usuario,
+    });
+    expect(Object.keys(args.p_ponteiro as object).sort()).toEqual(
+      ["erro", "falhaPendente", "uidValidity", "ultimaLeitura", "ultimaPulada", "ultimaUid"].sort(),
+    );
   });
 });

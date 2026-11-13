@@ -15,6 +15,7 @@ import { ROTULO_DO_MODELO } from "@/lib/propostas/modelos/rotulos";
 import { slugDaEmpresa, validarModelo } from "@/lib/propostas/modelos/validar-modelo";
 import { sePropostasDesligadas } from "@/lib/propostas/porta";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { gravarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -92,7 +93,7 @@ export async function POST(req: NextRequest): Promise<Response> {
         : ocultosAtual.filter((s) => s !== slug);
     const settingsMesclado = { ...settingsAtual, proposals: { ...proposalsAtual, modelos_ocultos: lista } };
 
-    const { error } = await admin.from("organizations").update({ settings: settingsMesclado }).eq("id", orgId);
+    const { error } = await gravarSettingsDaOrganizacao(admin, orgId, settingsAtual, settingsMesclado);
     if (error) return fail("internal_error", t("Falha ao salvar."), 500, { requestId });
 
     void audit({

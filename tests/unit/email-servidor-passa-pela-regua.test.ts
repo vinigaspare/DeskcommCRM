@@ -82,6 +82,7 @@ function caixaCom(servidores: Partial<typeof DADOS>): CaixaConectada {
     organizationId: ORG,
     endereco: d.endereco,
     senha: d.senha,
+    senhaCifrada: "\\x00",
     metadata: {},
     config: {
       nome: d.nome,
@@ -104,7 +105,13 @@ function adminQueGuarda() {
     eq: () => q,
     then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: null, error: null }).then(ok),
   };
-  return { admin: { from: () => q } as never, sessoes };
+  // O ponteiro da leitura vai pela função `fn_email_gravar_leitura` (9973): o
+  // registro guarda o estado que ela grava.
+  const rpc = async (fn: string, args: { p_ponteiro: { erro?: string | null } }) => {
+    if (fn === "fn_email_gravar_leitura") sessoes.push({ status: args.p_ponteiro.erro ? "FAILED" : "WORKING", args });
+    return { data: true, error: null };
+  };
+  return { admin: { from: () => q, rpc } as never, sessoes };
 }
 
 const INTERNOS = [

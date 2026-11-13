@@ -83,6 +83,8 @@ interface EmitirParams {
   inviterId: string;
   inviterName: string;
   requestId: string;
+  /** De onde o convite saiu, quando não é a tela de Equipe. */
+  origem?: string;
 }
 
 export interface ResultadoEmissao {
@@ -138,6 +140,7 @@ export async function emitirConvite(
     requestId: params.requestId,
     inviteId,
     issuedAt,
+    origem: params.origem,
   });
 
   const nowIso = new Date().toISOString();
@@ -175,6 +178,49 @@ export async function emitirConvite(
     email_error: emitido.email_error,
     renovado: !!pendente,
   };
+}
+
+/**
+ * Grava a linha de um convite que `issueInvite` já assinou com `invite_id`
+ * próprio: o dono da empresa nova, convidado pela plataforma ou pela agência.
+ * A função de banco que cria a empresa devolve o `invite_id` estável de cada
+ * pedido, e o replay do mesmo pedido assina de novo o MESMO id; por isso a
+ * escrita é `on conflict (id) do nothing`. Convite já aceito ou revogado fica
+ * como está.
+ *
+ * Sem esta linha o link não vale: o aceite (`aplicarConvite`) exige a linha
+ * aberta e tira dela o papel. Lança quando a escrita falha, como `emitirConvite`.
+ */
+export async function registrarConviteEmitido(
+  admin: SupabaseClient,
+  convite: {
+    inviteId: string;
+    organizationId: string;
+    email: string;
+    role: Role;
+    interfaceSettings?: InterfaceSettings;
+    inviterId: string;
+    inviterName: string;
+    emailDispatched: boolean;
+    expiresAt: string;
+  },
+): Promise<void> {
+  const { error } = await admin.from("team_invites").upsert(
+    {
+      id: convite.inviteId,
+      organization_id: convite.organizationId,
+      email: convite.email.trim().toLowerCase(),
+      role: convite.role,
+      interface_settings: interfaceSettingsSchema.parse(convite.interfaceSettings ?? INTERFACE_COMPLETA),
+      invited_by: convite.inviterId,
+      inviter_name: convite.inviterName,
+      email_dispatched: convite.emailDispatched,
+      last_sent_at: new Date().toISOString(),
+      expires_at: convite.expiresAt,
+    },
+    { onConflict: "id", ignoreDuplicates: true },
+  );
+  if (error) throw error;
 }
 
 /**

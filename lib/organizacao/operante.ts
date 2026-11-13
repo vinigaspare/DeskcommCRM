@@ -27,6 +27,12 @@
  * - LGPD: nunca bloqueada (requireRole({ permiteOrgSuspensa: true }), e no MCP a
  *   ferramenta de privacidade — `lib/mcp/tools/privacidade.ts`).
  *
+ * A EXCEÇÃO é a empresa ANONIMIZADA (`redacted`, `estaAnonimizada`): ela é
+ * lápide sem operação. O pedido que a anonimiza fecha a entrada (canais
+ * arquivados, fontes de captação desligadas, `workers/lgpd-redact-worker.ts`),
+ * e as rotas que não passam por canal nem por fonte (Lead Ads e o aviso da
+ * API4COM) recusam por este status. A suspensa segue recebendo.
+ *
  * Este módulo NÃO importa `next/*` nem `server-only`: o dreno do event_log e o
  * do agent-engine o carregam sob `tsx` no worker
  * (tests/unit/drain-loop-carrega-deps-sob-tsx.test.ts).
@@ -52,6 +58,18 @@ export function ehOperante(status: string | null | undefined): boolean {
  */
 export function estaSuspensa(status: string | null | undefined): boolean {
   return status === "suspended";
+}
+
+/** A organização foi anonimizada inteira (lápide): a entrada não grava nada dela. */
+export function estaAnonimizada(status: string | null | undefined): boolean {
+  return status === "redacted";
+}
+
+/** Lê o status e responde `estaAnonimizada`. Erro de leitura lança. */
+export async function empresaAnonimizada(db: SupabaseClient, orgId: string): Promise<boolean> {
+  const { data, error } = await db.from("organizations").select("status").eq("id", orgId).maybeSingle();
+  if (error) throw new Error(`empresaAnonimizada: ${error.message}`);
+  return estaAnonimizada((data as { status?: string } | null)?.status ?? null);
 }
 
 /**

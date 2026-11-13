@@ -12,7 +12,9 @@
  *     NÃO espera a tolerância de D-5 quando não há cobrança em jogo (nenhuma
  *     assinatura viva no provedor): o limite é o aviso final + 48 h (#2753);
  *   - a tolerância nunca fica abaixo de 5 dias, digite o dono o que digitar;
- *   - suspensão administrativa é do dono: a régua não avisa nem reativa.
+ *   - suspensão administrativa é do dono: a régua não avisa nem reativa;
+ *   - só reativa por teste o teste que vale: nunca o da entrada pendente, e
+ *     com provedor só com leitura fresca ou `trial_ate` no futuro.
  */
 import type { AvisoDaRegua, EstadoDaAssinatura } from "@/lib/cobranca/vocabulario";
 import { ehOperante, tipoDaSuspensao } from "@/lib/organizacao/operante";
@@ -106,7 +108,17 @@ export function decidirRegua(
   }
 
   const suspensaPorCobranca = suspensao === "cobranca";
-  if ((estado === "ativa" || estado === "trial") && suspensaPorCobranca) return decisao({ tipo: "reativar" });
+  // Teste que VALE: nunca o da entrada paga (D-16, que grava `trial_ate` na
+  // criação sem ter havido teste), e só com o nosso `trial_ate` no futuro ou
+  // com o provedor dizendo "teste" numa leitura de menos de 1 h. Uma linha
+  // `trial` velha que a releitura ainda não alcançou não reativa ninguém: a
+  // empresa espera a próxima releitura dizer `ativa`.
+  const leituraDoProvedorFresca = a.relidaEm !== null && a.relidaEm.getTime() >= t - LEITURA_FRESCA_MS;
+  const testeVigente =
+    estado === "trial" &&
+    !a.entradaPendente &&
+    ((a.trialAte !== null && a.trialAte.getTime() > t) || (a.temProvedor && leituraDoProvedorFresca));
+  if ((estado === "ativa" || testeVigente) && suspensaPorCobranca) return decisao({ tipo: "reativar" });
 
   let debito: Date | null = null;
   if (estado === "em_atraso" || (estado === "cancelada" && a.proximoVencimento === null)) {

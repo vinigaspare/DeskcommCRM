@@ -228,8 +228,25 @@ export interface Registro {
  */
 interface Clausula {
   coluna: string;
-  op: "is" | "eq" | "neq";
+  op: "is" | "eq" | "neq" | "not.in";
   valor: unknown;
+}
+
+/** Divide o `or=` nas vírgulas de fora dos parênteses (`a.is.null,b.not.in.(x,y)`). */
+function partesDoOu(expressao: string): string[] {
+  const partes: string[] = [];
+  let nivel = 0;
+  let atual = "";
+  for (const ch of expressao) {
+    if (ch === "(") nivel++;
+    if (ch === ")") nivel--;
+    if (ch === "," && nivel === 0) {
+      partes.push(atual);
+      atual = "";
+    } else atual += ch;
+  }
+  partes.push(atual);
+  return partes;
 }
 
 /**
@@ -237,12 +254,17 @@ interface Clausula {
  *
  * ⚠️ LANÇAR É O PONTO. Um dublê que engole a cláusula que não entende devolve a
  * linha que o filtro existia para excluir e o teste mede o dublê, não o código:
- * foi assim que um vazamento de tenant passaria verde. Só as três formas que o
- * repo usa estão implementadas (`.is.`, `.eq.`, `.neq.`); qualquer outra coisa
+ * foi assim que um vazamento de tenant passaria verde. Só as formas que o
+ * repo usa estão implementadas (`.is.`, `.eq.`, `.neq.` e `.not.in.(…)`); qualquer outra coisa
  * para aqui, alto.
  */
 function clausulasDoOu(expressao: string): Clausula[] {
-  return expressao.split(",").map((bruta) => {
+  return partesDoOu(expressao).map((bruta) => {
+    // `coluna.not.in.(a,b)`: a exclusão de contato pessoal que guarda o nulo.
+    const negado = /^([a-z_]+)\.not\.in\.\(([^()]*)\)$/.exec(bruta.trim());
+    if (negado) {
+      return { coluna: negado[1]!, op: "not.in" as const, valor: negado[2]!.split(",").filter(Boolean) };
+    }
     const [coluna, op, ...resto] = bruta.trim().split(".");
     if (!coluna || !op || resto.length !== 1 || (op !== "is" && op !== "eq" && op !== "neq")) {
       throw new Error(`dublê: cláusula de .or() não suportada: "${bruta}"`);
@@ -259,6 +281,10 @@ function clausulasDoOu(expressao: string): Clausula[] {
 function casa(linha: Linha, clausula: Clausula): boolean {
   const valor = linha[clausula.coluna];
   if (clausula.op === "is") return valor === null || valor === undefined;
+  // `NOT (x = ANY(...))` do Postgres: nulo não casa.
+  if (clausula.op === "not.in") {
+    return valor !== null && valor !== undefined && !(clausula.valor as unknown[]).includes(valor);
+  }
   if (clausula.op === "eq") return valor === clausula.valor;
   return valor !== null && valor !== undefined && valor !== clausula.valor;
 }

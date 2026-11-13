@@ -163,6 +163,11 @@ export async function carregarContextoParaLigar(
   let etapa: string | null = null;
   if (n?.contact_id) {
     const inicioDoDia = dayStartInTz(agora, fuso).toISOString();
+    // O dia que conta é o da DISCAGEM, não o do pedido: na fila `started_at` é
+    // a hora marcada, e na discagem vira a hora real. Contar por `created_at`
+    // deixava a ligação pedida ontem e discada hoje fora da conta de hoje, e o
+    // contato recebia mais ligações no dia do que o limite. Uma ligação marcada
+    // para depois de hoje também entra na conta, o lado conservador.
     let contagem = admin
       .from("voice_calls")
       .select("id", { count: "exact", head: true })
@@ -171,7 +176,7 @@ export async function carregarContextoParaLigar(
       .eq("provider", "sip")
       .eq("direction", "outbound")
       .eq("handled_by", "ai")
-      .gte("created_at", inicioDoDia)
+      .gte("started_at", inicioDoDia)
       .or("end_reason.is.null,end_reason.not.in.(ia_recusada,failed)");
     if (opcoes.ignorarLigacaoId) contagem = contagem.neq("id", opcoes.ignorarLigacaoId);
     const pausas: Record<string, number> = { ...config.pausa_por_resultado };

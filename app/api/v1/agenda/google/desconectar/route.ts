@@ -33,6 +33,14 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  *    desconectada são estados diferentes: uma parou de atualizar, a outra a
  *    pessoa removeu. Só a segunda pede que os bloqueios sumam.
  *
+ * 4. Os EVENTOS QUE O CRM PUBLICOU nesta conta, ANTES dos tokens (migration
+ *    9972, decisão do dono do produto). Depois que o token sai não há mais
+ *    como alcançá-los, e a agenda pessoal (no caso do ex-funcionário, a de quem
+ *    saiu) ficaria com nome e horário dos clientes da empresa. A rota grava a
+ *    intenção, retira ali mesmo o que couber no prazo, sem avisar convidados, e
+ *    só então apaga o token. O que não coube fica para a rodada do Google, e a
+ *    conexão já desconectada guarda o token só até a última retirada.
+ *
  * ─── Quem pode ────────────────────────────────────────────────────────────
  *
  * A própria pessoa desconecta a dela com `agent`. Desconectar a de OUTRO membro
@@ -49,11 +57,19 @@ import { z } from "zod";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
+import {
+  retirarEventosDoGoogle,
+  retiradasPendentes,
+  SEM_TOKEN,
+} from "@/lib/agenda/google/retiradas";
 import { PROVEDOR_GOOGLE } from "@/lib/agenda/tipos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { traduzir } from "@/lib/i18n/dicionario";
 
 export const dynamic = "force-dynamic";
+
+/** Quanto do pedido o desconectar gasta retirando eventos; o resto vai para a rodada. */
+const PRAZO_DA_RETIRADA_MS = 20_000;
 
 const corpo = z.object({
   /** Ausente = a própria conexão de quem chamou. Presente = exige `manager`. */
@@ -110,6 +126,27 @@ export async function DELETE(req: NextRequest): Promise<Response> {
 
   const ids = conexoes.map((c) => c.id);
 
+  // Os eventos que o CRM publicou saem ANTES do token. A intenção fica gravada:
+  // o que não sair agora, a rodada do Google termina.
+  const { error: erroIntencao } = await admin.rpc("fn_google_enfileirar_retiradas", {
+    p_org: org.orgId,
+    p_motivo: "agenda_desconectada",
+    p_conexoes: ids,
+  });
+  if (erroIntencao) return fail("internal_error", erroIntencao.message, 500, { requestId });
+  const retirada = await retirarEventosDoGoogle(admin, {
+    prazoMs: PRAZO_DA_RETIRADA_MS,
+    organizacao: org.orgId,
+    conexoes: ids,
+  });
+  const pendentes = await retiradasPendentes(admin, org.orgId, ids);
+  if (!pendentes)
+    return fail("internal_error", t("Não foi possível conferir as retiradas do Google."), 500, {
+      requestId,
+    });
+  const comPendencia = ids.filter((id) => (pendentes.get(id) ?? 0) > 0);
+  const semPendencia = ids.filter((id) => (pendentes.get(id) ?? 0) === 0);
+
   const { error: erroEventos } = await admin
     .from("calendar_external_events")
     .delete()
@@ -124,19 +161,30 @@ export async function DELETE(req: NextRequest): Promise<Response> {
     .in("connection_id", ids);
   if (erroCalendarios) return fail("internal_error", erroCalendarios.message, 500, { requestId });
 
-  const { error: erroConexao } = await admin
-    .from("calendar_connections")
-    .update({
-      status: "disconnected",
-      oauth_access_token_encrypted: null,
-      oauth_refresh_token_encrypted: null,
-      token_expires_at: null,
-      sync_token: null,
-      last_sync_error: null,
-    })
-    .eq("organization_id", org.orgId)
-    .in("id", ids);
-  if (erroConexao) return fail("internal_error", erroConexao.message, 500, { requestId });
+  // Sem retirada pendente, o token sai agora. Com pendência, a conexão já fica
+  // desconectada (nada mais sincroniza) e o token sai quando a rodada do Google
+  // terminar a última retirada.
+  for (const [grupo, tokens] of [
+    [semPendencia, SEM_TOKEN],
+    [comPendencia, {}],
+  ] as const) {
+    if (grupo.length === 0) continue;
+    const { error: erroConexao } = await admin
+      .from("calendar_connections")
+      .update({
+        status: "disconnected",
+        ...tokens,
+        sync_token: null,
+        last_sync_error: null,
+      })
+      .eq("organization_id", org.orgId)
+      .in("id", [...grupo]);
+    if (erroConexao) return fail("internal_error", erroConexao.message, 500, { requestId });
+  }
+  const contagem = { retirados: 0, ja_nao_existiam: 0, sem_acesso: 0, desistiu: 0, adiados: 0 };
+  for (const r of retirada.porOrganizacao.values()) {
+    for (const k of Object.keys(contagem) as Array<keyof typeof contagem>) contagem[k] += r[k];
+  }
 
   // UMA LINHA POR CONEXÃO, e não uma com `ids[0]`.
   //
@@ -156,9 +204,27 @@ export async function DELETE(req: NextRequest): Promise<Response> {
       organizationId: org.orgId,
       resourceType: "calendar_connections",
       resourceId: conexao.id,
-      metadata: { user_id: alvo, por: user.id, conta: conexao.account_email },
+      metadata: {
+        user_id: alvo,
+        por: user.id,
+        conta: conexao.account_email,
+        retiradas_pendentes: pendentes.get(conexao.id) ?? 0,
+      },
     });
   }
+  if (retirada.examinadas > 0)
+    await audit({
+      action: "agenda.google.retirada_executada",
+      organizationId: org.orgId,
+      metadata: { ...contagem, via: "desconectar" },
+    });
 
-  return ok({ desconectadas: ids.length }, { requestId });
+  return ok(
+    {
+      desconectadas: ids.length,
+      eventos_retirados: contagem.retirados,
+      retiradas_pendentes: [...pendentes.values()].reduce((a, b) => a + b, 0),
+    },
+    { requestId },
+  );
 }

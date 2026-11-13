@@ -123,6 +123,7 @@ export const O_QUE_FICA = {
   trechos_de_conhecimento: "o que a base de conhecimento guardou das conversas dele",
   recuperacoes_de_negocio: "as tentativas de retomar um negócio perdido dele: passo, canal e como terminaram",
   visitas_ao_chat_do_site: "quando ele começou a usar o chat do site e quando foi visto por último",
+  retornos_agendados: "os retornos que o atendimento agendou para ele: quando, o motivo, o que se prometeu e o resumo que o agente guardou",
   cases:
     "que o atendimento dele parou e foi para a equipe: quando, por qual caminho e como terminou (o texto que a IA digitou ao abrir sai: `CAMPOS_DA_EQUIPE`)",
   case_events:

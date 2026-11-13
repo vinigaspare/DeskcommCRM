@@ -8,6 +8,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { gravarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 
@@ -80,7 +81,7 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   const proposalsAtual = (settingsAtual.proposals as Record<string, unknown> | null) ?? {};
   const settingsMesclado = { ...settingsAtual, proposals: { ...proposalsAtual, ...parsed.data } };
 
-  const { error } = await supabase.from("organizations").update({ settings: settingsMesclado }).eq("id", authz.org.orgId);
+  const { error } = await gravarSettingsDaOrganizacao(supabase, authz.org.orgId, settingsAtual, settingsMesclado);
   if (error) return fail("internal_error", t("Falha ao salvar."), 500, { requestId });
 
   void audit({

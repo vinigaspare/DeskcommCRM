@@ -55,7 +55,11 @@ export async function GET(req: NextRequest, ctx: Ctx): Promise<Response> {
     requestId,
     resource: "ai_agents",
     role: "manager",
-    scope: "mcp:read",
+    // A lista devolve a configuração de todas as versões (prompt, ferramentas,
+    // credencial): é a mesma informação da porta `versions/:vid`, então pede o
+    // mesmo escopo próprio de configuração e papel admin do token.
+    scope: "config:read",
+    tokenRole: "admin",
   });
   if (!authz.ok) return authz.response;
   const { organizationId, supabase } = authz;
@@ -83,7 +87,9 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
     requestId,
     resource: "ai_agents",
     role: "admin",
-    scope: "mcp:write",
+    // Salvar uma versão é configurar o agente, como editar o rascunho e
+    // publicar: escopo próprio `config:write`, nunca o `mcp:write` genérico.
+    scope: "config:write",
   });
   if (!authz.ok) return authz.response;
   const t = (texto: string) => traduzir(texto, authz.idioma ?? "pt-BR");

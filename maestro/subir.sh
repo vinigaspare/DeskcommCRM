@@ -13,7 +13,9 @@
 #                  que vira a chave de IA da plataforma (empresa sem chave própria usa esta)
 #                  e opcional GOOGLE_CALENDAR_CLIENT_ID e GOOGLE_CALENDAR_CLIENT_SECRET (Google Agenda)
 #   .env.maestro   DOMAIN, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
-#                  OWNER_EMAIL e o que mais quiser fixar (APP_NAME, MAESTRO_APP_PORT...)
+#                  OWNER_EMAIL, as imagens do fork fixadas (APP_IMAGE, WORKER_IMAGE,
+#                  SCHEDULER_IMAGE e, com telefonia, VOICE_AGENT_IMAGE) e o que mais
+#                  quiser fixar (APP_NAME, MAESTRO_APP_PORT, SENTRY_DSN...)
 #
 # Idempotente: segredos já gerados e o schema já aplicado são mantidos.
 set -euo pipefail
@@ -81,15 +83,46 @@ WAHA_API_KEY_SHA512="$(printf '%s' "$WAHA_API_KEY" | openssl dgst -sha512 -hex |
 : "${APP_LOCALE:=pt-BR}"
 : "${AI_PROVIDER:=anthropic}"
 : "${MAESTRO_APP_PORT:=3100}"
-: "${APP_IMAGE:=${IMG_NS}/deskcommcrm:stable}"
-: "${WORKER_IMAGE:=${IMG_NS}/deskcomm-worker:stable}"
-: "${SCHEDULER_IMAGE:=${IMG_NS}/deskcomm-scheduler:stable}"
+# Imagens: SÓ as do fork, e fixadas. Sem pino não há padrão: cair nas do
+# upstream (${IMG_NS}) subiria um código sem a interface Nautilus e sem os
+# consertos que só existem aqui, e uma tag móvel com PULL_POLICY=missing fica
+# presa no que a primeira subida baixou. Vale tag <sha curto>, digest
+# (@sha256:..., o que o resumo do workflow maestro-imagens mostra) ou o ID de
+# uma imagem carregada por artefato (sha256:...).
+: "${NAUTILUS_IMG_NS:=ghcr.io/vinigaspare}"
+[ "$NAUTILUS_IMG_NS" != "$IMG_NS" ] || die "NAUTILUS_IMG_NS aponta para as imagens do upstream ($IMG_NS)"
+imagem_fixada() {  # imagem_fixada <variável> <nome no registro>
+  local var="$1" base="${NAUTILUS_IMG_NS}/$2" v="${!1:-}" resto re
+  [ -n "$v" ] || die "falta $var no .env.maestro (${base}:<sha> ou ${base}@sha256:...)"
+  re='^sha256:[0-9a-f]{64}$'
+  [[ "$v" =~ $re ]] && return 0
+  resto="${v#"$base"}"
+  [ "$resto" != "$v" ] || die "$var não é imagem do fork: $v (use ${base}:<sha> ou ${base}@sha256:...)"
+  re='^(:([A-Za-z0-9_][A-Za-z0-9_.-]{0,127}))?(@sha256:[0-9a-f]{64})?$'
+  { [ -n "$resto" ] && [[ "$resto" =~ $re ]]; } || die "$var sem tag ou digest reconhecível: $v"
+  if [ -z "${BASH_REMATCH[3]}" ]; then
+    case "${BASH_REMATCH[2]}" in
+      latest|stable|main) die "$var usa a tag móvel :${BASH_REMATCH[2]} ($v); fixe o <sha> ou o digest" ;;
+    esac
+  fi
+}
+imagem_fixada APP_IMAGE nautilus-app
+imagem_fixada WORKER_IMAGE nautilus-worker
+imagem_fixada SCHEDULER_IMAGE nautilus-scheduler
+# A do agente de voz só sobe com o perfil `telefonia`; quando vier, segue a
+# mesma regra e vai para o .env (sem ela o compose cairia na do upstream).
+[ -z "${VOICE_AGENT_IMAGE:-}" ] || imagem_fixada VOICE_AGENT_IMAGE nautilus-voice-agent
 : "${WAHA_IMAGE:=devlikeapro/waha:latest-2026.7.2}"
 # Cadastro: a instalação Maestro é privada (empresas nascem pela agência ou por
 # convite), então ela nasce em "só convite". Uma escolha já feita vence: o
 # SIGNUP_MODE do .env anterior ou do .env.maestro, e, no banco, a linha de
 # platform_settings (passo 4b), que é o que a tela /admin/cadastro grava.
 : "${SIGNUP_MODE:=so_convite}"
+# Telemetria: sem escolha, desligada. Ausente, o app manda os erros ao Sentry
+# do projeto upstream, e nenhum script consente por quem instalou (a mesma
+# regra do install.sh do kit). Uma escolha já gravada vence: SENTRY_DSN no
+# .env anterior ou no .env.maestro, inclusive vazio, que é escolher o upstream.
+: "${SENTRY_DSN=off}"
 # As funções do kit (cron do drain) leem estas do ambiente, não do .env.
 export NEXT_PUBLIC_APP_URL="https://${DOMAIN}" INTERNAL_SECRET INTERNAL_CRON_SECRET
 
@@ -121,6 +154,8 @@ umask 077
   envq APP_IMAGE "$APP_IMAGE"
   envq WORKER_IMAGE "$WORKER_IMAGE"
   envq SCHEDULER_IMAGE "$SCHEDULER_IMAGE"
+  [ -z "${VOICE_AGENT_IMAGE:-}" ] || envq VOICE_AGENT_IMAGE "$VOICE_AGENT_IMAGE"
+  envq SENTRY_DSN "$SENTRY_DSN"
   envq APP_PULL_POLICY missing
   envq WORKER_PULL_POLICY missing
   envq SCHEDULER_PULL_POLICY missing

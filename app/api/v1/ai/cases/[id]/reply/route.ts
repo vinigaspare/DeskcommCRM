@@ -42,6 +42,8 @@ import {
   type CheckpointParaBriefing,
 } from "@/lib/escalacao/briefing-da-passagem";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { conversasVisiveisDosCasos } from "@/lib/escalacao/chamados";
 import { getRequestPool } from "@/lib/agent-engine/db/request-pool";
 import { createLogger } from "@/lib/agent-engine/obs/logger";
 import { enqueueJob } from "@/lib/agent-engine/queue/queue";
@@ -105,6 +107,28 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<R
   }
   const { action, body } = parsed.data;
 
+  // O caso só é respondido por quem enxerga a conversa dele, o mesmo recorte
+  // da lista, da ficha e do chat do caso. Quem resolve é a RLS de
+  // `conversations`, pelo cliente de SESSÃO; o pool abaixo não aplica policy
+  // nenhuma, então sem este passo bastaria conhecer o id do caso.
+  let visiveis: string[];
+  try {
+    visiveis = await conversasVisiveisDosCasos(await createClient(), org.orgId, { caseId });
+  } catch (erro) {
+    // Falha FECHADA: sem saber o que a pessoa vê, a resposta não é agir.
+    createLogger().error("[ai/cases/reply] não consegui resolver a visibilidade do caso", {
+      requestId,
+      organizationId: org.orgId,
+      erro: erro instanceof Error ? erro.message : String(erro),
+    });
+    return fail("unavailable", t("Não deu para responder o caso agora."), 503, { requestId });
+  }
+  // Vazio cobre o caso inexistente, o de outra organização e o de conversa
+  // invisível, com a mesma resposta: distinguir confirmaria que o caso existe.
+  if (visiveis.length === 0) {
+    return fail("not_found", t("Caso não encontrado."), 404, { requestId });
+  }
+
   let pool;
   try {
     pool = getRequestPool();
@@ -121,7 +145,7 @@ export async function POST(req: NextRequest, { params }: RouteParams): Promise<R
     [org.orgId, caseId],
   );
   const caseRow = rows[0];
-  if (caseRow === undefined) {
+  if (caseRow === undefined || !visiveis.includes(caseRow.conversation_id)) {
     return fail("not_found", t("Caso não encontrado."), 404, { requestId });
   }
   if (caseRow.status !== "awaiting_human") {

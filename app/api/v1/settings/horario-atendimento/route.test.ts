@@ -23,6 +23,12 @@ vi.mock("@/lib/supabase/admin", () => ({
         },
       }),
     }),
+    // Mescla de primeiro nível (migration 9971): o que vai ao banco é só a
+    // chave que a tela muda; as outras ficam onde estão.
+    rpc: async (_nome: string, args: { p_org: string; p_patch: Record<string, unknown>; p_remover: string[] }) => {
+      atualizado({ settings: args.p_patch, remover: args.p_remover }, "id", args.p_org);
+      return { data: args.p_patch, error: null };
+    },
   }),
 }));
 
@@ -48,7 +54,7 @@ describe("PATCH /api/v1/settings/horario-atendimento", () => {
     const res = await PATCH(req(corpo));
     expect(res.status).toBe(200);
     expect(atualizado).toHaveBeenCalledWith(
-      { settings: { routing: { mode: "load" }, csat: { ativo: true }, horario_atendimento: corpo } },
+      { settings: { horario_atendimento: corpo }, remover: [] },
       "id",
       ORG,
     );

@@ -566,6 +566,12 @@ const schema = z.object({
   // LGPD export (S-08.04)
   LGPD_SIGNING_KEY: z.string().optional().default(""),
   LGPD_EXPORT_EXPIRES_HOURS: z.string().optional().default("72"),
+  /**
+   * Dias, depois da entrega, em que o pacote do titular (`report.pdf` e
+   * `data.json`) fica no Storage. `z.string()` pela mesma razão das retenções:
+   * quem interpreta é `lib/retencao/politica.ts` (padrão 30, piso 7).
+   */
+  LGPD_EXPORT_RETENTION_DAYS: z.string().optional().default(""),
   LGPD_DPO_EMAIL: z.string().optional().default(""),
 
   // Google Agenda — opcional, e é a DECISÃO 3.1 em forma de schema. Sem as

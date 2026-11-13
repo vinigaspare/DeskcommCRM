@@ -48,13 +48,42 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/supabase/cookie-secure", () => ({ cookieSecure: () => false }));
 
 /** A RPC que efetiva o vínculo — o ato que um revogado não pode alcançar. */
-const rpcDoAceite = vi.fn(async () => ({ data: { id: "m1", changed: true }, error: null }));
+const rpcDoAceite = vi.fn(async (_nome: string, _args?: Record<string, unknown>) => ({
+  data: { id: "m1", changed: true },
+  error: null,
+}));
+
+type LinhaDoConvite = {
+  email: string;
+  role: string;
+  interface_settings: unknown;
+  invited_by: string | null;
+  expires_at: string;
+  accepted_at: string | null;
+  accepted_by: string | null;
+  revoked_at: string | null;
+};
+
+/** A linha que o administrador abriu para este token: aberta, mesmo e-mail, no prazo. */
+function linhaAberta(over: Partial<LinhaDoConvite> = {}): LinhaDoConvite {
+  return {
+    email: PAYLOAD.email,
+    role: PAYLOAD.role,
+    interface_settings: { preset: "completa" },
+    invited_by: null,
+    expires_at: new Date(Date.now() + 3600_000).toISOString(),
+    accepted_at: null,
+    accepted_by: null,
+    revoked_at: null,
+    ...over,
+  };
+}
 
 /**
  * Dublê do admin client. `select` devolve a linha de `team_invites` pedida;
  * `update` (o fechamento do convite) aceita e não diz nada.
  */
-function adminComConvite(linha: { revoked_at: string | null } | null) {
+function adminComConvite(linha: LinhaDoConvite | null) {
   const cadeiaDeUpdate = () => {
     const c: Record<string, unknown> = {};
     for (const m of ["eq", "is"]) c[m] = () => c;
@@ -75,7 +104,7 @@ function adminComConvite(linha: { revoked_at: string | null } | null) {
   };
 }
 
-async function aplicar(linha: { revoked_at: string | null } | null) {
+async function aplicar(linha: LinhaDoConvite | null) {
   const { createAdminClient } = await import("@/lib/supabase/admin");
   vi.mocked(createAdminClient).mockReturnValue(adminComConvite(linha) as never);
   const { aplicarConvite } = await import("@/lib/auth/aplicar-convite");
@@ -86,7 +115,7 @@ describe("aplicarConvite consulta a LINHA, não só o token", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("⭐ convite REVOGADO é recusado, e o vínculo nunca chega a ser tentado", async () => {
-    const r = await aplicar({ revoked_at: "2026-09-13T10:00:00Z" });
+    const r = await aplicar(linhaAberta({ revoked_at: "2026-09-13T10:00:00Z" }));
 
     expect(
       r,
@@ -99,7 +128,7 @@ describe("aplicarConvite consulta a LINHA, não só o token", () => {
   });
 
   it("convite VIVO passa — o par de vacuidade, senão o caso acima não prova nada", async () => {
-    const r = await aplicar({ revoked_at: null });
+    const r = await aplicar(linhaAberta());
 
     expect(
       r.ok,
@@ -108,12 +137,51 @@ describe("aplicarConvite consulta a LINHA, não só o token", () => {
     expect(rpcDoAceite).toHaveBeenCalled();
   });
 
-  it("convite SEM linha segue o fluxo — emitido antes da migration 0238", async () => {
-    // Congela a decisão que o cabeçalho do módulo documenta: ausência de linha
-    // NÃO é revogação. Sem este caso, alguém "endureceria" a guarda para
-    // `!linha || linha.revoked_at` e quebraria todo convite antigo, numa
-    // instalação que não tem como reemitir o que já foi enviado.
-    expect((await aplicar(null)).ok).toBe(true);
+  // Lote 6: a linha virou obrigatória. O token prova só a assinatura, e a chave
+  // que assina também autentica outras chamadas do servidor; sem a linha que um
+  // administrador abriu, nenhum token vira vínculo. Este caso dizia o contrário
+  // (convite sem linha seguia) e mudou com a decisão.
+  it("⭐ convite SEM linha é recusado e o vínculo nunca é tentado", async () => {
+    expect(await aplicar(null)).toEqual({ ok: false, motivo: "invalid_or_expired" });
+    expect(rpcDoAceite).not.toHaveBeenCalled();
+  });
+
+  it("⭐ o papel, a interface e quem convidou vêm da LINHA, não do token", async () => {
+    // Reconvidar o mesmo e-mail com papel menor renova a mesma linha: o link do
+    // primeiro envio (token com `manager`) passa a dar o papel de agora.
+    const CONVIDOU = "44444444-4444-4444-8444-444444444444";
+    const r = await aplicar(
+      linhaAberta({ role: "agent", invited_by: CONVIDOU, interface_settings: { preset: "atendimento" } }),
+    );
+    expect(r.ok).toBe(true);
+    expect(rpcDoAceite).toHaveBeenCalledWith(
+      "fn_accept_team_invite",
+      expect.objectContaining({
+        p_role: "agent",
+        p_invited_by: CONVIDOU,
+        p_interface_settings: { preset: "atendimento" },
+      }),
+    );
+  });
+
+  it("linha de outro e-mail, vencida ou já aceita por outra pessoa é recusada", async () => {
+    for (const linha of [
+      linhaAberta({ email: "outra@example.com" }),
+      linhaAberta({ expires_at: new Date(Date.now() - 1000).toISOString() }),
+      linhaAberta({ accepted_at: "2026-11-01T00:00:00Z", accepted_by: "55555555-5555-4555-8555-555555555555" }),
+    ]) {
+      expect(await aplicar(linha)).toEqual({ ok: false, motivo: "invalid_or_expired" });
+    }
+    expect(rpcDoAceite).not.toHaveBeenCalled();
+  });
+
+  it("o replay de quem já aceitou segue idempotente", async () => {
+    const r = await aplicar(linhaAberta({ accepted_at: "2026-11-01T00:00:00Z", accepted_by: USUARIO_ID }));
+    expect(r.ok).toBe(true);
+  });
+
+  it("e-mail da linha compara sem diferenciar maiúscula", async () => {
+    expect((await aplicar(linhaAberta({ email: "Revogada@Example.com" }))).ok).toBe(true);
   });
 
   it("a recusa da própria função do banco (42501) também não é vínculo", async () => {
@@ -121,7 +189,7 @@ describe("aplicarConvite consulta a LINHA, não só o token", () => {
     // `fn_accept_team_invite` recusa quem foi revogado DEPOIS da emissão. O
     // código 42501 é recusa de política, e não pode virar 500.
     const { createAdminClient } = await import("@/lib/supabase/admin");
-    const admin = adminComConvite({ revoked_at: null });
+    const admin = adminComConvite(linhaAberta());
     admin.rpc = vi.fn(async () => ({ data: null, error: { code: "42501" } })) as never;
     vi.mocked(createAdminClient).mockReturnValue(admin as never);
 
@@ -137,7 +205,7 @@ describe("aplicarConvite consulta a LINHA, não só o token", () => {
     // pessoas é no ACEITE. Sem este ramo, quem aceita lia "o convite pode ter
     // vencido" e pedia um link novo — que falharia igual.
     const { createAdminClient } = await import("@/lib/supabase/admin");
-    const admin = adminComConvite({ revoked_at: null });
+    const admin = adminComConvite(linhaAberta());
     admin.rpc = vi.fn(async () => ({
       data: null,
       error: { code: "PT402", message: "limite_do_plano:assentos:3" },

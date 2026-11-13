@@ -31,9 +31,12 @@ function makeDb({
   leads = [],
   stages = [],
   pipelines = [],
+  contacts = [],
   updateError,
 }: {
   leads?: Row[];
+  /** Linhas de `contacts`, para a marca de pessoal do contato do negócio. */
+  contacts?: Row[];
   stages?: Row[];
   /** Linhas de `crm_pipelines` — é de lá que vem o `settings` do funil (#1536). */
   pipelines?: Row[];
@@ -44,6 +47,7 @@ function makeDb({
     crm_leads: leads,
     crm_stages: stages,
     crm_pipelines: pipelines,
+    contacts,
     crm_lead_activities: [],
   };
   const updates: Row[] = [];
@@ -162,6 +166,53 @@ function baseStages(overrides: Row = {}) {
 
 describe("encerraDemanda", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  describe("negócio de contato pessoal (lote 6)", () => {
+    const PESSOAL = "fb600000-0000-4000-8000-000000000010";
+    const comPessoal = () =>
+      makeDb({
+        leads: [baseLead({ contact_id: PESSOAL })],
+        stages: baseStages(),
+        contacts: [{ id: PESSOAL, organization_id: ORG, is_personal: true }],
+      });
+
+    it("pela operação (pessoa, agente, integração) ganhar e perder recebem 403 e nada muda", async () => {
+      for (const actor of [
+        ctx.actor,
+        { type: "ai_agent" as const, id: "run-1", role: "agent" },
+        { type: "api_token" as const, id: "tok-1" },
+      ]) {
+        for (const pedido of [
+          { leadId: LEAD, desfecho: "won" as const },
+          { leadId: LEAD, desfecho: "lost" as const, motivo: "price" },
+        ]) {
+          const db = comPessoal();
+          await expect(
+            encerraDemanda(db.client as never, { ...ctx, actor }, pedido),
+          ).rejects.toMatchObject({ status: 403, code: "forbidden" });
+          expect(db.updates).toEqual([]);
+          expect(db.tables.crm_leads![0]).toMatchObject({ status: "open" });
+        }
+      }
+    });
+
+    it("o opt-out do canal segue fechando o negócio aberto de quem pediu para parar", async () => {
+      const db = comPessoal();
+      await encerraDemanda(
+        db.client as never,
+        { ...ctx, actor: { type: "webhook_source", id: "canal-inbound" } },
+        { leadId: LEAD, desfecho: "lost", motivo: "opt_out" },
+      );
+      expect(db.tables.crm_leads![0]).toMatchObject({ status: "lost" });
+    });
+
+    it("contato comum fecha como sempre", async () => {
+      const db = comPessoal();
+      db.tables.contacts![0]!.is_personal = false;
+      await encerraDemanda(db.client as never, ctx, { leadId: LEAD, desfecho: "won" });
+      expect(db.tables.crm_leads![0]).toMatchObject({ status: "won" });
+    });
+  });
 
   it("retorna lost_reason_required antes de consultar o banco", async () => {
     const db = makeDb();

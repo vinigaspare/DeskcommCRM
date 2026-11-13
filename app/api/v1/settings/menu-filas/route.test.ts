@@ -39,6 +39,12 @@ vi.mock("@/lib/supabase/admin", () => ({
         }),
       };
     },
+    // Mescla de primeiro nível (migration 9971): o que vai ao banco é só a
+    // chave que a tela muda; as outras ficam onde estão.
+    rpc: async (_nome: string, args: { p_org: string; p_patch: Record<string, unknown>; p_remover: string[] }) => {
+      atualizado({ settings: args.p_patch, remover: args.p_remover }, "id", args.p_org);
+      return { data: args.p_patch, error: null };
+    },
   }),
 }));
 
@@ -80,7 +86,7 @@ describe("/api/v1/settings/menu-filas", () => {
     expect(res.status).toBe(200);
     expect(filtrosDosSetores).toHaveBeenCalledWith("organization_id", ORG);
     expect(atualizado).toHaveBeenCalledWith(
-      { settings: { csat: { ativo: true }, menu_filas: corpo } },
+      { settings: { menu_filas: corpo }, remover: [] },
       "id",
       ORG,
     );

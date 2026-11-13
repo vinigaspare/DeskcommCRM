@@ -39,6 +39,7 @@ import { supportWriteError } from "@/lib/impersonate/support";
 import { logger } from "@/lib/logger";
 import { crmSettingsSchema } from "@/lib/schemas/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { gravarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 /** Os dois campos são independentes: desligar a regra não apaga a janela. */
 const entradaSchema = z.object({
@@ -95,7 +96,7 @@ export async function definirClientePelaVenda(
     },
   };
 
-  const { error } = await admin.from("organizations").update({ settings: novo }).eq("id", org.orgId);
+  const { error } = await gravarSettingsDaOrganizacao(admin, org.orgId, settings, novo);
   if (error) {
     logger.error("[cliente-pela-venda] a gravação da opção falhou", {
       organization_id: org.orgId,

@@ -220,6 +220,13 @@
       "col": 9,
       "type": "service",
       "label": "Projeção factual local da reserva, sem integração com provedores de revisão"
+    },
+    {
+      "id": "retiradas",
+      "lane": "banco",
+      "col": 6,
+      "type": "service",
+      "label": "calendar_google_retiradas: intenção de tirar do Google o que o CRM publicou (anonimizado ou desconectado), só ids"
     }
   ],
   "edges": [
@@ -504,6 +511,24 @@
       "from": "service-context",
       "to": "service-conversation",
       "label": "fatos atuais no atendimento e na continuidade humana"
+    },
+    {
+      "id": "e40",
+      "from": "lgpd",
+      "to": "retiradas",
+      "label": "grava a intenção antes de limpar a claim; gatilho sem HTTP"
+    },
+    {
+      "id": "e41",
+      "from": "settings",
+      "to": "retiradas",
+      "label": "desconectar: retirar antes de apagar o token"
+    },
+    {
+      "id": "e42",
+      "from": "retiradas",
+      "to": "cron",
+      "label": "rodada push drena com sendUpdates=none; token sai na última"
     }
   ]
 }

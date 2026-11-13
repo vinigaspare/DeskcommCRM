@@ -36,6 +36,7 @@ import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
 import { supportWriteError } from "@/lib/impersonate/support";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { gravarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 export type ResultadoTelefoneDeFichaVazia =
   | { ok: true; ligado: boolean }
@@ -77,7 +78,7 @@ export async function definirTelefoneDeFichaVazia(
   const crm = (settings.crm ?? {}) as Record<string, unknown>;
   const novo = { ...settings, crm: { ...crm, telefone_de_ficha_vazia: entrada.data } };
 
-  const { error } = await admin.from("organizations").update({ settings: novo }).eq("id", org.orgId);
+  const { error } = await gravarSettingsDaOrganizacao(admin, org.orgId, settings, novo);
   if (error) {
     logger.error("[telefone-de-ficha-vazia] a gravação da opção falhou", {
       organization_id: org.orgId,

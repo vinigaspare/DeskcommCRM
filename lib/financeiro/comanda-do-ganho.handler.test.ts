@@ -162,6 +162,9 @@ function montarBanco(cenario: { funil: Row; lead?: Row; moedaOrg?: string }) {
       },
     ],
     crm_lead_links: [],
+    // O contato do negócio, comum: `encerraDemanda` pergunta pela marca de
+    // pessoal antes de fechar pela operação (lote 6).
+    contacts: [{ id: CONTATO, organization_id: ORG, is_personal: false }],
     sales: [],
     sale_items: [],
     commission_rules: [],

@@ -22,6 +22,7 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { appDaMeta } from "@/lib/channels/meta/app";
 import { verificationChallenge, verifyMetaSignature } from "@/lib/channels/meta/webhook";
 import { logger } from "@/lib/logger";
+import { empresaAnonimizada } from "@/lib/organizacao/operante";
 import { lerCredencial } from "@/lib/plataformas-de-anuncio/credenciais";
 import { lerCredencialDeLeitura } from "@/lib/plataformas-de-anuncio/credenciais-de-leitura";
 import { avisosDeLead, corpoDaCaptacao, lerLeadDaMeta, type AvisoDeLead } from "@/lib/plataformas-de-anuncio/meta/lead-ads";
@@ -65,6 +66,8 @@ async function processar(admin: Admin, aviso: AvisoDeLead, origem: string): Prom
     return { ...base, resultado: "pagina_sem_fonte" };
   }
   const organizationId = fonte.organization_id as string;
+  // Empresa anonimizada é lápide: o lead não é lido nem gravado.
+  if (await empresaAnonimizada(admin, organizationId)) return { ...base, resultado: "empresa_anonimizada" };
   const token = await tokenDaEmpresa(admin, organizationId);
   if (!token) {
     logger.warn("[meta-lead-ads] empresa sem conexão da Meta", { organizationId, page_id: aviso.pageId });

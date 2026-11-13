@@ -42,6 +42,7 @@ import { z } from "zod";
 
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { lerPessoalDoContato } from "@/lib/contacts/contato-pessoal";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { loadAuthUser } from "@/lib/auth/server";
 import { requireRole } from "@/lib/auth/require-role";
@@ -74,6 +75,7 @@ interface LinhaDeContato {
   display_name: string | null;
   is_merged_into: string | null;
   is_anonymized: boolean;
+  is_personal?: boolean | null;
   phone_number?: string | null;
 }
 
@@ -121,12 +123,21 @@ export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
   // O lead vem pela RLS do caller — é ele que prova a org, nunca o body.
   const { data: lead, error: leadErr } = await supabase
     .from("crm_leads")
-    .select("id, organization_id")
+    .select("id, organization_id, contact_id")
     .eq("id", leadId)
     .maybeSingle();
   if (leadErr) return fail("internal_error", leadErr.message, 500, { requestId });
   if (!lead) return fail("not_found", t("Negócio não encontrado."), 404, { requestId });
   const orgId = (lead as { organization_id: string }).organization_id;
+
+  // Negócio de contato pessoal não abre pela operação: o mesmo 404 mudo da
+  // ficha do negócio. A RLS de `crm_lead_links` e `contacts` não olha a marca.
+  const doNegocio = await lerPessoalDoContato(supabase, {
+    organizationId: orgId,
+    contactId: (lead as { contact_id: string | null }).contact_id,
+  });
+  if (doNegocio.erro !== null) return fail("internal_error", doNegocio.erro, 500, { requestId });
+  if (doNegocio.pessoal) return fail("not_found", t("Negócio não encontrado."), 404, { requestId });
 
   // Filtro de tenant EXPLÍCITO na tabela (doutrina multi-tenancy da CLAUDE.md),
   // não só RLS: o lead prova a org na linha acima, e o vínculo é da mesma org.
@@ -150,7 +161,7 @@ export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
 
   const { data: contatos, error: contatosErr } = await supabase
     .from("contacts")
-    .select("id, organization_id, name, display_name, is_merged_into, is_anonymized, phone_number")
+    .select("id, organization_id, name, display_name, is_merged_into, is_anonymized, is_personal, phone_number")
     .in("id", alvos);
   if (contatosErr) return fail("internal_error", contatosErr.message, 500, { requestId });
 
@@ -171,7 +182,7 @@ export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
     if (ponteiros.length === 0) break;
     const { data: vencedores, error: vencedoresErr } = await supabase
       .from("contacts")
-      .select("id, organization_id, name, display_name, is_merged_into, is_anonymized, phone_number")
+      .select("id, organization_id, name, display_name, is_merged_into, is_anonymized, is_personal, phone_number")
       .in("id", ponteiros);
     if (vencedoresErr) return fail("internal_error", vencedoresErr.message, 500, { requestId });
     const novos = (vencedores ?? []) as unknown as LinhaDeContato[];
@@ -193,6 +204,9 @@ export async function GET(_req: NextRequest, ctx: RouteCtx): Promise<Response> {
     // forjado de outra org não passa daqui mesmo que a RLS falhe. É esta
     // linha que o teste da #1506 prende: sabote ela e o teste fica vermelho.
     if (contato.organization_id !== orgId) continue;
+    // Pessoa marcada como pessoal sai da lista: nome e número dela não chegam
+    // à operação por um negócio vizinho.
+    if (contato.is_personal === true) continue;
     if (vistos.has(contato.id)) continue;
     vistos.add(contato.id);
     const anonimizado = contato.is_anonymized === true;

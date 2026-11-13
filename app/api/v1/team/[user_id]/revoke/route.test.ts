@@ -28,11 +28,33 @@ const ALVO = "33333333-3333-4333-8333-333333333333";
 let ultimoUpdate: Record<string, unknown> | null = null;
 let filtroDeAgencia: { coluna: string; valor: unknown } | null = null;
 let pushApagado: { tabela: string; filtros: Array<[string, unknown]> } | null = null;
+let tokensRevogados: { valores: Record<string, unknown>; filtros: Array<[string, unknown]> } | null = null;
 
-function mockAdmin(inscricoesApagadas = 0) {
+function mockAdmin(inscricoesApagadas = 0, tokens: Array<{ id: string; tipo: string }> = []) {
   pushApagado = null;
+  tokensRevogados = null;
   vi.mocked(createAdminClient).mockReturnValue({
     from: (tabela: string) => ({
+      update: (valores: Record<string, unknown>) => {
+        const filtros: Array<[string, unknown]> = [];
+        tokensRevogados = { valores, filtros: [["tabela", tabela], ...filtros] };
+        const q = {
+          eq: (c: string, v: unknown) => {
+            tokensRevogados!.filtros.push(["eq:" + c, v]);
+            return q;
+          },
+          is: (c: string, v: unknown) => {
+            tokensRevogados!.filtros.push(["is:" + c, v]);
+            return q;
+          },
+          or: (expr: string) => {
+            tokensRevogados!.filtros.push(["or", expr]);
+            return q;
+          },
+          select: async () => ({ data: tokens, error: null }),
+        };
+        return q;
+      },
       delete: () => {
         const filtros: Array<[string, unknown]> = [];
         pushApagado = { tabela, filtros };
@@ -221,6 +243,44 @@ describe("revogar membro", () => {
     );
   });
 
+  it("revogar o membro revoga os tokens de MCP dele, na organização da sessão, com audit", async () => {
+    mockBanco({ membro: { id: "m1", user_id: ALVO, role: "agent", revoked_at: null } });
+    mockAdmin(0, [
+      { id: "t-uso", tipo: "uso" },
+      { id: "t-impl", tipo: "implantacao" },
+    ]);
+    const { POST } = await import("./route");
+
+    const res = await POST(pedido(), ctx);
+    expect(res.status).toBe(200);
+    expect(tokensRevogados?.valores).toEqual({ revoked_at: expect.any(String), revoked_by: ADMIN });
+    expect(tokensRevogados?.filtros).toEqual([
+      ["tabela", "api_tokens"],
+      ["eq:organization_id", ORG],
+      ["is:revoked_at", null],
+      ["or", `and(tipo.eq.uso,user_id.eq.${ALVO}),and(tipo.eq.implantacao,created_by.eq.${ALVO})`],
+    ]);
+    for (const [id, tipo] of [
+      ["t-uso", "uso"],
+      ["t-impl", "implantacao"],
+    ]) {
+      expect(audit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "token.revoked",
+          organizationId: ORG,
+          resourceId: id,
+          metadata: { tipo, reason: "member_revoked", target_user_id: ALVO },
+        }),
+      );
+    }
+    expect(audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "member.revoked",
+        metadata: expect.objectContaining({ revoked_tokens_count: 2 }),
+      }),
+    );
+  });
+
   it("idempotência: membro já revogado devolve sucesso imediato sem tocar em nada", async () => {
     mockBanco({ membro: { id: "m1", user_id: ALVO, role: "agent", revoked_at: "2026-09-10T12:00:00Z" } });
     const { POST } = await import("./route");
@@ -233,6 +293,7 @@ describe("revogar membro", () => {
     expect(ultimoUpdate).toBeNull();
     expect(registrarTrocaDeComando).not.toHaveBeenCalled();
     expect(pushApagado).toBeNull();
+    expect(tokensRevogados).toBeNull();
   });
 
   it("não permite revogar a si mesmo", async () => {

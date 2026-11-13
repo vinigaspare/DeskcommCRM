@@ -18,6 +18,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { assinaturaEntradaSchema, configAssinatura } from "@/lib/messaging/assinatura";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mesclarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -64,10 +65,7 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   const nova = { ...parsed.data, por_agente: parsed.data.por_agente ?? configAssinatura(lido.settings).porAgente };
 
   // Cliente admin: a RLS de `organizations` só deixa platform admin escrever.
-  const { error } = await createAdminClient()
-    .from("organizations")
-    .update({ settings: { ...lido.settings, assinatura_mensagens: nova } })
-    .eq("id", authz.org.orgId);
+  const { error } = await mesclarSettingsDaOrganizacao(createAdminClient(), authz.org.orgId, { assinatura_mensagens: nova });
   if (error) return fail("internal_error", error.message, 500, { requestId });
 
   void audit({

@@ -22,6 +22,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mesclarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -89,10 +90,7 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   if ("error" in lido) return fail("internal_error", lido.error?.message ?? "", 500, { requestId });
 
   // Cliente admin: a RLS de `organizations` só deixa platform admin escrever.
-  const { error } = await admin
-    .from("organizations")
-    .update({ settings: { ...lido.settings, menu_filas: parsed.data } })
-    .eq("id", authz.org.orgId);
+  const { error } = await mesclarSettingsDaOrganizacao(admin, authz.org.orgId, { menu_filas: parsed.data });
   if (error) return fail("internal_error", error.message, 500, { requestId });
 
   void audit({

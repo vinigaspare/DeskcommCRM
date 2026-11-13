@@ -79,7 +79,10 @@ describe("completude: nenhuma tabela tenant-aware sem RLS", () => {
   it("toda tabela com organization_id tem ao menos UMA policy", () => {
     // RLS ligada sem policy nenhuma nega tudo para `authenticated` — o que é uma
     // decisão legítima (`watchdog_cursors` faz isso), mas nunca por acidente.
-    // Aqui só entram tabelas de agenda, onde a ausência seria acidente.
+    // Aqui só entram tabelas de agenda, onde a ausência seria acidente. A
+    // exceção é a tabela só do servidor (`calendar_google_retiradas`, 9972):
+    // sem policy E sem privilégio nenhum para `anon` e `authenticated`. Medida
+    // pelo catálogo, e não por nome: um GRANT a mais devolve a tabela à regra.
     const sem = linhas(`
       select c.relname
         from pg_class c
@@ -89,6 +92,8 @@ describe("completude: nenhuma tabela tenant-aware sem RLS", () => {
          and c.relname like 'calendar%'
          and not exists (select 1 from pg_policies p
                           where p.schemaname = 'public' and p.tablename = c.relname)
+         and (has_table_privilege('authenticated', c.oid, 'select,insert,update,delete,truncate,references,trigger')
+              or has_table_privilege('anon', c.oid, 'select,insert,update,delete,truncate,references,trigger'))
        order by c.relname`);
     expect(sem).toEqual([]);
   });
