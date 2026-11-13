@@ -32,11 +32,19 @@ import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { createCallSchema, listCallsQuerySchema } from "@/lib/schemas/calls";
 import { validateRequest } from "@/lib/schemas/_validate";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { originateCall } from "@/lib/voip/ariClient";
 import { idsDeContatosPessoais } from "@/app/api/v1/conversations/_handler";
 import { MENSAGEM_DE_NAO_LIGAR, recusouLigacao } from "@/lib/voice/ligacao-ia/pode-ligar";
 import { troncoDaOrganizacao } from "@/lib/voip/discagem";
+import {
+  RECUSA_NUMERO_EXCLUIDO,
+  fichaPrincipal,
+  fichasDoNumero,
+  numeroNaListaDeExclusao,
+  recusaDasFichas,
+} from "@/lib/voice/recusa-pelo-numero";
 import { lerMetadadoDaLigacaoIa } from "@/lib/voice/ligacao-ia/missao";
 import { END_REASON_IA_RECUSADA } from "@/lib/voice/ligacao-ia/discar";
 import { lerApi4comDaLigacao } from "@/lib/voice/api4com/aviso";
@@ -215,8 +223,8 @@ export async function POST(req: NextRequest): Promise<Response> {
   // discagem recusa como o `send` recusa — sem exceção, em todo papel que
   // alcança esta rota. Via lead, resolve o contato do negócio antes de
   // perguntar; sem contato ligado, não há o que vetar.
+  let contatoId: string | null = input.contactId ?? null;
   {
-    let contatoId: string | null = input.contactId ?? null;
     if (!contatoId && input.leadId) {
       const { data: negocio } = await supabase
         .from("crm_leads")
@@ -249,6 +257,41 @@ export async function POST(req: NextRequest): Promise<Response> {
       }
     }
   }
+
+  // AS RECUSAS PELO NÚMERO (`lib/voice/recusa-pelo-numero.ts`). O que se disca
+  // é o número do corpo, então é ele que responde: toda ficha que o tem, em
+  // qualquer grafia ou como extra, e a lista de exclusão da empresa. O diálogo
+  // "Nova ligação" manda só o número, e sem esta conferência nada era perguntado.
+  const fichas = await fichasDoNumero(supabase, activeOrg.orgId, input.toNumber);
+  if (fichas === null) {
+    return fail("internal_error", "Não consegui conferir o número nos contatos.", 500, { requestId });
+  }
+  // Com contato (ou negócio) no corpo, o número tem de ser dele, ou de ninguém:
+  // um contato liberado não empresta a vez ao número de outro.
+  if (contatoId && fichas.length > 0 && !fichas.some((f) => f.id === contatoId)) {
+    return fail(
+      "numero_de_outro_contato",
+      "Este número pertence a outro contato. Ligue a partir da ficha dele.",
+      422,
+      { requestId },
+    );
+  }
+  const recusaDoNumero = recusaDasFichas(fichas);
+  if (recusaDoNumero) {
+    return fail(recusaDoNumero.codigo, recusaDoNumero.mensagem, recusaDoNumero.status, { requestId });
+  }
+  // A lista de exclusão guarda o hash do telefone, que a sessão não lê: a
+  // consulta é do servidor, sempre com a organização da sessão.
+  const excluido = await numeroNaListaDeExclusao(createAdminClient(), activeOrg.orgId, input.toNumber);
+  if (excluido === null) {
+    return fail("internal_error", "Não consegui conferir a lista de exclusão.", 500, { requestId });
+  }
+  if (excluido) {
+    return fail(RECUSA_NUMERO_EXCLUIDO.codigo, RECUSA_NUMERO_EXCLUIDO.mensagem, RECUSA_NUMERO_EXCLUIDO.status, { requestId });
+  }
+  // O histórico e o limite diário enxergam a ligação pelo contato: com o
+  // contato do corpo quando veio, senão o dono do número.
+  const contatoDaLigacao = input.contactId ?? fichaPrincipal(fichas, input.toNumber)?.id ?? null;
 
   // Trunk da organização (Configurações > Trunk SIP). O tronco global
   // (`VOIP_TRUNK_ENDPOINT`) só vale para quem nunca cadastrou o próprio: quem
@@ -299,7 +342,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       status: "ringing",
       peer_phone: input.toNumber,
       lead_id: input.leadId ?? null,
-      contact_id: input.contactId ?? null,
+      contact_id: contatoDaLigacao,
       owner_user_id: input.mode === "human" ? authUser.id : null,
       handled_by: input.mode === "human" ? "human" : "ai",
       started_at: new Date().toISOString(),
