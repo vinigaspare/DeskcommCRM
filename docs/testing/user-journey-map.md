@@ -4530,3 +4530,45 @@ Capturas:
 - `evidence/seguranca-lote4/4d-1-proposta-na-tela.png`
 - `evidence/seguranca-lote4/4d-2-aplicar-recusado-texto-mudou.png`
 - `evidence/seguranca-lote4/4d-3-aplicada-com-o-texto-atual.png`
+
+## Lote 5 da triagem de segurança, provado no ar `[P1]` (2026-11-12, fork)
+
+O PR #57 do fork (migrations 9966, 9967 e 9969) subiu no crm-teste com a imagem `e92fca2`. As migrations foram aplicadas à mão antes da troca de imagem, com backup do schema e dos dados de `crm_leads`, porque a 9967 desduplica o `external_id`. Depois do deploy, `/` respondeu 200, `/app` 307 e `/api/v1/health` 200, e app, worker e scheduler subiram saudáveis.
+
+A prova (`evidence/seguranca-lote5/prova-lote5.mjs`, com `prova-lote5-conteiner.ts.txt` para o que roda dentro do contêiner do worker, versionado como texto para não entrar no typecheck nem no build) usou empresas temporárias com dados fictícios e contas `@exemplo.test` com senha aleatória, todas apagadas no fim. A IA ficou desligada. A prova não chamou o WAHA, a Meta, o Google, a Resend, a API4COM nem provedor de IA. Foram 83 medições, todas ok, sem erro de JS e sem resposta 5xx. No banco inteiro, mensagens de saída (493), ligações (21), `job_queue` (122), `cron_jobs` (1) e `scheduled_messages` (5) ficaram iguais do começo ao fim. Registro em `evidence/seguranca-lote5/registro.json`.
+
+- Link de outra conta: com o navegador conectado como a dona, o link de recuperação de outra conta abre "Você já está conectado", com o e-mail da dona e o botão Sair, sem Continuar. O POST de mesma origem e o de outra origem voltam para essa tela sem trocar a sessão, e a auditoria grava as duas recusas. Num navegador limpo, o mesmo link mostra "Confirmar acesso" e leva à troca de senha (controle).
+- Senha redefinida pelo link: a inscrição de push da conta sai, e a de outra conta fica.
+- Login: cinco senhas erradas mostram "Email ou senha incorretos." e contam para o bloqueio; a senha certa em seguida recebe "Muitas tentativas". Duas recusas por excesso na mesma janela gravam uma linha de auditoria só.
+- Retorno OAuth da Agenda: a atendente inicia a conexão, é rebaixada a viewer, e o retorno com o `state` válido dela é recusado antes de qualquer troca de código com o Google. `fn_callback_write_allowed` e `fn_provisionar_empresa_do_cadastro` dão 42501 pela REST para `anon` e `authenticated`.
+- Webhook de entrada: o mesmo `external_id` mandado por duas fontes cria dois negócios, e o reenvio de uma fonte atualiza só o dela. Envio sem assinatura não carimba atribuição de anúncio num contato que já existe; o assinado carimba, e o contato novo criado sem assinatura também recebe (controle).
+- Domínios de e-mail: a tela mostra os pendentes com a data em que saem da lista e o botão Remover. O quarto pendente é recusado com `limite_de_pendentes` antes de qualquer chamada à Resend.
+- Planilha do resultado por campanha: o nome que parecia fórmula sai como texto.
+- Retornos do agente, pela ferramenta chamada direto: três retornos seguidos sem resposta passam, o quarto é recusado com `limite_de_retornos_sem_resposta`. Quem não é agente marca, e uma mensagem do contato zera a conta.
+- Acervo: `crm_search_knowledge` pedindo o acervo de outro agente devolve `assistente_de_outro_agente`, antes de qualquer embeddings. O próprio acervo passa da guarda (controle).
+- MCP: pedir para ligar uma automação devolve `ligar_so_pela_tela` com o link da tela, e ela segue desligada. Desligar pelo MCP funciona.
+- Grupo: no contexto que vai ao modelo, os participantes aparecem pelo nome ou como Participante N, sem telefone.
+- Tempo real: o painel do admin da plataforma carrega sem assinar `alerts-platform`, e o build no ar não cita `alerts-platform` nem `handoff_pending`.
+- Filas: as funções `fn_lote_justo_de_*` dão 42501 para `anon` e `authenticated`. Agendadas, esperas e eventos de duas empresas saem alternando A, B, A, B. Com 1.000 eventos da sessão pendentes no último minuto, `emit_event` pela sessão recebe 42501 `session_event_rate`; sem a carga, passa (controle).
+- XLSX e PDF, no código que está no ar, rodado dentro do contêiner do worker, porque os módulos `crm_b2b` e `propostas` estão desligados nesta instalação: o XLSX válido é lido; o que passa de 60 MB descomprimido, o de 400 mil `<si>` abertos e o de coluna além de XFD são recusados. O PDF da proposta sai sem imagem com o endereço `127.0.0.1` e com a imagem quando ela é o PNG do próprio crm-teste.
+
+Prova em par: nos retornos, no acervo e no grupo, só o lado da ferramenta foi medido. O lado do agente gera turno no provedor de IA.
+
+Sem prova no ar: o cadastro aberto (a instalação é só por convite), o login com o provedor fora do ar, o botão Remover e a expiração dos domínios (chamam a Resend), a planilha das ligações da IA (sem ligação real), a ligação de número desconhecido e a reação com `%` no id (voz e WAHA), a prospecção fria, a leitura do provedor personalizado com corpo grande e os crons de lembrete e devolução, que mandam aviso. Todos estão cobertos na bancada do PR #57.
+
+Observação, sem defeito: pela rota HTTP `/api/mcp`, um token com `actor:ai_agent` monta o ator sem `agent_id`, e a guarda do acervo não atua ali. Os dois runtimes chamam a ferramenta dentro do processo com `agent_id`, e só quem tem a service role emite esse token.
+
+Achado fora do lote, sem conserto ainda: na tela de domínios de e-mail, o botão "Adicionar domínio" desabilitado (campo vazio) aparece como um bloco verde claro sem o texto legível (`app/app/campaigns/_components/DominiosDeEmail.tsx`).
+
+Capturas:
+
+- `evidence/seguranca-lote5/1a-1-link-de-outra-conta-com-navegador-conectado.png`
+- `evidence/seguranca-lote5/1a-2-navegador-limpo-confirmar-acesso.png`
+- `evidence/seguranca-lote5/1b-1-tela-de-nova-senha.png`
+- `evidence/seguranca-lote5/1b-2-senha-redefinida.png`
+- `evidence/seguranca-lote5/1c-1-senha-errada.png`
+- `evidence/seguranca-lote5/1c-2-bloqueio-depois-das-falhas.png`
+- `evidence/seguranca-lote5/2c-dominios-pendentes-com-prazo-e-remover.png`
+- `evidence/seguranca-lote5/2d-resultado-por-campanha.png`
+- `evidence/seguranca-lote5/3e-painel-do-admin-da-plataforma.png`
+- `evidence/seguranca-lote5/4c-importacoes-modulo-desligado.png`

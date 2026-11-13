@@ -1,0 +1,1051 @@
+{
+  "inicio": "2026-11-13T00:19:22.581Z",
+  "fim": "2026-11-13T00:21:13.502Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "imagem": "e92fca2",
+  "passos": [
+    {
+      "nome": "preparo: a empresa A nasce sem agente de IA, sem automação, sem canal e com a configuração só com o modelo padrão da instalação (sem recuperação, ligação pela IA, nota, horário nem menu)",
+      "esperado": [
+        0,
+        0,
+        0,
+        [
+          "llm"
+        ]
+      ],
+      "medido": [
+        0,
+        0,
+        0,
+        [
+          "llm"
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "nome": "preparo: a empresa B nasce sem agente de IA, sem automação, sem canal e com a configuração só com o modelo padrão da instalação (sem recuperação, ligação pela IA, nota, horário nem menu)",
+      "esperado": [
+        0,
+        0,
+        0,
+        [
+          "llm"
+        ]
+      ],
+      "medido": [
+        0,
+        0,
+        0,
+        [
+          "llm"
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (15, preparo): inscrições de push ativas da conta alvo e da conta de controle, na empresa B",
+      "esperado": [
+        1,
+        1
+      ],
+      "medido": [
+        1,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (11): com o navegador conectado como a dona, o link de recuperação de outra conta abre a tela que diz a conta conectada",
+      "esperado": [
+        true,
+        "p49.dona@exemplo.test",
+        "/login/continuar"
+      ],
+      "medido": [
+        true,
+        "p49.dona@exemplo.test",
+        "/login/continuar"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (11): a tela oferece Sair e não oferece Continuar",
+      "esperado": [
+        true,
+        0
+      ],
+      "medido": [
+        true,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (11): o POST de mesma origem com o navegador conectado volta para a confirmação (303) sem gastar o token",
+      "esperado": [
+        303,
+        "/login/continuar"
+      ],
+      "medido": [
+        303,
+        "/login/continuar"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (11): a sessão do navegador segue sendo a da dona",
+      "esperado": [
+        "p49.dona@exemplo.test",
+        "p49.dona@exemplo.test"
+      ],
+      "medido": [
+        "p49.dona@exemplo.test",
+        "p49.dona@exemplo.test"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (11): POST de formulário de outra origem volta para a confirmação (303) e não grava sessão",
+      "esperado": [
+        303,
+        "/login/continuar",
+        0
+      ],
+      "medido": [
+        303,
+        "/login/continuar",
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (11): a auditoria registra as duas recusas (navegador já conectado, com a dona como autora; e outra origem)",
+      "esperado": [
+        1,
+        1
+      ],
+      "medido": [
+        1,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (11, controle): no navegador limpo o mesmo link mostra Confirmar acesso com o botão Continuar",
+      "esperado": [
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (11, controle): Continuar gasta o token e leva à tela de nova senha da conta alvo",
+      "esperado": [
+        "/login/reset",
+        "p49.alvo@exemplo.test"
+      ],
+      "medido": [
+        "/login/reset",
+        "p49.alvo@exemplo.test"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (15): a senha nova é gravada pela tela e o navegador volta ao login com reset=success, sem sessão",
+      "esperado": [
+        "/login",
+        "success",
+        null
+      ],
+      "medido": [
+        "/login",
+        "success",
+        null
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (15): depois da redefinição, a inscrição de push da conta alvo está desligada (apagada); a da conta de controle segue ativa",
+      "esperado": [
+        0,
+        1
+      ],
+      "medido": [
+        0,
+        1
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (15): a remoção ficou na auditoria da empresa B (escopo todos os aparelhos)",
+      "esperado": [
+        1,
+        "todos_os_aparelhos"
+      ],
+      "medido": [
+        1,
+        "todos_os_aparelhos"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (15): auth.password_reset_completed da conta alvo gravado",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "autenticação (11): no fim, o navegador da dona continua conectado como a dona e abre /app",
+      "esperado": [
+        "p49.dona@exemplo.test",
+        true
+      ],
+      "medido": [
+        "p49.dona@exemplo.test",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (22): cada senha errada pela tela mostra 'Email ou senha incorretos.'",
+      "esperado": [
+        "Email ou senha incorretos.",
+        "Email ou senha incorretos.",
+        "Email ou senha incorretos.",
+        "Email ou senha incorretos.",
+        "Email ou senha incorretos."
+      ],
+      "medido": [
+        "Email ou senha incorretos.",
+        "Email ou senha incorretos.",
+        "Email ou senha incorretos.",
+        "Email ou senha incorretos.",
+        "Email ou senha incorretos."
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (22): depois de 5 falhas a conta fica barrada nesta origem, mesmo com a senha certa (as falhas contaram para o bloqueio)",
+      "esperado": [
+        "Muitas tentativas. Aguarde alguns minutos.",
+        "Muitas tentativas. Aguarde alguns minutos."
+      ],
+      "medido": [
+        "Muitas tentativas. Aguarde alguns minutos.",
+        "Muitas tentativas. Aguarde alguns minutos."
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (22): 5 linhas auth.login_failed com classe credencial_recusada para a conta",
+      "esperado": [
+        5,
+        5
+      ],
+      "medido": [
+        5,
+        5
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (1): duas recusas por bloqueio na mesma janela gravam UMA linha de auditoria (a primeira)",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "autenticação (13, preparo): a atendente (agent) inicia a conexão da Agenda; a ida redireciona ao Google com um state assinado (não seguido)",
+      "esperado": [
+        true,
+        "accounts.google.com",
+        true
+      ],
+      "medido": [
+        true,
+        "accounts.google.com",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (13, controle): antes de rebaixar, fn_callback_write_allowed (service role) devolve verdadeiro para a atendente com papel mínimo agent",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "autenticação (13): rebaixada a viewer, a mesma pergunta devolve falso",
+      "esperado": false,
+      "medido": false,
+      "ok": true
+    },
+    {
+      "nome": "autenticação (13): o retorno OAuth com o state válido de quem iniciou, agora viewer, é recusado (volta para /app/agenda com erro=retorno_nao_verificavel)",
+      "esperado": [
+        200,
+        true
+      ],
+      "medido": [
+        200,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (13): a recusa veio antes de gravar o nonce e antes da troca de código com o Google (nenhum nonce, nenhuma conexão, nenhuma auditoria de falha por vínculo ou state)",
+      "esperado": [
+        0,
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "autenticação (13): a ida ficou na auditoria (agenda.google.conexao_iniciada)",
+      "esperado": 1,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "autenticação (14): fn_provisionar_empresa_do_cadastro não é alcançável por anon pela REST (42501)",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "autenticação (13): fn_callback_write_allowed não é alcançável por anon pela REST (42501)",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "autenticação (14): fn_provisionar_empresa_do_cadastro não é alcançável por authenticated pela REST (42501)",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "autenticação (13): fn_callback_write_allowed não é alcançável por authenticated pela REST (42501)",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "autenticação (14): nenhuma empresa nasceu das chamadas recusadas",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "entrada (26/27, preparo): a empresa A não tem automação nem agente que reaja a lead novo",
+      "esperado": [
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "entrada (26): a mesma external_id mandada por duas fontes da mesma empresa cria dois negócios",
+      "esperado": [
+        200,
+        200,
+        true
+      ],
+      "medido": [
+        200,
+        200,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "entrada (26): o segundo envio da fonte 1 atualiza o negócio dela (mesmo id, campo novo gravado) e não toca o da fonte 2",
+      "esperado": [
+        "492ff85d-8d02-4026-84d1-8d1250704ce4",
+        2,
+        "25ea9c9c-6ce6-4cf5-9df7-d710519abeed",
+        "f44ed838-a23d-4fb8-af98-81b87429f88f",
+        true,
+        false
+      ],
+      "medido": [
+        "492ff85d-8d02-4026-84d1-8d1250704ce4",
+        2,
+        "25ea9c9c-6ce6-4cf5-9df7-d710519abeed",
+        "f44ed838-a23d-4fb8-af98-81b87429f88f",
+        true,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "entrada (27): envio SEM assinatura com o telefone de um contato que já existe não carimba atribuição de anúncio nele",
+      "esperado": [
+        200,
+        null,
+        null
+      ],
+      "medido": [
+        200,
+        null,
+        null
+      ],
+      "ok": true
+    },
+    {
+      "nome": "entrada (27): envio ASSINADO (fonte com segredo) carimba a atribuição no contato existente",
+      "esperado": [
+        200,
+        "meta_ads",
+        "p49comassinaturad769d4"
+      ],
+      "medido": [
+        200,
+        "meta_ads",
+        "p49comassinaturad769d4"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "entrada (27, controle): contato NOVO criado por envio sem assinatura recebe a atribuição",
+      "esperado": [
+        200,
+        "meta_ads",
+        "p49contatonovod769d4"
+      ],
+      "medido": [
+        200,
+        "meta_ads",
+        "p49contatonovod769d4"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "entrada (18): a tela de e-mail lista os 3 domínios pendentes com o prazo de 7 dias (Se o DNS não conferir até) e um botão Remover para cada",
+      "esperado": [
+        200,
+        [
+          "2026-11-20T00:19:51.979Z",
+          "2026-11-20T00:19:52.017Z",
+          "2026-11-20T00:19:52.056Z"
+        ],
+        3,
+        true
+      ],
+      "medido": [
+        200,
+        [
+          "2026-11-20T00:19:51.979Z",
+          "2026-11-20T00:19:52.017Z",
+          "2026-11-20T00:19:52.056Z"
+        ],
+        3,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "entrada (18): o quarto domínio pendente é recusado pela rota (409 limite_de_pendentes), antes de qualquer chamada à Resend",
+      "esperado": [
+        409,
+        "email_dominio_invalido",
+        "limite_de_pendentes"
+      ],
+      "medido": [
+        409,
+        "email_dominio_invalido",
+        "limite_de_pendentes"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "entrada (18): seguem 3 domínios na empresa A e nenhum p49dom4",
+      "esperado": [
+        3,
+        0
+      ],
+      "medido": [
+        3,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "entrada (2, preparo): a tela Resultado por campanha mostra a linha da campanha que veio do envio e o botão habilitado",
+      "esperado": [
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "entrada (2): na planilha baixada pela tela a célula com fórmula sai como texto (começa com aspa simples) e nenhuma célula começa com =",
+      "esperado": [
+        true,
+        0
+      ],
+      "medido": [
+        true,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "IA (preparo): os dois agentes da empresa B estão desligados",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "IA (3): pelo MCP, com o token do agente (ator ai_agent), três retornos seguidos sem resposta do contato são marcados",
+      "esperado": [
+        true,
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "IA (3): o quarto retorno seguido sem resposta é recusado com limite_de_retornos_sem_resposta e nada é gravado",
+      "esperado": [
+        false,
+        "limite_de_retornos_sem_resposta",
+        3
+      ],
+      "medido": [
+        false,
+        "limite_de_retornos_sem_resposta",
+        3
+      ],
+      "ok": true
+    },
+    {
+      "nome": "IA (3): com a mesma contagem, quem não é o agente (token de integração, ator api_token) marca o retorno: a régua é só do agente",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "IA (3): uma mensagem de entrada do contato zera a conta e o agente volta a marcar",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "IA (3): nenhum retorno vence antes de 23 horas (nada é disparado durante a prova)",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "IA (3): os 5 retornos de prova foram apagados na hora, antes de qualquer disparo",
+      "esperado": [
+        5,
+        0
+      ],
+      "medido": [
+        5,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "IA (10): a ferramenta crm_search_knowledge, chamada com o contexto do motor (ator ai_agent com agent_id do agente A), pedindo o acervo do agente B devolve assistente_de_outro_agente",
+      "esperado": "assistente_de_outro_agente",
+      "medido": "assistente_de_outro_agente",
+      "ok": true
+    },
+    {
+      "nome": "IA (10, controle): o próprio acervo (com ou sem informar o id) passa da guarda e responde sem acervo publicado, sem chamar embeddings (a empresa não tem fonte de conhecimento)",
+      "esperado": [
+        0,
+        "assistente_sem_acervo_publicado",
+        "assistente_sem_acervo_publicado"
+      ],
+      "medido": [
+        0,
+        "assistente_sem_acervo_publicado",
+        "assistente_sem_acervo_publicado"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "IA (12): pelo MCP (token dsk_ de integração, papel gerente) pedir para LIGAR a automação devolve ligar_so_pela_tela com o link da tela",
+      "esperado": [
+        "ligar_so_pela_tela",
+        "/app/webhooks/automacoes/883c23f6-b8fe-4799-ac69-97e5ece7f202"
+      ],
+      "medido": [
+        "ligar_so_pela_tela",
+        "/app/webhooks/automacoes/883c23f6-b8fe-4799-ac69-97e5ece7f202"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "IA (12): a automação segue desligada",
+      "esperado": false,
+      "medido": false,
+      "ok": true
+    },
+    {
+      "nome": "IA (12, controle): desligar uma automação ligada pelo MCP funciona",
+      "esperado": [
+        false,
+        false
+      ],
+      "medido": [
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "IA (21): no contexto que vai ao modelo (getLeadContext + projetarContexto do código no ar), os participantes aparecem pelo nome ou como Participante N",
+      "esperado": [
+        "Maria Participante p49",
+        "Participante 2",
+        "Participante 3",
+        "Participante 2"
+      ],
+      "medido": [
+        "Maria Participante p49",
+        "Participante 2",
+        "Participante 3",
+        "Participante 2"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "IA (21): nenhum telefone de participante aparece no contexto nem na projeção, e o remetente não tem a chave phone",
+      "esperado": [
+        [],
+        false
+      ],
+      "medido": [
+        [],
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "tempo real (16): o painel do admin da plataforma carrega pela tela (KPIs 200, sem erro de JS nesta tela)",
+      "esperado": [
+        true,
+        200,
+        0
+      ],
+      "medido": [
+        true,
+        200,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "tempo real (16): o painel não entra no canal alerts-platform (nenhum frame de assinatura com esse tópico)",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "tempo real (17): no código do worker no ar o orquestrador da passagem não publica mais em org:<id>:queue (sem channel.send nem handoff_pending) e o hook do painel não existe",
+      "esperado": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "medido": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "tempo real (16/17): no build do app no ar nenhum arquivo cita alerts-platform nem handoff_pending",
+      "esperado": {
+        "alerts-platform": 0,
+        "handoff_pending": 0
+      },
+      "medido": {
+        "alerts-platform": 0,
+        "handoff_pending": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "recursos (8/9): fn_lote_justo_de_agendadas não é alcançável por anon pela REST (42501)",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "recursos (8/9): fn_lote_justo_de_agendadas não é alcançável por authenticated pela REST (42501)",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "recursos (8/9): fn_lote_justo_de_esperas não é alcançável por anon pela REST (42501)",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "recursos (8/9): fn_lote_justo_de_esperas não é alcançável por authenticated pela REST (42501)",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "recursos (8/9): fn_lote_justo_de_eventos não é alcançável por anon pela REST (42501)",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "recursos (8/9): fn_lote_justo_de_eventos não é alcançável por authenticated pela REST (42501)",
+      "esperado": "42501",
+      "medido": "42501",
+      "ok": true
+    },
+    {
+      "nome": "recursos (8): fn_lote_justo_de_agendadas alterna as empresas (A, B, A, B, A) em vez da fila única (A, A, A, B, B)",
+      "esperado": [
+        "a",
+        "b",
+        "a",
+        "b",
+        "a"
+      ],
+      "medido": [
+        "a",
+        "b",
+        "a",
+        "b",
+        "a"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recursos (8): fn_lote_justo_de_esperas alterna as empresas",
+      "esperado": [
+        "a",
+        "b",
+        "a",
+        "b",
+        "a"
+      ],
+      "medido": [
+        "a",
+        "b",
+        "a",
+        "b",
+        "a"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recursos (9): fn_lote_justo_de_eventos com limite 4 dá a vez às duas empresas (A, B, A, B)",
+      "esperado": [
+        "a",
+        "b",
+        "a",
+        "b"
+      ],
+      "medido": [
+        "a",
+        "b",
+        "a",
+        "b"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recursos (8/9): as linhas de prova foram apagadas na hora, todas ainda pendentes (nenhuma tocada pela rodada real)",
+      "esperado": [
+        5,
+        5,
+        5
+      ],
+      "medido": [
+        5,
+        5,
+        5
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recursos (emit_event, preparo): 1.000 eventos pendentes marcados como da sessão, de um tipo sem consumidor, com tentativa só amanhã",
+      "esperado": 1000,
+      "medido": 1000,
+      "ok": true
+    },
+    {
+      "nome": "recursos (emit_event): com 1.000 eventos da sessão pendentes no último minuto, a sessão recebe 42501 session_event_rate",
+      "esperado": [
+        "42501",
+        true
+      ],
+      "medido": [
+        "42501",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recursos (emit_event, controle): sem a carga, a mesma chamada passa e o evento de registro nasce done",
+      "esperado": [
+        1000,
+        null,
+        "done"
+      ],
+      "medido": [
+        1000,
+        null,
+        "done"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recursos (5/6, preparo): a rota de importação da tela responde 404 porque o módulo crm_b2b está desligado na instalação (não foi ligado)",
+      "esperado": 404,
+      "medido": 404,
+      "ok": true
+    },
+    {
+      "nome": "recursos (5/6): os arquivos gerados no contêiner são os mesmos do scratchpad (sha256)",
+      "esperado": [
+        "3c7e4036038755c1",
+        "13dca88cd24b8805",
+        "d1aa8205ef2789aa",
+        "9aa9542709cb9f70"
+      ],
+      "medido": [
+        "3c7e4036038755c1",
+        "13dca88cd24b8805",
+        "d1aa8205ef2789aa",
+        "9aa9542709cb9f70"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recursos (5, controle): no código do ar, o XLSX pequeno e válido é lido (2 linhas, cabeçalho certo)",
+      "esperado": [
+        true,
+        2,
+        [
+          "Empresa",
+          "Nome",
+          "Telefone",
+          "Email"
+        ]
+      ],
+      "medido": [
+        true,
+        2,
+        [
+          "Empresa",
+          "Nome",
+          "Telefone",
+          "Email"
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recursos (5): o XLSX de 68 KB cuja soma descomprimida passa de 60 MB (aba de 35 MB e textos de 30 MB, cada um abaixo do teto de 40 MB por entrada) é recusado com a mensagem da tela",
+      "esperado": [
+        false,
+        "Planilha grande demais para importar de uma vez."
+      ],
+      "medido": [
+        false,
+        "Planilha grande demais para importar de uma vez."
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recursos (6): abertura <si> sem fechamento (400 mil vezes) é recusada rápido, sem a varredura quadrática",
+      "esperado": [
+        false,
+        "Não consegui ler o arquivo XLSX.",
+        true
+      ],
+      "medido": [
+        false,
+        "Não consegui ler o arquivo XLSX.",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recursos (6): referência de coluna gigante (ZZZZZZZZZZ2) é recusada sem montar a linha",
+      "esperado": [
+        false,
+        "Não consegui ler o arquivo XLSX."
+      ],
+      "medido": [
+        false,
+        "Não consegui ler o arquivo XLSX."
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recursos (20, preparo): /icon do crm-teste é PNG público (200, image/png, assinatura PNG)",
+      "esperado": [
+        200,
+        "image/png",
+        true
+      ],
+      "medido": [
+        200,
+        "image/png",
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recursos (20): o PDF da proposta (montarPdfDaProposta do código no ar, modo prévia, sem envio) com imagem em http://127.0.0.1/x.png sai sem imagem",
+      "esperado": [
+        true,
+        0
+      ],
+      "medido": [
+        true,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "recursos (20, controle): com o PNG público do próprio crm-teste o PDF sai com a imagem",
+      "esperado": [
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "envio e IA: nas empresas p49, nenhuma mensagem de saída, nenhuma ligação, nenhum cron_job, nenhuma agendada e nenhuma chamada de IA",
+      "esperado": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "ok": true
+    }
+  ],
+  "naoProvado": [
+    "autenticação (22): o caso do provedor fora do ar (5xx ou rede, sem débito e com 'O login está fora do ar') não se provoca no ar sem derrubar o GoTrue da instalação; ficou na bancada (app/actions/auth/signInWithPassword-recusa.test.ts)",
+    "autenticação (13): o lado positivo do retorno (quem segue com o papel conecta) não foi chamado: passaria da guarda e trocaria o código com o Google, que é serviço externo. Controle feito pela própria função no banco (verdadeiro antes de rebaixar)",
+    "autenticação (14): o cadastro aberto (provisionamento com trava e nome validado) ficou na bancada: a instalação é só por convite (SIGNUP_MODE=so_convite)",
+    "entrada (24 e 25): a entrada por ligação (caller id do VoIP, worker de voz, Asterisk) e a reação do WhatsApp (webhook do WAHA com HMAC e linha de canal waha, que o cron de saúde de canal consultaria no WAHA) ficaram na bancada: as duas rotas dependem de serviço externo ou do WAHA",
+    "entrada (18): o botão Remover não foi apertado: removerDominio chama a Resend (removerDominioNoResend) com o id do provedor, sempre, e a instalação tem RESEND_API_KEY configurada (conferida só pelo nome). A remoção e a expiração pelo cron ficaram na bancada",
+    "entrada (2): a planilha das ligações da IA não foi baixada: a tela só tem linha com ligação real (voice_calls), e a regra é zero ligação",
+    "IA (3): só o lado da ferramenta (prova em par incompleta): o lado do agente gera o turno com o provedor de IA, que é serviço externo. A ferramenta foi chamada pela rota do MCP do ar com um token igual ao que o runtime emite (ator ai_agent)",
+    "IA (10): só o lado da ferramenta (prova em par incompleta): o lado do agente gera o turno com o provedor de IA. A ferramenta foi chamada dentro do contêiner do worker no ar, com o contexto que o motor monta",
+    "IA (21): só o lado do contexto (prova em par incompleta): o contexto foi montado pela função do código no ar, sem chamar o modelo, que é serviço externo",
+    "tempo real (17): a passagem não foi provocada no ar (o orquestrador avisa o contato, o que é envio); provado pelo código e pelo build no ar que nada publica no tópico, sem cliente Realtime escutando",
+    "recursos (5/6): a importação pela tela não roda nesta instalação: MODULO_CRM_B2B está desligado (a rota responde 404) e ligá-lo mudaria a instalação inteira; a rota de prospecção usa o mesmo leitor, mas o controle criaria campanha de prospecção. O leitor do código no ar (parseImportFile) foi chamado dentro do contêiner do worker com os mesmos arquivos do scratchpad",
+    "recursos (20): a prévia pela rota (/api/v1/proposals/[id]/previa) não roda nesta instalação: MODULO_PROPOSTAS está desligado (404). A mesma função que a rota chama foi executada dentro do contêiner do worker no ar",
+    "IA (19): a conferência da prospecção fria é prova de bancada; no ar nada de prospecção",
+    "recursos (4): o teto de 1 MB do teste do provedor personalizado precisa de um servidor de prova público que devolva corpo grande; ficou na bancada",
+    "recursos (23): os crons de lembrete, devolução e rodízio mandam aviso; a vez por empresa nas varreduras ficou na bancada",
+    "entrada (7): já estava fechado antes do lote (data do e-mail); nada a provar no ar"
+  ],
+  "observacoes": [
+    "IA (10): pela rota HTTP /api/mcp, com um token actor:ai_agent (sem agent_id no ator), o pedido do acervo do agente B devolveu \"assistente_sem_acervo_publicado\". Os dois runtimes chamam a ferramenta em processo com agent_id (lib/agent-engine/edge/crm/mcp-tools.ts e lib/ai/runtime/agent.ts); o token efêmero não sai do processo"
+  ],
+  "prints": [
+    "1a-1-link-de-outra-conta-com-navegador-conectado.png",
+    "1a-2-navegador-limpo-confirmar-acesso.png",
+    "1b-1-tela-de-nova-senha.png",
+    "1b-2-senha-redefinida.png",
+    "1c-1-senha-errada.png",
+    "1c-2-bloqueio-depois-das-falhas.png",
+    "2c-dominios-pendentes-com-prazo-e-remover.png",
+    "2d-resultado-por-campanha.png",
+    "3e-painel-do-admin-da-plataforma.png",
+    "4c-importacoes-modulo-desligado.png"
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "rastrosNasP49": {
+    "mensagensDeSaida": 0,
+    "voice_calls": 0,
+    "job_queue": 0,
+    "cron_jobs": 0,
+    "scheduled_messages": 0,
+    "chamadasDeIa": 0
+  },
+  "contagensNoComeco": {
+    "mensagensDeSaida": 493,
+    "voice_calls": 21,
+    "job_queue": 122,
+    "cron_jobs": 1,
+    "scheduled_messages": 5
+  },
+  "contagensNoFim": {
+    "mensagensDeSaida": 493,
+    "voice_calls": 21,
+    "job_queue": 122,
+    "cron_jobs": 1,
+    "scheduled_messages": 5
+  },
+  "diferenca": {
+    "mensagensDeSaida": 0,
+    "voice_calls": 0,
+    "job_queue": 0,
+    "cron_jobs": 0,
+    "scheduled_messages": 0
+  },
+  "criadasNaJanelaQueRestam": {
+    "mensagensDeSaida": 0,
+    "voice_calls": 0,
+    "job_queue": 0,
+    "cron_jobs": 0,
+    "scheduled_messages": 0
+  },
+  "restam": 0
+}
