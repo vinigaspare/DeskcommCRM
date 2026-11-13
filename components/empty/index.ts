@@ -3,6 +3,7 @@ export {
   EmptyInbox,
   EmptyKanban,
   EmptyContacts,
+  EmptyContactsFiltered,
   EmptyAudit,
   EmptyPipeline,
   EmptyTeam,

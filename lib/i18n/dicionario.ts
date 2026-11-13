@@ -9123,6 +9123,10 @@ export const DICIONARIO: Traducoes = {
   "Contatos chegam automaticamente via WhatsApp ou Nuvemshop.": {
     es: "Los contactos llegan automáticamente vía WhatsApp o Nuvemshop.",
   },
+  "Nenhum contato bate com os filtros": { es: "Ningún contacto coincide con los filtros" },
+  "Ajuste a busca ou os filtros, ou limpe tudo para ver a lista inteira.": {
+    es: "Ajusta la búsqueda o los filtros, o límpialos para ver la lista completa.",
+  },
   "Sem eventos no período": { es: "Sin eventos en el período" },
   "Ajuste o filtro de datas ou a busca pra ver eventos.": {
     es: "Ajusta el filtro de fechas o la búsqueda para ver eventos.",

@@ -66,6 +66,25 @@ export function EmptyContacts({ primary, secondary }: VariantProps = {}) {
   );
 }
 
+/**
+ * A lista de Contatos vazia POR CAUSA de um filtro. Não é a mesma frase da
+ * empresa sem contato: com "Pessoais" ligado e nenhum pessoal, dizer "Nenhum
+ * contato ainda" fazia a pessoa achar que a base tinha sumido. Quem chama passa
+ * o "Limpar filtros" como ação.
+ */
+export function EmptyContactsFiltered({ primary, secondary }: VariantProps = {}) {
+  const t = useT();
+  return (
+    <EmptyState
+      icon={Funnel}
+      headline={t("Nenhum contato bate com os filtros")}
+      subcopy={t("Ajuste a busca ou os filtros, ou limpe tudo para ver a lista inteira.")}
+      primary={primary}
+      secondary={secondary}
+    />
+  );
+}
+
 export function EmptyAudit({ primary, secondary }: VariantProps = {}) {
   const t = useT();
   return (

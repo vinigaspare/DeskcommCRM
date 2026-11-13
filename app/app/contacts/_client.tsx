@@ -33,7 +33,7 @@ import { ORIGEM_AGENDA_DO_CELULAR } from "@/lib/leads/origem-do-contato";
 import { type ModoDeEtiqueta } from "@/lib/inbox/marcador-da-conversa";
 import { useActiveOrg, usePermission } from "@/hooks/auth/AuthProvider";
 import { MergeDialog } from "@/components/contacts/MergeDialog";
-import { EmptyContacts } from "@/components/empty";
+import { EmptyContacts, EmptyContactsFiltered } from "@/components/empty";
 import type { ContactOrderBy } from "@/lib/schemas/contacts";
 import { VisoesSalvas } from "@/components/visoes/VisoesSalvas";
 import {
@@ -140,6 +140,21 @@ export function ContactsListClient() {
     [search, tags, tagMode, source, soPessoais, podeVerPessoais, orderBy, orderDir, limit],
   );
   const q = useContactList(filters);
+
+  // A lista vazia tem duas causas, e a tela precisa dizer qual. Com algum
+  // filtro APLICADO (a mesma conta de `filters`: busca, etiquetas, origem e
+  // Pessoais), vazio quer dizer que nada bateu com ele, e não que a empresa
+  // está sem contatos. O modo E/OU sozinho não filtra nada, então não conta.
+  const filtrandoALista =
+    search !== "" || tags.length > 0 || source !== undefined || (soPessoais && podeVerPessoais);
+  const limparFiltros = useCallback(() => {
+    setSearchInput("");
+    setSearch("");
+    setTags([]);
+    setTagMode(undefined);
+    setSource(undefined);
+    setSoPessoais(false);
+  }, []);
 
   // LOTE (#2484, fatia F3): a seleção múltipla e a barra de ações dos contatos.
   // O portão de tela é o MESMO piso da edição individual (`contact.update` —
@@ -502,18 +517,7 @@ export function ContactsListClient() {
         />
 
         {(search || tags.length > 0 || source || soPessoais) && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setSearchInput("");
-              setSearch("");
-              setTags([]);
-              setTagMode(undefined);
-              setSource(undefined);
-              setSoPessoais(false);
-            }}
-          >
+          <Button variant="ghost" size="sm" onClick={limparFiltros}>
             {t("Limpar filtros")}
           </Button>
         )}
@@ -556,7 +560,11 @@ export function ContactsListClient() {
         </Card>
       ) : allContacts.length === 0 ? (
         <Card className="p-2">
-          <EmptyContacts />
+          {filtrandoALista ? (
+            <EmptyContactsFiltered primary={{ label: t("Limpar filtros"), onClick: limparFiltros }} />
+          ) : (
+            <EmptyContacts />
+          )}
         </Card>
       ) : (
         <>
