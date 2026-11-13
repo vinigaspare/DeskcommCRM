@@ -80,12 +80,9 @@ async function gravarDesfecho(
     return false;
   }
   if (!data?.length) {
-    logger.warn(
-      "[event-log.drain] desfecho tardio descartado: a linha já não estava com este dreno",
-      {
-        event_id: eventId,
-      },
-    );
+    logger.warn("[event-log.drain] desfecho tardio descartado: a linha já não estava com este dreno", {
+      event_id: eventId,
+    });
     return false;
   }
   return true;
@@ -376,9 +373,7 @@ export async function drainEventLog(
     .limit(limit);
   const posicao = new Map((ordem ?? []).map((id, i) => [id, i]));
   const rows = ordem
-    ? [...((lidos ?? []) as Array<{ id: string }>)].sort(
-        (a, b) => (posicao.get(a.id) ?? 0) - (posicao.get(b.id) ?? 0),
-      )
+    ? [...((lidos ?? []) as Array<{ id: string }>)].sort((a, b) => (posicao.get(a.id) ?? 0) - (posicao.get(b.id) ?? 0))
     : lidos;
 
   if (error) {
@@ -393,9 +388,7 @@ export async function drainEventLog(
   // que não volta da leitura conta como parada (falha fechada). Se a LEITURA
   // falha, o lote inteiro espera o próximo tique: consumir às cegas marcaria
   // `skipped` para sempre o handler "pula" de uma org operante.
-  const orgIds = [
-    ...new Set((rows ?? []).map((r) => (r as { organization_id: string }).organization_id)),
-  ];
+  const orgIds = [...new Set((rows ?? []).map((r) => (r as { organization_id: string }).organization_id))];
   const parados = new Set<string>();
   if (orgIds.length) {
     const { data: orgs, error: orgErr } = await admin
@@ -452,8 +445,7 @@ export async function drainEventLog(
       .eq("status", "pending")
       .or(`next_attempt_at.is.null,next_attempt_at.lte.${nowIso}`)
       .select("id, consumed_by, attempts");
-    const reclamada = claimed?.[0] as
-      Partial<Pick<EventRow, "consumed_by" | "attempts">> | undefined;
+    const reclamada = claimed?.[0] as Partial<Pick<EventRow, "consumed_by" | "attempts">> | undefined;
     if (!reclamada) continue;
     // ponytail: as duas colunas são NOT NULL e o `select` as pede, então no banco
     // sempre voltam; o `??` só cobre dublês de teste que devolvem `{ id }`.
@@ -473,13 +465,10 @@ export async function drainEventLog(
     if (escopo) {
       const falhas = results.filter((r) => r.status === "retry" || r.status === "error");
       if (falhas.length) {
-        logger.warn(
-          "[event-log.drain] handler do dreno escopado não concluiu — fica para o worker",
-          {
-            event_id: row.id,
-            falhas: falhas.map((r) => `${r.consumer_key}: ${r.detail ?? r.status}`).join("; "),
-          },
-        );
+        logger.warn("[event-log.drain] handler do dreno escopado não concluiu — fica para o worker", {
+          event_id: row.id,
+          falhas: falhas.map((r) => `${r.consumer_key}: ${r.detail ?? r.status}`).join("; "),
+        });
       }
       const faltaAlguem = getRegisteredHandlers().some(
         (h) => h.events.includes(row.event_type) && !consumedBy.includes(h.key),
@@ -521,7 +510,9 @@ export async function drainEventLog(
         updated_at: new Date().toISOString(),
         ...(errors.length
           ? {
-              last_error: errors.map((e) => `${e.consumer_key}: ${e.detail ?? "error"}`).join("; "),
+              last_error: errors
+                .map((e) => `${e.consumer_key}: ${e.detail ?? "error"}`)
+                .join("; "),
             }
           : {}),
       });

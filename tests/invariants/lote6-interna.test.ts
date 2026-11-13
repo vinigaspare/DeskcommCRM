@@ -24,7 +24,8 @@ const pool = new pg.Pool({
   max: 4,
 });
 
-const id = (grupo: string, n: number) => `fb640000-${grupo}-4000-8000-${String(n).padStart(12, "0")}`;
+const id = (grupo: string, n: number) =>
+  `fb640000-${grupo}-4000-8000-${String(n).padStart(12, "0")}`;
 
 const ORG = id("0000", 1);
 const OUTRA_ORG = id("0000", 2);
@@ -45,7 +46,10 @@ const CONFIG = {
   uidValidity: "1",
 };
 
-async function q<T extends pg.QueryResultRow = Record<string, unknown>>(texto: string, params: unknown[] = []) {
+async function q<T extends pg.QueryResultRow = Record<string, unknown>>(
+  texto: string,
+  params: unknown[] = [],
+) {
   return (await pool.query<T>(texto, params)).rows;
 }
 
@@ -56,7 +60,11 @@ async function caixaNova(metadataExtra: Record<string, unknown> = {}): Promise<v
         set metadata = $2::jsonb, status = 'WORKING', status_reason = null, archived_at = null,
             email_password_encrypted = $3::bytea
       where id = $1`,
-    [CAIXA, JSON.stringify({ ai_gate: "open", disabled: false, ...metadataExtra, email: CONFIG }), SENHA],
+    [
+      CAIXA,
+      JSON.stringify({ ai_gate: "open", disabled: false, ...metadataExtra, email: CONFIG }),
+      SENHA,
+    ],
   );
 }
 
@@ -66,16 +74,24 @@ async function gravar(
 ): Promise<boolean> {
   const [r] = await q<{ gravou: boolean }>(
     `select public.fn_email_gravar_leitura($1, $2, $3, $4, $5, $6::jsonb) as gravou`,
-    [lida.org ?? ORG, CAIXA, lida.senha ?? SENHA, lida.host ?? CONFIG.imapHost, lida.usuario ?? CONFIG.usuario, JSON.stringify(ponteiro)],
+    [
+      lida.org ?? ORG,
+      CAIXA,
+      lida.senha ?? SENHA,
+      lida.host ?? CONFIG.imapHost,
+      lida.usuario ?? CONFIG.usuario,
+      JSON.stringify(ponteiro),
+    ],
   );
   return r!.gravou;
 }
 
 async function canal() {
-  const [r] = await q<{ metadata: Record<string, unknown>; status: string; status_reason: string | null }>(
-    `select metadata, status, status_reason from public.channel_sessions where id = $1`,
-    [CAIXA],
-  );
+  const [r] = await q<{
+    metadata: Record<string, unknown>;
+    status: string;
+    status_reason: string | null;
+  }>(`select metadata, status, status_reason from public.channel_sessions where id = $1`, [CAIXA]);
   return r!;
 }
 
@@ -127,20 +143,39 @@ describe("9973: a rodada do e-mail grava só o ponteiro", () => {
         where id = $1`,
       [CAIXA],
     );
-    const gravou = await gravar({ ultimaUid: 12, uidValidity: "1", ultimaLeitura: "2026-11-13T12:00:00Z", erro: null });
+    const gravou = await gravar({
+      ultimaUid: 12,
+      uidValidity: "1",
+      ultimaLeitura: "2026-11-13T12:00:00Z",
+      erro: null,
+    });
     expect(gravou).toBe(true);
     const c = await canal();
     expect(c.metadata.ai_gate).toBe("closed");
     expect(c.metadata.disabled).toBe(true);
-    expect(c.metadata.email).toMatchObject({ ...CONFIG, ultimaUid: 12, ultimaLeitura: "2026-11-13T12:00:00Z" });
+    expect(c.metadata.email).toMatchObject({
+      ...CONFIG,
+      ultimaUid: 12,
+      ultimaLeitura: "2026-11-13T12:00:00Z",
+    });
     expect(c.status).toBe("WORKING");
   });
 
   it("⭐ o ponteiro não troca servidor, usuário nem nome da caixa", async () => {
     await caixaNova();
-    await gravar({ ultimaUid: 13, imapHost: "outro.servidor.test", usuario: "outra@x.test", nome: "Outro" });
+    await gravar({
+      ultimaUid: 13,
+      imapHost: "outro.servidor.test",
+      usuario: "outra@x.test",
+      nome: "Outro",
+    });
     const email = (await canal()).metadata.email as Record<string, unknown>;
-    expect(email).toMatchObject({ imapHost: CONFIG.imapHost, usuario: CONFIG.usuario, nome: CONFIG.nome, ultimaUid: 13 });
+    expect(email).toMatchObject({
+      imapHost: CONFIG.imapHost,
+      usuario: CONFIG.usuario,
+      nome: CONFIG.nome,
+      ultimaUid: 13,
+    });
   });
 
   it("erro na leitura marca o canal como falho, com o motivo", async () => {
@@ -154,7 +189,10 @@ describe("9973: a rodada do e-mail grava só o ponteiro", () => {
 
   it("⭐ caixa arquivada durante a leitura não volta a WORKING", async () => {
     await caixaNova();
-    await q(`update public.channel_sessions set archived_at = now(), status = 'STOPPED' where id = $1`, [CAIXA]);
+    await q(
+      `update public.channel_sessions set archived_at = now(), status = 'STOPPED' where id = $1`,
+      [CAIXA],
+    );
     expect(await gravar({ ultimaUid: 14, erro: null })).toBe(false);
     const c = await canal();
     expect(c.status).toBe("STOPPED");
@@ -163,7 +201,10 @@ describe("9973: a rodada do e-mail grava só o ponteiro", () => {
 
   it("⭐ caixa reconectada durante a leitura (senha cifrada nova ou outro servidor) não recebe o ponteiro velho", async () => {
     await caixaNova();
-    await q(`update public.channel_sessions set email_password_encrypted = '\\x0909'::bytea where id = $1`, [CAIXA]);
+    await q(
+      `update public.channel_sessions set email_password_encrypted = '\\x0909'::bytea where id = $1`,
+      [CAIXA],
+    );
     expect(await gravar({ ultimaUid: 15, erro: "senha recusada" })).toBe(false);
     expect((await canal()).status).toBe("WORKING");
 
@@ -226,7 +267,10 @@ describe("9973: a reserva da regra por evento", () => {
 
   it("JWT de membro da própria organização também é recusado", () => {
     expect(() =>
-      countAs(GOV_AGENT_A, `select count(*) from public.automation_rule_event_claims where organization_id = '${GOV_ORG}';`),
+      countAs(
+        GOV_AGENT_A,
+        `select count(*) from public.automation_rule_event_claims where organization_id = '${GOV_ORG}';`,
+      ),
     ).toThrow();
   });
 });

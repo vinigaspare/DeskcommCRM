@@ -18,7 +18,10 @@ import { describe, expect, it } from "vitest";
 
 const ARQUIVO = join(process.cwd(), ".github/workflows/maestro-imagens.yml");
 const texto = readFileSync(ARQUIVO, "utf8");
-const usos = [...texto.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)(.*)$/gm)].map((m) => ({ ref: m[1]!, resto: m[2]! }));
+const usos = [...texto.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)(.*)$/gm)].map((m) => ({
+  ref: m[1]!,
+  resto: m[2]!,
+}));
 
 describe("maestro-imagens.yml", () => {
   it("CONTROLE: acha as actions do job (checkout, login, buildx, build-push, upload)", () => {

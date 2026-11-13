@@ -63,7 +63,12 @@ function banco(tabelas: Record<string, Linha[]>, opcoes: { falharDesfecho?: bool
       limit: () => q,
       maybeSingle: async () => ({ data: null, error: null }),
       then: async (resolve: (r: unknown) => void) => {
-        if (patch && patch.status !== "processing" && opcoes.falharDesfecho && tabela === "event_log") {
+        if (
+          patch &&
+          patch.status !== "processing" &&
+          opcoes.falharDesfecho &&
+          tabela === "event_log"
+        ) {
           resolve({ data: null, error: { message: "conexão caiu" } });
           return;
         }
@@ -71,7 +76,9 @@ function banco(tabelas: Record<string, Linha[]>, opcoes: { falharDesfecho?: bool
         if (patch) for (const l of linhas) Object.assign(l, patch);
         const pick = (l: Linha) =>
           colunas
-            ? Object.fromEntries(colunas.split(",").map((c) => [c.trim(), structuredClone(l[c.trim()])]))
+            ? Object.fromEntries(
+                colunas.split(",").map((c) => [c.trim(), structuredClone(l[c.trim()])]),
+              )
             : structuredClone(l);
         resolve({ data: linhas.map(pick), error: null });
       },
@@ -153,7 +160,9 @@ describe("desfecho do dreno", () => {
   it("⭐ erro na gravação final fica no log com o event_id, sem aviso de morte", async () => {
     await drainEventLog(banco(tabelas, { falharDesfecho: true }));
     expect(tabelas.event_log![0]!.status).toBe("processing");
-    expect(registro.erros.some((e) => e.event_id === "fb640000-0000-4000-8000-0000000000e1")).toBe(true);
+    expect(registro.erros.some((e) => e.event_id === "fb640000-0000-4000-8000-0000000000e1")).toBe(
+      true,
+    );
     expect(registro.avisos).toBe(0);
   });
 });

@@ -22,7 +22,10 @@ function bancoFalso(tabelas: Record<string, Linha[]>) {
     let contar = false;
     const alvo = () => linhas.filter((l) => filtros.every((f) => f(l)));
     const q = {
-      select: (_c?: string, o?: { count?: string; head?: boolean }) => ((contar = Boolean(o?.count)), q),
+      select: (_c?: string, o?: { count?: string; head?: boolean }) => (
+        (contar = Boolean(o?.count)),
+        q
+      ),
       eq: (c: string, v: unknown) => (filtros.push((l) => l[c] === v), q),
       neq: (c: string, v: unknown) => (filtros.push((l) => l[c] !== v), q),
       gte: (c: string, v: string) => (filtros.push((l) => l[c] != null && String(l[c]) >= v), q),
@@ -32,7 +35,11 @@ function bancoFalso(tabelas: Record<string, Linha[]>) {
       limit: () => q,
       maybeSingle: async () => ({ data: alvo()[0] ?? null, error: null }),
       then: (ok: (r: unknown) => unknown) =>
-        Promise.resolve(contar ? { data: null, count: alvo().length, error: null } : { data: alvo(), error: null }).then(ok),
+        Promise.resolve(
+          contar
+            ? { data: null, count: alvo().length, error: null }
+            : { data: alvo(), error: null },
+        ).then(ok),
     };
     return q;
   };
@@ -47,19 +54,51 @@ const AGORA = new Date("2026-11-04T13:00:00Z");
 
 function tabelas(ligacoes: Linha[]): Record<string, Linha[]> {
   return {
-    organizations: [{ id: ORG, status: "active", timezone: "America/Sao_Paulo", settings: {}, display_name: "Empresa" }],
+    organizations: [
+      {
+        id: ORG,
+        status: "active",
+        timezone: "America/Sao_Paulo",
+        settings: {},
+        display_name: "Empresa",
+      },
+    ],
     ai_agents: [{ id: "agente", organization_id: ORG, channel: "voice", is_active: true }],
     voip_trunk_settings: [{ organization_id: ORG, is_active: true }],
-    crm_leads: [{ id: NEGOCIO, organization_id: ORG, contact_id: CONTATO, title: "N", status: "open", stage_id: null, owner_user_id: null }],
+    crm_leads: [
+      {
+        id: NEGOCIO,
+        organization_id: ORG,
+        contact_id: CONTATO,
+        title: "N",
+        status: "open",
+        stage_id: null,
+        owner_user_id: null,
+      },
+    ],
     contacts: [
       {
-        id: CONTATO, organization_id: ORG, phone_number: "+5511999990000", is_blocked: false, is_personal: false,
-        is_anonymized: false, kind: "person", consent: {}, name: "C", display_name: null,
+        id: CONTATO,
+        organization_id: ORG,
+        phone_number: "+5511999990000",
+        is_blocked: false,
+        is_personal: false,
+        is_anonymized: false,
+        kind: "person",
+        consent: {},
+        name: "C",
+        display_name: null,
       },
     ],
     campaign_suppressions: [],
     voice_calls: ligacoes.map((l) => ({
-      organization_id: ORG, contact_id: CONTATO, provider: "sip", direction: "outbound", handled_by: "ai", end_reason: null, ...l,
+      organization_id: ORG,
+      contact_id: CONTATO,
+      provider: "sip",
+      direction: "outbound",
+      handled_by: "ai",
+      end_reason: null,
+      ...l,
     })),
   };
 }
@@ -67,7 +106,14 @@ function tabelas(ligacoes: Linha[]): Record<string, Linha[]> {
 describe("limite diário da ligação da IA", () => {
   it("⭐ ligação pedida ontem à noite e discada hoje entra na conta de hoje", async () => {
     const db = bancoFalso(
-      tabelas([{ id: "ontem", created_at: "2026-11-04T00:00:00Z", started_at: "2026-11-04T11:00:00Z", status: "ended" }]),
+      tabelas([
+        {
+          id: "ontem",
+          created_at: "2026-11-04T00:00:00Z",
+          started_at: "2026-11-04T11:00:00Z",
+          status: "ended",
+        },
+      ]),
     );
     const ctx = await carregarContextoParaLigar(db, ORG, NEGOCIO, AGORA);
     expect(ctx.fatos.ligacoesDaIaHoje).toBe(1);
@@ -76,7 +122,14 @@ describe("limite diário da ligação da IA", () => {
 
   it("ligação discada ontem não conta hoje, mesmo pedida ontem", async () => {
     const db = bancoFalso(
-      tabelas([{ id: "ontem", created_at: "2026-11-03T15:00:00Z", started_at: "2026-11-03T16:00:00Z", status: "ended" }]),
+      tabelas([
+        {
+          id: "ontem",
+          created_at: "2026-11-03T15:00:00Z",
+          started_at: "2026-11-03T16:00:00Z",
+          status: "ended",
+        },
+      ]),
     );
     const ctx = await carregarContextoParaLigar(db, ORG, NEGOCIO, AGORA);
     expect(ctx.fatos.ligacoesDaIaHoje).toBe(0);
@@ -85,9 +138,18 @@ describe("limite diário da ligação da IA", () => {
 
   it("na discagem, a própria linha da fila não conta contra ela", async () => {
     const db = bancoFalso(
-      tabelas([{ id: "na-fila", created_at: "2026-11-04T00:00:00Z", started_at: "2026-11-04T13:00:00Z", status: "starting" }]),
+      tabelas([
+        {
+          id: "na-fila",
+          created_at: "2026-11-04T00:00:00Z",
+          started_at: "2026-11-04T13:00:00Z",
+          status: "starting",
+        },
+      ]),
     );
-    const ctx = await carregarContextoParaLigar(db, ORG, NEGOCIO, AGORA, { ignorarLigacaoId: "na-fila" });
+    const ctx = await carregarContextoParaLigar(db, ORG, NEGOCIO, AGORA, {
+      ignorarLigacaoId: "na-fila",
+    });
     expect(ctx.fatos.ligacoesDaIaHoje).toBe(0);
   });
 });

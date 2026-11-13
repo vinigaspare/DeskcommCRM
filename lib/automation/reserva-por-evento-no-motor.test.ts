@@ -43,7 +43,8 @@ function bancoFalso(tabelas: Record<string, Linha[]>, opcoes: { reservaFalha?: b
   function consulta(tabela: string) {
     const filtros: Array<[string, unknown]> = [];
     let reserva: Linha | null = null;
-    const linhas = () => (tabelas[tabela] ?? []).filter((l) => filtros.every(([c, v]) => l[c] === v));
+    const linhas = () =>
+      (tabelas[tabela] ?? []).filter((l) => filtros.every(([c, v]) => l[c] === v));
     const q = {
       select: () => q,
       insert: (l: Linha) => {
@@ -60,7 +61,10 @@ function bancoFalso(tabelas: Record<string, Linha[]>, opcoes: { reservaFalha?: b
           if (opcoes.reservaFalha) return { data: null, error: { message: "banco fora do ar" } };
           const chaves = (tabelas[tabela] ??= []);
           const tomada = chaves.some(
-            (c) => c.organization_id === reserva!.organization_id && c.rule_id === reserva!.rule_id && c.event_id === reserva!.event_id,
+            (c) =>
+              c.organization_id === reserva!.organization_id &&
+              c.rule_id === reserva!.rule_id &&
+              c.event_id === reserva!.event_id,
           );
           if (tomada) return { data: null, error: null };
           chaves.push(reserva);
@@ -68,7 +72,8 @@ function bancoFalso(tabelas: Record<string, Linha[]>, opcoes: { reservaFalha?: b
         }
         return { data: linhas()[0] ?? { id: "run-1" }, error: null };
       },
-      then: (ok: (r: { data: Linha[]; error: null }) => unknown) => Promise.resolve({ data: linhas(), error: null }).then(ok),
+      then: (ok: (r: { data: Linha[]; error: null }) => unknown) =>
+        Promise.resolve({ data: linhas(), error: null }).then(ok),
     };
     return q;
   }
@@ -119,7 +124,10 @@ describe("reserva da regra por evento", () => {
   it("⭐ o mesmo evento na segunda passagem não executa a regra nem grava outro run", async () => {
     const m = mundo();
     await runAutomationForEvent(m.cliente, evento("fb640000-0000-4000-8000-0000000001e1"));
-    const segunda = await runAutomationForEvent(m.cliente, evento("fb640000-0000-4000-8000-0000000001e1"));
+    const segunda = await runAutomationForEvent(
+      m.cliente,
+      evento("fb640000-0000-4000-8000-0000000001e1"),
+    );
     expect(segunda.status).toBe("ok");
     expect(execucoes).toEqual(["fb640000-0000-4000-8000-0000000001e1"]);
     expect(m.runs).toHaveLength(1);
@@ -135,7 +143,10 @@ describe("reserva da regra por evento", () => {
   it("⭐ evento adiado não consome a reserva: quando a janela abre, a regra roda", async () => {
     const m = mundo();
     adiarAte = "2026-11-14T10:00:00.000Z";
-    const adiado = await runAutomationForEvent(m.cliente, evento("fb640000-0000-4000-8000-0000000001e3"));
+    const adiado = await runAutomationForEvent(
+      m.cliente,
+      evento("fb640000-0000-4000-8000-0000000001e3"),
+    );
     expect(adiado.status).toBe("retry");
     expect(m.tabelas.automation_rule_event_claims ?? []).toHaveLength(0);
     adiarAte = null;

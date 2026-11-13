@@ -63,7 +63,11 @@ export function grafiasDoNumero(bruto: string): string[] {
  * Todas as fichas vivas com este número: como principal (qualquer grafia) e
  * como extra. Erro de leitura devolve `null`, e quem chama não disca no escuro.
  */
-export async function fichasDoNumero(db: Db, orgId: string, bruto: string): Promise<FichaDoNumero[] | null> {
+export async function fichasDoNumero(
+  db: Db,
+  orgId: string,
+  bruto: string,
+): Promise<FichaDoNumero[] | null> {
   const grafias = grafiasDoNumero(bruto);
   if (grafias.length === 0) return [];
   const [principais, extras] = await Promise.all([
@@ -74,13 +78,21 @@ export async function fichasDoNumero(db: Db, orgId: string, bruto: string): Prom
       .in("phone_number", grafias)
       .is("is_merged_into", null)
       .limit(10),
-    db.from("contact_phones").select("contact_id").eq("organization_id", orgId).in("phone_number", grafias),
+    db
+      .from("contact_phones")
+      .select("contact_id")
+      .eq("organization_id", orgId)
+      .in("phone_number", grafias),
   ]);
   if (principais.error || extras.error) return null;
   const fichas = new Map<string, FichaDoNumero>();
   for (const f of (principais.data ?? []) as FichaDoNumero[]) fichas.set(f.id, f);
   const faltam = [
-    ...new Set(((extras.data ?? []) as Array<{ contact_id: string }>).map((e) => e.contact_id).filter((id) => !fichas.has(id))),
+    ...new Set(
+      ((extras.data ?? []) as Array<{ contact_id: string }>)
+        .map((e) => e.contact_id)
+        .filter((id) => !fichas.has(id)),
+    ),
   ];
   if (faltam.length > 0) {
     const { data, error } = await db
@@ -96,9 +108,14 @@ export async function fichasDoNumero(db: Db, orgId: string, bruto: string): Prom
 }
 
 /** A ficha que o histórico da ligação deve apontar: a da grafia canônica, ou a dona do extra. */
-export function fichaPrincipal(fichas: readonly FichaDoNumero[], bruto: string): FichaDoNumero | null {
+export function fichaPrincipal(
+  fichas: readonly FichaDoNumero[],
+  bruto: string,
+): FichaDoNumero | null {
   if (fichas.length === 0) return null;
-  const pelaGrafia = fichas.filter((f) => f.phone_number !== null && grafiasDoNumero(bruto).includes(f.phone_number));
+  const pelaGrafia = fichas.filter(
+    (f) => f.phone_number !== null && grafiasDoNumero(bruto).includes(f.phone_number),
+  );
   return escolherContatoCanonico(pelaGrafia.length > 0 ? pelaGrafia : fichas, bruto);
 }
 
@@ -108,10 +125,18 @@ export function recusaDasFichas(fichas: readonly FichaDoNumero[]): RecusaDoNumer
     return { codigo: "forbidden", mensagem: "Contato marcado como pessoal.", status: 403 };
   }
   if (fichas.some((f) => f.is_blocked === true)) {
-    return { codigo: "ligacao_recusada", mensagem: MENSAGEM_DE_NAO_LIGAR.contato_bloqueado, status: 422 };
+    return {
+      codigo: "ligacao_recusada",
+      mensagem: MENSAGEM_DE_NAO_LIGAR.contato_bloqueado,
+      status: 422,
+    };
   }
   if (fichas.some((f) => recusouLigacao(f.consent))) {
-    return { codigo: "ligacao_recusada", mensagem: MENSAGEM_DE_NAO_LIGAR.recusou_ligacao, status: 422 };
+    return {
+      codigo: "ligacao_recusada",
+      mensagem: MENSAGEM_DE_NAO_LIGAR.recusou_ligacao,
+      status: 422,
+    };
   }
   return null;
 }
@@ -120,7 +145,11 @@ export function recusaDasFichas(fichas: readonly FichaDoNumero[]): RecusaDoNumer
  * O número está na lista de exclusão da empresa? Procura o hash atual e o
  * antigo de cada grafia. `null` quando a leitura falhou.
  */
-export async function numeroNaListaDeExclusao(admin: Db, orgId: string, bruto: string): Promise<boolean | null> {
+export async function numeroNaListaDeExclusao(
+  admin: Db,
+  orgId: string,
+  bruto: string,
+): Promise<boolean | null> {
   const grafias = grafiasDoNumero(bruto);
   if (grafias.length === 0) return false;
   const hashes = [...new Set(grafias.flatMap((g) => hashesPossiveisDoEndereco(orgId, g)))];
