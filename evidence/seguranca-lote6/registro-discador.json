@@ -1,0 +1,354 @@
+{
+  "inicio": "2026-11-13T21:26:18.497Z",
+  "fim": "2026-11-13T21:27:07.308Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "imagens": [
+    "ghcr.io/vinigaspare/nautilus-app:436979c",
+    "ghcr.io/vinigaspare/nautilus-worker:436979c"
+  ],
+  "autorizacao": "Vinicius, nesta conversa: \"Pode desligar\" (desligar temporariamente o tronco SIP da Empresa Beta para provar sem risco que o discador recusa o número de um contato pessoal, religando logo depois)",
+  "tronco": {
+    "tabela": "voip_trunk_settings",
+    "organization_id": "4fe8983d-31be-497c-9e8a-909ebf0056e0",
+    "updatedAtNoComeco": "2026-11-13T21:24:44.297058+00:00"
+  },
+  "contato": {
+    "nome": "p60 discador 80ead9",
+    "id": "0a9bd9a2-1af5-4c88-a61c-83ec35443a4c",
+    "telefone": "+55 11 90000-6069"
+  },
+  "numeroDeControle": "+55 11 90000-6111",
+  "paradaNoPreparo": null,
+  "passos": [
+    {
+      "nome": "preparo: a conta de teste Beta tem um vínculo vivo só, administradora da Empresa Beta",
+      "esperado": [
+        1,
+        "admin",
+        "Empresa Beta"
+      ],
+      "medido": [
+        1,
+        "admin",
+        "Empresa Beta"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "preparo: a Empresa Beta tem a própria linha em voip_trunk_settings (uma só), ligada (is_active = true); sem ela a rota cairia no tronco global e a prova não seria segura",
+      "esperado": [
+        null,
+        1,
+        true
+      ],
+      "medido": [
+        null,
+        1,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "preparo: nenhuma ligação em curso e nenhuma campanha de ligação rodando na Empresa Beta (a janela com o tronco desligado não atrapalha nada)",
+      "esperado": [
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "preparo: nenhum contato p60 discador sobrando de rodada anterior",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "preparo: nenhuma ficha da Empresa Beta tem os dois números fictícios escolhidos (pela mesma função que a rota usa)",
+      "esperado": [
+        [],
+        []
+      ],
+      "medido": [
+        [],
+        []
+      ],
+      "ok": true
+    },
+    {
+      "nome": "tronco: a linha da Empresa Beta passou de is_active true a false (uma linha alcançada) e o banco relido diz false",
+      "esperado": [
+        1,
+        false,
+        false
+      ],
+      "medido": [
+        1,
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "contato: criado pela tela (Adicionar contato › Criar contato), uma ficha no banco com o telefone fictício, ainda não pessoal",
+      "esperado": [
+        true,
+        1,
+        "5511900006069",
+        false
+      ],
+      "medido": [
+        true,
+        1,
+        "5511900006069",
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "contato: marcado como pessoal pela ficha (Marcar como pessoal › confirmar); a ficha passa a oferecer Desmarcar pessoal e o banco diz is_personal = true",
+      "esperado": [
+        true,
+        1,
+        1,
+        true
+      ],
+      "medido": [
+        true,
+        1,
+        1,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "discador: o número do contato pessoal é recusado com 403 forbidden \"Contato marcado como pessoal.\", e não com trunk_disabled; a tela mostra a recusa e nenhuma ligação é criada",
+      "esperado": [
+        403,
+        "forbidden",
+        "Contato marcado como pessoal.",
+        false,
+        true
+      ],
+      "medido": [
+        403,
+        "forbidden",
+        "Contato marcado como pessoal.",
+        false,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "discador (controle): um número que nenhuma ficha tem passa das recusas e para no tronco desligado com 422 trunk_disabled, sem discar; a tela mostra o aviso do tronco",
+      "esperado": [
+        422,
+        "trunk_disabled",
+        false,
+        true
+      ],
+      "medido": [
+        422,
+        "trunk_disabled",
+        false,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "volta: a linha do tronco da Empresa Beta existe e está de novo com is_active = true, relida do banco",
+      "esperado": [
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "limpeza: o contato p60 desta rodada foi apagado pela tela (lixeira da lista, com o filtro Pessoais) e não existe mais no banco",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "efeitos: voice_calls, org_voice_calls e mensagens de saída da Empresa Beta iguais ao começo, e nenhuma ligação nem mensagem de saída nascida na janela da prova",
+      "esperado": [
+        19,
+        0,
+        3,
+        0,
+        0
+      ],
+      "medido": [
+        19,
+        0,
+        3,
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "efeitos: nenhuma auditoria call.created na janela",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    }
+  ],
+  "observacoes": [
+    "As três rodadas desligaram e religaram o tronco da Empresa Beta; nas três o banco foi relido com is_active = true no fim. O updated_at da linha muda a cada troca (gatilho trg_voip_trunk_settings_set_updated_at); nenhuma outra coluna foi tocada.",
+    "Na captura 6-2 a linha do ID da requisição no aviso saiu coberta pela máscara de telefones (ela tem uma sequência de 8 dígitos). O ID está em respostas.controle.naTela."
+  ],
+  "prints": [
+    "6-1-discador-recusa-contato-pessoal.png",
+    "6-2-controle-numero-desconhecido-para-no-tronco.png"
+  ],
+  "respostas": {
+    "criarContato": {
+      "status": 201,
+      "code": null
+    },
+    "marcarPessoal": {
+      "status": 200,
+      "metodo": "POST"
+    },
+    "pessoal": {
+      "status": 403,
+      "code": "forbidden",
+      "message": "Contato marcado como pessoal.",
+      "criouLigacao": false,
+      "naTela": [
+        "Contato marcado como pessoal.ID: 99b21741-c31f-4a1f-8631-87ac098da689"
+      ],
+      "dialogoAberto": true
+    },
+    "controle": {
+      "status": 422,
+      "code": "trunk_disabled",
+      "message": "O trunk SIP desta organização está desligado. Para fazer ligações, ative-o em Configurações > Trunk SIP.",
+      "criouLigacao": false,
+      "naTela": [
+        "O trunk SIP desta organização está desligado. Para fazer ligações, ative-o em Configurações > Trunk SIP.ID: 4a55a4be-7f46-4cec-beb8-bb1a44013370"
+      ],
+      "dialogoAberto": true
+    }
+  },
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "desligar": {
+    "linhas": 1,
+    "is_active": false,
+    "erro": null
+  },
+  "volta": {
+    "lidoAntes": false,
+    "linhas": 1,
+    "erro": null,
+    "lidoDepois": true,
+    "existe": true,
+    "updated_at": "2026-11-13T21:26:53.690535+00:00"
+  },
+  "contagensNoComeco": {
+    "voice_calls": 19,
+    "org_voice_calls": 0,
+    "mensagensDeSaida": 3
+  },
+  "limpeza": {
+    "apagar": [
+      {
+        "status": 204
+      }
+    ],
+    "restam": 0,
+    "contagensNoFim": {
+      "voice_calls": 19,
+      "org_voice_calls": 0,
+      "mensagensDeSaida": 3
+    },
+    "naJanela": {
+      "voice_calls": 0,
+      "org_voice_calls": null,
+      "mensagensDeSaida": 0
+    },
+    "auditoriaNaJanela": {
+      "contact.created": 1,
+      "contact.marked_personal": 1,
+      "contact.deleted": 1
+    }
+  },
+  "tentativasAnteriores": [
+    {
+      "inicio": "2026-11-13T21:20:21.040Z",
+      "fim": "2026-11-13T21:21:44.942Z",
+      "contato": "p60 discador b7705c",
+      "tronco": {
+        "desligado": {
+          "linhas": 1,
+          "is_active": false,
+          "erro": null
+        },
+        "volta": {
+          "lidoAntes": false,
+          "linhas": 1,
+          "erro": null,
+          "lidoDepois": true,
+          "existe": true,
+          "updated_at": "2026-11-13T21:21:04.79909+00:00"
+        }
+      },
+      "passosOk": 10,
+      "passos": 11,
+      "falhaGeral": "locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=\"marcar-pessoal\"]') to be visible\n    39 × locator resolved to hidden <button type=\"button\" data-state=\"closed\" aria-expanded=\"false\" aria-haspopup=\"dialog\" data-testid=\"marcar-pessoal\" class=\"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm font-medium transition-[background-color,",
+      "contagensNoFim": {
+        "voice_calls": 19,
+        "org_voice_calls": 0,
+        "mensagensDeSaida": 3
+      },
+      "auditoriaNaJanela": {
+        "contact.created": 1
+      },
+      "nota": "Parou antes do discador: o botão Marcar como pessoal fica atrás de Mais ações na ficha. O finally religou o tronco (lido true no banco) e a exclusão pela tela falhou porque a busca da lista re-renderizou por baixo do clique; o contato p60 discador b7705c (não pessoal) foi apagado logo depois pela mesma lixeira da lista, por um script avulso que espera a busca (DELETE 204). Nenhuma ligação e nenhuma mensagem nasceram na janela."
+    },
+    {
+      "inicio": "2026-11-13T21:24:09.675Z",
+      "fim": "2026-11-13T21:25:00.173Z",
+      "contato": "p60 discador bcbf6e",
+      "tronco": {
+        "desligado": {
+          "linhas": 1,
+          "is_active": false,
+          "erro": null
+        },
+        "volta": {
+          "lidoAntes": false,
+          "linhas": 1,
+          "erro": null,
+          "lidoDepois": true,
+          "existe": true,
+          "updated_at": "2026-11-13T21:24:44.297058+00:00"
+        }
+      },
+      "passosOk": 14,
+      "passos": 14,
+      "falhaGeral": null,
+      "contagensNoFim": {
+        "voice_calls": 19,
+        "org_voice_calls": 0,
+        "mensagensDeSaida": 3
+      },
+      "auditoriaNaJanela": {
+        "contact.created": 1,
+        "contact.marked_personal": 1,
+        "contact.deleted": 1
+      },
+      "nota": "Todas as medições passaram (403 forbidden para o pessoal, 422 trunk_disabled no controle, tronco de volta a true, contato apagado), mas as capturas saíram com o aviso ainda entrando pelo canto da tela. Repetida a rodada inteira só para a captura assentar."
+    }
+  ]
+}
