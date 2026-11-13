@@ -1,0 +1,186 @@
+// Roda DENTRO do contêiner do worker do crm-teste, com o código e o ambiente que já estão lá.
+// Lê o modo e a entrada (base64 de JSON) das variáveis P60_MODO e P60_ENTRADA.
+// Só imprime uma linha `P60JSON:` com medidas; nada de chave, senha, token, hash nem URL de banco.
+// Único efeito possível: o modo "papel" troca o `role` de UM vínculo de `user_organizations`,
+// e só quando o valor atual é o esperado (troca condicional, nunca às cegas).
+const modo = process.env.P60_MODO ?? "";
+const entrada = JSON.parse(Buffer.from(process.env.P60_ENTRADA ?? "e30=", "base64").toString("utf8"));
+const out: Record<string, unknown> = { modo };
+
+async function principal() {
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const admin = createAdminClient();
+
+  // O vínculo da conta de teste e o que a troca de papel alcançaria.
+  if (modo === "vinculo") {
+    const { data: lista } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const conta = (lista?.users ?? []).find((u) => u.email === entrada.email);
+    if (!conta) throw new Error("conta de teste não encontrada");
+    out.usuario = conta.id;
+    const { data: vinculos } = await admin
+      .from("user_organizations")
+      .select("id, organization_id, role, accepted_at, revoked_at, via_agencia, provisional_until_handover")
+      .eq("user_id", conta.id);
+    out.vinculos = (vinculos ?? []).map((v) => ({
+      id: v.id,
+      org: v.organization_id,
+      role: v.role,
+      aceito: Boolean(v.accepted_at),
+      revogado: Boolean(v.revoked_at),
+      viaAgencia: Boolean(v.via_agencia),
+      provisorio: Boolean(v.provisional_until_handover),
+    }));
+    const orgs: Record<string, unknown>[] = [];
+    for (const v of vinculos ?? []) {
+      const org = v.organization_id as string;
+      const { data: o } = await admin.from("organizations").select("display_name").eq("id", org).single();
+      // Outros administradores ATIVOS (aceitos e não revogados), sem e-mail nem id.
+      const { data: admins } = await admin
+        .from("user_organizations")
+        .select("user_id, accepted_at, revoked_at")
+        .eq("organization_id", org)
+        .eq("role", "admin");
+      const outrosAdminsAtivos = (admins ?? []).filter((a) => a.user_id !== conta.id && a.accepted_at && !a.revoked_at).length;
+      // A troca de papel acorda o roteamento da empresa (gatilho trg_routing_member_revoked):
+      // conta as conversas que ele alcançaria.
+      const { count: semDono } = await admin
+        .from("conversations")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", org)
+        .is("assigned_to_user_id", null)
+        .eq("is_group", false)
+        .in("status", ["open", "pending", "claimed", "ai_handling"]);
+      const { count: daConta } = await admin
+        .from("conversations")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", org)
+        .eq("assigned_to_user_id", conta.id);
+      // O modo de distribuição que esse roteamento encontraria: o da empresa (padrão manual)
+      // e o de cada número com regra própria, mais o último desfecho de cada conversa sem dono.
+      const { data: od } = await admin.from("organizations").select("settings").eq("id", org).single();
+      const routing = ((od?.settings ?? {}) as Record<string, any>).routing ?? null;
+      const { data: politicas, error: erroPol } = await admin
+        .from("channel_routing_policies")
+        .select("distribution_mode, default_assignee_user_id")
+        .eq("organization_id", org);
+      const { data: convs } = await admin
+        .from("conversations")
+        .select("id")
+        .eq("organization_id", org)
+        .is("assigned_to_user_id", null)
+        .eq("is_group", false)
+        .in("status", ["open", "pending", "claimed", "ai_handling"]);
+      const ultimosDesfechos: (string | null)[] = [];
+      for (const c of convs ?? []) {
+        const { data: ev } = await admin
+          .from("event_log")
+          .select("status, metadata")
+          .eq("organization_id", org)
+          .eq("event_type", "conversation.routing_requested")
+          .eq("entity_id", c.id)
+          .order("created_at", { ascending: false })
+          .limit(1);
+        const e = ev?.[0] as { status?: string; metadata?: Record<string, unknown> } | undefined;
+        ultimosDesfechos.push(e ? `${e.status}:${String(e.metadata?.outcome ?? "")}` : null);
+      }
+      orgs.push({
+        org,
+        nome: o?.display_name ?? null,
+        outrosAdminsAtivos,
+        conversasSemDonoAbertas: semDono,
+        conversasDaConta: daConta,
+        roteamento: {
+          modoDaEmpresa: routing?.mode ?? "padrão (manual)",
+          erroAoLerRegras: erroPol?.code ?? null,
+          regrasPorNumero: (politicas ?? []).map((p) => ({ modo: p.distribution_mode ?? null, destinoPadrao: Boolean(p.default_assignee_user_id) })),
+          ultimosDesfechos,
+        },
+      });
+    }
+    out.orgs = orgs;
+    // O gatilho trg_agencia_saida_encerra_vinculos, ao tirar o admin, encerra os vínculos
+    // via agência da mesma pessoa nas empresas atendidas por esta. Conta quantos existem.
+    const { count: viaAgenciaVivos } = await admin
+      .from("user_organizations")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", conta.id)
+      .eq("via_agencia", true)
+      .is("revoked_at", null);
+    out.viaAgenciaVivos = viaAgenciaVivos;
+  }
+
+  // Lê só o papel de um vínculo.
+  if (modo === "ler-papel") {
+    const { data, error } = await admin.from("user_organizations").select("id, role, revoked_at").eq("id", entrada.vinculo).single();
+    out.erro = error?.code ?? null;
+    out.role = data?.role ?? null;
+    out.revogado = data ? Boolean(data.revoked_at) : null;
+  }
+
+  // Troca o papel de UM vínculo, e só se o atual for o esperado. Devolve as linhas alcançadas.
+  if (modo === "papel") {
+    if (!["admin", "agent"].includes(entrada.de) || !["admin", "agent"].includes(entrada.para)) throw new Error("papel fora do roteiro");
+    const { data, error } = await admin
+      .from("user_organizations")
+      .update({ role: entrada.para })
+      .eq("id", entrada.vinculo)
+      .eq("organization_id", entrada.org)
+      .eq("role", entrada.de)
+      .select("id, role");
+    out.erro = error?.code ?? null;
+    out.mensagemDoErro = error ? String(error.message ?? "").slice(0, 160) : null;
+    out.linhas = (data ?? []).length;
+    out.role = data?.[0]?.role ?? null;
+  }
+
+  // Rastros na janela da prova: eventos de roteamento e trocas de dono de conversa na empresa.
+  if (modo === "rastros") {
+    // Pedidos de roteamento criados OU reabertos na janela (o pedido pendente é atualizado no lugar).
+    const { data: rot } = await admin
+      .from("event_log")
+      .select("status, metadata")
+      .eq("organization_id", entrada.org)
+      .eq("event_type", "conversation.routing_requested")
+      .gte("updated_at", entrada.desde);
+    const roteamentos = (rot ?? []).length;
+    out.desfechosDoRoteamento = (rot ?? []).map((e) => `${e.status}:${String((e.metadata as Record<string, unknown> | null)?.outcome ?? "")}`);
+    const { count: semDono } = await admin
+      .from("conversations")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", entrada.org)
+      .is("assigned_to_user_id", null)
+      .eq("is_group", false)
+      .in("status", ["open", "pending", "claimed", "ai_handling"]);
+    out.conversasSemDonoAbertas = semDono;
+    const { count: trocasDeDono } = await admin
+      .from("conversation_assignment_events")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", entrada.org)
+      .gte("created_at", entrada.desde);
+    const { count: mensagensDeSaida } = await admin
+      .from("messages")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", entrada.org)
+      .eq("direction", "outbound")
+      .gte("created_at", entrada.desde);
+    const { count: ligacoes } = await admin
+      .from("voice_calls")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", entrada.org)
+      .gte("created_at", entrada.desde);
+    out.roteamentos = roteamentos;
+    out.trocasDeDono = trocasDeDono;
+    out.mensagensDeSaida = mensagensDeSaida;
+    out.ligacoes = ligacoes;
+  }
+}
+
+void (async () => {
+  try {
+    await principal();
+  } catch (e) {
+    out.falha = String((e as Error)?.message ?? e).slice(0, 300);
+  }
+  console.log("P60JSON:" + JSON.stringify(out));
+  process.exit(0);
+})();

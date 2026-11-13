@@ -1,0 +1,197 @@
+{
+  "inicio": "2026-11-13T21:07:58.007Z",
+  "fim": "2026-11-13T21:09:14.554Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "imagens": [
+    "ghcr.io/vinigaspare/nautilus-app:436979c",
+    "ghcr.io/vinigaspare/nautilus-worker:436979c"
+  ],
+  "autorizacao": "Vinicius, nesta conversa: \"Rebaixar a conta Beta\" (rebaixar temporariamente a conta de teste Beta a atendente e devolver o papel de administradora logo depois)",
+  "vinculo": {
+    "id": "e321b0ae-9785-4ef7-93c0-d8656406758c",
+    "org": "4fe8983d-31be-497c-9e8a-909ebf0056e0"
+  },
+  "paradaNoPreparo": null,
+  "passos": [
+    {
+      "nome": "preparo: a conta de teste Beta tem um vínculo só, aceito e vivo, na Empresa Beta, com papel admin, fora de agência e não provisório",
+      "esperado": [
+        1,
+        1,
+        "Empresa Beta",
+        "admin",
+        false,
+        false
+      ],
+      "medido": [
+        1,
+        1,
+        "Empresa Beta",
+        "admin",
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "preparo: a Empresa Beta tem pelo menos outro administrador ativo além da conta de teste",
+      "esperado": true,
+      "medido": 1,
+      "ok": true
+    },
+    {
+      "nome": "preparo: a conta não tem vínculo via agência vivo nem conversa atribuída a ela na Empresa Beta",
+      "esperado": [
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "preparo: o roteamento que a troca acorda é manual na Empresa Beta (modo da empresa no padrão manual, nenhuma regra por número com outro modo ou destino padrão, e o último pedido de cada conversa sem dono terminou skipped_manual)",
+      "esperado": [
+        true,
+        null,
+        true,
+        true
+      ],
+      "medido": [
+        true,
+        null,
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "troca: o vínculo da conta Beta passou de admin a agent (uma linha alcançada) e o banco relido diz agent",
+      "esperado": [
+        1,
+        "agent",
+        "agent"
+      ],
+      "medido": [
+        1,
+        "agent",
+        "agent"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "tela: a página foi montada com o papel de atendente (o botão Exportar, de mesmo piso, também não existe)",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "tela: como atendente, Clientes › Contatos abre (rota /app/contacts, título Contatos) e o botão Pessoais não existe (0 por papel e nome, 0 por data-testid, 0 por texto exato)",
+      "esperado": [
+        "/app/contacts",
+        true,
+        0,
+        0,
+        0
+      ],
+      "medido": [
+        "/app/contacts",
+        true,
+        0,
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "API: GET /api/v1/contacts?pessoais=true com o cookie da sessão de atendente responde 403 forbidden_role",
+      "esperado": [
+        403,
+        "forbidden_role"
+      ],
+      "medido": [
+        403,
+        "forbidden_role"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "API (controle): GET /api/v1/contacts sem o filtro, na mesma sessão, responde 200 com a lista",
+      "esperado": [
+        200,
+        true
+      ],
+      "medido": [
+        200,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "volta: o vínculo da conta Beta está de novo com papel admin, relido do banco, e não revogado",
+      "esperado": [
+        "admin",
+        false
+      ],
+      "medido": [
+        "admin",
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "efeitos: na janela da prova, todo pedido de roteamento acordado pela troca terminou skipped_manual, as conversas sem dono continuam sem dono, e a Empresa Beta não ganhou troca de dono de conversa, mensagem de saída nem ligação",
+      "esperado": [
+        true,
+        1,
+        0,
+        0,
+        0
+      ],
+      "medido": [
+        true,
+        1,
+        0,
+        0,
+        0
+      ],
+      "ok": true
+    }
+  ],
+  "observacoes": [
+    "mensagem da recusa: Permissão insuficiente. Requer role >= manager.",
+    "captura 5-1: na rodada válida ela saiu sem máscara, com o telefone de um contato de teste que é o número real do Vinicius; a coluna Telefone foi coberta depois, na imagem, com um retângulo magenta (a cor da máscara do Playwright), e o script passou a mascarar essa coluna na própria captura",
+    "caminho até a tela: o link Contatos do menu não estava num <nav> visível para o seletor do script, então a página foi aberta pela rota /app/contacts; a captura mostra Clientes marcado no menu lateral e a aba Contatos ativa"
+  ],
+  "prints": [
+    "5-1-contatos-sem-filtro-pessoais-para-atendente.png"
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "troca": {
+    "linhas": 1,
+    "role": "agent",
+    "erro": null
+  },
+  "volta": {
+    "lidoAntes": "agent",
+    "linhas": 1,
+    "erro": null,
+    "lidoDepois": "admin",
+    "revogado": false
+  },
+  "efeitos": {
+    "modo": "rastros",
+    "desfechosDoRoteamento": [
+      "done:skipped_manual"
+    ],
+    "conversasSemDonoAbertas": 1,
+    "roteamentos": 1,
+    "trocasDeDono": 0,
+    "mensagensDeSaida": 0,
+    "ligacoes": 0
+  }
+}
