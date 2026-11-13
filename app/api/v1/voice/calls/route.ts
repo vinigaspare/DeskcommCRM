@@ -13,9 +13,12 @@ import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { logger } from "@/lib/logger";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { exigirVozLigada } from "@/lib/voice/guarda";
+import { MENSAGEM_DE_NAO_LIGAR, recusouLigacao } from "@/lib/voice/ligacao-ia/pode-ligar";
 import { resolverNumeroDiscavel } from "@/lib/voice/numero-discavel";
+import { RECUSA_NUMERO_EXCLUIDO, numeroNaListaDeExclusao } from "@/lib/voice/recusa-pelo-numero";
 import { getWacallsClient, wacallsFriendlyError, wacallsSemConexao } from "@/lib/wacalls/client";
 import { resolveWacallsSession } from "@/lib/wacalls/session";
 
@@ -81,7 +84,7 @@ export async function POST(req: Request): Promise<Response> {
 
   const { data: contactRaw } = await supabase
     .from("contacts")
-    .select("id, phone_number, name, is_blocked, is_personal, is_anonymized")
+    .select("id, phone_number, name, is_blocked, is_personal, is_anonymized, consent")
     .eq("organization_id", activeOrg.orgId)
     .eq("id", parsed.data.contactId)
     .maybeSingle();
@@ -92,6 +95,7 @@ export async function POST(req: Request): Promise<Response> {
     is_blocked: boolean | null;
     is_personal: boolean | null;
     is_anonymized: boolean | null;
+    consent: unknown;
   } | null;
   if (!contact) return fail("not_found", "Contato não encontrado.", 404, { requestId });
 
@@ -104,6 +108,12 @@ export async function POST(req: Request): Promise<Response> {
   // `forbidden` de lá, para que a tela trate os dois do mesmo jeito.
   if (contact.is_blocked) {
     return fail("forbidden", "Contato bloqueou o atendimento.", 403, { requestId });
+  }
+  // Ligação de voz pelo WhatsApp é LIGAÇÃO: quem pediu para não receber
+  // ligação (`consent.ligacao.declined_at`) é recusado aqui como pela IA, pelo
+  // "Eu ligo" e pelo discador SIP, com o mesmo código e a mesma frase.
+  if (recusouLigacao(contact.consent)) {
+    return fail("ligacao_recusada", MENSAGEM_DE_NAO_LIGAR.recusou_ligacao, 422, { requestId });
   }
   // Contato pessoal (spec 21): nada sai para ele, nem ligação — a mesma recusa
   // que o envio de mensagem dá.
@@ -120,6 +130,15 @@ export async function POST(req: Request): Promise<Response> {
   }
   if (!contact.phone_number) {
     return fail("contact_without_phone", "Este contato não tem telefone cadastrado.", 422, { requestId });
+  }
+  // A lista de exclusão da empresa vale pelo número, como no discador SIP. O
+  // hash do telefone é só do servidor; a organização é a da sessão.
+  const excluido = await numeroNaListaDeExclusao(createAdminClient(), activeOrg.orgId, contact.phone_number);
+  if (excluido === null) {
+    return fail("internal_error", "Não consegui conferir a lista de exclusão.", 500, { requestId });
+  }
+  if (excluido) {
+    return fail(RECUSA_NUMERO_EXCLUIDO.codigo, RECUSA_NUMERO_EXCLUIDO.mensagem, RECUSA_NUMERO_EXCLUIDO.status, { requestId });
   }
 
   try {
