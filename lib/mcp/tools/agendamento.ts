@@ -1178,6 +1178,7 @@ export const crmConfirmAppointment: McpToolDefinition<typeof confirmarShape> = {
   description:
     "Confirma que o cliente VAI COMPARECER a um compromisso que estava aguardando a resposta dele. " +
     "Use quando ele disser que vem — 'confirmado', 'pode marcar', 'estarei lá'. " +
+    "Num compromisso comum, a fala do cliente na conversa BASTA para confirmar: não espere nem peça aprovação da equipe. " +
     "Em um serviço que exige aprovação da equipe, a resposta do cliente não substitui essa aprovação: a reserva continua aguardando a equipe. " +
     "Serve só para compromisso na situação `pending`: chame `crm_list_appointments` antes e veja a " +
     "situação. Confirmar o que já estava confirmado devolve `ja_estava: true` — não é erro, e não é " +
