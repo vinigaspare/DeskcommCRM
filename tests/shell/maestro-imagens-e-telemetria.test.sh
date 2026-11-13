@@ -47,6 +47,10 @@ chmod +x "$WORK/bin/"*
 export PATH="$WORK/bin:$PATH"
 
 NS="ghcr.io/vinigaspare"
+# O namespace do upstream sai do kit, nunca escrito à mão (cerca
+# tests/unit/namespace-das-imagens.test.ts).
+UPSTREAM="$(sed -n 's/^IMG_NS="\(.*\)"$/\1/p' "$ROOT/hostgator-setup-kit/_common.sh" | head -1)"
+[ -n "$UPSTREAM" ] || { echo "não consegui ler IMG_NS de _common.sh"; exit 1; }
 DIGEST="sha256:$(printf 'a%.0s' $(seq 1 64))"
 
 arvore() {  # arvore <dir> [linhas extras do .env.maestro...]
@@ -80,7 +84,7 @@ check "não escreveu .env" test ! -f "$A/.env"
 check "não chamou o docker compose" nao_contem "$A/docker.log" "compose"
 
 echo "imagem do upstream: recusa:"
-B="$WORK/b"; arvore "$B" "APP_IMAGE='ghcr.io/melgarafael/deskcommcrm:stable'" "${PINOS[@]:1}"
+B="$WORK/b"; arvore "$B" "APP_IMAGE='$UPSTREAM/deskcommcrm:stable'" "${PINOS[@]:1}"
 RC="$(subir "$B" "$WORK/b.txt")"
 check "o script para" diferente "$RC" 0
 check "diz que não é imagem do fork" contem "$WORK/b.txt" "não é imagem do fork"
@@ -106,10 +110,10 @@ check "o .env leva o app com digest" contem "$E/.env" "APP_IMAGE='$NS/nautilus-a
 check "o .env leva o scheduler pelo ID local" contem "$E/.env" "SCHEDULER_IMAGE='$DIGEST'"
 check "o .env leva a imagem do agente de voz" contem "$E/.env" "VOICE_AGENT_IMAGE='$NS/nautilus-voice-agent:abc1234'"
 check "o .env nasce com a telemetria desligada" contem "$E/.env" "SENTRY_DSN='off'"
-check "nenhuma imagem do upstream no .env" nao_contem "$E/.env" "melgarafael"
+check "nenhuma imagem do upstream no .env" nao_contem "$E/.env" "$UPSTREAM"
 
 echo "agente de voz do upstream: recusa:"
-F="$WORK/f"; arvore "$F" "${PINOS[@]}" "VOICE_AGENT_IMAGE='ghcr.io/melgarafael/deskcomm-voice-agent:stable'"
+F="$WORK/f"; arvore "$F" "${PINOS[@]}" "VOICE_AGENT_IMAGE='$UPSTREAM/deskcomm-voice-agent:stable'"
 RC="$(subir "$F" "$WORK/f.txt")"
 check "o script para" diferente "$RC" 0
 
