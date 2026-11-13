@@ -265,7 +265,7 @@ const DECISOES: Record<string, Decisao> = {
   job_queue: {
     decidida: "redigir",
     caminho: "gatilho",
-    razao: "Payload do trabalho em curso esvaziado na virada (fn_meet_redact_contact / fn_reply_redact), com o job derrubado para failed: o payload carrega ids do compromisso e do contato.",
+    razao: "Payload do trabalho em curso esvaziado na virada (fn_meet_redact_contact / fn_reply_redact), com o job derrubado para failed: o payload carrega ids do compromisso e do contato. O turno de follow-up perde motivo, promessa, data prometida e resumo (fn_redige_rastros_de_contato_anonimizado, 9972), sem mudar de estado.",
   },
   lead_checkpoints: {
     decidida: "redigir",
@@ -368,8 +368,9 @@ const DECISOES: Record<string, Decisao> = {
     razao: "Traço de decisão do gate de envio (vetoed_gate/vetoed_code) para auditoria de POR QUE a mensagem não saiu; é código de vocabulário, não o conteúdo enviado — o corpo mora em messages.",
   },
   cron_jobs: {
-    decidida: "manter",
-    razao: "Agenda do agendador (kind, intervalo, expressão, payload de configuração) — dado de operação da instalação, sem texto da pessoa; a FK existe para dizer de QUEM é o job.",
+    decidida: "redigir",
+    caminho: "gatilho",
+    razao: "9972: o retorno agendado guarda no payload o motivo, a promessa, a data prometida e o resumo da conversa, escritos pelo agente a partir do que a pessoa disse. fn_redige_rastros_de_contato_anonimizado tira os quatro campos na virada e cancela o retorno que ainda ia disparar; a agenda (kind, intervalo, próximo disparo) fica.",
   },
   followup_enrollments: {
     decidida: "manter",
