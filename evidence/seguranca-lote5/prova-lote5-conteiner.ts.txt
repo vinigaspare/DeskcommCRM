@@ -1,0 +1,163 @@
+// Roda DENTRO do contêiner do worker do crm-teste (imagem e92fca2), com o código e o ambiente
+// que já estão lá. Lê o modo e a entrada (base64 de JSON) das variáveis P49_MODO e P49_ENTRADA.
+// Só imprime uma linha `P49JSON:` com medidas; nada de chave, senha, token ou URL de banco.
+import { createHash, randomUUID } from "node:crypto";
+
+const modo = process.env.P49_MODO ?? "";
+const entrada = JSON.parse(Buffer.from(process.env.P49_ENTRADA ?? "e30=", "base64").toString("utf8"));
+const out: Record<string, unknown> = { modo };
+
+// O mesmo gerador do script do Mac (prova-lote5.mjs): os arquivos saem byte a byte iguais.
+function gerarXlsx(fflate: { zipSync: Function; strToU8: Function }, tipo: string): Uint8Array {
+  const { zipSync, strToU8 } = fflate;
+  const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const wb = `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Plan1" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+  const wbrels = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>`;
+  const cel = (ref: string, v: string) => `<c r="${ref}" t="inlineStr"><is><t>${v}</t></is></c>`;
+  const linhas = [
+    ["Empresa", "Nome", "Telefone", "Email"],
+    ["Empresa Ficticia p49 Um", "Pessoa Ficticia Um", "+5511900004931", "p49.um@exemplo.test"],
+    ["Empresa Ficticia p49 Dois", "Pessoa Ficticia Dois", "+5511900004932", "p49.dois@exemplo.test"],
+  ];
+  const rows = linhas.map((l, i) => `<row r="${i + 1}">${l.map((v, j) => cel(String.fromCharCode(65 + j) + (i + 1), v)).join("")}</row>`).join("");
+  let sheet = `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows}</sheetData></worksheet>`;
+  let shared = `<?xml version="1.0" encoding="UTF-8"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="1" uniqueCount="1"><si><t>x</t></si></sst>`;
+  if (tipo === "bomba") {
+    sheet = sheet.replace("</worksheet>", `<!--${"a".repeat(35 * 1024 * 1024)}--></worksheet>`);
+    shared = shared.replace("</sst>", `<!--${"b".repeat(30 * 1024 * 1024)}--></sst>`);
+  }
+  if (tipo === "aberta") shared = shared.replace("</sst>", "<si><t>x</t>".repeat(400000) + "</sst>");
+  if (tipo === "coluna") sheet = sheet.replace(`<c r="A2"`, `<c r="ZZZZZZZZZZ2"`);
+  return zipSync(
+    {
+      "[Content_Types].xml": strToU8(ct),
+      "_rels/.rels": strToU8(rels),
+      "xl/workbook.xml": strToU8(wb),
+      "xl/_rels/workbook.xml.rels": strToU8(wbrels),
+      "xl/worksheets/sheet1.xml": strToU8(sheet),
+      "xl/sharedStrings.xml": strToU8(shared),
+    },
+    { level: 9, mtime: new Date("2026-11-12T00:00:00Z") },
+  );
+}
+
+async function principal() {
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const admin = createAdminClient();
+
+  if (modo === "acervo") {
+    const { crmSearchKnowledge } = await import("@/lib/mcp/tools/evolucao");
+    const fontes = await admin.from("ai_knowledge_sources").select("id", { count: "exact", head: true }).eq("organization_id", entrada.org);
+    out.fontesDaEmpresa = fontes.error ? `erro ${fontes.error.code}` : fontes.count;
+    // O contexto que o motor monta para o agente (lib/agent-engine/edge/crm/mcp-tools.ts):
+    // ator ai_agent com id e agent_id do agente publicado.
+    const ctx = {
+      sourceJobId: randomUUID(),
+      organizationId: entrada.org,
+      role: "ai_operator",
+      actor: { type: "ai_agent", id: entrada.agenteA, agent_id: entrada.agenteA, role: "ai_operator" },
+      requestId: randomUUID(),
+      supabase: admin,
+    } as never;
+    out.outro = await crmSearchKnowledge.handler({ pergunta: "prova p49", quantidade: 3, assistente_id: entrada.agenteB } as never, ctx);
+    if (fontes.count === 0) {
+      out.proprio = await crmSearchKnowledge.handler({ pergunta: "prova p49", quantidade: 3, assistente_id: entrada.agenteA } as never, ctx);
+      out.semArgumento = await crmSearchKnowledge.handler({ pergunta: "prova p49", quantidade: 3 } as never, ctx);
+    } else out.controlePulado = "a empresa tem fonte de conhecimento; o controle chamaria embeddings";
+  }
+
+  if (modo === "grupo") {
+    const pg = (await import("pg")).default;
+    const { getLeadContext } = await import("@/lib/agent-engine/edge/crm/get-lead-context");
+    const { projetarContexto } = await import("@/lib/agent-engine/agent/projecao");
+    const url = process.env.SUPABASE_DB_ADMIN_URL || process.env.SUPABASE_DB_URL;
+    const pool = new pg.Pool({ connectionString: url, max: 2 });
+    try {
+      const r = await getLeadContext(
+        pool,
+        {} as never,
+        { tenantId: entrada.org, leadId: entrada.contato, conversationId: entrada.conversa, fuso: "America/Sao_Paulo" },
+        { historyLimit: 20, maxTokens: 4000 },
+      );
+      if (!r.ok) {
+        out.erro = JSON.stringify(r).slice(0, 200);
+      } else {
+        const proj = projetarContexto(r.context);
+        out.remetentesNoContexto = r.context.messages.map((m: { sender?: unknown }) => m.sender ?? null);
+        out.quemNaProjecao = proj.mensagens.map((m: { quem?: string }) => m.quem ?? null);
+        const tudo = JSON.stringify(r.context) + JSON.stringify(proj);
+        out.telefonesNoTexto = (entrada.telefones as string[]).filter((t) => tudo.includes(t.replace(/\D/g, "").slice(-8)));
+        out.chavePhoneNoContexto = /"phone"\s*:/.test(JSON.stringify(r.context.messages));
+      }
+    } finally {
+      await pool.end();
+    }
+  }
+
+  if (modo === "pdf") {
+    const { montarPdfDaProposta } = await import("@/lib/propostas/pdf-da-proposta");
+    for (const [rotulo, id] of Object.entries(entrada.propostas as Record<string, string>)) {
+      const { data: proposta } = await admin.from("crm_proposals").select("*").eq("organization_id", entrada.org).eq("id", id).single();
+      const inicio = Date.now();
+      const res = await montarPdfDaProposta(admin, entrada.org, proposta as never, {
+        numero: null,
+        ano: null,
+        t: (s: string) => s,
+        previa: true,
+        permitirPendencias: true,
+      } as never);
+      if (!res.ok) out[rotulo] = { ok: false, motivo: res.motivo, ms: Date.now() - inicio };
+      else {
+        const texto = res.buffer.toString("latin1");
+        out[rotulo] = {
+          ok: true,
+          bytes: res.buffer.length,
+          imagens: (texto.match(/\/Subtype\s*\/Image/g) ?? []).length,
+          ms: Date.now() - inicio,
+        };
+      }
+    }
+  }
+
+  if (modo === "xlsx") {
+    const fflate = await import("fflate");
+    const { parseImportFile } = await import("@/lib/planilha/ler-arquivo");
+    for (const tipo of ["valida", "bomba", "aberta", "coluna"]) {
+      const bytes = gerarXlsx(fflate as never, tipo);
+      const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+      const inicio = Date.now();
+      const r = await parseImportFile(ab, `p49-${tipo}.xlsx`);
+      out[tipo] = {
+        sha256: createHash("sha256").update(bytes).digest("hex").slice(0, 16),
+        bytes: bytes.byteLength,
+        ok: r.ok,
+        erro: r.ok ? null : r.error,
+        linhas: r.ok ? r.sheet.rows.length : null,
+        cabecalho: r.ok ? r.sheet.headers : null,
+        ms: Date.now() - inicio,
+      };
+    }
+  }
+
+  if (modo === "codigo") {
+    const fs = await import("node:fs");
+    const ler = (p: string) => (fs.existsSync(p) ? fs.readFileSync(p, "utf8") : null);
+    const orq = ler("/app/lib/ai/handoff/orchestrator.ts");
+    out.orquestradorExiste = orq !== null;
+    out.orquestradorPublicaQueue = orq ? /:queue`|handoff_pending|channel\.send\(/.test(orq) : null;
+    out.hookDoPainelExiste = fs.existsSync("/app/hooks/useAlertsRealtime.ts");
+    const painel = ler("/app/app/admin/(protected)/dashboard/_client.tsx");
+    out.painelAssinaAlerts = painel ? /alerts-platform|useAlertsRealtime/.test(painel) : null;
+  }
+}
+
+void (async () => {
+  try {
+    await principal();
+  } catch (e) {
+    out.falha = String((e as Error)?.message ?? e).slice(0, 300);
+  }
+  console.log("P49JSON:" + JSON.stringify(out));
+  process.exit(0);
+})();
