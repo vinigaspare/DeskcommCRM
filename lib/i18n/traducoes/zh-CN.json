@@ -4542,6 +4542,7 @@
   "Regra do run não encontrada.": "未找到运行规则。",
   "Regra não encontrada.": "未找到规则。",
   "Resposta ao caso indisponível (config).": "工单回复不可用（配置）。",
+  "Não deu para responder o caso agora.": "暂时无法回复该工单。",
   "Retorno não encontrado.": "未找到回访。",
   "Router não encontrado.": "未找到分配规则。",
   "Run não encontrado.": "未找到运行记录。",

@@ -7852,6 +7852,7 @@
   "Responde às perguntas de quem vai decidir um caso: lê o caso, o que a equipe já decidiu e a conversa com o cliente, e explica em português. Nunca fala com o cliente nem mexe no caso.": "Answers the questions of whoever will decide a case: reads the case, what the team has already decided, and the conversation with the client, and explains in English. It never talks to the client or touches the case.",
   "Quem vai decidir o caso pergunta e não recebe resposta — decide sem o contexto, ou larga o caso na fila.": "Whoever will decide the case asks and gets no answer — they decide without context, or leave the case in the queue.",
   "Não deu para abrir a conversa do caso agora.": "Couldn't open the case conversation right now.",
+  "Não deu para responder o caso agora.": "Couldn't reply to the case right now.",
   "Conversa do caso indisponível (configuração).": "Case conversation unavailable (configuration).",
   "Muitas perguntas seguidas. Tente em um minuto.": "Too many questions in a row. Try again in a minute.",
   "Este caso já recebeu muitas perguntas hoje.": "This case has already received too many questions today.",

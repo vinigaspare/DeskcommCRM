@@ -414,6 +414,12 @@ describe("GET /api/v1/ai/cases/:id", () => {
 // ---------------------------------------------------------------------------
 
 describe("POST /api/v1/ai/cases/:id/reply", () => {
+  // Por padrão a sessão enxerga a conversa do caso; os casos de recorte abaixo
+  // trocam a sessão.
+  beforeEach(() => {
+    sessaoComVisibilidade({ visiveis: [CONV_ID] });
+  });
+
   /**
    * O pool devolve a linha do caso na leitura e um client de transação em
    * `connect()`. O client registra os `begin`/`commit`/`rollback` para os testes
@@ -698,6 +704,77 @@ describe("POST /api/v1/ai/cases/:id/reply", () => {
     expect(body.error.code).toBe("not_found");
     // Prova que a query foi org-scoped pelo org do authz (ORG_ID), não OTHER_ORG_ID.
     expect(pool.query).toHaveBeenCalledWith(expect.any(String), [ORG_ID, CASE_ID]);
+  });
+
+  it("conversa do caso fora do recorte da sessão → 404, sem transição nem job", async () => {
+    const { enqueueJob } = await import("@/lib/agent-engine/queue/queue");
+    const { markAwaitingLead, resolveCaseFromHuman, escalateCase } = await import("@/lib/agent-engine/agent/human-cases");
+    session("agent");
+    // O caso existe e está aguardando humano, mas a conversa dele não é
+    // visível para esta sessão.
+    sessaoComVisibilidade({ casos: [CONV_ID], visiveis: [] });
+    const pool = makePoolStub(caseRowFixture());
+    vi.mocked(getRequestPool).mockReturnValue(pool as unknown as ReturnType<typeof getRequestPool>);
+
+    const { POST } = await import("@/app/api/v1/ai/cases/[id]/reply/route");
+    const res = await POST(replyReq({ action: "need_lead_info", body: "Qual o CPF?" }), {
+      params: Promise.resolve({ id: CASE_ID }),
+    });
+
+    expect(res.status).toBe(404);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe("not_found");
+    expect(vi.mocked(createClient)).toHaveBeenCalled();
+    expect(pool.query).not.toHaveBeenCalled();
+    expect(vi.mocked(markAwaitingLead)).not.toHaveBeenCalled();
+    expect(vi.mocked(resolveCaseFromHuman)).not.toHaveBeenCalled();
+    expect(vi.mocked(escalateCase)).not.toHaveBeenCalled();
+    expect(vi.mocked(enqueueJob)).not.toHaveBeenCalled();
+  });
+
+  it("recorte visível mas de OUTRA conversa que a do caso → 404", async () => {
+    const { enqueueJob } = await import("@/lib/agent-engine/queue/queue");
+    const { resolveCaseFromHuman } = await import("@/lib/agent-engine/agent/human-cases");
+    session("agent");
+    sessaoComVisibilidade({ visiveis: [CONV_ALHEIA] });
+    const pool = makePoolStub(caseRowFixture());
+    vi.mocked(getRequestPool).mockReturnValue(pool as unknown as ReturnType<typeof getRequestPool>);
+
+    const { POST } = await import("@/app/api/v1/ai/cases/[id]/reply/route");
+    const res = await POST(replyReq({ action: "resolved", body: "Liberei" }), {
+      params: Promise.resolve({ id: CASE_ID }),
+    });
+
+    expect(res.status).toBe(404);
+    expect(vi.mocked(resolveCaseFromHuman)).not.toHaveBeenCalled();
+    expect(vi.mocked(enqueueJob)).not.toHaveBeenCalled();
+  });
+
+  it("falha ao ler o recorte → 503, falha fechada", async () => {
+    const { escalateCase } = await import("@/lib/agent-engine/agent/human-cases");
+    session("agent");
+    const quebrado = {
+      from: () => {
+        const c: Record<string, unknown> = {};
+        for (const m of ["select", "eq", "in"]) c[m] = () => c;
+        c.then = (aceita: (v: unknown) => unknown) =>
+          Promise.resolve({ data: null, error: { message: "rls indisponível" } }).then(aceita);
+        return c;
+      },
+    };
+    vi.mocked(createClient).mockResolvedValue(
+      quebrado as unknown as Awaited<ReturnType<typeof createClient>>,
+    );
+    const pool = makePoolStub(caseRowFixture());
+    vi.mocked(getRequestPool).mockReturnValue(pool as unknown as ReturnType<typeof getRequestPool>);
+
+    const { POST } = await import("@/app/api/v1/ai/cases/[id]/reply/route");
+    const res = await POST(replyReq({ action: "escalate", body: "Precisa de humano" }), {
+      params: Promise.resolve({ id: CASE_ID }),
+    });
+
+    expect(res.status).toBe(503);
+    expect(pool.query).not.toHaveBeenCalled();
+    expect(vi.mocked(escalateCase)).not.toHaveBeenCalled();
   });
 });
 

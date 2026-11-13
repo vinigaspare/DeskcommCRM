@@ -51,6 +51,13 @@ vi.mock('@/lib/agent-engine/agent/human-handoff', () => ({
   performHumanHandoff: vi.fn(async () => undefined),
 }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn(() => ({})) }));
+// A rota de resposta ao caso confere antes, pela sessão, que a conversa do caso
+// é visível; aqui ela é (o recorte tem suíte própria em ai-cases-routes).
+vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(async () => ({})) }));
+vi.mock('@/lib/escalacao/chamados', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/escalacao/chamados')>()),
+  conversasVisiveisDosCasos: vi.fn(async () => ['44444444-4444-4444-8444-444444444444']),
+}));
 // A autoridade de suporte é exercitada na suíte própria daquele módulo.
 vi.mock('@/lib/impersonate/support', async (importOriginal) => ({
   ...(await importOriginal<typeof SuporteDeImpersonate>()),

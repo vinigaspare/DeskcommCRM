@@ -14777,6 +14777,7 @@ export const DICIONARIO: Traducoes = {
   // disciplina. Escrito para que a próxima pessoa saiba que a ausência de um
   // gate aqui não é aprovação.
   "Não deu para abrir a conversa do caso agora.": { es: "No se pudo abrir la conversación del caso ahora." },
+  "Não deu para responder o caso agora.": { es: "No se pudo responder el caso ahora." },
   "Conversa do caso indisponível (configuração).": { es: "Conversación del caso no disponible (configuración)." },
   "Muitas perguntas seguidas. Tente em um minuto.": { es: "Demasiadas preguntas seguidas. Inténtalo en un minuto." },
   "Este caso já recebeu muitas perguntas hoje.": { es: "Este caso ya recibió demasiadas preguntas hoy." },
