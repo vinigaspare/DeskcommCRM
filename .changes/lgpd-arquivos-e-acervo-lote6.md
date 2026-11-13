@@ -1,0 +1,6 @@
+---
+impacto: nada_mudou
+secao: corrigido
+titulo: Anonimização alcança todos os contatos e arquivos, e o acervo da IA solta o que foi removido
+---
+Anonimizar a empresa inteira passa a alcançar todos os contatos, e não só parte deles, e fecha a entrada antes de começar: os canais ficam arquivados e saem do aparelho, os formulários de captação são desligados e o Lead Ads e os avisos de ligação deixam de gravar dados dessa empresa. A exclusão de uma empresa só termina quando todos os arquivos saem do armazenamento; se algum ficar, a tela avisa e a nova tentativa com o mesmo identificador termina a limpeza. Ao anonimizar um contato, o PDF de proposta cujo envio falhou e o pacote de exportação dele também vão para a remoção, e a tela do pedido deixa de gerar link para esse pacote. A recuperação de negócio perdido não toca mais contato pessoal, anonimizado ou que recusou marketing. A auditoria das ferramentas do agente guarda só o formato dos argumentos, sem nome, telefone, e-mail ou texto. Conversa desmarcada ou de contato marcado como pessoal no meio da rodada não volta para o acervo da IA, e FAQ, catálogo ou central de ajuda que ficaram vazios deixam de responder com o conteúdo antigo.

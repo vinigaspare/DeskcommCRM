@@ -7,7 +7,8 @@
  * vazio: 404, como se a rota não existisse. O aviso vira dado na ligação
  * (`lib/voice/api4com/aviso.ts`).
  *
- * Responde 200 também para aviso que não casa (outro gateway, ligação apagada):
+ * Responde 200 também para aviso que não casa (outro gateway, ligação apagada,
+ * empresa anonimizada, que não grava nada):
  * sem 200 a API4COM repete uma vez, e repetir não faz casar. 500 só quando o
  * banco falhou, para a repetição ter chance.
  *
@@ -19,6 +20,7 @@ import { timingSafeStringEqual } from "@/lib/auth/cron-auth";
 import { passouDoLimite } from "@/lib/channels/site/http";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { empresaAnonimizada } from "@/lib/organizacao/operante";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { aplicarAvisoDaApi4com, avisoDaApi4comSchema } from "@/lib/voice/api4com/aviso";
 
@@ -53,7 +55,13 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
   }
 
   try {
-    const desfecho = await aplicarAvisoDaApi4com(createAdminClient(), aviso.data, {
+    const admin = createAdminClient();
+    // Empresa anonimizada é lápide: o aviso (número discado, gravação) não é gravado.
+    const empresa = aviso.data.metadata?.empresa;
+    if (typeof empresa === "string" && (await empresaAnonimizada(admin, empresa))) {
+      return Response.json({ data: { desfecho: "empresa_anonimizada" } });
+    }
+    const desfecho = await aplicarAvisoDaApi4com(admin, aviso.data, {
       gateway: env.API4COM_GATEWAY,
       agora: new Date(),
     });

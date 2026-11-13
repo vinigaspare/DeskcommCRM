@@ -36,7 +36,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { CHANNEL_PROVIDER_WAHA } from "@/lib/channels/capabilities";
+import { fecharAvisoDePausaDoCanalArquivado } from "@/lib/channels/central-de-pausa";
 import { desfazerWebhookDoNumero } from "@/lib/channels/meta/webhook-override";
+import { desligarSessaoDeVozNoTransporte } from "@/lib/voice/desparear";
+import { getWacallsClient } from "@/lib/wacalls/client";
 import { getWahaClient } from "@/lib/waha/client";
 import { decryptWebhookSecret } from "@/lib/webhooks/secrets";
 
@@ -191,4 +194,68 @@ export async function desligarCanaisInventariados(
     }
   }
   return saida;
+}
+
+/** O desfecho de fechar a entrada de uma organização que vai virar lápide. */
+export interface EntradaFechada {
+  /** Quantos canais estavam de pé e foram arquivados no banco. */
+  arquivados: number;
+  canais: CanalDesligado[];
+  voz: DesfechoDoDesligamento;
+}
+
+/**
+ * Fecha a ENTRADA de uma organização que continua existindo, mas não opera mais
+ * (a empresa anonimizada a pedido da loja, `workers/lgpd-redact-worker.ts`).
+ *
+ * Diferente da exclusão, aqui o banco não some: os canais ficam ARQUIVADOS
+ * (`archived_at`), e é isso que as portas de entrada já recusam (WhatsApp por
+ * QR, número oficial, e-mail, Instagram e o webhook de canal). A ordem é a do
+ * desenho acima: inventário (lê a credencial), depois o arquivamento no banco,
+ * depois o transporte. Se o transporte falhar, o canal já está arquivado e a
+ * entrada já recusa; o desfecho volta para o registro.
+ *
+ * Só canal de pé entra no inventário: rodar de novo não desliga duas vezes.
+ */
+export async function fecharEntradaDaOrganizacao(
+  admin: SupabaseClient,
+  orgId: string,
+): Promise<EntradaFechada> {
+  const { data: dePe, error } = await admin
+    .from("channel_sessions")
+    .select("id")
+    .eq("organization_id", orgId)
+    .is("archived_at", null);
+  if (error) throw new Error(`fechar_entrada_leitura: ${error.message}`);
+  const ids = new Set(((dePe ?? []) as Array<{ id: string }>).map((c) => c.id));
+  if (ids.size === 0) return { arquivados: 0, canais: [], voz: "nao_se_aplica" };
+
+  const inventario = await inventariarCanaisDaOrganizacao(admin, orgId);
+  const vivos: InventarioDeCanais = {
+    canais: inventario.canais.filter((c) => ids.has(c.id)),
+    sessaoDeVoz: inventario.sessaoDeVoz,
+  };
+
+  const agora = new Date().toISOString();
+  const { error: arquivarErro } = await admin
+    .from("channel_sessions")
+    .update({ archived_at: agora, status: "STOPPED", last_status_change_at: agora })
+    .eq("organization_id", orgId)
+    .is("archived_at", null);
+  if (arquivarErro) throw new Error(`fechar_entrada_arquivar: ${arquivarErro.message}`);
+  // Canal arquivado não fica com aviso de pausa aberto (nunca lança).
+  for (const id of ids) await fecharAvisoDePausaDoCanalArquivado(admin, { id, organization_id: orgId });
+
+  const canais = await desligarCanaisInventariados(vivos);
+  let voz: DesfechoDoDesligamento = "nao_se_aplica";
+  const transporteDeVoz = vivos.sessaoDeVoz ? getWacallsClient() : null;
+  if (vivos.sessaoDeVoz && transporteDeVoz) {
+    try {
+      await desligarSessaoDeVozNoTransporte(transporteDeVoz, vivos.sessaoDeVoz);
+      voz = "ok";
+    } catch {
+      voz = "falhou";
+    }
+  }
+  return { arquivados: ids.size, canais, voz };
 }
