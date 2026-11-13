@@ -50,6 +50,48 @@ function backoffAt(attempts: number): string {
 }
 
 /**
+ * O DESFECHO SÓ VALE PARA QUEM AINDA SEGURA A LINHA.
+ *
+ * A gravação final (done, retry, erro, morto, e a do dreno escopado) filtra
+ * `status = 'processing'`: se o handler demorou mais que a janela do reclamador,
+ * a linha já voltou à fila e pode estar com outro dreno, e a gravação tardia
+ * deste atropelava o estado daquele. Erro de escrita não some em silêncio: fica
+ * no log com o `event_id`, e a linha, ainda `processing`, volta pelo reclamador.
+ *
+ * Devolve se a linha foi de fato gravada, para quem age depois (o aviso de
+ * evento morto) não agir sobre um desfecho que não ficou.
+ */
+async function gravarDesfecho(
+  admin: SupabaseClient,
+  eventId: string,
+  patch: Record<string, unknown>,
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from("event_log")
+    .update(patch)
+    .eq("id", eventId)
+    .eq("status", "processing")
+    .select("id");
+  if (error) {
+    logger.error("[event-log.drain] desfecho do evento não gravado; fica para o reclamador", {
+      event_id: eventId,
+      error: error.message,
+    });
+    return false;
+  }
+  if (!data?.length) {
+    logger.warn(
+      "[event-log.drain] desfecho tardio descartado: a linha já não estava com este dreno",
+      {
+        event_id: eventId,
+      },
+    );
+    return false;
+  }
+  return true;
+}
+
+/**
  * O EVENTO QUE MORREU PRECISA DIZER A ALGUÉM QUE MORREU.
  *
  * O kind `event_dead` existia na constraint de `agent_inbox_items` desde a
@@ -334,7 +376,9 @@ export async function drainEventLog(
     .limit(limit);
   const posicao = new Map((ordem ?? []).map((id, i) => [id, i]));
   const rows = ordem
-    ? [...((lidos ?? []) as Array<{ id: string }>)].sort((a, b) => (posicao.get(a.id) ?? 0) - (posicao.get(b.id) ?? 0))
+    ? [...((lidos ?? []) as Array<{ id: string }>)].sort(
+        (a, b) => (posicao.get(a.id) ?? 0) - (posicao.get(b.id) ?? 0),
+      )
     : lidos;
 
   if (error) {
@@ -349,7 +393,9 @@ export async function drainEventLog(
   // que não volta da leitura conta como parada (falha fechada). Se a LEITURA
   // falha, o lote inteiro espera o próximo tique: consumir às cegas marcaria
   // `skipped` para sempre o handler "pula" de uma org operante.
-  const orgIds = [...new Set((rows ?? []).map((r) => (r as { organization_id: string }).organization_id))];
+  const orgIds = [
+    ...new Set((rows ?? []).map((r) => (r as { organization_id: string }).organization_id)),
+  ];
   const parados = new Set<string>();
   if (orgIds.length) {
     const { data: orgs, error: orgErr } = await admin
@@ -406,7 +452,8 @@ export async function drainEventLog(
       .eq("status", "pending")
       .or(`next_attempt_at.is.null,next_attempt_at.lte.${nowIso}`)
       .select("id, consumed_by, attempts");
-    const reclamada = claimed?.[0] as Partial<Pick<EventRow, "consumed_by" | "attempts">> | undefined;
+    const reclamada = claimed?.[0] as
+      Partial<Pick<EventRow, "consumed_by" | "attempts">> | undefined;
     if (!reclamada) continue;
     // ponytail: as duas colunas são NOT NULL e o `select` as pede, então no banco
     // sempre voltam; o `??` só cobre dublês de teste que devolvem `{ id }`.
@@ -426,10 +473,13 @@ export async function drainEventLog(
     if (escopo) {
       const falhas = results.filter((r) => r.status === "retry" || r.status === "error");
       if (falhas.length) {
-        logger.warn("[event-log.drain] handler do dreno escopado não concluiu — fica para o worker", {
-          event_id: row.id,
-          falhas: falhas.map((r) => `${r.consumer_key}: ${r.detail ?? r.status}`).join("; "),
-        });
+        logger.warn(
+          "[event-log.drain] handler do dreno escopado não concluiu — fica para o worker",
+          {
+            event_id: row.id,
+            falhas: falhas.map((r) => `${r.consumer_key}: ${r.detail ?? r.status}`).join("; "),
+          },
+        );
       }
       const faltaAlguem = getRegisteredHandlers().some(
         (h) => h.events.includes(row.event_type) && !consumedBy.includes(h.key),
@@ -440,17 +490,14 @@ export async function drainEventLog(
         summary.pulados?.push(
           ...pulados.map((r) => `${row.event_type}/${r.consumer_key}: ${r.detail}`),
         );
-      await admin
-        .from("event_log")
-        .update({
-          status: faltaAlguem ? "pending" : "done",
-          consumed_by: consumedBy,
-          updated_at: new Date().toISOString(),
-          ...(pulados.length
-            ? { last_error: pulados.map((r) => `${r.consumer_key}: ${r.detail}`).join("; ") }
-            : {}),
-        })
-        .eq("id", row.id);
+      await gravarDesfecho(admin, row.id, {
+        status: faltaAlguem ? "pending" : "done",
+        consumed_by: consumedBy,
+        updated_at: new Date().toISOString(),
+        ...(pulados.length
+          ? { last_error: pulados.map((r) => `${r.consumer_key}: ${r.detail}`).join("; ") }
+          : {}),
+      });
       if (!faltaAlguem) summary.done += 1;
       else if (falhas.length) summary.retried += 1;
       else summary.deixados_ao_worker = (summary.deixados_ao_worker ?? 0) + 1;
@@ -467,39 +514,31 @@ export async function drainEventLog(
       // retry_at é opcional no HandlerResult — sem ele, aplica o mesmo backoff
       // do branch de erro pra não busy-loop reprocessando a cada tick.
       const retryAt = retry.retry_at ?? backoffAt(row.attempts + 1);
-      await admin
-        .from("event_log")
-        .update({
-          status: "pending",
-          consumed_by: consumedBy,
-          next_attempt_at: retryAt,
-          updated_at: new Date().toISOString(),
-          ...(errors.length
-            ? {
-                last_error: errors
-                  .map((e) => `${e.consumer_key}: ${e.detail ?? "error"}`)
-                  .join("; "),
-              }
-            : {}),
-        })
-        .eq("id", row.id);
+      await gravarDesfecho(admin, row.id, {
+        status: "pending",
+        consumed_by: consumedBy,
+        next_attempt_at: retryAt,
+        updated_at: new Date().toISOString(),
+        ...(errors.length
+          ? {
+              last_error: errors.map((e) => `${e.consumer_key}: ${e.detail ?? "error"}`).join("; "),
+            }
+          : {}),
+      });
       summary.retried += 1;
     } else if (errors.length) {
       const attempts = row.attempts + 1;
       const dead = attempts >= MAX_ATTEMPTS;
       const motivo = errors.map((e) => `${e.consumer_key}: ${e.detail ?? "error"}`).join("; ");
-      await admin
-        .from("event_log")
-        .update({
-          status: dead ? "dead" : "pending",
-          attempts,
-          consumed_by: consumedBy,
-          last_error: motivo,
-          next_attempt_at: dead ? null : backoffAt(attempts),
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", row.id);
-      if (dead) await avisarEventoMorto(admin, row, motivo);
+      const gravado = await gravarDesfecho(admin, row.id, {
+        status: dead ? "dead" : "pending",
+        attempts,
+        consumed_by: consumedBy,
+        last_error: motivo,
+        next_attempt_at: dead ? null : backoffAt(attempts),
+        updated_at: new Date().toISOString(),
+      });
+      if (dead && gravado) await avisarEventoMorto(admin, row, motivo);
       summary[dead ? "dead" : "failed"] += 1;
     } else {
       // O MOTIVO DE UM `skipped` SOBREVIVE À LINHA.
@@ -523,17 +562,14 @@ export async function drainEventLog(
         summary.pulados?.push(
           ...pulados.map((r) => `${row.event_type}/${r.consumer_key}: ${r.detail}`),
         );
-      await admin
-        .from("event_log")
-        .update({
-          status: "done",
-          consumed_by: consumedBy,
-          updated_at: new Date().toISOString(),
-          ...(pulados.length
-            ? { last_error: pulados.map((r) => `${r.consumer_key}: ${r.detail}`).join("; ") }
-            : {}),
-        })
-        .eq("id", row.id);
+      await gravarDesfecho(admin, row.id, {
+        status: "done",
+        consumed_by: consumedBy,
+        updated_at: new Date().toISOString(),
+        ...(pulados.length
+          ? { last_error: pulados.map((r) => `${r.consumer_key}: ${r.detail}`).join("; ") }
+          : {}),
+      });
       summary.done += 1;
     }
   }
