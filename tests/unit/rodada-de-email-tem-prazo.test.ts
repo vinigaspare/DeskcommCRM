@@ -85,7 +85,8 @@ function adminCom(linhas: Array<{ id: string; organization_id: string }>) {
     update: () => q,
     then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: null, error: null }).then(ok),
   };
-  return { from: () => q } as never;
+  // O ponteiro da leitura vai pela função `fn_email_gravar_leitura` (9973).
+  return { from: () => q, rpc: async () => ({ data: true, error: null }) } as never;
 }
 
 beforeEach(() => {

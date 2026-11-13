@@ -207,6 +207,11 @@ export interface CaixaConectada {
   endereco: string;
   config: ConfigDaCaixa;
   senha: string;
+  /**
+   * A senha CIFRADA como a leitura a encontrou. A gravação do ponteiro só vale
+   * enquanto ela for a mesma: a reconexão da caixa sempre grava uma nova.
+   */
+  senhaCifrada: string;
   metadata: Record<string, unknown>;
 }
 
@@ -246,6 +251,7 @@ export async function montarCaixa(admin: SupabaseClient, linha: unknown): Promis
     endereco: s.email_address,
     config,
     senha,
+    senhaCifrada: s.email_password_encrypted,
     metadata: s.metadata ?? {},
   };
 }

@@ -283,26 +283,38 @@ export async function lerCaixa(
   } finally {
     clearTimeout(relogio);
   }
-  await admin
-    .from("channel_sessions")
-    .update({
-      metadata: {
-        ...caixa.metadata,
-        email: {
-          ...caixa.config,
-          ...(ultima !== undefined ? { ultimaUid: ultima } : {}),
-          ...(validade ? { uidValidity: validade } : {}),
-          ultimaLeitura: new Date().toISOString(),
-          erro: r.erro,
-          falhaPendente,
-          ultimaPulada,
-        },
-      },
-      status: r.erro ? "FAILED" : "WORKING",
-      status_reason: r.erro ? "email_leitura_falhou" : null,
-    })
-    .eq("organization_id", caixa.organizationId)
-    .eq("id", caixa.id);
+  // SÓ O PONTEIRO DA LEITURA (migration 9973). A leitura pode levar até o prazo
+  // da caixa, e nesse meio outra escrita pode ter mexido no canal: o portão da
+  // IA, a pausa, a reconexão, o arquivamento. Regravar `metadata` inteiro com a
+  // foto do começo desfazia tudo isso. A função mescla em `metadata.email` só
+  // estas chaves, e não grava nada se a caixa foi arquivada ou reconectada.
+  const { data: gravou, error: erroDoPonteiro } = await admin.rpc("fn_email_gravar_leitura", {
+    p_org: caixa.organizationId,
+    p_canal: caixa.id,
+    p_senha_lida: caixa.senhaCifrada,
+    p_imap_host: caixa.config.imapHost,
+    p_usuario: caixa.config.usuario,
+    p_ponteiro: {
+      ...(ultima !== undefined ? { ultimaUid: ultima } : {}),
+      ...(validade ? { uidValidity: validade } : {}),
+      ultimaLeitura: new Date().toISOString(),
+      erro: r.erro,
+      falhaPendente,
+      ultimaPulada,
+    },
+  });
+  if (erroDoPonteiro) {
+    logger.error("[email] não consegui gravar o ponteiro da leitura; a próxima rodada relê a partir do anterior", {
+      organization_id: caixa.organizationId,
+      channel_session_id: caixa.id,
+      error: erroDoPonteiro.message,
+    });
+  } else if (gravou === false) {
+    logger.info("[email] a caixa mudou durante a leitura (arquivada ou reconectada); o ponteiro desta rodada ficou de fora", {
+      organization_id: caixa.organizationId,
+      channel_session_id: caixa.id,
+    });
+  }
   return r;
 }
 
