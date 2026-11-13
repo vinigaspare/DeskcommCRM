@@ -32,17 +32,32 @@ interface Estado {
   /** As credenciais do Jev que sobram depois da exclusão. */
   restantes: Linha[];
   tabelasLidas: string[];
-  escritasEmOrg: Array<{ eq: Array<[string, unknown]>; settings: Linha }>;
+  /** Cada chamada à mescla do settings: a organização (`p_org`) e o documento como ficou. */
+  escritasEmOrg: Array<{ org: unknown; patch: Linha; settings: Linha }>;
 }
 
 let estado: Estado;
 
 function fakeAdmin() {
   return {
+    /**
+     * A escrita em `organizations.settings` é a mescla atômica do banco
+     * (`fn_mesclar_settings_da_organizacao`), emulada sobre `estado.settings`:
+     * topo `{ ...atual, ...p_patch }`, depois tira `p_remover`. Rpc com outro
+     * nome lança, para não mascarar chamada nova.
+     */
+    async rpc(nome: string, args: { p_org: string; p_patch: Linha; p_remover: string[] }) {
+      if (nome !== "fn_mesclar_settings_da_organizacao") throw new Error(`rpc não dublada no teste: ${nome}`);
+      estado.tabelasLidas.push("organizations");
+      const novo: Linha = { ...estado.settings, ...args.p_patch };
+      for (const chave of args.p_remover) delete novo[chave];
+      estado.settings = novo;
+      estado.escritasEmOrg.push({ org: args.p_org, patch: args.p_patch, settings: novo });
+      return { data: novo, error: null };
+    },
     from(tabela: string) {
       estado.tabelasLidas.push(tabela);
-      let op: "select" | "update" | "delete" = "select";
-      let patch: Linha | null = null;
+      let op: "select" | "delete" = "select";
       const eq: Array<[string, unknown]> = [];
       const lista = () => {
         if (tabela === "ai_provider_credentials" && op === "select") {
@@ -61,11 +76,6 @@ function fakeAdmin() {
           eq.push([coluna, valor]);
           return chain;
         },
-        update: (p: Linha) => {
-          op = "update";
-          patch = p;
-          return chain;
-        },
         delete: () => {
           op = "delete";
           return chain;
@@ -78,10 +88,6 @@ function fakeAdmin() {
             };
           }
           expect(tabela).toBe("organizations");
-          if (op === "update" && patch) {
-            estado.settings = patch.settings as Linha;
-            estado.escritasEmOrg.push({ eq, settings: estado.settings });
-          }
           return { data: { settings: estado.settings }, error: null };
         },
         then: (ok: (r: unknown) => unknown, erro?: (e: unknown) => unknown) =>
@@ -143,7 +149,9 @@ describe("DELETE /api/v1/ai/credentials/:id — a chave do Jev", () => {
     expect(corpo.data).toMatchObject({ id: ID, deleted: true, jev_desligado: true });
 
     expect(estado.escritasEmOrg).toHaveLength(1);
-    expect(estado.escritasEmOrg[0]?.eq).toContainEqual(["id", ORG]);
+    expect(estado.escritasEmOrg[0]?.org).toBe(ORG);
+    // Só a chave `jev` vai ao banco; o resto sobrevive pela mescla.
+    expect(Object.keys(estado.escritasEmOrg[0]?.patch ?? {})).toEqual(["jev"]);
     expect(estado.settings.jev).toMatchObject({ ligado: false, modo: "decide", aceite: ACEITE });
     // `settings` é compartilhado: o resto da organização fica como estava.
     expect(estado.settings.branding).toEqual({ app_name: "Loja" });

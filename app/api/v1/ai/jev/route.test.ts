@@ -64,6 +64,11 @@ interface Consulta {
   neq: Array<[string, unknown]>;
   gte: Array<[string, unknown]>;
   range: [number, number] | null;
+  /**
+   * Na escrita, o `p_patch` da mescla do settings
+   * (`fn_mesclar_settings_da_organizacao`); a organização dela (`p_org`) fica em
+   * `eq` como `["id", …]`, que é o `where` da função.
+   */
   patch: Linha | null;
   /** `select(…, { head: true })`: só a contagem, sem linhas. */
   head: boolean;
@@ -94,6 +99,30 @@ const MAX_ROWS = 1000;
 
 function cliente(tipo: Consulta["cliente"]) {
   return {
+    /**
+     * A mescla atômica do banco, emulada sobre `estado.settings`: topo
+     * `{ ...atual, ...p_patch }`, depois tira `p_remover`. Rpc com outro nome
+     * lança, para não mascarar chamada nova.
+     */
+    async rpc(nome: string, args: { p_org: string; p_patch: Linha; p_remover: string[] }) {
+      if (nome !== "fn_mesclar_settings_da_organizacao") throw new Error(`rpc não dublada no teste: ${nome}`);
+      estado.consultas.push({
+        cliente: tipo,
+        tabela: "organizations",
+        colunas: null,
+        eq: [["id", args.p_org]],
+        nao: [],
+        neq: [],
+        gte: [],
+        range: null,
+        patch: args.p_patch,
+        head: false,
+      });
+      const novo: Linha = { ...estado.settings, ...args.p_patch };
+      for (const chave of args.p_remover) delete novo[chave];
+      estado.settings = novo;
+      return { data: novo, error: null };
+    },
     from(tabela: string) {
       const c: Consulta = { cliente: tipo, tabela, colunas: null, eq: [], nao: [], neq: [], gte: [], range: null, patch: null, head: false };
       estado.consultas.push(c);
@@ -150,13 +179,8 @@ function cliente(tipo: Consulta["cliente"]) {
           c.range = [de, ate];
           return chain;
         },
-        update: (patch: Linha) => {
-          c.patch = patch;
-          return chain;
-        },
         maybeSingle: async () => {
           expect(tabela).toBe("organizations");
-          if (c.patch) estado.settings = c.patch.settings as Linha;
           return { data: { settings: estado.settings }, error: null };
         },
         // `jev_observacoes` é lida por contagem (`head`): o PostgREST devolve
@@ -642,6 +666,8 @@ describe("PATCH /api/v1/ai/jev", () => {
     const [escrita] = escritas();
     expect(escrita?.cliente).toBe("admin");
     expect(escrita?.eq).toContainEqual(["id", ORG]);
+    // Só a chave `jev` vai ao banco; `branding` e `llm` sobrevivem pela mescla.
+    expect(Object.keys(escrita?.patch ?? {})).toEqual(["jev"]);
     expect(estado.settings.branding).toEqual({ app_name: "Loja" });
     expect(estado.settings.llm).toEqual({ provider: "anthropic" });
     expect(estado.settings.jev).toMatchObject({ ligado: true, aceite: { por: USUARIO } });

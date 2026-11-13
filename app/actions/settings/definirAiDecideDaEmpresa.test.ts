@@ -36,28 +36,37 @@ const SETTINGS_ATUAL = {
   automacoes: { outra_chave: 7 },
 };
 
+/**
+ * Leitura por `from("organizations")`; escrita pela mescla atômica do banco
+ * (`fn_mesclar_settings_da_organizacao`), que o dublê emula sobre o settings que
+ * guarda: topo `{ ...atual, ...p_patch }`, depois tira `p_remover`. Rpc com
+ * outro nome lança, para não mascarar chamada nova.
+ */
 function adminQueGrava() {
-  const gravado = { updates: [] as Array<{ payload: unknown; id: unknown }>, leituras: [] as unknown[] };
+  let atual: Record<string, unknown> = structuredClone(SETTINGS_ATUAL);
+  const gravado = {
+    updates: [] as Array<{ id: unknown; patch: unknown; remover: unknown; settings: unknown }>,
+    leituras: [] as unknown[],
+  };
   const admin = {
     from(table: string) {
       expect(table).toBe("organizations");
-      let payload: unknown = null;
       const b: Record<string, unknown> = {};
       b.select = () => b;
-      b.update = (p: unknown) => {
-        payload = p;
-        return b;
-      };
       b.eq = (_col: string, id: unknown) => {
-        if (payload !== null) {
-          gravado.updates.push({ payload, id });
-          return Promise.resolve({ error: null });
-        }
         gravado.leituras.push(id);
         return b;
       };
-      b.maybeSingle = async () => ({ data: { settings: structuredClone(SETTINGS_ATUAL) }, error: null });
+      b.maybeSingle = async () => ({ data: { settings: structuredClone(atual) }, error: null });
       return b;
+    },
+    async rpc(nome: string, args: { p_org: string; p_patch: Record<string, unknown>; p_remover: string[] }) {
+      if (nome !== "fn_mesclar_settings_da_organizacao") throw new Error(`rpc não dublada no teste: ${nome}`);
+      const novo: Record<string, unknown> = { ...atual, ...args.p_patch };
+      for (const chave of args.p_remover) delete novo[chave];
+      atual = novo;
+      gravado.updates.push({ id: args.p_org, patch: args.p_patch, remover: args.p_remover, settings: structuredClone(novo) });
+      return { data: structuredClone(novo), error: null };
     },
   };
   return { admin, gravado };
@@ -92,14 +101,15 @@ describe("definirAiDecideDaEmpresa", () => {
     expect(await definirAiDecideDaEmpresa(false)).toEqual({ ok: true });
 
     expect(fake.gravado.leituras).toEqual([ORG_DA_SESSAO]);
+    // Só a chave `automacoes` vai ao banco; `branding` sobrevive pela mescla.
     expect(fake.gravado.updates).toEqual([
       {
         id: ORG_DA_SESSAO,
-        payload: {
-          settings: {
-            branding: { accent_hex: "#123456" },
-            automacoes: { outra_chave: 7, ai_decide: false },
-          },
+        patch: { automacoes: { outra_chave: 7, ai_decide: false } },
+        remover: [],
+        settings: {
+          branding: { accent_hex: "#123456" },
+          automacoes: { outra_chave: 7, ai_decide: false },
         },
       },
     ]);
