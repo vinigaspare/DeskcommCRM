@@ -41,6 +41,8 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+/** O mesmo teto que `fn_atrito_metrics` aplica no corpo (366 dias). */
+const JANELA_MAXIMA_MS = 366 * 24 * 60 * 60 * 1000;
 /**
  * Teto de CADA uma das três leituras: até 5 páginas de 1000, acima disso a
  * resposta diz `truncado: true`. PAGINADO, não `.limit(5000)`: o PostgREST
@@ -178,6 +180,13 @@ export async function GET(req: NextRequest): Promise<Response> {
     : new Date(to.getTime() - THIRTY_DAYS_MS);
   if (from.getTime() >= to.getTime()) {
     return fail("validation_failed", t("Janela inválida: 'from' deve ser anterior a 'to'."), 422, {
+      requestId,
+    });
+  }
+  // Teto da janela: a mesma função recusa no banco (migration 9971) quem a
+  // chama direto; aqui a resposta é a 422 de sempre, antes de chegar lá.
+  if (to.getTime() - from.getTime() > JANELA_MAXIMA_MS) {
+    return fail("validation_failed", t("Janela grande demais: o período pode ter no máximo 366 dias."), 422, {
       requestId,
     });
   }

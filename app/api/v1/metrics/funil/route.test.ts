@@ -510,6 +510,34 @@ describe("GET /api/v1/metrics/funil", () => {
     expect(temNaN(corpo)).toBe(false);
   });
 
+  it("janela acima de 366 dias responde 422 sem tocar no banco", async () => {
+    permitido();
+    const { GET } = await import("./route");
+    const res = await GET(
+      new NextRequest(
+        "http://localhost/api/v1/metrics/funil?from=2025-01-01T00:00:00.000Z&to=2026-02-05T00:00:00.000Z",
+      ),
+    );
+    expect(res.status).toBe(422);
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("janela de exatamente 366 dias segue aceita", async () => {
+    permitido();
+    const { client } = fakeSupabase(
+      { crm_lead_activities: [], crm_leads: [], crm_stages: ETAPAS, crm_pipelines: FUNIS },
+      { data: { cliente: { turnos_p50: null, turnos_p90: null, descadastros: 0 } }, error: null },
+    );
+    vi.mocked(createClient).mockResolvedValue(client as never);
+    const { GET } = await import("./route");
+    const res = await GET(
+      new NextRequest(
+        "http://localhost/api/v1/metrics/funil?from=2025-01-01T00:00:00.000Z&to=2026-01-02T00:00:00.000Z",
+      ),
+    );
+    expect(res.status).toBe(200);
+  });
+
   it("leitura recusada para quem não é agent", async () => {
     vi.mocked(requireRole).mockResolvedValue({
       ok: false,

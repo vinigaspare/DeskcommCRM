@@ -11496,6 +11496,7 @@ export const DICIONARIO: Traducoes = {
   "Já existe um contato com este telefone.": { es: "Ya existe un contacto con este teléfono." },
   "Janela inválida.": { es: "Ventana inválida." },
   "Janela inválida: 'from' deve ser anterior a 'to'.": { es: "Ventana inválida: 'from' debe ser anterior a 'to'." },
+  "Janela grande demais: o período pode ter no máximo 366 dias.": { es: "Ventana demasiado grande: el período puede tener como máximo 366 días." },
   "Lead não encontrado.": { es: "Lead no encontrado." },
   "Membro está revogado.": { es: "El acceso del miembro está revocado." },
   "Membro não encontrado.": { es: "Miembro no encontrado." },

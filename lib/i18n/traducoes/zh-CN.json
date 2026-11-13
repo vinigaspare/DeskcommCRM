@@ -4496,6 +4496,7 @@
   "Já existe um fluxo com este nome.": "已存在同名流程。",
   "Janela inválida.": "时间窗口无效。",
   "Janela inválida: 'from' deve ser anterior a 'to'.": "时间窗口无效：'from' 必须早于 'to'。",
+  "Janela grande demais: o período pode ter no máximo 366 dias.": "时间范围过大：最多只能是 366 天。",
   "Lead não encontrado.": "未找到销售线索。",
   "Membro está revogado.": "成员已被撤销。",
   "Membro não encontrado.": "未找到成员。",
