@@ -41,8 +41,13 @@ describe("lista do inbox esconde pessoal (critério 1)", () => {
   });
 
   it("a primitiva de ids é a mesma da busca (uma régua só)", () => {
-    expect(LISTA).toMatch(/export async function idsDeContatosPessoais/);
-    expect(LISTA).toMatch(/\.eq\("is_personal",\s*true\)/);
+    // A primitiva mora em `lib/contacts/contato-pessoal.ts` (lote 6) e a lista do
+    // inbox a importa de lá e a reexporta para quem a lia deste arquivo.
+    const REGUA = semComentarios(fonte("lib", "contacts", "contato-pessoal.ts"));
+    expect(REGUA).toMatch(/export async function idsDeContatosPessoais/);
+    expect(REGUA).toMatch(/\.eq\("is_personal",\s*true\)/);
+    expect(LISTA).toMatch(/from "@\/lib\/contacts\/contato-pessoal"/);
+    expect(LISTA).toMatch(/export \{ idsDeContatosPessoais \}/);
   });
 });
 

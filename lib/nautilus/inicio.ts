@@ -10,6 +10,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { filtroDeNegocioSemPessoal, idsDeContatosPessoais } from "@/lib/contacts/contato-pessoal";
 import { isoLocalComOffset } from "@/lib/tempo/agora";
 
 /** Negócio sem mexer há este tanto de dias entra em "parados". */
@@ -107,6 +108,20 @@ export async function carregarInicio(
   const { inicio, fim, diaIso } = limitesDoDia(agora, fuso);
   const corteParado = new Date(agora.getTime() - DIAS_PARA_PARADO * 86_400_000).toISOString();
   const inicioDoMes = `${diaIso.slice(0, 7)}-01`;
+  // Negócio de contato pessoal não entra em "parados": o título e o contato
+  // ficam fora da tela e do contexto da barra de pergunta, que reusa este bloco.
+  // A conversa de pessoal a RLS já tira da sessão (migration 9960); o negócio,
+  // não, então o filtro é daqui.
+  const semPessoal = filtroDeNegocioSemPessoal(await idsDeContatosPessoais(supabase, orgId));
+
+  let consultaDeParados = supabase
+    .from("crm_leads")
+    .select("id, title, stage_changed_at, last_activity_at", { count: "exact" })
+    .eq("organization_id", orgId)
+    .eq("status", "open")
+    .lt("stage_changed_at", corteParado)
+    .or(`last_activity_at.is.null,last_activity_at.lt.${corteParado}`);
+  if (semPessoal) consultaDeParados = consultaDeParados.or(semPessoal);
 
   const [conv, tarefas, agenda, parados, avisos, metas, ganhas] = await Promise.all([
     supabase
@@ -134,15 +149,7 @@ export async function carregarInicio(
       .lt("starts_at", fim.toISOString())
       .order("starts_at", { ascending: true })
       .limit(LIMITE_POR_BLOCO),
-    supabase
-      .from("crm_leads")
-      .select("id, title, stage_changed_at, last_activity_at", { count: "exact" })
-      .eq("organization_id", orgId)
-      .eq("status", "open")
-      .lt("stage_changed_at", corteParado)
-      .or(`last_activity_at.is.null,last_activity_at.lt.${corteParado}`)
-      .order("stage_changed_at", { ascending: true })
-      .limit(LIMITE_POR_BLOCO),
+    consultaDeParados.order("stage_changed_at", { ascending: true }).limit(LIMITE_POR_BLOCO),
     supabase
       .from("agent_inbox_items")
       .select("id, title, severity", { count: "exact" })

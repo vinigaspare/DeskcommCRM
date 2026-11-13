@@ -17,6 +17,7 @@ import { z } from "zod";
 import { runModelCall, type ModelMessage } from "@/lib/agent-engine/edge/llm/run-model-call";
 import { llmEdgeConfigFromEnv } from "@/lib/agent-engine/edge/llm/credentials";
 import { getSkillsPool } from "@/lib/ai/skills/db";
+import { filtroDeNegocioSemPessoal, idsDeContatosPessoais } from "@/lib/contacts/contato-pessoal";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { env } from "@/lib/env";
 import { isoLocalComOffset } from "@/lib/tempo/agora";
@@ -100,14 +101,19 @@ export async function montarContextoDaPergunta(
   supabase: SupabaseClient,
   ctx: { orgId: string; userId: string; fuso: string; agora: Date },
 ): Promise<ContextoDaPergunta> {
+  // O negócio de contato pessoal não vai ao modelo: a RLS de `crm_leads` o
+  // deixa legível pela sessão, então quem tira é esta leitura. As conversas de
+  // pessoal a RLS já esconde da sessão (migration 9960).
+  const semPessoal = filtroDeNegocioSemPessoal(await idsDeContatosPessoais(supabase, ctx.orgId));
+  let consultaDeNegocios = supabase
+    .from("crm_leads")
+    .select("id, title, pipeline_id, stage_id, value_cents, currency, stage_changed_at, status")
+    .eq("organization_id", ctx.orgId);
+  if (semPessoal) consultaDeNegocios = consultaDeNegocios.or(semPessoal);
+
   const [hoje, negocios, etapas, funis, conversas, tipos, org] = await Promise.all([
     carregarInicio(supabase, ctx),
-    supabase
-      .from("crm_leads")
-      .select("id, title, pipeline_id, stage_id, value_cents, currency, stage_changed_at, status")
-      .eq("organization_id", ctx.orgId)
-      .order("updated_at", { ascending: false })
-      .limit(TETO_DE_NEGOCIOS),
+    consultaDeNegocios.order("updated_at", { ascending: false }).limit(TETO_DE_NEGOCIOS),
     supabase.from("crm_stages").select("id, name, pipeline_id, position").eq("organization_id", ctx.orgId).order("position"),
     supabase.from("crm_pipelines").select("id, name").eq("organization_id", ctx.orgId).eq("is_archived", false),
     supabase

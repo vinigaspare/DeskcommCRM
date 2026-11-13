@@ -37,6 +37,7 @@ import { type NextRequest } from "next/server";
 import { ok, fail } from "@/lib/api/wrappers";
 import { recusaDeCadastroDeMfaDaSessao } from "@/lib/auth/cadastro-de-mfa-na-sessao";
 import { loadAuthUser } from "@/lib/auth/server";
+import { lerPessoalDoContato } from "@/lib/contacts/contato-pessoal";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -85,13 +86,23 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   // O lead vem pela RLS do caller — é ele que prova a org, nunca o body.
   const { data: lead, error: leadErr } = await supabase
     .from("crm_leads")
-    .select("id, contact_id")
+    .select("id, organization_id, contact_id")
     .eq("id", leadId)
     .maybeSingle();
   if (leadErr) return fail("internal_error", leadErr.message, 500, { requestId });
   if (!lead) return fail("not_found", t("Negócio não encontrado."), 404, { requestId });
 
-  const contactId = (lead as { contact_id: string | null }).contact_id;
+  const { organization_id: orgDoNegocio, contact_id: contactId } = lead as {
+    organization_id: string;
+    contact_id: string | null;
+  };
+
+  // Negócio de contato pessoal não abre pela operação: o mesmo 404 mudo da
+  // ficha do negócio (`getLeadHandler`). A RLS de `crm_lead_activities` não
+  // olha a marca, então a pergunta é daqui.
+  const pessoal = await lerPessoalDoContato(supabase, { organizationId: orgDoNegocio, contactId });
+  if (pessoal.erro !== null) return fail("internal_error", pessoal.erro, 500, { requestId });
+  if (pessoal.pessoal) return fail("not_found", t("Negócio não encontrado."), 404, { requestId });
 
   let q = supabase
     .from("crm_lead_activities")

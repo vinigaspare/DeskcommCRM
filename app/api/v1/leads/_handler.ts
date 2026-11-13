@@ -1,7 +1,7 @@
 import { guardServiceEffect } from "@/lib/atendimento/fronteira-server";
 import { observeServiceOrigin } from "@/lib/atendimento/origem";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { idsDeContatosPessoais } from "@/app/api/v1/conversations/_handler";
+import { filtroDeNegocioSemPessoal, idsDeContatosPessoais } from "@/lib/contacts/contato-pessoal";
 /**
  * Core handlers para /api/v1/leads.
  *
@@ -399,10 +399,12 @@ export async function listLeadsHandler(
   // Negócio de pessoal não é listado (spec 21, etapa 12 — leitura exclui):
   // a MESMA primitiva de ids da lista do inbox (`conversations/_handler.ts`),
   // antes do limite, para cursor e `has_more` descreverem o conjunto visível.
-  const pessoais = await idsDeContatosPessoais(supabase, ctx.organization_id);
-  if (pessoais.length > 0) {
-    query = query.not("contact_id", "in", `(${pessoais.join(",")})`);
-  }
+  // `or(contact_id.is.null, …)`: o `not in` sozinho descartava também o
+  // negócio sem contato quando a empresa tinha algum pessoal.
+  const semPessoal = filtroDeNegocioSemPessoal(
+    await idsDeContatosPessoais(supabase, ctx.organization_id),
+  );
+  if (semPessoal) query = query.or(semPessoal);
   // #1537 — perda por motivo e por categoria. A categoria NÃO é coluna: ela
   // sai do `settings.lost_reasons` do funil, então o caminho é achar os rótulos
   // da categoria e filtrar por eles. Só os PERDIDOS têm motivo que valha; um

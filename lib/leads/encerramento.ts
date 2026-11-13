@@ -23,6 +23,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Actor, HandlerCtx } from "@/lib/api/handlers/types";
 import { ApiError } from "@/lib/api/types";
 import { audit } from "@/lib/audit";
+import { lerPessoalDoContato } from "@/lib/contacts/contato-pessoal";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { registraFalhaDeAtividade } from "@/lib/leads/activity-write-failure";
@@ -130,6 +131,32 @@ export async function encerraDemanda(
       ctx.requestId,
       traduzir("Lead não encontrado.", ctx.idioma ?? "pt-BR"),
     );
+  }
+
+  // Negócio de contato pessoal está fora da operação: quem age por ela (pessoa,
+  // agente ou integração, pelo botão, por `/win` e `/lose` ou pelo MCP) recebe o
+  // mesmo 403 da edição (`recusaPessoalNaEscrita`). O produto continua podendo
+  // fechar: o opt-out de quem pediu para parar (`webhook_source`) encerra o
+  // negócio aberto dele mesmo quando o contato é pessoal.
+  const daOperacao =
+    ctx.actor.type === "user" || ctx.actor.type === "ai_agent" || ctx.actor.type === "api_token";
+  if (daOperacao) {
+    const marca = await lerPessoalDoContato(supabase, {
+      organizationId: ctx.organization_id,
+      contactId: (lead as { contact_id?: string | null }).contact_id,
+    });
+    if (marca.erro !== null) {
+      throw new ApiError(500, "internal_error", undefined, ctx.requestId, marca.erro);
+    }
+    if (marca.pessoal) {
+      throw new ApiError(
+        403,
+        "forbidden",
+        undefined,
+        ctx.requestId,
+        traduzir("Contato marcado como pessoal.", ctx.idioma ?? "pt-BR"),
+      );
+    }
   }
 
   if ((lead as { status: string }).status === input.desfecho) {

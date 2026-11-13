@@ -148,3 +148,118 @@ export async function leituraDaConversaPelaOperacao(
   if (leitura.erro !== null) return "erro";
   return leitura.pessoal ? "pessoal" : "liberada";
 }
+
+// ─── AS LEITURAS QUE EXCLUEM PESSOAL ─────────────────────────────────────────
+//
+// `conversations` e `crm_leads` não têm a marca: quem filtra precisa dos ids
+// antes da consulta principal. A RLS da migration 9960 já tira da SESSÃO a
+// conversa, as mensagens e as notas de pessoal; o negócio (`crm_leads`) e a
+// ficha (`contacts`) seguem legíveis pela REST (decisão do dono: o fechamento
+// do negócio é nas rotas e telas). Por isso o filtro de negócio abaixo vale
+// para qualquer cliente, e o de conversa só importa para o cliente de serviço.
+
+/**
+ * O orçamento de bytes que a lista de ids pode ocupar na URL.
+ *
+ * O muro real é 8.192 B na linha de requisição (Kong e nginx, ambos no default),
+ * e a URL leva mais coisa além dos ids: caminho, `select` com todas as
+ * `SELECT_COLS`, o filtro de organização, o `order`, o `limit` e o próprio
+ * `ilike` do termo. Medido na lista do Inbox (`conversations/_handler.ts`), com 1 id a URL já tem 892 B — então o
+ * que sobra para os ids é o resto, e 5.000 B deixa folga confortável para o
+ * termo de busca crescer sem que ninguém precise voltar aqui.
+ *
+ * Cortar por BYTES e não por quantidade é o que faz esta guarda sobreviver a
+ * uma coluna nova em `SELECT_COLS` ou a um formato de id diferente.
+ */
+const ORCAMENTO_DE_IDS_NA_URL = 5_000;
+
+/**
+ * Corta a lista de ids no que cabe no orçamento da URL.
+ *
+ * Devolver menos contatos torna a busca INCOMPLETA — o que é ruim — mas devolver
+ * todos torna a tela QUEBRADA, com `414` virando `500` na cara do operador. Entre
+ * uma lista pobre e uma tela que não abre, a lista pobre ganha; e a diferença
+ * aparece porque a busca por conteúdo (`last_message_preview`) continua rodando
+ * ao lado, sem depender desta lista.
+ */
+export function idsQueCabemNaURL(ids: string[]): string[] {
+  const cabem: string[] = [];
+  let bytes = 0;
+  for (const id of ids) {
+    // +1 pela vírgula que separa; o último sobra do lado seguro.
+    const custo = id.length + 1;
+    if (bytes + custo > ORCAMENTO_DE_IDS_NA_URL) break;
+    cabem.push(id);
+    bytes += custo;
+  }
+  return cabem;
+}
+
+/**
+ * Os ids dos contatos marcados como pessoais na organização (spec 21, etapa 7).
+ *
+ * A conversa de pessoal some da lista, da busca e das contagens — e `conversations`
+ * não tem a coluna, então quem filtra precisa dos ids antes da query principal
+ * (a mesma primitiva da busca por contato). Cortados pelo orçamento da URL, como
+ * os da busca: pessoal se marca um a um, à mão, então a lista é curta por
+ * construção — mas o teto impede o `414` se um dia não for.
+ *
+ * Exportado porque a rota de contagens (`counts/route.ts`) aplica a MESMA
+ * exclusão: badge que conta o que a aba não mostra manda o atendente procurar
+ * trabalho que não existe.
+ */
+export async function idsDeContatosPessoais(
+  supabase: Admin,
+  organizationId: string,
+): Promise<string[]> {
+  const { data } = await supabase
+    .from("contacts")
+    // Service role bypassa RLS: o filtro de organização é manual e obrigatório.
+    .select("id")
+    .eq("organization_id", organizationId)
+    .eq("is_personal", true)
+    .limit(500);
+  return idsQueCabemNaURL((data ?? []).map((c) => (c as { id: string }).id));
+}
+
+/**
+ * O filtro `or=` que tira de `crm_leads` o negócio de contato pessoal sem
+ * perder o negócio SEM contato.
+ *
+ * `.not("contact_id", "in", …)` sozinho vira `NOT (contact_id = ANY(…))`, que é
+ * NULL (e portanto falso) quando `contact_id` é nulo: o negócio sem contato
+ * sumia junto. Devolve `null` quando não há pessoal (nada a filtrar). Vários
+ * `or=` no PostgREST somam com E, então convive com outro `.or()` da consulta.
+ */
+export function filtroDeNegocioSemPessoal(pessoais: readonly string[]): string | null {
+  if (pessoais.length === 0) return null;
+  return `contact_id.is.null,contact_id.not.in.(${pessoais.join(",")})`;
+}
+
+/**
+ * A LEITURA PELA OPERAÇÃO de um negócio: o mesmo trio da conversa. `pessoal`
+ * vira o 404 mudo da rota (o mesmo de "negócio não encontrado", como a ficha do
+ * negócio já responde); `erro` não lê. Negócio que não existe na organização
+ * volta `liberada`: quem responde 404 por ele é a própria rota.
+ */
+export async function leituraDoNegocioPelaOperacao(
+  db: Admin,
+  onde: { organizationId: string; leadId: string },
+): Promise<LeituraPelaOperacao> {
+  let contactId: string | null;
+  try {
+    const { data, error } = await db
+      .from("crm_leads")
+      .select("contact_id")
+      .eq("organization_id", onde.organizationId)
+      .eq("id", onde.leadId)
+      .maybeSingle();
+    if (error) return "erro";
+    contactId = (data as { contact_id?: string | null } | null)?.contact_id ?? null;
+  } catch {
+    return "erro";
+  }
+  const leitura = await lerPessoalDoContato(db, { organizationId: onde.organizationId, contactId });
+  if (leitura.erro !== null) return "erro";
+  return leitura.pessoal ? "pessoal" : "liberada";
+}

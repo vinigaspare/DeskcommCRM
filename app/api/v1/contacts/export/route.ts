@@ -140,7 +140,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   // resposta para a mesma pergunta, pronta para divergir da primeira.
   const ctx = {
     organization_id: authz.org.orgId,
-    actor: { type: "user" as const, id: authz.user.id },
+    actor: { type: "user" as const, id: authz.user.id, role: authz.org.role },
     requestId,
     idioma: authz.user.idioma,
   };

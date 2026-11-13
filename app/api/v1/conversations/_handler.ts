@@ -23,6 +23,7 @@ import { aplicarMarcadores } from "@/lib/inbox/marcador-da-conversa";
 import { exigirControleDaConversa } from "@/lib/inbox/controle-da-conversa";
 import { enviarPesquisaAoEncerrar } from "@/lib/csat/enviar";
 import { logger } from "@/lib/logger";
+import { idsDeContatosPessoais, idsQueCabemNaURL } from "@/lib/contacts/contato-pessoal";
 
 /**
  * Prepara o termo digitado para viajar dentro de um `or=` do PostgREST.
@@ -50,42 +51,6 @@ type SB = SupabaseClient;
  */
 const TETO_DE_CONTATOS_NA_BUSCA = 120;
 
-/**
- * O orçamento de bytes que a lista de ids pode ocupar na URL.
- *
- * O muro real é 8.192 B na linha de requisição (Kong e nginx, ambos no default),
- * e a URL leva mais coisa além dos ids: caminho, `select` com todas as
- * `SELECT_COLS`, o filtro de organização, o `order`, o `limit` e o próprio
- * `ilike` do termo. Medido neste arquivo, com 1 id a URL já tem 892 B — então o
- * que sobra para os ids é o resto, e 5.000 B deixa folga confortável para o
- * termo de busca crescer sem que ninguém precise voltar aqui.
- *
- * Cortar por BYTES e não por quantidade é o que faz esta guarda sobreviver a
- * uma coluna nova em `SELECT_COLS` ou a um formato de id diferente.
- */
-const ORCAMENTO_DE_IDS_NA_URL = 5_000;
-
-/**
- * Corta a lista de ids no que cabe no orçamento da URL.
- *
- * Devolver menos contatos torna a busca INCOMPLETA — o que é ruim — mas devolver
- * todos torna a tela QUEBRADA, com `414` virando `500` na cara do operador. Entre
- * uma lista pobre e uma tela que não abre, a lista pobre ganha; e a diferença
- * aparece porque a busca por conteúdo (`last_message_preview`) continua rodando
- * ao lado, sem depender desta lista.
- */
-function idsQueCabemNaURL(ids: string[]): string[] {
-  const cabem: string[] = [];
-  let bytes = 0;
-  for (const id of ids) {
-    // +1 pela vírgula que separa; o último sobra do lado seguro.
-    const custo = id.length + 1;
-    if (bytes + custo > ORCAMENTO_DE_IDS_NA_URL) break;
-    cabem.push(id);
-    bytes += custo;
-  }
-  return cabem;
-}
 
 const SELECT_COLS = `
   id, organization_id, contact_id, channel_session_id, sector_id, channel, status,
@@ -100,32 +65,10 @@ const SELECT_COLS = `
   channel_sessions:channel_session_id (phone_number, display_name, provider, social_platform:metadata->>social_platform)
 `;
 
-/**
- * Os ids dos contatos marcados como pessoais na organização (spec 21, etapa 7).
- *
- * A conversa de pessoal some da lista, da busca e das contagens — e `conversations`
- * não tem a coluna, então quem filtra precisa dos ids antes da query principal
- * (a mesma primitiva da busca por contato). Cortados pelo orçamento da URL, como
- * os da busca: pessoal se marca um a um, à mão, então a lista é curta por
- * construção — mas o teto impede o `414` se um dia não for.
- *
- * Exportado porque a rota de contagens (`counts/route.ts`) aplica a MESMA
- * exclusão: badge que conta o que a aba não mostra manda o atendente procurar
- * trabalho que não existe.
- */
-export async function idsDeContatosPessoais(
-  supabase: SB,
-  organizationId: string,
-): Promise<string[]> {
-  const { data } = await supabase
-    .from("contacts")
-    // Service role bypassa RLS: o filtro de organização é manual e obrigatório.
-    .select("id")
-    .eq("organization_id", organizationId)
-    .eq("is_personal", true)
-    .limit(500);
-  return idsQueCabemNaURL((data ?? []).map((c) => (c as { id: string }).id));
-}
+// A primitiva mora em `lib/contacts/contato-pessoal.ts` (a rota de contagens,
+// o funil, o Início e a barra de pergunta usam a mesma); fica reexportada aqui
+// para quem já a importava deste arquivo.
+export { idsDeContatosPessoais };
 
 interface CursorPayload {
   sort: string | null;

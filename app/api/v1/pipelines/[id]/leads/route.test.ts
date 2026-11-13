@@ -413,3 +413,34 @@ describe("o índice da página (migration + apêndice no baseline)", () => {
     expect(baseline).toMatch(/create index if not exists idx_crm_leads_org_pipeline_position_id/i);
   });
 });
+
+describe("negócio de contato pessoal fica fora da lista do funil (lote 6)", () => {
+  const PESSOAL = "fb600000-0000-4000-8000-000000000020";
+  const CLIENTE = "fb600000-0000-4000-8000-000000000021";
+  const contatos = [
+    { id: PESSOAL, organization_id: ORG_ID, is_personal: true },
+    { id: CLIENTE, organization_id: ORG_ID, is_personal: false },
+  ];
+  const funil = [
+    daLista("pessoal", { position_in_stage: 10, contact_id: PESSOAL }),
+    daLista("cliente", { position_in_stage: 20, contact_id: CLIENTE }),
+    daLista("sem-contato", { position_in_stage: 30, contact_id: null }),
+  ];
+
+  it("o de pessoal não volta; o do cliente e o sem contato voltam", async () => {
+    authOk();
+    makeDb({ leads: funil, contacts: contatos });
+    const { GET } = await import("./route");
+    const { data } = await corpo(await GET(requisicao(), ctx()));
+    expect(data.map((l) => l.id)).toEqual(["cliente", "sem-contato"]);
+  });
+
+  it("o corte é antes da página: a página 1 de 1 item não termina no pessoal", async () => {
+    authOk();
+    makeDb({ leads: funil, contacts: contatos });
+    const { GET } = await import("./route");
+    const { data, meta } = await corpo(await GET(requisicao("?per_page=1"), ctx()));
+    expect(data.map((l) => l.id)).toEqual(["cliente"]);
+    expect(meta?.has_more).toBe(true);
+  });
+});

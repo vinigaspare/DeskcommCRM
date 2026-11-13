@@ -92,6 +92,7 @@ function banco() {
           contains: () => unknown;
           order: () => unknown;
           limit: () => unknown;
+          maybeSingle: () => Promise<{ data: unknown; error: null }>;
           then: (ok: (v: unknown) => unknown) => unknown;
         } = {
           eq: (coluna, valor) => {
@@ -103,6 +104,8 @@ function banco() {
           contains: () => q,
           order: () => q,
           limit: () => q,
+          // `user_organizations` não tem linha neste dublê: sem vínculo vivo.
+          maybeSingle: () => Promise.resolve({ data: null, error: null }),
           then: (ok) =>
             Promise.resolve({
               data: linhas.filter((r) =>
@@ -120,7 +123,7 @@ function banco() {
 function ctx() {
   return {
     organization_id: ORG,
-    actor: { type: "user", id: "u-1" },
+    actor: { type: "user", id: "u-1", role: "manager" },
     requestId: "req-1",
   } as never;
 }
@@ -138,6 +141,45 @@ describe("lista padrão exclui; ?pessoais=true lista só pessoais", () => {
 
   it("pessoais=false explícito comporta-se como o padrão", async () => {
     const r = await listContactsHandler(banco(), ctx(), { pessoais: false });
+    expect(r.contacts.map((c) => c.id)).toEqual(["ct-livre"]);
+  });
+});
+
+describe("o filtro Pessoais é de gerente para cima (lote 6)", () => {
+  const comAtor = (actor: Record<string, unknown>) =>
+    ({ organization_id: ORG, actor, requestId: "req-1" }) as never;
+
+  it("atendente recebe 403 e a lista não vai ao banco", async () => {
+    await expect(
+      listContactsHandler(banco(), comAtor({ type: "user", id: "u-1", role: "agent" }), {
+        pessoais: true,
+      }),
+    ).rejects.toMatchObject({ status: 403, code: "forbidden_role" });
+  });
+
+  it("token de integração e agente recebem 403", async () => {
+    for (const actor of [
+      { type: "api_token", id: "tok-1", role: "admin" },
+      { type: "ai_agent", id: "run-1", role: "admin" },
+    ]) {
+      await expect(
+        listContactsHandler(banco(), comAtor(actor), { pessoais: true }),
+      ).rejects.toMatchObject({ status: 403 });
+    }
+  });
+
+  it("sem papel no ator, vale o vínculo vivo do banco (sem vínculo, 403)", async () => {
+    await expect(
+      listContactsHandler(banco(), comAtor({ type: "user", id: "u-1" }), { pessoais: true }),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("atendente segue vendo a lista padrão, sem pessoal", async () => {
+    const r = await listContactsHandler(
+      banco(),
+      comAtor({ type: "user", id: "u-1", role: "agent" }),
+      {},
+    );
     expect(r.contacts.map((c) => c.id)).toEqual(["ct-livre"]);
   });
 });
