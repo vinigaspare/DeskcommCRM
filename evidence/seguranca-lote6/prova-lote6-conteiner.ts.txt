@@ -1,0 +1,238 @@
+// Roda DENTRO do contêiner do worker do crm-teste (imagem 436979c), com o código e o ambiente
+// que já estão lá. Lê o modo e a entrada (base64 de JSON) das variáveis P60_MODO e P60_ENTRADA.
+// Só imprime uma linha `P60JSON:` com medidas; nada de chave, senha, token, hash nem URL de banco.
+import { randomUUID } from "node:crypto";
+
+const modo = process.env.P60_MODO ?? "";
+const entrada = JSON.parse(Buffer.from(process.env.P60_ENTRADA ?? "e30=", "base64").toString("utf8"));
+const out: Record<string, unknown> = { modo };
+
+// Funções criadas ou redefinidas pelo lote 6 (migrations 9971, 9972 e 9973) que não são para a REST.
+const FUNCOES_SO_DO_SERVIDOR = [
+  "fn_mesclar_settings_da_organizacao",
+  "fn_teto_de_tokens_ativos",
+  "fn_email_gravar_leitura",
+  "fn_google_enfileirar_retiradas",
+  "fn_google_redact_contact",
+  "fn_redige_rastros_de_contato_anonimizado",
+];
+const TABELAS_SO_DO_SERVIDOR = ["calendar_google_retiradas", "automation_rule_event_claims"];
+const PRIVILEGIOS = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"];
+
+async function comPg<T>(fn: (c: { query: (s: string, p?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }> }) => Promise<T>): Promise<T> {
+  const pg = (await import("pg")).default;
+  const pool = new pg.Pool({ connectionString: process.env.SUPABASE_DB_ADMIN_URL || process.env.SUPABASE_DB_URL, max: 1 });
+  try {
+    return await fn(pool as never);
+  } finally {
+    await pool.end();
+  }
+}
+
+async function principal() {
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const admin = createAdminClient();
+
+  // Estado da conta de teste e da empresa dela, antes de qualquer passo.
+  if (modo === "estado") {
+    const { data: lista } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const conta = (lista?.users ?? []).find((u) => u.email === entrada.email);
+    if (!conta) throw new Error("conta de teste não encontrada");
+    out.usuario = conta.id;
+    const { data: vinculos } = await admin.from("user_organizations").select("organization_id, role, accepted_at").eq("user_id", conta.id);
+    out.vinculos = (vinculos ?? []).map((v) => ({ org: v.organization_id, role: v.role, aceito: Boolean(v.accepted_at) }));
+    const orgs: Record<string, unknown>[] = [];
+    for (const v of vinculos ?? []) {
+      const org = v.organization_id as string;
+      const { data: o } = await admin.from("organizations").select("id, display_name, slug, settings").eq("id", org).single();
+      const { data: membros } = await admin.from("user_organizations").select("user_id, role").eq("organization_id", org);
+      const papeis: Record<string, number> = {};
+      for (const m of membros ?? []) papeis[m.role as string] = (papeis[m.role as string] ?? 0) + 1;
+      const { data: canais } = await admin.from("channel_sessions").select("provider, status, phone_number").eq("organization_id", org);
+      const contar = async (t: string) => {
+        const r = await admin.from(t).select("organization_id", { count: "exact", head: true }).eq("organization_id", org);
+        return r.error ? `erro ${r.error.code}` : r.count;
+      };
+      const s = (o?.settings ?? {}) as Record<string, unknown>;
+      orgs.push({
+        org,
+        nome: o?.display_name,
+        slug: o?.slug,
+        papeis,
+        canais: (canais ?? []).map((c) => ({ provider: c.provider, status: c.status, alfa: String(c.phone_number ?? "").includes("1140402342") })),
+        tronco: await contar("voip_trunk_settings"),
+        ramais: await contar("voice_user_lines"),
+        ligacaoIa: s.ligacao_ia ? Object.keys(s.ligacao_ia as object) : null,
+        security: s.security ?? null,
+        notificacoes: s.notificacoes ?? null,
+        chavesDeTopo: Object.keys(s).sort(),
+      });
+    }
+    out.orgs = orgs;
+    const agora = new Date().toISOString();
+    const { data: tokens } = await admin.from("api_tokens").select("id, name, tipo, user_id, organization_id, revoked_at, expires_at").eq("user_id", conta.id);
+    out.tokensDaConta = (tokens ?? []).map((t) => ({ nome: t.name, tipo: t.tipo, org: t.organization_id, vivo: !t.revoked_at && (!t.expires_at || t.expires_at > agora) }));
+  }
+
+  // O documento de configurações da empresa (só as chaves que a prova mexe).
+  if (modo === "settings") {
+    const { data: o } = await admin.from("organizations").select("settings").eq("id", entrada.org).single();
+    const s = (o?.settings ?? {}) as Record<string, unknown>;
+    out.security = s.security ?? null;
+    out.notificacoes = s.notificacoes ?? null;
+    out.chavesDeTopo = Object.keys(s).sort();
+    const { data: aud } = await admin.from("api_audit_log").select("action, created_at").eq("organization_id", entrada.org).gte("created_at", entrada.desde).in("action", ["security.mfa_exigida", "security.mfa_dispensada", "notificacoes.tela_bloqueada_alterada"]).order("created_at");
+    out.auditoria = (aud ?? []).map((a) => a.action);
+  }
+
+  // Os tokens de uso da conta na empresa, sem nada do segredo.
+  if (modo === "tokens") {
+    const agora = new Date().toISOString();
+    const { data } = await admin.from("api_tokens").select("name, tipo, revoked_at, expires_at").eq("organization_id", entrada.org).eq("user_id", entrada.usuario).eq("tipo", "uso");
+    out.vivos = (data ?? []).filter((t) => !t.revoked_at && (!t.expires_at || t.expires_at > agora)).map((t) => t.name);
+    // Só os tokens desta rodada (o nome leva o sufixo aleatório dela).
+    out.p60 = (data ?? []).filter((t) => String(t.name).startsWith("p60") && String(t.name).endsWith(` ${entrada.sufixo}`)).map((t) => ({ nome: t.name, revogado: Boolean(t.revoked_at) }));
+  }
+
+  // Convites p60 da empresa e ligações criadas na janela da prova.
+  if (modo === "rastros") {
+    const { data: convites } = await admin.from("team_invites").select("email, role, revoked_at, accepted_at").eq("organization_id", entrada.org).like("email", "p60-%");
+    out.convites = (convites ?? []).map((c) => ({ email: c.email, role: c.role, revogado: Boolean(c.revoked_at), aceito: Boolean(c.accepted_at) }));
+    const { count } = await admin.from("voice_calls").select("id", { count: "exact", head: true }).eq("organization_id", entrada.org).gte("created_at", entrada.desde);
+    out.ligacoesNaJanela = count;
+    const agora = new Date().toISOString();
+    const { data: daEmpresa } = await admin.from("api_tokens").select("revoked_at, expires_at").eq("organization_id", entrada.org);
+    out.tokensVivosNaEmpresa = (daEmpresa ?? []).filter((t) => !t.revoked_at && (!t.expires_at || t.expires_at > agora)).length;
+  }
+
+  // Contagens no banco inteiro (como no lote 5), para mostrar que nada saiu.
+  if (modo === "contagens") {
+    const c = async (t: string, filtro?: (q: any) => any) => {
+      let q = admin.from(t).select("id", { count: "exact", head: true });
+      if (entrada.desde) q = q.gte("created_at", entrada.desde);
+      if (filtro) q = filtro(q);
+      const r = await q;
+      return r.error ? `erro ${r.error.code}` : r.count;
+    };
+    out.mensagensDeSaida = await c("messages", (q) => q.eq("direction", "outbound"));
+    for (const t of ["voice_calls", "job_queue", "cron_jobs", "scheduled_messages"]) out[t] = await c(t);
+    // O mesmo recorte só na empresa da prova.
+    if (entrada.org) {
+      const daEmpresa = (q: any) => q.eq("organization_id", entrada.org);
+      const empresa: Record<string, unknown> = { mensagensDeSaida: await c("messages", (q) => daEmpresa(q).eq("direction", "outbound")) };
+      for (const t of ["voice_calls", "job_queue", "cron_jobs", "scheduled_messages"]) empresa[t] = await c(t, daEmpresa);
+      out.naEmpresa = empresa;
+    }
+    // Quem criou mensagem de saída na janela (só o nome da empresa e a contagem).
+    if (entrada.desde) {
+      const { data } = await admin.from("messages").select("organization_id").eq("direction", "outbound").gte("created_at", entrada.desde);
+      const { data: orgs } = await admin.from("organizations").select("id, display_name");
+      const nome = Object.fromEntries((orgs ?? []).map((o) => [o.id, o.display_name]));
+      const porEmpresa: Record<string, number> = {};
+      for (const m of data ?? []) porEmpresa[nome[m.organization_id as string] ?? "?"] = (porEmpresa[nome[m.organization_id as string] ?? "?"] ?? 0) + 1;
+      out.saidaPorEmpresa = porEmpresa;
+    }
+  }
+
+  // Volta o documento ao que era no começo: só remove as chaves que a prova criou e que não
+  // existiam antes, e só quando o valor delas é o padrão (nada exigido, aviso com o nome). Com
+  // `forcar` (só no fim, se a prova parou no meio), remove as chaves que não existiam no começo.
+  if (modo === "restaurar-settings") {
+    const { data: o } = await admin.from("organizations").select("settings").eq("id", entrada.org).single();
+    const s = (o?.settings ?? {}) as Record<string, any>;
+    const remover: string[] = [];
+    if (entrada.forcar) remover.push(...entrada.remover.filter((k: string) => k in s));
+    else if (entrada.remover.includes("security") && s.security && s.security.mfa_required === false && s.security.mfa_required_min_role === "none") remover.push("security");
+    if (!entrada.forcar && entrada.remover.includes("notificacoes") && s.notificacoes && s.notificacoes.conteudo_na_tela_bloqueada === "nome" && Object.keys(s.notificacoes).length === 1) remover.push("notificacoes");
+    if (remover.length) {
+      const r = await admin.rpc("fn_mesclar_settings_da_organizacao", { p_org: entrada.org, p_patch: {}, p_remover: remover });
+      out.erro = r.error?.code ?? null;
+    }
+    out.removidas = remover;
+  }
+
+  // Conferências de catálogo e das janelas das funções de métrica.
+  if (modo === "catalogo") {
+    await comPg(async (c) => {
+      const funcoes: Record<string, unknown> = {};
+      for (const nome of FUNCOES_SO_DO_SERVIDOR) {
+        const { rows } = await c.query(
+          `select p.oid::regprocedure::text as assinatura,
+                  has_function_privilege('anon', p.oid, 'EXECUTE') as anon,
+                  has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated,
+                  p.prosecdef as definer
+             from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname = $1`,
+          [nome],
+        );
+        funcoes[nome] = rows;
+      }
+      out.funcoes = funcoes;
+
+      const tabelas: Record<string, unknown> = {};
+      for (const t of TABELAS_SO_DO_SERVIDOR) {
+        const { rows } = await c.query(`select relrowsecurity as rls from pg_class where oid = ('public.' || $1)::regclass`, [t]);
+        const priv: Record<string, string[]> = {};
+        for (const papel of ["anon", "authenticated"]) {
+          priv[papel] = [];
+          for (const p of PRIVILEGIOS) {
+            const r = await c.query(`select has_table_privilege($1, ('public.' || $2)::regclass, $3) as tem`, [papel, t, p]);
+            if (r.rows[0]?.tem) priv[papel].push(p);
+          }
+        }
+        const pol = await c.query(`select count(*)::int as n from pg_policies where schemaname = 'public' and tablename = $1`, [t]);
+        tabelas[t] = { rls: rows[0]?.rls ?? null, privilegios: priv, policies: pol.rows[0]?.n ?? null };
+      }
+      out.tabelas = tabelas;
+
+      const gatilho = await c.query(
+        `select t.tgname as nome, t.tgenabled as ligado, p.proname as funcao,
+                (t.tgtype & 4) <> 0 as no_insert, (t.tgtype & 2) <> 0 as antes
+           from pg_trigger t join pg_proc p on p.oid = t.tgfoid
+          where t.tgrelid = 'public.api_tokens'::regclass and not t.tgisinternal and p.proname = 'fn_teto_de_tokens_ativos'`,
+      );
+      out.gatilhoDoTeto = gatilho.rows;
+      const corpo = await c.query(
+        `select position('v_teto_pessoal  constant integer := 5' in pg_get_functiondef('public.fn_teto_de_tokens_ativos()'::regprocedure)) > 0 as teto_pessoal_5`,
+      );
+      out.corpoDoTeto = corpo.rows[0];
+
+      // Janelas: uma organização que não existe, então a função não lê dado de ninguém.
+      const org = randomUUID();
+      const janela = async (sql: string, dias: number) => {
+        await c.query("begin");
+        try {
+          await c.query("set local statement_timeout = '20s'");
+          // Um "agora" só para as duas pontas: duas leituras do relógio deixariam a janela
+          // alguns milissegundos acima do número de dias pedido.
+          const agora = Date.now();
+          await c.query(sql, [org, new Date(agora - dias * 86400e3).toISOString(), new Date(agora).toISOString()]);
+          return { ok: true };
+        } catch (e) {
+          const err = e as { code?: string; message?: string };
+          return { ok: false, code: err.code ?? null, mensagem: String(err.message ?? "").slice(0, 120) };
+        } finally {
+          await c.query("rollback");
+        }
+      };
+      const atividades = "select public.fn_activity_report($1::uuid, $2::timestamptz, $3::timestamptz, null, 50)";
+      const atrito = "select public.fn_atrito_metrics($1::uuid, $2::timestamptz, $3::timestamptz)";
+      out.janelas = {
+        atividades92: await janela(atividades, 92),
+        atividades93: await janela(atividades, 93),
+        atrito366: await janela(atrito, 366),
+        atrito367: await janela(atrito, 367),
+      };
+    });
+  }
+}
+
+void (async () => {
+  try {
+    await principal();
+  } catch (e) {
+    out.falha = String((e as Error)?.message ?? e).slice(0, 300);
+  }
+  console.log("P60JSON:" + JSON.stringify(out));
+  process.exit(0);
+})();
