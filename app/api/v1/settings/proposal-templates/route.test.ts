@@ -78,10 +78,18 @@ function montarMundo(opts: MundoOpts = {}) {
   cadeia.then = (resolve: (r: unknown) => unknown) =>
     Promise.resolve({ data: opts.ativas ?? [], error: null }).then(resolve);
 
-  const admin = { from: vi.fn((nome: string) => {
-    tabela = nome;
-    return cadeia;
-  }) };
+  const admin = {
+    from: vi.fn((nome: string) => {
+      tabela = nome;
+      return cadeia;
+    }),
+    // Mescla de primeiro nível (migration 9971): registra o patch como se fosse
+    // a linha gravada, no formato `{ settings }` das asserções.
+    rpc: vi.fn(async (_nome: string, args: { p_patch: Record<string, unknown> }) => {
+      atualizado = { settings: args.p_patch };
+      return { data: args.p_patch, error: null };
+    }),
+  };
   mocks.createAdminClient.mockReturnValue(admin);
 
   return { capturado: () => inserido, atualizado: () => atualizado };
@@ -174,7 +182,7 @@ describe("POST /api/v1/settings/proposal-templates", () => {
     expect(mundo.atualizado()).toBeUndefined();
   });
 
-  it("ocultar faz merge: não apaga enabled nem outras chaves de settings", async () => {
+  it("ocultar faz merge: não apaga enabled, e as outras chaves de settings nem vão ao banco", async () => {
     const mundo = montarMundo({
       settings: {
         outra_chave: 1,
@@ -185,7 +193,6 @@ describe("POST /api/v1/settings/proposal-templates", () => {
     expect(res.status).toBe(200);
     expect(mundo.atualizado()).toEqual({
       settings: {
-        outra_chave: 1,
         proposals: {
           enabled: true,
           default_valid_days: 15,
@@ -200,9 +207,9 @@ describe("POST /api/v1/settings/proposal-templates", () => {
     const mundo = montarMundo({ settings: { proposals: { modelos_ocultos: ["ecommerce"] } } });
     const res = await POST(post({ acao: "ocultar", slug: "ecommerce" }) as never);
     expect(res.status).toBe(200);
-    expect((mundo.atualizado()?.settings as { proposals: { modelos_ocultos: string[] } }).proposals.modelos_ocultos).toEqual([
-      "ecommerce",
-    ]);
+    // A lista calculada é a mesma que já estava gravada: a mescla não manda
+    // chave nenhuma, e o documento fica com um "ecommerce" só.
+    expect(mundo.atualizado()).toEqual({ settings: {} });
   });
 
   it("mostrar tira o slug e mantém os outros, auditando proposal_template.shown", async () => {

@@ -25,6 +25,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { configDaRecuperacao, recuperacaoSchema } from "@/lib/recuperacao/config";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mesclarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -91,10 +92,7 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   if ("error" in lido) return fail("internal_error", lido.error?.message ?? "", 500, { requestId });
 
   // Cliente admin: a RLS de `organizations` só deixa platform admin escrever.
-  const { error } = await createAdminClient()
-    .from("organizations")
-    .update({ settings: { ...lido.settings, recuperacao: nova } })
-    .eq("id", authz.org.orgId);
+  const { error } = await mesclarSettingsDaOrganizacao(createAdminClient(), authz.org.orgId, { recuperacao: nova });
   if (error) return fail("internal_error", error.message, 500, { requestId });
 
   void audit({

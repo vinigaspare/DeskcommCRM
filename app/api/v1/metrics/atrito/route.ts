@@ -37,6 +37,7 @@ import {
 } from "@/lib/metrics/atrito";
 import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mesclarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 import { createClient } from "@/lib/supabase/server";
 import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -233,15 +234,11 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   // e as demais chaves de `atrito` (a Fase 3 vai acrescentar réguas aqui).
   const atuais = (orgRow?.settings as Record<string, unknown> | null) ?? {};
   const atritoAtual = (atuais.atrito as Record<string, unknown> | null) ?? {};
-  const próximas = {
-    ...atuais,
-    atrito: { ...atritoAtual, abandono_horas: parsed.data.abandono_horas },
-  };
 
-  const { error: updErr } = await admin
-    .from("organizations")
-    .update({ settings: próximas })
-    .eq("id", activeOrg.orgId);
+  // Só a chave `atrito` vai ao banco, por mescla atômica de primeiro nível.
+  const { error: updErr } = await mesclarSettingsDaOrganizacao(admin, activeOrg.orgId, {
+    atrito: { ...atritoAtual, abandono_horas: parsed.data.abandono_horas },
+  });
   if (updErr) return fail("internal_error", updErr.message, 500, { requestId });
 
   // Mudar a régua muda a leitura histórica do índice — é mutação relevante e

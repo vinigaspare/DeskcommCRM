@@ -29,6 +29,7 @@ import { supportWriteError } from "@/lib/impersonate/support";
 import { FORMA_DO_ID_META } from "@/lib/plataformas-de-anuncio/meta/identidade";
 import { empresaTemAcessoAPagina } from "@/lib/plataformas-de-anuncio/meta/posse-da-pagina";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { gravarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 export type ResultadoIdentidadeDaConversao =
   | { ok: true }
@@ -118,7 +119,7 @@ export async function definirIdentidadeDaConversao(
     },
   };
 
-  const { error } = await admin.from("organizations").update({ settings: novo }).eq("id", org.orgId);
+  const { error } = await gravarSettingsDaOrganizacao(admin, org.orgId, settings, novo);
   if (error) return { ok: false, error: "erro_ao_gravar" };
 
   await audit({

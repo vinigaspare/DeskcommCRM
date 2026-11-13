@@ -64,6 +64,16 @@ function adminCom(settings: unknown) {
         }),
       };
     },
+    // Mescla de primeiro nível (migration 9971): registra o documento que a
+    // função do banco produz, para as asserções seguirem medindo o resultado,
+    // e o patch, que só pode trazer a chave dos planos.
+    rpc: async (_nome: string, args: { p_org: string; p_patch: Record<string, unknown>; p_remover: string[] }) => {
+      const base = (settings ?? {}) as Record<string, unknown>;
+      const novo: Record<string, unknown> = { ...base, ...args.p_patch };
+      for (const chave of args.p_remover) delete novo[chave];
+      escritas.push({ tabela: "organizations", payload: { settings: novo, patch: args.p_patch }, filtro: ["id", args.p_org] });
+      return { data: novo, error: null };
+    },
   };
 }
 
@@ -133,6 +143,7 @@ describe("PATCH /api/v1/settings/task-plans", () => {
         campanhas: { intervalo_segundos: 60 },
         task_plans: [PLANO],
       },
+      patch: { task_plans: [PLANO] },
     });
   });
 

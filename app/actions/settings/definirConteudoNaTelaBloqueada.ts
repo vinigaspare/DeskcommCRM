@@ -22,6 +22,7 @@ import {
   type ConteudoNaTelaBloqueada,
 } from "@/lib/schemas/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { gravarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 /** Códigos, e não frases: a tela traduz. */
 export type ErroTelaBloqueada =
@@ -64,7 +65,7 @@ export async function definirConteudoNaTelaBloqueada(valor: ConteudoNaTelaBloque
 
   const notificacoes = (settings.notificacoes ?? {}) as Record<string, unknown>;
   const novo = { ...settings, notificacoes: { ...notificacoes, conteudo_na_tela_bloqueada: entrada.data } };
-  const { error } = await admin.from("organizations").update({ settings: novo }).eq("id", org.orgId);
+  const { error } = await gravarSettingsDaOrganizacao(admin, org.orgId, settings, novo);
   if (error) return { ok: false, erro: "falha" };
 
   await audit({

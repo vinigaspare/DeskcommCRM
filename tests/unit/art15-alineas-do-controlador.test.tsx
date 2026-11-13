@@ -75,6 +75,15 @@ vi.mock("@/lib/supabase/admin", () => ({
         },
       }),
     }),
+    // Gravação por mescla de primeiro nível (migration 9971): o dublê aplica o
+    // patch sobre o estado, como `fn_mesclar_settings_da_organizacao`.
+    rpc: async (_nome: string, args: { p_patch: Record<string, unknown>; p_remover: string[] }) => {
+      const novo: Record<string, unknown> = { ...estado.settings, ...args.p_patch };
+      for (const chave of args.p_remover) delete novo[chave];
+      estado.updates.push({ settings: args.p_patch });
+      estado.settings = novo;
+      return { data: novo, error: null };
+    },
   }),
 }));
 
@@ -174,11 +183,16 @@ describe("/api/v1/settings/art15 — a entrada que faltava", () => {
     expect(vi.mocked(audit)).not.toHaveBeenCalled();
   });
 
-  it("leitura que falhou NÃO vira gravação (regravaria o settings só com esta chave)", async () => {
+  it("a gravação manda só a chave art15 e não depende de ler o documento inteiro", async () => {
+    // Antes, a rota lia `settings`, mesclava e regravava tudo, e uma leitura
+    // falha não podia virar gravação (regravaria o documento só com esta
+    // chave). Com a mescla de primeiro nível no banco (9971), a rota não lê:
+    // manda `{ art15 }` e as outras chaves ficam como estão.
     sessao("admin");
     estado.erroDeLeitura = true;
-    expect((await patch(CHEIO)).status).toBe(500);
-    expect(estado.updates).toHaveLength(0);
+    expect((await patch(CHEIO)).status).toBe(200);
+    expect(estado.updates).toEqual([{ settings: { art15: CHEIO } }]);
+    expect(estado.settings.routing).toEqual({ mode: "round_robin" });
   });
 
   it("manager não declara alíneas perante a autoridade de supervisão (403)", async () => {

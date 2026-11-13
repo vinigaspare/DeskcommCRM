@@ -18,6 +18,7 @@ import { loadAuthUser, mfaEmDivida, resolveActiveOrg } from "@/lib/auth/server";
 import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
 import { supportWriteError } from "@/lib/impersonate/support";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { gravarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 export type ResultadoVendaPeloCanal =
   | { ok: true }
@@ -55,7 +56,7 @@ export async function definirVendaPeloCanal(ligar: boolean): Promise<ResultadoVe
   const conversions = (settings.conversions ?? {}) as Record<string, unknown>;
   const novo = { ...settings, conversions: { ...conversions, report_via_channel: entrada.data } };
 
-  const { error } = await admin.from("organizations").update({ settings: novo }).eq("id", org.orgId);
+  const { error } = await gravarSettingsDaOrganizacao(admin, org.orgId, settings, novo);
   if (error) return { ok: false, error: "erro_ao_gravar" };
 
   await audit({

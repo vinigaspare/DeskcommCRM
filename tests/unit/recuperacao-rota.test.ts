@@ -54,6 +54,15 @@ vi.mock("@/lib/supabase/admin", () => ({
         },
       }),
     }),
+    // Gravação por mescla de primeiro nível (migration 9971): o dublê aplica o
+    // patch sobre o estado, como `fn_mesclar_settings_da_organizacao`.
+    rpc: async (_nome: string, args: { p_patch: Record<string, unknown>; p_remover: string[] }) => {
+      const novo: Record<string, unknown> = { ...estado.settings, ...args.p_patch };
+      for (const chave of args.p_remover) delete novo[chave];
+      estado.updates.push({ settings: args.p_patch });
+      estado.settings = novo;
+      return { data: novo, error: null };
+    },
   }),
 }));
 

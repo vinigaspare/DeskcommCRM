@@ -118,6 +118,12 @@ beforeEach(() => {
       };
       return q;
     },
+    // Mescla de primeiro nível (migration 9971): registra o patch como a
+    // escrita da organização, com o filtro de id que a função recebe.
+    rpc: async (_nome: string, args: { p_org: string; p_patch: Record<string, unknown> }) => {
+      updates.push({ valores: { settings: args.p_patch }, filtros: [["id", args.p_org]] });
+      return { data: linhasGravadas ? { ...(settingsNoBanco ?? {}), ...args.p_patch } : null, error: null };
+    },
   } as never);
 });
 
@@ -149,9 +155,9 @@ describe("PUT /api/v1/ai/knowledge/provedor", () => {
 
     expect(updates).toHaveLength(1);
     expect(updates[0]!.filtros).toEqual([["id", ORG_ID]]);
+    // Só a chave da base vai ao banco; `branding` nem é tocado.
     expect(updates[0]!.valores).toEqual({
       settings: {
-        branding: { name: "Clínica X" },
         base_de_conhecimento: { outro: 1, familia: "google" },
       },
     });

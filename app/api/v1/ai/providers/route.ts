@@ -41,6 +41,7 @@ import { lerAmbiente } from "@/lib/instalacao/ambiente";
 import { decidirTranscricao } from "@/lib/messaging/media/escada-de-transcricao";
 import { motivoDaRecusaDeDestino } from "@/lib/automation/destinos-internos-autorizados";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mesclarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 import { createClient } from "@/lib/supabase/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { temPrecoNoMotor } from "@/lib/agent-engine/edge/llm/pricing";
@@ -613,26 +614,12 @@ export async function PATCH(req: NextRequest): Promise<Response> {
 
   // MERGE, nunca sobrescrita. `organizations.settings` é um jsonb compartilhado
   // — `branding` (a marca da instalação) e `security` (a política de MFA) moram
-  // nele. Um `update({ settings: { llm } })` ingênuo apaga os dois em silêncio, e
-  // o sintoma aparece dias depois, longe daqui.
-  const { data: orgAtual } = await admin
-    .from("organizations")
-    .select("settings")
-    .eq("id", org.orgId)
-    .maybeSingle();
-
-  const settingsAtuais = ((orgAtual?.settings ?? {}) as Record<string, unknown>) || {};
-  const settings = {
-    ...settingsAtuais,
+  // nele. Só a chave `llm` vai ao banco, por mescla atômica de primeiro nível:
+  // nem um `update({ settings: { llm } })` ingênuo, que apagaria o resto, nem a
+  // regravação do documento lido, que desfaria quem salvou outra tela no meio.
+  const { settings: gravado, error } = await mesclarSettingsDaOrganizacao(admin, org.orgId, {
     llm: { provider: corpo.provider, default_model: corpo.default_model },
-  };
-
-  const { data: gravado, error } = await admin
-    .from("organizations")
-    .update({ settings })
-    .eq("id", org.orgId)
-    .select("settings")
-    .maybeSingle();
+  });
 
   if (error) return fail("save_failed", error.message, 500);
   if (!gravado) {

@@ -53,13 +53,13 @@ async function empresas() {
 }
 
 async function gravar(org, valor) {
-  // Relê na hora: alguém pode ter mexido em outra chave de `settings` desde a listagem.
-  const { data, error } = await banco.from("organizations").select("settings").eq("id", org.id).single();
-  if (error) throw error;
-  const settings = { ...(data.settings ?? {}) };
-  if (valor === null) delete settings.interface_nova;
-  else settings.interface_nova = valor;
-  const { error: erro } = await banco.from("organizations").update({ settings }).eq("id", org.id);
+  // Só a chave `interface_nova`, pela mescla atômica do banco (migration 9971):
+  // quem mexer em outra chave de `settings` ao mesmo tempo não perde nada.
+  const { error: erro } = await banco.rpc("fn_mesclar_settings_da_organizacao", {
+    p_org: org.id,
+    p_patch: valor === null ? {} : { interface_nova: valor },
+    p_remover: valor === null ? ["interface_nova"] : [],
+  });
   if (erro) throw erro;
 }
 

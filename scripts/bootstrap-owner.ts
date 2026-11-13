@@ -22,6 +22,7 @@ import * as path from "node:path";
 
 import { escolherModeloNoCatalogo } from "@/lib/ai/agents/escolher-modelo";
 import { comInterfaceNova } from "@/lib/nautilus/interface-nova";
+import { mesclarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 /** Lê env do processo; completa com .env / .env.local se rodando localmente. */
 function loadEnv(): Record<string, string> {
@@ -186,10 +187,8 @@ async function aplicarProvedorEscolhido(orgId: string): Promise<void> {
   }
   const novoLlm = modelo === null ? { ...llm, provider: escolhido } : { ...llm, provider: escolhido, default_model: modelo };
 
-  const { error } = await admin
-    .from("organizations")
-    .update({ settings: { ...settings, llm: novoLlm } } as never)
-    .eq("id", orgId);
+  // Só a chave `llm`, por mescla atômica (a mesma das telas de configuração).
+  const { error } = await mesclarSettingsDaOrganizacao(admin, orgId, { llm: novoLlm });
   if (error) {
     // Não derruba a instalação: a org existe e o operador consegue trocar o
     // provedor pela tela. Mas o aviso precisa aparecer, senão ele descobre

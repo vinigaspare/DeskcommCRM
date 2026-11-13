@@ -47,6 +47,11 @@ vi.mock("@/lib/supabase/admin", () => ({
       };
       return q;
     },
+    // Gravação por mescla de primeiro nível (migration 9971).
+    rpc: async (_nome: string, args: { p_patch: Record<string, unknown> }) => {
+      fake.gravado = { settings: args.p_patch };
+      return { data: args.p_patch, error: null };
+    },
   }),
 }));
 

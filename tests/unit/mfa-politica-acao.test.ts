@@ -28,6 +28,12 @@ vi.mock("@/lib/supabase/admin", () => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { settings: estado.settings }, error: null }) }) }),
       update: (v: unknown) => ({ eq: async () => { estado.updates.push(v); return { error: null }; } }),
     }),
+    // A gravação é por mescla de primeiro nível (migration 9971): registra o
+    // patch no mesmo formato `{ settings }` das asserções abaixo.
+    rpc: async (_nome: string, args: { p_patch: Record<string, unknown> }) => {
+      estado.updates.push({ settings: args.p_patch });
+      return { data: { ...estado.settings, ...args.p_patch }, error: null };
+    },
   }),
 }));
 
@@ -86,6 +92,13 @@ describe("definirExigenciaDeMfa (#2163)", () => {
       dias_de_carencia_anterior: 0,
       dias_de_carencia_novo: 7,
     });
+  });
+
+  it("manda ao banco só a chave `security`: quem salvou outra tela não perde nada", async () => {
+    estado.settings = { routing: { mode: "manual" }, llm: { provider: "anthropic" } };
+    const r = await definirExigenciaDeMfa({ minRole: "admin", graceDays: 3 });
+    expect(r.ok).toBe(true);
+    expect(Object.keys((estado.updates[0] as { settings: Record<string, unknown> }).settings)).toEqual(["security"]);
   });
 
   it("mesmo valor (legado true = admin) não regrava nem audita", async () => {

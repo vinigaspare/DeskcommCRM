@@ -31,6 +31,8 @@ interface Banco {
   settings: Record<string, unknown> | null;
   erroNaLeitura?: boolean;
   updates: Array<Record<string, unknown>>;
+  /** O que foi ao banco: só as chaves de topo que mudaram (migration 9971). */
+  patches: Array<Record<string, unknown>>;
   subidos: string[];
   removidos: string[];
   assinados: string[];
@@ -57,6 +59,18 @@ function fakeAdmin(b: Banco) {
       };
       return chain;
     },
+    // Mescla de primeiro nível: `updates` guarda o documento resultante (o
+    // mesmo que a regravação inteira produzia) e `patches` o que foi enviado.
+    rpc: async (nome: string, args: { p_org: string; p_patch: Record<string, unknown>; p_remover: string[] }) => {
+      expect(nome).toBe("fn_mesclar_settings_da_organizacao");
+      expect(args.p_org).toBe(ORG);
+      const novo: Record<string, unknown> = { ...(b.settings ?? {}), ...args.p_patch };
+      for (const chave of args.p_remover) delete novo[chave];
+      b.patches.push(args.p_patch);
+      b.updates.push({ settings: novo });
+      b.settings = novo;
+      return { data: novo, error: null };
+    },
     storage: {
       from: () => ({
         upload: async (caminho: string) => {
@@ -77,7 +91,7 @@ function fakeAdmin(b: Banco) {
 }
 
 function banco(settings: Record<string, unknown> | null, extra: Partial<Banco> = {}): Banco {
-  const b: Banco = { settings, updates: [], subidos: [], removidos: [], assinados: [], ...extra };
+  const b: Banco = { settings, updates: [], patches: [], subidos: [], removidos: [], assinados: [], ...extra };
   vi.mocked(createAdminClient).mockReturnValue(fakeAdmin(b) as never);
   return b;
 }
@@ -121,6 +135,8 @@ describe("POST /api/v1/settings/sons", () => {
     expect(b.updates[0]).toEqual({
       settings: { outra_chave: 1, sons_de_aviso: { pessoa: `${ORG}/pessoa-x.ogg`, venda: b.subidos[0] } },
     });
+    // Ao banco vai só a chave dos sons: as outras não são regravadas.
+    expect(b.patches).toEqual([{ sons_de_aviso: { pessoa: `${ORG}/pessoa-x.ogg`, venda: b.subidos[0] } }]);
   });
 
   it("o som anterior sai DEPOIS de o novo estar gravado", async () => {

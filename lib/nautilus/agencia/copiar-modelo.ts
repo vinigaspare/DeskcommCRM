@@ -22,6 +22,7 @@ import { randomUUID } from "node:crypto";
 
 import { pickSourceVersion, versionPayloadFrom } from "@/lib/ai/agents/duplicate";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { gravarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 type Linha = Record<string, unknown>;
 export type MapaDeIds = ReadonlyMap<string, string>;
@@ -400,7 +401,8 @@ export async function copiarModelo(
   const configOrigem = (orgs.find((o) => o.id === origem)?.settings ?? null) as Linha | null;
   const configDestino = (orgs.find((o) => o.id === destino)?.settings ?? null) as Linha | null;
   const config = prepararConfiguracao(configOrigem, configDestino, mapa);
-  await gravar(admin.from("organizations").update({ settings: config }).eq("id", destino), "etiquetas e macros");
+  // Só as chaves que viajam (etiquetas e macros), por mescla atômica.
+  await gravar(gravarSettingsDaOrganizacao(admin, destino, configDestino, config), "etiquetas e macros");
 
   const contar = (v: unknown) => (Array.isArray(v) ? v.length : 0);
   return {

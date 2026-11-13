@@ -67,6 +67,15 @@ interface EstadoDoBanco {
 
 function stubDoBanco(estado: EstadoDoBanco) {
   return {
+    // Mescla de primeiro nível (migration 9971): `atualizacao.settings` é o
+    // documento que a função do banco produz, e `atualizacao.patch` o que foi
+    // enviado a ela (só a chave `llm`).
+    rpc(_nome: string, args: { p_patch: Record<string, unknown>; p_remover: string[] }) {
+      const novo: Record<string, unknown> = { ...SETTINGS_EXISTENTES, ...args.p_patch };
+      for (const chave of args.p_remover) delete novo[chave];
+      estado.atualizacao = { settings: novo, patch: args.p_patch };
+      return Promise.resolve({ data: novo, error: null });
+    },
     from(tabela: string) {
       if (tabela === "organizations") {
         return {
@@ -180,6 +189,8 @@ describe("PATCH /api/v1/ai/providers — padrão da organização", () => {
     // O que NÃO podia ser tocado:
     expect(settings.branding).toEqual(SETTINGS_EXISTENTES.branding);
     expect(settings.security).toEqual(SETTINGS_EXISTENTES.security);
+    // E elas nem vão ao banco: quem salvou outra tela no meio não perde nada.
+    expect(estado.atualizacao?.patch).toEqual({ llm: { provider: "openai", default_model: "gpt-5.4-mini" } });
   });
 
   it("escreve pelo CLIENTE ADMIN, não pelo de sessão", async () => {

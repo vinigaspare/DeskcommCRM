@@ -8,6 +8,7 @@
  * `scripts/nautilus/virada.mjs` liga depois.
  */
 import { logger } from "@/lib/logger";
+import { gravarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
 import { comInterfaceNova } from "./interface-nova";
@@ -35,10 +36,12 @@ export async function ligarInterfaceNovaNaEmpresaCriada(
       atual && typeof atual === "object" && !Array.isArray(atual)
         ? (atual as Record<string, unknown>)
         : {};
-    const { error: erro } = await admin
-      .from("organizations")
-      .update({ settings: comInterfaceNova(settings) })
-      .eq("id", organizationId);
+    const { error: erro } = await gravarSettingsDaOrganizacao(
+      admin,
+      organizationId,
+      settings,
+      comInterfaceNova(settings),
+    );
     if (erro) {
       logger.warn("interface_nova: gravação na empresa nova falhou", {
         organizationId,

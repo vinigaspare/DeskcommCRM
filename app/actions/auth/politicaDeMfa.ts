@@ -29,6 +29,7 @@ import {
 } from "@/lib/auth/politica-mfa";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { gravarSettingsDaOrganizacao } from "@/lib/organizacoes/settings";
 
 export type ResultadoDaPolitica =
   | { ok: true }
@@ -127,7 +128,7 @@ export async function definirExigenciaDeMfa(
     },
   };
 
-  const { error } = await admin.from("organizations").update({ settings: novo }).eq("id", org.orgId);
+  const { error } = await gravarSettingsDaOrganizacao(admin, org.orgId, settings, novo);
   if (error) return { ok: false, erro: "Não consegui salvar essa mudança agora." };
   // A recusa das rotas (`cadastroDeMfaEmDivida`) guarda a resposta da política
   // no cache curto: sem derrubar, a regra nova esperaria o TTL para valer na API.
