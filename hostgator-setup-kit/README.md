@@ -190,6 +190,18 @@ entrega WhatsApp ou restauração de dados: essas jornadas exigem teste real.
 > Supabase roda no próprio servidor (single-server, onde não há projeto novo para criar),
 > **peça ajuda antes**.
 >
+> **Quem pediu para ser apagado (LGPD) não volta com o backup.** Um backup é o banco de um dia, e
+> quem foi apagado a pedido depois desse dia está inteiro nele. Rode o restore com
+> `BANCO_ANTERIOR` apontando para o banco que o backup substitui: a connection string dele, ou um
+> dump dele tirado na hora pelo `backup.sh` (no single-server, o caminho é este: tire o backup de
+> agora antes de esvaziar o banco). Antes de restaurar, o `restore.sh` guarda a lista de apagamentos
+> desse banco num esquema à parte do banco de destino (nada é gravado fora do banco); depois de
+> restaurar o banco, as sessões e os anexos, anonimiza essas pessoas de novo pela mesma anonimização
+> do CRM e apaga o esquema. Sem `BANCO_ANTERIOR` ele avisa antes da confirmação e no fim, e dá para
+> reaplicar depois, com o banco anterior ainda à mão:
+> `BANCO_ANTERIOR=... bash hostgator-setup-kit/restore.sh --reaplicar-apagamentos`.
+> A connection string vai pelo ambiente, nunca pela linha de comando.
+>
 > O `psql` roda **sem** `-v ON_ERROR_STOP=1 --single-transaction`. Essas flags faziam o
 > restore falhar também em **banco vazio**: o dump traz os schemas internos (`auth`,
 > `storage`, `realtime`, `vault`) e extensões como `pg_net`, que já existem num Supabase
