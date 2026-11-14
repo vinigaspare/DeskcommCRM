@@ -337,6 +337,16 @@ const PARES: Array<{
     simbolo: "CASE_CHAT_AUTHOR_KINDS",
   },
   {
+    tabela: "ai_chunks",
+    coluna: "review_status",
+    // lib/ai/rag/revisao.ts → ESTADOS_DE_REVISAO_DO_TRECHO. Nasce no MESMO
+    // commit da migration 9974: um estado só no CHECK seria trecho que nenhuma
+    // busca lê e nenhuma tela mostra; só no TypeScript, `23514` no upsert do
+    // lote de conversas, e a conversa voltaria à fila a cada rodada.
+    arquivo: "lib/ai/rag/revisao.ts",
+    simbolo: "ESTADOS_DE_REVISAO_DO_TRECHO",
+  },
+  {
     tabela: "knowledge_searches",
     coluna: "author_kind",
     // lib/ai/knowledge/busca.ts → KNOWLEDGE_SEARCH_AUTHOR_KINDS (tupla `as const`).
