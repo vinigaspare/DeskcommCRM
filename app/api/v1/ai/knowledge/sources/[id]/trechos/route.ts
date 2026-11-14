@@ -68,6 +68,9 @@ export async function GET(
     .eq("organization_id", activeOrg.orgId)
     .eq("knowledge_source_id", sourceId)
     .eq("kb_version_id", versaoAtiva)
+    // "O que ele aprendeu" é o que a busca lê: trecho de conversa que a gestão
+    // ainda não aprovou está na tela de revisão, não aqui (migration 9974).
+    .eq("review_status", "approved")
     .order("position", { ascending: true })
     .limit(TETO);
 

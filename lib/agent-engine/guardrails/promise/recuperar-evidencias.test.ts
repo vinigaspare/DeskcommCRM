@@ -37,6 +37,8 @@ describe("recuperação complementar antes do revisor", () => {
     expect(sql).toContain("s.organization_id = c.organization_id");
     expect(sql).toContain("s.is_active and s.status = 'ready'");
     expect(sql).toContain("c.kb_version_id = s.active_kb_version_id");
+    // Trecho de conversa ainda não revisado não prova oferta nem entra no turno.
+    expect(sql).toContain("c.review_status = 'approved'");
     expect(sql).toMatch(/limit 5\b/);
     expect(sql).not.toContain("demonstração gratuita");
     expect(e.ler()[0]?.conteudo).toBe(politica);
