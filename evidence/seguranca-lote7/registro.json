@@ -1,0 +1,661 @@
+{
+  "inicio": "2026-11-14T18:43:02.849Z",
+  "fim": "2026-11-14T18:44:06.856Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "imagem": "40e614c",
+  "passos": [
+    {
+      "nome": "preparo: o app e o worker do crm-teste rodam a imagem 40e614c",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "preparo: a conta de teste Beta é administradora de uma empresa só, a Empresa Beta, sem canal com o número da Alfa",
+      "esperado": [
+        1,
+        "admin",
+        "Empresa Beta",
+        false
+      ],
+      "medido": [
+        1,
+        "admin",
+        "Empresa Beta",
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco: a 9974 está aplicada (ai_chunks.review_status com padrão approved e conversations.rag_trechos_descartados com padrão vazio)",
+      "esperado": [
+        "'approved'::text",
+        "'{}'::text[]"
+      ],
+      "medido": [
+        "'approved'::text",
+        "'{}'::text[]"
+      ],
+      "ok": true
+    },
+    {
+      "nome": "banco: fn_buscar_trechos_das_fontes e retrieve_top_k_chunks filtram review_status = 'approved'; fn_acervo_decidir_trecho só executa pela chave de serviço",
+      "esperado": [
+        {
+          "proname": "fn_acervo_decidir_trecho",
+          "anon": false,
+          "authenticated": false,
+          "service_role": true
+        },
+        {
+          "proname": "fn_buscar_trechos_das_fontes",
+          "filtra_aprovado": true,
+          "anon": false
+        },
+        {
+          "proname": "retrieve_top_k_chunks",
+          "filtra_aprovado": true,
+          "anon": false
+        }
+      ],
+      "medido": [
+        {
+          "proname": "fn_acervo_decidir_trecho",
+          "anon": false,
+          "authenticated": false,
+          "service_role": true
+        },
+        {
+          "proname": "fn_buscar_trechos_das_fontes",
+          "filtra_aprovado": true,
+          "anon": false
+        },
+        {
+          "proname": "retrieve_top_k_chunks",
+          "filtra_aprovado": true,
+          "anon": false
+        }
+      ],
+      "ok": true
+    },
+    {
+      "nome": "preparo: a Empresa Beta não tem trecho nenhum no acervo nem fonte de conversas, e nenhum contato p70",
+      "esperado": [
+        0,
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "contatos: com a busca que não bate com nada, a rota responde 200 e a tabela some",
+      "esperado": [
+        200,
+        0
+      ],
+      "medido": [
+        200,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "contatos: a tela diz Nenhum contato bate com os filtros, visível na janela (medido por getBoundingClientRect), e não diz Nenhum contato ainda",
+      "esperado": [
+        true,
+        0
+      ],
+      "medido": [
+        true,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "contatos: o vazio traz o botão Limpar filtros, visível na janela, além do da barra de filtros",
+      "esperado": [
+        1,
+        true,
+        2
+      ],
+      "medido": [
+        1,
+        true,
+        2
+      ],
+      "ok": true
+    },
+    {
+      "nome": "contatos: Limpar filtros (o do vazio) esvazia a busca e a lista volta com as mesmas linhas do começo, sem o vazio e sem botão Limpar filtros",
+      "esperado": [
+        "",
+        3,
+        0,
+        0
+      ],
+      "medido": [
+        "",
+        3,
+        0,
+        0
+      ],
+      "ok": true
+    },
+    {
+      "nome": "acervo (semear): dois trechos p70 nasceram pendentes na versão ativa da fonte de conversas, ligados à conversa p70, com o vetor de 1536 posições",
+      "esperado": [
+        2,
+        [
+          "pending",
+          "pending"
+        ],
+        1536
+      ],
+      "medido": [
+        2,
+        [
+          "pending",
+          "pending"
+        ],
+        1536
+      ],
+      "ok": true
+    },
+    {
+      "nome": "busca da IA (pendentes): fn_buscar_trechos_das_fontes com o mesmo vetor não devolve nenhum dos dois, embora a similaridade crua deles seja 1",
+      "esperado": [
+        [],
+        [
+          1,
+          1
+        ]
+      ],
+      "medido": [
+        [],
+        [
+          1,
+          1
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "nome": "porta: o menu de IA (Ver tudo em IA, /app/ai) tem a entrada Revisar conversas apontando para /app/ai/knowledge/revisao, visível",
+      "esperado": [
+        1,
+        true,
+        true
+      ],
+      "medido": [
+        1,
+        true,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "porta: o menu lateral leva ao menu de IA (link Ver tudo em IA)",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "porta: o acervo avisa que 2 trechos de conversa esperam revisão",
+      "esperado": true,
+      "medido": true,
+      "ok": true
+    },
+    {
+      "nome": "porta: Revisar agora leva a /app/ai/knowledge/revisao",
+      "esperado": "/app/ai/knowledge/revisao",
+      "medido": "/app/ai/knowledge/revisao",
+      "ok": true
+    },
+    {
+      "nome": "fila: a tela mostra 2 trechos esperando revisão, com o texto de cada um igual ao gravado",
+      "esperado": [
+        "2 trechos esperando revisão.",
+        "p70 Cliente: Vocês trocam a camiseta se o tamanho não servir? (prova ff6e3d A)\nAtendente: Trocamos sim, em até 30 dias, com a etiqueta.",
+        "p70 Cliente: Meu sobrenome é Vasconcellos, anota aí para a entrega. (prova ff6e3d B)\nAtendente: Anotado."
+      ],
+      "medido": [
+        "2 trechos esperando revisão.",
+        "p70 Cliente: Vocês trocam a camiseta se o tamanho não servir? (prova ff6e3d A)\nAtendente: Trocamos sim, em até 30 dias, com a etiqueta.",
+        "p70 Cliente: Meu sobrenome é Vasconcellos, anota aí para a entrega. (prova ff6e3d B)\nAtendente: Anotado."
+      ],
+      "ok": true
+    },
+    {
+      "nome": "fila (captura): a tela da fila não tem número de telefone nem e-mail",
+      "esperado": [
+        false,
+        false
+      ],
+      "medido": [
+        false,
+        false
+      ],
+      "ok": true
+    },
+    {
+      "nome": "aprovar: pela tela, a rota responde 200, a tela avisa e o trecho sai da fila, que passa a 1",
+      "esperado": [
+        200,
+        true,
+        0,
+        "1 trecho esperando revisão."
+      ],
+      "medido": [
+        200,
+        true,
+        0,
+        "1 trecho esperando revisão."
+      ],
+      "ok": true
+    },
+    {
+      "nome": "aprovar (banco): o trecho A está approved e o B segue pending",
+      "esperado": [
+        [
+          "approved",
+          "pending"
+        ]
+      ],
+      "medido": [
+        [
+          "approved",
+          "pending"
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "nome": "busca da IA (depois de aprovar): fn_buscar_trechos_das_fontes passa a devolver o A, e o B segue de fora",
+      "esperado": [
+        [
+          "c31fd05f-985c-4970-adf1-0f2d3bc591a6"
+        ]
+      ],
+      "medido": [
+        [
+          "c31fd05f-985c-4970-adf1-0f2d3bc591a6"
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "nome": "aprovar (auditoria): uma linha rag.trecho_aprovado do trecho A, feita pela conta Beta, com a decisão e a conversa",
+      "esperado": [
+        {
+          "action": "rag.trecho_aprovado",
+          "resource_type": "ai_chunk",
+          "resource_id": "c31fd05f-985c-4970-adf1-0f2d3bc591a6",
+          "pela_conta_beta": true,
+          "decisao": "aprovar",
+          "cita_a_conversa": true
+        }
+      ],
+      "medido": [
+        {
+          "action": "rag.trecho_aprovado",
+          "resource_type": "ai_chunk",
+          "resource_id": "c31fd05f-985c-4970-adf1-0f2d3bc591a6",
+          "pela_conta_beta": true,
+          "decisao": "aprovar",
+          "cita_a_conversa": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "nome": "descartar: pela tela, a rota responde 200, a tela avisa e a fila fica vazia (Nada para revisar agora)",
+      "esperado": [
+        200,
+        true,
+        0,
+        true
+      ],
+      "medido": [
+        200,
+        true,
+        0,
+        true
+      ],
+      "ok": true
+    },
+    {
+      "nome": "descartar (banco): o trecho B sumiu de ai_chunks, só o A sobra, e o content_hash do B entrou em conversations.rag_trechos_descartados da conversa p70",
+      "esperado": [
+        [
+          "c31fd05f-985c-4970-adf1-0f2d3bc591a6"
+        ],
+        [
+          "9a369909b5352ce0f9c41a922ce711510ad29ee4906908fa392ba575ca696bcf"
+        ]
+      ],
+      "medido": [
+        [
+          "c31fd05f-985c-4970-adf1-0f2d3bc591a6"
+        ],
+        [
+          "9a369909b5352ce0f9c41a922ce711510ad29ee4906908fa392ba575ca696bcf"
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "nome": "descartar (auditoria): uma linha rag.trecho_descartado do trecho B, feita pela conta Beta, com a decisão e a conversa",
+      "esperado": [
+        {
+          "action": "rag.trecho_descartado",
+          "resource_type": "ai_chunk",
+          "resource_id": "7668fc79-047e-4573-b388-489151ca0bbe",
+          "pela_conta_beta": true,
+          "decisao": "descartar",
+          "cita_a_conversa": true
+        }
+      ],
+      "medido": [
+        {
+          "action": "rag.trecho_descartado",
+          "resource_type": "ai_chunk",
+          "resource_id": "7668fc79-047e-4573-b388-489151ca0bbe",
+          "pela_conta_beta": true,
+          "decisao": "descartar",
+          "cita_a_conversa": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "nome": "busca da IA (depois de descartar): devolve só o A",
+      "esperado": [
+        [
+          "c31fd05f-985c-4970-adf1-0f2d3bc591a6"
+        ]
+      ],
+      "medido": [
+        [
+          "c31fd05f-985c-4970-adf1-0f2d3bc591a6"
+        ]
+      ],
+      "ok": true
+    },
+    {
+      "nome": "acervo (recarregado): sem pendente, o aviso de revisão não aparece",
+      "esperado": 0,
+      "medido": 0,
+      "ok": true
+    },
+    {
+      "nome": "limpeza: na Empresa Beta, o acervo (trechos, fontes, versões, hashes descartados) e os contatos e conversas voltaram às contagens do começo",
+      "esperado": {
+        "chunks": {
+          "total": 0,
+          "pendentes": 0,
+          "aprovados": 0,
+          "p70": 0
+        },
+        "fontes": {
+          "total": 0,
+          "conversas": 0
+        },
+        "versoes": {
+          "total": 0
+        },
+        "contatos": {
+          "total": 3,
+          "p70": 0
+        },
+        "conversas": {
+          "total": 1,
+          "p70": 0
+        },
+        "hashesDescartadosNaEmpresa": 0
+      },
+      "medido": {
+        "chunks": {
+          "total": 0,
+          "pendentes": 0,
+          "aprovados": 0,
+          "p70": 0
+        },
+        "fontes": {
+          "total": 0,
+          "conversas": 0
+        },
+        "versoes": {
+          "total": 0
+        },
+        "contatos": {
+          "total": 3,
+          "p70": 0
+        },
+        "conversas": {
+          "total": 1,
+          "p70": 0
+        },
+        "hashesDescartadosNaEmpresa": 0
+      },
+      "ok": true
+    },
+    {
+      "nome": "envio: na Empresa Beta, mensagens de saída, ligações, job_queue e agendadas ficaram iguais do começo ao fim, e nada disso nasceu na janela da prova",
+      "esperado": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "medido": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "ok": true
+    }
+  ],
+  "naoProvado": [
+    "o lote de conversas de verdade (anonimizar, embedar e gravar pendente) não rodou no ar: indexar conversa gastaria cota paga de embedding. Os dois trechos nasceram por INSERT no formato do lote; a ingestão tem prova na bancada do PR #65 (kb-conversas-revisao-antes-de-entrar e lote7-acervo)",
+    "que a ingestão seguinte pula o hash descartado não foi medido no ar, pelo mesmo motivo; no ar está medido só que o hash entrou em conversations.rag_trechos_descartados"
+  ],
+  "observacoes": [
+    "auditoria: as duas linhas rag.trecho_aprovado e rag.trecho_descartado ficam em api_audit_log, que é só de acréscimo para os papéis do PostgREST (migration 0258); a limpeza não as apaga, e elas citam só ids p70"
+  ],
+  "prints": [
+    "1-1-contatos-nenhum-bate-com-os-filtros.png",
+    "1-2-contatos-lista-de-volta-depois-de-limpar.png",
+    "2-1-porta-revisar-conversas-no-menu-de-ia.png",
+    "2-2-aviso-de-revisao-no-acervo.png",
+    "2-3-fila-com-dois-trechos-p70.png",
+    "2-4-trecho-aprovado-fila-com-um.png",
+    "2-5-trecho-descartado-fila-vazia.png"
+  ],
+  "errosJs": [],
+  "respostas5xx": [],
+  "falhaGeral": null,
+  "nasceuPorInsert": {
+    "fonteCriada": true,
+    "versaoCriada": true,
+    "dimensao": 1536,
+    "fonte": "d53434e9-a168-4815-8f2b-2564bb244535",
+    "versao": "37052c0f-6cf1-4f93-b688-3156a4e54db2",
+    "contato": "6be723d0-6c95-40a8-b946-b2787f2351fe",
+    "canalUsado": "waha da Empresa Beta",
+    "conversa": "d381448e-966a-4c69-98fb-eb058c98a1f3",
+    "descartadosNaConversa": [],
+    "trechos": [
+      {
+        "id": "c31fd05f-985c-4970-adf1-0f2d3bc591a6",
+        "review_status": "pending",
+        "position": 0,
+        "content_hash": "e6ac14e202ee5112b4e14da8de3ead9eab473d7a692a26bcd428cd2d9d890f3e",
+        "content": "p70 Cliente: Vocês trocam a camiseta se o tamanho não servir? (prova ff6e3d A)\nAtendente: Trocamos sim, em até 30 dias, com a etiqueta."
+      },
+      {
+        "id": "7668fc79-047e-4573-b388-489151ca0bbe",
+        "review_status": "pending",
+        "position": 1,
+        "content_hash": "9a369909b5352ce0f9c41a922ce711510ad29ee4906908fa392ba575ca696bcf",
+        "content": "p70 Cliente: Meu sobrenome é Vasconcellos, anota aí para a entrega. (prova ff6e3d B)\nAtendente: Anotado."
+      }
+    ]
+  },
+  "limpeza": {
+    "apagar": {
+      "modo": "limpar",
+      "apagados": {
+        "trechos": [
+          "c31fd05f-985c-4970-adf1-0f2d3bc591a6"
+        ],
+        "conversa": [
+          "d381448e-966a-4c69-98fb-eb058c98a1f3"
+        ],
+        "contato": [
+          "6be723d0-6c95-40a8-b946-b2787f2351fe"
+        ],
+        "versao": [
+          "37052c0f-6cf1-4f93-b688-3156a4e54db2"
+        ],
+        "fonte": [
+          "d53434e9-a168-4815-8f2b-2564bb244535"
+        ]
+      },
+      "retrato": {
+        "chunks": {
+          "total": 0,
+          "pendentes": 0,
+          "aprovados": 0,
+          "p70": 0
+        },
+        "fontes": {
+          "total": 0,
+          "conversas": 0
+        },
+        "versoes": {
+          "total": 0
+        },
+        "contatos": {
+          "total": 3,
+          "p70": 0
+        },
+        "conversas": {
+          "total": 1,
+          "p70": 0
+        },
+        "hashesDescartadosNaEmpresa": 0
+      }
+    }
+  },
+  "retratoNoComeco": {
+    "chunks": {
+      "total": 0,
+      "pendentes": 0,
+      "aprovados": 0,
+      "p70": 0
+    },
+    "fontes": {
+      "total": 0,
+      "conversas": 0
+    },
+    "versoes": {
+      "total": 0
+    },
+    "contatos": {
+      "total": 3,
+      "p70": 0
+    },
+    "conversas": {
+      "total": 1,
+      "p70": 0
+    },
+    "hashesDescartadosNaEmpresa": 0
+  },
+  "retratoNoFim": {
+    "chunks": {
+      "total": 0,
+      "pendentes": 0,
+      "aprovados": 0,
+      "p70": 0
+    },
+    "fontes": {
+      "total": 0,
+      "conversas": 0
+    },
+    "versoes": {
+      "total": 0
+    },
+    "contatos": {
+      "total": 3,
+      "p70": 0
+    },
+    "conversas": {
+      "total": 1,
+      "p70": 0
+    },
+    "hashesDescartadosNaEmpresa": 0
+  },
+  "contagensNoComeco": {
+    "modo": "contagens",
+    "mensagensDeSaida": 573,
+    "voice_calls": 22,
+    "job_queue": 125,
+    "scheduled_messages": 5,
+    "naEmpresa": {
+      "mensagensDeSaida": 3,
+      "voice_calls": 19,
+      "job_queue": 0,
+      "scheduled_messages": 0
+    }
+  },
+  "contagensNoFim": {
+    "modo": "contagens",
+    "mensagensDeSaida": 573,
+    "voice_calls": 22,
+    "job_queue": 125,
+    "scheduled_messages": 5,
+    "naEmpresa": {
+      "mensagensDeSaida": 3,
+      "voice_calls": 19,
+      "job_queue": 0,
+      "scheduled_messages": 0
+    }
+  },
+  "diferenca": {
+    "bancoInteiro": {
+      "mensagensDeSaida": 0,
+      "voice_calls": 0,
+      "job_queue": 0,
+      "scheduled_messages": 0
+    },
+    "empresaBeta": {
+      "mensagensDeSaida": 0,
+      "voice_calls": 0,
+      "job_queue": 0,
+      "scheduled_messages": 0
+    }
+  },
+  "criadasNaJanela": {
+    "modo": "contagens",
+    "mensagensDeSaida": 0,
+    "voice_calls": 0,
+    "job_queue": 0,
+    "scheduled_messages": 0,
+    "naEmpresa": {
+      "mensagensDeSaida": 0,
+      "voice_calls": 0,
+      "job_queue": 0,
+      "scheduled_messages": 0
+    },
+    "eventosNaJanela": [],
+    "avisosNaCentralNaJanela": []
+  }
+}
