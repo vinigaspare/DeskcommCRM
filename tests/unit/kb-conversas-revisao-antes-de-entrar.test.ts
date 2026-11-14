@@ -38,7 +38,9 @@ vi.mock("@/lib/ai/rag/version", () => ({
   activateVersion: deps.ativar,
   markVersionFailed: deps.marcarFalha,
 }));
-vi.mock("@/lib/legal/perfil-do-pais", () => ({ perfilDaOrganizacao: async () => ({ codigo: "BR" }) }));
+vi.mock("@/lib/legal/perfil-do-pais", () => ({
+  perfilDaOrganizacao: async () => ({ codigo: "BR" }),
+}));
 vi.mock("@/lib/ai/anonymize", () => ({
   anonymize: (texto: string) => ({ anonymized: texto, hits: [] }),
   detectResidualPii: () => null,
@@ -69,8 +71,20 @@ function criarBanco(conversas: Linha[]) {
     chunks: [] as Linha[],
   };
   const mensagens = conversas.flatMap((c) => [
-    { conversation_id: c.id, organization_id: ORG, body: "Oi, queria saber do pedido", direction: "inbound", sent_at: "2026-11-10T10:00:00Z" },
-    { conversation_id: c.id, organization_id: ORG, body: "Claro, já confiro", direction: "outbound", sent_at: "2026-11-10T10:01:00Z" },
+    {
+      conversation_id: c.id,
+      organization_id: ORG,
+      body: "Oi, queria saber do pedido",
+      direction: "inbound",
+      sent_at: "2026-11-10T10:00:00Z",
+    },
+    {
+      conversation_id: c.id,
+      organization_id: ORG,
+      body: "Claro, já confiro",
+      direction: "outbound",
+      sent_at: "2026-11-10T10:01:00Z",
+    },
   ]);
   type Pred = (l: Linha) => boolean;
   const termo = (expr: string): Pred => {
@@ -82,22 +96,47 @@ function criarBanco(conversas: Linha[]) {
     ops: Pred[] = [];
     payload: Linha | null = null;
     constructor(private tabela: string) {}
-    eq(c: string, v: unknown) { this.ops.push((l) => l[c] === v); return this; }
-    is(c: string, v: unknown) { this.ops.push((l) => (l[c] ?? null) === v); return this; }
-    in(c: string, vs: unknown[]) { this.ops.push((l) => vs.includes(l[c])); return this; }
-    or(expr: string) { const ts = expr.split(",").map(termo); this.ops.push((l) => ts.some((t) => t(l))); return this; }
-    order() { return this; }
-    limit() { return this; }
-    select() { return this; }
-    update(p: Linha) { this.payload = p; return this; }
+    eq(c: string, v: unknown) {
+      this.ops.push((l) => l[c] === v);
+      return this;
+    }
+    is(c: string, v: unknown) {
+      this.ops.push((l) => (l[c] ?? null) === v);
+      return this;
+    }
+    in(c: string, vs: unknown[]) {
+      this.ops.push((l) => vs.includes(l[c]));
+      return this;
+    }
+    or(expr: string) {
+      const ts = expr.split(",").map(termo);
+      this.ops.push((l) => ts.some((t) => t(l)));
+      return this;
+    }
+    order() {
+      return this;
+    }
+    limit() {
+      return this;
+    }
+    select() {
+      return this;
+    }
+    update(p: Linha) {
+      this.payload = p;
+      return this;
+    }
     private base(): Linha[] {
       if (this.tabela === "conversations") return estado.conversas;
       if (this.tabela === "contacts") return [];
       if (this.tabela === "messages") return mensagens;
-      if (this.tabela === "ai_knowledge_sources") return [{ id: "fonte-1", organization_id: ORG, source_type: "conversas", is_active: true }];
+      if (this.tabela === "ai_knowledge_sources")
+        return [{ id: "fonte-1", organization_id: ORG, source_type: "conversas", is_active: true }];
       return [];
     }
-    private linhas() { return this.base().filter((l) => this.ops.every((f) => f(l))); }
+    private linhas() {
+      return this.base().filter((l) => this.ops.every((f) => f(l)));
+    }
     maybeSingle() {
       const casadas = this.linhas();
       if (this.payload) for (const l of casadas) Object.assign(l, this.payload);
@@ -140,10 +179,24 @@ const conversa = (id: string, extra: Linha = {}): Linha => ({
 });
 
 const rodar = () =>
-  ingestConversationsBatch({ organizationId: ORG, agentId: AGENTE, sinceTs: new Date(Date.now() - 86_400_000) });
+  ingestConversationsBatch({
+    organizationId: ORG,
+    agentId: AGENTE,
+    sinceTs: new Date(Date.now() - 86_400_000),
+  });
 
 beforeEach(() => {
-  for (const f of [deps.embedText, deps.criarVersao, deps.ativar, deps.marcarPronta, deps.marcarFalha, deps.situacao, deps.avisar, deps.acrescentar, deps.registrar]) {
+  for (const f of [
+    deps.embedText,
+    deps.criarVersao,
+    deps.ativar,
+    deps.marcarPronta,
+    deps.marcarFalha,
+    deps.situacao,
+    deps.avisar,
+    deps.acrescentar,
+    deps.registrar,
+  ]) {
     f.mockReset();
   }
   deps.embedText.mockImplementation(async () => ({ embedding: [0.1, 0.2] }));
@@ -166,7 +219,11 @@ describe("trecho de conversa entra pendente", () => {
   it("acrescenta na versão ativa da fonte, sem trocar a versão nem tirar o que já estava", async () => {
     const { admin, estado } = criarBanco([conversa("c1")]);
     deps.banco.atual = admin;
-    deps.acrescentar.mockImplementation(async () => ({ versionId: "versao-ativa", proximaPosicao: 7, totalAtual: 7 }));
+    deps.acrescentar.mockImplementation(async () => ({
+      versionId: "versao-ativa",
+      proximaPosicao: 7,
+      totalAtual: 7,
+    }));
     await rodar();
     expect(deps.criarVersao).not.toHaveBeenCalled();
     expect(deps.ativar).not.toHaveBeenCalled();
@@ -179,7 +236,11 @@ describe("trecho de conversa entra pendente", () => {
     deps.banco.atual = admin;
     await rodar();
     expect(deps.criarVersao).toHaveBeenCalledTimes(1);
-    expect(deps.ativar).toHaveBeenCalledWith({ organizationId: ORG, knowledgeSourceId: "fonte-1", versionId: "versao-nova" });
+    expect(deps.ativar).toHaveBeenCalledWith({
+      organizationId: ORG,
+      knowledgeSourceId: "fonte-1",
+      versionId: "versao-nova",
+    });
   });
 });
 
@@ -196,7 +257,9 @@ describe("descartado não volta", () => {
   });
 
   it("controle: um hash de outro texto não impede a gravação", async () => {
-    const { admin, estado } = criarBanco([conversa("c1", { rag_trechos_descartados: ["outro-hash"] })]);
+    const { admin, estado } = criarBanco([
+      conversa("c1", { rag_trechos_descartados: ["outro-hash"] }),
+    ]);
     deps.banco.atual = admin;
     await rodar();
     expect(estado.chunks).toHaveLength(1);
@@ -207,19 +270,28 @@ describe("a fila de revisão tem teto e não perde conversa", () => {
   it("com a fila cheia, nada é gravado, nenhuma conversa é consumida e a janela não anda", async () => {
     const { admin, estado } = criarBanco([conversa("c1")]);
     deps.banco.atual = admin;
-    deps.situacao.mockImplementation(async () => ({ pendentes: LIMITE_DE_TRECHOS_PENDENTES, maisAntigoEm: "2026-11-01T00:00:00Z" }));
+    deps.situacao.mockImplementation(async () => ({
+      pendentes: LIMITE_DE_TRECHOS_PENDENTES,
+      maisAntigoEm: "2026-11-01T00:00:00Z",
+    }));
     const r = await rodar();
     expect(r.pausadoPelaRevisao).toBe(true);
     expect(estado.chunks).toEqual([]);
     expect(estado.conversas[0]!.rag_review_status).toBeNull();
     expect(deps.registrar).not.toHaveBeenCalled();
-    expect(deps.avisar).toHaveBeenCalledWith(admin, ORG, "fonte-1", { pendentes: LIMITE_DE_TRECHOS_PENDENTES, maisAntigoEm: "2026-11-01T00:00:00Z" });
+    expect(deps.avisar).toHaveBeenCalledWith(admin, ORG, "fonte-1", {
+      pendentes: LIMITE_DE_TRECHOS_PENDENTES,
+      maisAntigoEm: "2026-11-01T00:00:00Z",
+    });
   });
 
   it("a fila chega ao teto no meio: o resto fica sem ser consumido e a janela não anda", async () => {
     const { admin, estado } = criarBanco([conversa("c1"), conversa("c2")]);
     deps.banco.atual = admin;
-    deps.situacao.mockImplementation(async () => ({ pendentes: LIMITE_DE_TRECHOS_PENDENTES - 1, maisAntigoEm: null }));
+    deps.situacao.mockImplementation(async () => ({
+      pendentes: LIMITE_DE_TRECHOS_PENDENTES - 1,
+      maisAntigoEm: null,
+    }));
     const r = await rodar();
     expect(r.pausadoPelaRevisao).toBe(true);
     expect(estado.chunks).toHaveLength(1);

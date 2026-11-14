@@ -43,7 +43,9 @@ describe("filaPedeAviso", () => {
     expect(filaPedeAviso({ pendentes: 3, maisAntigoEm: "2026-11-12T12:00:00Z" }, agora)).toBeNull();
   });
   it("fila no teto pede aviso de fila cheia", () => {
-    expect(filaPedeAviso({ pendentes: LIMITE_DE_TRECHOS_PENDENTES, maisAntigoEm: null }, agora)).toBe("cheia");
+    expect(
+      filaPedeAviso({ pendentes: LIMITE_DE_TRECHOS_PENDENTES, maisAntigoEm: null }, agora),
+    ).toBe("cheia");
   });
   it("pendente mais velho que o prazo pede aviso de fila parada", () => {
     const velho = new Date(agora.getTime() - (DIAS_ATE_AVISAR + 1) * 86_400_000).toISOString();
@@ -53,17 +55,37 @@ describe("filaPedeAviso", () => {
 
 /** Uma tabela `agent_inbox_items` em memória, só com o que o aviso usa. */
 function centralDeMentira(abertos: Array<{ id: string; ref_id: string }> = []) {
-  const itens = abertos.map((a) => ({ ...a, organization_id: ORG, kind: "conhecimento_nao_indexado", resolved_at: null as string | null, status: "open" }));
+  const itens = abertos.map((a) => ({
+    ...a,
+    organization_id: ORG,
+    kind: "conhecimento_nao_indexado",
+    resolved_at: null as string | null,
+    status: "open",
+  }));
   const inseridos: Array<Record<string, unknown>> = [];
   type Linha = (typeof itens)[number];
   class Cadeia {
     filtros: Array<(l: Linha) => boolean> = [];
     patch: Record<string, unknown> | null = null;
-    select() { return this; }
-    eq(c: keyof Linha, v: unknown) { this.filtros.push((l) => l[c] === v); return this; }
-    is(c: keyof Linha, v: unknown) { this.filtros.push((l) => (l[c] ?? null) === v); return this; }
-    in(c: keyof Linha, vs: unknown[]) { this.filtros.push((l) => vs.includes(l[c])); return this; }
-    update(p: Record<string, unknown>) { this.patch = p; return this; }
+    select() {
+      return this;
+    }
+    eq(c: keyof Linha, v: unknown) {
+      this.filtros.push((l) => l[c] === v);
+      return this;
+    }
+    is(c: keyof Linha, v: unknown) {
+      this.filtros.push((l) => (l[c] ?? null) === v);
+      return this;
+    }
+    in(c: keyof Linha, vs: unknown[]) {
+      this.filtros.push((l) => vs.includes(l[c]));
+      return this;
+    }
+    update(p: Record<string, unknown>) {
+      this.patch = p;
+      return this;
+    }
     then(ok: (v: unknown) => unknown) {
       const casados = itens.filter((l) => this.filtros.every((f) => f(l)));
       if (this.patch) for (const l of casados) Object.assign(l, this.patch);
@@ -86,7 +108,10 @@ function centralDeMentira(abertos: Array<{ id: string; ref_id: string }> = []) {
 describe("avisarSobreAFila", () => {
   it("fila cheia abre UM aviso na Central apontando para a fonte de conversas", async () => {
     const c = centralDeMentira();
-    await avisarSobreAFila(c.admin, ORG, FONTE, { pendentes: LIMITE_DE_TRECHOS_PENDENTES, maisAntigoEm: null });
+    await avisarSobreAFila(c.admin, ORG, FONTE, {
+      pendentes: LIMITE_DE_TRECHOS_PENDENTES,
+      maisAntigoEm: null,
+    });
     expect(c.inseridos).toHaveLength(1);
     expect(c.inseridos[0]).toMatchObject({
       organization_id: ORG,
@@ -99,13 +124,19 @@ describe("avisarSobreAFila", () => {
 
   it("com aviso já aberto, não abre outro", async () => {
     const c = centralDeMentira([{ id: "aviso-1", ref_id: FONTE }]);
-    await avisarSobreAFila(c.admin, ORG, FONTE, { pendentes: LIMITE_DE_TRECHOS_PENDENTES, maisAntigoEm: null });
+    await avisarSobreAFila(c.admin, ORG, FONTE, {
+      pendentes: LIMITE_DE_TRECHOS_PENDENTES,
+      maisAntigoEm: null,
+    });
     expect(c.inseridos).toEqual([]);
   });
 
   it("fila de volta ao normal resolve o aviso aberto", async () => {
     const c = centralDeMentira([{ id: "aviso-1", ref_id: FONTE }]);
-    await avisarSobreAFila(c.admin, ORG, FONTE, { pendentes: 2, maisAntigoEm: new Date().toISOString() });
+    await avisarSobreAFila(c.admin, ORG, FONTE, {
+      pendentes: 2,
+      maisAntigoEm: new Date().toISOString(),
+    });
     expect(c.itens[0]!.status).toBe("resolved");
     expect(c.itens[0]!.resolved_at).not.toBeNull();
     expect(c.inseridos).toEqual([]);

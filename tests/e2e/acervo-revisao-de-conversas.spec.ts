@@ -43,15 +43,20 @@ let trechoAprovar = "";
 let trechoDescartar = "";
 
 function orgDoSeed(): string {
-  const bruto = JSON.parse(fs.readFileSync(path.join(process.cwd(), ".e2e-creds.json"), "utf8")) as { org_id?: string };
-  if (!bruto.org_id) throw new Error("`.e2e-creds.json` sem org_id: rode `scripts/seed-e2e-credentials.ts`");
+  const bruto = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), ".e2e-creds.json"), "utf8"),
+  ) as { org_id?: string };
+  if (!bruto.org_id)
+    throw new Error("`.e2e-creds.json` sem org_id: rode `scripts/seed-e2e-credentials.ts`");
   return bruto.org_id;
 }
 
 async function semearPendentes(orgId: string): Promise<void> {
   console.info(`[acervo-revisao] escrevendo em ${URL_SUPABASE}`);
   if (!destinoEhLocal(URL_SUPABASE)) {
-    throw new Error(`RECUSADO: ${URL_SUPABASE} não é loopback; esta spec não escreve fora do local.`);
+    throw new Error(
+      `RECUSADO: ${URL_SUPABASE} não é loopback; esta spec não escreve fora do local.`,
+    );
   }
   const { data: fonte, error: e1 } = await admin
     .from("ai_knowledge_sources")
@@ -144,14 +149,22 @@ test.describe("revisão do acervo: conversa só ensina depois que alguém lê", 
   test("aprovar tira da fila e vale para a busca", async () => {
     await page.getByTestId(`revisao-aprovar-${trechoAprovar}`).click();
     await expect(page.getByTestId(`revisao-trecho-${trechoAprovar}`)).toHaveCount(0);
-    const { data } = await admin.from("ai_chunks").select("review_status").eq("id", trechoAprovar).maybeSingle();
+    const { data } = await admin
+      .from("ai_chunks")
+      .select("review_status")
+      .eq("id", trechoAprovar)
+      .maybeSingle();
     expect((data as { review_status: string } | null)?.review_status).toBe("approved");
   });
 
   test("descartar tira da fila e do acervo", async () => {
     await page.getByTestId(`revisao-descartar-${trechoDescartar}`).click();
     await expect(page.getByTestId(`revisao-trecho-${trechoDescartar}`)).toHaveCount(0);
-    const { data } = await admin.from("ai_chunks").select("id").eq("id", trechoDescartar).maybeSingle();
+    const { data } = await admin
+      .from("ai_chunks")
+      .select("id")
+      .eq("id", trechoDescartar)
+      .maybeSingle();
     expect(data).toBeNull();
   });
 });

@@ -70,7 +70,11 @@ function buscaLegada(): string[] {
 }
 
 function decidir(org: string, trecho: string, decisao: string): string {
-  return lastLine(sql(`select coalesce(public.fn_acervo_decidir_trecho('${org}', '${trecho}', '${decisao}')::text, 'null');`));
+  return lastLine(
+    sql(
+      `select coalesce(public.fn_acervo_decidir_trecho('${org}', '${trecho}', '${decisao}')::text, 'null');`,
+    ),
+  );
 }
 
 function valor(consulta: string): string {
@@ -86,7 +90,16 @@ function erro(fn: () => unknown): string {
   }
 }
 
-const trechoDeConversa = (id: string, org: string, fonte: string, versao: string, pos: number, texto: string, hash: string, status: string) =>
+const trechoDeConversa = (
+  id: string,
+  org: string,
+  fonte: string,
+  versao: string,
+  pos: number,
+  texto: string,
+  hash: string,
+  status: string,
+) =>
   `('${id}', '${org}', '${fonte}', '${versao}', ${pos}, '${texto}', '${hash}', 8, ${VETOR},
     jsonb_build_object('source_type', 'conversas', 'conversation_id', '${GOV_CONV_UNASSIGNED}'), '${status}')`;
 
@@ -124,7 +137,9 @@ beforeAll(() => {
 
 describe("a busca da IA só lê o aprovado", () => {
   it("material enviado pela equipe nasce aprovado", () => {
-    expect(valor(`select review_status from public.ai_chunks where id = '${TRECHO_DOC}';`)).toBe("approved");
+    expect(valor(`select review_status from public.ai_chunks where id = '${TRECHO_DOC}';`)).toBe(
+      "approved",
+    );
   });
 
   it("pendente não sai na busca por fonte nem no caminho legado", () => {
@@ -136,7 +151,11 @@ describe("a busca da IA só lê o aprovado", () => {
 describe("aprovar e descartar", () => {
   it("aprovar põe o trecho na busca; decidir de novo não faz nada", () => {
     const r = decidir(GOV_ORG, TRECHO_P1, "aprovar");
-    expect(JSON.parse(r)).toMatchObject({ decisao: "aprovar", conversation_id: GOV_CONV_UNASSIGNED, knowledge_source_id: FONTE_CONVERSAS });
+    expect(JSON.parse(r)).toMatchObject({
+      decisao: "aprovar",
+      conversation_id: GOV_CONV_UNASSIGNED,
+      knowledge_source_id: FONTE_CONVERSAS,
+    });
     expect(buscaDasFontes()).toEqual(["trecho da política", "trecho pendente um"]);
     expect(buscaLegada()).toEqual(["trecho pendente um"]);
     expect(decidir(GOV_ORG, TRECHO_P1, "aprovar")).toBe("null");
@@ -145,21 +164,29 @@ describe("aprovar e descartar", () => {
   });
 
   it("descartar apaga o trecho e guarda o hash na conversa, uma vez só", () => {
-    expect(JSON.parse(decidir(GOV_ORG, TRECHO_P2, "descartar"))).toMatchObject({ decisao: "descartar" });
+    expect(JSON.parse(decidir(GOV_ORG, TRECHO_P2, "descartar"))).toMatchObject({
+      decisao: "descartar",
+    });
     expect(valor(`select count(*) from public.ai_chunks where id = '${TRECHO_P2}';`)).toBe("0");
     expect(
-      valor(`select array_to_string(rag_trechos_descartados, ',') from public.conversations where id = '${GOV_CONV_UNASSIGNED}';`),
+      valor(
+        `select array_to_string(rag_trechos_descartados, ',') from public.conversations where id = '${GOV_CONV_UNASSIGNED}';`,
+      ),
     ).toBe("h-fb73-p2");
     expect(decidir(GOV_ORG, TRECHO_P2, "descartar")).toBe("null");
     expect(
-      valor(`select array_length(rag_trechos_descartados, 1) from public.conversations where id = '${GOV_CONV_UNASSIGNED}';`),
+      valor(
+        `select array_length(rag_trechos_descartados, 1) from public.conversations where id = '${GOV_CONV_UNASSIGNED}';`,
+      ),
     ).toBe("1");
   });
 
   it("trecho de outra organização: mesma resposta de inexistente, e nada muda", () => {
     expect(decidir(GOV_ORG, TRECHO_OUTRA, "aprovar")).toBe("null");
     expect(decidir(GOV_ORG, TRECHO_OUTRA, "descartar")).toBe("null");
-    expect(valor(`select review_status from public.ai_chunks where id = '${TRECHO_OUTRA}';`)).toBe("pending");
+    expect(valor(`select review_status from public.ai_chunks where id = '${TRECHO_OUTRA}';`)).toBe(
+      "pending",
+    );
   });
 
   it("decisão fora do vocabulário é recusada", () => {
@@ -168,7 +195,9 @@ describe("aprovar e descartar", () => {
 
   it("só a chave de serviço executa a decisão", () => {
     const pode = (papel: string) =>
-      valor(`select has_function_privilege('${papel}', 'public.fn_acervo_decidir_trecho(uuid, uuid, text)', 'execute');`);
+      valor(
+        `select has_function_privilege('${papel}', 'public.fn_acervo_decidir_trecho(uuid, uuid, text)', 'execute');`,
+      );
     expect(pode("anon")).toBe("f");
     expect(pode("authenticated")).toBe("f");
     expect(pode("service_role")).toBe("t");
@@ -181,7 +210,10 @@ describe("instalação que já tinha conversa no acervo", () => {
     const LEGADO_SEM_METADATA = "fb730000-5555-4000-8000-000000000012";
     const LEGADO_DOC = "fb730000-5555-4000-8000-000000000013";
     const migration = readFileSync(
-      join(process.cwd(), "supabase/migrations/20261114100000_9974_trecho_de_conversa_passa_por_revisao.sql"),
+      join(
+        process.cwd(),
+        "supabase/migrations/20261114100000_9974_trecho_de_conversa_passa_por_revisao.sql",
+      ),
       "utf8",
     );
 
@@ -200,13 +232,18 @@ describe("instalação que já tinha conversa no acervo", () => {
     `);
 
     expect(erro(() => sql(migration))).toBe("");
-    const estado = (id: string) => valor(`select review_status from public.ai_chunks where id = '${id}';`);
+    const estado = (id: string) =>
+      valor(`select review_status from public.ai_chunks where id = '${id}';`);
     expect(estado(LEGADO_CONVERSA)).toBe("pending");
     expect(estado(LEGADO_SEM_METADATA)).toBe("pending");
     expect(estado(LEGADO_DOC)).toBe("approved");
     expect(estado(TRECHO_DOC)).toBe("approved");
     // Nada foi apagado.
-    expect(valor(`select count(*) from public.ai_chunks where id in ('${LEGADO_CONVERSA}','${LEGADO_SEM_METADATA}','${LEGADO_DOC}');`)).toBe("3");
+    expect(
+      valor(
+        `select count(*) from public.ai_chunks where id in ('${LEGADO_CONVERSA}','${LEGADO_SEM_METADATA}','${LEGADO_DOC}');`,
+      ),
+    ).toBe("3");
 
     // Aprovado depois da migration continua aprovado quando o update.sh reaplica.
     decidir(GOV_ORG, LEGADO_CONVERSA, "aprovar");

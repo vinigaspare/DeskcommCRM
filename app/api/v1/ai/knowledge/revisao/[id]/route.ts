@@ -75,7 +75,11 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
     console.error("[conhecimento-revisao] decisão falhou:", error.message);
     return fail("internal_error", "Erro ao registrar a decisão.", 500, { requestId });
   }
-  const decidido = data as { decisao: string; conversation_id: string | null; knowledge_source_id: string | null } | null;
+  const decidido = data as {
+    decisao: string;
+    conversation_id: string | null;
+    knowledge_source_id: string | null;
+  } | null;
   if (!decidido) {
     return fail("not_found", t("Trecho não encontrado na fila de revisão."), 404, { requestId });
   }

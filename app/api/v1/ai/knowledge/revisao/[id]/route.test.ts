@@ -60,7 +60,11 @@ beforeEach(() => {
     user: { id: "u1", idioma: "pt-BR" },
     org: { orgId: ORG, role: "manager" },
   } as Awaited<ReturnType<typeof requireRole>>);
-  adminQueDevolve({ decisao: "aprovar", conversation_id: CONVERSA, knowledge_source_id: "fonte-1" });
+  adminQueDevolve({
+    decisao: "aprovar",
+    conversation_id: CONVERSA,
+    knowledge_source_id: "fonte-1",
+  });
   vi.mocked(audit).mockResolvedValue(undefined);
 });
 
@@ -71,10 +75,16 @@ describe("revisão do acervo: aprovar e descartar", () => {
   });
 
   it("aprovar chama a função com o org da sessão e audita", async () => {
-    const r = await enviar({ decisao: "aprovar", organization_id: "fb730000-0000-4000-8000-0000000000ff" });
+    const r = await enviar({
+      decisao: "aprovar",
+      organization_id: "fb730000-0000-4000-8000-0000000000ff",
+    });
     expect(r.status).toBe(200);
     expect(chamadas).toEqual([
-      { funcao: "fn_acervo_decidir_trecho", args: { p_org: ORG, p_chunk: TRECHO, p_decisao: "aprovar" } },
+      {
+        funcao: "fn_acervo_decidir_trecho",
+        args: { p_org: ORG, p_chunk: TRECHO, p_decisao: "aprovar" },
+      },
     ]);
     const entrada = vi.mocked(audit).mock.calls[0]?.[0];
     expect(entrada).toMatchObject({
@@ -87,7 +97,11 @@ describe("revisão do acervo: aprovar e descartar", () => {
   });
 
   it("descartar audita com a ação própria", async () => {
-    adminQueDevolve({ decisao: "descartar", conversation_id: CONVERSA, knowledge_source_id: "fonte-1" });
+    adminQueDevolve({
+      decisao: "descartar",
+      conversation_id: CONVERSA,
+      knowledge_source_id: "fonte-1",
+    });
     const r = await enviar({ decisao: "descartar" });
     expect(r.status).toBe(200);
     expect(vi.mocked(audit).mock.calls[0]?.[0]?.action).toBe("rag.trecho_descartado");

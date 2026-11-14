@@ -58,7 +58,10 @@ export function RevisaoClient({ trechosIniciais, totalInicial, limite }: Props) 
 
   if (total === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border p-8 text-center" data-testid="revisao-vazia">
+      <div
+        className="rounded-lg border border-dashed border-border p-8 text-center"
+        data-testid="revisao-vazia"
+      >
         <p className="text-sm font-medium">{t("Nada para revisar agora")}</p>
         <p className="mx-auto mt-1 max-w-prose text-sm text-text-muted">
           {t(
@@ -77,7 +80,10 @@ export function RevisaoClient({ trechosIniciais, totalInicial, limite }: Props) 
       </p>
 
       {total >= limite ? (
-        <p className="rounded-lg border border-warning/60 bg-warning-bg p-3 text-sm" data-testid="revisao-fila-cheia">
+        <p
+          className="rounded-lg border border-warning/60 bg-warning-bg p-3 text-sm"
+          data-testid="revisao-fila-cheia"
+        >
           {t(
             "A fila chegou ao limite. Enquanto ela estiver cheia, o agente não aprende com conversas novas. As conversas marcadas não se perdem: entram quando a fila andar.",
           )}
@@ -86,11 +92,18 @@ export function RevisaoClient({ trechosIniciais, totalInicial, limite }: Props) 
 
       <ul className="space-y-4">
         {trechos.map((tr) => (
-          <li key={tr.id} className="rounded-lg border border-border bg-surface p-4" data-testid={`revisao-trecho-${tr.id}`}>
+          <li
+            key={tr.id}
+            className="rounded-lg border border-border bg-surface p-4"
+            data-testid={`revisao-trecho-${tr.id}`}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
               <span>{tr.quando}</span>
               {tr.conversation_id ? (
-                <Link href={`/app/inbox/${tr.conversation_id}`} className="hover:text-foreground focus-visible:underline">
+                <Link
+                  href={`/app/inbox/${tr.conversation_id}`}
+                  className="hover:text-foreground focus-visible:underline"
+                >
                   {t("Abrir a conversa")}
                 </Link>
               ) : null}

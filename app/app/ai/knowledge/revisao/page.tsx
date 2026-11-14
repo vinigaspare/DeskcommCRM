@@ -36,7 +36,10 @@ export default async function RevisaoPage() {
   let leitura: { trechos: TrechoNaTela[]; total: number } | null = null;
   try {
     const { trechos, total } = await listarPendentes(createAdminClient(), activeOrg.orgId);
-    const formato = new Intl.DateTimeFormat(tagDeIdioma(user.idioma), { dateStyle: "short", timeStyle: "short" });
+    const formato = new Intl.DateTimeFormat(tagDeIdioma(user.idioma), {
+      dateStyle: "short",
+      timeStyle: "short",
+    });
     leitura = {
       total,
       trechos: trechos.map((tr) => ({

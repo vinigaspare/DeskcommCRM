@@ -72,29 +72,35 @@ export interface SituacaoDaFila {
  * nada: pô-lo na fila seria pedir uma decisão sem efeito.
  */
 export async function versoesAlcancaveis(admin: Admin, organizationId: string): Promise<string[]> {
-  const [{ data: fontes, error: erroFontes }, { data: agentes, error: erroAgentes }] = await Promise.all([
-    admin
-      .from("ai_knowledge_sources")
-      .select("active_kb_version_id")
-      .eq("organization_id", organizationId)
-      .not("active_kb_version_id", "is", null),
-    admin
-      .from("ai_agents")
-      .select("active_kb_version_id")
-      .eq("organization_id", organizationId)
-      .not("active_kb_version_id", "is", null),
-  ]);
+  const [{ data: fontes, error: erroFontes }, { data: agentes, error: erroAgentes }] =
+    await Promise.all([
+      admin
+        .from("ai_knowledge_sources")
+        .select("active_kb_version_id")
+        .eq("organization_id", organizationId)
+        .not("active_kb_version_id", "is", null),
+      admin
+        .from("ai_agents")
+        .select("active_kb_version_id")
+        .eq("organization_id", organizationId)
+        .not("active_kb_version_id", "is", null),
+    ]);
   if (erroFontes) throw new Error(`versoes_das_fontes: ${erroFontes.message}`);
   if (erroAgentes) throw new Error(`versoes_dos_agentes: ${erroAgentes.message}`);
   const ids = new Set<string>();
-  for (const linha of [...(fontes ?? []), ...(agentes ?? [])] as Array<{ active_kb_version_id: string | null }>) {
+  for (const linha of [...(fontes ?? []), ...(agentes ?? [])] as Array<{
+    active_kb_version_id: string | null;
+  }>) {
     if (linha.active_kb_version_id) ids.add(linha.active_kb_version_id);
   }
   return [...ids];
 }
 
 /** Quantos trechos esperam revisão, e desde quando. */
-export async function situacaoDaFila(admin: Admin, organizationId: string): Promise<SituacaoDaFila> {
+export async function situacaoDaFila(
+  admin: Admin,
+  organizationId: string,
+): Promise<SituacaoDaFila> {
   const versoes = await versoesAlcancaveis(admin, organizationId);
   if (versoes.length === 0) return { pendentes: 0, maisAntigoEm: null };
   const { data, count, error } = await admin
@@ -137,18 +143,21 @@ export async function listarPendentes(
     .order("position", { ascending: true })
     .limit(limite);
   if (error) throw new Error(`fila_de_revisao: ${error.message}`);
-  const trechos = ((data ?? []) as Array<{
-    id: string;
-    content: string;
-    created_at: string;
-    knowledge_source_id: string;
-    metadata: Record<string, unknown> | null;
-  }>).map((l) => ({
+  const trechos = (
+    (data ?? []) as Array<{
+      id: string;
+      content: string;
+      created_at: string;
+      knowledge_source_id: string;
+      metadata: Record<string, unknown> | null;
+    }>
+  ).map((l) => ({
     id: l.id,
     content: l.content,
     created_at: l.created_at,
     knowledge_source_id: l.knowledge_source_id,
-    conversation_id: typeof l.metadata?.conversation_id === "string" ? l.metadata.conversation_id : null,
+    conversation_id:
+      typeof l.metadata?.conversation_id === "string" ? l.metadata.conversation_id : null,
   }));
   return { trechos, total: count ?? trechos.length };
 }
@@ -226,7 +235,10 @@ export async function versaoParaAcrescentar(
  * saíam da janela de 24 h enquanto esperavam, ficavam com o selo de exemplo e
  * nenhuma rodada as pegava mais.
  */
-export function inicioDaJanela(metadata: Record<string, unknown> | null | undefined, pedido: Date): Date {
+export function inicioDaJanela(
+  metadata: Record<string, unknown> | null | undefined,
+  pedido: Date,
+): Date {
   const valor = metadata?.[CHAVE_DA_LEITURA];
   if (typeof valor !== "string") return pedido;
   const lida = new Date(valor);
@@ -245,7 +257,9 @@ export async function registrarLeitura(
   try {
     await admin
       .from("ai_knowledge_sources")
-      .update({ source_metadata: { ...(metadata ?? {}), [CHAVE_DA_LEITURA]: inicioDaRodada.toISOString() } })
+      .update({
+        source_metadata: { ...(metadata ?? {}), [CHAVE_DA_LEITURA]: inicioDaRodada.toISOString() },
+      })
       .eq("id", sourceId)
       .eq("organization_id", organizationId);
   } catch (err) {
@@ -257,7 +271,10 @@ export async function registrarLeitura(
 }
 
 /** A fila está cheia, ou alguém espera há tempo demais? */
-export function filaPedeAviso(situacao: SituacaoDaFila, agora = new Date()): "cheia" | "antiga" | null {
+export function filaPedeAviso(
+  situacao: SituacaoDaFila,
+  agora = new Date(),
+): "cheia" | "antiga" | null {
   if (situacao.pendentes >= LIMITE_DE_TRECHOS_PENDENTES) return "cheia";
   if (situacao.pendentes > 0 && situacao.maisAntigoEm) {
     const idade = agora.getTime() - new Date(situacao.maisAntigoEm).getTime();
