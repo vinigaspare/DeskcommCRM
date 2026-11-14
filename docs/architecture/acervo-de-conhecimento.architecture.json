@@ -185,6 +185,30 @@
       "type": "table",
       "label": "last_index_status",
       "sublabel": "indexando | sem_credencial | success | failed — a tela deixa de mentir"
+    },
+    {
+      "id": "revisao",
+      "lane": "humano",
+      "col": 4,
+      "type": "frontend",
+      "label": "/app/ai/knowledge/revisao",
+      "sublabel": "a gestão lê o trecho de conversa anonimizado, como vai ficar, e aprova ou descarta"
+    },
+    {
+      "id": "decidir",
+      "lane": "borda",
+      "col": 4,
+      "type": "api",
+      "label": "POST /ai/knowledge/revisao/[id]",
+      "sublabel": "fn_acervo_decidir_trecho + rag.trecho_aprovado / rag.trecho_descartado"
+    },
+    {
+      "id": "loteConversas",
+      "lane": "motor",
+      "col": 5,
+      "type": "worker",
+      "label": "kb-conversations-batch",
+      "sublabel": "trecho de conversa nasce pending, na versão ativa; para no teto da fila sem consumir conversa"
     }
   ],
   "edges": [
@@ -216,7 +240,43 @@
     { "id": "e26", "from": "fonte", "to": "escolha", "label": "o acervo alimenta o seletor" },
     { "id": "e27", "from": "chave", "to": "provedor", "label": "troca OpenAI ↔ Google, avisando ANTES que refaz a base" },
     { "id": "e28", "from": "provedor", "to": "chaveResolver", "label": "grava a família em settings.base_de_conhecimento; vale para indexar e consultar" },
-    { "id": "e29", "from": "provedor", "to": "evento", "label": "refaz a base: knowledge_source.updated por fonte" }
+    { "id": "e29", "from": "provedor", "to": "evento", "label": "refaz a base: knowledge_source.updated por fonte" },
+    {
+      "id": "e30",
+      "from": "loteConversas",
+      "to": "chunks",
+      "label": "grava pending (a busca só lê approved)"
+    },
+    {
+      "id": "e31",
+      "from": "loteConversas",
+      "to": "central",
+      "label": "fila cheia ou parada há 7 dias: abre aviso"
+    },
+    {
+      "id": "e32",
+      "from": "chunks",
+      "to": "revisao",
+      "label": "a fila mostra o pendente, do mais antigo"
+    },
+    {
+      "id": "e33",
+      "from": "revisao",
+      "to": "decidir",
+      "label": "aprovar ou descartar"
+    },
+    {
+      "id": "e34",
+      "from": "decidir",
+      "to": "chunks",
+      "label": "aprovado entra na busca; descartado sai e o hash fica na conversa"
+    },
+    {
+      "id": "e35",
+      "from": "acervo",
+      "to": "revisao",
+      "label": "aviso de trechos esperando revisão"
+    }
   ],
   "cards": [
     {
@@ -247,6 +307,16 @@
         "o worker de FAQ fazia o inverso: quem indexasse por último apagava o acervo do outro, em silêncio",
         "com um ponteiro por fonte a competição some por construção, não por disciplina",
         "as versões legadas (multi-fonte) continuam válidas: a busca casa (kb_version_id, knowledge_source_id) e devolve para cada fonte só o que é dela"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Conversa só ensina depois que alguém lê (migration 9974)",
+      "items": [
+        "o anonimizador reconhece documento, e-mail, telefone e uma lista de primeiros nomes; sobrenome e nome fora da lista passavam para o acervo que a IA lê ao atender outros clientes",
+        "agora o trecho de conversa nasce review_status='pending'; fn_buscar_trechos_das_fontes, retrieve_top_k_chunks e a busca de evidência de promessa só leem 'approved'",
+        "material enviado pela equipe segue nascendo approved; o que já estava indexado de conversa virou pending uma vez, sem apagar nada",
+        "laço de retorno: o que a gestão descarta grava o hash na conversa e a ingestão não o regrava; a fila tem teto e, cheia, o lote para de aprender e abre aviso na Central em vez de crescer ou sumir"
       ]
     }
   ]

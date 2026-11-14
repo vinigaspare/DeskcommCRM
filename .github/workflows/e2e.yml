@@ -942,6 +942,7 @@ jobs:
         followup-publicado-abre-no-construtor.spec.ts
         automacao-diz-a-verdade.spec.ts
         acervo-de-conhecimento.spec.ts
+        acervo-revisao-de-conversas.spec.ts
         agenda-kit-visual.spec.ts
         agenda-conectar-google.spec.ts
         agenda-painel-cabe-na-tela.spec.ts

@@ -1543,6 +1543,11 @@ export const AUDIT_ACTIONS = [
   // solto pelo prazo de verificação (cron `email-dominios-pendentes`).
   "email.dominio_removido",
   "email.dominio_expirado",
+  // A gestão leu um trecho de conversa na revisão do acervo (migration 9974):
+  // aprovado passa a valer para a busca da IA; descartado sai do acervo e não
+  // volta na ingestão seguinte.
+  "rag.trecho_aprovado",
+  "rag.trecho_descartado",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

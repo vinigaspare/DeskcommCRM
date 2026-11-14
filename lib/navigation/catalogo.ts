@@ -656,6 +656,18 @@ export const NAV_CATALOG = [
     minRole: "manager",
   },
   {
+    // Migration 9974: trecho de conversa entra pendente e só vale para a IA
+    // depois que a gestão o lê. Sem `sidebar`, como Conhecimento: a porta
+    // diária é o aviso no acervo e o da Central quando a fila enche.
+    href: "/app/ai/knowledge/revisao",
+    label: "Revisar conversas",
+    description: "Leia o que o agente aprenderia com as conversas marcadas, e aprove ou descarte antes de ele usar.",
+    icon: "ListChecks",
+    group: "ia",
+    section: "Ensinar o agente",
+    minRole: "manager",
+  },
+  {
     href: "/app/ai/memory",
     label: "Memória",
     description: "O que o agente já aprendeu sobre a sua operação e reaproveita.",
