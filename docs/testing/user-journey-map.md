@@ -4607,3 +4607,36 @@ Capturas:
 - `evidence/seguranca-lote6/4-1-convite-enviado.png`
 - `evidence/seguranca-lote6/4-2-convite-pendente-na-aba-membros.png`
 - `evidence/seguranca-lote6/4-3-convite-revogado.png`
+
+## Lote 7 da triagem de segurança, provado no ar `[P1]` (2026-11-14, fork)
+
+O PR #65 do fork (migration 9974) está no crm-teste com as imagens `40e614c` de app e worker. A prova (`evidence/seguranca-lote7/prova-lote7.mjs`, com `evidence/seguranca-lote7/prova-lote7-conteiner.ts.txt` para o que roda dentro do contêiner do worker) entrou só com a conta de teste Beta do `.contas-teste`, administradora da Empresa Beta. A senha foi lida do servidor na hora e ficou em memória. Tudo o que a prova criou leva o prefixo `p70` e ficou na Empresa Beta. Foram 28 medições, todas ok, sem erro de JS e sem resposta 5xx. Registro em `evidence/seguranca-lote7/registro.json`.
+
+- Contatos com filtro e lista vazia: com a busca `p70-nao-existe-...`, a rota respondeu 200 e a tabela sumiu. A tela disse "Nenhum contato bate com os filtros", visível na janela pelo `getBoundingClientRect` (263 por 24 px, topo em 424), e não disse "Nenhum contato ainda". O vazio trouxe o próprio botão Limpar filtros, visível (117 por 36 px, topo em 508), além do da barra de filtros. Clicado o do vazio, a busca ficou em branco e a lista voltou com as 3 linhas do começo, sem o vazio e sem botão Limpar filtros. A lista sem filtro veio do cache da tela, sem chamada nova à rota. Nas capturas, toda célula da tabela com número ou e-mail está coberta, inclusive a do contato de teste com o número real do Vinicius.
+- Banco, pelo contêiner: `ai_chunks.review_status` tem padrão `approved` e `conversations.rag_trechos_descartados` tem padrão vazio. `fn_buscar_trechos_das_fontes` e `retrieve_top_k_chunks` filtram `review_status = 'approved'` e não têm EXECUTE para `anon`. `fn_acervo_decidir_trecho` só executa pela chave de serviço.
+- O que nasceu por INSERT: a Empresa Beta não tinha trecho nenhum no acervo nem fonte de conversas, e indexar uma conversa de verdade gastaria cota paga de embedding. Pelo contêiner, numa transação, nasceram a fonte `conversas` "p70 Conversas anteriores (prova)" com uma versão ativa `ready` (modelo `text-embedding-3-small`, 1536 dimensões); o contato "p70 Contato da prova ...", sem telefone e sem e-mail; uma conversa desse contato, resolvida, marcada como exemplo para a IA e com `rag_review_status = 'ingested'`, no canal WhatsApp da própria Beta, que está parado; e dois trechos `pending` na versão ativa, como o lote de conversas grava: `metadata` com `source_type: conversas` e o `conversation_id` da conversa p70, `content_hash` pelo `computeContentHash` da imagem no ar e um vetor inventado de 1536 posições. Nenhum provedor de IA ou de embedding foi chamado.
+- Busca da IA com os dois pendentes: `fn_buscar_trechos_das_fontes`, chamada pela chave de serviço com o mesmo vetor, `k` 50 e limiar 0,40, não devolveu nenhum dos dois, embora a similaridade crua deles com o vetor seja 1.
+- A porta: em Tudo de IA (`/app/ai`) a entrada "Revisar conversas" aparece, visível, apontando para `/app/ai/knowledge/revisao`, e o menu lateral leva a Tudo de IA. Na interface nova ela fica na seção Acompanhar. O acervo avisou "2 trechos de conversa esperam revisão antes de o agente usar.", e Revisar agora levou à fila.
+- A fila mostrou "2 trechos esperando revisão." com o texto de cada trecho igual ao gravado. A tela da fila não tem telefone nem e-mail.
+- Aprovar, pela tela: a rota respondeu 200, a tela avisou "Trecho aprovado. O agente passa a usá-lo." e a fila passou a 1. No banco o trecho A ficou `approved` e o B seguiu `pending`. A busca da IA passou a devolver o A, e não o B. A auditoria tem uma linha `rag.trecho_aprovado` do trecho A, feita pela conta Beta, com a decisão e a conversa p70.
+- Descartar, pela tela: a rota respondeu 200, a tela avisou que o trecho não volta para o acervo e a fila ficou em "Nada para revisar agora". O trecho B saiu de `ai_chunks`, e o `content_hash` dele entrou em `conversations.rag_trechos_descartados` da conversa p70. A auditoria tem uma linha `rag.trecho_descartado` do trecho B, feita pela conta Beta. A busca devolveu só o A. Recarregado, o acervo não mostrou mais o aviso de revisão.
+- Limpeza, pelo contêiner, só pelos ids que o INSERT devolveu e conferindo a marca p70: o trecho aprovado, a conversa, o contato, a versão e a fonte. A Empresa Beta voltou às contagens do começo: 0 trechos, 0 fontes, 0 versões, 3 contatos, 1 conversa e nenhum hash descartado. Mensagens de saída, ligações, `job_queue` e agendadas ficaram iguais na Beta e no banco inteiro, e na janela da prova não nasceu linha no `event_log` da Beta nem aviso na Central.
+
+As linhas de auditoria ficam, porque `api_audit_log` é só de acréscimo para os papéis do PostgREST (migration 0258). Citam só ids p70: duas desta rodada e duas de uma rodada anterior. Essa rodada anterior fez o mesmo caminho e a mesma limpeza, com 24 de 28 medições ok. As quatro falhas eram do script de medida: uma expressão regular escrita em template de JS perdia a barra, a consulta da auditoria comparava `uuid` com `text`, e a volta da lista de contatos esperava uma chamada à rota que a tela atende do cache. Corrigido o script, a rodada válida passou inteira.
+
+Sem prova no ar:
+
+- O lote de conversas de verdade (anonimizar, embedar e gravar pendente) não rodou no crm-teste, porque gastaria cota paga de embedding. Os dois trechos nasceram por INSERT no formato do lote, e a ingestão tem prova na bancada do PR #65.
+- Que a ingestão seguinte pula o hash descartado, pelo mesmo motivo. No ar está medido só que o hash entrou na conversa.
+
+Achado fora do lote, sem conserto ainda: na tela de revisão, o menu lateral acende Ajustes e a barra de abas mostra "Todos os ajustes", em vez de IA e das abas de IA. Medido pelo navegador numa leitura à parte, sem criar nada (`evidence/seguranca-lote7/prova-lote7-menu.mjs`, registro em `evidence/seguranca-lote7/registro-menu.json`): no acervo os links marcados como página atual são IA e Conhecimento; na revisão, Ajustes e Revisar conversas. A causa está em `lib/nautilus/menu-novo.ts`: `/app/ai/knowledge/revisao` não está nos `hrefs` do grupo `ia`, e `montarMenuNovo` põe em Ajustes todo destino visível que não tem grupo. Aparece também nas capturas `evidence/seguranca-lote7/2-3-fila-com-dois-trechos-p70.png` e `evidence/seguranca-lote7/2-5-trecho-descartado-fila-vazia.png`.
+
+Capturas:
+
+- `evidence/seguranca-lote7/1-1-contatos-nenhum-bate-com-os-filtros.png`
+- `evidence/seguranca-lote7/1-2-contatos-lista-de-volta-depois-de-limpar.png`
+- `evidence/seguranca-lote7/2-1-porta-revisar-conversas-no-menu-de-ia.png`
+- `evidence/seguranca-lote7/2-2-aviso-de-revisao-no-acervo.png`
+- `evidence/seguranca-lote7/2-3-fila-com-dois-trechos-p70.png`
+- `evidence/seguranca-lote7/2-4-trecho-aprovado-fila-com-um.png`
+- `evidence/seguranca-lote7/2-5-trecho-descartado-fila-vazia.png`

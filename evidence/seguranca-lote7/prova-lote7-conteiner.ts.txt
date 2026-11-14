@@ -1,0 +1,357 @@
+// Roda DENTRO do contêiner do worker do crm-teste (imagem 40e614c), com o código e o ambiente
+// que já estão lá. Lê o modo e a entrada (base64 de JSON) das variáveis P70_MODO e P70_ENTRADA.
+// Só imprime uma linha `P70JSON:` com medidas; nada de chave, senha, token, hash de token nem URL
+// de banco. Toca só em linhas p70 da Empresa Beta, e nenhum modo chama provedor de IA ou de
+// embedding: o vetor dos trechos é inventado aqui, com a dimensão da coluna.
+
+const modo = process.env.P70_MODO ?? "";
+const entrada = JSON.parse(Buffer.from(process.env.P70_ENTRADA ?? "e30=", "base64").toString("utf8"));
+const out: Record<string, unknown> = { modo };
+
+type Cliente = { query: (s: string, p?: unknown[]) => Promise<{ rows: Record<string, any>[]; rowCount?: number | null }> };
+async function comPg<T>(fn: (c: Cliente) => Promise<T>): Promise<T> {
+  const pg = (await import("pg")).default;
+  const pool = new pg.Pool({ connectionString: process.env.SUPABASE_DB_ADMIN_URL || process.env.SUPABASE_DB_URL, max: 1 });
+  try {
+    return await fn(pool as never);
+  } finally {
+    await pool.end();
+  }
+}
+
+// O vetor inventado: a mesma sequência para o semear e para a busca, na dimensão da coluna.
+// Sem provedor: só números fixos.
+function vetor(dim: number): string {
+  const v: number[] = [];
+  for (let i = 0; i < dim; i++) v.push(Number((0.01 + ((i % 7) * 0.001)).toFixed(4)));
+  return `[${v.join(",")}]`;
+}
+
+// O retrato do acervo e dos contatos da empresa, para comparar o começo com o fim.
+async function retrato(c: Cliente, org: string) {
+  const um = async (sql: string, p: unknown[] = [org]) => (await c.query(sql, p)).rows[0];
+  const chunks = await um(
+    `select count(*)::int as total,
+            count(*) filter (where review_status = 'pending')::int as pendentes,
+            count(*) filter (where review_status = 'approved')::int as aprovados,
+            count(*) filter (where content like 'p70%' or content like '%p70 %' or metadata->>'p70' is not null)::int as p70
+       from public.ai_chunks where organization_id = $1`,
+  );
+  const fontes = await um(`select count(*)::int as total, count(*) filter (where source_type = 'conversas')::int as conversas from public.ai_knowledge_sources where organization_id = $1`);
+  const versoes = await um(`select count(*)::int as total from public.ai_knowledge_versions where organization_id = $1`);
+  const contatos = await um(`select count(*)::int as total, count(*) filter (where display_name like 'p70%')::int as p70 from public.contacts where organization_id = $1`);
+  const conversas = await um(
+    `select count(*)::int as total, count(*) filter (where cv.contact_id in (select id from public.contacts where organization_id = $1 and display_name like 'p70%'))::int as p70
+       from public.conversations cv where cv.organization_id = $1`,
+  );
+  const descartados = await um(`select coalesce(sum(cardinality(rag_trechos_descartados)), 0)::int as n from public.conversations where organization_id = $1`);
+  return { chunks, fontes, versoes, contatos, conversas, hashesDescartadosNaEmpresa: descartados.n };
+}
+
+async function principal() {
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const admin = createAdminClient();
+
+  // Estado da conta de teste e da empresa dela, antes de qualquer passo.
+  if (modo === "estado") {
+    const { data: lista } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const conta = (lista?.users ?? []).find((u) => u.email === entrada.email);
+    if (!conta) throw new Error("conta de teste não encontrada");
+    out.usuario = conta.id;
+    const { data: vinculos } = await admin.from("user_organizations").select("organization_id, role, accepted_at").eq("user_id", conta.id);
+    out.vinculos = (vinculos ?? []).map((v) => ({ org: v.organization_id, role: v.role, aceito: Boolean(v.accepted_at) }));
+    const orgs: Record<string, unknown>[] = [];
+    for (const v of vinculos ?? []) {
+      const org = v.organization_id as string;
+      const { data: o } = await admin.from("organizations").select("id, display_name").eq("id", org).single();
+      const { data: canais } = await admin.from("channel_sessions").select("provider, status, phone_number").eq("organization_id", org);
+      orgs.push({
+        org,
+        nome: o?.display_name,
+        canais: (canais ?? []).map((ch) => ({ provider: ch.provider, status: ch.status, alfa: String(ch.phone_number ?? "").includes("1140402342") })),
+      });
+    }
+    out.orgs = orgs;
+    const org = (vinculos ?? [])[0]?.organization_id as string | undefined;
+    if (org) {
+      await comPg(async (c) => {
+        out.retrato = await retrato(c, org);
+        out.fontesDeConversas = (
+          await c.query(
+            `select s.id, s.name, s.is_active, s.status, s.active_kb_version_id is not null as tem_versao_ativa,
+                    v.status as status_da_versao, v.embedding_model, v.embedding_dims
+               from public.ai_knowledge_sources s
+               left join public.ai_knowledge_versions v on v.id = s.active_kb_version_id
+              where s.organization_id = $1 and s.source_type = 'conversas'
+              order by s.created_at`,
+            [org],
+          )
+        ).rows;
+        out.dimensaoDoEmbedding = (
+          await c.query(
+            `select format_type(a.atttypid, a.atttypmod) as tipo from pg_attribute a
+              where a.attrelid = 'public.ai_chunks'::regclass and a.attname = 'embedding'`,
+          )
+        ).rows[0]?.tipo;
+        out.colunasDaRevisao = (
+          await c.query(
+            `select table_name, column_name, data_type, column_default from information_schema.columns
+              where table_schema = 'public' and ((table_name = 'ai_chunks' and column_name = 'review_status')
+                 or (table_name = 'conversations' and column_name = 'rag_trechos_descartados'))
+              order by table_name`,
+          )
+        ).rows;
+        out.funcoes = (
+          await c.query(
+            `select p.proname, has_function_privilege('anon', p.oid, 'EXECUTE') as anon,
+                    has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated,
+                    has_function_privilege('service_role', p.oid, 'EXECUTE') as service_role,
+                    pg_get_functiondef(p.oid) ~ 'review_status\\s*=\\s*''approved''' as filtra_aprovado
+               from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+              where n.nspname = 'public' and p.proname in ('fn_buscar_trechos_das_fontes', 'retrieve_top_k_chunks', 'fn_acervo_decidir_trecho')
+              order by p.proname`,
+          )
+        ).rows;
+        out.regrasDeAutomacaoAtivas = (await c.query(`select count(*)::int as n from public.automation_rules where organization_id = $1 and coalesce(is_active, enabled, true)`, [org]).catch(() => ({ rows: [{ n: "sem tabela" }] }))).rows[0]?.n;
+        out.gatilhosNoInsert = (
+          await c.query(
+            `select c.relname as tabela, t.tgname as nome
+               from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace
+              where n.nspname = 'public' and c.relname in ('contacts', 'conversations', 'ai_chunks') and not t.tgisinternal
+                and (t.tgtype & 4) <> 0 and t.tgenabled <> 'D'
+              order by 1, 2`,
+          )
+        ).rows;
+        out.colunasObrigatorias = (
+          await c.query(
+            `select table_name, column_name from information_schema.columns
+              where table_schema = 'public' and table_name in ('contacts', 'conversations')
+                and is_nullable = 'NO' and column_default is null
+              order by 1, 2`,
+          )
+        ).rows;
+      });
+    }
+  }
+
+  // Contagens de envio, como no lote 6, para mostrar que nada saiu.
+  if (modo === "contagens") {
+    const cnt = async (t: string, filtro?: (q: any) => any) => {
+      let q = admin.from(t).select("id", { count: "exact", head: true });
+      if (entrada.desde) q = q.gte("created_at", entrada.desde);
+      if (filtro) q = filtro(q);
+      const r = await q;
+      return r.error ? `erro ${r.error.code}` : r.count;
+    };
+    out.mensagensDeSaida = await cnt("messages", (q) => q.eq("direction", "outbound"));
+    for (const t of ["voice_calls", "job_queue", "scheduled_messages"]) out[t] = await cnt(t);
+    if (entrada.org) {
+      const daEmpresa = (q: any) => q.eq("organization_id", entrada.org);
+      const empresa: Record<string, unknown> = { mensagensDeSaida: await cnt("messages", (q) => daEmpresa(q).eq("direction", "outbound")) };
+      for (const t of ["voice_calls", "job_queue", "scheduled_messages"]) empresa[t] = await cnt(t, daEmpresa);
+      out.naEmpresa = empresa;
+    }
+    if (entrada.desde && entrada.org) {
+      await comPg(async (c) => {
+        // O que nasceu no event_log da empresa na janela (só o tipo e a contagem).
+        out.eventosNaJanela = (
+          await c.query(
+            `select event_type as tipo, count(*)::int as n from public.event_log
+              where organization_id = $1 and created_at >= $2 group by 1 order by 1`,
+            [entrada.org, entrada.desde],
+          ).catch((e: Error) => ({ rows: [{ erro: String(e.message).slice(0, 80) }] }))
+        ).rows;
+        out.avisosNaCentralNaJanela = (
+          await c.query(`select kind, count(*)::int as n from public.agent_inbox_items where organization_id = $1 and created_at >= $2 group by 1`, [entrada.org, entrada.desde])
+        ).rows;
+      });
+    }
+  }
+
+  // Semeia, só na Empresa Beta: um contato p70 (sem telefone nem e-mail), uma conversa p70
+  // resolvida e marcada como exemplo, e dois trechos pendentes na versão ativa da fonte de
+  // conversas, como o lote os grava (`lib/ai/rag/ingest/conversations.ts`). Sem fonte de
+  // conversas na empresa, cria uma p70 com versão ativa, como o `ensureConversationsSource` e o
+  // `createKnowledgeVersion` criariam. Tudo por INSERT, com cada id devolvido.
+  if (modo === "semear") {
+    const { computeContentHash } = await import("@/lib/ai/rag/chunker");
+    await comPg(async (c) => {
+      const org = entrada.org as string;
+      const criados: Record<string, unknown> = { fonteCriada: false, versaoCriada: false };
+      await c.query("begin");
+      try {
+        const dim = Number(String((await c.query(`select format_type(a.atttypid, a.atttypmod) as t from pg_attribute a where a.attrelid = 'public.ai_chunks'::regclass and a.attname = 'embedding'`)).rows[0]?.t).match(/\((\d+)\)/)?.[1]);
+        if (!dim) throw new Error("dimensão do embedding não lida");
+        criados.dimensao = dim;
+
+        let fonte = (
+          await c.query(
+            `select s.id, s.active_kb_version_id from public.ai_knowledge_sources s
+              join public.ai_knowledge_versions v on v.id = s.active_kb_version_id
+             where s.organization_id = $1 and s.source_type = 'conversas' and s.is_active and s.status = 'ready'
+               and v.status = 'ready' and v.is_active
+             order by s.created_at limit 1`,
+            [org],
+          )
+        ).rows[0];
+        if (!fonte) {
+          const f = (
+            await c.query(
+              `insert into public.ai_knowledge_sources (organization_id, source_type, name, status, source_metadata, is_active, ingested_at)
+               values ($1, 'conversas', 'p70 Conversas anteriores (prova)', 'ready', '{"p70": true, "origem": "prova-lote7"}'::jsonb, true, now())
+               returning id`,
+              [org],
+            )
+          ).rows[0];
+          const v = (
+            await c.query(
+              `insert into public.ai_knowledge_versions (organization_id, knowledge_source_id, version_number, description, status, is_active, embedding_model, embedding_dims, total_chunks, indexed_at)
+               values ($1, $2, 1, 'p70 Indexação de conversas (prova)', 'ready', true, 'text-embedding-3-small', $3, 2, now()) returning id`,
+              [org, f.id, dim],
+            )
+          ).rows[0];
+          await c.query(`update public.ai_knowledge_sources set active_kb_version_id = $2 where id = $1 and organization_id = $3`, [f.id, v.id, org]);
+          fonte = { id: f.id, active_kb_version_id: v.id };
+          criados.fonteCriada = true;
+          criados.versaoCriada = true;
+        }
+        criados.fonte = fonte.id;
+        criados.versao = fonte.active_kb_version_id;
+
+        const contato = (
+          await c.query(
+            `insert into public.contacts (organization_id, display_name, tags) values ($1, $2, '{p70}') returning id`,
+            [org, `p70 Contato da prova ${entrada.sufixo}`],
+          )
+        ).rows[0];
+        criados.contato = contato.id;
+
+        // O canal: o WhatsApp da própria Beta (parado), conferido como não sendo o número da Alfa.
+        // A conversa nasce resolvida, então o gatilho de roteamento (só open/pending) não dispara.
+        const canal = (
+          await c.query(
+            `select id from public.channel_sessions where organization_id = $1 and provider = 'waha' and coalesce(phone_number, '') not like '%1140402342%' order by created_at limit 1`,
+            [org],
+          )
+        ).rows[0];
+        if (!canal) throw new Error("canal da Beta não encontrado");
+        criados.canalUsado = "waha da Empresa Beta";
+        const conversa = (
+          await c.query(
+            `insert into public.conversations (organization_id, contact_id, channel_session_id, status, usable_for_rag, usable_for_rag_marked_at, rag_review_status)
+             values ($1, $2, $3, 'resolved', true, now(), 'ingested') returning id, rag_trechos_descartados`,
+            [org, contato.id, canal.id],
+          )
+        ).rows[0];
+        criados.conversa = conversa.id;
+        criados.descartadosNaConversa = conversa.rag_trechos_descartados;
+
+        const pos = Number((await c.query(`select coalesce(max(position), -1) + 1 as p from public.ai_chunks where knowledge_source_id = $1 and kb_version_id = $2`, [fonte.id, fonte.active_kb_version_id])).rows[0]?.p ?? 0);
+        const textos = entrada.textos as string[];
+        const trechos: Record<string, unknown>[] = [];
+        for (let i = 0; i < textos.length; i++) {
+          // O mesmo hash que o lote grava (`computeContentHash`, do código da imagem no ar).
+          const hash = computeContentHash(textos[i]);
+          const r = (
+            await c.query(
+              `insert into public.ai_chunks (organization_id, kb_version_id, knowledge_source_id, position, content, content_hash, token_count, embedding, review_status, metadata)
+               values ($1, $2, $3, $4, $5, $6, $7, $8::vector, 'pending', $9::jsonb)
+               returning id, review_status, position, content_hash`,
+              [org, fonte.active_kb_version_id, fonte.id, pos + i, textos[i], hash, Math.ceil(textos[i].length / 4), vetor(dim), JSON.stringify({ source_type: "conversas", conversation_id: conversa.id, anonymizer_hits: 0, p70: true })],
+            )
+          ).rows[0];
+          trechos.push({ id: r.id, review_status: r.review_status, position: r.position, content_hash: r.content_hash, content: textos[i] });
+        }
+        criados.trechos = trechos;
+        await c.query("commit");
+      } catch (e) {
+        await c.query("rollback").catch(() => {});
+        throw e;
+      }
+      out.criados = criados;
+    });
+  }
+
+  // A busca da IA, como o agente a chama: fn_buscar_trechos_das_fontes com o mesmo vetor, pela
+  // chave de serviço (auth.uid() nulo), na fonte de conversas. Devolve só quais ids p70 voltaram
+  // e quantos trechos voltaram ao todo.
+  if (modo === "busca") {
+    await comPg(async (c) => {
+      const dim = Number(String((await c.query(`select format_type(a.atttypid, a.atttypmod) as t from pg_attribute a where a.attrelid = 'public.ai_chunks'::regclass and a.attname = 'embedding'`)).rows[0]?.t).match(/\((\d+)\)/)?.[1]);
+      const { rows } = await c.query(
+        `select chunk_id, similarity from public.fn_buscar_trechos_das_fontes($1::uuid, $2::uuid[], $3::vector, 50, 0.40, null)`,
+        [entrada.org, [entrada.fonte], vetor(dim)],
+      );
+      const ids = rows.map((r) => r.chunk_id as string);
+      out.totalDevolvido = ids.length;
+      out.p70Devolvidos = (entrada.trechos as string[]).filter((id) => ids.includes(id));
+      out.similaridadeDosP70 = rows.filter((r) => (entrada.trechos as string[]).includes(r.chunk_id)).map((r) => Number(Number(r.similarity).toFixed(4)));
+      // O mesmo vetor contra os mesmos trechos, sem o filtro da revisão: prova que é o filtro, e
+      // não a similaridade, que tira o pendente.
+      out.similaridadeSemFiltro = (
+        await c.query(`select id, (1 - (embedding <=> $2::vector))::real as s from public.ai_chunks where organization_id = $1 and id = any($3::uuid[]) order by position`, [entrada.org, vetor(dim), entrada.trechos])
+      ).rows.map((r) => ({ id: r.id, s: Number(Number(r.s).toFixed(4)) }));
+    });
+  }
+
+  // O estado dos trechos p70, da conversa p70 e da auditoria da revisão na janela da prova.
+  if (modo === "trechos") {
+    await comPg(async (c) => {
+      out.trechos = (
+        await c.query(`select id, review_status, content_hash from public.ai_chunks where organization_id = $1 and id = any($2::uuid[]) order by position`, [entrada.org, entrada.trechos])
+      ).rows;
+      out.descartadosNaConversa = (await c.query(`select rag_trechos_descartados from public.conversations where organization_id = $1 and id = $2`, [entrada.org, entrada.conversa])).rows[0]?.rag_trechos_descartados ?? null;
+      out.auditoria = (
+        await c.query(
+          `select action, resource_type, resource_id::text as resource_id, actor_user_id = $4::uuid as pela_conta_beta,
+                  metadata->>'decisao' as decisao, metadata->>'conversation_id' = $5 as cita_a_conversa
+             from public.api_audit_log
+            where organization_id = $1 and created_at >= $2 and action like 'rag.trecho_%' and resource_id = any($3::uuid[])
+            order by created_at`,
+          [entrada.org, entrada.desde, entrada.trechos, entrada.usuario, entrada.conversa],
+        )
+      ).rows;
+    });
+  }
+
+  // Limpeza: só as linhas p70 que o semear devolveu, conferindo a marca antes de apagar.
+  if (modo === "limpar") {
+    await comPg(async (c) => {
+      const org = entrada.org as string;
+      const r: Record<string, unknown> = {};
+      await c.query("begin");
+      try {
+        r.trechos = (await c.query(`delete from public.ai_chunks where organization_id = $1 and id = any($2::uuid[]) and metadata->>'p70' = 'true' returning id`, [org, entrada.trechos ?? []])).rows.map((x) => x.id);
+        r.conversa = (await c.query(`delete from public.conversations where organization_id = $1 and id = $2 and contact_id = $3 returning id`, [org, entrada.conversa, entrada.contato])).rows.map((x) => x.id);
+        r.contato = (await c.query(`delete from public.contacts where organization_id = $1 and id = $2 and display_name like 'p70%' returning id`, [org, entrada.contato])).rows.map((x) => x.id);
+        if (entrada.fonteCriada) {
+          await c.query(`update public.ai_knowledge_sources set active_kb_version_id = null where organization_id = $1 and id = $2 and source_metadata->>'p70' = 'true'`, [org, entrada.fonte]);
+          r.versao = (await c.query(`delete from public.ai_knowledge_versions where organization_id = $1 and id = $2 and knowledge_source_id = $3 returning id`, [org, entrada.versao, entrada.fonte])).rows.map((x) => x.id);
+          r.fonte = (await c.query(`delete from public.ai_knowledge_sources where organization_id = $1 and id = $2 and source_metadata->>'p70' = 'true' returning id`, [org, entrada.fonte])).rows.map((x) => x.id);
+        }
+        await c.query("commit");
+      } catch (e) {
+        await c.query("rollback").catch(() => {});
+        throw e;
+      }
+      out.apagados = r;
+      out.retrato = await retrato(c, org);
+    });
+  }
+
+  if (modo === "retrato") {
+    await comPg(async (c) => {
+      out.retrato = await retrato(c, entrada.org);
+    });
+  }
+}
+
+void (async () => {
+  try {
+    await principal();
+  } catch (e) {
+    out.falha = String((e as Error)?.message ?? e).slice(0, 300);
+  }
+  console.log("P70JSON:" + JSON.stringify(out));
+  process.exit(0);
+})();

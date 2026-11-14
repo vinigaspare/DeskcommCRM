@@ -1,0 +1,90 @@
+{
+  "em": "2026-11-14T18:45:28.916Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "medido": {
+    "acervo": {
+      "iaAceso": true,
+      "ajustesAceso": false,
+      "abasDeAjustes": false
+    },
+    "revisao": {
+      "iaAceso": false,
+      "ajustesAceso": true,
+      "abasDeAjustes": true
+    }
+  },
+  "acervo": {
+    "atuais": [
+      {
+        "texto": "IA",
+        "href": "/app/ai/agents"
+      },
+      {
+        "texto": "Conhecimento",
+        "href": "/app/ai/knowledge/sources"
+      }
+    ],
+    "navs": [
+      [
+        "Início",
+        "Conversas",
+        "Clientes",
+        "Divulgar",
+        "IA",
+        "Agenda",
+        "Resultados",
+        "Ajustes"
+      ],
+      [
+        "Agentes",
+        "Acompanhar",
+        "Follow-ups",
+        "Conhecimento",
+        "Casos",
+        "Alertas",
+        "Tudo de IA"
+      ],
+      [
+        "Início",
+        "Conversas",
+        "Clientes",
+        "Agenda"
+      ]
+    ]
+  },
+  "revisao": {
+    "atuais": [
+      {
+        "texto": "Ajustes",
+        "href": "/app/settings"
+      },
+      {
+        "texto": "Revisar conversas",
+        "href": "/app/ai/knowledge/revisao"
+      }
+    ],
+    "navs": [
+      [
+        "Início",
+        "Conversas",
+        "Clientes",
+        "Divulgar",
+        "IA",
+        "Agenda",
+        "Resultados",
+        "Ajustes"
+      ],
+      [
+        "Revisar conversas",
+        "Todos os ajustes"
+      ],
+      [
+        "Início",
+        "Conversas",
+        "Clientes",
+        "Agenda"
+      ]
+    ]
+  },
+  "causa": "lib/nautilus/menu-novo.ts: /app/ai/knowledge/revisao não está nos hrefs do grupo ia; montarMenuNovo põe todo destino visível sem casa em Ajustes, e grupoDaPagina dá preferência ao destino mais específico"
+}
