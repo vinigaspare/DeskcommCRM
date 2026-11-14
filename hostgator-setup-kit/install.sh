@@ -1825,6 +1825,19 @@ esac
   envq SINGLE_SERVER_NETWORK "${SINGLE_SERVER_NETWORK:-}"
   envq PSQL_DOCKER_NETWORK "${PSQL_DOCKER_NETWORK:-}"
   envq SUPABASE_INTERNAL_URL "${SUPABASE_INTERNAL_URL:-}"
+  # O endereço que o SERVIDOR do app usa para falar com o Supabase. No
+  # single-server é do kit (o gateway na rede privada; o porquê está em
+  # gravar_url_interna_do_supabase, _common.sh), e é ele que liga a recusa do
+  # login por senha vindo de fora no Caddyfile.single-server. Fora dele, o que
+  # o operador preencheu segue intacto (vazio = a URL pública, como sempre).
+  if [ "${SINGLE_SERVER:-0}" = "1" ]; then
+    envq SUPABASE_SERVER_URL "$URL_INTERNA_DO_SUPABASE"
+    # Este bloco `{ }` roda no shell do instalador: o export vale para o `up -d`
+    # de baixo, porque o compose prefere o ambiente ao .env na interpolação.
+    export SUPABASE_SERVER_URL="$URL_INTERNA_DO_SUPABASE"
+  else
+    envq SUPABASE_SERVER_URL "${SUPABASE_SERVER_URL:-}"
+  fi
   envq NEXT_PUBLIC_APP_URL "$NEXT_PUBLIC_APP_URL"
   envq NEXT_PUBLIC_ADMIN_URL "$NEXT_PUBLIC_ADMIN_URL"
   printf '# Marca da instalação (white-label). Preencha APP_LOGO_URL com a URL de uma\n'

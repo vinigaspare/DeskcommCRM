@@ -38,7 +38,8 @@ Edite o `.env` e preencha (mínimo):
   > não substitui a pública: o navegador continua falando com ela (Auth, Realtime
   > e Storage), e é dela que saem os links que o app entrega — mídia, avatar,
   > PDF da LGPD e o redirect do login com Google. Vazia, tudo funciona como
-  > antes.
+  > antes. No modo single-server (`install-single-server.sh`) o kit preenche
+  > sozinho, com `http://supabase-envoy:8000`, no install e no update.
 - **Banco direto** (Settings → Database → connection string): `SUPABASE_DB_URL`
   > É a conexão do **app**. Quem mexe no **schema** — `create extension`, o
   > `baseline.sql`, a promoção do dono, o `pg_dump` do backup — pode ser outra:
