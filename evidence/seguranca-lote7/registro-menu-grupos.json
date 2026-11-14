@@ -1,0 +1,144 @@
+{
+  "em": "2026-11-14T20:38:19.413Z",
+  "base": "https://crm-teste.maestroestrategia.com",
+  "medido": {
+    "revisao": {
+      "iaAceso": true,
+      "ajustesAceso": false
+    },
+    "campanhas": {
+      "clientesAceso": true,
+      "ajustesAceso": false,
+      "abasDeAjustes": false
+    },
+    "agencia": {
+      "ajustesAceso": true,
+      "atuais": [
+        {
+          "texto": "Ajustes",
+          "href": "/app/settings"
+        },
+        {
+          "texto": "Agência",
+          "href": "/app/agencia"
+        }
+      ]
+    }
+  },
+  "revisao": {
+    "atuais": [
+      {
+        "texto": "IA",
+        "href": "/app/ai/agents"
+      },
+      {
+        "texto": "Revisar conversas",
+        "href": "/app/ai/knowledge/revisao"
+      }
+    ],
+    "navs": [
+      [
+        "Início",
+        "Conversas",
+        "Clientes",
+        "Divulgar",
+        "IA",
+        "Agenda",
+        "Resultados",
+        "Ajustes"
+      ],
+      [
+        "Agentes",
+        "Acompanhar",
+        "Follow-ups",
+        "Conhecimento",
+        "Revisar conversas",
+        "Casos",
+        "Tudo de IA"
+      ],
+      [
+        "Início",
+        "Conversas",
+        "Clientes",
+        "Agenda"
+      ]
+    ]
+  },
+  "campanhas": {
+    "atuais": [
+      {
+        "texto": "Clientes",
+        "href": "/app/kanban"
+      },
+      {
+        "texto": "Campanhas de ligação",
+        "href": "/app/calls/campanhas"
+      },
+      {
+        "texto": "Clientes",
+        "href": "/app/kanban"
+      }
+    ],
+    "navs": [
+      [
+        "Início",
+        "Conversas",
+        "Clientes",
+        "Divulgar",
+        "IA",
+        "Agenda",
+        "Resultados",
+        "Ajustes"
+      ],
+      [
+        "Funis",
+        "Contatos",
+        "Tarefas",
+        "Produtos",
+        "Chamadas",
+        "Campanhas de ligação",
+        "Tudo de Clientes"
+      ],
+      [
+        "Início",
+        "Conversas",
+        "Clientes",
+        "Agenda"
+      ]
+    ]
+  },
+  "agencia": {
+    "atuais": [
+      {
+        "texto": "Ajustes",
+        "href": "/app/settings"
+      },
+      {
+        "texto": "Agência",
+        "href": "/app/agencia"
+      }
+    ],
+    "navs": [
+      [
+        "Início",
+        "Conversas",
+        "Clientes",
+        "Divulgar",
+        "IA",
+        "Agenda",
+        "Resultados",
+        "Ajustes"
+      ],
+      [
+        "Agência",
+        "Todos os ajustes"
+      ],
+      [
+        "Início",
+        "Conversas",
+        "Clientes",
+        "Agenda"
+      ]
+    ]
+  }
+}
