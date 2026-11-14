@@ -60,6 +60,7 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
       "/app/products",
       "/app/comandas",
       "/app/calls",
+      "/app/calls/campanhas",
       "/app/prospecting",
       "/app/tasks/planos",
       "/app/imports",
@@ -119,7 +120,7 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
     hub: { href: "/app/analise", label: "Tudo de Resultados" },
   },
   // Ajustes recolhe o grupo Organização inteiro e qualquer destino sem casa.
-  { id: "ajustes", label: "Ajustes", hrefs: [], prefixos: ["/app/settings", "/app/team", "/app/lgpd", "/app/extensions", "/app/integracao-dados"], hub: { href: "/app/settings", label: "Todos os ajustes" }, semAbas: true },
+  { id: "ajustes", label: "Ajustes", hrefs: [], prefixos: ["/app/settings", "/app/team", "/app/lgpd", "/app/extensions", "/app/integracao-dados", "/app/agencia"], hub: { href: "/app/settings", label: "Todos os ajustes" }, semAbas: true },
 ] as const;
 
 export const GRUPOS_NO_TRILHO: readonly IdDoGrupoNovo[] = [

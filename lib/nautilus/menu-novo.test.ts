@@ -34,6 +34,8 @@ describe("menu da interface nova", () => {
     expect(grupoDaPagina("/app/settings/marca", menu)?.id).toBe("ajustes");
     expect(grupoDaPagina("/app/agenda/avisos", menu)?.id).toBe("agenda");
     expect(grupoDaPagina("/app/ai/knowledge/revisao", menu)?.id).toBe("ia");
+    expect(grupoDaPagina("/app/calls/campanhas", menu)?.id).toBe("clientes");
+    expect(grupoDaPagina("/app/agencia", menu)?.id).toBe("ajustes");
     const clientes = menu.find((g) => g.id === "clientes")!;
     expect(abaDaPagina("/app/tasks/planos", clientes)).toBe("/app/tasks/planos");
     expect(abaDaPagina("/app/tasks", clientes)).toBe("/app/tasks");
@@ -45,15 +47,11 @@ describe("menu da interface nova", () => {
     // Destino que nenhum grupo nomeia vai para Ajustes por falta de casa, e o
     // menu passa a acender Ajustes numa tela de outro grupo (a revisão do
     // acervo, achada na prova do lote 7). Tela nova entra no grupo dela.
-    // Os dois de hoje ainda não têm grupo decidido pelo dono; a lista só
-    // encolhe. Tela nova não entra aqui: entra no grupo dela.
-    const AINDA_SEM_GRUPO = new Set(["/app/calls/campanhas", "/app/agencia"]);
     const def = GRUPOS_NOVOS.find((g) => g.id === "ajustes")!;
     const ajustes = menu.find((g) => g.id === "ajustes")!;
     const semCasa = ajustes.itens
       .map((d) => d.href)
-      .filter((h) => !(def.prefixos ?? []).some((p) => h === p || h.startsWith(`${p}/`)))
-      .filter((h) => !AINDA_SEM_GRUPO.has(h));
+      .filter((h) => !(def.prefixos ?? []).some((p) => h === p || h.startsWith(`${p}/`)));
     expect(semCasa).toEqual([]);
   });
 
