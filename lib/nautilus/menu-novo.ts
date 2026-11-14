@@ -79,6 +79,7 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
       "/app/ai/acompanhar",
       "/app/ai/followups",
       "/app/ai/knowledge/sources",
+      "/app/ai/knowledge/revisao",
       "/app/ai/cases",
       "/app/ai/inbox",
       "/app/ai/atendimento",
