@@ -4640,3 +4640,4 @@ Capturas:
 - `evidence/seguranca-lote7/2-3-fila-com-dois-trechos-p70.png`
 - `evidence/seguranca-lote7/2-4-trecho-aprovado-fila-com-um.png`
 - `evidence/seguranca-lote7/2-5-trecho-descartado-fila-vazia.png`
+- Menu da revisão do acervo, depois do conserto (PR #67): medido no ar em 14/11/2026 com `evidence/seguranca-lote7/prova-lote7-menu.mjs`. Na tela Revisar conversas o menu lateral acende IA, não acende Ajustes, e a aba ativa é Revisar conversas (`evidence/seguranca-lote7/registro-menu-depois.json`). A imagem do app no crm-teste é `159a530-patch`: a `40e614c` com a linha do menu aplicada ao JavaScript compilado, porque o GitHub recusou os jobs de imagem por cobrança e o build na VPS morreu por falta de memória. É dívida de deploy, e a próxima publicação pelo CI a substitui.
