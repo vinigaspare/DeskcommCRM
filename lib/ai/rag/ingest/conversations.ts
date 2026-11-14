@@ -18,6 +18,13 @@
  *         mark `ingested` only if it is still marked and unreviewed
  *      g. Activate version when at least one chunk made it through
  *
+ * Revisão antes de entrar (migration 9974): todo trecho daqui nasce
+ * `review_status='pending'` e a busca da IA só lê `approved`. A gestão aprova
+ * ou descarta na tela de revisão (`lib/ai/rag/revisao.ts`). O lote acrescenta
+ * na versão ativa da fonte em vez de trocá-la a cada rodada, pula o hash que a
+ * gestão já descartou nesta conversa, e para de gravar quando a fila chega ao
+ * teto, sem consumir as conversas que ficaram para depois.
+ *
  * Tenant isolation: every query filters organization_id from a trusted source
  * (function arg). Service role bypasses RLS so this MUST be explicit.
  */
@@ -33,6 +40,14 @@ import {
   markVersionFailed,
   markVersionReady,
 } from "@/lib/ai/rag/version";
+import {
+  LIMITE_DE_TRECHOS_PENDENTES,
+  avisarSobreAFila,
+  inicioDaJanela,
+  registrarLeitura,
+  situacaoDaFila,
+  versaoParaAcrescentar,
+} from "@/lib/ai/rag/revisao";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const CONV_MAX_CHARS = 1600;
@@ -56,6 +71,8 @@ export interface IngestConversationsResult {
   flaggedReview: number;
   skipped: number;
   embeddingSkipped: boolean;
+  /** A fila de revisão chegou ao teto e o lote parou de gravar trecho novo. */
+  pausadoPelaRevisao?: boolean;
 }
 
 /**
@@ -73,20 +90,22 @@ export interface IngestConversationsResult {
 async function ensureConversationsSource(
   organizationId: string,
   agentId: string,
-): Promise<string | null> {
+): Promise<{ id: string; metadata: Record<string, unknown> | null } | null> {
   const admin = createAdminClient();
 
   const { data: existentes } = await admin
     .from("ai_knowledge_sources")
-    .select("id")
+    .select("id, source_metadata")
     .eq("organization_id", organizationId)
     .eq("source_type", "conversas")
     .eq("is_active", true)
     .order("created_at", { ascending: true })
     .limit(1);
 
-  const primeira = (existentes ?? [])[0] as { id: string } | undefined;
-  if (primeira) return primeira.id;
+  const primeira = (existentes ?? [])[0] as
+    | { id: string; source_metadata?: Record<string, unknown> | null }
+    | undefined;
+  if (primeira) return { id: primeira.id, metadata: primeira.source_metadata ?? null };
 
   const { data: inserted, error } = await admin
     .from("ai_knowledge_sources")
@@ -101,7 +120,7 @@ async function ensureConversationsSource(
       is_active: true,
       ingested_at: new Date().toISOString(),
     })
-    .select("id")
+    .select("id, source_metadata")
     .single();
 
   if (error || !inserted) {
@@ -111,13 +130,16 @@ async function ensureConversationsSource(
     );
     return null;
   }
-  return (inserted as { id: string }).id;
+  const nova = inserted as { id: string; source_metadata?: Record<string, unknown> | null };
+  return { id: nova.id, metadata: nova.source_metadata ?? null };
 }
 
 interface ConvRow {
   id: string;
   organization_id: string;
   contact_id: string;
+  /** `content_hash` dos trechos que a gestão descartou na revisão. */
+  rag_trechos_descartados?: string[] | null;
 }
 
 interface MsgRow {
@@ -222,9 +244,20 @@ export async function ingestConversationsBatch(
     return { processed: 0, flaggedReview: 0, skipped: 0, embeddingSkipped: true };
   }
 
-  const sourceId = await ensureConversationsSource(organizationId, agentId);
-  if (!sourceId) {
+  const inicioDaRodada = new Date();
+  const fonte = await ensureConversationsSource(organizationId, agentId);
+  if (!fonte) {
     return { processed: 0, flaggedReview: 0, skipped: 0, embeddingSkipped: false };
+  }
+  const sourceId = fonte.id;
+
+  // A fila de revisão ANTES de qualquer conversa: com ela cheia, o lote não
+  // grava nada e não consome conversa nenhuma (a janela não anda). O aviso na
+  // Central abre ou se resolve aqui, inclusive na rodada sem conversa nova.
+  const fila = await situacaoDaFila(admin, organizationId);
+  await avisarSobreAFila(admin, organizationId, sourceId, fila);
+  if (fila.pendentes >= LIMITE_DE_TRECHOS_PENDENTES) {
+    return { processed: 0, flaggedReview: 0, skipped: 0, embeddingSkipped: false, pausadoPelaRevisao: true };
   }
 
   // 1. Pull eligible conversations.
@@ -241,10 +274,13 @@ export async function ingestConversationsBatch(
   // de marcada entra por `status_changed_at`; marcada depois de resolvida entra
   // por `usable_for_rag_marked_at`. O portão de reingestão segue sendo só
   // `rag_review_status is null`.
-  const since = sinceTs.toISOString();
+  //
+  // A janela começa mais cedo que o pedido quando a última rodada que não foi
+  // parada pela fila de revisão começou antes (`inicioDaJanela`).
+  const since = inicioDaJanela(fonte.metadata, sinceTs).toISOString();
   const { data: convRows, error: convErr } = await admin
     .from("conversations")
-    .select("id, organization_id, contact_id")
+    .select("id, organization_id, contact_id, rag_trechos_descartados")
     .eq("organization_id", organizationId)
     .eq("usable_for_rag", true)
     .eq("status", "resolved")
@@ -266,21 +302,38 @@ export async function ingestConversationsBatch(
     organizationId,
     (convRows ?? []) as ConvRow[],
   );
+  const lidasTodas = (convRows ?? []).length < cap;
   if (conversations.length === 0) {
+    if (lidasTodas) await registrarLeitura(admin, organizationId, sourceId, fonte.metadata, inicioDaRodada);
     return { processed: 0, flaggedReview: 0, skipped: 0, embeddingSkipped: false };
   }
 
-  // 2. Single batch version per run.
+  // 2. A versão onde a rodada grava: a ativa da fonte, quando foi calculada com
+  //    o mesmo modelo; senão, uma nova (ver `versaoParaAcrescentar`).
+  const modelo = modeloDeEmbedding(chave.provedor);
   let versionId: string | null = null;
+  let acrescentando = false;
+  let totalAnterior = 0;
+  // A próxima posição livre na versão. Anda com todo trecho gravado, inclusive
+  // o de conversa que a remoção alcançou depois, para nunca repetir posição.
+  let proximaPosicao = 0;
   try {
-    const v = await createKnowledgeVersion({
-      organizationId,
-      knowledgeSourceId: sourceId,
-      agentId,
-      sourceType: "conversas",
-      embeddingModel: modeloDeEmbedding(chave.provedor),
-    });
-    versionId = v.versionId;
+    const existente = await versaoParaAcrescentar(admin, organizationId, sourceId, modelo);
+    if (existente) {
+      versionId = existente.versionId;
+      acrescentando = true;
+      totalAnterior = existente.totalAtual;
+      proximaPosicao = existente.proximaPosicao;
+    } else {
+      const v = await createKnowledgeVersion({
+        organizationId,
+        knowledgeSourceId: sourceId,
+        agentId,
+        sourceType: "conversas",
+        embeddingModel: modelo,
+      });
+      versionId = v.versionId;
+    }
   } catch (err) {
     console.error(
       "[kb-conversations] createKnowledgeVersion failed",
@@ -293,9 +346,7 @@ export async function ingestConversationsBatch(
   let flaggedReview = 0;
   let skipped = 0;
   let totalChunkInserts = 0;
-  // A próxima posição livre na versão. Anda com todo trecho gravado, inclusive
-  // o de conversa que a remoção alcançou depois, para nunca repetir posição.
-  let proximaPosicao = 0;
+  let pausadoPelaRevisao = false;
 
   // O perfil do PAÍS da organização (issue #1033): o mesmo conjunto de padrões
   // anonimiza e vigia. Resolvido UMA vez por rodada — ler por conversa daria o
@@ -304,6 +355,13 @@ export async function ingestConversationsBatch(
   const padroes = padroesDaIngestao(await perfilDaOrganizacao(admin, organizationId));
 
   for (const conv of conversations) {
+    // A fila chegou ao teto no meio da rodada: o resto fica para depois, sem
+    // ser consumido.
+    if (fila.pendentes + totalChunkInserts >= LIMITE_DE_TRECHOS_PENDENTES) {
+      pausadoPelaRevisao = true;
+      break;
+    }
+
     // Defense in depth: re-check org id.
     if (conv.organization_id !== organizationId) {
       console.error(
@@ -390,15 +448,36 @@ export async function ingestConversationsBatch(
       continue;
     }
 
+    // O que a gestão já descartou desta conversa não volta: o mesmo texto
+    // anonimizado gera o mesmo trecho, com o mesmo hash.
+    const descartados = new Set(conv.rag_trechos_descartados ?? []);
+    const aGravar = chunks
+      .filter((c): c is string => Boolean(c))
+      .map((content) => ({ content, contentHash: computeContentHash(content) }))
+      .filter((c) => !descartados.has(c.contentHash));
+
+    if (aGravar.length === 0) {
+      // Tudo o que esta conversa ensinaria já foi descartado. Sai da fila do
+      // lote como as outras, para não ser relida a cada rodada.
+      await admin
+        .from("conversations")
+        .update({ rag_review_status: "ingested" })
+        .eq("id", conv.id)
+        .eq("organization_id", organizationId)
+        .eq("usable_for_rag", true)
+        .is("rag_review_status", null);
+      skipped++;
+      continue;
+    }
+
     // f. Embed (todos os trechos da conversa) antes de gravar qualquer um.
     const embutidos: Array<{ content: string; contentHash: string; embedding: number[] }> = [];
     let convFailed = false;
-    for (let i = 0; i < chunks.length; i++) {
-      const content = chunks[i] ?? "";
-      if (!content) continue;
+    for (let i = 0; i < aGravar.length; i++) {
+      const { content, contentHash } = aGravar[i]!;
       try {
         const embedded = await embedText(content, { organizationId, chave });
-        embutidos.push({ content, contentHash: computeContentHash(content), embedding: embedded.embedding });
+        embutidos.push({ content, contentHash, embedding: embedded.embedding });
       } catch (err) {
         console.error(
           "[kb-conversations] embed failed for conv",
@@ -437,6 +516,8 @@ export async function ingestConversationsBatch(
           content_hash: contentHash,
           token_count: Math.ceil(content.length / 4),
           embedding: embedding as unknown as string,
+          // Nasce pendente: a busca da IA só lê o que a gestão aprovar.
+          review_status: "pending",
           metadata: {
             source_type: "conversas",
             conversation_id: conv.id,
@@ -506,9 +587,14 @@ export async function ingestConversationsBatch(
     processed++;
   }
 
-  // g. Finalize version.
+  // g. Finalize version. Acrescentando na ativa, só o total muda; a versão
+  //    nova é ativada como antes, e sem trecho nenhum vira `failed`.
   try {
-    if (totalChunkInserts > 0) {
+    if (acrescentando) {
+      if (totalChunkInserts > 0) {
+        await markVersionReady(versionId, organizationId, totalAnterior + totalChunkInserts);
+      }
+    } else if (totalChunkInserts > 0) {
       await markVersionReady(versionId, organizationId, totalChunkInserts);
       await activateVersion({ organizationId, knowledgeSourceId: sourceId, versionId });
     } else {
@@ -521,5 +607,23 @@ export async function ingestConversationsBatch(
     );
   }
 
-  return { processed, flaggedReview, skipped, embeddingSkipped: false };
+  // A janela só anda quando a rodada leu tudo o que pediu e não foi parada
+  // pela fila: o que ficou para depois continua dentro dela na próxima.
+  if (!pausadoPelaRevisao && lidasTodas) {
+    await registrarLeitura(admin, organizationId, sourceId, fonte.metadata, inicioDaRodada);
+  }
+  if (totalChunkInserts > 0) {
+    await avisarSobreAFila(admin, organizationId, sourceId, {
+      pendentes: fila.pendentes + totalChunkInserts,
+      maisAntigoEm: fila.maisAntigoEm ?? inicioDaRodada.toISOString(),
+    });
+  }
+
+  return {
+    processed,
+    flaggedReview,
+    skipped,
+    embeddingSkipped: false,
+    ...(pausadoPelaRevisao ? { pausadoPelaRevisao: true } : {}),
+  };
 }

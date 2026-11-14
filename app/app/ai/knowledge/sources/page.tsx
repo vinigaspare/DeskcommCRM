@@ -6,6 +6,8 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
 import { montarEstadoDaChave } from "@/lib/ai/embeddings/estado";
 import { listarAgentesQueUsam } from "@/lib/ai/knowledge/agentes-que-usam";
+import { situacaoDaFila } from "@/lib/ai/rag/revisao";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { SourceRow } from "@/hooks/ai/useKnowledgeSources";
 import { AcervoClient } from "./_client";
 
@@ -42,7 +44,7 @@ export default async function AcervoPage() {
 
   const supabase = await createClient();
 
-  const [{ data: sourcesRaw }, { agentes }, estadoDaChave] = await Promise.all([
+  const [{ data: sourcesRaw }, { agentes }, estadoDaChave, pendentesDeRevisao] = await Promise.all([
     supabase
       .from("ai_knowledge_sources")
       .select("*")
@@ -54,6 +56,12 @@ export default async function AcervoPage() {
     // disto é `lib/ai/knowledge/agentes-que-usam.ts`.
     listarAgentesQueUsam(supabase, activeOrg.orgId),
     montarEstadoDaChave(supabase, activeOrg.orgId),
+    // Trechos de conversa esperando a gestão (migration 9974). A tela de
+    // revisão é a porta; este número é o que faz alguém entrar nela. Falhar a
+    // contagem não derruba o acervo: some só o aviso.
+    situacaoDaFila(createAdminClient(), activeOrg.orgId)
+      .then((f) => f.pendentes)
+      .catch(() => 0),
   ]);
 
   const initialSources = (sourcesRaw ?? []) as unknown as SourceRow[];
@@ -73,6 +81,7 @@ export default async function AcervoPage() {
         initialSources={initialSources}
         initialChave={estadoDaChave}
         agentes={agentes}
+        pendentesDeRevisao={pendentesDeRevisao}
       />
     </div>
   );

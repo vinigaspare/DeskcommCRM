@@ -93,6 +93,15 @@ log nem em query string.
 >   `auth:login_fail:id:<hash>`. A sonda é cega para o mecanismo que existe, e é o exemplo mais
 >   limpo deste documento de por que ausência de sonda não é ausência de defesa.
 >
+> - **O contador do app só vale para quem passa pelo app.** O pedido de e-mail e senha feito direto
+>   ao serviço de login (`POST /auth/v1/token?grant_type=password`) não passa por
+>   `signInWithPassword.ts`. No **single-server** o `Caddyfile.single-server` recusa esse pedido
+>   vindo de fora, e o servidor do app fala com o login pela rede privada (`SUPABASE_SERVER_URL`,
+>   gravada pelo kit no install e no update); a recusa só liga com essa chave preenchida, para não
+>   derrubar o login de quem ainda não atualizou. Com Traefik ou NPM da hospedagem na frente, quem
+>   publica `/auth/v1` é o proxy dela, e essa recusa não existe ali. Com o **Supabase na nuvem**, o
+>   serviço de login é da Supabase e vale o limite por endereço que ela aplica.
+>
 > **O veredito 🔴 NÃO foi rebaixado aqui, de propósito.** Rebaixar risco de segurança pede
 > reauditoria com teste contra instância viva, que é o que o próprio `confidence` do
 > front-matter diz nunca ter havido. O que esta nota faz é corrigir os **fatos** e marcar o T1

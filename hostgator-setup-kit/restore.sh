@@ -22,8 +22,209 @@
 # atualização (url_do_restore → url_do_schema, #2381): o dono esperado.
 #
 #   bash hostgator-setup-kit/restore.sh backups/db-20260702-030000.sql.gz
-source "$(dirname "$0")/_common.sh"
+#
+# ── QUEM FOI APAGADO A PEDIDO CONTINUA APAGADO ──────────────────────────────
+#
+# Um backup é o banco de um dia. Quem pediu para ser apagado (LGPD) DEPOIS
+# desse dia está inteiro nele, e restaurar sem mais nada traria a pessoa de
+# volta. Por isso o restore reaplica os apagamentos do banco que ele substitui:
+#
+#   BANCO_ANTERIOR=<connection string do banco anterior, ou um db-*.sql.gz
+#                   tirado dele pelo backup.sh agora, antes da troca>
+#
+# Antes de restaurar, a lista de apagamentos desse banco (todo contato com a
+# marca de anonimizado e as marcas de apagamento, `lgpd_marcas_de_apagamento`)
+# é copiada para um esquema à parte DENTRO do banco que vai ser restaurado
+# (`deskcomm_restauracao`); depois do restore, `reaplicar-apagamentos.sql`
+# anonimiza de novo quem está nela, pela função de anonimização do produto, e o
+# esquema é apagado. Nada da lista é gravado fora do banco.
+#
+# Sem BANCO_ANTERIOR o restore segue como antes e AVISA, antes da confirmação e
+# no fim. Dá para reaplicar depois, com o banco anterior ainda à mão:
+#
+#   BANCO_ANTERIOR=... bash hostgator-setup-kit/restore.sh --reaplicar-apagamentos
+#
+# A connection string vai pelo ambiente, não pela linha de comando: é a senha
+# do banco, e a linha de comando fica no histórico do shell.
+KIT_DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$KIT_DIR/_common.sh"
 enter_project
+
+ESQUEMA_DOS_APAGAMENTOS="deskcomm_restauracao"
+APAGAMENTOS_CARREGADOS=""
+APAGAMENTOS_TENTADOS=""
+BANCO_RESTAURADO=""
+
+# A origem é uma connection string ou um dump do backup.sh. Qualquer outra coisa
+# é recusada ANTES de tocar em qualquer banco.
+origem_dos_apagamentos() {
+  case "${BANCO_ANTERIOR:-}" in
+    '') printf '' ;;
+    postgres://*|postgresql://*) printf 'banco' ;;
+    *)
+      if [ -f "$BANCO_ANTERIOR" ] && gzip -t "$BANCO_ANTERIOR" 2>/dev/null; then
+        printf 'dump'
+      else
+        printf 'invalida'
+      fi ;;
+  esac
+}
+
+# Lê, de um bloco COPY do dump, só as colunas pedidas e na ordem pedida, pelos
+# nomes do cabeçalho do COPY (a ordem das colunas muda entre versões). Sai 3 se
+# o bloco existe sem uma das colunas e 4 se a tabela não está no dump.
+colunas_do_dump() {  # colunas_do_dump <dump> <schema.tabela> <col1,col2,...>
+  gunzip -c "$1" 2>/dev/null | awk -F'\t' -v alvo="$2" -v quer="$3" '
+    BEGIN { n = split(quer, q, ","); rc = 4 }
+    !dentro && /^COPY / {
+      resto = substr($0, 6)
+      abre = index(resto, " (")
+      nome = abre ? substr(resto, 1, abre - 1) : resto
+      gsub(/"/, "", nome)
+      if (nome != alvo || !abre) next
+      cols = substr(resto, abre + 2)
+      cols = substr(cols, 1, index(cols, ") FROM stdin;") - 1)
+      m = split(cols, c, ", ")
+      for (i = 1; i <= m; i++) { x = c[i]; gsub(/"/, "", x); pos[x] = i }
+      for (j = 1; j <= n; j++) if (!(q[j] in pos)) { rc = 3; exit }
+      dentro = 1; rc = 0
+      next
+    }
+    dentro && /^\\\.$/ { dentro = 0; next }
+    dentro {
+      linha = ""
+      for (j = 1; j <= n; j++) linha = linha (j > 1 ? "\t" : "") $(pos[q[j]])
+      print linha
+    }
+    END { exit rc }
+  '
+}
+
+psql_no_destino() {  # psql_no_destino <argumentos do psql...>  (stdin repassado)
+  pg_container -i postgres:17-alpine psql "$(url_do_restore)" -v ON_ERROR_STOP=1 -qAt "$@"
+}
+
+apagar_esquema_dos_apagamentos() {
+  psql_no_destino -c "/*apagamentos-limpar*/ drop schema if exists ${ESQUEMA_DOS_APAGAMENTOS} cascade" \
+    </dev/null >/dev/null 2>&1 || true
+}
+
+# Copia a lista do banco anterior para o esquema à parte do banco de destino.
+# Qualquer falha morre AQUI, antes do restore: com BANCO_ANTERIOR pedido, não
+# se restaura sem a lista.
+carregar_apagamentos() {
+  local tipo="$1" tem n rc_awk rc_psql
+  step "Guardando a lista de apagamentos (LGPD) do banco anterior"
+  psql_no_destino -c "/*apagamentos-preparar*/ drop schema if exists ${ESQUEMA_DOS_APAGAMENTOS} cascade;
+      create schema ${ESQUEMA_DOS_APAGAMENTOS};
+      revoke all on schema ${ESQUEMA_DOS_APAGAMENTOS} from public;
+      create table ${ESQUEMA_DOS_APAGAMENTOS}.contatos (id uuid not null, organization_id uuid not null, is_anonymized boolean not null);
+      create table ${ESQUEMA_DOS_APAGAMENTOS}.marcas (id uuid not null, organization_id uuid not null, sal bytea not null, marca_telefone bytea, marca_lid bytea, created_at timestamptz not null);" \
+    </dev/null >/dev/null \
+    || die "Não consegui preparar, no banco de destino, o lugar da lista de apagamentos: nada foi restaurado."
+  APAGAMENTOS_CARREGADOS=1
+
+  if [ "$tipo" = banco ]; then
+    tem="$(pg_container postgres:17-alpine psql "$BANCO_ANTERIOR" -v ON_ERROR_STOP=1 -qAt \
+      -c "/*apagamentos-origem*/ select (to_regclass('public.contacts') is not null)::text || '|' || (to_regclass('public.lgpd_marcas_de_apagamento') is not null)::text" \
+      </dev/null 2>/dev/null)" \
+      || die "Não consegui ler o banco anterior (BANCO_ANTERIOR): nada foi restaurado. Confira a connection string."
+    case "$tem" in
+      true\|*) ;;
+      *) die "O banco anterior (BANCO_ANTERIOR) não tem a tabela de contatos do CRM: nada foi restaurado. Confira se é o banco certo." ;;
+    esac
+    pg_container postgres:17-alpine psql "$BANCO_ANTERIOR" -v ON_ERROR_STOP=1 -qAt \
+        -c "\\copy (select id, organization_id, is_anonymized from public.contacts) to stdout" </dev/null \
+      | psql_no_destino -c "\\copy ${ESQUEMA_DOS_APAGAMENTOS}.contatos (id, organization_id, is_anonymized) from stdin" >/dev/null \
+      || die "Não consegui copiar os contatos do banco anterior: nada foi restaurado."
+    if [ "$tem" = "true|true" ]; then
+      pg_container postgres:17-alpine psql "$BANCO_ANTERIOR" -v ON_ERROR_STOP=1 -qAt \
+          -c "\\copy (select id, organization_id, sal, marca_telefone, marca_lid, created_at from public.lgpd_marcas_de_apagamento) to stdout" </dev/null \
+        | psql_no_destino -c "\\copy ${ESQUEMA_DOS_APAGAMENTOS}.marcas (id, organization_id, sal, marca_telefone, marca_lid, created_at) from stdin" >/dev/null \
+        || die "Não consegui copiar as marcas de apagamento do banco anterior: nada foi restaurado."
+    fi
+  else
+    colunas_do_dump "$BANCO_ANTERIOR" public.contacts id,organization_id,is_anonymized \
+      | psql_no_destino -c "\\copy ${ESQUEMA_DOS_APAGAMENTOS}.contatos (id, organization_id, is_anonymized) from stdin" >/dev/null \
+      || die "O dump do banco anterior ($BANCO_ANTERIOR) não trouxe a tabela de contatos inteira: nada foi restaurado."
+    # As marcas só existem a partir da versão que as criou: dump sem o bloco
+    # (rc 4) é dump de antes dela, e a lista segue só com os contatos.
+    set +e
+    colunas_do_dump "$BANCO_ANTERIOR" public.lgpd_marcas_de_apagamento \
+        id,organization_id,sal,marca_telefone,marca_lid,created_at \
+      | psql_no_destino -c "\\copy ${ESQUEMA_DOS_APAGAMENTOS}.marcas (id, organization_id, sal, marca_telefone, marca_lid, created_at) from stdin" >/dev/null
+    # Os dois de uma vez: a primeira atribuição já zeraria o PIPESTATUS.
+    rc_awk="${PIPESTATUS[0]}|${PIPESTATUS[1]}"; rc_psql="${rc_awk#*|}"; rc_awk="${rc_awk%%|*}"
+    set -e
+    case "$rc_awk|$rc_psql" in
+      0\|0|4\|0) ;;
+      *) die "Não consegui copiar as marcas de apagamento do dump do banco anterior: nada foi restaurado." ;;
+    esac
+  fi
+
+  n="$(psql_no_destino -c "/*apagamentos-contar*/ select (select count(*) from ${ESQUEMA_DOS_APAGAMENTOS}.contatos where is_anonymized) || '|' || (select count(*) from ${ESQUEMA_DOS_APAGAMENTOS}.marcas)" </dev/null 2>/dev/null)" \
+    || die "Não consegui conferir a lista de apagamentos copiada: nada foi restaurado."
+  c_grn "✓ lista guardada: ${n%%|*} contato(s) anonimizado(s) e ${n##*|} marca(s) de apagamento no banco anterior"
+}
+
+# Anonimiza de novo quem está na lista. Devolve 1 se algum não foi.
+reaplicar_apagamentos() {
+  local saida reaplicados falhas
+  APAGAMENTOS_TENTADOS=1
+  step "Reaplicando os apagamentos (LGPD) do banco anterior"
+  if ! saida="$(pg_container -i -v "$KIT_DIR/reaplicar-apagamentos.sql:/apagamentos.sql:ro" postgres:17-alpine \
+        psql "$(url_do_restore)" -v ON_ERROR_STOP=1 -qAt -f /apagamentos.sql </dev/null 2>&1)"; then
+    printf '%s\n' "$saida" | tail -n 5 | sed 's/^/    /'
+    c_red "✖ Os apagamentos do banco anterior NÃO foram reaplicados (erro acima)."
+    apagar_esquema_dos_apagamentos
+    return 1
+  fi
+  reaplicados="$(printf '%s\n' "$saida" | sed -n 's/^reaplicados|//p' | tail -1)"
+  falhas="$(printf '%s\n' "$saida" | grep '^falha|' || true)"
+  apagar_esquema_dos_apagamentos
+  if [ -n "$falhas" ]; then
+    printf '%s\n' "$falhas" | sed 's/^falha|/    | organização|contato|erro: /'
+    c_red "✖ $(printf '%s\n' "$falhas" | grep -c .) titular(es) apagado(s) no banco anterior NÃO foram anonimizados de novo (acima)."
+    return 1
+  fi
+  c_grn "✓ apagamentos reaplicados: ${reaplicados:-0} titular(es) apagado(s) no banco anterior anonimizado(s) de novo"
+}
+
+dica_de_reaplicar() {
+  c_ylw "  Para reaplicar com o banco anterior ainda à mão (connection string ou um dump dele):"
+  c_ylw "    BANCO_ANTERIOR=... bash hostgator-setup-kit/restore.sh --reaplicar-apagamentos"
+}
+
+# Qualquer saída depois de o banco voltar (o WhatsApp ou os anexos que falham
+# mais abaixo, por exemplo) ainda reaplica os apagamentos: um erro ali não pode
+# deixar de volta quem pediu para sair. Antes do restore, só limpa a lista.
+ao_sair() {
+  local rc=$?
+  trap - EXIT
+  if [ -n "$APAGAMENTOS_CARREGADOS" ] && [ -z "$APAGAMENTOS_TENTADOS" ]; then
+    if [ -n "$BANCO_RESTAURADO" ]; then
+      reaplicar_apagamentos || { dica_de_reaplicar; rc=1; }
+    fi
+    apagar_esquema_dos_apagamentos
+  fi
+  exit "$rc"
+}
+trap ao_sair EXIT
+
+ORIGEM="$(origem_dos_apagamentos)"
+[ "$ORIGEM" = invalida ] && die "BANCO_ANTERIOR não é uma connection string (postgresql://...) nem um dump .sql.gz íntegro: nada foi alterado."
+
+# ── Só reaplicar (o banco já foi restaurado antes) ───────────────────────────
+if [ "${1:-}" = "--reaplicar-apagamentos" ]; then
+  [ -n "$ORIGEM" ] || die "Uso: BANCO_ANTERIOR=<connection string ou dump do banco anterior> bash hostgator-setup-kit/restore.sh --reaplicar-apagamentos"
+  c_ylw "⚠ Isto anonimiza no banco em $NEXT_PUBLIC_SUPABASE_URL quem o banco anterior tinha apagado a pedido. Não tem volta."
+  read -r -p "Digite 'REAPLICAR' para confirmar: " a
+  [ "$a" = "REAPLICAR" ] || die "Cancelado."
+  carregar_apagamentos "$ORIGEM"
+  BANCO_RESTAURADO=1
+  reaplicar_apagamentos || { dica_de_reaplicar; exit 1; }
+  exit 0
+fi
 
 DUMP="${1:-}"
 [ -n "$DUMP" ] && [ -f "$DUMP" ] || die "Uso: restore.sh <arquivo-db-*.sql.gz>"
@@ -90,8 +291,17 @@ else
   die "Não consegui conferir se o banco em $NEXT_PUBLIC_SUPABASE_URL está vazio: nada foi alterado."
 fi
 
+if [ -z "$ORIGEM" ]; then
+  c_ylw "⚠ Sem BANCO_ANTERIOR: quem pediu para ser apagado (LGPD) DEPOIS deste backup volta com os dados."
+  c_ylw "   Para o restore reaplicar esses apagamentos, rode de novo com BANCO_ANTERIOR apontando para o banco"
+  c_ylw "   que este backup substitui (a connection string dele, ou um dump dele tirado agora pelo backup.sh)."
+fi
+
 read -r -p "Digite 'RESTAURAR' para confirmar: " a
 [ "$a" = "RESTAURAR" ] || die "Cancelado."
+
+# A lista de apagamentos sai do banco anterior ANTES de o backup entrar.
+if [ -n "$ORIGEM" ]; then carregar_apagamentos "$ORIGEM"; fi
 
 step "Restaurando $DUMP"
 # Sem `-v ON_ERROR_STOP=1 --single-transaction` (medição do mantenedor em
@@ -265,6 +475,8 @@ if [ "${erros_impressos:-0}" -gt 0 ]; then
   c_dim "  (o psql imprimiu $erros_impressos erro(s) acima — nenhum deles custou uma linha: quem decide o veredito é a conferência do resultado)"
 fi
 c_grn "✓ banco restaurado — $tabelas_conferidas tabela(s) de public/auth.users conferidas contra os COPY do dump ($linhas_conferidas linha(s))"
+# Daqui em diante qualquer saída reaplica os apagamentos (ver ao_sair).
+BANCO_RESTAURADO=1
 
 # ── AS PERMISSÕES VOLTAM COM O BASELINE ─────────────────────────────────────
 #
@@ -315,6 +527,16 @@ if [ "${SINGLE_SERVER:-0}" = "1" ]; then
   else
     c_ylw "⚠ Não achei $(basename "$STORAGE_TAR") ao lado do dump: o banco voltou, os ANEXOS não."
   fi
+fi
+
+# Por último, depois dos anexos: a anonimização enfileira a remoção dos
+# arquivos do titular, e o restore dos anexos logo acima os traria de volta
+# por cima de uma remoção já feita.
+if [ -n "$ORIGEM" ]; then
+  reaplicar_apagamentos || { dica_de_reaplicar; exit 1; }
+else
+  c_ylw "⚠ Os apagamentos a pedido (LGPD) feitos depois deste backup NÃO foram reaplicados (sem BANCO_ANTERIOR)."
+  dica_de_reaplicar
 fi
 
 c_ylw "Reinicie o app: docker compose $(dc_files) restart app"

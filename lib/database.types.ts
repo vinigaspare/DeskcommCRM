@@ -1283,6 +1283,7 @@ export type Database = {
           metadata: NonNullable<Json>;
           organization_id: string;
           position: number;
+          review_status: string;
           token_count: number;
         };
         ComputedFields: never;
@@ -1297,6 +1298,7 @@ export type Database = {
           metadata?: NonNullable<Json>;
           organization_id: string;
           position: number;
+          review_status?: string;
           token_count: number;
         };
         Update: {
@@ -1310,6 +1312,7 @@ export type Database = {
           metadata?: NonNullable<Json>;
           organization_id?: string;
           position?: number;
+          review_status?: string;
           token_count?: number;
         };
         Relationships: [
@@ -6572,6 +6575,7 @@ export type Database = {
           organization_id: string;
           provider_conversation_id: string | null;
           rag_review_status: string | null;
+          rag_trechos_descartados: string[];
           reply_context_revision: number;
           service_closed_at: string | null;
           sector_id: string | null;
@@ -6622,6 +6626,7 @@ export type Database = {
           organization_id: string;
           provider_conversation_id?: string | null;
           rag_review_status?: string | null;
+          rag_trechos_descartados?: string[];
           reply_context_revision?: number;
           service_closed_at?: string | null;
           sector_id?: string | null;
@@ -6669,6 +6674,7 @@ export type Database = {
           organization_id?: string;
           provider_conversation_id?: string | null;
           rag_review_status?: string | null;
+          rag_trechos_descartados?: string[];
           reply_context_revision?: number;
           service_closed_at?: string | null;
           sector_id?: string | null;
@@ -15610,6 +15616,10 @@ export type Database = {
         Returns: string;
       };
       encrypt_cpf: { Args: { p_plaintext: string }; Returns: string };
+      fn_acervo_decidir_trecho: {
+        Args: { p_chunk: string; p_decisao: string; p_org: string };
+        Returns: Json;
+      };
       fn_accept_team_invite:
         | {
             Args: {
@@ -16037,6 +16047,7 @@ export type Database = {
           organization_id: string;
           provider_conversation_id: string | null;
           rag_review_status: string | null;
+          rag_trechos_descartados: string[];
           reply_context_revision: number;
           service_closed_at: string | null;
           service_revision: number;
@@ -16870,6 +16881,7 @@ export type Database = {
           organization_id: string;
           provider_conversation_id: string | null;
           rag_review_status: string | null;
+          rag_trechos_descartados: string[];
           reply_context_revision: number;
           service_closed_at: string | null;
           service_revision: number;

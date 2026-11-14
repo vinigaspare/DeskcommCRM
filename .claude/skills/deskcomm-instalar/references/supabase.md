@@ -73,7 +73,12 @@ e a ordem **não** é instalar e depois restaurar — o instalador aplica o sche
 
 Restaurar um backup em outro projeto: crie o projeto Supabase novo, **não** rode o instalador nele,
 troque no `.env` a conexão e as chaves do Supabase pelas do projeto novo, rode
-`bash hostgator-setup-kit/restore.sh backups/db-<data>.sql.gz` e reinicie o app. O restore num
+`BANCO_ANTERIOR='<connection string do projeto antigo>' bash hostgator-setup-kit/restore.sh backups/db-<data>.sql.gz`
+e reinicie o app. O `BANCO_ANTERIOR` é o que impede o backup de trazer de volta quem pediu para ser
+apagado (LGPD) depois dele: o restore guarda a lista de apagamentos do banco antigo antes e
+anonimiza essas pessoas de novo depois. Também aceita um dump do banco antigo tirado na hora pelo
+`backup.sh`. Sem ele o restore avisa e segue; dá para reaplicar depois, com o banco antigo ainda à
+mão: `BANCO_ANTERIOR=... bash hostgator-setup-kit/restore.sh --reaplicar-apagamentos`. O restore num
 Supabase recém-criado foi medido (`rc=0`, 110 tabelas); a troca do `.env` não foi. Na dúvida, ou
 num Supabase que roda no próprio servidor (single-server), peça ajuda antes.
 O WhatsApp é pareado de novo por QR se o volume do WAHA não foi restaurado.

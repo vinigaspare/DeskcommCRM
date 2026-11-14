@@ -280,6 +280,13 @@ set_env_var "$app_env" SINGLE_SERVER 1
 set_env_var "$app_env" SINGLE_SERVER_NETWORK "$SINGLE_SERVER_NETWORK"
 set_env_var "$app_env" PSQL_DOCKER_NETWORK "$SINGLE_SERVER_NETWORK"
 set_env_var "$app_env" SUPABASE_INTERNAL_URL "http://127.0.0.1:${gw_port:-8000}"
+# SUPABASE_INTERNAL_URL acima é a do KIT, que roda no host. O servidor do app
+# roda em contêiner, onde 127.0.0.1 é ele mesmo: ele fala com o login pelo
+# gateway na rede privada. É essa chave que liga a recusa do login por senha
+# vindo de fora no Caddyfile.single-server (o porquê está em
+# gravar_url_interna_do_supabase, _common.sh).
+# SINGLE_SERVER só foi gravado no .env (acima), não no ambiente deste script.
+SINGLE_SERVER=1 gravar_url_interna_do_supabase "$app_env"
 set_env_var "$app_env" NEXT_PUBLIC_SUPABASE_URL "https://${domain}"
 set_env_var "$app_env" NEXT_PUBLIC_SUPABASE_ANON_KEY "$anon_key"
 set_env_var "$app_env" SUPABASE_SERVICE_ROLE_KEY "$service_key"

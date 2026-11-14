@@ -88,7 +88,7 @@ lados — `ssh host 'cat > arquivo' < arquivo` já entregou arquivo vazio sem er
 | dados do banco | `.runtime/supabase/volumes/db/data` — **apagar = perder o banco** |
 | arquivos anexados | `.runtime/supabase/volumes/storage` |
 | apelidos na rede privada | `supabase-db` (Postgres) e `supabase-envoy` (gateway) |
-| no `.env` do CRM | `SINGLE_SERVER=1`, `SINGLE_SERVER_NETWORK`, `PSQL_DOCKER_NETWORK`, `SUPABASE_INTERNAL_URL`, `NEXT_PUBLIC_SUPABASE_URL=https://<domínio>`, chaves locais, `SUPABASE_DB_URL` para `supabase-db` |
+| no `.env` do CRM | `SINGLE_SERVER=1`, `SINGLE_SERVER_NETWORK`, `PSQL_DOCKER_NETWORK`, `SUPABASE_INTERNAL_URL` (a do kit, no host), `SUPABASE_SERVER_URL=http://supabase-envoy:8000` (a do servidor do app, na rede privada; com ela o Caddy recusa o login por senha vindo de fora), `NEXT_PUBLIC_SUPABASE_URL=https://<domínio>`, chaves locais, `SUPABASE_DB_URL` para `supabase-db` |
 
 Comandos de operação, de dentro do clone:
 

@@ -1,6 +1,8 @@
 /** Busca complementar da política citada na candidata, antes da revisão.
  * Só leitura, sem embedding/LLM, e só no índice ativo de material que pode
  * provar uma oferta. O texto seleciona a consulta, nunca autoriza a resposta.
+ * Como a busca vetorial, só lê trecho aprovado: o de conversa que a gestão
+ * ainda não revisou fica fora (migration 9974).
  */
 import type { Queryable } from "../../queue/queue";
 import type { Logger } from "../../obs/logger";
@@ -89,6 +91,7 @@ export function criarRecuperadorDeEvidencias(
            where c.organization_id = $1 and s.id = any($2::uuid[])
              and s.is_active and s.status = 'ready'
              and c.kb_version_id = s.active_kb_version_id
+             and c.review_status = 'approved'
              and to_tsvector('portuguese', c.content) @@ websearch_to_tsquery('portuguese', $3)
            order by ts_rank_cd(to_tsvector('portuguese', c.content),
                               websearch_to_tsquery('portuguese', $3)) desc, c.id

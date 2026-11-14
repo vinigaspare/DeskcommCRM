@@ -66,6 +66,7 @@ Hub: "Ver tudo em IA" → `/app/ai`
 | Tela | Caminho | Serve para | Quem vê | Observação |
 |---|---|---|---|---|
 | Conhecimento | Agente de IA → Hub "Ver tudo em IA" → Conhecimento `/app/ai/knowledge/sources` | Os materiais que o agente consulta antes de responder sobre o seu negócio. | gerente ou acima |  |
+| Revisar conversas | Agente de IA → Hub "Ver tudo em IA" → Revisar conversas `/app/ai/knowledge/revisao` (ou o aviso amarelo em Conhecimento) | Leia o que o agente aprenderia com as conversas marcadas, e aprove ou descarte antes de ele usar. | gerente ou acima |  |
 | Memória | Agente de IA → Hub "Ver tudo em IA" → Memória `/app/ai/memory` | O que o agente já aprendeu sobre a sua operação e reaproveita. | gerente ou acima |  |
 | Skills | Agente de IA → Hub "Ver tudo em IA" → Skills `/app/ai/skills` | As ações que o agente pode executar sozinho durante o atendimento. | gerente ou acima |  |
 

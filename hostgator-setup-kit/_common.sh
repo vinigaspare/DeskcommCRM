@@ -707,6 +707,36 @@ AVISO
   esac
 }
 
+# ── No single-server, o servidor do app fala com o login pela rede privada ──
+#
+# O app e o worker estão na rede privada da instalação (docker-compose.single-server.yml),
+# onde o gateway do Supabase atende pelo apelido `supabase-envoy`, na porta do
+# contêiner (8000, sempre: API_GW_HTTP_PORT só muda a porta publicada no
+# loopback do host). É o mesmo endereço para onde o Caddyfile.single-server manda
+# as APIs do Supabase.
+#
+# Sem esta chave o servidor ia pelo domínio público, que dentro da rede resolve
+# para o próprio Caddy, e o Caddy não teria como recusar o login por senha que
+# chega de fora sem recusar também o do app. Com ela preenchida o Caddy recusa,
+# e só então (o Caddyfile.single-server liga a recusa pela MESMA chave).
+#
+# O valor é do kit no single-server, como SINGLE_SERVER_NETWORK: um valor
+# diferente seria um gateway que o app não alcança, ou o domínio público, que
+# passaria pela recusa. Chamada pelo install-single-server.sh e por
+# atualizar_supabase_single_server: é o corpo NOVO desta função que o update.sh
+# antigo executa depois do checkout (ver o #1653 lá embaixo), então quem já
+# instalou recebe a chave na primeira atualização, antes do `up -d` que recria
+# app e Caddy. Exporta também: o compose prefere o ambiente ao .env na
+# interpolação, e um valor vazio herdado do load_env deixaria a recusa desligada
+# até a atualização seguinte.
+URL_INTERNA_DO_SUPABASE="http://supabase-envoy:8000"
+gravar_url_interna_do_supabase() {  # gravar_url_interna_do_supabase <.env do CRM>
+  [ "${SINGLE_SERVER:-0}" = "1" ] || return 0
+  [ -f "$1" ] || return 0
+  set_env_var "$1" SUPABASE_SERVER_URL "$URL_INTERNA_DO_SUPABASE"
+  export SUPABASE_SERVER_URL="$URL_INTERNA_DO_SUPABASE"
+}
+
 # ── O update.sh leva o Supabase até a versão pinada ──────────────────────────
 #
 # O `update.sh` oficial do Supabase faz o merge de três vias dos arquivos dele
@@ -722,6 +752,9 @@ atualizar_supabase_single_server() {
   : > "${PROJECT_DIR:-$PWD}/.deskcomm-site-url-avisado" 2>/dev/null || true
   dir="$(dir_do_supabase)"
   [ -f "$dir/.env" ] || { c_red "⛔ $(t "Modo single-server sem {1}/.env — rode install-single-server.sh." "$dir")"; return 1; }
+  # O servidor do app passa a falar com o login pela rede privada ANTES do
+  # `up -d` que recria app e Caddy (o porquê está em gravar_url_interna_do_supabase).
+  gravar_url_interna_do_supabase "${PROJECT_DIR:-$PWD}/.env"
   cp "$KIT_DIR/supabase-single-server.override.yml" "$dir/docker-compose.deskcomm.yml" || return 1
   # O terceiro arquivo (Traefik em bridge) só existe em quem instalou com ele.
   if [ -f "$dir/docker-compose.deskcomm-traefik.yml" ]; then

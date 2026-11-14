@@ -240,6 +240,9 @@ async function lerTrechosIndexados(
     .eq("organization_id", p.orgId)
     .eq("knowledge_source_id", p.sourceId)
     .eq("kb_version_id", versaoAtiva)
+    // O mesmo recorte da tela de trechos: o que a busca lê. Trecho de conversa
+    // pendente está na tela de revisão (migration 9974).
+    .eq("review_status", "approved")
     .order("position", { ascending: true })
     .limit(TETO);
 

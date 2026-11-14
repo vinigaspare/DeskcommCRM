@@ -14,6 +14,33 @@
 		@waha_global path /api/v1/webhooks/waha
 		respond @waha_global 403
 
+		# Login por senha só pelo servidor do app. A tela de login não chama o
+		# serviço de login direto: quem troca e-mail e senha por sessão é o
+		# servidor do CRM, que conta as tentativas por conta e por origem antes
+		# de perguntar. Pedido de senha que chegasse aqui de fora passaria por
+		# cima dessa conta. O servidor fala com o serviço de login pela rede
+		# privada (SUPABASE_SERVER_URL, gravada pelo kit), sem passar por este
+		# Caddy, então a recusa abaixo não o alcança.
+		#
+		# A recusa só liga com SUPABASE_SERVER_URL preenchida com um endereço
+		# http(s), o mesmo critério do app (lib/supabase/url-do-servidor.ts).
+		# Sem ela o servidor ainda passaria por este Caddy, e recusar derrubaria
+		# o login: as duas peças leem o mesmo .env e não ficam descasadas.
+		#
+		# Passam os outros pedidos de sessão que o produto usa (renovar,
+		# entrar com Google, código de uso único), cada um com UM grant_type
+		# conhecido e corpo JSON, que é o que o SDK do Supabase manda. Fica
+		# recusado o grant_type=password e tudo que o serviço de login pudesse
+		# ler como ele: valor repetido (o Caddy junta com vírgula, o serviço lê
+		# o primeiro), valor ausente ou malformado, e corpo de formulário, que
+		# o serviço de login também aceita como fonte do grant_type.
+		@token_por_senha {
+			method POST
+			path /auth/v1/token /auth/v1/token/*
+			expression `{env.SUPABASE_SERVER_URL}.matches("(?i)^[[:space:]]*https?://") && !({http.request.uri.query.grant_type}.matches("^(refresh_token|pkce|id_token|web3)$") && {http.request.header.Content-Type}.matches("(?i)^application/json"))`
+		}
+		respond @token_por_senha 403
+
 		# Superfícies públicas necessárias aos SDKs Supabase no navegador.
 		@supabase path /auth/v1* /rest/v1* /realtime/v1* /storage/v1* /functions/v1* /graphql/v1*
 		reverse_proxy @supabase supabase-envoy:8000

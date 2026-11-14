@@ -21,6 +21,13 @@ services:
       - supabase_private
 
   caddy:
+    # O Caddyfile.single-server só recusa o login por senha vindo de fora
+    # quando o servidor do app já fala com o serviço de login pela rede
+    # privada. Os dois leem a MESMA chave do .env: o app pelo env_file, o
+    # Caddy por aqui. Vazia (instalação que ainda não passou pelo kit novo),
+    # a recusa fica desligada e o login segue como antes.
+    environment:
+      SUPABASE_SERVER_URL: ${SUPABASE_SERVER_URL:-}
     volumes:
       - ./Caddyfile.single-server:/etc/caddy/Caddyfile:ro
       # Ponto de extensão (#2724), a MESMA da variante normal: arquivos .caddy

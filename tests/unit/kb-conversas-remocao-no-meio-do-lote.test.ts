@@ -11,6 +11,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type * as Revisao from "@/lib/ai/rag/revisao";
+
 const deps = vi.hoisted(() => ({
   banco: { atual: null as unknown },
   embedText: vi.fn(),
@@ -33,6 +35,17 @@ vi.mock("@/lib/ai/anonymize", () => ({
   anonymize: (texto: string) => ({ anonymized: texto, hits: [] }),
   detectResidualPii: () => null,
   padroesDaIngestao: () => ({}),
+}));
+
+// A fila de revisão (migration 9974) tem teste próprio
+// (`tests/unit/kb-conversas-revisao-antes-de-entrar.test.ts`); aqui ela está
+// vazia e o lote cria versão nova, como antes dela.
+vi.mock("@/lib/ai/rag/revisao", async (importOriginal) => ({
+  ...(await importOriginal<typeof Revisao>()),
+  situacaoDaFila: async () => ({ pendentes: 0, maisAntigoEm: null }),
+  avisarSobreAFila: async () => undefined,
+  versaoParaAcrescentar: async () => null,
+  registrarLeitura: async () => undefined,
 }));
 
 import { ingestConversationsBatch } from "@/lib/ai/rag/ingest/conversations";

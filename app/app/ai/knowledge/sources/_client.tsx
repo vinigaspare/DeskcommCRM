@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "@/hooks/i18n/useT";
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -32,9 +33,11 @@ interface Props {
   initialSources: SourceRow[];
   initialChave: EstadoDaChave;
   agentes: AgenteQueUsa[];
+  /** Trechos de conversa esperando revisão antes de o agente usar (migration 9974). */
+  pendentesDeRevisao?: number;
 }
 
-export function AcervoClient({ initialSources, initialChave, agentes }: Props) {
+export function AcervoClient({ initialSources, initialChave, agentes, pendentesDeRevisao = 0 }: Props) {
   const t = useT();
   const qc = useQueryClient();
   const [novoAberto, setNovoAberto] = useState(false);
@@ -72,6 +75,26 @@ export function AcervoClient({ initialSources, initialChave, agentes }: Props) {
     <div className="space-y-5">
       <ChaveDeConhecimento estado={estado} onChaveCadastrada={recarregar} />
       <StatusDaBase materiais={lista} podeIndexar={estado.pode_indexar} />
+
+      {pendentesDeRevisao > 0 ? (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/60 bg-warning-bg p-4 text-sm"
+          data-testid="acervo-revisao-pendente"
+        >
+          <p>
+            {pendentesDeRevisao}{" "}
+            {pendentesDeRevisao === 1
+              ? t("trecho de conversa espera revisão antes de o agente usar.")
+              : t("trechos de conversa esperam revisão antes de o agente usar.")}
+          </p>
+          <Link
+            href="/app/ai/knowledge/revisao"
+            className="font-medium underline-offset-2 hover:underline focus-visible:underline"
+          >
+            {t("Revisar agora")}
+          </Link>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-text-muted">
