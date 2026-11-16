@@ -296,6 +296,13 @@ html:root .ds-trilho {
   -webkit-backdrop-filter: var(--vidro-desfoque);
   backdrop-filter: var(--vidro-desfoque);
 }
+/* Fileira de abas que não é trilho: os filtros da caixa de entrada são pílulas
+   soltas dentro do cartão da lista (Etapa 3). */
+html:root .ds-trilho[data-sem-trilho] {
+  background-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 /* Quedas obrigatórias: sem desfoque o vidro de 72% deixaria o texto de baixo
    atravessar. Nos dois casos o material vira superfície sólida. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

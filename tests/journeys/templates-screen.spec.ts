@@ -38,7 +38,7 @@ test("o operador chega aos templates pela aba do canal oficial", async ({ page }
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: `${EVIDENCE}/01-hub-settings.png`, fullPage: true });
 
-  await page.getByRole("tab", { name: /Templates da Meta/i }).click();
+  await page.getByRole("tab", { name: /Modelos da Meta/i }).click();
   await page.waitForURL(/sub=templates/, { timeout: 20_000 });
   await expect(page.getByTestId("templates-root")).toBeVisible({ timeout: 20_000 });
   await page.screenshot({ path: `${EVIDENCE}/02-tela-templates.png`, fullPage: true });
@@ -53,21 +53,29 @@ test("os parâmetros aparecem derivados, com o contexto como rótulo", async ({ 
 
   // O template de confirmação de pedido tem 3 parâmetros no CORPO, e o texto ao
   // redor tem que aparecer — é o que substitui o `example` que a Meta não manda.
+  // Base E: a lista é uma tabela e o texto do modelo fica na prévia, ao lado,
+  // para o modelo escolhido. A contagem de parâmetros continua na linha.
+  const previa = page.getByTestId("template-previa");
+  const abrir = (linha: typeof cards) => linha.getByRole("button").first().click();
+
   const pedido = cards.filter({ hasText: "jaspers_market_order_confirmation_v1" });
   await expect(pedido).toContainText("3 parâmetro(s)");
-  await expect(pedido).toContainText("order number is");
+  await abrir(pedido);
+  await expect(previa).toContainText("order number is");
 
   // O de header IMAGE tem 1 parâmetro e NENHUM `{{n}}` no template. Se a tela
   // mostrasse "sem parâmetros" aqui, o operador montaria um envio que a Meta
   // recusa com 132012 — e é exatamente esse o defeito que a fase cura.
   const imagem = cards.filter({ hasText: "jaspers_market_image_cta_v1" });
   await expect(imagem).toContainText("1 parâmetro(s)");
-  await expect(imagem).toContainText("cabeçalho");
+  await abrir(imagem);
+  await expect(previa).toContainText("cabeçalho");
 
   // Carrossel: um slot por card, com o endereço aninhado visível.
   const carrossel = cards.filter({ hasText: "jaspers_market_media_carousel_v1" });
   await expect(carrossel).toContainText("2 parâmetro(s)");
-  await expect(carrossel).toContainText("card 2");
+  await abrir(carrossel);
+  await expect(previa).toContainText("card 2");
 
   await page.screenshot({ path: `${EVIDENCE}/03-parametros-derivados.png`, fullPage: true });
 });

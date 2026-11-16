@@ -1,11 +1,9 @@
 "use client";
 import { useState } from "react";
 
-import { ChatCircle, DownloadSimple, FileText, PencilSimple, Trash } from "@/lib/ui/icons";
+import { FotoDaPessoa } from "@/components/equipe/FotoDaPessoa";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-
-import { FotoDaPessoa } from "@/components/equipe/FotoDaPessoa";
 import { useUser } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import {
@@ -15,38 +13,37 @@ import {
 } from "@/lib/chat-da-equipe/regras";
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 import { embutirMencoes, partesDoCorpo, textoLegivelDeMencao } from "@/lib/notifications/mentions";
+import { ChatCircle, DownloadSimple, FileText, PencilSimple, Trash } from "@/lib/ui/icons";
 import { rotuloDoAtendente } from "@/lib/users/rotulo-do-atendente";
 import { cn } from "@/lib/utils";
 
-/** Hora se for hoje; dia e hora se não for. */
-export function quandoFoi(iso: string, idioma: string): string {
-  const d = new Date(iso);
-  const hoje = new Date();
-  const mesmoDia = d.toDateString() === hoje.toDateString();
-  return mesmoDia
-    ? d.toLocaleTimeString(idioma, { hour: "2-digit", minute: "2-digit" })
-    : d.toLocaleString(idioma, {
-        day: "2-digit",
-        month: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-}
+import { quandoFoi, tamanhoLegivel } from "./_regras";
 
-/** O corpo com a menção realçada, sem HTML: o nome vem do próprio token. */
+/**
+ * Nautilus, base E: uma mensagem do chat da equipe.
+ *
+ * No computador é uma linha (foto, nome, hora e texto) com um fio embaixo,
+ * dentro do cartão da conversa. No celular cada mensagem é um cartão branco, com
+ * a foto e o nome em cima e o texto na largura inteira. O DOM é um só: quem
+ * muda o arranjo é a grade.
+ */
+
+/** O corpo com a menção em pílula, sem HTML: o nome vem do próprio token. */
 export function CorpoDaMensagem({ corpo }: { corpo: string }) {
   const eu = useUser();
   return (
-    <p className="text-sm break-words whitespace-pre-wrap text-foreground">
+    <p className="text-base leading-[1.45] break-words whitespace-pre-wrap text-foreground md:text-[15px]">
       {partesDoCorpo(corpo).map((parte, i) =>
         parte.mencao ? (
           <span
             key={i}
+            data-mencao=""
             className={cn(
-              "rounded-sm px-0.5 font-medium",
+              "rounded-full px-2 py-0.5 font-medium",
+              // Quem foi chamado vê a própria menção em âmbar; as outras, no azul claro.
               parte.mencao.id.toLowerCase() === eu.id.toLowerCase()
                 ? "bg-warning-bg text-warning-fg"
-                : "bg-accent-soft text-accent",
+                : "bg-accent-soft text-accent-700",
             )}
           >
             @{parte.mencao.nome}
@@ -74,6 +71,10 @@ interface Props {
   onApagar?: () => Promise<void>;
 }
 
+/** Ação pequena da linha: aparece com o cursor em cima, com o foco, e sempre no toque. */
+const ACAO =
+  "ds-alvo-44 inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs font-medium text-muted-foreground transition-colors duration-fast hover:bg-accent-soft hover:text-accent-700 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden pointer-coarse:h-9 pointer-coarse:min-w-9 pointer-coarse:justify-center";
+
 export function MensagemDoChat({
   mensagem,
   fio,
@@ -89,61 +90,70 @@ export function MensagemDoChat({
   const [confirmando, setConfirmando] = useState(false);
   const apagada = !!mensagem.apagada_em;
   const anexos = mensagem.anexos ?? [];
-  const acao =
-    "items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-accent-soft hover:text-accent";
   return (
     <article
       data-testid="mensagem-do-chat"
       className={cn(
-        "group flex gap-2.5 rounded-md px-3 py-2 hover:bg-surface-elevated",
-        destacada && "bg-accent-soft/60",
+        "group grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1",
+        "max-md:rounded-xl max-md:bg-surface max-md:p-4 max-md:shadow-sm",
+        "md:border-b md:border-border md:px-5 md:py-3.5 md:last:border-b-0 md:hover:bg-surface-elevated/50",
+        destacada && "max-md:ring-2 max-md:ring-accent-500 md:bg-accent-50",
       )}
     >
-      <FotoDaPessoa nome={mensagem.autor_nome} url={foto} className="mt-0.5" />
-      <div className="min-w-0 flex-1">
-        <header className="flex items-baseline gap-2">
-          <span className="text-sm font-semibold">{rotuloDoAtendente(mensagem.autor_nome, t)}</span>
-          <time className="text-xs text-muted-foreground" dateTime={mensagem.created_at}>
-            {quandoFoi(mensagem.created_at, idioma)}
-          </time>
-          {mensagem.editada_em && !apagada && (
-            <span className="text-xs text-muted-foreground" data-testid="mensagem-editada">
-              ({t("editada")})
-            </span>
-          )}
-          {!apagada && !editando && !confirmando && (
-            <span className="ml-auto hidden gap-0.5 group-focus-within:flex group-hover:flex">
-              {onAbrirFio && (
-                <button type="button" onClick={onAbrirFio} className={cn("flex", acao)}>
-                  <ChatCircle size={14} aria-hidden />
-                  {t("Responder")}
-                </button>
-              )}
-              {onEditar && (
-                <button
-                  type="button"
-                  onClick={() => setEditando(true)}
-                  className={cn("flex", acao)}
-                  aria-label={t("Editar")}
-                >
-                  <PencilSimple size={14} aria-hidden />
-                </button>
-              )}
-              {onApagar && (
-                <button
-                  type="button"
-                  onClick={() => setConfirmando(true)}
-                  className={cn("flex", acao)}
-                  aria-label={t("Apagar")}
-                >
-                  <Trash size={14} aria-hidden />
-                </button>
-              )}
-            </span>
-          )}
-        </header>
+      <FotoDaPessoa
+        nome={mensagem.autor_nome}
+        url={foto}
+        className="h-10 w-10 md:row-span-2 md:mt-0.5"
+      />
+      <header className="flex min-w-0 items-baseline gap-2 max-md:self-center">
+        <span className="truncate text-[15px] font-semibold text-foreground">
+          {rotuloDoAtendente(mensagem.autor_nome, t)}
+        </span>
+        <time
+          className="shrink-0 text-[13px] text-muted-foreground tabular-nums"
+          dateTime={mensagem.created_at}
+        >
+          {quandoFoi(mensagem.created_at, idioma)}
+        </time>
+        {mensagem.editada_em && !apagada && (
+          <span className="shrink-0 text-xs text-muted-foreground" data-testid="mensagem-editada">
+            ({t("editada")})
+          </span>
+        )}
+        {!apagada && !editando && !confirmando && (
+          <span className="ml-auto hidden shrink-0 gap-0.5 self-center group-focus-within:flex group-hover:flex pointer-coarse:flex">
+            {onAbrirFio && (
+              <button type="button" onClick={onAbrirFio} className={ACAO}>
+                <ChatCircle size={14} aria-hidden />
+                <span className="max-md:sr-only">{t("Responder")}</span>
+              </button>
+            )}
+            {onEditar && (
+              <button
+                type="button"
+                onClick={() => setEditando(true)}
+                className={ACAO}
+                aria-label={t("Editar")}
+              >
+                <PencilSimple size={14} aria-hidden />
+              </button>
+            )}
+            {onApagar && (
+              <button
+                type="button"
+                onClick={() => setConfirmando(true)}
+                className={ACAO}
+                aria-label={t("Apagar")}
+              >
+                <Trash size={14} aria-hidden />
+              </button>
+            )}
+          </span>
+        )}
+      </header>
+      <div className="min-w-0 max-md:col-span-2 max-md:mt-1 md:col-start-2">
         {apagada ? (
-          <p className="text-sm text-muted-foreground italic" data-testid="mensagem-apagada">
+          <p className="text-[15px] text-muted-foreground italic" data-testid="mensagem-apagada">
             {t("Mensagem apagada")}
           </p>
         ) : editando && onEditar ? (
@@ -159,7 +169,7 @@ export function MensagemDoChat({
         )}
         {confirmando && onApagar && (
           <div
-            className="mt-1 flex items-center gap-2 text-xs"
+            className="mt-2 flex flex-wrap items-center gap-2 text-[13px]"
             role="alertdialog"
             aria-label={t("Apagar esta mensagem?")}
           >
@@ -187,12 +197,11 @@ export function MensagemDoChat({
             type="button"
             onClick={onAbrirFio}
             data-testid="resumo-do-fio"
-            className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+            className="ds-alvo-44 mt-1.5 inline-flex items-center gap-1 rounded-sm text-left text-[13px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:mt-3 max-md:flex max-md:w-full max-md:border-t max-md:border-border max-md:pt-3 max-md:text-[15px]"
           >
-            <ChatCircle size={14} aria-hidden />
             {fio.respostas === 1 ? t("1 resposta") : `${fio.respostas} ${t("respostas")}`}
             {fio.ultima_resposta_em && (
-              <span className="font-normal text-muted-foreground">
+              <span className="font-normal">
                 · {t("última")} {quandoFoi(fio.ultima_resposta_em, idioma)}
               </span>
             )}
@@ -233,14 +242,14 @@ function EdicaoDaMensagem({
     }
   }
   return (
-    <div className="mt-1 space-y-1">
+    <div className="mt-1 space-y-2">
       <textarea
         value={texto}
         autoFocus
         rows={2}
         aria-label={t("Editar mensagem")}
         data-testid="edicao-do-chat"
-        className="w-full resize-none rounded-md border border-border bg-surface px-3 py-2 text-sm focus:ring-2 focus:ring-accent focus:outline-hidden"
+        className="w-full resize-none rounded-md border border-border-strong bg-surface px-3 py-2 text-base focus:ring-2 focus:ring-accent-500 focus:outline-hidden md:text-[15px]"
         onChange={(e) => setTexto(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
@@ -253,7 +262,7 @@ function EdicaoDaMensagem({
         }}
       />
       <div className="flex gap-2">
-        <Button size="sm" disabled={salvando} onClick={() => void salvar()}>
+        <Button size="sm" carregando={salvando} onClick={() => void salvar()}>
           {t("Salvar")}
         </Button>
         <Button size="sm" variant="ghost" onClick={onCancelar}>
@@ -264,26 +273,23 @@ function EdicaoDaMensagem({
   );
 }
 
-function tamanhoLegivel(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
-}
+/** O bloco do anexo: miniatura e nome (a imagem abre grande); arquivo comum baixa. */
+const BLOCO_DO_ANEXO =
+  "flex max-w-full items-center overflow-hidden rounded-lg border border-border bg-surface text-left text-[13px] text-foreground transition-colors duration-fast hover:bg-surface-elevated/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden sm:max-w-sm";
 
-/** Imagem em miniatura (abre grande); PDF e arquivo comum como link de download. */
 function AnexosDaMensagem({ mensagemId, anexos }: { mensagemId: string; anexos: AnexoNaTela[] }) {
   const t = useT();
   const [aberta, setAberta] = useState<number | null>(null);
   const imagemAberta = aberta !== null ? anexos[aberta] : null;
   return (
-    <div className="mt-1.5 flex flex-wrap items-start gap-2">
+    <div className="mt-2 flex flex-wrap items-start gap-2">
       {anexos.map((a, i) =>
         a.imagem ? (
           <button
             key={i}
             type="button"
             onClick={() => setAberta(i)}
-            className="overflow-hidden rounded-md border border-border"
+            className={BLOCO_DO_ANEXO}
             aria-label={`${t("Abrir imagem")} ${a.nome}`}
             data-testid="anexo-imagem"
           >
@@ -291,9 +297,10 @@ function AnexosDaMensagem({ mensagemId, anexos }: { mensagemId: string; anexos: 
             <img
               src={enderecoDoAnexo(mensagemId, i)}
               alt={a.nome}
-              className="h-32 max-w-[220px] object-cover"
+              className="h-20 w-28 shrink-0 bg-surface-elevated object-cover"
               loading="lazy"
             />
+            <span className="min-w-0 truncate px-4">{a.nome}</span>
           </button>
         ) : (
           <a
@@ -301,12 +308,18 @@ function AnexosDaMensagem({ mensagemId, anexos }: { mensagemId: string; anexos: 
             href={enderecoDoAnexo(mensagemId, i)}
             download={a.nome}
             data-testid="anexo-arquivo"
-            className="inline-flex max-w-[260px] items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-surface-elevated"
+            className={cn(BLOCO_DO_ANEXO, "gap-3 py-2 pr-3 pl-2")}
           >
-            <FileText size={16} aria-hidden className="shrink-0 text-muted-foreground" />
-            <span className="truncate">{a.nome}</span>
-            <span className="shrink-0 text-muted-foreground">{tamanhoLegivel(a.tamanho)}</span>
-            <DownloadSimple size={14} aria-hidden className="shrink-0 text-muted-foreground" />
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-muted-foreground">
+              <FileText size={18} aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate">{a.nome}</span>
+              <span className="block text-xs text-muted-foreground tabular-nums">
+                {tamanhoLegivel(a.tamanho)}
+              </span>
+            </span>
+            <DownloadSimple size={16} aria-hidden className="shrink-0 text-muted-foreground" />
           </a>
         ),
       )}

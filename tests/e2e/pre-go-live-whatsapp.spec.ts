@@ -45,7 +45,13 @@ test("admin configura testes, remove número, confirma abertura e volta a restri
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await page.waitForURL(/\/app/);
   await page.goto("/app/connections");
-  await expect(page.getByText("Canal de validação", { exact: true })).toBeVisible();
+  // Base E: o número é escolhido na lista da esquerda e o detalhe abre à
+  // direita. Escolher grava `?canal=` no endereço, e é isso que mantém o
+  // detalhe aberto depois do `reload` e no celular, onde a lista ocupa a tela.
+  await page.getByTestId("lista-de-canais").getByRole("link", { name: "Canal de validação" }).click();
+  await expect(
+    page.getByTestId("detalhe-do-canal").getByRole("heading", { name: "Canal de validação" }),
+  ).toBeVisible();
   await expect(page.getByText("IA em modo de teste", { exact: true })).toBeVisible();
   const openPanel = () => page.getByRole("button", { name: "Configurar acesso da IA" }).click();
   const input = page.getByLabel("Números autorizados para teste");

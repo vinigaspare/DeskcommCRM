@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
@@ -24,6 +23,7 @@ import { canalDesativado } from "@/lib/channels/desativado";
 import { useT } from "@/hooks/i18n/useT";
 import { ChannelAiAccess } from "./ChannelAiAccess";
 import { RenomearConexao } from "./RenomearConexao";
+import { Bloco } from "./PecasDoDetalhe";
 
 type Account = {
   id: string;
@@ -187,7 +187,7 @@ export function RedesSociaisClient() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">{t("Redes sociais")}</h2>
+          <h2 className="ds-titulo-de-cartao">{t("Redes sociais")}</h2>
           <p className="text-sm text-muted-foreground">
             {t("Conecte suas contas e receba mensagens no atendimento.")} {state?.label}
           </p>
@@ -225,8 +225,8 @@ export function RedesSociaisClient() {
         </Button>
       )}
       {((state && !state.configured) || editing) && (
-        <Card className="space-y-4 p-4">
-          <h3 className="font-semibold">{t("Vincular o provedor")}</h3>
+        <Bloco naMoldura className="space-y-4">
+          <h3 className="ds-titulo-de-cartao">{t("Vincular o provedor")}</h3>
           <div className="space-y-2">
             <Label htmlFor="social-api-key">{t("Chave de API")}</Label>
             <Input
@@ -285,11 +285,11 @@ export function RedesSociaisClient() {
               </Button>
             </>
           )}
-        </Card>
+        </Bloco>
       )}
       {state?.configured && (
         <>
-          <Card className="flex flex-wrap items-end gap-3 p-4">
+          <Bloco naMoldura className="flex flex-wrap items-end gap-3">
             <div className="min-w-48 flex-1 space-y-2">
               <Label htmlFor="social-network">{t("Conectar uma rede")}</Label>
               <select
@@ -316,17 +316,17 @@ export function RedesSociaisClient() {
                 "Você autoriza na própria rede e retorna ao CRM. Cada perfil comporta uma conta por rede; use a mesma conta ao reconectar.",
               )}
             </p>
-          </Card>
-          <div className="grid gap-4 xl:grid-cols-2">
+          </Bloco>
+          <div className="flex flex-col gap-4">
             {state.accounts.map((account) => (
-              <Card key={account.id} className="flex flex-col gap-3 p-4">
+              <Bloco naMoldura key={account.id} className="flex flex-col gap-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                       {state.networks.find((n) => n.id === account.platform)?.label ??
                         account.platform}
                     </p>
-                    <h3 className="font-semibold">{nomeInterno(account) || account.username}</h3>
+                    <h3 className="ds-titulo-de-cartao">{nomeInterno(account) || account.username}</h3>
                     {nomeInterno(account) && nomeInterno(account) !== account.username && (
                       <p className="text-xs text-muted-foreground">{account.username}</p>
                     )}
@@ -435,15 +435,15 @@ export function RedesSociaisClient() {
                         )}
                   </p>
                 )}
-              </Card>
+              </Bloco>
             ))}
           </div>
           {state.accounts.length === 0 && (
             <p>{t("Nenhuma conta conectada neste perfil. Autorize uma rede para começar.")}</p>
           )}
           {(state.orphaned_channels ?? []).length > 0 && (
-            <Card className="space-y-3 border-destructive p-4">
-              <h3 className="font-semibold">{t("Canais sem conta no perfil")}</h3>
+            <div className="space-y-3 rounded-lg border border-destructive p-4">
+              <h3 className="ds-titulo-de-cartao">{t("Canais sem conta no perfil")}</h3>
               <p className="text-sm text-muted-foreground">
                 {t(
                   "Estas conexões apontam para contas que saíram do perfil no provedor (por exemplo, conta removida e recriada por lá). Exclua a linha órfã para fechar o aviso.",
@@ -467,7 +467,7 @@ export function RedesSociaisClient() {
                   </Button>
                 </div>
               ))}
-            </Card>
+            </div>
           )}
           <AlertDialog open={!!excluding} onOpenChange={(open) => !open && setExcluding(null)}>
             <AlertDialogContent>

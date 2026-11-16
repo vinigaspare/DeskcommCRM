@@ -22,3 +22,29 @@ A lista plana foi regerada quando o botão e o selo mudaram de desenho na Etapa 
 da base E (`components/ui/button.tsx` e `badge.tsx`). Conferido nó a nó contra a
 referência anterior: os mesmos 157 nós, e a diferença está só nas classes dessas
 duas peças (botão em pílula, selo neutro sem borda). Nenhum nó entrou ou saiu.
+
+## Regerada em 16/11/2026 (base E, Etapa 3: Respostas rápidas em cartões)
+
+A lista plana foi regerada de propósito: na Etapa 3 a resposta rápida deixou de
+ser uma linha e virou um CARTÃO (`CartaoDeResposta`, em
+`app/app/templates/_components/ListaDeRespostas.tsx`). Desta vez os nós mudaram,
+não só as classes:
+
+- saiu o botão do lápis; "Editar resposta rápida" agora é um botão que cobre o
+  cartão inteiro (o clique no cartão abre o editor);
+- entraram o atalho em pílula (`/oi`), o balão com o começo da mensagem e a
+  miniatura da primeira imagem;
+- o selo "Compartilhado" passou a dizer "Equipe", e o selo de áudio trocou o
+  emoji pelo ícone do microfone.
+
+O que continua igual, e é o que o teste segue cobrando ao lado da fixture: sem
+grupo não há seção, cabeçalho nem botão de grupo; a lista é UM `<ul>`, o mesmo
+`Droppable` de sempre (`respostas-rapidas`), com um `<li>` por resposta na ordem
+do servidor; a alça de arrastar, o editar e a lixeira só aparecem para quem pode
+mexer na resposta.
+
+Como foi gerada: um teste temporário renderizou `ListaDeRespostas` com a mesma
+fixture de respostas do teste (`TEMPLATES`, `grupos={[]}` e o mesmo `podeMover`),
+trocou os contadores `_r_<n>_` por `_r_X_` e gravou o `outerHTML` do `<ul>`.
+A barra do Inbox (`respostas-rapidas-barra-plana-antes-dos-grupos.html`) não foi
+tocada.

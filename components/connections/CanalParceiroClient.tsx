@@ -4,7 +4,6 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/client";
@@ -12,6 +11,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { useT } from "@/hooks/i18n/useT";
 import { ChannelAiAccess } from "./ChannelAiAccess";
 import { ParaIntegrar } from "./ParaIntegrar";
+import { Bloco } from "./PecasDoDetalhe";
 import { RenomearConexao } from "./RenomearConexao";
 
 /**
@@ -82,7 +82,18 @@ function ParaColar({ rotulo, valor }: { rotulo: string; valor: string }) {
   );
 }
 
-export function CanalParceiroClient() {
+export function CanalParceiroClient({
+  naMoldura = false,
+  comNumero = false,
+}: {
+  /** Dentro do cartão da moldura de Conexões: os blocos viram seções. */
+  naMoldura?: boolean;
+  /**
+   * O detalhe do número já está acima, com o acesso da IA e o renomear: aqui
+   * não se repete. Fora da moldura (primeiro acesso) continua tudo junto.
+   */
+  comNumero?: boolean;
+} = {}) {
   const t = useT();
   const [estado, setEstado] = useState<Estado | null>(null);
   const [accountId, setAccountId] = useState("");
@@ -130,10 +141,10 @@ export function CanalParceiroClient() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="flex flex-col gap-4 p-4">
+      <Bloco naMoldura={naMoldura} className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold">
+            <h3 className="ds-titulo-de-cartao">
               {t("Conectar por")} {rotulo}
             </h3>
             <p className="text-xs text-muted-foreground">
@@ -158,8 +169,8 @@ export function CanalParceiroClient() {
           </div>
         )}
 
-        {estado?.channel_session_id && <ChannelAiAccess channelId={estado.channel_session_id} />}
-        {estado?.channel_session_id && (
+        {estado?.channel_session_id && !comNumero && <ChannelAiAccess channelId={estado.channel_session_id} />}
+        {estado?.channel_session_id && !comNumero && (
           <div>
             <RenomearConexao
               channelId={estado.channel_session_id}
@@ -211,14 +222,14 @@ export function CanalParceiroClient() {
             </p>
           </div>
         </div>
-      </Card>
+      </Bloco>
 
       {/* Só depois de conectar: antes disso não há URL nem segredo a mostrar, e
           um passo 2 vazio faz parecer que falta algo que ainda não podia existir. */}
       {recemConectado && (
-        <Card className="flex flex-col gap-4 border-warning/40 bg-warning-bg p-4">
+        <Bloco naMoldura={false} className="flex flex-col gap-4 border-warning/40 bg-warning-bg">
           <div>
-            <h3 className="text-sm font-semibold">{t("Falta ligar a volta")}</h3>
+            <h3 className="ds-titulo-de-cartao">{t("Falta ligar a volta")}</h3>
             <p className="text-xs text-muted-foreground">
               {t("Cole os dois valores abaixo no webhook do seu provedor. Sem isso o CRM")}{" "}
               <strong>{t("envia mas não recebe")}</strong>
@@ -237,13 +248,13 @@ export function CanalParceiroClient() {
               {t("Qualidade do número segundo a plataforma:")} {recemConectado.quality_rating}
             </p>
           )}
-        </Card>
+        </Bloco>
       )}
 
       {conectado && !recemConectado && estado?.webhook_url && (
-        <Card className="flex flex-col gap-3 p-4">
+        <Bloco naMoldura={naMoldura} className="flex flex-col gap-3">
           <div>
-            <h3 className="text-sm font-semibold">Webhook</h3>
+            <h3 className="ds-titulo-de-cartao">Webhook</h3>
             <p className="text-xs text-muted-foreground">
               {t(
                 "O endereço que o provedor usa para entregar as mensagens. O segredo não é mostrado de novo — para obter um novo, reconecte.",
@@ -252,11 +263,12 @@ export function CanalParceiroClient() {
           </div>
           <ParaColar rotulo={t("URL do webhook")} valor={estado.webhook_url} />
           <p className="text-xs text-muted-foreground">{t("Na inscrição do webhook no provedor, preencha o filtro de contas (accountIds) com a Conta deste número: assim só chegam aqui os eventos dele.")}</p>
-        </Card>
+        </Bloco>
       )}
 
       {conectado ? (
         <ParaIntegrar
+          naMoldura={naMoldura}
           campos={[
             { rotulo: t("Endpoint da API"), valor: estado?.endpoint ?? null },
             { rotulo: t("Conta"), valor: estado?.account_id ?? null },

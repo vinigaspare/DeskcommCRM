@@ -6,6 +6,8 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { ConexoesShell } from "@/components/connections/ConexoesShell";
 import { canalGraphParceiroLigado, GRAPH_PARTNER_LABEL } from "@/lib/channels/graph-parceiro/credentials";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { isConfigured } from "@/lib/nuvemshop/config";
+import { estadoDaLoja, loadIntegration } from "@/app/app/integrations/nuvemshop/_components/integracao";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Conexões" };
@@ -25,21 +27,21 @@ export default async function ConnectionsPage() {
   );
   const wacallsConfigured = Boolean(process.env.WACALLS_API_BASE_URL);
 
+  // A loja entra na lista de canais, no grupo E-commerce, só na instalação que
+  // tem a integração configurada: sem as credenciais não há o que conectar, e a
+  // linha seria uma porta para um aviso de instalação.
+  const loja = isConfigured() ? { estado: estadoDaLoja(await loadIntegration(activeOrg.orgId)) } : null;
+
+  // Base E: o título "Conversas", as abas da área e o botão "Conectar canal"
+  // vêm do cabeçalho da casca. Aqui fica só o nome da região, para leitor de tela.
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Conexões", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Por onde seu negócio fala com o cliente. Conecte números por QR ou o número oficial da Meta, e acompanhe a saúde de cada um.",
-            idioma,
-          )}
-        </p>
-      </header>
+    <div className="mx-auto flex h-full w-full max-w-[1400px] flex-col gap-4">
+      <h2 className="sr-only">{traduzir("Conexões", idioma)}</h2>
       <ConexoesShell
         wahaConfigured={wahaConfigured}
         wacallsConfigured={wacallsConfigured}
         graphParceiro={canalGraphParceiroLigado() ? { label: GRAPH_PARTNER_LABEL } : null}
+        loja={loja}
       />
     </div>
   );

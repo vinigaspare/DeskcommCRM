@@ -223,8 +223,11 @@ test("o código aparece; expirar o QR sem parear libera a vaga e permite retomar
     await page.reload();
     expect((await listaAposRetomar).status()).toBe(200);
     await expect(page.getByText("Carregando conexões…", { exact: true })).toBeHidden();
-    // O banner também nomeia Recepção; a prova precisa encontrar o card no main.
-    await expect(page.getByRole("main").getByText("Recepção", { exact: true })).toBeVisible();
+    // O banner também nomeia Recepção, e na base E a lista de canais também: a
+    // prova precisa encontrar o número no detalhe, que é o cartão dele.
+    await expect(
+      page.getByTestId("detalhe-do-canal").getByRole("heading", { name: "Recepção", exact: true }),
+    ).toBeVisible();
     await page.screenshot({ path: `${EVIDENCIA}/mesmo-canal-retomado.png`, fullPage: true });
   } finally {
     await new Promise<void>((resolve) => upstream.close(() => resolve()));

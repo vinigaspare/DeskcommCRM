@@ -582,3 +582,33 @@ Decisões tomadas na execução:
 8. A porta do painel do gestor foi para o cabeçalho, ao lado do controle de período.
 9. A atividade ao vivo consulta o relatório a cada minuto. Não abre conexão em tempo real.
 10. A lista do Radar pede 200 itens à rota (o teto dela), mostra 8 e cresce de 20 em 20. Com os 50 de antes, os negócios em voo, que vêm por último, ficavam de fora numa empresa com muito negócio parado.
+
+## 16. O que a Etapa 3 gravou (aba Conversas)
+
+Feito em 16/11/2026, branch `base-e-etapa-3`. Oito telas: Conversas, conversa aberta, Chat da equipe, Respostas rápidas, Conexões, canal oficial, modelos do canal oficial e Nuvemshop.
+
+Onde cada coisa mora:
+
+| O que                                        | Arquivo                                                                                  |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Título e pílulas de conexão do cabeçalho     | `CabecalhoDoGrupo` em `components/nautilus/MenuNovo.tsx`, regra em `lib/channels/pilulas-de-conexao.ts` |
+| Tela que mora dentro de outra (sem aba)      | campo `dentro` em `lib/nautilus/menu-novo.ts`                                             |
+| Caixa de entrada em três cartões             | `components/inbox/InboxLayout.tsx`, `InboxFilters.tsx`, `ConversationListItem.tsx`        |
+| Negócio preso ao cabeçalho da conversa       | `components/inbox/NegocioDoCabecalho.tsx`                                                 |
+| Chat da equipe                               | `app/app/equipe/` (`_client`, `_lista`, `_mensagem`, `_campo`, `_regras`)                 |
+| Respostas rápidas: biblioteca e editor       | `app/app/templates/_components/` (`ListaDeRespostas`, `EditorDaResposta`, `useEditorNaUrl`) |
+| Conexões: lista agrupada e detalhe           | `components/connections/` (`MolduraDeConexoes`, `ListaDeCanais`, `canais-da-lista.ts`, `PecasDoDetalhe`) |
+| Nuvemshop dentro de Conexões                 | `components/connections/MolduraDaLoja.tsx`, `app/app/integrations/nuvemshop/page.tsx`     |
+
+Decisões tomadas na execução:
+
+1. O título das quatro telas é "Conversas", com as abas ao lado, também no celular. Os desenhos do celular mostram o nome da tela ("Respostas rápidas", "Conexões") e nenhuma aba. Vale a regra do cabeçalho (seção 8).
+2. A Nuvemshop, o canal oficial e os modelos dele não têm aba: moram em Conexões e acendem a aba dela. A Nuvemshop continua no "Mais" do celular e no catálogo. A linha dela na lista de Conexões só aparece quando a integração está configurada na instalação.
+3. As pílulas de conexão saem dos canais de verdade: uma por marca (WhatsApp, Instagram), com o pior estado entre os canais dela. Empresa sem canal não ganha pílula. Canal pausado pelo operador não derruba a pílula.
+4. "Nova conversa", "Novo canal", "Nova resposta" e "Conectar canal" são o botão principal de cada tela, no cabeçalho. No celular fica só o "+".
+5. A faixa do negócio mostra título, valor, etapa e funil do negócio aberto mais recente do contato, e leva a ele. A trilha de etapas e o dono do desenho não entraram: a rota leve de negócios do contato não traz a lista de etapas. Mudar a etapa continua no bloco "Negócio" da direita.
+6. A aba ativa dos filtros da caixa (Fila, Minhas, Todas) é uma pílula azul clara desenhada por trás do texto, sem mudar a largura das abas: as seis seguem cabendo em duas linhas na coluna de 272px. O desenho mostra quatro abas; o sistema tem seis (Automático, Fechadas e Arquivadas a mais) e nenhuma saiu.
+7. Na conversa aberta ficaram os botões que o sistema tem (Assumir, buscar, Mais ações). "Ligar", "WhatsApp" e "IA liga" do desenho aparecem só para quem tem telefonia e voz ligadas, no lugar onde já estavam. A linha de atalhos acima do campo de escrever ("Tabela de preços", "Endereço da clínica") não foi feita: as respostas rápidas entram pela barra do campo, como antes.
+8. O painel da direita virou cartões soltos sobre o fundo, sem borda. Os títulos "Copiloto" e "Contato" continuam fora do cartão, e os módulos que a pessoa escolheu (carteira, etiquetas, negócio) seguem todos lá.
+9. O editor de resposta rápida abre no lugar da biblioteca, pelo endereço (`?nova=1`, `?editar=<id>`), com a prévia "Como o cliente recebe". "Usada N vezes" e a variável de data não entraram: o sistema não conta uso nem conhece essa variável.
+10. Em Conexões a fileira de abas por tipo virou a lista da esquerda. Os endereços antigos (`?aba=`, `?sub=`) continuam valendo, e `?canal=` escolhe o número. Da Nuvemshop só existe o que a tela já tinha: estado, escopos, webhooks e desconectar. Contagens, "Sincronizar agora", mensagens automáticas e a regra do funil não existem no sistema.

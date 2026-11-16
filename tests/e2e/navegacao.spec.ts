@@ -239,7 +239,11 @@ test.describe("navegação agrupada", () => {
     await page.waitForURL(/\/app\/inbox/);
     await abasDoGrupo(page, "Conversas").getByRole("link", { name: "Conexões", exact: true }).click();
     await page.waitForURL(/\/app\/connections/);
-    await expect(page.getByRole("tab", { name: /oficial/i })).toBeVisible();
+    // Base E: a fileira de abas por tipo virou a lista de canais, à esquerda.
+    // O canal oficial é um grupo dela, com ou sem número conectado.
+    await expect(
+      page.getByTestId("lista-de-canais").getByRole("heading", { name: "WhatsApp oficial" }),
+    ).toBeVisible();
   });
 
   test("a lupa do topo abre a busca, que acha o canal oficial por nome", async ({ page }) => {

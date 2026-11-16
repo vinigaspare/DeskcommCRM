@@ -35,6 +35,7 @@ import { useSetoresDaOrg } from "@/hooks/inbox/useSetoresDaOrg";
 import { ChatThread } from "./ChatThread";
 import { Composer, type ComposerHandle } from "./Composer";
 import { ConversationHeader } from "./ConversationHeader";
+import { NegocioDoCabecalho } from "./NegocioDoCabecalho";
 import { BotaoIniciarConversa } from "./PainelIniciarConversa";
 import { RetentionNotice } from "./RetentionNotice";
 import { CRMSidePanel } from "./CRMSidePanel";
@@ -960,20 +961,26 @@ export function InboxLayout({
       <div
         ref={listaRef}
         className={cn(
-          "h-full min-h-0 flex-col border-r border-border md:flex",
+          // Base E: cada coluna é um cartão branco sobre o fundo cinza, com
+          // 12px de respiro entre elas (6px de cada lado da divisória).
+          "h-full min-h-0 flex-col overflow-hidden rounded-xl bg-card shadow-sm md:mr-1.5 md:flex",
           colunas.lista,
         )}
       >
-        <BotaoIniciarConversa />
-        <InboxFilters value={filterValue} onChange={setFilterValue} setores={setores} />
-        {/* Nautilus: as visões salvas de quem está logado. */}
-        <div className="flex justify-end px-3 pb-2">
-          <VisoesSalvas
-            tela="inbox"
-            filtrosAtuais={() => filtrosDaInboxParaSalvar(filterValue)}
-            aoAplicar={(f) => setFilterValue(filtrosDaInboxSalvos(f))}
-          />
-        </div>
+        <BotaoIniciarConversa noCabecalho />
+        <InboxFilters
+          value={filterValue}
+          onChange={setFilterValue}
+          setores={setores}
+          // Nautilus: as visões salvas de quem está logado, no fim da linha de chips.
+          acoes={
+            <VisoesSalvas
+              tela="inbox"
+              filtrosAtuais={() => filtrosDaInboxParaSalvar(filterValue)}
+              aoAplicar={(f) => setFilterValue(filtrosDaInboxSalvos(f))}
+            />
+          }
+        />
         {podeAgirEmLote && (
           <BarraDeAcoesEmLote
             quantidade={selecao.quantidade}
@@ -1027,7 +1034,7 @@ export function InboxLayout({
         ref={conversaRef}
         data-teclado-aberto={tecladoAberto ? "" : undefined}
         className={cn(
-          "h-full min-h-0 min-w-0 flex-col md:flex group/conversa",
+          "h-full min-h-0 min-w-0 flex-col md:flex md:ml-1.5 md:overflow-hidden md:rounded-xl md:bg-card md:shadow-sm xl:mr-1.5 group/conversa",
           colunas.conversa,
         )}
       >
@@ -1096,6 +1103,7 @@ export function InboxLayout({
                 />
               }
             />
+            <NegocioDoCabecalho contactId={selectedConversation.contacts?.id} />
             {buscaAberta && (
               <div className="flex items-center gap-2 border-b border-border px-4 py-1.5">
                 <MagnifyingGlass size={16} className="shrink-0 text-muted-foreground" aria-hidden />
@@ -1224,7 +1232,7 @@ export function InboxLayout({
         )}
       </div>
 
-      <div className="hidden h-full min-h-0 min-w-0 xl:block">
+      <div className="hidden h-full min-h-0 min-w-0 xl:block xl:pl-1.5">
         <CRMSidePanel
           conversation={selectedConversation}
           recolhido={painelRecolhido}
@@ -1264,7 +1272,7 @@ export function InboxLayout({
           >
             <span
               aria-hidden
-              className="w-px bg-border transition-colors group-hover:bg-primary group-focus-visible:bg-primary"
+              className="w-px bg-transparent transition-colors group-hover:bg-primary group-focus-visible:bg-primary"
             />
           </span>
           {faixa?.temFicha && !painelRecolhido && (
@@ -1286,7 +1294,7 @@ export function InboxLayout({
             >
               <span
                 aria-hidden
-                className="w-px bg-border transition-colors group-hover:bg-primary group-focus-visible:bg-primary"
+                className="w-px bg-transparent transition-colors group-hover:bg-primary group-focus-visible:bg-primary"
               />
             </span>
           )}

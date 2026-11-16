@@ -8,6 +8,12 @@
  * (`tests/fixtures/nota.md` conta como). O teste renderiza o componente de
  * hoje com `grupos` vazio e compara BYTE A BYTE.
  *
+ * A referência da LISTA foi regerada de propósito duas vezes na base E (a
+ * última na Etapa 3, quando a resposta virou cartão): `tests/fixtures/nota.md`
+ * diz o que mudou em cada uma. O que este teste impede é a mudança SILENCIOSA
+ * da lista de quem não usa grupo; os casos logo abaixo cobram o que não muda
+ * (sem seção, sem cabeçalho, um droppable só).
+ *
  * ─── A única normalização, e por que ela é honesta ─────────────────────────
  *
  * `@hello-pangea/dnd` gera contadores de contexto (`_r_0_`, `_r_n_`) a cada

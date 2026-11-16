@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // A URL da tela. `modelo=<id>` é o link direto que a integração devolve —
 // "use o modelo X" — e sem ele quem recebe cai na lista e tem de caçar de qual
@@ -53,20 +53,84 @@ function wrap(ui: React.ReactNode) {
   return <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>;
 }
 
+// Base E (Etapa 3): o botão principal da tela ("Nova resposta") mora no
+// cabeçalho da CASCA, onde entra por `NoCabecalho`. Fora da casca ele não
+// desenha nada, então o teste põe na página o mesmo lugar que a casca oferece.
+let lugarNoCabecalho: HTMLElement;
+beforeEach(() => {
+  lugarNoCabecalho = document.createElement("div");
+  lugarNoCabecalho.setAttribute("data-cabecalho-direita", "");
+  document.body.appendChild(lugarNoCabecalho);
+});
+afterEach(() => lugarNoCabecalho.remove());
+
+/** O editor ocupa a tela no lugar da biblioteca: não é mais uma janela. */
+const editor = () => screen.queryByTestId("editor-da-resposta");
+
 describe("TemplatesClient", () => {
   it("lista templates e abre o form de novo", () => {
     busca = "";
     render(wrap(<TemplatesClient canShare={true} currentUserId="u1" />));
     expect(screen.getByText("Meu Pessoal")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /nova resposta rápida/i }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(editor()).toBeInTheDocument();
+    // O editor entra NO LUGAR da biblioteca, e o botão principal passa a ser o
+    // de salvar: o "Nova resposta" sai do cabeçalho.
+    expect(screen.queryByText("Meu Pessoal")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /nova resposta rápida/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Criar resposta rápida" })).toBeInTheDocument();
+  });
+
+  it("clicar no cartão abre o editor daquela resposta, e o voltar devolve a biblioteca", () => {
+    busca = "";
+    render(wrap(<TemplatesClient canShare={true} currentUserId="u1" />));
+    const cartao = screen.getByText("Meu Pessoal").closest("li") as HTMLElement;
+    fireEvent.click(within(cartao).getByRole("button", { name: "Editar resposta rápida" }));
+
+    expect(editor()).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Meu Pessoal")).toBeInTheDocument();
+    // A prévia troca a variável pelo nome do contato de exemplo, com a mesma
+    // interpolação do envio.
+    expect(within(screen.getByTestId("previa-da-resposta")).getByText("Oi Maria")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Voltar para as respostas rápidas" }));
+    expect(editor()).not.toBeInTheDocument();
+    expect(screen.getByText("Política da Equipe")).toBeInTheDocument();
+  });
+
+  it("a busca e o 'Só minhas' recortam a lista, e o recorte desliga o arrasto", () => {
+    busca = "";
+    render(wrap(<TemplatesClient canShare={true} currentUserId="u1" />));
+    // Sem recorte, o que este papel pode mover tem alça.
+    expect(screen.getAllByLabelText("Arrastar para reordenar")).toHaveLength(4);
+
+    fireEvent.change(screen.getByLabelText("Buscar resposta"), { target: { value: "politica" } });
+    expect(screen.getByText("Política da Equipe")).toBeInTheDocument();
+    expect(screen.queryByText("Meu Pessoal")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Arrastar para reordenar")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Buscar resposta"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Só minhas" }));
+    expect(screen.getByText("Meu Pessoal")).toBeInTheDocument();
+    expect(screen.queryByText("Política da Equipe")).not.toBeInTheDocument();
+    // O pessoal de OUTRA pessoa não é "meu".
+    expect(screen.queryByText("Pessoal do Outro")).not.toBeInTheDocument();
+  });
+
+  it("busca sem resultado mostra o vazio com a saída, e limpar devolve a lista", () => {
+    busca = "";
+    render(wrap(<TemplatesClient canShare={true} currentUserId="u1" />));
+    fireEvent.change(screen.getByLabelText("Buscar resposta"), { target: { value: "zzz não existe" } });
+    expect(screen.getByText("Nenhuma resposta encontrada.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect(screen.getByText("Meu Pessoal")).toBeInTheDocument();
   });
 
   it("⭐ /app/templates?modelo=<id> abre aquele modelo, já preenchido", () => {
     busca = "modelo=2";
     render(wrap(<TemplatesClient canShare={true} currentUserId="u1" />));
 
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(editor()).toBeInTheDocument();
     expect(screen.getByDisplayValue("Política da Equipe")).toBeInTheDocument();
     busca = "";
   });
@@ -75,7 +139,7 @@ describe("TemplatesClient", () => {
     busca = "modelo=nao-existe";
     render(wrap(<TemplatesClient canShare={true} currentUserId="u1" />));
 
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(editor()).not.toBeInTheDocument();
     busca = "";
   });
 
@@ -85,7 +149,7 @@ describe("TemplatesClient", () => {
     busca = "modelo=2";
     render(wrap(<TemplatesClient canShare={false} currentUserId="u1" />));
 
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(editor()).not.toBeInTheDocument();
     expect(screen.getByText("Política da Equipe")).toBeInTheDocument();
     busca = "";
   });
@@ -94,7 +158,7 @@ describe("TemplatesClient", () => {
     busca = "modelo=1";
     render(wrap(<TemplatesClient canShare={false} currentUserId="u1" />));
 
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(editor()).toBeInTheDocument();
     expect(screen.getByDisplayValue("Meu Pessoal")).toBeInTheDocument();
     busca = "";
   });

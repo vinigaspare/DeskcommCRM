@@ -1,6 +1,5 @@
 "use client";
-import { PaperPlaneTilt, Paperclip, X } from "@/lib/ui/icons";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 
 import {
@@ -11,10 +10,13 @@ import {
 } from "@/components/inbox/composer/MentionMenu";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/auth/AuthProvider";
-import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useT } from "@/hooks/i18n/useT";
+import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { MAX_ANEXOS, TAMANHO_MAXIMO_DO_ANEXO } from "@/lib/chat-da-equipe/regras";
 import { embutirMencoes, podarMencoes, type MencaoEscolhida } from "@/lib/notifications/mentions";
+import { PaperPlaneTilt, Paperclip, X } from "@/lib/ui/icons";
+
+import { inserirArroba } from "./_regras";
 
 interface Props {
   placeholder: string;
@@ -29,10 +31,14 @@ interface Props {
 }
 
 /**
- * Nautilus: o campo do chat da equipe. Enter manda, Shift+Enter quebra linha.
+ * Nautilus, base E: a caixa de escrever do chat da equipe, em pílula. Clipe,
+ * campo, arroba e o botão redondo de enviar. Enter manda, Shift+Enter quebra
+ * linha, e o campo cresce com o texto até o teto.
  *
  * A menção é a MESMA da nota interna: `@` abre a lista de colegas, o campo
  * mostra o nome e o id entra no corpo só na hora de mandar (`embutirMencoes`).
+ * O botão do arroba só digita o `@` no lugar do cursor: quem abre a lista é o
+ * mesmo gatilho de quem digita.
  */
 export function CampoDaMensagem({
   placeholder,
@@ -54,6 +60,14 @@ export function CampoDaMensagem({
   const cheio = arquivos.length >= MAX_ANEXOS;
   const entrada = useRef<HTMLInputElement>(null);
 
+  // A pílula nasce com uma linha e cresce com o texto; o teto é da classe.
+  useEffect(() => {
+    const el = ta.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [texto]);
+
   function escolherArquivos(lista: FileList | null) {
     const novos = [...(lista ?? [])];
     const grandes = novos.filter((f) => f.size > TAMANHO_MAXIMO_DO_ANEXO);
@@ -72,6 +86,13 @@ export function CampoDaMensagem({
   const opcoes = gatilho ? opcoesDeMencao(colegas, gatilho.query, t) : [];
   const opcaoAtual = opcoes[indice] ?? opcoes[0];
 
+  function porOCursorEm(pos: number) {
+    requestAnimationFrame(() => {
+      ta.current?.focus();
+      ta.current?.setSelectionRange(pos, pos);
+    });
+  }
+
   function escolher(opcao: OpcaoDeMencao) {
     const aqui = resolverMencao(texto, caret);
     if (!aqui) return;
@@ -82,10 +103,16 @@ export function CampoDaMensagem({
     const pos = aqui.start + inserido.length;
     setCaret(pos);
     setIndice(0);
-    requestAnimationFrame(() => {
-      ta.current?.focus();
-      ta.current?.setSelectionRange(pos, pos);
-    });
+    porOCursorEm(pos);
+  }
+
+  function digitarArroba() {
+    const depois = inserirArroba(texto, caret);
+    setTexto(depois.texto);
+    setCaret(depois.cursor);
+    setDispensada(false);
+    setIndice(0);
+    porOCursorEm(depois.cursor);
   }
 
   async function mandar() {
@@ -135,20 +162,20 @@ export function CampoDaMensagem({
   }
 
   return (
-    <div className="relative border-t border-border bg-background p-3">
+    <div className="shrink-0 md:px-4 md:pt-2 md:pb-4">
       {arquivos.length > 0 && (
         <ul className="mb-2 flex flex-wrap gap-1.5" aria-label={t("Arquivos para mandar")}>
           {arquivos.map((f, i) => (
             <li
               key={`${f.name}-${i}`}
               data-testid="arquivo-escolhido"
-              className="inline-flex max-w-[220px] items-center gap-1 rounded-md border border-border bg-surface px-2 py-1 text-xs"
+              className="inline-flex max-w-[220px] items-center gap-1.5 rounded-full bg-surface-elevated py-1 pr-2 pl-3 text-[13px] text-foreground max-md:bg-surface max-md:shadow-xs"
             >
               <span className="truncate">{f.name}</span>
               <button
                 type="button"
                 aria-label={`${t("Tirar")} ${f.name}`}
-                className="text-muted-foreground hover:text-foreground"
+                className="ds-alvo-44 grid h-5 w-5 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-neutral-200 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
                 onClick={() => setArquivos((atual) => atual.filter((_, j) => j !== i))}
               >
                 <X size={12} aria-hidden />
@@ -157,7 +184,13 @@ export function CampoDaMensagem({
           ))}
         </ul>
       )}
-      <div className="flex items-end gap-2">
+      {/* A pílula. No cartão do computador ela tem contorno; solta no fundo
+          cinza do celular, sombra. As duas coisas não se somam. É ela a
+          referência de posição da lista de menção, que abre logo acima. */}
+      <div
+        data-caixa-de-escrever=""
+        className="relative flex items-end gap-1 rounded-2xl bg-surface p-1.5 has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-accent-500 max-md:shadow-sm md:border md:border-border-strong"
+      >
         <MentionMenu open={gatilho !== null} opcoes={opcoes} indice={indice} onPick={escolher} />
         {onEnviarComAnexos && (
           <>
@@ -165,6 +198,7 @@ export function CampoDaMensagem({
               type="button"
               size="icon"
               variant="ghost"
+              className="shrink-0 text-muted-foreground"
               aria-label={t("Anexar arquivo")}
               disabled={desabilitado || enviando || cheio}
               onClick={() => entrada.current?.click()}
@@ -184,12 +218,12 @@ export function CampoDaMensagem({
         <textarea
           ref={ta}
           value={texto}
-          rows={2}
+          rows={1}
           disabled={desabilitado}
           placeholder={placeholder}
           aria-label={placeholder}
           data-testid="campo-do-chat"
-          className="max-h-40 min-h-[44px] flex-1 resize-none rounded-md border border-border bg-surface px-3 py-2 text-sm focus:ring-2 focus:ring-accent focus:outline-hidden disabled:opacity-60"
+          className="max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base leading-snug text-foreground placeholder:text-muted-foreground focus:outline-hidden disabled:opacity-60 md:text-[15px] lg:min-h-9 lg:py-2"
           onChange={(e) => {
             const novo = e.target.value;
             setTexto(novo);
@@ -204,6 +238,20 @@ export function CampoDaMensagem({
         <Button
           type="button"
           size="icon"
+          variant="ghost"
+          className="shrink-0 text-muted-foreground"
+          aria-label={t("Mencionar alguém")}
+          disabled={desabilitado}
+          onClick={digitarArroba}
+        >
+          <span aria-hidden className="text-[17px] leading-none font-medium">
+            @
+          </span>
+        </Button>
+        <Button
+          type="button"
+          size="icon"
+          className="shrink-0"
           aria-label={t("Enviar")}
           disabled={
             desabilitado || enviando || (texto.trim().length === 0 && arquivos.length === 0)

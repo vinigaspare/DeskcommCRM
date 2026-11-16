@@ -4,8 +4,8 @@
  * ─── O que já existia, medido antes de escrever ─────────────────────────────
  *
  * A tela NÃO nasce aqui: a categoria `respostas-rapidas`
- * (`app/app/templates/_components/TemplatesClient.tsx:187`) e o formulário
- * (`TemplateFormDialog.tsx`) já trazem as seções de texto, imagem e áudio (#3009), o campo de atalho, a
+ * (`app/app/templates/_components/TemplatesClient.tsx`) e o formulário
+ * (`CamposDaResposta.tsx`, desenhado pelo `EditorDaResposta.tsx`) já trazem as seções de texto, imagem e áudio (#3009), o campo de atalho, a
  * dica das variáveis e o interruptor "Mostrar na barra do Inbox" — tudo isso
  * entrou com o PR #2847 (`MERGED`, merge `e85fd2b5e7`) e com o #3282. O que
  * faltava era PROVA de que o caminho da TELA satisfaz os critérios da issue:
@@ -14,7 +14,7 @@
  *
  * ─── Como a prova é feita ──────────────────────────────────────────────────
  *
- * A tela roda de VERDADE (TemplatesClient + TemplateFormDialog) sobre as ROTAS
+ * A tela roda de VERDADE (TemplatesClient + EditorDaResposta) sobre as ROTAS
  * de verdade (`POST/GET /message-templates`, `PATCH/DELETE /message-templates/:id`)
  * e sobre um dublê stateful do PostgREST. Só duas fronteiras são dubladas: o
  * `fetch` do `apiClient` (que aqui chama o handler do App Router, em vez de
@@ -37,11 +37,11 @@
  * vigia. A linha alheia da fixture é compartilhada (`owner_user_id: null`) para
  * ser gravável pelo papel `manager` caso o filtro desapareça.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   guard: vi.fn(),
@@ -352,7 +352,16 @@ const abrirNovo = () =>
 const enviarFormulario = () =>
   fireEvent.submit(screen.getByLabelText("Título").closest("form")!);
 
+// Base E (Etapa 3): o botão "Nova resposta" mora no cabeçalho da CASCA, onde
+// entra por `NoCabecalho`. Fora da casca ele não desenha nada, então o teste
+// põe na página o mesmo lugar que a casca oferece.
+let lugarNoCabecalho: HTMLElement;
+afterEach(() => lugarNoCabecalho?.remove());
+
 beforeEach(() => {
+  lugarNoCabecalho = document.createElement("div");
+  lugarNoCabecalho.setAttribute("data-cabecalho-direita", "");
+  document.body.appendChild(lugarNoCabecalho);
   vi.resetAllMocks();
   h.papel = { organizacao: ORG, usuario: USER, podeCompartilhado: true };
   h.linhas = [];
@@ -481,6 +490,27 @@ describe("editar e desativar pela tela (#2833)", () => {
     // …mas a LINHA continua: nada foi excluído, e a listagem (o `/`) a entrega.
     expect(lista.map((t) => t.title)).toEqual(["Saudação"]);
     expect(h.disco.some((pedido) => pedido.startsWith("DELETE"))).toBe(false);
+  });
+});
+
+describe("excluir pelo editor (base E, Etapa 3)", () => {
+  it("(4b) pede confirmação, apaga a linha pela MESMA rota da lixeira e volta para a biblioteca", async () => {
+    h.linhas = [linha("a", 1000, { title: "Saudação" })];
+    montarTela();
+    await waitFor(() => expect(screen.getByText("Saudação")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "Editar resposta rápida" }));
+    expect(screen.getByTestId("editor-da-resposta")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    // Abrir a confirmação não apaga nada.
+    expect(h.disco.some((pedido) => pedido.startsWith("DELETE"))).toBe(false);
+
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Excluir" }));
+
+    await waitFor(() => expect(h.linhas).toHaveLength(0));
+    expect(h.disco).toContain("DELETE /api/v1/message-templates/a");
+    await waitFor(() => expect(screen.queryByTestId("editor-da-resposta")).toBeNull());
+    await waitFor(() => expect(screen.getByText("Nenhuma resposta rápida ainda.")).toBeInTheDocument());
   });
 });
 

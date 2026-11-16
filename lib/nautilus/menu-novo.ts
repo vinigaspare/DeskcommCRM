@@ -35,6 +35,13 @@ export interface DefinicaoDoGrupoNovo {
   rotulos?: Readonly<Record<string, string>>;
   /** Ajustes não lista abas: o índice de ajustes já é a lista. */
   semAbas?: boolean;
+  /**
+   * Telas que moram DENTRO de outra tela do grupo: não ganham aba própria, e
+   * quando estão abertas acendem a aba da tela que as contém. A chave é o
+   * endereço (ou o prefixo dele) e o valor é a aba que acende. Base E, Etapa 3:
+   * a Nuvemshop, o canal oficial e os modelos dele moram em Conexões.
+   */
+  dentro?: Readonly<Record<string, string>>;
 }
 
 /** Quantas abas o grupo mostra antes do "Tudo de...". A tela aberta sempre aparece. */
@@ -46,6 +53,15 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
     id: "conversas",
     label: "Conversas",
     hrefs: ["/app/inbox", "/app/equipe", "/app/templates", "/app/connections", "/app/integrations/nuvemshop"],
+    // A Nuvemshop continua sendo destino do catálogo (e do menu inteiro, no
+    // "Mais"), mas a porta dela é a tela de Conexões, no grupo E-commerce. O
+    // canal oficial e os modelos dele têm endereço de Ajustes e são telas de
+    // Conexões: abrem com o cabeçalho de Conversas.
+    dentro: {
+      "/app/integrations/nuvemshop": "/app/connections",
+      "/app/settings/canal-oficial": "/app/connections",
+      "/app/settings/templates": "/app/connections",
+    },
   },
   {
     id: "clientes",
@@ -148,6 +164,8 @@ export interface GrupoNovo {
   hub?: { href: string; label: string };
   prefixos: readonly string[];
   semAbas: boolean;
+  /** Ver `DefinicaoDoGrupoNovo.dentro`. */
+  dentro: Readonly<Record<string, string>>;
 }
 
 /**
@@ -186,7 +204,7 @@ export function montarMenuNovo(visiveis: readonly NavDestination[]): GrupoNovo[]
       .filter((d): d is NavDestination => d !== undefined)
       .map((d) => (g.rotulos?.[d.href] ? { ...d, label: g.rotulos[d.href]! } : d));
     for (const d of itens) usados.add(d.href);
-    grupos.push({ id: g.id, label: g.label, href: "", itens, hub: g.hub, prefixos: g.prefixos ?? [], semAbas: !!g.semAbas });
+    grupos.push({ id: g.id, label: g.label, href: "", itens, hub: g.hub, prefixos: g.prefixos ?? [], semAbas: !!g.semAbas, dentro: g.dentro ?? {} });
   }
   const ajustes = grupos.find((g) => g.id === "ajustes")!;
   for (const d of visiveis) if (!usados.has(d.href)) ajustes.itens.push(d);
@@ -201,6 +219,14 @@ function casa(pathname: string, href: string): boolean {
 
 /** O grupo da página aberta: o destino mais específico vence, depois os prefixos. */
 export function grupoDaPagina(pathname: string, menu: readonly GrupoNovo[]): GrupoNovo | null {
+  // Tela que mora dentro de outra vem primeiro: o endereço dela pode ter o
+  // prefixo de outro grupo (o canal oficial tem endereço de Ajustes). Só vale
+  // para quem alcança a tela que a contém.
+  for (const g of menu) {
+    for (const [endereco, aba] of Object.entries(g.dentro)) {
+      if (casa(pathname, endereco) && g.itens.some((d) => d.href === aba)) return g;
+    }
+  }
   let melhor: { g: GrupoNovo; n: number } | null = null;
   for (const g of menu) {
     for (const d of g.itens) if (casa(pathname, d.href) && (!melhor || d.href.length > melhor.n)) melhor = { g, n: d.href.length };
@@ -216,6 +242,9 @@ export function grupoDaPagina(pathname: string, menu: readonly GrupoNovo[]): Gru
 /** A aba ativa dentro do grupo: o destino mais específico que casa com a página. */
 export function abaDaPagina(pathname: string, grupo: GrupoNovo | null): string | null {
   if (!grupo) return null;
+  for (const [endereco, aba] of Object.entries(grupo.dentro)) {
+    if (casa(pathname, endereco) && grupo.itens.some((d) => d.href === aba)) return aba;
+  }
   let melhor: string | null = null;
   for (const d of grupo.itens) if (casa(pathname, d.href) && (!melhor || d.href.length > melhor.length)) melhor = d.href;
   if (melhor) return melhor;
@@ -237,7 +266,9 @@ export const APELIDOS_DA_ABA: Readonly<Record<string, readonly string[]>> = {
  */
 export function abasVisiveis(grupo: GrupoNovo, aba: string | null): NavDestination[] {
   if (grupo.semAbas) return grupo.itens.filter((d) => d.href === aba);
-  const primeiras = grupo.itens.slice(0, MAXIMO_DE_ABAS);
-  const aberta = aba ? grupo.itens.find((d) => d.href === aba) : undefined;
+  // Quem mora dentro de outra tela não ganha aba.
+  const comAba = grupo.itens.filter((d) => !(d.href in grupo.dentro));
+  const primeiras = comAba.slice(0, MAXIMO_DE_ABAS);
+  const aberta = aba ? comAba.find((d) => d.href === aba) : undefined;
   return aberta && !primeiras.includes(aberta) ? [...primeiras, aberta] : primeiras;
 }
