@@ -1,0 +1,493 @@
+# DESIGN.md: base visual E (Vidro Apple) do Nautilus CRM
+
+Fonte única de estilo da interface. Toda sessão que mexe em tela lê este arquivo antes de escrever código. Quando este arquivo e um componente discordarem, o componente está errado ou este arquivo precisa de um PR.
+
+Estado em 16/11/2026: Etapa 0. Os valores da seção 4 são a proposta que a Etapa 1 grava no código. Nenhum token ou componente mudou ainda. O que já vale hoje está marcado como "hoje" nas tabelas.
+
+## 1. De onde vem
+
+| Fonte                        | Onde                                                                                                |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| Plano aprovado em 16/11/2026 | Vault, `1 - Projects/CRM WhatsApp SaaS/07 - Produto/Nautilus CRM - Plano de Aplicação da Base E.md` |
+| Texto de estilo e histórico  | `~/sites/custos-nautilus-crm/_telas/base-visual-E.md`                                               |
+| Imagens de referência        | `~/sites/custos-nautilus-crm/public/telas/inicio/img/e-desk.jpg` e `e-cel.jpg`                      |
+| Desenhos por tela            | https://custos-nautilus-crm.vercel.app/telas                                                        |
+| Regras de acabamento         | Impeccable, deslop, Taste, Hallmark (só o texto) e `~/.claude/skills/apple-design/SKILL.md`         |
+
+A Impeccable não se instala nem se executa neste repositório: ela baixa um programa na primeira execução. Usa-se o texto guardado.
+
+## 2. O que é a base E
+
+A tela Início E, versão original, é a base de construção do CRM inteiro (decisão do Vinicius em 14/11/2026). O que as duas imagens mostram:
+
+Computador (`e-desk.jpg`):
+
+- Fundo cinza claro frio, `#F2F2F7`, sem manchas de cor.
+- Menu lateral em barra arredondada de vidro fosco, afastada das bordas da janela. No topo, quadrado azul com "CS" e o nome da empresa. Sete itens com ícone de linha e rótulo: Início, Conversas, Clientes, Divulgar, IA, Agenda, Resultados. Item ativo em pílula azul com texto branco. No pé, Ajustes e os avatares da equipe online com bolinha verde e os nomes embaixo.
+- Topo sem faixa: busca em pílula de vidro ("Peça à IA ou procure… ⌘K") no centro, botão azul em pílula "+ Criar", sino com contador vermelho e avatar redondo.
+- Linha do título: saudação e data pequenas acima (só no Início), título grande "Início" e, à direita, controle segmentado de vidro (Hoje, Semana, Mês).
+- Dados em cartões brancos sólidos, cantos de 22px, sombra muito suave e sem borda.
+- Cartão "Resumo da IA": ícone de brilho azul num quadrado azul claro, frase em texto corrido e três ações em pílula cinza.
+- Quatro cartões de número: rótulo pequeno, ícone de linha no canto, número grande em peso leve, selo em pílula (verde "+35%", âmbar "5 há mais de 1 hora") e anel de progresso azul.
+- Lista agrupada no estilo do iPhone: foto redonda com selo do canal, nome em negrito, prévia cinza, tempo e seta, com separador fino entre as linhas.
+- Linha do tempo da agenda: pontos azuis, horário em negrito e linha em pílula cinza.
+- Funil em barras arredondadas azuis sobre trilho cinza, com o número à direita.
+
+Celular (`e-cel.jpg`):
+
+- Sem menu lateral. Topo com o quadrado "CS", a busca em pílula, o sino e o avatar.
+- Título grande, saudação e data abaixo dele, controle segmentado à direita.
+- Ações do Resumo da IA em pílulas que rolam para o lado.
+- Cartões em uma ou duas colunas, lista agrupada com iniciais quando não há foto.
+- Barra inferior fixa em pílula de vidro: Início, Conversas, botão "+" redondo azul no meio e mais alto que a barra, Agenda, Clientes e Mais.
+
+Sem roxo, sem neon, sem degradê chamativo.
+
+## 3. Decisões do Vinicius que este documento carrega
+
+| Decisão                                          | Data  | O que vale                                                                                                              |
+| ------------------------------------------------ | ----- | ----------------------------------------------------------------------------------------------------------------------- |
+| Base E é a base do CRM inteiro                   | 14/11 | Toda tela nova segue este documento                                                                                     |
+| Fonte                                            | 16/11 | SF Pro no Mac e no iPhone, Inter no Windows e no Android                                                                |
+| Modo escuro                                      | 16/11 | Só claro agora. O botão de tema sai do menu até o escuro ser desenhado e aprovado                                       |
+| Cor de destaque                                  | 16/11 | Azul da base E como padrão. A cor cadastrada pela empresa troca o azul                                                  |
+| Recurso que o desenho mostra e o sistema não tem | 16/11 | Constrói junto, na etapa da aba                                                                                         |
+| Telas sem desenho                                | 16/11 | Base E direto, pelo padrão das telas irmãs                                                                              |
+| Dados de conferência                             | 16/11 | Empresa "Clínica Sorriso" no banco de teste, só com dado fictício e sem número de WhatsApp                              |
+| Saudação e data                                  | 14/11 | Só no Início. Nas outras telas o título grande abre o conteúdo                                                          |
+| Linha do título                                  | 14/11 | Abas da área em controle de vidro ao lado do título, com contadores. À direita, estado das conexões e o botão principal |
+| Cartão "Resumo da IA"                            | 14/11 | Fica no Início                                                                                                          |
+
+Estas decisões vencem o plano de repaginação de 31/10 no que ele dizia sobre vidro e sobre claro e escuro juntos.
+
+## 4. Tokens
+
+### 4.1 Onde cada token mora
+
+| Arquivo                            | Papel                                                                                                | O que a base E faz nele                                                                                  |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `app/globals.css`                  | Tokens do upstream (paleta Sage), ponte `@theme inline` para os utilitários do Tailwind, camada base | Fica perto do upstream. Só recebe o que não tem outro lugar: entrada nova no `@theme inline` (seção 4.9) |
+| `app/interface-nova.css`           | Camada do Nautilus, importada depois do `globals.css`, vale em toda tela                             | Recebe os tokens da base E                                                                               |
+| `lib/branding/regua-do-produto.ts` | Cópia congelada da régua do `globals.css`, usada em tempo de execução. Arquivo gerado                | Não se edita à mão. Ver seção 5.3                                                                        |
+| `lib/branding/contraste.ts`        | Pisos de contraste (`PISOS`: texto 4,5 e componente 3,0), extração da régua, caminhada do destaque   | Não muda                                                                                                 |
+| `lib/branding/css.ts`              | Injeta a cor da instalação (`:root:root`) e da empresa (`body:has([data-marca-org])`)                | Não muda                                                                                                 |
+| `app/layout.tsx`                   | Carrega as fontes com `next/font/local` e escreve `data-theme` no `<html>`                           | Troca a fonte e fixa o tema claro                                                                        |
+
+Regras de cascata que quebram em silêncio se forem esquecidas:
+
+1. Superfície, texto, borda, estado e sombra entram no bloco `html:root[data-theme="light"]` do `interface-nova.css`, como já é hoje.
+2. A régua `--color-accent-50` a `--color-accent-950` entra só no bloco `html:root` (especificidade 0,1,1). Dentro de `html:root[data-theme="light"]` (0,2,1) ela venceria o `:root:root` (0,2,0) que `lib/branding/css.ts` injeta, e a cor da instalação deixaria de valer sem erro nenhum.
+3. Os papéis (`--color-accent`, `--color-accent-fg`, `--color-accent-hover`, `--color-accent-soft`, `--ring`) continuam declarados só no `globals.css`, apontando para graus da régua. Quem troca a cor troca a régua, e os papéis acompanham.
+4. O seletor `:root` do `globals.css` continua sozinho, sem lista: `extrairRegua` acha o bloco por igualdade exata de seletor.
+5. O bloco `[data-theme="light"]` do `globals.css` continua espelhando o conjunto que o `[data-theme="dark"]` sobrescreve (cerca `branding-tema-claro-escopavel`).
+
+### 4.2 Superfícies, texto e borda
+
+Contraste medido com `razaoDeContraste` de `lib/branding/contraste.ts`, contra branco, contra o fundo `#F2F2F7` e contra a superfície elevada `#EBEBF0`.
+
+| Token                      | Hoje (`interface-nova.css`) | Base E                | Contraste                      |
+| -------------------------- | --------------------------- | --------------------- | ------------------------------ |
+| `--color-bg`               | `#f6f7f8`                   | `#f2f2f7`             |                                |
+| `--color-surface`          | `#ffffff`                   | `#ffffff`             |                                |
+| `--color-surface-elevated` | `#f1f3f5`                   | `#ebebf0`             |                                |
+| `--color-overlay`          | `rgba(16, 20, 26, 0.42)`    | `rgba(0, 0, 0, 0.32)` |                                |
+| `--color-text`             | `#16191d`                   | `#1c1c1e`             | 17,01 / 15,25 / 14,32          |
+| `--color-text-muted`       | `#59626b`                   | `#55555a`             | 7,41 / 6,64 / 6,24             |
+| `--color-text-subtle`      | `#5f6871`                   | `#636368`             | 5,97 / 5,35 / 5,03             |
+| `--color-border`           | `#e3e7eb`                   | `#e5e5ea`             | separador de lista e divisória |
+| `--color-border-strong`    | `#cfd5db`                   | `#c7c7cc`             | contorno de campo              |
+
+O cinza secundário do iOS (`#8A8A8E`) dá 3,44:1 sobre branco e não serve para texto. Por isso o texto secundário da base E é mais escuro que o do iPhone.
+
+Neutros (`--color-neutral-*`), na escala de cinzas do iOS:
+
+| 50        | 100       | 200       | 300       | 400       | 500       | 600       | 700       | 800       | 900       | 950       |
+| --------- | --------- | --------- | --------- | --------- | --------- | --------- | --------- | --------- | --------- | --------- |
+| `#f2f2f7` | `#ebebf0` | `#e5e5ea` | `#d1d1d6` | `#aeaeb2` | `#8e8e93` | `#636366` | `#48484a` | `#3a3a3c` | `#1c1c1e` | `#0b0b0c` |
+
+`neutral-500` (`#8e8e93`) dá 3,26:1 sobre branco: serve para ícone e divisória, nunca para texto.
+
+Trilho de barra e de anel: `rgba(120, 120, 128, 0.16)`, que sobre o cartão branco vira `#e9e9eb`. Token novo `--color-trilho`.
+
+### 4.3 Destaque
+
+Régua padrão do Nautilus, declarada no bloco `html:root` do `interface-nova.css`:
+
+| Grau | Hex       | Uso                                                                                                          |
+| ---- | --------- | ------------------------------------------------------------------------------------------------------------ |
+| 50   | `#eff6ff` | fundo de linha selecionada                                                                                   |
+| 100  | `#e0edff` | `--color-accent-soft`: quadrado do ícone, fundo de selo de destaque                                          |
+| 200  | `#c3ddff` | fundo da seleção de texto                                                                                    |
+| 300  | `#9bc6ff` |                                                                                                              |
+| 400  | `#74b0ff` |                                                                                                              |
+| 500  | `#0a84ff` | o azul da base E. Barra, anel de progresso, ponto da linha do tempo, anel de foco, ícone ativo, texto grande |
+| 600  | `#0071e3` | `--color-accent`: todo preenchimento com texto pequeno em cima (pílula ativa do menu, botão principal)       |
+| 700  | `#105ab0` | `--color-accent-hover` e texto na cor de destaque sobre o fundo cinza                                        |
+| 800  | `#14498b` |                                                                                                              |
+| 900  | `#163e70` |                                                                                                              |
+| 950  | `#051c3a` | texto da seleção                                                                                             |
+
+Os graus 500 e 600 são os dois azuis do plano. O resto sai de `rampaDeSemente("#0071e3")` (`lib/branding/rampa.ts`), com o 500 trocado à mão pelo `#0a84ff`.
+
+A regra completa do destaque e os números de contraste estão na seção 5.
+
+### 4.4 Estados e selos
+
+Selo é pílula (`--radius-full`), texto de 12px em peso 500, fundo tingido e texto escuro da mesma família. Três selos da base E: verde para alta e sucesso, âmbar para alerta, neutro para o resto. Vermelho só para erro e para o contador do sino.
+
+Contraste do texto do selo medido com o fundo composto sobre branco, sobre `#F2F2F7` e sobre `#EBEBF0`.
+
+| Família    | Cor cheia (`--color-X`) | Fundo do selo (`--color-X-bg`) | Texto do selo (`--color-X-fg`) | Contraste do selo  | Branco sobre a cor cheia |
+| ---------- | ----------------------- | ------------------------------ | ------------------------------ | ------------------ | ------------------------ |
+| Sucesso    | `#1a7f37`               | `rgba(26, 127, 55, 0.14)`      | `#176b2c`                      | 5,47 / 4,95 / 4,67 | 5,08                     |
+| Alerta     | `#b25000`               | `rgba(178, 80, 0, 0.14)`       | `#8a4b00`                      | 5,57 / 5,04 / 4,75 | 5,20                     |
+| Erro       | `#d70015`               | `rgba(215, 0, 21, 0.10)`       | `#a81b12`                      | 6,21 / 5,57 / 5,26 | 5,38                     |
+| Informação | `#0e7490`               | `rgba(14, 116, 144, 0.12)`     | `#0b5a6e`                      | 6,57 / 5,95 / 5,61 | 5,36                     |
+| Neutro     | `--color-neutral-600`   | `rgba(120, 120, 128, 0.12)`    | `--color-neutral-700`          | 7,94 / 7,14 / 6,75 | 5,99                     |
+
+O verde do iPhone (`#34C759`) e o vermelho do iPhone (`#FF3B30`) não aguentam texto branco pequeno (2,22:1 e 3,55:1). Os tons acima são os mais próximos que passam de 4,5:1, porque o código já usa `bg-success text-white`, `bg-warning text-white` e `bg-error text-white` em contadores.
+
+Informação fica num azul petróleo (matiz 223 em OKLCh) para não se confundir com o destaque (matiz 255) quando a empresa usa o azul padrão.
+
+Cor da IA: `--color-ia` hoje é roxo (`#6a4fd6`). A base E não tem roxo e desenha o brilho da IA no azul de destaque. Proposta: `--color-ia: var(--color-accent-500)` e `--color-ia-soft: var(--color-accent-soft)`. Está na lista de pontos abertos (seção 12).
+
+Cores de canal (`--color-canal-whatsapp`, `-instagram`, `-messenger`) não mudam.
+
+### 4.5 Raio
+
+| Token           | Hoje       | Base E | Uso                                                               |
+| --------------- | ---------- | ------ | ----------------------------------------------------------------- |
+| `--radius-sm`   | 6px        | 8px    | caixa de seleção, célula, miniatura                               |
+| `--radius-md`   | 10px       | 12px   | campo de texto, item de menu, linha da agenda                     |
+| `--radius-lg`   | 12px       | 16px   | menu suspenso, bloco dentro de cartão, quadrado de ícone          |
+| `--radius-xl`   | 16px       | 22px   | cartão                                                            |
+| `--radius-2xl`  | não existe | 28px   | o que flutua em vidro e é grande: menu lateral, folha, janela     |
+| `--radius-full` | 9999px     | 9999px | botão, busca, selo, controle segmentado, barra do celular, avatar |
+
+Botão na base E é pílula. Canto de elemento interno é menor que o do cartão que o contém.
+
+### 4.6 Sombra
+
+Sombra neutra, sem tinta de cor. Cartão usa sombra e não usa borda (regra 4 da seção 6).
+
+| Token         | Base E                                                          | Uso                            |
+| ------------- | --------------------------------------------------------------- | ------------------------------ |
+| `--shadow-xs` | `0 1px 2px rgba(0, 0, 0, 0.04)`                                 | controle segmentado, chip      |
+| `--shadow-sm` | `0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.04)` | cartão                         |
+| `--shadow-md` | `0 2px 6px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.08)` | menu suspenso, dica            |
+| `--shadow-lg` | `0 12px 40px rgba(0, 0, 0, 0.10)`                               | vidro flutuante, gaveta, folha |
+| `--shadow-xl` | `0 24px 64px rgba(0, 0, 0, 0.16)`                               | janela que bloqueia            |
+
+### 4.7 Vidro
+
+Vidro é material da camada que flutua: menu lateral, busca, controle segmentado, barra do celular, folha e gaveta. Dado fica em cartão branco sólido. Vidro claro sobre vidro claro não entra.
+
+| Token novo            | Valor                       | Uso                                         |
+| --------------------- | --------------------------- | ------------------------------------------- |
+| `--vidro-fundo`       | `rgba(255, 255, 255, 0.72)` | fundo do material                           |
+| `--vidro-fundo-forte` | `rgba(255, 255, 255, 0.86)` | folha e gaveta, onde há texto longo em cima |
+| `--vidro-borda`       | `rgba(255, 255, 255, 0.60)` | fio de luz de 1px na borda                  |
+| `--vidro-desfoque`    | `blur(20px) saturate(180%)` | `backdrop-filter`                           |
+
+Uma classe utilitária só (`ds-vidro`, no `interface-nova.css`) aplica fundo, desfoque, fio de luz e `--shadow-lg`. Nenhum componente escreve `backdrop-filter` por conta própria.
+
+Sobre `#F2F2F7` o vidro de 72% resulta em `#fbfbfd`: texto principal dá 16,46:1 e texto secundário 7,17:1.
+
+Quedas obrigatórias, declaradas junto da classe:
+
+- `@supports not (backdrop-filter: blur(1px))`: fundo sólido `--color-surface`.
+- `@media (prefers-reduced-transparency: reduce)`: fundo sólido `--color-surface`.
+- Celular fraco: a Etapa 11 mede. Onde o desfoque pesar, o material vira cor sólida.
+
+Recusado: vidro mais forte nos cartões e fundo com manchas de cor para o vidro aparecer (seção 10).
+
+### 4.8 Tipo
+
+Pilha da interface:
+
+```css
+--font-sans:
+  -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", var(--font-inter), "Segoe UI",
+  Roboto, "Helvetica Neue", Arial, sans-serif;
+```
+
+- No Mac e no iPhone, `-apple-system` resolve para a SF Pro, com o ajuste óptico e o espaçamento do sistema.
+- No Windows e no Android os nomes da Apple não existem e a pilha cai na Inter.
+- `system-ui` fica de fora de propósito: no Windows ele vira Segoe UI e no Android vira Roboto, antes de chegar na Inter.
+- A Inter entra por `next/font/local` (o build não baixa fonte do Google: ver o comentário em `app/layout.tsx`), arquivo variável com os pesos 300 a 700, `display: "swap"` e `preload: false`. Sem o `preload`, o navegador só baixa o arquivo quando a pilha chega nele, ou seja, fora da Apple.
+- A Atkinson Hyperlegible Next sai junto com a troca. A fonte monoespaçada não muda.
+
+Escala. Tamanho em px, altura de linha, espaçamento entre letras e peso:
+
+| Papel            | Tamanho | Linha | Letras   | Peso | Onde                                       |
+| ---------------- | ------- | ----- | -------- | ---- | ------------------------------------------ |
+| Título de tela   | 34      | 1,1   | -0,022em | 700  | `CabecalhoDaTela`                          |
+| Saudação         | 22      | 1,25  | -0,012em | 500  | só no Início                               |
+| Título de cartão | 20      | 1,25  | -0,01em  | 600  | cabeça de cartão e de seção                |
+| Corpo            | 15      | 1,45  | 0        | 400  | texto corrido, célula, campo no computador |
+| Corpo forte      | 15      | 1,45  | 0        | 600  | nome na lista, rótulo de botão             |
+| Secundário       | 13      | 1,4   | 0        | 400  | prévia, legenda, data                      |
+| Rótulo pequeno   | 12      | 1,3   | 0,01em   | 500  | selo, tempo, contador                      |
+| Número grande    | 44      | 1     | -0,02em  | 300  | cartão de número                           |
+| Número médio     | 28      | 1,1   | -0,015em | 300  | número dentro de lista ou de cabeçalho     |
+
+No celular: corpo de 16px (campo com menos de 16px faz o iPhone dar zoom ao focar), número grande de 40px, título de tela de 34px.
+
+Regras de número:
+
+- Todo número de dado usa `font-variant-numeric: tabular-nums`.
+- Número em coluna alinha à direita. Texto alinha à esquerda.
+- Número grande é peso 300. Não se usa peso 300 abaixo de 24px.
+
+Rótulo em caixa normal. Sem maiúsculas espaçadas e sem rótulo pequeno acima do título (a saudação do Início é a única exceção, por decisão do Vinicius).
+
+O texto de estilo da base diz "títulos em peso médio" e a imagem mostra o título de tela em negrito. Este documento segue a imagem (700 no título de tela, 600 nos títulos de cartão). É um token: se na conferência da fundação o Vinicius preferir 600, muda num lugar só.
+
+### 4.9 Ponte para o Tailwind
+
+O Tailwind 4 deste repositório não tem arquivo de configuração. Utilitário novo (`rounded-2xl` com o valor da base, `bg-trilho`) só existe se o token entrar no `@theme inline` do `app/globals.css`. O `interface-nova.css` não importa o Tailwind, então `@theme` lá dentro não tem efeito.
+
+Entradas novas previstas no `@theme inline`: `--radius-2xl`, `--color-trilho`, `--color-ia-soft` e a troca de `--font-sans`. É o único toque da base E no `globals.css`, além do que a seção 5.3 decidir.
+
+### 4.10 Movimento
+
+Os nomes de token de hoje ficam. Mudam dois valores.
+
+| Token               | Hoje                                | Base E | Uso                                                        |
+| ------------------- | ----------------------------------- | ------ | ---------------------------------------------------------- |
+| `--duration-fast`   | 120ms                               | 120ms  | hover, pressionado, troca de cor                           |
+| `--duration-base`   | 200ms                               | 200ms  | aparecer e sumir, troca de aba, saída de folha e de gaveta |
+| `--duration-slow`   | 320ms                               | 280ms  | entrada de folha, gaveta e janela                          |
+| `--duration-spring` | 420ms                               | 420ms  | só em resposta a gesto que trouxe velocidade               |
+| `--ease-out`        | `cubic-bezier(0.2, 0, 0, 1)`        | igual  | saída e micro-resposta                                     |
+| `--ease-in-out`     | `cubic-bezier(0.25, 0.1, 0.25, 1)`  | igual  | cor e opacidade                                            |
+| `--ease-out-slow`   | `cubic-bezier(0.16, 1, 0.3, 1)`     | igual  | entrada de folha, gaveta e janela                          |
+| `--ease-spring`     | `cubic-bezier(0.34, 1.56, 0.64, 1)` | igual  | uso pontual                                                |
+
+Regras:
+
+- Anima só `transform` e `opacity`. Nunca `transition: all`.
+- Saída abaixo de 300ms e mais curta que a entrada.
+- Toda animação tem alternativa em `@media (prefers-reduced-motion: reduce)`: troca de opacidade curta, sem deslocamento.
+- Folha e gaveta acompanham o dedo e podem ser interrompidas no meio. Se entrar biblioteca de mola (vaul ou motion, só com necessidade provada), a mola padrão é sem quique, com resposta entre 0,3s e 0,4s. Quique só quando o gesto trouxe velocidade.
+- Toque responde na hora: estado pressionado em até 100ms, sem esperar a rede.
+
+### 4.11 Toque e espaçamento
+
+- Área de toque mínima de 44px em todo controle (cerca `toque-nos-primitivos`). Controle pequeno por desenho usa a classe `ds-alvo-44`, que já existe.
+- Espaçamento na base 4 (`--space-*`), como hoje. Respiro interno do cartão: 20px no computador e 16px no celular. Distância entre cartões: 16px.
+
+## 5. Regra do destaque
+
+### 5.1 O que vale
+
+1. O azul da base E é o padrão do produto. A empresa que cadastra a cor dela em Ajustes troca a régua `--color-accent-*` inteira, e a tela inteira acompanha.
+2. Componente nunca escreve o azul. Usa o papel (`bg-accent`, `text-accent-foreground`, `ring-ring`) ou o grau da régua (`bg-accent-500`).
+3. Preenchimento com texto pequeno em cima usa `--color-accent` (grau 600) com `--color-accent-fg`.
+4. O grau 500, que é o `#0A84FF` da imagem, serve para o que não leva texto pequeno em cima: barra, anel de progresso, ponto, anel de foco, ícone ativo, e texto grande (a partir de 24px, ou de 19px em negrito).
+5. Texto na cor de destaque sobre o fundo cinza da página usa o grau 700. Sobre cartão branco pode usar o 600.
+6. Um botão principal por tela. Cor de aviso não vira cor de botão.
+
+### 5.2 Os números
+
+Medidos em 16/11/2026 com `razaoDeContraste`:
+
+| Par                                        | Razão | Piso           | Passa                                                |
+| ------------------------------------------ | ----- | -------------- | ---------------------------------------------------- |
+| Branco sobre `#0A84FF` (500)               | 3,65  | 4,5 texto      | não. Só texto grande (piso 3,0)                      |
+| Branco sobre `#0071E3` (600)               | 4,70  | 4,5 texto      | sim                                                  |
+| Branco sobre `#105AB0` (700)               | 6,75  | 4,5 texto      | sim                                                  |
+| `#0A84FF` sobre branco                     | 3,65  | 3,0 componente | sim                                                  |
+| `#0A84FF` sobre `#F2F2F7`                  | 3,27  | 3,0 componente | sim                                                  |
+| `#0A84FF` sobre `#EBEBF0`                  | 3,07  | 3,0 componente | sim, com folga pequena                               |
+| `#0A84FF` sobre o destaque suave `#E0EDFF` | 3,08  | 3,0 componente | sim, com folga pequena                               |
+| `#0A84FF` sobre o trilho `#E9E9EB`         | 3,01  | 3,0 componente | sim, no limite                                       |
+| `#0071E3` sobre branco                     | 4,70  | 4,5 texto      | sim                                                  |
+| `#0071E3` sobre `#F2F2F7`                  | 4,21  | 4,5 texto      | não. Texto de destaque sobre o fundo cinza usa o 700 |
+| `#105AB0` sobre `#F2F2F7`                  | 6,05  | 4,5 texto      | sim                                                  |
+| Seleção: `#051C3A` sobre `#C3DDFF`         | 12,25 | 4,5 texto      | sim                                                  |
+
+Os dois números do plano conferem: 3,65:1 para o `#0A84FF` e 4,70:1 para o `#0071E3`.
+
+Na conferência da fundação o Vinicius vê a pílula ativa do menu nos dois azuis, lado a lado.
+
+### 5.3 O que o código faz com a cor, e o que isso muda no plano
+
+O plano diz que o `#0A84FF` vira a semente padrão em `lib/branding/regua-do-produto.ts`. Lido o código, esse caminho não existe como está escrito:
+
+1. `regua-do-produto.ts` é gerado. Ele é o resultado de `extrairRegua()` sobre o bloco `:root` do `app/globals.css`, e a cerca `branding-regua-do-produto` reprova quando os dois divergem. Ele guarda os 11 graus da régua do produto (a Sage do upstream), sem campo de semente.
+2. Pôr o azul no `:root` do `globals.css` derruba as cercas que fixam a Sage: `branding-rampa` exige que os 11 graus do CSS saiam de `rampaDeSemente` do grau 600 com diferença de até 2 em 255 por canal, e `branding-contraste` e `branding-pares-pintados` têm casos escritos para a Sage. Também afasta o `globals.css` do upstream, que é o que o `interface-nova.css` existe para evitar.
+3. Passar o `#0A84FF` como cor de marca (variável `APP_ACCENT_HEX` ou a tela de marca) não pinta `#0A84FF`. O motor (`derivarMarca`) anda a régua até todos os papéis caberem nos pisos. Medido: com a semente `#0A84FF` ele anda 2 graus e entrega `#175399` como destaque. Com `#0071E3` anda 1 grau e entrega `#105AB0`. Quem obriga a andar é o anel de foco (grau 500), que precisa de 3,0:1 contra o destaque suave.
+
+Caminho recomendado para a Etapa 1: declarar a régua da seção 4.3 no bloco `html:root` do `interface-nova.css`. Ela vira o padrão do Nautilus sem tocar no `:root` do `globals.css`, a régua congelada e as cercas da Sage ficam como estão, e a cor de instalação e de empresa continuam vencendo pela cascata (regra 2 da seção 4.1). Com os papéis apontando para os mesmos graus de hoje (destaque no 600, hover no 700, anel no 500, suave no 100), todos os pares da régua passam nos pisos sobre as superfícies da base E.
+
+Limites conhecidos desse caminho, para a Etapa 1 tratar:
+
+- A régua congelada continua medindo a cor das empresas contra as superfícies da Sage (`#faf9f6`), e não contra as da base E (`#f2f2f7`, mais escuro). A folga cai perto de 5%. Uma cor de empresa que passa raspando em 3,0:1 pode ficar abaixo na tela. Já é assim hoje com o `#f6f7f8`.
+- A cor de empresa passa pela caminhada. A empresa que cadastrar um azul vivo recebe um azul mais escuro que o hex cadastrado.
+- `themeColor` em `app/layout.tsx` sai de `coresDaBarraDoNavegador(REGUA_DO_PRODUTO)`, ou seja, da Sage. A barra do navegador no celular precisa do fundo da base E.
+
+## 6. As 15 regras
+
+Valem para toda tela. Vêm das skills citadas na seção 1, já filtradas para tela de trabalho.
+
+1. Toda cor, fonte, raio, sombra e tempo de animação sai de token. Nenhum valor solto em componente.
+2. Tela de trabalho pede precisão e padrão que a pessoa já conhece. A marca aparece no detalhe.
+3. Vidro só na camada que flutua: menu, busca, controles e folhas. Dado fica em cartão branco sólido. Nunca vidro claro sobre vidro claro.
+4. Cartão dentro de cartão não entra. Borda fina e sombra difusa não se somam no mesmo elemento.
+5. Todo controle tem os estados repouso, hover, pressionado, foco, desligado, carregando, erro e vazio.
+6. Foco de teclado visível e imediato em todo elemento clicável. Área de toque de 44px.
+7. Número em coluna usa algarismo tabular e alinha à direita. Texto alinha à esquerda.
+8. Título grande com espaçamento entre letras negativo, corpo perto de zero. Altura de linha menor no título e maior no corpo.
+9. Animação só em `transform` e `opacity`, saída suave abaixo de 300ms, nunca `transition: all`, sempre com alternativa para movimento reduzido.
+10. Folha e gaveta acompanham o dedo e podem ser interrompidas. Painel paralelo abre sem escurecer o fundo. Tarefa que bloqueia escurece.
+11. Rótulo em caixa normal, sem maiúsculas espaçadas, sem rótulo pequeno acima do título.
+12. Botão ordenado por importância, com um principal por tela. Cor de aviso não vira cor de botão.
+13. Seleção de texto, cursor, barra de rolagem e anel de foco seguem a paleta.
+14. Contraste mínimo de 4,5:1 no texto e 3:1 no texto grande.
+15. A conferência é feita no resultado renderizado, no tamanho em que a tela é usada.
+
+Conflito já resolvido: a deslop proíbe fonte do sistema e Inter como fonte principal. A decisão do Vinicius sobre a fonte vence.
+
+## 7. Casca
+
+Arquivos de hoje: `app/app/_components/AppShell.tsx`, `components/nautilus/MenuNovo.tsx` (`TrilhoNovo`, `AbasDoGrupo`, `BarraInferiorNova`), `components/shell/TopBar.tsx`, `lib/nautilus/menu-novo.ts`.
+
+### 7.1 Menu lateral (computador)
+
+- Barra de vidro (`ds-vidro`), cantos `--radius-2xl`, largura perto de 264px.
+- Parece flutuar e ocupa espaço no layout. O elemento do menu continua `sticky`, com a altura `h-[calc(100dvh-var(--faixas-de-cima,0px))]` e `shrink-0`, dentro da linha flex da casca. O afastamento das bordas da janela é respiro do próprio elemento (um invólucro `sticky` com `padding`, e a barra de vidro dentro). Nada de `fixed`, nada de `h-screen`, nada de margem no conteúdo para compensar a barra: a cerca `barra-lateral-nao-flutua` reprova as três coisas.
+- `html` e `body` continuam com `overflow-x: clip`. Com `hidden` o `sticky` morre (cerca `barra-lateral-nao-perde-o-sticky`).
+- Topo: quadrado com as iniciais ou o logo da empresa e o nome. Com mais de uma empresa, o nome abre a troca.
+- Sete itens: Início, Conversas, Clientes, Divulgar, IA, Agenda, Resultados. Ícone de linha da Phosphor e rótulo de 15px.
+- Item ativo: pílula `bg-accent` com `text-accent-foreground`. Hover: `--color-surface-elevated`.
+- Pé: Ajustes e os avatares de quem está online, com bolinha `--color-success` e os nomes.
+- O botão de tema sai do menu. O tema fica fixo no claro (seção 12, item 4).
+- Hoje o menu é um trilho de 76px só com ícones e borda à direita. A troca para a barra larga é da Etapa 1.
+
+### 7.2 Topo
+
+- Sem faixa de fundo e sem borda inferior. As peças flutuam sobre a página.
+- Busca em pílula de vidro no centro: "Peça à IA ou procure…", com o atalho ⌘K à direita no computador.
+- Botão "+ Criar" em pílula `bg-accent`.
+- Sino em círculo de vidro, contador `bg-error text-white`.
+- Avatar redondo que abre o menu da pessoa.
+
+### 7.3 Barra do celular
+
+- Pílula de vidro fixa embaixo, afastada das bordas, respeitando `env(safe-area-inset-bottom)`.
+- Seis posições: Início, Conversas, botão "+" redondo `bg-accent` no meio (56px, mais alto que a barra), Agenda, Clientes e Mais.
+- "+" abre a mesma lista do "Criar" do computador. "Mais" abre o menu inteiro em folha.
+- Item ativo: ícone e rótulo no grau 500 com fundo `--color-accent-soft` em pílula. O rótulo ativo tem 11 ou 12px, então a cor do texto ativo é o grau 700 e o ícone fica no 500.
+- A barra é `fixed` e se registra no contrato do rodapé (`usePecaDoRodape` de `lib/ui/rodape-ocupado.tsx`), como a de hoje. A altura registrada inclui o afastamento da borda e a parte do "+" que passa da barra. Nenhuma tela desconta o rodapé com `var(--space-N)`: lê `--rodape-ocupado` (cercas `altura-fixa-le-a-reserva-do-rodape` e `painel-do-no-acima-da-barra`).
+- Hoje a barra vai de borda a borda e tem cinco posições: os quatro grupos de `GRUPOS_NA_BARRA_DO_CELULAR` (`inicio`, `conversas`, `clientes`, `agenda`) e "Mais". A base E muda a ordem para Início, Conversas, "+", Agenda, Clientes, Mais.
+
+## 8. Cabeçalho de tela
+
+Um componente só, `CabecalhoDaTela`, criado na Etapa 1. Hoje 105 arquivos escrevem o próprio `<h1>`, e eles migram nas etapas das abas.
+
+Da esquerda para a direita:
+
+1. Título grande (papel "Título de tela" da seção 4.8). É o `<h1>` da página, um por tela.
+2. Abas da área em controle segmentado de vidro, ao lado do título, com contador quando houver.
+3. À direita, o estado das conexões (ponto verde ou âmbar com rótulo curto) e o botão principal da tela.
+
+Regras:
+
+- Saudação e data só no Início, acima do título.
+- No celular, o título fica na primeira linha e o controle segmentado vai para a segunda, rolando para o lado se não couber.
+- O controle segmentado substitui as abas sublinhadas de `AbasDoGrupo`. A variável `--abas-do-grupo` (45px hoje) continua sendo a fonte da altura para quem calcula a altura da tela: Inbox, funil e Casos.
+- Sem trilha de navegação acima do título e sem rótulo pequeno em maiúsculas.
+
+## 9. Componentes da fundação
+
+Criados ou ajustados na Etapa 1, sobre o shadcn "new-york" e o Radix que já estão em `components/ui`. Ícone só da Phosphor, por `lib/ui/icons.ts`.
+
+| Peça                      | Regra da base E                                                                                                        |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Cartão                    | branco sólido, `--radius-xl`, `--shadow-sm`, sem borda, sem cartão dentro                                              |
+| Lista agrupada            | linhas dentro de um cartão, separador `--color-border` que começa depois do avatar, seta à direita na linha que navega |
+| Selo                      | pílula, seção 4.4                                                                                                      |
+| Controle segmentado       | trilho de vidro em pílula, opção ativa em branco sólido com `--shadow-xs`                                              |
+| Botão                     | pílula. Principal `bg-accent`, secundário `--color-surface-elevated`, texto sem fundo, destrutivo `bg-error`           |
+| Campo                     | `--radius-md`, fundo branco, contorno `--color-border-strong`, anel de foco no grau 500                                |
+| Tabela                    | cabeçalho em texto secundário, número à direita em algarismo tabular, barra de ações em massa que surge ao selecionar  |
+| Gaveta lateral            | painel paralelo, abre sem escurecer o fundo                                                                            |
+| Folha no celular          | sobe de baixo, acompanha o dedo, `--radius-2xl` em cima                                                                |
+| Janela que bloqueia       | escurece o fundo com `--color-overlay`                                                                                 |
+| Linha do tempo            | ponto no grau 500, horário em corpo forte, linha em pílula `--color-surface-elevated`                                  |
+| Barra e anel de progresso | grau 500 sobre `--color-trilho`, pontas arredondadas                                                                   |
+| Régua de passos           | passo atual no grau 600, feitos com marca de visto, próximos em neutro                                                 |
+| Estado vazio              | ícone de linha, uma frase e a ação que resolve                                                                         |
+
+Biblioteca nova só com necessidade provada. Candidatas, todas MIT: vaul (folha), cmdk, motion e number-flow.
+
+## 10. Recusado e mantido
+
+Recusado pelo Vinicius. Não repetir sem pedido dele:
+
+- Funil em degraus com texto dentro (rodada 4, 14/11/2026).
+- Minigráfico dentro dos cartões de número (rodada 4).
+- Vidro mais forte nos cartões (rodada 4).
+- Fonte Geist grossa (rodada 4).
+- Fundo com manchas de cor para o vidro aparecer (propostas J e K).
+
+Fora por definição da base: roxo, neon e degradê chamativo.
+
+Mantido por decisão dele:
+
+- Saudação e data só no Início.
+- Linha do título com as abas da área, os contadores, o estado das conexões e o botão principal.
+- Cartão "Resumo da IA" no Início.
+- Tela nova desenhada sai em três variações, todas nesta base. Muda o arranjo, o estilo fica.
+
+## 11. Cercas
+
+Rodam em `pnpm cercas`. A base E respeita todas. Para ver a lista em vigor: `pnpm cercas --reporter=verbose`.
+
+| Cerca                                                                 | O que exige da base E                                                                                                          |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `sem-cor-crua` (`lib/nautilus/sem-cor-crua.test.ts`)                  | Nenhuma classe de cor crua (`bg-blue-500`) nem hex em `.ts` e `.tsx`. Cor só por token                                         |
+| `um-jogo-de-icones`                                                   | Ícone só da Phosphor, por `lib/ui/icons.ts`                                                                                    |
+| `barra-lateral-nao-flutua`                                            | O menu lateral é `sticky`, tem a altura `calc(100dvh - var(--faixas-de-cima))`, não encolhe, e a casca não compensa com margem |
+| `barra-lateral-nao-perde-o-sticky`                                    | `html` e `body` com `overflow-x: clip`                                                                                         |
+| `branding-contraste`                                                  | A régua continua extraída do bloco `:root` do `globals.css`, com os pisos 4,5 e 3,0                                            |
+| `branding-tema-claro-escopavel`                                       | O bloco `[data-theme="light"]` do `globals.css` espelha o conjunto do escuro, e o seletor `:root` fica sozinho                 |
+| `branding-regua-do-produto`                                           | `regua-do-produto.ts` é igual ao que `extrairRegua` tira do `globals.css`                                                      |
+| `tailwind-tokens`                                                     | Sem configuração em JS, blocos de token fora de `@layer`                                                                       |
+| `i18n-espanhol-cobre-a-tela` e `i18n-catalogo-do-menu`                | Todo texto por `t()`, com espanhol                                                                                             |
+| `navegacao-completude`, `navegacao-registry`, `menu-novo` e `nav-hub` | Toda rota com porta de entrada e cada destino em um grupo só                                                                   |
+| `toque-nos-primitivos`                                                | 44px de toque                                                                                                                  |
+| `altura-fixa-le-a-reserva-do-rodape` e `painel-do-no-acima-da-barra`  | A barra em pílula do celular mantém o contrato de reserva do rodapé                                                            |
+
+Cerca lê classe e texto, não mede tela. A prova de cada etapa é o print real medido no navegador (regra 15).
+
+## 12. Pontos abertos para a Etapa 1
+
+Achados ao ler o código em 16/11/2026. Cada um precisa de decisão ou de cuidado na fundação.
+
+1. Onde mora o azul padrão. O plano aponta `regua-do-produto.ts`, que é arquivo gerado e sem campo de semente. Recomendação e limites na seção 5.3.
+2. A cor de empresa passa pela caminhada de contraste e pode sair mais escura que o hex cadastrado. Vale mostrar isso na tela de marca.
+3. `--color-ia` é roxo hoje e a base E não tem roxo. Proposta na seção 4.4: a IA usa o azul de destaque. Com isso a IA muda de cor junto com a marca da empresa.
+4. Tema fixo no claro. Tirar o botão do menu não basta: o `THEME_INIT_SCRIPT` de `app/layout.tsx` e o `ThemeProvider` de `lib/theme.tsx` leem a preferência do sistema e a chave `deskcomm-theme` do navegador, e quem já escolheu escuro continuaria no escuro. A cerca `admin-tem-troca-de-tema` exige o `ThemeToggle` na tarja do painel da plataforma: ou o painel do dono mantém a troca, ou a cerca muda junto, com a decisão escrita.
+5. Cor de pessoa na Agenda. `--agenda-pessoa-6` (`#3f73d2`, matiz 261) fica colada no azul de destaque (matiz 255), e a regra de hoje proíbe cor de pessoa parecida com a cor do sistema. Rever na Etapa 7.
+6. `text-accent` sobre o fundo cinza. Com o destaque no grau 600, texto de destaque direto sobre `#F2F2F7` dá 4,21:1. Onde o código usa `text-accent` fora de cartão, troca para o grau 700.
+7. Peso do título de tela: 700 pela imagem, "médio" pelo texto de estilo. Conferir na fundação.
+8. `/design` (`app/design/page.tsx`) e `docs/design-system/` descrevem a paleta Sage. A Etapa 1 atualiza os dois para apontarem para este arquivo.
+9. Rótulo novo quebra spec de e2e (3.086 buscas por texto ou papel em 214 specs). Cada etapa de aba atualiza os specs dela.
+
+## 13. Como conferir
+
+```bash
+pnpm cercas
+```
+
+```bash
+pnpm typecheck
+```
+
+Para refazer as medições de contraste deste arquivo, as funções são `razaoDeContraste` e `derivarMarca` (`lib/branding/contraste.ts`), `rampaDeSemente` e `compor` (`lib/branding/rampa.ts`).
+
+A conferência de cada etapa é o print real da Clínica Sorriso ao lado do desenho na página /telas, no computador e no celular.
+
+A Clínica Sorriso é criada, simulada e removida por `scripts/nautilus/clinica-sorriso.ts`. Sem argumento ele só lista o que criaria. Gravar no banco de teste depende da ordem do Vinicius.
