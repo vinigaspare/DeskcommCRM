@@ -1,5 +1,7 @@
 # 06 — Componentes
 
+> **Nautilus, base E (16/11/2026).** As peças da fundação na base E (cartão, lista agrupada, selo, controle segmentado, botão, campo, tabela com ações em massa, gaveta, folha, linha do tempo, barra e anel de progresso, régua de passos, estado vazio) estão no [`DESIGN.md`](../../DESIGN.md), seção 9, e aparecem vivas em `/design`. Os valores de cor e raio citados abaixo são os do upstream. Onde este arquivo e o `DESIGN.md` discordarem, vale o `DESIGN.md`.
+
 > **Source of truth:** `components/ui/*` (shadcn customizado), `app/design/showcase.css` (`.ds-*` canônicos).
 
 Inventário completo dos componentes de UI do DeskcommCRM. Cada um tem variants finitos, states nomeados e regras de uso. Não fork, não custom-CSS solto: se um componente precisa de variant novo, ele entra aqui.

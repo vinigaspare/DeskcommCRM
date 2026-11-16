@@ -317,7 +317,9 @@ test.describe("navegação agrupada", () => {
       await expect(barra).toBeVisible();
       await expectSemOverflowHorizontal(page, "casca mobile após login");
 
-      await page.getByRole("button", { name: "Abrir navegação" }).click();
+      // Base E: o hambúrguer do topo saiu. A porta do menu inteiro no celular
+      // é o "Mais" da barra de baixo, que abre a folha.
+      await barra.getByRole("button", { name: "Mais" }).click();
       await expect(gaveta(page)).toBeVisible();
       await expect(gaveta(page).getByRole("navigation", { name: "Menu principal" })).toBeVisible();
       await expectSemOverflowHorizontal(page, "casca mobile com a gaveta aberta");
@@ -331,7 +333,7 @@ test.describe("navegação agrupada", () => {
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expectSemOverflowHorizontal(page, "casca mobile após navegar pela gaveta");
 
-      // A segunda porta da mesma gaveta: o "Mais" da barra de baixo.
+      // A mesma folha abre de novo depois de navegar, e fecha com Esc.
       await barra.getByRole("button", { name: "Mais" }).click();
       await expect(gaveta(page)).toBeVisible();
       await page.keyboard.press("Escape");

@@ -14,7 +14,7 @@ que o `next/font/google` baixava.
 |---|---|---|---|---|
 | `atkinson-hyperlegible-{400,700}-latin-latin-ext.woff2` | Atkinson Hyperlegible | 400, 700 | latin + latin-ext | `atkinsonhyperlegible/v12` |
 | `ibm-plex-mono-{400,500}-latin-latin-ext.woff2` | IBM Plex Mono | 400, 500 | latin + latin-ext | `ibmplexmono/v20` |
-| `atkinson-hyperlegible-next-200-800-latin.woff2` | Atkinson Hyperlegible Next | variável 200–800 | latin | `atkinsonhyperlegiblenext/v7` (Nautilus, interface nova) |
+| `inter-300-700-latin.woff2` | Inter | variável 300–700 | latin | `inter/v20` (Nautilus, base E: só é baixada onde a fonte do sistema da Apple não existe) |
 | `bricolage-grotesque-200-800-latin.woff2` | Bricolage Grotesque | variável 200–800 | latin | `bricolagegrotesque/v9` |
 | `plus-jakarta-sans-200-800-latin.woff2` | Plus Jakarta Sans | variável 200–800 | latin | `plusjakartasans/v12` |
 | `fraunces-100-900-latin.woff2` | Fraunces | variável 100–900 + `opsz`, `SOFT`, `WONK` | latin | `fraunces/v38` |
@@ -22,6 +22,12 @@ que o `next/font/google` baixava.
 | `source-serif-4-200-900-latin.woff2` | Source Serif 4 | variável 200–900 | latin | `sourceserif4/v14` |
 | `ibm-plex-sans-300-700-latin.woff2` | IBM Plex Sans | variável, usada em 300–700 | latin | `ibmplexsans/v23` |
 | `jetbrains-mono-100-800-latin.woff2` | JetBrains Mono | variável 100–800 | latin | `jetbrainsmono/v24` |
+
+A Atkinson Hyperlegible (400 e 700) continua declarada em `app/layout.tsx` porque
+o `globals.css` do upstream lê a variável dela, mas no Nautilus nenhuma tela a
+usa desde a base E: ela entra sem `preload` e o `app/interface-nova.css` troca o
+valor da variável pela pilha do sistema com a Inter. A Atkinson Hyperlegible
+Next, que era a fonte da interface até 16/11/2026, saiu do repositório.
 
 ## Como baixar de novo
 
@@ -33,6 +39,8 @@ o bloco `/* latin */` da resposta aponta o arquivo:
 UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/104.0.0.0 Safari/537.36'
 curl -sA "$UA" 'https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap'
 ```
+
+A Inter veio do mesmo jeito, com `family=Inter:wght@300..700`.
 
 As duas de latin + latin-ext vêm num arquivo só por peso: a API CSS antiga,
 com um User-Agent sem suporte a `unicode-range`, devolve um `woff2` com os dois

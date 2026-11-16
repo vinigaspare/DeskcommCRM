@@ -12,6 +12,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { TEMA_FIXO } from "@/lib/tema-fixo";
 import { SeletorDeIdioma } from "@/components/shell/SeletorDeIdioma";
 import { useT } from "@/hooks/i18n/useT";
 import Link from "next/link";
@@ -33,16 +34,20 @@ export function UserMenu() {
   return (
     <div className="flex items-center gap-0.5 md:gap-2">
       <SeletorDeIdioma />
-      {/* No celular o tema mora no menu do usuário: no topo não cabe tudo em 360 px. */}
-      <div className="hidden md:block">
-        <ThemeToggle />
-      </div>
+      {/* Base E: o tema é fixo no claro e o botão não aparece (`lib/tema-fixo.ts`).
+          Quando o escuro voltar: no celular o tema mora no menu do usuário,
+          porque no topo não cabe tudo em 360 px. */}
+      {TEMA_FIXO ? null : (
+        <div className="hidden md:block">
+          <ThemeToggle />
+        </div>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="rounded-full" aria-label={`${t("Menu do usuário")}: ${initials(user.full_name, user.email)}`}>
-            <Avatar className="h-8 w-8">
+          <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full p-0 hover:bg-transparent lg:h-11 lg:w-11" aria-label={`${t("Menu do usuário")}: ${initials(user.full_name, user.email)}`}>
+            <Avatar className="h-10 w-10 shadow-sm ring-2 ring-surface">
               {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
-              <AvatarFallback>{initials(user.full_name, user.email)}</AvatarFallback>
+              <AvatarFallback className="bg-accent-soft text-sm font-semibold text-accent-700">{initials(user.full_name, user.email)}</AvatarFallback>
             </Avatar>
           </Button>
         </DropdownMenuTrigger>
@@ -90,11 +95,15 @@ export function UserMenu() {
               <DropdownMenuSeparator />
             </>
           )}
-          <div className="flex items-center justify-between px-2 py-1 text-sm md:hidden">
-            {t("Tema")}
-            <ThemeToggle />
-          </div>
-          <DropdownMenuSeparator className="md:hidden" />
+          {TEMA_FIXO ? null : (
+            <>
+              <div className="flex items-center justify-between px-2 py-1 text-sm md:hidden">
+                {t("Tema")}
+                <ThemeToggle />
+              </div>
+              <DropdownMenuSeparator className="md:hidden" />
+            </>
+          )}
           <DropdownMenuItem disabled={isPending} onClick={() => startTransition(async () => { await signOut(); })}>
             <SignOut size={16} className="mr-2" aria-hidden />
             {t("Sair")}

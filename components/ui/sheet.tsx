@@ -26,7 +26,7 @@ const SheetOverlay = React.forwardRef<
       // do plugin `tailwindcss-animate`, que NUNCA foi instalado neste repo, e
       // classe inexistente no Tailwind não gera CSS nem erro — a cortina
       // aparecia e desaparecia seca. A régua está em `app/globals.css`.
-      "ds-cortina fixed inset-0 z-50 bg-black/80",
+      "ds-cortina fixed inset-0 z-50 bg-overlay",
       className,
     )}
     {...props}
@@ -56,13 +56,13 @@ SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
  * 120/200/320/420ms — e 500ms numa gaveta é o que a lei chama de "parece
  * travado".
  */
-const sheetVariants = cva("ds-gaveta fixed z-50 gap-4 bg-background p-6 shadow-lg", {
+const sheetVariants = cva("ds-gaveta fixed z-50 gap-4 bg-surface p-6 shadow-lg", {
   variants: {
     side: {
-      top: "inset-x-0 top-0 border-b",
-      bottom: "inset-x-0 bottom-0 border-t",
-      left: "inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm",
-      right: "inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm",
+      top: "inset-x-0 top-0 rounded-b-2xl",
+      bottom: "inset-x-0 bottom-0 rounded-t-2xl",
+      left: "inset-y-0 left-0 h-full w-3/4 rounded-r-2xl sm:max-w-sm",
+      right: "inset-y-0 right-0 h-full w-3/4 rounded-l-2xl sm:max-w-sm",
     },
   },
   defaultVariants: {
@@ -73,16 +73,23 @@ const sheetVariants = cva("ds-gaveta fixed z-50 gap-4 bg-background p-6 shadow-l
 interface SheetContentProps
   extends
     React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
-    VariantProps<typeof sheetVariants> {}
+    VariantProps<typeof sheetVariants> {
+  /**
+   * Painel PARALELO (base E, DESIGN.md regra 10): abre sem escurecer o fundo,
+   * porque a pessoa continua trabalhando na tela de trás. Use junto de
+   * `<Sheet modal={false}>`. Tarefa que bloqueia fica sem esta chave e escurece.
+   */
+  paralela?: boolean;
+}
 
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = "right", className, children, ...props }, ref) => {
+>(({ side = "right", paralela = false, className, children, ...props }, ref) => {
   const t = useT();
   return (
     <SheetPortal>
-      <SheetOverlay />
+      {paralela ? null : <SheetOverlay />}
       <SheetPrimitive.Content
         ref={ref}
         /*
@@ -120,7 +127,7 @@ const SheetContent = React.forwardRef<
           cima dele e engolia o toque. Acima das faixas, abaixo do próprio
           Sheet (z-50).
         */}
-        <SheetPrimitive.Close className="absolute top-4 right-4 z-20 -m-3.5 rounded-sm p-3.5 opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary lg:m-0 lg:p-0">
+        <SheetPrimitive.Close className="absolute top-4 right-4 z-20 -m-3.5 rounded-full p-3.5 opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary lg:m-0 lg:p-0">
           <X className="h-4 w-4" />
           <span className="sr-only">{t("Fechar")}</span>
         </SheetPrimitive.Close>

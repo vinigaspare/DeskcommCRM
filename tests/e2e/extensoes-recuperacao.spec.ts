@@ -12,6 +12,7 @@ import {
   iniciarCatalogoInterrompido,
   type CatalogoInterrompido,
 } from "./fixtures/catalogo-interrompido";
+import { TEMA_FIXO } from "@/lib/tema-fixo";
 
 // Estas jornadas esperam, em quase toda asserção, DUAS idas reais ao servidor: a
 // mutação e a recarga da lista que a tela faz antes de anunciar o resultado. Medido
@@ -147,15 +148,19 @@ test("recupera preparação em HTTP real e mantém tema, idioma e fallback legí
     if (error) throw new Error(error.message);
     catalogId = data.id as string;
 
-    const theme = page.getByRole("button", { name: /^Tema:/ });
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      if ((await theme.getAttribute("aria-label"))?.includes("Tema: dark")) break;
-      await theme.click();
+    // Base E: com o tema fixo no claro (lib/tema-fixo.ts) não há botão de tema
+    // nem foto no escuro. O bloco volta sozinho quando TEMA_FIXO for null.
+    if (TEMA_FIXO === null) {
+      const theme = page.getByRole("button", { name: /^Tema:/ });
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        if ((await theme.getAttribute("aria-label"))?.includes("Tema: dark")) break;
+        await theme.click();
+      }
+      await expect(theme).toHaveAttribute("aria-label", /Tema: dark/);
+      // O produto marca o tema no atributo (lib/theme.tsx: setAttribute("data-theme")), não em classe.
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      await capturar(page, testInfo, "recuperacao-dark.png");
     }
-    await expect(theme).toHaveAttribute("aria-label", /Tema: dark/);
-    // O produto marca o tema no atributo (lib/theme.tsx: setAttribute("data-theme")), não em classe.
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await capturar(page, testInfo, "recuperacao-dark.png");
 
     await page.getByTestId("seletor-de-idioma").click();
     const reloadEs = page.waitForEvent("load");

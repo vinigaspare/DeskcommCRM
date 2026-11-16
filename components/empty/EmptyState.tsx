@@ -55,12 +55,13 @@ export function EmptyState({
   const t = useT();
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-        <Icon size={24} weight="duotone" />
+      {/* Base E (DESIGN.md 9): ícone de linha, uma frase e a ação que resolve. */}
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-surface-elevated text-muted-foreground">
+        <Icon size={24} weight="regular" aria-hidden />
       </div>
-      <h3 className="text-base font-semibold">{t(headline)}</h3>
+      <h3 className="text-[17px] font-semibold tracking-tight">{t(headline)}</h3>
       {subcopy ? (
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">{t(subcopy)}</p>
+        <p className="mt-1 max-w-sm text-[15px] leading-snug text-muted-foreground">{t(subcopy)}</p>
       ) : null}
       {(primary || secondary) && (
         <div className="mt-4 flex gap-2">

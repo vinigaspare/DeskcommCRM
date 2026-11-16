@@ -1,5 +1,7 @@
 # 02 — Paleta Sage
 
+> **Nautilus, base E (16/11/2026).** O Nautilus não usa a paleta Sage. Superfícies, texto, borda, régua de destaque e estados da base E estão no [`DESIGN.md`](../../DESIGN.md), seções 4.2 a 4.4 e 5, com o contraste medido em `lib/nautilus/base-e.test.ts`. A Sage continua no bloco `:root` do `app/globals.css` só porque a régua do upstream é extraída de lá (`lib/branding/contraste.ts`); o `app/interface-nova.css` troca os valores na tela. Onde este arquivo e o `DESIGN.md` discordarem, vale o `DESIGN.md`.
+
 > **Source of truth:** `app/design/lib/tokens.ts` → `PALETTES.sage`
 
 ## Filosofia da paleta

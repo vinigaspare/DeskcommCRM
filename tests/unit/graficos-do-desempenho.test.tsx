@@ -75,8 +75,9 @@ describe("a evolução dos ganhos no Desempenho", () => {
     expect(celulas).toEqual(["02/10", "0"]);
 
     // O mesmo `Card` para os dois: o ancestral comum é o próprio Cartão.
-    const cartaoDoGrafico = grafico.closest("div.rounded-lg");
-    const cartaoDaTabela = linhaParada?.closest("div.rounded-lg");
+    // Base E: o `Card` tem o canto de cartão (`rounded-xl`).
+    const cartaoDoGrafico = grafico.closest("div.rounded-xl");
+    const cartaoDaTabela = linhaParada?.closest("div.rounded-xl");
     expect(cartaoDoGrafico).not.toBeNull();
     expect(cartaoDaTabela).toBe(cartaoDoGrafico);
     // …e o Cartão é o da série, com o título e o total — não outro qualquer.

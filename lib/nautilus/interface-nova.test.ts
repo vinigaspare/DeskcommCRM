@@ -12,7 +12,13 @@ describe("uma interface só", () => {
   const css = readFileSync(join(process.cwd(), "app/interface-nova.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
   it("o CSS base vale para toda tela, sem marcador", () => {
-    const seletores = [...css.matchAll(/([^{}]+)\{/g)].map((m) => m[1]!.trim()).filter(Boolean);
+    // Regra de bloco (`@media`, `@supports`) não é seletor: o que precisa
+    // começar com `html:root` é o seletor de DENTRO dela, que a varredura
+    // também alcança. A base E trouxe as duas para a queda do vidro e para a
+    // altura do cabeçalho por largura.
+    const seletores = [...css.matchAll(/([^{}]+)\{/g)]
+      .map((m) => m[1]!.trim())
+      .filter((s) => s && !s.startsWith("@"));
     expect(seletores.length).toBeGreaterThan(0);
     for (const s of seletores) {
       expect(s).not.toContain("data-interface-nova");

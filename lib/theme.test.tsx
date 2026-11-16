@@ -56,6 +56,15 @@ import { STORAGE_KEY as CHAVE } from "@/lib/theme";
 import type { ThemeProvider as ThemeProviderType } from "@/lib/theme";
 import type { ThemeToggle as ThemeToggleType } from "@/components/theme/theme-toggle";
 
+// Base E: o tema está fixo no claro (`lib/tema-fixo.ts`) e o botão não desenha.
+// Estes casos provam o MECANISMO da troca, que volta no dia em que o escuro for
+// aprovado, então rodam com o tema solto. O tema fixo tem o teste dele em
+// `tests/unit/tema-fixo-no-claro.test.tsx`.
+vi.mock("@/lib/tema-fixo", async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  TEMA_FIXO: null,
+}));
+
 vi.mock("react-hotkeys-hook", () => ({ useHotkeys: () => {} }));
 
 function stubMatchMedia(prefersDark: boolean) {

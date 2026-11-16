@@ -1,5 +1,7 @@
 # 01 — Foundation Tokens
 
+> **Nautilus, base E (16/11/2026).** Raio, sombra, vidro e tempos de animação do Nautilus estão no [`DESIGN.md`](../../DESIGN.md), seções 4.5 a 4.7 e 4.10, e os valores moram em `app/interface-nova.css`. O espaçamento na base 4 (`--space-*`) continua valendo como está aqui. Onde este arquivo e o `DESIGN.md` discordarem, vale o `DESIGN.md`.
+
 > **Source of truth:** `app/design/lib/tokens.ts` (`SPACING`, `RADII`, `BORDERS`, `SHADOWS`, `Z_INDEX`, `MOTION`)
 
 Todos os tokens primitivos do DeskcommCRM. Componentes compõem **só** a partir desta camada — nunca digite valores literais (`16px`, `#000`, `300ms`) em CSS de feature.

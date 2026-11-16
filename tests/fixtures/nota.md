@@ -15,3 +15,10 @@ markup — comparar sem normalizar mediria o contador, não a tela.
 A prova: com `grupos` vazio, o componente de hoje tem de produzir EXATAMENTE
 este HTML. Quando a lista plana mudar de propósito, a referência é regerada —
 o que o teste impede é a mudança SILENCIOSA.
+
+## Regerada em 16/11/2026 (base E)
+
+A lista plana foi regerada quando o botão e o selo mudaram de desenho na Etapa 1
+da base E (`components/ui/button.tsx` e `badge.tsx`). Conferido nó a nó contra a
+referência anterior: os mesmos 157 nós, e a diferença está só nas classes dessas
+duas peças (botão em pílula, selo neutro sem borda). Nenhum nó entrou ou saiu.

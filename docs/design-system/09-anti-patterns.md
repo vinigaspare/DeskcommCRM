@@ -1,5 +1,7 @@
 # 09 — Anti-patterns
 
+> **Nautilus, base E (16/11/2026).** A lista do que o Vinicius recusou e do que a base E deixa de fora está no [`DESIGN.md`](../../DESIGN.md), seção 10. Um ponto deste documento deixou de valer no Nautilus por decisão dele em 16/11/2026: a Inter e a fonte do sistema são a fonte da interface. Onde este arquivo e o `DESIGN.md` discordarem, vale o `DESIGN.md`.
+
 > **Quando em dúvida, consulte aqui antes de implementar.** Cada item tem o "por quê" curto.
 
 Lista canônica do que **não fazer** no DeskcommCRM. Anti-patterns ficam aqui pra preservar identidade visual e evitar convergência ao padrão SaaS genérico.

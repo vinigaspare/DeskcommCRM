@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
  */
 const badgeVariants = cva(
   [
-    "inline-flex items-center gap-1 rounded-full border px-3 py-0.5",
-    "text-xs font-medium leading-5",
+    "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5",
+    "text-xs font-medium leading-5 tabular-nums",
     "transition-colors duration-fast ease-out",
     "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2",
   ].join(" "),
@@ -19,9 +19,9 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          "border-transparent bg-accent-soft text-accent",
+          "border-transparent bg-accent-soft text-accent-700",
         neutral:
-          "border-border bg-surface-elevated text-text-muted",
+          "border-transparent bg-neutro-bg text-neutro-fg",
         success:
           "border-transparent bg-success-bg text-success-fg",
         warning:
@@ -32,11 +32,11 @@ const badgeVariants = cva(
           "border-transparent bg-info-bg text-info-fg",
         // shadcn aliases
         secondary:
-          "border-border bg-surface-elevated text-text-muted",
+          "border-transparent bg-neutro-bg text-neutro-fg",
         destructive:
           "border-transparent bg-error-bg text-error-fg",
         outline:
-          "border-border bg-transparent text-text",
+          "border-border-strong bg-transparent text-text",
       },
     },
     defaultVariants: {

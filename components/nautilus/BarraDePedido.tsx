@@ -6,7 +6,8 @@
  * Duas coisas num lugar só: a pergunta em português vai para a IA da empresa
  * (`POST /api/v1/assistente/pergunta`) e a lupa abre a busca de
  * telas, contatos e conversas que já existia (⌘K). No celular a barra vira um
- * botão que abre o campo por cima da página.
+ * botão que abre o campo por cima da página. Na base E ela é a pílula de vidro
+ * do topo (DESIGN.md 7.2).
  *
  * Quando o pedido é uma das quatro ações do Bloco 3 (mover negócio, criar
  * tarefa, marcar na agenda, etiquetar conversa), a resposta traz a proposta e a
@@ -60,9 +61,14 @@ export function BarraDePedido() {
     perguntar.reset();
   };
 
+  // Base E: a busca é uma pílula de vidro. A lupa abre o campo; o atalho à
+  // direita abre a procura de telas, contatos e conversas.
   const campo = (id: string) => (
-    <form onSubmit={enviar} className="flex w-full items-center gap-1 rounded-lg border border-border bg-surface-elevated pl-3 pr-1 focus-within:ring-2 focus-within:ring-ring">
-      <Sparkle size={16} aria-hidden className="shrink-0 text-[var(--color-ia,var(--color-accent))]" />
+    <form
+      onSubmit={enviar}
+      className="ds-vidro flex h-11 w-full items-center gap-2 rounded-full pl-4 pr-1.5 [--vidro-sombra:var(--shadow-xs)] focus-within:ring-2 focus-within:ring-ring"
+    >
+      <MagnifyingGlass size={18} aria-hidden className="shrink-0 text-muted-foreground" />
       <label htmlFor={id} className="sr-only">
         {t("Peça ou procure")}
       </label>
@@ -71,23 +77,23 @@ export function BarraDePedido() {
         value={pergunta}
         onChange={(e) => setPergunta(e.target.value)}
         onFocus={() => perguntar.data && setPainelAberto(true)}
-        placeholder={t("Peça à IA: quem está esperando resposta?")}
+        placeholder={t("Peça à IA ou procure…")}
         maxLength={500}
         autoComplete="off"
-        className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground"
+        className="h-full min-w-0 flex-1 bg-transparent text-base outline-hidden placeholder:text-muted-foreground md:text-[15px]"
       />
       <Button
         type="button"
         variant="ghost"
         size="sm"
-        className="shrink-0 gap-1 text-muted-foreground"
+        className="shrink-0 gap-1 rounded-full text-muted-foreground"
         onClick={() => setBuscaAberta(true)}
         // O atalho visível entra no nome acessível: quem navega por voz diz o que vê.
         aria-label={`${t("Procurar telas, contatos e conversas")} ⌘K`}
         title={t("Procurar telas, contatos e conversas")}
       >
-        <MagnifyingGlass size={14} aria-hidden />
-        <kbd className="hidden rounded-md border bg-muted px-1.5 py-0.5 text-[10px] lg:inline">⌘K</kbd>
+        <Sparkle size={16} aria-hidden className="md:hidden" />
+        <kbd className="hidden font-sans text-[13px] md:inline">⌘K</kbd>
       </Button>
     </form>
   );
@@ -96,7 +102,7 @@ export function BarraDePedido() {
     <div
       role="status"
       aria-live="polite"
-      className="mt-2 rounded-lg border border-border bg-surface p-3 text-sm shadow-lg"
+      className="mt-2 rounded-lg bg-surface p-4 text-[15px] shadow-md"
       data-testid="resposta-da-ia"
     >
       <div className="mb-1 flex items-center gap-2">
@@ -121,20 +127,27 @@ export function BarraDePedido() {
   return (
     <>
       {/* Computador: a barra inteira no meio do topo. */}
-      <div className="relative hidden w-full md:block">
+      <div className="relative hidden w-full max-w-xl md:block">
         {campo("barra-de-pedido")}
         {resposta && <div className="absolute inset-x-0 top-full z-30">{resposta}</div>}
       </div>
-      {/* Celular: dois botões; o campo abre por cima da página. */}
-      <div className="flex items-center gap-1 md:hidden">
-        <Button variant="ghost" size="icon" onClick={() => setPainelAberto((v) => !v)} aria-label={t("Peça à IA")} aria-expanded={painelAberto}>
-          <Sparkle size={20} aria-hidden />
-        </Button>
-        <Button variant="ghost" size="icon" onClick={() => setBuscaAberta(true)} aria-label={t("Procurar telas, contatos e conversas")}>
-          <MagnifyingGlass size={20} aria-hidden />
-        </Button>
-      </div>
-      <div className={cn("fixed inset-x-0 top-[calc(var(--faixas-de-cima,0px)+3.5rem)] z-30 border-b border-border bg-background p-3 md:hidden", !painelAberto && "hidden")}>
+      {/* Celular: a mesma pílula, como botão; o campo abre por cima da página. */}
+      <button
+        type="button"
+        onClick={() => setPainelAberto((v) => !v)}
+        aria-expanded={painelAberto}
+        className="ds-vidro flex h-11 w-full min-w-0 items-center gap-2 rounded-full px-3.5 text-left text-[15px] text-muted-foreground [--vidro-sombra:var(--shadow-xs)] transition-[scale] duration-fast ease-out active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+      >
+        <MagnifyingGlass size={18} aria-hidden className="shrink-0" />
+        <span className="truncate">{t("Peça à IA ou procure…")}</span>
+      </button>
+      <div
+        data-vidro="forte"
+        className={cn(
+          "ds-vidro fixed inset-x-3 top-[calc(var(--faixas-de-cima,0px)+3.5rem)] z-30 rounded-lg p-3 md:hidden",
+          !painelAberto && "hidden",
+        )}
+      >
         {campo("barra-de-pedido-celular")}
         {resposta}
       </div>

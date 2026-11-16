@@ -18710,6 +18710,10 @@ export const DICIONARIO: Traducoes = {
   "Fechar resposta": { es: "Cerrar respuesta" },
   "Pensando...": { es: "Pensando..." },
   "Peça à IA": { es: "Pide a la IA" },
+  // Nautilus, base E (Etapa 1): a casca em vidro.
+  "Peça à IA ou procure…": { es: "Pide a la IA o busca…" },
+  "Equipe online agora": { es: "Equipo en línea ahora" },
+  "Só você online agora": { es: "Solo tú en línea ahora" },
   "Escreva a pergunta com 2 a 500 caracteres.": { es: "Escribe la pregunta con 2 a 500 caracteres." },
   "A IA não devolveu resposta. Tente perguntar de outro jeito.": { es: "La IA no devolvió respuesta. Intenta preguntar de otra forma." },
   "O orçamento de IA do mês acabou. Ajuste em IA > Uso e orçamento.": { es: "El presupuesto de IA del mes se terminó. Ajústalo en IA > Uso y presupuesto." },

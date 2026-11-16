@@ -2,7 +2,7 @@
 
 Fonte única de estilo da interface. Toda sessão que mexe em tela lê este arquivo antes de escrever código. Quando este arquivo e um componente discordarem, o componente está errado ou este arquivo precisa de um PR.
 
-Estado em 16/11/2026: Etapa 0. Os valores da seção 4 são a proposta que a Etapa 1 grava no código. Nenhum token ou componente mudou ainda. O que já vale hoje está marcado como "hoje" nas tabelas.
+Estado em 16/11/2026: Etapa 1 (fundação) gravada no código. Os tokens da seção 4 estão em `app/interface-nova.css`, a casca e o cabeçalho das seções 7 e 8 estão em `components/nautilus/` e `components/shell/`, e os componentes da seção 9 em `components/ui/`. A coluna "hoje" das tabelas mostra o valor de antes da base E. O que a Etapa 1 decidiu diferente da proposta está na seção 14. As telas de cada aba ainda são as antigas: elas migram nas Etapas 2 a 9.
 
 ## 1. De onde vem
 
@@ -10,7 +10,7 @@ Estado em 16/11/2026: Etapa 0. Os valores da seção 4 são a proposta que a Eta
 | ---------------------------- | --------------------------------------------------------------------------------------------------- |
 | Plano aprovado em 16/11/2026 | Vault, `1 - Projects/CRM WhatsApp SaaS/07 - Produto/Nautilus CRM - Plano de Aplicação da Base E.md` |
 | Texto de estilo e histórico  | `~/sites/custos-nautilus-crm/_telas/base-visual-E.md`                                               |
-| Imagens de referência        | `~/sites/custos-nautilus-crm/public/telas/inicio/img/e-desk.jpg` e `e-cel.jpg`                      |
+| Imagens de referência        | `~/sites/custos-nautilus-crm/public/telas/inicio/img/`, arquivos `e-desk` e `e-cel` (JPG)            |
 | Desenhos por tela            | https://custos-nautilus-crm.vercel.app/telas                                                        |
 | Regras de acabamento         | Impeccable, deslop, Taste, Hallmark (só o texto) e `~/.claude/skills/apple-design/SKILL.md`         |
 
@@ -20,7 +20,7 @@ A Impeccable não se instala nem se executa neste repositório: ela baixa um pro
 
 A tela Início E, versão original, é a base de construção do CRM inteiro (decisão do Vinicius em 14/11/2026). O que as duas imagens mostram:
 
-Computador (`e-desk.jpg`):
+Computador (imagem `e-desk`):
 
 - Fundo cinza claro frio, `#F2F2F7`, sem manchas de cor.
 - Menu lateral em barra arredondada de vidro fosco, afastada das bordas da janela. No topo, quadrado azul com "CS" e o nome da empresa. Sete itens com ícone de linha e rótulo: Início, Conversas, Clientes, Divulgar, IA, Agenda, Resultados. Item ativo em pílula azul com texto branco. No pé, Ajustes e os avatares da equipe online com bolinha verde e os nomes embaixo.
@@ -33,7 +33,7 @@ Computador (`e-desk.jpg`):
 - Linha do tempo da agenda: pontos azuis, horário em negrito e linha em pílula cinza.
 - Funil em barras arredondadas azuis sobre trilho cinza, com o número à direita.
 
-Celular (`e-cel.jpg`):
+Celular (imagem `e-cel`):
 
 - Sem menu lateral. Topo com o quadrado "CS", a busca em pílula, o sino e o avatar.
 - Título grande, saudação e data abaixo dele, controle segmentado à direita.
@@ -247,7 +247,7 @@ O texto de estilo da base diz "títulos em peso médio" e a imagem mostra o tít
 
 O Tailwind 4 deste repositório não tem arquivo de configuração. Utilitário novo (`rounded-2xl` com o valor da base, `bg-trilho`) só existe se o token entrar no `@theme inline` do `app/globals.css`. O `interface-nova.css` não importa o Tailwind, então `@theme` lá dentro não tem efeito.
 
-Entradas novas previstas no `@theme inline`: `--radius-2xl`, `--color-trilho`, `--color-ia-soft` e a troca de `--font-sans`. É o único toque da base E no `globals.css`, além do que a seção 5.3 decidir.
+Entradas que a Etapa 1 pôs no `@theme inline`: `--radius-2xl`, `--color-trilho`, `--color-neutro-bg` e `--color-neutro-fg`. Cada uma também tem um valor no bloco `:root` do `globals.css`, porque a cerca `tailwind-tokens` exige que todo token consumido pelo `@theme` exista lá. `--color-ia-soft` ficou de fora: token terminado em `-soft` no `:root` é lido por `extrairRegua` como superfície tingida pela marca. A fonte não precisou de entrada nova: o `@theme` já lê `--font-atkinson`, e o `interface-nova.css` troca o valor dela pela pilha da base E (`--font-base-e`).
 
 ### 4.10 Movimento
 
@@ -491,3 +491,44 @@ Para refazer as medições de contraste deste arquivo, as funções são `razaoD
 A conferência de cada etapa é o print real da Clínica Sorriso ao lado do desenho na página /telas, no computador e no celular.
 
 A Clínica Sorriso é criada, simulada e removida por `scripts/nautilus/clinica-sorriso.ts`. Sem argumento ele só lista o que criaria. Gravar no banco de teste depende da ordem do Vinicius.
+
+## 14. O que a Etapa 1 gravou e onde difere da proposta
+
+Feito em 16/11/2026, branch `base-e-etapa-1`.
+
+Onde cada coisa mora:
+
+| O que                                   | Arquivo                                                                                       |
+| --------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Tokens, vidro, papéis de tipo           | `app/interface-nova.css`                                                                      |
+| Fontes e tema fixo                      | `app/layout.tsx`, `lib/tema-fixo.ts`, `app/fonts/inter-300-700-latin.woff2`                   |
+| Menu lateral, cabeçalho da área e barra | `components/nautilus/MenuNovo.tsx` (`TrilhoNovo`, `CabecalhoDoGrupo`, `BarraInferiorNova`)    |
+| Cabeçalho da tela                       | `components/nautilus/CabecalhoDaTela.tsx` (`CabecalhoDaTela`, `NoCabecalho`)                  |
+| Topo                                    | `components/shell/TopBar.tsx`, `components/nautilus/BarraDePedido.tsx`, `BotaoCriar.tsx`      |
+| Controle segmentado                     | `components/ui/controle-segmentado.tsx` (e `components/ui/tabs.tsx` no mesmo desenho)         |
+| Lista agrupada, progresso, linha do tempo | `components/ui/lista-agrupada.tsx`, `progresso.tsx`, `linha-do-tempo.tsx`                   |
+| Tabela com ações em massa               | `components/ui/table.tsx` (`BarraDeAcoesEmMassa`, `numerico`)                                 |
+| Gaveta lateral, folha e janela          | `components/ui/sheet.tsx` (`paralela`), `drawer.tsx` (folha que acompanha o dedo), `dialog.tsx` |
+| Régua de passos e estado vazio          | `components/nautilus/IndicadorDePassos.tsx`, `components/empty/EmptyState.tsx`                |
+| Medição do contraste                    | `lib/nautilus/base-e.test.ts`                                                                 |
+| Vitrine viva                            | `/design` (`app/design/page.tsx`)                                                             |
+
+Decisões tomadas na execução, cada uma com o motivo:
+
+1. Trilho do controle segmentado em vidro cinza (`ds-trilho`), e não no branco de 72%. Sobre o cartão branco o vidro branco some, e a opção ativa, que é branca, sumia junto. O cinza translúcido aparece no cartão e no fundo da página.
+2. `--color-ia` aponta para o grau 600, e não para o 500 da seção 4.4. A classe `text-ia` também pinta texto pequeno, e o 500 daria 3,65:1 sobre branco.
+3. Menu largo (220 px, com rótulo ao lado do ícone) a partir de 1280 px de janela. Entre 768 e 1279 px ele é um trilho estreito de vidro (84 px), com o nome embaixo do ícone, para o Inbox e as tabelas não perderem 150 px num notebook pequeno ou num tablet deitado.
+4. A troca de empresa (`TenantSwitcher`) continua no topo, numa instância só, em vez de abrir pelo nome da empresa no menu (seção 7.1). Duas instâncias (uma no menu, outra no topo do celular) quebrariam 11 specs que a acham pelo `data-testid`. Quem tem uma empresa só não vê diferença.
+5. O seletor de idioma continua visível no topo, ao lado do sino. O desenho não o mostra, mas ele é a única porta para trocar o idioma.
+6. O contador da fila, dos casos e do chat continua como ponto vermelho no item do menu e da barra do celular, além do número na aba do cabeçalho. O desenho só o mostra na aba, mas o ponto é o aviso que aparece de qualquer área.
+7. O hambúrguer do topo no celular saiu. O menu inteiro abre pelo "Mais", em folha (seção 7.3).
+8. A folha acompanha o dedo pela alça e pelo cabeçalho, sem biblioteca. Arrastar pelo corpo brigaria com a rolagem da lista; se isso for pedido, a vaul entra.
+9. O título do cabeçalho da casca é um `div`, e não `<h1>`, enquanto a tela de baixo ainda escreve o próprio `<h1>`. Cada etapa de aba tira os títulos soltos das telas dela e põe a área em `AREAS_COM_TITULO_NA_CASCA` (`MenuNovo.tsx`).
+10. Saudação e data: o `CabecalhoDaTela` já aceita as duas (`saudacao`, `data`), mas a casca não as desenha. A tela Início ainda mostra a saudação dela, e a Etapa 2 passa a usar o cabeçalho.
+11. Estado das conexões e botão principal: o cabeçalho aceita `conexoes` e `acao`, e a tela aberta põe o que é dela no lado direito com `NoCabecalho`. Nenhuma tela usa ainda: entra nas etapas das abas.
+12. Altura do topo mantida em 56 px (`h-14`), e não os 64 px que a imagem sugere. O Inbox, o quadro do funil e os Casos calculam a própria altura descontando `3.5rem`.
+13. Tema fixo: `lib/tema-fixo.ts` (`TEMA_FIXO = "light"`). O botão de tema não desenha em casca nenhuma, incluindo a tarja do painel da plataforma, e o script do `<head>` não lê mais o navegador. O mecanismo antigo continua no código e coberto por teste, com o módulo em `null`. Os specs de e2e do tema escuro pulam enquanto o tema estiver fixo.
+14. A Atkinson Hyperlegible Next saiu do repositório. A Atkinson 400 e 700 continua declarada em `app/layout.tsx` sem `preload`, porque o `globals.css` do upstream lê a variável dela; nenhuma tela a usa.
+15. Cor da barra do navegador (`themeColor`): o fundo da base E (`FUNDO_DA_BASE_E`, em `lib/nautilus/base-e.ts`), um valor só. Antes saía da régua do upstream, bege.
+
+Pontos da seção 12 que continuam abertos: 2 (cor de empresa sai mais escura que o hex cadastrado), 5 (cor da pessoa 6 na Agenda, para a Etapa 7), 6 (`text-accent` direto sobre o fundo cinza dá 4,21:1; cada etapa de aba troca para o grau 700 onde achar) e 7 (peso do título de tela: 700 pela imagem, a conferir com o Vinicius).
