@@ -55,11 +55,13 @@ export function ChannelAcervo({ channelId }: { channelId: string }) {
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
-        <Switch id={id} checked={ligado} disabled={busy || query.isFetching || query.isError} onCheckedChange={(v) => void trocar(v)} />
-        <Label htmlFor={id} className="cursor-pointer text-xs font-normal">
+      {/* Base E: o que é à esquerda, a chave à direita, como as outras linhas
+          da seção "Proteção". */}
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor={id} className="cursor-pointer text-[15px] leading-snug font-normal">
           {t("Guardar o histórico anterior à vinculação")}
         </Label>
+        <Switch id={id} checked={ligado} disabled={busy || query.isFetching || query.isError} onCheckedChange={(v) => void trocar(v)} />
       </div>
       {/* Leitura que falhou não é "desligado": mostrar o default aqui afirmaria um estado que ninguém leu. */}
       {query.isError ? (

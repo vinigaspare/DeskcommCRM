@@ -4703,3 +4703,37 @@ Capturas:
 - `evidence/base-e-etapa-2/04-radar-computador.jpg`
 - `evidence/base-e-etapa-2/05-radar-computador-ao-rolar.jpg`
 - `evidence/base-e-etapa-2/06-radar-celular.jpg`
+
+## Base E, Etapa 3: aba Conversas (16/11/2026)
+
+As telas da aba Conversas refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela. Sem migration. Roteiro em `evidence/base-e-etapa-3/prints-da-conferencia.mjs`.
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693):
+
+- [P1] Caixa de entrada na aba Todas, com a conversa aberta e o negócio preso ao cabeçalho.
+- [P1] Chat da equipe: lista de canais e diretas, canal aberto vazio.
+- [P1] Respostas rápidas: biblioteca vazia e editor de resposta nova com a prévia.
+- [P1] Conexões: lista agrupada, tipo sem canal, canal oficial e modelos.
+- [P1] Nuvemshop dentro de Conexões, com a integração não configurada.
+
+Auditoria (`scripts/nautilus/auditar-interface-nova.mjs`, operação, computador e celular): 66 telas. Achado: Conexões pulava ao carregar no celular (CLS 0,275), porque a lista nascia com uma linha de esqueleto por grupo e as ações gerais só apareciam depois. Consertado; na segunda rodada, nenhuma tela com problema.
+
+Não visto: conversa com canal conectado (a demonstração não tem canal), detalhe de um número por QR, biblioteca de respostas com itens, mensagens no chat da equipe. E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-3/caixa-cel.jpg`
+- `evidence/base-e-etapa-3/caixa-cel2.jpg`
+- `evidence/base-e-etapa-3/caixa-desk.jpg`
+- `evidence/base-e-etapa-3/conexoes-cel.jpg`
+- `evidence/base-e-etapa-3/conexoes-cel2.jpg`
+- `evidence/base-e-etapa-3/conexoes-desk.jpg`
+- `evidence/base-e-etapa-3/conexoes-desk2.jpg`
+- `evidence/base-e-etapa-3/equipe-cel.jpg`
+- `evidence/base-e-etapa-3/equipe-desk.jpg`
+- `evidence/base-e-etapa-3/nuvemshop-cel.jpg`
+- `evidence/base-e-etapa-3/nuvemshop-desk.jpg`
+- `evidence/base-e-etapa-3/respostas-cel.jpg`
+- `evidence/base-e-etapa-3/respostas-cel2.jpg`
+- `evidence/base-e-etapa-3/respostas-desk.jpg`
+- `evidence/base-e-etapa-3/respostas-desk2.jpg`

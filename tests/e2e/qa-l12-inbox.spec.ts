@@ -451,7 +451,8 @@ test("resposta rápida usa a reserva sem nome e preserva o nome preenchido no en
     // para a própria empresa. O recibo real da criação confirma o escopo.
     await page.goto("/app/templates");
     await page.getByRole("button", { name: "Nova resposta rápida", exact: true }).click();
-    const dialog = page.getByRole("dialog");
+    // Base E (Etapa 3): o editor ocupa a tela no lugar da biblioteca, não é mais janela.
+    const dialog = page.getByTestId("editor-da-resposta");
     await expect(dialog.getByText('Para não depender do dado, ponha um texto de reserva: {{primeiro_nome|"aluno"}}.')).toBeVisible();
     await dialog.getByLabel("Título", { exact: true }).fill(titulo);
     await dialog.getByLabel("Mensagem", { exact: true }).fill('Oi {{primeiro_nome|"aluno"}}!');

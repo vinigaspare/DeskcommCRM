@@ -81,12 +81,14 @@ async function lerAllowSunday(sessionId: string): Promise<boolean | null | undef
  * canal — em falha ruidosa e imediata.
  */
 async function abrirFicha(page: Page): Promise<void> {
-  await expect(page.getByText(CANAL).first()).toBeVisible({ timeout: 20_000 });
-  const cartao = page
-    .locator("div")
-    .filter({ hasText: CANAL })
-    .filter({ has: page.getByRole("button", { name: /Proteção de envio/i }) })
-    .last();
+  // Base E: o número é escolhido na lista da esquerda, e o detalhe dele, com o
+  // botão da proteção, abre no cartão da direita.
+  await page
+    .getByTestId("lista-de-canais")
+    .getByRole("link", { name: CANAL })
+    .click({ timeout: 20_000 });
+  const cartao = page.getByTestId("detalhe-do-canal");
+  await expect(cartao.getByRole("heading", { name: CANAL })).toBeVisible({ timeout: 20_000 });
   await cartao.getByRole("button", { name: /Proteção de envio/i }).click();
   await expect(
     page.getByText(`Proteção de envio — ${CANAL}`),

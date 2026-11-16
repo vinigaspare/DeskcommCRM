@@ -6,7 +6,6 @@ import { apiClient } from "@/lib/api/client";
 import { Phone, Plus } from "@/lib/ui/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -116,11 +115,11 @@ export function TelefoniaClient() {
       {isLoading ? (
         <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
       ) : (numbers ?? []).length === 0 ? (
-        <Card className="p-6 text-center text-sm text-muted-foreground">
+        <p className="py-6 text-center text-sm text-muted-foreground">
           {t("Nenhum número cadastrado ainda.")}
-        </Card>
+        </p>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col divide-y divide-border border-y border-border">
           {(numbers ?? []).map((row) => (
             <PhoneNumberCard
               key={row.id}
@@ -235,7 +234,7 @@ function PhoneNumberCard({
   const t = useT();
 
   return (
-    <Card className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
+    <div className="flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between">
       <div className="flex items-center gap-3">
         <Phone size={20} className="text-muted-foreground" />
         <div>
@@ -292,6 +291,6 @@ function PhoneNumberCard({
           </Label>
         </div>
       </div>
-    </Card>
+    </div>
   );
 }

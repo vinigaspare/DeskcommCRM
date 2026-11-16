@@ -27,6 +27,7 @@ import { ContadorDaFila } from "@/components/shell/ContadorDaFila";
 import { ContadorDeCasos } from "@/components/shell/ContadorDeCasos";
 import { GavetaDeNavegacao } from "@/components/shell/MobileSidebar";
 import { useAuth } from "@/hooks/auth/AuthProvider";
+import { useChannelSessions } from "@/hooks/channels/useChannelSessions";
 import { useT } from "@/hooks/i18n/useT";
 import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
 import { ATTENDANTS_KEY, type AttendantAvailability } from "@/hooks/team/useAttendants";
@@ -43,6 +44,7 @@ import {
   type GrupoNovo,
   type IdDoGrupoNovo,
 } from "@/lib/nautilus/menu-novo";
+import { conexoesDoCabecalho } from "@/lib/channels/pilulas-de-conexao";
 import { dataPorExtenso, saudacao, saudacaoComNome } from "@/lib/nautilus/saudacao";
 import type { NavDestination } from "@/lib/navigation/registry";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
@@ -306,9 +308,9 @@ function contadorDaTela(d: NavDestination): ReactNode {
  * Áreas cujas telas já não escrevem o próprio `<h1>`: nelas o título da casca é
  * o `<h1>` da página. Cada etapa de aba (2 a 9 do plano) tira os títulos soltos
  * das telas dela e põe a área aqui, para a página nunca ficar com dois `<h1>`
- * nem sem nenhum. Etapa 2: Início (Hoje e Radar).
+ * nem sem nenhum. Etapa 2: Início (Hoje e Radar). Etapa 3: Conversas.
  */
-const AREAS_COM_TITULO_NA_CASCA: ReadonlySet<IdDoGrupoNovo> = new Set<IdDoGrupoNovo>(["inicio"]);
+const AREAS_COM_TITULO_NA_CASCA: ReadonlySet<IdDoGrupoNovo> = new Set<IdDoGrupoNovo>(["inicio", "conversas"]);
 
 /**
  * O minuto de agora, para a saudação e a data do Início. Sai de um relógio
@@ -333,7 +335,15 @@ export function CabecalhoDoGrupo() {
   const menu = useMenuNovo();
   const minuto = useSyncExternalStore(aCadaMeioMinuto, minutoDeAgora, minutoDeAgora);
   const grupo = grupoDaPagina(pathname, menu);
+  // As pílulas de conexão só existem em Conversas (DESIGN.md 8). A consulta é a
+  // mesma da bolinha de saúde do menu antigo e do seletor do inbox: uma chave
+  // de cache só, e fora de Conversas ela nem é pedida.
+  const emConversas = grupo?.id === "conversas";
+  const canais = useChannelSessions({ enabled: emConversas, refetchInterval: emConversas ? 30_000 : undefined });
   if (!grupo) return null;
+  const conexoes = emConversas && !canais.isError
+    ? conexoesDoCabecalho(canais.data).map((c) => ({ rotulo: t(c.rotulo), estado: c.estado }))
+    : [];
   // Saudação e data só na área Início (DESIGN.md 8), acima do título.
   const noInicio = grupo.id === "inicio";
   const agora = new Date(minuto * 60_000);
@@ -359,6 +369,7 @@ export function CabecalhoDoGrupo() {
       saudacao={noInicio ? saudacaoComNome(t(saudacao(agora, fuso)), user.full_name) : undefined}
       data={noInicio ? dataPorExtenso(agora, tagDeIdioma(idioma), fuso) : undefined}
       abas={abas}
+      conexoes={conexoes}
       rotuloDasAbas={`${t("Telas de")} ${t(grupo.label)}`}
       marcador={abas.length > 0 ? "com-abas" : "so-titulo"}
     />

@@ -215,15 +215,29 @@ test.describe("vendas e dinheiro no celular", () => {
       info.attach(nome, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
     // 1. Conexões.
+    // Base E: no celular a lista de canais ocupa a tela, com o botão "Conectar
+    // canal" no pé dela (e no cabeçalho, só com o ícone). Tocar numa linha abre
+    // o detalhe no lugar da lista.
     await page.goto("/app/connections");
-    const conectar = page.getByRole("button", { name: "Conectar novo WhatsApp" });
+    const conectar = page.getByTestId("conectar-canal-na-lista");
     await expect(conectar).toBeVisible({ timeout: 30_000 });
     await semRolagemNoMain(page, "Conexões");
-    await dentroDaTela(conectar, "Conectar novo WhatsApp");
+    await dentroDaTela(conectar, "Conectar canal");
     await dentroDaTela(page.getByRole("button", { name: "Agendar pausa" }), "Agendar pausa");
-    const responsaveis = page.getByRole("link", { name: "Configurar responsáveis por número" });
-    expect((await medir(responsaveis)).height, "link de responsáveis").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+    const linhaDoCanal = page.getByTestId("lista-de-canais").getByRole("link").first();
+    expect((await medir(linhaDoCanal)).height, "linha da lista de canais").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
     await foto("01-conexoes");
+    await linhaDoCanal.click();
+    const detalhe = page.getByTestId("detalhe-do-canal");
+    await expect(detalhe).toBeVisible({ timeout: 30_000 });
+    await semRolagemNoMain(page, "Conexões, detalhe");
+    // O link dos responsáveis mora no detalhe de um número. Sem número
+    // conectado ele não existe, e o detalhe mostra o convite para conectar.
+    const responsaveis = detalhe.getByRole("link", { name: "Configurar responsáveis por número" });
+    if ((await responsaveis.count()) > 0) {
+      expect((await medir(responsaveis)).height, "link de responsáveis").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+    }
+    await foto("01-conexoes-detalhe");
 
     // 2. Webhooks: as quatro abas na tela, nenhuma rolando escondida.
     await page.goto("/app/webhooks");

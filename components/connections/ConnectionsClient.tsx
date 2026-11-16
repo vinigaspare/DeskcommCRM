@@ -1,14 +1,13 @@
 "use client";
 
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ChannelRoutingSettings } from "@/lib/routing/channel-policies";
 import { toast } from "sonner";
 
 import type { ChannelDeletionImpact } from "@/app/api/v1/channel-sessions/[id]/route";
-import type { ResultadoDoLoteDePausa } from "@/app/api/v1/channel-sessions/disabled/route";
 import { copyToClipboard } from "@/lib/clipboard";
 import { randomId } from "@/lib/random-id";
 import { apiClient } from "@/lib/api/client";
@@ -18,14 +17,7 @@ import {
   useChannelSessions,
   type ChannelSession,
 } from "@/hooks/channels/useChannelSessions";
-import {
-  CHANNEL_PROVIDER_EMAIL,
-  CHANNEL_PROVIDER_INSTAGRAM,
-  CHANNEL_PROVIDER_SITE,
-  CHANNEL_PROVIDER_SOCIAL,
-  DEFAULT_CHANNEL_PROVIDER,
-  capabilitiesOf,
-} from "@/lib/channels/capabilities";
+import { DEFAULT_CHANNEL_PROVIDER, capabilitiesOf } from "@/lib/channels/capabilities";
 import type { ChannelProvider } from "@/lib/channels/capabilities";
 import { usePacingKnobs } from "@/hooks/channels/usePacingKnobs";
 import { AntiBanSheet } from "./AntiBanSheet";
@@ -62,9 +54,22 @@ import { canalDesativado } from "@/lib/channels/desativado";
 import { lerEstadoDoCanal } from "@/lib/channels/estado";
 import { fonteDeTemplates } from "@/lib/channels/templates-fonte";
 import { useT } from "@/hooks/i18n/useT";
-import { AgendaDePausa } from "@/components/connections/AgendaDePausa";
+import { AI_GATE_PRE_GO_LIVE } from "@/lib/ai/elegibilidade/pre-go-live";
 import { RenomearConexao } from "./RenomearConexao";
 import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
+import { AcoesGerais, contar, enumerar } from "./AcoesGerais";
+import { canaisDeNumero, numeroEscolhido, numerosDaAba, type AbaDeNumero } from "./canais-da-lista";
+import {
+  CabecalhoDoDetalhe,
+  LinhaDoDetalhe,
+  SecaoDoDetalhe,
+  TrilhaDoCanal,
+  type PassoDaTrilha,
+} from "./PecasDoDetalhe";
+
+// O lote de pausa mudou de arquivo junto com os botões dele; quem importava
+// daqui (os testes da issue #2387) continua achando no mesmo lugar.
+export { frasesDoLoteDePausa } from "./AcoesGerais";
 
 type Variant = "success" | "warning" | "error" | "neutral";
 
@@ -124,92 +129,66 @@ function ehCanalOficial(c: ChannelSession): boolean {
   return fonteDeTemplates(c.provider) === "oficial";
 }
 
-/** "3 conversas" / "1 conversa" — ou nada, quando não há o que contar. */
-function contar(
-  n: number,
-  singular: string,
-  plural: string,
-  t: (texto: string) => string,
-): string | null {
-  if (n <= 0) return null;
-  return `${n} ${t(n === 1 ? singular : plural)}`;
-}
-
-/** Junta os pedaços que sobraram numa enumeração legível ("a, b e c"). */
-function enumerar(partes: (string | null)[], t: (texto: string) => string): string {
-  const uteis = partes.filter((p): p is string => p !== null);
-  const ultimo = uteis.pop() ?? "";
-  return uteis.length > 0 ? `${uteis.join(", ")} ${t("e")} ${ultimo}` : ultimo;
+/**
+ * O que a moldura de Conexões (base E) pede a esta tela. Sem isto ela se
+ * desenha sozinha, como sempre: todos os números, cada um no seu cartão, com as
+ * ações gerais e o botão de conectar no topo.
+ */
+export interface NaMoldura {
+  /** A aba aberta: decide quais números este detalhe considera. */
+  aba: AbaDeNumero;
+  /** O número escolhido na coluna da esquerda. Sem ele, vale o primeiro da aba. */
+  canalId: string | null;
+  /**
+   * O botão "Conectar canal" da moldura pediu um número novo por QR. Cada pedido
+   * é um número maior que o anterior; zero é "ninguém pediu".
+   */
+  pedidoDeConexao?: number;
+  onPedidoAtendido?: () => void;
+  /** O número novo nasceu: a moldura passa a mostrá-lo. */
+  onCriado?: (id: string) => void;
+  /**
+   * A moldura já desenhou o cabeçalho do número (`CabecalhoDoNumero`), com as
+   * abas do canal ao lado: o detalhe começa na trilha.
+   */
+  semCabecalho?: boolean;
 }
 
 /**
- * A conta da ação em lote em frases que o operador lê de uma vez (issue #2387).
- *
- * Exportada para teste porque é a parte que MENTE quando erra: os critérios 1, 2
- * e 5 da issue são asserções sobre ESTA função — "um toast diz quantos mudaram
- * e quantos já estavam", "arquivado fica fora sem virar erro" e "a tela nunca
- * afirma sucesso total com falha preenchida". Um teste que só clicasse no botão
- * provaria que o clique chega ao endpoint, não que a frase é verdadeira.
- *
- * As três contagens saem juntas porque são a mesma operação vista por três
- * ângulos; `falharam` DOMINA a frase: havendo um id que não saiu, não existe
- * toast de sucesso — nem que todos os outros tenham mudado. É por isso que o
- * retorno separa `sucesso` de `erro` em vez de devolver uma string só: quem
- * chama não precisa lembrar dessa regra para não mentir.
- *
- * `arquivados` entra na frase (é canal que ficou de fora, não um erro — o
- * critério 2) e `jaEstavam` também (é a idempotência tornada visível — o
- * critério 3: repetir "Pausar todas" devolve esta linha, não um segundo audit).
+ * Onde o canal está no caminho até atender sozinho. Sai de dois fatos que a
+ * tela já lia: o estado da conexão e o modo de acesso da IA.
  */
-export function frasesDoLoteDePausa(
-  resultado: ResultadoDoLoteDePausa,
-  t: (texto: string) => string = (texto) => texto,
-): { sucesso: string | null; erro: string | null } {
-  const { disabled: pausar } = resultado;
-
-  const contagens: (string | null)[] = [
-    resultado.alterados > 0
-      ? contar(
-          resultado.alterados,
-          pausar ? "canal pausado agora" : "canal reativado agora",
-          pausar ? "canais pausados agora" : "canais reativados agora",
-          t,
-        )
-      : null,
-    resultado.jaEstavam > 0
-      ? contar(
-          resultado.jaEstavam,
-          pausar ? "canal já estava pausado" : "canal já estava reativado",
-          pausar ? "canais já estavam pausados" : "canais já estavam reativados",
-          t,
-        )
-      : null,
-    resultado.arquivados > 0
-      ? contar(resultado.arquivados, "canal arquivado fica de fora", "canais arquivados ficam de fora", t)
-      : null,
-  ];
-  const mudou = enumerar(contagens, t);
-
-  if (resultado.falharam.length > 0) {
-    // A falha vem com OS IDS: dizer "algo falhou" sem dizer o quê obriga o
-    // operador a conferir canal por canal — que é justamente o trabalho que a
-    // ação em lote existe para evitar.
-    const falhou =
-      `${pausar ? t("Não foi possível pausar") : t("Não foi possível retomar")} ` +
-      `${contar(resultado.falharam.length, "canal", "canais", t)}: ${resultado.falharam.join(", ")}.`;
-    return { sucesso: null, erro: mudou ? `${falhou} ${mudou}.` : falhou };
+function passosDaTrilha(
+  status: string,
+  modo: string | undefined,
+  t: (texto: string) => string,
+): PassoDaTrilha[] {
+  const rotulos = [t("Conectar"), t("Testar com a equipe"), t("Liberar ao público"), t("Acompanhar")];
+  const conectado = lerEstadoDoCanal(status).utilizavel;
+  // Quantos passos já ficaram para trás, e qual é o de agora (`null` = não deu
+  // para saber o modo da IA: a trilha mostra só o que é certo).
+  let feitos = 0;
+  let atual: number | null = 0;
+  if (conectado) {
+    feitos = 1;
+    // Em teste é o passo 2; aberto ao público, o 4. O modo que sobra (liberado
+    // só por origem) ainda não é público: fica no passo 3.
+    atual = modo === undefined ? null : modo === AI_GATE_PRE_GO_LIVE ? 1 : modo === "open" ? 3 : 2;
+    if (atual !== null) feitos = atual;
   }
-
-  if (!mudou) return { sucesso: null, erro: null };
-  // "Nada mudou" é o desfecho HONESTO da repetição: o lote é idempotente, e
-  // dizer "3 canais pausados" quando nenhum mudou seria o mesmo sucesso falso
-  // que a rota evita ao separar `alterados` de `jaEstavam`.
-  const cabeca = resultado.alterados > 0 ? t("Feito:") : t("Nada mudou:");
-  return { sucesso: `${cabeca} ${mudou}.`, erro: null };
+  return rotulos.map((rotulo, i) => ({
+    rotulo,
+    estado: i < feitos ? "feito" : i === atual ? "atual" : "falta",
+  }));
 }
 
-export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean }) {
-  const tagDoIdioma = useTagDeIdioma();
+export function ConnectionsClient({
+  wahaConfigured,
+  moldura,
+}: {
+  wahaConfigured: boolean;
+  moldura?: NaMoldura;
+}) {
   const t = useT();
   const qc = useQueryClient();
   const {
@@ -223,26 +202,23 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
   const [connectionDetail, setConnectionDetail] = useState<string | null>(null);
   const routing = useQuery({ queryKey: ["channel-routing-settings"], queryFn: () => apiClient.get<{ data: ChannelRoutingSettings }>("/api/v1/settings/routing/channels") });
   const [creating, setCreating] = useState(false);
-  const [checking, setChecking] = useState(false);
   const [qr, setQr] = useState<{ sessionId: string; title: string } | null>(null);
   const [antiBanId, setAntiBanId] = useState<string | null>(null);
   const [gruposId, setGruposId] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<ChannelSession | null>(null);
   const pacingItems = usePacingKnobs().data?.items ?? [];
 
-  // A mesma lista que a tela desenha é a que a ação em lote comanda: filtrar
-  // social aqui (como a tela já faz) evita um botão que pede ids que ninguém vê.
-  // Nautilus: o chat do site também fica fora, com tela própria em Configurações.
-  const list = (sessions ?? []).filter(
-    (session) =>
-      session.provider !== CHANNEL_PROVIDER_SOCIAL &&
-      session.provider !== CHANNEL_PROVIDER_SITE &&
-      session.provider !== CHANNEL_PROVIDER_EMAIL &&
-      session.provider !== CHANNEL_PROVIDER_INSTAGRAM,
-  );
-  /** Alvo de cada botão de lote — os dois só existem quando têm o que fazer. */
-  const paraPausar = list.filter((c) => !canalDesativado(c.metadata));
-  const paraRetomar = list.filter((c) => canalDesativado(c.metadata));
+  // Rede social, chat do site, e-mail e Instagram têm tela própria e ficam de
+  // fora: a regra mora em `canais-da-lista`, a mesma que a ação em lote usa.
+  const list = canaisDeNumero(sessions);
+  // Na moldura o detalhe é de UM número: o escolhido na coluna da esquerda ou,
+  // sem escolha, o primeiro da aba. Fora dela, todos.
+  const daAba = moldura ? numerosDaAba(sessions, moldura.aba) : list;
+  const escolhido = moldura ? numeroEscolhido({ aba: moldura.aba, canal: moldura.canalId }, sessions) : null;
+  const mostrados = moldura ? (escolhido ? [escolhido] : []) : list;
+  // Os avisos de instalação falam do WhatsApp por QR: não cabem no detalhe do
+  // canal oficial nem no do parceiro.
+  const falaDeQr = !moldura || moldura.aba === "numeros";
 
   // Mexer nos canais (criar, excluir, reconectar, health check) muda a LISTA de
   // conexões — e a ficha de Proteção de envio (`pacing-knobs`) é indexada por
@@ -254,32 +230,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
     void qc.invalidateQueries({ queryKey: ["pacing-knobs"] });
   }, [qc]);
 
-  // Health check ao vivo de todos os canais — consulta o WAHA e grava
-  // last_health_check_at. É a verificação de saúde de verdade (o status do DB
-  // pode estar velho se o WAHA caiu sem emitir evento).
-  const runHealthCheck = useCallback(
-    async (list: ChannelSession[]) => {
-      if (!wahaConfigured || list.length === 0) return;
-      setChecking(true);
-      try {
-        await Promise.allSettled(
-          list.map((c) => apiClient.get(`/api/v1/channel-sessions/${c.id}`)),
-        );
-        invalidate();
-      } finally {
-        setChecking(false);
-      }
-    },
-    [wahaConfigured, invalidate],
-  );
-
-  const didInitialCheck = useRef(false);
-  useEffect(() => {
-    if (didInitialCheck.current || !sessions || sessions.length === 0) return;
-    didInitialCheck.current = true;
-    void runHealthCheck(sessions);
-  }, [sessions, runHealthCheck]);
-
+  const aoCriar = moldura?.onCriado;
   const handleConnectNew = useCallback(async () => {
     setCreating(true);
     setConnectionDetail(null);
@@ -292,6 +243,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
       invalidate();
       createKey.current = null;
       setQr({ sessionId: res.data.id, title: t("Conectar novo WhatsApp") });
+      aoCriar?.(res.data.id);
     } catch (err) {
       toast.error(errMsg(err, "Não foi possível iniciar a conexão.", t));
       if (err instanceof ApiError) setConnectionDetail(JSON.stringify({ code: err.code, request_id: err.requestId, ...err.details }, null, 2));
@@ -299,7 +251,25 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
     } finally {
       setCreating(false);
     }
-  }, [invalidate, t]);
+  }, [invalidate, t, aoCriar]);
+
+  // O botão "Conectar canal" mora na moldura, e o diálogo do QR mora aqui: a
+  // moldura avisa por um contador, e este efeito atende cada pedido uma vez.
+  const pedido = moldura?.pedidoDeConexao ?? 0;
+  const aoAtender = moldura?.onPedidoAtendido;
+  const ultimoPedido = useRef(0);
+  useEffect(() => {
+    // A moldura zera o contador quando o pedido é atendido. Zerar a marca
+    // junto é o que deixa o pedido seguinte, que volta a ser 1, valer.
+    if (pedido === 0) {
+      ultimoPedido.current = 0;
+      return;
+    }
+    if (pedido === ultimoPedido.current) return;
+    ultimoPedido.current = pedido;
+    aoAtender?.();
+    void handleConnectNew();
+  }, [pedido, aoAtender, handleConnectNew]);
 
   // Reconexão suave: a maioria das quedas é passageira (rede, container
   // reiniciado) e a credencial pareada continua boa, então o número volta sem
@@ -350,41 +320,6 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
     [invalidate, t],
   );
 
-  // Ação em lote (issue #2387): UMA requisição para a lista toda, UM invalidate
-  // para a tela toda e um toast que divulga a conta que a API devolveu —
-  // `alterados`, `jaEstavam` e, quando houver, os ids que não saíram. O caminho
-  // do servidor é o mesmo da rota unitária (RPC `fn_definir_canal_desativado`,
-  // um audit por canal), então o que muda aqui é só o número de cliques.
-  const [loteOcupado, setLoteOcupado] = useState(false);
-  const handleLote = useCallback(
-    async (pausar: boolean) => {
-      const alvo = (pausar ? paraPausar : paraRetomar).map((c) => c.id);
-      if (alvo.length === 0) return;
-      setLoteOcupado(true);
-      try {
-        const res = await apiClient.patch<{ data: ResultadoDoLoteDePausa }>(
-          "/api/v1/channel-sessions/disabled",
-          { disabled: pausar, ids: alvo },
-        );
-        // `frasesDoLoteDePausa` nunca devolve sucesso com falha preenchida; a
-        // ordem abaixo não é otimização, é a garantia de que não há caminho que
-        // avise "Feito" com um id em `falharam`.
-        const frases = frasesDoLoteDePausa(res.data, t);
-        if (frases.erro) toast.error(frases.erro);
-        else if (frases.sucesso) toast.success(frases.sucesso);
-      } catch (err) {
-        toast.error(errMsg(err, "Não foi possível mudar o estado dos canais.", t));
-      } finally {
-        setLoteOcupado(false);
-        // Um só invalidate para a ação inteira: recarregar por canal seria os N
-        // cliques que este botão existe para substituir (critério 8). Também
-        // no caminho de erro — falha parcial mudou alguns canais de verdade.
-        invalidate();
-      }
-    },
-    [paraPausar, paraRetomar, invalidate, t],
-  );
-
   const handleDeleted = useCallback(() => {
     setToDelete(null);
     invalidate();
@@ -403,121 +338,72 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
     return <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "painel", altura: 44 }, { tipo: "lista", linhas: 3 }]} />;
   }
 
+  const botaoDeConectar = (
+    <Button size="sm" disabled={creating || !wahaConfigured} onClick={handleConnectNew}>
+      {creating ? (
+        <CircleNotch size={14} className="animate-spin" aria-hidden />
+      ) : (
+        <Plus size={14} aria-hidden />
+      )}
+      {t("Conectar novo WhatsApp")}
+    </Button>
+  );
+
+  const detalheDe = (c: ChannelSession) => (
+    <DetalheDoNumero
+      canal={c}
+      wahaConfigured={wahaConfigured}
+      ocupado={busyId === c.id}
+      semCabecalho={moldura?.semCabecalho ?? false}
+      responsaveis={
+        // `routing` pode voltar em outro formato enquanto carrega ou falha: sem
+        // a política do número, a frase manda conferir em Atendimento.
+        routing.data?.data?.channels?.find((channel) => channel.id === c.id) ?? null
+      }
+      onRenomeado={() => qc.invalidateQueries({ queryKey: ["channel-sessions"] })}
+      onReconectar={() => handleReconnect(c)}
+      onProtecao={() => setAntiBanId(c.id)}
+      onPausar={() => void handleToggleDisabled(c)}
+      onGrupos={() => setGruposId(c.id)}
+      onExcluir={() => setToDelete(c)}
+    />
+  );
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          {isError
-            ? t("Não foi possível carregar seus números.")
-            : list.length === 0
-              ? t("Nenhum número conectado ainda.")
-              : `${list.length} ${list.length === 1 ? t("número conectado") : t("números conectados")}.`}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {list.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={checking || !wahaConfigured}
-              onClick={() => void runHealthCheck(list)}
-            >
-              <ArrowsClockwise
-                size={14}
-                className={checking ? "animate-spin" : undefined}
-                aria-hidden
-              />
-              {t("Atualizar saúde")}
-            </Button>
-          )}
-          {/* Ação em lote (#2387): o "todas" que resolve a janela de manutenção
-              do rodízio (#1330) — um número esquecido no meio de N cliques é o
-              defeito que este botão existe para evitar. Cada um só aparece
-              quando TEM alvo: "Retomar todas" com ninguém pausado seria um
-              botão que promete uma conta que não fecha. Sem exigir o serviço do
-              WhatsApp: pausar é gravar `metadata.disabled`, nada de transporte.
-              O total no rótulo é o mesmo que o toast confirma depois — o
-              operador vê a conta antes e depois do clique. */}
-          {paraPausar.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={loteOcupado}
-              onClick={() => void handleLote(true)}
-            >
-              {loteOcupado ? (
-                <CircleNotch size={14} className="animate-spin" aria-hidden />
-              ) : (
-                <Pause size={14} aria-hidden />
-              )}
-              {t("Pausar todas")} ({paraPausar.length})
-            </Button>
-          )}
-          {paraRetomar.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={loteOcupado}
-              onClick={() => void handleLote(false)}
-            >
-              {loteOcupado ? (
-                <CircleNotch size={14} className="animate-spin" aria-hidden />
-              ) : (
-                <Play size={14} aria-hidden />
-              )}
-              {t("Retomar todas")} ({paraRetomar.length})
-            </Button>
-          )}
-          {/* A JANELA DE MANUTENÇÃO (#2388): o "todas" com HORÁRIO e RETOMADA
-              automática. Ela fica ao lado dos dois botões de lote de propósito:
-              os três são a mesma escrita (`metadata.disabled`), e a diferença é
-              quando — agora, ou quando o operador escolher. */}
-          <AgendaDePausa canais={list} />
-          <Button size="sm" disabled={creating || !wahaConfigured} onClick={handleConnectNew}>
-            {creating ? (
-              <CircleNotch size={14} className="animate-spin" aria-hidden />
-            ) : (
-              <Plus size={14} aria-hidden />
-            )}
-            {t("Conectar novo WhatsApp")}
-          </Button>
-        </div>
-      </div>
-
-      <p className="text-sm text-muted-foreground">
-        {t("Novos canais começam em modo de teste, sem respostas automáticas até você autorizar números ou liberar o público.")}
-      </p>
-
-      {list.length > 0 ? (
-        <ParaIntegrar
-          campos={[]}
-          ajuda={
-            <div className="space-y-1.5">
-              <p>
-                {t(
-                  "No canal por QR a credencial é interna desta instalação e não serve para fora. Para ligar outro CRM ao mesmo número, conecte-o por uma sessão própria (novo QR).",
-                )}
-              </p>
-              <p>
-                {t(
-                  "Dois dispositivos vinculados recebem as mesmas mensagens — se os dois tiverem atendimento automático, o cliente pode receber resposta dupla.",
-                )}
-              </p>
+      {/* Fora da moldura as ações gerais ficam aqui, como sempre ficaram. Na
+          moldura elas sobem para a faixa de cima e o botão de conectar vai para
+          o cabeçalho da casca. */}
+      {!moldura && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">
+              {isError
+                ? t("Não foi possível carregar seus números.")
+                : list.length === 0
+                  ? t("Nenhum número conectado ainda.")
+                  : `${list.length} ${list.length === 1 ? t("número conectado") : t("números conectados")}.`}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <AcoesGerais transporteNoAr={wahaConfigured} />
+              {botaoDeConectar}
             </div>
-          }
-          aviso={
-            <>
-              {t("Não compartilhe esta sessão.")}{" "}
-              {t("Crie uma conexão separada por QR no outro sistema.")}
-            </>
-          }
-        />
-      ) : null}
+          </div>
+
+          <p className="text-sm text-muted-foreground">
+            {t("Novos canais começam em modo de teste, sem respostas automáticas até você autorizar números ou liberar o público.")}
+          </p>
+        </>
+      )}
+
       {connectionDetail && <details className="rounded-md border p-3 text-sm"><summary>{t("Detalhes para suporte")}</summary><pre className="mt-2 whitespace-pre-wrap break-words">{connectionDetail}</pre><Button variant="outline" size="sm" onClick={async () => {
         if (await copyToClipboard(connectionDetail)) toast.success(t("Copiado!"));
         else toast.error(t("Não foi possível copiar. Selecione e copie manualmente."));
       }}>{t("Copiar detalhes")}</Button></details>}
-      <Link href="/app/settings/atendimento" className="text-sm underline max-md:flex max-md:min-h-11 max-md:items-center">{t("Configurar responsáveis por número")}</Link>
-      {!wahaConfigured && (
+      {!moldura && (
+        <Link href="/app/settings/atendimento" className="text-sm underline max-md:flex max-md:min-h-11 max-md:items-center">{t("Configurar responsáveis por número")}</Link>
+      )}
+      {!wahaConfigured && falaDeQr && (
         // Falta de configuração dita sem jargão (passo 1.5 do pós-virada): o
         // nome das variáveis e o comando ficam recolhidos, para quem instalou.
         <div className="rounded-md border border-warning bg-warning-bg p-4 text-sm text-warning-fg">
@@ -543,7 +429,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
         </div>
       )}
 
-      {schemaOutdated && (
+      {schemaOutdated && falaDeQr && (
         <div className="rounded-md border border-warning bg-warning-bg p-4 text-sm text-warning-fg">
           <p className="font-medium">{t("Esta instalação está com o banco atrasado.")}</p>
           <p className="mt-1">
@@ -559,7 +445,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
         // instalação ("conecte seu primeiro número") para quem já tem número no
         // ar — o convite exato para parear de novo um aparelho que já está
         // conectado. Erro tem que aparecer como erro.
-        <Card className="flex flex-col items-center gap-3 p-8 text-center">
+        <Bandeja naMoldura={!!moldura}>
           <Warning size={28} className="text-error-fg" aria-hidden />
           <p className="text-sm text-error-fg">
             {t(
@@ -571,132 +457,57 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
               "Não conecte um número novo por causa disto: recarregue a página. Se persistir, o servidor do sistema está fora do ar.",
             )}
           </p>
-        </Card>
-      ) : list.length === 0 ? (
-        <Card className="flex flex-col items-center gap-3 p-8 text-center">
+        </Bandeja>
+      ) : daAba.length === 0 ? (
+        <Bandeja naMoldura={!!moldura}>
           <Phone size={28} className="text-muted-foreground" aria-hidden />
           <p className="text-sm text-muted-foreground">
             {t("Conecte seu primeiro número de WhatsApp para começar a atender.")}
           </p>
-        </Card>
+          {/* Na moldura o vazio traz a ação que resolve. Fora dela o botão já
+              está no topo, e dois iguais na mesma tela confundem. */}
+          {moldura ? botaoDeConectar : null}
+        </Bandeja>
+      ) : moldura ? (
+        mostrados.map((c) => <div key={c.id}>{detalheDe(c)}</div>)
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {list.map((c) => {
-            const info = statusInfo(c.status, t);
-            const pausado = canalDesativado(c.metadata);
-            const policy = routing.data?.data?.channels?.find((channel) => channel.id === c.id);
-            // Sem o serviço no ar a rota de exclusão falha fechado (503) para
-            // quem depende dele: oferecer o botão seria prometer uma ação que
-            // não acontece. O canal oficial não passa pelo transporte e continua
-            // podendo ser excluído.
-            const vivaNoTransporte = dependeDoTransporte(c);
-            const podeExcluir = wahaConfigured || !vivaNoTransporte;
-            return (
-              <Card key={c.id} className="flex flex-col gap-3 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <Phone size={16} className="text-muted-foreground" aria-hidden />
-                      <span className="truncate text-sm font-medium">{channelLabel(c, t)}</span>
-                      {ehCanalOficial(c) && (
-                        <Badge variant="default" className="shrink-0">
-                          {t("API oficial")}
-                        </Badge>
-                      )}
-                    </div>
-                    {c.phone_number && c.display_name && (
-                      <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                        {c.phone_number}
-                      </p>
-                    )}
-                  </div>
-                  <Badge variant={info.variant}>{info.label}</Badge>
-                  {pausado && <Badge variant="neutral">{t("Pausado")}</Badge>}
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  {c.last_health_check_at
-                    ? `${t("Verificado")} ${new Date(c.last_health_check_at).toLocaleString(tagDoIdioma)}`
-                    : t("Ainda não verificado")}
-                </p>
-                <ChannelAiAccess channelId={c.id} />
-                {dependeDoTransporte(c) && <ChannelAcervo channelId={c.id} />}
-                {dependeDoTransporte(c) && <ChannelHistorico channelId={c.id} />}
-                <p className="text-xs text-muted-foreground">{t(!policy ? "Consulte os responsáveis em Atendimento." : policy.mode === "legacy_unconfigured" ? "Usa todos os atendentes elegíveis da organização." : policy.mode === "restricted_empty" ? "Ninguém configurado — as conversas ficarão na fila." : "Somente as pessoas selecionadas recebem este número.")}</p>
-                <div className="mt-auto flex flex-wrap gap-2">
-                  <RenomearConexao
-                    channelId={c.id}
-                    currentName={c.display_name}
-                    onSaved={() => qc.invalidateQueries({ queryKey: ["channel-sessions"] })}
-                  />
-                  {/* Some no canal oficial em vez de aparecer desabilitado: não é
-                      indisponibilidade passageira (como o Excluir sem o serviço no
-                      ar), é uma ação que não existe para esse canal — e o clique
-                      ainda abriria o diálogo de QR, que ele nunca vai ter. */}
-                  {vivaNoTransporte && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={busyId === c.id || !wahaConfigured}
-                      onClick={() => handleReconnect(c)}
-                    >
-                      {busyId === c.id ? (
-                        <CircleNotch size={14} className="animate-spin" aria-hidden />
-                      ) : (
-                        <ArrowsClockwise size={14} aria-hidden />
-                      )}
-                      {t("Reconectar")}
-                    </Button>
-                  )}
-                  <Button variant="outline" size="sm" onClick={() => setAntiBanId(c.id)}>
-                    <ShieldCheck size={14} aria-hidden />
-                    {t("Proteção de envio")}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={busyId === c.id}
-                    aria-label={
-                      pausado
-                        ? `${t("Retomar")} ${channelLabel(c, t)}`
-                        : `${t("Pausar")} ${channelLabel(c, t)}`
-                    }
-                    onClick={() => void handleToggleDisabled(c)}
-                  >
-                    {busyId === c.id ? (
-                      <CircleNotch size={14} className="animate-spin" aria-hidden />
-                    ) : pausado ? (
-                      <Play size={14} aria-hidden />
-                    ) : (
-                      <Pause size={14} aria-hidden />
-                    )}
-                    {pausado ? t("Retomar") : t("Pausar")}
-                  </Button>
-                  {capabilitiesOf((c.provider ?? DEFAULT_CHANNEL_PROVIDER) as ChannelProvider).groups !==
-                    "none" && (
-                    <Button variant="outline" size="sm" onClick={() => setGruposId(c.id)}>
-                      <UsersThree size={14} aria-hidden />
-                      {t("Grupos")}
-                    </Button>
-                  )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!podeExcluir}
-                    aria-label={
-                      podeExcluir
-                        ? `${t("Excluir")} ${channelLabel(c, t)}`
-                        : `${t("Excluir")} ${channelLabel(c, t)} — ${t("indisponível enquanto o serviço do WhatsApp não estiver ativo")}`
-                    }
-                    onClick={() => setToDelete(c)}
-                  >
-                    <Trash size={14} aria-hidden />
-                  </Button>
-                </div>
-              </Card>
-            );
-          })}
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+          {mostrados.map((c) => (
+            <Card key={c.id} className="p-4">
+              {detalheDe(c)}
+            </Card>
+          ))}
         </div>
       )}
+
+      {/* A nota de quem quer ligar OUTRO sistema ao mesmo número. Vale para o
+          canal por QR, e só quando há número. */}
+      {falaDeQr && daAba.length > 0 && !isError ? (
+        <ParaIntegrar
+          naMoldura={!!moldura}
+          campos={[]}
+          ajuda={
+            <div className="space-y-1.5">
+              <p>
+                {t(
+                  "No canal por QR a credencial é interna desta instalação e não serve para fora. Para ligar outro CRM ao mesmo número, conecte-o por uma sessão própria (novo QR).",
+                )}
+              </p>
+              <p>
+                {t(
+                  "Dois dispositivos vinculados recebem as mesmas mensagens — se os dois tiverem atendimento automático, o cliente pode receber resposta dupla.",
+                )}
+              </p>
+            </div>
+          }
+          aviso={
+            <>
+              {t("Não compartilhe esta sessão.")}{" "}
+              {t("Crie uma conexão separada por QR no outro sistema.")}
+            </>
+          }
+        />
+      ) : null}
 
       {/* Só monta quando alguém pediu para abrir: assim o AntiBanSheet distingue
           "painel fechado" de "a conexão pedida sumiu da lista" — o segundo caso
@@ -733,6 +544,200 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
           onForcePair={forcePair}
         />
       )}
+    </div>
+  );
+}
+
+/** O vazio e o erro: cartão quando a tela se desenha sozinha, miolo solto na moldura. */
+function Bandeja({ naMoldura, children }: { naMoldura: boolean; children: ReactNode }) {
+  const classe = "flex flex-col items-center gap-3 p-8 text-center";
+  return naMoldura ? <div className={classe}>{children}</div> : <Card className={classe}>{children}</Card>;
+}
+
+/**
+ * O detalhe de UM número (base E): cabeçalho, a trilha de quatro passos, "IA
+ * neste número", "Proteção" e a linha de ações no pé. É o cartão de número de
+ * antes com outro arranjo: cada ação continua chamando a mesma rota.
+ */
+/**
+ * O cabeçalho de um número: nome, telefone, o selo do estado e a última
+ * verificação. Exportado porque nas abas do canal oficial e do parceiro quem o
+ * desenha é a moldura, com as abas "Conexão" e "Modelos" ao lado, e ele vale
+ * para as duas.
+ */
+export function CabecalhoDoNumero({ canal: c, children }: { canal: ChannelSession; children?: ReactNode }) {
+  const t = useT();
+  const tagDoIdioma = useTagDeIdioma();
+  const info = statusInfo(c.status, t);
+  return (
+    <CabecalhoDoDetalhe
+      icone="whatsapp"
+      titulo={channelLabel(c, t)}
+      subtitulo={c.phone_number && c.display_name ? c.phone_number : undefined}
+      selos={
+        <>
+          {ehCanalOficial(c) && (
+            <Badge variant="default" className="shrink-0">
+              {t("API oficial")}
+            </Badge>
+          )}
+          <Badge variant={info.variant}>{info.label}</Badge>
+          {canalDesativado(c.metadata) && <Badge variant="neutral">{t("Pausado")}</Badge>}
+        </>
+      }
+      meta={
+        <span>
+          {c.last_health_check_at
+            ? `${t("Verificado")} ${new Date(c.last_health_check_at).toLocaleString(tagDoIdioma)}`
+            : t("Ainda não verificado")}
+        </span>
+      }
+    >
+      {children}
+    </CabecalhoDoDetalhe>
+  );
+}
+
+function DetalheDoNumero({
+  canal: c,
+  wahaConfigured,
+  ocupado,
+  semCabecalho,
+  responsaveis,
+  onRenomeado,
+  onReconectar,
+  onProtecao,
+  onPausar,
+  onGrupos,
+  onExcluir,
+}: {
+  canal: ChannelSession;
+  wahaConfigured: boolean;
+  ocupado: boolean;
+  semCabecalho: boolean;
+  responsaveis: { mode: string } | null;
+  onRenomeado: () => void | Promise<unknown>;
+  onReconectar: () => void;
+  onProtecao: () => void;
+  onPausar: () => void;
+  onGrupos: () => void;
+  onExcluir: () => void;
+}) {
+  const t = useT();
+  const pausado = canalDesativado(c.metadata);
+  // A mesma leitura que `ChannelAiAccess` faz, com a mesma chave: as duas
+  // dividem a resposta, e a trilha não custa uma ida a mais.
+  const acesso = useQuery({
+    queryKey: ["channel-ai-access", c.id],
+    queryFn: () => apiClient.get<{ data: { mode?: string } }>(`/api/v1/channel-sessions/${c.id}/ai-access`),
+  });
+  const modo = acesso.data?.data?.mode;
+  // Sem o serviço no ar a rota de exclusão falha fechado (503) para
+  // quem depende dele: oferecer o botão seria prometer uma ação que
+  // não acontece. O canal oficial não passa pelo transporte e continua
+  // podendo ser excluído.
+  const vivaNoTransporte = dependeDoTransporte(c);
+  const podeExcluir = wahaConfigured || !vivaNoTransporte;
+
+  return (
+    <div className="flex flex-col gap-5">
+      {semCabecalho ? null : <CabecalhoDoNumero canal={c} />}
+
+      <TrilhaDoCanal rotulo={t("Passos até o canal atender sozinho")} passos={passosDaTrilha(c.status, modo, t)} />
+
+      <SecaoDoDetalhe titulo={t("IA neste número")}>
+        <ChannelAiAccess channelId={c.id} emLinha />
+        <LinhaDoDetalhe
+          titulo={t("Responsáveis por este número")}
+          descricao={t(!responsaveis ? "Consulte os responsáveis em Atendimento." : responsaveis.mode === "legacy_unconfigured" ? "Usa todos os atendentes elegíveis da organização." : responsaveis.mode === "restricted_empty" ? "Ninguém configurado — as conversas ficarão na fila." : "Somente as pessoas selecionadas recebem este número.")}
+        >
+          <Link
+            href="/app/settings/atendimento"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline-offset-2 hover:underline lg:min-h-0"
+          >
+            {t("Configurar responsáveis por número")}
+          </Link>
+        </LinhaDoDetalhe>
+      </SecaoDoDetalhe>
+
+      <SecaoDoDetalhe titulo={t("Proteção")}>
+        {/* O teto é o número gravado no canal. O aquecimento pode liberar menos
+            no dia, e quem diz quanto é o painel de proteção de envio. */}
+        <LinhaDoDetalhe
+          titulo={t("Teto diário de envio")}
+          descricao={t("O aquecimento pode liberar menos que isso no dia. O ajuste fica no botão de proteção, abaixo.")}
+        >
+          <span className="text-[15px] font-semibold text-foreground tabular-nums">{c.daily_message_limit}</span>
+        </LinhaDoDetalhe>
+        {vivaNoTransporte && (
+          <div className="flex flex-col gap-3 py-3">
+            <ChannelAcervo channelId={c.id} />
+            <ChannelHistorico channelId={c.id} />
+          </div>
+        )}
+      </SecaoDoDetalhe>
+
+      <div className="flex flex-wrap gap-2">
+        <RenomearConexao channelId={c.id} currentName={c.display_name} onSaved={onRenomeado} />
+        {/* Some no canal oficial em vez de aparecer desabilitado: não é
+            indisponibilidade passageira (como o Excluir sem o serviço no
+            ar), é uma ação que não existe para esse canal — e o clique
+            ainda abriria o diálogo de QR, que ele nunca vai ter. */}
+        {vivaNoTransporte && (
+          <Button variant="outline" size="sm" disabled={ocupado || !wahaConfigured} onClick={onReconectar}>
+            {ocupado ? (
+              <CircleNotch size={14} className="animate-spin" aria-hidden />
+            ) : (
+              <ArrowsClockwise size={14} aria-hidden />
+            )}
+            {t("Reconectar")}
+          </Button>
+        )}
+        <Button variant="outline" size="sm" onClick={onProtecao}>
+          <ShieldCheck size={14} aria-hidden />
+          {t("Proteção de envio")}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={ocupado}
+          aria-label={
+            pausado
+              ? `${t("Retomar")} ${channelLabel(c, t)}`
+              : `${t("Pausar")} ${channelLabel(c, t)}`
+          }
+          onClick={onPausar}
+        >
+          {ocupado ? (
+            <CircleNotch size={14} className="animate-spin" aria-hidden />
+          ) : pausado ? (
+            <Play size={14} aria-hidden />
+          ) : (
+            <Pause size={14} aria-hidden />
+          )}
+          {pausado ? t("Retomar") : t("Pausar")}
+        </Button>
+        {capabilitiesOf((c.provider ?? DEFAULT_CHANNEL_PROVIDER) as ChannelProvider).groups !== "none" && (
+          <Button variant="outline" size="sm" onClick={onGrupos}>
+            <UsersThree size={14} aria-hidden />
+            {t("Grupos")}
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!podeExcluir}
+          className="ml-auto text-destructive hover:text-destructive"
+          aria-label={
+            podeExcluir
+              ? `${t("Excluir")} ${channelLabel(c, t)}`
+              : `${t("Excluir")} ${channelLabel(c, t)} — ${t("indisponível enquanto o serviço do WhatsApp não estiver ativo")}`
+          }
+          onClick={onExcluir}
+        >
+          <Trash size={14} aria-hidden />
+        </Button>
+      </div>
     </div>
   );
 }

@@ -47,7 +47,10 @@ test("o admin chega ao canal oficial pela área de Conexões", async ({ page }) 
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: `${EVIDENCE}/00-hub-antes-da-assercao.png`, fullPage: true });
 
-  await page.getByRole("tab", { name: /API Oficial/i }).click();
+  // Base E: os tipos de canal saíram das abas. O botão "Conectar canal" leva a
+  // cada um deles.
+  await page.getByTestId("conectar-canal").click();
+  await page.getByRole("menuitem", { name: /API Oficial/i }).click();
 
   await page.waitForURL(/aba=oficial/, { timeout: 20_000 });
   await expect(page.getByTestId("canal-oficial-root")).toBeVisible({ timeout: 20_000 });

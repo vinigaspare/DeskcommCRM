@@ -44,6 +44,7 @@ import {
   type AlvoDeConversa,
   useConversaNovaComEscolhaDeCanal,
 } from "@/components/channels/SeletorDeCanalParaConversa";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -67,7 +68,7 @@ import { apiClient } from "@/lib/api/client";
 import { normalizePhoneBR, phoneForDisplay, samePhone } from "@/lib/channels/phone-variants";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { assumirConversaAoAbrir } from "@/lib/inbox/assumir-conversa-ao-abrir";
-import { ChatCircle, UserCircle, Users } from "@/lib/ui/icons";
+import { ChatCircle, Plus, UserCircle, Users } from "@/lib/ui/icons";
 import { useAuth, usePermission } from "@/hooks/auth/AuthProvider";
 import { useContactList } from "@/hooks/contacts/useContactList";
 import { useT } from "@/hooks/i18n/useT";
@@ -375,7 +376,7 @@ export function IniciarConversaDialog({
  * `agent`, que é o que a rota exige para abrir conversa em nome da organização.
  * Quem não pode atender não vê um botão que o servidor vai recusar.
  */
-export function BotaoIniciarConversa() {
+export function BotaoIniciarConversa({ noCabecalho = false }: { noCabecalho?: boolean } = {}) {
   const t = useT();
   const podeIniciar = usePermission("inbox.claim");
   const [aberto, setAberto] = useState(false);
@@ -384,17 +385,28 @@ export function BotaoIniciarConversa() {
 
   return (
     <>
-      <div className="px-3 pt-3">
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full justify-center gap-2"
-          onClick={() => setAberto(true)}
-        >
-          <ChatCircle size={16} weight="regular" aria-hidden />
-          {t("Iniciar conversa")}
-        </Button>
-      </div>
+      {noCabecalho ? (
+        // Base E: o botão principal da tela mora no cabeçalho da casca. No
+        // celular fica só o ícone, com o nome para leitor de tela.
+        <NoCabecalho>
+          <Button type="button" className="gap-2 max-md:w-11 max-md:px-0" onClick={() => setAberto(true)}>
+            <Plus size={16} weight="bold" aria-hidden />
+            <span className="max-md:sr-only">{t("Nova conversa")}</span>
+          </Button>
+        </NoCabecalho>
+      ) : (
+        <div className="px-3 pt-3">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full justify-center gap-2"
+            onClick={() => setAberto(true)}
+          >
+            <ChatCircle size={16} weight="regular" aria-hidden />
+            {t("Nova conversa")}
+          </Button>
+        </div>
+      )}
       <IniciarConversaDialog open={aberto} onOpenChange={setAberto} />
     </>
   );

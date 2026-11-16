@@ -229,7 +229,13 @@ describe("diálogo de exclusão diz a verdade antes do clique", () => {
 
     render(wrap(<ConnectionsClient wahaConfigured />));
     fireEvent.click(screen.getByRole("button", { name: "Excluir Vendas" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Excluir" }));
+    // O botão nasce desligado enquanto a verificação não volta (o caso de cima
+    // prende isso). Esperar que ele ligue em vez de contar com a ordem das
+    // tarefas: o clique num botão desligado não faz nada, e o teste passava só
+    // quando a resposta chegava antes do clique.
+    const confirmar = await screen.findByRole("button", { name: "Excluir" });
+    await waitFor(() => expect(confirmar).toBeEnabled());
+    fireEvent.click(confirmar);
 
     await waitFor(() =>
       expect(deleteMock).toHaveBeenCalledWith("/api/v1/channel-sessions/canal-1"),

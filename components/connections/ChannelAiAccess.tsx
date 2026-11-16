@@ -22,7 +22,12 @@ interface Access { mode: AiAccessMode; test_phone_numbers: string[]; test_handle
  * `handleTesting` (Nautilus, 9914): o canal testa por @ em vez de telefone
  * (Instagram). Vale só com `phoneTesting` desligado.
  */
-export function ChannelAiAccess({ channelId, phoneTesting = true, handleTesting = false }: { channelId: string; phoneTesting?: boolean; handleTesting?: boolean }) {
+/**
+ * `emLinha` (base E): o detalhe do número desenha esta porta como uma linha da
+ * seção "IA neste número", com o estado à esquerda e o botão à direita. Sem a
+ * prop ela fica empilhada, como nas outras telas que a usam.
+ */
+export function ChannelAiAccess({ channelId, phoneTesting = true, handleTesting = false, emLinha = false }: { channelId: string; phoneTesting?: boolean; handleTesting?: boolean; emLinha?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const query = useQuery({
@@ -32,7 +37,8 @@ export function ChannelAiAccess({ channelId, phoneTesting = true, handleTesting 
   });
   const mode = query.data?.data.mode;
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className={emLinha ? "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3" : "flex flex-col items-start gap-2"}>
+      <div className={emLinha ? "flex min-w-0 flex-1 basis-56 flex-col items-start gap-1" : "contents"}>
       {mode && <Badge variant={mode === "open" ? "neutral" : "warning"}>
         {mode === "pre_go_live" ? (phoneTesting || handleTesting ? t("IA em modo de teste") : t("IA pausada")) : mode === "open" ? t("IA aberta ao público") : t("IA restrita por origem")}
       </Badge>}
@@ -56,6 +62,7 @@ export function ChannelAiAccess({ channelId, phoneTesting = true, handleTesting 
           return `${n} ${t("números de teste autorizados")}`;
         })()}
       </p>}
+      </div>
       <Button variant="outline" size="sm" onClick={() => { setOpen(true); void query.refetch(); }}>
         {t("Configurar acesso da IA")}
       </Button>

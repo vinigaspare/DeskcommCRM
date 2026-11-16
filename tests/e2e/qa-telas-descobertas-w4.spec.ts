@@ -68,12 +68,11 @@ test.describe("QA — as telas da W4 que ninguém abria", () => {
     await radiografia(page, "/app/templates");
     await page.screenshot({ path: path.join(SAIDA, "qa-tela-templates.png"), fullPage: true });
 
-    // O caminho do leigo: achar o botão de criar sem saber o nome dele.
-    // Em `main`: o botão "Criar" do topo existe em toda tela e não cria resposta.
-    const criar = page
-      .getByRole("main")
-      .getByRole("button", { name: /nov[ao]|criar|adicionar/i })
-      .first();
+    // O caminho do leigo: achar o botão de criar. Desde a base E (Etapa 3) ele
+    // mora no cabeçalho da tela, ao lado do título, e não dentro do `main`: o
+    // nome exato separa do "Criar" do topo (que existe em toda tela e não cria
+    // resposta) e do "Novo grupo" da biblioteca.
+    const criar = page.getByRole("button", { name: "Nova resposta rápida", exact: true });
     const temBotao = (await criar.count()) > 0;
     console.info(`[QA] /app/templates · dá para criar pela tela? ${temBotao ? "SIM" : "NÃO"}`);
     expect(temBotao, "sem caminho de criação, a tela nasce vazia e sem saída").toBe(true);

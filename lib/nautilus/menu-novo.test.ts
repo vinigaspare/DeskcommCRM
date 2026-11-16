@@ -67,6 +67,26 @@ describe("menu da interface nova", () => {
     expect(abasVisiveis(ajustes, null)).toEqual([]);
   });
 
+  it("base E: a Nuvemshop e o canal oficial moram em Conexões, sem aba própria", () => {
+    const conversas = menu.find((g) => g.id === "conversas")!;
+    // Continua no grupo (nada some do menu inteiro), mas não é aba.
+    expect(conversas.itens.map((d) => d.href)).toContain("/app/integrations/nuvemshop");
+    expect(abasVisiveis(conversas, "/app/inbox").map((d) => d.href)).toEqual(["/app/inbox", "/app/equipe", "/app/templates", "/app/connections"]);
+    // Abertas, acendem Conversas e a aba Conexões, mesmo com endereço de Ajustes.
+    for (const endereco of ["/app/integrations/nuvemshop", "/app/settings/canal-oficial", "/app/settings/templates"]) {
+      expect(grupoDaPagina(endereco, menu)?.id, endereco).toBe("conversas");
+      expect(abaDaPagina(endereco, conversas), endereco).toBe("/app/connections");
+      expect(abasVisiveis(conversas, abaDaPagina(endereco, conversas)).map((d) => d.href)).not.toContain("/app/integrations/nuvemshop");
+    }
+    // O resto de Ajustes continua em Ajustes.
+    expect(grupoDaPagina("/app/settings/tags", menu)?.id).toBe("ajustes");
+  });
+
+  it("base E: quem não alcança Conexões continua vendo o canal oficial como tela de Ajustes", () => {
+    const semConexoes = montarMenuNovo(NAV_DESTINATIONS.filter((d) => d.href !== "/app/connections"));
+    expect(grupoDaPagina("/app/settings/canal-oficial", semConexoes)?.id).toBe("ajustes");
+  });
+
   it("dá nome de gente para a tela técnica", () => {
     const divulgar = menu.find((g) => g.id === "divulgar")!;
     expect(divulgar.itens.find((d) => d.href === "/app/webhooks")?.label).toBe("Automações");

@@ -50,7 +50,9 @@ export function DisconnectButton() {
   const [pending, startTransition] = useTransition();
   return (
     <Button
-      variant="outline"
+      // Base E: desconectar é a ação destrutiva do pé do detalhe, em texto vermelho.
+      variant="ghost"
+      className="text-destructive hover:text-destructive"
       onClick={() =>
         startTransition(async () => {
           const res = await disconnectNuvemshop();
