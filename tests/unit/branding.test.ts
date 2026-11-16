@@ -285,15 +285,13 @@ const MARCA_CONGELADA: Record<string, EntradaDeMarca> = {
   },
 
   // ─── INFRA — cookie/storage/contêiner. Renomear desloga ou perde estado. ───
-  "app/layout.tsx": {
+  // Nautilus, base E: a chave do tema passou a morar num lugar só. O script do
+  // layout (`scriptDeTema`) e o `ThemeProvider` (lib/theme.tsx) leem a constante
+  // daqui, então o par que precisava mudar junto virou uma ocorrência.
+  "lib/tema-fixo.ts": {
     categoria: "INFRA",
     motivo:
-      "chave de localStorage do tema, lida no script anti-flash. Renomear faz todo mundo voltar ao tema claro no próximo acesso — e o par com lib/theme.tsx tem de mudar junto",
-    marcas: ["deskcomm-theme"],
-  },
-  "lib/theme.tsx": {
-    categoria: "INFRA",
-    motivo: "a mesma chave de localStorage do script do layout; as duas são um par só",
+      "chave de localStorage do tema, lida no script anti-flash e no ThemeProvider. Renomear faz quem tinha um tema escolhido perder a escolha quando a troca de tema voltar",
     marcas: ["deskcomm-theme"],
   },
   "lib/supabase/browser.ts": {
@@ -322,7 +320,7 @@ const MARCA_CONGELADA: Record<string, EntradaDeMarca> = {
   "hooks/ai/useDebugToggle.ts": {
     categoria: "INFRA",
     motivo:
-      "chave de localStorage do modo de depuração das citações da IA — irmã de `deskcomm-theme` em lib/theme.tsx. Não é texto de interface: renomear só faz quem já tinha o modo ligado perdê-lo, e o par leitura/escrita teria de mudar junto",
+      "chave de localStorage do modo de depuração das citações da IA — irmã de `deskcomm-theme` em lib/tema-fixo.ts. Não é texto de interface: renomear só faz quem já tinha o modo ligado perdê-lo, e o par leitura/escrita teria de mudar junto",
     marcas: ["deskcomm.show_ai_citations"],
   },
 

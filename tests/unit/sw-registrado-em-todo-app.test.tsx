@@ -10,7 +10,7 @@ const registrar = vi.hoisted(() => vi.fn().mockResolvedValue(null));
 vi.mock("@/lib/notifications/service_worker", () => ({ ensureNotifyServiceWorker: registrar }));
 vi.mock("@/components/shell/TopBar", () => ({ TopBar: () => null }));
 vi.mock("@/components/shell/BarraDeProgressoNavegacao", () => ({ BarraDeProgressoNavegacao: () => null }));
-vi.mock("@/components/nautilus/MenuNovo", () => ({ TrilhoNovo: () => null, AbasDoGrupo: () => null, BarraInferiorNova: () => null }));
+vi.mock("@/components/nautilus/MenuNovo", () => ({ TrilhoNovo: () => null, CabecalhoDoGrupo: () => null, BarraInferiorNova: () => null }));
 vi.mock("@/hooks/atendimento/useSinalDePresenca", () => ({ useSinalDePresenca: () => {} }));
 vi.mock("@/hooks/notifications/useInboundMessageAlerts", () => ({ useInboundMessageAlerts: () => {} }));
 vi.mock("@/hooks/notifications/useCrmAlerts", () => ({ useCrmAlerts: () => {} }));

@@ -4,6 +4,10 @@
  * NAUTILUS: o botão "Criar" do topo (interface nova). Leva à tela onde cada
  * coisa nasce. Só aparece o que o papel alcança: o item some quando o destino
  * dele não está no menu de quem está logado (mesma régua do menu novo).
+ *
+ * Base E: no computador é a pílula "+ Criar" do topo. No celular é o "+"
+ * redondo no meio da barra de baixo (`flutuante`), mais alto que a barra, e
+ * abre a mesma lista.
  */
 import Link from "next/link";
 
@@ -29,7 +33,7 @@ const ITENS: { rotulo: string; href: string; precisa: string }[] = [
   { rotulo: "Campanha", href: "/app/campaigns/new", precisa: "/app/campaigns" },
 ];
 
-export function BotaoCriar() {
+export function BotaoCriar({ flutuante = false }: { flutuante?: boolean }) {
   const t = useT();
   const menu = useMenuNovo();
   const alcancaveis = new Set(menu.flatMap((g) => g.itens.map((d) => d.href)));
@@ -37,13 +41,30 @@ export function BotaoCriar() {
   if (itens.length === 0) return null;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button size="sm" className="gap-1.5" aria-label={t("Criar")}>
-          <Plus size={16} aria-hidden />
-          <span className="max-md:sr-only">{t("Criar")}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
+      {/* O botão fica literal dentro de cada gatilho, e não numa variável: é
+          por ali que `tests/unit/controle-decorativo.test.ts` vê quem lhe dá o
+          comportamento. O flutuante mede 56px e sobe 16px acima da pílula da
+          barra, a parte que a caixa da barra reserva com `pt-4`
+          (`BarraInferiorNova`). */}
+      {flutuante ? (
+        <DropdownMenuTrigger asChild>
+          <Button
+            size="icon"
+            className="-mt-4 h-14 w-14 rounded-full shadow-lg lg:h-14 lg:w-14 [&_svg]:size-6"
+            aria-label={t("Criar")}
+          >
+            <Plus weight="bold" aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+      ) : (
+        <DropdownMenuTrigger asChild>
+          <Button className="gap-1.5 px-4 shadow-sm" aria-label={t("Criar")}>
+            <Plus size={16} weight="bold" aria-hidden />
+            <span>{t("Criar")}</span>
+          </Button>
+        </DropdownMenuTrigger>
+      )}
+      <DropdownMenuContent align={flutuante ? "center" : "end"} side={flutuante ? "top" : "bottom"} sideOffset={flutuante ? 12 : 6} className="w-48">
         {itens.map((i) => (
           <DropdownMenuItem key={i.href} asChild className="min-h-11">
             <Link href={i.href}>{t(i.rotulo)}</Link>

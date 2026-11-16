@@ -4,39 +4,31 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useT } from "@/hooks/i18n/useT";
-import { DotsThree, List } from "@/lib/ui/icons";
-import { cn } from "@/lib/utils";
+import { DotsThree } from "@/lib/ui/icons";
 import { MenuNovoNaGaveta } from "@/components/nautilus/menu-novo-base";
 
 /**
- * A gaveta de navegação do celular.
+ * O menu inteiro no celular, aberto pelo "Mais" da barra de baixo.
  *
- * ─── Por que ela tem duas aparências, e não um gatilho parametrizável ───────
+ * Base E (DESIGN.md 7.3): é uma FOLHA, que sobe de baixo, com os cantos de cima
+ * arredondados e o material de vidro forte. Até a Etapa 1 da base E era uma
+ * gaveta lateral, com dois jeitos de abrir: o hambúrguer do topo e o "Mais". O
+ * hambúrguer saiu com o desenho novo do topo, e o "Mais" ficou como a porta
+ * única para o inventário completo (todas as áreas, todas as telas).
  *
- * Há DOIS jeitos de abri-la: o hambúrguer da barra de cima e o "Mais" da barra
- * de abas do rodapé (`BarraInferiorNova`, em `components/nautilus/MenuNovo.tsx`). A primeira versão
- * disto recebia o botão por prop (`gatilho: ReactNode`), e aquilo cegava o gate
- * `tests/unit/controle-decorativo.test.ts`.
+ * ─── Por que o botão é literal aqui dentro, e não vem por prop ──────────────
  *
- * Aquele gate acusa botão sem `onClick` — o botão mudo, que parece ativo e não
- * faz nada; foi assim que o "Ver na agenda" atravessou a v1.8.0. Uma das
- * exclusões legítimas dele é "o botão está imediatamente dentro de um gatilho
- * `asChild`", porque nesse caso quem dá o comportamento é o pai. Ele mede isso
- * olhando as DUAS LINHAS anteriores ao botão; com o botão vindo por prop, o que
- * está ali é `gatilho={`, a exclusão não casa, e o gate acusou dois botões
- * corretos.
+ * O gate `tests/unit/controle-decorativo.test.ts` acusa botão sem `onClick` — o
+ * botão mudo, que parece ativo e não faz nada; foi assim que o "Ver na agenda"
+ * atravessou a v1.8.0. Uma das exclusões legítimas dele é "o botão está
+ * imediatamente dentro de um gatilho `asChild`", porque nesse caso quem dá o
+ * comportamento é o pai. Ele mede isso olhando as DUAS LINHAS anteriores ao
+ * botão; com o botão vindo por prop a exclusão não casa.
  *
  * (Ele varre o texto cru, comentário inclusive — é por isso que esta prosa fala
- * "botão" em vez de escrever a tag. Escrevê-la aqui faria o gate acusar o
- * próprio comentário que a explica.)
- *
- * Poderia ter afrouxado o gate. Mas a exclusão por prop seria FRACA de verdade —
- * nada garante que quem recebe um `ReactNode` o ligue a um Trigger —, e o botão
- * mudo é defeito que o usuário encontra antes de qualquer teste. Então o literal
- * volta para dentro do `<SheetTrigger asChild>`, onde o gate o vê, e o que varia
- * é só a aparência.
+ * "botão" em vez de escrever a tag.)
  */
-export function GavetaDeNavegacao({ comoAba = false }: { comoAba?: boolean }) {
+export function GavetaDeNavegacao() {
   const t = useT();
   const [open, setOpen] = useState(false);
 
@@ -46,48 +38,24 @@ export function GavetaDeNavegacao({ comoAba = false }: { comoAba?: boolean }) {
         <Button
           type="button"
           variant="ghost"
-          size={comoAba ? undefined : "icon"}
-          className={cn(
-            comoAba
-              ? // Como aba: ocupa a vaga inteira na fila do rodapé, ícone em
-                // cima e rótulo embaixo, igual às outras quatro.
-                "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1 text-muted-foreground"
-              : // Como hambúrguer: 44px de alvo, e só no celular — acima de `md`
-                // a barra lateral já está na tela.
-                "h-11 w-11 md:hidden",
-          )}
-          // Como aba, o nome acessível é o rótulo visível "Mais". Herdar
-          // "Abrir navegação" deixava DOIS controles com o mesmo nome na tela de
-          // celular (este e o hambúrguer da barra de cima).
-          aria-label={comoAba ? undefined : t("Abrir navegação")}
+          // Como aba: ocupa a vaga inteira na pílula do rodapé, ícone em cima e
+          // rótulo embaixo, igual às outras quatro. O nome acessível é o rótulo
+          // visível "Mais".
+          className="flex h-auto min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-0 py-0 text-muted-foreground hover:bg-transparent hover:text-muted-foreground lg:h-auto"
         >
-          {comoAba ? <DotsThree size={22} aria-hidden /> : <List size={22} aria-hidden />}
-          {comoAba ? (
-            <span className="w-full truncate text-center text-[10px] leading-tight">
-              {t("Mais")}
-            </span>
-          ) : null}
+          <DotsThree size={22} weight="bold" aria-hidden />
+          <span className="w-full truncate text-center text-[11px] font-normal leading-tight">{t("Mais")}</span>
         </Button>
       </SheetTrigger>
       <SheetContent
-        side="left"
-        className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-0 p-0 sm:max-w-xs [&_a]:min-h-11 [&_h2>button]:min-h-11"
+        side="bottom"
+        data-vidro="forte"
+        className="ds-vidro flex max-h-[85dvh] flex-col gap-0 rounded-t-2xl border-x-0 border-b-0 p-0 [&_a]:min-h-11 [&_h2>button]:min-h-11"
       >
-        <SheetTitle className="sr-only">{t("Navegação principal")}</SheetTitle>
+        {/* O título dá o nome ao diálogo: os testes e o leitor de tela o acham por ele. */}
+        <SheetTitle className="px-5 pb-1 pt-5 text-xl font-semibold tracking-tight">{t("Navegação principal")}</SheetTitle>
         <MenuNovoNaGaveta onNavigate={() => setOpen(false)} />
       </SheetContent>
     </Sheet>
   );
-}
-
-/**
- * Navegação mobile do app autenticado — o hambúrguer da barra de cima.
- *
- * Continua existindo ao lado da barra de abas de propósito: a gaveta é o
- * inventário COMPLETO (todos os grupos, todas as telas), e a barra de baixo é
- * atalho para as quatro de uso diário. Tirar o hambúrguer deixaria o resto do
- * produto alcançável só pelo "Mais".
- */
-export function MobileSidebar() {
-  return <GavetaDeNavegacao />;
 }

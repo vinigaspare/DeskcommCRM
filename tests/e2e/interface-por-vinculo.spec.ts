@@ -149,7 +149,8 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     mkdirSync(evidence, { recursive: true });
     await member.screenshot({ path: `${evidence}/interface-hub-only.png` });
     await member.setViewportSize({ width: 390, height: 844 });
-    await member.getByRole("button", { name: "Abrir navegação" }).click();
+    // Base E: o menu inteiro no celular abre pelo "Mais" da barra de baixo.
+    await member.getByRole("navigation", { name: "Navegação rápida" }).getByRole("button", { name: "Mais" }).click();
     // A gaveta lista o menu inteiro por grupo, com o mesmo recorte do vínculo.
     const gaveta = member.getByRole("dialog", { name: "Navegação principal" });
     await expect(gaveta.getByRole("link", { name: "Produtos", exact: true })).toBeVisible();

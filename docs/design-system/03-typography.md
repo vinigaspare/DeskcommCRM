@@ -1,5 +1,7 @@
 # 03 — Tipografia
 
+> **Nautilus, base E (16/11/2026).** A fonte do Nautilus é a do sistema da Apple (SF Pro) e, onde ela não existe, a Inter. A Atkinson Hyperlegible saiu de uso. Pilha, escala e regras de número estão no [`DESIGN.md`](../../DESIGN.md), seção 4.8. A fonte monoespaçada (IBM Plex Mono) não mudou. Onde este arquivo e o `DESIGN.md` discordarem, vale o `DESIGN.md`.
+
 > **Source of truth:** `app/design/lib/fonts.ts` (`atkinson`, `plexMono`), `app/design/lib/tokens.ts` → `TYPOS.atkinson`
 
 ## Por que Atkinson Hyperlegible

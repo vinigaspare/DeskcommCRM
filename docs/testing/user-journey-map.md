@@ -4642,3 +4642,36 @@ Capturas:
 - `evidence/seguranca-lote7/2-5-trecho-descartado-fila-vazia.png`
 - Menu da revisão do acervo, depois do conserto (PR #67): medido no ar em 14/11/2026 com `evidence/seguranca-lote7/prova-lote7-menu.mjs`. Na tela Revisar conversas o menu lateral acende IA, não acende Ajustes, e a aba ativa é Revisar conversas (`evidence/seguranca-lote7/registro-menu-depois.json`). A imagem do app no crm-teste é `159a530-patch`: a `40e614c` com a linha do menu aplicada ao JavaScript compilado, porque o GitHub recusou os jobs de imagem por cobrança e o build na VPS morreu por falta de memória. É dívida de deploy, e a próxima publicação pelo CI a substitui.
 - Grupos do menu depois do PR #69, medidos no ar em 14/11/2026 com `evidence/seguranca-lote7/prova-menu-grupos.mjs` (`evidence/seguranca-lote7/registro-menu-grupos.json`): a revisão do acervo acende IA, as campanhas de ligação acendem Clientes e não Ajustes, e a agência fica em Ajustes com a aba Agência ativa. A imagem do app no crm-teste é `8a106d3-patch`, mais um remendo do JavaScript compilado sobre a `159a530-patch`, porque o GitHub segue recusando os jobs de imagem por cobrança. A próxima publicação pelo CI a substitui.
+
+## Base E, Etapa 1: a fundação pela tela `[P1]` (2026-11-16, fork)
+
+Casca nova (menu lateral em vidro, topo sem faixa, barra do celular em pílula, cabeçalho da área) e os componentes compartilhados, medidos no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela. Roteiro em `evidence/base-e-etapa-1/prints-da-conferencia.mjs`.
+
+O que foi medido:
+
+- Início, Conversas e Ajustes (Perfil), telas ainda não refeitas, abrem com a casca nova no computador (1366 x 768), em janela de 1024 px (menu estreito) e no celular (390 px), sem rolagem lateral e sem erro de JavaScript.
+- A fonte que a tela usa no Mac é a do sistema (`.SF NS`, lida por `CSS.getPlatformFontsForNode`), e o arquivo da Inter não é pedido.
+- `scripts/nautilus/auditar-interface-nova.mjs --modos desk-claro,cel`, nas duas listas: 46 telas da operação e 70 de Ajustes (35 telas, computador e celular), nenhuma com problema (acessibilidade, estouro, salto de layout, erro de JS).
+- No celular, o "Mais" abre o menu inteiro em folha e o "+" abre a lista do Criar.
+
+Achados, consertados na mesma etapa:
+
+1. Texto na cor de destaque abaixo de 4,5:1. A primeira rodada da auditoria reprovou 14 telas por contraste: `text-accent` e `text-primary` no azul de preenchimento (`#0071e3`) dão 4,21:1 sobre o fundo cinza e 4,02:1 sobre o destaque suave. Conserto no token: o utilitário de texto passou a ler `--color-accent-texto` (grau 700), sem mexer no preenchimento.
+2. Trilho do controle segmentado invisível sobre cartão branco (vidro branco sobre branco). Virou vidro cinza (`ds-trilho`).
+3. `/design` estourava para o lado no celular: item de grade sem `min-w-0` com uma tabela dentro.
+4. No cabeçalho da tela, no celular, o botão principal caía para uma terceira linha e estourava a altura fixa. O título passou a ocupar o que sobra e cortar com reticências.
+5. A folha paralela não escurecia o fundo no celular (o Radix não desenha cortina com `modal={false}`). Ganhou cortina própria só no celular.
+6. `div` dentro de `p` na `/design` quebrava a hidratação.
+
+Não medido: a suíte de e2e (Playwright) não rodou. Ela precisa de um Supabase local, que este Mac não tem, e o workflow `e2e` está desligado no fork. Os specs que dependiam do hambúrguer do topo, do nome da fonte e do tema escuro foram ajustados pela leitura. O arrasto da folha com dedo de verdade também ficou sem medição: o Playwright toca, não arrasta com inércia.
+
+Capturas:
+
+- `evidence/base-e-etapa-1/01-casca-inicio-computador.jpg`
+- `evidence/base-e-etapa-1/02-casca-inicio-celular.jpg`
+- `evidence/base-e-etapa-1/03-menu-pelo-mais-celular.jpg`
+- `evidence/base-e-etapa-1/04-casca-conversas-computador.jpg`
+- `evidence/base-e-etapa-1/05-menu-estreito-1024.jpg`
+- `evidence/base-e-etapa-1/06-casca-ajustes-celular.jpg`
+- `evidence/base-e-etapa-1/07-design-os-dois-azuis.jpg`
+- `evidence/base-e-etapa-1/08-design-tabela-e-acoes-em-massa.jpg`

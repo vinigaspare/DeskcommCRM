@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "./helpers/test";
 
 import { lerCreds, loginComoAdmin } from "./helpers/login-admin";
+import { TEMA_FIXO } from "@/lib/tema-fixo";
+
+// Base E: o tema está fixo no claro (lib/tema-fixo.ts). O botão da vitrine não
+// troca mais o tema, então os casos percorrem só o claro; o escuro volta sozinho
+// quando TEMA_FIXO for null.
+const TEMAS: readonly ("claro" | "escuro")[] = TEMA_FIXO ? ["claro"] : ["claro", "escuro"];
 
 /**
  * Kit visual da Agenda — prova pela TELA, clique a clique.
@@ -385,7 +391,7 @@ test.describe("kit visual da Agenda", () => {
   test("as oito trilhas passam em contraste e são distinguíveis — nos DOIS temas", async () => {
     const relatorio: string[] = [];
 
-    for (const tema of ["claro", "escuro"] as const) {
+    for (const tema of TEMAS) {
       if (tema === "escuro") {
         await page.getByTestId("alternar-tema").click();
         await expect
@@ -475,7 +481,7 @@ test.describe("kit visual da Agenda", () => {
 
     const medido = { claro: 0, escuro: 0 };
     let estiloDoClaro = "";
-    for (const tema of ["claro", "escuro"] as const) {
+    for (const tema of TEMAS) {
       if (tema === "escuro") {
         await page.getByTestId("alternar-tema").click();
         await expect
@@ -504,10 +510,12 @@ test.describe("kit visual da Agenda", () => {
       Math.abs(afirmados[0]! - medido.claro),
       `a tela afirma ${afirmados[0]} no claro, e mede ${medido.claro.toFixed(4)}`,
     ).toBeLessThan(0.002);
-    expect(
-      Math.abs(afirmados[1]! - medido.escuro),
-      `a tela afirma ${afirmados[1]} no escuro, e mede ${medido.escuro.toFixed(4)}`,
-    ).toBeLessThan(0.002);
+    if (TEMAS.includes("escuro")) {
+      expect(
+        Math.abs(afirmados[1]! - medido.escuro),
+        `a tela afirma ${afirmados[1]} no escuro, e mede ${medido.escuro.toFixed(4)}`,
+      ).toBeLessThan(0.002);
+    }
   });
 
   test("a data em pt-br não maiúscula a preposição", async () => {
@@ -695,17 +703,19 @@ test.describe("kit visual da Agenda", () => {
     );
     await painelDaFoto.screenshot({ path: "evidence/calendario/painel-coluna-aberta.png" });
 
-    await page.getByTestId("alternar-tema").click();
-    await expect
-      .poll(async () => page.evaluate(() => document.documentElement.getAttribute("data-theme")), {
-        timeout: ESPERA,
-      })
-      .toBe("dark");
-    await page.screenshot({ path: "evidence/calendario/kit-visual-escuro.png", fullPage: true });
+    if (TEMAS.includes("escuro")) {
+      await page.getByTestId("alternar-tema").click();
+      await expect
+        .poll(async () => page.evaluate(() => document.documentElement.getAttribute("data-theme")), {
+          timeout: ESPERA,
+        })
+        .toBe("dark");
+      await page.screenshot({ path: "evidence/calendario/kit-visual-escuro.png", fullPage: true });
+    }
 
     // 390px é o iPhone que o dono da clínica tem no bolso.
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByTestId("alternar-tema").click();
+    if (TEMAS.includes("escuro")) await page.getByTestId("alternar-tema").click();
     await expect(page.getByTestId("grade-da-agenda")).toBeVisible({ timeout: ESPERA });
     await page.screenshot({ path: "evidence/calendario/kit-visual-celular.png", fullPage: true });
 

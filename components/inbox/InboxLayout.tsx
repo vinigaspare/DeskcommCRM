@@ -866,7 +866,7 @@ export function InboxLayout({
 
   // Altura da grade: a conta desconta TUDO que fica acima e abaixo dela.
   //   --faixas-de-cima  as faixas do topo (canal caído etc., `FaixasDeCima`)
-  //   --abas-do-grupo   as abas do grupo abaixo do topo (`AbasDoGrupo`)
+  //   --abas-do-grupo   as abas do grupo abaixo do topo (`CabecalhoDoGrupo`)
   //   3.5rem            TopBar (`h-14`, em components/shell/TopBar.tsx)
   //   2 * --space-6     padding do <main> do AppShell (`p-6`, em cima e embaixo)
   //

@@ -133,8 +133,11 @@ export const GRUPOS_NO_TRILHO: readonly IdDoGrupoNovo[] = [
   "resultados",
 ];
 
-/** As quatro abas do celular; a quinta é "Mais", com o menu inteiro. */
-export const GRUPOS_NA_BARRA_DO_CELULAR: readonly IdDoGrupoNovo[] = ["inicio", "conversas", "clientes", "agenda"];
+/**
+ * As quatro áreas da barra do celular, na ordem da base E: Início e Conversas,
+ * o "+" no meio, Agenda e Clientes. A última posição é "Mais", com o menu inteiro.
+ */
+export const GRUPOS_NA_BARRA_DO_CELULAR: readonly IdDoGrupoNovo[] = ["inicio", "conversas", "agenda", "clientes"];
 
 export interface GrupoNovo {
   id: IdDoGrupoNovo;

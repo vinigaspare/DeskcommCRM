@@ -77,6 +77,7 @@ import { test, expect, type Page, type Browser, type Locator } from "./helpers/t
 import { generateTotp, msUntilNextTotpWindow } from "./utils/totp";
 import { TAMANHO_MAXIMO_DO_LOGO } from "@/lib/branding/logo";
 import { lerPng, montarPng, ruidoQuantizado } from "../helpers/png-sintetico";
+import { TEMA_FIXO } from "@/lib/tema-fixo";
 
 const CREDS_PATH = path.join(process.cwd(), ".e2e-creds.json");
 const EVIDENCIA = path.join(process.cwd(), "evidence", "marca-logo");
@@ -619,7 +620,8 @@ function evidencia(nome: string): string {
 
 /** Mede só a apresentação; trocar src no navegador não grava arquivos no banco. */
 async function provarTamanhosNaFachada(browser: Browser): Promise<void> {
-  for (const tema of ["light", "dark"] as const) {
+  // Base E: com o tema fixo no claro, a fachada não tem escuro para medir.
+  for (const tema of TEMA_FIXO ? ([TEMA_FIXO] as const) : (["light", "dark"] as const)) {
     for (const larguraDaTela of [360, 1280]) {
       const contexto = await browser.newContext({
         viewport: { width: larguraDaTela, height: 900 },

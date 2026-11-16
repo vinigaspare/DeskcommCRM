@@ -1,5 +1,6 @@
 "use client";
 
+import { TEMA_FIXO } from "@/lib/tema-fixo";
 import { useTheme } from "@/lib/theme";
 import { useHotkeys } from "react-hotkeys-hook";
 import { Sun, Moon, MonitorPlay } from "@/lib/ui/icons";
@@ -16,6 +17,10 @@ import { useT } from "@/hooks/i18n/useT";
  * gente cai primeiro — ficava preso ao tema que estivesse valendo, sem
  * descobrir que a troca existia numa outra casca.
  *
+ * BASE E: com o tema fixo (`lib/tema-fixo.ts`) este botão não desenha nada e o
+ * atalho fica desligado, em toda casca de uma vez. Quem monta o botão não
+ * precisa saber: ele volta sozinho no dia em que `TEMA_FIXO` for `null`.
+ *
  * `className` existe para a tarja do Modo Plataforma, que tem 40px de altura e
  * não comporta os 44px de alvo de toque do `size="icon"`.
  */
@@ -27,9 +32,11 @@ export function ThemeToggle({ className }: { className?: string }) {
     setTheme(theme === "light" ? "dark" : theme === "dark" ? "system" : "light");
   };
 
-  useHotkeys("mod+shift+l", cycle, { preventDefault: true }, [theme]);
+  useHotkeys("mod+shift+l", cycle, { preventDefault: true, enabled: !TEMA_FIXO }, [theme]);
 
   const Icon = theme === "dark" ? Moon : theme === "system" ? MonitorPlay : Sun;
+
+  if (TEMA_FIXO) return null;
 
   return (
     <Button

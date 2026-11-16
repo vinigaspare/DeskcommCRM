@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * NAUTILUS: a parte do menu novo que a gaveta do celular também usa (sem
+ * NAUTILUS: a parte do menu novo que a folha do "Mais" do celular também usa (sem
  * depender de `MobileSidebar`, para não fechar um ciclo de importação).
  * Ver `MenuNovo.tsx`.
  */
@@ -26,7 +26,7 @@ import {
 } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
-type Icone = ComponentType<{ size?: number; weight?: "regular"; "aria-hidden"?: boolean; className?: string }>;
+type Icone = ComponentType<{ size?: number; weight?: "regular" | "fill"; "aria-hidden"?: boolean; className?: string }>;
 
 export const ICONE_DO_GRUPO: Record<IdDoGrupoNovo, Icone> = {
   inicio: House,
@@ -62,12 +62,13 @@ export function MenuNovoNaGaveta({ onNavigate }: { onNavigate: () => void }) {
   const aqui = grupoDaPagina(pathname, menu);
   const aba = abaDaPagina(pathname, aqui);
   return (
-    <nav aria-label={t("Menu principal")} className="flex-1 overflow-y-auto px-3 py-4">
+    <nav aria-label={t("Menu principal")} className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-2">
       {menu.map((g) => {
         const Icone = ICONE_DO_GRUPO[g.id];
         return (
-          <section key={g.id} className="mb-4">
-            <h2 className="mb-1 flex items-center gap-2 px-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          <section key={g.id} className="mb-3">
+            {/* Rótulo em caixa normal (DESIGN.md, regra 11). */}
+            <h2 className="mb-1 flex items-center gap-2 px-3 text-[13px] font-semibold text-muted-foreground">
               <Icone size={16} aria-hidden />
               {t(g.label)}
             </h2>
@@ -79,8 +80,9 @@ export function MenuNovoNaGaveta({ onNavigate }: { onNavigate: () => void }) {
                     onClick={onNavigate}
                     aria-current={aba === d.href ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center rounded-lg px-3 text-sm",
-                      aba === d.href ? "bg-accent-soft font-bold text-accent" : "text-foreground hover:bg-surface-elevated",
+                      "flex min-h-11 items-center rounded-md px-3 text-[15px]",
+                      "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                      aba === d.href ? "bg-accent-soft font-semibold text-accent-700" : "text-foreground hover:bg-surface-elevated",
                     )}
                   >
                     {t(d.label)}

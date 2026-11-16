@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { headers } from "next/headers";
 import { Toaster } from "sonner";
-import { coresDaBarraDoNavegador } from "@/lib/branding/barra-do-navegador";
 import { MarcaDaInstalacaoProvider } from "@/lib/branding/contexto";
 import { cssDaMarca } from "@/lib/branding/css";
 import { iconeDaAba, sufixoDoIcone } from "@/lib/branding/icone";
@@ -23,17 +22,28 @@ import {
 } from "@/lib/branding/resolve";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { FUNDO_DA_BASE_E } from "@/lib/nautilus/base-e";
+import { scriptDeTema } from "@/lib/tema-fixo";
 import { ThemeProvider } from "@/lib/theme";
 import { Providers } from "./providers";
 import { PublicEnvScript } from "./public-env-script";
 import "./globals.css";
-// Nautilus: o CSS base da interface (direção A da repaginação), por cima do globals.css.
+// Nautilus: o CSS base da interface (base E, DESIGN.md), por cima do globals.css.
 import "./interface-nova.css";
 
 // Fontes versionadas em app/fonts/ (origem e licença no README de lá): o
 // next/font/google as baixava durante o build, e o build caía quando o Google
-// não respondia. A família passa a se chamar como a variável JS ("atkinson"),
-// então use sempre a custom property (--font-atkinson), nunca o nome da fonte.
+// não respondia.
+//
+// NAUTILUS, base E (DESIGN.md 4.8): a interface usa a fonte do sistema da Apple
+// (SF Pro) e, onde ela não existe, a Inter. A pilha mora em
+// `app/interface-nova.css` (`--font-base-e`).
+//
+// `--font-atkinson` continua declarada aqui porque o `globals.css` do upstream a
+// lê no `@theme` (tests/unit/tailwind-tokens.test.ts confere), mas o
+// `interface-nova.css` troca o valor dela pela pilha da base E. Com
+// `preload: false` o arquivo da Atkinson não é pedido por tela nenhuma: a fonte
+// saiu de uso sem tirar o `globals.css` de perto do upstream.
 const atkinson = localFont({
   src: [
     {
@@ -48,14 +58,27 @@ const atkinson = localFont({
     },
   ],
   display: "swap",
+  preload: false,
   variable: "--font-atkinson",
 });
 
-// Nautilus: a fonte da interface (app/interface-nova.css troca --font-atkinson por ela).
-const atkinsonNext = localFont({
-  src: [{ path: "./fonts/atkinson-hyperlegible-next-200-800-latin.woff2", weight: "200 800", style: "normal" }],
+// A Inter só é baixada onde a SF não existe. Sem `preload` não há
+// `<link rel="preload">`, e o navegador só pede o arquivo quando a pilha chega
+// nele. O `unicode-range` é o do bloco latin do Google Fonts: sem ele, um
+// caractere que a SF não tem (uma seta, um símbolo) faria o Mac baixar a Inter
+// para procurá-lo.
+const inter = localFont({
+  src: [{ path: "./fonts/inter-300-700-latin.woff2", weight: "300 700", style: "normal" }],
   display: "swap",
-  variable: "--font-atkinson-next",
+  preload: false,
+  variable: "--font-inter",
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    },
+  ],
 });
 
 const plexMono = localFont({
@@ -163,7 +186,9 @@ export async function generateMetadata(): Promise<Metadata> {
  * de acessibilidade, e quem lê a tela de perto precisa dele.
  */
 export const viewport: Viewport = {
-  themeColor: coresDaBarraDoNavegador(REGUA_DO_PRODUTO),
+  // Base E: um fundo só, o do tema claro (`--color-bg` do interface-nova.css). A
+  // régua do produto é a do upstream e pintaria a barra de bege.
+  themeColor: FUNDO_DA_BASE_E,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -172,7 +197,10 @@ export const viewport: Viewport = {
 
 // Inline FOUC-prevention. Conteúdo é string literal estática (zero input do usuário),
 // portanto seguro. Lê localStorage + prefers-color-scheme antes do primeiro paint.
-const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('deskcomm-theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;var r=(s==='dark'||s==='light')?s:((s==='system'||!s)&&d?'dark':'light');document.documentElement.setAttribute('data-theme',r);}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
+// Base E: o tema é fixo no claro (`lib/tema-fixo.ts`), então o script não lê o
+// navegador. O mecanismo antigo continua lá dentro, para o dia em que o escuro
+// for desenhado e aprovado.
+const THEME_INIT_SCRIPT = scriptDeTema();
 
 /**
  * Motivos já registrados neste processo. `EstiloDaMarca` roda em TODA
@@ -345,7 +373,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       lang="pt-BR"
       data-theme="light"
       suppressHydrationWarning
-      className={`${atkinson.variable} ${atkinsonNext.variable} ${plexMono.variable}`}
+      className={`${atkinson.variable} ${inter.variable} ${plexMono.variable}`}
     >
       <head>
         {/* Primeiro de tudo: a cor da instalação, antes do CSS e do script de tema. */}

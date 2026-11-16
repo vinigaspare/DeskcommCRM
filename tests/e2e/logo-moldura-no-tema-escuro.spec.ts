@@ -77,6 +77,7 @@ import * as zlib from "node:zlib";
 import { test, expect, type Page, type Locator } from "./helpers/test";
 
 import { generateTotp, msUntilNextTotpWindow } from "./utils/totp";
+import { TEMA_FIXO } from "@/lib/tema-fixo";
 
 const CREDS_PATH = path.join(process.cwd(), ".e2e-creds.json");
 const EVIDENCIA = path.join(process.cwd(), "evidence", "logo-moldura-tema-escuro");
@@ -376,6 +377,7 @@ async function medirCaixa(alvo: Locator): Promise<Caixa> {
 test.describe.configure({ mode: "serial" });
 
 test.describe("a moldura do logo no tema escuro", () => {
+  test.skip(TEMA_FIXO !== null, "base E: o tema está fixo no claro (lib/tema-fixo.ts); os casos do escuro voltam quando TEMA_FIXO for null");
   // Cada caso faz o próprio login: `mode: "serial"` encadeia ORDEM e estado do
   // BANCO, não a sessão do navegador (as fixtures `page`/`context` são de escopo
   // de teste). Ver o comentário longo em `marca-logo.spec.ts`.

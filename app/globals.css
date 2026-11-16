@@ -62,6 +62,11 @@
   --color-accent-fg: #ffffff;
   --color-accent-soft: var(--color-accent-100);
   --color-accent-hover: var(--color-accent-700);
+  /* Nautilus, base E: a cor do TEXTO na cor de destaque (`text-accent`,
+     `text-primary`). Aqui é o próprio destaque, como sempre foi no upstream; o
+     `app/interface-nova.css` aponta para um grau mais escuro, porque o azul da
+     base E como texto pequeno sobre o fundo cinza fica abaixo de 4,5:1. */
+  --color-accent-texto: var(--color-accent);
 
   /* Neutrals — greige (11 stops, light) */
   --color-neutral-50: #faf9f6;
@@ -92,6 +97,15 @@
   /* Nautilus 2.1: a cor da IA e a dos canais de terceiros viraram token (antes,
      classe crua e hexadecimal solto no componente). */
   --color-ia: #6a4fd6;
+  /* Nautilus, base E: trilho de barra e de anel, e o selo neutro. Declarados
+     aqui porque o `@theme inline` só faz ponte para token que existe no `:root`
+     (tests/unit/tailwind-tokens.test.ts); os valores da base E estão em
+     `app/interface-nova.css`. O fundo suave da IA (`--color-ia-soft`) fica só
+     lá: token terminado em `-soft` neste bloco é lido por `extrairRegua` como
+     superfície tingida pela cor da marca, e ele não é. */
+  --color-trilho: rgba(125, 120, 108, 0.16);
+  --color-neutro-bg: rgba(125, 120, 108, 0.12);
+  --color-neutro-fg: #5d594f;
   --color-canal-whatsapp: #128c4a;
   --color-canal-instagram: #c13584;
   --color-canal-messenger: #0866ff;
@@ -118,6 +132,8 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
+  /* Nautilus, base E: o que flutua em vidro e é grande (menu, folha, janela). */
+  --radius-2xl: 20px;
   --radius-full: 9999px;
 
   /* Shadows — desaturated, neutral-based */
@@ -497,6 +513,10 @@
   --color-accent-foreground: var(--color-accent-fg);
   --color-accent-soft: var(--color-accent-soft);
   --color-accent-hover: var(--color-accent-hover);
+  /* Só o utilitário de TEXTO troca de fonte: `bg-accent`, `border-accent` e
+     `ring-accent` continuam em `--color-accent`. */
+  --text-color-accent: var(--color-accent-texto);
+  --text-color-primary: var(--color-accent-texto);
   --color-accent-50: var(--color-accent-50);
   --color-accent-100: var(--color-accent-100);
   --color-accent-200: var(--color-accent-200);
@@ -536,6 +556,9 @@
   --color-info-bg: var(--color-info-bg);
   --color-info-fg: var(--color-info-fg);
   --color-ia: var(--color-ia);
+  --color-trilho: var(--color-trilho);
+  --color-neutro-bg: var(--color-neutro-bg);
+  --color-neutro-fg: var(--color-neutro-fg);
   --color-canal-whatsapp: var(--color-canal-whatsapp);
   --color-canal-instagram: var(--color-canal-instagram);
   --color-canal-messenger: var(--color-canal-messenger);
@@ -598,6 +621,7 @@
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
   --radius-full: var(--radius-full);
 
   /* Sombra */
@@ -1221,7 +1245,10 @@
 }
 @keyframes ds-gaveta-sai {
   from {
-    translate: 0 0;
+    /* Nautilus, base E: a folha que o dedo arrastou sai de onde foi solta
+       (`components/ui/drawer.tsx` declara `--ds-gaveta-desde`). Sem a variável,
+       o ponto de partida é o de sempre. */
+    translate: var(--ds-gaveta-desde, 0 0);
   }
   to {
     translate: var(--ds-gaveta-de);

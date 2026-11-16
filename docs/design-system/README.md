@@ -1,11 +1,23 @@
-# Design System DeskcommCRM — Documentação Canônica
+# Design system: Nautilus (base E) sobre a documentação do upstream
 
-> **Versão:** v1.0 (lockada em 2026-04-28)
-> **Status:** Ativa
-> **Direção:** Soft-tech / calmo, anti-genérico
-> **Stack visual:** Sage + Atkinson Hyperlegible + IBM Plex Mono + Aerada + Phosphor (duotone)
+> **Nautilus, base E (16/11/2026).** A fonte de estilo da interface do Nautilus é o [`DESIGN.md`](../../DESIGN.md) da raiz: base visual E ("Vidro Apple"), só no tema claro, com a fonte do sistema da Apple e a Inter. Os tokens moram em `app/interface-nova.css`, a prova viva está em `/design` e o contraste é medido em `lib/nautilus/base-e.test.ts`.
+>
+> Esta pasta é a documentação do upstream (DeskcommCRM v1.0, paleta Sage, Atkinson Hyperlegible, ícone duotone). Ela continua aqui para o fork ficar perto do upstream. Cada documento que descreve cor, fonte, raio ou componente abre com um aviso dizendo o que mudou e em que seção do `DESIGN.md` está o valor que vale. Onde os dois discordarem, vale o `DESIGN.md`.
 
-Esta pasta é a **fonte canônica** da linguagem visual do DeskcommCRM. Toda decisão de UI deve consultar estes documentos antes de implementação. Quando houver conflito entre código e doc, **a doc vence** — ajuste o código.
+| O que procurar | Onde está no Nautilus |
+|---|---|
+| Cor de fundo, de texto, de borda e de estado | `DESIGN.md` 4.2 e 4.4 |
+| Cor de destaque e o que a cor da empresa troca | `DESIGN.md` 4.3 e 5 |
+| Raio, sombra e vidro | `DESIGN.md` 4.5 a 4.7 |
+| Fonte, escala e números | `DESIGN.md` 4.8 |
+| Tempo e curva de animação | `DESIGN.md` 4.10 |
+| Menu, topo, barra do celular e cabeçalho da tela | `DESIGN.md` 7 e 8 |
+| Componentes e os estados de cada um | `DESIGN.md` 9 e a página `/design` |
+| O que foi recusado | `DESIGN.md` 10 |
+| Voz, microcopy, jornadas e estratégia responsiva | os documentos desta pasta, que continuam valendo |
+
+> **Versão do upstream:** v1.0 (lockada em 2026-04-28)
+> **Stack visual do upstream:** Sage + Atkinson Hyperlegible + IBM Plex Mono + Aerada + Phosphor (duotone)
 
 ## Índice
 
@@ -38,10 +50,15 @@ Esta pasta é a **fonte canônica** da linguagem visual do DeskcommCRM. Toda dec
 
 ## Source of truth (código)
 
-- `app/design/lib/tokens.ts` — tokens em TypeScript (cor, spacing, radius, shadow, motion)
-- `app/design/lib/fonts.ts` — config das fontes via `next/font/google`
-- `app/design/showcase.css` — CSS vars `.ds-*` canônicas
-- `app/design/` — showcase navegável em `/design`
+No Nautilus:
+
+- `DESIGN.md` (raiz): a fonte de estilo
+- `app/interface-nova.css`: os tokens da base E
+- `app/globals.css`: tokens do upstream e a ponte `@theme inline` para os utilitários do Tailwind
+- `app/layout.tsx`: as fontes (`next/font/local`, arquivos em `app/fonts/`)
+- `app/design/page.tsx`: a vitrine viva, em `/design`
+
+Os caminhos que este documento citava (`app/design/lib/tokens.ts`, `app/design/lib/fonts.ts`, `app/design/showcase.css`) não existem neste repositório.
 
 ## Versionamento
 

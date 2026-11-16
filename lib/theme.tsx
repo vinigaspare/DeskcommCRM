@@ -2,13 +2,15 @@
 
 import * as React from "react";
 
+import { CHAVE_DO_TEMA, TEMA_FIXO } from "@/lib/tema-fixo";
+
 export type Theme = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
 // Exportada para o teste reusar em vez de duplicar o literal — duplicar
 // acionaria `tests/unit/branding.test.ts` (a mesma marca hardcoded, fora da
 // lista congelada, num segundo arquivo).
-export const STORAGE_KEY = "deskcomm-theme";
+export const STORAGE_KEY = CHAVE_DO_TEMA;
 
 type ThemeContextValue = {
   /** User preference: light, dark, or system. */
@@ -127,7 +129,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     getSistemaSnapshotDoServidor,
   );
 
-  const resolvedTheme: ResolvedTheme = theme === "system" ? systemTheme : theme;
+  // Base E: com o tema fixo (`lib/tema-fixo.ts`), a preferência salva e a do
+  // sistema continuam sendo lidas, mas não decidem o que a tela pinta.
+  const resolvedTheme: ResolvedTheme = TEMA_FIXO ?? (theme === "system" ? systemTheme : theme);
 
   // Aplica no DOM sempre que o tema efetivo muda. Isto não é "ler estado
   // externo" (o que o external store acima já cobre) — é o único jeito de

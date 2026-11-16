@@ -36,7 +36,9 @@ function argumento(nome, padrao) {
 
 const BASE = argumento("base", "http://localhost:3000");
 const CONTA = argumento("conta", "alfa@exemplo.test");
-const MODOS = argumento("modos", "desk-claro,desk-escuro,cel").split(",");
+// Base E: o tema está fixo no claro (lib/tema-fixo.ts), então o modo escuro saiu
+// do padrão. `--modos desk-claro,desk-escuro,cel` volta a pedir os três.
+const MODOS = argumento("modos", "desk-claro,cel").split(",");
 const SAIDA = resolve(argumento("saida", "auditoria-interface-nova"));
 const COMPARAR = argumento("comparar", null);
 /** `operacao`, `ajustes` ou `todas` (padrão): as telas do dia a dia, as 33 de Configurações, ou as duas. */

@@ -34,6 +34,15 @@ import userEvent from "@testing-library/user-event";
 import { PlatformModeBanner } from "@/components/admin/PlatformModeBanner";
 import { ThemeProvider } from "@/lib/theme";
 
+// Base E: o tema está fixo no claro (`lib/tema-fixo.ts`) e o botão não desenha.
+// Estes casos provam o MECANISMO da troca, que volta no dia em que o escuro for
+// aprovado, então rodam com o tema solto. O tema fixo tem o teste dele em
+// `tests/unit/tema-fixo-no-claro.test.tsx`.
+vi.mock("@/lib/tema-fixo", async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  TEMA_FIXO: null,
+}));
+
 // Mesmo stub local de `lib/theme.test.tsx`: o jsdom não implementa matchMedia,
 // e o `ThemeProvider` o consulta para resolver o tema "system".
 window.matchMedia = vi.fn().mockImplementation((query: string) => ({
