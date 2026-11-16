@@ -18,16 +18,15 @@ export default async function RadarPage() {
   const idioma = user.idioma;
   const t = (texto: string) => traduzir(texto, idioma);
 
+  // Base E: o título, as abas Hoje e Radar, a saudação e a data vêm do
+  // cabeçalho da casca. Aqui fica a frase que explica a tela e a lista.
   return (
-    <div className="flex h-full flex-col gap-6 md:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Radar de risco")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            "Demandas abertas que esfriaram e precisam de você. Se o assistente já agendou um retorno, aparece como “em voo”; sem próximo passo, é risco de perder o cliente.",
-          )}
-        </p>
-      </header>
+    <div className="mx-auto flex h-full w-full max-w-[1400px] flex-col gap-4">
+      <p className="max-w-4xl text-[15px] leading-normal text-muted-foreground">
+        {t(
+          "Quem esfriou e precisa de você. Com retorno marcado, está em voo; sem próximo passo, é risco de perder o cliente.",
+        )}
+      </p>
       <RiskRadarList />
     </div>
   );

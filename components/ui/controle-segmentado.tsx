@@ -21,22 +21,11 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/** O trilho: pílula de vidro cinza que rola para o lado quando as opções não cabem. */
-export const trilhoSegmentado =
-  "ds-trilho inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none]";
+import { opcaoSegmentada, trilhoSegmentado } from "./segmentado-classes";
 
-/** Uma opção. `ativo` é a opção escolhida (ou a página aberta). */
-export function opcaoSegmentada(ativo: boolean): string {
-  return cn(
-    "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm lg:min-h-9",
-    "transition-[background-color,color,box-shadow,scale] duration-fast ease-out active:scale-[0.98]",
-    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-    "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
-    ativo
-      ? "bg-surface font-semibold text-foreground shadow-xs"
-      : "font-medium text-muted-foreground hover:text-foreground",
-  );
-}
+// As classes moram em `segmentado-classes.ts`, sem `"use client"`, para página
+// de servidor também poder desenhar o controle com links.
+export { opcaoSegmentada, trilhoSegmentado };
 
 /** O contador ao lado do rótulo: pílula no destaque, algarismo tabular. */
 export function ContadorSegmentado({ children, rotulo }: { children: React.ReactNode; rotulo?: string }) {

@@ -18,7 +18,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 import { ContadorDoChat } from "@/components/chat-da-equipe/ContadorDoChat";
 import { BotaoCriar } from "@/components/nautilus/BotaoCriar";
@@ -43,7 +43,9 @@ import {
   type GrupoNovo,
   type IdDoGrupoNovo,
 } from "@/lib/nautilus/menu-novo";
+import { dataPorExtenso, saudacao, saudacaoComNome } from "@/lib/nautilus/saudacao";
 import type { NavDestination } from "@/lib/navigation/registry";
+import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { usePecaDoRodape, type PecaDoRodape } from "@/lib/ui/rodape-ocupado";
 import { cn } from "@/lib/utils";
 
@@ -302,11 +304,22 @@ function contadorDaTela(d: NavDestination): ReactNode {
 
 /**
  * Áreas cujas telas já não escrevem o próprio `<h1>`: nelas o título da casca é
- * o `<h1>` da página. Começa vazio. Cada etapa de aba (2 a 9 do plano) tira os
- * títulos soltos das telas dela e põe a área aqui, para a página nunca ficar com
- * dois `<h1>` nem sem nenhum.
+ * o `<h1>` da página. Cada etapa de aba (2 a 9 do plano) tira os títulos soltos
+ * das telas dela e põe a área aqui, para a página nunca ficar com dois `<h1>`
+ * nem sem nenhum. Etapa 2: Início (Hoje e Radar).
  */
-const AREAS_COM_TITULO_NA_CASCA: ReadonlySet<IdDoGrupoNovo> = new Set();
+const AREAS_COM_TITULO_NA_CASCA: ReadonlySet<IdDoGrupoNovo> = new Set<IdDoGrupoNovo>(["inicio"]);
+
+/**
+ * O minuto de agora, para a saudação e a data do Início. Sai de um relógio
+ * externo (e não de `new Date()` na renderização) para o componente continuar
+ * puro e para a saudação virar sozinha quando a tarde vira noite.
+ */
+const minutoDeAgora = () => Math.floor(Date.now() / 60_000);
+function aCadaMeioMinuto(avisar: () => void): () => void {
+  const id = setInterval(avisar, 30_000);
+  return () => clearInterval(id);
+}
 
 /**
  * A linha do título da área aberta: o nome dela e as telas em controle
@@ -314,10 +327,17 @@ const AREAS_COM_TITULO_NA_CASCA: ReadonlySet<IdDoGrupoNovo> = new Set();
  */
 export function CabecalhoDoGrupo() {
   const t = useT();
+  const idioma = useIdioma();
+  const { user, activeOrg } = useAuth();
   const pathname = usePathname();
   const menu = useMenuNovo();
+  const minuto = useSyncExternalStore(aCadaMeioMinuto, minutoDeAgora, minutoDeAgora);
   const grupo = grupoDaPagina(pathname, menu);
   if (!grupo) return null;
+  // Saudação e data só na área Início (DESIGN.md 8), acima do título.
+  const noInicio = grupo.id === "inicio";
+  const agora = new Date(minuto * 60_000);
+  const fuso = fusoUtilizavel(activeOrg?.timezone);
   const temAbas = grupo.itens.length >= 2 || !!grupo.hub;
   const aba = abaDaPagina(pathname, grupo);
   const noHub = grupo.hub ? pathname === grupo.hub.href : false;
@@ -336,6 +356,8 @@ export function CabecalhoDoGrupo() {
     <CabecalhoDaTela
       titulo={t(grupo.label)}
       tituloComo={AREAS_COM_TITULO_NA_CASCA.has(grupo.id) ? "h1" : "div"}
+      saudacao={noInicio ? saudacaoComNome(t(saudacao(agora, fuso)), user.full_name) : undefined}
+      data={noInicio ? dataPorExtenso(agora, tagDeIdioma(idioma), fuso) : undefined}
       abas={abas}
       rotuloDasAbas={`${t("Telas de")} ${t(grupo.label)}`}
       marcador={abas.length > 0 ? "com-abas" : "so-titulo"}

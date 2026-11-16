@@ -52,6 +52,7 @@ function bancoFalso(tabelas: Record<string, Linha[]>, registro: ChamadaIn[] = []
         linhas = linhas.filter((l) => !vals.includes(String(l[col])));
         return chain;
       },
+      gt: (col: string, val: string) => ((linhas = linhas.filter((l) => l[col] != null && String(l[col]) > val)), chain),
       order: () => chain,
       // HONRA o teto. Sem isto, "cortar na consulta" e "cortar em JS depois do
       // `.limit()`" produzem a MESMA saída no dublê, e o teste não distingue as
@@ -183,5 +184,61 @@ describe("radar de risco e funil arquivado", () => {
     // mesma lista — o corte só descobre de que funil o lead é depois de perguntar.
     expect(porLote.reduce((soma, c) => soma + c.quantos, 0)).toBe(quantas + 1);
     for (const c of porLote) expect(c.quantos).toBeLessThanOrEqual(100);
+  });
+});
+
+/**
+ * NAUTILUS, base E (Radar): o que a tela nova soma e mostra. O valor parado, os
+ * parados por etapa, e a etapa e o canal de cada linha. "Em voo" já tem retorno
+ * marcado: não é dinheiro parado nem etapa travada, e fica fora das duas contas.
+ */
+describe("radar de risco: valor em risco e parados por etapa (base E)", () => {
+  const lead = (id: string, extra: Linha): Linha => ({
+    id, organization_id: ORG, status: "open", title: id, pipeline_id: "funil-ativo", contact_id: null,
+    owner_user_id: null, owner_kind: null, owner_agent_id: null, stage_id: null,
+    last_activity_at: HA_MUITO, created_at: HA_MUITO, value_cents: null, currency: "BRL", ...extra,
+  });
+  const db = () =>
+    bancoFalso({
+      crm_pipelines: [{ id: "funil-ativo", organization_id: ORG, is_archived: false }],
+      crm_stages: [
+        { id: "etapa-orcamento", organization_id: ORG, name: "Orçamento", position: 2, expected_duration_hours: null },
+        { id: "etapa-novo", organization_id: ORG, name: "Novo contato", position: 0, expected_duration_hours: null },
+      ],
+      contacts: [{ id: "c-voo", organization_id: ORG, name: "Juliana Prado", display_name: null }],
+      conversations: [{ id: "conv-voo", organization_id: ORG, contact_id: "c-voo", assignee_kind: null, channel: "instagram" }],
+      // Retorno marcado para depois de agora: o negócio da Juliana está em voo.
+      cron_jobs: [{ organization_id: ORG, contact_id: "c-voo", kind: "at", enabled: true, next_run_at: "2026-09-16T12:00:00.000Z" }],
+      crm_leads: [
+        lead("parado-1", { stage_id: "etapa-orcamento", value_cents: 480_000 }),
+        lead("parado-2", { stage_id: "etapa-orcamento", value_cents: "120000" }),
+        lead("parado-sem-valor", { stage_id: "etapa-novo" }),
+        lead("parado-em-dolar", { stage_id: "etapa-novo", value_cents: 50_000, currency: "USD" }),
+        lead("em-voo", { stage_id: "etapa-orcamento", value_cents: 900_000, contact_id: "c-voo" }),
+      ],
+      demandas: [],
+    });
+
+  it("soma o valor dos parados por moeda e diz em quantos negócios ele está", async () => {
+    const radar = await carregaRadarDeRisco(db(), { organizationId: ORG, now: AGORA });
+    expect(radar.valor_em_risco).toEqual({ por_moeda: { BRL: 600_000, USD: 50_000 }, negocios: 3 });
+  });
+
+  it("o negócio em voo não entra no valor em risco nem nos parados por etapa", async () => {
+    const radar = await carregaRadarDeRisco(db(), { organizationId: ORG, now: AGORA });
+    expect(radar.counts.em_voo).toBe(1);
+    expect(radar.valor_em_risco.por_moeda.BRL).toBe(600_000);
+    expect(radar.parados_por_etapa).toEqual([
+      { stage_id: "etapa-novo", stage_name: "Novo contato", position: 0, count: 2 },
+      { stage_id: "etapa-orcamento", stage_name: "Orçamento", position: 2, count: 2 },
+    ]);
+  });
+
+  it("cada linha traz o valor, a etapa e o canal da conversa do contato", async () => {
+    const radar = await carregaRadarDeRisco(db(), { organizationId: ORG, now: AGORA });
+    const emVoo = radar.items.find((l) => l.id === "em-voo");
+    expect(emVoo).toMatchObject({ risk: "em_voo", value_cents: 900_000, stage_name: "Orçamento", channel: "instagram" });
+    const semValor = radar.items.find((l) => l.id === "parado-sem-valor");
+    expect(semValor).toMatchObject({ value_cents: null, stage_name: "Novo contato", channel: null });
   });
 });

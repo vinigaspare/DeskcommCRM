@@ -4675,3 +4675,31 @@ Capturas:
 - `evidence/base-e-etapa-1/06-casca-ajustes-celular.jpg`
 - `evidence/base-e-etapa-1/07-design-os-dois-azuis.jpg`
 - `evidence/base-e-etapa-1/08-design-tabela-e-acoes-em-massa.jpg`
+
+## Base E, Etapa 2: Início (Hoje e Radar) pela tela `[P0]` (2026-11-16, fork)
+
+As duas telas da área Início refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela. Sem migration. Roteiro em `evidence/base-e-etapa-2/prints-da-conferencia.mjs`.
+
+O que foi medido:
+
+- Hoje, no computador (1366 x 768) e no celular (390 px): resumo do dia com as ações, quatro números, quem espera resposta com a prévia e o selo do canal, agenda de hoje, funil por etapa e atividade das últimas 24 horas. O controle de período troca para a semana pela URL (`?periodo=semana`).
+- Radar, nos dois tamanhos: quatro números com o valor em risco, resumo, lista com filtro por risco, em voo e parados por etapa.
+- `scripts/nautilus/auditar-interface-nova.mjs --so operacao --modos desk-claro,cel`, agora com `inicio-semana` e `radar` na lista: 50 telas, nenhuma com problema.
+
+Achados, consertados na mesma etapa:
+
+1. A janela de comparação dos contatos novos pegava as últimas horas de ontem, e não ontem até a mesma hora. Quem pegou foi o teste com banco falso (`lib/nautilus/inicio-hoje.test.ts`).
+2. A página de servidor importava as classes do controle segmentado de um módulo `"use client"`. Foram para `components/ui/segmentado-classes.ts`.
+3. O valor em dinheiro era cortado com reticências no cartão de número. Valor comprido desce um degrau de tamanho.
+4. O cartão "Em voo" dizia 5 e a lista vinha vazia: a rota devolvia 50 itens, ordenados por risco, e os em voo ficavam de fora. A tela pede 200 e diz quantos ficaram fora da lista.
+
+Não medido: o e2e (Playwright) não rodou, pelo mesmo motivo da Etapa 1. Os três specs que esperavam o título "Radar de risco" foram ajustados pela leitura. "Assumir" no Radar não foi clicado (a demonstração não tem conversa sem dono no radar). A atividade ao vivo apareceu só com eventos do sistema, porque a demonstração não grava atividade de pessoa nem de IA. A foto de contato não foi vista (nenhum contato da demonstração tem foto).
+
+Capturas:
+
+- `evidence/base-e-etapa-2/01-hoje-computador.jpg`
+- `evidence/base-e-etapa-2/02-hoje-computador-ao-rolar.jpg`
+- `evidence/base-e-etapa-2/03-hoje-celular.jpg`
+- `evidence/base-e-etapa-2/04-radar-computador.jpg`
+- `evidence/base-e-etapa-2/05-radar-computador-ao-rolar.jpg`
+- `evidence/base-e-etapa-2/06-radar-celular.jpg`

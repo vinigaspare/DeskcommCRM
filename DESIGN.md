@@ -532,3 +532,53 @@ Decisões tomadas na execução, cada uma com o motivo:
 15. Cor da barra do navegador (`themeColor`): o fundo da base E (`FUNDO_DA_BASE_E`, em `lib/nautilus/base-e.ts`), um valor só. Antes saía da régua do upstream, bege.
 
 Pontos da seção 12 que continuam abertos: 2 (cor de empresa sai mais escura que o hex cadastrado), 5 (cor da pessoa 6 na Agenda, para a Etapa 7), 6 (`text-accent` direto sobre o fundo cinza dá 4,21:1; cada etapa de aba troca para o grau 700 onde achar) e 7 (peso do título de tela: 700 pela imagem, a conferir com o Vinicius).
+
+## 15. O que a Etapa 2 gravou (Início: Hoje e Radar)
+
+Feito em 16/11/2026, branch `base-e-etapa-2`.
+
+Onde cada coisa mora:
+
+| O que                                   | Arquivo                                                                                   |
+| --------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Tela Hoje                               | `app/app/inicio/page.tsx`, dados em `carregarHoje` (`lib/nautilus/inicio.ts`)             |
+| Resumo do topo, por regra               | `lib/nautilus/resumo-do-inicio.ts`                                                        |
+| Tela Radar                              | `app/app/radar/page.tsx`, `app/app/radar/_components/RiskRadarList.tsx`                   |
+| Valor em risco, etapa e canal do Radar  | `lib/leads/radar-de-risco.ts` (`valor_em_risco`, `parados_por_etapa`)                     |
+| Cartão de número e cartão de resumo     | `components/nautilus/CartaoDeNumero.tsx`, `ResumoDoDia.tsx`                               |
+| Avatar com selo do canal                | `components/nautilus/AvatarDoContato.tsx`                                                 |
+| Atividade ao vivo                       | `components/nautilus/AtividadeAoVivo.tsx`                                                 |
+| Saudação e data no cabeçalho            | `lib/nautilus/saudacao.ts`, `CabecalhoDoGrupo` em `MenuNovo.tsx`                          |
+| Classes do controle para página de servidor | `components/ui/segmentado-classes.ts`                                                 |
+
+Levantamento: o que o desenho mostra e o que o sistema tinha.
+
+| Bloco do desenho                                 | Situação antes            | O que foi feito                                                                                   |
+| ------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------- |
+| Saudação e data acima do título                  | existia dentro da tela    | subiu para o cabeçalho da área Início, em Hoje e em Radar                                         |
+| Controle Hoje, Semana e Mês                      | faltava                   | `?periodo=`: troca contatos novos e agendados, com comparação contra o mesmo ponto do período anterior |
+| Resumo com três ações                            | faltava                   | frase montada por regra e até três ações, cada uma com o número e o lugar onde se resolve         |
+| Novos contatos com selo de variação              | faltava                   | contagem de `contacts` (gente, não fundido, não pessoal) no período e no anterior                 |
+| Esperando resposta com selo de mais de 1 hora    | existia o total           | conta quem espera há mais de 1 hora e quem está sem responsável                                   |
+| Agendados                                        | existia                   | por período, com o selo do que falta confirmar hoje                                               |
+| Faturado no mês com anel da meta                 | existia em quantidade     | soma em reais dos negócios ganhos no mês e anel da meta em quantidade de vendas                   |
+| Lista de quem espera, com foto, canal e prévia   | existia nome e tempo      | prévia da última mensagem, selo do canal e foto quando o contato tem                              |
+| Agenda de hoje em linha do tempo                 | existia em lista          | linha do tempo                                                                                    |
+| Funil em barras                                  | faltava                   | negócios abertos por etapa do funil padrão; a etapa de ganho conta os ganhos do mês               |
+| Atividade ao vivo                                | faltava no Início         | últimas 24 horas do relatório de atividades, consultadas a cada minuto                            |
+| Radar: quatro números                            | existiam três contagens   | entrou o valor em risco, somado por moeda                                                         |
+| Radar: lista com filtro, etapa, canal e dono     | existia sem isso          | filtro por risco, etapa, canal e primeiro nome do dono                                            |
+| Radar: em voo e parados por etapa                | em voo misturado na lista | cartão próprio para cada um                                                                       |
+
+Decisões tomadas na execução:
+
+1. O cartão do topo se chama "Resumo do dia" e "Resumo do radar", e não "Resumo da IA". A frase é montada por regra, sem chamar o modelo, e o que a IA não escreveu não leva o nome dela. O desenho também cita o assunto das mensagens ("3 delas perguntaram o preço do clareamento"), que só o modelo sabe dizer.
+2. O quarto número é "Vendido no mês": a soma dos negócios ganhos, com o anel da meta em quantidade de vendas. O desenho mostra "Faturado no mês" contra uma meta em reais. Meta em dinheiro não existe (`crm_metas.indicador` só aceita `vendas_ganhas` e `agendas_por_dia_util`) e pede migration. "Faturado" já é o nome do número da tela de Faturamento, que soma comandas.
+3. O controle de período usa "Dia, Semana, Mês", e não "Hoje, Semana, Mês": a aba da área já se chama Hoje, e os dois controles ficam um embaixo do outro no celular.
+4. O título das duas telas é "Início", com as abas Hoje e Radar ao lado. O desenho do Radar mostra o título "Radar". Vale a regra do cabeçalho (seção 8): o título é o da área.
+5. No celular a saudação fica acima do título, como no computador. O desenho do celular a mostra abaixo.
+6. O Radar não tem "Mandar retorno para os N" nem "Distribuir os N para a equipe". As duas são ações em massa que o sistema não tem: não há rota para agendar retorno por uma pessoa nem para distribuir agora. O resumo do Radar leva ao funil. "Assumir" em cada linha continua.
+7. Tarefas de hoje continua no Início, abaixo da agenda, e aparece só quando há tarefa. Os avisos saíram do miolo: o sino do topo é a porta deles. Negócios parados virou frase e ação do resumo, com a porta do Radar. Os primeiros passos viraram uma faixa de uma linha.
+8. A porta do painel do gestor foi para o cabeçalho, ao lado do controle de período.
+9. A atividade ao vivo consulta o relatório a cada minuto. Não abre conexão em tempo real.
+10. A lista do Radar pede 200 itens à rota (o teto dela), mostra 8 e cresce de 20 em 20. Com os 50 de antes, os negócios em voo, que vêm por último, ficavam de fora numa empresa com muito negócio parado.

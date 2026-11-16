@@ -12,7 +12,12 @@ import { apiClient } from "@/lib/api/client";
  */
 export type { AtRiskLead } from "@/app/api/v1/leads/at-risk/route";
 import type { AtRiskLead } from "@/app/api/v1/leads/at-risk/route";
-import type { DemandaSemProximoPasso, PropostaEsperandoRevisao, PropostaVencidaSemRetomada } from "@/lib/leads/radar-de-risco";
+import type {
+  DemandaSemProximoPasso,
+  ParadosPorEtapa,
+  PropostaEsperandoRevisao,
+  PropostaVencidaSemRetomada,
+} from "@/lib/leads/radar-de-risco";
 
 export interface AtRiskData {
   items: AtRiskLead[];
@@ -25,14 +30,24 @@ export interface AtRiskData {
   propostas_vencidas_sem_retomada: PropostaVencidaSemRetomada[];
   /** C6: rascunhos com aviso de revisão aberto na Central. */
   propostas_esperando_revisao: PropostaEsperandoRevisao[];
+  /** Base E (Radar). Opcionais para quem simula o hook com o formato de antes. */
+  valor_em_risco?: { por_moeda: Record<string, number>; negocios: number };
+  parados_por_etapa?: ParadosPorEtapa[];
 }
 
 /** Radar de risco (C1). Polling 60s — a atividade dos leads muda no worker/inbox. */
-export function useAtRiskLeads() {
+/**
+ * `limite`: quantos itens a lista traz (a rota aceita de 1 a 200, e sem ele vale
+ * 50). A tela do Radar pede 200: a lista vem ordenada por risco, com os "em voo"
+ * por último, e com 50 eles ficavam de fora numa empresa com muito negócio parado.
+ */
+export function useAtRiskLeads(limite?: number) {
   return useQuery({
-    queryKey: ["leads-at-risk"],
+    queryKey: limite ? ["leads-at-risk", limite] : ["leads-at-risk"],
     refetchInterval: 60_000,
     queryFn: () =>
-      apiClient.get<{ data: AtRiskData }>(`/api/v1/leads/at-risk`).then((r) => r.data),
+      apiClient
+        .get<{ data: AtRiskData }>(limite ? `/api/v1/leads/at-risk?limit=${limite}` : `/api/v1/leads/at-risk`)
+        .then((r) => r.data),
   });
 }
