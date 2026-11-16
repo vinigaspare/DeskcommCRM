@@ -345,9 +345,20 @@ html:root .ds-numero-medio {
   font-weight: 300;
   font-variant-numeric: tabular-nums;
 }
+/* Valor comprido (dinheiro): o mesmo desenho, um degrau menor, para caber no
+   cartão sem cortar. */
+html:root .ds-numero-grande[data-comprido] {
+  font-size: 34px;
+  line-height: 1.15;
+}
 @media (max-width: 47.99rem) {
   html:root .ds-numero-grande {
     font-size: 40px;
+  }
+  html:root .ds-numero-grande[data-comprido] {
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.3;
   }
 }
 

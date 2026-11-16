@@ -84,6 +84,8 @@ async function telasDaEmpresa() {
   ]);
   const operacao = [
     ["inicio", "/app/inicio"],
+    ["inicio-semana", "/app/inicio?periodo=semana"],
+    ["radar", "/app/radar"],
     ["conversas", "/app/inbox"],
     ["contatos", "/app/contacts"],
     ...(contato ? [["ficha", `/app/contacts/${contato.id}`]] : []),

@@ -59,6 +59,24 @@ export interface AtRiskLead {
   conversation_id: string | null;
   pipeline_id: string;
   agenda?: ProtecaoAgenda;
+  /**
+   * Nautilus, base E (Radar): o que a tela nova mostra em cada linha e soma no
+   * topo. Valor do negócio em centavos, com a moeda dele; a etapa em que parou;
+   * e o canal da conversa do contato (`conversations.channel`).
+   */
+  value_cents: number | null;
+  currency: string | null;
+  stage_id: string | null;
+  stage_name: string | null;
+  channel: string | null;
+}
+
+/** Quantos negócios do radar (críticos e em risco) estão parados em cada etapa. */
+export interface ParadosPorEtapa {
+  stage_id: string;
+  stage_name: string;
+  position: number;
+  count: number;
 }
 
 /**
@@ -124,6 +142,14 @@ export interface RadarDeRisco {
   propostas_vencidas_sem_retomada: PropostaVencidaSemRetomada[];
   /** C6 — rascunhos com aviso de revisão aberto na Central. */
   propostas_esperando_revisao: PropostaEsperandoRevisao[];
+  /**
+   * Nautilus, base E (Radar): o dinheiro parado. Soma o valor dos negócios
+   * críticos e em risco (os "em voo" já têm retorno marcado), por moeda, contada
+   * ANTES do corte de `limit`. `negocios` diz em quantos negócios o valor está.
+   */
+  valor_em_risco: { por_moeda: Record<string, number>; negocios: number };
+  /** Críticos e em risco por etapa, antes do corte, na ordem do funil. */
+  parados_por_etapa: ParadosPorEtapa[];
 }
 
 export interface OpcoesDoRadar {
@@ -174,7 +200,7 @@ export async function carregaRadarDeRisco(
   let consultaDeLeads = admin
     .from("crm_leads")
     .select(
-      "id, title, contact_id, owner_user_id, owner_kind, owner_agent_id, stage_id, last_activity_at, created_at, pipeline_id",
+      "id, title, contact_id, owner_user_id, owner_kind, owner_agent_id, stage_id, last_activity_at, created_at, pipeline_id, value_cents, currency",
     )
     .eq("organization_id", organizationId)
     .eq("status", "open");
@@ -214,17 +240,21 @@ export async function carregaRadarDeRisco(
   // resolveStageWindow — para o radar e o card nunca discordarem do mesmo lead.
   const stageIds = [...new Set(rows.map((l) => l.stage_id).filter(Boolean))];
   const windowByStage = new Map<string, ReturnType<typeof resolveStageWindow>>();
+  const etapaPorId = new Map<string, { nome: string; posicao: number }>();
   if (stageIds.length > 0) {
     const { data: stages } = await admin
       .from("crm_stages")
-      .select("id, expected_duration_hours")
+      .select("id, name, position, expected_duration_hours")
       .eq("organization_id", organizationId)
       .in("id", stageIds);
     for (const s of (stages ?? []) as Array<{
       id: string;
+      name?: string | null;
+      position?: number | null;
       expected_duration_hours: number | null;
     }>) {
       windowByStage.set(s.id, resolveStageWindow(s));
+      etapaPorId.set(s.id, { nome: s.name ?? "", posicao: Number(s.position ?? 0) });
     }
   }
   const contactIds = [
@@ -234,7 +264,7 @@ export async function carregaRadarDeRisco(
   // Follow-ups agendados no futuro por contato (mais próximo primeiro) — "em voo".
   const followupByContact = new Map<string, string>();
   // Uma conversa por contato (qualquer serve para o deep-link do inbox) + assignee.
-  const convByContact = new Map<string, { id: string; assignee_kind: "user" | "ai" | null }>();
+  const convByContact = new Map<string, { id: string; assignee_kind: "user" | "ai" | null; channel: string | null }>();
   const nameByContact = new Map<string, string | null>();
 
   if (contactIds.length > 0) {
@@ -249,7 +279,7 @@ export async function carregaRadarDeRisco(
         .in("contact_id", contactIds),
       admin
         .from("conversations")
-        .select("id, contact_id, assignee_kind")
+        .select("id, contact_id, assignee_kind, channel")
         .eq("organization_id", organizationId)
         .in("contact_id", contactIds),
       admin
@@ -265,7 +295,7 @@ export async function carregaRadarDeRisco(
     }
     for (const c of convs.data ?? []) {
       if (!convByContact.has(c.contact_id)) {
-        convByContact.set(c.contact_id, { id: c.id, assignee_kind: c.assignee_kind ?? null });
+        convByContact.set(c.contact_id, { id: c.id, assignee_kind: c.assignee_kind ?? null, channel: c.channel ?? null });
       }
     }
     for (const p of contacts.data ?? []) {
@@ -277,6 +307,9 @@ export async function carregaRadarDeRisco(
   if ([...agenda.values()].some(p => p.motivo === "leitura_indisponivel")) throw new Error("radar_agenda_indisponivel");
   const radar: AtRiskLead[] = [];
   const counts: Record<RiskBucket, number> = { critico: 0, em_risco: 0, em_voo: 0, em_dia: 0 };
+  const valorPorMoeda: Record<string, number> = {};
+  let negociosComValor = 0;
+  const paradosPorEtapa = new Map<string, number>();
 
   for (const l of rows) {
     const lastActivity = l.last_activity_at ?? l.created_at;
@@ -293,6 +326,16 @@ export async function carregaRadarDeRisco(
     if (!onRadar || (hoursSinceActivity < minHours && (!protection || protection.motivo === "sem_compromisso"))) continue;
     const conv = l.contact_id ? (convByContact.get(l.contact_id) ?? null) : null;
     counts[bucket] += 1;
+    const valor = l.value_cents == null ? null : Number(l.value_cents);
+    // "Em voo" já tem retorno marcado: não é dinheiro parado nem etapa travada.
+    if (bucket === "critico" || bucket === "em_risco") {
+      if (valor !== null && Number.isFinite(valor) && valor > 0) {
+        const moedaDoNegocio = (l.currency as string | null) || "BRL";
+        valorPorMoeda[moedaDoNegocio] = (valorPorMoeda[moedaDoNegocio] ?? 0) + valor;
+        negociosComValor += 1;
+      }
+      if (l.stage_id) paradosPorEtapa.set(l.stage_id, (paradosPorEtapa.get(l.stage_id) ?? 0) + 1);
+    }
     radar.push({
       id: l.id,
       title: l.title,
@@ -311,6 +354,11 @@ export async function carregaRadarDeRisco(
       conversation_id: conv?.id ?? null,
       pipeline_id: l.pipeline_id,
       agenda: protection,
+      value_cents: valor !== null && Number.isFinite(valor) ? valor : null,
+      currency: (l.currency as string | null) ?? null,
+      stage_id: l.stage_id ?? null,
+      stage_name: l.stage_id ? (etapaPorId.get(l.stage_id)?.nome ?? null) : null,
+      channel: conv?.channel ?? null,
     });
   }
 
@@ -549,5 +597,14 @@ export async function carregaRadarDeRisco(
     total_sem_proximo_passo: semProximoPasso.length,
     propostas_vencidas_sem_retomada,
     propostas_esperando_revisao,
+    valor_em_risco: { por_moeda: valorPorMoeda, negocios: negociosComValor },
+    parados_por_etapa: [...paradosPorEtapa.entries()]
+      .map(([stage_id, count]) => ({
+        stage_id,
+        stage_name: etapaPorId.get(stage_id)?.nome ?? "",
+        position: etapaPorId.get(stage_id)?.posicao ?? 0,
+        count,
+      }))
+      .sort((a, b) => a.position - b.position),
   };
 }

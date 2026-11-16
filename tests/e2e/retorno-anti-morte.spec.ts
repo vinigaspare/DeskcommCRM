@@ -76,7 +76,11 @@ test("o retorno marcado pelo agente aparece no Radar e na linha do tempo", async
   await login(page, creds.users.manager!.email);
 
   await page.goto("/app/radar");
-  await expect(page.getByRole("heading", { name: "Radar de risco" })).toBeVisible();
+  // Base E: o Radar não tem mais título próprio. O título da página é o da área
+  // (Início), e a tela aberta é a aba Radar do cabeçalho.
+  await expect(
+    page.getByRole("navigation", { name: "Telas de Início" }).getByRole("link", { name: "Radar", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
 
   const linha = page.locator('[data-testid="radar-item"]', { hasText: creds.retorno.lead_title });
   await expect(linha).toBeVisible();

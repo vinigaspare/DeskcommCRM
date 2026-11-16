@@ -352,7 +352,11 @@ test.describe("Lote 12 — #941 radar sem funil arquivado e #907 o nome escolhid
   }) => {
     await login(page, cc.users.manager!.email, cc.password);
     await page.goto("/app/radar");
-    await expect(page.getByRole("heading", { name: "Radar de risco" })).toBeVisible({ timeout: 60_000 });
+    // Base E: o Radar não tem mais título próprio. O título da página é o da área
+    // (Início), e a tela aberta é a aba Radar do cabeçalho.
+    await expect(
+      page.getByRole("navigation", { name: "Telas de Início" }).getByRole("link", { name: "Radar", exact: true }),
+    ).toHaveAttribute("aria-current", "page", { timeout: 60_000 });
     await page.waitForLoadState("networkidle").catch(() => {});
 
     const corpo = await page.locator("main").innerText();

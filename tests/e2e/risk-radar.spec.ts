@@ -49,7 +49,11 @@ async function login(page: Page, email: string): Promise<void> {
 async function gotoRadar(page: Page): Promise<void> {
   await page.getByRole("link", { name: "Radar" }).click();
   await page.waitForURL(/\/app\/radar/);
-  await expect(page.getByRole("heading", { name: "Radar de risco" })).toBeVisible();
+  // Base E: o Radar não tem mais título próprio. O título da página é o da área
+  // (Início), e a tela aberta é a aba Radar do cabeçalho.
+  await expect(
+    page.getByRole("navigation", { name: "Telas de Início" }).getByRole("link", { name: "Radar", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
 }
 
 function radarItem(page: Page) {

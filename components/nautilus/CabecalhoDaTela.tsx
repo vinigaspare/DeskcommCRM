@@ -131,9 +131,18 @@ export function CabecalhoDaTela({
       className={cn("px-4 sm:px-6", className)}
     >
       {saudacao ? (
-        <div className="pt-1">
-          <p className="ds-saudacao text-foreground">{saudacao}</p>
-          {data ? <p className="text-[13px] leading-snug text-muted-foreground">{data}</p> : null}
+        // `suppressHydrationWarning`: a saudação e a data dependem da hora, e o
+        // servidor e o navegador podem renderizar em minutos diferentes na
+        // virada do período ou do dia.
+        <div className="pt-1" data-saudacao="">
+          <p className="ds-saudacao text-foreground" suppressHydrationWarning>
+            {saudacao}
+          </p>
+          {data ? (
+            <p className="text-[13px] leading-snug text-muted-foreground first-letter:uppercase" suppressHydrationWarning>
+              {data}
+            </p>
+          ) : null}
         </div>
       ) : null}
       <div
