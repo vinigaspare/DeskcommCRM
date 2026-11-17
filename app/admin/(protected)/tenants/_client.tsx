@@ -24,14 +24,14 @@ export function TenantsClient() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Empresas")}</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <h1 className="ds-titulo-de-tela">{t("Empresas")}</h1>
+          <p className="mt-1.5 text-[15px] leading-snug text-muted-foreground">
             {isLoading ? t("Carregando...") : `${total} tenant${total !== 1 ? "s" : ""}${hasNextPage ? "+" : ""}`}
           </p>
         </div>
-        <Button asChild size="sm" className="shrink-0">
+        <Button asChild className="shrink-0">
           <Link href="/admin/tenants/new">
             <Plus size={16} aria-hidden />
             {t("Nova empresa")}

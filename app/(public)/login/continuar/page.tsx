@@ -1,6 +1,12 @@
 import Link from "next/link";
 
 import { sairParaAbrirOLink } from "@/app/actions/auth/signOut";
+import {
+  APOIO_DE_ACESSO,
+  CABECA_DE_ACESSO,
+  LINK_DE_ACESSO,
+  TITULO_DE_ACESSO,
+} from "@/components/auth/MolduraDeAcesso";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
@@ -42,9 +48,9 @@ export default async function ContinuarPage({
   if (!tokenHash || !type) {
     return (
       <div className="space-y-6 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Link inválido ou incompleto")}</h1>
-        <p className="text-sm text-muted-foreground">{t("Peça um novo link para continuar.")}</p>
-        <Link href="/login/forgot" className="text-sm font-medium text-foreground underline underline-offset-4">
+        <h1 className={TITULO_DE_ACESSO}>{t("Link inválido ou incompleto")}</h1>
+        <p className={APOIO_DE_ACESSO}>{t("Peça um novo link para continuar.")}</p>
+        <Link href="/login/forgot" className={`${LINK_DE_ACESSO} text-sm`}>
           {t("Recuperar senha")}
         </Link>
       </div>
@@ -54,16 +60,16 @@ export default async function ContinuarPage({
   if (user) {
     return (
       <div className="space-y-6">
-        <div className="space-y-1.5 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Você já está conectado")}</h1>
-          <p className="text-sm text-muted-foreground">
+        <div className={CABECA_DE_ACESSO}>
+          <h1 className={TITULO_DE_ACESSO}>{t("Você já está conectado")}</h1>
+          <p className={APOIO_DE_ACESSO}>
             {t("Este navegador está conectado como")}{" "}
             <span className="font-medium text-foreground" data-testid="conta-conectada">
               {user.email ?? t("outra conta")}
             </span>
             .
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className={APOIO_DE_ACESSO}>
             {t("Este link pode ser de outra conta. Para abri-lo, saia primeiro.")}
           </p>
         </div>
@@ -75,7 +81,7 @@ export default async function ContinuarPage({
           </Button>
         </form>
         <div className="text-center">
-          <Link href="/app" className="text-sm font-medium text-foreground underline underline-offset-4">
+          <Link href="/app" className={`${LINK_DE_ACESSO} text-sm`}>
             {t("Voltar para o app")}
           </Link>
         </div>
@@ -85,9 +91,9 @@ export default async function ContinuarPage({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Confirmar acesso")}</h1>
-        <p className="text-sm text-muted-foreground">
+      <div className={CABECA_DE_ACESSO}>
+        <h1 className={TITULO_DE_ACESSO}>{t("Confirmar acesso")}</h1>
+        <p className={APOIO_DE_ACESSO}>
           {t("Para sua segurança, confirme que foi você quem abriu este link.")}
         </p>
       </div>

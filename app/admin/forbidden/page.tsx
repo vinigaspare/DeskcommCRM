@@ -28,16 +28,16 @@ export default async function AdminForbiddenPage() {
   // resolvem o idioma "como `admin/forbidden`" fazem o mesmo.
   return (
     <IdiomaProvider locale={idioma}>
-      <main className="flex min-h-screen items-center justify-center p-8">
-        <Card className="w-full max-w-lg p-8 text-center">
-          <h1 className="text-2xl font-semibold">{traduzir("Acesso negado", idioma)}</h1>
-          <p className="mt-3 text-sm text-muted-foreground">
+      <main className="flex min-h-screen items-center justify-center bg-background p-4 sm:p-8">
+        <Card className="w-full max-w-lg p-6 text-center sm:p-8">
+          <h1 className="ds-titulo-de-tela">{traduzir("Acesso negado", idioma)}</h1>
+          <p className="mt-3 text-[15px] leading-snug text-muted-foreground">
             {traduzir(
               "Esta área é restrita a administradores da plataforma com MFA ativo. Se você acredita que isso é um erro, contate o time de operações.",
               idioma,
             )}
           </p>
-          <div className="mt-6 flex justify-center gap-2">
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Button asChild variant="outline">
               <Link href="/">{traduzir("Início", idioma)}</Link>
             </Button>

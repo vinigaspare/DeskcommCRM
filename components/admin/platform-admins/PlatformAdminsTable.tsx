@@ -5,6 +5,9 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import type { Locale } from "date-fns";
 import { formatDistanceToNow } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { EmptyState as Vazio } from "@/components/empty/EmptyState";
+import { ShieldCheck } from "@/lib/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -50,8 +53,8 @@ function shortEmail(email: string | null): string {
 export function PlatformAdminsTableSkeleton() {
   const t = useT();
   return (
-    <div className="rounded-md border">
-      <Table>
+    <Card className="overflow-hidden px-1 py-1 sm:px-2">
+      <Table className="min-w-[860px]">
         <TableHeader>
           <TableRow>
             {[t("Usuário"), t("Concedido em"), t("Concedido por"), "Scope", "MFA", t("Status"), t("Motivo")].map(
@@ -73,7 +76,7 @@ export function PlatformAdminsTableSkeleton() {
           ))}
         </TableBody>
       </Table>
-    </div>
+    </Card>
   );
 }
 
@@ -82,16 +85,14 @@ export function PlatformAdminsTableSkeleton() {
 // ---------------------------------------------------------------------------
 
 function EmptyState() {
-  const t = useT();
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-16 text-center">
-      <p className="text-sm font-medium text-muted-foreground">
-        {t("Nenhum platform admin encontrado")}
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {t("Platform admins são configurados exclusivamente via DBA.")}
-      </p>
-    </div>
+    <Card>
+      <Vazio
+        icon={ShieldCheck}
+        headline="Nenhum platform admin encontrado"
+        subcopy="Platform admins são configurados exclusivamente via DBA."
+      />
+    </Card>
   );
 }
 
@@ -133,8 +134,8 @@ export function PlatformAdminsTable({ data }: PlatformAdminsTableProps) {
   if (data.length === 0) return <EmptyState />;
 
   return (
-    <div className="rounded-md border">
-      <Table>
+    <Card className="overflow-hidden px-1 py-1 sm:px-2">
+      <Table className="min-w-[860px]">
         <TableHeader>
           <TableRow>
             <TableHead className="min-w-[200px]">{t("Usuário")}</TableHead>
@@ -179,7 +180,7 @@ export function PlatformAdminsTable({ data }: PlatformAdminsTableProps) {
 
                 {/* Scope */}
                 <TableCell>
-                  <Badge variant="outline" className="text-[10px] font-mono">
+                  <Badge variant="neutral" className="whitespace-nowrap font-mono">
                     {row.scope ?? "platform"}
                   </Badge>
                 </TableCell>
@@ -187,11 +188,11 @@ export function PlatformAdminsTable({ data }: PlatformAdminsTableProps) {
                 {/* MFA Required */}
                 <TableCell>
                   {row.mfa_required ? (
-                    <Badge variant="default" className="text-[10px]">
+                    <Badge variant="info" className="whitespace-nowrap">
                       {t("Sim")}
                     </Badge>
                   ) : (
-                    <Badge variant="secondary" className="text-[10px]">
+                    <Badge variant="neutral" className="whitespace-nowrap">
                       {t("Não")}
                     </Badge>
                   )}
@@ -200,14 +201,11 @@ export function PlatformAdminsTable({ data }: PlatformAdminsTableProps) {
                 {/* Status */}
                 <TableCell>
                   {isRevoked ? (
-                    <Badge variant="destructive" className="text-[10px]">
+                    <Badge variant="error" className="whitespace-nowrap">
                       {t("Revogado")}
                     </Badge>
                   ) : (
-                    <Badge
-                      variant="outline"
-                      className="border-success text-[10px] text-success-fg"
-                    >
+                    <Badge variant="success" className="whitespace-nowrap">
                       {t("Ativo")}
                     </Badge>
                   )}
@@ -222,6 +220,6 @@ export function PlatformAdminsTable({ data }: PlatformAdminsTableProps) {
           })}
         </TableBody>
       </Table>
-    </div>
+    </Card>
   );
 }

@@ -31,16 +31,16 @@ export function UsageClient() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Uso & Custo")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+        <div className="min-w-0">
+          <h1 className="ds-titulo-de-tela">{t("Uso & Custo")}</h1>
+          <p className="mt-1.5 text-[15px] leading-snug text-muted-foreground">
             {t("Consumo de mensagens, conversas e IA por empresa")}
           </p>
         </div>
 
         {/* Range selector */}
         <Select value={range} onValueChange={(v) => setRange(v as UsageRange)}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger className="w-full sm:w-[200px]" aria-label={t("Período")}>
             <SelectValue placeholder={t("Período")} />
           </SelectTrigger>
           <SelectContent>
@@ -56,12 +56,12 @@ export function UsageClient() {
       {/* Charts */}
       {isLoading ? (
         <div className="grid gap-4 md:grid-cols-2">
-          <Skeleton className="h-56 rounded-lg" />
-          <Skeleton className="h-56 rounded-lg" />
-          <Skeleton className="h-56 rounded-lg md:col-span-2" />
+          <Skeleton className="h-[17.5rem] rounded-xl" />
+          <Skeleton className="h-[17.5rem] rounded-xl" />
+          <Skeleton className="h-[17.5rem] rounded-xl md:col-span-2" />
         </div>
       ) : isError || !usageData ? (
-        <div className="flex items-center justify-center rounded-lg border py-12 text-sm text-muted-foreground">
+        <div role="alert" className="rounded-xl bg-error-bg px-6 py-10 text-center text-[15px] leading-snug text-error-fg">
           {t("Erro ao carregar dados de uso. Tente recarregar.")}
         </div>
       ) : (

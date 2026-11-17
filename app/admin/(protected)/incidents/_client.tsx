@@ -49,7 +49,7 @@ export function IncidentsClient() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Incidentes")}</h1>
+          <h1 className="ds-titulo-de-tela">{t("Incidentes")}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {isLoading
               ? t("Carregando...")
@@ -66,7 +66,7 @@ export function IncidentsClient() {
             setFilters((f) => ({ ...f, status: v as IncidentStatus }))
           }
         >
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger className="w-[160px]" aria-label={t("Status")}>
             <SelectValue placeholder={t("Status")} />
           </SelectTrigger>
           <SelectContent>
@@ -87,7 +87,7 @@ export function IncidentsClient() {
             }))
           }
         >
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger className="w-[160px]" aria-label={t("Severidade")}>
             <SelectValue placeholder={t("Severidade")} />
           </SelectTrigger>
           <SelectContent>

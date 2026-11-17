@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 
 import { useT } from "@/hooks/i18n/useT";
+import { AVISO_DE_ERRO } from "@/components/auth/MolduraDeAcesso";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -102,7 +103,7 @@ export function AvisoSemResposta() {
   return (
     <div
       role="alert"
-      className="space-y-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+      className={`space-y-1 ${AVISO_DE_ERRO}`}
     >
       <p>{t("Não recebemos a resposta do servidor. Recarregue a página para tentar de novo.")}</p>
       <Button type="button" variant="link" onClick={() => window.location.reload()}>

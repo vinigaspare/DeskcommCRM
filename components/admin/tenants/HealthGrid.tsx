@@ -110,7 +110,7 @@ export function HealthGrid({ health }: HealthGridProps) {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4">
       <HealthCard
         title="WAHA"
         status={waha.overall_status}

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { SuspendDialog } from "./SuspendDialog";
 import { ReactivateDialog } from "./ReactivateDialog";
 import { DeleteTenantDialog } from "./DeleteTenantDialog";
@@ -45,8 +46,8 @@ export function TenantActions({ organization, counts }: TenantActionsProps) {
 
   return (
     <>
-      <div className="rounded-lg border bg-card p-5 space-y-4">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+      <Card className="space-y-3 p-4 sm:p-5">
+        <h2 className="ds-titulo-de-cartao">
           {t("Ações")}
         </h2>
 
@@ -82,12 +83,12 @@ export function TenantActions({ organization, counts }: TenantActionsProps) {
             card Cobrança (Dar prazo / Tornar isenta); a rota /reactivate a recusa
             com `suspensao_de_cobranca`, então o botão genérico some para ela. */}
         {isSuspended && (
-          <p data-testid="tipo-da-suspensao" className="text-sm font-medium">
+          <p data-testid="tipo-da-suspensao" className="text-[15px] font-medium">
             {suspensaPorCobranca ? t("Suspensa por falta de pagamento") : t("Suspensão administrativa")}
           </p>
         )}
         {suspensaPorCobranca && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] leading-snug text-muted-foreground">
             {t("Para reativar, use o card Cobrança: Dar prazo ou Tornar isenta.")}
           </p>
         )}
@@ -116,22 +117,22 @@ export function TenantActions({ organization, counts }: TenantActionsProps) {
           </Button>
         )}
         {canSuspend && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] leading-snug text-muted-foreground">
             {t("Para excluir um tenant, suspenda-o primeiro.")}
           </p>
         )}
         {suspensaPorCobranca && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] leading-snug text-muted-foreground">
             {t("Suspensa por falta de pagamento: não pode ser excluída enquanto houver cobrança pendente.")}
           </p>
         )}
 
         {isRedacted && (
-          <p className="text-xs text-muted-foreground text-center py-2">
+          <p className="py-2 text-center text-[13px] leading-snug text-muted-foreground">
             {t("Tenant redigido — ações de gestão não disponíveis.")}
           </p>
         )}
-      </div>
+      </Card>
 
       <SuspendDialog
         open={suspendOpen}

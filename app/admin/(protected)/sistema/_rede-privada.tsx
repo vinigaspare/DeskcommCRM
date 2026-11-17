@@ -41,8 +41,8 @@ export function FormularioDaRedePrivadaDoBanco({ inicial }: { inicial: boolean }
 
   return (
     <Card>
-      <CardContent className="space-y-3 pt-6">
-        <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+      <CardContent className="space-y-3 pt-4 sm:pt-5">
+        <div className="flex items-start justify-between gap-4 rounded-lg bg-surface-elevated p-4">
           <div className="space-y-1">
             <Label htmlFor="banco-externo-rede-privada" className="text-base">
               {t("Banco externo na rede privada do servidor")}

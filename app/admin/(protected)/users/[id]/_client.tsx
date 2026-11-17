@@ -8,7 +8,6 @@ import { formatDistanceToNow, format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -86,10 +85,11 @@ export function UserDetailClient({ id }: UserDetailClientProps) {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-32 w-full rounded-lg" />
-        <Skeleton className="h-48 w-full rounded-lg" />
-        <Skeleton className="h-64 w-full rounded-lg" />
+        <Skeleton className="h-5 w-24" />
+        <Skeleton className="h-16 w-64 max-w-full" />
+        <Skeleton className="h-40 w-full rounded-xl" />
+        <Skeleton className="h-48 w-full rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-xl" />
       </div>
     );
   }
@@ -97,8 +97,8 @@ export function UserDetailClient({ id }: UserDetailClientProps) {
   if (isError || !data?.data) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-16 text-center text-muted-foreground">
-        <p className="text-sm font-medium">{t("Usuário não encontrado")}</p>
-        <Button asChild variant="outline" size="sm">
+        <p className="text-[15px] font-medium">{t("Usuário não encontrado")}</p>
+        <Button asChild variant="outline">
           <Link href="/admin/users">
             <CaretLeft size={14} aria-hidden />
             {t("Voltar")}
@@ -117,7 +117,7 @@ export function UserDetailClient({ id }: UserDetailClientProps) {
       <div>
         <Link
           href="/admin/users"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex min-h-11 items-center gap-1.5 text-[15px] text-muted-foreground transition-colors duration-fast hover:text-foreground lg:min-h-0"
         >
           <CaretLeft size={14} aria-hidden />
           {t("Usuários")}
@@ -125,42 +125,40 @@ export function UserDetailClient({ id }: UserDetailClientProps) {
       </div>
 
       {/* Header */}
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
+      <div className="min-w-0 space-y-1.5">
+        <h1 className="ds-titulo-de-tela break-words">
           {user.full_name ?? user.email ?? t("Usuário sem nome")}
         </h1>
         {user.full_name && (
-          <p className="font-mono text-sm text-muted-foreground">{user.email}</p>
+          <p className="break-all font-mono text-sm text-muted-foreground">{user.email}</p>
         )}
-        <p className="text-xs text-muted-foreground font-mono">{user.id}</p>
+        <p className="break-all font-mono text-xs text-muted-foreground">{user.id}</p>
       </div>
-
-      <Separator />
 
       {/* User info card */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm font-medium">{t("Informações do usuário")}</CardTitle>
+          <CardTitle className="ds-titulo-de-cartao">{t("Informações do usuário")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-[15px] sm:grid-cols-3">
             <div>
-              <dt className="text-xs text-muted-foreground mb-0.5">{t("Email confirmado")}</dt>
+              <dt className="mb-0.5 text-[13px] text-muted-foreground">{t("Email confirmado")}</dt>
               <dd>{user.email_confirmed_at ? absoluteDate(user.email_confirmed_at, localeDaData) : <Badge variant="warning">{t("Pendente")}</Badge>}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground mb-0.5">{t("Último acesso")}</dt>
-              <dd className="text-sm">{relativeDate(user.last_sign_in_at, localeDaData)}</dd>
+              <dt className="mb-0.5 text-[13px] text-muted-foreground">{t("Último acesso")}</dt>
+              <dd>{relativeDate(user.last_sign_in_at, localeDaData)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground mb-0.5">{t("Criado em")}</dt>
-              <dd className="text-sm">{absoluteDate(user.created_at, localeDaData)}</dd>
+              <dt className="mb-0.5 text-[13px] text-muted-foreground">{t("Criado em")}</dt>
+              <dd>{absoluteDate(user.created_at, localeDaData)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground mb-0.5">MFA</dt>
+              <dt className="mb-0.5 text-[13px] text-muted-foreground">MFA</dt>
               <dd>
                 {hasMfa ? (
-                  <Badge variant="success">{t("Ativo")}</Badge>
+                  <Badge variant="success" className="whitespace-nowrap">{t("Ativo")}</Badge>
                 ) : (
                   <Badge variant="neutral">{t("Inativo")}</Badge>
                 )}
@@ -168,7 +166,7 @@ export function UserDetailClient({ id }: UserDetailClientProps) {
             </div>
             {user.phone && (
               <div>
-                <dt className="text-xs text-muted-foreground mb-0.5">{t("Telefone")}</dt>
+                <dt className="mb-0.5 text-[13px] text-muted-foreground">{t("Telefone")}</dt>
                 <dd className="font-mono text-sm">{user.phone}</dd>
               </div>
             )}
@@ -179,17 +177,17 @@ export function UserDetailClient({ id }: UserDetailClientProps) {
       {/* Memberships table */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm font-medium">
+          <CardTitle className="ds-titulo-de-cartao">
             Memberships ({memberships.length})
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="p-2 pt-0 sm:p-2 sm:pt-0">
           {memberships.length === 0 ? (
-            <p className="px-6 py-4 text-xs text-muted-foreground">
+            <p className="px-3 pb-3 text-[15px] text-muted-foreground">
               {t("Sem memberships registrados.")}
             </p>
           ) : (
-            <Table>
+            <Table className="min-w-[560px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Tenant</TableHead>
@@ -210,7 +208,7 @@ export function UserDetailClient({ id }: UserDetailClientProps) {
                           {m.tenant_name ?? m.organization_id}
                         </Link>
                         {m.tenant_slug && (
-                          <span className="font-mono text-[10px] text-muted-foreground">
+                          <span className="font-mono text-xs text-muted-foreground">
                             {m.tenant_slug}
                           </span>
                         )}
@@ -224,9 +222,9 @@ export function UserDetailClient({ id }: UserDetailClientProps) {
                     </TableCell>
                     <TableCell>
                       {m.revoked_at ? (
-                        <Badge variant="error">{t("Revogado")}</Badge>
+                        <Badge variant="error" className="whitespace-nowrap">{t("Revogado")}</Badge>
                       ) : (
-                        <Badge variant="success">{t("Ativo")}</Badge>
+                        <Badge variant="success" className="whitespace-nowrap">{t("Ativo")}</Badge>
                       )}
                     </TableCell>
                   </TableRow>
@@ -240,20 +238,20 @@ export function UserDetailClient({ id }: UserDetailClientProps) {
       {/* Recent audit timeline */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm font-medium">
+          <CardTitle className="ds-titulo-de-cartao">
             {t("Audit recente")} ({recent_audit.length}{recent_audit.length === 50 ? "+" : ""})
           </CardTitle>
         </CardHeader>
         <CardContent>
           {recent_audit.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[15px] text-muted-foreground">
               {t("Nenhuma entrada de auditoria encontrada para este usuário.")}
             </p>
           ) : (
             <div className="space-y-3 max-h-96 overflow-auto pr-1">
               {recent_audit.map((entry) => (
-                <div key={entry.id} className="flex items-start gap-2 text-xs">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/50" />
+                <div key={entry.id} className="flex items-start gap-2 text-[13px] leading-snug">
+                  <span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500" />
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-mono text-muted-foreground">

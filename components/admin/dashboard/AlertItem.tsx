@@ -32,10 +32,10 @@ export function AlertItem({ alert }: AlertItemProps) {
 
   const severityVariant =
     alert.severity === "critical"
-      ? "destructive"
+      ? "error"
       : alert.severity === "warning"
-        ? "outline"
-        : "secondary";
+        ? "warning"
+        : "neutral";
 
   const severityLabel =
     alert.severity === "critical"
@@ -48,20 +48,20 @@ export function AlertItem({ alert }: AlertItemProps) {
     <button
       type="button"
       onClick={() => router.push(alert.link)}
-      className="flex w-full items-start gap-3 rounded-md px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex min-h-11 w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-[15px] transition-colors duration-fast hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1 space-y-0.5">
-        <div className="flex items-center gap-2">
-          <span className="font-medium truncate">{alert.tenant_name}</span>
-          <Badge variant={severityVariant} className="shrink-0 text-xs">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 truncate font-medium">{alert.tenant_name}</span>
+          <Badge variant={severityVariant} className="shrink-0 whitespace-nowrap">
             {severityLabel}
           </Badge>
-          <Badge variant="secondary" className="shrink-0 text-xs">
+          <Badge variant="neutral" className="shrink-0 whitespace-nowrap">
             {kindLabel}
           </Badge>
         </div>
-        <p className="text-muted-foreground text-xs truncate">{alert.message}</p>
+        <p className="text-[13px] leading-snug text-muted-foreground">{alert.message}</p>
       </div>
     </button>
   );

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 
+import { AVISO_DE_ERRO, AVISO_DE_SUCESSO } from "@/components/auth/MolduraDeAcesso";
 import { Button } from "@/components/ui/button";
 
 /** Os textos já vêm traduzidos da página (servidor), no idioma de quem abriu. */
@@ -12,11 +13,19 @@ export function ConfirmarDescadastro({
   textos: { confirmar: string; pronto: string; erro: string };
 }) {
   const [estado, setEstado] = useState<"pronto" | "enviando" | "feito" | "erro">("pronto");
-  if (estado === "feito") return <p className="text-sm font-medium">{textos.pronto}</p>;
+  if (estado === "feito") {
+    return (
+      <p role="status" className={`${AVISO_DE_SUCESSO} text-center font-medium`}>
+        {textos.pronto}
+      </p>
+    );
+  }
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className="space-y-3">
       <Button
         type="button"
+        className="w-full"
+        carregando={estado === "enviando"}
         disabled={estado === "enviando"}
         onClick={async () => {
           setEstado("enviando");
@@ -26,7 +35,11 @@ export function ConfirmarDescadastro({
       >
         {textos.confirmar}
       </Button>
-      {estado === "erro" && <p className="text-sm text-destructive">{textos.erro}</p>}
+      {estado === "erro" && (
+        <p role="alert" className={`${AVISO_DE_ERRO} text-center`}>
+          {textos.erro}
+        </p>
+      )}
     </div>
   );
 }

@@ -3,9 +3,11 @@
 import { useState, useTransition } from "react";
 
 import { decideRegistrationRequest } from "@/app/actions/registration/decide";
+import { EmptyState } from "@/components/empty/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useT } from "@/hooks/i18n/useT";
+import { Tray } from "@/lib/ui/icons";
 import { MENSAGEM_DA_RECUSA_DE_ESCRITA } from "@/lib/auth/recusa-de-escrita-de-admin";
 import type { PedidoPendente } from "@/lib/auth/registration-requests";
 
@@ -36,19 +38,17 @@ export function PedidosPendentes({ pedidos }: { pedidos: PedidoPendente[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("Pedidos aguardando aprovação")}</CardTitle>
+        <CardTitle className="ds-titulo-de-cartao">{t("Pedidos aguardando aprovação")}</CardTitle>
         <CardDescription>
           {t("Aprovar cria a empresa e torna quem pediu administrador dela.")}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        {pedidos.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t("Nenhum pedido aguardando.")}</p>
-        )}
+        {pedidos.length === 0 && <EmptyState icon={Tray} headline="Nenhum pedido aguardando." />}
         {pedidos.map((pedido) => (
           <div
             key={pedido.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-elevated p-4"
           >
             <div className="min-w-0 space-y-0.5">
               <p className="truncate font-medium">{pedido.organizationName}</p>

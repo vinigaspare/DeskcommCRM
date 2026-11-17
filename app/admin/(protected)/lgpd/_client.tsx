@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -73,7 +72,7 @@ export function LgpdAdminClient() {
 
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("LGPD de todas as empresas")}</h1>
+        <h1 className="ds-titulo-de-tela">{t("LGPD de todas as empresas")}</h1>
         <p className="text-sm text-muted-foreground mt-1">
           {isLoading
             ? t("Carregando...")
@@ -84,7 +83,7 @@ export function LgpdAdminClient() {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <Select onValueChange={setStatus} value={filters.status ?? NONE}>
-          <SelectTrigger className="h-8 w-[160px] text-xs">
+          <SelectTrigger className="w-[160px]" aria-label={t("Status")}>
             <SelectValue placeholder={t("Status")} />
           </SelectTrigger>
           <SelectContent>
@@ -98,7 +97,7 @@ export function LgpdAdminClient() {
         </Select>
 
         <Select onValueChange={setType} value={filters.request_type ?? NONE}>
-          <SelectTrigger className="h-8 w-[200px] text-xs">
+          <SelectTrigger className="w-[200px]" aria-label={t("Tipo")}>
             <SelectValue placeholder={t("Tipo")} />
           </SelectTrigger>
           <SelectContent>
@@ -110,7 +109,7 @@ export function LgpdAdminClient() {
         </Select>
 
         <Select onValueChange={setRisk} value={filters.risk_level ?? NONE}>
-          <SelectTrigger className="h-8 w-[160px] text-xs">
+          <SelectTrigger className="w-[160px]" aria-label={t("Risco")}>
             <SelectValue placeholder={t("Risco")} />
           </SelectTrigger>
           <SelectContent>
@@ -123,13 +122,9 @@ export function LgpdAdminClient() {
         </Select>
 
         {hasActiveFilters && (
-          <Badge
-            variant="secondary"
-            className="cursor-pointer text-xs"
-            onClick={clearFilters}
-          >
+          <Button variant="ghost" size="sm" onClick={clearFilters}>
             {t("Limpar filtros")} ×
-          </Badge>
+          </Button>
         )}
       </div>
 

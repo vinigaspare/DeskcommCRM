@@ -144,8 +144,8 @@ export function CardDeCobranca({
   }
 
   return (
-    <Card className="space-y-4 p-6" aria-labelledby="cobranca-do-tenant">
-      <h2 id="cobranca-do-tenant" className="text-base font-semibold">{t("Cobrança")}</h2>
+    <Card className="space-y-4 p-4 sm:p-5" aria-labelledby="cobranca-do-tenant">
+      <h2 id="cobranca-do-tenant" className="ds-titulo-de-cartao">{t("Cobrança")}</h2>
       {suspensaPorCobranca && (
         <p role="status" className="text-sm text-warning-fg">
           {t("Suspensa por falta de pagamento. Dar prazo ou tornar isenta a reativa na hora.")}
@@ -230,7 +230,7 @@ export function CardDeCobranca({
       )}
 
       {remover.length > 0 && (
-        <div role="alert" className="rounded-md border p-3 text-sm text-warning-fg">
+        <div role="alert" className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg">
           <p className="font-medium">{t("O uso atual não cabe no plano escolhido. Para trocar, primeiro:")}</p>
           <ul className="mt-1 list-disc pl-5">
             {remover.map(({ recurso, n }) => (

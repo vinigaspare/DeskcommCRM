@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { PlatformModeBanner } from "./PlatformModeBanner";
 import { AvisoSemSmtp } from "./AvisoSemSmtp";
@@ -90,7 +90,13 @@ export function AdminShell({
             persistente deste painel — ver a medição de largura em
             `PlatformModeBanner.tsx` e a decisão de lugar em `AvisoSemSmtp.tsx`. */}
         {semSmtp ? <AvisoSemSmtp /> : null}
-        <div className="flex flex-1">
+        {/* `--faixas-do-admin`: a altura das faixas presas no topo, para o menu
+            lateral (preso também) começar abaixo delas. 2,5rem é a tarja do
+            modo plataforma; com o aviso de SMTP em uma linha somam 5,25rem. */}
+        <div
+          className="flex flex-1"
+          style={{ "--faixas-do-admin": semSmtp ? "5.25rem" : "2.5rem" } as CSSProperties}
+        >
           <AdminSidebar userEmail={userEmail} modulosLigados={modulosLigados} />
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <SheetContent side="left" className="w-72 max-w-[85vw] gap-0 p-0 lg:hidden">
@@ -102,7 +108,7 @@ export function AdminShell({
             {/* Sem TopBar própria no admin (era só sidebar + main): esta barra
                 existe só pra carregar o hambúrguer abaixo de `lg`, onde a
                 sidebar fixa não está mais no DOM. */}
-            <header className="flex h-12 items-center gap-2 border-b bg-background px-3 lg:hidden">
+            <header className="flex h-14 items-center gap-2 bg-background px-3 lg:hidden">
               <Button
                 type="button"
                 variant="ghost"
@@ -113,13 +119,13 @@ export function AdminShell({
               >
                 <List size={20} aria-hidden />
               </Button>
-              <span className="text-sm font-semibold tracking-tight">{t("Admin Plataforma")}</span>
+              <span className="text-[15px] font-semibold tracking-tight">{t("Admin Plataforma")}</span>
             </header>
             {/* `overflow-x-hidden` como rede de segurança — mesmo motivo do
                 `AppShell` (ver comentário lá): se algo estourar a largura, a
                 PÁGINA não rola de lado; quem precisa de scroll horizontal é
                 o componente específico, contido nele mesmo. */}
-            <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6">{children}</main>
+            <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 pt-2 sm:p-6 lg:pt-6">{children}</main>
           </div>
         </div>
       </div>

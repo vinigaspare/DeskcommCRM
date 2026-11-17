@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { notFound } from "next/navigation";
 
 import { LinhaDoRecurso } from "@/components/recursos-opcionais/LinhaDoRecurso";
+import { Card } from "@/components/ui/card";
 import { loadAuthUser } from "@/lib/auth/server";
 import { lerAssinaturaDasEntregas } from "@/lib/channels/assinatura-das-entregas";
 import { tagDeIdioma } from "@/lib/i18n/datas";
@@ -119,9 +120,9 @@ export default async function Page() {
   const doServidor = RECURSOS_OPCIONAIS.filter((r) => r.nivel === "servidor");
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto w-full max-w-3xl space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Recursos opcionais", idioma)}</h1>
+        <h1 className="ds-titulo-de-tela">{traduzir("Recursos opcionais", idioma)}</h1>
         <p className="text-sm text-muted-foreground">
           {traduzir(
             "Tudo o que se liga e desliga nesta instalação, num lugar só. Vale para todas as empresas hospedadas aqui.",
@@ -131,33 +132,35 @@ export default async function Page() {
       </div>
 
       <section className="space-y-3" aria-labelledby="bloco-modulos">
-        <h2 id="bloco-modulos" className="text-lg font-semibold">
+        <h2 id="bloco-modulos" className="px-1 text-[13px] font-semibold text-muted-foreground">
           {traduzir("Módulos", idioma)}
         </h2>
         <FormularioDeModulos ligados={ligados} escondidos={escondidos} suspensasPorCobranca={suspensasPorCobranca} />
         {/* Só com o banco externo ligado: sem ele não há conexão a que a chave se aplique. */}
         {ligados.includes("banco_externo") && <FormularioDaRedePrivadaDoBanco inicial={redePrivadaDoBanco} />}
         {modulosDeOutraTela.length > 0 && (
-          <ul className="space-y-3">
-            {modulosDeOutraTela.map((r) => {
-              const estado = estadoDoRecurso(r, fontes);
-              return (
-                <LinhaDoRecurso
-                  key={r.id}
-                  recurso={r}
-                  estado={estado}
-                  rotuloDoEstado={traduzir(ROTULO_DO_ESTADO[estado], idioma)}
-                  ajustar={r.href}
-                  idioma={idioma}
-                />
-              );
-            })}
-          </ul>
+          <Card className="p-4 sm:p-5">
+            <ul className="space-y-3">
+              {modulosDeOutraTela.map((r) => {
+                const estado = estadoDoRecurso(r, fontes);
+                return (
+                  <LinhaDoRecurso
+                    key={r.id}
+                    recurso={r}
+                    estado={estado}
+                    rotuloDoEstado={traduzir(ROTULO_DO_ESTADO[estado], idioma)}
+                    ajustar={r.href}
+                    idioma={idioma}
+                  />
+                );
+              })}
+            </ul>
+          </Card>
         )}
       </section>
 
       <section className="space-y-3" aria-labelledby="bloco-comportamento">
-        <h2 id="bloco-comportamento" className="text-lg font-semibold">
+        <h2 id="bloco-comportamento" className="px-1 text-[13px] font-semibold text-muted-foreground">
           {traduzir("Comportamento", idioma)}
         </h2>
         <FormularioDeComportamento
@@ -170,23 +173,26 @@ export default async function Page() {
             }
           }
         />
-        <ul className="space-y-3">
-          {outrasChaves.map((r) => (
-            <LinhaDoRecurso
-              key={r.id}
-              recurso={r}
-              estado="nao_verificado"
-              rotuloDoEstado={traduzir("Veja na tela dele", idioma)}
-              ajustar={r.href}
-              idioma={idioma}
-            />
-          ))}
-        </ul>
+        {/* Sem linha, sem cartão: um cartão vazio pareceria defeito. */}
+        <Card className={outrasChaves.length > 0 ? "p-4 sm:p-5" : "hidden"}>
+          <ul className="space-y-3">
+            {outrasChaves.map((r) => (
+              <LinhaDoRecurso
+                key={r.id}
+                recurso={r}
+                estado="nao_verificado"
+                rotuloDoEstado={traduzir("Veja na tela dele", idioma)}
+                ajustar={r.href}
+                idioma={idioma}
+              />
+            ))}
+          </ul>
+        </Card>
       </section>
 
       <section className="space-y-3" aria-labelledby="bloco-servidor">
         <div className="space-y-1">
-          <h2 id="bloco-servidor" className="text-lg font-semibold">
+          <h2 id="bloco-servidor" className="px-1 text-[13px] font-semibold text-muted-foreground">
             {traduzir("Depende do servidor", idioma)}
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -196,21 +202,23 @@ export default async function Page() {
             )}
           </p>
         </div>
-        <ul className="space-y-3">
-          {doServidor.map((r) => {
-            const estado = estadoDoRecurso(r, fontes);
-            return (
-              <LinhaDoRecurso
-                key={r.id}
-                recurso={r}
-                estado={estado}
-                rotuloDoEstado={traduzir(ROTULO_NO_SERVIDOR[estado], idioma)}
-                ajustar={r.href}
-                idioma={idioma}
-              />
-            );
-          })}
-        </ul>
+        <Card className={doServidor.length > 0 ? "p-4 sm:p-5" : "hidden"}>
+          <ul className="space-y-3">
+            {doServidor.map((r) => {
+              const estado = estadoDoRecurso(r, fontes);
+              return (
+                <LinhaDoRecurso
+                  key={r.id}
+                  recurso={r}
+                  estado={estado}
+                  rotuloDoEstado={traduzir(ROTULO_NO_SERVIDOR[estado], idioma)}
+                  ajustar={r.href}
+                  idioma={idioma}
+                />
+              );
+            })}
+          </ul>
+        </Card>
       </section>
     </div>
   );

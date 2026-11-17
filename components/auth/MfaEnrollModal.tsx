@@ -9,6 +9,7 @@ import { RecoveryCodesPanel } from "@/components/auth/RecoveryCodesPanel";
 import { enrollMfa } from "@/app/actions/auth/enrollMfa";
 import { confirmMfaEnroll } from "@/app/actions/auth/confirmMfaEnroll";
 import { AvisoSemResposta, useEnvioComTeto } from "@/components/auth/teto-da-espera";
+import { AVISO_DE_ERRO } from "@/components/auth/MolduraDeAcesso";
 
 type Step = "intro" | "scan" | "codes";
 
@@ -92,11 +93,11 @@ export function MfaEnrollModal({ motivo = "obrigatorio" }: { motivo?: "obrigator
       aria-labelledby="mfa-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="w-full max-w-md rounded-lg border border-border bg-background p-6 shadow-xl">
+      <div className="w-full max-w-md rounded-xl bg-surface p-6 text-foreground shadow-xl">
         {step === "intro" && (
           <div className="space-y-4">
             <div>
-              <h2 id="mfa-title" className="text-xl font-semibold">
+              <h2 id="mfa-title" className="ds-titulo-de-cartao">
                 {t("Configure a verificação em duas etapas")}
               </h2>
               {/*
@@ -117,7 +118,7 @@ export function MfaEnrollModal({ motivo = "obrigatorio" }: { motivo?: "obrigator
               </p>
             </div>
             {error && (
-              <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <div className={AVISO_DE_ERRO}>
                 {error}
               </div>
             )}
@@ -139,7 +140,7 @@ export function MfaEnrollModal({ motivo = "obrigatorio" }: { motivo?: "obrigator
         {step === "scan" && (
           <div className="space-y-5">
             <div>
-              <h2 id="mfa-title" className="text-xl font-semibold">
+              <h2 id="mfa-title" className="ds-titulo-de-cartao">
                 {t("Escaneie o QR code")}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -167,7 +168,7 @@ export function MfaEnrollModal({ motivo = "obrigatorio" }: { motivo?: "obrigator
                   <summary className="cursor-pointer">
                     {t("Não consegue escanear? Digite o código manual")}
                   </summary>
-                  <code className="mt-2 block break-all rounded-md bg-muted p-2 font-mono">
+                  <code className="mt-2 block break-all rounded-md bg-surface-elevated p-2 font-mono">
                     {enrollState.secret}
                   </code>
                 </details>
@@ -185,7 +186,7 @@ export function MfaEnrollModal({ motivo = "obrigatorio" }: { motivo?: "obrigator
                     hasError={!!error}
                   />
                   {error && (
-                    <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-center text-sm text-destructive">
+                    <div className={`${AVISO_DE_ERRO} text-center`}>
                       {error}
                     </div>
                   )}
@@ -207,7 +208,7 @@ export function MfaEnrollModal({ motivo = "obrigatorio" }: { motivo?: "obrigator
         {step === "codes" && recoveryCodes && (
           <div className="space-y-4">
             <div>
-              <h2 id="mfa-title" className="text-xl font-semibold">
+              <h2 id="mfa-title" className="ds-titulo-de-cartao">
                 {t("Códigos de recuperação")}
               </h2>
             </div>

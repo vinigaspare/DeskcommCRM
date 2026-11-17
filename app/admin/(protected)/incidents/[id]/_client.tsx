@@ -6,7 +6,6 @@ import { formatDistanceToNow, format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CaretLeft } from "@/lib/ui/icons";
 import { useAdminIncident } from "@/hooks/useAdminIncident";
@@ -59,15 +58,15 @@ export function IncidentDetailClient({ id }: IncidentDetailClientProps) {
     return (
       <div className="space-y-6">
         <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-40 w-full rounded-xl" />
+        <Skeleton className="h-96 w-full rounded-xl" />
       </div>
     );
   }
 
   if (error || !data?.data) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-16 text-center text-muted-foreground">
+      <Card className="flex flex-col items-center justify-center gap-3 py-16 text-center text-muted-foreground">
         <p className="text-sm font-medium">{t("Incidente não encontrado")}</p>
         <Button asChild variant="outline" size="sm">
           <Link href="/admin/incidents">
@@ -75,7 +74,7 @@ export function IncidentDetailClient({ id }: IncidentDetailClientProps) {
             {t("Voltar")}
           </Link>
         </Button>
-      </div>
+      </Card>
     );
   }
 
@@ -99,18 +98,18 @@ export function IncidentDetailClient({ id }: IncidentDetailClientProps) {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0 space-y-2">
-          <h1 className="break-words text-2xl font-semibold tracking-tight font-mono">
+          <h1 className="ds-titulo-de-tela break-all font-mono">
             {incident.type}
           </h1>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={SEVERITY_VARIANTS[severity]}>
+            <Badge variant={SEVERITY_VARIANTS[severity]} className="whitespace-nowrap">
               {t(SEVERITY_LABELS[severity])}
             </Badge>
-            <Badge variant={STATUS_VARIANTS[status]}>
+            <Badge variant={STATUS_VARIANTS[status]} className="whitespace-nowrap">
               {t(STATUS_LABELS[status])}
             </Badge>
             {incident.tenant && (
-              <Badge variant="neutral" className="font-mono text-xs">
+              <Badge variant="neutral" className="whitespace-nowrap font-mono text-xs">
                 {incident.tenant.slug}
               </Badge>
             )}
@@ -135,17 +134,15 @@ export function IncidentDetailClient({ id }: IncidentDetailClientProps) {
         )}
       </div>
 
-      <Separator />
-
       {/* 2-col layout */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Payload JSON viewer */}
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
-            <CardTitle className="text-sm font-medium">Payload</CardTitle>
+            <CardTitle className="ds-titulo-de-cartao">Payload</CardTitle>
           </CardHeader>
           <CardContent>
-            <pre className="overflow-auto rounded-md bg-muted p-4 text-xs leading-relaxed max-h-80">
+            <pre className="max-h-80 overflow-auto rounded-lg bg-surface-elevated p-4 text-xs leading-relaxed">
               {JSON.stringify(incident.payload, null, 2)}
             </pre>
           </CardContent>
@@ -154,7 +151,7 @@ export function IncidentDetailClient({ id }: IncidentDetailClientProps) {
         {/* Audit timeline */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-medium">Audit Trail</CardTitle>
+            <CardTitle className="ds-titulo-de-cartao">Audit Trail</CardTitle>
           </CardHeader>
           <CardContent>
             {incident.audit_trail.length === 0 ? (
@@ -191,7 +188,7 @@ export function IncidentDetailClient({ id }: IncidentDetailClientProps) {
       {status === "resolved" && incident.resolution_note && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-medium">{t("Resolução")}</CardTitle>
+            <CardTitle className="ds-titulo-de-cartao">{t("Resolução")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             <p className="text-sm text-foreground whitespace-pre-wrap">

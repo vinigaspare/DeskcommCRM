@@ -20,20 +20,20 @@ export function TenantOverviewClient({ id, cobrancaLigada = false }: TenantOverv
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-32 w-full rounded-lg" />
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <Skeleton className="h-72 w-full rounded-xl" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 rounded-lg" />
+            <Skeleton key={i} className="h-28 rounded-xl" />
           ))}
         </div>
-        <Skeleton className="h-48 w-full rounded-lg" />
+        <Skeleton className="h-48 w-full rounded-xl" />
       </div>
     );
   }
 
   if (isError || !data?.data) {
     return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-6 py-10 text-center text-sm text-destructive">
+      <div role="alert" className="rounded-xl bg-error-bg px-6 py-10 text-center text-[15px] leading-snug text-error-fg">
         {t("Não foi possível carregar os dados da empresa. Tente recarregar a página.")}
       </div>
     );
@@ -47,8 +47,8 @@ export function TenantOverviewClient({ id, cobrancaLigada = false }: TenantOverv
         <SuspendedBanner suspendedAt={organization.suspended_at} />
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
-        <div className="space-y-6">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0 space-y-6">
           <TenantOverview
             organization={organization}
             counts={counts}

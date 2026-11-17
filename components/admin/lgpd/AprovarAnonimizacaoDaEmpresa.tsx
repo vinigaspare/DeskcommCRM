@@ -75,7 +75,7 @@ export function AprovarAnonimizacaoDaEmpresa({ requestId, empresa }: Props) {
         </AlertDialogHeader>
 
         {empresa && (
-          <p className="rounded-md border bg-muted/30 px-3 py-2 text-sm">
+          <p className="rounded-lg bg-surface-elevated px-3 py-2 text-sm">
             <span className="text-muted-foreground">{t("Empresa")}: </span>
             <span className="font-medium break-words">{empresa}</span>
           </p>

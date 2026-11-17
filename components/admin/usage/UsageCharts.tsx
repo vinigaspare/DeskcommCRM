@@ -13,6 +13,7 @@ import {
 import type { UsageSeries } from "@/app/api/v1/admin/usage/route";
 import { formatCentsUSD } from "@/lib/money";
 import { useT } from "@/hooks/i18n/useT";
+import { Card } from "@/components/ui/card";
 
 interface UsageChartsProps {
   series: UsageSeries;
@@ -33,7 +34,7 @@ function formatNumber(n: number): string {
 function EmptyChart() {
   const t = useT();
   return (
-    <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
+    <div className="flex h-[200px] items-center justify-center text-[15px] text-muted-foreground">
       {t("Sem dados no período")}
     </div>
   );
@@ -46,10 +47,10 @@ interface ChartCardProps {
 
 function ChartCard({ title, children }: ChartCardProps) {
   return (
-    <div className="rounded-lg border bg-card p-4">
-      <h3 className="mb-4 text-sm font-medium text-muted-foreground">{title}</h3>
+    <Card className="min-w-0 p-4 sm:p-5">
+      <h2 className="ds-titulo-de-cartao mb-4">{title}</h2>
       {children}
-    </div>
+    </Card>
   );
 }
 
@@ -61,7 +62,7 @@ export function UsageCharts({ series }: UsageChartsProps) {
   const hasTokens = series.ai_tokens.some((p) => p.tokens > 0);
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid min-w-0 gap-4 md:grid-cols-2">
       {/* Messages per day */}
       <ChartCard title={t("Mensagens / dia")}>
         {!hasMessages ? (
@@ -128,8 +129,8 @@ export function UsageCharts({ series }: UsageChartsProps) {
             >
               <defs>
                 <linearGradient id="colorCost" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(var(--chart-2,142 76% 36%))" stopOpacity={0.25} />
-                  <stop offset="95%" stopColor="hsl(var(--chart-2,142 76% 36%))" stopOpacity={0} />
+                  <stop offset="5%" stopColor="var(--color-success)" stopOpacity={0.25} />
+                  <stop offset="95%" stopColor="var(--color-success)" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
@@ -163,7 +164,7 @@ export function UsageCharts({ series }: UsageChartsProps) {
               <Area
                 type="monotone"
                 dataKey="cents"
-                stroke="hsl(142 76% 36%)"
+                stroke="var(--color-success)"
                 strokeWidth={2}
                 fill="url(#colorCost)"
               />
@@ -173,7 +174,7 @@ export function UsageCharts({ series }: UsageChartsProps) {
       </ChartCard>
 
       {/* AI Tokens per day — full width */}
-      <div className="md:col-span-2">
+      <div className="min-w-0 md:col-span-2">
         <ChartCard title={t("AI Tokens / dia")}>
           {!hasTokens ? (
             <EmptyChart />
@@ -185,8 +186,8 @@ export function UsageCharts({ series }: UsageChartsProps) {
               >
                 <defs>
                   <linearGradient id="colorTokens" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="hsl(var(--chart-3,262 83% 58%))" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="hsl(var(--chart-3,262 83% 58%))" stopOpacity={0} />
+                    <stop offset="5%" stopColor="var(--color-info)" stopOpacity={0.25} />
+                    <stop offset="95%" stopColor="var(--color-info)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
@@ -222,7 +223,7 @@ export function UsageCharts({ series }: UsageChartsProps) {
                 <Area
                   type="monotone"
                   dataKey="tokens"
-                  stroke="hsl(262 83% 58%)"
+                  stroke="var(--color-info)"
                   strokeWidth={2}
                   fill="url(#colorTokens)"
                 />

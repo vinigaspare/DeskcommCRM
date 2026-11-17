@@ -95,9 +95,9 @@ export default async function Page() {
   })).filter((g) => g.linhas.length > 0);
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-3xl space-y-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="ds-titulo-de-tela">
           {traduzir("Configuração da instalação", idioma)}
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-text-muted">

@@ -87,7 +87,7 @@ export function FormularioDeComportamento({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("O que esta instalação faz")}</CardTitle>
+        <CardTitle className="ds-titulo-de-cartao">{t("O que esta instalação faz")}</CardTitle>
         <CardDescription>
           {t(
             "Cada escolha vale para todas as empresas daqui. Quem cuida do servidor pode declarar um valor no arquivo de ambiente, mas ele só responde até a primeira leitura do banco: a partir daí, manda o que estiver aqui.",
@@ -95,7 +95,7 @@ export function FormularioDeComportamento({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+        <div className="flex flex-col gap-3 rounded-lg bg-surface-elevated p-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div className="space-y-1">
             <Label htmlFor="orcamento-de-ia" className="text-base">
               {t("Proteção de gasto de IA")}
@@ -111,7 +111,7 @@ export function FormularioDeComportamento({
             onValueChange={(v) => trocar("orcamento_de_ia", v as ChaveDeOrcamentoDaInstalacao)}
             disabled={pendente}
           >
-            <SelectTrigger id="orcamento-de-ia" className="w-[200px]" aria-label={t("Proteção de gasto de IA")}>
+            <SelectTrigger id="orcamento-de-ia" className="w-full sm:w-[200px]" aria-label={t("Proteção de gasto de IA")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -122,7 +122,7 @@ export function FormularioDeComportamento({
           </Select>
         </div>
 
-        <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+        <div className="flex items-start justify-between gap-4 rounded-lg bg-surface-elevated p-4">
           <div className="space-y-1">
             <Label htmlFor="assinatura-do-webhook" className="text-base">
               {t("Exigir assinatura nas entregas do canal")}
@@ -177,7 +177,7 @@ export function FormularioDeComportamento({
           />
         </div>
 
-        <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+        <div className="flex flex-col gap-3 rounded-lg bg-surface-elevated p-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div className="space-y-1">
             <Label htmlFor="divulgacao-de-pagamento" className="text-base">
               {t("Divulgação de pagamento no atendimento")}
@@ -197,7 +197,7 @@ export function FormularioDeComportamento({
           >
             <SelectTrigger
               id="divulgacao-de-pagamento"
-              className="w-[200px]"
+              className="w-full sm:w-[200px]"
               aria-label={t("Divulgação de pagamento no atendimento")}
             >
               <SelectValue />
@@ -209,7 +209,7 @@ export function FormularioDeComportamento({
           </Select>
         </div>
 
-        <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+        <div className="flex items-start justify-between gap-4 rounded-lg bg-surface-elevated p-4">
           <div className="space-y-1">
             <Label htmlFor="promessa-semantica" className="text-base">
               {t("Conferência de promessa antes de enviar")}
@@ -453,7 +453,7 @@ export function FormularioDeModulos({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("Módulos opcionais")}</CardTitle>
+        <CardTitle className="ds-titulo-de-cartao">{t("Módulos opcionais")}</CardTitle>
         <CardDescription>
           {t(
             "Recursos que a maioria das instalações não usa. Desligados, eles não aparecem para nenhuma empresa daqui.",
@@ -462,7 +462,7 @@ export function FormularioDeModulos({
       </CardHeader>
       <CardContent className="space-y-4">
         {MODULOS_NA_TELA.filter((m) => !escondidos.includes(m.modulo)).map((m) => (
-          <div key={m.modulo} className="flex items-start justify-between gap-4 rounded-lg border p-4">
+          <div key={m.modulo} className="flex items-start justify-between gap-4 rounded-lg bg-surface-elevated p-4">
             <div className="space-y-1">
               <Label htmlFor={m.id} className="text-base">
                 {t(m.rotulo)}

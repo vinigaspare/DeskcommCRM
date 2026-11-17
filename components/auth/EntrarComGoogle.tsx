@@ -6,6 +6,9 @@ import { useT } from "@/hooks/i18n/useT";
 import { Button } from "@/components/ui/button";
 import { signInWithGoogle } from "@/app/actions/auth/signInWithGoogle";
 import { AvisoSemResposta, useEnvioComTeto } from "@/components/auth/teto-da-espera";
+import {
+  AVISO_DE_ERRO,
+} from "@/components/auth/MolduraDeAcesso";
 
 /**
  * O botão "Entrar com Google" — o mesmo no login e no cadastro.
@@ -51,12 +54,12 @@ export function EntrarComGoogle({ next, convite }: { next?: string; convite?: st
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <span className="h-px flex-1 bg-border" />
-        <span className="text-xs uppercase tracking-wide text-muted-foreground">{t("ou")}</span>
+        <span className="text-[13px] text-muted-foreground">{t("ou")}</span>
         <span className="h-px flex-1 bg-border" />
       </div>
       {erro && (
         <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className={AVISO_DE_ERRO}
           role="alert"
         >
           {erro}

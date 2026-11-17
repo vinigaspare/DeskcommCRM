@@ -7,6 +7,9 @@ import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { ClipboardText } from "@/lib/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -53,7 +56,7 @@ function shortId(id: string | null | undefined): string {
 export function AuditTableSkeleton() {
   const t = useT();
   return (
-    <div className="rounded-md border">
+    <Card className="p-2">
       <Table>
         <TableHeader>
           <TableRow>
@@ -74,7 +77,7 @@ export function AuditTableSkeleton() {
           ))}
         </TableBody>
       </Table>
-    </div>
+    </Card>
   );
 }
 
@@ -82,17 +85,15 @@ export function AuditTableSkeleton() {
 // Empty state
 // ---------------------------------------------------------------------------
 
-function EmptyState() {
-  const t = useT();
+function SemEventos() {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-16 text-center">
-      <p className="text-sm font-medium text-muted-foreground">
-        {t("Nenhum evento encontrado")}
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {t("Ajuste os filtros para ver entradas do audit log.")}
-      </p>
-    </div>
+    <Card>
+      <EmptyState
+        icon={ClipboardText}
+        headline="Nenhum evento encontrado"
+        subcopy="Ajuste os filtros para ver entradas do audit log."
+      />
+    </Card>
   );
 }
 
@@ -116,12 +117,12 @@ export function AuditTable({
   const localeDaData = useLocaleDeData();
   const t = useT();
   if (data.length === 0) {
-    return <EmptyState />;
+    return <SemEventos />;
   }
 
   return (
     <div className="space-y-3">
-      <div className="rounded-md border">
+      <Card className="p-2">
         <Table>
           <TableHeader>
             <TableRow>
@@ -139,10 +140,10 @@ export function AuditTable({
                 <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                   {relativeDate(row.created_at, localeDaData)}
                 </TableCell>
-                <TableCell className="font-mono text-xs">{row.action}</TableCell>
+                <TableCell className="whitespace-nowrap font-mono text-xs">{row.action}</TableCell>
                 <TableCell>
                   {row.organizations ? (
-                    <Badge variant="neutral" className="font-mono text-[10px]">
+                    <Badge variant="neutral" className="whitespace-nowrap font-mono text-[10px]">
                       {row.organizations.slug}
                     </Badge>
                   ) : (
@@ -171,7 +172,7 @@ export function AuditTable({
             ))}
           </TableBody>
         </Table>
-      </div>
+      </Card>
 
       {hasNextPage && (
         <div className="flex justify-center">

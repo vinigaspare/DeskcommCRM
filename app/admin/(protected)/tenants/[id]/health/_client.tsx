@@ -28,9 +28,10 @@ export function TenantHealthClient({ id }: TenantHealthClientProps) {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <Skeleton className="h-6 w-40 rounded-md" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-44 rounded-xl" />
+            <Skeleton key={i} className="h-52 rounded-xl" />
           ))}
         </div>
       </div>
@@ -39,7 +40,7 @@ export function TenantHealthClient({ id }: TenantHealthClientProps) {
 
   if (isError || !data?.data) {
     return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-6 py-10 text-center text-sm text-destructive">
+      <div role="alert" className="rounded-xl bg-error-bg px-6 py-10 text-center text-[15px] leading-snug text-error-fg">
         {t("Não foi possível carregar a saúde da empresa. Tente recarregar a página.")}
       </div>
     );
@@ -56,11 +57,11 @@ export function TenantHealthClient({ id }: TenantHealthClientProps) {
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="ds-titulo-de-cartao">
           {t("Status de Saúde")}
         </h2>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
           {isFetching && (
             <ArrowsClockwise size={13} className="animate-spin" aria-hidden />
           )}

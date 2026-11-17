@@ -40,9 +40,9 @@ export function CssPersonalizado({
 
   return (
     <form onSubmit={salvar} className="max-w-3xl">
-      <Card className="space-y-4 p-6">
+      <Card className="space-y-4 p-4 sm:p-5">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold">{t("CSS personalizado")}</h2>
+          <h2 className="ds-titulo-de-cartao">{t("CSS personalizado")}</h2>
           <p className="text-sm text-text-muted">
             {t(
               "Ajustes visuais globais: afetam o login e todas as telas, em todas as organizações desta instalação.",
@@ -53,7 +53,7 @@ export function CssPersonalizado({
         {erroAtual ? (
           <p
             role="alert"
-            className="rounded-md border border-error/30 bg-error/10 p-3 text-sm text-error-fg"
+            className="rounded-lg bg-error-bg p-3 text-sm text-error-fg"
           >
             {t("O CSS salvo não foi aplicado porque contém uma regra inválida.")} {erroAtual}
           </p>
@@ -82,7 +82,7 @@ export function CssPersonalizado({
 
         <details className="text-sm">
           <summary className="cursor-pointer font-medium">{t("Ver exemplo")}</summary>
-          <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs">
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-surface-elevated p-3 font-mono text-xs">
             {EXEMPLO}
           </pre>
         </details>

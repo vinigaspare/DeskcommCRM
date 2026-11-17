@@ -77,23 +77,23 @@ export default async function TenantDetailLayout({ children, params }: TenantLay
       {/* Back nav */}
       <Link
         href="/admin/tenants"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-1.5 text-[15px] text-muted-foreground transition-colors duration-fast hover:text-foreground lg:min-h-0"
       >
-        <CaretLeft size={14} aria-hidden />
+        <CaretLeft size={16} aria-hidden />
         {traduzir("Empresas", idioma)}
       </Link>
 
       {/* Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{org?.display_name ?? id}</h1>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="ds-titulo-de-tela min-w-0 break-words">{org?.display_name ?? id}</h1>
           {org?.slug && (
-            <code className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
+            <code className="rounded-full bg-surface-elevated px-2.5 py-1 font-mono text-xs text-muted-foreground">
               {org.slug}
             </code>
           )}
           {org?.status && (
-            <Badge variant={STATUS_VARIANTS[org.status] ?? "neutral"}>
+            <Badge variant={STATUS_VARIANTS[org.status] ?? "neutral"} className="whitespace-nowrap">
               {traduzir(STATUS_LABELS[org.status] ?? org.status, idioma)}
             </Badge>
           )}

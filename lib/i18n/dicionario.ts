@@ -19417,6 +19417,11 @@ export const DICIONARIO: Traducoes = {
   "Menor carga": { es: "Menor carga" },
   "Quem assumir primeiro": { es: "Quien lo tome primero" },
   "Quem pode receber": { es: "Quién puede recibir" },
+  // Nautilus, base E (Etapa 10): telas sem desenho.
+  "Nenhuma empresa paga ainda": { es: "Ninguna empresa paga todavía" },
+  "Atribua um plano no painel da empresa, em Empresas.": { es: "Asigna un plan en el panel de la empresa, en Empresas." },
+  "Nenhum plano ainda": { es: "Todavía no hay planes" },
+  "Crie o primeiro no formulário desta tela: nome, preço, dias de teste grátis e, se quiser, os limites. Depois atribua o plano a cada empresa no painel dela, em Empresas.": { es: "Crea el primero en el formulario de esta pantalla: nombre, precio, días de prueba gratis y, si quieres, los límites. Después asigna el plan a cada empresa en su panel, en Empresas." },
 };
 
 /**
