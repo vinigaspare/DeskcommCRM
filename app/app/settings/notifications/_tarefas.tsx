@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useT } from "@/hooks/i18n/useT";
+import { cn } from "@/lib/utils";
 import { useTelefoneExemplo } from "@/hooks/contacts/useTelefoneExemplo";
 import { carregarTaskReminderPrefs, updateTaskReminderPrefs } from "@/app/actions/settings/updateTaskReminderPrefs";
 import {
@@ -28,6 +29,12 @@ import {
   preferenciaPadraoDeLembrete,
   type PreferenciaDeLembrete,
 } from "@/lib/tarefas/preferencia-de-lembrete";
+
+/** Uma linha de liga e desliga: o texto à esquerda, o interruptor à direita, fio fino em cima. */
+const LINHA = "flex min-h-14 items-center justify-between gap-4 border-t border-border py-2";
+const ROTULO_DA_LINHA = "text-[15px] font-medium leading-snug";
+/** O detalhe que só aparece com a linha de cima ligada. */
+const SUBLINHA = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-3";
 
 /** As três antecedências que a tela oferece, na ordem em que se leem. */
 const ANTCEDENCIAS: ReadonlyArray<{ min: 15 | 60 | 1440; rotulo: string }> = [
@@ -70,16 +77,16 @@ export function TaskReminderPrefs() {
   }
 
   return (
-    <Card className="p-6">
-      <h2 className="text-base font-semibold">{t("Lembretes de tarefa")}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
+    <Card className="p-4 sm:p-5">
+      <h2 className="ds-titulo-de-cartao">{t("Lembretes de tarefa")}</h2>
+      <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
         {t(
           "O aviso fica na Central do responsável quando o prazo chega perto ou vence, mesmo que ninguém esteja com o site aberto. Se ele ligou o Push e esta instalação tem as chaves do Push (veja o aviso no topo da página), o aviso chega também no aparelho dele.",
         )}
       </p>
 
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <Label htmlFor="lembrete-task-due" className="font-normal">
+      <div className={cn(LINHA, "mt-3")}>
+        <Label htmlFor="lembrete-task-due" className={ROTULO_DA_LINHA}>
           {t("Avisar quando a tarefa está perto do vencimento")}
         </Label>
         <Switch
@@ -92,13 +99,13 @@ export function TaskReminderPrefs() {
       </div>
 
       {pref.task_due ? (
-        <div className="mt-3 flex items-center justify-between gap-4 pl-1">
+        <div className={SUBLINHA}>
           <Label htmlFor="lembrete-antecedencia" className="text-sm font-normal text-muted-foreground">
             {t("Antecedência do aviso")}
           </Label>
           <select
             id="lembrete-antecedencia"
-            className="h-9 rounded-md border bg-background px-2 text-sm"
+            className="h-9 rounded-lg border border-input bg-background px-3 text-sm max-md:min-h-11"
             value={pref.antecedencia_min}
             disabled={salvando}
             onChange={(e) => {
@@ -119,8 +126,8 @@ export function TaskReminderPrefs() {
         </div>
       ) : null}
 
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <Label htmlFor="lembrete-task-overdue" className="font-normal">
+      <div className={LINHA}>
+        <Label htmlFor="lembrete-task-overdue" className={ROTULO_DA_LINHA}>
           {t("Avisar quando a tarefa vence sem conclusão")}
         </Label>
         <Switch
@@ -132,13 +139,13 @@ export function TaskReminderPrefs() {
         />
       </div>
       {pref.task_overdue ? (
-        <p className="mt-1 pl-1 text-xs text-muted-foreground">
+        <p className="pb-3 text-xs text-muted-foreground">
           {t("O aviso de vencimento sai uma vez por tarefa; não se repete a cada rodada.")}
         </p>
       ) : null}
 
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <Label htmlFor="lembrete-whatsapp" className="font-normal">
+      <div className={LINHA}>
+        <Label htmlFor="lembrete-whatsapp" className={ROTULO_DA_LINHA}>
           {t("Receber também no WhatsApp")}
         </Label>
         <Switch
@@ -150,13 +157,13 @@ export function TaskReminderPrefs() {
         />
       </div>
       {pref.whatsapp ? (
-        <div className="mt-3 flex items-center justify-between gap-4 pl-1">
+        <div className={SUBLINHA}>
           <Label htmlFor="lembrete-whatsapp-numero" className="text-sm font-normal text-muted-foreground">
             {t("Número com DDD, só dígitos")}
           </Label>
           <Input
             id="lembrete-whatsapp-numero"
-            className="w-52"
+            className="w-44 shrink-0 sm:w-52"
             inputMode="numeric"
             value={pref.whatsapp_numero ?? ""}
             disabled={salvando}
@@ -176,7 +183,7 @@ export function TaskReminderPrefs() {
         </p>
       ) : null}
 
-      <p className="mt-4 text-xs text-muted-foreground">
+      <p className="mt-3 text-xs text-muted-foreground">
         {t(
           "O WhatsApp sai pelo número da empresa, e só quando ele estiver conectado. O aviso vai para o seu contato cadastrado no CRM.",
         )}

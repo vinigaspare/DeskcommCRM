@@ -56,7 +56,7 @@ export function SaudeDoEnvio({
   return (
     <section className="flex max-w-5xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-text">{t("Saúde do envio")}</h2>
+        <h2 className="ds-titulo-de-cartao text-foreground">{t("Saúde do envio")}</h2>
         <p className="text-sm text-text-muted">
           {t(
             "Os últimos 7 dias de eventos mandados para cada plataforma. Quando o token cai ou a recusa passa de 30%, um aviso aparece no sino.",
@@ -69,9 +69,9 @@ export function SaudeDoEnvio({
           const tentativas = p.enviados + p.recusados;
           const taxa = tentativas > 0 ? Math.round((p.recusados / tentativas) * 100) : null;
           return (
-            <article key={p.plataforma} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5">
+            <article key={p.plataforma} className="flex flex-col gap-4 rounded-xl bg-surface p-5 shadow-sm">
               <header className="flex items-baseline justify-between gap-2">
-                <h3 className="text-base font-semibold text-text">{NOME_DA_PLATAFORMA[p.plataforma]}</h3>
+                <h3 className="ds-titulo-de-cartao text-foreground">{NOME_DA_PLATAFORMA[p.plataforma]}</h3>
                 {taxa !== null && taxa >= 30 ? (
                   <span className="rounded-full bg-error-bg px-2 py-0.5 text-xs font-medium text-error-fg">
                     {t("Recusa alta")}

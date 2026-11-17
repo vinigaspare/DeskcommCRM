@@ -357,7 +357,7 @@ export function EventosParaAsPlataformas({
   }
 
   const cartao = (plataforma: Plataforma, nome: string, conectada: boolean, teste?: boolean) => (
-    <div key={plataforma} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
+    <div key={plataforma} className="flex flex-col gap-2 rounded-xl bg-surface p-4 shadow-sm">
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium text-text">{nome}</span>
         <Badge variant={conectada ? "default" : "secondary"}>{conectada ? t("Conectada") : t("Não conectada")}</Badge>
@@ -384,7 +384,7 @@ export function EventosParaAsPlataformas({
   return (
     <section className="flex max-w-4xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-text">{t("Eventos para as plataformas")}</h2>
+        <h2 className="ds-titulo-de-cartao text-foreground">{t("Eventos para as plataformas")}</h2>
         <p className="text-sm text-text-muted">
           {t(
             "Quando algo acontece no CRM, o evento vai para a plataforma de onde o contato veio. É assim que a Meta, o Google e o TikTok aprendem quem vira cliente.",
@@ -400,7 +400,7 @@ export function EventosParaAsPlataformas({
 
       <div className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold text-text">{t("Sempre enviados")}</h3>
-        <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+        <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-xl bg-surface shadow-sm">
           <li className="flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-sm text-text">
               {t("O negócio foi ganho")}: <strong className="font-medium">{t("Compra")}</strong>
@@ -433,7 +433,7 @@ export function EventosParaAsPlataformas({
             )}
           </p>
         ) : (
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+          <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-xl bg-surface shadow-sm">
             {regras.map((r) => (
               <li key={r.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex min-w-0 flex-col gap-1">

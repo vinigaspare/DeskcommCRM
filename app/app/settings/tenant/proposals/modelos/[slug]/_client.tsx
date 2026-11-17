@@ -3,7 +3,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
@@ -13,6 +16,7 @@ import { rotuloDaVariavel } from "@/lib/propostas/documento/rotulos-das-variavei
 import { CHAVE_DO_MODELO_IMPORTADO } from "../_client";
 import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 import { FORMA_DO_AJUSTE } from "@/lib/nautilus/esqueletos-de-ajuste";
+import { MolduraDePropostas } from "../../_moldura";
 
 interface Secao { id: string; title: string; body: string; required: boolean; conditional: boolean }
 interface Modelo { nome: string; descricao: string | null; sections: Secao[]; sectionOrder: string[]; origem?: string }
@@ -83,7 +87,14 @@ export function EditorDeModelo({ slug }: { slug: string }) {
     [variaveisUsadas],
   );
 
-  if (!modelo) return <EsqueletoDeAjuste blocos={FORMA_DO_AJUSTE["/app/settings/tenant/proposals/modelos/[slug]"]} />;
+  if (!modelo) {
+    return (
+      <EsqueletoDeAjuste
+        className="mx-auto w-full max-w-5xl"
+        blocos={FORMA_DO_AJUSTE["/app/settings/tenant/proposals/modelos/[slug]"]}
+      />
+    );
+  }
   const somenteLeitura = modelo.origem === "plataforma";
 
   const mudarSecao = (i: number, patch: Partial<Secao>) =>
@@ -127,89 +138,102 @@ export function EditorDeModelo({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-6 p-6 lg:grid-cols-[1fr_16rem]">
-      <div className="space-y-4">
-        {importado && modelo.sections.length === 0 ? (
-          <p role="alert" className="text-sm text-warning-fg">{t("O modelo importado não está mais disponível. Envie o arquivo de novo.")}</p>
-        ) : null}
-        {somenteLeitura ? (
-          <p className="text-sm text-muted-foreground">{t("Este é um modelo da plataforma. Personalize-o na lista para editar.")}</p>
-        ) : null}
-        <label className="block space-y-1">
-          <span className="text-sm font-medium">{t("Nome do modelo")}</span>
-          <Input value={modelo.nome} disabled={somenteLeitura} onChange={(e) => setModelo({ ...modelo, nome: e.target.value })} />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-sm font-medium">{t("Para que serve (opcional)")}</span>
-          <Input value={modelo.descricao ?? ""} disabled={somenteLeitura} onChange={(e) => setModelo({ ...modelo, descricao: e.target.value || null })} />
-        </label>
+    <MolduraDePropostas atual="modelos" largura="larga">
+      {/* Um salvar só para o modelo inteiro: vai no cabeçalho da casca. Modelo da plataforma só se lê. */}
+      {!somenteLeitura ? (
+        <NoCabecalho>
+          <Button onClick={salvar} disabled={ocupado}>
+            {ocupado ? t("Salvando…") : t("Salvar modelo")}
+          </Button>
+        </NoCabecalho>
+      ) : null}
 
-        {erros.length > 0 ? (
-          <ul role="alert" className="rounded-md border border-error/30 bg-error-bg p-3 text-sm text-error-fg">
-            {erros.map((e, i) => <li key={i}>{t(e.mensagem)}</li>)}
-          </ul>
-        ) : null}
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
+          {importado && modelo.sections.length === 0 ? (
+            <p role="alert" className="rounded-xl bg-warning-bg p-3 text-sm text-warning-fg">{t("O modelo importado não está mais disponível. Envie o arquivo de novo.")}</p>
+          ) : null}
+          {somenteLeitura ? (
+            <p className="text-sm text-muted-foreground">{t("Este é um modelo da plataforma. Personalize-o na lista para editar.")}</p>
+          ) : null}
 
-        {pedidasAoCliente.length > 1 ? (
-          <div className="rounded-md border border-info/30 bg-info-bg p-3 text-sm text-info-fg">
-            <p className="font-medium">{t("Este modelo vai pedir ao cliente:")}</p>
-            <ul className="mt-1 list-disc space-y-1 pl-5">
-              {pedidasAoCliente.map((v) => (
-                <li key={v}><code className="text-xs">{`{{${v}}}`}</code> — {t(rotuloDaVariavel(v))}</li>
-              ))}
+          <Card className="flex flex-col gap-4 p-4 sm:p-5">
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">{t("Nome do modelo")}</span>
+              <Input value={modelo.nome} disabled={somenteLeitura} onChange={(e) => setModelo({ ...modelo, nome: e.target.value })} />
+            </label>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">{t("Para que serve (opcional)")}</span>
+              <Input value={modelo.descricao ?? ""} disabled={somenteLeitura} onChange={(e) => setModelo({ ...modelo, descricao: e.target.value || null })} />
+            </label>
+          </Card>
+
+          {erros.length > 0 ? (
+            <ul role="alert" className="rounded-xl bg-error-bg p-3 text-sm text-error-fg">
+              {erros.map((e, i) => <li key={i}>{t(e.mensagem)}</li>)}
             </ul>
-          </div>
-        ) : (
-          <p role="alert" className="rounded-md border border-warning/30 bg-warning-bg p-3 text-sm text-warning-fg">
-            {t("Este modelo quase não pede nada ao cliente: a IA não saberá o que perguntar. Troque por {{campo}} o que muda de um projeto para outro.")}
-          </p>
-        )}
+          ) : null}
 
-        {modelo.sections.map((s, i) => (
-          <div key={`${s.id}-${i}`} className="space-y-2 rounded-lg border p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Input aria-label={t("Título da seção")} value={s.title} disabled={somenteLeitura} onChange={(e) => mudarSecao(i, { title: e.target.value })} className="flex-1" />
-              {!somenteLeitura ? (
-                <>
-                  <Button size="sm" variant="ghost" onClick={() => mover(i, -1)} aria-label={t("Subir seção")}>↑</Button>
-                  <Button size="sm" variant="ghost" onClick={() => mover(i, 1)} aria-label={t("Descer seção")}>↓</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setModelo({ ...modelo, sections: modelo.sections.filter((_, j) => j !== i) })}>{t("Remover")}</Button>
-                </>
-              ) : null}
+          {pedidasAoCliente.length > 1 ? (
+            <div className="rounded-xl bg-info-bg p-3 text-sm text-info-fg">
+              <p className="font-medium">{t("Este modelo vai pedir ao cliente:")}</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                {pedidasAoCliente.map((v) => (
+                  <li key={v}><code className="text-xs break-all">{`{{${v}}}`}</code> — {t(rotuloDaVariavel(v))}</li>
+                ))}
+              </ul>
             </div>
-            <Textarea aria-label={t("Texto da seção")} value={s.body} disabled={somenteLeitura} rows={4} onChange={(e) => mudarSecao(i, { body: e.target.value })} />
-            <div className="flex gap-4 text-sm">
-              <label className="flex items-center gap-1">
-                <input type="checkbox" checked={s.required} disabled={somenteLeitura} onChange={(e) => mudarSecao(i, { required: e.target.checked, conditional: e.target.checked ? false : s.conditional })} />
-                {t("Obrigatória")}
-              </label>
-              <label className="flex items-center gap-1">
-                <input type="checkbox" checked={s.conditional} disabled={somenteLeitura} onChange={(e) => mudarSecao(i, { conditional: e.target.checked, required: e.target.checked ? false : s.required })} />
-                {t("Só aparece se tiver dado")}
-              </label>
-            </div>
-          </div>
-        ))}
+          ) : (
+            <p role="alert" className="rounded-xl bg-warning-bg p-3 text-sm text-warning-fg">
+              {t("Este modelo quase não pede nada ao cliente: a IA não saberá o que perguntar. Troque por {{campo}} o que muda de um projeto para outro.")}
+            </p>
+          )}
 
-        {!somenteLeitura ? (
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setModelo({ ...modelo, sections: [...modelo.sections, { id: idLivre(modelo.sections), title: "", body: "", required: true, conditional: false }] })}>
-              {t("+ Seção")}
-            </Button>
-            <Button onClick={salvar} disabled={ocupado}>{ocupado ? t("Salvando…") : t("Salvar modelo")}</Button>
-          </div>
-        ) : null}
-      </div>
-
-      <aside className="space-y-2 text-sm">
-        <h2 className="font-medium">{t("Campos usados")}</h2>
-        <p className="text-xs text-muted-foreground">{t("Escreva {{campo}} no texto; a proposta troca pelo valor de cada cliente.")}</p>
-        <ul className="space-y-1">
-          {variaveisUsadas.map((v) => (
-            <li key={v}><code className="text-xs">{`{{${v}}}`}</code> — {t(rotuloDaVariavel(v))}</li>
+          {modelo.sections.map((s, i) => (
+            <Card key={`${s.id}-${i}`} className="flex flex-col gap-2 p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Input aria-label={t("Título da seção")} value={s.title} disabled={somenteLeitura} onChange={(e) => mudarSecao(i, { title: e.target.value })} className="min-w-0 flex-1 basis-40" />
+                {!somenteLeitura ? (
+                  <>
+                    <Button size="sm" variant="ghost" onClick={() => mover(i, -1)} aria-label={t("Subir seção")}>↑</Button>
+                    <Button size="sm" variant="ghost" onClick={() => mover(i, 1)} aria-label={t("Descer seção")}>↓</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setModelo({ ...modelo, sections: modelo.sections.filter((_, j) => j !== i) })}>{t("Remover")}</Button>
+                  </>
+                ) : null}
+              </div>
+              <Textarea aria-label={t("Texto da seção")} value={s.body} disabled={somenteLeitura} rows={4} onChange={(e) => mudarSecao(i, { body: e.target.value })} />
+              <div className="flex flex-wrap gap-x-4 text-sm">
+                <label className="flex min-h-11 items-center gap-2 lg:min-h-8">
+                  <Checkbox checked={s.required} disabled={somenteLeitura} onChange={(e) => mudarSecao(i, { required: e.target.checked, conditional: e.target.checked ? false : s.conditional })} />
+                  {t("Obrigatória")}
+                </label>
+                <label className="flex min-h-11 items-center gap-2 lg:min-h-8">
+                  <Checkbox checked={s.conditional} disabled={somenteLeitura} onChange={(e) => mudarSecao(i, { conditional: e.target.checked, required: e.target.checked ? false : s.required })} />
+                  {t("Só aparece se tiver dado")}
+                </label>
+              </div>
+            </Card>
           ))}
-        </ul>
-      </aside>
-    </div>
+
+          {!somenteLeitura ? (
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setModelo({ ...modelo, sections: [...modelo.sections, { id: idLivre(modelo.sections), title: "", body: "", required: true, conditional: false }] })}>
+                {t("+ Seção")}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+
+        <Card className="flex min-w-0 flex-col gap-2 p-4 text-sm lg:sticky lg:top-4">
+          <h3 className="ds-titulo-de-cartao">{t("Campos usados")}</h3>
+          <p className="text-xs text-muted-foreground">{t("Escreva {{campo}} no texto; a proposta troca pelo valor de cada cliente.")}</p>
+          <ul className="space-y-1">
+            {variaveisUsadas.map((v) => (
+              <li key={v}><code className="text-xs break-all">{`{{${v}}}`}</code> — {t(rotuloDaVariavel(v))}</li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+    </MolduraDePropostas>
   );
 }

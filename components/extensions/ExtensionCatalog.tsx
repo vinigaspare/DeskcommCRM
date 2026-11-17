@@ -152,7 +152,7 @@ export function CatalogAdmission({
       <div className="grid md:grid-cols-[1.15fr_0.85fr]">
         <div className="p-5 sm:p-6">
           <Badge variant="info">{t("Responsável pela instalação")}</Badge>
-          <h2 className="mt-3 text-lg font-semibold">{t("Oriente o trabalho com novos guias")}</h2>
+          <h2 className="ds-titulo-de-cartao mt-3">{t("Oriente o trabalho com novos guias")}</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             {t(
               "Adicione guias que orientam o trabalho e só podem abrir Tarefas, sem receber dados do CRM. Escolha um catálogo revisado de uma fonte em que você confia.",
@@ -306,11 +306,11 @@ export function CatalogExtensionCard({
       data-testid={`extension-catalog-${identidade}`}
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-surface-elevated text-muted-foreground">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-700">
           <Icon size={22} weight="duotone" aria-hidden />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-semibold">{title}</h2>
+          <h2 className="ds-titulo-de-cartao">{title}</h2>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
             {localize(entry.display.summary, locale).text}
           </p>
@@ -320,7 +320,7 @@ export function CatalogExtensionCard({
           ) : null}
         </div>
       </div>
-      <dl className="mt-4 space-y-2 rounded-md bg-surface-elevated/55 p-3 text-xs">
+      <dl className="mt-4 space-y-2 rounded-lg bg-surface-elevated p-3 text-xs">
         <div className="flex justify-between gap-3">
           <dt className="text-muted-foreground">{t("Identidade")}</dt>
           <dd className="text-right font-mono break-all">
@@ -356,11 +356,11 @@ export function CatalogExtensionCard({
       ) : null}
       <div className="mt-auto pt-4">
         {sameVersion ? (
-          <div className="rounded-md border border-border p-3 text-sm">
+          <div className="rounded-lg bg-surface-elevated p-3 text-sm">
             <p className="font-medium">{t("Esta versão já está instalada.")}</p>
           </div>
         ) : identity.kind === "other_origin" ? (
-          <div className="rounded-md border border-border p-3 text-sm">
+          <div className="rounded-lg bg-surface-elevated p-3 text-sm">
             <p className="font-medium">
               {t("Já instalada a partir de outra origem ({origem}, versão {versao}).")
                 .replace("{origem}", identity.origin)
@@ -500,25 +500,39 @@ export function CatalogExtensionCard({
 
 export function ExtensionLoadingState() {
   const t = useT();
+  // Esqueleto no formato do que chega (abas, busca e dois cartões), para a tela não pular.
   return (
-    <Card
-      className="flex items-center gap-3 p-5 text-sm text-muted-foreground"
-      data-testid="extensions-loading"
-    >
-      <CircleNotch className="animate-spin" aria-hidden />
-      {t("Carregando extensões…")}
-    </Card>
+    <div role="status" aria-busy className="flex flex-col gap-4" data-testid="extensions-loading">
+      <span className="sr-only">{t("Carregando extensões…")}</span>
+      <span className="ds-esqueleto block h-11 w-56 rounded-full" />
+      <span className="ds-esqueleto block h-11 w-full rounded-full lg:h-9" />
+      <div className="grid gap-4 lg:grid-cols-2">
+        {[0, 1].map((i) => (
+          <Card key={i} className="flex flex-col gap-3 p-5">
+            <div className="flex items-start gap-3">
+              <span className="ds-esqueleto size-11 shrink-0 rounded-lg" />
+              <span className="flex-1 space-y-2">
+                <span className="ds-esqueleto block h-4 w-2/5 rounded-full" />
+                <span className="ds-esqueleto block h-3 w-4/5 rounded-full" />
+              </span>
+            </div>
+            <span className="ds-esqueleto block h-24 w-full rounded-lg" />
+            <span className="ds-esqueleto block h-11 w-32 rounded-full lg:h-9" />
+          </Card>
+        ))}
+      </div>
+    </div>
   );
 }
 
 export function ExtensionEmptyList({ title, description }: { title: string; description: string }) {
   return (
     <Card className="flex flex-col items-center px-5 py-12 text-center">
-      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-elevated text-muted-foreground">
-        <PuzzlePiece size={22} weight="duotone" aria-hidden />
+      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface-elevated text-muted-foreground">
+        <PuzzlePiece size={24} aria-hidden />
       </div>
-      <h2 className="mt-3 text-base font-semibold">{title}</h2>
-      <p className="mt-1 max-w-md text-sm text-muted-foreground">{description}</p>
+      <h2 className="mt-3 text-[17px] font-semibold tracking-tight">{title}</h2>
+      <p className="mt-1 max-w-md text-[15px] leading-snug text-muted-foreground">{description}</p>
     </Card>
   );
 }

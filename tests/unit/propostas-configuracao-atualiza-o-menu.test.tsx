@@ -6,7 +6,7 @@
  * com um link que leva a 404.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 
@@ -20,6 +20,16 @@ vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() })
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
 
 import { ProposalsSettingsClient } from "@/app/app/settings/tenant/proposals/_client";
+
+// O "Salvar" mora no cabeçalho da casca (`NoCabecalho`), que fora dela não
+// desenha nada: o teste oferece o lugar que a casca ofereceria.
+let lugarNoCabecalho: HTMLDivElement;
+beforeEach(() => {
+  lugarNoCabecalho = document.createElement("div");
+  lugarNoCabecalho.setAttribute("data-cabecalho-direita", "");
+  document.body.appendChild(lugarNoCabecalho);
+});
+afterEach(() => lugarNoCabecalho.remove());
 
 afterEach(() => {
   cleanup();

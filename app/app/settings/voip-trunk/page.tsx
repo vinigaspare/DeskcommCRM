@@ -32,21 +32,14 @@ export default async function TrunkSettingsPage() {
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
 
   return (
-    <div className="flex h-full min-w-0 flex-col gap-6 p-4 sm:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Trunk SIP", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Credenciais de registro do seu provedor SIP (Asterisk/AudioSocket). Depois de salvar, aplique o bloco abaixo em",
-            idioma,
-          )}{" "}
-          <code>asterisk/pjsip.conf</code>{" "}
-          {traduzir("na VPS — a aplicação ainda é manual.", idioma)}
-        </p>
-      </header>
-      <TrunkSettingsClient initialData={(data as TrunkSettingsRow | null) ?? null} canWrite={canWrite} />
-      {/* Nautilus 6.6, parte 1: a ligação da IA pela ElevenLabs Agents. Só admin edita, como a rota. */}
-      <LigacaoPelaElevenLabs podeEditar={canWrite} />
+    <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4">
+      {/* O título visível é da casca (a aba da tela). A explicação mora no cartão do provedor. */}
+      <h2 className="sr-only">{traduzir("Trunk SIP", idioma)}</h2>
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+        <TrunkSettingsClient initialData={(data as TrunkSettingsRow | null) ?? null} canWrite={canWrite} />
+        {/* Nautilus 6.6, parte 1: a ligação da IA pela ElevenLabs Agents. Só admin edita, como a rota. */}
+        <LigacaoPelaElevenLabs podeEditar={canWrite} />
+      </div>
       {/* Nautilus 6.6: o horário da ligação feita pela IA. Gerente edita, como a rota. */}
       <HorarioDaLigacaoIa podeEditar={ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager} />
     </div>

@@ -23,7 +23,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Warning } from "@/lib/ui/icons";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { ShieldCheck, Warning } from "@/lib/ui/icons";
 import {
   useLgpdRequests,
   type LgpdRequestStatus,
@@ -48,25 +49,23 @@ const STATUS_LABELS: Record<LgpdRequestStatus, string> = {
   pending_review: "Revisão pendente",
 };
 
-const STATUS_VARIANT: Record<
-  LgpdRequestStatus,
-  "default" | "secondary" | "destructive" | "outline"
-> = {
-  received: "secondary",
-  processing: "secondary",
-  completed: "default",
-  failed: "destructive",
-  pending_review: "outline",
+// Só a cor do selo (base E): aberto em âmbar, andando em azul, resolvido em
+// cinza, falha em vermelho. O texto de cada situação não muda.
+type TomDoSelo = "neutral" | "success" | "warning" | "error" | "info";
+
+const STATUS_VARIANT: Record<LgpdRequestStatus, TomDoSelo> = {
+  received: "warning",
+  processing: "info",
+  completed: "neutral",
+  failed: "error",
+  pending_review: "warning",
 };
 
-const SLA_VARIANT: Record<
-  SlaBucket,
-  "default" | "secondary" | "destructive" | "outline"
-> = {
-  overdue: "destructive",
-  critical: "destructive",
-  warning: "outline",
-  ok: "default",
+const SLA_VARIANT: Record<SlaBucket, TomDoSelo> = {
+  overdue: "error",
+  critical: "error",
+  warning: "warning",
+  ok: "success",
 };
 
 const SLA_LABELS: Record<SlaBucket, string> = {
@@ -130,14 +129,21 @@ export function RequestsTable({
   const q = useLgpdRequests({ status, type, sla_bucket: slaBucket, page, limit: 25 });
   const rows = q.data?.data ?? [];
   const meta = q.data?.meta;
+  const comFiltro = Boolean(status || type || slaBucket);
+  const limparFiltros = () => {
+    setStatus(undefined);
+    setType(undefined);
+    setSlaBucket(undefined);
+    setPage(1);
+  };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       {/* SLA Banner — shown based on full current page data */}
       {!q.isLoading && rows.length > 0 && <SlaBanner requests={rows} />}
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Select
           value={status ?? ALL}
           onValueChange={(v) => {
@@ -145,7 +151,7 @@ export function RequestsTable({
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-9 w-[170px]">
+          <SelectTrigger aria-label={t("Status")} className="w-full sm:w-[170px]">
             <SelectValue placeholder={t("Status: todos")} />
           </SelectTrigger>
           <SelectContent>
@@ -165,7 +171,7 @@ export function RequestsTable({
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-9 w-[200px]">
+          <SelectTrigger aria-label={t("Tipo")} className="w-full sm:w-[200px]">
             <SelectValue placeholder={t("Tipo: todos")} />
           </SelectTrigger>
           <SelectContent>
@@ -183,7 +189,7 @@ export function RequestsTable({
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-9 w-[160px]">
+          <SelectTrigger aria-label="SLA" className="w-full sm:w-[160px]">
             <SelectValue placeholder={t("SLA: todos")} />
           </SelectTrigger>
           <SelectContent>
@@ -195,17 +201,8 @@ export function RequestsTable({
           </SelectContent>
         </Select>
 
-        {(status || type || slaBucket) && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setStatus(undefined);
-              setType(undefined);
-              setSlaBucket(undefined);
-              setPage(1);
-            }}
-          >
+        {comFiltro && (
+          <Button variant="ghost" size="sm" onClick={limparFiltros}>
             {t("Limpar filtros")}
           </Button>
         )}
@@ -218,7 +215,7 @@ export function RequestsTable({
       </div>
 
       {/* Table */}
-      <Card className="overflow-hidden">
+      <Card className="min-w-0 overflow-hidden">
         <Table className="max-md:block">
           <TableHeader className="max-md:hidden">
             <TableRow>
@@ -238,14 +235,14 @@ export function RequestsTable({
                 <TableRow key={i}>
                   {Array.from({ length: 8 }).map((__, j) => (
                     <TableCell key={j}>
-                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-7 w-full" />
                     </TableCell>
                   ))}
                 </TableRow>
               ))
             ) : q.isError ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center">
+                <TableCell colSpan={8} className="text-center max-md:block">
                   <div className="flex flex-col items-center gap-2 py-8 text-sm text-muted-foreground">
                     <Warning size={24} weight="fill" className="text-error" aria-hidden />
                     <p>{t("Erro ao carregar solicitações.")}</p>
@@ -257,14 +254,14 @@ export function RequestsTable({
               </TableRow>
             ) : rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center">
-                  <div className="flex flex-col items-center gap-2 py-12 text-sm text-muted-foreground">
-                    <Warning size={32} weight="thin" aria-hidden />
-                    <p className="font-medium">{t("Nenhuma solicitação LGPD")}</p>
-                    <p className="text-xs">
-                      {t("Solicitações de dados e anonimizações aparecerão aqui.")}
-                    </p>
-                  </div>
+                <TableCell colSpan={8} className="text-center max-md:block">
+                  {/* O `EmptyState` traduz o que recebe. Com filtro ligado, a ação é tirar o filtro. */}
+                  <EmptyState
+                    icon={ShieldCheck}
+                    headline="Nenhuma solicitação LGPD"
+                    subcopy="Solicitações de dados e anonimizações aparecerão aqui."
+                    primary={comFiltro ? { label: t("Limpar filtros"), onClick: limparFiltros } : undefined}
+                  />
                 </TableCell>
               </TableRow>
             ) : (
@@ -299,10 +296,16 @@ export function RequestsTable({
                       data-rotulo={t("Vence")}
                       className={`whitespace-nowrap text-xs font-medium max-md:p-0 max-md:before:mr-1.5 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)] ${due.urgent ? "text-error" : "text-muted-foreground"}`}
                     >
-                      {due.label}
+                      {r.due_at ? (
+                        <Badge variant={due.urgent ? "error" : "neutral"} className="whitespace-nowrap text-xs">
+                          {due.label}
+                        </Badge>
+                      ) : (
+                        due.label
+                      )}
                     </TableCell>
                     <TableCell className="max-md:hidden">
-                      <Badge variant={SLA_VARIANT[r.sla_bucket]} className="text-xs">
+                      <Badge variant={SLA_VARIANT[r.sla_bucket]} className="whitespace-nowrap text-xs">
                         {t(SLA_LABELS[r.sla_bucket])}
                       </Badge>
                     </TableCell>

@@ -6,6 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 import { useNotificationPermission } from "@/hooks/notifications/useNotificationPermission";
 import {
   ehMotivoDoAparelho,
@@ -24,6 +25,15 @@ import {
   type NotifyCategory,
   type NotifyChannelPref,
 } from "@/lib/notifications/prefs";
+
+/** A célula do nome do aviso: respiro do cartão (base E). */
+const CELULA = "py-3 pr-2 pl-4 align-middle sm:pl-5";
+/**
+ * A célula de um canal. O `px-4` é medida, não gosto: o interruptor tem 36 px e
+ * a área de toque dele passa 14 px de cada lado no celular, então colunas mais
+ * juntas que 64 px fariam um interruptor roubar o toque do vizinho.
+ */
+const CELULA_DO_CANAL = "px-4 py-3 text-center align-middle";
 
 const LABELS: Record<NotifyCategory, string> = {
   message: "Nova mensagem",
@@ -113,36 +123,36 @@ export function NotificationPrefsClient() {
   }
 
   return (
-    <Card className="p-0">
+    <Card>
       <table className="w-full text-sm">
-        <thead className="border-b">
+        <thead className="border-b border-border">
           <tr>
-            <th className="px-4 py-3 text-left font-medium">{t("Categoria")}</th>
-            <th className="px-4 py-3 text-center font-medium">Email</th>
-            <th className="px-4 py-3 text-center font-medium">In-app</th>
-            <th className="px-4 py-3 text-center font-medium">Push</th>
+            <th className={cn(CELULA, "text-left font-semibold")}>{t("Categoria")}</th>
+            <th className={cn(CELULA_DO_CANAL, "font-semibold")}>Email</th>
+            <th className={cn(CELULA_DO_CANAL, "font-semibold")}>In-app</th>
+            <th className={cn(CELULA_DO_CANAL, "font-semibold")}>Push</th>
           </tr>
         </thead>
         <tbody>
           {NOTIFY_UI_CATEGORIES.map((cat) => (
-            <tr key={cat} className="border-b last:border-0">
-              <td className="px-4 py-3">
+            <tr key={cat} className="border-b border-border last:border-0">
+              <td className={cn(CELULA, "font-medium")}>
                 {t(LABELS[cat])}
                 {cat === "message" && denied ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-xs font-normal text-muted-foreground">
                     {t(
                       "O navegador bloqueou as notificações. Libere-as nas configurações do site e recarregue.",
                     )}
                   </p>
                 ) : null}
                 {cat === "message" ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-xs font-normal text-muted-foreground">
                     {t("Desligar o push de mensagem desliga todos os avisos deste aparelho fora do app.")}
                   </p>
                 ) : null}
                 {cat === "message" && recusaDoPush !== null ? (
                   <div
-                    className={`mt-1 text-xs ${pushNaoEntrega(recusaDoPush) ? "text-destructive" : "text-muted-foreground"}`}
+                    className={`mt-1 text-xs font-normal ${pushNaoEntrega(recusaDoPush) ? "text-destructive" : "text-muted-foreground"}`}
                     data-testid="push-recusado"
                     data-motivo={
                       recusaDoPush.situacao === "ignorado"
@@ -158,17 +168,17 @@ export function NotificationPrefsClient() {
                   </div>
                 ) : null}
               </td>
-              <td className="px-4 py-3 text-center">
+              <td className={CELULA_DO_CANAL}>
                 <Switch checked={false} disabled aria-label={`${t(LABELS[cat])} via email`} />
               </td>
-              <td className="px-4 py-3 text-center">
+              <td className={CELULA_DO_CANAL}>
                 <Switch
                   checked={prefs[cat].in_app}
                   onCheckedChange={(on) => void onToggle(cat, "in_app", on)}
                   aria-label={`${t(LABELS[cat])} via in_app`}
                 />
               </td>
-              <td className="px-4 py-3 text-center">
+              <td className={CELULA_DO_CANAL}>
                 <Switch
                   checked={pushEfetivo(prefs, cat, "push")}
                   disabled={denied || unsupported || (cat !== "message" && !prefs.message.push)}

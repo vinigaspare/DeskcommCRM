@@ -208,7 +208,7 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     await page.getByRole("option", { name: "Gerente", exact: true }).click();
     await expect(page.getByText("Papel atualizado.", { exact: true })).toBeVisible();
     await other.goto("/app/team");
-    await expect(other.getByRole("row").filter({ hasText: emails[2] }).getByText("Personalizada", { exact: true })).toBeVisible();
+    await expect(other.getByTestId("cartao-da-pessoa").filter({ hasText: emails[2] }).getByText("Personalizada", { exact: true })).toBeVisible();
   } finally {
     await memberContext.close();
     await otherContext.close();

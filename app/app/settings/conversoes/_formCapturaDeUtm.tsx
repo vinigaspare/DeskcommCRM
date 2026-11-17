@@ -117,7 +117,7 @@ export function FormularioDeCapturaDeUtm({
   }
 
   return (
-    <Card className="p-6" data-testid={`captura-${plataforma}`}>
+    <Card className="p-4 sm:p-5" data-testid={`captura-${plataforma}`}>
       <form onSubmit={salvar} className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
           <p className="font-medium">

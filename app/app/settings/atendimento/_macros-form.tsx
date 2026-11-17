@@ -61,11 +61,11 @@ export function MacrosForm() {
   }
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4" data-testid="form-macros">
-      <Card className="space-y-4 p-4">
+    <div className="flex flex-col gap-4" data-testid="form-macros">
+      <Card className="space-y-4 p-4 sm:p-5">
         <div>
-          <h2 className="text-sm font-semibold">{t("Macros das conversas")}</h2>
-          <p className="text-xs text-muted-foreground">
+          <h3 className="ds-titulo-de-cartao">{t("Macros das conversas")}</h3>
+          <p className="text-[13px] leading-snug text-muted-foreground">
             {t(
               "Uma macro faz vários passos num clique, no botão Macros da conversa: mandar mensagem, nota interna, etiqueta, mover o negócio de etapa, transferir e encerrar. Encerrar roda sempre por último. Na mensagem, {{primeiro_nome}} vira o nome do cliente.",
             )}

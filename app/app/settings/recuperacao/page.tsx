@@ -13,9 +13,11 @@
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
-import { ROLE_RANK } from "@/lib/auth/types";
+import { ROLE_RANK, escreveComoPlatformAdmin } from "@/lib/auth/types";
+import { Card } from "@/components/ui/card";
 import { traduzir } from "@/lib/i18n/dicionario";
 
+import { TelasIrmas } from "../tenant/_irmas";
 import { FormularioDaRecuperacao } from "./_form";
 
 export const metadata = { title: "Recuperação de negócios perdidos" };
@@ -30,21 +32,28 @@ export default async function RecuperacaoPage() {
   }
 
   const t = (texto: string) => traduzir(texto, user.idioma);
+  // A MESMA régua de `settings/metas/page.tsx`: gerente, ou o dono da instalação
+  // com escrita plena fora do modo suporte. Sem ela a irmã não aparece na fileira.
+  const podeAbrirMetas =
+    (escreveComoPlatformAdmin(user) && !user.support) || ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Recuperação de negócios perdidos")}</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
+    // Base E: o nome da tela é da casca; o título antigo fica para leitor de tela.
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <h2 className="sr-only">{t("Recuperação de negócios perdidos")}</h2>
+      <TelasIrmas atual="recuperacao" esconder={podeAbrirMetas ? [] : ["metas"]} />
+
+      <FormularioDaRecuperacao />
+
+      {/* As regras que não se editam: o que a recuperação faz e por onde fala. */}
+      <Card className="space-y-3 p-4 sm:p-5">
+        <h2 className="ds-titulo-de-cartao">{t("Por qual canal cada cliente recebe")}</h2>
+        <p className="text-[13px] leading-snug text-muted-foreground">
           {t(
             "Quando um negócio é marcado como perdido, o sistema volta a falar com o cliente nos dias que você escolher, contados a partir da perda. Se o cliente responder, a recuperação daquele negócio para e a conversa segue com a equipe.",
           )}
         </p>
-      </header>
-
-      <section className="flex max-w-3xl flex-col gap-2 rounded-md border border-border bg-info-bg p-4 text-sm text-info-fg">
-        <h2 className="font-semibold">{t("Por qual canal cada cliente recebe")}</h2>
-        <ul className="list-disc space-y-1 pl-5">
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
           <li>
             {t(
               "WhatsApp automático só vai para quem já conversou com a sua empresa. Mandar mensagem para quem nunca escreveu é o que faz o número ser bloqueado.",
@@ -62,9 +71,7 @@ export default async function RecuperacaoPage() {
             )}
           </li>
         </ul>
-      </section>
-
-      <FormularioDaRecuperacao />
+      </Card>
     </div>
   );
 }

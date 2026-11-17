@@ -35,10 +35,56 @@ async function lerAparelho(): Promise<Aparelho> {
   };
 }
 
-function Caixa({ estado, children }: { estado: string; children: ReactNode }) {
+/** O cartão de cada situação. `titulo` só entra onde há o que instalar. */
+function Caixa({
+  estado,
+  titulo,
+  children,
+}: {
+  estado: string;
+  /** Já traduzido. */
+  titulo?: string;
+  children: ReactNode;
+}) {
   return (
-    <Card data-testid={`app-${estado}`} className="flex flex-col gap-3 p-4 text-sm">
+    <Card data-testid={`app-${estado}`} className="flex flex-col gap-3 p-4 text-[15px] leading-snug sm:p-5">
+      {titulo ? <h3 className="ds-titulo-de-cartao">{titulo}</h3> : null}
       {children}
+    </Card>
+  );
+}
+
+/** A frase que abre o cartão quando não há passo a passo: diz a situação. */
+const SITUACAO = "ds-titulo-de-cartao";
+/** O texto cinza de apoio, embaixo dos passos ou da situação. */
+const APOIO = "text-sm text-muted-foreground";
+
+/** Os passos numerados do desenho: a bolinha azul com o número e o texto ao lado. */
+function Passos({ children }: { children: ReactNode }) {
+  return <ol className="flex flex-col gap-3 [counter-reset:passo]">{children}</ol>;
+}
+function Passo({ children }: { children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-3 [counter-increment:passo] before:grid before:size-7 before:shrink-0 before:place-items-center before:rounded-full before:bg-accent-soft before:text-[13px] before:font-semibold before:text-accent-700 before:tabular-nums before:content-[counter(passo)]">
+      <span className="min-w-0 pt-0.5">{children}</span>
+    </li>
+  );
+}
+
+/**
+ * Enquanto o aparelho não foi lido. Tem a altura do cartão mais comum (título e
+ * três passos), para a tela não pular quando o passo a passo chega.
+ */
+function EsqueletoDoApp() {
+  return (
+    <Card aria-busy data-testid="app-carregando" className="flex flex-col gap-3 p-4 sm:p-5">
+      <span className="ds-esqueleto block h-6 w-40 rounded-full" />
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="flex items-center gap-3">
+          <span className="ds-esqueleto size-7 shrink-0 rounded-full" />
+          <span className="ds-esqueleto block h-4 flex-1 rounded-full" />
+        </span>
+      ))}
     </Card>
   );
 }
@@ -58,7 +104,7 @@ export function AplicativoNoCelular() {
     };
   }, []);
 
-  if (!aparelho) return null;
+  if (!aparelho) return <EsqueletoDoApp />;
   const estado = estadoDoApp({ ...aparelho, temPedido });
   const avisos = (
     <Link
@@ -73,8 +119,8 @@ export function AplicativoNoCelular() {
     case "sem-https":
       return (
         <Caixa estado={estado}>
-          <p className="font-medium">{t("Esta instalação não tem app no celular.")}</p>
-          <p className="text-muted-foreground">
+          <p className={SITUACAO}>{t("Esta instalação não tem app no celular.")}</p>
+          <p className={APOIO}>
             {t(
               "O endereço não usa conexão segura (https), e sem ela nenhum navegador instala o app nem entrega aviso com o app fechado. Quem administra o servidor pode ligar um domínio com https.",
             )}
@@ -84,11 +130,11 @@ export function AplicativoNoCelular() {
     case "sem-sw":
       return (
         <Caixa estado={estado}>
-          <p className="font-medium">{t("Este navegador não conseguiu preparar o app neste endereço.")}</p>
-          <p className="text-muted-foreground">
+          <p className={SITUACAO}>{t("Este navegador não conseguiu preparar o app neste endereço.")}</p>
+          <p className={APOIO}>
             {t("Se o sistema acabou de ser atualizado, espere um pouco e recarregue a página.")}
           </p>
-          <p className="text-muted-foreground">
+          <p className={APOIO}>
             {t(
               "Isso acontece no modo privado e quando o certificado de segurança do endereço não é reconhecido. Abra o endereço no Chrome ou no Safari, fora do modo privado; se continuar, quem administra o servidor precisa de um certificado válido.",
             )}
@@ -98,7 +144,7 @@ export function AplicativoNoCelular() {
     case "instalado":
       return (
         <Caixa estado={estado}>
-          <p className="font-medium">{t("Você já está usando o app.")}</p>
+          <p className={SITUACAO}>{t("Você já está usando o app.")}</p>
           {avisos}
         </Caixa>
       );
@@ -106,10 +152,10 @@ export function AplicativoNoCelular() {
     case "android-embutido":
       return (
         <Caixa estado={estado}>
-          <p className="font-medium">
+          <p className={SITUACAO}>
             {t("Este navegador, aberto de dentro de outro aplicativo, não instala o app.")}
           </p>
-          <p className="text-muted-foreground">
+          <p className={APOIO}>
             {estado === "iphone-embutido"
               ? t("Toque no menu (⋯) e escolha Abrir no Safari. Depois, volte a esta tela.")
               : t("Toque no menu (⋮) e escolha Abrir no Chrome. Depois, volte a esta tela.")}
@@ -119,21 +165,21 @@ export function AplicativoNoCelular() {
     case "iphone":
     case "iphone-outro-navegador":
       return (
-        <Caixa estado={estado}>
-          <ol className="list-decimal space-y-2 pl-5">
-            <li>
+        <Caixa estado={estado} titulo={t("Instalar o app")}>
+          <Passos>
+            <Passo>
               {estado === "iphone"
                 ? t("Toque em Compartilhar, na barra do Safari.")
                 : t("Toque em Compartilhar, no menu ou na barra de endereço do navegador.")}
-            </li>
-            <li>{t("Escolha Adicionar à Tela de Início.")}</li>
-            <li>{t("Abra pelo ícone novo, entre de novo com seu e-mail e senha e ligue os avisos em Notificações.")}</li>
-          </ol>
-          <p className="text-muted-foreground">
+            </Passo>
+            <Passo>{t("Escolha Adicionar à Tela de Início.")}</Passo>
+            <Passo>{t("Abra pelo ícone novo, entre de novo com seu e-mail e senha e ligue os avisos em Notificações.")}</Passo>
+          </Passos>
+          <p className={APOIO}>
             {t("No iPhone, os avisos só funcionam no app aberto pela tela de início, com iOS 16.4 ou mais novo.")}
           </p>
           {estado === "iphone" && (
-            <p className="text-muted-foreground">
+            <p className={APOIO}>
               {t(
                 "Não achou a opção? Se o link foi aberto por outro aplicativo (como o WhatsApp), toque em Abrir no Safari e repita.",
               )}
@@ -143,7 +189,7 @@ export function AplicativoNoCelular() {
       );
     case "android-botao":
       return (
-        <Caixa estado={estado}>
+        <Caixa estado={estado} titulo={t("Instalar o app")}>
           <p>{t("Instale o app para abrir pelo ícone e receber os avisos.")}</p>
           <Button size="lg" className="self-start" onClick={() => void pedirInstalacao()}>
             {t("Instalar app")}
@@ -153,12 +199,12 @@ export function AplicativoNoCelular() {
       );
     case "android-menu":
       return (
-        <Caixa estado={estado}>
+        <Caixa estado={estado} titulo={t("Instalar o app")}>
           <p>{t("No menu do navegador (⋮), toque em Instalar app ou Adicionar à tela inicial.")}</p>
-          <p className="text-muted-foreground">
+          <p className={APOIO}>
             {t("Depois, abra pelo ícone novo e ligue os avisos em Notificações.")}
           </p>
-          <p className="text-muted-foreground">
+          <p className={APOIO}>
             {t(
               "Não achou a opção? Se o link foi aberto por outro aplicativo (como o WhatsApp), toque no menu (⋮), escolha Abrir no Chrome e repita.",
             )}
@@ -167,7 +213,7 @@ export function AplicativoNoCelular() {
       );
     case "outro":
       return (
-        <Caixa estado={estado}>
+        <Caixa estado={estado} titulo={t("Instalar o app")}>
           <p>
             {t(
               "Abra este endereço no celular. No computador, Chrome e Edge instalam pelo ícone na barra de endereço.",

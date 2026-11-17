@@ -23,6 +23,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { mesLocal } from "@/lib/metas/periodo";
 import { createClient } from "@/lib/supabase/server";
 
+import { TelasIrmas } from "../tenant/_irmas";
 import { FormularioDaMeta } from "./_form";
 import { FormularioDaMetaDeAgendas } from "./_form-agendas";
 
@@ -64,38 +65,21 @@ export default async function MetaDeVendasPage() {
 
   const idioma = user.idioma;
   const t = (texto: string) => traduzir(texto, idioma);
+  // A MESMA régua de `settings/recuperacao/page.tsx`: gerente, ou o dono da
+  // instalação fora do modo suporte. Sem ela a irmã não aparece na fileira.
+  const podeAbrirRecuperacao =
+    (user.is_platform_admin && !user.support) || ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Metas")}</h1>
-        <h2 className="mt-2 text-base font-semibold">{t("Meta de vendas")}</h2>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t(
-            "Quanto a empresa quer vender neste mês. O Desempenho passa a mostrar o quanto já foi feito contra esse número — o realizado, o percentual e o quanto falta.",
-          )}
-        </p>
-      </header>
-
-      <FormularioDaMeta mes={mes} alvoAtual={alvoAtual} />
-
-      <p className="max-w-2xl text-xs text-muted-foreground">
-        {t(
-          "Nesta primeira versão a meta é da EMPRESA inteira, para a quantidade de vendas ganhas: o que conta é o negócio fechado como ganho dentro do mês. Meta por vendedor, por período maior e por funil ficam para as próximas fatias.",
-        )}
-      </p>
-
-      <section className="flex flex-col gap-2" aria-labelledby="meta-de-agendas">
-        <h2 id="meta-de-agendas" className="text-base font-semibold">
-          {t("Meta de agendas por dia")}
-        </h2>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t(
-            "Quantas agendas a equipe e a IA devem marcar por dia útil. O Painel do gestor mostra o que foi marcado contra esse número, no dia, na semana e em 30 dias.",
-          )}
-        </p>
-      </section>
-      <FormularioDaMetaDeAgendas mes={mes} alvoAtual={alvoDeAgendas} />
+    // Base E: o nome da tela é da casca; o título antigo fica para leitor de tela.
+    // As duas metas ficam lado a lado, cada uma no seu cartão, com o seu salvar.
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <h2 className="sr-only">{t("Metas")}</h2>
+      <TelasIrmas atual="metas" esconder={podeAbrirRecuperacao ? [] : ["recuperacao"]} />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <FormularioDaMeta mes={mes} alvoAtual={alvoAtual} />
+        <FormularioDaMetaDeAgendas mes={mes} alvoAtual={alvoDeAgendas} />
+      </div>
     </div>
   );
 }

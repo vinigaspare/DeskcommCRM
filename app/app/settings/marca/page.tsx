@@ -38,6 +38,7 @@ import { perfilDoPais } from "@/lib/legal/perfil-do-pais";
 import { createClient } from "@/lib/supabase/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 
+import { TelasIrmas } from "../tenant/_irmas";
 import { FormularioDaMarcaDaOrganizacao } from "./_form";
 
 export const metadata = { title: "Marca" };
@@ -72,13 +73,10 @@ export default async function MarcaDaOrganizacaoPage() {
   const perfil = perfilDoPais(data?.country);
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Marca", idioma)}</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {traduzir("O nome e a cor que a sua empresa mostra para quem trabalha aqui dentro.", idioma)}
-        </p>
-      </header>
+    // Base E: o nome da tela é da casca; o título antigo fica para leitor de tela.
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <h2 className="sr-only">{traduzir("Marca", idioma)}</h2>
+      <TelasIrmas atual="marca" />
 
       <FormularioDaMarcaDaOrganizacao
         gravada={{

@@ -11,14 +11,8 @@ import { useResendInvite } from "@/hooks/team/useResendInvite";
 import { useRevokeInvite } from "@/hooks/team/useRevokeInvite";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ListaAgrupada } from "@/components/ui/lista-agrupada";
+import { EmptyState } from "@/components/empty/EmptyState";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,7 +27,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ArrowsClockwise, Copy, DotsThree, Warning } from "@/lib/ui/icons";
+import { ArrowsClockwise, Copy, DotsThree, EnvelopeSimple, Warning } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 import { copyToClipboard } from "@/lib/clipboard";
 import type { StatusConvite } from "@/lib/team/convite-status";
 import { rotuloDoPapel } from "@/lib/auth/types";
@@ -50,10 +45,13 @@ const BADGE_VARIANT: Record<StatusConvite, "default" | "outline" | "secondary" |
   revogado: "destructive",
 };
 
+/** O cartão dos convites: a mesma caixa carregando, com erro e com dados. */
+const CARTAO = "flex flex-col gap-3 rounded-xl bg-surface p-4 shadow-sm sm:p-5";
+
 export function TeamInvitesClient({ canManage }: Props) {
   const t = useT();
   const tagDoIdioma = useTagDeIdioma();
-  const { data, isLoading, isError } = useTeamInvites();
+  const { data, isLoading, isError, refetch, isFetching } = useTeamInvites();
   // Esta seção fica abaixo da lista de membros, que carrega por conta própria.
   // Se os convites aparecem antes, a lista chega depois e empurra a linha para
   // baixo, com o menu Ações já aberto e a rolagem travada por ele: medido em
@@ -79,159 +77,174 @@ export function TeamInvitesClient({ canManage }: Props) {
   }
 
   if (isLoading || membros.isLoading) {
-    return <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>;
+    // O esqueleto ocupa a altura do cartão com uma linha: o título, a
+    // explicação e a linha do convite.
+    return (
+      <section aria-busy className={CARTAO} data-testid="convites-carregando">
+        <span className="sr-only">{t("Carregando…")}</span>
+        <span className="ds-esqueleto block h-5 w-28 rounded-full" />
+        <span className="ds-esqueleto block h-4 w-3/5 rounded-full" />
+        <span className="ds-esqueleto block h-14 w-full rounded-lg" />
+      </section>
+    );
   }
   if (isError) {
-    return <p className="text-sm text-destructive">{t("Erro ao carregar convites.")}</p>;
+    return (
+      <section
+        role="alert"
+        className={cn(CARTAO, "sm:flex-row sm:items-center sm:justify-between")}
+      >
+        <p className="text-sm text-destructive">{t("Erro ao carregar convites.")}</p>
+        <Button variant="outline" size="sm" carregando={isFetching} onClick={() => void refetch()}>
+          {t("Tentar de novo")}
+        </Button>
+      </section>
+    );
   }
   const invites = data?.data ?? [];
 
+  const interfaceDo = (inv: TeamInvite) =>
+    inv.interface_settings?.destinos
+      ? t("Personalizada")
+      : inv.interface_settings?.preset === "simplificada"
+        ? t("Simplificada")
+        : t("Completa");
+
   return (
-    <section className="flex flex-col gap-3">
+    <section className={CARTAO}>
       <div>
-        <h2 className="text-sm font-semibold">{t("Convites")}</h2>
-        <p className="text-xs text-muted-foreground">
+        <h2 className="ds-titulo-de-cartao">{t("Convites")}</h2>
+        <p className="text-[13px] leading-snug text-muted-foreground">
           {t("Convites enviados e seu status. Um convite aceito vira membro na lista acima.")}
         </p>
       </div>
 
-      {invites.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("Nenhum convite enviado.")}</p>
-      ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table className="max-md:block">
-            <TableHeader className="max-md:hidden">
-              <TableRow>
-                <TableHead>{t("E-mail")}</TableHead>
-                <TableHead>{t("Papel")}</TableHead>
-                <TableHead>{t("Interface")}</TableHead>
-                <TableHead>{t("Status")}</TableHead>
-                <TableHead>{t("E-mail enviado")}</TableHead>
-                <TableHead>{t("Enviado em")}</TableHead>
-                <TableHead>{t("Expira em")}</TableHead>
-                <TableHead>{t("Convidado por")}</TableHead>
-                {canManage ? <TableHead className="w-[60px]" /> : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody className="max-md:block">
-              {invites.map((inv) => {
-                const emAberto = inv.status === "pendente" || inv.status === "expirado";
-                return (
-                  <TableRow
-                    key={inv.id}
-                    className="max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-2"
-                  >
-                    <TableCell className="font-medium max-md:basis-full max-md:p-0 max-md:wrap-anywhere">
-                      {inv.email}
-                    </TableCell>
-                    <TableCell className="max-md:p-0">
-                      <Badge variant="secondary">{t(rotuloDoPapel(inv.role))}</Badge>
-                    </TableCell>
-                    <TableCell className="text-sm max-md:hidden">
-                      {inv.interface_settings?.destinos
-                        ? t("Personalizada")
-                        : inv.interface_settings?.preset === "simplificada"
-                          ? t("Simplificada")
-                          : t("Completa")}
-                    </TableCell>
-                    <TableCell className="max-md:p-0">
-                      <Badge variant={BADGE_VARIANT[inv.status]}>{STATUS_LABEL[inv.status]}</Badge>
-                    </TableCell>
-                    {/* No celular o cabeçalho some: o rótulo vem do atributo,
-                        senão o «Sim» fica solto sem dizer do quê. */}
-                    <TableCell
-                      data-rotulo={t("E-mail enviado")}
-                      className="max-md:basis-full max-md:p-0 max-md:before:mr-1.5 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]"
-                    >
+      <ListaAgrupada
+        semCartao
+        data-testid="lista-de-convites"
+        vazio={
+          <EmptyState
+            icon={EnvelopeSimple}
+            headline={t("Nenhum convite enviado.")}
+            primary={canManage ? { label: t("Convidar membros"), href: "/app/team/invite" } : undefined}
+          />
+        }
+      >
+        {invites.map((inv) => {
+          const emAberto = inv.status === "pendente" || inv.status === "expirado";
+          return (
+            <li
+              key={inv.id}
+              data-testid="convite"
+              className="flex items-start gap-3 border-b border-border py-3 last:border-b-0"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 text-[15px] font-semibold leading-snug wrap-anywhere">
+                    {inv.email}
+                  </span>
+                  <Badge variant="secondary" className="whitespace-nowrap">
+                    {t(rotuloDoPapel(inv.role))}
+                  </Badge>
+                  <Badge variant={BADGE_VARIANT[inv.status]} className="whitespace-nowrap">
+                    {STATUS_LABEL[inv.status]}
+                  </Badge>
+                </div>
+                <dl className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] leading-snug text-muted-foreground">
+                  <div className="flex gap-1">
+                    <dt>{t("Interface")}</dt>
+                    <dd className="text-foreground">{interfaceDo(inv)}</dd>
+                  </div>
+                  <div className="flex gap-1">
+                    <dt>{t("E-mail enviado")}</dt>
+                    <dd>
                       {inv.email_dispatched ? (
-                        <span className="text-sm text-muted-foreground">{t("Sim")}</span>
+                        <span className="text-foreground">{t("Sim")}</span>
                       ) : (
-                        <div className="flex flex-col gap-1">
-                          <span className="flex items-center gap-1 text-sm text-destructive">
-                            <Warning size={14} weight="fill" />
-                            {t("Não saiu")}
-                          </span>
-                          {emAberto && inv.accept_url ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="w-fit gap-1 text-xs md:h-7"
-                              onClick={() => copyLink(inv.accept_url!)}
-                            >
-                              <Copy size={13} />
-                              {t("Copiar link")}
-                            </Button>
-                          ) : null}
-                        </div>
+                        <span className="inline-flex items-center gap-1 text-destructive">
+                          <Warning size={14} weight="fill" aria-hidden />
+                          {t("Não saiu")}
+                        </span>
                       )}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground max-md:hidden">
+                    </dd>
+                  </div>
+                  <div className="flex gap-1">
+                    <dt>{t("Enviado em")}</dt>
+                    <dd className="text-foreground">
                       {new Date(inv.last_sent_at).toLocaleString(tagDoIdioma)}
                       {inv.resend_count > 0 ? (
-                        <span className="ml-1 text-xs">
+                        <span className="ml-1 text-xs text-muted-foreground">
                           ({t("reenviado")} {inv.resend_count}×)
                         </span>
                       ) : null}
-                    </TableCell>
-                    <TableCell
-                      data-rotulo={t("Expira em")}
-                      className="text-sm text-muted-foreground max-md:flex-auto max-md:p-0 max-md:text-xs max-md:before:mr-1.5 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]"
-                    >
+                    </dd>
+                  </div>
+                  <div className="flex gap-1">
+                    <dt>{t("Expira em")}</dt>
+                    <dd className="text-foreground">
                       {inv.status === "aceito"
                         ? "—"
                         : new Date(inv.expires_at).toLocaleString(tagDoIdioma)}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground max-md:hidden">
-                      {inv.inviter_name ?? "—"}
-                    </TableCell>
-                    {canManage ? (
-                      <TableCell className="max-md:ml-auto max-md:p-0">
-                        {emAberto ? (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" aria-label={t("Ações")}>
-                                <DotsThree size={20} />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                disabled={resend.isPending}
-                                onClick={async () => {
-                                  try {
-                                    await resend.mutateAsync(inv.id);
-                                    toast.success(t("Convite reenviado."));
-                                  } catch {
-                                    /* showApiError já disparou */
-                                  }
-                                }}
-                              >
-                                <ArrowsClockwise size={16} />
-                                {t("Reenviar")}
-                              </DropdownMenuItem>
-                              {inv.accept_url ? (
-                                <DropdownMenuItem onClick={() => copyLink(inv.accept_url!)}>
-                                  <Copy size={16} />
-                                  {t("Copiar link")}
-                                </DropdownMenuItem>
-                              ) : null}
-                              <DropdownMenuItem
-                                className="text-destructive focus:text-destructive"
-                                onClick={() => setRevokeDialog(inv)}
-                              >
-                                {t("Revogar")}
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        ) : null}
-                      </TableCell>
+                    </dd>
+                  </div>
+                  <div className="flex gap-1">
+                    <dt>{t("Convidado por")}</dt>
+                    <dd className="text-foreground">{inv.inviter_name ?? "—"}</dd>
+                  </div>
+                </dl>
+                {!inv.email_dispatched && emAberto && inv.accept_url ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-fit gap-1"
+                    onClick={() => copyLink(inv.accept_url!)}
+                  >
+                    <Copy size={14} aria-hidden />
+                    {t("Copiar link")}
+                  </Button>
+                ) : null}
+              </div>
+              {canManage && emAberto ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="shrink-0" aria-label={t("Ações")}>
+                      <DotsThree size={20} />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      disabled={resend.isPending}
+                      onClick={async () => {
+                        try {
+                          await resend.mutateAsync(inv.id);
+                          toast.success(t("Convite reenviado."));
+                        } catch {
+                          /* showApiError já disparou */
+                        }
+                      }}
+                    >
+                      <ArrowsClockwise size={16} />
+                      {t("Reenviar")}
+                    </DropdownMenuItem>
+                    {inv.accept_url ? (
+                      <DropdownMenuItem onClick={() => copyLink(inv.accept_url!)}>
+                        <Copy size={16} />
+                        {t("Copiar link")}
+                      </DropdownMenuItem>
                     ) : null}
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
+                      onClick={() => setRevokeDialog(inv)}
+                    >
+                      {t("Revogar")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : null}
+            </li>
+          );
+        })}
+      </ListaAgrupada>
 
       <Dialog open={!!revokeDialog} onOpenChange={(o) => !o && setRevokeDialog(null)}>
         <DialogContent>

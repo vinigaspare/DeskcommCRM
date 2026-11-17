@@ -20,6 +20,10 @@ import { PRAZO_MAX_MINUTOS, PRAZO_MIN_MINUTOS } from "@/lib/escalacao/devolucao-
 import { PRAZO_PADRAO_DO_SILENCIO_MINUTOS } from "@/lib/escalacao/atendimento-manual";
 import { ROUTING_MODES, VISIBILITY_MODES, type RoutingMode } from "@/lib/schemas/routing";
 import { useT } from "@/hooks/i18n/useT";
+import { cn } from "@/lib/utils";
+
+import { CaminhoDoClienteNovo } from "./_caminho";
+import { CabecalhoDoCartao, CARTAO_DE_AJUSTE, LinhaDeChave } from "./_pecas";
 
 export interface AtendimentoConfig {
   mode: RoutingMode;
@@ -105,9 +109,12 @@ function Escolha({
     <label
       data-testid={`opcao-${nome}-${valor}`}
       data-marcada={marcado ? "sim" : "nao"}
-      className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
-        marcado ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"
-      }`}
+      className={cn(
+        "flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors duration-fast",
+        marcado
+          ? "border-accent-500 bg-accent-50"
+          : "border-border hover:bg-surface-elevated/60",
+      )}
     >
       <input
         type="radio"
@@ -127,7 +134,14 @@ function Escolha({
   );
 }
 
-export function AtendimentoForm({ initial }: { initial: AtendimentoConfig }) {
+export function AtendimentoForm({
+  initial,
+  membros = [],
+}: {
+  initial: AtendimentoConfig;
+  /** Quem pode receber cliente novo: só alimenta o desenho do caminho. */
+  membros?: readonly { id: string; name: string }[];
+}) {
   const t = useT();
   const [form, setForm] = useState<AtendimentoConfig>(initial);
   const [salvo, setSalvo] = useState<AtendimentoConfig>(initial);
@@ -158,14 +172,12 @@ export function AtendimentoForm({ initial }: { initial: AtendimentoConfig }) {
   }
 
   return (
-    <form onSubmit={salvar} className="flex max-w-3xl flex-col gap-6" data-testid="form-atendimento">
-      <Card className="space-y-4 p-4">
-        <div>
-          <h2 className="text-sm font-semibold">{t("Quem recebe o cliente novo")}</h2>
-          <p className="text-xs text-muted-foreground">
-            {t("Vale para conversa que chega sem dono.")}
-          </p>
-        </div>
+    <form onSubmit={salvar} className="flex flex-col gap-4" data-testid="form-atendimento">
+      <Card className={CARTAO_DE_AJUSTE}>
+        <CabecalhoDoCartao titulo={t("Quem recebe o cliente novo")}>
+          {t("Vale para conversa que chega sem dono.")}
+        </CabecalhoDoCartao>
+        <CaminhoDoClienteNovo modo={form.mode} membros={membros} />
         <div className="space-y-2">
           {ROUTING_MODES.map((m) => (
             <Escolha
@@ -182,9 +194,16 @@ export function AtendimentoForm({ initial }: { initial: AtendimentoConfig }) {
         </div>
 
         {form.mode !== "manual" ? (
-          <div className="grid gap-4 border-t pt-4 sm:grid-cols-2">
-            <div className="space-y-1">
-              <Label htmlFor="max_retries">{t("Tentativas antes de desistir")}</Label>
+          <div className="divide-y divide-border border-t border-border">
+            <div className="flex items-start justify-between gap-4 py-3">
+              <div className="min-w-0 space-y-1">
+                <Label htmlFor="max_retries">{t("Tentativas antes de desistir")}</Label>
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "Quando não há ninguém disponível, o sistema tenta de novo mais tarde. Ao estourar, a conversa fica na fila esperando alguém.",
+                  )}
+                </p>
+              </div>
               <Input
                 id="max_retries"
                 type="number"
@@ -192,18 +211,14 @@ export function AtendimentoForm({ initial }: { initial: AtendimentoConfig }) {
                 max={20}
                 value={form.max_retries}
                 disabled={isPending}
+                className="w-24 shrink-0"
                 onChange={(e) =>
                   setForm((f) => ({ ...f, max_retries: Number(e.target.value) }))
                 }
               />
-              <p className="text-xs text-muted-foreground">
-                {t(
-                  "Quando não há ninguém disponível, o sistema tenta de novo mais tarde. Ao estourar, a conversa fica na fila esperando alguém.",
-                )}
-              </p>
             </div>
-            <div className="space-y-1">
-              <Label htmlFor="backoff_seconds">
+            <div className="flex items-center justify-between gap-4 pt-3">
+              <Label htmlFor="backoff_seconds" className="min-w-0">
                 {t("Espera entre tentativas (segundos)")}
               </Label>
               <Input
@@ -213,6 +228,7 @@ export function AtendimentoForm({ initial }: { initial: AtendimentoConfig }) {
                 max={3600}
                 value={form.backoff_seconds}
                 disabled={isPending}
+                className="w-24 shrink-0"
                 onChange={(e) =>
                   setForm((f) => ({ ...f, backoff_seconds: Number(e.target.value) }))
                 }
@@ -222,10 +238,10 @@ export function AtendimentoForm({ initial }: { initial: AtendimentoConfig }) {
         ) : null}
       </Card>
 
-      <Card className="space-y-4 p-4">
-        <div>
-          <h2 className="text-sm font-semibold">{t("O que cada atendente enxerga")}</h2>
-          <p className="text-xs text-muted-foreground">
+      <Card className={CARTAO_DE_AJUSTE}>
+        <div className="space-y-1">
+          <h3 className="ds-titulo-de-cartao">{t("O que cada atendente enxerga")}</h3>
+          <p className="text-[13px] leading-snug text-muted-foreground">
             {t("Restringe apenas quem tem o papel")} <strong>{t("Atendente")}</strong>.{" "}
             {t("Gerente e administrador continuam vendo a operação inteira.")}
           </p>
@@ -248,7 +264,7 @@ export function AtendimentoForm({ initial }: { initial: AtendimentoConfig }) {
         {combinacaoMorta ? (
           <p
             data-testid="aviso-combinacao-morta"
-            className="rounded-md border border-warning/40 bg-warning-bg/60 p-3 text-xs"
+            className="rounded-lg bg-warning-bg p-3 text-xs text-warning-fg"
           >
             {t("Com")} <strong>&ldquo;{t("só os seus")}&rdquo;</strong>{" "}
             {t(
@@ -258,40 +274,33 @@ export function AtendimentoForm({ initial }: { initial: AtendimentoConfig }) {
         ) : null}
       </Card>
 
-      <Card className="space-y-4 p-4" data-testid="devolucao-ao-agente">
-        <div>
-          <h2 className="text-sm font-semibold">{t("Quando a pessoa some, a IA volta?")}</h2>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "Quando alguém assume uma conversa, o agente de IA para de responder nela até ser devolvido. Se ninguém devolve, o cliente que escreve de novo fica sem resposta.",
-            )}
-          </p>
-        </div>
-        <label className="flex cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            data-testid="devolver-sozinho"
-            checked={devolveSozinho}
-            disabled={isPending}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, handoff_return_after_minutes: e.target.checked ? 60 : null }))
-            }
-            className="mt-1 h-4 w-4 shrink-0 accent-primary"
-          />
-          <span className="space-y-1">
-            <span className="block text-sm font-medium">
-              {t("Devolver ao agente sozinho depois de um tempo sem resposta da equipe")}
-            </span>
-            <span className="block text-xs text-muted-foreground">
-              {t(
-                "O tempo conta a partir do último sinal de uma pessoa na conversa: assumir, responder pela tela ou pelo celular. Só devolve onde há agente publicado. Desligado, vale a regra de sempre: a IA só volta quando alguém clica em Devolver.",
-              )}
-            </span>
-          </span>
-        </label>
+      <Card className={CARTAO_DE_AJUSTE} data-testid="devolucao-ao-agente">
+        <CabecalhoDoCartao titulo={t("Quando a pessoa some, a IA volta?")}>
+          {t(
+            "Quando alguém assume uma conversa, o agente de IA para de responder nela até ser devolvido. Se ninguém devolve, o cliente que escreve de novo fica sem resposta.",
+          )}
+        </CabecalhoDoCartao>
+        <LinhaDeChave
+          id="devolver-sozinho"
+          testid="devolver-sozinho"
+          titulo={t("Devolver ao agente sozinho depois de um tempo sem resposta da equipe")}
+          corpo={t(
+            "O tempo conta a partir do último sinal de uma pessoa na conversa: assumir, responder pela tela ou pelo celular. Só devolve onde há agente publicado. Desligado, vale a regra de sempre: a IA só volta quando alguém clica em Devolver.",
+          )}
+          ligada={devolveSozinho}
+          desligada={isPending}
+          aoMudar={(ligada) =>
+            setForm((f) => ({ ...f, handoff_return_after_minutes: ligada ? 60 : null }))
+          }
+        />
         {devolveSozinho ? (
-          <div className="max-w-xs space-y-1 border-t pt-4">
-            <Label htmlFor="handoff_return_after_minutes">{t("Minutos sem resposta da equipe")}</Label>
+          <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
+            <div className="min-w-0 space-y-1">
+              <Label htmlFor="handoff_return_after_minutes">{t("Minutos sem resposta da equipe")}</Label>
+              <p className="text-xs text-muted-foreground">
+                {t("Entre 5 minutos e 24 horas. Sessenta minutos é a ordem de grandeza de um atendimento humano.")}
+              </p>
+            </div>
             <Input
               id="handoff_return_after_minutes"
               type="number"
@@ -299,32 +308,32 @@ export function AtendimentoForm({ initial }: { initial: AtendimentoConfig }) {
               max={PRAZO_MAX_MINUTOS}
               value={form.handoff_return_after_minutes ?? 60}
               disabled={isPending}
+              className="w-24 shrink-0"
               onChange={(e) =>
                 setForm((f) => ({ ...f, handoff_return_after_minutes: Number(e.target.value) }))
               }
             />
-            <p className="text-xs text-muted-foreground">
-              {t("Entre 5 minutos e 24 horas. Sessenta minutos é a ordem de grandeza de um atendimento humano.")}
-            </p>
           </div>
         ) : null}
       </Card>
 
-      <Card className="space-y-4 p-4" data-testid="silencio-apos-resposta-pelo-celular">
-        <div>
-          <h2 className="text-sm font-semibold">
-            {t("Quando alguém responde pelo celular, a IA espera quanto tempo?")}
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "Quando alguém da equipe responde o cliente direto pelo celular, fora do sistema, o agente de IA fica calado naquela conversa por este tempo. Cada nova resposta pelo celular recomeça a contagem.",
-            )}
-          </p>
-        </div>
-        <div className="max-w-xs space-y-1">
-          <Label htmlFor="manual_reply_silence_minutes">
-            {t("Minutos de silêncio da IA depois de uma resposta pelo celular")}
-          </Label>
+      <Card className={CARTAO_DE_AJUSTE} data-testid="silencio-apos-resposta-pelo-celular">
+        <CabecalhoDoCartao titulo={t("Quando alguém responde pelo celular, a IA espera quanto tempo?")}>
+          {t(
+            "Quando alguém da equipe responde o cliente direto pelo celular, fora do sistema, o agente de IA fica calado naquela conversa por este tempo. Cada nova resposta pelo celular recomeça a contagem.",
+          )}
+        </CabecalhoDoCartao>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 space-y-1">
+            <Label htmlFor="manual_reply_silence_minutes">
+              {t("Minutos de silêncio da IA depois de uma resposta pelo celular")}
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "Entre 5 minutos e 24 horas. O padrão é 60. Quem atende o dia inteiro pelo celular costuma preferir um prazo curto, como 15, para a IA voltar a responder entre um atendimento e outro.",
+              )}
+            </p>
+          </div>
           <Input
             id="manual_reply_silence_minutes"
             type="number"
@@ -332,49 +341,31 @@ export function AtendimentoForm({ initial }: { initial: AtendimentoConfig }) {
             max={PRAZO_MAX_MINUTOS}
             value={form.manual_reply_silence_minutes ?? PRAZO_PADRAO_DO_SILENCIO_MINUTOS}
             disabled={isPending}
+            className="w-24 shrink-0"
             onChange={(e) =>
               setForm((f) => ({ ...f, manual_reply_silence_minutes: Number(e.target.value) }))
             }
           />
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "Entre 5 minutos e 24 horas. O padrão é 60. Quem atende o dia inteiro pelo celular costuma preferir um prazo curto, como 15, para a IA voltar a responder entre um atendimento e outro.",
-            )}
-          </p>
         </div>
       </Card>
 
-      <Card className="space-y-4 p-4" data-testid="conversa-fica-com-quem-atendeu">
-        <div>
-          <h2 className="text-sm font-semibold">
-            {t("Quando alguém responde, a conversa fica com essa pessoa?")}
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "Desligado, vale a regra de sempre: responder pela tela cala a IA por alguns minutos, e a conversa encerrada que recebe mensagem nova volta para a fila.",
-            )}
-          </p>
-        </div>
-        <label className="flex cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            data-testid="fica-com-quem-atendeu"
-            checked={form.conversation_stays_with_attendant}
-            disabled={isPending}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, conversation_stays_with_attendant: e.target.checked }))
-            }
-            className="mt-1 h-4 w-4 shrink-0 accent-primary"
-          />
-          <span className="space-y-1">
-            <span className="block text-sm font-medium">{t("A conversa fica com quem atendeu")}</span>
-            <span className="block text-xs text-muted-foreground">
-              {t(
-                "Responder pelo Inbox numa conversa sem dono passa a assumi-la, e a IA fica calada até alguém devolver. Quando o cliente escreve numa conversa encerrada, ela volta direto para o último atendente, sem passar pela distribuição, se ele ainda faz parte da equipe.",
-              )}
-            </span>
-          </span>
-        </label>
+      <Card className={CARTAO_DE_AJUSTE} data-testid="conversa-fica-com-quem-atendeu">
+        <CabecalhoDoCartao titulo={t("Quando alguém responde, a conversa fica com essa pessoa?")}>
+          {t(
+            "Desligado, vale a regra de sempre: responder pela tela cala a IA por alguns minutos, e a conversa encerrada que recebe mensagem nova volta para a fila.",
+          )}
+        </CabecalhoDoCartao>
+        <LinhaDeChave
+          id="fica-com-quem-atendeu"
+          testid="fica-com-quem-atendeu"
+          titulo={t("A conversa fica com quem atendeu")}
+          corpo={t(
+            "Responder pelo Inbox numa conversa sem dono passa a assumi-la, e a IA fica calada até alguém devolver. Quando o cliente escreve numa conversa encerrada, ela volta direto para o último atendente, sem passar pela distribuição, se ele ainda faz parte da equipe.",
+          )}
+          ligada={form.conversation_stays_with_attendant}
+          desligada={isPending}
+          aoMudar={(ligada) => setForm((f) => ({ ...f, conversation_stays_with_attendant: ligada }))}
+        />
       </Card>
 
       <div className="flex items-center gap-3">

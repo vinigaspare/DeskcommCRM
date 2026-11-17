@@ -70,7 +70,8 @@ test("admin da empresa acha os recursos opcionais e o Ajustar leva à tela certa
   await page.getByRole("link", { name: /Recursos opcionais/ }).first().click();
   await expect(page).toHaveURL(/\/app\/settings\/recursos$/);
 
-  await expect(page.getByRole("heading", { level: 1, name: "Recursos opcionais" })).toBeVisible();
+  // Base E: o nome da tela é a aba da casca; a página guarda o título para leitor de tela.
+  await expect(page.getByRole("heading", { name: "Recursos opcionais", exact: true })).toBeAttached();
   await expect(page.getByRole("heading", { name: "Módulos desta instalação" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Da sua empresa" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Em cada agente" })).toBeVisible();

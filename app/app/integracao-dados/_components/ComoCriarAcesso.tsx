@@ -15,7 +15,7 @@ export function ComoCriarAcesso({ motor }: { motor: "postgres" | "mysql" }) {
   if (motor !== "mysql") return null;
 
   return (
-    <details className="group rounded-md border border-border bg-surface p-4" data-testid="como-criar-acesso">
+    <details className="group rounded-lg bg-surface-elevated p-4" data-testid="como-criar-acesso">
       <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
         <Info size={16} aria-hidden className="text-accent" />
         {t("Como criar um acesso só de leitura (guia rápido)")}

@@ -24,16 +24,10 @@ export default async function CanalDoInstagramPage() {
   }
   const t = (texto: string) => traduzir(texto, user.idioma);
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Instagram")}</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t(
-            "Conecte a conta profissional do Instagram da empresa. As mensagens do Direct viram conversa na Inbox, e a resposta sai pela Inbox enquanto a janela de 24 horas da pessoa estiver aberta.",
-          )}
-        </p>
-      </header>
+    <>
+      {/* O nome da tela já está na aba da casca; este título é só para leitor de tela. */}
+      <h2 className="sr-only">{t("Instagram")}</h2>
       <CanalDoInstagramClient />
-    </div>
+    </>
   );
 }

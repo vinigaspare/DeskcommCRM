@@ -44,12 +44,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { EmptyState } from "@/components/empty/EmptyState";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
 import { invalidarCoresDasEtiquetas } from "@/components/tags/CoresDasEtiquetas";
+import { Tag } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { PALETA_DE_ETIQUETAS, NOME_DO_TOM, normalizarCorDeEtiqueta } from "@/lib/tags/cor-da-etiqueta";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -112,7 +115,18 @@ const ERRO_EM_PORTUGUES: Record<string, string> = {
   destino_inexistente: DESTINO_INEXISTENTE,
 };
 
-export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDeVocabulario[]; idioma: Idioma; paginado?: boolean }) {
+export function PainelDeTags({
+  tags,
+  idioma,
+  paginado = false,
+  busca = "",
+}: {
+  tags: LinhaDeVocabulario[];
+  idioma: Idioma;
+  paginado?: boolean;
+  /** O que a pessoa buscou: muda a frase e a ação do vazio. */
+  busca?: string;
+}) {
   const t = (texto: string) => traduzir(texto, idioma);
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -271,10 +285,24 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
   }
 
   if (tags.length === 0) {
+    // Etiqueta não se cria por aqui: ela nasce do uso. Por isso o vazio sem busca
+    // explica de onde elas vêm, e o vazio da busca oferece voltar à lista inteira.
     return (
-      <Card className="p-6 text-sm text-muted-foreground">
-        {t(
-          "Nenhuma etiqueta nesta organização ainda. Elas aparecem aqui conforme os agentes, o Inbox e o funil usarem.",
+      <Card>
+        {busca ? (
+          <EmptyState
+            icon={Tag}
+            headline={t("Nenhuma etiqueta encontrada.")}
+            primary={{ label: t("Ver todas as etiquetas"), href: "/app/settings/tags" }}
+          />
+        ) : (
+          <EmptyState
+            icon={Tag}
+            headline={t(
+              "Nenhuma etiqueta nesta organização ainda. Elas aparecem aqui conforme os agentes, o Inbox e o funil usarem.",
+            )}
+            primary={{ label: t("Abrir as conversas"), href: "/app/inbox" }}
+          />
         )}
       </Card>
     );
@@ -290,20 +318,20 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="sr-only">{t("Etiquetas da organização e onde são usadas")}</caption>
-            <thead className="bg-muted/50 text-left">
+            <thead className="text-left text-[13px] text-muted-foreground">
               <tr>
-                <th className="p-3 font-medium">{t("Etiqueta")}</th>
-                <th className="p-3 font-medium">{t("Contatos")}</th>
-                <th className="p-3 font-medium max-md:hidden">{t("Negócios")}</th>
-                <th className="p-3 font-medium max-md:hidden">{t("Conversas")}</th>
-                <th className="p-3 font-medium max-md:hidden">{t("Regras de agente")}</th>
-                <th className="p-3 font-medium">{t("Ações")}</th>
+                <th className="p-3 font-medium md:px-4">{t("Etiqueta")}</th>
+                <th className="p-3 font-medium md:px-4">{t("Contatos")}</th>
+                <th className="p-3 font-medium md:px-4 max-md:hidden">{t("Negócios")}</th>
+                <th className="p-3 font-medium md:px-4 max-md:hidden">{t("Conversas")}</th>
+                <th className="p-3 font-medium md:px-4 max-md:hidden">{t("Regras de agente")}</th>
+                <th className="p-3 font-medium md:px-4">{t("Ações")}</th>
               </tr>
             </thead>
             <tbody>
               {tags.map((linha) => (
                 <tr key={linha.tag} className="border-t border-border/60">
-                  <td className="p-3">
+                  <td className="p-3 md:px-4">
                     {/* A cor do SERVIDOR, não a do cache do chip: esta lista acabou
                         de ler o vocabulário, e mostrar o que a outra leitura
                         devolveu seria a tela discordando de si mesma por alguns
@@ -314,32 +342,32 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
                       // registro sem passar por nenhuma tela de cadastro. Dar cor
                       // (o botão ao lado) traz a etiqueta para o vocabulário —
                       // escolher como ela aparece É curá-la.
-                      <span className="ml-2 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                      <Badge variant="warning" className="ml-2 whitespace-nowrap">
                         {t("em uso, fora do vocabulário")}
-                      </span>
+                      </Badge>
                     )}
                   </td>
-                  <td className="p-3 tabular-nums">{linha.uso_em_contatos}</td>
-                  <td className="p-3 tabular-nums max-md:hidden">{linha.uso_em_leads}</td>
-                  <td className="p-3 tabular-nums max-md:hidden">{linha.uso_em_conversas}</td>
-                  <td className="p-3 tabular-nums max-md:hidden">
+                  <td className="p-3 tabular-nums md:px-4">{linha.uso_em_contatos}</td>
+                  <td className="p-3 tabular-nums md:px-4 max-md:hidden">{linha.uso_em_leads}</td>
+                  <td className="p-3 tabular-nums md:px-4 max-md:hidden">{linha.uso_em_conversas}</td>
+                  <td className="p-3 tabular-nums md:px-4 max-md:hidden">
                     {linha.em_regras > 0 ? (
                       <span className="font-medium">{linha.em_regras}</span>
                     ) : (
                       <span className="text-muted-foreground">0</span>
                     )}
                   </td>
-                  <td className="flex flex-wrap gap-2 p-3">
-                    <Button size="sm" variant="outline" onClick={() => abrir(linha, "definir_cor")}>
+                  <td className="flex flex-wrap gap-2 p-3 md:px-4">
+                    <Button size="sm" variant="secondary" onClick={() => abrir(linha, "definir_cor")}>
                       {t("Cor")}
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => abrir(linha, "renomear")}>
+                    <Button size="sm" variant="secondary" onClick={() => abrir(linha, "renomear")}>
                       {t("Renomear")}
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => abrir(linha, "juntar")}>
+                    <Button size="sm" variant="secondary" onClick={() => abrir(linha, "juntar")}>
                       {t("Juntar")}
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => abrir(linha, "excluir")}>
+                    <Button size="sm" variant="secondary" onClick={() => abrir(linha, "excluir")}>
                       {t("Excluir")}
                     </Button>
                   </td>
@@ -349,7 +377,7 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
           </table>
         </div>
         {!paginado && tags.length >= TETO_DA_LISTA && (
-          <p className="border-t border-border/60 p-3 text-sm text-muted-foreground">
+          <p className="border-t border-border/60 px-4 py-3 text-sm text-muted-foreground">
             {t(
               "Mostrando as 500 primeiras etiquetas em ordem alfabética. Se a que você procura não está aqui, arrume primeiro as que aparecem.",
             )}
@@ -358,7 +386,7 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
       </Card>
 
       {alvo && (
-        <Card className="flex flex-col gap-4 p-4">
+        <Card className="flex flex-col gap-4 p-4 sm:p-5">
           <p className="text-sm">
             {/* Mesma regra do toast: o texto estático passa por `t()`, a
                 etiqueta entra fora dele. */}
@@ -389,7 +417,7 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
 
           {acao === "excluir" ? (
             alvo.em_regras > 0 && (
-              <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+              <p className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg">
                 {t("Atenção:")} {alvo.em_regras}{" "}
                 {t(
                   "regra(s) de agente continuam escrevendo esta etiqueta. Excluir aqui não apaga a regra — o agente vai recriar a etiqueta no próximo atendimento.",
@@ -405,7 +433,7 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
                   placeholder={t("Digite o nome exato da etiqueta de destino")}/>
                 <datalist id="destinos-da-juncao">{destinos.map(linha=><option key={linha.tag} value={linha.tag}/>)}</datalist>
                 {destinoDaJuncaoInexistente && (
-                  <p role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+                  <p role="alert" className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg">
                     {t(DESTINO_INEXISTENTE)}
                   </p>
                 )}
@@ -483,7 +511,7 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
                 // desfazer — então quem lê este aviso ainda pode escolher
                 // "Juntar" de propósito, ou outro nome. Mesma régua visual do
                 // aviso de `excluir` abaixo: a frase diz o que vai acontecer.
-                <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+                <p className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg">
                   {t(
                     "Este nome já existe no vocabulário — confirmar vai juntar as duas etiquetas numa só.",
                   )}

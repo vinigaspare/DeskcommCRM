@@ -12,8 +12,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { LinhaDaLista, ListaAgrupada } from "@/components/ui/lista-agrupada";
 import { RecoveryCodesPanel } from "@/components/auth/RecoveryCodesPanel";
 import { MfaEnrollModal } from "@/components/auth/MfaEnrollModal";
 import { regenerateRecoveryCodes } from "@/app/actions/settings/regenerateRecoveryCodes";
@@ -30,6 +32,13 @@ import { ROTULO_DO_PAPEL } from "@/lib/auth/types";
 import type { PapelMinimoDeMfa } from "@/lib/auth/politica-mfa";
 import { PainelDeChamadaDeVoz } from "@/components/voice/PainelDeChamadaDeVoz";
 import { useT } from "@/hooks/i18n/useT";
+import { Check, Globe } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
+
+/** A moldura de todo cartão desta tela (base E): respiro e ritmo iguais. */
+const CARTAO = "space-y-3 p-4 sm:p-5";
+/** A linha cinza de explicação embaixo do título do cartão. */
+const EXPLICACAO = "text-[13px] leading-snug text-muted-foreground";
 
 export function SecurityClient({
   mfaEnrolled,
@@ -122,69 +131,100 @@ export function SecurityClient({
           Ele recarrega a página ao terminar, e o servidor reavalia o estado. */}
       {ativando ? <MfaEnrollModal motivo="escolha" /> : null}
 
-      <Card className="space-y-3 p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-sm font-semibold">{t("Verificação em duas etapas")}</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t(
-                "Além da senha, o sistema pede um código de 6 dígitos que só existe no seu celular. É a proteção que segura uma senha vazada.",
-              )}
-            </p>
-          </div>
-          <span
-            className={
-              "shrink-0 rounded-full px-2 py-0.5 text-xs " +
-              (mfaEnrolled
-                ? "bg-success/10 text-success-fg"
-                : "bg-muted text-muted-foreground")
-            }
-          >
-            {mfaEnrolled ? t("Ativada") : t("Desativada")}
-          </span>
-        </div>
-
-        {mfaEnrolled ? (
-          <div className="space-y-2">
-            {obrigatorio ? (
-              <p className="text-xs text-muted-foreground">
+      {/* Os dois cartões da conta lado a lado no computador, como no desenho. */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className={CARTAO}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="ds-titulo-de-cartao">{t("Verificação em duas etapas")}</h2>
+              <p className={cn(EXPLICACAO, "mt-1")}>
                 {t(
-                  "Ela é obrigatória para você nesta empresa, então não dá para desligar aqui. Um administrador pode mudar essa regra abaixo.",
+                  "Além da senha, o sistema pede um código de 6 dígitos que só existe no seu celular. É a proteção que segura uma senha vazada.",
                 )}
               </p>
-            ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={mexendo}
-                onClick={() => setConfirmDesligarMfa(true)}
-              >
-                {mexendo ? t("Desligando…") : t("Desligar")}
-              </Button>
-            )}
+            </div>
+            <Badge variant={mfaEnrolled ? "success" : "neutral"} className="shrink-0 whitespace-nowrap">
+              {mfaEnrolled ? <Check aria-hidden className="size-3.5" /> : null}
+              {mfaEnrolled ? t("Ativada") : t("Desativada")}
+            </Badge>
           </div>
-        ) : (
-          <Button size="sm" onClick={() => setAtivando(true)}>
-            {t("Ativar")}
-          </Button>
-        )}
-      </Card>
+
+          {mfaEnrolled ? (
+            <div className="space-y-2">
+              {obrigatorio ? (
+                <p className={EXPLICACAO}>
+                  {t(
+                    "Ela é obrigatória para você nesta empresa, então não dá para desligar aqui. Um administrador pode mudar essa regra abaixo.",
+                  )}
+                </p>
+              ) : (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={mexendo}
+                  onClick={() => setConfirmDesligarMfa(true)}
+                >
+                  {mexendo ? t("Desligando…") : t("Desligar")}
+                </Button>
+              )}
+            </div>
+          ) : (
+            <Button size="sm" onClick={() => setAtivando(true)}>
+              {t("Ativar")}
+            </Button>
+          )}
+        </Card>
+
+        <Card className={CARTAO}>
+          <h2 className="ds-titulo-de-cartao">{t("Códigos de recuperação")}</h2>
+          <p className={EXPLICACAO}>
+            {t("Use se perder acesso ao autenticador. Cada código é de uso único.")}
+          </p>
+          {codes ? (
+            <RecoveryCodesPanel codes={codes} onAcknowledge={() => setCodes(null)} />
+          ) : mfaEnrolled && semCodigos && !gerouAgora ? (
+            <div role="status" className="space-y-3 rounded-lg bg-warning-bg p-3 text-sm">
+              <p>
+                {t(
+                  "Você está sem códigos de recuperação válidos: os gerados antes da última atualização deixaram de valer, e cada código só vale uma vez. Sem eles, perder o celular tira o seu acesso.",
+                )}
+              </p>
+              <Button size="sm" disabled={isPending} onClick={() => setConfirmRegenerar(true)}>
+                {isPending ? t("Gerando…") : t("Gere novos códigos de recuperação")}
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="secondary"
+              disabled={!mfaEnrolled || isPending}
+              onClick={() => setConfirmRegenerar(true)}
+            >
+              {isPending ? t("Gerando…") : t("Regenerar códigos de recuperação")}
+            </Button>
+          )}
+          {!mfaEnrolled && (
+            <p className={EXPLICACAO}>
+              {t("Habilite MFA antes de gerar códigos.")}
+            </p>
+          )}
+        </Card>
+      </div>
 
       {podeExigirDaEquipe ? (
-        <Card className="space-y-3 p-6">
-          <h2 className="text-sm font-semibold">{t("Exigir da equipe")}</h2>
-          <p className="text-xs text-muted-foreground">
+        <Card className={CARTAO}>
+          <h2 className="ds-titulo-de-cartao">{t("Exigir da equipe")}</h2>
+          <p className={EXPLICACAO}>
             {t(
               "Escolha quem precisa configurar a verificação em duas etapas. Ligue se a sua equipe mexe com dados de clientes — é a diferença entre uma senha vazada virar um susto ou virar um vazamento.",
             )}
           </p>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="flex flex-1 flex-col gap-1 text-sm">
+            <label className="flex flex-1 flex-col gap-1.5 text-sm font-medium">
               {t("Nível mínimo")}
               <select
                 id="mfa-papel-minimo"
-                className="h-9 rounded-md border border-input bg-background px-2 text-sm max-md:min-h-11"
+                className="h-9 rounded-lg border border-input bg-background px-3 text-sm font-normal max-md:min-h-11"
                 value={novoPapel}
                 disabled={mexendo}
                 onChange={(e) => setNovoPapel(e.target.value as PapelMinimoDeMfa)}
@@ -198,14 +238,14 @@ export function SecurityClient({
               </select>
             </label>
 
-            <label className="flex flex-col gap-1 text-sm">
+            <label className="flex flex-col gap-1.5 text-sm font-medium">
               {t("Dias de carência")}
               <input
                 id="mfa-carencia-dias"
                 type="number"
                 min={0}
                 max={30}
-                className="h-9 w-24 rounded-md border border-input bg-background px-2 text-sm max-md:min-h-11"
+                className="h-9 w-24 rounded-lg border border-input bg-background px-3 text-sm font-normal max-md:min-h-11"
                 value={novosDias}
                 disabled={mexendo || novoPapel === "none"}
                 onChange={(e) =>
@@ -219,12 +259,12 @@ export function SecurityClient({
             </Button>
           </div>
 
-          <p className="text-xs text-muted-foreground">
+          <p className={EXPLICACAO}>
             {t(
               "O nível escolhido alcança esse papel e todos os acima dele. Quem já tem segundo fator continua provando a cada entrada, qualquer que seja esta escolha.",
             )}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className={EXPLICACAO}>
             {t(
               "A carência vai de 0 a 30 dias: durante o prazo ninguém é bloqueado, e depois dele a tela trava até o cadastro. O prazo começa na mudança da regra ou na entrada da pessoa na empresa, o que for mais tarde.",
             )}
@@ -232,67 +272,38 @@ export function SecurityClient({
         </Card>
       ) : null}
 
-      <Card className="space-y-3 p-6">
-        <h2 className="text-sm font-semibold">{t("Códigos de recuperação")}</h2>
-        <p className="text-xs text-muted-foreground">
-          {t("Use se perder acesso ao autenticador. Cada código é de uso único.")}
-        </p>
-        {codes ? (
-          <RecoveryCodesPanel codes={codes} onAcknowledge={() => setCodes(null)} />
-        ) : mfaEnrolled && semCodigos && !gerouAgora ? (
-          <div role="status" className="space-y-3 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-            <p>
-              {t(
-                "Você está sem códigos de recuperação válidos: os gerados antes da última atualização deixaram de valer, e cada código só vale uma vez. Sem eles, perder o celular tira o seu acesso.",
-              )}
-            </p>
-            <Button size="sm" disabled={isPending} onClick={() => setConfirmRegenerar(true)}>
-              {isPending ? t("Gerando…") : t("Gere novos códigos de recuperação")}
-            </Button>
-          </div>
-        ) : (
-          <Button
-            variant="outline"
-            disabled={!mfaEnrolled || isPending}
-            onClick={() => setConfirmRegenerar(true)}
-          >
-            {isPending ? t("Gerando…") : t("Regenerar códigos de recuperação")}
-          </Button>
-        )}
-        {!mfaEnrolled && (
-          <p className="text-xs text-muted-foreground">
-            {t("Habilite MFA antes de gerar códigos.")}
-          </p>
-        )}
-      </Card>
-
       {/* Chamada de voz: a outra decisão de RISCO da organização que vive
           nesta tela. Ele mesmo decide se aparece — some quando a instalação
           não tem a feature ou quem lê não pode enxergá-la. */}
       <PainelDeChamadaDeVoz />
 
       {mfaEnrolled ? (
-        <Card className="space-y-3 p-6">
-          <h2 className="text-sm font-semibold">{t("Dispositivos confiáveis")}</h2>
-          <p className="text-xs text-muted-foreground">
+        <Card className={CARTAO}>
+          <h2 className="ds-titulo-de-cartao">{t("Dispositivos confiáveis")}</h2>
+          <p className={EXPLICACAO}>
             {t("Navegadores onde você marcou “Confiar neste dispositivo”. Neles o login não pede o código por 30 dias.")}
           </p>
           {dispositivos.length === 0 ? (
-            <p className="text-xs text-muted-foreground">{t("Nenhum dispositivo confiável.")}</p>
+            <p className={EXPLICACAO}>{t("Nenhum dispositivo confiável.")}</p>
           ) : (
             <>
-              <ul className="divide-y rounded-md border text-xs">
+              {/* As linhas entram no cartão que já existe: sem cartão dentro de cartão. */}
+              <ListaAgrupada semCartao className="-mx-4 sm:-mx-5">
                 {dispositivos.map((d) => (
-                  <li key={d.id} className="space-y-0.5 px-3 py-2">
-                    <p className="truncate font-medium">{d.user_agent ?? t("Navegador desconhecido")}</p>
-                    <p className="text-muted-foreground">
-                      {t("Confiável até")} {new Date(d.expires_at).toLocaleDateString(tagDeIdioma)}
-                    </p>
-                  </li>
+                  <LinhaDaLista
+                    key={d.id}
+                    inicio={<Globe aria-hidden className="size-5 text-muted-foreground" />}
+                    titulo={d.user_agent ?? t("Navegador desconhecido")}
+                    descricao={
+                      <>
+                        {t("Confiável até")} {new Date(d.expires_at).toLocaleDateString(tagDeIdioma)}
+                      </>
+                    }
+                  />
                 ))}
-              </ul>
+              </ListaAgrupada>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={esquecendo}
                 onClick={() =>
@@ -309,13 +320,13 @@ export function SecurityClient({
         </Card>
       ) : null}
 
-      <Card className="space-y-3 p-6">
-        <h2 className="text-sm font-semibold">{t("Sessões ativas")}</h2>
-        <p className="text-xs text-muted-foreground">
+      <Card className={CARTAO}>
+        <h2 className="ds-titulo-de-cartao">{t("Sessões ativas")}</h2>
+        <p className={EXPLICACAO}>
           {t("Listagem de sessões — em breve. Por enquanto, deslogue todos os dispositivos:")}
         </p>
         <Button
-          variant="outline"
+          variant="secondary"
           disabled={isSigningOut}
           onClick={() => setConfirmSignOut(true)}
         >

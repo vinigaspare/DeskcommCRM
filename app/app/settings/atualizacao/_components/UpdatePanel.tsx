@@ -764,7 +764,7 @@ export function UpdatePanel() {
   return (
     <Layout semSmtp={semSmtp} titulo={`${t("Versão")} ${nova} ${t("disponível")}`}>
       {data.off_release && (
-        <p className="mb-4 rounded-md border border-warning bg-warning-bg p-3 text-sm text-warning-fg">
+        <p className="mb-4 rounded-lg bg-warning-bg p-3 text-sm text-warning-fg">
           {t(
             "Sua instalação está numa versão de desenvolvimento. Atualizar vai levá-la para a versão publicada",
           )}{" "}
@@ -778,7 +778,7 @@ export function UpdatePanel() {
           que versão veio — num salto de várias, "reconecte o número" sem dizer
           de qual release não informa o operador, assusta. */}
       {data.notes?.requires_attention.length ? (
-        <div className="mb-4 rounded-md border border-warning bg-warning-bg p-3 text-sm text-warning-fg">
+        <div className="mb-4 rounded-lg bg-warning-bg p-3 text-sm text-warning-fg">
           <p className="mb-1 font-medium">⚠️ {t("Requer atenção")}</p>
           {data.notes.requires_attention.map((aviso) => (
             <div key={aviso.version} className="mt-2">
@@ -1065,7 +1065,7 @@ function DetalhesTecnicos({ texto }: { texto: string | undefined }) {
   const t = useT();
   if (!texto?.trim()) return null;
   return (
-    <details className="mt-4 rounded-md border">
+    <details className="mt-4 rounded-lg bg-surface-elevated">
       <summary className="cursor-pointer px-3 py-2 text-sm text-muted-foreground">
         {t("Detalhes técnicos (útil se for pedir ajuda)")}
       </summary>
@@ -1092,7 +1092,7 @@ function AvisoDeSmtp() {
   return (
     <div
       data-testid="aviso-sem-smtp"
-      className="rounded-md border border-warning bg-warning-bg p-3 text-sm text-warning-fg"
+      className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg"
     >
       <p className="font-medium">⚠️ {t("Sem SMTP configurado")}</p>
       <p className="mt-1">
@@ -1121,15 +1121,19 @@ function Layout({
 }) {
   const t = useT();
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {titulo ?? t("Atualização do sistema")}
-        </h1>
-      </header>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      {/*
+        O nome da tela já está na aba da casca. O título do ESTADO ("Versão 1.2.0
+        disponível") continua visível, como título do cartão; sem estado, fica só
+        o nome da tela para leitor de tela.
+      */}
+      {titulo ? null : <h2 className="sr-only">{t("Atualização do sistema")}</h2>}
       <InstalledVersion />
       {semSmtp ? <AvisoDeSmtp /> : null}
-      <Card className="p-6">{children}</Card>
+      <Card className="p-4 sm:p-6">
+        {titulo ? <h2 className="ds-titulo-de-cartao mb-4">{titulo}</h2> : null}
+        {children}
+      </Card>
     </div>
   );
 }
@@ -1200,7 +1204,7 @@ function InstalledVersion() {
   if (!data) return null;
   const identity = data.identity;
   return (
-    <section className="rounded-md border p-3 text-sm" aria-label={t("Versão instalada")}>
+    <section className="rounded-xl bg-surface p-4 text-sm shadow-sm" aria-label={t("Versão instalada")}>
       <p className="font-medium">
         {t("Versão instalada")}: {semV(data.current_version) || t("Ainda não confirmada")}
         {identity?.customized === true ? ` · ${t("Personalizada")}` : ""}

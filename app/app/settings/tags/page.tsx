@@ -28,6 +28,8 @@
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { MagnifyingGlass } from "@/lib/ui/icons";
 import { tagsPageQuerySchema, tagsPageResultSchema } from "@/lib/schemas/tags";
 import { redirect } from "next/navigation";
 
@@ -95,36 +97,42 @@ export default async function TagsPage({ searchParams }: { searchParams: Promise
   const t = (texto: string) => traduzir(texto, idioma);
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto md:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Tags")}</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t(
-            "As etiquetas que os agentes, o Inbox e o funil usam nesta organização. Renomear ou juntar corrige também as regras de agente que escrevem a etiqueta, na mesma operação.",
-          )}
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      {/* O nome da tela já está na aba da casca; este título é só para leitor de tela. */}
+      <h2 className="sr-only">{t("Tags")}</h2>
 
-      <form method="get" className="flex max-w-xl items-center gap-2">
-        <Input name="busca" aria-label={t("Buscar etiquetas")} placeholder={t("Buscar etiquetas")}
-          defaultValue={search} maxLength={60}/>
-        <Button type="submit">{t("Buscar")}</Button>
+      <form method="get" className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-0 flex-1 md:max-w-sm">
+          <MagnifyingGlass
+            aria-hidden
+            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input name="busca" aria-label={t("Buscar etiquetas")} placeholder={t("Buscar etiquetas")}
+            defaultValue={search} maxLength={60} className="pl-10" />
+        </div>
+        <Button type="submit" variant="secondary">{t("Buscar")}</Button>
+        {!error && result.success ? (
+          <span className="text-sm whitespace-nowrap text-muted-foreground">
+            {total} {total === 1 ? t("Etiqueta") : t("etiquetas")}
+          </span>
+        ) : null}
       </form>
       {error || !result.success ? (
         // A falha NÃO vira lista vazia: "nenhuma etiqueta" e "não consegui ler"
         // levam o operador a decisões opostas (uma convida a criar tudo de novo).
-        <div className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm">
+        <Card role="alert" className="bg-error-bg p-4 text-sm text-error-fg">
           {t("Não foi possível carregar as etiquetas agora. Recarregue a página.")}
-        </div>
+        </Card>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span>{total} {total === 1 ? t("Etiqueta") : t("etiquetas")} · {t("Página")} {pageNumber} / {pageCount}</span>
-            {pageNumber > 1 && <Link className="underline" href={pageUrl(pageNumber-1)}>{t("Anterior")}</Link>}
-            {pageNumber < pageCount && <Link className="underline" href={pageUrl(pageNumber+1)}>{t("Próxima")}</Link>}
-          </div>
-          {total === 0 ? <p>{t("Nenhuma etiqueta encontrada.")}</p> :
-            <PainelDeTags key={pageNumber+":"+search} tags={result.data.items as LinhaDeVocabulario[]} idioma={idioma} paginado />}
+          <PainelDeTags key={pageNumber+":"+search} tags={result.data.items as LinhaDeVocabulario[]} idioma={idioma} paginado busca={search} />
+          {pageCount > 1 ? (
+            <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+              <span>{t("Página")} {pageNumber} / {pageCount}</span>
+              {pageNumber > 1 && <Link className="font-medium text-accent underline underline-offset-2" href={pageUrl(pageNumber-1)}>{t("Anterior")}</Link>}
+              {pageNumber < pageCount && <Link className="font-medium text-accent underline underline-offset-2" href={pageUrl(pageNumber+1)}>{t("Próxima")}</Link>}
+            </div>
+          ) : null}
         </>
       )}
 

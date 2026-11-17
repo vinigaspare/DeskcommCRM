@@ -24,7 +24,7 @@ export function DiagnosticoGoogle({
   const t = (texto: string) => traduzir(texto, idioma);
   return (
     <section className="flex flex-col gap-3" data-testid="diagnostico-google">
-      <h2 className="text-lg font-semibold">{t("Saúde da integração com o Google Ads")}</h2>
+      <h2 className="ds-titulo-de-cartao text-foreground">{t("Saúde da integração com o Google Ads")}</h2>
       <ul className="grid gap-3 md:grid-cols-2">
         {itens.map((item) => (
           <li

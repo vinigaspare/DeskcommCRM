@@ -18,6 +18,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 
+import { CLASSE_DO_NUMERO_DA_META } from "./_form";
+
 const ERRO: Record<string, string> = {
   validation_failed: "Informe uma quantidade de agendas maior que zero.",
   unauthenticated: "Sua sessão expirou. Entre de novo.",
@@ -53,8 +55,18 @@ export function FormularioDaMetaDeAgendas({ mes, alvoAtual }: { mes: string; alv
   }
 
   return (
-    <Card className="max-w-xl p-6" data-meta-de-agendas="">
-      <form onSubmit={salvar} className="flex flex-col gap-5" noValidate>
+    <Card className="flex flex-col gap-4 p-4 sm:p-5" data-meta-de-agendas="">
+      <section className="space-y-1" aria-labelledby="meta-de-agendas">
+        <h2 id="meta-de-agendas" className="ds-titulo-de-cartao">
+          {t("Meta de agendas por dia")}
+        </h2>
+        <p className="text-[13px] leading-snug text-muted-foreground">
+          {t(
+            "Quantas agendas a equipe e a IA devem marcar por dia útil. O Painel do gestor mostra o que foi marcado contra esse número, no dia, na semana e em 30 dias.",
+          )}
+        </p>
+      </section>
+      <form onSubmit={salvar} className="flex flex-col gap-4" noValidate>
         <div className="flex flex-col gap-2">
           <Label htmlFor="alvo-agendas">{t("Agendas marcadas por dia útil")}</Label>
           <Input
@@ -66,6 +78,7 @@ export function FormularioDaMetaDeAgendas({ mes, alvoAtual }: { mes: string; alv
             value={alvo}
             aria-invalid={erro ? true : undefined}
             aria-describedby="alvo-agendas-ajuda"
+            className={CLASSE_DO_NUMERO_DA_META}
             onChange={(e) => {
               setAlvo(e.target.value);
               setErro(null);
@@ -83,8 +96,8 @@ export function FormularioDaMetaDeAgendas({ mes, alvoAtual }: { mes: string; alv
             </p>
           )}
         </div>
-        <div className="flex items-center gap-3">
-          <Button type="submit" disabled={isPending}>
+        <div className="flex sm:justify-end">
+          <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
             {isPending ? t("Salvando…") : t("Salvar meta de agendas")}
           </Button>
         </div>

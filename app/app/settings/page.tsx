@@ -46,13 +46,9 @@ export default async function SettingsHubPage() {
       (d) => podeVer.has(d.href) && (d.group === "organizacao" || d.href === "/app/connections"),
     ).map((d) => d.href);
     return (
-      <div className="flex h-full flex-col gap-6 p-6">
-        <header>
-          <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Configurações", idioma)}</h1>
-          <p className="text-sm text-muted-foreground">
-            {traduzir("Sua conta, os dados da empresa e quem tem acesso ao quê.", idioma)}
-          </p>
-        </header>
+      // Base E (Etapa 9): o título "Ajustes" é da casca; o índice começa na busca.
+      <div className="flex h-full flex-col gap-6">
+        <h2 className="sr-only">{traduzir("Configurações", idioma)}</h2>
         <IndiceDeAjustes grupos={agruparAjustes(visiveis)} />
       </div>
     );
@@ -66,6 +62,8 @@ export default async function SettingsHubPage() {
       interfaceSettings={undefined}
       // A porta do banco externo mora neste hub, e só existe com o módulo ligado.
       modulosLigados={modulos}
+      semTitulo
+      emLista
       title={traduzir("Configurações", idioma)}
       subtitle={traduzir("Sua conta, os dados da empresa e quem tem acesso ao quê.", idioma)}
       locale={idioma}

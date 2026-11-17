@@ -146,20 +146,40 @@ test.describe("cuidar da equipe pelo celular", () => {
     const emailDoAgente = c.users.agent!.email;
 
     // ── 1. Membros ─────────────────────────────────────────────────────────
+    // Base E: a equipe abre em cartões de pessoa. A tabela é o segundo modo
+    // ("Permissões"), medido logo abaixo com a mesma régua de antes.
     await page.goto("/app/team");
     const painel = page.getByRole("tabpanel");
-    const membros = painel.locator("table").first();
+    const cartaoDoAgente = painel.getByTestId("cartao-da-pessoa").filter({ hasText: emailDoAgente });
+    await expect(cartaoDoAgente).toBeVisible({ timeout: 30_000 });
+    expect(await rolagemDoMain(page), "membros: o <main> rola para o lado").toBeLessThanOrEqual(1);
+    const caixaDoCartao = await medir(cartaoDoAgente);
+    expect(caixaDoCartao.left, "membros: o cartão passa da borda esquerda").toBeGreaterThanOrEqual(0);
+    expect(caixaDoCartao.right, "membros: o cartão passa da borda direita").toBeLessThanOrEqual(LARGURA);
+    await esperarAlvoNaTela(cartaoDoAgente.getByRole("button", { name: "Ações" }), "membros: ⋯");
+    await esperarAlvoNaTela(page.getByRole("button", { name: "Permissões" }), "membros: modo Permissões");
+
+    // ── 1b. Permissões: a tabela vira cartão abaixo de md ──────────────────
+    await page.getByRole("button", { name: "Permissões" }).click();
+    const membros = painel.getByTestId("equipe-em-tabela").locator("table");
     const linhaDoAgente = membros.locator("tbody tr").filter({ hasText: emailDoAgente });
     await expect(linhaDoAgente).toBeVisible({ timeout: 30_000 });
-    expect(await rolagemDoMain(page), "membros: o <main> rola para o lado").toBeLessThanOrEqual(1);
-    await esperarCartao(membros, "membros");
-    await esperarAlvoNaTela(linhaDoAgente.getByRole("button", { name: "Ações" }), "membros: ⋯");
+    expect(await rolagemDoMain(page), "permissões: o <main> rola para o lado").toBeLessThanOrEqual(1);
+    await esperarCartao(membros, "permissões");
+    await esperarAlvoNaTela(linhaDoAgente.getByRole("button", { name: "Ações" }), "permissões: ⋯");
+    await page.getByRole("button", { name: "Pessoas" }).click();
 
     // ── 2. Convites ────────────────────────────────────────────────────────
-    const convites = painel.locator("section").filter({ hasText: "Convites" }).locator("table");
-    const linhaDoConvite = convites.locator("tbody tr").filter({ hasText: CONVITE });
+    // Os convites são uma lista dentro de um cartão: não há tabela para virar.
+    const linhaDoConvite = painel.getByTestId("convite").filter({ hasText: CONVITE });
     await expect(linhaDoConvite).toBeVisible({ timeout: 30_000 });
-    await esperarCartao(convites, "convites");
+    const caixaDoConvite = await medir(linhaDoConvite);
+    expect(caixaDoConvite.left, "convites: a linha passa da borda esquerda").toBeGreaterThanOrEqual(0);
+    expect(caixaDoConvite.right, "convites: a linha passa da borda direita").toBeLessThanOrEqual(LARGURA);
+    expect(
+      await linhaDoConvite.evaluate((el) => el.scrollWidth - el.clientWidth),
+      "convites: a linha estoura para o lado",
+    ).toBeLessThanOrEqual(1);
     await esperarAlvoNaTela(linhaDoConvite.getByRole("button", { name: "Copiar link" }), "convites: Copiar link");
     await esperarAlvoNaTela(linhaDoConvite.getByRole("button", { name: "Ações" }), "convites: ⋯");
     await page.screenshot({ path: path.join(EVIDENCIA, "01-membros-e-convites.png"), fullPage: true });

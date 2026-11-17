@@ -782,3 +782,36 @@ Decisões tomadas na execução:
 11. `components/nautilus/ComPergunta.tsx` foi apagado: ficou sem uso depois que as perguntas saíram de cima dos painéis de Desempenho.
 
 O que o desenho mostra e o sistema não tem (fica para decisão): resumo escrito pela IA, pendências com ação, meta pessoal, séries por dia e de 30 dias no Painel, projeção e período variável em Desempenho, Meta e Google na mesma tela, criativo do anúncio, contas a receber, mês contra mês na Evolução e a frase legível no Histórico.
+
+## 22. O que a Etapa 9 gravou (aba Ajustes)
+
+Feito em 17/11/2026, branch `base-e-etapa-9`. Trinta e cinco telas: o índice e a configuração guiada; perfil, segurança, notificações e app no celular; organização, marca, financeiro, plano, metas e recuperação; tags, central de ajuda, e-mail, Instagram, chat do site, Meta Ads e conversões; equipe, convite, distribuição e automações; recursos opcionais, extensões, API, assistente externo, servidor MCP externo, dados externos, atualização e agência; ligações, LGPD, propostas e modelos de proposta.
+
+Onde cada coisa mora:
+
+| O que | Arquivo |
+| --- | --- |
+| Título de nível 1 de toda área | `AREAS_COM_TITULO_NA_CASCA` em `components/nautilus/MenuNovo.tsx`, cobrado por `tests/unit/base-e-titulo-da-casca.test.ts` |
+| Índice "Todos os ajustes" | `components/nautilus/IndiceDeAjustes.tsx`, `app/app/settings/page.tsx` |
+| Esqueleto das telas de ajuste | `components/nautilus/EsqueletoDeAjuste.tsx`, `lib/nautilus/esqueletos-de-ajuste.ts` |
+| Fileiras de telas irmãs | `app/app/settings/profile/_irmas.tsx`, `app/app/settings/tenant/_irmas.tsx`, `app/app/team/_irmas.tsx`, `components/recursos-opcionais/FileiraDeTelas.tsx`, `app/app/settings/tenant/proposals/_moldura.tsx` |
+| Equipe em cartões e modo Permissões | `app/app/team/_components/TeamMembersClient.tsx` |
+| Caminho do cliente novo | `app/app/settings/atendimento/_caminho.tsx` |
+
+O padrão das telas de ajuste: sem título próprio (a casca escreve "Ajustes" e, ao lado, a aba com o nome da tela e a volta para "Todos os ajustes"); um `<h2>` só para leitor de tela com o nome antigo; um cartão por assunto; liga e desliga em interruptor com o texto à esquerda; o botão principal no cabeçalho quando a tela tem um único salvar, e dentro de cada cartão quando tem vários.
+
+Decisões tomadas na execução:
+
+1. Correção das etapas anteriores: Divulgar, IA, Agenda e Resultados tinham ficado sem título de nível 1, porque as telas perderam o `<h1>` e a área não entrou na lista da casca. A lista agora tem as oito áreas e a cerca nova reprova a falta e a duplicação em toda a área logada.
+2. O índice virou listas agrupadas em duas colunas, com a busca em pílula e "Configuração guiada" no cabeçalho. As abas Conta, Empresa, Canais, Equipe e Avançado do desenho não entraram: a casca mostra a tela aberta, e os grupos já estão na página. Não há "Falta configurar" no índice nem o valor atual à direita de cada linha: o índice não recebe esses dados.
+3. Pares de telas ganharam fileira para alternar: Perfil e Segurança; Notificações e App no celular; Organização e Marca; Financeiro e Plano e cobrança; Metas e Recuperação; Equipe e Distribuição; Recursos opcionais e Extensões; API e Assistente externo; Propostas e Modelos de proposta. A fileira só mostra a irmã que a pessoa pode abrir.
+4. Segurança, zona de perigo, art. 15, LGPD, atualização, plano e cobrança e tudo que mostra token ou senha receberam só moldura. Nenhuma regra, confirmação, texto legal ou condição de exibição de segredo mudou.
+5. Equipe mostra as pessoas em cartões, com o modo Permissões em tabela (a tabela que já existia). A grade de marcas por área do desenho não entrou: o menu de cada pessoa depende de dados que não chegam à tela.
+6. Distribuição ganhou o caminho do cliente novo em desenho (cliente, modo escolhido, quem pode receber). O passo da IA de recepção ficou de fora.
+7. Financeiro tem uma régua de links para as seções, com visto na que já tem item. Não virou assistente em passos, e as formas de pagamento continuam de nome livre.
+8. Marca ganhou a prévia clara e escura com as cores que o sistema já calcula. Recuperação mostra os passos em cartões, com a prévia montada pela função que monta a mensagem de verdade, marcada como exemplo.
+9. Chat do site tem três passos (Aparência, Colar no site, Testar). E-mail e Meta Ads continuam formulário único.
+10. Conversões e Atualização, as maiores, receberam só moldura.
+11. Em Tipos de horário e nas telas de ajuste, o esqueleto deixou de desenhar título e respiro. A tela de etapas do funil reserva a altura da estatística de cada etapa enquanto ela carrega (antes a linha crescia e a tela pulava, CLS 0,125).
+
+O que o desenho mostra e o sistema não tem (fica para decisão): valor atual e pendências no índice, sessões abertas com sair por sessão, QR do app, histórico e divisão das metas por pessoa, resultado da recuperação, criar tag pela tela, última mensagem do Instagram, lista de contas do Meta Ads, permissões por área, busca nos recursos, criação de token em passos, teste de ligação e os números do topo da LGPD. Ficaram sem conversão, por estarem fora de `/app`: o painel do dono da plataforma e as telas públicas.

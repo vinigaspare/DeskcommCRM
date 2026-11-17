@@ -373,7 +373,7 @@ export function FormularioDeConexao({ open, onOpenChange, conexao }: Props) {
             </Select>
           </div>
 
-          <div className="flex items-center justify-between rounded-md border p-3">
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-elevated p-3">
             <div>
               <Label htmlFor="ext-enabled">{t("Conexão ativa")}</Label>
               <p className="text-xs text-muted-foreground">
@@ -383,7 +383,7 @@ export function FormularioDeConexao({ open, onOpenChange, conexao }: Props) {
             <Switch id="ext-enabled" checked={enabled} onCheckedChange={setEnabled} />
           </div>
 
-          <fieldset className="space-y-3 rounded-md border p-3">
+          <fieldset className="space-y-3 rounded-lg bg-surface-elevated p-3">
             <legend className="px-1 text-sm font-medium">{t("Cliente nas conversas")}</legend>
             <p className="text-xs text-muted-foreground">
               {t(
@@ -428,7 +428,7 @@ export function FormularioDeConexao({ open, onOpenChange, conexao }: Props) {
             )}
           </fieldset>
 
-          <fieldset className="space-y-3 rounded-md border p-3">
+          <fieldset className="space-y-3 rounded-lg bg-surface-elevated p-3">
             <legend className="px-1 text-sm font-medium">{t("Limites de leitura")}</legend>
             <p className="text-xs text-muted-foreground">
               {t("Quanto o assistente e a grade podem ler desta fonte. Aumente se o seu processo precisar.")}

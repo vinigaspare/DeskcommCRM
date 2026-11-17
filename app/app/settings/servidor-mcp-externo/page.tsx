@@ -41,19 +41,16 @@ export default async function ServidorMcpExternoPage() {
   const idioma = user.idioma;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {traduzir("Servidor MCP externo", idioma)}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "O endereço e a chave do sistema de fora que a IA desta empresa pode consultar. Só o dono da instalação vê esta tela.",
-            idioma,
-          )}
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
+      <h2 className="sr-only">{traduzir("Servidor MCP externo", idioma)}</h2>
       <CadastroDoServidorMcpExterno />
+      <p className="px-1 text-[13px] leading-snug text-muted-foreground">
+        {traduzir(
+          "O endereço e a chave do sistema de fora que a IA desta empresa pode consultar. Só o dono da instalação vê esta tela.",
+          idioma,
+        )}
+      </p>
     </div>
   );
 }

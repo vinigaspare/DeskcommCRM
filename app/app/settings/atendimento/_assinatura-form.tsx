@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/client";
 import { useT } from "@/hooks/i18n/useT";
+import { LinhaDeChave } from "./_pecas";
 
 export interface AssinaturaConfig {
   humanos: boolean;
@@ -56,31 +57,27 @@ export function AssinaturaForm({ initial }: { initial: AssinaturaConfig }) {
   ];
 
   return (
-    <form onSubmit={salvar} className="flex max-w-3xl flex-col gap-4" data-testid="form-assinatura">
-      <Card className="space-y-4 p-4">
+    <form onSubmit={salvar} className="flex flex-col gap-4" data-testid="form-assinatura">
+      <Card className="space-y-4 p-4 sm:p-5">
         <div>
-          <h2 className="text-sm font-semibold">{t("Quem fala aparece na mensagem?")}</h2>
-          <p className="text-xs text-muted-foreground">
+          <h3 className="ds-titulo-de-cartao">{t("Quem fala aparece na mensagem?")}</h3>
+          <p className="text-[13px] leading-snug text-muted-foreground">
             {t(
               "Ligado, a mensagem que vai ao cliente ganha o nome de quem fala em negrito, na linha de cima. O histórico do CRM guarda o texto como foi escrito. Campanhas, lembretes e integrações por token não assinam.",
             )}
           </p>
         </div>
         {opcoes.map((o) => (
-          <label key={o.chave} className="flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              data-testid={`assinatura-${o.chave}`}
-              checked={form[o.chave]}
-              disabled={isPending}
-              onChange={(e) => setForm((f) => ({ ...f, [o.chave]: e.target.checked }))}
-              className="mt-1 h-4 w-4 shrink-0 accent-primary"
-            />
-            <span className="space-y-1">
-              <span className="block text-sm font-medium">{t(o.titulo)}</span>
-              <span className="block text-xs text-muted-foreground">{t(o.corpo)}</span>
-            </span>
-          </label>
+          <LinhaDeChave
+            key={o.chave}
+            id={`assinatura-${o.chave}`}
+            testid={`assinatura-${o.chave}`}
+            titulo={t(o.titulo)}
+            corpo={t(o.corpo)}
+            ligada={form[o.chave]}
+            desligada={isPending}
+            aoMudar={(ligada) => setForm((f) => ({ ...f, [o.chave]: ligada }))}
+          />
         ))}
         <div className="max-w-sm space-y-1">
           <Label htmlFor="assinatura-nome-ia">{t("Nome da IA")}</Label>
@@ -93,24 +90,17 @@ export function AssinaturaForm({ initial }: { initial: AssinaturaConfig }) {
           />
           <p className="text-xs text-muted-foreground">{t("Sem asteriscos nem quebra de linha.")}</p>
         </div>
-        <label className="flex cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            data-testid="assinatura-por_agente"
-            checked={form.por_agente}
-            disabled={isPending || !form.ia}
-            onChange={(e) => setForm((f) => ({ ...f, por_agente: e.target.checked }))}
-            className="mt-1 h-4 w-4 shrink-0 accent-primary"
-          />
-          <span className="space-y-1">
-            <span className="block text-sm font-medium">{t("Assinar com o nome de cada agente")}</span>
-            <span className="block text-xs text-muted-foreground">
-              {t(
-                "Ligado, cada mensagem da IA leva o nome do agente que a escreveu, como está no cadastro do agente. O Nome da IA acima fica para a mensagem sem agente.",
-              )}
-            </span>
-          </span>
-        </label>
+        <LinhaDeChave
+          id="assinatura-por_agente"
+          testid="assinatura-por_agente"
+          titulo={t("Assinar com o nome de cada agente")}
+          corpo={t(
+            "Ligado, cada mensagem da IA leva o nome do agente que a escreveu, como está no cadastro do agente. O Nome da IA acima fica para a mensagem sem agente.",
+          )}
+          ligada={form.por_agente}
+          desligada={isPending || !form.ia}
+          aoMudar={(por_agente) => setForm((f) => ({ ...f, por_agente }))}
+        />
       </Card>
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={isPending || !sujo}>
