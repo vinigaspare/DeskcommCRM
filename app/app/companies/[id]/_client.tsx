@@ -150,22 +150,42 @@ export function CompanyDetailClient({ id }: Props) {
     Boolean(activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager);
 
   if (!data) {
-    return <div className="p-6 text-muted-foreground">{t("Carregando…")}</div>;
+    // O esqueleto ocupa a altura da ficha que vai chegar: cabeçalho e dois cartões.
+    return (
+      <div aria-busy className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+        <p role="status" className="sr-only">
+          {t("Carregando…")}
+        </p>
+        <div className="min-h-[84px] space-y-2">
+          <span className="ds-esqueleto block h-3 w-24 rounded-full" />
+          <span className="ds-esqueleto block h-6 w-64 max-w-full rounded-full" />
+          <span className="ds-esqueleto block h-3 w-40 rounded-full" />
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card className="min-h-[220px] p-5" />
+          <Card className="min-h-[220px] p-5" />
+        </div>
+      </div>
+    );
   }
 
   const c = data.company;
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Link href="/app/companies" className="text-sm text-muted-foreground hover:underline">
+        <div className="min-w-0">
+          <Link
+            href="/app/companies"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-accent-700 hover:underline lg:min-h-0"
+          >
             ← {t("Empresas")}
           </Link>
-          <h1 className="text-xl font-semibold">
+          {/* O título da tela é o da casca ("Clientes"): o nome da empresa é o da região. */}
+          <h2 className="break-words text-2xl font-semibold tracking-tight">
             {(c.trade_name as string) || (c.legal_name as string) || t("Empresa")}
-          </h1>
-          <p className="font-mono text-sm text-muted-foreground">{(c.cnpj as string) || "—"}</p>
+          </h2>
+          <p className="text-sm tabular-nums text-muted-foreground">{(c.cnpj as string) || "—"}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={() => void enrich()} disabled={enriching}>
@@ -191,9 +211,9 @@ export function CompanyDetailClient({ id }: Props) {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="space-y-2 p-4">
-          <h2 className="font-medium">{t("Dados cadastrais")}</h2>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        <Card className="space-y-3 p-5">
+          <h3 className="ds-titulo-de-cartao">{t("Dados cadastrais")}</h3>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
             <dt className="text-muted-foreground">{t("Razão social")}</dt>
             <dd>{(c.legal_name as string) || "—"}</dd>
             <dt className="text-muted-foreground">{t("Situação")}</dt>
@@ -218,16 +238,16 @@ export function CompanyDetailClient({ id }: Props) {
           </dl>
         </Card>
 
-        <Card className="space-y-2 p-4">
-          <h2 className="font-medium">{t("Pessoas / decisores")}</h2>
+        <Card className="space-y-3 p-5">
+          <h3 className="ds-titulo-de-cartao">{t("Pessoas / decisores")}</h3>
           {data.people.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("Nenhuma pessoa vinculada.")}</p>
           ) : (
-            <ul className="space-y-2 text-sm">
+            <ul className="divide-y divide-border text-sm">
               {data.people.map((p) => {
                 const person = p.people as { id: string; full_name: string; email?: string } | null;
                 return (
-                  <li key={p.id as string} className="flex justify-between gap-2 border-b pb-2">
+                  <li key={p.id as string} className="flex min-h-11 items-center justify-between gap-2 py-2">
                     {person ? (
                       <Link
                         className="font-medium hover:underline"
@@ -246,8 +266,8 @@ export function CompanyDetailClient({ id }: Props) {
           )}
         </Card>
 
-        <Card className="space-y-2 p-4 md:col-span-2">
-          <h2 className="font-medium">{t("Telefones")}</h2>
+        <Card className="space-y-3 p-5 md:col-span-2">
+          <h3 className="ds-titulo-de-cartao">{t("Telefones")}</h3>
           {data.contacts.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {t("Nenhum telefone ligado às pessoas desta empresa.")}
@@ -255,8 +275,8 @@ export function CompanyDetailClient({ id }: Props) {
           ) : (
             <ul className="grid gap-2 sm:grid-cols-2 text-sm">
               {data.contacts.map((ct) => (
-                <li key={ct.id as string} className="rounded-md border px-3 py-2">
-                  <Link href={`/app/contacts/${ct.id}`} className="font-mono hover:underline">
+                <li key={ct.id as string} className="rounded-xl bg-surface-elevated px-4 py-3">
+                  <Link href={`/app/contacts/${ct.id}`} className="font-medium tabular-nums hover:underline">
                     {(ct.phone_number as string) || "—"}
                   </Link>
                   <div className="text-muted-foreground">
@@ -426,7 +446,7 @@ export function CompanyDetailClient({ id }: Props) {
               {c.cnpj ? ` — ${c.cnpj as string}` : ""}
             </p>
             {deleteError ? (
-              <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-destructive" role="alert">
+              <p className="rounded-xl bg-error-bg p-3 text-error-fg" role="alert">
                 {deleteError}
               </p>
             ) : null}

@@ -88,7 +88,7 @@ function abrirFicha(extra: Partial<Contact>) {
   const comQuery = (ui: ReactNode) => <QueryClientProvider client={qc}>{ui}</QueryClientProvider>;
   render(comQuery(<ContactDetailClient contactId="c-1" />));
   // Controle de vacuidade: a ficha renderizou.
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Joana");
+  expect(screen.getByRole("heading", { level: 2, name: /Joana/ })).toHaveTextContent("Joana");
 }
 
 /** Só os dígitos do texto: o formato de exibição do número não é o que este teste prova. */

@@ -6,6 +6,8 @@ import { toast } from "sonner";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import {
@@ -30,7 +32,12 @@ import type { Produto } from "@/lib/schemas/produtos";
  * somente leitura com o aviso de que o lugar de editar é a origem — a próxima
  * sincronização sobrescreveria. Fotos seguem livres pelo botão de sempre: a
  * integração não mexe nelas.
+ *
+ * Base E: o formulário mora na gaveta do produto (`_client.tsx`), com os campos
+ * da fundação. Os `data-testid` são os de sempre.
  */
+const ROTULO_DO_CAMPO = "flex flex-col gap-1.5 text-[13px] font-medium text-foreground";
+
 export function EdicaoDoProduto({ produto, aoFechar }: { produto: Produto; aoFechar: () => void }) {
   const t = useT();
   const router = useRouter();
@@ -64,10 +71,10 @@ export function EdicaoDoProduto({ produto, aoFechar }: { produto: Produto; aoFec
   }
 
   return (
-    <div className="border-t bg-muted/30 p-3" data-testid={`edicao-${produto.codigo}`}>
+    <div className="flex flex-col gap-3" data-testid={`edicao-${produto.codigo}`}>
       {somenteLeitura ? (
         <p
-          className="mb-3 rounded-md border border-warning bg-warning-bg p-3 text-sm text-warning-fg"
+          className="rounded-lg bg-warning-bg p-3 text-sm leading-snug text-warning-fg"
           data-testid="aviso-sincronizado"
         >
           {t("Sincronizado de")} {produto.origem}.{" "}
@@ -76,108 +83,103 @@ export function EdicaoDoProduto({ produto, aoFechar }: { produto: Produto; aoFec
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm">
+        <label className={ROTULO_DO_CAMPO}>
           {t("Código")}
-          <input
+          <Input
             value={rascunho.codigo}
             onChange={(e) => setRascunho({ ...rascunho, codigo: e.target.value })}
-            className="mt-1 h-9 w-full rounded-md border px-3"
             disabled={desabilitado}
             data-testid="edicao-codigo"
           />
         </label>
-        <label className="text-sm">
+        <label className={ROTULO_DO_CAMPO}>
           {t("Nome")}
-          <input
+          <Input
             value={rascunho.nome}
             onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })}
-            className="mt-1 h-9 w-full rounded-md border px-3"
             disabled={desabilitado}
             data-testid="edicao-nome"
           />
         </label>
-        <label className="text-sm sm:col-span-2">
+        <label className={`${ROTULO_DO_CAMPO} sm:col-span-2`}>
           {t("Descrição")}
-          <textarea
+          <Textarea
             value={rascunho.descricao}
             onChange={(e) => setRascunho({ ...rascunho, descricao: e.target.value })}
             rows={3}
-            className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
             disabled={desabilitado}
             data-testid="edicao-descricao"
           />
         </label>
-        <label className="text-sm">
+        <label className={ROTULO_DO_CAMPO}>
           {t("Marca")}
-          <input
+          <Input
             value={rascunho.marca}
             onChange={(e) => setRascunho({ ...rascunho, marca: e.target.value })}
-            className="mt-1 h-9 w-full rounded-md border px-3"
             disabled={desabilitado}
             data-testid="edicao-marca"
           />
         </label>
-        <label className="text-sm">
+        <label className={ROTULO_DO_CAMPO}>
           {t("Categoria")}
-          <input
+          <Input
             value={rascunho.categoria}
             onChange={(e) => setRascunho({ ...rascunho, categoria: e.target.value })}
-            className="mt-1 h-9 w-full rounded-md border px-3"
             disabled={desabilitado}
             data-testid="edicao-categoria"
           />
         </label>
-        <label className="text-sm">
+        <label className={ROTULO_DO_CAMPO}>
           {t("Preço de venda")}
-          <input
+          <Input
             value={rascunho.preco}
             onChange={(e) => setRascunho({ ...rascunho, preco: e.target.value })}
             placeholder="5.499,00"
-            className="mt-1 h-9 w-full rounded-md border px-3"
             disabled={desabilitado}
             data-testid="edicao-preco"
           />
         </label>
-        <label className="text-sm">
-          {t("Custo")} <span className="text-muted-foreground">{t("(opcional)")}</span>
-          <input
+        <label className={ROTULO_DO_CAMPO}>
+          <span>
+            {t("Custo")} <span className="font-normal text-muted-foreground">{t("(opcional)")}</span>
+          </span>
+          <Input
             value={rascunho.custo}
             onChange={(e) => setRascunho({ ...rascunho, custo: e.target.value })}
             placeholder="4.100,00"
-            className="mt-1 h-9 w-full rounded-md border px-3"
             disabled={desabilitado}
             data-testid="edicao-custo"
           />
         </label>
       </div>
 
-      <label className="mt-3 flex items-center gap-2 text-sm">
+      <label className="flex min-h-11 items-center gap-2 text-sm lg:min-h-0">
         <input
           type="checkbox"
           checked={rascunho.controla_estoque}
           onChange={(e) => setRascunho({ ...rascunho, controla_estoque: e.target.checked })}
           disabled={desabilitado}
+          className="size-4 rounded-sm accent-accent"
           data-testid="edicao-controla-estoque"
         />
         {t("Controlar estoque deste produto")}
       </label>
       {rascunho.controla_estoque ? (
-        <label className="mt-2 block text-sm">
+        <label className={`${ROTULO_DO_CAMPO} w-32`}>
           {t("Quantidade")}
-          <input
+          <Input
             value={rascunho.quantidade}
             onChange={(e) => setRascunho({ ...rascunho, quantidade: e.target.value })}
-            className="mt-1 h-9 w-32 rounded-md border px-3"
             disabled={desabilitado}
             data-testid="edicao-quantidade"
           />
         </label>
       ) : null}
 
-      <div className="mt-4 flex items-center gap-2">
+      <div className="mt-1 flex items-center justify-end gap-2">
         {somenteLeitura ? null : (
-          <Button onClick={() => void salvar()} disabled={salvando} data-testid="salvar-edicao">
-            {t(salvando ? "Salvando…" : "Salvar alterações")}
+          <Button onClick={() => void salvar()} carregando={salvando} data-testid="salvar-edicao">
+            {salvando ? t("Salvando…") : t("Salvar alterações")}
           </Button>
         )}
         <Button variant="ghost" onClick={aoFechar} data-testid="fechar-edicao">

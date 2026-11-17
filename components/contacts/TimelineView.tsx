@@ -9,8 +9,6 @@ import { useT } from "@/hooks/i18n/useT";
 import { ChatCircle, Users, Storefront, Robot, Gear } from "@/lib/ui/icons";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useTimeline } from "@/hooks/contacts/useTimeline";
 import type { TimelineItemView as TimelineItem } from "@/lib/types/contacts";
@@ -87,9 +85,14 @@ export function TimelineView({ contactId, types }: Props) {
 
   if (q.isLoading) {
     return (
-      <div className="space-y-3">
-        {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-16 w-full" />
+      // Cinco linhas na altura de um item: a lista chega longa, e um esqueleto
+      // curto faria a ficha pular.
+      <div className="space-y-2" aria-busy>
+        {[1, 2, 3, 4, 5].map((i) => (
+          <div key={i} className="flex items-center gap-3">
+            <span className="ds-esqueleto size-2.5 shrink-0 rounded-full" />
+            <span className="ds-esqueleto h-[58px] flex-1 rounded-2xl" />
+          </div>
         ))}
       </div>
     );
@@ -97,20 +100,20 @@ export function TimelineView({ contactId, types }: Props) {
 
   if (q.isError) {
     return (
-      <Card className="p-4">
+      <div>
         <p className="text-sm text-error-fg">{t("Erro ao carregar timeline.")}</p>
         <Button size="sm" variant="outline" className="mt-2" onClick={() => q.refetch()}>
           {t("Tentar novamente")}
         </Button>
-      </Card>
+      </div>
     );
   }
 
   if (grouped.length === 0) {
     return (
-      <Card className="p-6 text-center text-sm text-muted-foreground">
+      <p className="py-6 text-center text-[15px] text-muted-foreground">
         {t("Nenhuma atividade registrada ainda.")}
-      </Card>
+      </p>
     );
   }
 
@@ -120,10 +123,13 @@ export function TimelineView({ contactId, types }: Props) {
         const date = diaLocalDaChave(key);
         return (
           <section key={key} className="space-y-2">
-            <h3 className="sticky top-0 z-10 bg-background py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <h4 className="text-[13px] font-medium text-muted-foreground">
               {dayHeader(date, t, localeDaData)}
-            </h3>
-            <ul className="space-y-2">
+            </h4>
+            {/* Base E: o fio da linha do tempo (o `before` da lista) e, em cada
+                item, a pílula cinza. Não usa `ItemDaLinhaDoTempo` da fundação
+                porque ele tem uma linha só, e aqui o item leva o motivo embaixo. */}
+            <ul className="relative space-y-2 before:absolute before:bottom-6 before:left-[15px] before:top-6 before:w-0.5 before:rounded-full before:bg-border">
               {items.map((it) => {
                 const Icon = ICON_MAP[it.source_module] ?? Gear;
                 const label = t(activityLabel(it.type));
@@ -142,16 +148,16 @@ export function TimelineView({ contactId, types }: Props) {
                 return (
                   <li
                     key={it.id}
-                    className="flex items-start gap-3 rounded-md border border-border bg-card p-3"
+                    className="relative flex items-start gap-3"
                   >
                     {/* Marcador por ator (BRIEFING §5): preenchido = humano,
                         anel = agente, quadrado = sistema. Mesma geometria do
                         OwnerBadge no card — forma, nunca cor. */}
                     <div
                       className={cn(
-                        "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center text-accent",
+                        "relative z-[1] mt-2.5 flex h-8 w-8 shrink-0 items-center justify-center bg-surface text-accent",
                         forma === "filled" && "rounded-full bg-accent-soft",
-                        forma === "ring" && "rounded-full border border-accent bg-surface ring-1 ring-inset ring-accent/40",
+                        forma === "ring" && "rounded-full border border-accent ring-1 ring-inset ring-accent/40",
                         // Sistema, automação ou autor não registrado: o mesmo
                         // tracejado do "Sem responsável" no card. Três formas nas
                         // duas telas — quem distingue "automação" de "não sei
@@ -162,9 +168,9 @@ export function TimelineView({ contactId, types }: Props) {
                     >
                       <Icon size={16} weight="duotone" aria-hidden />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium">
+                    <div className="min-w-0 flex-1 rounded-2xl bg-surface-elevated px-3.5 py-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="min-w-0 text-[15px] font-medium leading-snug">
                           {label}
                           {quem && (
                             <span className="ml-1.5 text-xs font-normal text-muted-foreground">
@@ -172,7 +178,9 @@ export function TimelineView({ contactId, types }: Props) {
                             </span>
                           )}
                         </span>
-                        <span className="text-xs text-muted-foreground">{time}</span>
+                        <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-xs font-medium tabular-nums text-neutro-fg">
+                          {time}
+                        </span>
                       </div>
                       {corpo && (
                         // `title` dá o texto completo em hover/foco — sem ele o

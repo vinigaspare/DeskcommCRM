@@ -1,28 +1,31 @@
 "use client";
 
 /**
- * NAUTILUS: o corpo da ficha única do cliente (só com a interface nova).
+ * NAUTILUS: o corpo da ficha única do cliente, no desenho da base E.
  *
- * Uma página, sem abas: faixa de resumo no topo, depois conversas de todos os
- * canais, negócios, a origem (toque por toque), tarefas abertas e a linha do tempo; os dados cadastrais
- * ficam na coluna ao lado (no celular, embaixo). Cada seção lê da rota que já
- * existe, então nada aqui decide o que a pessoa pode ver: a RLS decide.
+ * Uma página, sem abas: quatro números no topo e, embaixo, três colunas de
+ * cartões no computador largo. À esquerda o que está em andamento (negócios,
+ * conversas, a origem toque por toque e as tarefas abertas), no meio a linha do
+ * tempo, à direita os dados cadastrais. No notebook são duas colunas (a linha do
+ * tempo desce para baixo da primeira) e no celular, uma: a linha do tempo fica
+ * por último, porque é longa e enterraria os dados.
+ *
+ * Cada seção lê da rota que já existe, então nada aqui decide o que a pessoa
+ * pode ver: a RLS decide.
  */
-import { useMemo, type ComponentType, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
-import { format } from "date-fns";
-import { useQuery } from "@tanstack/react-query";
+import { format, formatDistanceToNow } from "date-fns";
 
+import { useConversasDoCliente, useNegociosDoCliente } from "@/components/contacts/dados-da-ficha";
 import { TimelineView } from "@/components/contacts/TimelineView";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
 import { OrigemDaFicha } from "@/components/nautilus/OrigemDaFicha";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { useTasks } from "@/hooks/tasks/useTasks";
-import { apiClient } from "@/lib/api/client";
 import { rotuloDoCanalDaConversa } from "@/lib/channels/estado";
 import { formatCents } from "@/lib/money";
 import {
@@ -31,62 +34,32 @@ import {
   ordenarConversas,
   ordenarNegocios,
   resumoDaFicha,
-  type ConversaDaFicha,
-  type NegocioDaFicha,
 } from "@/lib/nautilus/ficha";
-import {
-  ArrowRight,
-  ChatsCircle,
-  ClockCounterClockwise,
-  Kanban,
-  ListChecks,
-  Megaphone,
-} from "@/lib/ui/icons";
+import { CaretRight, Clock } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
-
-type Icone = ComponentType<{ size?: number; weight?: "duotone"; "aria-hidden"?: boolean; className?: string }>;
-
-function useConversasDoCliente(contactId: string) {
-  return useQuery({
-    queryKey: ["ficha", "conversas", contactId],
-    queryFn: async () =>
-      (await apiClient.get<{ data: ConversaDaFicha[] }>(`/api/v1/conversations?contact_id=${contactId}&limit=50`)).data,
-  });
-}
-
-function useNegociosDoCliente(contactId: string) {
-  return useQuery({
-    queryKey: ["ficha", "negocios", contactId],
-    queryFn: async () =>
-      (await apiClient.get<{ data: { negocios: NegocioDaFicha[] } }>(`/api/v1/contacts/${contactId}/negocios`)).data
-        .negocios,
-  });
-}
 
 function SecaoDaFicha({
   id,
   titulo,
-  icone: IconeDaSecao,
   total,
   acao,
   children,
 }: {
   id: string;
   titulo: string;
-  icone: Icone;
   total?: number;
   acao?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <Card className="p-4" data-secao-da-ficha={id}>
+    <Card className="p-4 sm:p-5" data-secao-da-ficha={id}>
       <div className="mb-3 flex items-center gap-2">
-        <IconeDaSecao size={18} weight="duotone" className="shrink-0 text-muted-foreground" aria-hidden />
-        <h2 id={`${id}-titulo`} className="text-base font-semibold">
+        {/* `h3`: o nome do contato é o `h2` da tela, e o título da área é o `h1` da casca. */}
+        <h3 id={`${id}-titulo`} className="ds-titulo-de-cartao text-foreground">
           {titulo}
-        </h2>
+        </h3>
         {total !== undefined && total > 0 && (
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+          <span className="rounded-full bg-neutro-bg px-2 py-0.5 text-xs font-medium tabular-nums text-neutro-fg">
             {total}
           </span>
         )}
@@ -98,7 +71,7 @@ function SecaoDaFicha({
 }
 
 function Vazio({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
+  return <p className="text-[15px] leading-snug text-muted-foreground">{children}</p>;
 }
 
 function Falhou() {
@@ -106,26 +79,44 @@ function Falhou() {
   return <p className="text-sm text-error-fg">{t("Não foi possível carregar. Atualize a página.")}</p>;
 }
 
+/** Duas linhas de 56px: a altura de dois itens, para o cartão não pular ao chegar. */
 function Carregando() {
   return (
-    <div className="space-y-2">
-      <Skeleton className="h-12 w-full" />
-      <Skeleton className="h-12 w-full" />
+    <div className="space-y-2" aria-hidden>
+      <div className="ds-esqueleto h-14 w-full rounded-lg" />
+      <div className="ds-esqueleto h-14 w-full rounded-lg" />
     </div>
   );
 }
 
-function Quadro({ rotulo, valor, detalhe }: { rotulo: string; valor: string; detalhe?: string | null }) {
+/** Um número do topo da ficha: rótulo pequeno e o valor em peso leve. */
+function Quadro({
+  rotulo,
+  valor,
+  detalhe,
+  carregando = false,
+}: {
+  rotulo: string;
+  valor: string;
+  detalhe?: string | null;
+  carregando?: boolean;
+}) {
   return (
-    <div className="rounded-lg border border-border bg-card px-4 py-3">
-      <p className="text-xs text-muted-foreground">{rotulo}</p>
-      <p className="mt-1 text-lg font-semibold tabular-nums">{valor}</p>
-      {detalhe && <p className="mt-0.5 truncate text-xs text-muted-foreground">{detalhe}</p>}
-    </div>
+    <Card className="min-w-0 px-4 py-3.5 sm:px-5">
+      <p className="text-[13px] leading-snug text-muted-foreground">{rotulo}</p>
+      {carregando ? (
+        <div className="ds-esqueleto mt-1.5 h-[31px] w-20 rounded-md" aria-hidden />
+      ) : (
+        <p className="ds-numero-medio mt-1.5 truncate text-foreground">{valor}</p>
+      )}
+      {/* A linha de apoio tem altura reservada: ela chega depois do número. */}
+      <p className="mt-0.5 h-4 truncate text-xs text-muted-foreground">{carregando ? "" : (detalhe ?? "")}</p>
+    </Card>
   );
 }
 
-const ALVO = "flex min-h-11 items-center gap-3 rounded-md px-3 py-2 transition-colors hover:bg-muted";
+const ALVO =
+  "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-fast hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
 export function CorpoDaFicha({
   contactId,
@@ -150,6 +141,7 @@ export function CorpoDaFicha({
     tarefasAbertas: tarefas.tarefas.length,
   });
   const quando = (iso: string) => format(new Date(iso), "dd/MM/yyyy HH:mm", { locale });
+  const faz = (iso: string) => formatDistanceToNow(new Date(iso), { addSuffix: true, locale });
 
   return (
     <div className="space-y-4" data-ficha-unica="">
@@ -162,21 +154,65 @@ export function CorpoDaFicha({
           rotulo={t("Negócios abertos")}
           valor={String(resumo.negociosAbertos)}
           detalhe={resumo.valorAberto.length > 0 ? resumo.valorAberto.join(" + ") : null}
+          carregando={negocios.isLoading}
         />
-        <Quadro rotulo={t("Tarefas abertas")} valor={String(resumo.tarefasAbertas)} />
+        <Quadro
+          rotulo={t("Tarefas abertas")}
+          valor={String(resumo.tarefasAbertas)}
+          carregando={tarefas.carregando}
+        />
         <Quadro
           rotulo={t("Última mensagem")}
-          valor={resumo.ultimaMensagemEm ? format(new Date(resumo.ultimaMensagemEm), "dd/MM", { locale }) : "—"}
-          detalhe={resumo.ultimaMensagemEm ? format(new Date(resumo.ultimaMensagemEm), "HH:mm", { locale }) : null}
+          valor={resumo.ultimaMensagemEm ? faz(resumo.ultimaMensagemEm) : "—"}
+          detalhe={resumo.ultimaMensagemEm ? quando(resumo.ultimaMensagemEm) : null}
+          carregando={conversas.isLoading}
         />
       </div>
 
-      {/* No celular a ordem é: conversas, negócios, tarefas, dados, linha do tempo
-          (a linha do tempo é longa e enterraria os dados). No desktop os dados
-          ficam na coluna ao lado, ocupando as duas linhas. */}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-        <div className="min-w-0 space-y-4 lg:col-start-1">
-          <SecaoDaFicha id="conversas" titulo={t("Conversas")} icone={ChatsCircle} total={listaDeConversas.length}>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] xl:grid-cols-[minmax(0,19rem)_minmax(0,1fr)_minmax(0,21rem)]">
+        <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
+          <SecaoDaFicha id="negocios" titulo={t("Negócios")} total={listaDeNegocios.length}>
+            {negocios.isLoading ? (
+              <Carregando />
+            ) : negocios.isError ? (
+              <Falhou />
+            ) : listaDeNegocios.length === 0 ? (
+              <Vazio>{t("Nenhum negócio com este cliente.")}</Vazio>
+            ) : (
+              <ul className="-mx-3 space-y-1">
+                {listaDeNegocios.map((n) => (
+                  <li key={n.id}>
+                    <Link href={`/app/leads/${n.id}`} className={cn(ALVO, "flex-wrap gap-y-1")}>
+                      <span className="min-w-0 flex-1 basis-full">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px]">
+                          <span className="break-words">{n.title}</span>
+                          {n.etapa && <Badge variant="secondary">{n.etapa}</Badge>}
+                          {n.status === "won" && <Badge variant="success">{t("Ganho")}</Badge>}
+                          {n.status === "lost" && <Badge variant="secondary">{t("Perdido")}</Badge>}
+                          {n.relacionado && <Badge variant="outline">{t("Outro número")}</Badge>}
+                        </span>
+                        {n.funil && <span className="block text-xs text-muted-foreground">{n.funil}</span>}
+                      </span>
+                      <span className="shrink-0 text-[17px] font-semibold tabular-nums">
+                        {n.value_cents ? formatCents(n.value_cents, n.currency ?? "BRL") : t("Sem valor")}
+                      </span>
+                      {/* Há quanto tempo o negócio aberto está na etapa. É a data
+                          da última troca de etapa, sem julgar se está parado: a
+                          régua de risco é do Radar. */}
+                      {n.status === "open" && n.stage_changed_at && (
+                        <Badge variant="secondary" className="ml-auto shrink-0">
+                          <Clock size={12} aria-hidden />
+                          {t("Nesta etapa")} {faz(n.stage_changed_at)}
+                        </Badge>
+                      )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SecaoDaFicha>
+
+          <SecaoDaFicha id="conversas" titulo={t("Conversas")} total={listaDeConversas.length}>
             {conversas.isLoading ? (
               <Carregando />
             ) : conversas.isError ? (
@@ -184,38 +220,40 @@ export function CorpoDaFicha({
             ) : listaDeConversas.length === 0 ? (
               <Vazio>{t("Nenhuma conversa com este cliente ainda.")}</Vazio>
             ) : (
-              <ul className="-mx-3 divide-y divide-border">
+              <ul className="-mx-3 space-y-1">
                 {listaDeConversas.map((c) => {
                   const canal = rotuloDoCanalDaConversa(c.channel_sessions, t);
                   const espera = esperandoResposta(c);
                   return (
                     <li key={c.id}>
-                      <Link href={`/app/inbox?id=${c.id}`} className={cn(ALVO, "group")}>
-                        <ChannelLogo channel={c.channel_sessions ?? null} size={20} />
+                      <Link href={`/app/inbox?id=${c.id}`} className={cn(ALVO, "group items-start")}>
+                        <span className="mt-0.5 shrink-0">
+                          <ChannelLogo channel={c.channel_sessions ?? null} size={20} />
+                        </span>
                         <span className="min-w-0 flex-1">
-                          <span className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
-                            <span>{atendimentoDaConversa(c, t)}</span>
-                            {canal && <span className="text-xs font-normal text-muted-foreground">{canal}</span>}
+                          {c.last_message_preview && (
+                            <span className="line-clamp-2 text-[15px] leading-snug text-foreground">
+                              {c.last_message_preview}
+                            </span>
+                          )}
+                          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                            <span className="font-medium text-foreground">{atendimentoDaConversa(c, t)}</span>
+                            {canal && <span>{canal}</span>}
+                            {c.last_message_at && <span className="tabular-nums">{quando(c.last_message_at)}</span>}
                             {espera && <Badge variant="warning">{t("Esperando resposta")}</Badge>}
                           </span>
-                          {c.last_message_preview && (
-                            <span className="block truncate text-sm text-muted-foreground">{c.last_message_preview}</span>
-                          )}
-                        </span>
-                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                          {c.last_message_at ? quando(c.last_message_at) : ""}
                         </span>
                         {c.unread_count_for_assignee > 0 && (
                           <span
-                            className="shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-primary-foreground"
+                            className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-accent-foreground"
                             aria-label={`${c.unread_count_for_assignee} ${t("sem ler")}`}
                           >
                             {c.unread_count_for_assignee}
                           </span>
                         )}
-                        <ArrowRight
+                        <CaretRight
                           size={14}
-                          className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                          className="mt-1 shrink-0 text-muted-foreground transition-transform duration-fast group-hover:translate-x-0.5"
                           aria-hidden
                         />
                       </Link>
@@ -226,50 +264,12 @@ export function CorpoDaFicha({
             )}
           </SecaoDaFicha>
 
-          <SecaoDaFicha id="negocios" titulo={t("Negócios")} icone={Kanban} total={listaDeNegocios.length}>
-            {negocios.isLoading ? (
-              <Carregando />
-            ) : negocios.isError ? (
-              <Falhou />
-            ) : listaDeNegocios.length === 0 ? (
-              <Vazio>{t("Nenhum negócio com este cliente.")}</Vazio>
-            ) : (
-              <ul className="-mx-3 divide-y divide-border">
-                {listaDeNegocios.map((n) => (
-                  <li key={n.id}>
-                    <Link href={`/app/leads/${n.id}`} className={ALVO}>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
-                          <span className="break-words">{n.title}</span>
-                          {n.status === "won" && <Badge variant="success">{t("Ganho")}</Badge>}
-                          {n.status === "lost" && <Badge variant="secondary">{t("Perdido")}</Badge>}
-                          {n.relacionado && <Badge variant="outline">{t("Outro número")}</Badge>}
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          {[n.funil, n.etapa].filter(Boolean).join(" · ")}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-sm tabular-nums">
-                        {n.value_cents ? formatCents(n.value_cents, n.currency ?? "BRL") : t("Sem valor")}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </SecaoDaFicha>
-
-          <SecaoDaFicha id="origem" titulo={t("Origem")} icone={Megaphone}>
-            <OrigemDaFicha contactId={contactId} />
-          </SecaoDaFicha>
-
           <SecaoDaFicha
             id="tarefas"
             titulo={t("Tarefas abertas")}
-            icone={ListChecks}
             total={tarefas.tarefas.length}
             acao={
-              <Link href="/app/tasks" className="text-sm font-medium text-primary hover:underline">
+              <Link href="/app/tasks" className="text-sm font-medium text-accent hover:underline">
                 {t("Ver todas")}
               </Link>
             }
@@ -283,28 +283,32 @@ export function CorpoDaFicha({
             ) : (
               <ul className="divide-y divide-border">
                 {tarefas.tarefas.map((tarefa) => (
-                  <li key={tarefa.id} className="flex min-h-11 items-center gap-3 py-2">
-                    <span className="min-w-0 flex-1 text-sm">{tarefa.title}</span>
-                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                  <li key={tarefa.id} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                    <span className="min-w-0 flex-1 break-words text-[15px]">{tarefa.title}</span>
+                    <Badge variant="secondary" className="shrink-0">
+                      <Clock size={12} aria-hidden />
                       {tarefa.due_date ? quando(tarefa.due_date) : t("Sem prazo")}
-                    </span>
+                    </Badge>
                   </li>
                 ))}
               </ul>
             )}
           </SecaoDaFicha>
 
+          <SecaoDaFicha id="origem" titulo={t("Origem")}>
+            <OrigemDaFicha contactId={contactId} />
+          </SecaoDaFicha>
         </div>
 
         <aside
-          className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+          className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1"
           aria-label={t("Dados do cliente")}
         >
           {lateral}
         </aside>
 
-        <div className="min-w-0 lg:col-start-1">
-          <SecaoDaFicha id="linha-do-tempo" titulo={t("Linha do tempo")} icone={ClockCounterClockwise}>
+        <div className="min-w-0 lg:col-start-1 lg:row-start-2 xl:col-start-2 xl:row-start-1">
+          <SecaoDaFicha id="linha-do-tempo" titulo={t("Linha do tempo")}>
             <TimelineView contactId={contactId} />
           </SecaoDaFicha>
         </div>

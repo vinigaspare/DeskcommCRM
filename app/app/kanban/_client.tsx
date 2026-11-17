@@ -7,6 +7,7 @@ import { useT } from "@/hooks/i18n/useT";
 
 import { ImportarLeads } from "./_components/ImportarLeads";
 import { EmptyPipeline } from "@/components/empty";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -234,7 +235,7 @@ export function FunisClient({
   }
 
   const formularioDeCriacao = novo !== null && (
-    <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center" data-testid="form-novo-funil">
+    <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5" data-testid="form-novo-funil">
       <Input
         autoFocus
         value={novo}
@@ -301,7 +302,7 @@ export function FunisClient({
           </p>
           <ul
             id={ID_DA_LISTA_DE_ARQUIVADOS}
-            className="flex flex-col divide-y divide-border rounded-md border border-border"
+            className="flex flex-col divide-y divide-border rounded-xl bg-surface shadow-sm"
           >
             {arquivados.map((funil) => {
               const excluindoAqui = excluindo?.id === funil.id ? excluindo : null;
@@ -464,18 +465,22 @@ export function FunisClient({
 
   return (
     <div className="flex flex-col gap-4">
-      {(podeGerenciar || podeImportar) && (
+      {/* Base E: o botão principal da tela mora no cabeçalho da casca. Fora da
+          casca `NoCabecalho` não desenha nada. */}
+      {podeGerenciar && novo === null ? (
+        <NoCabecalho>
+          <Button onClick={() => setNovo("")} disabled={ocupado} data-testid="novo-funil">
+            <Plus aria-hidden /> {t("Criar funil")}
+          </Button>
+        </NoCabecalho>
+      ) : null}
+      {podeImportar && (
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           {/* A porta da importação fica AQUI, e não numa tela própria: é desta
               lista que se escolhe o funil, e a planilha precisa de um destino.
               Uma rota nova exigiria um item de menu para uma coisa que se faz
               uma vez por mês — ruído permanente para um gesto ocasional. */}
-          {podeImportar ? <ImportarLeads funis={funis} /> : null}
-          {podeGerenciar && novo === null ? (
-            <Button onClick={() => setNovo("")} disabled={ocupado} data-testid="novo-funil" className="w-full sm:w-auto">
-              <Plus size={16} className="mr-2" aria-hidden /> {t("Criar funil")}
-            </Button>
-          ) : null}
+          <ImportarLeads funis={funis} />
         </div>
       )}
 
@@ -487,14 +492,21 @@ export function FunisClient({
         </p>
       )}
 
-      <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+      {/* Base E: cada funil é um cartão branco, sem borda. A estrutura de dentro
+          (linha, coluna do nome, grupo de ações) é a de sempre: é ela que
+          `tests/unit/funis-do-kanban-nome-e-botoes.test.tsx` mede. */}
+      <ul className="flex flex-col gap-3">
         {funis.map((funil, i) => {
           const renomeandoAqui = renomeando?.id === funil.id ? renomeando : null;
           const arquivandoAqui = arquivando?.id === funil.id ? arquivando : null;
           const erroDaLinha = erro?.id === funil.id ? erro.texto : null;
 
           return (
-            <li key={funil.id} className="flex flex-col gap-3 p-4" data-testid={`funil-${funil.id}`}>
+            <li
+              key={funil.id}
+              className="flex flex-col gap-3 rounded-xl bg-surface p-4 shadow-sm sm:p-5"
+              data-testid={`funil-${funil.id}`}
+            >
               {/* `sm:flex-wrap`: a linha do funil QUEBRA em vez de espremer a
                   coluna do nome. Em ~900px o grupo de ações (Renomear/Tornar
                   padrão/Funil de clientes/Arquivar) e o `shrink-0` que ele
@@ -573,9 +585,9 @@ export function FunisClient({
                       data-testid={`abrir-${funil.id}`}
                     >
                       <span className="flex items-center gap-2">
-                        <span className="text-sm font-medium group-hover:underline">{funil.name}</span>
+                        <span className="text-base font-semibold text-foreground group-hover:underline">{funil.name}</span>
                         {funil.is_default && (
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge variant="default" className="text-[10px]">
                             {t("Padrão")}
                           </Badge>
                         )}
@@ -669,7 +681,7 @@ export function FunisClient({
               )}
 
               {arquivandoAqui && (
-                <Card className="space-y-3 p-4" data-testid={`arquivar-painel-${funil.id}`}>
+                <Card className="space-y-3 bg-neutro-bg p-4 shadow-none" data-testid={`arquivar-painel-${funil.id}`}>
                   {arquivandoAqui.erro ? (
                     // A recusa da rota, INTEIRA: é ela que diz qual formulário ou
                     // automação está no caminho, e o que fazer antes de tentar de novo.

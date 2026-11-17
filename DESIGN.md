@@ -612,3 +612,42 @@ Decisões tomadas na execução:
 8. O painel da direita virou cartões soltos sobre o fundo, sem borda. Os títulos "Copiloto" e "Contato" continuam fora do cartão, e os módulos que a pessoa escolheu (carteira, etiquetas, negócio) seguem todos lá.
 9. O editor de resposta rápida abre no lugar da biblioteca, pelo endereço (`?nova=1`, `?editar=<id>`), com a prévia "Como o cliente recebe". "Usada N vezes" e a variável de data não entraram: o sistema não conta uso nem conhece essa variável.
 10. Em Conexões a fileira de abas por tipo virou a lista da esquerda. Os endereços antigos (`?aba=`, `?sub=`) continuam valendo, e `?canal=` escolhe o número. Da Nuvemshop só existe o que a tela já tinha: estado, escopos, webhooks e desconectar. Contagens, "Sincronizar agora", mensagens automáticas e a regra do funil não existem no sistema.
+
+## 17. O que a Etapa 4 gravou (aba Clientes)
+
+Feito em 16/11/2026, branch `base-e-etapa-4`. Dezesseis telas: quadro do funil, lista de funis, etapas do funil, contatos, resumo do contato, ficha, tarefas, planos de tarefa, chamadas, campanhas de ligação, produtos, propostas, comandas, empresas e pessoas, importações, prospecção e "Mais".
+
+Onde cada coisa mora:
+
+| O que                                         | Arquivo                                                                                                            |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Abas da área e quantas cabem                  | grupo `clientes` em `lib/nautilus/menu-novo.ts` (`rotulos`, `maximoDeAbas`, `hub`)                                 |
+| Clientes abre no quadro                       | `app/app/kanban/page.tsx` (redireciona ao funil padrão; `?gerenciar=1` mostra a lista de funis)                    |
+| Seletor de funil, visões e resumo do quadro   | `app/app/pipelines/[id]/_client.tsx`                                                                               |
+| Coluna, cartão, filtros e esqueleto do quadro | `components/kanban/` (`StageColumn`, `KanbanCard`, `FilterBar`, `EsqueletoDoQuadro`)                               |
+| Lista de contatos e resumo ao lado            | `components/contacts/ContactsTable.tsx`, `PreviaDoContato.tsx`, `SeloDaOrigem.tsx`                                 |
+| Ficha do contato                              | `app/app/contacts/[id]/_client.tsx`, `components/nautilus/FichaUnica.tsx`, `components/contacts/dados-da-ficha.ts` |
+| Tarefas e planos                              | `app/app/tasks/_components/`, `app/app/tasks/planos/_client.tsx`                                                   |
+| Chamadas e o resumo da semana                 | `app/app/calls/_client.tsx`, `_resumo.ts`, `campanhas/_client.tsx`                                                 |
+| Produtos, propostas e comandas                | `app/app/products/`, `app/app/proposals/`, `app/app/comandas/`                                                     |
+| Empresas, pessoas e importações               | `app/app/companies/_moldura.tsx`, `_painel.tsx`, `app/app/people/`, `app/app/imports/`                             |
+| Prospecção                                    | `app/app/prospecting/_client.tsx`                                                                                  |
+| "Mais" em cartões                             | `components/shell/NavHub.tsx` (prop `semTitulo`), `app/app/crm/page.tsx`                                           |
+
+Decisões tomadas na execução:
+
+1. As abas são Funil, Contatos, Tarefas, Produtos, Chamadas e "Mais" (o grupo aceita cinco abas, as outras áreas seguem com quatro). A tela aberta que não tem aba aparece como aba a mais, pela regra da seção 8. "Mais" é o antigo "Tudo de Clientes", agora em cartões, e continua listando também as telas que têm aba.
+2. O seletor de funil fica no começo da faixa do quadro, e não no cabeçalho da casca: uma peça só serve computador e celular. Com um funil só, vira link para a lista.
+3. A coluna do quadro é branco translúcido, sem `ds-vidro`: desfoque num ancestral desloca o cartão durante o arraste. No celular as colunas seguem todas montadas, com uma faixa de etapas para pular entre elas.
+4. O cartão do negócio não mostra foto, canal nem "Origem", e os avisos ("parado há N dias", "IA atendendo") seguem na faixa que já existia. "Campos do cartão" não foi feito: não há configuração por usuário.
+5. Em Contatos o nome leva à ficha e o avatar (ou o resto da linha) abre o resumo ao lado. Os nomes "Adicionar contato" e "Tag:" ficaram, porque as specs procuram por eles. Dona, negócio aberto, total de contatos e foto não entram na lista: a rota não devolve.
+6. Na ficha, as ações à vista são a conversa e "Editar"; o resto fica em "Mais ações". O tempo na etapa aparece em selo neutro, sem a régua de risco do Radar.
+7. Tarefas mantém "Criar tarefa" e as faixas do sistema (Atrasadas, Hoje, Esta semana, Mais tarde, Sem prazo, Encerradas). O calendário não aparece no celular. A lista de tarefas do painel do negócio e da conversa usa o mesmo arquivo e também mudou de cara.
+8. Os quatro números de Chamadas são calculados da lista carregada (as 50 mais recentes) e o cartão avisa quando ela não alcança a semana inteira. A ligação aberta fica ao lado da lista, não em janela.
+9. Em Produtos o interruptor "IA pode citar" é o campo `ativo`, que também tira o produto do seletor de propostas. Filtro por categoria e por visibilidade não existem na busca do servidor.
+10. Propostas contam por situação só o que a lista carregou. Comandas ganharam Abertas, Finalizadas e Canceladas e a faixa de atendimentos sem comanda, que abre a lista numa gaveta.
+11. Empresas, Pessoas e Importações dividem uma moldura com três opções. No computador a empresa abre ao lado da lista; no celular o toque vai à ficha.
+12. Prospecção não tem mapa nem "Abordar N selecionadas": os passos são Encontrar, Preparar e Acompanhar, que é o que o sistema faz. O resultado continua tabela.
+13. Etapas do funil recebeu só a moldura. O miolo (etapas, mapeamento, vocabulário, motivos) segue no desenho antigo, assim como Lista e Calendário do funil, o dossiê do negócio e `app/app/leads/[id]`.
+
+O que o desenho mostra e o sistema não tem (fica para decisão): busca e contagem por cartão no "Mais", "Módulos extras" com liga e desliga, resumo do contato pela IA, "IA liga" para contato, "Aplicar a um negócio" nos planos, contador de uso de plano, andamento da campanha de ligação no cartão, nome do contato em propostas e comandas, e pessoas e negócios na linha da empresa.

@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { moedaDaOrganizacao } from "@/lib/catalogo/moeda-da-org";
-import { traduzir } from "@/lib/i18n/dicionario";
 import { createClient } from "@/lib/supabase/server";
 
 import { Comandas } from "./_client";
@@ -30,19 +29,15 @@ export default async function Page() {
   const org = await resolveActiveOrg(user);
   if (!org) redirect("/app");
 
-  const t = (texto: string) => traduzir(texto, user.idioma);
   // A moeda da organização é a régua dos pendentes (#1531): o preço sugerido
   // não tem coluna própria e nasce nela.
   const moedaDaOrg = await moedaDaOrganizacao(await createClient(), org.orgId);
 
+  // Base E (Etapa 4): o título "Clientes", as abas e o botão "Nova comanda" são
+  // do cabeçalho da casca. A tela não escreve `<h1>` nem subtítulo: o balcão
+  // nomeia a própria região.
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div>
-        <h1 className="text-xl font-semibold">{t("Comandas")}</h1>
-        <p className="text-sm text-text-muted">
-          {t("O que foi feito, por quem, e quanto o cliente paga.")}
-        </p>
-      </div>
       <Comandas
         podeLancar={ROLE_RANK[org.role] >= ROLE_RANK.agent}
         podeEstornar={ROLE_RANK[org.role] >= ROLE_RANK.manager}

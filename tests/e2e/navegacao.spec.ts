@@ -154,8 +154,9 @@ test.describe("navegação agrupada", () => {
     // Clientes", tela. Este teste percorre o caminho INTEIRO em vez de checar
     // um link.
     await grupoNoTrilho(page, "Clientes").click();
-    await page.waitForURL(/\/app\/kanban/);
-    await abasDoGrupo(page, "Clientes").getByRole("link", { name: "Tudo de Clientes" }).click();
+    // Base E: Clientes abre no quadro do funil padrão (`/app/pipelines/<id>`).
+    await page.waitForURL(/\/app\/(kanban|pipelines)/);
+    await abasDoGrupo(page, "Clientes").getByRole("link", { name: "Mais", exact: true }).click();
     await page.waitForURL(/\/app\/crm$/);
     await expect(page.getByRole("heading", { name: "O dia a dia da venda" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Preparar a venda" })).toBeVisible();
@@ -164,7 +165,8 @@ test.describe("navegação agrupada", () => {
 
     await conteudo(page).getByRole("link", { name: /Etapas do funil/ }).click();
     await page.waitForURL(/settings\/tenant\/pipelines/);
-    await expect(page.getByRole("heading", { name: "Etapas do funil", level: 1 })).toBeVisible();
+    // O `<h1>` é da casca ("Clientes"); o nome da tela é o título da região.
+    await expect(page.getByRole("heading", { name: "Etapas do funil" })).toBeVisible();
 
     // "Sem passar por Configurações" também vale para ONDE a pessoa se vê: a
     // tela acende Clientes no trilho, e não Ajustes, embora o endereço more
@@ -179,8 +181,9 @@ test.describe("navegação agrupada", () => {
     await loginAdmin(page);
 
     await grupoNoTrilho(page, "Clientes").click();
-    await page.waitForURL(/\/app\/kanban/);
-    await abasDoGrupo(page, "Clientes").getByRole("link", { name: "Tudo de Clientes" }).click();
+    // Base E: Clientes abre no quadro do funil padrão (`/app/pipelines/<id>`).
+    await page.waitForURL(/\/app\/(kanban|pipelines)/);
+    await abasDoGrupo(page, "Clientes").getByRole("link", { name: "Mais", exact: true }).click();
     await page.waitForURL(/\/app\/crm$/);
     await conteudo(page).getByRole("link", { name: /Produtos/ }).click();
     await page.waitForURL(/\/app\/products/);
@@ -193,12 +196,26 @@ test.describe("navegação agrupada", () => {
     );
   });
 
-  test("e a lista de funis é a primeira tela de Clientes, com nome próprio", async ({ page }) => {
+  test("o quadro do funil é a primeira tela de Clientes, e a lista de funis fica a um clique", async ({ page }) => {
+    // Base E (Etapa 4): Clientes abre no quadro do funil padrão. A lista de
+    // funis continua alcançável pela tela: "Gerenciar funis" no seletor do
+    // quadro (ou o link no lugar dele, quando só há um funil vivo).
     await loginAdmin(page);
     await grupoNoTrilho(page, "Clientes").click();
-    await page.waitForURL(/\/app\/kanban/);
-    await expect(page.getByRole("heading", { name: "Funis", level: 1 })).toBeVisible();
-    await expect(abasDoGrupo(page, "Clientes").getByRole("link", { name: "Funis", exact: true })).toHaveAttribute(
+    await page.waitForURL(/\/app\/pipelines\//);
+    await expect(page.locator("[data-testid='faixa-do-funil']")).toBeVisible();
+    const seletor = page.getByTestId("trocar-funil");
+    const link = page.getByTestId("gerenciar-funis");
+    await expect(seletor.or(link)).toBeVisible();
+    if (await seletor.isVisible()) {
+      await seletor.click();
+      await page.getByTestId("trocar-funil-gerenciar").click();
+    } else {
+      await link.click();
+    }
+    await page.waitForURL(/\/app\/kanban\?gerenciar=1/);
+    await expect(page.getByRole("heading", { name: "Funis" })).toBeVisible();
+    await expect(abasDoGrupo(page, "Clientes").getByRole("link", { name: "Funil", exact: true })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -333,7 +350,7 @@ test.describe("navegação agrupada", () => {
       });
 
       await gaveta(page).getByRole("link", { name: "Funis", exact: true }).click();
-      await page.waitForURL(/\/app\/kanban/);
+      await page.waitForURL(/\/app\/(kanban|pipelines)/);
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expectSemOverflowHorizontal(page, "casca mobile após navegar pela gaveta");
 

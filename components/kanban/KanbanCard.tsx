@@ -55,6 +55,9 @@ interface KanbanCardProps {
   onMoverPara?: (lead: Lead, stageId: string) => void;
 }
 
+/** Quantas etiquetas cabem no alto do cartão antes de virar contagem. */
+const MAXIMO_DE_ETIQUETAS = 2;
+
 function formatValor(cents: number | null, currency: string | null): string | null {
   // A régua do negócio (×100 em qualquer moeda) e o locale da moeda moram em
   // `formatValorDoNegocio` — a mesma função do total da coluna, para o card e o
@@ -163,10 +166,11 @@ export function KanbanCard({
           // Tags saem do card (Lei A): ficam a um hover, sem ocupar altura.
           title={card.tags.length > 0 ? `Tags: ${card.tags.join(", ")}` : undefined}
           className={cn(
-            "group relative overflow-hidden rounded-md border border-border bg-surface",
-            "py-2.5 pl-3 pr-3 shadow-xs transition-colors",
-            "hover:border-border-strong",
-            snapshot.isDragging && "rotate-1 shadow-md ring-1 ring-accent/40",
+            // Base E: cartão branco, canto de 12px, sombra curta e sem borda.
+            "group relative overflow-hidden rounded-xl bg-surface",
+            "px-3.5 py-3 shadow-sm transition-shadow duration-fast ease-out",
+            "hover:shadow-md",
+            snapshot.isDragging && "rotate-1 shadow-lg ring-1 ring-accent/40",
             isSelected && "ring-2 ring-accent",
           )}
         >
@@ -194,6 +198,28 @@ export function KanbanCard({
               state.border === "neutral" && "bg-transparent",
             )}
           />
+
+          {/* Base E: as etiquetas do negócio em selos, no alto do cartão. Até
+              duas; o resto vira contagem (a lista inteira segue no `title` do
+              cartão). Some por inteiro quando o negócio não tem etiqueta, como
+              a conversa e o contato mais abaixo. */}
+          {card.tags.length > 0 && (
+            <div className="mb-1.5 flex h-6 items-center gap-1.5 overflow-hidden" data-testid="card-etiquetas">
+              {card.tags.slice(0, MAXIMO_DE_ETIQUETAS).map((tag) => (
+                <span
+                  key={tag}
+                  className="max-w-[45%] truncate rounded-full bg-neutro-bg px-2 py-0.5 text-[11px] font-medium leading-4 text-neutro-fg"
+                >
+                  {tag}
+                </span>
+              ))}
+              {card.tags.length > MAXIMO_DE_ETIQUETAS && (
+                <span className="shrink-0 text-[11px] tabular-nums text-text-muted">
+                  +{card.tags.length - MAXIMO_DE_ETIQUETAS}
+                </span>
+              )}
+            </div>
+          )}
 
           {/* ① identidade — altura FIXA de 2 linhas, com ou sem texto longo. */}
           <div className="flex items-start justify-between gap-2">
@@ -243,7 +269,7 @@ export function KanbanCard({
                   acessibilidade; deixar só onKeyDown daria uma ação que existe
                   e NÃO É DESCOBERTA por leitor de tela. O título como button
                   atende mouse, teclado e leitor sem desfazer a decisão antiga. */}
-              <h3 className="line-clamp-2 h-10 text-sm font-medium leading-5 text-text">
+              <h3 className="line-clamp-2 h-10 text-[15px] font-semibold leading-5 tracking-tight text-text">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -275,8 +301,10 @@ export function KanbanCard({
           <p
             data-testid="card-valor"
             className={cn(
-              "mt-1 flex h-5 items-baseline gap-1 text-xs font-medium leading-5 tabular-nums",
-              value || recorrente ? "text-text" : "text-text-muted",
+              "mt-1 flex h-6 items-baseline gap-1 leading-6 tabular-nums",
+              value || recorrente
+                ? "text-base font-semibold tracking-tight text-text"
+                : "text-xs font-medium text-text-muted",
             )}
             title={recorrente ? `${value ?? ""} + ${recorrente}`.trim() : undefined}
           >
@@ -284,7 +312,7 @@ export function KanbanCard({
               <span className="truncate">{value ?? t("Sem valor único")}</span>
             )}
             {recorrente && (
-              <span className="shrink-0 text-text-muted">
+              <span className="shrink-0 text-xs font-medium text-text-muted">
                 {value ? "+ " : ""}
                 {recorrente}
               </span>

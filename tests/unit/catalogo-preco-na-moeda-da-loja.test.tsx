@@ -84,7 +84,9 @@ const semNbsp = (s: string) => s.replace(/[\u00A0\u202F]/g, " ");
 
 function precoNaTela(codigo: string): string {
   const linha = screen.getByTestId(`produto-${codigo}`);
-  const preco = linha.querySelector(".tabular-nums");
+  // `data-preco` e não a classe: o selo da categoria também usa algarismo
+  // tabular, e classe é desenho, não contrato.
+  const preco = linha.querySelector("[data-preco]");
   return semNbsp(preco?.textContent ?? "");
 }
 

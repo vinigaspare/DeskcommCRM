@@ -367,9 +367,9 @@ export function ProspectingAgentBuilder(props: Props) {
         </span>
       </div>
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(240px,1fr)]">
-        <div className="min-w-0 overflow-hidden rounded-xl border">
+        <div className="min-w-0 overflow-hidden rounded-xl bg-surface-elevated">
           <div
-            className="flex gap-2 border-b p-2"
+            className="flex gap-2 border-b border-border p-2"
             role="group"
             aria-label={t("Modo do assistente")}
           >
@@ -409,7 +409,7 @@ export function ProspectingAgentBuilder(props: Props) {
                 aria-label={t("Conversa para criar agente")}
                 aria-live="polite"
               >
-                <div className="mr-5 rounded-xl rounded-tl-sm bg-muted p-3 text-sm">
+                <div className="mr-5 rounded-xl rounded-tl-sm bg-surface p-3 shadow-xs text-sm">
                   <p className="mb-1 text-xs font-medium text-muted-foreground">
                     {t("Assistente de configuração")}
                   </p>
@@ -423,7 +423,7 @@ export function ProspectingAgentBuilder(props: Props) {
                     className={
                       message.role === "user"
                         ? "ml-5 rounded-xl rounded-tr-sm bg-primary p-3 text-sm text-primary-foreground"
-                        : "mr-5 rounded-xl rounded-tl-sm bg-muted p-3 text-sm"
+                        : "mr-5 rounded-xl rounded-tl-sm bg-surface p-3 shadow-xs text-sm"
                     }
                   >
                     <p className="mb-1 text-xs font-medium opacity-70">
@@ -433,7 +433,7 @@ export function ProspectingAgentBuilder(props: Props) {
                   </div>
                 ))}
                 {pendingText && session.messages.at(-1)?.content !== pendingText && (
-                  <div className="ml-5 rounded-xl bg-primary p-3 text-sm text-primary-foreground">
+                  <div className="ml-5 rounded-xl rounded-tr-sm bg-accent p-3 text-sm text-accent-foreground">
                     <p className="break-words whitespace-pre-wrap">{pendingText}</p>
                   </div>
                 )}
@@ -471,7 +471,7 @@ export function ProspectingAgentBuilder(props: Props) {
                 )}
               </div>
               <form
-                className="space-y-3 border-t p-4"
+                className="space-y-3 border-t border-border p-4"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void send();
@@ -525,7 +525,7 @@ export function ProspectingAgentBuilder(props: Props) {
           {ready && (
             <>
               {session.needs_continuity && (
-                <label className="flex items-start gap-2 rounded-lg border bg-background p-3">
+                <label className="flex items-start gap-2 rounded-xl bg-surface p-3 shadow-xs">
                   <input
                     type="checkbox"
                     className="mt-1"
@@ -588,7 +588,7 @@ export function ProspectingAgentBuilder(props: Props) {
         </AgentSetupSummary>
       </div>
       {(error || store.error || session.uncertain) && (
-        <div role="alert" className="space-y-2 rounded-lg border border-destructive/50 p-3 text-sm">
+        <div role="alert" className="space-y-2 rounded-xl bg-error-bg p-3 text-sm text-error-fg">
           {(error || store.error) && <p>{error || store.error}</p>}
           {session.uncertain && (
             <p>

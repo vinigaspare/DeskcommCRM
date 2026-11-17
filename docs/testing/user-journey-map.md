@@ -4737,3 +4737,46 @@ Evidência:
 - `evidence/base-e-etapa-3/respostas-cel2.jpg`
 - `evidence/base-e-etapa-3/respostas-desk.jpg`
 - `evidence/base-e-etapa-3/respostas-desk2.jpg`
+
+## Base E, Etapa 4: aba Clientes (16/11/2026)
+
+As telas da aba Clientes refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela. Sem migration. Roteiro em `evidence/base-e-etapa-4/prints-da-conferencia.mjs`.
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693):
+
+- [P1] Clientes abre no quadro do funil padrão; lista de funis em `/app/kanban?gerenciar=1`.
+- [P1] Contatos: lista, resumo ao lado e ficha.
+- [P1] Tarefas com atrasadas e de hoje; Planos de tarefa vazio.
+- [P1] Produtos com sete itens.
+- [P1] Chamadas e Campanhas de ligação, sem ligação nem campanha.
+- [P1] Prospecção, Etapas do funil e "Mais".
+
+Auditoria (`scripts/nautilus/auditar-interface-nova.mjs`, operação, computador e celular): 88 telas, nenhuma com problema.
+
+Não visto: Empresas, Pessoas, Importações, Propostas e Comandas (os módulos estão desligados na demonstração e a rota responde "página não encontrada"); arraste de cartão entre colunas; ligação aberta ao lado da lista; gavetas de produto e de comanda; plano de tarefa com passos. A rota `GET /api/v1/prospecting` respondeu 500 no app local, sem mudança nela nesta etapa. E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-4/chamadas-cel.jpg`
+- `evidence/base-e-etapa-4/chamadas-desk.jpg`
+- `evidence/base-e-etapa-4/chamadas-desk2.jpg`
+- `evidence/base-e-etapa-4/contatos-cel.jpg`
+- `evidence/base-e-etapa-4/contatos-cel2.jpg`
+- `evidence/base-e-etapa-4/contatos-cel3.jpg`
+- `evidence/base-e-etapa-4/contatos-desk.jpg`
+- `evidence/base-e-etapa-4/contatos-desk2.jpg`
+- `evidence/base-e-etapa-4/contatos-desk3.jpg`
+- `evidence/base-e-etapa-4/etapas-cel.jpg`
+- `evidence/base-e-etapa-4/etapas-desk.jpg`
+- `evidence/base-e-etapa-4/funil-cel.jpg`
+- `evidence/base-e-etapa-4/funil-desk.jpg`
+- `evidence/base-e-etapa-4/funis-desk.jpg`
+- `evidence/base-e-etapa-4/mais-cel.jpg`
+- `evidence/base-e-etapa-4/mais-desk.jpg`
+- `evidence/base-e-etapa-4/produtos-cel.jpg`
+- `evidence/base-e-etapa-4/produtos-desk.jpg`
+- `evidence/base-e-etapa-4/prospeccao-cel.jpg`
+- `evidence/base-e-etapa-4/prospeccao-desk.jpg`
+- `evidence/base-e-etapa-4/tarefas-cel.jpg`
+- `evidence/base-e-etapa-4/tarefas-desk.jpg`
+- `evidence/base-e-etapa-4/tarefas-desk2.jpg`

@@ -13,6 +13,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { IDIOMA_PADRAO, type Idioma } from "@/lib/i18n/idiomas";
 import { hubSections, type NavDestination, type NavGroupId } from "@/lib/navigation/registry";
 import { BookOpen, CaretRight, Lightbulb, ListChecks, Warning } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 
 interface NavHubProps {
   interfaceSettings?: InterfaceSettings;
@@ -33,6 +34,8 @@ interface NavHubProps {
   extensionsUnavailable?: boolean;
   /** Nautilus: seções já reagrupadas pela interface nova; `recolhida` começa fechada. */
   secoesProntas?: Array<{ section: string; items: NavDestination[]; recolhida?: boolean }>;
+  /** A casca já escreve o título desta área: a tela não repete o `<h1>`. */
+  semTitulo?: boolean;
   /**
    * Idioma da interface. `traduzir` é pura — roda em Server Component sem
    * provider. O default mantém os demais hubs (ex.: /app/ai) como estão até
@@ -87,6 +90,7 @@ export function NavHub({
   extensionGuides = [],
   extensionsUnavailable = false,
   secoesProntas,
+  semTitulo = false,
 }: NavHubProps) {
   // Nautilus: a interface nova pode mandar as seções já reagrupadas (o "Tudo de
   // IA" da Etapa 9); sem elas, as seções vêm do catálogo, como sempre.
@@ -94,11 +98,15 @@ export function NavHub({
     secoesProntas ?? hubSections(group, isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas);
 
   return (
-    <div className="flex h-full flex-col gap-8 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir(title, locale)}</h1>
-        {subtitle && <p className="text-sm text-muted-foreground">{traduzir(subtitle, locale)}</p>}
-      </header>
+    <div className={cn("flex h-full flex-col gap-7", !semTitulo && "p-6")}>
+      {/* Base E: nas áreas em que a casca já escreve o título (`semTitulo`), a
+          tela começa direto nas seções. */}
+      {semTitulo ? null : (
+        <header>
+          <h1 className="text-2xl font-semibold tracking-tight">{traduzir(title, locale)}</h1>
+          {subtitle && <p className="text-sm text-muted-foreground">{traduzir(subtitle, locale)}</p>}
+        </header>
+      )}
 
       {secoes.map(({ section, items, recolhida }) => {
         const grade = (
@@ -107,16 +115,14 @@ export function NavHub({
                 const Icon = item.icon;
                 return (
                   <Link key={item.href} href={item.href} className="block">
-                    <Card className="flex h-full gap-3 p-4 transition-colors hover:border-border-strong">
-                      <Icon
-                        size={20}
-                        weight="regular"
-                        aria-hidden
-                        className="mt-0.5 shrink-0 text-muted-foreground"
-                      />
-                      <div>
-                        <h3 className="text-sm font-semibold">{traduzir(item.label, locale)}</h3>
-                        <p className="mt-1 text-xs text-muted-foreground">
+                    <Card className="flex h-full items-center gap-3.5 p-4 transition-shadow hover:shadow-md">
+                      {/* Base E: o ícone em quadro azul claro, como nos cartões do desenho. */}
+                      <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-500" aria-hidden>
+                        <Icon size={22} weight="regular" />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="text-[15px] font-semibold leading-tight">{traduzir(item.label, locale)}</h3>
+                        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
                           {traduzir(item.description, locale)}
                         </p>
                       </div>
@@ -138,7 +144,7 @@ export function NavHub({
           <section key={section} aria-labelledby={`hub-${group}-${slug(section)}`} className="space-y-3">
             <h2
               id={`hub-${group}-${slug(section)}`}
-              className="text-xs font-medium tracking-wider text-muted-foreground uppercase"
+              className="ds-titulo-de-cartao text-foreground"
             >
               {traduzir(section, locale)}
             </h2>

@@ -112,8 +112,25 @@ const menu = (page: Page) => page.getByRole("navigation", { name: "Menu principa
 async function irParaFunis(page: Page): Promise<void> {
   // 2.2 do pós-virada: no menu novo, os funis são a primeira tela de "Clientes".
   await menu(page).getByRole("link", { name: "Clientes", exact: true }).click();
-  await page.waitForURL(/\/app\/kanban/);
-  await expect(page.getByRole("heading", { name: "Funis", level: 1 })).toBeVisible();
+  // Base E (Etapa 4): Clientes abre no QUADRO do funil padrão, e a lista de
+  // funis é o destino de "Gerenciar funis" no seletor do quadro. Com um funil
+  // vivo só, o seletor dá lugar a um link direto; sem nenhum, `/app/kanban` já
+  // mostra a lista.
+  await page.waitForURL(/\/app\/(kanban|pipelines)/);
+  if (/\/app\/pipelines\//.test(page.url())) {
+    const seletor = page.getByTestId("trocar-funil");
+    const link = page.getByTestId("gerenciar-funis");
+    await expect(seletor.or(link)).toBeVisible({ timeout: 30_000 });
+    if (await seletor.isVisible()) {
+      await seletor.click();
+      await page.getByTestId("trocar-funil-gerenciar").click();
+    } else {
+      await link.click();
+    }
+    await page.waitForURL(/\/app\/kanban\?gerenciar=1/);
+  }
+  // O `<h1>` é da casca ("Clientes"); "Funis" é o título da região.
+  await expect(page.getByRole("heading", { name: "Funis" })).toBeVisible();
 }
 
 /** A linha do funil VIVO, pelo nome — o mesmo locator de `pipelines-gestao`. */
