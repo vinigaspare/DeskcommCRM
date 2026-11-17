@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
-import { GoogleLogo } from "@/lib/ui/icons";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { GoogleLogo, LinkIcon } from "@/lib/ui/icons";
 
 /**
  * O cartão da agenda conectada — e o caso que importa é o de quem NÃO tem.
@@ -55,7 +56,7 @@ export function CartaoDaConexaoGoogle({
     return (
       <details
         data-testid="google-nao-configurado"
-        className="group rounded-lg border border-border bg-surface px-3 py-2"
+        className="group rounded-xl bg-surface px-4 py-3 shadow-sm"
       >
         <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-text-muted [&::-webkit-details-marker]:hidden">
           <GoogleLogo size={16} weight="bold" className="shrink-0" aria-hidden />
@@ -100,43 +101,65 @@ export function CartaoDaConexaoGoogle({
   }
 
   if (contaConectada) {
+    // Base E (Etapa 7): conectada, a conexão vira um SELO na faixa de navegação,
+    // como no desenho. A conta, o caminho para configurar e o desconectar moram
+    // no painel que o selo abre: continuam a um toque, sem ocupar uma faixa
+    // inteira da tela todos os dias.
     return (
-      <div
-        data-testid="google-conectado"
-        className="flex items-center gap-2 rounded-lg border border-border bg-surface p-3"
-      >
-        <GoogleLogo size={16} weight="bold" className="shrink-0 text-text-muted" aria-hidden />
-        <p className="min-w-0 flex-1 truncate text-sm">
-          <span className="text-text-muted">{t("Agenda conectada:")} </span>
-          <span className="font-medium">{contaConectada}</span>
-        </p>
-        <a href="/app/settings/tenant/agenda" className="shrink-0 text-xs underline">{t("Configurar suas agendas")}</a>
-        <Button
-          variant="outline"
-          size="sm"
-          data-testid="desconectar-google"
-          disabled={desconectando}
-          onClick={() => {
-            setDesconectando(true);
-            void fetch("/api/v1/agenda/google/desconectar", { method: "DELETE" })
-              .then(async (r) => {
-                if (!r.ok) throw new Error(await r.text());
-                // `refresh` e não estado local: quem sabe se a conexão saiu é o
-                // servidor. Trocar o cartão no cliente repetiria o "Marcado ✓"
-                // que esta mesma entrega acabou de pagar.
-                router.refresh();
-              })
-              .catch(() => setDesconectando(false));
-          }}
-        >
-          {desconectando ? t("Desconectando…") : t("Desconectar")}
-        </Button>
-      </div>
+      <Popover>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            data-testid="google-conectado"
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-success-bg px-3 text-[13px] font-medium text-success-fg transition-opacity duration-fast ease-out hover:opacity-85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:h-9"
+          >
+            <LinkIcon size={16} weight="bold" aria-hidden />
+            <span>{t("Google Agenda conectada")}</span>
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] rounded-xl">
+          <div className="flex items-start gap-2">
+            <GoogleLogo size={16} weight="bold" className="mt-0.5 shrink-0 text-text-muted" aria-hidden />
+            <p className="min-w-0 flex-1 text-sm">
+              <span className="block text-[13px] text-text-muted">{t("Agenda conectada:")}</span>
+              <span className="block break-all font-medium">{contaConectada}</span>
+            </p>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <a
+              href="/app/settings/tenant/agenda"
+              className="text-[13px] font-medium text-accent underline underline-offset-2"
+            >
+              {t("Configurar suas agendas")}
+            </a>
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="desconectar-google"
+              disabled={desconectando}
+              onClick={() => {
+                setDesconectando(true);
+                void fetch("/api/v1/agenda/google/desconectar", { method: "DELETE" })
+                  .then(async (r) => {
+                    if (!r.ok) throw new Error(await r.text());
+                    // `refresh` e não estado local: quem sabe se a conexão saiu é o
+                    // servidor. Trocar o cartão no cliente repetiria o "Marcado ✓"
+                    // que esta mesma entrega acabou de pagar.
+                    router.refresh();
+                  })
+                  .catch(() => setDesconectando(false));
+              }}
+            >
+              {desconectando ? t("Desconectando…") : t("Desconectar")}
+            </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
     );
   }
 
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
+    <div className="flex items-center gap-2 rounded-xl bg-surface px-4 py-2 shadow-sm">
       <GoogleLogo size={16} weight="bold" className="shrink-0 text-text-muted" aria-hidden />
       <p className="min-w-0 flex-1 truncate text-sm text-text-muted">
         <span className="sm:hidden">{t("Agenda do Google")}</span>

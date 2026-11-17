@@ -10,6 +10,8 @@ import * as React from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
 import { cn } from "@/lib/utils";
 
 import { AvatarDaPessoa } from "./AvatarDaPessoa";
@@ -152,53 +154,52 @@ export function HistoricoDaAgenda({
   const daAba = grupos[aba];
 
   return (
-    <div
+    <Card
       data-testid="historico-da-agenda"
       data-aba={aba}
-      className={cn("flex min-h-0 flex-col", className)}
+      className={cn("flex min-h-0 flex-col overflow-hidden", className)}
     >
-      <div
-        role="tablist"
-        aria-label={t("Filtrar o histórico")}
-        className="flex flex-wrap items-center gap-0.5 rounded-md border border-border bg-surface p-0.5"
-      >
-        {ABAS.map((a) => {
-          const n = grupos[a.id].length;
-          return (
-            <button
-              key={a.id}
-              role="tab"
-              type="button"
-              data-testid={`aba-${a.id}`}
-              aria-selected={aba === a.id}
-              onClick={() => setAba(a.id)}
-              className={cn(
-                "flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs transition-colors duration-fast ease-out",
-                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
-                aba === a.id
-                  ? "bg-accent font-semibold text-accent-foreground"
-                  : "text-text-muted hover:bg-surface-elevated hover:text-text",
-              )}
-            >
-              <span>{t(a.rotulo)}</span>
-              {/* O contador vem SEMPRE, inclusive zero: "Cancelados 0" responde a
-                  pergunta sem gastar um clique, e some-lo faria a aba vazia
-                  parecer não carregada. */}
-              <span
-                data-testid={`contador-${a.id}`}
-                className={cn(
-                  "rounded-full px-1.5 text-[10px] tabular-nums",
-                  aba === a.id ? "bg-accent-foreground/20" : "bg-surface-elevated text-text-subtle",
-                )}
+      <div className="shrink-0 p-4 pb-3 sm:p-5 sm:pb-3">
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Horários marcados")}</h3>
+        {/* Controle segmentado da fundação. O trilho rola para o lado quando as
+            quatro divisões não cabem na coluna. */}
+        <div
+          role="tablist"
+          aria-label={t("Filtrar o histórico")}
+          className={cn(trilhoSegmentado, "mt-3")}
+        >
+          {ABAS.map((a) => {
+            const n = grupos[a.id].length;
+            return (
+              <button
+                key={a.id}
+                role="tab"
+                type="button"
+                data-testid={`aba-${a.id}`}
+                aria-selected={aba === a.id}
+                onClick={() => setAba(a.id)}
+                className={opcaoSegmentada(aba === a.id)}
               >
-                {n}
-              </span>
-            </button>
-          );
-        })}
+                <span>{t(a.rotulo)}</span>
+                {/* O contador vem SEMPRE, inclusive zero: "Cancelados 0" responde a
+                    pergunta sem gastar um clique, e some-lo faria a aba vazia
+                    parecer não carregada. */}
+                <span
+                  data-testid={`contador-${a.id}`}
+                  className={cn(
+                    "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold leading-none tabular-nums",
+                    aba === a.id ? "bg-accent text-accent-foreground" : "bg-neutro-bg text-text-muted",
+                  )}
+                >
+                  {n}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="mt-3 min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-surface">
+      <div className="min-h-0 flex-1 overflow-auto border-t border-border/60">
         {daAba.length === 0 && aba === "proximos" && vazioDosProximos ? (
           <div data-testid="historico-vazio" className="p-4">
             {vazioDosProximos}
@@ -211,53 +212,64 @@ export function HistoricoDaAgenda({
             {aba === "cancelados" && t("Nenhum cancelamento.")}
           </p>
         ) : (
-          <ul>
+          <ul className="divide-y divide-border/60">
             {daAba.map((a) => {
               const pessoa = pessoas.find((p) => p.id === a.responsavelId);
               const variante = VARIANTE_DA_SITUACAO[a.situacao];
               const comeca = new Date(a.comeca);
+              // Cancelado não tem ação; passado com desfecho registrado também não.
+              const temAcoes =
+                aba === "proximos" ||
+                aba === "aguardando" ||
+                (aba === "passados" && a.situacao !== "completed" && a.situacao !== "no_show");
               return (
                 <li
                   key={a.id}
                   data-testid={`linha-${a.id}`}
-                  className="flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0"
+                  className="flex flex-col gap-2 px-4 py-3 sm:px-5"
                 >
-                  <span
-                    aria-hidden
-                    className="h-8 w-[3px] shrink-0 rounded-full"
-                    style={{ backgroundColor: corDaTrilha(pessoa?.trilha ?? 1) }}
-                  />
-                  <div className="w-28 shrink-0">
-                    <div className="text-sm font-medium tabular-nums first-letter:uppercase">
-                      {format(dataDeParede(comeca, fuso), t("d 'de' MMM"), { locale: localeDaData })}
+                  <div className="flex items-center gap-3">
+                    <span
+                      aria-hidden
+                      className="h-9 w-[3px] shrink-0 rounded-full"
+                      style={{ backgroundColor: corDaTrilha(pessoa?.trilha ?? 1) }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      {/* `titulo` e `tipo` são DADO DO OPERADOR (o nome que ele
+                          cadastrou em Tipos de agendamento) e saem como ele
+                          escreveu. Só o fallback "Agendamento" é rótulo nosso, e
+                          esse traduz. */}
+                      <Link
+                        className="block truncate text-sm font-semibold text-foreground underline-offset-2 hover:underline"
+                        href={`/app/agenda?compromisso=${a.id}`}
+                      >
+                        {a.quemSeraAtendido ?? a.titulo}
+                      </Link>
+                      <div className="truncate text-[13px] text-text-muted">
+                        {a.tipo || t("Agendamento")}
+                        {pessoa ? ` · ${t("com")} ${pessoa.nome}` : ""}
+                      </div>
                     </div>
-                    <div className="text-[11px] text-text-muted tabular-nums">
-                      {format(dataDeParede(comeca, fuso), "HH:mm")}
-                      {" – "}
-                      {format(dataDeParede(new Date(a.termina), fuso), "HH:mm")}
-                    </div>
+                    {pessoa && <AvatarDaPessoa pessoa={pessoa} tamanho="sm" />}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    {/* `titulo` e `tipo` são DADO DO OPERADOR (o nome que ele
-                        cadastrou em Tipos de agendamento) e saem como ele
-                        escreveu. Só o fallback "Agendamento" é rótulo nosso, e
-                        esse traduz. */}
-                    <Link
-                      className="block truncate text-sm underline"
-                      href={`/app/agenda?compromisso=${a.id}`}
-                    >
-                      {a.quemSeraAtendido ?? a.titulo}
-                    </Link>
-                    <div className="truncate text-[11px] text-text-muted">
-                      {a.tipo || t("Agendamento")}
-                      {pessoa ? ` · ${t("com")} ${pessoa.nome}` : ""}
-                    </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[15px]">
+                    <span className="text-[13px] tabular-nums text-foreground">
+                      <span className="inline-block first-letter:uppercase">
+                        {format(dataDeParede(comeca, fuso), t("d 'de' MMM"), { locale: localeDaData })}
+                      </span>
+                      <span className="text-text-muted">
+                        {" · "}
+                        {format(dataDeParede(comeca, fuso), "HH:mm")}
+                        {" – "}
+                        {format(dataDeParede(new Date(a.termina), fuso), "HH:mm")}
+                      </span>
+                    </span>
+                    <Badge variant={variante} className="shrink-0 whitespace-nowrap">
+                      {t(ROTULO_DA_SITUACAO[a.situacao])}
+                    </Badge>
                   </div>
-                  {pessoa && <AvatarDaPessoa pessoa={pessoa} tamanho="sm" />}
-                  <Badge variant={variante} className="shrink-0">
-                    {t(ROTULO_DA_SITUACAO[a.situacao])}
-                  </Badge>
-                  <div className="flex shrink-0 items-center gap-1">
+                  {temAcoes && (
+                  <div className="flex flex-wrap items-center gap-1 pl-[15px]">
                     {/*
                       Ação por aba, e a lista de CADA aba tem razão própria.
                       A primeira versão disto oferecia ação só em "próximos" e
@@ -352,12 +364,13 @@ export function HistoricoDaAgenda({
                         </>
                       )}
                   </div>
+                  )}
                 </li>
               );
             })}
           </ul>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

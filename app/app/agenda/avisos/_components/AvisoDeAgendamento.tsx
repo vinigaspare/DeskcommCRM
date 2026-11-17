@@ -22,6 +22,9 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -44,7 +47,7 @@ import {
 import { ApiError } from "@/lib/api/types";
 import { normalizarTelefoneDeAviso, telefoneDeAvisoValido } from "@/lib/escalacao/estado-do-aviso";
 import { FRASE_DO_ERRO_DO_AVISO } from "@/lib/escalacao/vocabulario-do-aviso";
-import { CheckCircle, PaperPlaneTilt, WarningOctagon } from "@/lib/ui/icons";
+import { Bell, Check, CheckCircle, PaperPlaneTilt, WarningOctagon } from "@/lib/ui/icons";
 
 const FRASE_DO_ESPACAMENTO =
   "Este número mandou uma mensagem agora há pouco. O WhatsApp exige um intervalo entre elas — tente de novo em alguns segundos.";
@@ -74,40 +77,44 @@ function rascunhoDoEstado(estado: EstadoDaTelaDoAvisoDeAgendamento): Rascunho {
   };
 }
 
+/** As duas colunas da tela: o formulário e, ao lado, os últimos avisos. */
+const GRADE = "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]";
+
 export function AvisoDeAgendamento() {
   const t = useT();
-  const { data: estado, isLoading, error } = useAvisoDeAgendamento();
+  const { data: estado, isLoading, error, refetch, isFetching } = useAvisoDeAgendamento();
 
   if (isLoading) {
+    // O esqueleto tem as duas colunas do que chega, na mesma altura.
     return (
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-64 w-full" />
-        <Skeleton className="h-32 w-full" />
+      <div className={GRADE} aria-busy>
+        <Skeleton className="h-[30rem] w-full rounded-xl" />
+        <Skeleton className="h-72 w-full rounded-xl" />
       </div>
     );
   }
 
   if (error || !estado) {
     return (
-      <Card className="flex items-start gap-3 p-4">
-        <WarningOctagon className="mt-0.5 h-5 w-5 shrink-0 text-destructive" weight="duotone" />
-        <p className="text-sm">
-          {t(
-            "Não foi possível abrir esta tela agora. Atualize a página; se continuar, avise quem instalou o sistema.",
-          )}
-        </p>
+      <Card className="flex flex-col items-start gap-3 p-4 sm:p-5" role="alert">
+        <div className="flex items-start gap-3">
+          <WarningOctagon className="mt-0.5 h-5 w-5 shrink-0 text-destructive" weight="duotone" />
+          <p className="text-[15px] leading-snug">
+            {t(
+              "Não foi possível abrir esta tela agora. Atualize a página; se continuar, avise quem instalou o sistema.",
+            )}
+          </p>
+        </div>
+        <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
+          {t("Tentar de novo")}
+        </Button>
       </Card>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={GRADE}>
       <FormularioDoAviso key={estado.config?.atualizado_em ?? "sem-configuracao"} estado={estado} />
-      <p className="text-xs text-muted-foreground">
-        {t(
-          "Das 22h às 7h não sai aviso, para não acordar ninguém: o que for marcado nesse horário aparece no resumo das 7h. O horário é o da empresa.",
-        )}
-      </p>
       <EntregasDoAviso estado={estado} />
     </div>
   );
@@ -170,20 +177,31 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
   }
 
   return (
-    <Card className="flex flex-col gap-4 p-4">
-      <div className="flex items-start gap-3 rounded-lg border p-3">
-        <Switch
-          id="usa-numero-do-caso"
-          checked={usaCaso}
-          disabled={!temAvisoDeCaso || salvar.isPending}
-          onCheckedChange={(v) => setRascunho((r) => ({ ...r, usaNumeroDoCaso: v }))}
-          aria-label={t("Usar o mesmo número do aviso de caso")}
-        />
-        <div className="space-y-1">
-          <Label htmlFor="usa-numero-do-caso" className="text-sm font-medium">
+    <Card className="flex min-w-0 flex-col p-4 sm:p-5">
+      {/* O botão principal mora no cabeçalho da casca; no celular, só o ícone. */}
+      <NoCabecalho>
+        <Button
+          onClick={() => void enviar(false)}
+          disabled={!podeSalvar}
+          aria-label={t("Salvar")}
+          className="max-md:w-11 max-md:px-0"
+          data-testid="salvar-aviso-de-agendamento"
+        >
+          <Check aria-hidden className="md:hidden" />
+          <span className="max-md:sr-only">{salvar.isPending ? t("Salvando…") : t("Salvar")}</span>
+        </Button>
+      </NoCabecalho>
+
+      <p className="pb-4 text-[15px] leading-snug text-muted-foreground">
+        {t("Receba no WhatsApp cada horário marcado, remarcado ou cancelado, e às 7h o resumo do dia.")}
+      </p>
+
+      <div className="flex items-start justify-between gap-4 border-t border-border py-4">
+        <div className="min-w-0 space-y-1">
+          <Label htmlFor="usa-numero-do-caso" className="text-[15px] font-medium text-foreground">
             {t("Usar o mesmo número do aviso de caso")}
           </Label>
-          <p className="text-xs text-muted-foreground" data-testid="numero-do-caso">
+          <p className="text-[13px] leading-snug text-muted-foreground" data-testid="numero-do-caso">
             {temAvisoDeCaso
               ? `${t("Os avisos vão para")} ${estado.aviso_de_caso?.destino_mascarado}${
                   conexaoDoCaso ? `, ${t("enviados por")} ${conexaoDoCaso.nome}` : ""
@@ -191,18 +209,26 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
               : t("O aviso de caso ainda não tem número. Escolha abaixo um número só para a agenda.")}
           </p>
         </div>
+        <Switch
+          id="usa-numero-do-caso"
+          className="mt-0.5"
+          checked={usaCaso}
+          disabled={!temAvisoDeCaso || salvar.isPending}
+          onCheckedChange={(v) => setRascunho((r) => ({ ...r, usaNumeroDoCaso: v }))}
+          aria-label={t("Usar o mesmo número do aviso de caso")}
+        />
       </div>
 
       {!usaCaso ? (
-        <>
-          <div className="flex flex-col gap-1.5">
+        <div className="grid gap-4 border-t border-border py-4 sm:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="conexao">{t("Conexão que envia os avisos")}</Label>
             <Select
               value={rascunho.canal}
               onValueChange={(v) => setRascunho((r) => ({ ...r, canal: v }))}
               disabled={oferecidas.length === 0}
             >
-              <SelectTrigger id="conexao" className="w-full sm:w-96">
+              <SelectTrigger id="conexao" className="w-full">
                 <SelectValue placeholder={t("Escolha um número conectado")} />
               </SelectTrigger>
               <SelectContent>
@@ -213,66 +239,74 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[13px] leading-snug text-muted-foreground">
               {oferecidas.length === 0
                 ? t("Nenhum número conectado consegue mandar estes avisos. Conecte um WhatsApp em Conexões.")
                 : t("Só aparecem aqui os números que conseguem mandar uma mensagem a qualquer hora.")}
             </p>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="telefone">{t("Número que recebe os avisos")}</Label>
             <Input
               id="telefone"
               inputMode="tel"
-              className="w-full sm:w-72"
+              className="w-full"
               placeholder={telefoneExemplo}
               value={rascunho.telefone}
               onChange={(e) => setRascunho((r) => ({ ...r, telefone: normalizarTelefoneDeAviso(e.target.value) }))}
               aria-invalid={rascunho.telefone !== "" && !telefoneOk}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[13px] leading-snug text-muted-foreground">
               {t("Comece pelo código do país. Um celular do Brasil fica assim: +55, DDD e o número.")}
             </p>
             {rascunho.telefone !== "" && !telefoneOk ? (
-              <p className="text-xs text-destructive" data-testid="telefone-invalido">
+              <p className="text-[13px] text-destructive" data-testid="telefone-invalido">
                 {t("Esse número ainda não está completo.")}
               </p>
             ) : null}
           </div>
-        </>
+        </div>
       ) : null}
 
-      <div className="flex items-start gap-3 rounded-lg border p-3">
-        <Switch
-          id="ligado"
-          checked={rascunho.ligado}
-          disabled={!destinoOk}
-          onCheckedChange={(v) => setRascunho((r) => ({ ...r, ligado: v }))}
-          aria-label={t("Receber avisos de agendamento no WhatsApp")}
-        />
-        <div className="space-y-1">
-          <Label htmlFor="ligado" className="text-sm font-medium">
+      <div className="flex items-start justify-between gap-4 border-t border-border py-4">
+        <div className="min-w-0 space-y-1">
+          <Label htmlFor="ligado" className="text-[15px] font-medium text-foreground">
             {t("Receber avisos de agendamento no WhatsApp")}
           </Label>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] leading-snug text-muted-foreground">
             {t(
               "Chega o primeiro nome do cliente, o serviço, o dia e a hora, quem atende e de onde veio: IA, equipe ou Google Agenda.",
             )}
           </p>
         </div>
+        <Switch
+          id="ligado"
+          className="mt-0.5"
+          checked={rascunho.ligado}
+          disabled={!destinoOk}
+          onCheckedChange={(v) => setRascunho((r) => ({ ...r, ligado: v }))}
+          aria-label={t("Receber avisos de agendamento no WhatsApp")}
+        />
       </div>
+
+      {/* O silêncio da noite é regra fixa do sistema: aqui ele só é contado. */}
+      <p className="border-t border-border py-4 text-[13px] leading-snug text-muted-foreground">
+        {t(
+          "Das 22h às 7h não sai aviso, para não acordar ninguém: o que for marcado nesse horário aparece no resumo das 7h. O horário é o da empresa.",
+        )}
+      </p>
 
       {confirmarContato ? (
         <div
-          className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3"
+          className="mb-4 flex flex-col gap-2 rounded-xl bg-error-bg p-3"
           data-testid="confirmar-numero-de-cliente"
         >
           <p className="text-sm font-medium">{confirmarContato}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] leading-snug text-foreground">
             {t("Esse número passa a ser só da equipe: o que ele mandar deixa de virar atendimento.")}
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="destructive" size="sm" onClick={() => void enviar(true)}>
               {t("Usar mesmo assim")}
             </Button>
@@ -283,24 +317,29 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={() => void enviar(false)} disabled={!podeSalvar}>
-          {salvar.isPending ? t("Salvando…") : t("Salvar")}
-        </Button>
-        <Button variant="outline" onClick={() => void mandarTeste()} disabled={!jaSalvo || testar.isPending}>
-          <PaperPlaneTilt className="mr-2 h-4 w-4" />
+      <div className="flex flex-col gap-2">
+        <Button
+          variant="secondary"
+          className="w-full text-accent"
+          onClick={() => void mandarTeste()}
+          disabled={!jaSalvo || testar.isPending}
+        >
+          <PaperPlaneTilt aria-hidden />
           {testar.isPending ? t("Enviando…") : t("Enviar teste")}
         </Button>
-        {testar.data?.enviado ? (
-          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-            <CheckCircle className="h-4 w-4" weight="duotone" />
-            {t("Enviado para")} {testar.data.destinoMascarado}
-          </span>
-        ) : null}
+        {/* Altura reservada: a confirmação chega depois e não pode empurrar o cartão. */}
+        <p className="flex min-h-5 items-center gap-1 text-[13px] text-muted-foreground" aria-live="polite">
+          {testar.data?.enviado ? (
+            <>
+              <CheckCircle className="h-4 w-4 shrink-0" weight="duotone" aria-hidden />
+              {t("Enviado para")} {testar.data.destinoMascarado}
+            </>
+          ) : null}
+        </p>
+        <p className="text-[13px] leading-snug text-muted-foreground">
+          {t("O teste manda uma mensagem de verdade e conta no limite diário desse número. Salve antes de testar.")}
+        </p>
       </div>
-      <p className="text-xs text-muted-foreground">
-        {t("O teste manda uma mensagem de verdade e conta no limite diário desse número. Salve antes de testar.")}
-      </p>
     </Card>
   );
 }
@@ -317,14 +356,16 @@ function dataEHora(instante: Date, fuso: string): string {
 function EntregasDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendamento }) {
   const t = useT();
   return (
-    <Card className="flex flex-col gap-3 p-4" data-testid="entregas-do-aviso-de-agendamento">
-      <h2 className="text-sm font-semibold">{t("Últimos avisos")}</h2>
+    <Card className="flex min-w-0 flex-col p-4 sm:p-5" data-testid="entregas-do-aviso-de-agendamento">
+      <h2 className="ds-titulo-de-cartao text-foreground">{t("Últimos avisos")}</h2>
       {estado.entregas.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t("Nenhum aviso ainda. Quando um horário for marcado com o aviso ligado, ele aparece aqui.")}
-        </p>
+        <EmptyState
+          icon={Bell}
+          headline={t("Nenhum aviso ainda")}
+          subcopy={t("Quando um horário for marcado com o aviso ligado, ele aparece aqui.")}
+        />
       ) : (
-        <ul className="flex flex-col divide-y">
+        <ul className="mt-2 flex flex-col divide-y divide-border">
           {estado.entregas.map((e) => {
             const quando = new Date(e.enviado_em ?? e.created_at);
             const titulo =
@@ -335,18 +376,22 @@ function EntregasDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendamento 
                 ? t(FRASE_DO_ERRO_DO_AVISO[e.erro_codigo as keyof typeof FRASE_DO_ERRO_DO_AVISO])
                 : null;
             return (
-              <li key={e.id} className="flex flex-col gap-0.5 py-2 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium">{titulo}</span>
-                  <span className="text-xs text-muted-foreground">
+              <li key={e.id} className="flex flex-col gap-1 py-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="min-w-0 text-[15px] font-semibold leading-snug text-foreground">{titulo}</span>
+                  <span className="shrink-0 whitespace-nowrap text-[13px] tabular-nums text-muted-foreground">
                     {dataEHora(quando, estado.fuso)}
                   </span>
                 </div>
-                <span className="text-xs text-muted-foreground">
-                  {status}
-                  {e.destino_mascarado ? ` · ${e.destino_mascarado}` : ""}
-                </span>
-                {erro ? <span className="text-xs text-destructive">{erro}</span> : null}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={erro ? "error" : "neutral"} className="whitespace-nowrap">
+                    {status}
+                  </Badge>
+                  {e.destino_mascarado ? (
+                    <span className="text-[13px] tabular-nums text-muted-foreground">{e.destino_mascarado}</span>
+                  ) : null}
+                </div>
+                {erro ? <span className="text-[13px] leading-snug text-destructive">{erro}</span> : null}
               </li>
             );
           })}

@@ -130,7 +130,13 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
     prefixos: ["/app/ai"],
     hub: { href: "/app/ai", label: "Mais" },
   },
-  { id: "agenda", label: "Agenda", hrefs: ["/app/agenda", "/app/settings/tenant/agenda", "/app/agenda/avisos"] },
+  {
+    id: "agenda",
+    label: "Agenda",
+    hrefs: ["/app/agenda", "/app/settings/tenant/agenda", "/app/agenda/avisos"],
+    // Base E (Etapa 7): os nomes das abas como no desenho.
+    rotulos: { "/app/settings/tenant/agenda": "Tipos de horário", "/app/agenda/avisos": "Avisos" },
+  },
   {
     id: "resultados",
     label: "Resultados",

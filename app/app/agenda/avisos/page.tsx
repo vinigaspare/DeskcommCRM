@@ -32,16 +32,10 @@ export default async function AvisoDeAgendamentoPage() {
   const idioma = user.idioma;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Aviso de agendamento", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Receba no WhatsApp cada horário marcado, remarcado ou cancelado, e às 7h o resumo do dia.",
-            idioma,
-          )}
-        </p>
-      </header>
+    // Base E: a casca já escreve "Agenda" e as abas, e dá o respiro em volta. O
+    // nome desta tela fica para o leitor de tela; a explicação abre o cartão.
+    <div className="flex h-full flex-col gap-4">
+      <h2 className="sr-only">{traduzir("Aviso de agendamento", idioma)}</h2>
       <AvisoDeAgendamento />
     </div>
   );

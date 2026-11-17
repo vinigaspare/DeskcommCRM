@@ -348,9 +348,9 @@ function CamadaDeMarcacao({
               "absolute inset-x-0 z-0 transition-colors duration-fast ease-out",
               "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-500",
               livre
-                ? "cursor-pointer hover:bg-accent-soft"
+                ? "cursor-pointer rounded-md hover:bg-accent-soft"
                 : encaixe
-                  ? "cursor-pointer hover:bg-muted"
+                  ? "cursor-pointer rounded-md hover:bg-muted"
                   : // Sem cor de bloqueio: pintar o vazio indisponível encheria a
                   // grade de faixas cinzas e faria o que ESTÁ livre desaparecer
                   // no meio. O sinal fica na ausência de resposta ao passar o
@@ -413,6 +413,9 @@ function BlocoDeAgendamento({
   const trilha = pessoa?.trilha ?? 1;
   const doGoogle = agendamento.origem === "google_sync";
   const cancelado = agendamento.situacao === "cancelled";
+  // Aguardando confirmação: a borda tracejada âmbar do desenho. O estado vem do
+  // banco (`pending`), não é inferido.
+  const aguardando = agendamento.situacao === "pending";
 
   return (
     <button
@@ -456,9 +459,11 @@ function BlocoDeAgendamento({
         doGoogle ? `, ${t("ocupado na agenda do Google")}` : ""
       }`}
       className={cn(
-        "absolute flex flex-col items-start overflow-hidden rounded-sm px-1.5 py-0.5 text-left",
-        "border border-border/60 transition-colors duration-fast ease-out",
-        doGoogle ? "cursor-default" : "cursor-pointer hover:border-border-strong",
+        "absolute flex flex-col items-start overflow-hidden rounded-lg py-0.5 pl-2.5 pr-1.5 text-left",
+        "border transition-[border-color,box-shadow] duration-fast ease-out",
+        "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+        aguardando ? "border-dashed border-warning" : doGoogle ? "border-border/60" : "border-transparent",
+        doGoogle ? "cursor-default" : "cursor-pointer hover:shadow-xs",
         // `grab` só quando remarcar é possível: o cursor é a única pista de que
         // o card se move, e prometê-la num card que não se move (ocupação do
         // Google, compromisso cancelado) é o controle decorativo de novo.
@@ -496,23 +501,27 @@ function BlocoDeAgendamento({
             // é neutra de propósito — a agenda de fora não pertence a ninguém da
             // equipe, então não recebe trilha.
             "repeating-linear-gradient(135deg, var(--color-surface-elevated) 0 6px, var(--color-surface) 6px 12px)"
-          : fundoDaTrilha(trilha),
+          : fundoDaTrilha(trilha, 16),
         opacity: doGoogle ? 0.75 : undefined,
       }}
     >
       <span
         aria-hidden
         data-testid={`faixa-${agendamento.id}`}
-        className="absolute inset-y-0 left-0 w-[3px] rounded-l-sm"
+        className="absolute inset-y-0 left-0 w-[3px]"
         style={{ backgroundColor: doGoogle ? "var(--color-border-strong)" : corDaTrilha(trilha) }}
       />
-      <span className="ml-1 truncate text-[11px] font-semibold leading-4 text-text">
-        {agendamento.titulo}
+      {/* Hora e nome em destaque, o tipo embaixo (base E). O nome é de quem
+          será atendido; sem ele (ocupação do Google, compromisso sem cliente)
+          o destaque é o título. Título e nome são dado do operador e saem como
+          foram escritos. */}
+      <span className="max-w-full truncate text-[12px] leading-4 text-text">
+        <span className="tabular-nums">{rotuloHora(comeca, fuso)}</span>{" "}
+        <span className="font-semibold">{agendamento.quemSeraAtendido ?? agendamento.titulo}</span>
       </span>
-      {duracao >= 45 && (
-        <span className="ml-1 truncate text-[10px] leading-3 tabular-nums text-text-muted">
-          {rotuloHora(comeca, fuso)}
-          {agendamento.quemSeraAtendido ? ` · ${agendamento.quemSeraAtendido}` : ""}
+      {duracao >= 45 && agendamento.quemSeraAtendido && (
+        <span className="max-w-full truncate text-[11px] leading-4 text-text-muted">
+          {agendamento.titulo}
         </span>
       )}
     </button>
@@ -542,16 +551,16 @@ function ReguaDoAgora({ agora, fuso }: { agora: Date; fuso: string }) {
 
 function ColunaDeHoras() {
   return (
-    <div className="w-12 shrink-0 select-none border-r border-border" aria-hidden>
-      <div className="h-8 border-b border-border" />
+    <div className="w-12 shrink-0 select-none" aria-hidden>
+      <div className="h-10 border-b border-border/60" />
       {HORAS.map((h) => (
         <div
           key={h}
-          className="relative border-b border-border/50 text-right"
+          className="relative text-right"
           style={{ height: ALTURA_DA_HORA }}
         >
-          <span className="absolute -top-1.5 right-1 text-[10px] tabular-nums text-text-subtle">
-            {String(h).padStart(2, "0")}h
+          <span className="absolute -top-2 right-2 text-[11px] leading-4 tabular-nums text-text-subtle">
+            {String(h).padStart(2, "0")}:00
           </span>
         </div>
       ))}
@@ -590,7 +599,7 @@ function FantasmaDoArraste({
       data-valido={valido}
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-x-0.5 z-20 rounded-sm border-2 border-dashed px-1.5 py-0.5",
+        "pointer-events-none absolute inset-x-0.5 z-20 rounded-lg border-2 border-dashed px-1.5 py-0.5",
         valido ? "border-accent bg-accent-soft" : "border-error bg-error-bg",
       )}
       style={{
@@ -654,26 +663,26 @@ function ColunaDeDia({
     <div
       data-testid={`coluna-dia-${format(dia, "yyyy-MM-dd")}`}
       className={cn(
-        "relative min-w-0 flex-1 border-r border-border last:border-r-0",
+        "relative min-w-0 flex-1 border-l border-border/60",
         soNoDesktop && "max-md:hidden",
         destacado && "bg-surface-elevated/40",
       )}
     >
       <div
         className={cn(
-          "sticky top-0 z-20 flex h-8 items-center justify-center gap-1.5 border-b border-border bg-surface px-2",
+          "sticky top-0 z-20 flex h-10 items-center justify-center border-b border-border/60 bg-surface px-1",
         )}
       >
-        <span className="truncate text-[11px] font-semibold uppercase tracking-wide text-text-muted">
-          {format(dia, "EEE", { locale: localeDaData }).replace(".", "")}
-        </span>
+        {/* "seg 16" numa peça só; o dia de hoje vai em pílula azul (base E). */}
         <span
+          data-hoje={ehHoje || undefined}
           className={cn(
-            "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] tabular-nums",
-            ehHoje ? "bg-accent text-accent-foreground font-semibold" : "text-text",
+            "inline-flex h-7 max-w-full items-center gap-1 truncate rounded-full px-2.5 text-[13px] font-semibold tabular-nums",
+            ehHoje ? "bg-accent text-accent-foreground" : "text-text",
           )}
         >
-          {format(dia, "d")}
+          <span className="truncate">{format(dia, "EEE", { locale: localeDaData }).replace(".", "").slice(0, 3)}</span>
+          <span>{format(dia, "d")}</span>
         </span>
       </div>
 
@@ -692,7 +701,7 @@ function ColunaDeDia({
         {HORAS.map((h) => (
           <div
             key={h}
-            className="border-b border-border/50"
+            className="border-b border-border/60"
             style={{ height: ALTURA_DA_HORA }}
           />
         ))}
@@ -763,17 +772,19 @@ function VisaoDeMes({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="grid grid-cols-7 border-b border-border">
+      <div className="grid grid-cols-7 border-b border-border/60">
         {semanas[0]?.map((d) => (
           <div
             key={`cab-${d.toISOString()}`}
-            className="px-2 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wide text-text-muted"
+            className="px-2 py-2.5 text-center text-[13px] font-semibold text-text-muted"
           >
             {format(d, "EEEEEE", { locale: localeDaData }).replace(".", "")}
           </div>
         ))}
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-[repeat(auto-fit,minmax(0,1fr))]">
+      {/* Rola por dentro quando as seis semanas não cabem na altura do cartão:
+          sem isto o `overflow-hidden` do cartão cortava as últimas linhas. */}
+      <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-[repeat(auto-fit,minmax(0,1fr))] overflow-y-auto">
         {semanas.flat().map((d) => {
           const doDia = agendamentos.filter(
             (c) => chaveDoDiaDoInstante(new Date(c.comeca), fuso) === chaveDoDia(d),
@@ -784,14 +795,14 @@ function VisaoDeMes({
               key={d.toISOString()}
               data-testid={`celula-mes-${format(d, "yyyy-MM-dd")}`}
               className={cn(
-                "min-h-20 border-b border-r border-border p-1",
+                "min-h-20 border-b border-r border-border/60 p-1 [&:nth-child(7n)]:border-r-0",
                 !doMes && "bg-surface-elevated/30",
               )}
             >
               <div className="mb-1 flex items-center justify-between px-0.5">
                 <span
                   className={cn(
-                    "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] tabular-nums",
+                    "flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[12px] tabular-nums",
                     chaveDoDia(d) === chaveDoDiaDoInstante(agora, fuso)
                       ? "bg-accent font-semibold text-accent-foreground"
                       : doMes
@@ -826,8 +837,8 @@ function VisaoDeMes({
                       // AFIRMA, e um seletor que repete a asserção não prova
                       // nada.
                       data-origem={c.origem}
-                      className="flex items-center gap-1 rounded-sm px-1 py-0.5"
-                      style={{ background: fundoDaTrilha(trilha, 14) }}
+                      className="flex items-center gap-1 rounded-md px-1.5 py-0.5"
+                      style={{ background: fundoDaTrilha(trilha, 16) }}
                     >
                       <span
                         aria-hidden
@@ -1091,7 +1102,8 @@ export function GradeDaAgenda({
       data-testid="grade-da-agenda"
       data-visao={visao}
       className={cn(
-        "flex min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-surface",
+        // Cartão da fundação: branco, cantos arredondados, sombra, sem borda.
+        "flex min-h-0 flex-col overflow-hidden rounded-xl bg-surface shadow-sm",
         className,
       )}
     >

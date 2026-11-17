@@ -4861,3 +4861,26 @@ Evidência:
 - `evidence/base-e-etapa-6/sugestoes-desk.jpg`
 - `evidence/base-e-etapa-6/uso-cel.jpg`
 - `evidence/base-e-etapa-6/uso-desk.jpg`
+
+## Base E, Etapa 7: aba Agenda (17/11/2026)
+
+As telas da aba Agenda refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela: nenhum horário marcado, mudado ou desmarcado, e nenhuma mensagem enviada. Sem migration. Roteiro em `evidence/base-e-etapa-7/prints-da-conferencia.mjs`.
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693):
+
+- [P1] Agenda na semana, com os três números, a grade e a legenda; no celular, a visão de dia.
+- [P1] Tipos de horário com sete tipos, nenhum aberto.
+- [P1] Avisos de agendamento.
+
+Auditoria (`scripts/nautilus/auditar-interface-nova.mjs`, operação, computador e celular): a lista ganhou a tela de avisos de agendamento. 118 telas, nenhuma com problema. Achados pelos prints: os cartões de número ocupavam altura demais e empurravam a grade para baixo; o nome do dia na grade aparecia cortado ("domi...", "segun..."). Os dois foram consertados.
+
+Não visto: tipo de horário aberto ao lado; criar tipo; marcar horário pela grade; arraste de compromisso; compromisso aberto; Google Agenda conectado (a instalação local não tem); visão de mês. E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-7/agenda-cel.jpg`
+- `evidence/base-e-etapa-7/agenda-desk.jpg`
+- `evidence/base-e-etapa-7/avisos-cel.jpg`
+- `evidence/base-e-etapa-7/avisos-desk.jpg`
+- `evidence/base-e-etapa-7/tipos-cel.jpg`
+- `evidence/base-e-etapa-7/tipos-desk.jpg`

@@ -97,15 +97,10 @@ export default async function TiposDeAgendamentoPage() {
   const identidades = await rotulosDosResponsaveisDaAgenda((pessoas ?? []).map((p) => String(p.user_id)), t);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{tituloDaAgenda(org?.settings) ?? t("Agendamentos")}</h1>
-        <p className="mt-1 text-sm text-text-muted">
-          {t(
-            "O que se pode marcar, quanto dura e quem atende. É isto que a tela de marcar e o agente de IA oferecem ao cliente.",
-          )}
-        </p>
-      </header>
+    // Base E: a casca já escreve o título da aba e dá o respiro em volta. O
+    // nome que a empresa deu à agenda continua aqui, para o leitor de tela.
+    <div className="flex h-full flex-col gap-4">
+      <h2 className="sr-only">{tituloDaAgenda(org?.settings) ?? t("Agendamentos")}</h2>
       <TiposDeAgendamentoClient
         tituloDaAgenda={tituloDaAgenda(org?.settings)}
         tiposIniciais={(tipos ?? []) as TipoRow[]}

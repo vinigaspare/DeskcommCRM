@@ -5,6 +5,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowsClockwise, WarningOctagon } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 
 import { JANELA_DA_GRADE } from "./GradeDaAgenda";
 
@@ -16,7 +17,7 @@ import { JANELA_DA_GRADE } from "./GradeDaAgenda";
  * espera parecer continuação, enquanto um retângulo genérico faz parecer que a
  * página trocou. As mesmas 7 colunas e a mesma janela de horas da grade real.
  */
-export function AgendaCarregando() {
+export function AgendaCarregando({ className }: { className?: string } = {}) {
   const t = useT();
   // `bg-neutral-400` em cada Skeleton, e não o default do primitivo.
   //
@@ -51,20 +52,24 @@ export function AgendaCarregando() {
       data-testid="agenda-carregando"
       aria-busy="true"
       aria-label={t("Carregando a agenda")}
-      className="flex min-h-0 flex-1 overflow-hidden rounded-lg border border-border bg-surface"
+      className={cn("flex min-h-0 flex-1 overflow-hidden rounded-xl bg-surface shadow-sm", className)}
     >
-      <div className="w-12 shrink-0 border-r border-border">
-        <div className="h-8 border-b border-border" />
+      <div className="w-12 shrink-0">
+        <div className="h-10 border-b border-border/60" />
         {Array.from({ length: linhas }).map((_, i) => (
-          <div key={i} className="flex h-12 items-start justify-end border-b border-border/50 p-1">
+          <div key={i} className="flex h-12 items-start justify-end p-1">
             <Skeleton className="h-2.5 w-6 bg-neutral-400" />
           </div>
         ))}
       </div>
       <div className="flex min-w-0 flex-1">
         {Array.from({ length: 7 }).map((_, col) => (
-          <div key={col} className="min-w-0 flex-1 border-r border-border last:border-r-0">
-            <div className="flex h-8 items-center justify-center border-b border-border">
+          <div
+            key={col}
+            // No celular a grade mostra um dia só: o esqueleto também.
+            className={cn("min-w-0 flex-1 border-l border-border/60", col > 0 && "max-md:hidden")}
+          >
+            <div className="flex h-10 items-center justify-center border-b border-border/60">
               <Skeleton className="h-3 w-10 bg-neutral-400" />
             </div>
             <div className="space-y-2 p-1.5">
@@ -99,7 +104,7 @@ export function AgendaComErro({
     <div
       data-testid="agenda-com-erro"
       role="alert"
-      className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-error/30 bg-error-bg p-8 text-center"
+      className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 rounded-xl bg-error-bg p-8 text-center"
     >
       <WarningOctagon size={28} weight="duotone" className="text-error" aria-hidden />
       <div>

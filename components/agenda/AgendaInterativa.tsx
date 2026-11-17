@@ -9,6 +9,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
 import { useHorariosLivres } from "@/hooks/agenda/useHorariosLivres";
 import { useRemarcarAgendamento } from "@/hooks/agenda/useRemarcarAgendamento";
 import type { MotivoDaGradeTravada } from "@/lib/agenda/grade-interativa";
@@ -232,31 +233,30 @@ export function AgendaInterativa({
     : "";
 
   return (
-    <div className={cn("flex min-h-0 flex-col gap-2", className)}>
-      {horarios?.google_cobertura_parcial && <p role="status" className="text-xs text-warning">{t("Ocupação do Google ainda não verificada neste período.")}</p>}
+    <div className={cn("flex min-h-0 flex-col gap-3", className)}>
+      {horarios?.google_cobertura_parcial && <p role="status" className="text-[13px] text-warning-fg">{t("Ocupação do Google ainda não verificada neste período.")}</p>}
       {tipos.length > 1 && (
         <div
           data-testid="tipo-da-grade"
-          className="flex flex-wrap items-center gap-1.5 text-xs text-text-muted"
+          className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-text-muted"
         >
           <span className="shrink-0">{t("Horários livres de")}</span>
-          {tipos.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              data-testid={`tipo-da-grade-${t.id}`}
-              aria-pressed={t.id === tipo?.id}
-              onClick={() => onEscolherTipo(t.id)}
-              className={cn(
-                "rounded-full border px-2.5 py-0.5 transition-colors duration-fast",
-                t.id === tipo?.id
-                  ? "border-transparent bg-accent text-accent-foreground"
-                  : "border-border hover:border-border-strong hover:text-text",
-              )}
-            >
-              {t.nome}
-            </button>
-          ))}
+          {/* Controle segmentado da fundação: o trilho rola para o lado quando
+              os tipos não cabem, em vez de empurrar a grade. */}
+          <div className={trilhoSegmentado}>
+            {tipos.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                data-testid={`tipo-da-grade-${t.id}`}
+                aria-pressed={t.id === tipo?.id}
+                onClick={() => onEscolherTipo(t.id)}
+                className={opcaoSegmentada(t.id === tipo?.id)}
+              >
+                {t.nome}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -273,7 +273,7 @@ export function AgendaInterativa({
           data-testid="motivo-da-grade"
           data-motivo={motivo}
           role="status"
-          className="rounded-sm border border-border bg-surface-elevated px-3 py-2 text-xs leading-4 text-text-muted"
+          className="rounded-xl bg-surface px-4 py-3 text-[13px] leading-snug text-text-muted shadow-sm"
         >
           {motivo === "sem-jornada" ? (
             // FALTA CONFIGURAR, NÃO FALHA (passo 1.2 do pós-virada): o aviso
@@ -323,9 +323,9 @@ export function AgendaInterativa({
         <div
           data-testid="confirmar-remarcacao"
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-accent/50 bg-accent-soft px-3 py-2"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft px-4 py-3"
         >
-          <p className="text-xs leading-4 text-text">
+          <p className="text-[13px] leading-snug text-text">
             {t("Remarcar")} <span className="font-semibold">{nomeDoPendente}</span> {t("para")}{" "}
             <span className="font-semibold">
               {format(dataDeParede(new Date(pendente.instante), fuso), t("EEEE, d 'de' MMMM 'às' HH:mm"), {
@@ -349,13 +349,13 @@ export function AgendaInterativa({
         <div
           data-testid="remarcacao-recusada"
           role="status"
-          className="flex items-center justify-between gap-2 rounded-sm border border-warning/40 bg-warning-bg px-3 py-2"
+          className="flex items-center justify-between gap-2 rounded-xl bg-warning-bg px-4 py-3"
         >
-          <p className="text-xs leading-4 text-text">{recusa}</p>
+          <p className="text-[13px] leading-snug text-text">{recusa}</p>
           <button
             type="button"
             onClick={() => setRecusa(null)}
-            className="shrink-0 text-xs font-medium text-text-muted underline underline-offset-2 hover:text-text"
+            className="shrink-0 rounded-full px-2 py-1 text-[13px] font-medium text-text-muted underline underline-offset-2 hover:text-text"
           >
             {t("Entendi")}
           </button>

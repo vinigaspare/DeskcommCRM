@@ -94,7 +94,10 @@ test("quem só lê abre a Agenda e não encontra nenhuma porta de escrita", asyn
   // Sem esta asserção, um 403 na página inteira faria as contagens abaixo darem
   // zero e a spec passaria medindo a tela errada.
   await expect(page.getByTestId("tela-agenda")).toBeVisible({ timeout: ESPERA });
-  await expect(page.getByRole("heading", { name: "Agendamentos", exact: true })).toBeVisible();
+  // Base E (Etapa 7): o título à vista é o da casca ("Agenda"). O nome da
+  // agenda continua na página num título de nível 2, só para leitor de tela
+  // quando vale o padrão: por isso a conta, e não a visibilidade.
+  await expect(page.getByRole("heading", { name: "Agendamentos", exact: true })).toHaveCount(1);
 
   // PRIMEIRA PORTA — o botão do cabeçalho.
   await expect(
@@ -143,7 +146,10 @@ test("o atendente abre a MESMA tela e as portas estão lá — o controle do cas
   await page.goto("/app/agenda");
 
   await expect(page.getByTestId("tela-agenda")).toBeVisible({ timeout: ESPERA });
-  await expect(page.getByRole("heading", { name: "Agendamentos", exact: true })).toBeVisible();
+  // Base E (Etapa 7): o título à vista é o da casca ("Agenda"). O nome da
+  // agenda continua na página num título de nível 2, só para leitor de tela
+  // quando vale o padrão: por isso a conta, e não a visibilidade.
+  await expect(page.getByRole("heading", { name: "Agendamentos", exact: true })).toHaveCount(1);
 
   await expect(
     page.getByTestId("novo-agendamento"),
