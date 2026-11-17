@@ -18,8 +18,11 @@
  * ele se edita na própria tela de detalhe, com a campanha em pé.
  */
 import { EdicaoDeEmail } from "./_email";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+
+import { PreviaNoCelular } from "@/components/nautilus/CampanhaEmPassos";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -34,7 +37,10 @@ import {
   usePreviaDaAudiencia,
 } from "@/hooks/campanhas/useCampanhas";
 import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSessions";
+import { useActiveOrg } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
+import { CaretLeft } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 import { useAgentesPublicados, useEtapas, useFunis } from "@/hooks/campanhas/useDestinoDaCampanha";
 import { DESCRICAO_DA_VARIAVEL, VARIAVEIS_DA_CAMPANHA } from "@/lib/campanhas/renderizador";
 
@@ -51,6 +57,7 @@ export function EditarCampanha({ id }: { id: string }) {
   const canais = useChannelSessions();
   const salvar = useEditarCampanha(id);
   const previa = usePreviaDaAudiencia();
+  const orgAtiva = useActiveOrg();
 
   const [nome, setNome] = useState("");
   const [canal, setCanal] = useState("");
@@ -120,11 +127,27 @@ export function EditarCampanha({ id }: { id: string }) {
   // Antes dos retornos de carregamento: hook não pode ser condicional.
   const doCanal = useModelosDaCampanha(canal);
 
-  if (campanha.isLoading || !carregado) {
+  const voltar = (
+    <div>
+      <Link
+        href="/app/campaigns"
+        className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent hover:underline lg:min-h-0"
+      >
+        <CaretLeft size={14} aria-hidden />
+        {t("Campanhas")}
+      </Link>
+    </div>
+  );
+
+  if (campanha.isLoading || (!carregado && !campanha.isError)) {
     return (
-      <div className="space-y-3 p-6">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-64 w-full" />
+      // O esqueleto tem os cartões do formulário que chega, na mesma altura.
+      <div className="mx-auto w-full max-w-[1100px] space-y-4" aria-busy>
+        <Skeleton className="h-11 w-32 lg:h-5" />
+        <Skeleton className="h-12 w-72" />
+        <Skeleton className="h-72 w-full rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-xl" />
       </div>
     );
   }
@@ -132,9 +155,13 @@ export function EditarCampanha({ id }: { id: string }) {
   const c = campanha.data;
   if (!c) {
     return (
-      <div className="p-6">
-        <Card className="p-6 text-center">
+      <div className="mx-auto w-full max-w-[1100px] space-y-4">
+        {voltar}
+        <Card className="p-6 text-center" role="alert">
           <p className="text-sm text-error-fg">{t("Não foi possível carregar a campanha.")}</p>
+          <Button size="sm" variant="outline" className="mt-2" onClick={() => campanha.refetch()}>
+            {t("Tentar novamente")}
+          </Button>
         </Card>
       </div>
     );
@@ -144,9 +171,10 @@ export function EditarCampanha({ id }: { id: string }) {
 
   if (c.status !== "draft") {
     return (
-      <div className="mx-auto max-w-3xl space-y-4 p-6">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Editar campanha")}</h1>
-        <Card className="space-y-3 p-4">
+      <div className="mx-auto w-full max-w-[1100px] space-y-4">
+        {voltar}
+        <h2 className="ds-titulo-de-cartao text-foreground">{t("Editar campanha")}</h2>
+        <Card className="space-y-3 p-5">
           <p className="text-sm">
             {t(
               "Esta campanha já foi preparada: cada pessoa da lista tem o texto que vai receber guardado. Para mudar o texto ou o público, volte a campanha para rascunho — isso descarta a lista montada.",
@@ -184,16 +212,17 @@ export function EditarCampanha({ id }: { id: string }) {
     (baseLegal !== "legitimate_interest" || liaRef.trim() !== "");
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-6">
+    <div className="mx-auto w-full max-w-[1100px] space-y-4" data-testid="editar-campanha">
+      {voltar}
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Editar campanha")}</h1>
-        <p className="text-sm text-muted-foreground">
+        <h2 className="ds-titulo-de-cartao text-foreground">{t("Editar campanha")}</h2>
+        <p className="mt-1 text-[15px] leading-snug text-muted-foreground">
           {t("Enquanto é rascunho, tudo muda. Depois de preparada, só o ritmo.")}
         </p>
       </header>
 
-      <Card className="space-y-4 p-4">
-        <h2 className="font-medium">{t("Informações")}</h2>
+      <Card className="space-y-4 p-5">
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Informações")}</h3>
         <div className="space-y-2">
           <Label htmlFor="e-nome">{t("Nome da campanha")}</Label>
           <Input id="e-nome" value={nome} onChange={(e) => setNome(e.target.value)} />
@@ -202,7 +231,7 @@ export function EditarCampanha({ id }: { id: string }) {
           <Label htmlFor="e-canal">{t("Enviar pelo número")}</Label>
           <select
             id="e-canal"
-            className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
+            className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
             value={canal}
             onChange={(e) => {
               setCanal(e.target.value);
@@ -246,8 +275,8 @@ export function EditarCampanha({ id }: { id: string }) {
         </fieldset>
       </Card>
 
-      <Card className="space-y-4 p-4">
-        <h2 className="font-medium">{t("Público")}</h2>
+      <Card className="space-y-4 p-5">
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Público")}</h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="e-com-tags">{t("Com alguma destas etiquetas")}</Label>
@@ -329,8 +358,8 @@ export function EditarCampanha({ id }: { id: string }) {
         </div>
       </Card>
 
-      <Card className="space-y-4 p-4">
-        <h2 className="font-medium">{t("Quem responder")}</h2>
+      <Card className="space-y-4 p-5">
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Quem responder")}</h3>
         <p className="text-sm text-muted-foreground">
           {t(
             "Em branco, tudo segue como hoje: o card nasce no funil do número e quem atende é o agente publicado nele.",
@@ -341,7 +370,7 @@ export function EditarCampanha({ id }: { id: string }) {
             <Label htmlFor="e-funil">{t("Vira card no funil")}</Label>
             <select
               id="e-funil"
-              className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
+              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
               value={funil}
               onChange={(ev) => {
                 setFunil(ev.target.value);
@@ -360,7 +389,7 @@ export function EditarCampanha({ id }: { id: string }) {
             <Label htmlFor="e-etapa">{t("Na etapa")}</Label>
             <select
               id="e-etapa"
-              className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
+              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
               value={etapa}
               onChange={(ev) => setEtapa(ev.target.value)}
               disabled={!funil}
@@ -380,7 +409,7 @@ export function EditarCampanha({ id }: { id: string }) {
           <Label htmlFor="e-agente">{t("Quem atende a resposta")}</Label>
           <select
             id="e-agente"
-            className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
+            className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
             value={agente}
             onChange={(ev) => setAgente(ev.target.value)}
           >
@@ -394,8 +423,11 @@ export function EditarCampanha({ id }: { id: string }) {
         </div>
       </Card>
 
-      <Card className="space-y-4 p-4">
-        <h2 className="font-medium">{t("Mensagem")}</h2>
+      {/* A mensagem e, ao lado, como ela chega no celular (só no texto livre:
+          o modelo aprovado traz a própria prévia). */}
+      <div className={cn("grid items-start gap-4", !ehOficial && "lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]")}>
+      <Card className="min-w-0 space-y-4 p-5">
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Mensagem")}</h3>
         {ehOficial ? (
           <ModeloDaCampanha
             channelSessionId={canal}
@@ -416,7 +448,7 @@ export function EditarCampanha({ id }: { id: string }) {
                 <li key={v}>
                   <button
                     type="button"
-                    className="rounded-md bg-surface-elevated px-1 font-mono text-xs"
+                    className="rounded-full bg-surface-elevated px-2.5 py-1 font-mono text-xs transition-colors hover:bg-neutral-200"
                     onClick={() => setTexto((atual) => `${atual}{{${v}}}`)}
                   >
                     {`{{${v}}}`}
@@ -429,8 +461,15 @@ export function EditarCampanha({ id }: { id: string }) {
           </>
         )}
       </Card>
+        {!ehOficial && (
+          <Card className="space-y-3 p-5">
+            <h3 className="ds-titulo-de-cartao text-foreground">{t("Como chega no celular")}</h3>
+            <PreviaNoCelular texto={texto} remetente={orgAtiva?.name ?? null} />
+          </Card>
+        )}
+      </div>
 
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-between gap-2">
         <Button variant="outline" onClick={() => router.push(`/app/campaigns/${id}`)}>
           {t("Cancelar")}
         </Button>

@@ -371,7 +371,7 @@ export function SourceDetail({ source, open, onOpenChange }: Props) {
           <section className="space-y-2">
             <p className="text-sm font-medium text-text">{t("Endereço da fonte")}</p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 truncate rounded-sm border border-border bg-muted px-3 py-2 text-xs">
+              <code className="flex-1 truncate rounded-lg bg-surface-elevated px-3 py-2 text-xs">
                 {url}
               </code>
               <Button
@@ -385,7 +385,7 @@ export function SourceDetail({ source, open, onOpenChange }: Props) {
             </div>
           </section>
 
-          <section className="space-y-2 rounded-sm border border-border p-3">
+          <section className="space-y-2 rounded-xl bg-surface-elevated p-4">
             <div className="flex items-center justify-between gap-3">
               <label htmlFor="authorize-ai-on-capture" className="block text-sm font-medium text-text">
                 {t("Deixar a IA atender quem vem deste formulário")}
@@ -408,7 +408,7 @@ export function SourceDetail({ source, open, onOpenChange }: Props) {
             </p>
           </section>
 
-          <section className="space-y-2 rounded-sm border border-border p-3">
+          <section className="space-y-2 rounded-xl bg-surface-elevated p-4">
             <div className="flex items-center justify-between gap-3">
               <label htmlFor="update-existing-lead-on-capture" className="block text-sm font-medium text-text">
                 {t("Atualizar o card quando o envio repete o mesmo cadastro")}
@@ -428,7 +428,7 @@ export function SourceDetail({ source, open, onOpenChange }: Props) {
             </p>}
           </section>
 
-          <section className="space-y-2 rounded-sm border border-border p-3">
+          <section className="space-y-2 rounded-xl bg-surface-elevated p-4">
             <div className="flex items-center justify-between gap-3">
               <label htmlFor="reuse-open-lead-on-capture" className="block text-sm font-medium text-text">
                 {t("Reaproveitar o card aberto do contato")}
@@ -477,8 +477,8 @@ export function SourceDetail({ source, open, onOpenChange }: Props) {
             </Button>
           </section>
 
-          <section className="space-y-2 rounded-sm border border-border">
-            <details className="group p-3">
+          <section className="space-y-2 overflow-hidden rounded-xl bg-surface-elevated">
+            <details className="group p-4">
               <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-text">
                 {t("Como conectar no seu caso")}
                 <CaretDown className="transition-transform group-open:rotate-180" />
@@ -518,11 +518,11 @@ export function SourceDetail({ source, open, onOpenChange }: Props) {
             </details>
           </section>
 
-          <details className="rounded-sm border border-border p-3">
+          <details className="rounded-xl bg-surface-elevated p-4">
             <summary className="cursor-pointer list-none text-sm font-medium text-text">
               {t("Para desenvolvedores")}
             </summary>
-            <pre className="mt-3 overflow-x-auto rounded-sm bg-muted p-3 text-xs">
+            <pre className="mt-3 overflow-x-auto rounded-lg bg-surface p-3 text-xs">
               <code>{curlSnippet(url, temAssinatura, t)}</code>
             </pre>
           </details>
@@ -547,7 +547,7 @@ export function SourceDetail({ source, open, onOpenChange }: Props) {
             ) : null}
           </section>
 
-          <section className="space-y-3 rounded-sm border border-border p-3">
+          <section className="space-y-3 rounded-xl bg-surface-elevated p-4">
             <div className="flex items-center gap-2">
               <p className="text-sm font-medium text-text">{t("Assinatura (HMAC)")}</p>
               {/* "Ligada", e não "Ativa": o cabeçalho do painel já tem uma badge
@@ -575,7 +575,7 @@ export function SourceDetail({ source, open, onOpenChange }: Props) {
                   {/* `break-all`, não `truncate`: é a única vez que este valor
                       aparece, e um "…" no fim esconde metade de um segredo que
                       não volta. Quem copia à mão precisa vê-lo inteiro. */}
-                  <code className="flex-1 break-all rounded-sm border border-border bg-muted px-3 py-2 text-xs">
+                  <code className="flex-1 break-all rounded-lg bg-surface px-3 py-2 text-xs">
                     {secretRevelado}
                   </code>
                   <Button
@@ -694,7 +694,7 @@ export function SourceDetail({ source, open, onOpenChange }: Props) {
             )}
           </section>
 
-          <section className="flex items-center justify-between rounded-sm border border-border p-3">
+          <section className="flex items-center justify-between gap-3 rounded-xl bg-surface-elevated p-4">
             <div>
               <p className="text-sm font-medium text-text">{t("Fonte ativa")}</p>
               <p className="text-xs text-muted-foreground">

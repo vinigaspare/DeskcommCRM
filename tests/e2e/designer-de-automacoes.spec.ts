@@ -131,7 +131,7 @@ test.describe("designer de automações", () => {
       // ── A porta: aba Automações → "Criar automação" → "Em branco" ────────
       // (2.2 do pós-virada: o botão "Montar no designer" era da interface antiga.)
       await page.goto(`${APP_URL}/app/webhooks?aba=automacoes`);
-      await page.getByRole("button", { name: "Criar automação" }).first().click();
+      await page.getByRole("button", { name: /Nova automação|Criar automação/ }).first().click();
       await page.locator('[data-modelo="em-branco"]').click();
       await page.waitForURL(/\/app\/webhooks\/automacoes\/nova$/);
       await expect(page.getByTestId("caixa-gatilho")).toBeVisible();
@@ -279,7 +279,7 @@ test.describe("designer de automações", () => {
     await login(page, creds.users.manager!.email);
 
     await page.goto(`${APP_URL}/app/webhooks?aba=automacoes`);
-    await page.getByRole("button", { name: "Criar automação" }).first().click();
+    await page.getByRole("button", { name: /Nova automação|Criar automação/ }).first().click();
     await page.locator('[data-modelo="em-branco"]').click();
     await page.waitForURL(/\/app\/webhooks\/automacoes\/nova$/);
 

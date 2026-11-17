@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -19,7 +19,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Robot, Plus, Trash, PencilSimple, FlowArrow } from "@/lib/ui/icons";
+import { Check, Pause, PencilSimple, Plus, Robot, Trash } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { MODELOS_DE_AUTOMACAO } from "@/lib/nautilus/modelos-de-automacao";
+import { visualDaAcao } from "../automacoes/[id]/_components/visual";
 import { SeloDeAutoria } from "@/components/operacao/SeloDeAutoria";
 import {
   useAutomationRules,
@@ -38,9 +43,37 @@ function triggerLabel(trigger: string, t: (texto: string) => string): string {
   return t(TRIGGER_LABELS[trigger as TriggerEvent] ?? trigger);
 }
 
+/**
+ * O esqueleto da aba: a faixa de modelos (só a partir de `md`, como a de
+ * verdade) e seis cartões na altura do cartão pronto, para a tela não pular
+ * quando a lista chega.
+ */
+export function EsqueletoDasAutomacoes() {
+  return (
+    <div className="space-y-6" aria-hidden data-esqueleto-das-automacoes="">
+      <div className="hidden space-y-3 md:block">
+        <Skeleton className="h-6 w-48" />
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-[72px] w-full rounded-xl" />
+          ))}
+        </div>
+      </div>
+      <div className="space-y-3">
+        <Skeleton className="h-6 w-40 max-md:hidden" />
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} className="h-[188px] w-full rounded-xl" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function RulesTab() {
   const t = useT();
-  const { data, isLoading } = useAutomationRules();
+  const { data, isLoading, isError, refetch } = useAutomationRules();
   const update = useUpdateAutomationRule();
   const del = useDeleteAutomationRule();
   const qc = useQueryClient();
@@ -88,99 +121,163 @@ export function RulesTab() {
     />
   );
 
+  // O botão principal mora no cabeçalho da casca; no celular fica só o ícone.
+  const botaoPrincipal = (
+    <NoCabecalho>
+      <Button type="button" onClick={novaAutomacao} className="max-md:w-11 max-md:px-0">
+        <Plus aria-hidden /> <span className="max-md:sr-only">{t("Nova automação")}</span>
+      </Button>
+    </NoCabecalho>
+  );
+
   if (isLoading) {
     return (
-      <div className="grid gap-3 pt-4 sm:grid-cols-2">
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
+      <div className="space-y-6 pt-2">
+        {botaoPrincipal}
+        <EsqueletoDasAutomacoes />
       </div>
     );
   }
 
-  if (rules.length === 0) {
+  if (isError) {
     return (
-      <div className="flex justify-center pt-10">
-        <Card className="max-w-md">
-          <CardHeader className="items-center text-center">
-            <Robot className="mb-2 h-10 w-10 text-accent" />
-            <CardTitle>{t("Crie sua primeira automação")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 text-center">
-            <p className="text-sm text-muted-foreground">
-              {t("Ex.: quando entrar um contato novo, enviar uma mensagem de boas-vindas.")}
-            </p>
-            <Button onClick={novaAutomacao}>
-              <Plus /> {t("Criar automação")}
+      <div className="pt-2">
+        {botaoPrincipal}
+        <Card className="mx-auto max-w-md">
+          <CardContent className="space-y-3 pt-6 text-center">
+            <p className="text-sm text-text">{t("Não consegui carregar as automações agora.")}</p>
+            <Button type="button" variant="secondary" onClick={() => refetch()}>
+              {t("Tentar de novo")}
             </Button>
           </CardContent>
         </Card>
-        <RuleEditor open={editorOpen} onOpenChange={setEditorOpen} rule={editing} />
         {modelos}
+        <RuleEditor open={editorOpen} onOpenChange={setEditorOpen} rule={editing} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-4 pt-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-        <Button onClick={novaAutomacao} className="w-full sm:w-auto">
-          <Plus /> {t("Criar automação")}
-        </Button>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {rules.map((r) => (
-          <Card key={r.id}>
-            <CardHeader className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="truncate">{r.name}</CardTitle>
-                <Badge variant={r.is_active ? "success" : "neutral"}>
-                  {r.is_active ? t("Ativa") : t("Pausada")}
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground">{triggerLabel(r.trigger_event, t)}</p>
-              <p className="text-xs text-muted-foreground">
-                {r.actions.length} {r.actions.length === 1 ? t("ação") : t("ações")}
-              </p>
-              {/* Uma regra ligada roda sozinha para sempre: quem a ligou é parte
-                  do estado dela, não um detalhe de auditoria. */}
-              <SeloDeAutoria kind={r.last_change_actor_kind} em={r.last_change_at} />
-            </CardHeader>
-            <CardContent className="flex items-center justify-between gap-2">
-              <Switch
-                checked={r.is_active}
-                disabled={update.isPending}
-                onCheckedChange={(checked) => toggleActive(r, checked)}
-                aria-label={`${r.is_active ? t("Pausar") : t("Ligar")} ${r.name}`}
-              />
-              <div className="flex items-center gap-1">
-                <Button asChild variant="ghost" size="icon">
-                  <Link href={`/app/webhooks/automacoes/${r.id}`} aria-label={t("Abrir no designer")}>
-                    <FlowArrow />
-                  </Link>
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => openEdit(r)}
-                  aria-label={t("Editar automação")}
+    <div className="space-y-6 pt-2">
+      {botaoPrincipal}
+
+      {/* Os modelos prontos, os mesmos da galeria do botão. No celular o desenho
+          não os mostra: lá eles ficam só atrás do botão de criar. */}
+      <section aria-labelledby="titulo-dos-modelos" className="hidden space-y-3 md:block">
+        <h2 id="titulo-dos-modelos" className="ds-titulo-de-cartao">
+          {t("Comece de um modelo")}
+        </h2>
+        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-4" data-modelos-na-tela="">
+          {MODELOS_DE_AUTOMACAO.map((m) => {
+            const visual = visualDaAcao(m.regra.actions[0]?.type ?? "");
+            const Icone = visual.icon;
+            return (
+              <li key={m.id}>
+                <Link
+                  href={`/app/webhooks/automacoes/nova?modelo=${m.id}`}
+                  title={t(m.descricao)}
+                  data-modelo-na-tela={m.id}
+                  className="flex h-full min-h-[72px] items-center gap-3 rounded-xl bg-surface p-4 shadow-sm transition-shadow duration-fast ease-out hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <PencilSimple />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setDeleting(r)}
-                  aria-label={t("Excluir automação")}
-                >
-                  <Trash />
-                </Button>
-              </div>
-            </CardContent>
+                  <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", visual.chipClassName)}>
+                    <Icone size={20} aria-hidden />
+                  </span>
+                  <span className="min-w-0 text-[15px] font-semibold leading-snug text-text">{t(m.nome)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section aria-labelledby="titulo-das-automacoes" className="space-y-3">
+        <h2 id="titulo-das-automacoes" className="ds-titulo-de-cartao max-md:sr-only">
+          {t("Suas automações")}
+        </h2>
+        {rules.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={Robot}
+              headline="Crie sua primeira automação"
+              subcopy="Ex.: quando entrar um contato novo, enviar uma mensagem de boas-vindas."
+              primary={{ label: t("Criar automação"), onClick: novaAutomacao }}
+            />
           </Card>
-        ))}
-      </div>
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {rules.map((r) => (
+              <li key={r.id}>
+                {/* `border-border` sem largura não desenha borda: fica só o nome
+                    da classe, que é por onde as specs de tela acham o cartão. */}
+                <Card
+                  className="relative flex h-full flex-col gap-3 border-border p-4 transition-shadow duration-fast ease-out hover:shadow-md sm:p-5"
+                  data-automacao={r.id}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="min-w-0 break-words text-[17px] font-semibold leading-snug text-text">{r.name}</h3>
+                    <div className="relative z-10 -mr-2 -mt-2 flex shrink-0 items-center">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => openEdit(r)}
+                        aria-label={t("Editar automação")}
+                      >
+                        <PencilSimple />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setDeleting(r)}
+                        aria-label={t("Excluir automação")}
+                      >
+                        <Trash />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm text-muted-foreground">{triggerLabel(r.trigger_event, t)}</p>
+                    <p className="text-sm font-medium text-text">
+                      {r.actions.length} {r.actions.length === 1 ? t("ação") : t("ações")}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {r.run_count > 1
+                        ? t("rodou {n} vezes").replace("{n}", String(r.run_count))
+                        : r.run_count === 1
+                          ? t("rodou 1 vez")
+                          : t("ainda não rodou")}
+                    </p>
+                    {/* Uma regra ligada roda sozinha para sempre: quem a ligou é parte
+                        do estado dela, não um detalhe de auditoria. */}
+                    <SeloDeAutoria kind={r.last_change_actor_kind} em={r.last_change_at} />
+                  </div>
+                  <div className="mt-auto flex items-center justify-between gap-2">
+                    <Badge variant={r.is_active ? "success" : "neutral"} className="gap-1 whitespace-nowrap">
+                      {r.is_active ? <Check size={12} aria-hidden /> : <Pause size={12} aria-hidden />}
+                      {r.is_active ? t("Ativa") : t("Pausada")}
+                    </Badge>
+                    <Switch
+                      className="relative z-10"
+                      checked={r.is_active}
+                      disabled={update.isPending}
+                      onCheckedChange={(checked) => toggleActive(r, checked)}
+                      aria-label={`${r.is_active ? t("Pausar") : t("Ligar")} ${r.name}`}
+                    />
+                  </div>
+                  {/* O cartão inteiro abre o desenho: o link se estica por cima
+                      dele, e os controles ficam uma camada acima. */}
+                  <Link
+                    href={`/app/webhooks/automacoes/${r.id}`}
+                    aria-label={t("Abrir no designer")}
+                    className="absolute inset-0 rounded-xl focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <RuleEditor open={editorOpen} onOpenChange={setEditorOpen} rule={editing} />
       {modelos}

@@ -48,9 +48,9 @@ export function PaletaDaAutomacao({ evento, temCondicoes, onAdd, variant = "desk
       <Button
         key={tipo}
         type="button"
-        variant="secondary"
+        variant="ghost"
         size="sm"
-        className="h-auto min-h-9 justify-start gap-2 py-1.5 text-left"
+        className="h-auto min-h-11 justify-start gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm font-medium lg:h-auto lg:min-h-10"
         draggable={!travado}
         disabled={!!travado}
         title={travado ?? titulo}
@@ -61,8 +61,8 @@ export function PaletaDaAutomacao({ evento, temCondicoes, onAdd, variant = "desk
         onClick={() => onAdd(tipo)}
         data-testid={`paleta-${tipo}`}
       >
-        <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full", visual.chipClassName)}>
-          <Icone size={14} aria-hidden />
+        <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", visual.chipClassName)}>
+          <Icone size={16} aria-hidden />
         </span>
         <span className="whitespace-normal">{t(visual.paleta)}</span>
       </Button>
@@ -71,12 +71,13 @@ export function PaletaDaAutomacao({ evento, temCondicoes, onAdd, variant = "desk
   return (
     <aside
       className={cn(
-        "flex flex-col gap-1.5 overflow-y-auto p-3",
-        mobile ? "h-full w-full" : "hidden w-56 shrink-0 border-r border-border bg-surface lg:flex",
+        "flex flex-col gap-0.5 overflow-y-auto p-3",
+        // Cartão branco, sem vidro: os itens daqui são arrastados para o canvas.
+        mobile ? "h-full w-full" : "hidden w-60 shrink-0 rounded-xl bg-surface shadow-sm lg:flex",
       )}
       data-testid="paleta-da-automacao"
     >
-      <h2 className="px-1 pb-1 text-xs font-medium uppercase tracking-wide text-text-muted">{t("Filtro")}</h2>
+      <h2 className="px-1 pb-1 text-[13px] font-medium text-text-muted">{t("Filtro")}</h2>
       {item(
         "condicoes",
         VISUAL_DAS_CONDICOES,
@@ -84,10 +85,10 @@ export function PaletaDaAutomacao({ evento, temCondicoes, onAdd, variant = "desk
         temCondicoes ? t("As condições ficam numa caixa só, e ela já está no desenho.") : null,
       )}
       {/* Nautilus: os dois passos que mudam o caminho, e não o cliente. */}
-      <h2 className="px-1 pb-1 pt-3 text-xs font-medium uppercase tracking-wide text-text-muted">{t("Fluxo")}</h2>
+      <h2 className="px-1 pb-1 pt-3 text-[13px] font-medium text-text-muted">{t("Fluxo")}</h2>
       {item("esperar", VISUAL_DA_ESPERA, t("Esperar um tempo antes do próximo passo"), null)}
       {item("se", VISUAL_DO_SE, t("Seguir por um caminho se as condições valerem, e por outro se não"), null)}
-      <h2 className="px-1 pb-1 pt-3 text-xs font-medium uppercase tracking-wide text-text-muted">{t("Ações")}</h2>
+      <h2 className="px-1 pb-1 pt-3 text-[13px] font-medium text-text-muted">{t("Ações")}</h2>
       {ACOES_DA_PALETA.map((tipo) => {
         // Nautilus (9915): a ação do Instagram fora do gatilho que a sustenta
         // fica travada, com a frase de por quê, como a trava de laço.

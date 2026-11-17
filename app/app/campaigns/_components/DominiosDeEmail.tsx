@@ -111,9 +111,9 @@ export function DominiosDeEmail() {
   const [novo, setNovo] = useState("");
 
   return (
-    <Card className="space-y-4 p-4">
+    <Card className="space-y-4 p-5">
       <div>
-        <h2 className="font-medium">{t("E-mail de campanhas")}</h2>
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("E-mail de campanhas")}</h3>
         <p className="text-sm text-muted-foreground">
           {t(
             "As campanhas de e-mail saem do domínio da sua empresa. Adicione o domínio, ponha os registros abaixo no provedor dele e clique em Conferir.",

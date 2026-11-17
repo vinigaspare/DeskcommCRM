@@ -166,7 +166,7 @@ export function CadastrarCampo({
   };
 
   return (
-    <div className="mt-2 space-y-2 rounded-sm border border-border p-2">
+    <div className="mt-2 space-y-2 rounded-lg border border-border/60 p-2">
       <div className="space-y-1">
         <Label className="text-xs text-muted-foreground" htmlFor={`rotulo-${chave}`}>
           {t("Rótulo")}

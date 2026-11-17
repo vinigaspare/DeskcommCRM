@@ -290,19 +290,20 @@ export function CaixaDaAutomacao({ id, data, selected }: NodeProps<NoDaAutomacao
   return (
     <div
       className={cn(
-        "w-56 border border-l-4 border-border bg-surface shadow-sm transition-shadow",
-        "rounded-lg",
-        visual.borderClassName,
-        selected && "ring-2 ring-accent-500 ring-offset-1 ring-offset-bg",
-        temProblema && "border-error ring-2 ring-error ring-offset-1 ring-offset-bg",
+        // Base E: caixa branca, canto arredondado e sombra, sem borda dura. A cor
+        // do tipo fica no quadrado do ícone. A largura não muda (o arranjo
+        // das caixas depende dela).
+        "w-56 rounded-xl bg-surface shadow-md transition-shadow",
+        selected && "ring-2 ring-accent-500 ring-offset-2 ring-offset-bg",
+        temProblema && "ring-2 ring-error ring-offset-2 ring-offset-bg",
       )}
       data-testid={`caixa-${id}`}
       title={temProblema ? problemas.map((p) => t(p.mensagem)).join("; ") : undefined}
     >
       {data.kind !== "gatilho" && <Handle type="target" position={Position.Top} />}
-      <div className="flex items-start gap-2 px-3 py-2.5">
-        <span className={cn("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full", visual.chipClassName)}>
-          <Icone size={14} aria-hidden />
+      <div className="flex items-start gap-2.5 p-3">
+        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", visual.chipClassName)}>
+          <Icone size={18} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           {data.etapa ? (

@@ -651,3 +651,31 @@ Decisões tomadas na execução:
 13. Etapas do funil recebeu só a moldura. O miolo (etapas, mapeamento, vocabulário, motivos) segue no desenho antigo, assim como Lista e Calendário do funil, o dossiê do negócio e `app/app/leads/[id]`.
 
 O que o desenho mostra e o sistema não tem (fica para decisão): busca e contagem por cartão no "Mais", "Módulos extras" com liga e desliga, resumo do contato pela IA, "IA liga" para contato, "Aplicar a um negócio" nos planos, contador de uso de plano, andamento da campanha de ligação no cartão, nome do contato em propostas e comandas, e pessoas e negócios na linha da empresa.
+
+## 18. O que a Etapa 5 gravou (aba Divulgar)
+
+Feito em 16/11/2026, branch `base-e-etapa-5`. Quatro telas: Campanhas com a campanha aberta, nova campanha, Automações e o editor de automação. Configuração de campanhas, edição de campanha e as abas Receber dados, Contatos recebidos e Atividade receberam a moldura.
+
+Onde cada coisa mora:
+
+| O que | Arquivo |
+| --- | --- |
+| Lista à esquerda e campanha aberta à direita | `app/app/campaigns/_components/MolduraDeCampanhas.tsx`, `ListaLateralDeCampanhas.tsx`, `app/app/campaigns/[id]/_client.tsx` |
+| Botões do cabeçalho de Campanhas | `app/app/campaigns/_components/AcoesDoCabecalho.tsx` |
+| Nova campanha e edição | `app/app/campaigns/new/_client.tsx`, `[id]/edit/_client.tsx` |
+| Abas internas, modelos e grade de automações | `app/app/webhooks/_components/WebhooksClient.tsx`, `RulesTab.tsx` |
+| Editor de automação | `app/app/webhooks/automacoes/[id]/` (`DesignerDeAutomacao`, `CanvasDaAutomacao`, `CaixaDaAutomacao`, `PaletaDaAutomacao`, `PainelDaCaixa`) |
+
+Decisões tomadas na execução:
+
+1. `/app/campaigns` abre a primeira campanha da lista à direita, no computador. `/app/campaigns/[id]` mostra a mesma lista com a campanha do endereço. No celular a lista e a campanha são telas separadas. O filtro de situação viaja no endereço (`?situacao=`).
+2. Os números da campanha são os que a rota de métricas devolve: Na lista, Enviadas, Entregues, Lidas e Responderam (no e-mail, Abertos, Clicaram e Devolvidos). "Negócios" não existe. "Quem respondeu" lista quem respondeu pelo nome, sem o texto da resposta e sem "virou negócio".
+3. Na nova campanha a régua tem os quatro passos reais (Público, Mensagem, Ritmo, Revisar), com a cara do `IndicadorDePassos`. A prévia ao lado da mensagem aparece só no texto livre do WhatsApp. Teste A/B e "Escrever com IA" não existem.
+4. "Nova campanha" e "Configuração" ficam no cabeçalho da casca. Dentro da nova campanha e da edição o cabeçalho não leva botão, para ninguém sair do formulário sem querer.
+5. O selo da campanha em envio diz "Enviando", que é o texto do sistema.
+6. Em Automações as quatro abas internas continuam (`?aba=`), agora em trilho com ícone. "Comece de um modelo" usa os modelos que já existiam e some no celular. O cartão mostra "rodou N vezes" com o total, porque a lista não devolve a contagem da semana.
+7. O gatilho no cartão é a frase que o sistema já tinha, sem o prefixo "Quando:". Lápis e lixeira continuam no cartão.
+8. No editor não há `ds-vidro`: barra, paleta e painel são cartões brancos, para o arraste das caixas não sair do lugar. Salvar e ligar seguem separados, e "Testar" não existe.
+9. O rótulo do passo no `IndicadorDePassos` agora corta com reticências quando não cabe (quatro passos em 390 de largura invadiam o vizinho).
+
+O que o desenho mostra e o sistema não tem (fica para decisão): teste A/B, "Escrever com IA", negócios gerados pela campanha, texto da resposta em "Quem respondeu", excluir campanha, contagem de execuções da semana, "Testar" e "Salvar e ligar" num botão só.

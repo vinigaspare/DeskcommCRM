@@ -38,26 +38,28 @@ import {
 } from "@/hooks/campanhas/useConfiguracao";
 import { useT } from "@/hooks/i18n/useT";
 import { useTelefoneExemplo } from "@/hooks/contacts/useTelefoneExemplo";
-import { ArrowBendUpLeft } from "@/lib/ui/icons";
+import { CaretLeft } from "@/lib/ui/icons";
 
+import { AcoesDoCabecalho } from "../_components/AcoesDoCabecalho";
 import { DominiosDeEmail } from "../_components/DominiosDeEmail";
 
 export function ConfiguracaoDeCampanhas() {
   const t = useT();
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-6">
+    <div className="mx-auto w-full max-w-3xl space-y-4" data-testid="configuracao-de-campanhas">
+      <AcoesDoCabecalho semConfiguracao />
       <div>
         <Link
           href="/app/campaigns"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-text"
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent hover:underline lg:min-h-0"
         >
-          <ArrowBendUpLeft size={14} aria-hidden />
+          <CaretLeft size={14} aria-hidden />
           {t("Campanhas")}
         </Link>
       </div>
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Configuração de campanhas")}</h1>
-        <p className="text-sm text-muted-foreground">
+        <h2 className="ds-titulo-de-cartao text-foreground">{t("Configuração de campanhas")}</h2>
+        <p className="mt-1 text-[15px] leading-snug text-muted-foreground">
           {t("O que vale para todas as campanhas, e não para uma só.")}
         </p>
       </header>
@@ -94,12 +96,13 @@ function Padroes() {
     setCarregado(true);
   }, [q.data, carregado]);
 
-  if (q.isLoading || !carregado) return <Skeleton className="h-64 w-full" />;
+  // O esqueleto tem a altura do cartão de padrões que chega.
+  if (q.isLoading || !carregado) return <Skeleton className="h-[520px] w-full rounded-xl" />;
 
   return (
-    <Card className="space-y-4 p-4">
+    <Card className="space-y-4 p-5">
       <div>
-        <h2 className="font-medium">{t("Padrões desta organização")}</h2>
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Padrões desta organização")}</h3>
         <p className="text-sm text-muted-foreground">
           {t("Campo vazio significa herdar o número. Toda campanha nova nasce com estes valores e pode ficar mais devagar, nunca mais rápida.")}
         </p>
@@ -171,9 +174,9 @@ function TextosSalvos() {
   const [corpo, setCorpo] = useState("");
 
   return (
-    <Card className="space-y-4 p-4">
+    <Card className="space-y-4 p-5">
       <div>
-        <h2 className="font-medium">{t("Textos salvos")}</h2>
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Textos salvos")}</h3>
         <p className="text-sm text-muted-foreground">
           {t("Copy que você reusa entre campanhas. Mudar um texto aqui não muda mensagem que já foi preparada nem que já foi enviada.")}
         </p>
@@ -227,9 +230,9 @@ function ListaDeExclusao() {
   const [motivo, setMotivo] = useState("");
 
   return (
-    <Card className="space-y-4 p-4">
+    <Card className="space-y-4 p-5">
       <div>
-        <h2 className="font-medium">{t("Lista de exclusão")}</h2>
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Lista de exclusão")}</h3>
         <p className="text-sm text-muted-foreground">
           {t("Números que nenhuma campanha alcança. Diferente de quem pediu para parar: aqui o atendimento continua normal se a pessoa escrever — isto é uma decisão sua, não dela.")}
         </p>

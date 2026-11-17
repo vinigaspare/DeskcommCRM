@@ -15,6 +15,7 @@
  * A prévia do público fica ao lado do filtro, e não depois: o número que o
  * operador precisa ver antes de apertar é "quantas pessoas isto pega".
  */
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -30,6 +31,8 @@ import {
 } from "@/hooks/campanhas/useCampanhas";
 import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSessions";
 import { useT } from "@/hooks/i18n/useT";
+import { CaretLeft } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 import { useAgentesPublicados, useEtapas, useFunis } from "@/hooks/campanhas/useDestinoDaCampanha";
 import { VARIAVEIS_DA_CAMPANHA, DESCRICAO_DA_VARIAVEL } from "@/lib/campanhas/renderizador";
 
@@ -162,6 +165,8 @@ export function NovaCampanha() {
     mensagem: t("Escreva a mensagem."),
   };
   const ver = (p: PassoDaCampanha) => passo === p;
+  // A prévia em balão só existe para o texto livre do WhatsApp.
+  const temPrevia = !ehEmail && !ehOficial;
   const indiceDoPasso = PASSOS_DA_CAMPANHA.indexOf(passo);
   const faltaAqui = faltaNoPasso(passo, pronto);
   const pendente = primeiroPassoPendente(pronto);
@@ -255,18 +260,27 @@ export function NovaCampanha() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-6">
+    <div className="mx-auto w-full max-w-[1100px] space-y-4" data-testid="nova-campanha">
+      <div>
+        <Link
+          href="/app/campaigns"
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent hover:underline lg:min-h-0"
+        >
+          <CaretLeft size={14} aria-hidden />
+          {t("Campanhas")}
+        </Link>
+      </div>
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Nova campanha")}</h1>
-        <p className="text-sm text-muted-foreground">
+        <h2 className="ds-titulo-de-cartao text-foreground">{t("Nova campanha")}</h2>
+        <p className="mt-1 text-[15px] leading-snug text-muted-foreground">
           {t("Isto cria um rascunho. Nada é enviado antes de você preparar a lista e iniciar.")}
         </p>
       </header>
 
       <IndicadorDosPassos atual={passo} liberado={liberado} onIr={irPara} />
 
-      <Card className="space-y-4 p-4" hidden={!ver("publico")} data-passo="publico">
-        <h2 className="font-medium">{t("Informações")}</h2>
+      <Card className="space-y-4 p-5" hidden={!ver("publico")} data-passo="publico">
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Informações")}</h3>
         <ModelosDeCampanha escolhido={modeloDePartida} onEscolher={escolherModelo} />
         <div className="space-y-2">
           <Label htmlFor="nome">{t("Nome da campanha")}</Label>
@@ -296,7 +310,7 @@ export function NovaCampanha() {
               <Label htmlFor="dominio">{t("Domínio de envio")}</Label>
               <select
                 id="dominio"
-                className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
+                className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
                 value={dominioId}
                 onChange={(e) => setDominioId(e.target.value)}
               >
@@ -343,7 +357,7 @@ export function NovaCampanha() {
           <Label htmlFor="canal">{t("Enviar pelo número")}</Label>
           <select
             id="canal"
-            className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
+            className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
             value={canal}
             onChange={(e) => {
               setCanal(e.target.value);
@@ -448,8 +462,8 @@ export function NovaCampanha() {
         </fieldset>
       </Card>
 
-      <Card className="space-y-4 p-4" hidden={!ver("publico")} data-passo="publico">
-        <h2 className="font-medium">{t("Público")}</h2>
+      <Card className="space-y-4 p-5" hidden={!ver("publico")} data-passo="publico">
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Público")}</h3>
         <p className="text-sm text-muted-foreground">
           {t(
             "Escolha pelo menos um critério. Uma lista sem recorte ninguém confere antes de enviar.",
@@ -488,7 +502,7 @@ export function NovaCampanha() {
             <Label htmlFor="pub-funil">{t("Com negócio no funil")}</Label>
             <select
               id="pub-funil"
-              className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
+              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
               value={funilDoPublico}
               onChange={(e) => {
                 setFunilDoPublico(e.target.value);
@@ -507,7 +521,7 @@ export function NovaCampanha() {
             <Label htmlFor="pub-etapa">{t("Na etapa")}</Label>
             <select
               id="pub-etapa"
-              className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
+              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
               value={etapaDoPublico}
               onChange={(e) => setEtapaDoPublico(e.target.value)}
               disabled={!funilDoPublico}
@@ -586,8 +600,19 @@ export function NovaCampanha() {
         )}
       </Card>
 
-      <Card className="space-y-4 p-4" hidden={!ver("mensagem")} data-passo="mensagem">
-        <h2 className="font-medium">{ehEmail ? t("E-mail") : t("Mensagem")}</h2>
+      {/* O passo da mensagem em duas colunas: o que se escreve à esquerda e, ao
+          lado, como chega no celular (só no texto livre: modelo aprovado e
+          e-mail trazem a própria prévia). */}
+      <div
+        hidden={!ver("mensagem")}
+        className={cn(
+          ver("mensagem") && "grid items-start gap-4",
+          ver("mensagem") && temPrevia && "lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]",
+        )}
+      >
+        <div className="min-w-0 space-y-4">
+      <Card className="space-y-4 p-5" hidden={!ver("mensagem")} data-passo="mensagem">
+        <h3 className="ds-titulo-de-cartao text-foreground">{ehEmail ? t("E-mail") : t("Mensagem")}</h3>
         {ehEmail ? (
           <EditorDeEmail
             valor={conteudoEmail}
@@ -617,7 +642,7 @@ export function NovaCampanha() {
                   <li key={v}>
                     <button
                       type="button"
-                      className="rounded-md bg-surface-elevated px-1 font-mono text-xs"
+                      className="rounded-full bg-surface-elevated px-2.5 py-1 font-mono text-xs transition-colors hover:bg-neutral-200"
                       onClick={() => setTexto((atual) => `${atual}{{${v}}}`)}
                     >
                       {`{{${v}}}`}
@@ -637,16 +662,9 @@ export function NovaCampanha() {
         )}
       </Card>
 
-      {passo === "mensagem" && !ehEmail && !ehOficial && (
-        <Card className="space-y-3 p-4" data-passo="mensagem">
-          <h2 className="font-medium">{t("Como chega no celular")}</h2>
-          <PreviaNoCelular texto={texto} remetente={orgAtiva?.name ?? null} />
-        </Card>
-      )}
-
       {!ehEmail && (
-      <Card className="space-y-4 p-4" hidden={!ver("mensagem")} data-passo="mensagem">
-        <h2 className="font-medium">{t("Quem responder")}</h2>
+      <Card className="space-y-4 p-5" hidden={!ver("mensagem")} data-passo="mensagem">
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Quem responder")}</h3>
         <p className="text-sm text-muted-foreground">
           {t(
             "Em branco, tudo segue como hoje: o card nasce no funil do número e quem atende é o agente publicado nele.",
@@ -657,7 +675,7 @@ export function NovaCampanha() {
             <Label htmlFor="funil">{t("Vira card no funil")}</Label>
             <select
               id="funil"
-              className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
+              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
               value={funil}
               onChange={(e) => {
                 setFunil(e.target.value);
@@ -676,7 +694,7 @@ export function NovaCampanha() {
             <Label htmlFor="etapa">{t("Na etapa")}</Label>
             <select
               id="etapa"
-              className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
+              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
               value={etapa}
               onChange={(e) => setEtapa(e.target.value)}
               disabled={!funil}
@@ -696,7 +714,7 @@ export function NovaCampanha() {
           <Label htmlFor="agente">{t("Quem atende a resposta")}</Label>
           <select
             id="agente"
-            className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
+            className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
             value={agente}
             onChange={(e) => setAgente(e.target.value)}
           >
@@ -716,8 +734,17 @@ export function NovaCampanha() {
       </Card>
       )}
 
-      <Card className="space-y-4 p-4" hidden={!ver("ritmo")} data-passo="ritmo">
-        <h2 className="font-medium">{t("Ritmo desta campanha")}</h2>
+        </div>
+        {passo === "mensagem" && temPrevia && (
+          <Card className="space-y-3 p-5" data-passo="mensagem">
+            <h3 className="ds-titulo-de-cartao text-foreground">{t("Como chega no celular")}</h3>
+            <PreviaNoCelular texto={texto} remetente={orgAtiva?.name ?? null} />
+          </Card>
+        )}
+      </div>
+
+      <Card className="space-y-4 p-5" hidden={!ver("ritmo")} data-passo="ritmo">
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Ritmo desta campanha")}</h3>
         {canal && !ehEmail && <VelocidadeDaCampanha valor={velocidade} onChange={setVelocidade} ehOficial={ehOficial} />}
         <p className="text-sm text-muted-foreground">
           {ehEmail
@@ -785,8 +812,8 @@ export function NovaCampanha() {
       </Card>
 
       {passo === "revisar" && (
-        <Card className="space-y-4 p-4" data-passo="revisar">
-          <h2 className="font-medium">{t("Revisar")}</h2>
+        <Card className="space-y-4 p-5" data-passo="revisar">
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Revisar")}</h3>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-xs text-muted-foreground">{t("Nome da campanha")}</dt>

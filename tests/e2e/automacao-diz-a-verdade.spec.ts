@@ -145,7 +145,7 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
       await page.getByRole("tab", { name: "Automações" }).click();
       // 2.2 do pós-virada: "Criar automação" abre os modelos; o editor em lista
       // vem por "Prefiro montar em lista".
-      await page.getByRole("button", { name: /Criar automação/ }).first().click();
+      await page.getByRole("button", { name: /Nova automação|Criar automação/ }).first().click();
       await page.getByRole("button", { name: "Prefiro montar em lista" }).click();
       await page.locator("#rule-name").fill(RULE_NAME);
 
@@ -311,7 +311,7 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
     await login(page, creds.users.manager!.email);
     await page.goto(`${APP_URL}/app/webhooks`);
     await page.getByRole("tab", { name: "Automações" }).click();
-    await page.getByRole("button", { name: /Criar automação/ }).first().click();
+    await page.getByRole("button", { name: /Nova automação|Criar automação/ }).first().click();
     await page.getByRole("button", { name: "Prefiro montar em lista" }).click();
 
     const editor = page.getByRole("dialog");
