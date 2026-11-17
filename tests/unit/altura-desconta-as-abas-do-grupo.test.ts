@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 const ler = (p: string) => readFileSync(p, "utf8");
 
 describe("cabeçalho da área na altura da tela", () => {
-  it.each(["components/inbox/InboxLayout.tsx", "app/app/pipelines/[id]/_client.tsx", "app/app/ai/cases/page.tsx"])(
+  it.each(["components/inbox/InboxLayout.tsx", "app/app/pipelines/[id]/_client.tsx", "app/app/ai/cases/page.tsx", "app/app/webhooks/automacoes/[id]/page.tsx"])(
     "%s desconta as faixas e o cabeçalho",
     (arquivo) => {
       const conta = ler(arquivo).match(/h-\[calc\(100dvh-[^\]]*3\.5rem[^\]]*\]/)?.[0] ?? "";

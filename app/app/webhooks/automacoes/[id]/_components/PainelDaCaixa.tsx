@@ -65,12 +65,12 @@ function Cabecalho({ visual, titulo, etapa }: { visual: VisualDaCaixa; titulo: s
   const Icone = visual.icon;
   return (
     <div className="flex items-start gap-2">
-      <span className={cn("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full", visual.chipClassName)}>
-        <Icone size={16} aria-hidden />
+      <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", visual.chipClassName)}>
+        <Icone size={18} aria-hidden />
       </span>
       <div className="min-w-0">
-        {etapa ? <p className="text-xs font-medium uppercase tracking-wide text-text-muted">{etapa}</p> : null}
-        <h2 className="text-base font-semibold text-text">{titulo}</h2>
+        {etapa ? <p className="text-xs font-medium text-text-muted">{etapa}</p> : null}
+        <h2 className="ds-titulo-de-cartao text-text">{titulo}</h2>
       </div>
     </div>
   );
@@ -80,7 +80,7 @@ function Problemas({ lista }: { lista?: ProblemaDoDesenho[] }) {
   const t = useT();
   if (!lista || lista.length === 0) return null;
   return (
-    <div role="alert" className="rounded-md border border-error/40 bg-error-bg p-3 text-sm text-error-fg">
+    <div role="alert" className="rounded-xl bg-error-bg p-3 text-sm text-error-fg">
       <p className="font-medium">{t("Para salvar, corrija:")}</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-5">
         {lista.map((p) => (
@@ -357,7 +357,7 @@ export function PainelDasCondicoes({
             const curado = campos.find((c) => c.value === linha.field);
             const operador = t(curado?.lista && linha.op === "contains" ? "tem a tag" : OP_LABELS[linha.op]);
             return (
-              <li key={i} className="rounded-md border border-border px-3 py-2 text-text" data-testid={`condicao-${i}`}>
+              <li key={i} className="rounded-lg bg-surface-elevated px-3 py-2 text-text" data-testid={`condicao-${i}`}>
                 <span className="font-medium">{curado ? t(curado.label) : linha.field}</span>
                 <span className="text-text-muted">
                   {` ${operador} ${OPERADORES_SEM_VALOR.has(linha.op) ? "" : linha.value}`.trimEnd()}
@@ -422,7 +422,7 @@ function EditorDeLinhas({
         const avancado = linha.avancado ?? (linha.field !== "" && !campos.some((c) => c.value === linha.field));
         const curado = campos.find((c) => c.value === linha.field);
         return (
-          <div key={i} className="space-y-2 rounded-md border border-border p-3" data-testid={`condicao-${i}`}>
+          <div key={i} className="space-y-2 rounded-lg bg-surface-elevated p-3" data-testid={`condicao-${i}`}>
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-text-muted">{`${t("Condição")} ${i + 1}`}</span>
               <Button
@@ -747,14 +747,14 @@ export function PainelDaLigacao({ origem, destino, onExcluir }: { origem: string
   const t = useT();
   return (
     <div className="space-y-3">
-      <h2 className="text-base font-semibold text-text">{t("Ligação")}</h2>
+      <h2 className="ds-titulo-de-cartao text-text">{t("Ligação")}</h2>
       <p className="text-sm text-text">
         {`${t("De")} “${origem}” ${t("para")} “${destino}”.`}
       </p>
       <p className="text-xs text-text-muted">
         {t("Para trocar o destino, arraste a bolinha de saída até outra caixa. Para tirar, exclua a ligação.")}
       </p>
-      <Button type="button" variant="outline" size="sm" className="text-destructive" onClick={onExcluir}>
+      <Button type="button" variant="secondary" size="sm" className="text-destructive" onClick={onExcluir}>
         <Trash size={14} aria-hidden className="mr-1" />
         {t("Excluir ligação")}
       </Button>
@@ -792,7 +792,7 @@ export function ResumoDaAutomacao({
   const rotulo = "text-xs font-semibold text-text-muted";
   return (
     <div className="space-y-4">
-      <h2 className="text-base font-semibold text-text">{t("Como esta automação roda")}</h2>
+      <h2 className="ds-titulo-de-cartao text-text">{t("Como esta automação roda")}</h2>
       <Problemas lista={problemasGerais} />
       <dl className="space-y-3 text-sm">
         <div>
@@ -821,12 +821,14 @@ export function ResumoDaAutomacao({
                   const visual = visualDaAcao(c.data.acao.type);
                   const Icone = visual.icon;
                   return (
-                    <li key={c.id} className="flex items-center gap-2.5 rounded-md border border-border bg-surface px-3 py-2">
-                      <span className="w-4 shrink-0 text-xs tabular-nums text-text-muted">{i + 1}</span>
-                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${visual.chipClassName}`}>
+                    <li key={c.id} className="flex items-center gap-2.5 rounded-lg bg-surface-elevated px-3 py-2">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold tabular-nums text-accent-foreground">
+                        {i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 text-sm text-text">{tituloDaAcao(c.data.acao)}</span>
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${visual.chipClassName}`}>
                         <Icone size={14} aria-hidden />
                       </span>
-                      <span className="min-w-0 text-sm text-text">{tituloDaAcao(c.data.acao)}</span>
                     </li>
                   );
                 })}

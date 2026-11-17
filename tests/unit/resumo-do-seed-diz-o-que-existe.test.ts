@@ -26,7 +26,10 @@ const SEGUNDA_RODADA: EstadoDaDemonstracao = {
   inscricoes: { existem: 4, criadasAgora: 0 },
 };
 
-/** Os rótulos das abas como a tela os escreve: `<TabsTrigger …>{t("X")}</TabsTrigger>` ou texto cru. */
+/**
+ * Os rótulos das abas como a tela os escreve: `<TabsTrigger …>{t("X")}</TabsTrigger>` ou texto cru.
+ * Base E: a aba pode levar um ícone antes do rótulo (`<Icone … />`), que a leitura pula.
+ */
 function abasDaRota(rota: string): string[] {
   const dir = path.join(RAIZ, "app", ...rota.split("/").filter(Boolean));
   const arquivos = [
@@ -38,7 +41,7 @@ function abasDaRota(rota: string): string[] {
   const abas: string[] = [];
   for (const arquivo of arquivos) {
     const fonte = readFileSync(arquivo, "utf8");
-    for (const m of fonte.matchAll(/<TabsTrigger\b[^>]*>\s*(?:\{t\("([^"]+)"\)\}|([^<{]+?))\s*<\/TabsTrigger>/g)) {
+    for (const m of fonte.matchAll(/<TabsTrigger\b[^>]*>\s*(?:<[A-Z]\w*\b[^>]*\/>\s*)?(?:\{t\("([^"]+)"\)\}|([^<{]+?))\s*<\/TabsTrigger>/g)) {
       abas.push((m[1] ?? m[2])!);
     }
   }

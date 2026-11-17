@@ -133,7 +133,8 @@ test.describe("webhooks & automações — fluxo completo", () => {
       // (2.2 do pós-virada: a tela se chama Automações e abre nas automações.)
       await login(page, creds.users.manager!.email);
       await page.goto(`${APP_URL}/app/webhooks`);
-      await expect(page.getByRole("heading", { name: "Automações", level: 1 })).toBeVisible();
+      // Base E: o `<h1>` é da casca ("Divulgar"); a tela se reconhece pela aba interna.
+      await expect(page.getByRole("tab", { name: "Automações" })).toBeVisible();
 
       // --- Step 2: aba "Receber dados" — criar fonte ---
       await page.getByRole("tab", { name: "Receber dados" }).click();
@@ -177,7 +178,7 @@ test.describe("webhooks & automações — fluxo completo", () => {
       await page.getByRole("tab", { name: "Automações" }).click();
       // Passo 2.2 do pós-virada: "Criar automação" abre os modelos; o editor em
       // lista vem por "Prefiro montar em lista".
-      await page.getByRole("button", { name: "Criar automação" }).first().click();
+      await page.getByRole("button", { name: /Nova automação|Criar automação/ }).first().click();
       await page.getByRole("button", { name: "Prefiro montar em lista" }).click();
       const ruleSheet = page.getByRole("dialog");
       await expect(ruleSheet).toBeVisible();

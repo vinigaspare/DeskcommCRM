@@ -19205,6 +19205,23 @@ export const DICIONARIO: Traducoes = {
   "Próxima tarefa": { es: "Próxima tarea" },
   "Última conversa": { es: "Última conversación" },
   "Nesta etapa": { es: "En esta etapa" },
+  // Nautilus, base E (Etapa 5): Divulgar.
+  "Quem respondeu": { es: "Quién respondió" },
+  "Não foi possível carregar quem respondeu.": { es: "No fue posible cargar quién respondió." },
+  "Ninguém respondeu ainda.": { es: "Nadie respondió todavía." },
+  "Montando a lista": { es: "Armando la lista" },
+  "Pronta para iniciar": { es: "Lista para iniciar" },
+  "Nenhuma campanha nesta situação.": { es: "Ninguna campaña en esta situación." },
+  "Campanha aberta": { es: "Campaña abierta" },
+  "Nenhuma campanha para mostrar.": { es: "Ninguna campaña para mostrar." },
+  "Suas automações": { es: "Tus automatizaciones" },
+  "rodou {n} vezes": { es: "se ejecutó {n} veces" },
+  "rodou 1 vez": { es: "se ejecutó 1 vez" },
+  "ainda não rodou": { es: "todavía no se ejecutó" },
+  "Não consegui carregar as automações agora.": { es: "No pude cargar las automatizaciones ahora." },
+  "Nada com esses filtros": { es: "Nada con esos filtros" },
+  "Nenhum contato recebido ainda": { es: "Todavía no llegó ningún contacto" },
+  "Nada rodou ainda": { es: "Todavía no se ejecutó nada" },
 };
 
 /**

@@ -20,10 +20,13 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { EstadoDaCampanha } from "@/components/campanhas/EstadoDaCampanha";
+import { AvatarDoContato } from "@/components/nautilus/AvatarDoContato";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BarraDeProgresso } from "@/components/ui/progresso";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -38,36 +41,78 @@ import {
 import { useAgentesPublicados, useFunis } from "@/hooks/campanhas/useDestinoDaCampanha";
 import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSessions";
 import { useContactList } from "@/hooks/contacts/useContactList";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
-import { ArrowBendUpLeft } from "@/lib/ui/icons";
+import { CaretLeft } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { TEXTO_DA_EXCLUSAO } from "@/lib/campanhas/tipos";
 
+import { quando } from "../_components/ListaLateralDeCampanhas";
 import { ModeloDaCampanhaNoDetalhe } from "../_components/ModeloDaCampanhaNoDetalhe";
+import { MolduraDeCampanhas } from "../_components/MolduraDeCampanhas";
 import { VelocidadeDaCampanha, minutosParaEnviar, type Velocidade } from "../_components/VelocidadeDaCampanha";
 
+/** A rota `/app/campaigns/[id]`: a lista à esquerda (no computador) e esta campanha à direita. */
 export function DetalheDaCampanha({ id }: { id: string }) {
+  return (
+    <MolduraDeCampanhas
+      abertaId={id}
+      painel={(aberta) => <PainelDaCampanha key={aberta} id={aberta} />}
+      esqueletoDoPainel={<EsqueletoDoPainel />}
+    />
+  );
+}
+
+/** O lugar do painel enquanto a campanha carrega: cabeçalho com números, mensagem e lista. */
+export function EsqueletoDoPainel() {
+  return (
+    <div className="space-y-4" aria-busy>
+      <Skeleton className="h-[320px] w-full rounded-xl" />
+      <Skeleton className="h-40 w-full rounded-xl" />
+      <Skeleton className="h-72 w-full rounded-xl" />
+    </div>
+  );
+}
+
+export function PainelDaCampanha({ id }: { id: string }) {
   const t = useT();
+  const idioma = useTagDeIdioma();
   const campanha = useCampanha(id);
   const metricas = useMetricasDaCampanha(id, campanha.data?.status);
+  const canais = useChannelSessions();
   const [filtroDeStatus, setFiltroDeStatus] = useState("");
   const destinatarios = useDestinatarios(id, { status: filtroDeStatus || undefined });
   const acao = useAcaoDeCampanha(id);
   const [confirmando, setConfirmando] = useState<AcaoDeCampanha | null>(null);
   const [testando, setTestando] = useState(false);
 
+  // No celular a campanha é uma tela própria: o caminho de volta para a lista.
+  const voltar = (
+    <div className="lg:hidden">
+      <Link
+        href="/app/campaigns"
+        className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent hover:underline"
+      >
+        <CaretLeft size={14} aria-hidden />
+        {t("Campanhas")}
+      </Link>
+    </div>
+  );
+
   if (campanha.isLoading) {
     return (
-      <div className="space-y-3 p-6">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-32 w-full" />
+      <div className="space-y-4">
+        {voltar}
+        <EsqueletoDoPainel />
       </div>
     );
   }
   if (campanha.isError || !campanha.data) {
     return (
-      <div className="p-6">
-        <Card className="p-6 text-center">
+      <div className="space-y-4">
+        {voltar}
+        <Card className="p-6 text-center" role="alert">
           <p className="text-sm text-error-fg">{t("Não foi possível carregar a campanha.")}</p>
           <Button size="sm" variant="outline" className="mt-2" onClick={() => campanha.refetch()}>
             {t("Tentar novamente")}
@@ -80,6 +125,11 @@ export function DetalheDaCampanha({ id }: { id: string }) {
   const c = campanha.data;
   const m = metricas.data;
   const linhas = destinatarios.data?.pages.flatMap((p) => p.data) ?? [];
+  const ehEmail = c.canal === "email";
+  const numero = (canais.data ?? []).find((x) => x.id === c.channel_session_id);
+  // A base das barras é a lista: de quem podia receber, quantos chegaram a cada degrau.
+  const base = c.snapshot_eligible;
+  const contando = metricas.isLoading;
 
   // As ações que cabem NO ESTADO — a mesma tabela da máquina de estados do
   // servidor, que é quem recusa de verdade. Aqui é só para não oferecer o
@@ -96,62 +146,104 @@ export function DetalheDaCampanha({ id }: { id: string }) {
   disponiveis.push("duplicar");
 
   return (
-    <div className="space-y-4 p-6">
-      <div>
-        <Link
-          href="/app/campaigns"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-text"
-        >
-          <ArrowBendUpLeft size={14} aria-hidden />
-          {t("Campanhas")}
-        </Link>
-      </div>
+    <div className="space-y-4" data-testid="campanha-aberta">
+      {voltar}
 
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">{c.name}</h1>
-            <EstadoDaCampanha status={c.status} />
-          </div>
-          {c.failure_code && (
-            <p className="mt-1 text-sm text-warning-fg" data-testid="motivo-da-pausa">
-              {t("Último problema")}: {c.failure_detail ? t(c.failure_detail) : c.failure_code}
-              {c.status === "paused" && c.failure_detail
-                ? ` ${t("Corrija a causa e use Retomar.")}`
-                : ""}
+      <Card className="p-5 sm:p-6">
+        <header className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="ds-titulo-de-cartao min-w-0 break-words text-foreground">{c.name}</h2>
+              <span className="shrink-0 whitespace-nowrap">
+                <EstadoDaCampanha status={c.status} />
+              </span>
+            </div>
+            <p className="mt-1 text-[15px] leading-snug text-muted-foreground">
+              {ehEmail ? t("E-mail") : t("WhatsApp")}
+              {numero ? ` · ${channelLabel(numero, t)}` : ""}
+              {` · ${quando(c, t, idioma)}`}
             </p>
+            {c.failure_code && (
+              <p className="mt-1 text-sm text-warning-fg" data-testid="motivo-da-pausa">
+                {t("Último problema")}: {c.failure_detail ? t(c.failure_detail) : c.failure_code}
+                {c.status === "paused" && c.failure_detail
+                  ? ` ${t("Corrija a causa e use Retomar.")}`
+                  : ""}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2 xl:shrink-0 xl:justify-end">
+            {c.status === "draft" && (
+              <Button variant="outline" asChild>
+                <Link href={`/app/campaigns/${c.id}/edit`}>{t("Editar")}</Link>
+              </Button>
+            )}
+            {disponiveis.map((a) => (
+              <Button
+                key={a}
+                // Um botão principal por tela: o que faz a campanha andar.
+                variant={ACAO_PRINCIPAL.has(a) ? "default" : "outline"}
+                disabled={acao.isPending}
+                onClick={() => {
+                  // Iniciar e cancelar mexem com gente de verdade: confirmação
+                  // explícita (PRD §34). As outras não pedem cerimônia.
+                  if (a === "iniciar" || a === "cancelar") setConfirmando(a);
+                  // O teste precisa saber PARA QUEM: mandar para o primeiro da
+                  // lista transformaria um teste num envio real a um prospect.
+                  else if (a === "testar") setTestando(true);
+                  else acao.mutate({ acao: a });
+                }}
+              >
+                {t(ROTULO_DA_ACAO[a])}
+              </Button>
+            ))}
+          </div>
+        </header>
+
+        <div
+          className={cn(
+            "mt-5 grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-3",
+            ehEmail ? "xl:grid-cols-6" : "xl:grid-cols-5",
+          )}
+        >
+          <Numero titulo={t("Na lista")} valor={c.snapshot_eligible} base={base} />
+          <Numero titulo={t("Enviadas")} valor={m?.contagem.enviados ?? 0} base={base} carregando={contando} />
+          <Numero titulo={t("Entregues")} valor={m?.contagem.entregues ?? 0} base={base} carregando={contando} />
+          {ehEmail ? (
+            <>
+              <Numero titulo={t("Abertos")} valor={m?.contagem.lidos ?? 0} base={base} carregando={contando} />
+              <Numero titulo={t("Clicaram")} valor={m?.email?.clicados ?? 0} base={base} carregando={contando} />
+              <Numero titulo={t("Devolvidos")} valor={m?.email?.devolvidos ?? 0} base={base} carregando={contando} />
+            </>
+          ) : (
+            <>
+              <Numero titulo={t("Lidas")} valor={m?.contagem.lidos ?? 0} base={base} carregando={contando} />
+              <Numero titulo={t("Responderam")} valor={m?.contagem.responderam ?? 0} base={base} carregando={contando} />
+            </>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {c.status === "draft" && (
-            <Button variant="outline" asChild>
-              <Link href={`/app/campaigns/${c.id}/edit`}>{t("Editar")}</Link>
-            </Button>
-          )}
-          {disponiveis.map((a) => (
-            <Button
-              key={a}
-              variant={a === "cancelar" ? "outline" : "default"}
-              disabled={acao.isPending}
-              onClick={() => {
-                // Iniciar e cancelar mexem com gente de verdade: confirmação
-                // explícita (PRD §34). As outras não pedem cerimônia.
-                if (a === "iniciar" || a === "cancelar") setConfirmando(a);
-                // O teste precisa saber PARA QUEM: mandar para o primeiro da
-                // lista transformaria um teste num envio real a um prospect.
-                else if (a === "testar") setTestando(true);
-                else acao.mutate({ acao: a });
-              }}
-            >
-              {t(ROTULO_DA_ACAO[a])}
-            </Button>
-          ))}
+
+        {/* A altura fica reservada enquanto os números chegam, para a tela não pular. */}
+        <div className="mt-5 min-h-[68px] space-y-2 border-t border-border pt-4">
+          {m ? (
+            <>
+              <div className="flex items-baseline justify-between">
+                <h3 className="text-[15px] font-medium text-foreground">{t("Progresso")}</h3>
+                <span className="text-sm tabular-nums text-muted-foreground">{Math.round(m.progresso * 100)}%</span>
+              </div>
+              <BarraDeProgresso valor={Math.round(m.progresso * 100)} rotulo={t("Progresso do envio")} className="h-2" />
+              <p className="text-sm text-muted-foreground">
+                {m.contagem.pendentes} {t("ainda não enviadas")} · {m.contagem.falharam} {t("falharam")}{" "}
+                · {m.contagem.optOut} {t("pediram para parar")}
+              </p>
+            </>
+          ) : null}
         </div>
-      </header>
+      </Card>
 
       {confirmando && (
-        <Card className="space-y-3 border-warning-fg p-4">
-          <p className="text-sm">
+        <Card className="space-y-3 p-5 ring-1 ring-warning">
+          <p className="text-[15px] leading-snug">
             {confirmando === "iniciar"
               ? `${t("Começar a enviar para")} ${c.snapshot_eligible} ${c.snapshot_eligible === 1 ? t("pessoa?") : t("pessoas?")} ${
                   c.velocidade === "rapida"
@@ -196,44 +288,36 @@ export function DetalheDaCampanha({ id }: { id: string }) {
         />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-4">
-        <Numero titulo={t("Na lista")} valor={c.snapshot_eligible} />
-        <Numero titulo={t("Enviadas")} valor={m?.contagem.enviados ?? 0} />
-        <Numero titulo={t("Entregues")} valor={m?.contagem.entregues ?? 0} />
-        {c.canal === "email" ? (
-          <>
-            <Numero titulo={t("Abertos")} valor={m?.contagem.lidos ?? 0} />
-            <Numero titulo={t("Clicaram")} valor={m?.email?.clicados ?? 0} />
-            <Numero titulo={t("Devolvidos")} valor={m?.email?.devolvidos ?? 0} />
-          </>
-        ) : (
-          <Numero titulo={t("Responderam")} valor={m?.contagem.responderam ?? 0} />
+      <div
+        className={cn(
+          "grid items-start gap-4",
+          !ehEmail && (m?.contagem.responderam ?? 0) > 0 && "xl:grid-cols-2",
         )}
-      </div>
-
-      {m && (
-        <Card className="space-y-2 p-4">
-          <div className="flex items-baseline justify-between">
-            <h2 className="font-medium">{t("Progresso")}</h2>
-            <span className="text-sm text-muted-foreground">{Math.round(m.progresso * 100)}%</span>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
-            <div
-              className="h-full bg-accent-500"
-              style={{ width: `${Math.round(m.progresso * 100)}%` }}
-              role="progressbar"
-              aria-valuenow={Math.round(m.progresso * 100)}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={t("Progresso do envio")}
-            />
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {m.contagem.pendentes} {t("ainda não enviadas")} · {m.contagem.falharam} {t("falharam")}{" "}
-            · {m.contagem.optOut} {t("pediram para parar")}
+      >
+        <Card className="space-y-3 p-5">
+          <h3 className="ds-titulo-de-cartao text-foreground">{ehEmail ? t("E-mail") : t("Mensagem")}</h3>
+          {ehEmail ? (
+            <EmailNoDetalhe campanha={c} />
+          ) : c.message_mode === "template" ? (
+            <ModeloDaCampanhaNoDetalhe campanha={c} />
+          ) : (
+            // A mensagem como foi escrita, com as variáveis: o balão de quem envia.
+            <p
+              className="w-fit max-w-full whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-success-bg px-4 py-3 text-[15px] leading-snug text-foreground"
+              data-testid="mensagem-da-campanha"
+            >
+              {c.message_body}
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">
+            {t("Base legal")}:{" "}
+            {c.base_legal === "consent" ? t("consentimento") : t("interesse legítimo")}
+            {c.lia_ref ? ` (${c.lia_ref})` : ""}
           </p>
         </Card>
-      )}
+
+        {!ehEmail && (m?.contagem.responderam ?? 0) > 0 ? <QuemRespondeu id={id} /> : null}
+      </div>
 
       {c.canal !== "email" && <DestinoDaCampanha campanha={c} />}
 
@@ -241,27 +325,11 @@ export function DetalheDaCampanha({ id }: { id: string }) {
 
       <RitmoDaCampanha campanha={c} />
 
-      <Card className="space-y-2 p-4">
-        <h2 className="font-medium">{c.canal === "email" ? t("E-mail") : t("Mensagem")}</h2>
-        {c.canal === "email" ? (
-          <EmailNoDetalhe campanha={c} />
-        ) : c.message_mode === "template" ? (
-          <ModeloDaCampanhaNoDetalhe campanha={c} />
-        ) : (
-          <p className="text-sm whitespace-pre-wrap">{c.message_body}</p>
-        )}
-        <p className="text-xs text-muted-foreground">
-          {t("Base legal")}:{" "}
-          {c.base_legal === "consent" ? t("consentimento") : t("interesse legítimo")}
-          {c.lia_ref ? ` (${c.lia_ref})` : ""}
-        </p>
-      </Card>
-
-      <Card className="space-y-3 p-4">
+      <Card className="space-y-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-medium">{t("Quem está na lista")}</h2>
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Quem está na lista")}</h3>
           <select
-            className="h-9 rounded-md border border-border bg-surface px-2 text-sm"
+            className="h-11 rounded-full border border-border bg-surface px-3 text-sm lg:h-9"
             value={filtroDeStatus}
             onChange={(e) => setFiltroDeStatus(e.target.value)}
             aria-label={t("Filtrar destinatários")}
@@ -281,6 +349,12 @@ export function DetalheDaCampanha({ id }: { id: string }) {
           <p className="text-sm text-muted-foreground">
             {t("A lista ainda não foi montada. Use Preparar para ver quem entra.")}
           </p>
+        ) : destinatarios.isLoading ? (
+          <div className="space-y-2" aria-busy>
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-9 w-full" />
+            ))}
+          </div>
         ) : (
           <div className="divide-y divide-border">
             {linhas.map((d) => (
@@ -321,6 +395,67 @@ export function DetalheDaCampanha({ id }: { id: string }) {
 }
 
 /**
+ * Quem respondeu à campanha: os destinatários com a resposta carimbada, pela
+ * mesma rota e o mesmo filtro da lista de baixo. Só é montado quando o contador
+ * de respostas é maior que zero, para não consultar à toa.
+ *
+ * O texto da resposta e "virou negócio" não estão aqui: a rota de destinatários
+ * não devolve nenhum dos dois. O nome leva ao contato, onde a conversa está.
+ */
+function QuemRespondeu({ id }: { id: string }) {
+  const t = useT();
+  const q = useDestinatarios(id, { status: "replied" });
+  const linhas = q.data?.pages.flatMap((p) => p.data) ?? [];
+
+  return (
+    <Card className="space-y-3 p-5" data-testid="quem-respondeu">
+      <h3 className="ds-titulo-de-cartao text-foreground">{t("Quem respondeu")}</h3>
+      {q.isLoading ? (
+        <div className="space-y-2" aria-busy>
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-14 w-full" />
+          ))}
+        </div>
+      ) : q.isError ? (
+        <div role="alert">
+          <p className="text-sm text-error-fg">{t("Não foi possível carregar quem respondeu.")}</p>
+          <Button size="sm" variant="outline" className="mt-2" onClick={() => q.refetch()}>
+            {t("Tentar novamente")}
+          </Button>
+        </div>
+      ) : linhas.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("Ninguém respondeu ainda.")}</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {linhas.map((d) => {
+            const nome = rotuloDoContato(d.contacts, t);
+            return (
+              <li key={d.id}>
+                <Link
+                  href={`/app/contacts/${d.contact_id}`}
+                  className="flex min-h-14 items-center gap-3 rounded-lg py-2 transition-colors duration-fast hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <AvatarDoContato nome={nome} canal="whatsapp" />
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-foreground">{nome}</span>
+                  <Badge variant="success" className="shrink-0 whitespace-nowrap">
+                    {t("Respondeu")}
+                  </Badge>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {q.hasNextPage && (
+        <Button variant="outline" size="sm" onClick={() => q.fetchNextPage()} disabled={q.isFetchingNextPage}>
+          {t("Carregar mais")}
+        </Button>
+      )}
+    </Card>
+  );
+}
+
+/**
  * Para quem vai o teste.
  *
  * Um campo de busca sobre os contatos que a organização já tem, e não um campo
@@ -347,8 +482,8 @@ function TesteDaCampanha({
   const encontrados = contatos.data?.pages.flatMap((p) => p.data) ?? [];
 
   return (
-    <Card className="space-y-3 p-4">
-      <h2 className="font-medium">{t("Enviar teste")}</h2>
+    <Card className="space-y-3 p-5">
+      <h3 className="ds-titulo-de-cartao text-foreground">{t("Enviar teste")}</h3>
       <p className="text-sm text-muted-foreground">
         {ehEmail
           ? t("O teste vai para o e-mail que você digitar, com os dados do contato escolhido. Não entra nos números da campanha.")
@@ -413,8 +548,8 @@ function DestinoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
   const agente = (agentes.data ?? []).find((a) => a.id === campanha.agent_id);
 
   return (
-    <Card className="space-y-2 p-4">
-      <h2 className="font-medium">{t("Quem responder")}</h2>
+    <Card className="space-y-2 p-5">
+      <h3 className="ds-titulo-de-cartao text-foreground">{t("Quem responder")}</h3>
       {campanha.pipeline_id && (
         <p className="text-sm">
           {t("Vira card no funil")}: <strong>{funil?.name ?? t("funil removido")}</strong>
@@ -449,8 +584,8 @@ function NumerosDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
   };
 
   return (
-    <Card className="space-y-2 p-4">
-      <h2 className="font-medium">{t("Números desta campanha")}</h2>
+    <Card className="space-y-2 p-5">
+      <h3 className="ds-titulo-de-cartao text-foreground">{t("Números desta campanha")}</h3>
       <p className="text-sm text-muted-foreground">
         {t(
           "A cada envio, a campanha usa o número com mais folga no teto do dia — e o número que a pessoa já conhece, quando ela já conversou com algum deles.",
@@ -492,9 +627,9 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
   if (encerrada) return null;
 
   return (
-    <Card className="space-y-4 p-4">
+    <Card className="space-y-4 p-5">
       <div>
-        <h2 className="font-medium">{t("Ritmo desta campanha")}</h2>
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Ritmo desta campanha")}</h3>
         <p className="text-sm text-muted-foreground">
           {ehEmail
             ? t("O e-mail sai em lotes de até 100 por minuto. Em branco, sem teto e a qualquer hora.")
@@ -620,14 +755,42 @@ function numero(valor: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function Numero({ titulo, valor }: { titulo: string; valor: number }) {
+/**
+ * Um número da campanha: o valor grande, o rótulo e a barra (quanto da lista).
+ *
+ * No código o rótulo vem ANTES do valor (os testes de ponta a ponta leem o valor
+ * como o parágrafo seguinte ao rótulo); na tela a ordem é valor, rótulo e barra.
+ */
+function Numero({
+  titulo,
+  valor,
+  base,
+  carregando = false,
+}: {
+  titulo: string;
+  valor: number;
+  /** Quantas pessoas a lista tem: o cheio da barra. */
+  base: number;
+  carregando?: boolean;
+}) {
   return (
-    <Card className="p-4">
-      <p className="text-sm text-muted-foreground">{titulo}</p>
-      <p className="text-2xl font-semibold">{valor}</p>
-    </Card>
+    <div className="flex min-w-0 flex-col">
+      <p className="order-2 mt-1 truncate text-[15px] leading-snug text-foreground">{titulo}</p>
+      <p className="ds-numero-medio order-1 text-foreground" aria-busy={carregando || undefined}>
+        {carregando ? <span className="ds-esqueleto inline-block h-7 w-12 rounded-md align-middle" aria-hidden /> : valor}
+      </p>
+      <BarraDeProgresso
+        valor={carregando ? undefined : valor}
+        maximo={Math.max(base, valor, 1)}
+        rotulo={titulo}
+        className="order-3 mt-2 h-1.5"
+      />
+    </div>
   );
 }
+
+/** As ações que fazem a campanha andar: uma delas é o botão principal do estado. */
+const ACAO_PRINCIPAL: ReadonlySet<AcaoDeCampanha> = new Set(["preparar", "iniciar", "pausar", "retomar"]);
 
 const ROTULO_DA_ACAO: Record<AcaoDeCampanha, string> = {
   preparar: "Preparar lista",

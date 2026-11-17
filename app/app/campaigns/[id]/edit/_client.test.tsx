@@ -52,6 +52,10 @@ vi.mock("@/hooks/channels/useChannelSessions", () => ({
   useChannelSessions: () => ({ data: [], isLoading: false }),
   channelLabel: (c: { display_name?: string | null }) => c.display_name ?? "Número sem nome",
 }));
+// Base E: a edição mostra a prévia no celular ao lado da mensagem, e a prévia
+// lê o nome e o fuso da organização.
+vi.mock("@/hooks/auth/AuthProvider", () => ({ useActiveOrg: () => ({ name: "Empresa Teste" }) }));
+vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useTagDeIdioma: () => "pt-BR" }));
 vi.mock("@/hooks/campanhas/useDestinoDaCampanha", () => ({
   useFunis: () => ({ data: [], isLoading: false }),
   useEtapas: () => ({ data: [], isLoading: false }),

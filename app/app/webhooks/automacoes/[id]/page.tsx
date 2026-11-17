@@ -40,7 +40,9 @@ export default async function DesignerDeAutomacaoPage({
   if (id !== "nova" && !UUID.test(id)) notFound();
 
   return (
-    <div className="flex h-full flex-col">
+    // O desenho ocupa a tela toda: a altura desconta as faixas de cima, o topo
+    // (3.5rem), o cabeçalho da área e o respiro da casca, como o quadro do funil.
+    <div className="flex h-[calc(100dvh-var(--faixas-de-cima,0px)-3.5rem-var(--abas-do-grupo,0px)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] min-h-[28rem] flex-col">
       <DesignerDeAutomacao id={id} modelo={modelo} />
     </div>
   );

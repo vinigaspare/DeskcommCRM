@@ -48,13 +48,13 @@ export function IndicadorDePassos<T extends string>({
               className={cn(
                 // Base E (DESIGN.md 9): o passo atual no grau 600, os feitos com
                 // a marca de visto, os próximos em neutro.
-                "group flex min-h-11 w-full flex-col items-start gap-2 rounded-md text-left text-sm transition-colors duration-fast",
+                "group flex min-h-11 w-full min-w-0 flex-col items-start gap-2 rounded-md text-left text-sm transition-colors duration-fast",
                 "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed",
                 ativo ? "font-semibold text-foreground" : feito ? "text-foreground" : "text-muted-foreground",
               )}
             >
               <span aria-hidden className={cn("h-1 w-full rounded-full", ativo || feito ? "bg-accent-500" : "bg-trilho")} />
-              <span className="flex items-center gap-2">
+              <span className="flex w-full min-w-0 items-center gap-2">
                 <span
                   className={cn(
                     "grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums",
@@ -67,7 +67,7 @@ export function IndicadorDePassos<T extends string>({
                 >
                   {feito ? <Check size={12} weight="bold" aria-hidden /> : i + 1}
                 </span>
-                <span className="break-words leading-tight">{passo.rotulo}</span>
+                <span className="min-w-0 truncate leading-tight">{passo.rotulo}</span>
               </span>
             </button>
           </li>

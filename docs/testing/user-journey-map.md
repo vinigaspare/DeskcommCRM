@@ -4780,3 +4780,30 @@ Evidência:
 - `evidence/base-e-etapa-4/tarefas-cel.jpg`
 - `evidence/base-e-etapa-4/tarefas-desk.jpg`
 - `evidence/base-e-etapa-4/tarefas-desk2.jpg`
+
+## Base E, Etapa 5: aba Divulgar (16/11/2026)
+
+As telas da aba Divulgar refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela, e nenhuma mensagem foi enviada. Sem migration. Roteiro em `evidence/base-e-etapa-5/prints-da-conferencia.mjs`.
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693):
+
+- [P1] Campanhas: lista com três campanhas e a primeira aberta ao lado; no celular, a lista.
+- [P1] Nova campanha no passo Público, com a régua dos quatro passos.
+- [P1] Automações: abas internas, modelos e o vazio de "Suas automações".
+- [P1] Editor de automação aberto a partir de um modelo, ainda não criada.
+
+Auditoria (`scripts/nautilus/auditar-interface-nova.mjs`, operação, computador e celular): 88 telas, nenhuma com problema. Achado pelos prints: na nova campanha, no celular, o rótulo "Mensagem" invadia o passo 3; o `IndicadorDePassos` passou a cortar o rótulo que não cabe.
+
+Não visto: campanha em envio com números e com "Quem respondeu" (as três da demonstração não têm lista preparada), passos Mensagem, Ritmo e Revisar da nova campanha, grade com automações criadas e o interruptor, arraste de caixas no editor, abas Receber dados, Contatos recebidos e Atividade com dados. E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-5/automacoes-cel.jpg`
+- `evidence/base-e-etapa-5/automacoes-cel2.jpg`
+- `evidence/base-e-etapa-5/automacoes-desk.jpg`
+- `evidence/base-e-etapa-5/automacoes-desk2.jpg`
+- `evidence/base-e-etapa-5/campanhas-cel.jpg`
+- `evidence/base-e-etapa-5/campanhas-cel2.jpg`
+- `evidence/base-e-etapa-5/campanhas-desk.jpg`
+- `evidence/base-e-etapa-5/campanhas-desk2.jpg`
+- `evidence/base-e-etapa-5/folha-cel.jpg`

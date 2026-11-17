@@ -24,6 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { MagnifyingGlass, Tray } from "@/lib/ui/icons";
+import { EmptyState } from "@/components/empty/EmptyState";
 import {
   useLeadCaptures,
   type DesfechoDaCaptacao,
@@ -111,7 +112,8 @@ export function CapturasTab() {
   const temFiltro = Object.keys(filtros).length > 0;
 
   return (
-    <div className="space-y-4 pt-4">
+    <div className="space-y-4 pt-2">
+      <h2 className="sr-only">{t("Contatos recebidos")}</h2>
       <Card className="p-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
           <div className="space-y-1">
@@ -196,18 +198,20 @@ export function CapturasTab() {
       </Card>
 
       {isLoading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
-        </div>
+        // A altura do cabeçalho da tabela e de oito linhas, dentro do mesmo cartão.
+        <Card className="space-y-2 p-4" aria-hidden>
+          <Skeleton className="h-8 w-full" />
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <Skeleton key={i} className="h-11 w-full" />
+          ))}
+        </Card>
       ) : isError ? (
         // ERRO NÃO É LISTA VAZIA. A versão anterior mostrava "Ninguém preencheu
         // seus formulários ainda" quando a CONSULTA falhou — a frase mais
         // tranquilizadora possível para o estado em que a pessoa mais precisa
         // saber que algo quebrou. Ela iria conferir a landing page em vez de
         // recarregar a tela.
-        <div className="flex justify-center pt-10">
+        <div className="flex justify-center pt-6">
           <Card className="max-w-md">
             <CardContent className="space-y-3 pt-6 text-center">
               <p className="text-sm text-text">{t("Não foi possível carregar o histórico.")}</p>
@@ -221,20 +225,17 @@ export function CapturasTab() {
           </Card>
         </div>
       ) : linhas.length === 0 ? (
-        <div className="flex justify-center pt-10">
-          <Card className="max-w-md">
-            <CardContent className="space-y-3 pt-6 text-center">
-              <Tray className="mx-auto h-10 w-10 text-accent" />
-              <p className="text-sm text-muted-foreground">
-                {temFiltro
-                  ? t("Nenhuma captação com esses filtros. Tente ampliar o período.")
-                  : t(
-                      "Ninguém preencheu seus formulários ainda. Assim que o primeiro envio chegar, ele aparece aqui — com os dados, o horário e a origem.",
-                    )}
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+        <Card>
+          <EmptyState
+            icon={Tray}
+            headline={temFiltro ? "Nada com esses filtros" : "Nenhum contato recebido ainda"}
+            subcopy={
+              temFiltro
+                ? "Nenhuma captação com esses filtros. Tente ampliar o período."
+                : "Ninguém preencheu seus formulários ainda. Assim que o primeiro envio chegar, ele aparece aqui — com os dados, o horário e a origem."
+            }
+          />
+        </Card>
       ) : (
         <>
           {/* A tabela rola dentro do próprio container: o corpo da página nunca
@@ -287,7 +288,7 @@ export function CapturasTab() {
                         {row.origin ?? row.remote_ip ?? "—"}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={DESFECHO_VARIANTE[row.outcome]}>
+                        <Badge variant={DESFECHO_VARIANTE[row.outcome]} className="whitespace-nowrap">
                           {t(DESFECHO_LABEL[row.outcome])}
                         </Badge>
                       </TableCell>
