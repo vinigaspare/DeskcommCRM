@@ -124,8 +124,11 @@ async function serie(page: Page): Promise<{ barras: number; soma: number }> {
  * captura (`days=` pedidos) — cache não apaga o primeiro pedido de cada janela.
  */
 async function escolherPeriodo(page: Page, dias: number, barrasEsperadas: number): Promise<void> {
-  await page.getByRole("combobox", { name: "Período" }).click();
-  await page.getByRole("option", { name: `Últimos ${dias} dias` }).click();
+  // Base E: o período é um controle segmentado (três botões), não mais um seletor.
+  await page
+    .getByRole("group", { name: "Período" })
+    .getByRole("button", { name: `${dias} dias`, exact: true })
+    .click();
   await expect
     .poll(async () => (await serie(page)).barras, { timeout: 30_000 })
     .toBe(barrasEsperadas);
@@ -299,7 +302,9 @@ test.describe("Relatório de atividades — o período, pela tela", () => {
 
     await item.click();
     await page.waitForURL(/\/app\/activities/, { timeout: 30_000 });
-    await expect(page.getByRole("heading", { name: "Atividades", level: 1 })).toBeVisible();
+    // Base E: o `<h1>` é da casca ("Resultados"); o nome da tela é um `<h2>`
+    // só para leitor de tela.
+    await expect(page.getByRole("heading", { name: "Atividades", level: 2 })).toBeAttached();
     await captura(page, "01-tela-de-atividades");
 
     // Sem transbordo horizontal, sem erro de console novo.
@@ -373,9 +378,7 @@ test.describe("Relatório de atividades — o período, pela tela", () => {
     expect(serieEm7.barras).toBe(8);
 
     // As três janelas que o produto oferece — nem mais, nem menos.
-    await page.getByRole("combobox", { name: "Período" }).click();
-    await expect(page.getByRole("option")).toHaveCount(3);
-    await page.keyboard.press("Escape");
+    await expect(page.getByRole("group", { name: "Período" }).getByRole("button")).toHaveCount(3);
 
     await escolherPeriodo(page, 30, 31);
     const totalEm30 = await totalNaTela(page);
@@ -438,7 +441,7 @@ test.describe("Relatório de atividades — o período, pela tela", () => {
     ).toBeVisible({ timeout: 30_000 });
 
     await page.goto("/app/activities");
-    await expect(page.getByRole("heading", { name: "Atividades", level: 1 })).toBeVisible({
+    await expect(page.getByRole("heading", { name: "Atividades", level: 2 })).toBeAttached({
       timeout: 30_000,
     });
     // Não é uma casca: o relatório carregou de verdade para ele.

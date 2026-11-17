@@ -3,7 +3,8 @@
  *
  * O que esta spec afirma:
  *
- *   1. A porta existe: o atalho na tela de Meta Ads leva a Análise › Google Ads.
+ *   1. A porta existe: a fileira de Anúncios (Meta, Google, Por campanha) leva
+ *      da tela da Meta à do Google.
  *   2. Numa instalação fresca, sem as variáveis do Google Ads, a tela diz o que
  *      falta pelo nome em vez de mostrar uma tabela vazia ou um erro.
  *   3. Nada passa da largura da tela no celular (medido, nunca a olho).
@@ -19,9 +20,13 @@ test.describe("Google Ads", () => {
   test("gerente chega pela tela de Meta Ads e lê o que falta; nada estoura no celular", async ({ page }) => {
     await loginComoAdmin(page, lerCreds());
     await page.goto("/app/ads/meta");
-    await page.getByRole("link", { name: "Ver as campanhas do Google" }).click();
+    const fileira = page.getByTestId("fileira-de-anuncios");
+    await fileira.getByRole("link", { name: "Google", exact: true }).click();
     await page.waitForURL(/\/app\/ads\/google/);
-    await expect(page.getByRole("heading", { level: 1, name: "Google Ads" })).toBeVisible();
+    // Base E: o `<h1>` é "Resultados", da casca. O nome da tela é um `<h2>` só
+    // para leitor de tela, e a fileira marca a tela aberta.
+    await expect(page.getByRole("heading", { level: 2, name: "Anúncios do Google" })).toBeAttached();
+    await expect(fileira.getByRole("link", { name: "Google", exact: true })).toHaveAttribute("aria-current", "page");
 
     // Instalação sem as três variáveis: a frase da instalação. Com elas e sem
     // conexão: o convite a conectar. Uma das duas tem de estar na tela.

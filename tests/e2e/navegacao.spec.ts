@@ -476,7 +476,7 @@ test.describe("navegação agrupada", () => {
     // é a última aba. O link de Faturamento é o do conteúdo do hub: a mesma
     // tela pode estar também nas abas.
     await grupoNoTrilho(page, "Resultados").click();
-    await abasDoGrupo(page, "Resultados").getByRole("link", { name: "Tudo de Resultados", exact: true }).click();
+    await abasDoGrupo(page, "Resultados").getByRole("link", { name: "Mais", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/analise$/);
     const relatorioRecebido = page.waitForResponse(
       (r) =>

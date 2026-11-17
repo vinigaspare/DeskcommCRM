@@ -4,6 +4,7 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 
+import { FileiraDoFaturamento } from "../faturamento/_fileira";
 import { Honorarios } from "./_client";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,11 @@ export const dynamic = "force-dynamic";
  * `viewer` lê; criar contrato e parcela, e marcar parcela como paga, exige
  * `manager`+ — dinheiro não é coisa que `agent` configure, mesma régua do
  * catálogo financeiro e da migration 0480.
+ *
+ * Base E: Honorários mora na aba Faturamento da casca, sem aba própria. A
+ * fileira no alto leva de volta ao Faturamento, que é núcleo e abre para
+ * `viewer`, o mesmo papel desta página: quem chegou aqui pode abrir a outra.
+ * Sem `<h1>`: o título "Resultados" é da casca.
  */
 export default async function Page() {
   const user = await requireAuth();
@@ -25,13 +31,10 @@ export default async function Page() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div>
-        <h1 className="text-xl font-semibold">{t("Honorários")}</h1>
-        <p className="text-sm text-text-muted">
-          {t("O modelo de cobrança de cada caso e o calendário de parcelas.")}
-        </p>
-      </div>
-      <Honorarios podeGerenciar={ROLE_RANK[org.role] >= ROLE_RANK.manager} />
+      <Honorarios
+        podeGerenciar={ROLE_RANK[org.role] >= ROLE_RANK.manager}
+        fileira={<FileiraDoFaturamento atual="honorarios" t={t} comHonorarios />}
+      />
     </div>
   );
 }

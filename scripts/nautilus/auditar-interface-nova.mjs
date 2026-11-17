@@ -141,6 +141,12 @@ async function telasDaEmpresa() {
     ["anuncios-meta", "/app/ads/meta"],
     ["anuncios-google", "/app/ads/google"],
     ["resultado-por-campanha", "/app/ads/campanhas"],
+    ["atividades", "/app/activities"],
+    ["historico", "/app/audit"],
+    ["faturamento", "/app/faturamento"],
+    ["honorarios", "/app/honorarios"],
+    ["evolucao-da-ia", "/app/ai/evolution"],
+    ["mais-de-resultados", "/app/analise"],
     ["agencia", "/app/agencia"],
     ["ajustes", "/app/settings"],
   ];

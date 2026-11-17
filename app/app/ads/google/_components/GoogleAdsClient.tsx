@@ -2,16 +2,8 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
+import { Card } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -25,9 +17,24 @@ import { useGoogleCampaigns } from "@/hooks/ads/useGoogleAds";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { ApiError } from "@/lib/api/types";
+import { ChartBar, CurrencyDollar, Megaphone, ShoppingCart } from "@/lib/ui/icons";
+
+import {
+  AtualizarNoCabecalho,
+  EsqueletoDaTabela,
+  haDias,
+  PERSONALIZADO,
+  PeriodoDosAnuncios,
+  type Preset,
+} from "../../_periodo";
+import { SemCampanhaNoPeriodo } from "../../_vazios";
 
 /**
  * O corpo da tela de Google Ads (Nautilus 6.9): período, Atualizar, tabela.
+ *
+ * Base E: período em controle segmentado, Atualizar no cabeçalho da casca,
+ * quatro cartões de número com os totais que a rota já devolve e a tabela
+ * dentro de um cartão.
  *
  * Cada código de falha tem a sua frase porque cada um pede uma ação diferente
  * de pessoas diferentes: o developer token é de quem mantém o servidor, a
@@ -72,20 +79,10 @@ const TIPO: Record<string, string> = {
 };
 
 const TRACO = "—";
-const PERSONALIZADO = "personalizado";
-
-const comoData = (d: Date) => d.toISOString().slice(0, 10);
-const ontem = () => new Date(Date.now() - 24 * 60 * 60 * 1000);
-
-function haDias(dias: number): { de: string; ate: string } {
-  const fim = ontem();
-  return { de: comoData(new Date(fim.getTime() - (dias - 1) * 24 * 60 * 60 * 1000)), ate: comoData(fim) };
-}
-
 export function GoogleAdsClient() {
   const t = useT();
   const tag = useTagDeIdioma();
-  const [preset, setPreset] = useState("7");
+  const [preset, setPreset] = useState<Preset>("7");
   const [intervalo, setIntervalo] = useState(() => haDias(7));
 
   const campanhas = useGoogleCampaigns(intervalo);
@@ -106,8 +103,13 @@ export function GoogleAdsClient() {
     );
   const percentual = (v: number | null) =>
     v === null ? <span className="text-muted-foreground">{TRACO}</span> : `${numero(v, 2)}%`;
+  // Os cartões de número pedem texto, não elemento: as mesmas regras, em texto.
+  const numeroEmTexto = (v: number | null, casas = 0) =>
+    v === null ? TRACO : v.toLocaleString(tag, { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  const dinheiroEmTexto = (v: number | null) =>
+    v === null ? TRACO : v.toLocaleString(tag, { style: "currency", currency: moeda });
 
-  function trocarPreset(valor: string) {
+  function trocarPreset(valor: Preset) {
     setPreset(valor);
     if (valor !== PERSONALIZADO) setIntervalo(haDias(Number(valor)));
   }
@@ -121,140 +123,132 @@ export function GoogleAdsClient() {
   const detalhe = erro instanceof ApiError && erro.code === "ads_google_recusado" ? erro.message : null;
   const podeReconectar = erro instanceof ApiError && erro.code === "ads_google_reconectar";
 
+  // Primeira leitura: os cartões e a tabela mostram esqueleto na altura final.
+  const primeiraLeitura = !dados && !erro && campanhas.isFetching;
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="periodo">{t("Período")}</Label>
-          <Select value={preset} onValueChange={trocarPreset}>
-            <SelectTrigger id="periodo" className="w-52">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="7">{t("Últimos 7 dias")}</SelectItem>
-              <SelectItem value="14">{t("Últimos 14 dias")}</SelectItem>
-              <SelectItem value="30">{t("Últimos 30 dias")}</SelectItem>
-              <SelectItem value="90">{t("Últimos 90 dias")}</SelectItem>
-              <SelectItem value={PERSONALIZADO}>{t("Personalizado")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+      <AtualizarNoCabecalho aoAtualizar={() => campanhas.refetch()} carregando={campanhas.isFetching} />
 
-        {preset === PERSONALIZADO && (
-          <>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="de">{t("De")}</Label>
-              <Input
-                id="de"
-                type="date"
-                className="w-40"
-                value={intervalo.de}
-                max={intervalo.ate}
-                onChange={(e) => setIntervalo((i) => ({ ...i, de: e.target.value }))}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ate">{t("Até")}</Label>
-              <Input
-                id="ate"
-                type="date"
-                className="w-40"
-                value={intervalo.ate}
-                min={intervalo.de}
-                max={comoData(ontem())}
-                onChange={(e) => setIntervalo((i) => ({ ...i, ate: e.target.value }))}
-              />
-            </div>
-          </>
-        )}
-
-        <Button onClick={() => campanhas.refetch()} disabled={campanhas.isFetching}>
-          {campanhas.isFetching ? t("Atualizando…") : t("Atualizar")}
-        </Button>
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
+        <PeriodoDosAnuncios
+          preset={preset}
+          aoTrocarPreset={trocarPreset}
+          intervalo={intervalo}
+          aoMudarIntervalo={setIntervalo}
+        />
       </div>
 
       {erro && (
-        <div role="alert" className="rounded-md border border-error/40 bg-error/10 p-4 text-sm">
+        <Card role="alert" className="bg-error-bg p-4 text-sm text-error-fg">
           <p className="font-medium">{mensagem}</p>
-          {detalhe && <p className="mt-1">{detalhe}</p>}
+          {detalhe && <p className="mt-1 break-words">{detalhe}</p>}
           {podeReconectar && (
-            <a className="mt-2 inline-block font-medium underline underline-offset-2" href="/app/settings/conversoes">
+            <a className="mt-2 inline-flex min-h-11 items-center font-medium underline underline-offset-2 lg:min-h-0" href="/app/settings/conversoes">
               {t("Abrir Configurações › Conversões")}
             </a>
           )}
           {erro instanceof ApiError && (
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-xs break-all">
               {t("Código")}: {erro.code} · {t("Requisição")}: {erro.requestId}
             </p>
           )}
+        </Card>
+      )}
+
+      {/* Os totais vêm prontos da rota (`totais`): a tela não soma nada. */}
+      {(dados || primeiraLeitura) && !erro && (
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <CartaoDeNumero
+            rotulo={t("Custo")}
+            icone={CurrencyDollar}
+            valor={dinheiroEmTexto(dados?.totais.custo ?? null)}
+            carregando={primeiraLeitura}
+          />
+          <CartaoDeNumero
+            rotulo={t("Cliques")}
+            icone={Megaphone}
+            valor={numeroEmTexto(dados?.totais.cliques ?? null)}
+            carregando={primeiraLeitura}
+          />
+          <CartaoDeNumero
+            rotulo={t("Conversões")}
+            icone={ShoppingCart}
+            valor={numeroEmTexto(dados?.totais.conversoes ?? null, 1)}
+            carregando={primeiraLeitura}
+          />
+          <CartaoDeNumero
+            rotulo={t("Custo por conversão")}
+            icone={ChartBar}
+            valor={dinheiroEmTexto(dados?.totais.custoPorConversao ?? null)}
+            carregando={primeiraLeitura}
+          />
         </div>
       )}
+
+      {primeiraLeitura && <EsqueletoDaTabela />}
 
       {dados && !erro && (
         <>
           {dados.campanhas.length === 0 ? (
-            <p className="rounded-md border p-4 text-sm text-muted-foreground">
-              {t(
-                "Nenhuma campanha neste período. Ou a conta ainda não tem campanhas, ou elas não veicularam nas datas escolhidas.",
-              )}
-            </p>
+            <SemCampanhaNoPeriodo plataforma="google" />
           ) : (
-            // A rolagem horizontal fica no quadro da tabela, nunca na página.
-            <div tabIndex={0} className="overflow-x-auto rounded-md border focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:outline-hidden">
+            // A rolagem horizontal fica na tabela, dentro do cartão, nunca na página.
+            <Card className="p-2">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="sticky left-0 z-10 bg-bg">{t("Campanha")}</TableHead>
+                    <TableHead className="sticky left-0 z-10 bg-surface">{t("Campanha")}</TableHead>
                     <TableHead>{t("Status")}</TableHead>
                     <TableHead>{t("Tipo")}</TableHead>
-                    <TableHead className="text-right">{t("Custo")}</TableHead>
-                    <TableHead className="text-right">{t("Impressões")}</TableHead>
-                    <TableHead className="text-right">{t("Cliques")}</TableHead>
-                    <TableHead className="text-right">{t("CTR")}</TableHead>
-                    <TableHead className="text-right">{t("CPC médio")}</TableHead>
-                    <TableHead className="text-right">{t("Conversões")}</TableHead>
-                    <TableHead className="text-right">{t("Custo por conversão")}</TableHead>
-                    <TableHead className="text-right">{t("Valor das conversões")}</TableHead>
+                    <TableHead numerico>{t("Custo")}</TableHead>
+                    <TableHead numerico>{t("Impressões")}</TableHead>
+                    <TableHead numerico>{t("Cliques")}</TableHead>
+                    <TableHead numerico>{t("CTR")}</TableHead>
+                    <TableHead numerico>{t("CPC médio")}</TableHead>
+                    <TableHead numerico>{t("Conversões")}</TableHead>
+                    <TableHead numerico>{t("Custo por conversão")}</TableHead>
+                    <TableHead numerico>{t("Valor das conversões")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {dados.campanhas.map((c) => (
                     <TableRow key={c.id}>
-                      <TableCell className="sticky left-0 z-10 max-w-64 truncate bg-bg font-medium" title={c.nome}>
+                      <TableCell className="sticky left-0 z-10 max-w-64 truncate bg-surface font-medium" title={c.nome}>
                         {c.nome}
                       </TableCell>
                       <TableCell className={c.status === "ENABLED" ? "text-success" : ""}>
                         {t(ESTADO[c.status] ?? c.status) || TRACO}
                       </TableCell>
                       <TableCell>{t(TIPO[c.tipo] ?? c.tipo) || TRACO}</TableCell>
-                      <TableCell className="text-right">{dinheiro(c.custo)}</TableCell>
-                      <TableCell className="text-right">{numero(c.impressoes)}</TableCell>
-                      <TableCell className="text-right">{numero(c.cliques)}</TableCell>
-                      <TableCell className="text-right">{percentual(c.ctr)}</TableCell>
-                      <TableCell className="text-right">{dinheiro(c.cpcMedio)}</TableCell>
-                      <TableCell className="text-right">{numero(c.conversoes, 1)}</TableCell>
-                      <TableCell className="text-right">{dinheiro(c.custoPorConversao)}</TableCell>
-                      <TableCell className="text-right">{dinheiro(c.valorDasConversoes)}</TableCell>
+                      <TableCell numerico>{dinheiro(c.custo)}</TableCell>
+                      <TableCell numerico>{numero(c.impressoes)}</TableCell>
+                      <TableCell numerico>{numero(c.cliques)}</TableCell>
+                      <TableCell numerico>{percentual(c.ctr)}</TableCell>
+                      <TableCell numerico>{dinheiro(c.cpcMedio)}</TableCell>
+                      <TableCell numerico>{numero(c.conversoes, 1)}</TableCell>
+                      <TableCell numerico>{dinheiro(c.custoPorConversao)}</TableCell>
+                      <TableCell numerico>{dinheiro(c.valorDasConversoes)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
                 <TableFooter>
                   <TableRow>
-                    <TableCell className="sticky left-0 z-10 bg-bg font-medium">{t("Total")}</TableCell>
+                    <TableCell className="sticky left-0 z-10 bg-surface font-medium">{t("Total")}</TableCell>
                     <TableCell />
                     <TableCell />
-                    <TableCell className="text-right">{dinheiro(dados.totais.custo)}</TableCell>
-                    <TableCell className="text-right">{numero(dados.totais.impressoes)}</TableCell>
-                    <TableCell className="text-right">{numero(dados.totais.cliques)}</TableCell>
-                    <TableCell className="text-right">{percentual(dados.totais.ctr)}</TableCell>
-                    <TableCell className="text-right">{dinheiro(dados.totais.cpcMedio)}</TableCell>
-                    <TableCell className="text-right">{numero(dados.totais.conversoes, 1)}</TableCell>
-                    <TableCell className="text-right">{dinheiro(dados.totais.custoPorConversao)}</TableCell>
-                    <TableCell className="text-right">{dinheiro(dados.totais.valorDasConversoes)}</TableCell>
+                    <TableCell numerico>{dinheiro(dados.totais.custo)}</TableCell>
+                    <TableCell numerico>{numero(dados.totais.impressoes)}</TableCell>
+                    <TableCell numerico>{numero(dados.totais.cliques)}</TableCell>
+                    <TableCell numerico>{percentual(dados.totais.ctr)}</TableCell>
+                    <TableCell numerico>{dinheiro(dados.totais.cpcMedio)}</TableCell>
+                    <TableCell numerico>{numero(dados.totais.conversoes, 1)}</TableCell>
+                    <TableCell numerico>{dinheiro(dados.totais.custoPorConversao)}</TableCell>
+                    <TableCell numerico>{dinheiro(dados.totais.valorDasConversoes)}</TableCell>
                   </TableRow>
                 </TableFooter>
               </Table>
-            </div>
+            </Card>
           )}
           <p className="text-xs text-muted-foreground">
             {t("Conta")} {dados.conta} · {t("Período")}: {intervalo.de} {t("a")} {intervalo.ate} · {t("lido em")}{" "}
@@ -263,9 +257,6 @@ export function GoogleAdsClient() {
         </>
       )}
 
-      {campanhas.isLoading && !erro && (
-        <p className="text-sm text-muted-foreground">{t("Carregando campanhas…")}</p>
-      )}
     </div>
   );
 }

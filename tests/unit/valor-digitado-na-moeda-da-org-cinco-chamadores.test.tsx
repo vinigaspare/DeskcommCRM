@@ -154,6 +154,17 @@ describe("comandas — o preço do item é lido na moeda da comanda aberta (#336
 });
 
 describe("faturamento — o lançamento avulso é lido na moeda da organização (#3367)", () => {
+  // Base E: o lançamento novo mora numa gaveta, aberta pelo botão "Lançamento"
+  // do cabeçalho da casca (`NoCabecalho`). Fora da casca o botão não desenha
+  // nada, então o teste oferece o lugar que a casca ofereceria.
+  let lugarNoCabecalho: HTMLElement;
+  beforeEach(() => {
+    lugarNoCabecalho = document.createElement("div");
+    lugarNoCabecalho.setAttribute("data-cabecalho-direita", "");
+    document.body.appendChild(lugarNoCabecalho);
+  });
+  afterEach(() => lugarNoCabecalho.remove());
+
   const montar = (moeda: string) => {
     const onCriar = vi.fn();
     renderRTL(
@@ -172,7 +183,8 @@ describe("faturamento — o lançamento avulso é lido na moeda da organização
 
   const lancar = async (valor: string) => {
     const usuario = userEvent.setup();
-    await usuario.selectOptions(screen.getByTestId("lancamento-conta"), "conta-1");
+    await usuario.click(await screen.findByTestId("novo-lancamento"));
+    await usuario.selectOptions(await screen.findByTestId("lancamento-conta"), "conta-1");
     await usuario.type(screen.getByTestId("lancamento-descricao"), "Aluguel");
     await usuario.type(screen.getByTestId("lancamento-valor"), valor);
     await usuario.click(screen.getByTestId("incluir-lancamento"));

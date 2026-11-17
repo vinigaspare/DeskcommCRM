@@ -30,17 +30,11 @@ export default async function EvolutionPage() {
   }
   const idioma = user.idioma;
 
+  // Base E: o título "Resultados" e as abas são da casca. Aqui fica só o nome
+  // da tela para leitor de tela; o respiro em volta também é da casca.
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Evolução da IA", idioma)}</h1>
-        <p className="text-sm text-text-muted">
-          {traduzir(
-            "O que seu agente aprendeu no período, o que ele fez com isso, o que mudou no seu resultado — e o que ainda está travando.",
-            idioma,
-          )}
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      <h2 className="sr-only">{traduzir("Evolução da IA", idioma)}</h2>
       <EvolutionClient defaultRange={ultimosTrintaDiasUtc()} />
     </div>
   );

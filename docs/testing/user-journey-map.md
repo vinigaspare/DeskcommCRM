@@ -4884,3 +4884,44 @@ Evidência:
 - `evidence/base-e-etapa-7/avisos-desk.jpg`
 - `evidence/base-e-etapa-7/tipos-cel.jpg`
 - `evidence/base-e-etapa-7/tipos-desk.jpg`
+
+## Base E, Etapa 8: aba Resultados (17/11/2026)
+
+As telas da aba Resultados refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela: nenhum lançamento, nenhuma parcela, nenhuma meta. Sem migration. Roteiro em `evidence/base-e-etapa-8/prints-da-conferencia.mjs`.
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693):
+
+- [P1] Painel em Hoje e em Esta semana, com os oito números e a equipe.
+- [P1] Desempenho com a meta do mês (9 de 12), os ganhos por período e o atrito.
+- [P1] Anúncios da Meta sem conta conectada e Resultado por campanha com 133 negócios e 9 vendas.
+- [P1] Faturamento com os quatro números e o extrato por dia; Honorários com o módulo não instalado.
+- [P1] Evolução da IA, Atividades com 132 acontecimentos, Histórico e "Mais".
+
+Auditoria (`scripts/nautilus/auditar-interface-nova.mjs`, operação, computador e celular): a lista ganhou seis telas de Resultados que faltavam (atividades, histórico, faturamento, honorários, evolução e "Mais"). 130 telas, nenhuma com problema. Achado pelos prints: com o período no cabeçalho, "Painel do gestor" cortava a última aba; a aba passou a se chamar "Painel", como no desenho.
+
+Não visto: Anúncios do Google; gaveta de novo lançamento; contrato de honorários aberto (o módulo não está instalado na demonstração); anúncios com conta conectada; exportar CSV do histórico e a planilha de campanhas. E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-8/anuncios-cel.jpg`
+- `evidence/base-e-etapa-8/anuncios-cel2.jpg`
+- `evidence/base-e-etapa-8/anuncios-desk.jpg`
+- `evidence/base-e-etapa-8/anuncios-desk2.jpg`
+- `evidence/base-e-etapa-8/atividades-cel.jpg`
+- `evidence/base-e-etapa-8/atividades-cel2.jpg`
+- `evidence/base-e-etapa-8/atividades-desk.jpg`
+- `evidence/base-e-etapa-8/atividades-desk2.jpg`
+- `evidence/base-e-etapa-8/desempenho-cel.jpg`
+- `evidence/base-e-etapa-8/desempenho-desk.jpg`
+- `evidence/base-e-etapa-8/evolucao-cel.jpg`
+- `evidence/base-e-etapa-8/evolucao-desk.jpg`
+- `evidence/base-e-etapa-8/faturamento-cel.jpg`
+- `evidence/base-e-etapa-8/faturamento-cel2.jpg`
+- `evidence/base-e-etapa-8/faturamento-desk.jpg`
+- `evidence/base-e-etapa-8/faturamento-desk2.jpg`
+- `evidence/base-e-etapa-8/mais-cel.jpg`
+- `evidence/base-e-etapa-8/mais-desk.jpg`
+- `evidence/base-e-etapa-8/painel-cel.jpg`
+- `evidence/base-e-etapa-8/painel-cel2.jpg`
+- `evidence/base-e-etapa-8/painel-desk.jpg`
+- `evidence/base-e-etapa-8/painel-desk2.jpg`

@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -11,6 +12,8 @@ import {
 import { useT } from "@/hooks/i18n/useT";
 import { rotuloDoIndicador } from "@/lib/plataformas-de-anuncio/meta/tabela-de-campanhas";
 import type { LinhaDeCampanha } from "@/lib/plataformas-de-anuncio/types";
+
+import { SemCampanhaNoPeriodo } from "../../_vazios";
 
 /**
  * As 15 colunas.
@@ -156,42 +159,30 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
     );
   };
 
-  if (linhas.length === 0) {
-    return (
-      <p className="rounded-md border p-4 text-sm text-muted-foreground">
-        {/*
-          Vazio tem duas causas opostas e dizer só "nenhuma campanha" esconderia
-          a segunda: ou a conta não tem campanha nenhuma, ou tem e nenhuma delas
-          existia no período escolhido. A segunda se resolve mudando o período,
-          e quem não souber disso vai concluir que a integração está quebrada.
-        */}
-        {t(
-          "Nenhuma campanha neste período. Ou a conta ainda não tem campanhas, ou elas foram criadas depois da data escolhida.",
-        )}
-      </p>
-    );
-  }
+  // Vazio tem duas causas opostas (a conta não tem campanha, ou nenhuma existia
+  // no período) e a segunda se resolve mudando o período: o texto diz as duas.
+  if (linhas.length === 0) return <SemCampanhaNoPeriodo plataforma="meta" />;
 
   return (
     /*
-      O scroll horizontal mora AQUI, num contêiner próprio — nunca no `<body>`.
-      São 15 colunas; em telas estreitas a tabela rola dentro do próprio quadro e
-      a página segue parada, que é o combinado do produto para conteúdo largo.
+      O scroll horizontal mora na própria tabela da fundação, nunca no `<body>`.
+      São 15 colunas; em telas estreitas a tabela rola dentro do cartão e a
+      página segue parada, que é o combinado do produto para conteúdo largo.
     */
-    <div tabIndex={0} className="overflow-x-auto rounded-md border focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:outline-hidden">
+    <Card className="p-2">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="sticky left-0 z-10 bg-bg">{t("Campanha")}</TableHead>
+            <TableHead className="sticky left-0 z-10 bg-surface">{t("Campanha")}</TableHead>
             <TableHead>{t("Status")}</TableHead>
             <TableHead>{t("Veiculação")}</TableHead>
-            <TableHead className="text-right">{t("Resultado")}</TableHead>
-            <TableHead className="text-right">{t("Custo por Resultado")}</TableHead>
-            <TableHead className="text-right">{t("Valor Gasto")}</TableHead>
-            <TableHead className="text-right">{t("Impressões")}</TableHead>
-            <TableHead className="text-right">{t("Alcance")}</TableHead>
-            <TableHead className="text-right">{t("CPM")}</TableHead>
-            <TableHead className="text-right">{t("CTR")}</TableHead>
+            <TableHead numerico>{t("Resultado")}</TableHead>
+            <TableHead numerico>{t("Custo por Resultado")}</TableHead>
+            <TableHead numerico>{t("Valor Gasto")}</TableHead>
+            <TableHead numerico>{t("Impressões")}</TableHead>
+            <TableHead numerico>{t("Alcance")}</TableHead>
+            <TableHead numerico>{t("CPM")}</TableHead>
+            <TableHead numerico>{t("CTR")}</TableHead>
             {/*
               Coluna nova, logo depois do CTR — e a ÚNICA das duas derivadas que
               fica sem o numerador escrito no rótulo. Não é inconsistência: o
@@ -206,13 +197,13 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
               período faz a tabela pular, e "—" já diz o que precisa dizer.
             */}
             <TableHead
-              className="text-right"
+              numerico
               title={t("Visualizações da página ÷ cliques no link")}
             >
               {t("Connect rate")}
             </TableHead>
-            <TableHead className="text-right">{t("Frequência")}</TableHead>
-            <TableHead className="text-right">{t("CPC")}</TableHead>
+            <TableHead numerico>{t("Frequência")}</TableHead>
+            <TableHead numerico>{t("CPC")}</TableHead>
             {/*
               O rótulo diz o numerador de propósito. O Hook Rate de mercado usa
               reproduções de 3 segundos, e esse campo FOI REMOVIDO da v22.0 —
@@ -220,13 +211,13 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
               "Hook Rate" pelada não bateria com o Gerenciador e não explicaria
               por quê; com o numerador escrito, bate a conta na hora.
             */}
-            <TableHead className="text-right" title={t("Reproduções de vídeo ÷ impressões")}>
+            <TableHead numerico title={t("Reproduções de vídeo ÷ impressões")}>
               {t("Hook Rate")}
               <span className="ml-1 font-normal text-muted-foreground">
                 {t("(reproduções)")}
               </span>
             </TableHead>
-            <TableHead className="text-right">{t("ThruPlays")}</TableHead>
+            <TableHead numerico>{t("ThruPlays")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -234,14 +225,14 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
             const rotulo = rotuloDoIndicador(linha.resultado.indicador);
             return (
               <TableRow key={linha.campanhaId}>
-                <TableCell className="sticky left-0 z-10 max-w-[9rem] bg-bg font-medium md:max-w-[22rem]">
+                <TableCell className="sticky left-0 z-10 max-w-[9rem] bg-surface font-medium md:max-w-[22rem]">
                   <span className="block max-w-[9rem] truncate md:max-w-[22rem]" title={linha.nome}>
                     {linha.nome}
                   </span>
                 </TableCell>
                 <TableCell>{estado(linha.status)}</TableCell>
                 <TableCell>{estado(linha.veiculacao)}</TableCell>
-                <TableCell className="text-right">
+                <TableCell numerico>
                   <Numero valor={linha.resultado.valor} />
                   {/*
                     O rótulo do indicador viaja com o número. "15" sozinho não
@@ -255,31 +246,31 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
                     </span>
                   )}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell numerico>
                   {dinheiro(linha.resultado.custoPorResultado)}
                 </TableCell>
-                <TableCell className="text-right">{dinheiro(linha.gasto)}</TableCell>
-                <TableCell className="text-right">
+                <TableCell numerico>{dinheiro(linha.gasto)}</TableCell>
+                <TableCell numerico>
                   <Numero valor={linha.impressoes} />
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell numerico>
                   <Numero valor={linha.alcance} />
                 </TableCell>
-                <TableCell className="text-right">{dinheiro(linha.cpm)}</TableCell>
-                <TableCell className="text-right">
+                <TableCell numerico>{dinheiro(linha.cpm)}</TableCell>
+                <TableCell numerico>
                   <Percentual valor={linha.ctr} />
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell numerico>
                   <Percentual valor={linha.connectRate} titulo={ressalvaDoConnectRate} />
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell numerico>
                   <Numero valor={linha.frequencia} casas={2} />
                 </TableCell>
-                <TableCell className="text-right">{dinheiro(linha.cpc)}</TableCell>
-                <TableCell className="text-right">
+                <TableCell numerico>{dinheiro(linha.cpc)}</TableCell>
+                <TableCell numerico>
                   <Percentual valor={linha.hookRate} />
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell numerico>
                   <Numero valor={linha.thruPlays} />
                 </TableCell>
               </TableRow>
@@ -287,6 +278,6 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
           })}
         </TableBody>
       </Table>
-    </div>
+    </Card>
   );
 }

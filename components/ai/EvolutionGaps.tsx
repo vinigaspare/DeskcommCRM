@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CheckCircle, Warning } from "@/lib/ui/icons";
 import type { LeadStage } from "@/lib/agent-engine/agent/lead-state";
@@ -200,33 +201,33 @@ export function EvolutionGaps({
 
   if (lacunas.length === 0) {
     return (
-      <Card className="flex items-start gap-3 p-5" data-testid="gaps-vazio">
-        <CheckCircle size={20} className="mt-0.5 shrink-0 text-success-fg" aria-hidden />
-        <p className="text-sm leading-relaxed">
+      <Card className="flex items-start gap-3 p-4 sm:p-5" data-testid="gaps-vazio">
+        <CheckCircle size={22} className="mt-0.5 shrink-0 text-success-fg" aria-hidden />
+        <p className="text-[15px] leading-relaxed text-foreground">
           {boaNoticia(buscas, decisoes, gaps.pipelines_evaluated)}
         </p>
       </Card>
     );
   }
 
+  // Base E: um cartão só, uma linha por lacuna com separador fino, e o conserto
+  // em botão à direita (embaixo do texto no celular).
   return (
-    <ul className="flex flex-col gap-3" data-testid="gaps-lista">
+    <ul className="overflow-hidden rounded-xl bg-surface shadow-sm" data-testid="gaps-lista">
       {lacunas.map((l) => (
-        <li key={l.chave}>
-          <Card className="flex items-start gap-3 p-5">
-            <Warning size={20} className="mt-0.5 shrink-0 text-warning-fg" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm leading-relaxed">{l.texto}</p>
-              {l.href && (
-                <Link
-                  href={l.href}
-                  className="mt-2 inline-block text-sm font-medium text-accent underline underline-offset-4"
-                >
-                  {l.cta}
-                </Link>
-              )}
-            </div>
-          </Card>
+        <li
+          key={l.chave}
+          className="flex flex-col gap-3 border-b border-border p-4 last:border-b-0 sm:p-5 md:flex-row md:items-center md:gap-5"
+        >
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <Warning size={22} className="mt-0.5 shrink-0 text-warning-fg" aria-hidden />
+            <p className="min-w-0 text-[15px] leading-relaxed text-foreground">{l.texto}</p>
+          </div>
+          {l.href && (
+            <Button asChild className="shrink-0 max-md:ml-[34px] max-md:self-start">
+              <Link href={l.href}>{l.cta}</Link>
+            </Button>
+          )}
         </li>
       ))}
     </ul>

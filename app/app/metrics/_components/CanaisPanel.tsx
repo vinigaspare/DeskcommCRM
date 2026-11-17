@@ -14,7 +14,7 @@
  * mesma `Table`, o mesmo filtro de atendente da página e a mesma frase de
  * período vazio. Canal arquivado APARECE, marcado — a conversa existiu.
  */
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -41,23 +41,24 @@ export function CanaisPanel({ owner }: Props) {
   const { data, isLoading, isError } = useChannelMetrics(owner);
 
   if (isLoading) {
+    // Esqueleto com a altura do cartão (título e três linhas).
     return (
-      <div className="flex flex-col gap-2" aria-busy="true" aria-label={t("Por canal")}>
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-32 w-full" />
-      </div>
+      <Card aria-busy="true" aria-label={t("Por canal")}>
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
+          <Skeleton className="h-6 w-40 max-w-full" />
+          <Skeleton className="h-36 w-full" />
+        </div>
+      </Card>
     );
   }
 
   if (isError || !data) {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("Por canal")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-destructive">{t("Erro ao carregar os canais.")}</p>
-        </CardContent>
+        <div className="p-4 sm:p-5">
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Por canal")}</h3>
+          <p className="mt-2 text-sm text-destructive">{t("Erro ao carregar os canais.")}</p>
+        </div>
       </Card>
     );
   }
@@ -67,23 +68,24 @@ export function CanaisPanel({ owner }: Props) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">
-          {t("Por canal")} · {total} {total === 1 ? t("conversa") : t("conversas")}
-          {owner ? ` ${t("do atendente")}` : ""}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+      <div className="flex flex-col gap-3 p-4 sm:p-5">
+        <div>
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Por canal")}</h3>
+          <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
+            <span className="tabular-nums">{total}</span> {total === 1 ? t("conversa") : t("conversas")}
+            {owner ? ` ${t("do atendente")}` : ""}
+          </p>
+        </div>
         {canais.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("Sem atividade no período.")}</p>
+          <p className="text-[15px] leading-snug text-muted-foreground">{t("Sem atividade no período.")}</p>
         ) : (
           <Table className="max-md:block">
             <TableHeader className="max-md:hidden">
               <TableRow>
                 <TableHead>{t("Canal")}</TableHead>
-                <TableHead className="text-right">{t("Conversas")}</TableHead>
-                <TableHead className="text-right">{t("1ª resposta (média)")}</TableHead>
-                <TableHead className="text-right">{t("Sem resposta")}</TableHead>
+                <TableHead numerico>{t("Conversas")}</TableHead>
+                <TableHead numerico>{t("1ª resposta (média)")}</TableHead>
+                <TableHead numerico>{t("Sem resposta")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="max-md:block">
@@ -112,7 +114,7 @@ export function CanaisPanel({ owner }: Props) {
             </TableBody>
           </Table>
         )}
-      </CardContent>
+      </div>
     </Card>
   );
 }
