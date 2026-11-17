@@ -34,7 +34,7 @@ function CampoCopiavel({ rotulo, valor, botao }: { rotulo: string; valor: string
     <div className="space-y-1">
       <p className="text-xs font-medium">{rotulo}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <code className="break-all rounded-md bg-muted px-2 py-1 text-xs">{valor}</code>
+        <code className="break-all rounded-md bg-surface px-2 py-1 text-xs">{valor}</code>
         <Button size="sm" variant="outline" onClick={() => void copiar()}>
           {botao}
         </Button>
@@ -109,18 +109,18 @@ export function ConexaoDaCobranca({
   }
 
   return (
-    <Card className="max-w-2xl space-y-4 p-6">
+    <Card className="max-w-3xl space-y-4 p-4 sm:p-5">
       {urlDoEscolhido === null && (
         // Antes do clique, não depois de um 422: o endereço vem da instalação, fora desta tela.
-        <p role="alert" className="rounded-md border p-3 text-sm">
+        <p role="alert" className="rounded-lg bg-surface-elevated p-3 text-sm">
           {asaas
             ? t("O Asaas só avisa pagamentos num endereço https público (ex.: https://crm.example.com). Configure o domínio do sistema com HTTPS e volte aqui.")
             : t("A Stripe só avisa pagamentos num endereço https público (ex.: https://crm.example.com). Configure o domínio do sistema com HTTPS e volte aqui.")}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-base font-semibold">{t("Provedor de pagamento")}</h2>
-        {modo && <Badge variant={modo === "producao" ? "success" : "warning"}>{t(modo === "producao" ? "PRODUÇÃO" : "MODO DE TESTE")}</Badge>}
+        <h2 className="ds-titulo-de-cartao">{t("Provedor de pagamento")}</h2>
+        {modo && <Badge variant={modo === "producao" ? "success" : "warning"} className="whitespace-nowrap">{t(modo === "producao" ? "PRODUÇÃO" : "MODO DE TESTE")}</Badge>}
       </div>
       {last4 && (
         <p className="text-sm">
@@ -131,7 +131,7 @@ export function ConexaoDaCobranca({
         <Label htmlFor="provedor">{t("Provedor")}</Label>
         <select
           id="provedor"
-          className="h-9 rounded-md border bg-background px-2 text-sm"
+          className="block h-9 w-full rounded-lg border border-input bg-background px-3 text-sm max-md:min-h-11 sm:w-56"
           value={escolhido}
           onChange={(e) => setEscolhido(e.target.value === "asaas" ? "asaas" : "stripe")}
         >
@@ -173,7 +173,7 @@ export function ConexaoDaCobranca({
         </p>
       )}
       {aPublicar !== null && (
-        <div role="alert" className="space-y-2 rounded-md border p-3 text-sm">
+        <div role="alert" className="space-y-2 rounded-lg bg-surface-elevated p-3 text-sm">
           <p>
             {(aPublicar === 1 ? t("{n} empresa assinou em modo de teste. Ao publicar, ela volta para o teste grátis e precisa assinar de novo com um cartão de verdade.") : t("{n} empresas assinaram em modo de teste. Ao publicar, elas voltam para o teste grátis e precisam assinar de novo com um cartão de verdade.")).replace(
               "{n}",
@@ -196,7 +196,7 @@ export function ConexaoDaCobranca({
       {manual && (
         <section
           aria-label={t("Falta um passo: cadastre o aviso de pagamento no Asaas")}
-          className="space-y-3 rounded-md border bg-warning-bg p-4 text-sm text-warning-fg"
+          className="space-y-3 rounded-lg bg-warning-bg p-4 text-sm text-warning-fg"
         >
           <h3 className="font-semibold">{t("Falta um passo: cadastre o aviso de pagamento no Asaas")}</h3>
           <p>

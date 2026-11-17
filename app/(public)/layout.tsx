@@ -1,3 +1,4 @@
+import { MolduraDeAcesso } from "@/components/auth/MolduraDeAcesso";
 import { LogotipoDoProduto } from "@/components/branding/MarcaDoProduto";
 import { marcaEhADoProduto } from "@/lib/branding";
 import { marcaDaSaida } from "@/lib/branding/saida";
@@ -59,9 +60,12 @@ export default async function PublicLayout({ children }: { children: React.React
 
   return (
     <IdiomaProvider locale={locale}>
-      {/* Nautilus (Etapa 12): o visual novo vale para todas as telas de acesso. */}
-      <div className="flex min-h-screen items-center justify-center bg-background p-4 sm:p-6">
-        <div className="w-full max-w-sm space-y-6 sm:max-w-md sm:rounded-xl sm:border sm:border-border sm:bg-surface sm:p-8 sm:shadow-sm">
+      {/*
+        Base E: a moldura é uma só para as telas de acesso (fundo cinza do
+        sistema, cartão branco no centro, sem borda). Cada página só põe o
+        conteúdo. Ver `components/auth/MolduraDeAcesso.tsx`.
+      */}
+      <MolduraDeAcesso>
           {marca.logoUrl || marca.logoDarkUrl ? (
             <div className="flex justify-center">
               {/*
@@ -119,8 +123,7 @@ export default async function PublicLayout({ children }: { children: React.React
             </div>
           ) : null}
           {children}
-        </div>
-      </div>
+      </MolduraDeAcesso>
     </IdiomaProvider>
   );
 }

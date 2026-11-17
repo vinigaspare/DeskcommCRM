@@ -2,6 +2,11 @@ import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 import { MfaForm } from "@/components/auth/MfaForm";
+import {
+  APOIO_DE_ACESSO,
+  CABECA_DE_ACESSO,
+  TITULO_DE_ACESSO,
+} from "@/components/auth/MolduraDeAcesso";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { tituloDaTelaPublica } from "@/lib/i18n/titulo-da-tela-publica";
@@ -32,9 +37,9 @@ export default async function MfaChallengePage({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Verificação em duas etapas")}</h1>
-        <p className="text-sm text-muted-foreground">
+      <div className={CABECA_DE_ACESSO}>
+        <h1 className={TITULO_DE_ACESSO}>{t("Verificação em duas etapas")}</h1>
+        <p className={APOIO_DE_ACESSO}>
           {t("Digite o código de 6 dígitos do seu autenticador.")}
         </p>
       </div>

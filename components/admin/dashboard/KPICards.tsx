@@ -1,70 +1,73 @@
 "use client";
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
 import { Buildings, Clock, WifiSlash, Scales, ChartBar } from "@/lib/ui/icons";
 import type { DashboardKPIs } from "@/app/api/v1/admin/dashboard/kpis/route";
-import type { ElementType } from "react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { useT } from "@/hooks/i18n/useT";
 
 interface KPICardProps {
   label: string;
-  value: number;
+  /** Sem valor (`undefined`) o cartão mostra o esqueleto no lugar do número. */
+  value: number | undefined;
   subtitle: string;
-  Icon: ElementType;
+  Icon: PhosphorIcon;
   accent?: boolean;
   danger?: boolean;
 }
 
+/**
+ * Base E: o número em `CartaoDeNumero`. O alerta saiu da cor do número e foi
+ * para o selo ("Atenção" em âmbar, "Crítico" em vermelho), como no Radar.
+ * A altura mínima é a mesma com e sem dado, para a tela não pular quando a
+ * leitura chega.
+ */
 function KPICard({ label, value, subtitle, Icon, accent, danger }: KPICardProps) {
-  const iconColor = danger
-    ? "text-error"
-    : accent
-      ? "text-warning"
-      : "text-muted-foreground";
-
-  const valueColor = danger
-    ? "text-error"
-    : accent
-      ? "text-warning"
-      : "text-foreground";
-
+  const t = useT();
   return (
-    <Card>
-      <CardContent className="pt-6">
-        <div className="flex items-start justify-between gap-2">
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-              {label}
-            </p>
-            <p className={`text-3xl font-bold tabular-nums ${valueColor}`}>{value}</p>
-            <p className="text-xs text-muted-foreground">{subtitle}</p>
-          </div>
-          <Icon className={`h-5 w-5 mt-0.5 shrink-0 ${iconColor}`} />
-        </div>
-      </CardContent>
-    </Card>
+    <CartaoDeNumero
+      className="min-h-[10.5rem]"
+      rotulo={label}
+      icone={Icon}
+      valor={value === undefined ? "" : value.toLocaleString("pt-BR")}
+      carregando={value === undefined}
+      apoio={subtitle}
+      selo={
+        danger ? (
+          <Badge variant="error" className="whitespace-nowrap">
+            {t("Crítico")}
+          </Badge>
+        ) : accent ? (
+          <Badge variant="warning" className="whitespace-nowrap">
+            {t("Atenção")}
+          </Badge>
+        ) : undefined
+      }
+    />
   );
 }
 
 interface KPICardsProps {
-  kpis: DashboardKPIs;
+  /** Sem `kpis` a grade desenha os cinco cartões em esqueleto. */
+  kpis?: DashboardKPIs;
 }
 
 export function KPICards({ kpis }: KPICardsProps) {
   const t = useT();
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-5">
       <KPICard
         label={t("Tenants Ativos")}
-        value={kpis.tenants_active}
+        value={kpis?.tenants_active}
         subtitle={t("organizações ativas")}
         Icon={Buildings}
       />
       <KPICard
         label={t("Pendentes >10min")}
-        value={kpis.conv_pending_10min}
+        value={kpis?.conv_pending_10min}
         subtitle={t("conversas sem resposta")}
         Icon={Clock}
-        accent={kpis.conv_pending_10min > 0}
+        accent={(kpis?.conv_pending_10min ?? 0) > 0}
       />
       <KPICard
         // SEM `t()`, e não é esquecimento: "Alertas WAHA" é nome próprio, e o
@@ -77,17 +80,17 @@ export function KPICards({ kpis }: KPICardsProps) {
         // Quando o rótulo virar neutro de canal (Fase 3a, junto do seletor de
         // canal), ele passa a ter tradução de verdade e volta para `t()`.
         label="Alertas WAHA"
-        value={kpis.waha_ban_alerts}
+        value={kpis?.waha_ban_alerts}
         subtitle={t("sessões com problema")}
         Icon={WifiSlash}
-        accent={kpis.waha_ban_alerts > 0}
+        accent={(kpis?.waha_ban_alerts ?? 0) > 0}
       />
       <KPICard
         label={t("LGPD em Risco")}
-        value={kpis.lgpd_at_risk}
+        value={kpis?.lgpd_at_risk}
         subtitle={t("requisições próximas do prazo")}
         Icon={Scales}
-        danger={kpis.lgpd_at_risk > 0}
+        danger={(kpis?.lgpd_at_risk ?? 0) > 0}
       />
       {/* "acumulado", e não "no mês": o número vem de
           `ai_budgets.current_month_consumed_cents`, um contador que o gatilho
@@ -97,10 +100,10 @@ export function KPICards({ kpis }: KPICardsProps) {
           `app/api/v1/admin/dashboard/kpis/route.ts`. */}
       <KPICard
         label={t("Budgets IA")}
-        value={kpis.ai_budget_warnings}
+        value={kpis?.ai_budget_warnings}
         subtitle={t("tenants com gasto acumulado ≥80% do teto")}
         Icon={ChartBar}
-        accent={kpis.ai_budget_warnings > 0}
+        accent={(kpis?.ai_budget_warnings ?? 0) > 0}
       />
     </div>
   );

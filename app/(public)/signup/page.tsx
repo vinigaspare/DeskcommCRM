@@ -1,6 +1,13 @@
 import Link from "next/link";
 
 import { EntrarComGoogle } from "@/components/auth/EntrarComGoogle";
+import {
+  APOIO_DE_ACESSO,
+  AVISO_DE_ALERTA,
+  CABECA_DE_ACESSO,
+  LINK_DE_ACESSO,
+  TITULO_DE_ACESSO,
+} from "@/components/auth/MolduraDeAcesso";
 import { SignupForm } from "@/components/auth/SignupForm";
 import { Button } from "@/components/ui/button";
 import { marcaDaSaida } from "@/lib/branding/saida";
@@ -77,10 +84,10 @@ export default async function SignupPage({
     return (
       <div className="space-y-6 text-center">
         <div className="space-y-1.5">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className={TITULO_DE_ACESSO}>
             {t("Cadastro apenas por convite")}
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className={APOIO_DE_ACESSO}>
             {conviteExpirado
               ? t(
                   "Esse convite expirou ou não é mais válido. Peça um novo a quem te convidou — esta instalação não aceita cadastro sem convite.",
@@ -99,15 +106,15 @@ export default async function SignupPage({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Criar conta")}</h1>
-        <p className="text-sm text-muted-foreground">
+      <div className={CABECA_DE_ACESSO}>
+        <h1 className={TITULO_DE_ACESSO}>{t("Criar conta")}</h1>
+        <p className={APOIO_DE_ACESSO}>
           {convite
             ? t("Crie sua senha para entrar na empresa que te convidou")
             : `${t("Comece a usar o")} ${marca.nome} ${t("em minutos")}`}
         </p>
         {modo === "com_aprovacao" && (
-          <p className="text-sm text-muted-foreground">
+          <p className={APOIO_DE_ACESSO}>
             {t("Nesta instalação, a empresa só é criada depois da aprovação de quem administra.")}
           </p>
         )}
@@ -116,7 +123,7 @@ export default async function SignupPage({
       {conviteExpirado && (
         <p
           role="alert"
-          className="rounded-md border border-warning/60 bg-warning-bg px-4 py-3 text-sm"
+          className={AVISO_DE_ALERTA}
         >
           {t(
             "Esse convite expirou ou não é mais válido. Peça um novo a quem te convidou — criar uma conta agora abriria uma empresa nova, e não é isso que você quer.",
@@ -128,12 +135,12 @@ export default async function SignupPage({
       {/* O convite atravessa o Google na URL de retorno: sem ele, quem foi
           convidado e cria a conta com Google ganharia uma empresa própria. */}
       {googleSemPlano ? (
-        <p className="text-center text-xs text-muted-foreground">{t("Para garantir que o plano selecionado seja contratado, conclua o cadastro com e-mail e senha.")}</p>
+        <p className="text-center text-[13px] leading-snug text-muted-foreground">{t("Para garantir que o plano selecionado seja contratado, conclua o cadastro com e-mail e senha.")}</p>
       ) : (
         <>
           <EntrarComGoogle convite={convite?.token} />
           {planos.length > 0 && (
-            <p className="text-center text-xs text-muted-foreground">{t("Com o Google, a empresa começa no plano padrão. Para escolher outro, use e-mail e senha.")}</p>
+            <p className="text-center text-[13px] leading-snug text-muted-foreground">{t("Com o Google, a empresa começa no plano padrão. Para escolher outro, use e-mail e senha.")}</p>
           )}
         </>
       )}
@@ -146,7 +153,7 @@ export default async function SignupPage({
               ? `/login?next=${encodeURIComponent(`/team/accept-invite/${convite.token}`)}`
               : "/login"
           }
-          className="font-medium text-foreground underline underline-offset-4"
+          className={LINK_DE_ACESSO}
         >
           {t("Entrar")}
         </Link>

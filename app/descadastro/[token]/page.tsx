@@ -4,6 +4,12 @@
  * segurança abrem links); o botão confirma, pelo POST de
  * `/api/v1/email/descadastro`. O idioma é o do navegador de quem abriu.
  */
+import {
+  APOIO_DE_ACESSO,
+  CABECA_DE_ACESSO,
+  MolduraDeAcesso,
+  TITULO_DE_ACESSO,
+} from "@/components/auth/MolduraDeAcesso";
 import { lerTokenDeDescadastro, mascararEmail } from "@/lib/email-marketing/descadastro";
 import { env } from "@/lib/env";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -19,13 +25,15 @@ export default async function PaginaDoDescadastro({ params }: { params: Promise<
   const t = (texto: string) => traduzir(texto, idioma);
   const carga = lerTokenDeDescadastro(token, env.INTERNAL_SECRET);
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-6 text-center">
+    <MolduraDeAcesso principal>
       {carga ? (
         <>
-          <h1 className="text-xl font-semibold">{t("Parar de receber estes e-mails")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {mascararEmail(carga.email)} · {t("não vai mais receber campanhas desta empresa.")}
-          </p>
+          <div className={CABECA_DE_ACESSO}>
+            <h1 className={TITULO_DE_ACESSO}>{t("Parar de receber estes e-mails")}</h1>
+            <p className={`${APOIO_DE_ACESSO} break-words`}>
+              {mascararEmail(carga.email)} · {t("não vai mais receber campanhas desta empresa.")}
+            </p>
+          </div>
           <ConfirmarDescadastro
             token={token}
             textos={{
@@ -36,13 +44,13 @@ export default async function PaginaDoDescadastro({ params }: { params: Promise<
           />
         </>
       ) : (
-        <>
-          <h1 className="text-xl font-semibold">{t("Link inválido")}</h1>
-          <p className="text-sm text-muted-foreground">
+        <div className={CABECA_DE_ACESSO}>
+          <h1 className={TITULO_DE_ACESSO}>{t("Link inválido")}</h1>
+          <p className={APOIO_DE_ACESSO}>
             {t("Este link de descadastro não é válido. Use o link do e-mail mais recente.")}
           </p>
-        </>
+        </div>
       )}
-    </main>
+    </MolduraDeAcesso>
   );
 }

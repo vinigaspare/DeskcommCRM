@@ -52,7 +52,7 @@ export function FormularioDeDestinosInternos({ listaInicial, vemDoPiso }: Props)
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("Endereços liberados")}</CardTitle>
+        <CardTitle className="ds-titulo-de-cartao">{t("Endereços liberados")}</CardTitle>
         <CardDescription>
           {t(
             "Por padrão esta instalação não fala com a própria rede: um endereço como 10.0.0.5 ou 192.168.1.20 é recusado antes de qualquer arquivo ou chave sair daqui. O que estiver nesta lista deixa de ser recusado — e só isso: o endereço continua precisando ser https em produção, e continua valendo só para o que a INSTALAÇÃO configura. O endereço que uma empresa escolhe no painel dela segue sem poder apontar para dentro, esteja aqui ou não.",
@@ -87,7 +87,7 @@ export function FormularioDeDestinosInternos({ listaInicial, vemDoPiso }: Props)
         {vemDoPiso && listaInicial.length > 0 ? (
           <p
             data-testid="destinos-vem-do-env"
-            className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground"
+            className="rounded-lg bg-surface-elevated p-3 text-xs text-muted-foreground"
           >
             {t(
               "Esta lista ainda vem do arquivo de configuração do servidor, porque nunca foi salva por aqui. Ao salvar, passa a valer o que está nesta tela, e o arquivo deixa de ser consultado.",
@@ -112,7 +112,7 @@ export function FormularioDeDestinosInternos({ listaInicial, vemDoPiso }: Props)
           </p>
         ) : null}
 
-        <p className="rounded-md border border-warning/60 bg-warning-bg px-4 py-3 text-sm">
+        <p className="rounded-lg bg-warning-bg px-4 py-3 text-sm">
           {t(
             "Cada endereço aqui é uma porta que este servidor passa a poder abrir para dentro da própria rede, levando junto a chave da instalação. Declare o endereço do serviço que você mesmo colocou lá — nunca uma faixa inteira por conveniência.",
           )}

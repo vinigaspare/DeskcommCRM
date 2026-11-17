@@ -8,6 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRecoveryCode as submitRecoveryCode } from "@/app/actions/auth/useRecoveryCode";
 import { AvisoSemResposta, useEnvioComTeto } from "@/components/auth/teto-da-espera";
+import {
+  AVISO_DE_ERRO,
+} from "@/components/auth/MolduraDeAcesso";
 
 interface RecoveryFormProps {
   next?: string;
@@ -63,7 +66,7 @@ export function RecoveryForm({ next }: RecoveryFormProps) {
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] leading-snug text-muted-foreground">
           {t("Use um dos 10 códigos que você salvou ao configurar a verificação em duas etapas.")}
         </p>
       </div>
@@ -71,7 +74,7 @@ export function RecoveryForm({ next }: RecoveryFormProps) {
       {error && (
         <div
           role="alert"
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className={AVISO_DE_ERRO}
         >
           {error}
         </div>

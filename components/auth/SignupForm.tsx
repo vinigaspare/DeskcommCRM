@@ -20,6 +20,12 @@ import { signUp } from "@/app/actions/auth/signUp";
 import { Eye, EyeSlash } from "@/lib/ui/icons";
 import { PasswordStrength } from "@/components/auth/PasswordStrength";
 import { AvisoSemResposta, useEnvioComTeto } from "@/components/auth/teto-da-espera";
+import {
+  AVISO_DE_ERRO,
+  BLOCO_DE_RETORNO,
+  BOTAO_DO_OLHO,
+  ERRO_DO_CAMPO,
+} from "@/components/auth/MolduraDeAcesso";
 import type { PlanoDoCadastro } from "@/lib/cobranca/cadastro";
 
 /**
@@ -166,8 +172,8 @@ export function SignupForm({
   if (contaExistente && convite) {
     const destino = `/login?next=${encodeURIComponent(`/team/accept-invite/${convite.token}`)}`;
     return (
-      <div className="space-y-4 rounded-md border bg-muted/40 px-4 py-6 text-center" role="status">
-        <p className="text-sm font-medium">{t("Você já tem uma conta com este e-mail")}</p>
+      <div className={`space-y-4 ${BLOCO_DE_RETORNO}`} role="status">
+        <p className="text-[15px] font-semibold text-foreground">{t("Você já tem uma conta com este e-mail")}</p>
         <p className="text-sm text-muted-foreground">
           {t("Entre com ela para aceitar o convite — não é preciso criar outra.")}
         </p>
@@ -180,8 +186,8 @@ export function SignupForm({
 
   if (sentTo) {
     return (
-      <div className="space-y-2 rounded-md border bg-muted/40 px-4 py-6 text-center" role="status">
-        <p className="text-sm font-medium">{t("Confirme seu e-mail")}</p>
+      <div className={`space-y-2 ${BLOCO_DE_RETORNO}`} role="status">
+        <p className="text-[15px] font-semibold text-foreground">{t("Confirme seu e-mail")}</p>
         <p className="text-sm text-muted-foreground">
           {t("Enviamos um link de confirmação para")} <strong>{sentTo}</strong>.{" "}
           {t("Abra o e-mail e clique no link para ativar sua conta.")}
@@ -210,7 +216,7 @@ export function SignupForm({
             {...register("full_name")}
           />
           {errors.full_name && (
-            <p className="text-xs text-destructive">{t(errors.full_name.message ?? "")}</p>
+            <p className={ERRO_DO_CAMPO}>{t(errors.full_name.message ?? "")}</p>
           )}
         </div>
       )}
@@ -226,14 +232,14 @@ export function SignupForm({
             {...register("org_name")}
           />
           {errors.org_name && (
-            <p className="text-xs text-destructive">{t(errors.org_name.message ?? "")}</p>
+            <p className={ERRO_DO_CAMPO}>{t(errors.org_name.message ?? "")}</p>
           )}
         </div>
       )}
       {!convite && planos.length > 0 && (
         <div className="space-y-1.5">
           <Label htmlFor="cobranca_plan_id">{t("Plano")}</Label>
-          <select id="cobranca_plan_id" className="h-10 w-full rounded-md border bg-background px-3 text-sm" {...register("cobranca_plan_id")}>
+          <select id="cobranca_plan_id" className="h-11 w-full rounded-md border border-border-strong bg-surface px-3.5 text-base text-foreground md:text-[15px] lg:h-10" {...register("cobranca_plan_id")}>
             {planos.map((plano) => (
               <option key={plano.id} value={plano.id}>
                 {plano.nome} — {new Intl.NumberFormat(undefined, { style: "currency", currency: "BRL" }).format(plano.preco_cents / 100)} / {plano.intervalo === "ano" ? t("ano") : t("mês")}
@@ -256,7 +262,7 @@ export function SignupForm({
           {...register("email")}
         />
         {errors.email && (
-          <p className="text-xs text-destructive">{t(errors.email.message ?? "")}</p>
+          <p className={ERRO_DO_CAMPO}>{t(errors.email.message ?? "")}</p>
         )}
       </div>
       <div className="space-y-1.5">
@@ -272,7 +278,7 @@ export function SignupForm({
           />
           <button
             type="button"
-            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:outline-hidden focus-visible:ring-inset"
+            className={BOTAO_DO_OLHO}
             aria-pressed={showPassword}
             onClick={() => setShowPassword((visible) => !visible)}
           >
@@ -282,7 +288,7 @@ export function SignupForm({
           </button>
         </div>
         {errors.password && (
-          <p className="text-xs text-destructive">{t(errors.password.message ?? "")}</p>
+          <p className={ERRO_DO_CAMPO}>{t(errors.password.message ?? "")}</p>
         )}
         <PasswordStrength password={password} />
       </div>
@@ -299,7 +305,7 @@ export function SignupForm({
           />
           <button
             type="button"
-            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:outline-hidden focus-visible:ring-inset"
+            className={BOTAO_DO_OLHO}
             aria-pressed={showPasswordConfirm}
             onClick={() => setShowPasswordConfirm((visible) => !visible)}
           >
@@ -318,12 +324,12 @@ export function SignupForm({
           </button>
         </div>
         {errors.password_confirm && (
-          <p className="text-xs text-destructive">{t(errors.password_confirm.message ?? "")}</p>
+          <p className={ERRO_DO_CAMPO}>{t(errors.password_confirm.message ?? "")}</p>
         )}
       </div>
       {serverError && (
         <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className={AVISO_DE_ERRO}
           role="alert"
         >
           {serverError}

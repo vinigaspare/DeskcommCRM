@@ -1,3 +1,8 @@
+import {
+  APOIO_DE_ACESSO,
+  CABECA_DE_ACESSO,
+  TITULO_DE_ACESSO,
+} from "@/components/auth/MolduraDeAcesso";
 import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
 import { createClient } from "@/lib/supabase/server";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
@@ -19,9 +24,9 @@ export default async function ResetPasswordPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Definir nova senha")}</h1>
-        <p className="text-sm text-muted-foreground">
+      <div className={CABECA_DE_ACESSO}>
+        <h1 className={TITULO_DE_ACESSO}>{t("Definir nova senha")}</h1>
+        <p className={APOIO_DE_ACESSO}>
           {t("Escolha uma nova senha para sua conta")}
         </p>
       </div>

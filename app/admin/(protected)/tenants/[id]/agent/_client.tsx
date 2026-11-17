@@ -2,9 +2,12 @@
 
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/empty/EmptyState";
 import { useTenantAgent } from "@/hooks/useTenantAgent";
-import { ArrowsClockwise } from "@/lib/ui/icons";
+import { ArrowsClockwise, Robot } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 
 // ---------------------------------------------------------------------------
@@ -27,15 +30,16 @@ export function TenantAgentClient({ id }: TenantAgentClientProps) {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-28 rounded-xl" />
-        <Skeleton className="h-28 rounded-xl" />
+        <Skeleton className="h-6 w-28 rounded-md" />
+        <Skeleton className="h-32 rounded-xl" />
+        <Skeleton className="h-32 rounded-xl" />
       </div>
     );
   }
 
   if (isError || !data?.data) {
     return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-6 py-10 text-center text-sm text-destructive">
+      <div role="alert" className="rounded-xl bg-error-bg px-6 py-10 text-center text-[15px] leading-snug text-error-fg">
         {t("Não foi possível carregar o agente da empresa. Tente recarregar a página.")}
       </div>
     );
@@ -52,11 +56,11 @@ export function TenantAgentClient({ id }: TenantAgentClientProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="ds-titulo-de-cartao">
           {t("Agente")}
         </h2>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
           {isFetching && <ArrowsClockwise size={13} className="animate-spin" aria-hidden />}
           {atualizadoEm && (
             <span>
@@ -67,40 +71,40 @@ export function TenantAgentClient({ id }: TenantAgentClientProps) {
       </div>
 
       {agentes.length === 0 ? (
-        <div className="rounded-lg border px-6 py-10 text-center text-sm text-muted-foreground">
-          {t("Nenhum agente publicado")}
-        </div>
+        <Card>
+          <EmptyState icon={Robot} headline="Nenhum agente publicado" />
+        </Card>
       ) : (
         <ul className="space-y-3">
           {agentes.map((agente) => (
-            <li key={agente.id} className="rounded-xl border px-5 py-4">
+            <li key={agente.id} className="rounded-xl bg-surface p-4 shadow-sm sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-medium">{agente.name}</span>
-                <span className="text-xs text-muted-foreground">
+                <span className="ds-titulo-de-cartao min-w-0 break-words">{agente.name}</span>
+                <Badge variant={agente.is_active ? "success" : "neutral"} className="whitespace-nowrap">
                   {agente.is_active ? t("Ativo") : t("Inativo")}
-                </span>
+                </Badge>
               </div>
 
-              <dl className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+              <dl className="mt-3 grid grid-cols-1 gap-3 text-[15px] sm:grid-cols-3">
                 <div>
-                  <dt className="tracking-wider text-muted-foreground uppercase">{t("Tipo")}</dt>
-                  <dd className="mt-1">{agente.kind}</dd>
+                  <dt className="text-[13px] text-muted-foreground">{t("Tipo")}</dt>
+                  <dd className="mt-0.5 break-words">{agente.kind}</dd>
                 </div>
                 <div>
-                  <dt className="tracking-wider text-muted-foreground uppercase">
+                  <dt className="text-[13px] text-muted-foreground">
                     {t("Versão publicada")}
                   </dt>
-                  <dd className="mt-1">
+                  <dd className="mt-0.5 break-words">
                     {agente.published_version
                       ? `v${agente.published_version.version_number} · ${agente.published_version.provider} · ${agente.published_version.model}`
                       : t("Nenhum agente publicado")}
                   </dd>
                 </div>
                 <div>
-                  <dt className="tracking-wider text-muted-foreground uppercase">
+                  <dt className="text-[13px] text-muted-foreground">
                     {t("Publicado em")}
                   </dt>
-                  <dd className="mt-1">
+                  <dd className="mt-0.5 break-words">
                     {agente.published_version?.published_at
                       ? new Intl.DateTimeFormat(tagDoIdioma, {
                           dateStyle: "short",

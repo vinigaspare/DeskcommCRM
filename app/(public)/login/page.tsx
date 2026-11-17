@@ -2,6 +2,14 @@ import Link from "next/link";
 
 import { EntrarComGoogle } from "@/components/auth/EntrarComGoogle";
 import { LoginForm } from "@/components/auth/LoginForm";
+import {
+  APOIO_DE_ACESSO,
+  AVISO_DE_ERRO,
+  AVISO_DE_SUCESSO,
+  CABECA_DE_ACESSO,
+  LINK_DE_ACESSO,
+  TITULO_DE_ACESSO,
+} from "@/components/auth/MolduraDeAcesso";
 import { verifyInviteToken } from "@/lib/auth/invite-token";
 import { marcaDaSaida } from "@/lib/branding/saida";
 import { createClient } from "@/lib/supabase/server";
@@ -36,13 +44,13 @@ export default async function LoginPage({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Entrar")}</h1>
-        <p className="text-sm text-muted-foreground">{marca.nome}</p>
+      <div className={CABECA_DE_ACESSO}>
+        <h1 className={TITULO_DE_ACESSO}>{t("Entrar")}</h1>
+        <p className={APOIO_DE_ACESSO}>{marca.nome}</p>
       </div>
       {reset === "success" && (
         <div
-          className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm"
+          className={AVISO_DE_SUCESSO}
           role="status"
         >
           {t("Senha redefinida com sucesso. Entre com a nova senha.")}
@@ -50,7 +58,7 @@ export default async function LoginPage({
       )}
       {error === "link_invalido" && (
         <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className={AVISO_DE_ERRO}
           role="alert"
         >
           {t("Link inválido ou expirado. Peça um novo em Recuperar senha ou refaça o cadastro.")}
@@ -63,7 +71,7 @@ export default async function LoginPage({
       */}
       {error === "convite_invalido" && (
         <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className={AVISO_DE_ERRO}
           role="alert"
         >
           {t(
@@ -73,7 +81,7 @@ export default async function LoginPage({
       )}
       {error === "cadastro_por_convite" && (
         <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className={AVISO_DE_ERRO}
           role="alert"
         >
           {t(
@@ -83,7 +91,7 @@ export default async function LoginPage({
       )}
       {error === "template_padrao" && (
         <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className={AVISO_DE_ERRO}
           role="alert"
         >
           {t(
@@ -97,7 +105,7 @@ export default async function LoginPage({
       )}
       {error === "provisionamento" && (
         <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className={AVISO_DE_ERRO}
           role="alert"
         >
           {t(
@@ -114,7 +122,7 @@ export default async function LoginPage({
       */}
       {error === "entrada_com_google" && (
         <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className={AVISO_DE_ERRO}
           role="alert"
         >
           {t(
@@ -124,7 +132,7 @@ export default async function LoginPage({
       )}
       {error === "entrada_com_google_cancelada" && (
         <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className={AVISO_DE_ERRO}
           role="alert"
         >
           {t("A entrada com o Google foi cancelada antes de terminar. Nada mudou na sua conta.")}
@@ -136,7 +144,7 @@ export default async function LoginPage({
           diz exatamente isso, em vez de mandar a pessoa "tentar de novo". */}
       {error === "acesso_revogado" && (
         <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className={AVISO_DE_ERRO}
           role="alert"
         >
           {t(
@@ -146,12 +154,9 @@ export default async function LoginPage({
       )}
       <LoginForm next={next} email={convite?.email} />
       <EntrarComGoogle next={next} />
-      <div className="space-y-2 text-center text-sm">
+      <div className="text-center text-sm">
         <p>
-          <Link
-            href="/login/forgot"
-            className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
-          >
+          <Link href="/login/forgot" className={LINK_DE_ACESSO}>
             {t("Esqueci minha senha")}
           </Link>
         </p>
@@ -159,7 +164,7 @@ export default async function LoginPage({
           {t("Não tem conta?")}{" "}
           <Link
             href={convite && invite ? `/signup?invite=${encodeURIComponent(invite)}` : "/signup"}
-            className="font-medium text-foreground underline underline-offset-4"
+            className={LINK_DE_ACESSO}
           >
             {t("Criar conta")}
           </Link>

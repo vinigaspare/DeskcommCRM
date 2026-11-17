@@ -117,9 +117,9 @@ export function FormularioDeSmtp({
     });
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="ds-titulo-de-tela">
           {t("Servidor de e-mail desta instalação")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -129,7 +129,7 @@ export function FormularioDeSmtp({
         </p>
       </header>
 
-      <Card className="flex flex-col gap-4 p-4">
+      <Card className="flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="smtp-host">{t("Endereço do servidor")}</Label>
           <Input
@@ -162,7 +162,7 @@ export function FormularioDeSmtp({
           <select
             id="smtp-security"
             data-testid="smtp-security"
-            className="w-full rounded-md border bg-background p-2 text-sm"
+            className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm max-md:min-h-11"
             value={form.security}
             onChange={(e) => setSeguranca(e.target.value)}
           >
@@ -231,7 +231,7 @@ export function FormularioDeSmtp({
         {origem === "environment" ? (
           <p
             data-testid="smtp-origem-ambiente"
-            className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground"
+            className="rounded-lg bg-surface-elevated p-3 text-xs text-muted-foreground"
           >
             {t(
               "Estes valores vieram do arquivo de configuração do servidor. O que você salvar aqui passa a valer no lugar dele; apagar o que está aqui faz o sistema voltar a usar o arquivo.",
@@ -239,7 +239,7 @@ export function FormularioDeSmtp({
           </p>
         ) : null}
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span data-testid="smtp-estado" className="text-xs text-muted-foreground">
             {transporte === "smtp"
               ? t("Em uso: o e-mail está saindo por este servidor.")
@@ -247,7 +247,7 @@ export function FormularioDeSmtp({
                 ? t("O e-mail desta instalação já sai por um serviço externo. Preencher esta tela passa a entrega para o seu servidor.")
                 : t("Nenhum caminho de e-mail configurado: os convites aparecem como link para copiar, em vez de chegar na caixa de entrada.")}
           </span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               variant="outline"
@@ -278,9 +278,9 @@ export function FormularioDeSmtp({
         formulário é como as duas telas começariam a divergir.
       */}
       {servicoExterno.length > 0 ? (
-        <Card className="flex flex-col gap-2 p-4" data-testid="email-servico-externo">
+        <Card className="flex flex-col gap-2 p-4 sm:p-5" data-testid="email-servico-externo">
           <div>
-            <h2 className="text-base font-semibold">{t("Serviço externo de envio")}</h2>
+            <h2 className="ds-titulo-de-cartao">{t("Serviço externo de envio")}</h2>
             <p className="text-sm text-muted-foreground">
               {t(
                 "A alternativa ao servidor próprio: um serviço que entrega o e-mail por você. Se as duas coisas estiverem configuradas, o servidor próprio tem preferência.",

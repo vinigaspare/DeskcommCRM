@@ -58,9 +58,9 @@ export default async function Page() {
   const alvoDoGoTrue = modo === "so_convite" ? "true" : "false";
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-3xl space-y-4">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="ds-titulo-de-tela">
           {traduzir("Cadastro", usuario.idioma)}
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -70,7 +70,7 @@ export default async function Page() {
       {aviso && (
         <div
           role="status"
-          className="rounded-md border border-warning/60 bg-warning-bg px-4 py-3 text-sm"
+          className="rounded-xl bg-warning-bg px-4 py-3 text-sm shadow-sm"
         >
           <p className="font-medium">
             {traduzir("A troca de modo ainda não chegou ao servidor.", usuario.idioma)}
@@ -86,7 +86,7 @@ export default async function Page() {
               <p className="mt-2">
                 {traduzir("Para aplicar agora, rode isto na VPS:", usuario.idioma)}
               </p>
-              <code className="mt-1 block overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs">
+              <code className="mt-1 block overflow-x-auto rounded-lg bg-surface px-3 py-2 font-mono text-xs">
                 bash hostgator-setup-kit/update.sh
               </code>
             </>
@@ -112,7 +112,7 @@ export default async function Page() {
               <p className="mt-2">
                 {traduzir("Em GoTrue próprio, a chave equivalente é:", usuario.idioma)}
               </p>
-              <code className="mt-1 block overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs">
+              <code className="mt-1 block overflow-x-auto rounded-lg bg-surface px-3 py-2 font-mono text-xs">
                 DISABLE_SIGNUP={alvoDoGoTrue}
               </code>
             </>

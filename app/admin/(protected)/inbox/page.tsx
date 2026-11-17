@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/card";
 import { ChatCircle } from "@/lib/ui/icons";
 import { requirePlatformAdmin } from "@/lib/auth/requirePlatformAdmin";
 import { normalizarIdioma } from "@/lib/i18n/idiomas";
@@ -8,7 +9,7 @@ export default async function AdminInboxIndexPage() {
   const idioma = normalizarIdioma((user.user_metadata?.locale as string | undefined) ?? null);
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center text-muted-foreground">
+    <Card className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground">
       <ChatCircle size={40} weight="duotone" className="opacity-40" aria-hidden />
       <p className="text-sm font-medium">{traduzir("Selecione uma conversa para visualizar", idioma)}</p>
       <p className="max-w-xs text-xs opacity-70">
@@ -17,6 +18,6 @@ export default async function AdminInboxIndexPage() {
           idioma,
         )}
       </p>
-    </div>
+    </Card>
   );
 }

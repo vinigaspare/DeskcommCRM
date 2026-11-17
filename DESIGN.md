@@ -815,3 +815,33 @@ Decisões tomadas na execução:
 11. Em Tipos de horário e nas telas de ajuste, o esqueleto deixou de desenhar título e respiro. A tela de etapas do funil reserva a altura da estatística de cada etapa enquanto ela carrega (antes a linha crescia e a tela pulava, CLS 0,125).
 
 O que o desenho mostra e o sistema não tem (fica para decisão): valor atual e pendências no índice, sessões abertas com sair por sessão, QR do app, histórico e divisão das metas por pessoa, resultado da recuperação, criar tag pela tela, última mensagem do Instagram, lista de contas do Meta Ads, permissões por área, busca nos recursos, criação de token em passos, teste de ligação e os números do topo da LGPD. Ficaram sem conversão, por estarem fora de `/app`: o painel do dono da plataforma e as telas públicas.
+
+## 23. O que a Etapa 10 gravou (telas sem desenho)
+
+Feito em 17/11/2026, branch `base-e-etapa-10`. Dois blocos fora da casca do CRM: as telas públicas (entrar, continuar acesso, esqueci a senha, nova senha, verificação em duas etapas, recuperação por código, cadastro, descadastro e central de ajuda pública) e o painel do dono da plataforma (`/admin`, a casca e cerca de trinta telas). As seis telas de Ajustes que o plano listava nesta etapa (propostas, modelos, servidor MCP externo, dados externos e atualização) entraram na Etapa 9.
+
+Onde cada coisa mora:
+
+| O que | Arquivo |
+| --- | --- |
+| Moldura das telas de acesso | `components/auth/MolduraDeAcesso.tsx`, `app/(public)/layout.tsx` |
+| Central de ajuda pública | `app/ajuda/[org]/page.tsx`, `[slug]/page.tsx` |
+| Casca e menu do painel | `components/admin/AdminShell.tsx`, `AdminSidebar.tsx` |
+| Caixa de entrada do painel | `app/admin/(protected)/inbox/_components/MolduraDaCaixa.tsx` |
+
+Regras desta etapa:
+
+1. Fora de `/app` não há casca do CRM. Cada página mantém o seu `<h1>` e o botão principal fica na própria página, sem `NoCabecalho`.
+2. Não há desenho aprovado: as telas seguem as seções 1 a 11 e o jeito das telas de Ajustes.
+3. Só moldura. Nenhum fluxo, redirecionamento, validação, confirmação, justificativa, texto de segurança ou legal, nome ou `autocomplete` de campo mudou.
+
+Decisões tomadas na execução:
+
+1. As sete telas de acesso dividem uma moldura: fundo do sistema, cartão branco central de 28rem, sombra, sem borda, também no celular. O título usa `ds-titulo-de-cartao`, porque é cabeça de um cartão estreito.
+2. Descadastro usa a mesma moldura. A central de ajuda usa título de tela, artigos em lista agrupada e o artigo em coluna de leitura.
+3. `MfaEnrollModal`, `RecoveryCodesPanel` e `TOTPInput` também aparecem dentro do CRM (Ajustes, Segurança): só as classes mudaram.
+4. O menu do painel segue o desenho do menu do CRM (painel claro, item ativo em pílula azul), com os mesmos destinos, ordem e regras. A tarja do modo plataforma não mudou.
+5. No painel, números em `CartaoDeNumero`, tabelas em cartão com rolagem interna, vazio em `EmptyState`, selos em `Badge`. O alerta do número virou selo, e a cor de estado da saúde da empresa saiu da borda e ficou no selo.
+6. A caixa de entrada do painel passou de três colunas fixas a cartões; no celular aparece a lista ou a conversa.
+7. As abas desativadas da empresa ("em breve") deixaram de receber clique.
+8. Em Alertas (aba IA), o esqueleto ganhou uma linha e a contagem da aba guarda o lugar enquanto carrega: a tela pulava no celular (CLS 0,148).

@@ -1,6 +1,8 @@
 "use client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/empty/EmptyState";
 import {
   Table,
   TableBody,
@@ -78,41 +80,39 @@ export function UsageTable({ tenants, range }: UsageTableProps) {
   const t = useT();
   if (tenants.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-md border py-16 text-center text-muted-foreground">
-        <ChartBar size={36} weight="duotone" className="opacity-40" aria-hidden />
-        <p className="text-sm font-medium">{t("Nenhuma empresa encontrada")}</p>
-        <p className="max-w-xs text-xs opacity-70">
-          {t("Não há dados de uso no período selecionado.")}
-        </p>
-      </div>
+      <Card>
+        <EmptyState
+          icon={ChartBar}
+          headline="Nenhuma empresa encontrada"
+          subcopy="Não há dados de uso no período selecionado."
+        />
+      </Card>
     );
   }
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium text-muted-foreground">{t("Uso por tenant")}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="ds-titulo-de-cartao">{t("Uso por tenant")}</h2>
         <Button
           variant="outline"
-          size="sm"
           onClick={() => exportCSV(tenants, range)}
-          className="gap-1.5 text-xs"
         >
           {t("Exportar CSV")}
         </Button>
       </div>
 
-      <div className="rounded-md border">
-        <Table>
+      <Card className="overflow-hidden px-1 py-1 sm:px-2">
+        <Table className="min-w-[820px]">
           <TableHeader>
             <TableRow>
               <TableHead>Tenant</TableHead>
               <TableHead>{t("Agente")}</TableHead>
-              <TableHead className="text-right">{t("Mensagens")}</TableHead>
-              <TableHead className="text-right">{t("Conversas")}</TableHead>
-              <TableHead className="text-right">{t("Invoc. AI")}</TableHead>
-              <TableHead className="text-right">Tokens</TableHead>
-              <TableHead className="text-right">{t("Custo AI")}</TableHead>
+              <TableHead numerico>{t("Mensagens")}</TableHead>
+              <TableHead numerico>{t("Conversas")}</TableHead>
+              <TableHead numerico>{t("Invoc. AI")}</TableHead>
+              <TableHead numerico>Tokens</TableHead>
+              <TableHead numerico>{t("Custo AI")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -121,7 +121,7 @@ export function UsageTable({ tenants, range }: UsageTableProps) {
                 <TableCell>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-sm font-medium">{row.tenant_name}</span>
-                    <Badge variant="secondary" className="w-fit px-1.5 py-0 text-[10px]">
+                    <Badge variant="neutral" className="w-fit whitespace-nowrap font-mono">
                       {row.tenant_slug}
                     </Badge>
                   </div>
@@ -131,26 +131,26 @@ export function UsageTable({ tenants, range }: UsageTableProps) {
                     <span className="text-muted-foreground">{t("Nenhum agente publicado")}</span>
                   )}
                 </TableCell>
-                <TableCell className="text-right text-sm tabular-nums">
+                <TableCell numerico>
                   {fmtNum(row.messages_count)}
                 </TableCell>
-                <TableCell className="text-right text-sm tabular-nums">
+                <TableCell numerico>
                   {fmtNum(row.conversations_count)}
                 </TableCell>
-                <TableCell className="text-right text-sm tabular-nums">
+                <TableCell numerico>
                   {fmtNum(row.ai_invocations_count)}
                 </TableCell>
-                <TableCell className="text-right text-sm tabular-nums">
+                <TableCell numerico>
                   {fmtNum(row.ai_tokens_total)}
                 </TableCell>
-                <TableCell className="text-right text-sm font-medium tabular-nums">
+                <TableCell numerico className="font-medium">
                   {fmtUSD(row.ai_cost_cents)}
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -15,8 +15,8 @@ export function PlatformAdminsClient() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Administradores")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className="ds-titulo-de-tela">{t("Administradores")}</h1>
+        <p className="mt-1.5 text-[15px] leading-snug text-muted-foreground">
           {t("Administradores com acesso privilegiado à plataforma")}
         </p>
       </div>
@@ -28,7 +28,7 @@ export function PlatformAdminsClient() {
       {isLoading ? (
         <PlatformAdminsTableSkeleton />
       ) : isError ? (
-        <div className="flex items-center justify-center rounded-lg border py-12 text-sm text-muted-foreground">
+        <div role="alert" className="rounded-xl bg-error-bg px-6 py-10 text-center text-[15px] leading-snug text-error-fg">
           {t("Erro ao carregar platform admins. Tente recarregar.")}
         </div>
       ) : (

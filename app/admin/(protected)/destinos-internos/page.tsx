@@ -45,9 +45,9 @@ export default async function Page() {
   const estado = await estadoDosDestinosInternos();
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-3xl space-y-4">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="ds-titulo-de-tela">
           {traduzir("Destinos internos", usuario.idioma)}
         </h1>
         <p className="text-sm text-muted-foreground">

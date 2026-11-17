@@ -5000,3 +5000,32 @@ Evidência:
 - `evidence/base-e-etapa-9/todos-desk2.jpg`
 - `evidence/base-e-etapa-9/voz-cel.jpg`
 - `evidence/base-e-etapa-9/voz-desk.jpg`
+
+## Base E, Etapa 10: telas sem desenho (17/11/2026)
+
+As telas públicas e o painel do dono da plataforma receberam a base E. Sem migration. Nada foi gravado no banco: nenhuma conta criada, nenhuma senha trocada, nenhuma empresa suspensa, nenhum "entrar como".
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693), sem entrar em conta (roteiro em `evidence/base-e-etapa-10/prints-das-telas-publicas.mjs`):
+
+- [P0] Entrar: um `<h1>`, sem estouro de largura.
+- [P0] Cadastro, com a instalação aceitando só convite.
+- [P1] Esqueci a senha, descadastro com link inválido e central de ajuda pública sem artigo.
+
+Medido em cada uma: quantidade de `<h1>` (1 em todas) e estouro de largura (0 em todas).
+
+Achado fora da etapa: Alertas (aba IA) pulava ao carregar no celular (CLS 0,148). A causa, medida com o observador de saltos do navegador: o esqueleto era mais baixo que o estado vazio, e a aba "Resolvidos" andava quando a contagem de abertos chegava. O esqueleto ganhou uma linha e a contagem passou a guardar o lugar.
+
+Não visto: o painel do dono da plataforma inteiro (`/admin`). Ele exige conta de dono da plataforma, e a regra da sessão é entrar só com contas `@exemplo.test`, que não têm esse papel. A casca, o menu e as cerca de trinta telas foram convertidos e passam nos testes de unidade, mas nenhuma foi aberta em navegador. Também não vistos: verificação em duas etapas, nova senha, continuar acesso e recuperação por código (pedem sessão parcial ou link válido). E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-10/ajuda-cel.jpg`
+- `evidence/base-e-etapa-10/ajuda-desk.jpg`
+- `evidence/base-e-etapa-10/cadastro-cel.jpg`
+- `evidence/base-e-etapa-10/cadastro-desk.jpg`
+- `evidence/base-e-etapa-10/descadastro-cel.jpg`
+- `evidence/base-e-etapa-10/descadastro-desk.jpg`
+- `evidence/base-e-etapa-10/entrar-cel.jpg`
+- `evidence/base-e-etapa-10/entrar-desk.jpg`
+- `evidence/base-e-etapa-10/esqueci-cel.jpg`
+- `evidence/base-e-etapa-10/esqueci-desk.jpg`

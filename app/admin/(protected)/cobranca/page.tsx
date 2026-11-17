@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { CopiarLinkDePagamento } from "@/components/admin/cobranca/CopiarLinkDePagamento";
+import { Card } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requirePlatformAdmin } from "@/lib/auth/requirePlatformAdmin";
 import { toleranciaDias } from "@/lib/cobranca/configuracao";
 import { ROTULO_DO_ERRO, ROTULO_DO_ESTADO } from "@/lib/cobranca/rotulos";
@@ -18,6 +20,7 @@ import { ABAS_DA_COBRANCA, type AbaDaCobranca } from "./_abas-lista";
 import { ConexaoDaCobranca } from "./_conexao";
 import { PlanosDaInstalacao, type PlanoDaTela } from "./_planos";
 import { ReguaDaCobranca } from "./_regua";
+import { SemClientesPagantes } from "./_vazio";
 import { FaixaDoModoDeTeste, VisaoGeral } from "./_visao-geral";
 
 export const metadata = { title: "Cobrança — Admin Plataforma" };
@@ -80,56 +83,57 @@ export default async function CobrancaPage({ searchParams }: { searchParams: Pro
 
   const clientesDaTela =
     pagantes.length === 0 ? (
-      <p className="text-sm text-muted-foreground">{t("Nenhuma empresa paga ainda. Atribua um plano no painel da empresa, em Empresas.")}</p>
+      <SemClientesPagantes />
     ) : (
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th className="py-2 pr-4 font-medium">{t("Empresa")}</th>
-              <th className="pr-4 font-medium">{t("Plano")}</th>
-              <th className="pr-4 font-medium">{t("Situação")}</th>
-              <th className="pr-4 font-medium">{t("Próximo vencimento")}</th>
-              <th className="pr-4 font-medium">{t("Em atraso desde")}</th>
-              <th className="pr-4 font-medium">{t("Última leitura")}</th>
-              <th className="pr-4 font-medium">{t("Problema")}</th>
-              <th><span className="sr-only">{t("Abrir")}</span></th>
-            </tr>
-          </thead>
-          <tbody>
+      // A tabela larga rola dentro do cartão, nunca a página.
+      <Card className="p-2">
+        <Table className="min-w-[56rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("Empresa")}</TableHead>
+              <TableHead>{t("Plano")}</TableHead>
+              <TableHead>{t("Situação")}</TableHead>
+              <TableHead>{t("Próximo vencimento")}</TableHead>
+              <TableHead>{t("Em atraso desde")}</TableHead>
+              <TableHead>{t("Última leitura")}</TableHead>
+              <TableHead>{t("Problema")}</TableHead>
+              <TableHead><span className="sr-only">{t("Abrir")}</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {pagantes.map((c) => {
               const a = c.cobranca_assinaturas;
               const atrasada = a.provedor !== null && leituraAtrasada(a.relida_em, agora, 26);
               return (
-                <tr key={c.id} className="border-t">
-                  <td className="py-2 pr-4">{c.display_name}</td>
-                  <td className="pr-4">
+                <TableRow key={c.id}>
+                  <TableCell className="font-medium">{c.display_name}</TableCell>
+                  <TableCell>
                     {nomeDoPlano.get(a.plano_id) ?? "—"}
                     {a.plano_agendado_id && ` → ${nomeDoPlano.get(a.plano_agendado_id) ?? "—"}`}
-                  </td>
-                  <td className="pr-4">{t(ROTULO_DO_ESTADO[a.estado])}</td>
-                  <td className="pr-4">{quando(a.estado === "trial" ? a.trial_ate : a.proximo_vencimento)}</td>
-                  <td className={a.estado === "em_atraso" ? "pr-4 text-error-fg" : "pr-4"}>{a.estado === "em_atraso" ? quando(a.vencida_desde) : "—"}</td>
-                  <td className={atrasada ? "pr-4 text-error-fg" : "pr-4"}>{a.provedor ? quando(a.relida_em) : "—"}</td>
-                  <td className="pr-4">{a.ultimo_erro ? t(ROTULO_DO_ERRO[a.ultimo_erro]) : "—"}</td>
-                  <td className="py-1">
+                  </TableCell>
+                  <TableCell>{t(ROTULO_DO_ESTADO[a.estado])}</TableCell>
+                  <TableCell className="tabular-nums">{quando(a.estado === "trial" ? a.trial_ate : a.proximo_vencimento)}</TableCell>
+                  <TableCell className={a.estado === "em_atraso" ? "tabular-nums text-error-fg" : "tabular-nums"}>{a.estado === "em_atraso" ? quando(a.vencida_desde) : "—"}</TableCell>
+                  <TableCell className={atrasada ? "tabular-nums text-error-fg" : "tabular-nums"}>{a.provedor ? quando(a.relida_em) : "—"}</TableCell>
+                  <TableCell>{a.ultimo_erro ? t(ROTULO_DO_ERRO[a.ultimo_erro]) : "—"}</TableCell>
+                  <TableCell>
                     <div className="flex flex-wrap items-center gap-2">
                       {a.link_de_pagamento && <CopiarLinkDePagamento link={a.link_de_pagamento} />}
-                      <Link href={`/admin/tenants/${c.id}`} className="underline">{t("Abrir")}</Link>
+                      <Link href={`/admin/tenants/${c.id}`} className="font-medium text-accent underline-offset-2 hover:underline">{t("Abrir")}</Link>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Cobrança dos seus clientes")}</h1>
+        <h1 className="ds-titulo-de-tela">{t("Cobrança dos seus clientes")}</h1>
         <p className="text-sm text-muted-foreground">
           {t("Os planos que você vende e as empresas que pagam. Empresa sem plano é isenta: não paga e não tem limites.")}
         </p>

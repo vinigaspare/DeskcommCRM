@@ -2,6 +2,8 @@
 
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
 import { Warning } from "@/lib/ui/icons";
 import type {
   TenantOrganization,
@@ -56,9 +58,9 @@ export const NUVEMSHOP_VARIANT: Record<string, "success" | "warning" | "error" |
 
 function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-2 border-b last:border-0">
-      <span className="text-sm text-muted-foreground whitespace-nowrap">{label}</span>
-      <span className="text-sm font-medium text-right">{value ?? "—"}</span>
+    <div className="flex items-start justify-between gap-4 border-b border-border py-2.5 last:border-0">
+      <span className="text-[15px] text-muted-foreground whitespace-nowrap">{label}</span>
+      <span className="min-w-0 break-words text-right text-[15px] font-medium">{value ?? "—"}</span>
     </div>
   );
 }
@@ -66,16 +68,17 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
 function StatCard({ label, value, warning }: { label: string; value: number; warning?: boolean }) {
   const t = useT();
   return (
-    <div className={[
-      "rounded-lg border p-4 flex flex-col gap-1",
-      warning && value > 0 ? "border-warning/40 bg-warning-bg/50" : "bg-card",
-    ].join(" ")}>
-      <span className="text-2xl font-bold tabular-nums">{value.toLocaleString("pt-BR")}</span>
-      <span className="text-xs text-muted-foreground leading-tight">{label}</span>
-      {warning && value > 0 && (
-        <Warning size={14} weight="fill" className="text-warning mt-0.5" aria-label={t("Atenção")} />
-      )}
-    </div>
+    <CartaoDeNumero
+      rotulo={label}
+      valor={value.toLocaleString("pt-BR")}
+      selo={
+        warning && value > 0 ? (
+          <Badge variant="warning" className="whitespace-nowrap">
+            {t("Atenção")}
+          </Badge>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -113,8 +116,8 @@ export function TenantOverview({ organization, counts, integrations, cobrancaLig
   return (
     <div className="space-y-6">
       {/* Info card */}
-      <div className="rounded-lg border bg-card p-5">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+      <Card className="p-4 sm:p-5">
+        <h2 className="ds-titulo-de-cartao mb-2">
           {t("Informações")}
         </h2>
         <div>
@@ -129,14 +132,14 @@ export function TenantOverview({ organization, counts, integrations, cobrancaLig
             <InfoRow label={t("Suspenso em")} value={formatDate(organization.suspended_at, tagDoIdioma)} />
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Counts row */}
       <div>
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+        <h2 className="ds-titulo-de-cartao mb-3">
           {t("Volumes")}
         </h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-5">
           <StatCard label={t("Usuários")} value={counts.user_count} />
           <StatCard label={t("Conversas")} value={counts.conversations_count} />
           <StatCard label={t("Mensagens")} value={counts.messages_count} />
@@ -147,8 +150,8 @@ export function TenantOverview({ organization, counts, integrations, cobrancaLig
 
       {/* Integrations + WAHA */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-lg border bg-card p-5">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+        <Card className="p-4 sm:p-5">
+          <h2 className="ds-titulo-de-cartao mb-2">
             {t("Integrações")}
           </h2>
           <div>
@@ -166,11 +169,11 @@ export function TenantOverview({ organization, counts, integrations, cobrancaLig
             )}
             <InfoRow label="WAHA sessions" value={counts.waha_sessions_count} />
           </div>
-        </div>
+        </Card>
 
         {/* LGPD + AI */}
-        <div className="rounded-lg border bg-card p-5">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+        <Card className="p-4 sm:p-5">
+          <h2 className="ds-titulo-de-cartao mb-2">
             {t("Compliance & IA")}
           </h2>
           <div>
@@ -189,7 +192,7 @@ export function TenantOverview({ organization, counts, integrations, cobrancaLig
             />
             <InfoRow label={t("Invocações IA (30d)")} value={counts.ai_invocations_30d.toLocaleString("pt-BR")} />
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

@@ -172,9 +172,9 @@ export function NewTenantForm({
     return (
       <Card className="mx-auto max-w-2xl">
         <CardHeader>
-          <CardTitle>{t("Organização criada")}</CardTitle>
+          <h1 className="ds-titulo-de-tela">{t("Organização criada")}</h1>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 text-[15px] leading-snug">
           <p>
             {t("Você já é administrador de")} {created.display_name}.
           </p>
@@ -202,17 +202,19 @@ export function NewTenantForm({
               >
                 {t("Copiar convite")}
               </Button>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-[13px] leading-snug text-muted-foreground">
                 {t("Se o convite vencer, abra Equipe na organização para gerar outro.")}
               </p>
             </div>
           )}
-          <Button asChild>
-            <a href="/app">{t("Voltar ao aplicativo")}</a>
-          </Button>
-          <Button variant="outline" asChild>
-            <a href={`/admin/tenants/${created.id}`}>{t("Ver organização")}</a>
-          </Button>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button asChild>
+              <a href="/app">{t("Voltar ao aplicativo")}</a>
+            </Button>
+            <Button variant="outline" asChild>
+              <a href={`/admin/tenants/${created.id}`}>{t("Ver organização")}</a>
+            </Button>
+          </div>
         </CardContent>
       </Card>
     );
@@ -220,15 +222,15 @@ export function NewTenantForm({
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Nova organização")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className="ds-titulo-de-tela">{t("Nova organização")}</h1>
+        <p className="mt-1.5 text-[15px] leading-snug text-muted-foreground">
           {t("Você terá acesso como administrador e poderá concluir a configuração inicial.")}
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">{t("Dados da organização")}</CardTitle>
+          <CardTitle className="ds-titulo-de-cartao">{t("Dados da organização")}</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-5" noValidate>
@@ -245,7 +247,7 @@ export function NewTenantForm({
                 aria-invalid={!!errors.display_name}
               />
               {errors.display_name && (
-                <p className="text-xs text-error-fg">{t(errors.display_name.message ?? "")}</p>
+                <p className="text-[13px] leading-snug text-error-fg">{t(errors.display_name.message ?? "")}</p>
               )}
             </div>
 
@@ -262,11 +264,11 @@ export function NewTenantForm({
                 aria-invalid={!!errors.slug}
                 className="font-mono"
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[13px] leading-snug text-muted-foreground">
                 {t("Apenas letras minúsculas, números e hífens. Gerado automaticamente.")}
               </p>
               {errors.slug && (
-                <p className="text-xs text-error-fg">{t(errors.slug.message ?? "")}</p>
+                <p className="text-[13px] leading-snug text-error-fg">{t(errors.slug.message ?? "")}</p>
               )}
             </div>
 
@@ -280,7 +282,7 @@ export function NewTenantForm({
                 aria-invalid={!!errors.legal_name}
               />
               {errors.legal_name && (
-                <p className="text-xs text-error-fg">{t(errors.legal_name.message ?? "")}</p>
+                <p className="text-[13px] leading-snug text-error-fg">{t(errors.legal_name.message ?? "")}</p>
               )}
             </div>
 
@@ -298,7 +300,7 @@ export function NewTenantForm({
                 className="font-mono"
               />
               {errors.cnpj && (
-                <p className="text-xs text-error-fg">{t(errors.cnpj.message ?? "")}</p>
+                <p className="text-[13px] leading-snug text-error-fg">{t(errors.cnpj.message ?? "")}</p>
               )}
             </div>
 
@@ -323,7 +325,7 @@ export function NewTenantForm({
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[13px] leading-snug text-muted-foreground">
                   {cobranca.planos.length === 0
                     ? t("Nenhum plano criado ainda: a empresa nasce isenta. Crie planos em Cobrança e atribua um no painel da empresa.")
                     : t("Com um plano, a empresa começa em teste grátis pelos dias do plano. Isenta, ela não paga e não tem limites.")}
@@ -346,7 +348,7 @@ export function NewTenantForm({
                 </SelectContent>
               </Select>
               {errors.plan && (
-                <p className="text-xs text-error-fg">{t(errors.plan.message ?? "")}</p>
+                <p className="text-[13px] leading-snug text-error-fg">{t(errors.plan.message ?? "")}</p>
               )}
             </div>
             )}
@@ -364,7 +366,7 @@ export function NewTenantForm({
                 aria-invalid={!!errors.owner_email}
               />
               {errors.owner_email && (
-                <p className="text-xs text-error-fg">{t(errors.owner_email.message ?? "")}</p>
+                <p className="text-[13px] leading-snug text-error-fg">{t(errors.owner_email.message ?? "")}</p>
               )}
             </div>
 
@@ -375,7 +377,7 @@ export function NewTenantForm({
               disabled={isSubmitting}
             />
             {/* Actions */}
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2 pt-2">
               <Button
                 type="submit"
                 disabled={

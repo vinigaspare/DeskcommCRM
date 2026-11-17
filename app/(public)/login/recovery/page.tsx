@@ -1,5 +1,11 @@
 import Link from "next/link";
 
+import {
+  APOIO_DE_ACESSO,
+  CABECA_DE_ACESSO,
+  LINK_DE_ACESSO,
+  TITULO_DE_ACESSO,
+} from "@/components/auth/MolduraDeAcesso";
 import { RecoveryForm } from "@/components/auth/RecoveryForm";
 import { createClient } from "@/lib/supabase/server";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
@@ -26,9 +32,9 @@ export default async function RecoveryPage({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Recuperar acesso")}</h1>
-        <p className="text-sm text-muted-foreground">
+      <div className={CABECA_DE_ACESSO}>
+        <h1 className={TITULO_DE_ACESSO}>{t("Recuperar acesso")}</h1>
+        <p className={APOIO_DE_ACESSO}>
           {t("Use um código de recuperação para reconfigurar sua autenticação em duas etapas.")}
         </p>
       </div>
@@ -36,7 +42,7 @@ export default async function RecoveryPage({
       <div className="text-center text-sm">
         <Link
           href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
-          className="text-muted-foreground underline-offset-4 hover:underline"
+          className={LINK_DE_ACESSO}
         >
           {t("Voltar ao login")}
         </Link>

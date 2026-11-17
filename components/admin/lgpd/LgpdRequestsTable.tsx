@@ -7,6 +7,9 @@ import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { Scales } from "@/lib/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -96,7 +99,7 @@ const RISK_LABELS: Record<AdminLgpdRiskLevel, string> = {
 export function LgpdRequestsTableSkeleton() {
   const t = useT();
   return (
-    <div className="rounded-md border">
+    <Card className="p-2">
       <Table>
         <TableHeader>
           <TableRow>
@@ -119,7 +122,7 @@ export function LgpdRequestsTableSkeleton() {
           ))}
         </TableBody>
       </Table>
-    </div>
+    </Card>
   );
 }
 
@@ -127,15 +130,15 @@ export function LgpdRequestsTableSkeleton() {
 // Empty state
 // ---------------------------------------------------------------------------
 
-function EmptyState() {
-  const t = useT();
+function SemSolicitacoes() {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-16 text-center">
-      <p className="text-sm font-medium text-muted-foreground">
-        {t("Nenhuma solicitação encontrada")}
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">{t("Ajuste os filtros para ver solicitações.")}</p>
-    </div>
+    <Card>
+      <EmptyState
+        icon={Scales}
+        headline="Nenhuma solicitação encontrada"
+        subcopy="Ajuste os filtros para ver solicitações."
+      />
+    </Card>
   );
 }
 
@@ -158,11 +161,11 @@ export function LgpdRequestsTable({
 }: LgpdRequestsTableProps) {
   const localeDaData = useLocaleDeData();
   const t = useT();
-  if (data.length === 0) return <EmptyState />;
+  if (data.length === 0) return <SemSolicitacoes />;
 
   return (
     <div className="space-y-3">
-      <div className="rounded-md border">
+      <Card className="p-2">
         <Table>
           <TableHeader>
             <TableRow>
@@ -183,7 +186,7 @@ export function LgpdRequestsTable({
                   #{shortId(row.id)}
                 </TableCell>
                 <TableCell>
-                  <Badge variant="outline" className="text-xs font-normal">
+                  <Badge variant="outline" className="whitespace-nowrap text-xs font-normal">
                     {t(TYPE_LABELS[row.request_type] ?? row.request_type)}
                   </Badge>
                 </TableCell>
@@ -201,14 +204,14 @@ export function LgpdRequestsTable({
                   {contagemDoPrazo(row.due_at, row.status, t)}
                 </TableCell>
                 <TableCell>
-                  <Badge variant={RISK_VARIANT[row.risk_level]} className="text-[10px]">
+                  <Badge variant={RISK_VARIANT[row.risk_level]} className="whitespace-nowrap text-[10px]">
                     {t(RISK_LABELS[row.risk_level])}
                   </Badge>
                 </TableCell>
                 <TableCell>
                   <Badge
                     variant={STATUS_VARIANT[row.status]}
-                    className="text-[10px]"
+                    className="whitespace-nowrap text-[10px]"
                   >
                     {t(STATUS_LABELS[row.status] ?? row.status)}
                   </Badge>
@@ -222,7 +225,7 @@ export function LgpdRequestsTable({
             ))}
           </TableBody>
         </Table>
-      </div>
+      </Card>
 
       {hasNextPage && (
         <div className="flex justify-center">

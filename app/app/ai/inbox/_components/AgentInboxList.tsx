@@ -124,7 +124,12 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
         <Tabs value={tab} onValueChange={(v) => setTab(v as "open" | "resolved")}>
           <TabsList>
             <TabsTrigger value="open">
-              {t("Abertos")}{data ? ` (${data.open_count})` : ""}
+              {t("Abertos")}
+              {/* A contagem guarda o lugar enquanto carrega: sem isto a aba ao lado
+                  andava quando o número chegava (salto medido na auditoria). */}
+              <span className={data ? undefined : "invisible"} aria-hidden={data ? undefined : true}>
+                {` (${data?.open_count ?? 0})`}
+              </span>
             </TabsTrigger>
             <TabsTrigger value="resolved">{t("Resolvidos")}</TabsTrigger>
           </TabsList>
@@ -164,6 +169,9 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
         <ul aria-busy className="flex flex-col gap-2">
           <li className="ds-esqueleto h-[92px] rounded-xl" />
           <li className="ds-esqueleto h-[92px] rounded-xl" />
+          <li className="ds-esqueleto h-[92px] rounded-xl" />
+          {/* Quatro linhas: a altura do estado vazio, que é o caso mais comum. Com
+              três, o cartão de baixo era empurrado quando a lista chegava. */}
           <li className="ds-esqueleto h-[92px] rounded-xl" />
         </ul>
       ) : isError && !data ? null : !data || data.items.length === 0 ? (

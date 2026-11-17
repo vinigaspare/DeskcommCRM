@@ -29,8 +29,8 @@ export default async function Page() {
   return (
     <div className="space-y-6" data-testid="tela-modulos-da-instalacao">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Módulos da instalação")}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-text-muted">
+        <h1 className="ds-titulo-de-tela">{t("Módulos da instalação")}</h1>
+        <p className="mt-1.5 max-w-2xl text-[15px] leading-snug text-muted-foreground">
           {t(
             "Módulos opcionais com tabela própria, criados quando você instala — quem não instala não carrega as tabelas dele. Instalar aqui vale para todas as organizações desta instalação.",
           )}

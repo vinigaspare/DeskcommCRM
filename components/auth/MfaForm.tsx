@@ -8,6 +8,11 @@ import { TOTPInput } from "@/components/auth/TOTPInput";
 import { Button } from "@/components/ui/button";
 import { verifyMfa } from "@/app/actions/auth/verifyMfa";
 import { AvisoSemResposta, useEnvioComTeto } from "@/components/auth/teto-da-espera";
+import {
+  AVISO_DE_ERRO,
+  LINHA_DE_MARCAR,
+  LINK_DE_ACESSO,
+} from "@/components/auth/MolduraDeAcesso";
 
 interface MfaFormProps {
   next?: string;
@@ -83,12 +88,12 @@ export function MfaForm({ next }: MfaFormProps) {
         hasError={!!error}
       />
 
-      <label className="flex cursor-pointer items-start gap-2 text-sm">
+      <label className={LINHA_DE_MARCAR}>
         <input
           type="checkbox"
           checked={confiar}
           onChange={(e) => setConfiar(e.target.checked)}
-          className="mt-0.5 h-4 w-4 rounded-md border-border"
+          className="size-4 shrink-0 rounded-sm border-border-strong accent-accent"
         />
         <span>{t("Confiar neste dispositivo por 30 dias")}</span>
       </label>
@@ -96,7 +101,7 @@ export function MfaForm({ next }: MfaFormProps) {
       {error && (
         <div
           role="alert"
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-center text-sm text-destructive"
+          className={`${AVISO_DE_ERRO} text-center`}
         >
           {locked && secondsLeft > 0
             ? `${t("Muitas tentativas. Tente novamente em")} ${secondsLeft}s.`
@@ -114,7 +119,7 @@ export function MfaForm({ next }: MfaFormProps) {
       </Button>
 
       <div className="text-center text-sm">
-        <Link href={recoveryHref} className="text-muted-foreground underline-offset-4 hover:underline">
+        <Link href={recoveryHref} className={LINK_DE_ACESSO}>
           {t("Perdi acesso ao autenticador")}
         </Link>
       </div>
