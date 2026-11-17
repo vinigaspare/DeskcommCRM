@@ -37,7 +37,10 @@ const TELAS: ReadonlyArray<readonly [string, string]> = [
   ["/app/inbox", "Conversas"],
   ["/app/crm", "CRM"],
   ["/app/contacts", "Contatos"],
-  ["/app/kanban", "Funis"],
+  // Base E: `/app/kanban` leva ao quadro do funil padrão ("Funil"); a lista
+  // de funis é a mesma rota com `?gerenciar=1` ("Funis").
+  ["/app/kanban", "Funil"],
+  ["/app/kanban?gerenciar=1", "Funis"],
   ["/app/team", "Equipe"],
   ["/app/tasks", "Tarefas"],
   ["/app/activities", "Atividades"],

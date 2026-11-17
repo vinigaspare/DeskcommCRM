@@ -131,7 +131,7 @@ describe("'Cliente desde' na ficha do contato", () => {
     // provar segue provado — a ficha deste contato renderizou, logo o
     // `queryByText` abaixo ser nulo significa que a linha não está lá, e não
     // que a tela está vazia.
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Joana");
+    expect(screen.getByRole("heading", { level: 2, name: /Joana/ })).toHaveTextContent("Joana");
     expect(screen.queryByText("Cliente desde")).toBeNull();
   });
 

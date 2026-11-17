@@ -18,6 +18,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { ControleSegmentado } from "@/components/ui/controle-segmentado";
 import { useT } from "@/hooks/i18n/useT";
 import { formatCents, formatSomaPorMoeda, somaPorMoeda } from "@/lib/money";
 
@@ -94,62 +95,71 @@ export function AtendimentosSemComanda({
 
   const escolhida = formas.find((f) => f.id === formaId);
 
+  // Base E: a lista mora na gaveta que a faixa de aviso do balcão abre
+  // (`_client.tsx`). O título e a frase de apoio são da gaveta; aqui ficam as
+  // linhas para marcar e a forma de pagamento do lote.
   return (
-    <section className="rounded-md border border-border p-3">
-      <h2 className="mb-1 text-sm font-semibold">{t("Atendimentos sem comanda")}</h2>
-      <p className="mb-2 text-xs text-text-muted">
-        {t("Já aconteceram e ninguém faturou. Marque o que quer cobrar.")}
-      </p>
-
-      <ul className="mb-3 space-y-1">
+    <section aria-label={t("Atendimentos sem comanda")} className="flex flex-col gap-3 py-2">
+      <ul className="flex flex-col">
         {pendentes.map((p) => {
           const semPreco = p.suggested_price_cents === null;
           return (
-            <li key={p.appointment_id} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={marcados.has(p.appointment_id)}
-                disabled={semPreco || !podeLancar}
-                onChange={() => alternar(p.appointment_id)}
-                data-testid={`pendente-${p.appointment_id}`}
-                className="size-4 rounded-sm border-border accent-accent disabled:opacity-40"
-              />
-              <span className="flex-1">
-                {p.service_name ?? p.title}
-                <span className="ml-2 text-xs text-text-muted">
-                  {new Date(p.starts_at).toLocaleDateString()}
+            <li key={p.appointment_id} className="border-b border-border last:border-b-0">
+              <label className="flex min-h-11 items-center gap-3 py-2 text-[15px]">
+                <input
+                  type="checkbox"
+                  checked={marcados.has(p.appointment_id)}
+                  disabled={semPreco || !podeLancar}
+                  onChange={() => alternar(p.appointment_id)}
+                  data-testid={`pendente-${p.appointment_id}`}
+                  className="size-4 shrink-0 rounded-sm border-border accent-accent disabled:opacity-40"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-foreground">{p.service_name ?? p.title}</span>
+                  <span className="block text-[13px] text-muted-foreground">
+                    {new Date(p.starts_at).toLocaleDateString()}
+                  </span>
                 </span>
-              </span>
-              <span className="tabular-nums">
                 {semPreco ? (
-                  <span className="text-xs text-danger">{t("sem preço no serviço")}</span>
+                  <span className="shrink-0 text-xs text-error-fg">{t("sem preço no serviço")}</span>
                 ) : (
-                  formatCents(p.suggested_price_cents ?? 0, p.currency ?? moeda)
+                  <span className="shrink-0 tabular-nums text-foreground">
+                    {formatCents(p.suggested_price_cents ?? 0, p.currency ?? moeda)}
+                  </span>
                 )}
-              </span>
+              </label>
             </li>
           );
         })}
       </ul>
 
       {podeLancar && faturaveis.length > 0 ? (
-        <div className="flex flex-wrap items-end gap-2 border-t border-border pt-3">
-          <select
-            aria-label={t("Forma de pagamento")}
-            value={formaId}
-            data-testid="forma-do-lote"
-            onChange={(e) => setFormaId(e.target.value)}
-            className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text"
-          >
-            <option value="">{t("Forma de pagamento")}</option>
-            {formas.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5" data-testid="forma-do-lote">
+            <span className="text-[13px] font-medium text-foreground">{t("Forma de pagamento")}</span>
+            <ControleSegmentado
+              rotulo={t("Forma de pagamento")}
+              valor={formaId}
+              onMudar={setFormaId}
+              opcoes={formas.map((f) => ({ id: f.id, rotulo: f.name }))}
+              className="self-start"
+            />
+          </div>
+
+          {/*
+            O mesmo aviso do fechamento avulso, e pela mesma razão — só que aqui
+            ele evita um erro multiplicado por trinta.
+          */}
+          {escolhida && !escolhida.account_id ? (
+            <p className="rounded-lg bg-error-bg px-3 py-2 text-[13px] leading-snug text-error-fg">
+              {t(
+                "Esta forma de pagamento ainda não tem conta de destino. Defina em Configurações › Financeiro.",
+              )}
+            </p>
+          ) : null}
 
           <Button
+            className="self-end"
             disabled={marcados.size === 0 || !formaId || pendenteDeEnvio}
             data-testid="faturar-lote"
             onClick={() =>
@@ -164,18 +174,6 @@ export function AtendimentosSemComanda({
               ? `(${formatSomaPorMoeda(total, formatCents, { primeira: moeda })})`
               : ""}
           </Button>
-
-          {/*
-            O mesmo aviso do fechamento avulso, e pela mesma razão — só que aqui
-            ele evita um erro multiplicado por trinta.
-          */}
-          {escolhida && !escolhida.account_id ? (
-            <p className="w-full text-xs text-danger">
-              {t(
-                "Esta forma de pagamento ainda não tem conta de destino. Defina em Configurações › Financeiro.",
-              )}
-            </p>
-          ) : null}
         </div>
       ) : null}
     </section>

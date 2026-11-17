@@ -1,19 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Buildings, MagnifyingGlass, Plus } from "@/lib/ui/icons";
+import { Buildings, CaretRight, MagnifyingGlass, Plus, UploadSimple } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +17,15 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
+import { cn } from "@/lib/utils";
+
+import {
+  BuscaDoCadastro,
+  EsqueletoDeLinhas,
+  IniciaisDaEmpresa,
+  MolduraDoCadastro,
+} from "./_moldura";
+import { EsqueletoDoPainel, PainelDaEmpresa, SeloDaSituacao } from "./_painel";
 
 interface CompanyRow {
   id: string;
@@ -36,10 +39,29 @@ interface CompanyRow {
   updated_at: string;
 }
 
+/**
+ * A tela é larga o bastante para o detalhe ao lado da lista? No computador o
+ * clique na linha abre o detalhe ali mesmo; no celular a linha leva à ficha.
+ */
+const TELA_LARGA = "(min-width: 1024px)";
+function inscreverNaLargura(avisar: () => void): () => void {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const consulta = window.matchMedia(TELA_LARGA);
+  consulta.addEventListener("change", avisar);
+  return () => consulta.removeEventListener("change", avisar);
+}
+const lerLargura = (): boolean =>
+  typeof window.matchMedia === "function" && window.matchMedia(TELA_LARGA).matches;
+const semLargura = (): boolean => false;
+
 export function CompaniesListClient() {
   const t = useT();
+  const telaLarga = useSyncExternalStore(inscreverNaLargura, lerLargura, semLargura);
   const [rows, setRows] = useState<CompanyRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [falhaAoCarregar, setFalhaAoCarregar] = useState(false);
+  /** A empresa aberta no detalhe ao lado. Sem escolha, vale a primeira da lista. */
+  const [escolhida, setEscolhida] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -69,9 +91,15 @@ export function CompaniesListClient() {
   const load = useCallback(async () => {
     setLoading(true);
     const qs = search ? `?search=${encodeURIComponent(search)}` : "";
-    const res = await fetch(`/api/v1/companies${qs}`);
-    const json = await res.json();
-    setRows(Array.isArray(json.data) ? json.data : []);
+    try {
+      const res = await fetch(`/api/v1/companies${qs}`);
+      const json = await res.json();
+      setRows(Array.isArray(json.data) ? json.data : []);
+      setFalhaAoCarregar(!res.ok);
+    } catch {
+      setRows([]);
+      setFalhaAoCarregar(true);
+    }
     setLoading(false);
   }, [search]);
 
@@ -166,81 +194,138 @@ export function CompaniesListClient() {
     void load();
   }
 
+  const abrirNova = () => setCreateOpen(true);
+  const aberta = rows.find((c) => c.id === escolhida)?.id ?? rows[0]?.id ?? null;
+  // Há detalhe a mostrar (ou a caminho): lista com linhas, ou ainda carregando a primeira vez.
+  const temDetalhe = rows.length > 0 || (loading && !falhaAoCarregar);
+
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{t("Empresas")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("Cadastro B2B com CNPJ e enriquecimento via BrasilAPI.")}
-          </p>
-        </div>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="mr-2 size-4" />
-          {t("Nova empresa")}
-        </Button>
-      </div>
-
-      <div className="relative max-w-sm">
-        <MagnifyingGlass className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-        <Input
-          className="pl-8"
-          placeholder={t("Buscar por nome ou CNPJ")}
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          autoComplete="new-password"
+    <MolduraDoCadastro
+      atual="empresas"
+      busca={
+        <BuscaDoCadastro
+          valor={searchInput}
+          aoMudar={setSearchInput}
+          rotulo={t("Buscar por nome ou CNPJ")}
         />
-      </div>
+      }
+    >
+      <h2 className="sr-only">{t("Empresas")}</h2>
+      {/* No cabeçalho da casca: a porta das importações e o botão principal. */}
+      <NoCabecalho>
+        <Button asChild variant="outline" className="max-md:w-11 max-md:px-0">
+          <Link href="/app/imports" aria-label={t("Importar")}>
+            <UploadSimple /> <span className="max-md:sr-only">{t("Importar")}</span>
+          </Link>
+        </Button>
+        <Button
+          type="button"
+          onClick={abrirNova}
+          aria-label={t("Nova empresa")}
+          className="max-md:w-11 max-md:px-0"
+        >
+          <Plus /> <span className="max-md:sr-only">{t("Nova empresa")}</span>
+        </Button>
+      </NoCabecalho>
 
-      <Card className="overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("Nome fantasia")}</TableHead>
-              <TableHead>{t("Razão social")}</TableHead>
-              <TableHead>CNPJ</TableHead>
-              <TableHead>{t("Cidade/UF")}</TableHead>
-              <TableHead>{t("Situação")}</TableHead>
-              <TableHead>{t("Atualizado")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground">
-                  {t("Carregando…")}
-                </TableCell>
-              </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
-                  <Buildings className="mx-auto mb-2 size-8 opacity-40" />
-                  {t("Nenhuma empresa ainda.")}
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell>
-                    <Link className="font-medium underline-offset-2 hover:underline" href={`/app/companies/${c.id}`}>
-                      {c.trade_name || c.legal_name || "—"}
+      <div
+        className={cn(
+          "grid items-start gap-4",
+          temDetalhe && "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]",
+        )}
+      >
+        <section aria-label={t("Lista de empresas")} className="min-w-0">
+          {loading && rows.length === 0 ? (
+            <EsqueletoDeLinhas />
+          ) : falhaAoCarregar ? (
+            <Card className="flex flex-col items-start gap-3 p-5" role="alert">
+              <p className="text-sm">{t("Não foi possível carregar as empresas.")}</p>
+              <Button type="button" variant="outline" onClick={() => void load()}>
+                {t("Tentar de novo")}
+              </Button>
+            </Card>
+          ) : rows.length === 0 ? (
+            <Card className="px-6">
+              {search ? (
+                <EmptyState
+                  icon={MagnifyingGlass}
+                  headline={t("Nenhuma empresa encontrada.")}
+                  subcopy={t("Tente outro nome ou outro CNPJ.")}
+                />
+              ) : (
+                <EmptyState
+                  icon={Buildings}
+                  headline={t("Nenhuma empresa ainda.")}
+                  subcopy={t("Cadastre a primeira empresa ou importe uma planilha.")}
+                  primary={{ label: t("Nova empresa"), onClick: abrirNova }}
+                  secondary={{ label: t("Importar"), href: "/app/imports" }}
+                />
+              )}
+            </Card>
+          ) : (
+            <ul
+              data-testid="lista-de-empresas"
+              className="flex flex-col gap-2 lg:gap-1 lg:rounded-xl lg:bg-surface lg:p-2 lg:shadow-sm"
+            >
+              {rows.map((c) => {
+                const nome = c.trade_name || c.legal_name || "—";
+                const local = [c.city, c.state].filter(Boolean).join("/");
+                const naVitrine = telaLarga && aberta === c.id;
+                return (
+                  <li key={c.id}>
+                    <Link
+                      href={`/app/companies/${c.id}`}
+                      aria-current={naVitrine ? "true" : undefined}
+                      onClick={(e) => {
+                        // No computador a linha abre o detalhe ao lado; com tecla de
+                        // atalho (nova aba) e no celular o link segue para a ficha.
+                        if (!telaLarga || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        e.preventDefault();
+                        setEscolhida(c.id);
+                      }}
+                      className={cn(
+                        "flex min-h-[76px] items-center gap-3 rounded-xl px-4 py-3 shadow-sm lg:shadow-none",
+                        "transition-[background-color,scale] duration-fast ease-out active:scale-[0.99]",
+                        "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                        naVitrine ? "bg-accent-soft" : "bg-surface hover:bg-surface-elevated",
+                      )}
+                    >
+                      <IniciaisDaEmpresa nome={nome} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-semibold tracking-tight">
+                          {nome}
+                        </span>
+                        <span className="block truncate text-sm tabular-nums text-muted-foreground">
+                          {c.cnpj || t("Sem CNPJ")}
+                        </span>
+                        {local ? (
+                          <span className="block truncate text-sm text-muted-foreground">{local}</span>
+                        ) : null}
+                      </span>
+                      <SeloDaSituacao
+                        cadastral={c.registration_status}
+                        enriquecimento={c.enrichment_status}
+                      />
+                      <CaretRight aria-hidden className="size-4 shrink-0 text-muted-foreground lg:hidden" />
                     </Link>
-                  </TableCell>
-                  <TableCell>{c.legal_name || "—"}</TableCell>
-                  <TableCell className="font-mono text-xs">{c.cnpj || "—"}</TableCell>
-                  <TableCell>
-                    {[c.city, c.state].filter(Boolean).join("/") || "—"}
-                  </TableCell>
-                  <TableCell>{c.registration_status || c.enrichment_status}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {new Date(c.updated_at).toLocaleString()}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Card>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        {/* O detalhe só existe no computador: no celular a linha leva à ficha.
+            O lugar dele fica reservado desde o carregamento, para a lista não pular. */}
+        {temDetalhe ? (
+          <aside
+            aria-label={t("Empresa escolhida")}
+            className="hidden min-w-0 lg:sticky lg:top-4 lg:block"
+          >
+            {telaLarga && aberta ? <PainelDaEmpresa id={aberta} /> : <EsqueletoDoPainel />}
+          </aside>
+        ) : null}
+      </div>
 
       <Dialog
         open={createOpen}
@@ -356,7 +441,7 @@ export function CompaniesListClient() {
             {aviso ? (
               <p
                 role="status"
-                className="rounded-md border border-warning/40 bg-warning-bg p-3 text-sm text-warning-fg"
+                className="rounded-xl bg-warning-bg p-3 text-sm text-warning-fg"
               >
                 {aviso}
               </p>
@@ -377,6 +462,6 @@ export function CompaniesListClient() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </MolduraDoCadastro>
   );
 }

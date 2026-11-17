@@ -141,8 +141,13 @@ test.describe("Minhas tarefas no celular — o que o lembrete abre", () => {
     await expect(seletor).toContainText("Minhas");
     const hSeletor = await altura(seletor);
     expect(hSeletor, `"Responsável" com ${hSeletor}px de altura — alvo de dedo é 44px`).toBeGreaterThanOrEqual(44);
-    for (const nome of ["Atualizar", "Criar tarefa"]) {
-      const h = await altura(tela.getByRole("button", { name: nome, exact: true }));
+    // Base E (Etapa 4): "Criar tarefa" é o botão principal e mora no cabeçalho
+    // da casca, que fica FORA do <main>; "Atualizar" continua na tela.
+    for (const [nome, onde] of [
+      ["Atualizar", tela],
+      ["Criar tarefa", page],
+    ] as const) {
+      const h = await altura(onde.getByRole("button", { name: nome, exact: true }));
       expect(h, `"${nome}" com ${h}px de altura — alvo de dedo é 44px`).toBeGreaterThanOrEqual(44);
     }
     await expect(tela.getByRole("button", { name: "Calendário", exact: true })).toBeHidden();

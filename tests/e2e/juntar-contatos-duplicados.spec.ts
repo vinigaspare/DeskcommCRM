@@ -337,8 +337,10 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
     await login(page, creds.users.manager!.email, creds.password);
     await page.goto("/app/contacts");
 
-    // 1. A PORTA. Botão presente na barra de ações da tela que já existe.
-    const botao = page.getByRole("button", { name: /duplicados/i });
+    // 1. A PORTA. Na base E ela mora no menu "Importar e exportar" da linha de
+    //    filtros da tela que já existe.
+    await page.getByTestId("contatos-importar-e-exportar").click({ timeout: 20_000 });
+    const botao = page.getByRole("menuitem", { name: /duplicados/i });
     await expect(botao).toBeVisible({ timeout: 20_000 });
     expect(await botao.count(), "a porta é UMA, não duas").toBe(1);
 
@@ -392,7 +394,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
   }) => {
     await login(page, creds.users.manager!.email, creds.password);
     await page.goto("/app/contacts");
-    await page.getByRole("button", { name: /duplicados/i }).click();
+    await page.getByTestId("contatos-importar-e-exportar").click();
+    await page.getByRole("menuitem", { name: /duplicados/i }).click();
     const dialogo = page.getByRole("dialog");
     await expect(dialogo.getByText(NOME_ABSORVIDO, { exact: false })).toBeVisible({
       timeout: 20_000,
@@ -419,7 +422,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
   test("fundir exige confirmação explícita — desistir não funde nada", async ({ page }) => {
     await login(page, creds.users.manager!.email, creds.password);
     await page.goto("/app/contacts");
-    await page.getByRole("button", { name: /duplicados/i }).click();
+    await page.getByTestId("contatos-importar-e-exportar").click();
+    await page.getByRole("menuitem", { name: /duplicados/i }).click();
     const dialogo = page.getByRole("dialog");
     await expect(dialogo.getByText(NOME_PRINCIPAL, { exact: false })).toBeVisible({
       timeout: 20_000,
@@ -456,7 +460,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
   test("agent não funde: o pedido é recusado e o banco não muda", async ({ page }) => {
     await login(page, creds.users.agent!.email, creds.password);
     await page.goto("/app/contacts");
-    await page.getByRole("button", { name: /duplicados/i }).click();
+    await page.getByTestId("contatos-importar-e-exportar").click();
+    await page.getByRole("menuitem", { name: /duplicados/i }).click();
     const dialogo = page.getByRole("dialog");
     await expect(dialogo.getByText(NOME_PRINCIPAL, { exact: false })).toBeVisible({
       timeout: 20_000,
@@ -506,7 +511,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
     // precisa do par vivo. Ao fim, a dispensa é apagada para não vazar.
     await login(page, creds.users.manager!.email, creds.password);
     await page.goto("/app/contacts");
-    await page.getByRole("button", { name: /duplicados/i }).click();
+    await page.getByTestId("contatos-importar-e-exportar").click();
+    await page.getByRole("menuitem", { name: /duplicados/i }).click();
     const dialogo = page.getByRole("dialog");
     await expect(dialogo.getByText("Parecidos — confira")).toBeVisible({ timeout: 20_000 });
     await expect(dialogo.getByText(NOME_SORRISO_A, { exact: true }).first()).toBeVisible();
@@ -541,7 +547,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
       (r) => r.url().includes("/api/v1/contacts/duplicates") && r.request().method() === "GET",
       { timeout: 30_000 },
     );
-    await page.getByRole("button", { name: /duplicados/i }).click();
+    await page.getByTestId("contatos-importar-e-exportar").click();
+    await page.getByRole("menuitem", { name: /duplicados/i }).click();
     expect((await listaRelida).ok()).toBe(true);
     await expect(dialogo).toBeVisible({ timeout: 20_000 });
     await expect(dialogo.getByText(NOME_SORRISO_A, { exact: true })).toHaveCount(0);
@@ -564,7 +571,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
     // Contatos → Duplicados: a seção "Parecidos — confira" com os dois nomes.
     await login(page, creds.users.manager!.email, creds.password);
     await page.goto("/app/contacts");
-    await page.getByRole("button", { name: /duplicados/i }).click();
+    await page.getByTestId("contatos-importar-e-exportar").click();
+    await page.getByRole("menuitem", { name: /duplicados/i }).click();
     const dialogo = page.getByRole("dialog");
     await expect(dialogo.getByText("Parecidos — confira")).toBeVisible({ timeout: 20_000 });
     await expect(dialogo.getByText(NOME_SORRISO_A, { exact: true }).first()).toBeVisible();
@@ -628,7 +636,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
 
     await login(page, creds.users.manager!.email, creds.password);
     await page.goto("/app/contacts");
-    await page.getByRole("button", { name: /duplicados/i }).click();
+    await page.getByTestId("contatos-importar-e-exportar").click();
+    await page.getByRole("menuitem", { name: /duplicados/i }).click();
     const dialogo = page.getByRole("dialog");
     await expect(dialogo.getByText(NOME_PRINCIPAL, { exact: false })).toBeVisible({
       timeout: 20_000,
@@ -724,7 +733,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
     await captura(page, "05-lista-depois-da-fusao");
 
     // ── E o grupo de duplicados esvazia: o trabalho ficou feito ────────────
-    await page.getByRole("button", { name: /duplicados/i }).click();
+    await page.getByTestId("contatos-importar-e-exportar").click();
+    await page.getByRole("menuitem", { name: /duplicados/i }).click();
     const dialogoDepois = page.getByRole("dialog");
     await expect(dialogoDepois).toBeVisible({ timeout: 20_000 });
     await expect(dialogoDepois.getByText(NOME_ABSORVIDO, { exact: false })).toHaveCount(0);

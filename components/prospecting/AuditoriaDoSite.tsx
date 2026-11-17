@@ -73,7 +73,7 @@ export function AuditoriaDoSite({
     t,
   );
   return (
-    <div className="mt-3 space-y-3 border-t pt-3">
+    <div className="mt-3 space-y-3 border-t border-border pt-3">
       <div>
         <h4 className="font-medium">{t("Auditoria do site")}</h4>
         <p className="mt-1 text-xs text-muted-foreground">

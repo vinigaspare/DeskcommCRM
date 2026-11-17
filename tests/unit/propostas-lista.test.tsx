@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -21,7 +21,16 @@ vi.mock("next/navigation", () => ({
 
 import ProposalsPage from "@/app/app/proposals/page";
 
+// Base E: "Nova proposta" é o botão principal da tela e mora no cabeçalho da
+// casca (`NoCabecalho`). Fora da casca ele não desenha nada, então o teste
+// oferece o lugar que a casca ofereceria.
+let lugarNoCabecalho: HTMLElement;
+afterEach(() => lugarNoCabecalho.remove());
+
 beforeEach(() => {
+  lugarNoCabecalho = document.createElement("div");
+  lugarNoCabecalho.setAttribute("data-cabecalho-direita", "");
+  document.body.appendChild(lugarNoCabecalho);
   vi.clearAllMocks();
   mocks.get.mockResolvedValue({ data: [] });
   mocks.requireAuth.mockResolvedValue({ id: "user", is_platform_admin: false, support: null });
@@ -32,7 +41,10 @@ describe("lista de propostas", () => {
   it("permite ao atendente acessar a criação", async () => {
     render(await ProposalsPage());
     await screen.findByText("Nenhuma proposta cadastrada ainda.");
-    expect(screen.getByRole("link", { name: "Nova proposta" })).toHaveAttribute("href", "/app/proposals/novo");
+    // Dois caminhos para o mesmo lugar: o botão do cabeçalho e a ação do vazio.
+    const links = screen.getAllByRole("link", { name: "Nova proposta" });
+    expect(within(lugarNoCabecalho).getByRole("link", { name: "Nova proposta" })).toBeInTheDocument();
+    for (const link of links) expect(link).toHaveAttribute("href", "/app/proposals/novo");
   });
 
   it("mantém leitura sem oferecer criação ao viewer", async () => {
@@ -65,8 +77,10 @@ describe("lista de propostas", () => {
     }] });
     render(await ProposalsPage());
     expect(await screen.findByText("0007/2026 v2")).toBeInTheDocument();
-    expect(screen.getByText("Enviada")).toBeInTheDocument();
-    expect(screen.getByText("$249.90")).toBeInTheDocument();
+    // "Enviada" também é uma opção do filtro: a asserção é sobre a linha.
+    const lista = within(screen.getByTestId("lista-de-propostas"));
+    expect(lista.getByText("Enviada")).toBeInTheDocument();
+    expect(lista.getByText("$249.90")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Consultoria" })).toHaveAttribute("href", "/app/proposals/proposta-a");
   });
 

@@ -369,6 +369,7 @@ test("uma extensão de duas portas: a tela diz quais são, e cada botão leva à
   await page.goto(urlDoGuia);
   await expect(page.getByTestId("extension-guide")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("extension-open-mover-o-que-parou").click();
-  await page.waitForURL(/\/app\/kanban/, { timeout: 30_000 });
+  // Base E: o destino "Funil" redireciona para o quadro do funil padrão.
+  await page.waitForURL(/\/app\/(kanban|pipelines)/, { timeout: 30_000 });
   await page.screenshot({ path: `${EVIDENCE}/5-abriu-o-funil.png`, fullPage: true });
 });

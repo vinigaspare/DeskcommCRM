@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
@@ -5,6 +6,12 @@ import { createClient } from "@/lib/supabase/server";
 import { PipelinePageClient } from "./_client";
 
 export const dynamic = "force-dynamic";
+/**
+ * Base E: esta é a tela que o destino "Funil" do menu abre (`/app/kanban`
+ * redireciona para cá). Sem título próprio a aba do navegador herdava a frase
+ * da landing.
+ */
+export const metadata: Metadata = { title: "Funil" };
 
 export default async function PipelinePage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireAuth();

@@ -89,7 +89,7 @@ function abrirFicha(sourceMetadata: Record<string, unknown>, source = BASE.sourc
   render(comQuery(<ContactDetailClient contactId="c-1" />));
   // Controle de vacuidade: a ficha renderizou, então um nível ausente abaixo é
   // ausência de verdade, e não tela vazia.
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Joana");
+  expect(screen.getByRole("heading", { level: 2, name: /Joana/ })).toHaveTextContent("Joana");
 }
 
 /** O valor ao lado do rótulo, na `<dl>` da ficha — ou `null` se o rótulo não está lá. */

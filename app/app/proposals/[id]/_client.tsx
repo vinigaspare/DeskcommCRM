@@ -423,7 +423,7 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
   const editavel = podeEditar && proposta.status === "rascunho";
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 p-6">
+    <div className="mx-auto w-full max-w-5xl space-y-4">
       <header>
         <input
           className="text-2xl font-semibold w-full border rounded-md px-2 py-1"
@@ -435,7 +435,7 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
       </header>
 
       {erro && (
-        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+        <div role="alert" className="rounded-lg bg-error-bg p-3 text-sm leading-snug text-error-fg">
           {erro}
         </div>
       )}
@@ -504,7 +504,7 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
       </div>
 
       {editavel && itensComDrift.length > 0 && !driftIgnorado && (
-        <div className="rounded-lg border border-warning/40 bg-warning-bg p-3 text-sm text-warning-fg">
+        <div className="rounded-lg bg-warning-bg p-3 text-sm leading-snug text-warning-fg">
           <p>
             {itensComDrift.length}{" "}
             {itensComDrift.length === 1
@@ -551,7 +551,7 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border">
+      <div className="overflow-x-auto rounded-xl bg-surface shadow-sm">
         <table className="w-full text-sm">
           <thead className="bg-muted">
             <tr className="border-b">
@@ -683,18 +683,18 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
         </div>
       )}
 
-      <div className="flex items-center justify-between rounded-lg border bg-muted p-4">
-        <div className="text-lg font-semibold">{t("Total")}</div>
-        <div className="text-2xl font-bold tabular-nums">{formatCents(total, proposta.moeda)}</div>
+      <div className="flex items-center justify-between rounded-xl bg-surface p-4 shadow-sm sm:p-5">
+        <div className="ds-titulo-de-cartao text-foreground">{t("Total")}</div>
+        <div className="ds-numero-medio tabular-nums text-foreground">{formatCents(total, proposta.moeda)}</div>
       </div>
 
       {proposta.status === "rascunho" && proposta.ultima_falha_envio && (
-        <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+        <div className="rounded-lg bg-error-bg p-3 text-sm leading-snug text-error-fg">
           {t("O último envio falhou")}: {proposta.ultima_falha_envio}
         </div>
       )}
       {proposta.status === "enviando" && (
-        <div className="rounded-lg border border-warning/40 bg-warning-bg p-3 text-sm text-warning-fg">
+        <div className="rounded-lg bg-warning-bg p-3 text-sm leading-snug text-warning-fg">
           {t("Na fila do WhatsApp — sai assim que o canal conectar.")}
         </div>
       )}

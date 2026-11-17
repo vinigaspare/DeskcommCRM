@@ -38,6 +38,11 @@ vi.mock("@/components/nautilus/FichaUnica", () => ({
   CorpoDaFicha: ({ lateral }: { lateral: unknown }) => lateral,
 }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
+// Base E: o cabeçalho da ficha abre a conversa do contato e navega para ela.
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useLocaleDeData: () => undefined }));
 
 /* ------- a regra pura ------- */

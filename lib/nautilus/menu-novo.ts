@@ -42,6 +42,8 @@ export interface DefinicaoDoGrupoNovo {
    * a Nuvemshop, o canal oficial e os modelos dele moram em Conexões.
    */
   dentro?: Readonly<Record<string, string>>;
+  /** Quantas abas este grupo mostra, quando o desenho da área pede menos que o padrão. */
+  maximoDeAbas?: number;
 }
 
 /** Quantas abas o grupo mostra antes do "Tudo de...". A tela aberta sempre aparece. */
@@ -66,24 +68,29 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
   {
     id: "clientes",
     label: "Clientes",
+    // Base E, Etapa 4: as cinco abas do desenho primeiro (Funil, Contatos,
+    // Tarefas, Produtos, Chamadas); o resto fica no "Mais". Quem não tem
+    // Produtos ou Chamadas ligados vê as seguintes subirem para o lugar.
     hrefs: [
       "/app/kanban",
       "/app/contacts",
+      "/app/tasks",
+      "/app/products",
+      "/app/calls",
+      "/app/prospecting",
+      "/app/calls/campanhas",
+      "/app/tasks/planos",
       "/app/companies",
       "/app/people",
-      "/app/tasks",
       "/app/proposals",
-      "/app/products",
       "/app/comandas",
-      "/app/calls",
-      "/app/calls/campanhas",
-      "/app/prospecting",
-      "/app/tasks/planos",
       "/app/imports",
       "/app/settings/tenant/pipelines",
     ],
     prefixos: ["/app/pipelines", "/app/leads", "/app/crm"],
-    hub: { href: "/app/crm", label: "Tudo de Clientes" },
+    rotulos: { "/app/kanban": "Funil" },
+    maximoDeAbas: 5,
+    hub: { href: "/app/crm", label: "Mais" },
   },
   { id: "divulgar", label: "Divulgar", hrefs: ["/app/campaigns", "/app/webhooks"], rotulos: { "/app/webhooks": "Automações" } },
   {
@@ -166,6 +173,7 @@ export interface GrupoNovo {
   semAbas: boolean;
   /** Ver `DefinicaoDoGrupoNovo.dentro`. */
   dentro: Readonly<Record<string, string>>;
+  maximoDeAbas: number;
 }
 
 /**
@@ -204,7 +212,7 @@ export function montarMenuNovo(visiveis: readonly NavDestination[]): GrupoNovo[]
       .filter((d): d is NavDestination => d !== undefined)
       .map((d) => (g.rotulos?.[d.href] ? { ...d, label: g.rotulos[d.href]! } : d));
     for (const d of itens) usados.add(d.href);
-    grupos.push({ id: g.id, label: g.label, href: "", itens, hub: g.hub, prefixos: g.prefixos ?? [], semAbas: !!g.semAbas, dentro: g.dentro ?? {} });
+    grupos.push({ id: g.id, label: g.label, href: "", itens, hub: g.hub, prefixos: g.prefixos ?? [], semAbas: !!g.semAbas, dentro: g.dentro ?? {}, maximoDeAbas: g.maximoDeAbas ?? MAXIMO_DE_ABAS });
   }
   const ajustes = grupos.find((g) => g.id === "ajustes")!;
   for (const d of visiveis) if (!usados.has(d.href)) ajustes.itens.push(d);
@@ -268,7 +276,7 @@ export function abasVisiveis(grupo: GrupoNovo, aba: string | null): NavDestinati
   if (grupo.semAbas) return grupo.itens.filter((d) => d.href === aba);
   // Quem mora dentro de outra tela não ganha aba.
   const comAba = grupo.itens.filter((d) => !(d.href in grupo.dentro));
-  const primeiras = comAba.slice(0, MAXIMO_DE_ABAS);
+  const primeiras = comAba.slice(0, grupo.maximoDeAbas);
   const aberta = aba ? comAba.find((d) => d.href === aba) : undefined;
   return aberta && !primeiras.includes(aberta) ? [...primeiras, aberta] : primeiras;
 }

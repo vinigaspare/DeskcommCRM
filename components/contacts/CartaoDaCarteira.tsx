@@ -73,7 +73,7 @@ export function CartaoDaCarteira({ contactId, papelDoUsuario }: Props) {
       <div className="flex items-start gap-3">
         <UsersThree size={20} weight="duotone" aria-hidden className="mt-0.5 text-muted-foreground" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold">{t("Carteira")}</h2>
+          <h3 className="text-sm font-semibold">{t("Carteira")}</h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {t("O vendedor dono deste cliente. Sem dono, o atendimento segue o fluxo de sempre.")}
           </p>

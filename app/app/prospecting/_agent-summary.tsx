@@ -32,7 +32,7 @@ export function AgentSetupSummary({
   return (
     <section
       aria-label={t("Resumo do agente")}
-      className="min-w-0 space-y-4 rounded-xl border bg-muted/20 p-4 text-sm"
+      className="min-w-0 space-y-4 rounded-xl bg-surface-elevated p-4 text-sm"
     >
       <div>
         <p className="text-xs font-medium text-muted-foreground">

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/auth/AuthProvider";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
@@ -31,15 +32,33 @@ interface Props {
    * repetir o nome dele em cada linha só tomaria espaço.
    */
   mostrarNegocio?: boolean;
+  /**
+   * `painel` (padrão) é a lista dentro do dossiê do negócio e do painel da
+   * conversa: linhas soltas, sem cartão, porque o cartão é de quem a hospeda.
+   * `tela` é a tela de Tarefas (base E): um cartão com os grupos dentro e as
+   * colunas lado a lado quando há largura; estreita, cada tarefa é um cartão.
+   * A largura medida é a da própria lista (container query), não a da janela.
+   */
+  desenho?: "painel" | "tela";
 }
 
-/** A cor é do TEMA, nunca um hex: ela tem de sobreviver ao claro e ao escuro. */
-const COR_DA_PRIORIDADE: Record<PrioridadeDaTarefa, string> = {
-  low: "bg-muted text-muted-foreground",
-  medium: "bg-primary/10 text-primary",
-  high: "bg-warning/15 text-warning-fg",
-  urgent: "bg-destructive/15 text-destructive",
+/** A cor é do TEMA, nunca um hex. A média é o padrão e não ganha selo. */
+const SELO_DA_PRIORIDADE: Record<PrioridadeDaTarefa, "neutral" | "warning" | "error" | null> = {
+  low: "neutral",
+  medium: null,
+  high: "warning",
+  urgent: "error",
 };
+
+const UM_DIA_MS = 86_400_000;
+
+/** Quantos dias inteiros de calendário o prazo ficou para trás. Zero = venceu hoje. */
+export function diasDeAtraso(prazo: string, agora: Date = new Date()): number {
+  const d = new Date(prazo);
+  const diaDoPrazo = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime();
+  return Math.max(0, Math.round((hoje - diaDoPrazo) / UM_DIA_MS));
+}
 
 function Linha({
   tarefa,
@@ -49,6 +68,8 @@ function Linha({
   aoApagar,
   mostrarNegocio,
   nomeDoResponsavel,
+  faixa,
+  tela,
 }: {
   tarefa: Tarefa;
   podeEditar: boolean;
@@ -58,6 +79,8 @@ function Linha({
   mostrarNegocio: boolean;
   /** Já resolvido por quem monta a lista; `null` = sem responsável conhecido. */
   nomeDoResponsavel: string | null;
+  faixa: FaixaDePrazo;
+  tela: boolean;
 }) {
   const t = useT();
   const tag = useTagDeIdioma();
@@ -73,6 +96,7 @@ function Linha({
     high: t("Alta"),
     urgent: t("Urgente"),
   };
+  const seloDaPrioridade = SELO_DA_PRIORIDADE[tarefa.priority];
 
   async function comBloqueio(acao: () => Promise<unknown>) {
     setOcupada(true);
@@ -83,10 +107,35 @@ function Linha({
     }
   }
 
+  // O que a pílula da direita diz: há quantos dias atrasou, a hora de hoje ou
+  // o dia e a hora. A data segue o idioma de quem lê.
+  function textoDoPrazo(): string {
+    if (!tarefa.due_date) return t("Sem prazo");
+    const prazo = new Date(tarefa.due_date);
+    const hora = prazo.toLocaleTimeString(tag, { hour: "2-digit", minute: "2-digit" });
+    if (atrasada) {
+      const dias = diasDeAtraso(tarefa.due_date);
+      if (dias === 1) return t("atrasada 1 dia");
+      if (dias > 1) return t("atrasada {n} dias").replace("{n}", String(dias));
+      return hora;
+    }
+    if (faixa === "hoje") return hora;
+    return prazo.toLocaleString(tag, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  }
+
+  const prazo = textoDoPrazo();
+  const classeDoPrazo = cn(
+    "shrink-0 rounded-full px-2.5 py-1 text-[13px] font-medium leading-none tabular-nums",
+    atrasada ? "bg-error-bg text-error-fg" : "bg-surface-elevated text-foreground",
+  );
+
   return (
     <div
       className={cn(
-        "group flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/40",
+        "group flex items-center gap-3 transition-colors",
+        tela
+          ? "rounded-xl bg-surface px-4 py-3 shadow-sm @3xl:rounded-lg @3xl:px-2 @3xl:py-2.5 @3xl:shadow-none @3xl:hover:bg-surface-elevated/60"
+          : "rounded-lg px-3 py-2.5 hover:bg-surface-elevated/60",
         encerrada && "opacity-60",
       )}
     >
@@ -98,66 +147,72 @@ function Linha({
         disabled={ocupada || !podeEditar}
         onClick={() => comBloqueio(() => aoAlternarConcluida(tarefa))}
         className={cn(
-          // O `before` estende a área de toque a 44px sem crescer o desenho de 16px.
-          "relative mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border transition-colors pointer-coarse:before:absolute pointer-coarse:before:-inset-3.5 pointer-coarse:before:content-['']",
+          // O `before` estende a área de toque a 44px sem crescer o desenho de 20px.
+          "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors pointer-coarse:before:absolute pointer-coarse:before:-inset-3 pointer-coarse:before:content-['']",
           encerrada
-            ? "border-primary bg-primary text-primary-foreground"
-            : "border-muted-foreground/40 hover:border-primary",
+            ? "border-accent bg-accent text-accent-foreground"
+            : "border-neutral-400 hover:border-accent-500",
         )}
       >
         {encerrada ? <Check size={12} weight="bold" aria-hidden /> : null}
       </button>
 
-      <div className="min-w-0 flex-1">
-        <p
-          className={cn(
-            "text-sm font-medium",
-            encerrada && "text-muted-foreground line-through",
-          )}
-        >
-          {tarefa.title}
-        </p>
-        {tarefa.description ? (
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">{tarefa.description}</p>
-        ) : null}
-
-        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
-          <span
+      <div
+        className={cn(
+          "min-w-0 flex-1",
+          tela && "@3xl:grid @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)] @3xl:items-center @3xl:gap-4",
+        )}
+      >
+        <div className="min-w-0">
+          <p
             className={cn(
-              "rounded-full px-2 py-0.5 font-medium",
-              COR_DA_PRIORIDADE[tarefa.priority],
+              "text-[15px] font-semibold leading-snug text-foreground",
+              encerrada && "font-medium text-muted-foreground line-through",
             )}
           >
-            {rotuloDaPrioridade[tarefa.priority]}
-          </span>
-          <span className={cn("text-muted-foreground", atrasada && "font-semibold text-destructive")}>
-            {tarefa.due_date
-              ? new Date(tarefa.due_date).toLocaleString(tag, {
-                  day: "2-digit",
-                  month: "2-digit",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })
-              : t("Sem prazo")}
-          </span>
-          {nomeDoResponsavel ? (
-            <span className="flex items-center gap-1 text-muted-foreground">
-              <UserCircle size={12} aria-hidden />
-              {nomeDoResponsavel}
-            </span>
+            {tarefa.title}
+          </p>
+          {tarefa.description ? (
+            <p className="mt-0.5 truncate text-[13px] leading-snug text-muted-foreground">{tarefa.description}</p>
           ) : null}
-          {mostrarNegocio && tarefa.lead ? (
-            <Link
-              href={`/app/leads/${tarefa.lead.id}`}
-              className="flex min-w-0 max-w-[16rem] items-center gap-1 text-muted-foreground hover:text-foreground hover:underline"
-              title={tarefa.lead.title}
-            >
-              <Kanban size={12} aria-hidden className="shrink-0" />
-              <span className="truncate">{tarefa.lead.title}</span>
-            </Link>
+          {seloDaPrioridade ? (
+            <Badge variant={seloDaPrioridade} className="mt-1">
+              {rotuloDaPrioridade[tarefa.priority]}
+            </Badge>
           ) : null}
         </div>
+
+        {/* Estreita, o negócio e a pessoa dividem uma linha embaixo do título;
+            larga, cada um ocupa a sua coluna (a caixa some com `contents`). */}
+        <div className={cn("mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[13px]", tela && "@3xl:mt-0 @3xl:contents")}>
+          <span className={cn(classeDoPrazo, tela && "@3xl:hidden")}>{prazo}</span>
+          <div className="min-w-0 max-w-full empty:hidden @3xl:empty:block">
+            {mostrarNegocio && tarefa.lead ? (
+              <Link
+                href={`/app/leads/${tarefa.lead.id}`}
+                className="flex min-w-0 max-w-[16rem] items-center gap-1.5 text-accent hover:underline @3xl:max-w-none"
+                title={tarefa.lead.title}
+              >
+                <Kanban size={14} aria-hidden className="shrink-0" />
+                <span className="truncate">{tarefa.lead.title}</span>
+              </Link>
+            ) : null}
+          </div>
+          <div className="min-w-0 max-w-full empty:hidden @3xl:empty:block">
+            {nomeDoResponsavel ? (
+              <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                <UserCircle size={16} aria-hidden className="shrink-0" />
+                <span className="truncate">{nomeDoResponsavel}</span>
+              </span>
+            ) : null}
+          </div>
+        </div>
       </div>
+
+      {/* Larga, a pílula do prazo fecha a linha, como no desenho. Estreita (e
+          nos painéis), ela desce para junto do negócio e da pessoa: ao lado do
+          lápis e da lixeira de 44px não sobraria largura para o título. */}
+      {tela ? <span className={cn(classeDoPrazo, "hidden @3xl:inline-flex")}>{prazo}</span> : null}
 
       {podeEditar ? (
         // Escondidas até o hover SÓ onde existe hover: no toque elas ficavam
@@ -213,10 +268,12 @@ export function ListaDeTarefas({
   aoEditar,
   aoApagar,
   mostrarNegocio = true,
+  desenho = "painel",
 }: Props) {
   const t = useT();
   const usuario = useUser();
   const grupos = agrupaPorPrazo(tarefas);
+  const tela = desenho === "tela";
   // Os nomes vêm da lista de responsáveis, que é `agent`+ na rota: para quem só
   // lê, a consulta nem sai e a linha fica sem o nome — nunca com um id cru.
   const membros = useAssignableMembers(podeEditar);
@@ -239,9 +296,9 @@ export function ListaDeTarefas({
 
   if (grupos.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed p-10 text-center">
-        <p className="text-sm font-medium">{t("Nenhuma tarefa por aqui")}</p>
-        <p className="mt-1 text-xs text-muted-foreground">
+      <div className="rounded-xl bg-surface-elevated/60 px-4 py-8 text-center">
+        <p className="text-[15px] font-semibold">{t("Nenhuma tarefa por aqui")}</p>
+        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
           {t("Enquanto isto estiver vazio, o que foi combinado vive só na memória de alguém.")}
         </p>
       </div>
@@ -249,33 +306,45 @@ export function ListaDeTarefas({
   }
 
   return (
-    <div className="space-y-6">
-      {grupos.map((grupo) => (
-        <section key={grupo.faixa}>
-          <h2
-            className={cn(
-              "mb-1 px-3 text-xs font-semibold uppercase tracking-wider",
-              grupo.faixa === "atrasada" ? "text-destructive" : "text-muted-foreground",
-            )}
-          >
-            {rotuloDaFaixa[grupo.faixa]}
-          </h2>
-          <div className="rounded-xl border bg-card py-1">
-            {grupo.tarefas.map((tarefa) => (
-              <Linha
-                key={tarefa.id}
-                tarefa={tarefa}
-                podeEditar={podeEditar}
-                aoAlternarConcluida={aoAlternarConcluida}
-                aoEditar={aoEditar}
-                aoApagar={aoApagar}
-                mostrarNegocio={mostrarNegocio}
-                nomeDoResponsavel={nomeDoResponsavel(tarefa)}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
+    <div className={cn(tela && "@container")}>
+      <div
+        className={cn(
+          tela
+            ? "space-y-5 @3xl:space-y-0 @3xl:divide-y @3xl:divide-border @3xl:rounded-xl @3xl:bg-surface @3xl:px-4 @3xl:shadow-sm"
+            : "space-y-4",
+        )}
+      >
+        {grupos.map((grupo) => (
+          <section key={grupo.faixa} className={cn(tela && "@3xl:py-4")}>
+            <h3
+              className={cn(
+                "inline-flex items-center gap-2 rounded-full px-3 py-1 text-[15px] font-semibold leading-snug",
+                grupo.faixa === "atrasada" ? "bg-error-bg text-error-fg" : "bg-surface-elevated text-foreground",
+                !tela && "ml-3 text-[13px]",
+              )}
+            >
+              {rotuloDaFaixa[grupo.faixa]}
+              <span className="font-medium tabular-nums">{grupo.tarefas.length}</span>
+            </h3>
+            <div className={cn("mt-2", tela ? "space-y-2 @3xl:space-y-0" : "space-y-0.5")}>
+              {grupo.tarefas.map((tarefa) => (
+                <Linha
+                  key={tarefa.id}
+                  tarefa={tarefa}
+                  podeEditar={podeEditar}
+                  aoAlternarConcluida={aoAlternarConcluida}
+                  aoEditar={aoEditar}
+                  aoApagar={aoApagar}
+                  mostrarNegocio={mostrarNegocio}
+                  nomeDoResponsavel={nomeDoResponsavel(tarefa)}
+                  faixa={grupo.faixa}
+                  tela={tela}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

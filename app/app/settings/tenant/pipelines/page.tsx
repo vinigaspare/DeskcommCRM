@@ -65,12 +65,12 @@ export default async function PipelinesSettingsPage() {
   const comandaDisponivel = podeEditarConfig && (await moduloLigado(createAdminClient(), "financeiro"));
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {traduzir("Etapas do funil", idioma)}
-        </h1>
-        <p className="text-sm text-muted-foreground">
+    // Base E: o `<h1>` e as abas são da casca, e o respiro é do `<main>`. O
+    // nome da tela continua aqui como título da região.
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
+      <header className="flex flex-col gap-1">
+        <h2 className="ds-titulo-de-cartao">{traduzir("Etapas do funil", idioma)}</h2>
+        <p className="max-w-prose text-sm text-muted-foreground">
           {traduzir("Para onde o agente leva o negócio em cada passo do atendimento", idioma)}
           {podeEditarConfig
             ? traduzir(", nomes, campos próprios e motivos de perda", idioma)

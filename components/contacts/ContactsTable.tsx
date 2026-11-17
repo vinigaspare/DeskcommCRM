@@ -22,6 +22,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
+import { AvatarDoContato } from "@/components/nautilus/AvatarDoContato";
+import { SeloDaOrigem } from "@/components/contacts/SeloDaOrigem";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,6 +63,23 @@ interface Props {
   onSelecionarTodosVisiveis?: () => void;
   /** Nautilus: colunas que a pessoa escondeu. O nome e as ações ficam sempre. */
   colunasOcultas?: readonly ColunaDosContatos[];
+  /**
+   * Base E: o resumo do contato ao lado da lista. Com esta prop, clicar na
+   * linha (fora do nome e dos botões) ou no avatar abre o resumo; o nome segue
+   * levando à ficha. Sem ela, a tabela é a de sempre.
+   */
+  onAbrirPrevia?: (contato: Contact) => void;
+  /** O contato que está com o resumo aberto: a linha dele fica marcada. */
+  contatoEmPrevia?: string | null;
+}
+
+/** A caixa de seleção da base E: quadrado arredondado, azul quando marcada. */
+const CAIXA =
+  "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground bg-surface text-accent-foreground transition-colors duration-fast hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500 aria-checked:border-accent aria-checked:bg-accent";
+
+/** Clique que caiu num controle da linha (nome, botão, caixa) não abre o resumo. */
+function caiuNumControle(alvo: EventTarget | null): boolean {
+  return alvo instanceof Element && alvo.closest("a, button, [role='checkbox']") !== null;
 }
 
 function displayName(c: Contact, t: (texto: string) => string = (texto) => texto): string {
@@ -135,6 +155,8 @@ export function ContactsTable({
   onAlternarSelecao,
   onSelecionarTodosVisiveis,
   colunasOcultas = [],
+  onAbrirPrevia,
+  contatoEmPrevia = null,
 }: Props) {
   const mostra = (coluna: ColunaDosContatos) => !colunasOcultas.includes(coluna);
   const localeDaData = useLocaleDeData();
@@ -213,20 +235,22 @@ export function ContactsTable({
   // Abaixo de `md` cada linha vira um cartão (só CSS, como o Inbox: o DOM é o
   // mesmo nas duas larguras). O telefone e a última atividade alinham sob o
   // nome, que começa depois da caixa de seleção quando ela existe.
-  const recuoSobONome = onAlternarSelecao ? "max-md:pl-7.5" : "max-md:pl-0";
+  // No celular o avatar ocupa 44px (o alvo de toque do resumo) e fica 12px
+  // antes do nome; a caixa de seleção, 20px mais 14px de espaço.
+  const recuoSobONome = onAlternarSelecao ? "max-md:pl-[90px]" : "max-md:pl-14";
 
   return (
     <>
     <Table className="max-md:block">
-      <TableHeader className="max-md:hidden">
-        <TableRow>
+      <TableHeader className="max-md:hidden [&_th]:bg-surface-elevated [&_th:first-child]:rounded-l-full [&_th:last-child]:rounded-r-full [&_tr]:border-0">
+        <TableRow className="hover:bg-transparent">
           {/*
             Cabeça da seleção em lote (#2484, F3): marca de uma vez tudo o que
             está na tela. Só existe quando a tabela recebe as props de seleção
             — quem não liga o lote continua com a tabela de sempre.
           */}
           {onAlternarSelecao && (
-            <TableHead className="w-[40px]">
+            <TableHead className="w-[44px]">
               <button
                 type="button"
                 role="checkbox"
@@ -237,7 +261,7 @@ export function ContactsTable({
                 title={t("Selecionar todas")}
                 data-testid="selecionar-todos-contatos"
                 onClick={onSelecionarTodosVisiveis}
-                className="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-muted-foreground bg-background transition-colors hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                className={CAIXA}
               >
                 {selecionados && contacts.every((c) => selecionados.has(c.id)) && (
                   <Check size={12} weight="bold" aria-hidden />
@@ -271,6 +295,7 @@ export function ContactsTable({
             />
           )}
           {mostra("etiquetas") && <TableHead>{t("Tags")}</TableHead>}
+          <TableHead className="hidden lg:table-cell">{t("Origem")}</TableHead>
           {mostra("ultima_atividade") && (
             <SortableHead
               label={t("Última atividade")}
@@ -286,11 +311,24 @@ export function ContactsTable({
           </TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody className="max-md:block">
+      <TableBody className="max-md:block max-md:space-y-2 max-md:p-1">
         {contacts.map((c) => (
           <TableRow
             key={c.id}
-            className="cursor-pointer max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3.5 max-md:px-4 max-md:py-2"
+            data-state={
+              selecionados?.has(c.id) || contatoEmPrevia === c.id ? "selected" : undefined
+            }
+            onClick={
+              onAbrirPrevia
+                ? (e) => {
+                    if (!caiuNumControle(e.target)) onAbrirPrevia(c);
+                  }
+                : undefined
+            }
+            className={cn(
+              "max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3.5 max-md:gap-y-1 max-md:rounded-xl max-md:border-0 max-md:bg-surface max-md:px-4 max-md:py-3 max-md:shadow-sm max-md:data-[state=selected]:bg-accent-50",
+              onAbrirPrevia && "cursor-pointer",
+            )}
           >
             {onAlternarSelecao && (
               <TableCell className="max-md:p-0">
@@ -301,19 +339,38 @@ export function ContactsTable({
                   aria-label={`${t("Selecionar contato")} ${displayName(c, t)}`}
                   data-testid={`selecionar-contato-${c.id}`}
                   onClick={() => onAlternarSelecao(c.id)}
-                  className="relative flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-muted-foreground bg-background transition-colors hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent pointer-coarse:before:absolute pointer-coarse:before:-inset-3.5"
+                  className={cn(CAIXA, "relative pointer-coarse:before:absolute pointer-coarse:before:-inset-3")}
                 >
                   {selecionados?.has(c.id) && <Check size={12} weight="bold" aria-hidden />}
                 </button>
               </TableCell>
             )}
-            <TableCell className="font-medium max-md:min-w-0 max-md:flex-1 max-md:p-0 max-md:wrap-anywhere">
-              <Link
-                href={`/app/contacts/${c.id}`}
-                className="hover:underline max-md:flex max-md:min-h-11 max-md:items-center"
-              >
-                {displayName(c)}
-              </Link>
+            <TableCell className="font-semibold text-foreground max-md:min-w-0 max-md:flex-1 max-md:p-0 max-md:wrap-anywhere">
+              <div className="flex min-w-0 items-center gap-3">
+                {/* A lista não recebe a foto nem o canal do contato: o avatar
+                    mostra as iniciais, sem selo. Com o resumo ligado, ele é a
+                    porta do resumo para o teclado e para o dedo. */}
+                {onAbrirPrevia ? (
+                  <button
+                    type="button"
+                    aria-label={`${t("Ver resumo de")} ${displayName(c, t)}`}
+                    onClick={() => onAbrirPrevia(c)}
+                    className="grid shrink-0 place-items-center rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 max-md:size-11"
+                  >
+                    <AvatarDoContato nome={displayName(c, t)} />
+                  </button>
+                ) : (
+                  <span className="grid shrink-0 place-items-center max-md:size-11">
+                    <AvatarDoContato nome={displayName(c, t)} />
+                  </span>
+                )}
+                <Link
+                  href={`/app/contacts/${c.id}`}
+                  className="min-w-0 hover:underline max-md:flex max-md:min-h-11 max-md:items-center max-md:text-[17px]"
+                >
+                  {displayName(c)}
+                </Link>
+              </div>
             </TableCell>
             {mostra("email") && (
               <TableCell className="text-muted-foreground max-md:hidden">
@@ -322,25 +379,35 @@ export function ContactsTable({
             )}
             {mostra("telefone") && (
               <TableCell
-                className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
+                className={`whitespace-nowrap tabular-nums text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-[15px] ${recuoSobONome}`}
               >
                 {c.phone_number ? phoneForDisplay(c.phone_number) : "—"}
               </TableCell>
             )}
             {mostra("etiquetas") && (
-              <TableCell className="max-md:hidden">
+              // No celular as etiquetas vão embaixo do telefone, com a origem
+              // na mesma linha (a coluna da origem só existe no computador).
+              <TableCell
+                className={cn("max-md:min-w-0 max-md:basis-full max-md:py-0 max-md:pr-0", recuoSobONome)}
+              >
                 <div className="flex flex-wrap gap-1">
                   {c.tags.length === 0
-                    ? <span className="text-muted-foreground text-xs">—</span>
+                    ? <span className="text-muted-foreground text-xs max-md:hidden">—</span>
                     : c.tags.map((tag) => (
-                        <ChipDeEtiqueta key={tag} tag={tag} />
+                        <ChipDeEtiqueta key={tag} tag={tag} className="max-w-full wrap-anywhere" />
                       ))}
+                  <SeloDaOrigem origem={c.source} className="md:hidden" />
                 </div>
               </TableCell>
             )}
+            <TableCell className="hidden lg:table-cell">
+              <SeloDaOrigem origem={c.source} />
+            </TableCell>
             {mostra("ultima_atividade") && (
               <TableCell
-                className={`text-muted-foreground text-sm max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
+                // No celular a data abre a última linha do cartão, sem recuo:
+                // ali ela divide a largura com os selos e as três ações.
+                className="whitespace-nowrap text-muted-foreground text-sm max-md:py-0 max-md:pl-0 max-md:pr-0 max-md:text-xs"
               >
                 {c.last_activity_at
                   ? formatUltimaAtividade(c.last_activity_at, localeDaData)
@@ -375,7 +442,7 @@ export function ContactsTable({
               </div>
             </TableCell>
             )}
-            <TableCell className="max-md:p-0">
+            <TableCell className="max-md:ml-auto max-md:p-0">
               <div className="flex items-center justify-end gap-0.5">
                 {c.conversa ? (
                   <Button variant="ghost" size="icon" className="md:h-8 md:w-8" asChild>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { AvatarDoContato } from "@/components/nautilus/AvatarDoContato";
 import { useT } from "@/hooks/i18n/useT";
 
 export function PersonDetailClient({ id }: { id: string }) {
@@ -23,21 +24,52 @@ export function PersonDetailClient({ id }: { id: string }) {
     void load();
   }, [load]);
 
-  if (!data) return <div className="p-6 text-muted-foreground">{t("Carregando…")}</div>;
+  if (!data) {
+    // O esqueleto ocupa a altura da ficha que vai chegar.
+    return (
+      <div aria-busy className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+        <p role="status" className="sr-only">
+          {t("Carregando…")}
+        </p>
+        <div className="min-h-[84px] space-y-2">
+          <span className="ds-esqueleto block h-3 w-24 rounded-full" />
+          <span className="ds-esqueleto block h-6 w-56 max-w-full rounded-full" />
+          <span className="ds-esqueleto block h-3 w-40 rounded-full" />
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card className="min-h-[120px] p-5" />
+          <Card className="min-h-[120px] p-5" />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-6">
-      <div>
-        <Link href="/app/people" className="text-sm text-muted-foreground hover:underline">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      <div className="min-w-0">
+        <Link
+          href="/app/people"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-accent-700 hover:underline lg:min-h-0"
+        >
           ← {t("Pessoas")}
         </Link>
-        <h1 className="text-xl font-semibold">{(data.person.full_name as string)}</h1>
-        <p className="text-sm text-muted-foreground">{(data.person.email as string) || "—"}</p>
+        <div className="flex items-center gap-3">
+          <AvatarDoContato nome={data.person.full_name as string} className="size-12" />
+          <div className="min-w-0">
+            {/* O título da tela é o da casca ("Clientes"): o nome da pessoa é o da região. */}
+            <h2 className="break-words text-2xl font-semibold tracking-tight">
+              {data.person.full_name as string}
+            </h2>
+            <p className="break-all text-sm text-muted-foreground">
+              {(data.person.email as string) || "—"}
+            </p>
+          </div>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="space-y-2 p-4">
-          <h2 className="font-medium">{t("Empresas")}</h2>
+        <Card className="space-y-3 p-5">
+          <h3 className="ds-titulo-de-cartao">{t("Empresas")}</h3>
           {data.companies.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("Sem vínculo empresarial.")}</p>
           ) : (
@@ -65,15 +97,15 @@ export function PersonDetailClient({ id }: { id: string }) {
           )}
         </Card>
 
-        <Card className="space-y-2 p-4">
-          <h2 className="font-medium">{t("Telefones (contacts)")}</h2>
+        <Card className="space-y-3 p-5">
+          <h3 className="ds-titulo-de-cartao">{t("Telefones (contacts)")}</h3>
           {data.contacts.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("Nenhum telefone vinculado.")}</p>
           ) : (
             <ul className="space-y-2 text-sm">
               {data.contacts.map((ct) => (
                 <li key={ct.id as string}>
-                  <Link href={`/app/contacts/${ct.id}`} className="font-mono hover:underline">
+                  <Link href={`/app/contacts/${ct.id}`} className="font-medium tabular-nums hover:underline">
                     {(ct.phone_number as string) || "—"}
                   </Link>
                 </li>

@@ -292,11 +292,12 @@ test.describe("vendas e dinheiro no celular", () => {
     await page.goto("/app/proposals");
     const linkDaProposta = page.getByRole("link", { name: TITULO });
     await expect(linkDaProposta).toBeVisible({ timeout: 30_000 });
-    expect(await page.locator("thead").evaluate((el) => getComputedStyle(el).display)).toBe("none");
+    // Base E: a lista deixou de ser tabela. No celular cada proposta é um
+    // cartão, e a lista não pode rolar para o lado.
     const caixa = await page
-      .locator("table")
-      .evaluate((tabela) => tabela.parentElement!.scrollWidth - tabela.parentElement!.clientWidth);
-    expect(caixa, "a caixa da tabela de propostas rola para o lado").toBeLessThanOrEqual(1);
+      .getByTestId("lista-de-propostas")
+      .evaluate((lista) => lista.scrollWidth - lista.clientWidth);
+    expect(caixa, "a lista de propostas rola para o lado").toBeLessThanOrEqual(1);
     // A altura da PRIMEIRA caixa do link, não a do retângulo inteiro: sem o
     // conserto o link é `inline` numa coluna estreita, o título longo quebra em
     // várias linhas e o `getBoundingClientRect` somaria todas (passaria de

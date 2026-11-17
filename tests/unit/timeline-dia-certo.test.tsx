@@ -107,7 +107,8 @@ vi.mock("@/hooks/i18n/useLocaleDeData", async () => {
 
 /** Os rótulos dos cabeçalhos, na ordem em que a tela os desenha. */
 function cabecalhos(): string[] {
-  return screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent ?? "");
+  // `h4`: na base E a linha do tempo mora num cartão cujo título é o `h3`.
+  return screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent ?? "");
 }
 
 /** Desenha a timeline no fuso pedido e devolve os rótulos do cabeçalho do dia. */

@@ -308,9 +308,9 @@ function contadorDaTela(d: NavDestination): ReactNode {
  * Áreas cujas telas já não escrevem o próprio `<h1>`: nelas o título da casca é
  * o `<h1>` da página. Cada etapa de aba (2 a 9 do plano) tira os títulos soltos
  * das telas dela e põe a área aqui, para a página nunca ficar com dois `<h1>`
- * nem sem nenhum. Etapa 2: Início (Hoje e Radar). Etapa 3: Conversas.
+ * nem sem nenhum. Etapa 2: Início (Hoje e Radar). Etapa 3: Conversas. Etapa 4: Clientes.
  */
-const AREAS_COM_TITULO_NA_CASCA: ReadonlySet<IdDoGrupoNovo> = new Set<IdDoGrupoNovo>(["inicio", "conversas"]);
+const AREAS_COM_TITULO_NA_CASCA: ReadonlySet<IdDoGrupoNovo> = new Set<IdDoGrupoNovo>(["inicio", "conversas", "clientes"]);
 
 /**
  * O minuto de agora, para a saudação e a data do Início. Sai de um relógio

@@ -1,5 +1,5 @@
 // app/app/proposals/_client.test.tsx
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const get = vi.hoisted(() => vi.fn());
@@ -26,5 +26,26 @@ describe("lista de propostas", () => {
     expect(titulos.indexOf("Da IA")).toBeLessThan(titulos.indexOf("Enviada antiga"));
     expect(screen.getByText("Aguardando revisão")).toBeInTheDocument();
     expect(screen.getAllByText("Aguardando revisão")).toHaveLength(1);
+  });
+
+  it("o filtro por situação recorta a lista e conta o que a rota trouxe", async () => {
+    get.mockResolvedValue({
+      data: [
+        { ...base, id: "a", titulo: "Primeira enviada", status: "enviada", drafted_by_agent_id: null, created_at: "2026-09-27T00:00:00Z" },
+        { ...base, id: "b", titulo: "Segunda enviada", status: "enviada", drafted_by_agent_id: null, created_at: "2026-09-26T00:00:00Z" },
+        { ...base, id: "c", titulo: "Aceita", status: "aceita", drafted_by_agent_id: null, created_at: "2026-09-25T00:00:00Z", valid_until: "2026-10-31" },
+      ],
+    });
+    render(<ProposalsClient podeCriar={false} />);
+    const filtro = within(await screen.findByRole("group", { name: "Filtrar por situação" }));
+    // Só as situações que têm proposta viram opção, cada uma com a sua conta.
+    expect(filtro.getAllByRole("button").map((b) => b.textContent)).toEqual(["Todas3", "Enviada2", "Aceita1"]);
+
+    fireEvent.click(filtro.getByRole("button", { name: /Aceita/ }));
+
+    const lista = within(screen.getByTestId("lista-de-propostas"));
+    expect(lista.getAllByRole("link").map((l) => l.textContent)).toEqual(["Aceita"]);
+    // A validade é um dia de calendário: sai como foi gravada, sem fuso.
+    expect(lista.getByText("Válida até 31/10/2026")).toBeInTheDocument();
   });
 });

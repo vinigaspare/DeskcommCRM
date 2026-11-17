@@ -26,11 +26,13 @@ globalThis.ResizeObserver = class {
 };
 
 /**
- * Troca rápida de funil no cabeçalho do quadro.
+ * Troca rápida de funil na faixa de cima do quadro.
  *
- * O `h1` com o nome do funil vira o gatilho de um `Select` quando há mais de
- * um funil vivo: pular de funil sem voltar à lista. Com um funil só, `h1`
- * puro — seletor de uma opção é ruído permanente.
+ * Base E (Etapa 4): o `<h1>` da tela é da casca ("Clientes"), e o nome do funil
+ * fica como título da região, só para leitor de tela. O que se vê é o seletor:
+ * um `Select` com os funis vivos e, no fim, "Gerenciar funis" (a lista de funis
+ * saiu do menu e mora em `/app/kanban?gerenciar=1`). Com um funil só não há o
+ * que trocar, e no lugar do seletor fica o link para a lista.
  */
 
 const push = vi.fn();
@@ -135,7 +137,7 @@ beforeEach(() => {
 });
 
 describe("troca rápida de funil", () => {
-  it("com um funil só, mostra o h1 e nenhum seletor", () => {
+  it("com um funil só, o nome segue como título e não há seletor: fica o link para a lista de funis", () => {
     render(
       <PipelinePageClient
         pipelineId="p-1"
@@ -149,6 +151,66 @@ describe("troca rápida de funil", () => {
 
     expect(screen.getByRole("heading", { name: "Vendas" })).toBeTruthy();
     expect(screen.queryByRole("combobox")).toBeNull();
+    // A lista de funis continua alcançável pela tela, mesmo sem seletor.
+    expect(screen.getByTestId("gerenciar-funis").getAttribute("href")).toBe("/app/kanban?gerenciar=1");
+  });
+
+  it("a tela não escreve um segundo h1: o título é o da casca", () => {
+    const { container } = render(
+      <PipelinePageClient
+        pipelineId="p-1"
+        initialName="Vendas"
+        role="admin"
+        funis={FUNIS}
+        funilInicial={FUNIL_LEVE}
+        etapasIniciais={ETAPAS}
+      />,
+    );
+
+    expect(container.querySelectorAll("h1")).toHaveLength(0);
+  });
+
+  it("«Gerenciar funis» no seletor leva à lista de funis, e não a um quadro", async () => {
+    render(
+      <PipelinePageClient
+        pipelineId="p-1"
+        initialName="Vendas"
+        role="admin"
+        funis={FUNIS}
+        funilInicial={FUNIL_LEVE}
+        etapasIniciais={ETAPAS}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Trocar de funil: Vendas" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Gerenciar funis" }));
+
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/app/kanban?gerenciar=1");
+  });
+
+  it("o botão principal «Novo negócio» entra no cabeçalho da casca", () => {
+    // `NoCabecalho` não desenha nada fora da casca: o teste põe na página o
+    // mesmo lugar que ela oferece.
+    const lugar = document.createElement("div");
+    lugar.setAttribute("data-cabecalho-direita", "");
+    document.body.appendChild(lugar);
+    try {
+      render(
+        <PipelinePageClient
+          pipelineId="p-1"
+          initialName="Vendas"
+          role="admin"
+          funis={FUNIS}
+          funilInicial={FUNIL_LEVE}
+          etapasIniciais={ETAPAS}
+        />,
+      );
+      const botao = screen.getByRole("button", { name: "Novo negócio" });
+      expect(lugar.contains(botao)).toBe(true);
+    } finally {
+      lugar.remove();
+    }
   });
 
   it("com vários funis, o título vira seletor com os funis vivos", async () => {
@@ -163,7 +225,7 @@ describe("troca rápida de funil", () => {
       />,
     );
 
-    // O h1 continua existindo para leitor de tela, escondido do olho.
+    // O nome do funil continua existindo como título para leitor de tela.
     expect(screen.getByRole("heading", { name: "Vendas" })).toBeTruthy();
 
     const seletor = screen.getByRole("combobox", { name: "Trocar de funil: Vendas" });

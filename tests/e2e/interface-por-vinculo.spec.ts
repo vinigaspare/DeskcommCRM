@@ -138,7 +138,7 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     await member.waitForURL("**/app/products");
     // O grupo Clientes ficou com uma tela só, e o hub "Tudo de Clientes" segue
     // como aba: é a porta para o inventário do grupo, já recortado.
-    await abasDoGrupo(member, "Clientes").getByRole("link", { name: "Tudo de Clientes" }).click();
+    await abasDoGrupo(member, "Clientes").getByRole("link", { name: "Mais", exact: true }).click();
     await member.waitForURL("**/app/crm");
     await expect(member.locator("main").getByRole("link", { name: /Produtos/ }).last()).toBeVisible();
     await expect(member.getByRole("link", { name: /Contatos/ })).toHaveCount(0);

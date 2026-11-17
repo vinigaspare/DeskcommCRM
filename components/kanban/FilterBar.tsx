@@ -31,6 +31,7 @@ import {
 } from "@/lib/kanban/filters";
 import { categoriaDoMotivo } from "@/lib/leads/motivos-de-perda-do-funil";
 import { rotuloDoMotivoDePerda } from "@/lib/schemas/leads";
+import { MagnifyingGlass } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { VisoesSalvas } from "@/components/visoes/VisoesSalvas";
 
@@ -45,6 +46,12 @@ interface FilterBarProps {
    */
   settings?: Record<string, unknown>;
 }
+
+/**
+ * Base E: cada filtro é um chip, pílula branca sem contorno com sombra curta.
+ * Entra por cima da variante `outline` do botão, que traz a altura de toque.
+ */
+const CHIP = "border-transparent shadow-xs";
 
 const STATUS_OPTIONS: Array<{ value: NonNullable<LeadFilters["status"]>; label: string }> = [
   { value: "all", label: "Todos" },
@@ -201,18 +208,25 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
   const categoriaLabel = filters.lostCategory ?? t("Todas");
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-2">
-      <Input
-        type="search"
-        placeholder={t("Buscar por título…")}
-        value={searchInput}
-        onChange={(e) => setSearchInput(e.target.value)}
-        className="h-9 w-full sm:w-64"
-      />
+    <div className="flex flex-wrap items-center gap-2" data-testid="filtros-do-quadro">
+      <div className="relative w-full sm:w-64">
+        <MagnifyingGlass
+          size={16}
+          aria-hidden
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          type="search"
+          placeholder={t("Buscar por título…")}
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          className="h-11 w-full rounded-full border-transparent bg-surface pl-10 shadow-xs lg:h-8"
+        />
+      </div>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" className={CHIP}>
             {t("Responsável")}: {ownerLabel}
           </Button>
         </DropdownMenuTrigger>
@@ -257,7 +271,7 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" className={CHIP}>
             {t("Status")}: {statusLabel}
           </Button>
         </DropdownMenuTrigger>
@@ -277,7 +291,7 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
         <>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
+              <Button variant="outline" size="sm" className={CHIP}>
                 {t("Motivo")}: {motivoLabel}
               </Button>
             </DropdownMenuTrigger>
@@ -300,7 +314,7 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
           {categoriasPerdidas.length > 0 ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" className={CHIP}>
                   {t("Categoria")}: {categoriaLabel}
                 </Button>
               </DropdownMenuTrigger>
@@ -327,7 +341,7 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" disabled={tagOptions.length === 0}>
+          <Button variant="outline" size="sm" className={CHIP} disabled={tagOptions.length === 0}>
             {marcadoresEscolhidos[0] ? (
               <PontoDaEtiqueta tag={marcadoresEscolhidos[0]} className="mr-2" />
             ) : null}
@@ -378,13 +392,15 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
 
       <label
         className={cn(
-          "flex cursor-pointer select-none items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm",
-          filters.overdueOnly && "border-accent bg-accent/10",
+          "flex h-11 cursor-pointer select-none items-center gap-2 rounded-full bg-surface px-3.5 text-[13px] font-medium shadow-xs lg:h-8",
+          "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+          filters.overdueOnly && "bg-accent-soft text-accent",
         )}
       >
         <input
           type="checkbox"
           checked={!!filters.overdueOnly}
+          className="accent-accent"
           onChange={(e) => onChange({ ...filters, overdueOnly: e.target.checked })}
         />
         {t("Apenas atrasados")}
