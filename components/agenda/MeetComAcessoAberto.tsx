@@ -90,7 +90,7 @@ export function MeetComAcessoAberto({
   }
 
   return (
-    <section className="space-y-3 rounded-xl border p-4" data-testid="meet-acesso-aberto">
+    <section className="space-y-3 rounded-xl bg-surface-elevated p-4" data-testid="meet-acesso-aberto">
       <h2 className="font-semibold">{t("Google Meet com acesso aberto")}</h2>
 
       <div className="flex items-center gap-3">
@@ -116,7 +116,7 @@ export function MeetComAcessoAberto({
           conveniência que esta tela faz, e quem lê antes de apertar não
           precisa de confirmação depois. */}
       <p
-        className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm"
+        className="rounded-lg bg-error-bg p-3 text-sm"
         data-testid="meet-acesso-aberto-aviso"
       >
         {t(AVISO_MEET_ABERTO)}

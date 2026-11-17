@@ -140,7 +140,7 @@ export function CanalVozClient({ wacallsConfigured }: { wacallsConfigured: boole
 
   if (!wacallsConfigured) {
     return (
-      <div className="rounded-md border border-warning bg-warning-bg p-4 text-sm text-warning-fg">
+      <div className="rounded-lg bg-warning-bg p-4 text-sm text-warning-fg">
         <p className="font-medium">{t("A chamada de voz não está configurada.")}</p>
         <p className="mt-1">
           {t("Falta o endereço do serviço (")}
@@ -153,7 +153,7 @@ export function CanalVozClient({ wacallsConfigured }: { wacallsConfigured: boole
 
   if (vozLigada === false) {
     return (
-      <div className="rounded-md border border-border bg-surface p-4 text-sm">
+      <div className="rounded-lg bg-surface-elevated p-4 text-sm">
         <p className="font-medium">{t("A chamada de voz está desligada nesta empresa.")}</p>
         <p className="mt-1 text-muted-foreground">
           {t(
@@ -185,7 +185,7 @@ export function CanalVozClient({ wacallsConfigured }: { wacallsConfigured: boole
       </div>
 
       {conectado && (
-        <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+        <div className="rounded-lg bg-surface-elevated p-3 text-sm">
           <p className="font-medium">{estado?.jid ?? t("Aparelho pareado")}</p>
         </div>
       )}

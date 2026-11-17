@@ -61,7 +61,7 @@ export function ImportDetailClient({ id }: { id: string }) {
           ← {t("Importações")}
         </Link>
         {/* O título da tela é o da casca ("Clientes"): o nome do arquivo é o da região. */}
-        <h2 className="break-all text-2xl font-semibold tracking-tight">{batch.filename as string}</h2>
+        <h2 className="break-all ds-titulo-de-cartao">{batch.filename as string}</h2>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
           <SeloDoLote status={batch.status as string} /> {batch.successful_rows as number} {t("certas")} ·{" "}
           {batch.conflict_rows as number} {t("conflitos")} · {batch.failed_rows as number} {t("falhas")}

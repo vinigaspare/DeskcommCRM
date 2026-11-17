@@ -323,7 +323,7 @@ export function DocumentoCanvas({ propostaId, podeRevisar = false, emRascunho = 
   };
 
   return (
-    <div className="rounded-lg border p-4 space-y-4">
+    <div className="rounded-xl bg-surface shadow-sm p-4 space-y-4">
       {editavel && (
         <div className="flex items-center gap-2 text-sm">
           <span>{t("Modelo do documento")}</span>
@@ -344,7 +344,7 @@ export function DocumentoCanvas({ propostaId, podeRevisar = false, emRascunho = 
       )}
 
       {totalDePendencias > 0 && (
-        <div role="alert" className="rounded-md border border-warning/30 bg-warning-bg p-3 text-sm text-warning-fg space-y-2">
+        <div role="alert" className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg space-y-2">
           <p className="font-medium">
             {t("Não é possível enviar")} — {totalDePendencias} {t("pendência(s)")}
           </p>

@@ -30,7 +30,7 @@ export function InterfaceEditor({
   );
   const options = permitidos(false, role).filter((d) => !essencial(d, role));
   return (
-    <fieldset disabled={disabled} className="space-y-3 rounded-md border p-4">
+    <fieldset disabled={disabled} className="space-y-3 rounded-lg bg-surface-elevated p-4">
       <legend className="px-1 text-sm font-medium">{t("Interface")}</legend>
       <p className="text-xs text-muted-foreground">{t("Define quais áreas aparecem na navegação. As permissões continuam sendo determinadas pelo papel. Links de conversas e avisos podem abrir áreas autorizadas que estejam ocultas.")}</p>
       <label htmlFor={id} className="block text-sm">{t("Perfil de interface")}</label>
@@ -57,7 +57,7 @@ export function InterfaceEditor({
             if (!items.length) return null;
             return (
               <fieldset key={group.id} className="space-y-2">
-                <legend className="mb-2 text-xs font-medium text-muted-foreground uppercase">
+                <legend className="mb-2 text-[13px] font-semibold text-muted-foreground">
                   {t(group.label)}
                 </legend>
                 {items.map((d) => (

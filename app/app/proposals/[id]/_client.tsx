@@ -664,7 +664,7 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
               onFocus={() => buscaProdutos && setMostraBuscaProdutos(true)}
             />
             {mostraBuscaProdutos && resultadosProdutos.length > 0 && (
-              <div className="absolute z-10 mt-1 w-full rounded-lg border bg-popover text-popover-foreground shadow-lg">
+              <div className="absolute z-10 mt-1 w-full rounded-lg bg-popover text-popover-foreground shadow-lg">
                 {resultadosProdutos.map((produto) => (
                   <button
                     key={produto.id}

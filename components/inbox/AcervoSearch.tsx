@@ -126,7 +126,7 @@ export function AcervoSearch() {
               {resultado.trechos.map((tr) => (
                 <li
                   key={tr.chunk_id}
-                  className="rounded-md border border-border bg-surface p-2 text-xs"
+                  className="rounded-lg bg-surface-elevated p-2 text-xs"
                   data-testid="acervo-trecho"
                 >
                   <div className="mb-1 flex items-center justify-between gap-2">

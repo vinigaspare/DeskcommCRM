@@ -83,7 +83,7 @@ export function RunTrace({
         return (
           <details
             key={`${stepNum}-${s.tool_name ?? s.tool ?? idx}`}
-            className="group rounded-md border border-border/60 bg-background"
+            className="group rounded-lg bg-surface-elevated"
           >
             <summary className="flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm">
               <span className="flex items-center gap-2">
@@ -133,8 +133,8 @@ export function RunTrace({
       })}
 
       {finalText ? (
-        <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
-          <p className="mb-1 text-xs font-medium uppercase tracking-wide text-primary">
+        <div className="rounded-lg bg-accent-soft p-3 text-sm">
+          <p className="mb-1 text-[13px] font-semibold text-muted-foreground">
             {t("Mensagem que SERIA enviada")}
           </p>
           <p className="whitespace-pre-wrap">{finalText}</p>

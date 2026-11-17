@@ -117,7 +117,7 @@ function GrupoDeDuplicados({
   }
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-3">
+    <div className="rounded-lg bg-surface-elevated p-3">
       <p className="mb-2 text-xs text-muted-foreground">
         {t("Agrupados por")}: {grupo.motivos.map((m) => t(ROTULO_DO_MOTIVO[m])).join(", ")}
       </p>
@@ -242,7 +242,7 @@ function GrupoParecido({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-surface p-3">
+    <div className="space-y-3 rounded-lg bg-surface-elevated p-3">
       <p className="text-xs text-muted-foreground">
         {t("Agrupados por")}: {t(ROTULO_DO_MOTIVO.nome_parecido)}
       </p>

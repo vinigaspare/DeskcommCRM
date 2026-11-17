@@ -52,7 +52,7 @@ export function PaginaDoNegocio({ leadId, pipelineId }: { leadId: string; pipeli
           <Skeleton className="h-40 w-full" />
         </div>
       ) : isError || !data || !lead ? (
-        <p className="rounded-md border border-border bg-muted p-4 text-sm text-text-muted">
+        <p className="rounded-xl bg-surface shadow-sm p-4 text-sm text-text-muted">
           {t("Não deu para abrir este negócio. Ele pode ter sido excluído ou mudado de funil.")}
         </p>
       ) : (

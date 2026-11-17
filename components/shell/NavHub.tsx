@@ -107,7 +107,7 @@ export function NavHub({
           tela começa direto nas seções. */}
       {semTitulo ? null : (
         <header>
-          <h1 className="text-2xl font-semibold tracking-tight">{traduzir(title, locale)}</h1>
+          <h1 className="ds-titulo-de-tela">{traduzir(title, locale)}</h1>
           {subtitle && <p className="text-sm text-muted-foreground">{traduzir(subtitle, locale)}</p>}
         </header>
       )}
@@ -160,7 +160,7 @@ export function NavHub({
         );
         return recolhida ? (
           <details key={section} className="group space-y-3" data-secao-recolhida="">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[13px] font-semibold text-muted-foreground">
               <CaretRight size={12} className="transition-transform group-open:rotate-90" aria-hidden />
               {traduzir(section, locale)}
             </summary>
@@ -186,7 +186,7 @@ export function NavHub({
             <div>
               <h2
                 id="hub-crm-orientacoes-instaladas"
-                className="text-xs font-medium tracking-wider text-muted-foreground uppercase"
+                className="text-[13px] font-semibold text-muted-foreground"
               >
                 {traduzir("Orientações instaladas", locale)}
               </h2>
@@ -241,7 +241,7 @@ export function NavHub({
                       className="block rounded-lg focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:outline-hidden"
                     >
                       <Card
-                        className={`flex h-full gap-3 transition-colors hover:border-border-strong ${compact ? "p-3" : "p-4"}`}
+                        className={`flex h-full gap-3 transition-shadow hover:shadow-md ${compact ? "p-3" : "p-4"}`}
                       >
                         <Icon
                           size={20}
@@ -250,7 +250,7 @@ export function NavHub({
                           className="mt-0.5 shrink-0 text-accent"
                         />
                         <div className="min-w-0">
-                          <p className="truncate text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                          <p className="truncate text-[11px] font-medium text-muted-foreground">
                             {localize(guide.manifest.display.title, locale).text}
                           </p>
                           <h3 className="mt-0.5 text-sm font-semibold">

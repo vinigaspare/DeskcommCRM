@@ -68,7 +68,7 @@ export function PropostaDaIa({ proposta }: { proposta: Proposta }) {
   };
 
   return (
-    <div data-proposta-da-ia={proposta.tipo} className="mt-2 rounded-md border border-border bg-surface-elevated p-3">
+    <div data-proposta-da-ia={proposta.tipo} className="mt-2 rounded-lg bg-surface-elevated p-3">
       <p className="text-sm">{proposta.resumo}</p>
       {erro ? (
         <p role="alert" className="mt-2 text-sm text-error-fg">

@@ -172,7 +172,7 @@ function MapaDeVariaveis({
   const definir = (chave: string, fonte: FonteDeVariavel) => onChange({ ...valor, [chave]: fonte });
 
   return (
-    <div className="space-y-3 rounded-md border border-border p-3">
+    <div className="space-y-3 rounded-lg bg-surface-elevated p-3">
       <p className="text-sm font-medium">{t("De onde sai cada variável")}</p>
       {variaveis.map((v) => {
         const fonte = valor[v.chave];

@@ -74,7 +74,7 @@ export function PreviewPanel({ requestId }: PreviewPanelProps) {
           )}
 
           {error && (
-            <div className="flex items-center gap-2 rounded-md border border-error/30 bg-error-bg px-3 py-2 text-sm text-error-fg">
+            <div className="flex items-center gap-2 rounded-lg bg-error-bg px-3 py-2 text-sm text-error-fg">
               <Warning size={16} aria-hidden />
               {t("Falha ao carregar prévia.")}
             </div>
@@ -83,14 +83,14 @@ export function PreviewPanel({ requestId }: PreviewPanelProps) {
           {preview && (
             <div className="space-y-4">
               {preview.no_local_footprint && (
-                <div className="rounded-md border border-warning/30 bg-warning-bg px-3 py-2 text-sm text-warning-fg">
+                <div className="rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning-fg">
                   {t("Nenhum dado local encontrado para este titular.")}
                 </div>
               )}
 
               {/* Contact card */}
               {preview.contact && (
-                <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm">
+                <div className="rounded-lg bg-surface-elevated px-3 py-2 text-sm">
                   {/* O telefone aparece logo abaixo, por isso aqui é o NOME e só ele. */}
                   <p className="font-medium">{nomeDoContato(preview.contact) ?? "—"}</p>
                   {preview.contact.email && (
@@ -168,7 +168,7 @@ function SampleBlock({ label, rows }: { label: string; rows: unknown[] }) {
   return (
     <div className="space-y-1">
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <div className="max-h-40 overflow-y-auto rounded-md border bg-muted/20 p-2">
+      <div className="max-h-40 overflow-y-auto rounded-lg bg-surface-elevated p-2">
         <pre className="text-xs leading-relaxed whitespace-pre-wrap break-all">
           {JSON.stringify(rows, null, 2)}
         </pre>

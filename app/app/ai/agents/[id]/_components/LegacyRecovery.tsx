@@ -48,7 +48,7 @@ export function LegacyRecovery({
   }
   return (
     <section
-      className="space-y-3 rounded-xl border border-warning/40 bg-warning/5 p-4 sm:p-5"
+      className="space-y-3 rounded-xl bg-warning-bg p-4 sm:p-5"
       aria-label={t("Recuperar agente legado")}
     >
       <h2 className="ds-titulo-de-cartao">

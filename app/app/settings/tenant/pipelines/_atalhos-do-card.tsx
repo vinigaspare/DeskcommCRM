@@ -137,7 +137,7 @@ export function EditorDeAtalhos({
         return (
           <div
             key={`atalho-${i}`}
-            className="grid gap-2 rounded-md border border-border p-2 lg:grid-cols-[1fr_9rem_2fr_auto]"
+            className="grid gap-2 rounded-lg bg-surface-elevated p-2 lg:grid-cols-[1fr_9rem_2fr_auto]"
             data-testid={`atalho-${i}`}
           >
             <Input

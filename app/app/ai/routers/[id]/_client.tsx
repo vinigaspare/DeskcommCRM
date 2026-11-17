@@ -379,7 +379,7 @@ export function RouterEditorClient({
             </div>
             <div className="space-y-1">
               <Label>{t("Número de WhatsApp")}</Label>
-              <p className="rounded-md border border-border/60 px-3 py-2 text-sm text-muted-foreground">
+              <p className="rounded-lg bg-surface-elevated px-3 py-2 text-sm text-muted-foreground">
                 {channel
                   ? `${channel.display_name}${channel.phone_number ? ` · ${channel.phone_number}` : ""}`
                   : t("Número removido")}
@@ -413,7 +413,7 @@ export function RouterEditorClient({
               )}
             </p>
             {senderRoutes.map((route, index) => (
-              <div key={index} className="space-y-2 rounded-md border p-2">
+              <div key={index} className="space-y-2 rounded-lg bg-surface-elevated p-2">
                 <Label htmlFor={`sender-phone-${index}`}>{t("Telefone com DDI")}</Label>
                 <Input
                   id={`sender-phone-${index}`}
@@ -607,7 +607,7 @@ export function RouterEditorClient({
             ) : (
               <ul className="flex flex-col gap-3">
                 {draftMembers.map((m, i) => (
-                  <li key={m.key} className="rounded-md border border-border/60 p-3">
+                  <li key={m.key} className="rounded-lg bg-surface-elevated p-3">
                     <IntentRow
                       member={m}
                       agents={agents}
@@ -1014,7 +1014,7 @@ function TestPanel({
         </Button>
         {result && (
           <div
-            className="rounded-md border border-border/60 p-3 text-sm"
+            className="rounded-lg bg-surface-elevated p-3 text-sm"
             data-testid="teste-resultado"
           >
             <p>
@@ -1073,7 +1073,7 @@ function EscolhasLadoALado({
   return (
     <div className="grid gap-2 sm:grid-cols-2" data-testid="teste-com-o-jev">
       <div
-        className="rounded-md border border-border/60 p-3 text-sm"
+        className="rounded-lg bg-surface-elevated p-3 text-sm"
         data-testid="teste-escolha-da-ia"
       >
         <p className="text-xs text-muted-foreground">{t("Sua IA escolheu")}</p>
@@ -1092,7 +1092,7 @@ function EscolhasLadoALado({
         )}
       </div>
       <div
-        className="rounded-md border border-border/60 p-3 text-sm"
+        className="rounded-lg bg-surface-elevated p-3 text-sm"
         data-testid="teste-escolha-do-jev"
       >
         <p className="text-xs text-muted-foreground">{t("O Jev escolheu")}</p>

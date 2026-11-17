@@ -96,7 +96,7 @@ export function FormularioDoTiktok({ estado }: { estado: EstadoDaConexao }) {
         >
           <Input value={codigoDeTeste} onChange={(e) => setCodigoDeTeste(e.target.value)} placeholder="TEST12345" />
         </Field>
-        <label className="flex items-center justify-between gap-3 rounded-md border border-border p-4 text-sm font-medium text-text">
+        <label className="flex items-center justify-between gap-3 rounded-lg bg-surface-elevated p-4 text-sm font-medium text-text">
           {t("Mandar eventos para o TikTok")}
           <Switch checked={ligada} onCheckedChange={setLigada} />
         </label>

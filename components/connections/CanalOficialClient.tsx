@@ -33,7 +33,7 @@ function ParaColar({
   if (!valor) {
     return (
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <span className="text-[13px] font-semibold text-muted-foreground">
           {rotulo}
         </span>
         {semValor}
@@ -42,7 +42,7 @@ function ParaColar({
   }
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <span className="text-[13px] font-semibold text-muted-foreground">
         {rotulo}
       </span>
       <div className="flex items-center gap-2">
@@ -148,7 +148,7 @@ export function CanalOficialClient({
             verdadeiro — a tela nunca diz "registrado" sem ter registrado.
           */}
           {estado.webhookRegistro && !estado.webhookRegistro.registrado ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning/5 p-3">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-warning-bg p-3">
               <Badge
                 variant="outline"
                 className="border-warning/60 font-normal text-warning-fg"
@@ -203,7 +203,7 @@ export function CanalOficialClient({
             }
           />
           <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("Campos a assinar")}
             </span>
             <div className="flex flex-wrap gap-1">

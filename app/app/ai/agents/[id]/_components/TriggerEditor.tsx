@@ -183,7 +183,7 @@ export function TriggerEditor({ value, onChange, disabled, organizationTimezone 
         </Select>
       </div>
 
-      <div className="space-y-2 rounded-md border border-border/60 p-3">
+      <div className="space-y-2 rounded-lg bg-surface-elevated p-3">
         <div className="flex items-center gap-2">
           <Switch
             checked={!!bh}

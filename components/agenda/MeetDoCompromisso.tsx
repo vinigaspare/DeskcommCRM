@@ -101,7 +101,7 @@ export function MeetDoCompromisso({
       };
   return (
     <section
-      className="mt-3 space-y-3 rounded-md border p-3"
+      className="mt-3 space-y-3 rounded-lg bg-surface-elevated p-3"
       aria-label={t(ehMeet ? "Google Meet" : "Mandar ao cliente")}
     >
       <h3 className="text-sm font-medium">{t(ehMeet ? "Google Meet" : "Mandar ao cliente")}</h3>
@@ -216,7 +216,7 @@ export function MeetDoCompromisso({
             <div
               role="dialog"
               aria-label={t("Confirmar reenvio")}
-              className="rounded-md border p-3 text-sm"
+              className="rounded-lg bg-surface p-3 text-sm"
             >
               <p>
                 {t(

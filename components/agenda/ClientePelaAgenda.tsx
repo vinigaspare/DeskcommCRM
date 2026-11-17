@@ -156,7 +156,7 @@ export function ClientePelaAgenda({
   }
 
   return (
-    <section className="space-y-3 rounded-xl border p-4" data-testid="cliente-pela-agenda">
+    <section className="space-y-3 rounded-xl bg-surface-elevated p-4" data-testid="cliente-pela-agenda">
       <h2 className="font-semibold">{t("Clientes pela agenda")}</h2>
 
       <div className="flex items-center gap-3">

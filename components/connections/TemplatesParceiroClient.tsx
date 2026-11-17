@@ -207,7 +207,7 @@ export function TemplatesParceiroClient({
           {t("para trazer os que já existem na plataforma.")}
         </p>
       ) : (
-        <ul className="divide-y divide-border rounded-md border border-border">
+        <ul className="divide-y divide-border">
           {templates.map((tpl) => {
             const chave = `${tpl.name}|${tpl.language}`;
             const c = lerConteudo(tpl.components);

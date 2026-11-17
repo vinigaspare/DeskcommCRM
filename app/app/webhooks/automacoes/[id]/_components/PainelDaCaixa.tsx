@@ -307,7 +307,7 @@ export function PainelDoGatilho({
       ) : null}
 
       {acoesQueFechamLaco(evento, [{ type: "assign_owner" }]).length > 0 ? (
-        <p className="rounded-md border border-border bg-muted p-3 text-xs text-text-muted">{t(MENSAGEM_DO_LACO_DE_LEAD)}</p>
+        <p className="rounded-lg bg-surface-elevated p-3 text-xs text-text-muted">{t(MENSAGEM_DO_LACO_DE_LEAD)}</p>
       ) : null}
     </div>
   );
@@ -346,7 +346,7 @@ export function PainelDasCondicoes({
       <div className="space-y-4" data-testid="condicoes-preservadas">
         <Cabecalho visual={VISUAL_DAS_CONDICOES} titulo={t("Condições")} etapa={etapa} />
         <Problemas lista={dados.problemas} />
-        <p role="note" className="rounded-md border border-border bg-muted p-3 text-sm text-text-muted">
+        <p role="note" className="rounded-lg bg-surface-elevated p-3 text-sm text-text-muted">
           {t(
             "Esta automação combina as condições por um grupo (qualquer uma, ou um grupo dentro de outro). Este desenho não edita esse grupo: ele é gravado como está.",
           )}
@@ -565,7 +565,7 @@ export function PainelDaAcao({
       <div className="space-y-4">
         <Cabecalho visual={visual} titulo={t("A IA decide")} etapa={etapa} />
         <Problemas lista={problemas} />
-        <p className="rounded-md border border-border bg-muted p-3 text-sm text-text-muted">
+        <p className="rounded-lg bg-surface-elevated p-3 text-sm text-text-muted">
           {t(
             "Este passo foi criado pela API e hoje não tem tela de edição. O designer mostra, mantém a posição dele na fila e grava de volta sem mudar nada.",
           )}
@@ -580,7 +580,7 @@ export function PainelDaAcao({
           <Label>{t("Opções")}</Label>
           <ul className="space-y-1 text-sm">
             {opcoes.map((o, i) => (
-              <li key={i} className="rounded-md border border-border px-3 py-2">
+              <li key={i} className="rounded-lg bg-surface-elevated px-3 py-2">
                 <span className="font-medium text-text">{typeof o.rotulo === "string" ? o.rotulo : "—"}</span>
                 <span className="text-text-muted">
                   {` → ${typeof o.acao?.type === "string" ? t(ACTION_LABELS[o.acao.type as ActionType] ?? o.acao.type) : "—"}`}
@@ -603,13 +603,13 @@ export function PainelDaAcao({
       />
       <Problemas lista={problemas} />
       {acoesQueFechamLaco(evento, [acao]).length > 0 ? (
-        <p role="alert" className="rounded-md border border-error/40 bg-error-bg p-3 text-sm text-error-fg">
+        <p role="alert" className="rounded-lg bg-error-bg p-3 text-sm text-error-fg">
           {t(MENSAGEM_DO_LACO_DE_LEAD)}
         </p>
       ) : null}
       {/* Nautilus (9915): a ação do Instagram ligada a um gatilho que não a sustenta. */}
       {travaDoInstagram ? (
-        <p role="alert" className="rounded-md border border-error/40 bg-error-bg p-3 text-sm text-error-fg">
+        <p role="alert" className="rounded-lg bg-error-bg p-3 text-sm text-error-fg">
           {travaDoInstagram === MENSAGEM_SO_NO_COMENTARIO ? t(MENSAGEM_SO_NO_COMENTARIO) : t(MENSAGEM_SO_NO_INSTAGRAM)}
         </p>
       ) : null}

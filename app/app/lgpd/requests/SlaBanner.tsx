@@ -22,7 +22,7 @@ export function SlaBanner({ requests }: SlaBannerProps) {
     return (
       <div
         role="alert"
-        className="flex items-center gap-3 rounded-lg border border-error/30 bg-error-bg px-4 py-3 text-sm text-error-fg"
+        className="flex items-center gap-3 rounded-lg bg-error-bg px-4 py-3 text-sm text-error-fg"
       >
         <Warning size={18} weight="fill" className="shrink-0 text-error" aria-hidden />
         <span>
@@ -38,7 +38,7 @@ export function SlaBanner({ requests }: SlaBannerProps) {
     return (
       <div
         role="alert"
-        className="flex items-center gap-3 rounded-lg border border-warning/30 bg-warning-bg px-4 py-3 text-sm text-warning-fg"
+        className="flex items-center gap-3 rounded-lg bg-warning-bg px-4 py-3 text-sm text-warning-fg"
       >
         <Warning size={18} weight="fill" className="shrink-0 text-warning" aria-hidden />
         <span>

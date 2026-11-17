@@ -122,7 +122,7 @@ export function DominiosDeEmail() {
       </div>
 
       {(dominios.data ?? []).map((d) => (
-        <div key={d.id} className="space-y-2 rounded-md border border-border p-3">
+        <div key={d.id} className="space-y-2 rounded-lg bg-surface-elevated p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="font-medium">{d.dominio}</span>

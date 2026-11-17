@@ -228,7 +228,7 @@ export function FormularioDeConversoesGoogle({
           </p>
         </div>
 
-        <fieldset className="flex flex-col gap-4 rounded-md border p-4">
+        <fieldset className="flex flex-col gap-4 rounded-lg bg-surface-elevated p-4">
           <legend className="px-1 text-sm font-medium">{t("Venda (negócio ganho)")}</legend>
           <div className="flex flex-col gap-2">
             <Label htmlFor="google_conversion_action_id">

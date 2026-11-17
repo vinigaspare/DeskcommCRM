@@ -396,7 +396,7 @@ export function ConnectionsClient({
         </>
       )}
 
-      {connectionDetail && <details className="rounded-md border p-3 text-sm"><summary>{t("Detalhes para suporte")}</summary><pre className="mt-2 whitespace-pre-wrap break-words">{connectionDetail}</pre><Button variant="outline" size="sm" onClick={async () => {
+      {connectionDetail && <details className="rounded-lg bg-surface-elevated p-3 text-sm"><summary>{t("Detalhes para suporte")}</summary><pre className="mt-2 whitespace-pre-wrap break-words">{connectionDetail}</pre><Button variant="outline" size="sm" onClick={async () => {
         if (await copyToClipboard(connectionDetail)) toast.success(t("Copiado!"));
         else toast.error(t("Não foi possível copiar. Selecione e copie manualmente."));
       }}>{t("Copiar detalhes")}</Button></details>}
@@ -406,7 +406,7 @@ export function ConnectionsClient({
       {!wahaConfigured && falaDeQr && (
         // Falta de configuração dita sem jargão (passo 1.5 do pós-virada): o
         // nome das variáveis e o comando ficam recolhidos, para quem instalou.
-        <div className="rounded-md border border-warning bg-warning-bg p-4 text-sm text-warning-fg">
+        <div className="rounded-lg bg-warning-bg p-4 text-sm text-warning-fg">
           <p className="font-medium">{t("O WhatsApp por QR ainda não está ligado nesta instalação.")}</p>
           <p className="mt-1">
             {t(
@@ -430,7 +430,7 @@ export function ConnectionsClient({
       )}
 
       {schemaOutdated && falaDeQr && (
-        <div className="rounded-md border border-warning bg-warning-bg p-4 text-sm text-warning-fg">
+        <div className="rounded-lg bg-warning-bg p-4 text-sm text-warning-fg">
           <p className="font-medium">{t("Esta instalação está com o banco atrasado.")}</p>
           <p className="mt-1">
             {t(

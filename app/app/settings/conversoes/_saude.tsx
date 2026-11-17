@@ -151,7 +151,7 @@ export function SaudeDoEnvio({
                   <h4 className="text-sm font-medium text-text">{t("Por que recusou")}</h4>
                   <ul className="flex flex-col gap-1 text-xs">
                     {p.motivos.map((m) => (
-                      <li key={m.texto} className="flex justify-between gap-2 rounded-md border border-border p-2">
+                      <li key={m.texto} className="flex justify-between gap-2 rounded-lg bg-surface-elevated p-2">
                         <span className="break-words text-text">{m.texto}</span>
                         <span className="shrink-0 text-text-muted tabular-nums">{m.vezes}×</span>
                       </li>

@@ -157,7 +157,7 @@ function PessoasRelacionadas({ leadId }: { leadId: string | null }) {
   const pessoas = data?.data ?? [];
   return (
     <div className="mt-3 space-y-1" data-testid="pessoas-relacionadas">
-      <p className="text-[11px] font-medium tracking-wide text-text-muted uppercase">
+      <p className="text-[11px] font-medium text-text-muted">
         {t("Pessoas relacionadas")}
       </p>
       {pessoas.length === 0 ? (
@@ -260,7 +260,7 @@ function FormularioDoTelefone({ leadId, onFechar }: { leadId: string; onFechar: 
   return (
     <form
       onSubmit={salvar}
-      className="space-y-2 rounded-md border border-border p-2"
+      className="space-y-2 rounded-lg bg-surface-elevated p-2"
       data-testid="formulario-do-telefone"
     >
       <div className="space-y-1">
@@ -405,7 +405,7 @@ function FormularioDeParticipante({ leadId, onFechar }: { leadId: string; onFech
 
   return (
     <div
-      className="space-y-2 rounded-md border border-border p-2"
+      className="space-y-2 rounded-lg bg-surface-elevated p-2"
       data-testid="formulario-de-participante"
     >
       <div className="space-y-1">

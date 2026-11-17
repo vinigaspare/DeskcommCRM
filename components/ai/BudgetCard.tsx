@@ -519,7 +519,7 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
           </div>
 
           {armando && (
-            <div className="space-y-1.5 rounded-lg border border-warning/40 bg-warning/10 p-3">
+            <div className="space-y-1.5 rounded-lg bg-warning-bg p-3">
               <p className="text-xs">
                 {t("A parada começa a valer")} <strong>72 {t("horas")}</strong> {t("depois de salvar. É o tempo de você ver o aviso chegar antes que alguma conversa pare.")}
               </p>

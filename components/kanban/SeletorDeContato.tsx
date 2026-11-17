@@ -57,7 +57,7 @@ export function SeletorDeContato({ escolhido, onEscolher }: Props) {
     return (
       <div className="space-y-2">
         <Label>{t("Contato")}</Label>
-        <div className="flex items-center justify-between rounded-md border px-3 py-2">
+        <div className="flex items-center justify-between rounded-lg bg-surface-elevated px-3 py-2">
           <div className="min-w-0">
             <p className="truncate text-sm">{rotuloDoContato(escolhido, t)}</p>
             {escolhido.phone_number && (
@@ -90,12 +90,12 @@ export function SeletorDeContato({ escolhido, onEscolher }: Props) {
         onChange={(e) => setTermo(e.target.value)}
       />
       {achados.length > 0 && (
-        <ul className="max-h-48 divide-y overflow-y-auto rounded-md border">
+        <ul className="max-h-48 divide-y overflow-y-auto rounded-lg bg-surface-elevated">
           {achados.map((c) => (
             <li key={c.id}>
               <button
                 type="button"
-                className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-muted"
+                className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-neutral-200"
                 onClick={() => escolher(c)}
               >
                 <span className="text-sm">{rotuloDoContato(c, t)}</span>

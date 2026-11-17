@@ -559,7 +559,7 @@ export function OpcoesDaLista({
       </div>
       {aberta && (
         <div
-          className="space-y-2 rounded-md border border-border p-2"
+          className="space-y-2 rounded-lg bg-surface-elevated p-2"
           data-testid={`lista-opcoes-${indice + 1}`}
         >
           <Input
@@ -1204,7 +1204,7 @@ function PipelineEditor({
             dentro seguem o MESMO corte: um `md:col-span-4` sozinho cria quatro colunas
             implícitas e devolve a linha espremida, mesmo sem o template. */}
         {fields.map((f, i) => (
-          <div key={`${f.key}-${i}`} className="grid gap-2 rounded-md border border-border p-2 lg:grid-cols-[1fr_1fr_13rem_auto]">
+          <div key={`${f.key}-${i}`} className="grid gap-2 rounded-lg bg-surface-elevated p-2 lg:grid-cols-[1fr_1fr_13rem_auto]">
             <Input
               aria-label={`${t("Chave do campo")} ${i + 1}`}
               placeholder={t("chave (endereco)")}

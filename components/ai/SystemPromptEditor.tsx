@@ -53,8 +53,8 @@ export function SystemPromptEditor({ value, onChange, disabled }: Props) {
         </p>
       </div>
 
-      <aside className="space-y-2 rounded-md border bg-muted/30 p-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <aside className="space-y-2 rounded-lg bg-surface-elevated p-3">
+        <p className="text-[13px] font-semibold text-muted-foreground">
           {t("Placeholders")}
         </p>
         <ul className="space-y-1.5">

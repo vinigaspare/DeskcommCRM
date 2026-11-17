@@ -53,7 +53,7 @@ export function GavetaDeNavegacao() {
         className="ds-vidro flex max-h-[85dvh] flex-col gap-0 rounded-t-2xl border-x-0 border-b-0 p-0 [&_a]:min-h-11 [&_h2>button]:min-h-11"
       >
         {/* O título dá o nome ao diálogo: os testes e o leitor de tela o acham por ele. */}
-        <SheetTitle className="px-5 pb-1 pt-5 text-xl font-semibold tracking-tight">{t("Navegação principal")}</SheetTitle>
+        <SheetTitle className="ds-titulo-de-cartao px-5 pb-1 pt-5">{t("Navegação principal")}</SheetTitle>
         <MenuNovoNaGaveta onNavigate={() => setOpen(false)} />
       </SheetContent>
     </Sheet>

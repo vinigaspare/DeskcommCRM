@@ -252,7 +252,7 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
             </SelectContent>
           </Select>
 
-          <div className="flex items-center gap-0.5 rounded-md border bg-muted p-0.5">
+          <div className="flex items-center gap-0.5 rounded-md bg-muted p-0.5">
             <button
               type="button"
               data-testid="calendario-mes"
@@ -285,12 +285,12 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="overflow-hidden rounded-xl bg-card shadow-sm">
         <div className="grid grid-cols-7 border-b bg-muted/40">
           {cabecalho.map((rotulo, i) => (
             <div
               key={`${rotulo}-${i}`}
-              className="py-2 text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+              className="py-2 text-center text-[11px] font-semibold text-muted-foreground"
             >
               {rotulo}
             </div>

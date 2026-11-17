@@ -57,7 +57,7 @@ export function PersonDetailClient({ id }: { id: string }) {
           <AvatarDoContato nome={data.person.full_name as string} className="size-12" />
           <div className="min-w-0">
             {/* O título da tela é o da casca ("Clientes"): o nome da pessoa é o da região. */}
-            <h2 className="break-words text-2xl font-semibold tracking-tight">
+            <h2 className="break-words ds-titulo-de-cartao">
               {data.person.full_name as string}
             </h2>
             <p className="break-all text-sm text-muted-foreground">

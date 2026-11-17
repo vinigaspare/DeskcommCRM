@@ -108,7 +108,7 @@ function SeletorDePosts({ escolhidos, onChange }: { escolhidos: string[]; onChan
           {error instanceof Error && error.message ? error.message : t("O Instagram não respondeu. Tente de novo em instantes.")}
         </p>
       ) : data && !data.conectado ? (
-        <p className="rounded-lg border border-border/60 bg-muted p-3 text-xs text-text-muted">
+        <p className="rounded-lg bg-surface-elevated p-3 text-xs text-text-muted">
           {t("Nenhuma conta do Instagram conectada. A regra vale para qualquer post assim que a conta for conectada.")}{" "}
           <Link href="/app/settings/instagram" className="underline">
             {t("Conectar o Instagram")}
@@ -205,7 +205,7 @@ function SeletorDeBotao({
   return (
     <div className="space-y-3">
       {regras.length === 0 && !tela.regra_id ? (
-        <p className="rounded-lg border border-border/60 bg-muted p-3 text-xs text-text-muted">
+        <p className="rounded-lg bg-surface-elevated p-3 text-xs text-text-muted">
           {t(
             "Nenhuma automação tem botão Continuar fluxo ainda. Numa automação, use a ação Mandar DM no Instagram com um botão Continuar fluxo, salve, e escolha o botão aqui.",
           )}

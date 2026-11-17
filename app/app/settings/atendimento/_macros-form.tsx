@@ -73,7 +73,7 @@ export function MacrosForm() {
         </div>
         {isLoading ? <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 2 }]} /> : null}
         {macros.map((m, i) => (
-          <div key={m.id} className="space-y-3 rounded-md border p-3">
+          <div key={m.id} className="space-y-3 rounded-lg bg-surface-elevated p-3">
             <div className="flex items-center gap-2">
               <Input
                 aria-label={t("Nome da macro")}

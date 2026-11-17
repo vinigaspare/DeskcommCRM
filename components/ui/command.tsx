@@ -87,7 +87,7 @@ export function Command({
 
   let grupoAnterior: string | undefined;
   return (
-    <div className={cn("flex flex-col overflow-hidden rounded-lg border border-border bg-surface", className)}>
+    <div className={cn("flex flex-col overflow-hidden rounded-lg bg-surface", className)}>
       <div className="flex items-center gap-2 border-b border-border px-3">
         <MagnifyingGlass aria-hidden className="size-4 shrink-0 text-text-muted" />
         <input

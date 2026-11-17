@@ -7,9 +7,9 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
 const ESTILO: Record<Saude, string> = {
-  ok: "border-success/40 bg-success/10",
-  atencao: "border-warning/40 bg-warning/10",
-  problema: "border-destructive/40 bg-destructive/10",
+  ok: "bg-success-bg",
+  atencao: "bg-warning-bg",
+  problema: "bg-error-bg",
 };
 
 const ROTULO: Record<Saude, string> = { ok: "OK", atencao: "Atenção", problema: "Problema" };
@@ -30,7 +30,7 @@ export function DiagnosticoGoogle({
           <li
             key={item.chave}
             data-saude={item.saude}
-            className={`flex flex-col gap-1 rounded-md border p-4 ${ESTILO[item.saude]}`}
+            className={`flex flex-col gap-1 rounded-xl p-4 ${ESTILO[item.saude]}`}
           >
             <div className="flex items-center justify-between gap-2">
               <p className="font-medium">{t(item.titulo)}</p>
