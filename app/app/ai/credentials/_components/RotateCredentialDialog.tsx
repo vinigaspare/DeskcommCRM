@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -8,14 +8,7 @@ import { z } from "zod";
 import { refreshCredentialsView } from "../_actions";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/client";
@@ -51,6 +44,7 @@ export function RotateCredentialDialog({ open, onOpenChange, credential }: Props
   const t = useT();
   const router = useRouter();
   const qc = useQueryClient();
+  const idDoFormulario = useId();
   const [label, setLabel] = useState(credential.label);
   const [apiKey, setApiKey] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -162,22 +156,36 @@ export function RotateCredentialDialog({ open, onOpenChange, credential }: Props
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChangeWrapped}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("Editar credencial")}</DialogTitle>
-          <DialogDescription>
-            {/* A chave do Jev não tem agente ligado nela: quem a usa é ele. */}
-            {ehProvedorDeDecisao(credential.provider)
-              ? t(
-                  "Trocar a chave aqui mantém o Jev ligado: na próxima mensagem ele já usa a chave nova. Deixe a chave em branco para mudar só o nome.",
-                )
-              : t(
-                  "Trocar a chave aqui mantém os agentes ligados nela: no próximo atendimento eles já usam a chave nova. Deixe a chave em branco para mudar só o nome.",
-                )}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4">
+    <Drawer open={open} onOpenChange={onOpenChangeWrapped}>
+      <DrawerContent
+        titulo={t("Editar credencial")}
+        descricao={
+          // A chave do Jev não tem agente ligado nela: quem a usa é ele.
+          ehProvedorDeDecisao(credential.provider)
+            ? t(
+                "Trocar a chave aqui mantém o Jev ligado: na próxima mensagem ele já usa a chave nova. Deixe a chave em branco para mudar só o nome.",
+              )
+            : t(
+                "Trocar a chave aqui mantém os agentes ligados nela: no próximo atendimento eles já usam a chave nova. Deixe a chave em branco para mudar só o nome.",
+              )
+        }
+        rodape={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChangeWrapped(false)}
+              disabled={submitting}
+            >
+              {t("Cancelar")}
+            </Button>
+            <Button type="submit" form={idDoFormulario} disabled={submitting || !mudou}>
+              {submitting ? t("Salvando…") : t("Salvar")}
+            </Button>
+          </>
+        }
+      >
+        <form id={idDoFormulario} onSubmit={onSubmit} className="space-y-4 pt-2">
           <div className="space-y-2">
             <Label htmlFor="cred-edit-label">{t("Nome")}</Label>
             <Input
@@ -217,21 +225,8 @@ export function RotateCredentialDialog({ open, onOpenChange, credential }: Props
             {errors.api_key && <p className="text-xs text-destructive">{errors.api_key}</p>}
           </div>
 
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChangeWrapped(false)}
-              disabled={submitting}
-            >
-              {t("Cancelar")}
-            </Button>
-            <Button type="submit" disabled={submitting || !mudou}>
-              {submitting ? t("Salvando…") : t("Salvar")}
-            </Button>
-          </DialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </DrawerContent>
+    </Drawer>
   );
 }

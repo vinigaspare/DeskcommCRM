@@ -30,9 +30,9 @@ export function PlanoDeTempoBloco({ plano, nos, decididoRelativo }: Props) {
   const porId = Object.fromEntries(nos.map((n) => [n.id, n]));
 
   return (
-    <section className="rounded-md border border-border p-4" data-testid="dossie-plano-de-tempo">
+    <section className="rounded-xl bg-surface p-4 shadow-sm sm:p-5" data-testid="dossie-plano-de-tempo">
       <header className="mb-3">
-        <h2 className="text-sm font-medium">{t("O tempo que o agente escolheu")}</h2>
+        <h3 className="ds-titulo-de-cartao">{t("O tempo que o agente escolheu")}</h3>
         <p className="text-xs text-text-muted">
           {t("Decidido")} {decididoRelativo ?? t("no início do follow-up")}
           {plano.modelo ? ` · ${plano.modelo}` : ""}

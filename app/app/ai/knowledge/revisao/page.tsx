@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -7,7 +6,8 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { tagDeIdioma } from "@/lib/i18n/datas";
 import { LIMITE_DE_TRECHOS_PENDENTES, listarPendentes } from "@/lib/ai/rag/revisao";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { ArrowLeft } from "@/lib/ui/icons";
+import { Card } from "@/components/ui/card";
+import { FileiraDoConhecimento } from "../_fileira";
 import { RevisaoClient, type TrechoNaTela } from "./_client";
 
 export const dynamic = "force-dynamic";
@@ -54,24 +54,20 @@ export default async function RevisaoPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
-      <header className="space-y-2">
-        <Link
-          href="/app/ai/knowledge/sources"
-          className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-foreground focus-visible:underline"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden />
-          {t("Voltar ao acervo")}
-        </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">
+    <div className="flex w-full max-w-3xl flex-col gap-4">
+      <FileiraDoConhecimento atual="revisao" t={t} />
+
+      <section className="space-y-1.5" aria-labelledby="revisao-titulo">
+        {/* O título da tela ("IA") é da casca: este é o título da região. */}
+        <h2 id="revisao-titulo" className="ds-titulo-de-cartao">
           {t("Revisar o que o agente aprende com conversas")}
-        </h1>
-        <p className="text-sm text-text-muted">
+        </h2>
+        <p className="text-sm text-muted-foreground">
           {t(
             "Cada trecho abaixo veio de uma conversa marcada como exemplo para a IA, já com os dados pessoais que o sistema reconhece trocados por marcadores. O agente só usa o trecho depois que alguém aprova. Se ainda aparecer um nome, um sobrenome ou qualquer coisa que identifique o cliente, descarte.",
           )}
         </p>
-      </header>
+      </section>
 
       {leitura ? (
         <RevisaoClient
@@ -80,9 +76,11 @@ export default async function RevisaoPage() {
           limite={LIMITE_DE_TRECHOS_PENDENTES}
         />
       ) : (
-        <p className="text-sm text-error-fg" data-testid="revisao-erro">
-          {t("Não consegui ler a fila de revisão agora.")}
-        </p>
+        <Card className="p-4 sm:p-5">
+          <p className="text-sm text-error-fg" data-testid="revisao-erro">
+            {t("Não consegui ler a fila de revisão agora.")}
+          </p>
+        </Card>
       )}
     </div>
   );

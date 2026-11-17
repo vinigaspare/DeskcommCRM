@@ -57,10 +57,10 @@ describe("menu da interface nova", () => {
 
   it("limita as abas e sempre mostra a tela aberta", () => {
     const ia = menu.find((g) => g.id === "ia")!;
-    expect(abasVisiveis(ia, "/app/ai/agents")).toHaveLength(MAXIMO_DE_ABAS);
+    expect(abasVisiveis(ia, "/app/ai/agents")).toHaveLength(ia.maximoDeAbas);
     const ultima = ia.itens.at(-1)!.href;
     const abas = abasVisiveis(ia, ultima);
-    expect(abas).toHaveLength(MAXIMO_DE_ABAS + 1);
+    expect(abas).toHaveLength(ia.maximoDeAbas + 1);
     expect(abas.at(-1)!.href).toBe(ultima);
     const ajustes = menu.find((g) => g.id === "ajustes")!;
     expect(abasVisiveis(ajustes, "/app/settings/marca").map((d) => d.href)).toEqual(["/app/settings/marca"]);

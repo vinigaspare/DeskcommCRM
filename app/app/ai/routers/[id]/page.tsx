@@ -69,7 +69,7 @@ export default async function RouterEditorPage({ params }: { params: Promise<{ i
   const agents = agentRows ?? [];
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
       <RouterEditorClient
         routerId={id}
         initialState={initialState}

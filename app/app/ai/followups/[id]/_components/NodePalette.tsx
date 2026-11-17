@@ -31,11 +31,11 @@ export function NodePalette({ onAdd, variant = "desktop", surface = "followup" }
         "flex flex-col gap-1.5 overflow-y-auto p-3",
         isMobile
           ? "h-full w-full"
-          : "hidden w-56 shrink-0 border-r border-border bg-surface lg:flex",
+          : "hidden w-56 shrink-0 rounded-xl bg-surface shadow-sm lg:flex",
       )}
       data-testid="node-palette"
     >
-      <h2 className="px-1 pb-1 text-xs font-medium uppercase tracking-wide text-text-muted">
+      <h2 className="px-1 pb-1 text-[13px] font-semibold text-muted-foreground">
         {t("Adicionar nó")}
       </h2>
       {NOS_DA_SUPERFICIE[surface].map((tipo) => {

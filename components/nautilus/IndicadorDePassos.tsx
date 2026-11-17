@@ -30,7 +30,7 @@ export function IndicadorDePassos<T extends string>({
   const indiceAtual = passos.findIndex((p) => p.id === atual);
   return (
     <ol
-      className="grid gap-2"
+      className="grid gap-2 max-sm:flex"
       style={{ gridTemplateColumns: `repeat(${passos.length}, minmax(0, 1fr))` }}
       aria-label={rotulo}
       data-indicador-de-passos=""
@@ -39,7 +39,8 @@ export function IndicadorDePassos<T extends string>({
         const feito = i < indiceAtual;
         const ativo = passo.id === atual;
         return (
-          <li key={passo.id}>
+          <li key={passo.id} className={cn("min-w-0", ativo ? "max-sm:flex-1" : "max-sm:shrink-0")}>
+            {/* No celular só o passo atual mostra o nome; os outros ficam no número. */}
             <button
               type="button"
               disabled={!ativo && !liberado(passo.id)}
@@ -67,7 +68,7 @@ export function IndicadorDePassos<T extends string>({
                 >
                   {feito ? <Check size={12} weight="bold" aria-hidden /> : i + 1}
                 </span>
-                <span className="min-w-0 truncate leading-tight">{passo.rotulo}</span>
+                <span className={cn("min-w-0 truncate leading-tight", !ativo && "max-sm:sr-only")}>{passo.rotulo}</span>
               </span>
             </button>
           </li>

@@ -103,8 +103,8 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
       "/app/ai/acompanhar",
       "/app/ai/followups",
       "/app/ai/knowledge/sources",
-      "/app/ai/knowledge/revisao",
       "/app/ai/cases",
+      "/app/ai/knowledge/revisao",
       "/app/ai/inbox",
       "/app/ai/atendimento",
       "/app/ai/proposals",
@@ -117,8 +117,18 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
       "/app/ai/providers",
       "/app/ai/cases/avisos",
     ],
+    // Base E (Etapa 6): cinco abas e o "Mais". Revisão e memória moram em
+    // Conhecimento, alertas em Casos e execuções em Acompanhar.
+    rotulos: { "/app/ai/knowledge/sources": "Conhecimento" },
+    dentro: {
+      "/app/ai/knowledge/revisao": "/app/ai/knowledge/sources",
+      "/app/ai/memory": "/app/ai/knowledge/sources",
+      "/app/ai/inbox": "/app/ai/cases",
+      "/app/ai/runs": "/app/ai/acompanhar",
+    },
+    maximoDeAbas: 5,
     prefixos: ["/app/ai"],
-    hub: { href: "/app/ai", label: "Tudo de IA" },
+    hub: { href: "/app/ai", label: "Mais" },
   },
   { id: "agenda", label: "Agenda", hrefs: ["/app/agenda", "/app/settings/tenant/agenda", "/app/agenda/avisos"] },
   {

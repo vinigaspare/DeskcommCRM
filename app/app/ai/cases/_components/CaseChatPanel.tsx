@@ -317,11 +317,11 @@ function Moldura({ t, children }: { t: (s: string) => string; children: ReactNod
   return (
     <section
       data-testid="case-chat"
-      className="flex flex-col gap-3 rounded-lg border border-border p-4"
+      className="flex flex-col gap-3 rounded-xl bg-surface p-4 shadow-sm sm:p-5"
     >
       <div className="flex items-center gap-2">
         <ChatCircle weight="duotone" aria-hidden className="size-4 text-accent" />
-        <h3 className="text-sm font-semibold">{t("Conversar sobre o caso")}</h3>
+        <h3 className="ds-titulo-de-cartao">{t("Conversar sobre o caso")}</h3>
       </div>
       {/* O antídoto do modo de falha "a IA já avisou o cliente". Permanente de
           propósito: um aviso que some é um aviso que ninguém lê. */}

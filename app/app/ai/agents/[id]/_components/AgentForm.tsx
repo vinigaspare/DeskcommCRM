@@ -23,6 +23,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
+import { cn } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -729,9 +731,9 @@ export function AgentForm(props: Props) {
     <div className="flex flex-col gap-4">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-semibold tracking-tight">
+        <div className="min-w-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className="min-w-0 max-w-full truncate text-[28px] leading-tight font-bold tracking-[-0.015em] text-foreground">
               {isEdit ? props.agent.name : t("Novo agente")}
             </h2>
             {statusBadge}
@@ -819,7 +821,7 @@ export function AgentForm(props: Props) {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1 border-b" role="tablist" aria-label={t("Papéis do agente")} hidden={assistente}>
+      <div className={cn(trilhoSegmentado, "self-start")} role="tablist" aria-label={t("Papéis do agente")} hidden={assistente}>
         {(
           [
             ["conversa", t("Conversa com o cliente")],
@@ -837,11 +839,7 @@ export function AgentForm(props: Props) {
             aria-selected={papel === id}
             data-testid={`papel-${id}`}
             onClick={() => setPapel(id)}
-            className={
-              papel === id
-                ? "border-b-2 border-foreground px-3 py-2 text-sm font-medium"
-                : "border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
-            }
+            className={opcaoSegmentada(papel === id)}
           >
             {t(rotulo)}
           </button>
@@ -888,7 +886,7 @@ export function AgentForm(props: Props) {
         <div className="space-y-4">
           {/* Identification */}
           <Card className="space-y-3 p-4" hidden={!verNoPasso("negocio")} data-passo-do-agente="negocio">
-            <h3 className="text-sm font-medium">{t("Quem é este agente")}</h3>
+            <h3 className="ds-titulo-de-cartao">{t("Quem é este agente")}</h3>
             <div className="space-y-1">
               <Label htmlFor="name">{t("Nome")}</Label>
               <Input
@@ -940,7 +938,7 @@ export function AgentForm(props: Props) {
 
           {/* Provider + credential + model */}
           <Card className="space-y-3 p-4" hidden={!verNoPasso("onde")} data-passo-do-agente="onde">
-            <h3 className="text-sm font-medium">{t("A inteligência que ele usa")}</h3>
+            <h3 className="ds-titulo-de-cartao">{t("A inteligência que ele usa")}</h3>
             <div className="space-y-1">
               <Label htmlFor="provider">{t("Empresa de inteligência artificial")}</Label>
               <Select
@@ -1011,7 +1009,7 @@ export function AgentForm(props: Props) {
 
           {/* WhatsApp session */}
           <Card className="space-y-3 p-4" hidden={!verNoPasso("onde")} data-passo-do-agente="onde">
-            <h3 className="text-sm font-medium">{t("Por qual número ele atende")}</h3>
+            <h3 className="ds-titulo-de-cartao">{t("Por qual número ele atende")}</h3>
             {props.routerMembership && (
               <div className="flex items-start gap-2 rounded-md bg-accent-soft p-3 text-xs text-text-muted">
                 <Info className="mt-0.5 shrink-0" aria-hidden />
@@ -1088,7 +1086,7 @@ export function AgentForm(props: Props) {
 
           {/* Limits */}
           <Card className="space-y-3 p-4" hidden={!verNoPasso("pode")} data-passo-do-agente="pode">
-            <h3 className="text-sm font-medium">{t("Freios de segurança")}</h3>
+            <h3 className="ds-titulo-de-cartao">{t("Freios de segurança")}</h3>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label htmlFor="max_steps">{t("Ações por atendimento (1 a 25)")}</Label>
@@ -1201,7 +1199,7 @@ export function AgentForm(props: Props) {
           {/* Prompt */}
           <Card className="space-y-2 p-4" hidden={!verNoPasso("negocio")} data-passo-do-agente="negocio">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-medium">{t("As instruções dele")}</h3>
+              <h3 className="ds-titulo-de-cartao">{t("As instruções dele")}</h3>
               <div className="flex items-center gap-2">
                 {/* O contador é o aviso que chega ANTES do erro: quem cola um
                     texto grande vê na hora que ele não vai caber, em vez de
@@ -1254,7 +1252,7 @@ export function AgentForm(props: Props) {
 
           {/* Estilo de resposta (split de mensagens — Onda 4) */}
           <Card className="space-y-3 p-4" hidden={!verNoPasso("negocio")} data-passo-do-agente="negocio">
-            <h3 className="text-sm font-medium">{t("Estilo de resposta")}</h3>
+            <h3 className="ds-titulo-de-cartao">{t("Estilo de resposta")}</h3>
             <div className="flex items-center gap-2">
               <Switch
                 id="split_messages"
@@ -1294,7 +1292,7 @@ export function AgentForm(props: Props) {
 
           {/* Capacidades */}
           <Card className="space-y-2 p-4" hidden={!verNoPasso("pode")} data-passo-do-agente="pode">
-            <h3 className="text-sm font-medium">{t("O que o agente pode fazer")}</h3>
+            <h3 className="ds-titulo-de-cartao">{t("O que o agente pode fazer")}</h3>
             <p className="text-xs text-muted-foreground">
               {t(
                 "Ligue por jornada de trabalho. O agente só consegue fazer o que estiver ligado aqui — e o que estiver ligado, ele fará sozinho durante o atendimento.",
@@ -1322,7 +1320,7 @@ export function AgentForm(props: Props) {
 
           {/* Triggers */}
           <Card className="space-y-2 p-4" hidden={!verNoPasso("onde")} data-passo-do-agente="onde">
-            <h3 className="text-sm font-medium">{t("Quando ele entra em ação")}</h3>
+            <h3 className="ds-titulo-de-cartao">{t("Quando ele entra em ação")}</h3>
             <TriggerEditor
               value={form.trigger_config}
               onChange={(v) => patch({ trigger_config: v })}
@@ -1333,7 +1331,7 @@ export function AgentForm(props: Props) {
 
           {/* Handoff */}
           <Card className="space-y-3 p-4" hidden={!verNoPasso("pode")} data-passo-do-agente="pode">
-            <h3 className="text-sm font-medium">{t("Passar para uma pessoa")}</h3>
+            <h3 className="ds-titulo-de-cartao">{t("Passar para uma pessoa")}</h3>
             <div className="flex items-center gap-2">
               <Switch
                 id="handoff_tool_enabled"
@@ -1395,7 +1393,7 @@ export function AgentForm(props: Props) {
 
           {/* Casos humanos */}
           <Card className="space-y-3 p-4" hidden={!verNoPasso("pode")} data-passo-do-agente="pode">
-            <h3 className="text-sm font-medium">{t("Pedir ajuda sem sair da conversa")}</h3>
+            <h3 className="ds-titulo-de-cartao">{t("Pedir ajuda sem sair da conversa")}</h3>
             <div className="flex items-center gap-2">
               <Switch
                 id="cases_enabled"
@@ -1416,7 +1414,7 @@ export function AgentForm(props: Props) {
 
           {/* Propostas comerciais */}
           <Card className="space-y-3 p-4" hidden={!verNoPasso("pode")} data-passo-do-agente="pode">
-            <h3 className="text-sm font-medium">{t("Propostas comerciais")}</h3>
+            <h3 className="ds-titulo-de-cartao">{t("Propostas comerciais")}</h3>
             <div className="flex items-center gap-2">
               <Switch
                 id="proposal_ai_draft_enabled"
@@ -1434,7 +1432,7 @@ export function AgentForm(props: Props) {
               vídeo da organização quando alguma versão PUBLICADA tem a chave
               ligada (`workers/media-derive-worker.ts`). */}
           <Card className="space-y-3 p-4" hidden={!verNoPasso("pode")} data-passo-do-agente="pode">
-            <h3 className="text-sm font-medium">{t("Vídeos do cliente")}</h3>
+            <h3 className="ds-titulo-de-cartao">{t("Vídeos do cliente")}</h3>
             <div className="flex items-center gap-2">
               <Switch
                 id="video_frames_enabled"
@@ -1455,7 +1453,7 @@ export function AgentForm(props: Props) {
 
           {/* Follow-up */}
           <Card className="space-y-3 p-4" hidden={!verNoPasso("pode")} data-passo-do-agente="pode">
-            <h3 className="text-sm font-medium">{t("Follow-up")}</h3>
+            <h3 className="ds-titulo-de-cartao">{t("Follow-up")}</h3>
             <p className="text-xs text-muted-foreground">
               {t(
                 "Retomar sozinho quem parou de responder, para o interessado não sumir sem ninguém perceber.",

@@ -57,6 +57,13 @@ function tela() {
 
 describe("a primeira sequência importada", () => {
   beforeEach(() => {
+    // Base E: « Importar fluxo » e « Novo fluxo » moram no cabeçalho da casca
+    // (`NoCabecalho`). Fora da casca não há onde desenhar, então o teste
+    // oferece o mesmo lugar que ela oferece.
+    document.querySelectorAll("[data-cabecalho-direita]").forEach((el) => el.remove());
+    const lugar = document.createElement("div");
+    lugar.setAttribute("data-cabecalho-direita", "");
+    document.body.appendChild(lugar);
     h.lista = [];
     h.importar.mockReset();
     h.importar.mockImplementation((_vars: unknown, opts?: { onSuccess?: (d: unknown) => void }) =>

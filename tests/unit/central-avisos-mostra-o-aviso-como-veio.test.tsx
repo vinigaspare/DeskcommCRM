@@ -22,7 +22,7 @@
  * de que a tela continua traduzida — o par do "não faça X", sem o qual arrancar
  * `t()` da tela inteira satisfaria este arquivo.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
 import { AgentInboxList } from "@/app/app/ai/inbox/_components/AgentInboxList";
@@ -72,7 +72,16 @@ function lista(itens: AgentInboxItem[] = [aviso], extra: Record<string, unknown>
   } as unknown as ReturnType<typeof useAgentInbox>);
 }
 
+// Base E: "Marcar todos resolvidos" é o botão principal da tela e mora no
+// cabeçalho da casca (`NoCabecalho`). Fora da casca ele não desenha nada, então
+// o teste oferece o lugar que a casca oferece.
+let lugarNoCabecalho: HTMLElement;
+afterEach(() => lugarNoCabecalho.remove());
+
 beforeEach(() => {
+  lugarNoCabecalho = document.createElement("div");
+  lugarNoCabecalho.setAttribute("data-cabecalho-direita", "");
+  document.body.appendChild(lugarNoCabecalho);
   vi.clearAllMocks();
   lista();
   vi.mocked(useUpdateInboxItem).mockReturnValue({

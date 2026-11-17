@@ -5,6 +5,7 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
 import type { OrgMemoryState } from "@/hooks/ai/useOrgMemory";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { FileiraDoConhecimento } from "../knowledge/_fileira";
 import { OrgMemoryClient } from "./_client";
 
 export const dynamic = "force-dynamic";
@@ -64,17 +65,23 @@ export default async function OrgMemoryPage() {
     entries: (entriesRaw ?? []) as unknown as OrgMemoryState["entries"],
   };
 
+  const t = (texto: string) => traduzir(texto, idioma);
+
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Memória da IA", idioma)}</h1>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      {/* Memória mora dentro de Conhecimento: a fileira leva às telas irmãs. */}
+      <FileiraDoConhecimento atual="memoria" t={t} />
+      <section className="space-y-1.5" aria-labelledby="memoria-titulo">
+        {/* O título da tela ("IA") é da casca: este é o título da região. */}
+        <h2 id="memoria-titulo" className="ds-titulo-de-cartao">
+          {t("Memória da IA")}
+        </h2>
         <p className="text-sm text-muted-foreground">
-          {traduzir(
+          {t(
             "Regras e aprendizados que TODOS os agentes de IA desta organização seguem em qualquer conversa — não é uma configuração de um agente específico.",
-            idioma,
           )}
         </p>
-      </header>
+      </section>
       <OrgMemoryClient initialState={initialState} />
     </div>
   );

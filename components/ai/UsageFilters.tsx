@@ -82,11 +82,11 @@ export function UsageFilters({ agents, kinds, initial }: Props) {
   }, [agentId, kind, from, to]);
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="space-y-1">
-        <Label className="text-xs text-muted-foreground">{t("Agente")}</Label>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="min-w-0 space-y-1 max-sm:col-span-2">
+        <Label className="text-[13px] text-muted-foreground">{t("Agente")}</Label>
         <Select value={agentId} onValueChange={setAgentId}>
-          <SelectTrigger>
+          <SelectTrigger aria-label={t("Agente")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -100,10 +100,10 @@ export function UsageFilters({ agents, kinds, initial }: Props) {
         </Select>
       </div>
 
-      <div className="space-y-1">
-        <Label className="text-xs text-muted-foreground">{t("Tipo de uso")}</Label>
+      <div className="min-w-0 space-y-1 max-sm:col-span-2">
+        <Label className="text-[13px] text-muted-foreground">{t("Tipo de uso")}</Label>
         <Select value={kind} onValueChange={setKind}>
-          <SelectTrigger>
+          <SelectTrigger aria-label={t("Tipo de uso")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -117,8 +117,8 @@ export function UsageFilters({ agents, kinds, initial }: Props) {
         </Select>
       </div>
 
-      <div className="space-y-1">
-        <Label htmlFor="usage-from" className="text-xs text-muted-foreground">
+      <div className="min-w-0 space-y-1">
+        <Label htmlFor="usage-from" className="text-[13px] text-muted-foreground">
           {t("De")}
         </Label>
         <Input
@@ -129,8 +129,8 @@ export function UsageFilters({ agents, kinds, initial }: Props) {
         />
       </div>
 
-      <div className="space-y-1">
-        <Label htmlFor="usage-to" className="text-xs text-muted-foreground">
+      <div className="min-w-0 space-y-1">
+        <Label htmlFor="usage-to" className="text-[13px] text-muted-foreground">
           {t("Até")}
         </Label>
         <Input

@@ -5,10 +5,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { formatDistanceToNowStrict } from "date-fns";
 
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card } from "@/components/ui/card";
+import { ControleSegmentado } from "@/components/ui/controle-segmentado";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useAgentInbox,
   useResolveAllInboxItems,
@@ -17,9 +20,10 @@ import {
 } from "@/hooks/ai/useAgentInbox";
 import { kindLabel, SEVERITY_LABEL, type AgentInboxSeverity } from "@/lib/ai/agent-inbox-copy";
 import { linkDePagamentoSeguro } from "@/lib/cobranca/link";
-import { Bell, Check } from "@/lib/ui/icons";
+import { Bell, Check, Checks } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 import { ApiError } from "@/lib/api/types";
+import { cn } from "@/lib/utils";
 
 const SEVERITY_VARIANT: Record<AgentInboxSeverity, "info" | "warning" | "error"> = {
   info: "info",
@@ -27,9 +31,28 @@ const SEVERITY_VARIANT: Record<AgentInboxSeverity, "info" | "warning" | "error">
   critical: "error",
 };
 
+/** O ponto de cor ao lado do aviso: a gravidade lida antes do texto. */
+const PONTO_DA_GRAVIDADE: Record<AgentInboxSeverity, string> = {
+  info: "bg-neutral-400",
+  warn: "bg-warning",
+  critical: "bg-error",
+};
+
+type Filtro = "todos" | AgentInboxSeverity;
+
+const FILTROS: readonly Filtro[] = ["todos", "critical", "warn", "info"];
+
+const ROTULO_DO_FILTRO = {
+  todos: "Todos",
+  critical: "Críticos",
+  warn: "Atenção",
+  info: "Informativos",
+} as const;
+
 export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
   const t = useT();
   const [tab, setTab] = useState<"open" | "resolved">("open");
+  const [filtro, setFiltro] = useState<Filtro>("todos");
   const { data: cachedData, error, isLoading, isError, refetch, isFetching, podeConsultar } = useAgentInbox(tab);
   const acessoNegado = error instanceof ApiError && (error.status === 401 || error.status === 403);
   const data = acessoNegado ? undefined : cachedData;
@@ -56,21 +79,48 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
    */
   if (!podeConsultar) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
-        <Bell size={28} className="text-muted-foreground" aria-hidden />
-        <p className="text-sm font-medium">{t("A Central de avisos é para quem atende")}</p>
-        <p className="text-xs text-muted-foreground">
-          {t(
-            "Os avisos são pedidos do assistente para as pessoas que atendem. Se precisar deles, peça a quem administra para revisar seu acesso.",
-          )}
-        </p>
-      </div>
+      <Card>
+        <EmptyState
+          icon={Bell}
+          headline="A Central de avisos é para quem atende"
+          subcopy="Os avisos são pedidos do assistente para as pessoas que atendem. Se precisar deles, peça a quem administra para revisar seu acesso."
+        />
+      </Card>
     );
   }
 
+  const itens = data?.items ?? [];
+  const quantos: Record<Filtro, number> = {
+    todos: itens.length,
+    critical: itens.filter((i) => i.severity === "critical").length,
+    warn: itens.filter((i) => i.severity === "warn").length,
+    info: itens.filter((i) => i.severity === "info").length,
+  };
+  // Um filtro que ficou sem aviso (o último foi resolvido) volta para "Todos":
+  // a tela nunca fica vazia com aviso aberto em outra gravidade.
+  const filtroEmUso: Filtro = quantos[filtro] > 0 ? filtro : "todos";
+  const visiveis = filtroEmUso === "todos" ? itens : itens.filter((i) => i.severity === filtroEmUso);
+  // A lista vem com teto. O número ao lado do filtro só aparece quando a tela
+  // tem TODOS os abertos: contagem de uma parte passaria por contagem do todo.
+  const contagemCompleta = tab === "open" && !!data && itens.length >= data.open_count;
+  const podeResolverTodos = canResolve && tab === "open" && itens.length > 0;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {podeResolverTodos ? (
+        <NoCabecalho>
+          <Button
+            className="max-md:size-11 max-md:px-0"
+            disabled={resolveAll.isPending}
+            onClick={() => resolveAll.mutate()}
+          >
+            <Checks size={18} aria-hidden />
+            <span className="max-md:sr-only">{t("Marcar todos resolvidos")}</span>
+          </Button>
+        </NoCabecalho>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-2">
         <Tabs value={tab} onValueChange={(v) => setTab(v as "open" | "resolved")}>
           <TabsList>
             <TabsTrigger value="open">
@@ -78,25 +128,30 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
             </TabsTrigger>
             <TabsTrigger value="resolved">{t("Resolvidos")}</TabsTrigger>
           </TabsList>
+          {/* As abas só filtram a lista de baixo. Os painéis vazios existem para o `aria-controls` de cada aba apontar para um elemento de verdade. */}
+          <TabsContent value="open" forceMount hidden />
+          <TabsContent value="resolved" forceMount hidden />
         </Tabs>
-        {canResolve && tab === "open" && data && data.items.length > 0 ? (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={resolveAll.isPending}
-            onClick={() => resolveAll.mutate()}
-          >
-            <Check size={14} aria-hidden />
-            {t("Marcar todos resolvidos")}
-          </Button>
+        {itens.length > 0 ? (
+          <ControleSegmentado
+            rotulo={t("Gravidade")}
+            valor={filtroEmUso}
+            onMudar={setFiltro}
+            opcoes={FILTROS.map((f) => ({
+              id: f,
+              rotulo: t(ROTULO_DO_FILTRO[f]),
+              contador: contagemCompleta && f !== "todos" && quantos[f] > 0 ? quantos[f] : undefined,
+              desligada: quantos[f] === 0,
+            }))}
+          />
         ) : null}
       </div>
 
       {isError ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-4 text-sm">
+        <Card role="alert" className="flex flex-wrap items-center gap-3 p-4 text-sm">
           <p className="min-w-0 flex-1">{t(acessoNegado ? "Seu acesso aos avisos não está disponível. Confira sua sessão e tente novamente." : data ? "Não foi possível atualizar os avisos. A lista abaixo pode estar desatualizada." : "Não foi possível carregar os avisos. Tente novamente.")}</p>
           <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>{t("Tentar novamente")}</Button>
-        </div>
+        </Card>
       ) : null}
       {update.isError ? <p role="alert" className="text-sm text-destructive">{t("Não foi possível atualizar este aviso. Tente novamente.")}</p> : null}
       {/* O lote pode falhar depois de resolver PARTE dos avisos: a mensagem manda
@@ -105,22 +160,24 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
       {resolveAll.isError ? <p role="alert" className="text-sm text-destructive">{t("Não foi possível resolver todos os avisos. Confira a lista e tente novamente.")}</p> : null}
 
       {isLoading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-        </div>
+        // Três linhas na altura de um aviso: a lista não pula quando chega.
+        <ul aria-busy className="flex flex-col gap-2">
+          <li className="ds-esqueleto h-[92px] rounded-xl" />
+          <li className="ds-esqueleto h-[92px] rounded-xl" />
+          <li className="ds-esqueleto h-[92px] rounded-xl" />
+        </ul>
       ) : isError && !data ? null : !data || data.items.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
-          <Bell size={28} className="text-muted-foreground" aria-hidden />
-          <p className="text-sm font-medium">
-            {tab === "open" ? t("Nenhum aviso em aberto") : t("Nenhum aviso resolvido")}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {tab === "open"
-              ? t("Quando o assistente precisar de você, o aviso aparece aqui.")
-              : t("Avisos que você marcar como resolvidos ficam aqui.")}
-          </p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={Bell}
+            headline={tab === "open" ? "Nenhum aviso em aberto" : "Nenhum aviso resolvido"}
+            subcopy={
+              tab === "open"
+                ? "Quando o assistente precisar de você, o aviso aparece aqui."
+                : "Avisos que você marcar como resolvidos ficam aqui."
+            }
+          />
+        </Card>
       ) : (
         <>
         {tab === "open" ? (
@@ -128,8 +185,8 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
             {t("Os mais graves primeiro; entre iguais, os mais recentes.")}
           </p>
         ) : null}
-        <ul className="divide-y divide-border rounded-lg border border-border">
-          {data.items.map((item) => (
+        <ul className="flex flex-col gap-2">
+          {visiveis.map((item) => (
             <InboxRow
               key={item.id}
               item={item}
@@ -162,12 +219,14 @@ function InboxRow({
     addSuffix: true,
     locale: localeDaData,
   });
+  const pagamento = linkDePagamentoSeguro(item.link_de_pagamento);
   return (
-    <li className="flex flex-wrap items-start gap-3 px-4 py-3" data-testid="inbox-item">
-      <Badge variant={SEVERITY_VARIANT[item.severity]} className="mt-0.5 shrink-0">
-        {t(SEVERITY_LABEL[item.severity])}
-      </Badge>
-      <div className="min-w-0 flex-1 basis-48 break-words">
+    <li
+      className="flex flex-wrap items-start gap-x-3 gap-y-2 rounded-xl bg-surface p-4 shadow-sm"
+      data-testid="inbox-item"
+    >
+      <span aria-hidden className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", PONTO_DA_GRAVIDADE[item.severity])} />
+      <div className="min-w-0 flex-1 basis-56 break-words">
         {/* TÍTULO E CORPO SAEM COMO VIERAM — nunca por t().
             São LINHAS de `agent_inbox_items`, escritas pelo runtime no momento do
             evento e recheadas com dado de gente: nome do cliente, número, motivo do
@@ -178,37 +237,47 @@ function InboxRow({
             cadastrou por outra que ela não sabe procurar.
             O que continua traduzido é o que é NOSSO: severidade, rótulo do kind,
             orientação e rótulo do destino. */}
-        <p className="text-sm font-medium">{item.title}</p>
+        <p className="text-[15px] leading-snug font-semibold">{item.title}</p>
         <p className="text-xs text-muted-foreground">
           {kindLabel(item.kind, t)} · {when}
         </p>
-        {item.body ? <p className="mt-1 text-xs text-muted-foreground">{item.body}</p> : null}
+        {item.body ? <p className="mt-1 text-sm text-muted-foreground">{item.body}</p> : null}
         {item.destination.orientacao ? <p className="mt-2 text-xs text-muted-foreground">{t(item.destination.orientacao)}</p> : null}
+      </div>
+      <Badge variant={SEVERITY_VARIANT[item.severity]} className="mt-0.5 shrink-0 whitespace-nowrap">
+        {t(SEVERITY_LABEL[item.severity])}
+      </Badge>
+      <div className="flex basis-full flex-wrap items-center gap-2 pl-[22px] md:basis-auto md:pl-0">
         {item.destination.estado === "disponivel" ? (
-          <Button asChild size="sm" variant="link" className="mt-1 h-auto whitespace-normal px-0 text-left max-md:min-h-11">
+          <Button
+            asChild
+            size="sm"
+            variant={pagamento ? "outline" : "default"}
+            className="h-auto min-h-11 whitespace-normal py-1.5 text-left max-md:min-h-11 lg:min-h-8"
+          >
             <Link href={item.destination.href}>{t(item.destination.rotulo)}</Link>
           </Button>
         ) : null}
-        {linkDePagamentoSeguro(item.link_de_pagamento) ? (
-          <Button asChild size="sm" className="ml-3 mt-1">
-            <a href={linkDePagamentoSeguro(item.link_de_pagamento) ?? undefined} target="_blank" rel="noopener noreferrer">
+        {pagamento ? (
+          <Button asChild size="sm">
+            <a href={pagamento} target="_blank" rel="noopener noreferrer">
               {t("Pagar agora")}
             </a>
           </Button>
         ) : null}
+        {canResolve ? (
+          item.status === "resolved" ? (
+            <Button size="sm" variant="ghost" disabled={pending} onClick={() => onToggle("open")}>
+              {t("Reabrir")}
+            </Button>
+          ) : (
+            <Button size="sm" variant="secondary" disabled={pending} onClick={() => onToggle("resolved")}>
+              <Check size={14} aria-hidden />
+              {t("Marcar resolvido")}
+            </Button>
+          )
+        ) : null}
       </div>
-      {canResolve ? (
-        item.status === "resolved" ? (
-          <Button size="sm" variant="ghost" disabled={pending} onClick={() => onToggle("open")}>
-            {t("Reabrir")}
-          </Button>
-        ) : (
-          <Button size="sm" variant="outline" disabled={pending} onClick={() => onToggle("resolved")}>
-            <Check size={14} aria-hidden />
-            {t("Marcar resolvido")}
-          </Button>
-        )
-      ) : null}
     </li>
   );
 }

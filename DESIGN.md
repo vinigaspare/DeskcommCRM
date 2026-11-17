@@ -679,3 +679,42 @@ Decisões tomadas na execução:
 9. O rótulo do passo no `IndicadorDePassos` agora corta com reticências quando não cabe (quatro passos em 390 de largura invadiam o vizinho).
 
 O que o desenho mostra e o sistema não tem (fica para decisão): teste A/B, "Escrever com IA", negócios gerados pela campanha, texto da resposta em "Quem respondeu", excluir campanha, contagem de execuções da semana, "Testar" e "Salvar e ligar" num botão só.
+
+## 19. O que a Etapa 6 gravou (aba IA)
+
+Feito em 16/11/2026, branch `base-e-etapa-6`. Dezoito telas: Agentes e novo agente, Acompanhar e Execuções, Follow-ups, Conhecimento (materiais, revisão) e Memória, Casos e Alertas, Sugestões da IA, Uso e orçamento, Skills e Roteadores, Chaves e Modelos, Aviso no WhatsApp, Fluxos de atendimento e "Mais".
+
+Onde cada coisa mora:
+
+| O que | Arquivo |
+| --- | --- |
+| Abas da área e telas que moram dentro de outra | grupo `ia` em `lib/nautilus/menu-novo.ts` (`maximoDeAbas`, `dentro`, `rotulos`) |
+| "Mais" em lista de duas colunas | `components/shell/NavHub.tsx` (prop `emLista`), `app/app/ai/page.tsx` |
+| Lista de agentes | `app/app/ai/agents/_components/AgentsList.tsx`, `AgentCard.tsx` |
+| Acompanhar, Execuções e Roteamento | `app/app/ai/acompanhar/` (`page.tsx`, `_fileira.tsx`), `app/app/ai/runs/_components/` |
+| Uso e orçamento | `app/app/ai/usage/`, `components/ai/BudgetCard.tsx`, `UsageChart.tsx` |
+| Follow-ups | `app/app/ai/followups/_components/FlowsList.tsx`, `QueueTab.tsx`, editor em `[id]/_components/` |
+| Conhecimento, Revisão e Memória | `app/app/ai/knowledge/` (`_fileira.tsx`), `app/app/ai/memory/`, `components/ai/KnowledgeSourceCard.tsx` |
+| Skills e Roteadores | `app/app/ai/skills/`, `app/app/ai/routers/` (`[id]/_desenho.tsx`) |
+| Casos e Alertas | `app/app/ai/cases/_components/` (`CaseList`, `CaseDetail`, `FileiraDeCasos`), `app/app/ai/inbox/` |
+| Sugestões, Aviso e Fluxos | `app/app/ai/proposals/`, `app/app/ai/cases/avisos/`, `app/app/ai/atendimento/` |
+| Chaves e Modelos | `app/app/ai/credentials/` (`_moldura.tsx`), `app/app/ai/providers/_components/` |
+
+Decisões tomadas na execução:
+
+1. As abas são Agentes, Acompanhar, Follow-ups, Conhecimento, Casos e "Mais". Revisão e Memória moram em Conhecimento, Alertas em Casos, Execuções e Roteamento em Acompanhar, e Modelos ao lado de Chaves: em cada grupo há uma fileira de links no alto para alternar.
+2. "Mais" é uma lista agrupada em duas colunas, com o "Avançado" recolhido como já era.
+3. A lista de agentes tem nome, modelo, situação, tipo, prioridade e os botões Testar e Editar. Conversas, "resolveu sozinho", "passou para pessoa", custo, canal, o período de 7 e 30 dias e "Quem atende o quê" não entraram: a lista não devolve esses dados. O novo agente continua em passos, sem a criação por conversa.
+4. Acompanhar mostra respostas da IA, passagens para pessoa e gasto do mês. Funil das conversas, perguntas mais comuns e "resolveu sozinha" não existem. Execuções pode agrupar por tipo, somando só as linhas carregadas.
+5. Uso e orçamento ganhou o limite com barra, os seis números e o gasto por dia em barras. Previsão de fechamento e custo por agente não existem.
+6. Em Follow-ups a entrada continua sendo a lista de fluxos, com os modelos prontos no topo. A "Fila de hoje" do desenho pede o texto da mensagem e a ação de mandar agora, que o sistema não tem. O editor segue canvas com arraste, em cartões brancos.
+7. Conhecimento tem os materiais em cartões e, ao lado, o teste de busca no acervo que já existia no atendimento: mostra os trechos encontrados, não uma resposta escrita. Cada pergunta usa a chave de IA da empresa, como já era.
+8. A Memória mostra o documento da casa com a versão publicada e os aprendizados em lista. A aprovação de aprendizado sugerido continua em Sugestões da IA.
+9. Skills ficam em instaladas e catálogo, sem categoria nem "Por agente". O roteador ganhou um desenho só de leitura no topo do editor.
+10. Casos virou quadro de três colunas (aguardando você, aguardando o cliente, concluídos), com o caso aberto ao lado. Alertas tem filtro por gravidade e mantém a ordem dos mais graves primeiro.
+11. Sugestões são cartões com Aprovar e Ignorar. Editar a mensagem antes de aprovar não existe.
+12. Aviso no WhatsApp continua com um destinatário por empresa, sem prévia em balão. Fluxos de atendimento segue sendo a lista de roteiros: menu numerado, árvore e prévia não existem.
+13. Chaves ficam em cartões com a mesma máscara de antes, e os formulários abrem em gaveta. O botão segue "Adicionar credencial".
+14. No celular a régua de passos mostra o nome só do passo atual; os outros ficam no número.
+
+O que o desenho mostra e o sistema não tem (fica para decisão): desempenho por agente e "Quem atende o quê", novo agente por conversa, funil das conversas e perguntas mais comuns, fila de follow-ups do dia, resposta escrita no teste de conhecimento, categoria de skill, respostas prontas no caso, mensagem editável na sugestão, lista de quem recebe o aviso, menu numerado e árvore de fluxos, previsão de fechamento e custo por agente.

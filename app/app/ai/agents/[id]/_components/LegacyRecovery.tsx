@@ -48,10 +48,10 @@ export function LegacyRecovery({
   }
   return (
     <section
-      className="space-y-3 rounded-md border border-warning/40 bg-warning/5 p-4"
+      className="space-y-3 rounded-xl border border-warning/40 bg-warning/5 p-4 sm:p-5"
       aria-label={t("Recuperar agente legado")}
     >
-      <h2 className="font-medium">
+      <h2 className="ds-titulo-de-cartao">
         {t("Este agente precisa concluir a configuração para atender.")}
       </h2>
       <p className="text-sm">

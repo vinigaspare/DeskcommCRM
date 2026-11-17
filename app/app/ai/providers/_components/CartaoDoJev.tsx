@@ -443,8 +443,8 @@ export function CartaoDoJev({
 
   if (erro) {
     return (
-      <Card className="mb-6 border-destructive/40 p-4" data-testid="cartao-do-jev">
-        <h2 className="text-base font-semibold">{t("Não consegui carregar o cartão do Jev")}</h2>
+      <Card className="p-5" data-testid="cartao-do-jev">
+        <h2 className="ds-titulo-de-cartao">{t("Não consegui carregar o cartão do Jev")}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{erro}</p>
         <Button className="mt-3" size="sm" variant="outline" onClick={() => void recarregar()}>
           {t("Tentar de novo")}
@@ -459,12 +459,12 @@ export function CartaoDoJev({
   const ligado = dados.config.ligado;
 
   return (
-    <Card className="mb-6 p-4" data-testid="cartao-do-jev" data-estado={estado}>
+    <Card className="p-5" data-testid="cartao-do-jev" data-estado={estado}>
       {/* No celular o selo desce para baixo do título e a descrição ocupa a
           largura toda: lado a lado, o selo espremia o texto numa coluna
           estreita (medido a 375 px). Do `sm` para cima, selo à direita. */}
       <div className="grid gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <h2 className="text-base font-semibold">{t("Jev — decisões rápidas")}</h2>
+        <h2 className="ds-titulo-de-cartao">{t("Jev — decisões rápidas")}</h2>
         <div className="sm:col-start-2 sm:row-start-1">
           <SeloDoEstado estado={estado} emParte={estado === "decidindo" && decideEmParte(dados)} />
         </div>
@@ -475,7 +475,7 @@ export function CartaoDoJev({
           contrato da TypeSafe precisa cobrir isso. O produto não guarda o nicho
           como categoria, então o aviso aparece para todos em forma condicional.
           A ida para os EUA já está no consentimento, mais abaixo. */}
-      <p className="mt-3 rounded-md bg-warning-bg p-3 text-sm text-warning-fg" data-testid="jev-aviso-area-saude">
+      <p className="mt-3 rounded-lg bg-warning-bg p-3 text-sm text-warning-fg" data-testid="jev-aviso-area-saude">
         {t(
           "Se a sua empresa é da área da saúde: as mensagens que o Jev lê podem conter dado de saúde, que a LGPD trata como sensível. Antes de ligar, confira com quem cuida da LGPD da empresa se o contrato da TypeSafe cobre esse tipo de dado.",
         )}

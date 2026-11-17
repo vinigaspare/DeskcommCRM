@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useReplyCase, type CaseHumanAction, type CaseStatus } from "@/hooks/ai/useCases";
@@ -45,11 +46,11 @@ export function CaseReplyPanel({ caseId, status }: { caseId: string; status: Cas
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
-      <h3 className="text-sm font-semibold">{t("O que você quer fazer?")}</h3>
-      {disabled ? <p className="text-xs text-muted-foreground">{disabledReason ? t(disabledReason) : null}</p> : null}
+    <Card className="flex flex-col gap-3 p-4 sm:p-5">
+      <h3 className="ds-titulo-de-cartao">{t("O que você quer fazer?")}</h3>
+      {disabled ? <p className="text-sm text-muted-foreground">{disabledReason ? t(disabledReason) : null}</p> : null}
 
-      <div className="flex flex-col gap-2" role="radiogroup" aria-label={t("O que você quer fazer?")}>
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-3" role="radiogroup" aria-label={t("O que você quer fazer?")}>
         {CASE_ACTIONS.map((opt) => (
           <button
             key={opt.action}
@@ -59,8 +60,9 @@ export function CaseReplyPanel({ caseId, status }: { caseId: string; status: Cas
             aria-checked={action === opt.action}
             onClick={() => setAction(opt.action)}
             className={cn(
-              "rounded-sm border p-3 text-left transition-colors",
-              action === opt.action ? "border-accent bg-accent-soft" : "border-border hover:border-border-strong",
+              "min-h-11 rounded-xl p-3 text-left ring-1 ring-inset transition-colors duration-fast",
+              "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
+              action === opt.action ? "bg-accent-soft ring-accent-500" : "bg-surface-elevated ring-transparent hover:bg-neutral-200",
               disabled && "cursor-not-allowed opacity-55",
             )}
           >
@@ -80,9 +82,9 @@ export function CaseReplyPanel({ caseId, status }: { caseId: string; status: Cas
       {!disabled && action === null ? (
         <p className="text-xs text-muted-foreground">{t("Escolha uma das opções acima para enviar.")}</p>
       ) : null}
-      <Button onClick={handleSubmit} disabled={!canSubmit}>
+      <Button onClick={handleSubmit} disabled={!canSubmit} className="self-start max-md:w-full">
         {reply.isPending ? t("Enviando...") : t("Enviar")}
       </Button>
-    </div>
+    </Card>
   );
 }

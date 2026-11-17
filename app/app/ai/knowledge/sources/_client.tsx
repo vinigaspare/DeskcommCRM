@@ -2,10 +2,14 @@
 
 import { useT } from "@/hooks/i18n/useT";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { AcervoSearch } from "@/components/inbox/AcervoSearch";
 import { useRealtimeChannel } from "@/hooks/realtime/useRealtimeChannel";
 import {
   chaveQueryKey,
@@ -25,11 +29,13 @@ import {
 } from "@/components/ai/ChaveDeConhecimento";
 import { StatusDaBase } from "@/components/ai/StatusDaBase";
 import type { AgenteQueUsa } from "@/lib/ai/knowledge/agentes-que-usam";
-import { Plus, ArrowsClockwise } from "@/lib/ui/icons";
+import { Plus, ArrowsClockwise, BookOpen, UploadSimple } from "@/lib/ui/icons";
 
 export type { AgenteQueUsa };
 
 interface Props {
+  /** A fileira Materiais, Revisão e Memória, já desenhada pela página de servidor. */
+  fileira?: ReactNode;
   initialSources: SourceRow[];
   initialChave: EstadoDaChave;
   agentes: AgenteQueUsa[];
@@ -37,7 +43,7 @@ interface Props {
   pendentesDeRevisao?: number;
 }
 
-export function AcervoClient({ initialSources, initialChave, agentes, pendentesDeRevisao = 0 }: Props) {
+export function AcervoClient({ fileira, initialSources, initialChave, agentes, pendentesDeRevisao = 0 }: Props) {
   const t = useT();
   const qc = useQueryClient();
   const [novoAberto, setNovoAberto] = useState(false);
@@ -72,13 +78,51 @@ export function AcervoClient({ initialSources, initialChave, agentes, pendentesD
   }
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-4">
+      {/* Os dois botões da tela moram no cabeçalho da casca. No celular ficam só
+          com o ícone, ao lado do título. */}
+      <NoCabecalho>
+        {lista.length > 0 ? (
+          <Button
+            variant="secondary"
+            onClick={() => reindexAll.mutate()}
+            disabled={reindexAll.isPending || !estado.pode_indexar}
+            aria-label={t("Preparar tudo de novo")}
+            className="max-md:w-11 max-md:px-0"
+            data-testid="acervo-reindexar-tudo"
+          >
+            <ArrowsClockwise className={reindexAll.isPending ? "animate-spin" : undefined} aria-hidden />
+            <span className="max-md:sr-only">
+              {reindexAll.isPending ? t("Preparando…") : t("Preparar tudo de novo")}
+            </span>
+          </Button>
+        ) : null}
+        <Button
+          onClick={() => setNovoAberto(true)}
+          aria-label={t("Adicionar material")}
+          className="max-md:w-11 max-md:px-0"
+          data-testid="acervo-adicionar"
+        >
+          <Plus aria-hidden />
+          <span className="max-md:sr-only">{t("Adicionar material")}</span>
+        </Button>
+      </NoCabecalho>
+
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        {fileira}
+        <p className="text-sm text-muted-foreground">
+          {lista.length === 0
+            ? t("Nenhum material ainda.")
+            : `${lista.length} ${lista.length === 1 ? t("material") : t("materiais")} ${t("no acervo.")}`}
+        </p>
+      </div>
+
       <ChaveDeConhecimento estado={estado} onChaveCadastrada={recarregar} />
       <StatusDaBase materiais={lista} podeIndexar={estado.pode_indexar} />
 
       {pendentesDeRevisao > 0 ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/60 bg-warning-bg p-4 text-sm"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-warning-bg px-4 py-3 text-sm text-warning-fg"
           data-testid="acervo-revisao-pendente"
         >
           <p>
@@ -89,40 +133,12 @@ export function AcervoClient({ initialSources, initialChave, agentes, pendentesD
           </p>
           <Link
             href="/app/ai/knowledge/revisao"
-            className="font-medium underline-offset-2 hover:underline focus-visible:underline"
+            className="inline-flex min-h-11 items-center font-semibold underline-offset-2 hover:underline focus-visible:underline lg:min-h-0"
           >
             {t("Revisar agora")}
           </Link>
         </div>
       ) : null}
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-text-muted">
-          {lista.length === 0
-            ? t("Nenhum material ainda.")
-            : `${lista.length} ${lista.length === 1 ? t("material") : t("materiais")} ${t("no acervo.")}`}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          {lista.length > 0 ? (
-            <Button
-              variant="outline"
-              onClick={() => reindexAll.mutate()}
-              disabled={reindexAll.isPending || !estado.pode_indexar}
-              data-testid="acervo-reindexar-tudo"
-            >
-              <ArrowsClockwise
-                className={`mr-2 h-4 w-4 ${reindexAll.isPending ? "animate-spin" : ""}`}
-                aria-hidden
-              />
-              {reindexAll.isPending ? t("Preparando…") : t("Preparar tudo de novo")}
-            </Button>
-          ) : null}
-          <Button onClick={() => setNovoAberto(true)} data-testid="acervo-adicionar">
-            <Plus className="mr-2 h-4 w-4" aria-hidden />
-            {t("Adicionar material")}
-          </Button>
-        </div>
-      </div>
 
       <NovoMaterialDialog
         aberto={novoAberto}
@@ -132,56 +148,82 @@ export function AcervoClient({ initialSources, initialChave, agentes, pendentesD
       />
 
       {lista.length === 0 ? (
-        <div
-          className="rounded-lg border border-dashed border-border p-8 text-center"
-          data-testid="acervo-vazio"
-        >
-          <p className="text-sm font-medium">{t("O agente ainda não conhece o seu negócio")}</p>
-          <p className="mx-auto mt-1 max-w-prose text-sm text-text-muted">
-            {t(
+        <Card data-testid="acervo-vazio">
+          <EmptyState
+            icon={BookOpen}
+            headline={t("O agente ainda não conhece o seu negócio")}
+            subcopy={t(
               "Comece pelo que ele mais vai precisar: as perguntas que se repetem, e a política que você mais explica. Ele passa a consultar isso antes de responder, em vez de improvisar.",
             )}
-          </p>
-        </div>
+            primary={{ label: t("Adicionar o primeiro material"), onClick: () => setNovoAberto(true) }}
+          />
+        </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {/* Cada cartão LINKAR para a leitura do material: era o que faltava
-              para a equipe não precisar de um sistema externo para consultar o
-              que já está guardado aqui. */}
-          {lista.map((s) => (
-            <KnowledgeSourceCard
-              key={s.id}
-              source={s}
-              usadoPor={usadoPor(s.id)}
-              href={`/app/ai/knowledge/sources/${s.id}`}
-              isReindexing={reindex.isPending && reindex.variables === s.id}
-              onReindex={() => reindex.mutate(s.id)}
-              onArquivar={() => arquivar.mutate(s.id)}
-              onMudou={recarregar}
-            />
-          ))}
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+            {/* Cada cartão LINKAR para a leitura do material: era o que faltava
+                para a equipe não precisar de um sistema externo para consultar o
+                que já está guardado aqui. */}
+            {lista.map((s) => (
+              <KnowledgeSourceCard
+                key={s.id}
+                source={s}
+                usadoPor={usadoPor(s.id)}
+                href={`/app/ai/knowledge/sources/${s.id}`}
+                isReindexing={reindex.isPending && reindex.variables === s.id}
+                onReindex={() => reindex.mutate(s.id)}
+                onArquivar={() => arquivar.mutate(s.id)}
+                onMudou={recarregar}
+              />
+            ))}
+            {/* O último cartão da grade convida a pôr mais um. Abre o mesmo
+                diálogo do botão do cabeçalho; arrastar arquivo não existe. */}
+            <button
+              type="button"
+              onClick={() => setNovoAberto(true)}
+              data-testid="acervo-adicionar-cartao"
+              className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-accent-500/50 bg-accent-soft/40 p-5 text-center text-sm text-muted-foreground transition-colors duration-fast ease-out hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+            >
+              <UploadSimple className="size-6 text-accent-500" aria-hidden />
+              {t("Adicione um PDF, uma planilha em CSV ou um texto")}
+            </button>
+          </div>
+
+          {/* A mesma busca que a IA faz, ao lado dos materiais: quem acabou de
+              subir um documento pergunta e vê de onde a resposta sairia. */}
+          <Card className="flex flex-col gap-3 p-4 sm:p-5" data-testid="acervo-teste">
+            <div className="space-y-1">
+              <h3 className="ds-titulo-de-cartao">{t("Teste o que a IA sabe")}</h3>
+              <p className="text-sm text-muted-foreground">
+                {t("Pergunte como um cliente perguntaria e veja os trechos que o agente encontra.")}
+              </p>
+            </div>
+            <AcervoSearch />
+          </Card>
         </div>
       )}
 
       {arquivados.length > 0 ? (
-        <details className="rounded-lg border border-border p-4" data-testid="acervo-arquivados">
-          <summary className="cursor-pointer text-sm font-medium">
-            {arquivados.length}{" "}
-            {arquivados.length === 1 ? t("arquivado") : t("arquivados")}
-          </summary>
-          <p className="mt-2 text-xs text-text-muted">
-            {t(
-              "Material arquivado não é consultado por nenhum assistente, e não é apagado — o histórico do que o agente já soube continua existindo.",
-            )}
-          </p>
-          <ul className="mt-3 space-y-1 text-sm">
-            {arquivados.map((s) => (
-              <li key={s.id} className="text-text-muted">
-                {s.name}
-              </li>
-            ))}
-          </ul>
-        </details>
+        <Card className="p-4 sm:p-5">
+          <details data-testid="acervo-arquivados">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium lg:min-h-0">
+              {arquivados.length}{" "}
+              {arquivados.length === 1 ? t("arquivado") : t("arquivados")}
+            </summary>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {t(
+                "Material arquivado não é consultado por nenhum assistente, e não é apagado — o histórico do que o agente já soube continua existindo.",
+              )}
+            </p>
+            <ul className="mt-3 space-y-1 text-sm">
+              {arquivados.map((s) => (
+                <li key={s.id} className="text-muted-foreground">
+                  {s.name}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </Card>
       ) : null}
     </div>
   );

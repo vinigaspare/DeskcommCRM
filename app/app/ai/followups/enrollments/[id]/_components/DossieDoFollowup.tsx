@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -170,13 +171,22 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
 
 
   if (isLoading) {
-    return <p className="p-6 text-sm text-text-muted">{t("Carregando o follow-up…")}</p>;
+    // O esqueleto tem a arrumação da tela pronta: cabeçalho e três cartões.
+    return (
+      <div className="flex flex-col gap-4" aria-busy data-testid="dossie-carregando">
+        <span className="sr-only">{t("Carregando o follow-up…")}</span>
+        <Skeleton className="h-36 w-full rounded-xl" />
+        <Skeleton className="h-28 w-full rounded-xl" />
+        <Skeleton className="h-11 w-72 max-w-full rounded-full" />
+        <Skeleton className="h-64 w-full rounded-xl" />
+      </div>
+    );
   }
   // Erro NÃO vira "não existe": um follow-up que falhou ao carregar e um que
   // sumiu pedem ações opostas de quem está olhando.
   if (isError || !data) {
     return (
-      <div className="p-6">
+      <div className="rounded-xl bg-surface p-5 shadow-sm">
         <p className="text-sm text-warning-fg">
           {t("Não consegui carregar este follow-up. Recarregue a página; se persistir, ele pode ter sido removido.")}
         </p>
@@ -201,17 +211,17 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
   };
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-col gap-3 rounded-xl bg-surface p-4 shadow-sm sm:p-5">
         <Link
           href="/app/ai/followups"
-          className="inline-flex w-fit items-center gap-1 text-sm text-text-muted hover:text-text"
+          className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-accent hover:underline lg:min-h-0"
         >
           <CaretLeft size={14} aria-hidden /> {t("Fila de follow-ups")}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{data.contact.name}</h1>
-          <Badge variant={tomDoStatus(data.status)} data-testid="dossie-status">
+          <h2 className="text-2xl font-semibold tracking-tight">{data.contact.name}</h2>
+          <Badge variant={tomDoStatus(data.status)} className="whitespace-nowrap" data-testid="dossie-status">
             {rotuloDoStatus(data.status, t)}
           </Badge>
         </div>
@@ -223,8 +233,8 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
         </div>
       </header>
 
-      <section className="rounded-md border border-border p-4" data-testid="dossie-onde-esta">
-        <h2 className="mb-2 text-sm font-medium">{t("Onde está agora")}</h2>
+      <section className="rounded-xl bg-surface p-4 shadow-sm sm:p-5" data-testid="dossie-onde-esta">
+        <h3 className="ds-titulo-de-cartao mb-2">{t("Onde está agora")}</h3>
         <div className="flex flex-col gap-1">
           <p className="text-sm text-text">
             {data.no_atual ? (
@@ -373,8 +383,8 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
         decididoRelativo={relativa(data.plano_de_tempo?.decidido_em ?? null, localeDaData)}
       />
 
-      <section className="rounded-md border border-border p-4">
-        <h2 className="mb-1 text-sm font-medium">{t("O que já aconteceu")}</h2>
+      <section className="rounded-xl bg-surface p-4 shadow-sm sm:p-5">
+        <h3 className="ds-titulo-de-cartao mb-1">{t("O que já aconteceu")}</h3>
         <LinhaDoTempo
           eventos={data.eventos}
           nos={data.nos}

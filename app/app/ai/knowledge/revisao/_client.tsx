@@ -5,11 +5,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/empty/EmptyState";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { DecisaoDaRevisao } from "@/lib/ai/rag/revisao";
+import { ListChecks } from "@/lib/ui/icons";
 
 export interface TrechoNaTela {
   id: string;
@@ -58,30 +62,29 @@ export function RevisaoClient({ trechosIniciais, totalInicial, limite }: Props) 
 
   if (total === 0) {
     return (
-      <div
-        className="rounded-lg border border-dashed border-border p-8 text-center"
-        data-testid="revisao-vazia"
-      >
-        <p className="text-sm font-medium">{t("Nada para revisar agora")}</p>
-        <p className="mx-auto mt-1 max-w-prose text-sm text-text-muted">
-          {t(
+      <Card data-testid="revisao-vazia">
+        <EmptyState
+          icon={ListChecks}
+          headline={t("Nada para revisar agora")}
+          subcopy={t(
             "Quando alguém marcar uma conversa resolvida como exemplo para a IA, os trechos dela aparecem aqui antes de o agente usar.",
           )}
-        </p>
-      </div>
+          primary={{ label: t("Ver os materiais"), href: "/app/ai/knowledge/sources" }}
+        />
+      </Card>
     );
   }
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-text-muted" data-testid="revisao-total">
+      <p className="text-sm text-muted-foreground" data-testid="revisao-total">
         {total} {total === 1 ? t("trecho esperando revisão.") : t("trechos esperando revisão.")}
         {total > trechos.length ? ` ${t("Os mais antigos aparecem primeiro.")}` : null}
       </p>
 
       {total >= limite ? (
         <p
-          className="rounded-lg border border-warning/60 bg-warning-bg p-3 text-sm"
+          className="rounded-xl bg-warning-bg px-4 py-3 text-sm text-warning-fg"
           data-testid="revisao-fila-cheia"
         >
           {t(
@@ -90,47 +93,50 @@ export function RevisaoClient({ trechosIniciais, totalInicial, limite }: Props) 
         </p>
       ) : null}
 
-      <ul className="space-y-4">
+      <ul className="space-y-3">
         {trechos.map((tr) => (
-          <li
-            key={tr.id}
-            className="rounded-lg border border-border bg-surface p-4"
-            data-testid={`revisao-trecho-${tr.id}`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
-              <span>{tr.quando}</span>
-              {tr.conversation_id ? (
-                <Link
-                  href={`/app/inbox/${tr.conversation_id}`}
-                  className="hover:text-foreground focus-visible:underline"
+          <li key={tr.id}>
+            <Card className="flex flex-col gap-3 p-4 sm:p-5" data-testid={`revisao-trecho-${tr.id}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="flex items-center gap-2">
+                  <Badge variant="warning" className="whitespace-nowrap">
+                    {t("Espera revisão")}
+                  </Badge>
+                  {tr.quando}
+                </span>
+                {tr.conversation_id ? (
+                  <Link
+                    href={`/app/inbox/${tr.conversation_id}`}
+                    className="font-medium text-accent hover:underline focus-visible:underline"
+                  >
+                    {t("Abrir a conversa")}
+                  </Link>
+                ) : null}
+              </div>
+              <p
+                className="text-sm break-words whitespace-pre-wrap"
+                data-testid={`revisao-texto-${tr.id}`}
+              >
+                {tr.content}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  onClick={() => decidir(tr.id, "aprovar")}
+                  disabled={decidindo !== null}
+                  data-testid={`revisao-aprovar-${tr.id}`}
                 >
-                  {t("Abrir a conversa")}
-                </Link>
-              ) : null}
-            </div>
-            <p
-              className="mt-2 text-sm break-words whitespace-pre-wrap"
-              data-testid={`revisao-texto-${tr.id}`}
-            >
-              {tr.content}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button
-                onClick={() => decidir(tr.id, "aprovar")}
-                disabled={decidindo !== null}
-                data-testid={`revisao-aprovar-${tr.id}`}
-              >
-                {t("Aprovar")}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => decidir(tr.id, "descartar")}
-                disabled={decidindo !== null}
-                data-testid={`revisao-descartar-${tr.id}`}
-              >
-                {t("Descartar")}
-              </Button>
-            </div>
+                  {t("Aprovar")}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => decidir(tr.id, "descartar")}
+                  disabled={decidindo !== null}
+                  data-testid={`revisao-descartar-${tr.id}`}
+                >
+                  {t("Descartar")}
+                </Button>
+              </div>
+            </Card>
           </li>
         ))}
       </ul>

@@ -42,6 +42,8 @@ export default async function AiHubPage() {
   return (
     <NavHub
       secoesProntas={secoesProntas}
+      semTitulo
+      emLista
       group="ia"
       isPlatformAdmin={isPlatformAdmin}
       role={activeOrg?.role ?? null}
