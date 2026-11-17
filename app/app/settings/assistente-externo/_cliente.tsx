@@ -9,7 +9,9 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,6 +19,8 @@ import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { apiClient } from "@/lib/api/client";
 import { copyToClipboard } from "@/lib/clipboard";
+import { Copy } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 
 type Tipo = "uso" | "implantacao";
 
@@ -33,7 +37,16 @@ interface TokenDeMcp {
 
 const CHAVE = ["mcp-tokens"];
 
-export function AssistenteExterno({ endereco, ehAdmin }: { endereco: string; ehAdmin: boolean }) {
+export function AssistenteExterno({
+  endereco,
+  ehAdmin,
+  descricao,
+}: {
+  endereco: string;
+  ehAdmin: boolean;
+  /** A frase que explica a tela, já traduzida pela página. */
+  descricao: string;
+}) {
   const t = useT();
   const lista = useQuery({
     queryKey: CHAVE,
@@ -44,18 +57,39 @@ export function AssistenteExterno({ endereco, ehAdmin }: { endereco: string; ehA
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4" aria-labelledby="endereco-do-mcp">
-        <h2 id="endereco-do-mcp" className="text-sm font-semibold text-text">
-          {t("Endereço do servidor MCP")}
-        </h2>
-        <code className="break-all rounded-md bg-muted px-3 py-2 text-sm" data-endereco-do-mcp="">
-          {endereco}
-        </code>
-        <p className="text-xs text-text-muted">
-          {t("O mesmo endereço para os dois tokens. É o token que decide o que o assistente pode fazer.")}
-        </p>
-      </section>
+      <Card aria-labelledby="endereco-do-mcp" role="region">
+        <CardHeader>
+          <h3 id="endereco-do-mcp" className="ds-titulo-de-cartao">
+            {t("Endereço do servidor MCP")}
+          </h3>
+          <CardDescription>{descricao}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <code
+              className="min-w-0 flex-1 rounded-lg bg-surface-elevated px-3 py-2.5 text-sm break-all"
+              data-endereco-do-mcp=""
+            >
+              {endereco}
+            </code>
+            <Button
+              type="button"
+              variant="secondary"
+              className="shrink-0"
+              aria-label={t("Copiar endereço")}
+              onClick={() => void copyToClipboard(endereco)}
+            >
+              <Copy aria-hidden />
+              {t("Copiar")}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t("O mesmo endereço para os dois tokens. É o token que decide o que o assistente pode fazer.")}
+          </p>
+        </CardContent>
+      </Card>
 
+      <div className={cn("grid items-start gap-4", ehAdmin && "lg:grid-cols-2")}>
       <Cartao
         tipo="uso"
         titulo={t("Para você usar")}
@@ -79,6 +113,7 @@ export function AssistenteExterno({ endereco, ehAdmin }: { endereco: string; ehA
           endereco={endereco}
         />
       ) : null}
+      </div>
     </div>
   );
 }
@@ -129,12 +164,12 @@ function Cartao({
     : null;
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4" data-cartao-mcp={tipo} aria-label={titulo}>
-      <h2 className="text-base font-semibold text-text">{titulo}</h2>
-      <p className="text-sm text-text-muted">{explicacao}</p>
+    <Card className="flex flex-col gap-3 p-4 sm:p-5" data-cartao-mcp={tipo} aria-label={titulo} role="region">
+      <h3 className="ds-titulo-de-cartao">{titulo}</h3>
+      <p className="text-[13px] leading-snug text-muted-foreground">{explicacao}</p>
 
       {novo ? (
-        <div className="flex flex-col gap-2 rounded-md border border-warning/40 bg-warning-bg p-3" data-segredo-novo="">
+        <div className="flex flex-col gap-2 rounded-lg bg-warning-bg p-3" data-segredo-novo="">
           <p className="text-sm font-medium text-warning-fg">
             {t("Copie agora: este token não aparece de novo.")}
           </p>
@@ -195,33 +230,42 @@ function Cartao({
         </Button>
       </form>
 
-      {carregando ? (
-        <Skeleton className="h-10 w-full" aria-label={t("Carregando os tokens")} />
-      ) : ativos.length === 0 ? (
-        <p className="text-sm text-text-muted">{t("Nenhum token ativo.")}</p>
-      ) : (
-        <ul className="flex flex-col divide-y divide-border" data-tokens={tipo}>
-          {ativos.map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
-              <span className="min-w-0 flex-1 truncate font-medium">{x.name}</span>
-              <code className="text-xs text-text-muted">{x.prefix}…</code>
-              <span className="text-xs text-text-muted">
-                {t("Último uso")}: {data(x.last_used_at)} · {t("Vence")}: {data(x.expires_at)}
-              </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={revogar.isPending}
-                onClick={() => revogar.mutate(x.id)}
+      {/* A lista tem altura mínima de uma linha, para o cartão não pular quando os tokens chegam. */}
+      <div className="min-h-11">
+        {carregando ? (
+          <Skeleton className="h-11 w-full rounded-lg" aria-label={t("Carregando os tokens")} />
+        ) : ativos.length === 0 ? (
+          <p className="flex min-h-11 items-center text-sm text-muted-foreground">{t("Nenhum token ativo.")}</p>
+        ) : (
+          <ul className="flex flex-col" data-tokens={tipo}>
+            {ativos.map((x) => (
+              <li
+                key={x.id}
+                className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border py-2.5 text-sm last:border-b-0"
               >
-                {t("Revogar")}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="text-xs text-text-muted">{t("O token vale por 90 dias. Revogado, para de funcionar na hora.")}</p>
-    </section>
+                <span className="min-w-0 flex-1 truncate font-semibold">{x.name}</span>
+                <code className="text-xs text-muted-foreground">{x.prefix}…</code>
+                <Badge variant="success" className="whitespace-nowrap">
+                  {t("Vence")}: {data(x.expires_at)}
+                </Badge>
+                <span className="text-xs whitespace-nowrap text-muted-foreground">
+                  {t("Último uso")}: {data(x.last_used_at)}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={revogar.isPending}
+                  onClick={() => revogar.mutate(x.id)}
+                >
+                  {t("Revogar")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">{t("O token vale por 90 dias. Revogado, para de funcionar na hora.")}</p>
+    </Card>
   );
 }

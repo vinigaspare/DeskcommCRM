@@ -78,10 +78,10 @@ export function IdentidadeDaConversao({
   }
 
   return (
-    <Card className="p-6">
+    <Card className="p-4 sm:p-5">
       <form onSubmit={salvar} className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
-          <h3 className="text-sm font-semibold">
+          <h3 className="ds-titulo-de-cartao text-foreground">
             {t("Página e conta do WhatsApp Business das vendas de clique-para-WhatsApp")}
           </h3>
           <p className="max-w-2xl text-xs text-muted-foreground">

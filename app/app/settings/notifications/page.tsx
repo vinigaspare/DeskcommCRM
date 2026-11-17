@@ -1,9 +1,8 @@
-import Link from "next/link";
-
 import { requireAuth } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { Card } from "@/components/ui/card";
 import { vapidPronto } from "@/lib/notifications/vapid";
+import { FileiraDeIrmas } from "../profile/_irmas";
 import { NotificationPrefsClient } from "./_client";
 import { PushProntoNesteEndereco } from "./_push-neste-endereco";
 import { TaskReminderPrefs } from "./_tarefas";
@@ -55,69 +54,80 @@ export default async function NotificationsPage() {
   const pushPronto = vapidPronto();
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Notificações")}</h1>
-        <p className="text-sm text-muted-foreground">{t("Canais e categorias.")}</p>
-        <Link
-          href="/app/settings/aplicativo"
-          data-testid="link-app-no-celular"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline-offset-4 hover:underline"
-        >
-          {t("Receber no celular: instalar o app")}
-        </Link>
-      </header>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      {/* O título visível é da casca (a aba "Notificações"); este fica para leitor de tela. */}
+      <h2 className="sr-only">{t("Notificações")}</h2>
+      {/* A porta para o app no celular é a irmã da fileira: mesmo destino e
+          mesmo `data-testid` do link que ficava solto no cabeçalho antigo. */}
+      <FileiraDeIrmas
+        rotulo={t("Notificações e app no celular")}
+        atual="/app/settings/notifications"
+        telas={[
+          { href: "/app/settings/notifications", rotulo: t("Notificações") },
+          {
+            href: "/app/settings/aplicativo",
+            rotulo: t("App no celular"),
+            testId: "link-app-no-celular",
+          },
+        ]}
+      />
 
-      {pushPronto ? (
-        // O par é a metade do servidor; a do navegador (https) só o cliente vê.
-        <PushProntoNesteEndereco />
-      ) : (
-        <Card
-          data-testid="push-status-faltando-chaves"
-          className="border-warning/40 bg-warning-bg/40 p-4 text-sm"
-        >
-          <p className="font-medium">
-            {t("Nesta instalação, os avisos só aparecem com o site aberto.")}
-          </p>
-          <p className="mt-2 text-muted-foreground">
-            {/* ⚠️ Sem o nome do produto aqui, e não por estilo: a instalação é
-                white-label e `tests/unit/branding.test.ts` varre `app/` atrás de
-                marca escrita à mão. «o site» diz a mesma coisa e serve a quem
-                revende o sistema com a marca dele. */}
-            {t(
-              "Ligar o Push abaixo já faz o aviso aparecer na bandeja do sistema enquanto você está com o site aberto numa aba. Para receber também com a aba fechada, quem administra o servidor precisa rodar a atualização da instalação: ela cria sozinha, uma única vez, o par de chaves que falta, mesmo quando não há versão nova:",
-            )}
-          </p>
-          <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-2 text-xs">
-            <code>bash hostgator-setup-kit/update.sh</code>
-          </pre>
-          <p className="mt-2 text-muted-foreground">
-            {t("Em servidor montado sem o kit de instalação, gere o par uma única vez:")}
-          </p>
-          <pre className="mt-2 overflow-x-auto rounded-md bg-muted p-2 text-xs">
-            <code>npx web-push generate-vapid-keys</code>
-          </pre>
-          <p className="mt-2 text-muted-foreground">
-            {t("O resultado vai no arquivo")} <code>.env</code>, {t("em")}{" "}
-            <code>VAPID_PUBLIC_KEY</code> {t("e")} <code>VAPID_PRIVATE_KEY</code>.{" "}
-            {t("Não troque um par que já existe: trocar desliga os avisos de todo aparelho já inscrito.")}{" "}
-            {t("Email ainda não está disponível.")}
-          </p>
-        </Card>
-      )}
+      {/* No computador, os avisos à esquerda e os sons numa coluna estreita à
+          direita. No celular, tudo numa coluna só. */}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {pushPronto ? (
+            // O par é a metade do servidor; a do navegador (https) só o cliente vê.
+            <PushProntoNesteEndereco />
+          ) : (
+            <Card
+              data-testid="push-status-faltando-chaves"
+              className="bg-warning-bg p-4 text-sm sm:p-5"
+            >
+              <p className="font-medium">
+                {t("Nesta instalação, os avisos só aparecem com o site aberto.")}
+              </p>
+              <p className="mt-2 text-muted-foreground">
+                {/* ⚠️ Sem o nome do produto aqui, e não por estilo: a instalação é
+                    white-label e `tests/unit/branding.test.ts` varre `app/` atrás de
+                    marca escrita à mão. «o site» diz a mesma coisa e serve a quem
+                    revende o sistema com a marca dele. */}
+                {t(
+                  "Ligar o Push abaixo já faz o aviso aparecer na bandeja do sistema enquanto você está com o site aberto numa aba. Para receber também com a aba fechada, quem administra o servidor precisa rodar a atualização da instalação: ela cria sozinha, uma única vez, o par de chaves que falta, mesmo quando não há versão nova:",
+                )}
+              </p>
+              <pre className="mt-2 overflow-x-auto rounded-lg bg-surface p-2 text-xs">
+                <code>bash hostgator-setup-kit/update.sh</code>
+              </pre>
+              <p className="mt-2 text-muted-foreground">
+                {t("Em servidor montado sem o kit de instalação, gere o par uma única vez:")}
+              </p>
+              <pre className="mt-2 overflow-x-auto rounded-lg bg-surface p-2 text-xs">
+                <code>npx web-push generate-vapid-keys</code>
+              </pre>
+              <p className="mt-2 text-muted-foreground">
+                {t("O resultado vai no arquivo")} <code>.env</code>, {t("em")}{" "}
+                <code>VAPID_PUBLIC_KEY</code> {t("e")} <code>VAPID_PRIVATE_KEY</code>.{" "}
+                {t("Não troque um par que já existe: trocar desliga os avisos de todo aparelho já inscrito.")}{" "}
+                {t("Email ainda não está disponível.")}
+              </p>
+            </Card>
+          )}
 
-      <ConteudoNaTelaBloqueada />
+          <ConteudoNaTelaBloqueada />
 
-      <NotificationPrefsClient />
+          <NotificationPrefsClient />
 
-      {/* O card PRÓPRIO dos lembretes de tarefa (#2529), e não mais linhas na
-          tabela acima: a tabela decide o que a aba ABERTA faz, e este aviso
-          nasce num cron com o site fechado — a escolha mora no servidor, por
-          pessoa, e misturar os dois na mesma tabela prometeria o que não
-          cumpriria. */}
-      <TaskReminderPrefs />
+          {/* O card PRÓPRIO dos lembretes de tarefa (#2529), e não mais linhas na
+              tabela acima: a tabela decide o que a aba ABERTA faz, e este aviso
+              nasce num cron com o site fechado — a escolha mora no servidor, por
+              pessoa, e misturar os dois na mesma tabela prometeria o que não
+              cumpriria. */}
+          <TaskReminderPrefs />
+        </div>
 
-      <SonsDosAvisos />
+        <SonsDosAvisos />
+      </div>
     </div>
   );
 }

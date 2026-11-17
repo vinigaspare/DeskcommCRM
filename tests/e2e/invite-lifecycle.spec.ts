@@ -446,7 +446,7 @@ test.describe("ciclo de vida do convite (ponta a ponta + adversarial)", () => {
     expect(acceptUrl).toContain("/team/accept-invite/");
 
     await page.goto("/app/team");
-    const row = page.getByRole("row", { name: new RegExp(FRESH_EMAIL, "i") });
+    const row = page.getByTestId("convite").filter({ hasText: FRESH_EMAIL });
     await expect(row).toBeVisible();
     // ⚠️ `exact: true`, e a razão está no endereço logo acima: o e-mail semeado
     // CONTÉM a palavra "pendente" (`convite.pendente.<uuid>@…`). Sem `exact`, o
@@ -466,7 +466,7 @@ test.describe("ciclo de vida do convite (ponta a ponta + adversarial)", () => {
     const page = await ctx.newPage();
     await loginAdminTotp(page);
     await page.goto("/app/team");
-    const row = page.getByRole("row", { name: new RegExp(FRESH_EMAIL, "i") });
+    const row = page.getByTestId("convite").filter({ hasText: FRESH_EMAIL });
     await row.getByRole("button", { name: /Ações/i }).click();
     await page.getByRole("menuitem", { name: /Reenviar/i }).click();
     await expect(page.getByText(/Convite reenviado/i)).toBeVisible();
@@ -495,7 +495,7 @@ test.describe("ciclo de vida do convite (ponta a ponta + adversarial)", () => {
     expect(linkAntes).toContain("/team/accept-invite/");
 
     await adminPage.goto("/app/team");
-    const row = adminPage.getByRole("row", { name: new RegExp(FRESH_EMAIL, "i") });
+    const row = adminPage.getByTestId("convite").filter({ hasText: FRESH_EMAIL });
     await row.getByRole("button", { name: /Ações/i }).click();
     await adminPage.getByRole("menuitem", { name: /Revogar/i }).click();
     await adminPage.getByRole("button", { name: /^Revogar$/ }).click();

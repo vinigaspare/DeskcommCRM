@@ -13,10 +13,22 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useMoedaDaOrgAtiva } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { MOEDA_PADRAO, formatCents, parseReaisToCents } from "@/lib/money";
 import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
+import { X } from "@/lib/ui/icons";
+
+import {
+  CartaoDeSecao,
+  CLASSE_DA_LINHA,
+  CLASSE_DA_LISTA,
+  CLASSE_DO_BOTAO_DE_REMOVER,
+  CLASSE_DO_SELETOR,
+  CLASSE_DOS_CAMPOS,
+  SecaoVazia,
+} from "./_pecas";
 
 export type Recorrencia = {
   id: string;
@@ -78,22 +90,19 @@ export function Recorrencias({
   const pode = nome.trim().length >= 2 && cents !== null && cents > 0 && diaValido && contaId !== "";
 
   return (
-    <section className="space-y-3 rounded-xl border p-4">
-      <h2 className="font-semibold">{t("Todo mês")}</h2>
-      <p className="text-sm text-text-muted">
-        {t("Aluguel, internet, contador. O sistema abre a conta no dia certo.")}
-      </p>
-      <p className="text-xs text-text-muted">
-        {t(
-          "Nasce como conta a pagar, nunca como paga: o sistema sabe que vence, não sabe se você pagou.",
-        )}
-      </p>
-
+    <CartaoDeSecao
+      id="financeiro-todo-mes"
+      titulo={t("Todo mês")}
+      descricao={t("Aluguel, internet, contador. O sistema abre a conta no dia certo.")}
+      nota={t(
+        "Nasce como conta a pagar, nunca como paga: o sistema sabe que vence, não sabe se você pagou.",
+      )}
+    >
       {podeEditar ? (
-        <div className="flex flex-wrap items-end gap-2">
-          <input
+        <div className={CLASSE_DOS_CAMPOS}>
+          <Input
             aria-label={t("Nome do lançamento")}
-            className="min-h-11 rounded-md border p-2"
+            className="sm:w-56"
             placeholder={t("Ex.: Aluguel")}
             value={nome}
             onChange={(e) => setNome(e.target.value)}
@@ -101,7 +110,7 @@ export function Recorrencias({
 
           <select
             aria-label={t("Entrada ou saída")}
-            className="min-h-11 rounded-md border p-2"
+            className={CLASSE_DO_SELETOR}
             value={direcao}
             onChange={(e) => setDirecao(e.target.value as "in" | "out")}
           >
@@ -111,7 +120,7 @@ export function Recorrencias({
 
           <select
             aria-label={t("Conta")}
-            className="min-h-11 rounded-md border p-2"
+            className={CLASSE_DO_SELETOR}
             value={contaId}
             onChange={(e) => setContaId(e.target.value)}
           >
@@ -123,9 +132,9 @@ export function Recorrencias({
             ))}
           </select>
 
-          <input
+          <Input
             aria-label={t("Valor")}
-            className="min-h-11 w-28 rounded-md border p-2"
+            className="sm:w-28"
             placeholder="0,00"
             inputMode="decimal"
             value={valor}
@@ -134,8 +143,8 @@ export function Recorrencias({
 
           <label className="flex flex-col gap-1 text-xs text-text-muted">
             {t("Dia do mês")}
-            <input
-              className="min-h-11 w-20 rounded-md border p-2"
+            <Input
+              className="sm:w-20"
               inputMode="numeric"
               value={dia}
               onChange={(e) => setDia(e.target.value)}
@@ -143,7 +152,6 @@ export function Recorrencias({
           </label>
 
           <Button
-            className="min-h-11"
             disabled={!pode}
             onClick={() => {
               const corpo = {
@@ -160,7 +168,7 @@ export function Recorrencias({
             {editandoId ? t("Salvar") : t("Adicionar")}
           </Button>
           {editandoId ? (
-            <Button variant="ghost" className="min-h-11" onClick={limpar}>
+            <Button variant="ghost" size="sm" onClick={limpar}>
               {t("Cancelar")}
             </Button>
           ) : null}
@@ -181,23 +189,20 @@ export function Recorrencias({
       {carregando ? (
         <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 2 }]} />
       ) : recorrencias.length === 0 ? (
-        <p className="text-sm text-text-muted">{t("Nenhum lançamento recorrente.")}</p>
+        <SecaoVazia>{t("Nenhum lançamento recorrente.")}</SecaoVazia>
       ) : (
-        <ul className="space-y-1">
+        <ul className={CLASSE_DA_LISTA}>
           {recorrencias.map((r) => (
-            <li
-              key={r.id}
-              className="flex items-center justify-between rounded-md border border-border p-2 text-sm"
-            >
-              <span>
+            <li key={r.id} className={CLASSE_DA_LINHA}>
+              <span className="min-w-0 break-words">
                 {r.name} · {r.direction === "out" ? t("Saída") : t("Entrada")} ·{" "}
                 {formatCents(r.amount_cents, r.currency)} · {t("dia")} {r.day_of_month}
               </span>
               {podeEditar ? (
-                <span className="flex items-center gap-1">
+                <span className="flex shrink-0 items-center gap-1">
                   <Button
                     variant="ghost"
-                    className="min-h-11"
+                    size="sm"
                     onClick={() => {
                       // Preenche o MESMO formulário da criação com o
                       // lançamento escolhido; o Salvar manda o PATCH (#2641).
@@ -215,9 +220,9 @@ export function Recorrencias({
                     type="button"
                     aria-label={t("Remover lançamento recorrente")}
                     onClick={() => onInativar(r.id)}
-                    className="text-text-muted hover:text-text"
+                    className={CLASSE_DO_BOTAO_DE_REMOVER}
                   >
-                    ×
+                    <X size={16} aria-hidden />
                   </button>
                 </span>
               ) : null}
@@ -225,6 +230,6 @@ export function Recorrencias({
           ))}
         </ul>
       )}
-    </section>
+    </CartaoDeSecao>
   );
 }

@@ -9,10 +9,10 @@
  * blocos. Sem ele, a tela caía no esqueleto genérico de `/app` (um título e
  * dois blocos), e tudo pulava quando o conteúdo chegava.
  *
- * O cabeçalho repete as medidas do cabeçalho comum das telas de ajuste
- * (`p-6`, `gap-6`, título `text-2xl`, explicação `text-sm` em até duas linhas).
- * `semCabecalho` serve ao carregamento DENTRO da tela, quando o cabeçalho já
- * está desenhado e só o conteúdo espera os dados.
+ * Base E (Etapa 9): o esqueleto não desenha mais título nem respiro de fora. O
+ * título "Ajustes" e a aba com o nome da tela são da casca, e ela já dá o
+ * respiro. `semCabecalho` continua existindo para o carregamento DENTRO da
+ * tela: ali o esqueleto não ocupa a altura toda.
  */
 import { usePathname } from "next/navigation";
 
@@ -56,16 +56,9 @@ export function EsqueletoDeAjuste({
       role="status"
       aria-busy="true"
       data-esqueleto-de-ajuste=""
-      className={cn("flex flex-col gap-6", !semCabecalho && "h-full overflow-hidden p-6", className)}
+      className={cn("flex flex-col gap-4", !semCabecalho && "h-full overflow-hidden", className)}
     >
       <span className="sr-only">{t("Carregando…")}</span>
-      {semCabecalho ? null : (
-        <div aria-hidden className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-56 max-w-full" />
-          <Skeleton className="h-4 w-full max-w-2xl" />
-          <Skeleton className="h-4 w-2/3 max-w-xl" />
-        </div>
-      )}
       {blocos.map((bloco, i) => (
         <Bloco key={i} bloco={bloco} />
       ))}
@@ -76,7 +69,7 @@ export function EsqueletoDeAjuste({
 function Bloco({ bloco }: { bloco: BlocoDoEsqueleto }) {
   if (bloco.tipo === "formulario") {
     return (
-      <div aria-hidden className="flex flex-col gap-4 rounded-lg border border-border p-6">
+      <div aria-hidden className="flex flex-col gap-4 rounded-xl bg-surface p-5 shadow-sm">
         <Skeleton className="h-5 w-40" />
         {Array.from({ length: bloco.campos ?? 3 }).map((_, i) => (
           <div key={i} className="flex flex-col gap-2">

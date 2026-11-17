@@ -309,8 +309,20 @@ function contadorDaTela(d: NavDestination): ReactNode {
  * o `<h1>` da página. Cada etapa de aba (2 a 9 do plano) tira os títulos soltos
  * das telas dela e põe a área aqui, para a página nunca ficar com dois `<h1>`
  * nem sem nenhum. Etapa 2: Início (Hoje e Radar). Etapa 3: Conversas. Etapa 4: Clientes.
+ * Etapas 5 a 9: Divulgar, IA, Agenda, Resultados e Ajustes. As quatro primeiras
+ * tiraram o `<h1>` das telas sem entrar aqui e ficaram sem título de nível 1 até
+ * a Etapa 9; `tests/unit/base-e-titulo-da-casca.test.ts` agora cobra a lista.
  */
-const AREAS_COM_TITULO_NA_CASCA: ReadonlySet<IdDoGrupoNovo> = new Set<IdDoGrupoNovo>(["inicio", "conversas", "clientes"]);
+const AREAS_COM_TITULO_NA_CASCA: ReadonlySet<IdDoGrupoNovo> = new Set<IdDoGrupoNovo>([
+  "inicio",
+  "conversas",
+  "clientes",
+  "divulgar",
+  "ia",
+  "agenda",
+  "resultados",
+  "ajustes",
+]);
 
 /**
  * O minuto de agora, para a saudação e a data do Início. Sai de um relógio

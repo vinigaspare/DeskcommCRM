@@ -142,60 +142,68 @@ retry_interval=60`
     : null;
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
-      <Card>
+    <div className="flex min-w-0 flex-col gap-4">
+      <Card className="min-w-0">
         <CardHeader>
-          <CardTitle>{t("Provedor SIP")}</CardTitle>
+          <CardTitle className="ds-titulo-de-cartao">{t("Provedor SIP")}</CardTitle>
+          <p className="text-[13px] leading-snug text-muted-foreground">
+            {t("Credenciais de registro do seu provedor SIP (Asterisk/AudioSocket). Depois de salvar, aplique o bloco abaixo em")}{" "}
+            <code>asterisk/pjsip.conf</code> {t("na VPS — a aplicação ainda é manual.")}
+          </p>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="host">{t("Host")}</Label>
-            <Input
-              id="host"
-              placeholder="sip.provedor.example"
-              value={form.host}
-              disabled={!canWrite}
-              onChange={(e) => setForm((f) => ({ ...f, host: e.target.value }))}
-            />
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor="host">{t("Host")}</Label>
+              <Input
+                id="host"
+                placeholder="sip.provedor.example"
+                value={form.host}
+                disabled={!canWrite}
+                onChange={(e) => setForm((f) => ({ ...f, host: e.target.value }))}
+              />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor="port">{t("Porta")}</Label>
+              <Input
+                id="port"
+                type="number"
+                value={form.port}
+                disabled={!canWrite}
+                onChange={(e) => setForm((f) => ({ ...f, port: e.target.value }))}
+              />
+            </div>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="port">{t("Porta")}</Label>
-            <Input
-              id="port"
-              type="number"
-              value={form.port}
-              disabled={!canWrite}
-              onChange={(e) => setForm((f) => ({ ...f, port: e.target.value }))}
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor="username">{t("Usuário")}</Label>
+              <Input
+                id="username"
+                value={form.username}
+                disabled={!canWrite}
+                onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))}
+              />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor="password">
+                {t("Senha")}{" "}
+                {trunk ? (
+                  <span className="text-muted-foreground">
+                    ({t("configurada, termina em")} {trunk.password_last4})
+                  </span>
+                ) : null}
+              </Label>
+              <Input
+                id="password"
+                type="password"
+                placeholder={trunk ? t("Deixe em branco para manter a atual") : ""}
+                value={form.password}
+                disabled={!canWrite}
+                onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
+              />
+            </div>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="username">{t("Usuário")}</Label>
-            <Input
-              id="username"
-              value={form.username}
-              disabled={!canWrite}
-              onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="password">
-              {t("Senha")}{" "}
-              {trunk ? (
-                <span className="text-muted-foreground">
-                  ({t("configurada, termina em")} {trunk.password_last4})
-                </span>
-              ) : null}
-            </Label>
-            <Input
-              id="password"
-              type="password"
-              placeholder={trunk ? t("Deixe em branco para manter a atual") : ""}
-              value={form.password}
-              disabled={!canWrite}
-              onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor="from_domain">{t("From-domain (opcional)")}</Label>
             <Input
               id="from_domain"
@@ -205,17 +213,19 @@ retry_interval=60`
               onChange={(e) => setForm((f) => ({ ...f, from_domain: e.target.value }))}
             />
           </div>
-          <div className="flex items-center gap-2">
+          {/* Liga e desliga: texto à esquerda, interruptor à direita. */}
+          <div className="flex min-h-11 items-center justify-between gap-4 border-t border-border pt-4">
+            <Label htmlFor="is_active">{t("Ativo")}</Label>
             <Switch
               id="is_active"
               checked={form.is_active}
               disabled={!canWrite}
               onCheckedChange={(checked) => setForm((f) => ({ ...f, is_active: checked }))}
             />
-            <Label htmlFor="is_active">{t("Ativo")}</Label>
           </div>
+          {/* Fica no cartão, e não no cabeçalho da casca: a tela tem três salvar, um por assunto. */}
           {canWrite && (
-            <Button onClick={() => mutation.mutate()} disabled={mutation.isPending} className="w-fit">
+            <Button onClick={() => mutation.mutate()} disabled={mutation.isPending} className="self-end">
               {mutation.isPending ? t("Salvando...") : t("Salvar")}
             </Button>
           )}
@@ -223,17 +233,17 @@ retry_interval=60`
       </Card>
 
       {blocoParaColar && (
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
-            <CardTitle>{t("Cole em asterisk/pjsip.conf")}</CardTitle>
+            <CardTitle className="ds-titulo-de-cartao">{t("Cole em asterisk/pjsip.conf")}</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+          <CardContent className="flex min-w-0 flex-col gap-3">
             <p className="text-sm text-muted-foreground">
               {t(
                 "Só aparece agora, logo após salvar — a senha não é guardada em claro, então este bloco completo não pode ser reconstruído depois.",
               )}
             </p>
-            <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs">{blocoParaColar}</pre>
+            <pre className="max-w-full overflow-x-auto rounded-lg bg-surface-elevated p-3 text-xs">{blocoParaColar}</pre>
             {/*
               Sempre `copyToClipboard`, nunca a API do navegador direto: ela só
               existe em contexto seguro, e o self-host servido por http://IP não

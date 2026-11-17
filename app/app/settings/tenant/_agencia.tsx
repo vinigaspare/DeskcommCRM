@@ -55,7 +55,7 @@ export function AgenciaDaEmpresa({ agenciaNome, desde, podeRemover, fuso }: Prop
   return (
     <Card className="flex flex-col gap-3 p-4 sm:p-5" data-agencia-da-empresa>
       <div>
-        <h2 className="text-base font-semibold">{t("Agência")}</h2>
+        <h2 className="ds-titulo-de-cartao">{t("Agência")}</h2>
         <p className="mt-1 text-sm">
           {t("Esta empresa foi criada pela agência")} <strong className="font-medium">{agenciaNome}</strong>{" "}
           {t("em")} {diaNoFuso(desde, tag, fuso)}.

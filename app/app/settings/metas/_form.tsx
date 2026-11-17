@@ -22,6 +22,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 
+/**
+ * O número da meta em tamanho de dado (base E): é o que a pessoa veio digitar.
+ * Exportado para a meta de agendas usar o mesmo desenho.
+ */
+export const CLASSE_DO_NUMERO_DA_META =
+  "h-16 text-[32px] font-light leading-none tabular-nums md:text-[32px] lg:h-16";
+
 const ERRO_EM_PORTUGUES: Record<string, string> = {
   validation_failed: "Confira os campos: o mês e a quantidade precisam estar preenchidos.",
   unauthenticated: "Sua sessão expirou. Entre de novo.",
@@ -65,8 +72,16 @@ export function FormularioDaMeta({
   }
 
   return (
-    <Card className="max-w-xl p-6">
-      <form onSubmit={salvar} className="flex flex-col gap-5">
+    <Card className="flex flex-col gap-4 p-4 sm:p-5">
+      <div className="space-y-1">
+        <h2 className="ds-titulo-de-cartao">{t("Meta de vendas")}</h2>
+        <p className="text-[13px] leading-snug text-muted-foreground">
+          {t(
+            "Quanto a empresa quer vender neste mês. O Desempenho passa a mostrar o quanto já foi feito contra esse número — o realizado, o percentual e o quanto falta.",
+          )}
+        </p>
+      </div>
+      <form onSubmit={salvar} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Label htmlFor="periodo">{t("Mês")}</Label>
           <Input
@@ -74,6 +89,7 @@ export function FormularioDaMeta({
             type="month"
             value={periodo}
             onChange={(e) => setPeriodo(e.target.value)}
+            className="sm:w-56"
           />
           <p className="text-xs text-muted-foreground">
             {t("A meta vale para o mês escolhido, do dia 1º ao último.")}
@@ -90,6 +106,7 @@ export function FormularioDaMeta({
             step={1}
             value={alvo}
             onChange={(e) => setAlvo(e.target.value)}
+            className={CLASSE_DO_NUMERO_DA_META}
           />
           <p className="text-xs text-muted-foreground">
             {alvoAtual === null
@@ -98,12 +115,17 @@ export function FormularioDaMeta({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <Button type="submit" disabled={isPending || !podeSalvar}>
+        <div className="flex sm:justify-end">
+          <Button type="submit" disabled={isPending || !podeSalvar} className="w-full sm:w-auto">
             {isPending ? t("Salvando…") : t("Salvar meta")}
           </Button>
         </div>
       </form>
+      <p className="border-t border-border pt-3 text-xs text-muted-foreground">
+        {t(
+          "Nesta primeira versão a meta é da EMPRESA inteira, para a quantidade de vendas ganhas: o que conta é o negócio fechado como ganho dentro do mês. Meta por vendedor, por período maior e por funil ficam para as próximas fatias.",
+        )}
+      </p>
     </Card>
   );
 }

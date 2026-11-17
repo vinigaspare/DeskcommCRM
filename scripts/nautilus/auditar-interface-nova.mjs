@@ -162,6 +162,11 @@ async function telasDaEmpresa() {
  */
 export const AJUSTES = [
   ["ajuste-indice", "/app/settings"],
+  ["equipe-da-empresa", "/app/team"],
+  ["convidar", "/app/team/invite"],
+  ["extensoes", "/app/extensions"],
+  ["dados-externos", "/app/integracao-dados"],
+  ["lgpd", "/app/lgpd/requests"],
   ["ajuste-perfil", "/app/settings/profile"],
   ["ajuste-seguranca", "/app/settings/security"],
   ["ajuste-avisos", "/app/settings/notifications"],

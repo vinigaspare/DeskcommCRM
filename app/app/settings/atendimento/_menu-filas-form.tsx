@@ -22,6 +22,7 @@ import {
   type ConfigMenuFilas,
   type SetorDoMenu,
 } from "@/lib/atendimento/menu-filas/config";
+import { LinhaDeChave } from "./_pecas";
 
 const NUMEROS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const SELECT = "rounded-md border bg-background p-2 text-sm";
@@ -49,9 +50,9 @@ export function MenuFilasForm({
 
   if (!moduloLigado) {
     return (
-      <Card className="max-w-3xl space-y-2 p-4" data-testid="menu-filas-modulo-desligado">
-        <h2 className="text-sm font-semibold">{t("Menu de filas na entrada")}</h2>
-        <p className="text-xs text-muted-foreground">
+      <Card className="space-y-2 p-4 sm:p-5" data-testid="menu-filas-modulo-desligado">
+        <h3 className="ds-titulo-de-cartao">{t("Menu de filas na entrada")}</h3>
+        <p className="text-[13px] leading-snug text-muted-foreground">
           {t(
             "O menu pergunta ao cliente com qual setor ele quer falar, e o rodízio entrega a conversa a quem é daquele setor. Ele depende do módulo Setores de atendimento, que está desligado nesta instalação.",
           )}
@@ -97,27 +98,24 @@ export function MenuFilasForm({
   }
 
   return (
-    <form onSubmit={salvar} className="flex max-w-3xl flex-col gap-4" data-testid="form-menu-filas">
-      <Card className="space-y-4 p-4">
+    <form onSubmit={salvar} className="flex flex-col gap-4" data-testid="form-menu-filas">
+      <Card className="space-y-4 p-4 sm:p-5">
         <div>
-          <h2 className="text-sm font-semibold">{t("Menu de filas na entrada")}</h2>
-          <p className="text-xs text-muted-foreground">
+          <h3 className="ds-titulo-de-cartao">{t("Menu de filas na entrada")}</h3>
+          <p className="text-[13px] leading-snug text-muted-foreground">
             {t(
               "Ligado, a primeira mensagem de um atendimento novo recebe a pergunta, e a conversa só vai para o rodízio depois da escolha. O número escolhido leva ao setor: só quem é daquele setor recebe a conversa. Resposta inválida recebe a mensagem de opção inválida no máximo duas vezes. Depois disso, ou 30 minutos sem resposta, a conversa vai para o rodízio geral. Não vale para conversas que o agente de IA atende, nem para quem já tem responsável.",
             )}
           </p>
         </div>
-        <label className="flex cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            data-testid="menu-filas-ativo"
-            checked={form.ativo}
-            disabled={isPending}
-            onChange={(e) => setForm((f) => ({ ...f, ativo: e.target.checked }))}
-            className="mt-1 h-4 w-4 shrink-0 accent-primary"
-          />
-          <span className="block text-sm font-medium">{t("Perguntar o setor na primeira mensagem")}</span>
-        </label>
+        <LinhaDeChave
+          id="menu-filas-ativo"
+          testid="menu-filas-ativo"
+          titulo={t("Perguntar o setor na primeira mensagem")}
+          ligada={form.ativo}
+          desligada={isPending}
+          aoMudar={(ativo) => setForm((f) => ({ ...f, ativo }))}
+        />
 
         <div className="space-y-1">
           <Label htmlFor="menu-filas-mensagem">{t("Mensagem do menu")}</Label>

@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { definirTagsDeContatoInterno } from "@/app/actions/settings/definirTagsDeContatoInterno";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -63,16 +64,27 @@ export function TagsInternasForm({ tags, idioma }: { tags: string[]; idioma: Idi
   }
 
   return (
-    <Card className="p-6">
-      <form onSubmit={salvar} className="flex flex-col gap-5">
+    <Card className="p-4 sm:p-5">
+      <form onSubmit={salvar} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h3 className="text-sm font-semibold">{t("Etiquetas de contato interno")}</h3>
-          <p className="max-w-2xl text-xs text-muted-foreground">
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Etiquetas de contato interno")}</h3>
+          <p className="max-w-2xl text-[13px] leading-snug text-muted-foreground">
             {t(
               "Contato marcado com uma destas etiquetas não vira card no funil e não recebe resposta da IA — equipe, sócio, família, fornecedor. A conversa continua normal na Inbox, inclusive para envio manual. Uma etiqueta por linha.",
             )}
           </p>
         </div>
+
+        {tags.length > 0 ? (
+          // As etiquetas que estão valendo agora, como a lista as gravou.
+          <ul className="flex flex-wrap gap-2" aria-label={t("Etiquetas de contato interno salvas")}>
+            {tags.map((tag) => (
+              <li key={tag}>
+                <Badge variant="neutral" className="whitespace-nowrap">{tag}</Badge>
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
         <div className="flex flex-col gap-2">
           <Textarea
@@ -88,7 +100,7 @@ export function TagsInternasForm({ tags, idioma }: { tags: string[]; idioma: Idi
         </div>
 
         <div>
-          <Button type="submit" disabled={isPending}>
+          <Button type="submit" disabled={isPending} carregando={isPending}>
             {isPending ? t("Salvando…") : t("Salvar")}
           </Button>
         </div>

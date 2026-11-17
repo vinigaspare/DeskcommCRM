@@ -31,7 +31,8 @@ export const FORMA_DO_AJUSTE: Readonly<Record<string, BlocoDoEsqueleto[]>> = {
   "/app/settings/tenant": [{ tipo: "formulario", campos: 6 }],
   "/app/settings/marca": [{ tipo: "formulario", campos: 5 }],
   "/app/settings/tenant/agenda": [botao, { tipo: "lista", linhas: 4 }, { tipo: "lista", linhas: 2 }],
-  "/app/settings/tenant/pipelines": [busca, { tipo: "formulario", campos: 4 }],
+  // Base E: título e explicação da tela (76px) e o cartão do primeiro funil.
+  "/app/settings/tenant/pipelines": [{ tipo: "painel", altura: 76 }, { tipo: "formulario", campos: 6 }],
   "/app/settings/tenant/financeiro": [
     { tipo: "formulario", campos: 1 },
     { tipo: "formulario", campos: 1 },

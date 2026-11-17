@@ -8,6 +8,7 @@
  */
 import { redirect } from "next/navigation";
 
+import { Card } from "@/components/ui/card";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -35,18 +36,9 @@ export default async function AgenciaPage() {
     .maybeSingle();
 
   return (
-    <div
-      data-superficie="clara"
-      className="-m-4 flex min-h-[calc(100%+2rem)] flex-col gap-6 bg-bg p-4 text-text sm:-m-6 sm:min-h-[calc(100%+3rem)] sm:p-6"
-    >
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Agência")}</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
-          {t(
-            "As empresas dos seus clientes num lugar só. Cada empresa nova nasce copiando um modelo: funis, agentes, automações, respostas rápidas, etiquetas e tipos de agenda.",
-          )}
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
+      <h2 className="sr-only">{t("Agência")}</h2>
 
       {agencia.ok ? (
         <PainelDaAgencia
@@ -56,8 +48,8 @@ export default async function AgenciaPage() {
           fuso={daEmpresa?.timezone ?? "America/Sao_Paulo"}
         />
       ) : (
-        <div className="rounded-md border p-6 text-sm">
-          <p className="font-medium">
+        <Card className="p-5 text-sm">
+          <p className="text-[15px] font-semibold">
             {agencia.motivo === "nao_e_agencia"
               ? t("Esta empresa não é uma agência.")
               : t("Só quem administra a agência vê este painel.")}
@@ -67,8 +59,14 @@ export default async function AgenciaPage() {
               ? t("Quem marca uma empresa como agência é o dono da plataforma. Se você trabalha numa agência, peça a ele.")
               : t("Peça a quem administra a agência para ver as empresas dos clientes.")}
           </p>
-        </div>
+        </Card>
       )}
+
+      <p className="max-w-3xl px-1 text-[13px] leading-snug text-muted-foreground">
+        {t(
+          "As empresas dos seus clientes num lugar só. Cada empresa nova nasce copiando um modelo: funis, agentes, automações, respostas rápidas, etiquetas e tipos de agenda.",
+        )}
+      </p>
     </div>
   );
 }

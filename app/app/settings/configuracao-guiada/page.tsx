@@ -20,6 +20,10 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { carregarConfiguracaoGuiada } from "@/lib/nautilus/configuracao-guiada";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ArrowRight, Check } from "@/lib/ui/icons";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { AnelDeProgresso } from "@/components/ui/progresso";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Configuração guiada" };
@@ -33,78 +37,130 @@ export default async function ConfiguracaoGuiadaPage() {
 
   const c = await carregarConfiguracaoGuiada(createAdminClient(), org.orgId);
 
+  const proximo = c?.itens.find((i) => !i.feito) ?? null;
+  const posicaoDoProximo = c && proximo ? c.itens.indexOf(proximo) + 1 : 0;
+  const prontos = c
+    ? t("{feitos} de {total} prontos").replace("{feitos}", String(c.feitos)).replace("{total}", String(c.total))
+    : "";
+
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 max-md:px-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-text">{t("Configuração guiada")}</h1>
-        <p className="text-sm text-text-muted">
-          {t("O que a empresa precisa ter para começar. Cada item fica marcado sozinho quando está pronto.")}
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      {/* O título visível é da casca (a aba "Configuração guiada"). */}
+      <h2 className="sr-only">{t("Configuração guiada")}</h2>
 
       {!c ? (
-        <p role="alert" className="rounded-md border border-error/40 p-4 text-sm text-error-fg">
+        <Card role="alert" className="p-5 text-sm text-error-fg">
           {t("Não foi possível carregar agora.")}
-        </p>
+        </Card>
       ) : (
-        <>
-          <section className="flex flex-col gap-2" aria-labelledby="progresso-da-configuracao">
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 id="progresso-da-configuracao" className="text-sm font-semibold text-text">
-                {t("{feitos} de {total} prontos").replace("{feitos}", String(c.feitos)).replace("{total}", String(c.total))}
-              </h2>
-            </div>
-            <div
-              className="h-2 overflow-hidden rounded-full bg-muted"
-              role="progressbar"
+        <div className="grid gap-4 lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start">
+          {/* Esquerda: o anel com o que está pronto e, embaixo, os passos. */}
+          <Card className="flex min-w-0 flex-col">
+            <section
+              className="flex flex-col items-center gap-3 p-5 text-center"
               aria-labelledby="progresso-da-configuracao"
-              aria-valuemin={0}
-              aria-valuemax={c.total}
-              aria-valuenow={c.feitos}
             >
-              <div className="h-full rounded-full bg-primary" style={{ width: `${(c.feitos / c.total) * 100}%` }} />
-            </div>
-          </section>
+              <AnelDeProgresso
+                valor={c.feitos}
+                maximo={c.total}
+                rotulo={prontos}
+                tamanho={148}
+                espessura={12}
+                tom={c.feitos === c.total ? "sucesso" : "destaque"}
+              >
+                <span className="ds-numero-medio" aria-hidden>
+                  {c.feitos}/{c.total}
+                </span>
+              </AnelDeProgresso>
+              <h2 id="progresso-da-configuracao" className="ds-titulo-de-cartao">
+                {prontos}
+              </h2>
+              <p className="text-[13px] leading-snug text-muted-foreground">
+                {t("O que a empresa precisa ter para começar. Cada item fica marcado sozinho quando está pronto.")}
+              </p>
+            </section>
 
-          <ol className="flex flex-col gap-2" data-configuracao-guiada="">
-            {c.itens.map((i) => (
-              <li key={i.id} data-item={i.id} data-feito={i.feito ? "" : undefined}>
-                <Link
-                  href={i.onde}
-                  className="flex min-h-11 items-start gap-3 rounded-lg border border-border bg-surface px-4 py-3 transition-colors hover:bg-surface-elevated"
+            <ol className="flex flex-col px-2 pb-2" data-configuracao-guiada="">
+              {c.itens.map((i) => (
+                <li
+                  key={i.id}
+                  data-item={i.id}
+                  data-feito={i.feito ? "" : undefined}
+                  className="border-t border-border"
                 >
-                  <span
-                    className={
-                      i.feito
-                        ? "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
-                        : "mt-0.5 size-5 shrink-0 rounded-full border-2 border-border"
-                    }
-                    aria-hidden
+                  <Link
+                    href={i.onde}
+                    className="flex min-h-11 items-start gap-3 rounded-lg px-3 py-3 transition-colors duration-fast hover:bg-surface-elevated/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset"
                   >
-                    {i.feito ? <Check size={12} weight="bold" /> : null}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className={i.feito ? "block text-sm text-text-muted line-through" : "block text-sm font-medium text-text"}>
-                      {t(i.titulo)}
-                      {i.essencial && !i.feito ? (
-                        <span className="ml-2 rounded-full bg-warning-bg px-2 py-0.5 text-xs font-normal text-warning-fg no-underline">
-                          {t("Essencial")}
-                        </span>
-                      ) : null}
+                    <span
+                      className={
+                        i.feito
+                          ? "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent-500 text-white"
+                          : "mt-0.5 size-5 shrink-0 rounded-full border-2 border-accent-500"
+                      }
+                      aria-hidden
+                    >
+                      {i.feito ? <Check size={12} weight="bold" /> : null}
                     </span>
-                    {!i.feito && <span className="block text-xs text-text-muted">{t(i.detalhe)}</span>}
-                  </span>
-                  <span className="sr-only">{i.feito ? t("Feito") : t("A fazer")}</span>
-                  {!i.feito && <ArrowRight size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />}
-                </Link>
-              </li>
-            ))}
-          </ol>
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={
+                          i.feito
+                            ? "block text-sm text-muted-foreground"
+                            : "flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-foreground"
+                        }
+                      >
+                        {t(i.titulo)}
+                        {i.essencial && !i.feito ? (
+                          <Badge variant="warning" className="whitespace-nowrap font-normal">
+                            {t("Essencial")}
+                          </Badge>
+                        ) : null}
+                      </span>
+                      {!i.feito && (
+                        <span className="block text-[13px] leading-snug text-muted-foreground">{t(i.detalhe)}</span>
+                      )}
+                    </span>
+                    <span className="sr-only">{i.feito ? t("Feito") : t("A fazer")}</span>
+                    {!i.feito && <ArrowRight size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </Card>
 
-          <p className="text-xs text-text-muted">
-            {t("Quem implanta pelo assistente externo lê esta mesma lista, em Configurações › Assistente externo (MCP).")}
-          </p>
-        </>
+          {/* Direita: o passo que falta agora, com a porta da tela que resolve. */}
+          <div className="flex min-w-0 flex-col gap-4">
+            <Card className="flex flex-col gap-3 p-5" data-proximo-passo="">
+              {proximo ? (
+                <>
+                  <p className="text-[13px] font-medium text-muted-foreground">{t("Próximo passo")}</p>
+                  <h2 className="ds-titulo-de-cartao">
+                    {posicaoDoProximo} · {t(proximo.titulo)}
+                  </h2>
+                  <p className="text-[15px] leading-snug text-muted-foreground">{t(proximo.detalhe)}</p>
+                  <Button asChild className="mt-1 self-start">
+                    <Link href={proximo.onde}>
+                      {t("Abrir a tela deste passo")}
+                      <ArrowRight size={16} aria-hidden />
+                    </Link>
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <h2 className="ds-titulo-de-cartao">{t("Tudo pronto")}</h2>
+                  <p className="text-[15px] leading-snug text-muted-foreground">
+                    {t("A empresa já tem o que precisa para começar. Você pode rever qualquer passo na lista.")}
+                  </p>
+                </>
+              )}
+            </Card>
+
+            <p className="px-1 text-xs text-muted-foreground">
+              {t("Quem implanta pelo assistente externo lê esta mesma lista, em Configurações › Assistente externo (MCP).")}
+            </p>
+          </div>
+        </div>
       )}
     </div>
   );

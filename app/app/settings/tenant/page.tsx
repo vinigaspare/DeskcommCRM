@@ -15,6 +15,7 @@ import { ZonaDePerigoDaOrganizacao } from "./_danger-zone";
 import { InboxDaEmpresaForm } from "./_inbox";
 import { TenantForm } from "./_form";
 import { InterfaceDaEmpresaForm } from "./_interface";
+import { TelasIrmas } from "./_irmas";
 import { camposDoNegocioDosFunis } from "@/lib/leads/compras-do-contato";
 
 export const dynamic = "force-dynamic";
@@ -87,15 +88,14 @@ export default async function TenantSettingsPage() {
   const alineas = row ? art15DoControlador(row.settings) : null;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Organização", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir("Dados da empresa, retenção de mídia, DPO. Admin only.", idioma)}
-        </p>
-      </header>
+    // Base E: o nome da tela é da casca. A coluna não tem respiro de fora, e o
+    // título antigo fica para leitor de tela (specs procuram por ele).
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <h2 className="sr-only">{traduzir("Organização", idioma)}</h2>
+      <TelasIrmas atual="organizacao" />
       {row && (
         <TenantForm
+          titulo={traduzir("Dados da empresa", idioma)}
           initial={{
             display_name: row.display_name,
             legal_name: row.legal_name,

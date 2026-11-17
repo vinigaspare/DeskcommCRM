@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,9 @@ import { FUSOS_OFERECIDOS } from "@/lib/tempo/fusos";
 
 // A mesma lista de toda tela de fuso — ver `lib/tempo/fusos.ts`.
 const TIMEZONES = FUSOS_OFERECIDOS.map((f) => f.codigo);
+
+/** Liga o botão do cabeçalho ao formulário, que fica em outro ponto da árvore. */
+const ID_DO_FORMULARIO = "form-do-perfil";
 
 interface Props {
   email: string;
@@ -66,25 +70,33 @@ export function ProfileForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-xl">
-      <Card className="space-y-4 p-6">
-        <div className="space-y-2">
-          <Label htmlFor="email">{t("Email")}</Label>
-          <Input id="email" value={email} disabled />
-          <p className="text-xs text-muted-foreground">
-            {t("Trocar email — em breve.")}
-          </p>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="full_name">{t("Nome completo")}</Label>
-          <Input
-            id="full_name"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            maxLength={120}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-4">
+    <form id={ID_DO_FORMULARIO} onSubmit={handleSubmit}>
+      {/* O único salvar da tela mora no cabeçalho da casca. Fica fora do
+          <form> na árvore, então se liga a ele pelo atributo `form`. */}
+      <NoCabecalho>
+        <Button type="submit" form={ID_DO_FORMULARIO} carregando={isPending}>
+          {isPending ? t("Salvando…") : t("Salvar")}
+        </Button>
+      </NoCabecalho>
+      <Card className="space-y-4 p-4 sm:p-5">
+        <h3 className="ds-titulo-de-cartao">{t("Seus dados")}</h3>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="full_name">{t("Nome completo")}</Label>
+            <Input
+              id="full_name"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              maxLength={120}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="email">{t("Email")}</Label>
+            <Input id="email" value={email} disabled />
+            <p className="text-xs text-muted-foreground">
+              {t("Trocar email — em breve.")}
+            </p>
+          </div>
           <div className="space-y-2">
             <Label htmlFor="locale">{t("Idioma")}</Label>
             <Select value={locale} onValueChange={(v) => setLocale(v as Locale)}>
@@ -122,11 +134,6 @@ export function ProfileForm({
               </SelectContent>
             </Select>
           </div>
-        </div>
-        <div className="flex sm:justify-end">
-          <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
-            {isPending ? t("Salvando…") : t("Salvar")}
-          </Button>
         </div>
       </Card>
     </form>

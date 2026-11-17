@@ -19,7 +19,8 @@ test.describe("Agência", () => {
   test("empresa que não é agência lê quem marca; nada estoura no celular", async ({ page }) => {
     await loginComoAdmin(page, lerCreds());
     await page.goto("/app/agencia");
-    await expect(page.getByRole("heading", { level: 1, name: "Agência" })).toBeVisible();
+    // Base E: o nome da tela é a aba da casca; a página guarda o título para leitor de tela.
+    await expect(page.getByRole("heading", { name: "Agência", exact: true })).toBeAttached();
     await expect(page.getByText("Esta empresa não é uma agência.")).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });

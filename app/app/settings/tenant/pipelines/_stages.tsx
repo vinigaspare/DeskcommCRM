@@ -551,6 +551,13 @@ export function StagesSection({
                   {/* Ganho e perda valem 100 e 0 NA REGRA, então não há
                       calibração a sugerir ali — a contagem também não diria
                       nada que a própria coluna já não diga. */}
+                  {/* Base E: enquanto a leitura das taxas não chega, a linha guarda a
+                      altura das duas frases. Sem isto a etapa crescia quando o
+                      número chegava e empurrava as de baixo (salto medido na
+                      auditoria: CLS 0,125). */}
+                  {taxas.isLoading && !etapa.is_won && !etapa.is_lost ? (
+                    <div aria-hidden className="ds-esqueleto h-44 rounded-md" data-reserva-da-taxa="" />
+                  ) : null}
                   {corpoDasTaxas && taxa && !etapa.is_won && !etapa.is_lost ? (
                     <SugestaoDeTaxa
                       taxa={taxa}

@@ -5,7 +5,9 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { setActiveOrg } from "@/app/actions/shell/setActiveOrg";
+import { EmptyState } from "@/components/empty/EmptyState";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,6 +18,7 @@ import { ApiError } from "@/lib/api/types";
 import { diaNoFuso } from "@/lib/datas/dia-no-fuso";
 import type { EmpresaDaAgencia } from "@/lib/nautilus/agencia/agencia";
 import type { ResumoDaCopia } from "@/lib/nautilus/agencia/copiar-modelo";
+import { Buildings } from "@/lib/ui/icons";
 
 interface Props {
   agenciaId: string;
@@ -117,12 +120,12 @@ export function PainelDaAgencia({ agenciaId, agenciaNome, empresas, fuso }: Prop
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="rounded-lg border bg-surface p-4 sm:p-5" aria-labelledby="titulo-nova-empresa">
-        <h2 id="titulo-nova-empresa" className="text-base font-semibold">
+    <div className="flex flex-col gap-4">
+      <Card className="p-4 sm:p-5" role="region" aria-labelledby="titulo-nova-empresa">
+        <h3 id="titulo-nova-empresa" className="ds-titulo-de-cartao">
           {t("Criar a empresa de um cliente")}
-        </h2>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+        </h3>
+        <p className="mt-1 max-w-3xl text-[13px] leading-snug text-muted-foreground">
           {t(
             "Os agentes nascem desligados e as automações pausadas, sem número de WhatsApp, sem credencial de IA e sem base de conhecimento. O dono conecta o número e liga o que quiser.",
           )}
@@ -195,7 +198,7 @@ export function PainelDaAgencia({ agenciaId, agenciaNome, empresas, fuso }: Prop
         </form>
 
         {criada && (
-          <div className="mt-4 rounded-md border border-success/40 bg-success/10 p-3 text-sm" data-empresa-criada>
+          <div className="mt-4 rounded-lg bg-success-bg p-3 text-sm" data-empresa-criada>
             <p className="font-medium">
               {criada.nome}: {t("copiado")} {resumoEmFrase(criada.copia, t)}.
             </p>
@@ -222,22 +225,26 @@ export function PainelDaAgencia({ agenciaId, agenciaNome, empresas, fuso }: Prop
             )}
           </div>
         )}
-      </section>
+      </Card>
 
       <section aria-labelledby="titulo-empresas">
-        <h2 id="titulo-empresas" className="text-base font-semibold">
+        <h3 id="titulo-empresas" className="ds-titulo-de-cartao px-1">
           {t("Empresas da agência")} <span className="text-muted-foreground">({empresas.length})</span>
-        </h2>
+        </h3>
         {empresas.length === 0 ? (
-          <p className="mt-2 rounded-md border p-4 text-sm text-muted-foreground">
-            {t("Nenhuma empresa ainda. A primeira nasce pelo formulário acima.")}
-          </p>
+          <Card className="mt-3">
+            <EmptyState icon={Buildings} headline="Nenhuma empresa ainda. A primeira nasce pelo formulário acima." />
+          </Card>
         ) : (
           <ul className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {empresas.map((e) => (
-              <li key={e.id} className="flex min-w-0 flex-col gap-3 rounded-lg border bg-surface p-4" data-empresa={e.id}>
+              <li
+                key={e.id}
+                className="flex min-w-0 flex-col gap-3 rounded-xl bg-surface p-4 shadow-sm sm:p-5"
+                data-empresa={e.id}
+              >
                 <div className="min-w-0">
-                  <p className="truncate font-medium" title={e.nome}>
+                  <p className="truncate text-[15px] font-semibold" title={e.nome}>
                     {e.nome}
                   </p>
                   <p className="text-xs text-muted-foreground">
@@ -249,7 +256,7 @@ export function PainelDaAgencia({ agenciaId, agenciaNome, empresas, fuso }: Prop
                   <dt className="text-muted-foreground">{t("Dono")}</dt>
                   <dd>{e.donoEntrou ? t("Entrou") : t("Ainda não entrou")}</dd>
                   <dt className="text-muted-foreground">{t("WhatsApp")}</dt>
-                  <dd className={e.whatsappConectado ? "text-success" : ""}>
+                  <dd className={e.whatsappConectado ? "text-success-fg" : ""}>
                     {e.whatsappConectado ? t("Conectado") : t("Não conectado")}
                   </dd>
                   <dt className="text-muted-foreground">{t("Conversas na semana")}</dt>

@@ -84,26 +84,26 @@ export function SonsDosAvisos() {
   }
 
   return (
-    <Card className="p-4" data-testid="sons-dos-avisos">
-      <h2 className="text-base font-semibold">{t("Sons dos avisos")}</h2>
-      <p className="mb-3 text-sm text-muted-foreground">
+    <Card className="p-4 sm:p-5" data-testid="sons-dos-avisos">
+      <h2 className="ds-titulo-de-cartao">{t("Sons dos avisos")}</h2>
+      <p className="mt-1 mb-1 text-[13px] leading-snug text-muted-foreground">
         {t("Tocam com o site aberto quando o aviso chega na Central. MP3, OGG ou WAV de até 1 MB.")}
       </p>
-      <ul className="divide-y">
+      <ul className="divide-y divide-border">
         {TIPOS_DE_SOM.map((tipo) => (
-          <li key={tipo} className="flex flex-wrap items-center gap-3 py-3" data-testid={`som-${tipo}`}>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">{t(ROTULO[tipo].titulo)}</p>
+          <li key={tipo} className="flex flex-wrap items-center gap-2 py-3" data-testid={`som-${tipo}`}>
+            <div className="min-w-0 basis-full">
+              <p className="text-[15px] font-semibold leading-snug">{t(ROTULO[tipo].titulo)}</p>
               <p className="text-xs text-muted-foreground">{t(ROTULO[tipo].quando)}</p>
               <p className="text-xs text-muted-foreground" data-testid={`som-${tipo}-estado`}>
                 {urls?.[tipo] ? t("Som personalizado") : t("Som do sistema")}
               </p>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => ouvir(tipo)}>
+            <Button variant="secondary" size="sm" onClick={() => ouvir(tipo)}>
               {t("Ouvir")}
             </Button>
             {podeTrocar ? (
-              <label className="cursor-pointer rounded-md border px-3 py-1.5 text-sm">
+              <label className="inline-flex h-11 cursor-pointer items-center rounded-full border border-border-strong bg-surface px-3.5 text-[13px] font-medium transition-colors duration-fast hover:bg-surface-elevated has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-default has-[:disabled]:opacity-50 lg:h-8">
                 {enviando === tipo ? t("Enviando…") : t("Trocar som")}
                 <input
                   type="file"

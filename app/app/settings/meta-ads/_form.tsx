@@ -8,6 +8,7 @@ import {
   disconnectAdInsights,
   updateAdInsightsConnection,
 } from "@/app/actions/settings/updateAdInsightsConnection";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,6 +32,8 @@ const ERRO_EM_PORTUGUES: Record<string, string> = {
     "Esta instalação está sem a chave mestra de criptografia, e o token não foi gravado. Quem instalou o sistema precisa configurá-la — refazer o cadastro aqui não resolve.",
   erro_ao_gravar: "Não consegui gravar agora. Tente de novo em instantes.",
 };
+
+const ID_DO_FORMULARIO = "formulario-de-meta-ads";
 
 export function FormularioDeMetaAds({
   conectada,
@@ -89,8 +92,14 @@ export function FormularioDeMetaAds({
   }
 
   return (
-    <Card className="p-6">
-      <form onSubmit={salvar} className="flex flex-col gap-5">
+    <Card className="p-4 sm:p-5">
+      {/* Um salvar só: o botão mora no cabeçalho da casca e envia este formulário pelo `form`. */}
+      <NoCabecalho>
+        <Button type="submit" form={ID_DO_FORMULARIO} disabled={isPending || !podeSalvar} carregando={isPending}>
+          {isPending ? t("Salvando…") : t("Salvar")}
+        </Button>
+      </NoCabecalho>
+      <form id={ID_DO_FORMULARIO} onSubmit={salvar} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <Label htmlFor="access_token">{t("Token de acesso")}</Label>
           <Input
@@ -125,15 +134,12 @@ export function FormularioDeMetaAds({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <Button type="submit" disabled={isPending || !podeSalvar}>
-            {isPending ? t("Salvando…") : t("Salvar")}
-          </Button>
-
+        <div className="flex flex-wrap items-center gap-3 empty:hidden">
           {conectada && (
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
+              className="text-destructive"
               disabled={isPending}
               onClick={desconectar}
             >

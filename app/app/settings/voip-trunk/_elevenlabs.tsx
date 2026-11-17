@@ -12,6 +12,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -68,10 +69,17 @@ export function LigacaoPelaElevenLabs({ podeEditar }: { podeEditar: boolean }) {
   }
 
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
-        <CardTitle className="text-base">{t("Ligação da IA pela ElevenLabs")}</CardTitle>
-        <p className="text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="ds-titulo-de-cartao">{t("Ligação da IA pela ElevenLabs")}</CardTitle>
+          {temTronco ? (
+            <Badge variant={ligada ? "success" : temChave ? "warning" : "neutral"} className="whitespace-nowrap">
+              {ligada ? t("Ligada") : temChave ? t("Falta ligar") : t("Sem chave")}
+            </Badge>
+          ) : null}
+        </div>
+        <p className="text-[13px] leading-snug text-muted-foreground">
           {t(
             "A ElevenLabs conversa na ligação e disca pelo ramal acima. O prompt, a missão e o resultado continuam no CRM.",
           )}
@@ -84,7 +92,7 @@ export function LigacaoPelaElevenLabs({ podeEditar }: { podeEditar: boolean }) {
           <>
             <div className="flex flex-col gap-2">
               <Label htmlFor="elevenlabs-chave">{t("Chave da API da ElevenLabs")}</Label>
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
                 <Input
                   id="elevenlabs-chave"
                   type="password"
@@ -95,7 +103,12 @@ export function LigacaoPelaElevenLabs({ podeEditar }: { podeEditar: boolean }) {
                   disabled={!podeEditar || salvando}
                   className="min-w-0"
                 />
-                <Button onClick={salvarChave} disabled={!podeEditar || salvando || chave.trim().length < 20}>
+                <Button
+                  variant="outline"
+                  onClick={salvarChave}
+                  disabled={!podeEditar || salvando || chave.trim().length < 20}
+                  className="shrink-0"
+                >
                   {salvando ? t("Salvando…") : t("Salvar chave")}
                 </Button>
               </div>
@@ -103,7 +116,7 @@ export function LigacaoPelaElevenLabs({ podeEditar }: { podeEditar: boolean }) {
                 {t("A chave precisa da permissão de Agents. Ela fica cifrada; aqui aparecem só os últimos dígitos.")}
               </p>
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 border-t border-border pt-4">
               <p className="text-sm" role="status">
                 {ligada
                   ? t("Ligada. A IA disca pela ElevenLabs.")
@@ -111,7 +124,12 @@ export function LigacaoPelaElevenLabs({ podeEditar }: { podeEditar: boolean }) {
                     ? t("Chave salva. Falta ligar.")
                     : t("Sem chave.")}
               </p>
-              <Button variant={ligada ? "outline" : "default"} onClick={ligar} disabled={!podeEditar || !temChave || ligando}>
+              <Button
+                variant={ligada ? "outline" : "default"}
+                onClick={ligar}
+                disabled={!podeEditar || !temChave || ligando}
+                className="self-start"
+              >
                 {ligando ? t("Ligando…") : ligada ? t("Atualizar na ElevenLabs") : t("Ligar a ElevenLabs")}
               </Button>
             </div>

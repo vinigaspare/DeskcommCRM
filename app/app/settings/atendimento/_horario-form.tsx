@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { ConfigForaDoHorario, IntervaloDoDia } from "@/lib/atendimento/horario/config";
+import { LinhaDeChave } from "./_pecas";
 
 const NOMES_DOS_DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 const INTERVALO_NOVO: IntervaloDoDia = { inicio: "08:00", fim: "18:00" };
@@ -57,27 +58,24 @@ export function HorarioForm({
   }
 
   return (
-    <form onSubmit={salvar} className="flex max-w-3xl flex-col gap-4" data-testid="form-horario">
-      <Card className="space-y-4 p-4">
+    <form onSubmit={salvar} className="flex flex-col gap-4" data-testid="form-horario">
+      <Card className="space-y-4 p-4 sm:p-5">
         <div>
-          <h2 className="text-sm font-semibold">{t("Horário de funcionamento")}</h2>
-          <p className="text-xs text-muted-foreground">
+          <h3 className="ds-titulo-de-cartao">{t("Horário de funcionamento")}</h3>
+          <p className="text-[13px] leading-snug text-muted-foreground">
             {t(
               "Ligada, quem escreve fora do horário recebe o texto abaixo uma vez a cada período fechado, inclusive de madrugada. Vale para conversas que o agente de IA não atende: onde há agente, ele usa o aviso dele. Grupos, contatos bloqueados, anonimizados e pessoais não recebem, nem quem pediu para sair.",
             )}
           </p>
         </div>
-        <label className="flex cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            data-testid="horario-ativo"
-            checked={form.ativo}
-            disabled={isPending}
-            onChange={(e) => setForm((f) => ({ ...f, ativo: e.target.checked }))}
-            className="mt-1 h-4 w-4 shrink-0 accent-primary"
-          />
-          <span className="block text-sm font-medium">{t("Responder quem escreve fora do horário")}</span>
-        </label>
+        <LinhaDeChave
+          id="horario-ativo"
+          testid="horario-ativo"
+          titulo={t("Responder quem escreve fora do horário")}
+          ligada={form.ativo}
+          desligada={isPending}
+          aoMudar={(ativo) => setForm((f) => ({ ...f, ativo }))}
+        />
 
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">{t("Dias e horários")}</legend>
@@ -146,7 +144,7 @@ export function HorarioForm({
         </div>
 
         {canaisEmTeste ? (
-          <p className="rounded-md border border-warning/40 bg-warning-bg p-2 text-xs text-warning-fg" data-testid="horario-aviso-teste">
+          <p className="rounded-lg bg-warning-bg p-3 text-xs text-warning-fg" data-testid="horario-aviso-teste">
             {t(
               "Há número em modo de teste: nele, só os números de teste recebem mensagens automáticas. Para valer para todos os clientes, tire o número do modo de teste em Conexões.",
             )}

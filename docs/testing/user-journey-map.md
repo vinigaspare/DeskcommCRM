@@ -4925,3 +4925,78 @@ Evidência:
 - `evidence/base-e-etapa-8/painel-cel2.jpg`
 - `evidence/base-e-etapa-8/painel-desk.jpg`
 - `evidence/base-e-etapa-8/painel-desk2.jpg`
+
+## Base E, Etapa 9: aba Ajustes (17/11/2026)
+
+As telas de Ajustes refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela: nenhum convite, token, senha, plano, meta ou configuração. Sem migration. Roteiro em `evidence/base-e-etapa-9/prints-da-conferencia.mjs`.
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693):
+
+- [P1] Índice "Todos os ajustes" e Configuração guiada (5 de 10 prontos).
+- [P1] Perfil, Segurança, Notificações e App no celular.
+- [P1] Organização, Marca, Financeiro, Plano e cobrança, Metas e Recuperação.
+- [P1] Tags, Central de ajuda, E-mail, Instagram, Chat do site, Meta Ads e Conversões.
+- [P1] Equipe em cartões e Distribuição; Recursos opcionais e Extensões; API e Assistente externo; Ligações; LGPD.
+
+Auditoria (`scripts/nautilus/auditar-interface-nova.mjs`, todas as listas, computador e celular): 208 telas. A lista de Ajustes ganhou cinco telas (equipe, convite, extensões, dados externos e LGPD). Achado: a tela de etapas do funil pulava ao carregar no computador (CLS 0,125). A causa, medida com o observador de saltos do navegador, era a frase de estatística de cada etapa, que chegava depois e fazia a linha crescer. A linha passou a reservar a altura enquanto carrega (salto de 0,064 para 0,0005). Depois do conserto: 80 telas de Ajustes, nenhuma com problema, e as 128 de operação já tinham passado.
+
+Achado fora da tela: as áreas Divulgar, IA, Agenda e Resultados estavam sem título de nível 1 desde as Etapas 5 a 8 (a tela perdeu o `<h1>` e a área não entrou na lista da casca). Corrigido nesta etapa, com a cerca `tests/unit/base-e-titulo-da-casca.test.ts`.
+
+Não visto: gaveta e diálogos (criar token, convidar, novo artigo, cadastrar a verificação em duas etapas); pedido de LGPD aberto; extensão instalada; tipo de permissão trocado; servidor MCP externo, dados externos, atualização e agência (sem print); propostas e modelos (módulo desligado na demonstração). E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-9/canais-cel.jpg`
+- `evidence/base-e-etapa-9/canais-cel2.jpg`
+- `evidence/base-e-etapa-9/canais-desk.jpg`
+- `evidence/base-e-etapa-9/canais-desk2.jpg`
+- `evidence/base-e-etapa-9/chatsite-cel.jpg`
+- `evidence/base-e-etapa-9/chatsite-cel2.jpg`
+- `evidence/base-e-etapa-9/chatsite-desk.jpg`
+- `evidence/base-e-etapa-9/chatsite-desk2.jpg`
+- `evidence/base-e-etapa-9/conversoes-cel.jpg`
+- `evidence/base-e-etapa-9/conversoes-desk.jpg`
+- `evidence/base-e-etapa-9/equipe-cel.jpg`
+- `evidence/base-e-etapa-9/equipe-cel2.jpg`
+- `evidence/base-e-etapa-9/equipe-desk.jpg`
+- `evidence/base-e-etapa-9/equipe-desk2.jpg`
+- `evidence/base-e-etapa-9/financeiro-cel.jpg`
+- `evidence/base-e-etapa-9/financeiro-cel2.jpg`
+- `evidence/base-e-etapa-9/financeiro-desk.jpg`
+- `evidence/base-e-etapa-9/financeiro-desk2.jpg`
+- `evidence/base-e-etapa-9/integracoes-cel.jpg`
+- `evidence/base-e-etapa-9/integracoes-cel2.jpg`
+- `evidence/base-e-etapa-9/integracoes-desk.jpg`
+- `evidence/base-e-etapa-9/integracoes-desk2.jpg`
+- `evidence/base-e-etapa-9/lgpd-cel.jpg`
+- `evidence/base-e-etapa-9/lgpd-desk.jpg`
+- `evidence/base-e-etapa-9/metas-cel.jpg`
+- `evidence/base-e-etapa-9/metas-cel2.jpg`
+- `evidence/base-e-etapa-9/metas-desk.jpg`
+- `evidence/base-e-etapa-9/metas-desk2.jpg`
+- `evidence/base-e-etapa-9/notificacoes-cel.jpg`
+- `evidence/base-e-etapa-9/notificacoes-cel2.jpg`
+- `evidence/base-e-etapa-9/notificacoes-desk.jpg`
+- `evidence/base-e-etapa-9/notificacoes-desk2.jpg`
+- `evidence/base-e-etapa-9/organizacao-cel.jpg`
+- `evidence/base-e-etapa-9/organizacao-cel2.jpg`
+- `evidence/base-e-etapa-9/organizacao-desk.jpg`
+- `evidence/base-e-etapa-9/organizacao-desk2.jpg`
+- `evidence/base-e-etapa-9/perfil-cel.jpg`
+- `evidence/base-e-etapa-9/perfil-cel2.jpg`
+- `evidence/base-e-etapa-9/perfil-desk.jpg`
+- `evidence/base-e-etapa-9/perfil-desk2.jpg`
+- `evidence/base-e-etapa-9/recursos-cel.jpg`
+- `evidence/base-e-etapa-9/recursos-cel2.jpg`
+- `evidence/base-e-etapa-9/recursos-desk.jpg`
+- `evidence/base-e-etapa-9/recursos-desk2.jpg`
+- `evidence/base-e-etapa-9/tags-cel.jpg`
+- `evidence/base-e-etapa-9/tags-cel2.jpg`
+- `evidence/base-e-etapa-9/tags-desk.jpg`
+- `evidence/base-e-etapa-9/tags-desk2.jpg`
+- `evidence/base-e-etapa-9/todos-cel.jpg`
+- `evidence/base-e-etapa-9/todos-cel2.jpg`
+- `evidence/base-e-etapa-9/todos-desk.jpg`
+- `evidence/base-e-etapa-9/todos-desk2.jpg`
+- `evidence/base-e-etapa-9/voz-cel.jpg`
+- `evidence/base-e-etapa-9/voz-desk.jpg`

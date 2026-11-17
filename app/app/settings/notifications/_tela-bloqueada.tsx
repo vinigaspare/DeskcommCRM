@@ -27,7 +27,7 @@ export async function ConteudoNaTelaBloqueada() {
   // Falha de leitura não vira "está no padrão": a tela diz que não leu.
   if (error) {
     return (
-      <Card className="p-4 text-sm" data-testid="tela-bloqueada-erro">
+      <Card className="p-4 text-sm sm:p-5" data-testid="tela-bloqueada-erro">
         {traduzir("Não consegui ler esta configuração agora.", user.idioma)}
       </Card>
     );

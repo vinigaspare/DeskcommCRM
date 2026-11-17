@@ -62,24 +62,32 @@ export function EscolhaDaTelaBloqueada({
   }
 
   return (
-    <Card className="p-4" data-testid="tela-bloqueada">
-      <h2 className="text-base font-semibold">{t("O que os avisos mostram fora do app")}</h2>
-      <p className="mb-3 text-sm text-muted-foreground">
+    <Card className="p-4 sm:p-5" data-testid="tela-bloqueada">
+      <h2 className="ds-titulo-de-cartao">{t("O que os avisos mostram fora do app")}</h2>
+      <p className="mt-1 mb-3 text-[13px] leading-snug text-muted-foreground">
         {t(
           "Vale para o celular bloqueado e para as notificações do computador, para toda a empresa. Só administradores podem mudar.",
         )}
       </p>
-      <fieldset className="space-y-3" disabled={!podeEditar || salvando}>
+      {/* A lista de escolha do desenho: uma caixa só, linha fina entre as
+          opções e a escolhida pintada de azul claro. */}
+      <fieldset
+        className="divide-y divide-border overflow-hidden rounded-lg border border-border disabled:opacity-70"
+        disabled={!podeEditar || salvando}
+      >
         <legend className="sr-only">{t("O que os avisos mostram fora do app")}</legend>
         {CONTEUDOS_NA_TELA_BLOQUEADA.map((opcao) => (
-          <label key={opcao} className="flex cursor-pointer items-start gap-3 text-sm">
+          <label
+            key={opcao}
+            className="flex min-h-11 cursor-pointer items-start gap-3 px-3 py-3 text-sm transition-colors duration-fast has-[:checked]:bg-accent-50 has-[:disabled]:cursor-default"
+          >
             <input
               type="radio"
               name="tela-bloqueada"
               value={opcao}
               checked={valor === opcao}
               onChange={() => escolher(opcao)}
-              className="mt-1"
+              className="mt-1 size-4 shrink-0 accent-accent"
               data-testid={`tela-bloqueada-${opcao}`}
             />
             <span>

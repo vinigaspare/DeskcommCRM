@@ -1,6 +1,6 @@
 // app/app/settings/tenant/proposals/_client.test.tsx
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProposalsSettingsClient } from "./_client";
 
@@ -21,6 +21,16 @@ globalThis.ResizeObserver = class {
   unobserve() {}
   disconnect() {}
 };
+
+// O "Salvar" mora no cabeçalho da casca (`NoCabecalho`), que fora dela não
+// desenha nada: o teste oferece o lugar que a casca ofereceria.
+let lugarNoCabecalho: HTMLDivElement;
+beforeEach(() => {
+  lugarNoCabecalho = document.createElement("div");
+  lugarNoCabecalho.setAttribute("data-cabecalho-direita", "");
+  document.body.appendChild(lugarNoCabecalho);
+});
+afterEach(() => lugarNoCabecalho.remove());
 
 function config(enabled: boolean) {
   return { data: { enabled, default_valid_days: 30, default_conditions: null, avisar_no_whatsapp: true } };

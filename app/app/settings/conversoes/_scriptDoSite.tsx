@@ -42,8 +42,8 @@ export function ScriptDoSite({
       ? `<script defer src="${escapeAttribute(origin)}/rastreio/v2.js" data-org="${escapeAttribute(slug)}" ${attributes.join(" ")} referrerpolicy="no-referrer"></script>`
       : "";
   return (
-    <section className="flex flex-col gap-3 rounded-md border p-4" data-testid="script-do-site">
-      <h2 className="text-lg font-semibold">{t("Script para instalar no site")}</h2>
+    <section className="flex flex-col gap-3 rounded-xl bg-surface p-4 shadow-sm sm:p-5" data-testid="script-do-site">
+      <h2 className="ds-titulo-de-cartao text-foreground">{t("Script para instalar no site")}</h2>
       <p className="text-sm text-muted-foreground">
         {t(
           "Salve e ligue a captura do Google ou do site. Depois, copie este script uma única vez para todas as páginas do seu site, antes de fechar o head. Se trocar os números configurados, copie o script novamente.",

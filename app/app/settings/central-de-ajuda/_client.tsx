@@ -1,24 +1,29 @@
 "use client";
 /**
  * Nautilus: o editor da central de ajuda. Lista à esquerda, artigo aberto à
- * direita. Salvar grava pela rota `/api/v1/central-de-ajuda/artigos`, que pede
+ * direita (base E: lista agrupada e cartão; no celular, um de cada vez). Salvar grava pela rota `/api/v1/central-de-ajuda/artigos`, que pede
  * a reindexação da fonte da IA; publicar põe o artigo na página pública.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { EmptyState } from "@/components/empty/EmptyState";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ListaAgrupada, LinhaDaLista } from "@/components/ui/lista-agrupada";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { Artigo } from "@/lib/central-de-ajuda/regras";
+import { ArrowSquareOut, CaretLeft, FileText, Info, Plus } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
-import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 
 const CHAVE = ["central-de-ajuda", "artigos"] as const;
 
@@ -72,46 +77,83 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
   const artigos = lista.data ?? [];
   const artigoAberto = aberto?.id ? artigos.find((a) => a.id === aberto.id) : null;
 
+  const abrirNovo = () => setAberto({ ...VAZIO });
+
   return (
-    <div className="grid max-w-5xl gap-4 md:grid-cols-[18rem_1fr]">
-      <Card className="flex flex-col gap-2 p-3">
-        <Button type="button" onClick={() => setAberto({ ...VAZIO })}>
-          {t("Novo artigo")}
+    <div className="mx-auto grid w-full max-w-5xl items-start gap-4 md:grid-cols-[20rem_minmax(0,1fr)]">
+      {/* O botão principal mora no cabeçalho da casca; no celular fica só o ícone. */}
+      <NoCabecalho>
+        <Button type="button" onClick={abrirNovo} aria-label={t("Novo artigo")} className="max-md:w-11 max-md:px-0">
+          <Plus aria-hidden /> <span className="max-md:sr-only">{t("Novo artigo")}</span>
         </Button>
+      </NoCabecalho>
+
+      {/* No celular a lista sai enquanto um artigo está aberto: uma coisa por vez. */}
+      <div className={cn("flex min-w-0 flex-col gap-3", aberto && "max-md:hidden")}>
+        <ListaAgrupada
+          aria-label={t("Artigos")}
+          carregando={lista.isLoading}
+          linhasNoEsqueleto={4}
+          vazio={
+            <EmptyState
+              icon={FileText}
+              headline={t("Nenhum artigo ainda.")}
+              primary={{ label: t("Novo artigo"), onClick: abrirNovo }}
+            />
+          }
+        >
+          {artigos.map((a) => (
+            <LinhaDaLista
+              key={a.id}
+              inicio={<FileText size={20} aria-hidden className="text-muted-foreground" />}
+              titulo={a.titulo}
+              descricao={a.categoria}
+              fim={
+                <Badge variant={a.publicado ? "success" : "neutral"} className="whitespace-nowrap">
+                  {a.publicado ? t("Publicado") : t("Rascunho")}
+                </Badge>
+              }
+              selecionada={aberto?.id === a.id}
+              onClick={() =>
+                setAberto({ id: a.id, titulo: a.titulo, categoria: a.categoria, corpo: a.corpo, publicado: a.publicado })
+              }
+            />
+          ))}
+        </ListaAgrupada>
         {enderecoPublico ? (
-          <a href={enderecoPublico} target="_blank" rel="noreferrer" className="text-xs text-muted-foreground underline">
-            {t("Ver a página pública")}
+          <a
+            href={enderecoPublico}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-1.5 self-start px-1 text-sm font-medium text-accent underline-offset-2 hover:underline lg:min-h-0"
+          >
+            {t("Ver a página pública")} <ArrowSquareOut size={14} aria-hidden />
           </a>
         ) : null}
-        {lista.isLoading ? <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 4 }]} /> : null}
-        {!lista.isLoading && artigos.length === 0 ? (
-          <p className="text-xs text-muted-foreground">{t("Nenhum artigo ainda.")}</p>
-        ) : null}
-        <ul className="space-y-1" aria-label={t("Artigos")}>
-          {artigos.map((a) => (
-            <li key={a.id}>
-              <button
-                type="button"
-                onClick={() =>
-                  setAberto({ id: a.id, titulo: a.titulo, categoria: a.categoria, corpo: a.corpo, publicado: a.publicado })
-                }
-                className={cn(
-                  "w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted",
-                  aberto?.id === a.id && "bg-muted",
-                )}
-              >
-                <span className="block truncate">{a.titulo}</span>
-                <span className="text-xs text-muted-foreground">
-                  {a.categoria} · {a.publicado ? t("Publicado") : t("Rascunho")}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      </div>
 
       {aberto ? (
-        <Card className="space-y-4 p-4" data-testid="editor-de-artigo">
+        <Card className="flex min-w-0 flex-col gap-4 p-4 sm:p-5" data-testid="editor-de-artigo">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="ghost" size="sm" className="md:hidden" onClick={() => setAberto(null)}>
+              <CaretLeft aria-hidden /> {t("Artigos")}
+            </Button>
+            {artigoAberto?.publicado ? (
+              <Badge variant="info" className="whitespace-nowrap">
+                <Info size={14} aria-hidden /> {t("A IA também usa este artigo")}
+              </Badge>
+            ) : null}
+            {artigoAberto?.publicado && enderecoPublico ? (
+              <a
+                href={`${enderecoPublico}/${artigoAberto.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="ml-auto inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent underline-offset-2 hover:underline lg:min-h-0"
+              >
+                {t("Abrir na página pública")} <ArrowSquareOut size={14} aria-hidden />
+              </a>
+            ) : null}
+          </div>
           <div className="space-y-1">
             <Label htmlFor="artigo-titulo">{t("Título")}</Label>
             <Input
@@ -140,38 +182,28 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
               onChange={(e) => setAberto({ ...aberto, corpo: e.target.value })}
             />
           </div>
-          <label className="flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              checked={aberto.publicado}
-              onChange={(e) => setAberto({ ...aberto, publicado: e.target.checked })}
-              className="mt-1 h-4 w-4 shrink-0 accent-primary"
-            />
-            <span className="space-y-1">
-              <span className="block text-sm font-medium">{t("Publicado")}</span>
-              <span className="block text-xs text-muted-foreground">
+          <div className="flex items-start justify-between gap-4 rounded-lg bg-surface-elevated p-3">
+            <div className="min-w-0 space-y-1">
+              <Label htmlFor="artigo-publicado">{t("Publicado")}</Label>
+              <p className="text-[13px] leading-snug text-muted-foreground">
                 {t("Aparece na página pública e entra na base de conhecimento da IA. Rascunho não sai em lugar nenhum.")}
-              </span>
-            </span>
-          </label>
+              </p>
+            </div>
+            <Switch
+              id="artigo-publicado"
+              checked={aberto.publicado}
+              onCheckedChange={(publicado) => setAberto({ ...aberto, publicado })}
+            />
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               onClick={() => salvar.mutate(aberto)}
               disabled={salvar.isPending || !aberto.titulo.trim()}
+              carregando={salvar.isPending}
             >
               {salvar.isPending ? t("Salvando…") : t("Salvar artigo")}
             </Button>
-            {artigoAberto?.publicado && enderecoPublico ? (
-              <a
-                href={`${enderecoPublico}/${artigoAberto.slug}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs text-muted-foreground underline"
-              >
-                {t("Abrir na página pública")}
-              </a>
-            ) : null}
             {aberto.id ? (
               <Button
                 type="button"
@@ -186,8 +218,15 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
           </div>
         </Card>
       ) : (
-        <Card className="p-4 text-sm text-muted-foreground">
-          {t("Escolha um artigo na lista ou crie um novo.")}
+        <Card className="max-md:hidden">
+          <EmptyState
+            icon={FileText}
+            headline={t("Escolha um artigo na lista ou crie um novo.")}
+            subcopy={t(
+              "Artigos que o cliente lê sozinho na página pública da empresa. O que está publicado também entra na base de conhecimento da IA, pela fonte Central de ajuda: marque essa fonte nos materiais do agente para ele consultar.",
+            )}
+            primary={{ label: t("Novo artigo"), onClick: abrirNovo }}
+          />
         </Card>
       )}
     </div>

@@ -13,18 +13,18 @@ export function HistoricoDeCliques({
   const t = (texto: string) => traduzir(texto, idioma);
   return (
     <section className="flex flex-col gap-3" data-testid="historico-de-cliques-ctwa">
-      <h2 className="text-base font-semibold">{t("LeadSubmitted por clique CTWA")}</h2>
+      <h2 className="ds-titulo-de-cartao text-foreground">{t("LeadSubmitted por clique CTWA")}</h2>
       <p className="text-xs text-muted-foreground">
         {t(
           "Últimos 20 cliques recebidos. O mesmo contato pode aparecer mais de uma vez sem criar outro negócio.",
         )}
       </p>
       {linhas.length === 0 ? (
-        <p className="rounded-md border p-4 text-sm text-muted-foreground">
+        <p className="rounded-xl bg-surface p-4 text-sm text-muted-foreground shadow-sm">
           {t("Nenhum clique CTWA registrado.")}
         </p>
       ) : (
-        <ul className="divide-y rounded-md border">
+        <ul className="divide-y overflow-hidden rounded-xl bg-surface shadow-sm">
           {linhas.map((linha) => (
             <li key={linha.id} className="p-3 text-sm">
               <details>

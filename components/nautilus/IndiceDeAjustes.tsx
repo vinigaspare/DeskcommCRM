@@ -10,12 +10,17 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 
-import { Card } from "@/components/ui/card";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LinhaDaLista, ListaAgrupada } from "@/components/ui/lista-agrupada";
 import { useT } from "@/hooks/i18n/useT";
 import { NAV_DESTINATIONS } from "@/lib/navigation/registry";
 import { PALAVRAS_DO_AJUSTE, casaComABusca, type GrupoDeAjustes } from "@/lib/nautilus/indice-de-ajustes";
-import { CaretRight, MagnifyingGlass } from "@/lib/ui/icons";
+import { CaretRight, ListChecks, MagnifyingGlass } from "@/lib/ui/icons";
+
+/** A tela que ensina o caminho: vai para o cabeçalho quando a pessoa pode abri-la. */
+const GUIADA = "/app/settings/configuracao-guiada";
 
 const POR_HREF = new Map(NAV_DESTINATIONS.map((d) => [d.href, d]));
 
@@ -38,12 +43,49 @@ export function IndiceDeAjustes({ grupos }: { grupos: GrupoDeAjustes[] }) {
     [grupos, busca, t],
   );
 
+  const temGuiada = grupos.some((g) => g.hrefs.includes(GUIADA));
+  const comuns = visiveis.filter((g) => !g.recolhido);
+  const recolhidos = visiveis.filter((g) => g.recolhido);
+
+  // Base E: cada grupo é uma lista agrupada, com ícone em quadro azul claro,
+  // nome, explicação e seta.
+  const lista = (g: (typeof visiveis)[number]) => (
+    <ListaAgrupada>
+      {g.itens.map((d) => {
+        const Icone = d.icon;
+        return (
+          <LinhaDaLista
+            key={d.href}
+            href={d.href}
+            inicio={
+              <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent-500" aria-hidden>
+                <Icone size={20} weight="regular" />
+              </span>
+            }
+            titulo={t(d.label)}
+            descricao={t(d.description)}
+          />
+        );
+      })}
+    </ListaAgrupada>
+  );
+
   return (
     <div className="flex flex-col gap-6" data-indice-de-ajustes="">
-      <div className="relative max-w-xl">
+      {temGuiada ? (
+        <NoCabecalho>
+          <Button asChild variant="outline" aria-label={t("Configuração guiada")} className="max-md:w-11 max-md:px-0">
+            <Link href={GUIADA}>
+              <ListChecks size={18} aria-hidden />
+              <span className="max-md:hidden">{t("Configuração guiada")}</span>
+            </Link>
+          </Button>
+        </NoCabecalho>
+      ) : null}
+      <div className="relative mx-auto w-full max-w-2xl">
         <MagnifyingGlass
-          size={16}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+          size={18}
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
           aria-hidden
         />
         <Input
@@ -52,47 +94,33 @@ export function IndiceDeAjustes({ grupos }: { grupos: GrupoDeAjustes[] }) {
           onChange={(e) => setBusca(e.target.value)}
           placeholder={t("Procure um ajuste: WhatsApp, senha, equipe, marca…")}
           aria-label={t("Procurar nos ajustes")}
-          className="min-h-11 pl-9"
+          className="h-12 rounded-full border-transparent bg-surface pl-11 shadow-xs"
         />
       </div>
 
       {visiveis.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("Nenhum ajuste com esse nome.")}</p>
       ) : (
-        visiveis.map((g) => {
-          const grade = (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-              {g.itens.map((d) => {
-                const Icone = d.icon;
-                return (
-                  <Link key={d.href} href={d.href} className="block">
-                    <Card className="flex h-full min-h-11 gap-3 p-4 transition-colors hover:border-border-strong">
-                      <Icone size={20} weight="regular" aria-hidden className="mt-0.5 shrink-0 text-muted-foreground" />
-                      <div>
-                        <h3 className="text-sm font-semibold">{t(d.label)}</h3>
-                        <p className="mt-1 text-xs text-muted-foreground">{t(d.description)}</p>
-                      </div>
-                    </Card>
-                  </Link>
-                );
-              })}
-            </div>
-          );
-          return g.recolhido ? (
-            <details key={g.id} className="group space-y-3" open={buscando || undefined} data-grupo-de-ajustes={g.id}>
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <>
+          {/* Duas colunas que enchem de cima para baixo: grupo curto não deixa buraco ao lado de grupo comprido. */}
+          <div className="gap-x-6 lg:columns-2">
+            {comuns.map((g) => (
+              <section key={g.id} className="mb-6 break-inside-avoid space-y-2" data-grupo-de-ajustes={g.id}>
+                <h2 className="px-1 text-[13px] font-semibold text-muted-foreground">{t(g.titulo)}</h2>
+                {lista(g)}
+              </section>
+            ))}
+          </div>
+          {recolhidos.map((g) => (
+            <details key={g.id} className="group space-y-2" open={buscando || undefined} data-grupo-de-ajustes={g.id}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-1 text-[13px] font-semibold text-muted-foreground">
                 <CaretRight size={12} className="transition-transform group-open:rotate-90" aria-hidden />
                 {t(g.titulo)}
               </summary>
-              {grade}
+              <div className="lg:max-w-[calc(50%-0.75rem)]">{lista(g)}</div>
             </details>
-          ) : (
-            <section key={g.id} className="space-y-3" data-grupo-de-ajustes={g.id}>
-              <h2 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t(g.titulo)}</h2>
-              {grade}
-            </section>
-          );
-        })
+          ))}
+        </>
       )}
     </div>
   );

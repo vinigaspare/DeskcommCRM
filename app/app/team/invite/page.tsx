@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { Button } from "@/components/ui/button";
 import { InviteForm } from "./_components/InviteForm";
 
 export const dynamic = "force-dynamic";
@@ -17,13 +19,13 @@ export default async function TeamInvitePage() {
   const t = (texto: string) => traduzir(texto, idioma);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Convidar membros")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("Cole até 20 emails (um por linha) e escolha a role compartilhada.")}
-        </p>
-      </header>
+    // Base E: o nome da tela é da casca, e a coluna não tem respiro de fora. O
+    // título antigo fica para leitor de tela.
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <h2 className="sr-only">{t("Convidar membros")}</h2>
+      <Button asChild variant="ghost" size="sm" className="self-start">
+        <Link href="/app/team">{t("Voltar para a equipe")}</Link>
+      </Button>
       <InviteForm />
     </div>
   );
