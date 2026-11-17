@@ -134,7 +134,7 @@ export function InstalledExtensionCard({
   const deactivatedByRemoval =
     !extension.enabled && extension.deactivated_by_removal_at ? (
       <p
-        className="mt-4 rounded-md border border-info/30 bg-info-bg p-3 text-sm"
+        className="mt-4 rounded-lg bg-info-bg p-3 text-sm"
         data-testid={`extension-reactivate-${extension.id}`}
       >
         {(!extension.compatible
@@ -202,7 +202,7 @@ export function InstalledExtensionCard({
       ) : null}
 
       {!extension.compatible ? (
-        <div className="mt-4 rounded-md border border-error/30 bg-error-bg p-3 text-sm">
+        <div className="mt-4 rounded-lg bg-error-bg p-3 text-sm">
           <p className="font-medium text-error-fg">{t("Esta versão não pode ser ativada")}</p>
           <p className="mt-1 text-muted-foreground">
             {extension.compatibility_reason

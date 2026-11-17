@@ -845,3 +845,43 @@ Decisões tomadas na execução:
 6. A caixa de entrada do painel passou de três colunas fixas a cartões; no celular aparece a lista ou a conversa.
 7. As abas desativadas da empresa ("em breve") deixaram de receber clique.
 8. Em Alertas (aba IA), o esqueleto ganhou uma linha e a contagem da aba guarda o lugar enquanto carrega: a tela pulava no celular (CLS 0,148).
+
+## 24. O que a Etapa 11 gravou (qualidade)
+
+Feito em 17/11/2026, branch `base-e-etapa-11`. Não é etapa de tela: é a passada de conferência sobre as Etapas 1 a 10.
+
+O que foi medido:
+
+| O quê | Como | Resultado |
+| --- | --- | --- |
+| Telas de `/app` | `scripts/nautilus/auditar-interface-nova.mjs --so todas`, computador e celular | 208 telas, nenhuma com problema |
+| Telas que abrem sem entrar em conta | `scripts/nautilus/auditar-telas-publicas.mjs` (novo), computador e celular | 24 telas, nenhuma com problema |
+| Vidro em celular fraco | processador 6 vezes mais lento, rolagem de 3 segundos em Início, Conversas, Contatos e Ajustes, com o vidro ligado e desligado | mediana de 16,7 ms por quadro com o vidro ligado, no máximo 2 quadros acima de 33 ms em 180 |
+| Regras da seção 4 do plano | varredura por padrão do desenho antigo e conserto mecânico | 153 arquivos, só troca de classe |
+
+O que a passada de regras trocou:
+
+1. Caixa de conteúdo com borda dura: dentro de cartão, janela ou folha virou bloco suave sem borda (`bg-surface-elevated`); no nível da página virou cartão; aviso de estado perdeu a borda e usa os tokens de estado. Cerca de 220 ocorrências.
+2. `transition-all` saiu do código (barras de prazo da LGPD e a busca rápida).
+3. Rótulo em maiúsculas espaçadas virou texto normal (cerca de 40).
+4. Títulos no tamanho antigo passaram para `ds-titulo-de-cartao` ou `ds-titulo-de-tela`.
+
+O que ficou de propósito: contorno de campo de formulário, de caixa de código e de opção selecionável (o contorno marca a escolha); divisória de lista; borda tracejada de área de soltar; etiqueta em cartão arrastado.
+
+O que pede decisão e não foi mexido:
+
+- Lista reordenável de etapas do funil e os avisos em cartão dentro do cartão do funil (`app/app/settings/tenant/pipelines/_stages.tsx`).
+- Nó arrastável do construtor de follow-up (`app/app/ai/followups/[id]/_components/nodes/NodeCard.tsx`): borda, faixa colorida e sombra juntas.
+- Balões do chat de casos e os cartões dentro da bolha na conversa (anúncio, contato, localização).
+- `PassagemCard` na conversa: sem a borda o cartão quase some sobre o fundo.
+- Selo de Conversões com borda e fundo a 10% (`_historico.tsx`).
+- `backdrop-blur` escrito à mão em `components/inbox/ChatThread.tsx` e `components/app/ConexaoCaidaBanner.tsx`, fora de `ds-vidro`.
+- Opções da busca rápida com borda, sombra e anel no estado ativo.
+
+O que esta etapa NÃO provou:
+
+1. E2E. O Actions do repositório recusa rodadas por cobrança desde 14/11/2026. As specs das Etapas 1 a 10 foram ajustadas pela leitura e nenhuma rodou.
+2. O painel `/admin`: nenhuma auditoria alcança, porque exige conta de dono da plataforma.
+3. O vidro em aparelho de verdade: o teste desacelera o processador, e o desfoque é trabalho da placa de vídeo.
+4. Regras 4 (número tabular em toda coluna), 7 (um botão principal por tela) e 8 (foco e alvo de toque) não foram varridas tela por tela; a auditoria cobre contraste e nome acessível, e a cerca `toque-nos-primitivos` cobre o alvo nos primitivos.
+5. A revisão pela skill `web-design-guidelines` não foi feita.

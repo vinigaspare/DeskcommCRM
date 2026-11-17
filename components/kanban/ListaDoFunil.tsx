@@ -160,7 +160,7 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
         <div
           role="status"
           data-testid="lista-filtros-fora"
-          className="rounded-md border border-warning-fg/30 bg-warning-bg px-3 py-2 text-sm text-warning-fg"
+          className="rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning-fg"
         >
           {t("Na Lista, estes filtros ainda não valem: {filtros}. No Quadro eles funcionam.").replace(
             "{filtros}",
@@ -171,7 +171,7 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
       {error ? (
         // Erro do banco NÃO vira "nenhum negócio": dizer que o funil está vazio
         // quando não se sabe ler é a resposta que o operador acredita.
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm">
+        <div className="rounded-lg bg-error-bg p-4 text-sm">
           {t("Não consegui carregar os negócios desta lista.")}
         </div>
       ) : isLoading && leads.length === 0 ? (
@@ -179,11 +179,11 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
           {t("Carregando…")}
         </div>
       ) : leads.length === 0 ? (
-        <div className="rounded-md border p-6 text-center text-sm text-muted-foreground">
+        <div className="rounded-xl bg-surface p-6 text-center text-sm text-muted-foreground shadow-sm">
           {chaveDoFiltro ? t("Nenhum negócio com este filtro.") : t("Nenhum negócio nesta página.")}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-md border">
+        <div className="overflow-x-auto rounded-xl bg-surface shadow-sm">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
               <tr>

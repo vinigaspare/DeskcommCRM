@@ -178,7 +178,7 @@ export function RevisaoDoDocumento({ leadId, podeDecidir, aoDecidir }: Props) {
   return (
     <div
       data-peca="revisao-do-documento"
-      className="mb-4 rounded-md border border-warning-fg/30 bg-warning-bg/40 p-3"
+      className="mb-4 rounded-lg bg-warning-bg p-3"
     >
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <p className="text-sm font-medium">{t("Dados lidos no documento")}</p>
@@ -194,9 +194,9 @@ export function RevisaoDoDocumento({ leadId, podeDecidir, aoDecidir }: Props) {
 
       <ul className="space-y-3">
         {(itens ?? []).map((p) => (
-          <li key={p.id} data-proposta={p.campo} className="rounded-md border bg-background p-3">
+          <li key={p.id} data-proposta={p.campo} className="rounded-lg bg-surface p-3">
             <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-xs uppercase tracking-wide text-text-muted">{p.rotulo}</span>
+              <span className="text-[13px] font-semibold text-text-muted">{p.rotulo}</span>
               <span className="font-medium">{valorParaExibir(p.valor_proposto)}</span>
               {/* O valor atual fica à vista: sem ele, "confirmar" não diz o que
                   vai ser substituído. */}

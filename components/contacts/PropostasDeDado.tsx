@@ -129,9 +129,9 @@ export function PropostasDeDado({ contactId, podeDecidir, aoDecidir }: Props) {
 
       <ul className="space-y-3">
         {(itens ?? []).map((p) => (
-          <li key={p.id} className="rounded-md border bg-background p-3">
+          <li key={p.id} className="rounded-lg bg-surface p-3">
             <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-xs uppercase tracking-wide text-muted-foreground">
+              <span className="text-[13px] font-semibold text-muted-foreground">
                 {t(NOME_DO_CAMPO[p.campo] ?? p.campo)}
               </span>
               <span className="font-medium">{valorParaExibir(p.campo, p.valor_proposto)}</span>

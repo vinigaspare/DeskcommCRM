@@ -135,7 +135,7 @@ export function ImportsListClient() {
           )}
         >
           <UploadSimple aria-hidden className="size-10 text-accent-500" />
-          <h3 className="text-2xl font-semibold tracking-tight">
+          <h3 className="ds-titulo-de-cartao">
             {t("Arraste um arquivo CSV ou XLSX")}
           </h3>
           <p className="max-w-md text-[15px] text-muted-foreground">

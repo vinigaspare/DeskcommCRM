@@ -468,7 +468,7 @@ export function ScheduleDialog({
             região que nasce já cheia. */}
         <div role="status">
           {publicado ? (
-            <div data-testid="resumo-publicado" className="space-y-1 rounded-md border p-3">
+            <div data-testid="resumo-publicado" className="space-y-1 rounded-lg bg-surface-elevated p-3">
               <p className="text-sm font-medium">{t("Publicado")}</p>
               <ul className="text-sm text-muted-foreground">
                 {resumoDaJornada(publicado, t).map((linha) => (

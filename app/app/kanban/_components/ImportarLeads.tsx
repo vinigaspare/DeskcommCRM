@@ -162,7 +162,7 @@ export function ImportarLeads({ funis }: { funis: FunilDaLista[] }) {
             ) : null}
 
             {resumo ? (
-              <div className="rounded-lg border p-3 text-sm" data-testid="resumo-da-importacao">
+              <div className="rounded-lg bg-surface-elevated p-3 text-sm" data-testid="resumo-da-importacao">
                 <p className="font-medium">
                   {resumo.criados} {t("negócios criados")} · {resumo.contatos_criados}{" "}
                   {t("contatos novos")} · {resumo.total_linhas} {t("linhas na planilha")}

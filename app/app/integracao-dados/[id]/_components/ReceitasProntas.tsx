@@ -1119,7 +1119,7 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
                         ))}
                       </div>
                       {confirmandoModelo && (
-                        <div className="mt-2 rounded-md border p-2">
+                        <div className="mt-2 rounded-lg bg-surface p-2">
                           <p className="text-xs text-muted-foreground mb-1">
                             {t("Trocar de modelo apaga o que você preencheu. Quer continuar?")}
                           </p>
@@ -1465,7 +1465,7 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
                         ))}
                       </div>
                       {confirmandoModelo && (
-                        <div className="mt-2 rounded-md border p-2">
+                        <div className="mt-2 rounded-lg bg-surface p-2">
                           <p className="text-xs text-muted-foreground mb-1">
                             {t("Trocar de modelo apaga o que você preencheu. Quer continuar?")}
                           </p>

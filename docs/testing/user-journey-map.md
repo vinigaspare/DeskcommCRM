@@ -5029,3 +5029,17 @@ Evidência:
 - `evidence/base-e-etapa-10/entrar-desk.jpg`
 - `evidence/base-e-etapa-10/esqueci-cel.jpg`
 - `evidence/base-e-etapa-10/esqueci-desk.jpg`
+
+## Base E, Etapa 11: qualidade (17/11/2026)
+
+Passada de conferência sobre as Etapas 1 a 10, no app local (`next dev`, banco de teste), como a Marina da Clínica Sorriso e, nas telas públicas, sem entrar em conta. Nada foi gravado no banco. Sem migration.
+
+Medido:
+
+- [P0] Telas de `/app`, todas as listas da auditoria, computador e celular: 208 telas, nenhuma com problema, antes e depois da passada de regras.
+- [P0] Telas que abrem sem entrar em conta (`scripts/nautilus/auditar-telas-publicas.mjs`, novo): entrar, esqueci a senha, nova senha sem link, cadastro, central de ajuda, descadastro com link inválido, privacidade, termos, 403, 500, 503 e acesso revogado. 24 telas, nenhuma com problema.
+- [P1] Vidro com processador 6 vezes mais lento, no celular: Início, Conversas, Contatos e Ajustes rolam a 60 quadros por segundo com o vidro ligado (mediana de 16,7 ms; no máximo 2 quadros acima de 33 ms em 180).
+
+Passada de regras (seção 4 do plano): 153 arquivos, só troca de classe. Caixa interna com borda dura virou bloco suave, aviso de estado perdeu a borda, `transition-all` saiu do código, rótulo em maiúsculas espaçadas voltou à caixa normal.
+
+Não provado: o E2E (o Actions do repositório recusa rodadas por cobrança desde 14/11/2026); o painel `/admin` (nenhuma auditoria alcança); o vidro em aparelho de verdade (o teste desacelera o processador, não a placa de vídeo); a revisão pela skill `web-design-guidelines`.

@@ -83,7 +83,7 @@ export function IncomingCallBanner() {
         dentro da área da barra de status no iOS em tela cheia, e o aviso nascia
         por baixo dela.
       */
-      className="ds-surge fixed inset-x-0 top-[max(1rem,env(safe-area-inset-top))] z-50 mx-auto flex w-[min(420px,calc(100%-2rem))] items-center gap-4 rounded-xl border border-border bg-popover p-4 shadow-2xl"
+      className="ds-surge fixed inset-x-0 top-[max(1rem,env(safe-area-inset-top))] z-50 mx-auto flex w-[min(420px,calc(100%-2rem))] items-center gap-4 rounded-xl bg-popover p-4 shadow-2xl"
     >
       <Avatar className="h-12 w-12 shrink-0">
         {contact?.id ? (

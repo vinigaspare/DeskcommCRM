@@ -79,7 +79,7 @@ function paraCampoLocal(d: Date): string {
 function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[11px] uppercase tracking-wide text-text-muted">{rotulo}</span>
+      <span className="text-[11px] text-text-muted">{rotulo}</span>
       <span className="text-sm text-text">{children}</span>
     </div>
   );
@@ -220,7 +220,7 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
           <CaretLeft size={14} aria-hidden /> {t("Fila de follow-ups")}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-2xl font-semibold tracking-tight">{data.contact.name}</h2>
+          <h2 className="ds-titulo-de-cartao">{data.contact.name}</h2>
           <Badge variant={tomDoStatus(data.status)} className="whitespace-nowrap" data-testid="dossie-status">
             {rotuloDoStatus(data.status, t)}
           </Badge>

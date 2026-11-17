@@ -959,7 +959,7 @@ export function ExtensionsManager({
                   <div
                     key={receipt.id}
                     data-testid={`extension-local-receipt-${receipt.id}`}
-                    className="flex flex-col gap-2 rounded-md border border-info/25 bg-surface/70 p-3 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-2 rounded-lg bg-surface/70 p-3 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">

@@ -168,7 +168,7 @@ function CorpoDoPainel({
           {alvoContato ? (
             <div
               className={cn(
-                "flex items-center gap-2 rounded-lg border border-primary bg-primary/5 px-3 py-2",
+                "flex items-center gap-2 rounded-lg bg-accent-soft px-3 py-2",
                 "text-sm",
               )}
             >
@@ -178,7 +178,7 @@ function CorpoDoPainel({
               </span>
             </div>
           ) : telefone ? (
-            <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+            <div className="flex items-center gap-2 rounded-lg bg-surface-elevated px-3 py-2 text-sm">
               <UserCircle size={16} weight="regular" aria-hidden className="shrink-0" />
               <span className="min-w-0 flex-1 truncate">
                 {t("Novo contato")}: {phoneForDisplay(telefone)}
@@ -193,8 +193,8 @@ function CorpoDoPainel({
                   key={c.id}
                   type="button"
                   className={cn(
-                    "flex w-full items-center gap-2 rounded-lg border border-border px-3 py-2 text-left text-sm",
-                    "hover:border-accent hover:bg-accent-soft",
+                    "flex w-full items-center gap-2 rounded-lg bg-surface-elevated px-3 py-2 text-left text-sm",
+                    "transition-colors duration-fast hover:bg-accent-soft",
                   )}
                   onClick={() => setContatoEscolhido(c)}
                 >

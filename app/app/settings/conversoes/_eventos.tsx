@@ -613,7 +613,7 @@ export function EventosParaAsPlataformas({
                 </p>
               ) : null}
 
-              <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
+              <div className="flex flex-col gap-3 rounded-lg bg-surface-elevated p-4">
                 <label className="flex items-center justify-between gap-3 text-sm font-medium text-text">
                   Meta
                   <Switch checked={form.metaLigada} onCheckedChange={(v) => muda({ metaLigada: v })} />
@@ -658,7 +658,7 @@ export function EventosParaAsPlataformas({
                 ) : null}
               </div>
 
-              <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
+              <div className="flex flex-col gap-3 rounded-lg bg-surface-elevated p-4">
                 <label className="flex items-center justify-between gap-3 text-sm font-medium text-text">
                   Google
                   <Switch checked={form.googleLigada} onCheckedChange={(v) => muda({ googleLigada: v })} />
@@ -700,7 +700,7 @@ export function EventosParaAsPlataformas({
                 ) : null}
               </div>
 
-              <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
+              <div className="flex flex-col gap-3 rounded-lg bg-surface-elevated p-4">
                 <label className="flex items-center justify-between gap-3 text-sm font-medium text-text">
                   TikTok
                   <Switch checked={form.tiktokLigada} onCheckedChange={(v) => muda({ tiktokLigada: v })} />

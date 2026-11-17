@@ -144,7 +144,7 @@ export function PairingOptions({
             </p>
           )}
           {code && (
-            <div role="status" className="space-y-2 rounded-md border bg-muted/40 p-4 text-center">
+            <div role="status" className="space-y-2 rounded-lg bg-surface-elevated p-4 text-center">
               <p
                 className="font-mono text-2xl font-semibold tracking-widest"
                 aria-label={t("Código de pareamento")}

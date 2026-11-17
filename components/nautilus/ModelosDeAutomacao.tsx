@@ -17,7 +17,7 @@ import { MODELOS_DE_AUTOMACAO } from "@/lib/nautilus/modelos-de-automacao";
 import { ArrowRight, Plus } from "@/lib/ui/icons";
 
 const CARTAO =
-  "group flex min-h-11 flex-col gap-1 rounded-lg border border-border bg-card p-4 text-left transition-colors hover:border-primary/50 hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+  "group flex min-h-11 flex-col gap-1 rounded-lg bg-surface-elevated p-4 text-left transition-colors duration-fast hover:bg-neutral-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
 export function ModelosDeAutomacao({
   open,

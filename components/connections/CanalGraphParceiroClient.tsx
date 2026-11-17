@@ -53,7 +53,7 @@ function ParaColar({ rotulo, valor }: { rotulo: string; valor: string }) {
   const t = useT();
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <span className="text-[13px] font-semibold text-muted-foreground">
         {rotulo}
       </span>
       <div className="flex items-center gap-2">
@@ -149,7 +149,7 @@ export function CanalGraphParceiroClient({
         </div>
 
         {conectado && (
-          <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+          <div className="rounded-lg bg-surface-elevated p-3 text-sm">
             <p className="font-medium">{nomeDoCanal(estado ?? {}, t)}</p>
             <p className="text-xs text-muted-foreground">
               {estado?.phone_number ?? t("sem número informado")} · {estado?.status ?? "—"}

@@ -398,7 +398,7 @@ export function PainelDeFontes({ connectionId, canWrite, colunaDoCliente, aberto
                             const idx = indiceDaFonte(atual.fontes, tabela.schema, tabela.nome);
                             const fonte = idx >= 0 ? atual.fontes[idx] : undefined;
                             return (
-                              <li key={nomeCompleto} className="rounded-md border">
+                              <li key={nomeCompleto} className="rounded-lg bg-surface-elevated">
                                 <div className="flex items-center gap-2 px-2 py-1.5">
                                   <input
                                     type="checkbox"

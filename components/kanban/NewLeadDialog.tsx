@@ -629,7 +629,7 @@ export function NewLeadDialog({
               a MESMA do servidor (`recusaDeCamposObrigatorios`), agora ao lado
               do campo — o aviso antigo aparecia sem nada para preencher. */}
           {camposExigidos.length > 0 && (
-            <div className="space-y-3 rounded-md border border-border p-3">
+            <div className="space-y-3 rounded-lg bg-surface-elevated p-3">
               <p className="text-sm font-medium">
                 {t("A etapa escolhida exige alguns dados. Preencha para continuar.")}
               </p>
@@ -657,7 +657,7 @@ export function NewLeadDialog({
           {aviso && (
             <div
               role="alert"
-              className="rounded-md border border-warning/40 bg-warning-bg p-3 text-sm text-warning-fg"
+              className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg"
             >
               <p className="font-medium">
                 {t("Este contato já tem um negócio aberto neste funil.")}

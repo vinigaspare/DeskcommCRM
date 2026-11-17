@@ -1186,8 +1186,8 @@ export function CRMSidePanel({
                   key={d.id}
                   data-testid={semPasso ? "demanda-sem-proximo-passo" : "demanda-com-proximo-passo"}
                   className={cn(
-                    "rounded-md border p-2 text-xs",
-                    semPasso ? "border-warning-border bg-warning-bg/40" : "border-border",
+                    "rounded-lg p-2 text-xs",
+                    semPasso ? "bg-warning-bg" : "bg-surface-elevated",
                   )}
                 >
                   <div className="flex items-baseline justify-between gap-2">
@@ -1323,7 +1323,7 @@ export function CRMSidePanel({
               {orders.map((o) => (
                 <li
                   key={o.id}
-                  className="flex items-center justify-between rounded-md border border-border p-2 text-xs"
+                  className="flex items-center justify-between rounded-lg bg-surface-elevated p-2 text-xs"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1 truncate font-medium">
@@ -1356,7 +1356,7 @@ export function CRMSidePanel({
           ) : activities && activities.length > 0 ? (
             <ul className="mt-2 space-y-1.5">
               {activities.map((a) => (
-                <li key={a.id} className="rounded-md border border-border p-2 text-xs">
+                <li key={a.id} className="rounded-lg bg-surface-elevated p-2 text-xs">
                   {/* Rótulo do vocabulário único (activity-vocabulary), nunca o
                       tipo cru: a tela e o banco divergiram justamente por manter
                       duas listas. Marcador por ator, forma e não cor (§5). */}

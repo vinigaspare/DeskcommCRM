@@ -197,14 +197,14 @@ export function RedesSociaisClient() {
         </Button>
       </div>
       {params.get("error") && (
-        <p role="alert" className="rounded-md border p-3 text-sm">
+        <p role="alert" className="rounded-lg bg-surface-elevated p-3 text-sm">
           {t(
             "A autorização não foi concluída. Tente conectar novamente e aceite as permissões necessárias.",
           )}
         </p>
       )}
       {params.get("connected") && (
-        <p role="status" className="rounded-md border p-3 text-sm">
+        <p role="status" className="rounded-lg bg-surface-elevated p-3 text-sm">
           {t(
             "Autorização concluída. Confira a conta na lista e ative o atendimento, quando disponível.",
           )}
@@ -213,7 +213,7 @@ export function RedesSociaisClient() {
       {(error || query.error) && (
         <p
           role="alert"
-          className="rounded-md border border-destructive p-3 text-sm text-destructive"
+          className="rounded-lg bg-error-bg p-3 text-sm text-error-fg"
         >
           {t(error ?? query.error?.message ?? "Não foi possível carregar as redes sociais.")}
         </p>
@@ -322,7 +322,7 @@ export function RedesSociaisClient() {
               <Bloco naMoldura key={account.id} className="flex flex-col gap-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                    <p className="text-[13px] font-semibold text-muted-foreground">
                       {state.networks.find((n) => n.id === account.platform)?.label ??
                         account.platform}
                     </p>
@@ -442,7 +442,7 @@ export function RedesSociaisClient() {
             <p>{t("Nenhuma conta conectada neste perfil. Autorize uma rede para começar.")}</p>
           )}
           {(state.orphaned_channels ?? []).length > 0 && (
-            <div className="space-y-3 rounded-lg border border-destructive p-4">
+            <div className="space-y-3 rounded-lg bg-error-bg p-4">
               <h3 className="ds-titulo-de-cartao">{t("Canais sem conta no perfil")}</h3>
               <p className="text-sm text-muted-foreground">
                 {t(
@@ -452,7 +452,7 @@ export function RedesSociaisClient() {
               {(state.orphaned_channels ?? []).map((orfao) => (
                 <div
                   key={orfao.channel_id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface p-3"
                 >
                   <div>
                     <p className="font-medium">{orfao.display_name ?? orfao.account_id}</p>

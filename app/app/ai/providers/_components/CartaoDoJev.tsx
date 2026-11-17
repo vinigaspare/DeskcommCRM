@@ -578,7 +578,7 @@ function DeOndeResponde({ dados, recarregar }: { dados: DadosDoJev; recarregar: 
         <option value="openrouter">{t("OpenRouter (reaproveita a credencial OpenRouter)")}</option>
       </select>
       {confirmandoOpenRouter && (
-        <div className="max-w-2xl rounded-md border border-border p-3 text-sm" data-testid="jev-origem-aceite">
+        <div className="max-w-2xl rounded-lg bg-surface-elevated p-3 text-sm" data-testid="jev-origem-aceite">
           <div className="flex items-start gap-2">
             <input
               id="jev-origem-aceite"
@@ -911,7 +911,7 @@ function ProntoParaLigar({ dados, recarregar }: { dados: DadosDoJev; recarregar:
         </p>
       </div>
 
-      <div className="rounded-md border border-border p-3 text-sm">
+      <div className="rounded-lg bg-surface-elevated p-3 text-sm">
         <p>
           {/* O aceite nomeia QUEM recebe: via OpenRouter a mensagem passa por ela antes da TypeSafe. */}
           {origemDoCartao(dados) === "openrouter"
@@ -1027,7 +1027,7 @@ function Ligado({
           Com a chave parada, o selo do cartão já diz o estado de todas, e a
           linha não repete nem oferece o botão. Sem a IA de sempre, o clima
           decide sozinho e só se pausa; as outras seguem como sempre. */}
-      <ul className="divide-y divide-border rounded-md border border-border" data-testid="jev-tarefas">
+      <ul className="divide-y divide-border rounded-lg bg-surface-elevated" data-testid="jev-tarefas">
         {tarefasDoCartao(dados).map((tarefa) => {
           const registro = doRegistro(tarefa.id);
           const aoDecidir = tarefa.id === "roteador" && roteadorSobDemanda(dados)

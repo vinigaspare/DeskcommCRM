@@ -29,7 +29,7 @@ export function PrazosDePresenca({ podeEditar }: { podeEditar: boolean }) {
   });
   const value = draft ?? query.data;
   return (
-    <section className="space-y-3 rounded-xl border p-4">
+    <section className="space-y-3 rounded-xl bg-surface-elevated p-4">
       <h2 className="font-semibold">{t("Confirmação de presença")}</h2>
       <p className="text-sm text-text-muted">
         {t(

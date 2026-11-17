@@ -182,7 +182,7 @@ export function CompanyDetailClient({ id }: Props) {
             ← {t("Empresas")}
           </Link>
           {/* O título da tela é o da casca ("Clientes"): o nome da empresa é o da região. */}
-          <h2 className="break-words text-2xl font-semibold tracking-tight">
+          <h2 className="break-words ds-titulo-de-cartao">
             {(c.trade_name as string) || (c.legal_name as string) || t("Empresa")}
           </h2>
           <p className="text-sm tabular-nums text-muted-foreground">{(c.cnpj as string) || "—"}</p>

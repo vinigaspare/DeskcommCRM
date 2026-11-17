@@ -231,7 +231,7 @@ export function MenuFilasForm({
           <div className="space-y-1">
             <p className="text-xs font-medium">{t("O cliente vai ler")}</p>
             <p
-              className="whitespace-pre-wrap rounded-md border bg-muted/40 p-2 text-xs"
+              className="whitespace-pre-wrap rounded-lg bg-surface-elevated p-2 text-xs"
               data-testid="menu-filas-previa"
             >
               {textoComOpcoes(form.mensagem.trim(), vigentes)}

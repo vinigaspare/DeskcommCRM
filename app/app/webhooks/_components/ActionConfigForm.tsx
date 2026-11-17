@@ -737,7 +737,7 @@ function AssignOwnerForm({ config, onChange }: FormProps<ConfigDoAtribuir>) {
               return (
                 <li
                   key={pessoa.user_id}
-                  className="flex flex-wrap items-center gap-x-1 gap-y-0.5 rounded-lg border border-border/60 px-2 py-1"
+                  className="flex flex-wrap items-center gap-x-1 gap-y-0.5 rounded-lg bg-surface-elevated px-2 py-1"
                 >
                   <div className="flex min-w-0 grow basis-48 items-center gap-1" data-testid="pessoa-da-fila">
                     <span className="w-5 shrink-0 text-right text-xs text-muted-foreground">{i + 1}</span>
@@ -969,7 +969,7 @@ function CallWebhookForm({
           que muda no corpo: quem lê esta tela é justamente quem vai receber o
           POST. "Incluir" aqui é a mesma palavra do schema (`include_owner`),
           para o rótulo e o campo não parecerem coisas diferentes. */}
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
+      <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-elevated p-3">
         <div className="space-y-0.5">
           <Label>{t("Incluir o responsável no corpo")}</Label>
           <p className="text-xs text-muted-foreground">
@@ -1420,7 +1420,7 @@ function InstagramSendDmForm({ config, onChange }: FormProps<ConfigDaDmDoInstagr
       <div className="space-y-2">
         <Label>{t("Botões")}</Label>
         {botoes.map((botao, idx) => (
-          <div key={botao.id} className="space-y-2 rounded-lg border border-border/60 p-2" data-testid="botao-da-dm">
+          <div key={botao.id} className="space-y-2 rounded-lg bg-surface-elevated p-2" data-testid="botao-da-dm">
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-0 flex-1 basis-40 space-y-1">
                 <Label htmlFor={`${id}-titulo-${botao.id}`}>{t("Título")}</Label>

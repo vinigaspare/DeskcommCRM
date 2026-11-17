@@ -181,7 +181,7 @@ export function FollowupDoContato({ contactId, podeEscrever }: Props) {
     <section data-testid="inbox-followup">
       <h3 className="text-xs font-semibold text-text">{t("Follow-up")}</h3>
       {exibido && (
-        <div className="mt-2 rounded-md border border-border p-2 text-xs">
+        <div className="mt-2 rounded-lg bg-surface-elevated p-2 text-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="truncate font-medium">
               {nomeDoFluxo(exibido.pointer_id) ?? t("Fluxo de follow-up")}

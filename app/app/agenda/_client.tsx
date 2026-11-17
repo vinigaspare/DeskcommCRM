@@ -881,7 +881,7 @@ export function AgendaClient({
               {remarcandoId ? t("Remarcar agendamento") : t("Novo agendamento")}
             </SheetTitle>
           </SheetHeader>
-          <div className="grid shrink-0 gap-3 rounded-xl border border-border/60 p-4 lg:grid-cols-2">
+          <div className="grid shrink-0 gap-3 rounded-xl bg-surface-elevated p-4 lg:grid-cols-2">
             {!remarcandoId ? (
               <div className="lg:col-span-2">
                 <VinculoDaMarcacao

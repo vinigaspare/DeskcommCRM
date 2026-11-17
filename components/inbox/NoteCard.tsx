@@ -78,7 +78,7 @@ export function NoteCard({ note, onDelete }: Props) {
 
   return (
     <div className="group flex w-full min-w-0 justify-center px-4 py-1">
-      <div className="max-w-[85%] min-w-0 rounded-xl border border-warning/40 bg-warning-bg px-3 py-2 text-sm text-warning-fg shadow-sm">
+      <div className="max-w-[85%] min-w-0 rounded-xl bg-warning-bg px-3 py-2 text-sm text-warning-fg shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold opacity-80">
             <NoteIcon size={12} weight="fill" aria-hidden />

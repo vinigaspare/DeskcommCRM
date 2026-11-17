@@ -237,7 +237,7 @@ function DialogoVideo({
             senão ele descobre a regra pelo erro da plataforma (#1614). */}
         {!envioLiberado && bloqueio && (
           <p
-            className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
+            className="rounded-lg bg-surface-elevated px-3 py-2 text-xs text-muted-foreground"
             data-testid="video-bloqueio"
           >
             {bloqueio}
