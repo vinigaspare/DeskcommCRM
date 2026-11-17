@@ -5,6 +5,7 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createClient } from "@/lib/supabase/server";
+import { FileiraDeCasos } from "../cases/_components/FileiraDeCasos";
 import { AgentInboxList } from "./_components/AgentInboxList";
 import { LembreteDeCasoParado } from "./_components/LembreteDeCasoParado";
 
@@ -38,18 +39,12 @@ export default async function AgentInboxPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-6 md:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Central de avisos", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "O que o assistente precisou escalar para o time: conexões caídas, tarefas que falharam, atendimentos passados a humanos.",
-            idioma,
-          )}
-        </p>
-      </header>
-      {lembrete && <LembreteDeCasoParado inicial={lembrete} />}
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      {/* O título "IA" é da casca; o nome da tela fica para leitor de tela. */}
+      <h2 className="sr-only">{traduzir("Central de avisos", idioma)}</h2>
+      <FileiraDeCasos atual="alertas" podeVerCasos={canResolve} />
       <AgentInboxList canResolve={canResolve} />
+      {lembrete && <LembreteDeCasoParado inicial={lembrete} />}
     </div>
   );
 }

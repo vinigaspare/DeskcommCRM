@@ -6,7 +6,9 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { PuzzlePiece, UploadSimple, DownloadSimple, Trash, Info, PencilSimple, ArrowsClockwise } from "@/lib/ui/icons";
 import { EditorDeSkill } from "./_components/EditorDeSkill";
@@ -108,64 +110,105 @@ export function SkillsClient({ initialState }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle>{t("Skills instaladas")}</CardTitle>
-              <CardDescription>
-                {t(
-                  "O que seus agentes já sabem fazer além da conversa comum — cada skill só entra em ação quando o assunto pede.",
-                )}
-              </CardDescription>
-            </div>
-            {canManage && (
-              <>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".zip"
-                  className="hidden"
-                  onChange={handleFileChosen}
-                />
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={importSkill.isPending}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <UploadSimple /> {importSkill.isPending ? t("Enviando…") : t("Enviar skill (.zip)")}
-                </Button>
-              </>
+    <div className="flex flex-col gap-4">
+      {/* O botão principal da tela (enviar uma skill própria) mora no cabeçalho
+          da casca. O campo de arquivo fica aqui, fora do portal. */}
+      {canManage && (
+        <>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".zip"
+            className="hidden"
+            onChange={handleFileChosen}
+          />
+          <NoCabecalho>
+            <Button
+              variant="secondary"
+              disabled={importSkill.isPending}
+              onClick={() => fileInputRef.current?.click()}
+              aria-label={t("Enviar skill (.zip)")}
+              className="max-md:w-11 max-md:px-0"
+              data-testid="skills-enviar"
+            >
+              <UploadSimple aria-hidden />
+              <span className="max-md:sr-only">
+                {importSkill.isPending ? t("Enviando…") : t("Enviar skill (.zip)")}
+              </span>
+            </Button>
+          </NoCabecalho>
+        </>
+      )}
+
+      <Card className="flex flex-col gap-4 p-4 sm:p-5">
+        <div className="space-y-1">
+          <h3 className="ds-titulo-de-cartao">{t("Skills instaladas")}</h3>
+          <p className="text-sm text-muted-foreground">
+            {t(
+              "O que seus agentes já sabem fazer além da conversa comum — cada skill só entra em ação quando o assunto pede.",
             )}
-          </div>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {installed.length === 0 ? (
-            <p className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
-              {t('Nenhuma skill instalada ainda. Instale uma pronta do catálogo abaixo ou envie a sua em "Enviar skill (.zip)".')}
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {installed.map((skill) => (
-                <li
-                  key={skill.name}
-                  className="flex flex-col gap-1.5 rounded-md border border-border/60 p-3 text-sm"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <PuzzlePiece className="text-accent" aria-hidden />
-                    <span className="font-medium">{skill.name}</span>
-                    <Badge variant={skill.source === "catalog" ? "info" : "neutral"} className="text-[10px]">
+          </p>
+        </div>
+
+        {installed.length === 0 ? (
+          <EmptyState
+            icon={PuzzlePiece}
+            headline={t("Nenhuma skill instalada ainda")}
+            subcopy={t("Instale uma pronta do catálogo abaixo ou envie a sua em um arquivo .zip.")}
+            primary={
+              canManage
+                ? { label: t("Enviar a minha skill"), onClick: () => fileInputRef.current?.click() }
+                : undefined
+            }
+          />
+        ) : (
+          <ul className="flex flex-col divide-y divide-border">
+            {installed.map((skill) => (
+              <li key={skill.name} className="flex flex-col gap-3 py-4 text-sm first:pt-0 last:pb-0">
+                <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-700">
+                      <PuzzlePiece className="size-6" aria-hidden />
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="font-semibold break-words">{skill.name}</p>
+                      {skill.description && (
+                        <p className="break-words text-muted-foreground">{skill.description}</p>
+                      )}
+                      <p className="text-xs text-muted-foreground">
+                        {t("atualizada em")} {formatDate(skill.updated_at, tagDoIdioma)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 md:justify-end">
+                    <Badge variant="success" className="whitespace-nowrap">
+                      {t("Instalada")}
+                    </Badge>
+                    <Badge
+                      variant={skill.source === "catalog" ? "info" : "neutral"}
+                      className="whitespace-nowrap"
+                    >
                       {skill.source === "catalog" ? t("do catálogo") : t("manual")}
                     </Badge>
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      {t("atualizada em")} {formatDate(skill.updated_at, tagDoIdioma)}
-                    </span>
+                    {canManage && (
+                      <>
+                        <Button variant="ghost" size="sm" onClick={() => setEditando(skill.name)}>
+                          <PencilSimple aria-hidden /> {t("Editar")}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={uninstall.isPending && pendingName === skill.name}
+                          onClick={() => handleUninstall(skill.name)}
+                        >
+                          <Trash aria-hidden /> {t("Desinstalar")}
+                        </Button>
+                      </>
+                    )}
                   </div>
-                  {skill.description && <p className="text-text-muted">{skill.description}</p>}
+                </div>
                   {skill.versao_nova_catalogo && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-accent bg-accent-soft p-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft p-3 text-xs">
                       <span className="flex flex-col gap-1.5 text-text">
                         <span className="flex items-center gap-1.5">
                           <Info className="shrink-0" aria-hidden />
@@ -235,85 +278,64 @@ export function SkillsClient({ initialState }: Props) {
                       )}
                     </div>
                   )}
-                  {canManage && (
-                    <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setEditando(skill.name)}
-                        className="w-full sm:w-auto"
-                      >
-                        <PencilSimple /> {t("Editar")}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={uninstall.isPending && pendingName === skill.name}
-                        onClick={() => handleUninstall(skill.name)}
-                        className="w-full sm:w-auto"
-                      >
-                        <Trash /> {t("Desinstalar")}
-                      </Button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+              </li>
+            ))}
+          </ul>
+        )}
 
-          <div className="flex items-start gap-2 rounded-md bg-accent-soft p-3 text-xs text-text-muted">
-            <Info className="mt-0.5 shrink-0" aria-hidden />
-            <p>
-              {t(
-                "Use Editar para ajustar o texto de uma skill instalada — cada salvamento cria uma versão nova e a anterior fica no histórico. Também dá para reenviar um .zip com o mesmo nome; a sua versão passa a valer no lugar da do catálogo.",
-              )}
-            </p>
-          </div>
-        </CardContent>
+        <div className="flex items-start gap-2 rounded-xl bg-accent-soft p-3 text-xs text-muted-foreground">
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <p>
+            {t(
+              "Use Editar para ajustar o texto de uma skill instalada — cada salvamento cria uma versão nova e a anterior fica no histórico. Também dá para reenviar um .zip com o mesmo nome; a sua versão passa a valer no lugar da do catálogo.",
+            )}
+          </p>
+        </div>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("Catálogo")}</CardTitle>
-          <CardDescription>
+      <Card className="flex flex-col gap-4 p-4 sm:p-5">
+        <div className="space-y-1">
+          <h3 className="ds-titulo-de-cartao">{t("Catálogo")}</h3>
+          <p className="text-sm text-muted-foreground">
             {t("Skills prontas, mantidas pela plataforma, disponíveis para instalar com um clique.")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {catalog.length === 0 ? (
-            <p className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground">
-              {t("Nenhuma skill nova no catálogo — você já instalou tudo que a plataforma oferece hoje.")}
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {catalog.map((skill) => (
-                <li
-                  key={skill.name}
-                  className="flex flex-col gap-1.5 rounded-md border border-border/60 p-3 text-sm"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <PuzzlePiece aria-hidden />
-                    <span className="font-medium">{skill.name}</span>
-                  </div>
-                  {skill.description && <p className="text-text-muted">{skill.description}</p>}
-                  {canManage && (
-                    <div className="flex sm:justify-end">
-                      <Button
-                        size="sm"
-                        disabled={install.isPending && pendingName === skill.name}
-                        onClick={() => handleInstall(skill.name)}
-                        className="w-full sm:w-auto"
-                      >
-                        <DownloadSimple />
-                        {install.isPending && pendingName === skill.name ? t("Instalando…") : t("Instalar")}
-                      </Button>
-                    </div>
+          </p>
+        </div>
+        {catalog.length === 0 ? (
+          <EmptyState
+            icon={PuzzlePiece}
+            headline={t("Você já instalou tudo")}
+            subcopy={t("Não há skill nova no catálogo hoje. Quando a plataforma publicar uma, ela aparece aqui.")}
+          />
+        ) : (
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {catalog.map((skill) => (
+              <li
+                key={skill.name}
+                className="flex flex-col gap-3 rounded-xl bg-surface-elevated p-4 text-sm"
+              >
+                <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-700">
+                  <PuzzlePiece className="size-6" aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="font-semibold break-words">{skill.name}</p>
+                  {skill.description && (
+                    <p className="break-words text-muted-foreground">{skill.description}</p>
                   )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
+                </div>
+                {canManage && (
+                  <Button
+                    disabled={install.isPending && pendingName === skill.name}
+                    onClick={() => handleInstall(skill.name)}
+                    className="w-full"
+                  >
+                    <DownloadSimple aria-hidden />
+                    {install.isPending && pendingName === skill.name ? t("Instalando…") : t("Instalar")}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
 
       {editando !== null && (

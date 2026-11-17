@@ -15,6 +15,7 @@ import { AgentOperation } from "./_components/AgentOperation";
 import type { MaterialDoAcervo } from "./_components/BasesDoAgente";
 import { AgentTabs } from "./_components/AgentTabs";
 import { AgentEditorClient } from "./_client";
+import { VoltarParaAgentes } from "../_components/VoltarParaAgentes";
 import type { FunilDaResposta } from "@/hooks/pipelines/usePipelines";
 import { coberturaDoFunil, type EtapaDoMapa } from "@/lib/leads/agent-mapping";
 import type { CoberturaPorFunil } from "./_components/FunisDoAgente";
@@ -96,7 +97,8 @@ export default async function AgentEditorPage({ params }: { params: Promise<{ id
   // "o motor de voz lê a coluna que o editor legado grava".
   if (agent.channel === "voice") {
     return (
-      <div className="flex h-full flex-col gap-6 p-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+        <VoltarParaAgentes />
         <AgentEditorClient agentId={id} initialData={agent} readOnly={readOnly} />
       </div>
     );
@@ -220,7 +222,8 @@ export default async function AgentEditorPage({ params }: { params: Promise<{ id
   const materiais = [...materiaisVivos, ...materiaisArquivadosMarcados];
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      <VoltarParaAgentes />
       <AgentOperation agent={agent} readOnly={readOnly} />
       {(agent.kind ?? "rag_bot") !== "mcp_agent" && !agent.published_version_id && (
         <LegacyRecovery

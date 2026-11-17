@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { toast } from "sonner";
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -36,7 +38,7 @@ import {
   useUpdateHandoffPolicy,
   type FollowupFlowDetailRow,
 } from "@/hooks/followup/useFollowupFlow";
-import { Trash, TreeStructure } from "@/lib/ui/icons";
+import { CaretLeft, Trash, TreeStructure } from "@/lib/ui/icons";
 import { FlowStatusBadge } from "../../_components/FlowStatusBadge";
 import { DeleteFollowupFlowButton } from "../../_components/DeleteFollowupFlowButton";
 import { RenameFollowupFlowButton } from "../../_components/RenameFollowupFlowButton";
@@ -129,9 +131,21 @@ export function PublishBar({
   const busy = save.isPending || publish.isPending || disable.isPending || rollback.isPending;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
-      <div className="flex items-center gap-1">
-        <h1 className="text-sm font-semibold text-text">{flow.name}</h1>
+    // Base E: a barra de cima é um cartão. O título da tela é da casca ("IA"),
+    // então o nome do fluxo é `h2`.
+    <Card className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <Link
+          href={deRoteiro ? "/app/ai/atendimento" : "/app/ai/followups"}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full pr-1 text-sm font-medium text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:min-h-0"
+          data-testid="voltar-para-a-lista"
+        >
+          <CaretLeft size={14} aria-hidden />
+          {deRoteiro ? t("Fluxos de atendimento") : t("Follow-ups")}
+        </Link>
+        <h2 className="ds-titulo-de-cartao min-w-0 truncate" title={flow.name}>
+          {flow.name}
+        </h2>
         <RenameFollowupFlowButton
           flowId={flowId}
           flowName={flow.name}
@@ -255,6 +269,6 @@ export function PublishBar({
           />
         )}
       </div>
-    </div>
+    </Card>
   );
 }

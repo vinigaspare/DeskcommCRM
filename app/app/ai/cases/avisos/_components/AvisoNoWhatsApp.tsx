@@ -35,6 +35,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -46,7 +47,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useT } from "@/hooks/i18n/useT";
 import { useTelefoneExemplo } from "@/hooks/contacts/useTelefoneExemplo";
@@ -100,18 +100,19 @@ export function AvisoNoWhatsApp() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-64 w-full" />
+      // Os dois cartões na altura do que vai chegar: o formulário e o registro.
+      <div aria-busy className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+        <div className="ds-esqueleto h-[620px] rounded-xl" />
+        <div className="ds-esqueleto h-[320px] rounded-xl" />
       </div>
     );
   }
 
   if (error || !estado) {
     return (
-      <Card className="flex items-start gap-3 p-4">
+      <Card role="alert" className="flex items-start gap-3 p-4 sm:p-5">
         <WarningOctagon className="mt-0.5 h-5 w-5 shrink-0 text-destructive" weight="duotone" />
-        <p className="text-sm">
+        <p className="text-[15px] leading-snug">
           {t(
             "Não foi possível abrir esta tela agora. Atualize a página; se continuar, avise quem instalou o sistema.",
           )}
@@ -121,25 +122,27 @@ export function AvisoNoWhatsApp() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <AlertasDoAviso avisos={estado.avisos} />
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+      <div className="flex min-w-0 flex-col gap-4">
+        <AlertasDoAviso avisos={estado.avisos} />
 
-      {/* ⚠️ `key` e não `useEffect`: o formulário é CONTROLADO, e preenchê-lo de
-          dentro de um efeito é `setState` em cascata (o ESLint do projeto acusa,
-          com razão). Com a chave, ele nasce já preenchido a partir do servidor e
-          RENASCE quando o servidor confirma uma gravação — que é exatamente
-          quando o rascunho deve ser descartado. Enquanto ninguém salva, o que a
-          pessoa está digitando não é atropelado por nenhuma re-consulta. */}
-      <FormularioDoAviso key={estado.config?.atualizado_em ?? "sem-configuracao"} estado={estado} />
+        {/* ⚠️ `key` e não `useEffect`: o formulário é CONTROLADO, e preenchê-lo de
+            dentro de um efeito é `setState` em cascata (o ESLint do projeto acusa,
+            com razão). Com a chave, ele nasce já preenchido a partir do servidor e
+            RENASCE quando o servidor confirma uma gravação — que é exatamente
+            quando o rascunho deve ser descartado. Enquanto ninguém salva, o que a
+            pessoa está digitando não é atropelado por nenhuma re-consulta. */}
+        <FormularioDoAviso key={estado.config?.atualizado_em ?? "sem-configuracao"} estado={estado} />
 
-      {/* F1 da revisão: o aviso sai na ABERTURA do caso e não se repete. Sem esta
-          frase, a equipe conclui que o sistema parou de avisar quando o cliente
-          responde — e passa a não confiar no que chega. */}
-      <p className="text-xs text-muted-foreground">
-        {t(
-          "O aviso sai quando o assistente abre o caso. Quando o cliente responde e o caso volta a esperar você, o aviso não se repete — acompanhe pela Central de alertas.",
-        )}
-      </p>
+        {/* F1 da revisão: o aviso sai na ABERTURA do caso e não se repete. Sem esta
+            frase, a equipe conclui que o sistema parou de avisar quando o cliente
+            responde — e passa a não confiar no que chega. */}
+        <p className="px-1 text-xs text-muted-foreground">
+          {t(
+            "O aviso sai quando o assistente abre o caso. Quando o cliente responde e o caso volta a esperar você, o aviso não se repete — acompanhe pela Central de alertas.",
+          )}
+        </p>
+      </div>
 
       <EntregasDoAviso entregas={estado.entregas} laco={estado.laco} />
     </div>
@@ -253,7 +256,14 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
   }
 
   return (
-    <Card className="flex flex-col gap-4 p-4">
+    <Card className="flex flex-col gap-5 p-4 sm:p-5">
+      {/* O botão principal da tela mora no cabeçalho da casca. */}
+      <NoCabecalho>
+        <Button onClick={() => void enviar(false)} disabled={!podeSalvar}>
+          {salvar.isPending ? t("Salvando…") : t("Salvar")}
+        </Button>
+      </NoCabecalho>
+
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="conexao">{t("Conexão que envia os avisos")}</Label>
         <Select
@@ -261,7 +271,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
           onValueChange={(v) => setRascunho((r) => ({ ...r, canal: v }))}
           disabled={oferecidas.length === 0}
         >
-          <SelectTrigger id="conexao" className="w-full sm:w-96">
+          <SelectTrigger id="conexao" className="w-full">
             <SelectValue placeholder={t("Escolha um número conectado")} />
           </SelectTrigger>
           <SelectContent>
@@ -282,7 +292,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
         <Input
           id="telefone"
           inputMode="tel"
-          className="w-full sm:w-72"
+          className="w-full"
           placeholder={telefoneExemplo}
           value={rascunho.telefone}
           onChange={(e) =>
@@ -303,7 +313,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
         ) : null}
       </div>
 
-      <div className="flex items-start gap-3 rounded-lg border p-3">
+      <div className="flex items-start gap-3 rounded-xl bg-surface-elevated p-3">
         <Switch
           id="resposta-whatsapp-habilitada"
           checked={rascunho.respostaWhatsappHabilitada}
@@ -325,7 +335,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
         <Label htmlFor="rotulo">{t("Como chamar esse número (opcional)")}</Label>
         <Input
           id="rotulo"
-          className="w-full sm:w-72"
+          className="w-full"
           maxLength={60}
           placeholder={t("Plantão da Ana")}
           value={rascunho.rotulo}
@@ -333,7 +343,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
         />
       </div>
 
-      <div className="flex items-start gap-3 rounded-lg border p-3">
+      <div className="flex items-start gap-3 rounded-xl bg-surface-elevated p-3">
         <Switch
           id="ligado"
           checked={rascunho.ligado}
@@ -355,7 +365,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
 
       {confirmarContato ? (
         <div
-          className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3"
+          className="flex flex-col gap-2 rounded-xl bg-error-bg p-4"
           data-testid="confirmar-numero-de-cliente"
         >
           <p className="text-sm font-medium">{confirmarContato}</p>
@@ -376,11 +386,8 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={() => void enviar(false)} disabled={!podeSalvar}>
-          {salvar.isPending ? t("Salvando…") : t("Salvar")}
-        </Button>
         <Button
-          variant="outline"
+          variant="secondary"
           onClick={() => void mandarTeste()}
           disabled={!jaSalvo || testar.isPending}
         >
@@ -409,7 +416,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
       {jaSalvo ? (
         confirmarRemocao ? (
           <div
-            className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3"
+            className="flex flex-col gap-2 rounded-xl bg-error-bg p-4"
             data-testid="confirmar-remocao"
           >
             <p className="text-sm font-medium">{t("Remover o destinatário dos avisos?")}</p>
@@ -443,11 +450,11 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
             </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 border-t border-border pt-4">
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
-              className="self-start"
+              className="self-start text-destructive"
               onClick={() => setConfirmarRemocao(true)}
             >
               {t("Remover destinatário")}

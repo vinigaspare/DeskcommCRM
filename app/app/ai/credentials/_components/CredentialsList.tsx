@@ -1,12 +1,16 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Plus } from "@/lib/ui/icons";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { Key, Plus } from "@/lib/ui/icons";
 import {
   ehProvedorDeDecisao,
   ehProvedorSuportado,
+  PROVEDOR_POR_ASSINATURA,
+  PROVEDORES,
   PROVEDORES_COM_CHAVE,
   type ProvedorComChave,
 } from "@/lib/ai/pontos/provedores";
@@ -37,11 +41,12 @@ interface Props {
 // Rótulo e ordem saem das listas — provedor novo aparece na tela sem que
 // alguém precise lembrar de acrescentá-lo em três lugares. A UNIÃO, porque a
 // chave do Jev (que só decide) também mora aqui.
-const PROVIDER_LABELS: Record<string, string> = Object.fromEntries(
-  PROVEDORES_COM_CHAVE.map((p) => [p.id, p.rotulo]),
-);
-
 const PROVIDER_ORDER: ProvedorComChave[] = PROVEDORES_COM_CHAVE.map((p) => p.id);
+
+// Os atalhos abrem o formulário já no provedor. Só quem conversa com o cliente
+// e se cadastra colando chave: a conta do ChatGPT entra pelo login, e a chave
+// do Jev é oferecida no cartão dele, em Modelos (e segue na lista do formulário).
+const PROVEDORES_DOS_ATALHOS = PROVEDORES.filter((p) => p.id !== PROVEDOR_POR_ASSINATURA);
 
 export function CredentialsList({
   initialData,
@@ -53,6 +58,8 @@ export function CredentialsList({
   const t = useT();
   const { data } = useCredentialsList({ initialData });
   const [addOpen, setAddOpen] = useState(false);
+  const [provedorInicial, setProvedorInicial] = useState<ProvedorComChave>("anthropic");
+  const idDosAtalhos = useId();
 
   const credentials = data ?? [];
 
@@ -92,72 +99,102 @@ export function CredentialsList({
       (c) => c.is_active && ehProvedorSuportado(c.provider) && credentialStatus(c) !== "invalid",
     );
 
+  const abrir = (provedor: ProvedorComChave = "anthropic") => {
+    setProvedorInicial(provedor);
+    setAddOpen(true);
+  };
+
+  // O botão principal mora no cabeçalho da casca. No celular fica só o ícone,
+  // ao lado do título; o nome acessível é o mesmo nos dois tamanhos.
+  const botaoDoCabecalho = canWrite ? (
+    <NoCabecalho>
+      <Button onClick={() => abrir()} aria-label={t("Adicionar credencial")} className="max-md:w-11 max-md:px-0">
+        <Plus aria-hidden />
+        <span className="max-md:hidden">{t("Adicionar credencial")}</span>
+      </Button>
+    </NoCabecalho>
+  ) : null;
+
+  // `key` no provedor: o formulário nasce já no provedor escolhido na fileira
+  // de atalhos, sem guardar o estado de uma abertura anterior em outro.
+  const gaveta = (
+    <AddCredentialDialog
+      key={provedorInicial}
+      open={addOpen}
+      onOpenChange={setAddOpen}
+      providerInicial={provedorInicial}
+    />
+  );
+
   if (credentials.length === 0) {
     return (
       <>
-        <Card className="flex flex-col items-center gap-3 p-10 text-center">
-          <h2 className="font-medium">{t("Nenhuma chave cadastrada ainda")}</h2>
-          <p className="max-w-md text-sm text-muted-foreground">
-            {t(
-              "Seus agentes só conseguem pensar depois que você cola aqui uma chave da Anthropic, da OpenAI ou do Google. A cobrança vai direto para a sua conta no provedor, e a chave fica guardada criptografada.",
-            )}
-          </p>
-          {canWrite && (
-            <Button className="mt-1" onClick={() => setAddOpen(true)}>
-              <Plus size={14} aria-hidden className="mr-2" /> {t("Adicionar credencial")}
-            </Button>
-          )}
+        {botaoDoCabecalho}
+        <Card>
+          <EmptyState
+            icon={Key}
+            headline="Nenhuma chave cadastrada ainda"
+            subcopy="Seus agentes só conseguem pensar depois que você cola aqui uma chave da Anthropic, da OpenAI ou do Google. A cobrança vai direto para a sua conta no provedor, e a chave fica guardada criptografada."
+            primary={canWrite ? { label: t("Adicionar credencial"), onClick: () => abrir() } : undefined}
+          />
         </Card>
-        <AddCredentialDialog open={addOpen} onOpenChange={setAddOpen} />
+        {gaveta}
       </>
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
+      {botaoDoCabecalho}
       {soDecisao && (
-        <Card className="border-warning/40 bg-warning/5 p-4" data-testid="aviso-so-decisao">
+        <Card className="bg-warning-bg p-4 text-warning-fg shadow-none" data-testid="aviso-so-decisao">
           <p className="text-sm">
             {t("O Jev não conversa com o cliente — falta a chave da sua IA principal.")}
           </p>
         </Card>
       )}
-      <div className="flex sm:justify-end">
-        {canWrite && (
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus size={14} aria-hidden className="mr-2" /> {t("Adicionar credencial")}
-          </Button>
+      {/* Uma grade só, na ordem da lista de provedores: o nome do provedor vai
+          dentro do cartão quando o nome da chave não o diz. */}
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {PROVIDER_ORDER.flatMap((p) =>
+          // `?? []` porque a lista de provedores pode crescer sem que exista
+          // credencial daquele provedor — o agrupamento só tem chave para quem
+          // tem linha.
+          (grouped[p] ?? []).map((row) => (
+            <li key={row.id}>
+              <CredentialCard
+                credential={row}
+                canWrite={canWrite}
+                usageCount={usageMap[row.id] ?? 0}
+                usadaEm={row.id === doJev?.id ? jev?.tarefas : undefined}
+                avisoAoExcluir={row.id === doJev?.id ? avisoAoExcluirOJev : undefined}
+              />
+            </li>
+          )),
         )}
-      </div>
-      {PROVIDER_ORDER.map((p) => {
-        // `?? []` porque a lista de provedores pode crescer sem que exista
-        // credencial daquele provedor — o agrupamento só tem chave para quem
-        // tem linha.
-        const rows = grouped[p] ?? [];
-        if (rows.length === 0) return null;
-        return (
-          <section key={p} className="space-y-2">
-            <h2 className="text-sm font-medium text-muted-foreground">
-              {PROVIDER_LABELS[p]}
-            </h2>
-            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {rows.map((row) => (
-                <li key={row.id}>
-                  <CredentialCard
-                    credential={row}
-                    canWrite={canWrite}
-                    usageCount={usageMap[row.id] ?? 0}
-                    usadaEm={row.id === doJev?.id ? jev?.tarefas : undefined}
-                    avisoAoExcluir={row.id === doJev?.id ? avisoAoExcluirOJev : undefined}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      </ul>
 
-      <AddCredentialDialog open={addOpen} onOpenChange={setAddOpen} />
+      {canWrite && (
+        <section
+          aria-labelledby={idDosAtalhos}
+          className="rounded-xl border border-dashed border-border-strong p-5"
+          data-testid="atalhos-de-provedor"
+        >
+          <h3 id={idDosAtalhos} className="ds-titulo-de-cartao flex items-center gap-2">
+            <Plus aria-hidden className="size-4" />
+            {t("Adicionar credencial")}
+          </h3>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {PROVEDORES_DOS_ATALHOS.map((p) => (
+              <Button key={p.id} variant="secondary" size="sm" onClick={() => abrir(p.id)}>
+                {p.rotulo}
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {gaveta}
     </div>
   );
 }

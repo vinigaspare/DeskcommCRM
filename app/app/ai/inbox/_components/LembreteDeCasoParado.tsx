@@ -9,6 +9,8 @@ import {
 } from "@/app/actions/settings/atualizarLembreteDeCasoParado";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { useT } from "@/hooks/i18n/useT";
 import { irAoDesafioDeMfa } from "@/lib/auth/ir-ao-desafio-de-mfa";
 
@@ -53,28 +55,34 @@ export function LembreteDeCasoParado({ inicial }: { inicial: Lembrete }) {
     });
   }
 
+  const seletor =
+    "h-11 w-full rounded-lg bg-surface-elevated px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-50 lg:h-9";
+
   return (
-    <Card className="space-y-3 p-4" data-testid="lembrete-de-caso-parado">
-      <h2 className="text-sm font-medium">{t("Lembrete de caso parado")}</h2>
-      <p className="text-xs text-muted-foreground">
-        {t(
-          "Quando um caso espera uma decisão da equipe, esta Central volta a avisar. O relógio começa quando o caso chega à equipe e recomeça quando o cliente responde.",
-        )}
-      </p>
-      <label className="flex items-start gap-2 text-sm">
-        <input
-          type="checkbox"
+    <Card className="space-y-4 p-4 sm:p-5" data-testid="lembrete-de-caso-parado">
+      <div className="space-y-1">
+        <h2 className="ds-titulo-de-cartao">{t("Lembrete de caso parado")}</h2>
+        <p className="text-sm text-muted-foreground">
+          {t(
+            "Quando um caso espera uma decisão da equipe, esta Central volta a avisar. O relógio começa quando o caso chega à equipe e recomeça quando o cliente responde.",
+          )}
+        </p>
+      </div>
+      <div className="flex items-center gap-3">
+        <Switch
+          id="lembrete-de-caso-ligado"
           checked={valor.ligado}
-          onChange={(e) => setValor({ ...valor, ligado: e.target.checked })}
-          className="mt-1"
+          onCheckedChange={(ligado) => setValor({ ...valor, ligado })}
         />
-        <span>{t("Lembrar a equipe dos casos parados")}</span>
-      </label>
-      <div className="flex flex-wrap gap-3">
-        <label className="text-sm max-md:w-full">
-          {t("Lembrar a cada")}{" "}
+        <Label htmlFor="lembrete-de-caso-ligado" className="text-sm font-medium">
+          {t("Lembrar a equipe dos casos parados")}
+        </Label>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 sm:max-w-md">
+        <label className="space-y-1.5 text-sm">
+          <span className="block font-medium">{t("Lembrar a cada")}</span>
           <select
-            className="ml-2 rounded-md border bg-background p-2 max-md:mt-1 max-md:ml-0 max-md:block max-md:w-full max-md:min-h-11"
+            className={seletor}
             value={valor.intervaloHoras}
             disabled={!valor.ligado}
             onChange={(e) => setValor({ ...valor, intervaloHoras: Number(e.target.value) })}
@@ -86,10 +94,10 @@ export function LembreteDeCasoParado({ inicial }: { inicial: Lembrete }) {
             ))}
           </select>
         </label>
-        <label className="text-sm max-md:w-full">
-          {t("Avisos por espera")}{" "}
+        <label className="space-y-1.5 text-sm">
+          <span className="block font-medium">{t("Avisos por espera")}</span>
           <select
-            className="ml-2 rounded-md border bg-background p-2 max-md:mt-1 max-md:ml-0 max-md:block max-md:w-full max-md:min-h-11"
+            className={seletor}
             value={valor.teto}
             disabled={!valor.ligado}
             onChange={(e) => setValor({ ...valor, teto: Number(e.target.value) })}
@@ -102,7 +110,7 @@ export function LembreteDeCasoParado({ inicial }: { inicial: Lembrete }) {
           </select>
         </label>
       </div>
-      <Button type="button" size="sm" disabled={isPending} onClick={salvar}>
+      <Button type="button" variant="secondary" carregando={isPending} disabled={isPending} onClick={salvar}>
         {t("Salvar lembrete")}
       </Button>
     </Card>

@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import {
   Dialog,
   DialogContent,
@@ -25,7 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
-import { Signpost, Plus } from "@/lib/ui/icons";
+import { ArrowRight, Signpost, Plus, Sparkle } from "@/lib/ui/icons";
 import { usePermission } from "@/hooks/auth/AuthProvider";
 import { useRouters, useCreateRouter, type RouterListItem } from "@/hooks/ai/useRouters";
 import type { ChannelSessionLite } from "../agents/[id]/_components/AgentForm";
@@ -56,50 +58,80 @@ export function RoutersClient({ initialState, channelSessions }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex sm:justify-end">
-        {canManagePerm && (
-          <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
-            <Plus /> {t("Novo roteador")}
+      {/* O botão principal da tela mora no cabeçalho da casca. */}
+      {canManagePerm && (
+        <NoCabecalho>
+          <Button
+            onClick={() => setCreateOpen(true)}
+            aria-label={t("Novo roteador")}
+            className="max-md:w-11 max-md:px-0"
+            data-testid="roteadores-novo"
+          >
+            <Plus aria-hidden />
+            <span className="max-md:sr-only">{t("Novo roteador")}</span>
           </Button>
-        )}
-      </div>
+        </NoCabecalho>
+      )}
 
       {routers.length === 0 ? (
-        <Card className="flex flex-col items-center gap-3 p-10 text-center">
-          <Signpost size={32} className="text-muted-foreground" aria-hidden />
-          <p className="max-w-md text-sm text-muted-foreground">
-            {t(
-              "Um roteador entende o que o cliente quer e entrega a conversa para o agente certo — um número de vendas fala com quem quer comprar, um de suporte com quem já é cliente, tudo no mesmo WhatsApp. Crie um para o seu número e escolha quais agentes ele aciona.",
+        <Card>
+          <EmptyState
+            icon={Signpost}
+            headline={t("Nenhum roteador ainda")}
+            subcopy={t(
+              "Um roteador entende o que o cliente quer e entrega a conversa para o agente certo. Crie um para o seu número e escolha quais agentes ele aciona.",
             )}
-          </p>
-          {canManagePerm && (
-            <Button onClick={() => setCreateOpen(true)}>
-              <Plus /> {t("Criar meu primeiro roteador")}
-            </Button>
-          )}
+            primary={
+              canManagePerm
+                ? { label: t("Criar meu primeiro roteador"), onClick: () => setCreateOpen(true) }
+                : undefined
+            }
+          />
         </Card>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {routers.map((r) => (
             <li key={r.id}>
-              <Link href={`/app/ai/routers/${r.id}`}>
-                <Card className="flex h-full flex-col gap-2 p-4 transition-colors hover:border-accent">
+              <Link
+                href={`/app/ai/routers/${r.id}`}
+                className="block h-full rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+              >
+                <Card className="flex h-full flex-col gap-4 p-4 transition-shadow duration-fast ease-out hover:shadow-md sm:p-5">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="truncate font-medium" title={r.name}>
-                      {r.name}
-                    </h3>
-                    <Badge variant={r.is_active ? "success" : "neutral"} className="shrink-0 text-xs">
+                    <div className="min-w-0">
+                      <h3 className="ds-titulo-de-cartao truncate" title={r.name}>
+                        {r.name}
+                      </h3>
+                      <p className="truncate text-sm text-muted-foreground">
+                        {channelLabel(channelSessions, r.channel_session_id, t)}
+                      </p>
+                    </div>
+                    <Badge variant={r.is_active ? "success" : "neutral"} className="shrink-0 whitespace-nowrap">
                       {r.is_active ? t("ativo") : t("inativo")}
                     </Badge>
                   </div>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {channelLabel(channelSessions, r.channel_session_id, t)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {r.member_count === 0
-                      ? t("Sem intenções configuradas")
-                      : `${r.member_count} ${r.member_count === 1 ? t("intenção") : t("intenções")}`}
-                  </p>
+                  {/* O caminho da mensagem em três passos. O desenho completo, com
+                      cada intenção e o agente dela, fica na tela do roteador. */}
+                  <ol className="flex flex-wrap items-center gap-2 text-sm">
+                    <li className="rounded-full bg-surface-elevated px-3 py-1.5 font-medium whitespace-nowrap">
+                      {t("Mensagem chega")}
+                    </li>
+                    <li aria-hidden className="text-muted-foreground">
+                      <ArrowRight className="size-4" />
+                    </li>
+                    <li className="flex items-center gap-1.5 rounded-full bg-surface-elevated px-3 py-1.5 font-medium whitespace-nowrap">
+                      <Sparkle className="size-4 text-accent-500" aria-hidden />
+                      {t("Entende o que o cliente quer")}
+                    </li>
+                    <li aria-hidden className="text-muted-foreground">
+                      <ArrowRight className="size-4" />
+                    </li>
+                    <li className="rounded-full bg-accent-soft px-3 py-1.5 font-medium whitespace-nowrap text-accent-700">
+                      {r.member_count === 0
+                        ? t("Sem intenções configuradas")
+                        : `${r.member_count} ${r.member_count === 1 ? t("intenção") : t("intenções")}`}
+                    </li>
+                  </ol>
                 </Card>
               </Link>
             </li>

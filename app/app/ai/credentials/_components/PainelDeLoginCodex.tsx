@@ -129,7 +129,7 @@ export function PainelDeLoginCodex({
   return (
     <Card data-testid="painel-login-codex">
       <CardHeader>
-        <CardTitle>{t("Conectar a assinatura do ChatGPT")}</CardTitle>
+        <CardTitle className="ds-titulo-de-cartao">{t("Conectar a assinatura do ChatGPT")}</CardTitle>
         <CardDescription>
           {t(
             "Cada empresa conecta a própria conta do ChatGPT. Abra o link e entre com a conta que tem a assinatura. No fim, o navegador vai para http://127.0.0.1:1455/auth/callback, que pode não abrir — é esperado. Copie esse endereço inteiro, da barra do navegador, e cole aqui.",
@@ -144,7 +144,7 @@ export function PainelDeLoginCodex({
           <Input id="codex-link" readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
         </div>
 
-        <div className="flex items-end gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1 space-y-1">
             <Label htmlFor="codex-codigo" className="text-base">
               {t("Endereço em que o navegador parou")}
@@ -164,7 +164,7 @@ export function PainelDeLoginCodex({
         </div>
 
         <div
-          className="space-y-2 rounded-lg border border-warning/50 bg-warning/10 p-4 text-sm"
+          className="space-y-2 rounded-lg bg-warning-bg p-4 text-sm text-warning-fg"
           data-testid="aviso-login-codex"
         >
           <p className="font-medium">{t("Antes de ligar")}</p>
@@ -192,7 +192,7 @@ export function PainelDeLoginCodex({
           </ul>
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-lg border p-4 text-sm">
+        <div className="flex flex-col gap-3 rounded-lg bg-surface-elevated p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
           <p data-testid="estado-login-codex">
             {jaConectado && !siwcAutorizado && !conectouAgora
               ? t("Há um login anterior salvo, mas ele ainda não autorizou o uso do plano ChatGPT. Conecte novamente por este link para listar modelos e usar a assinatura.")

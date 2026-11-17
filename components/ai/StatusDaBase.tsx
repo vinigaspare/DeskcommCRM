@@ -10,10 +10,10 @@
  * (`GET /api/v1/ai/knowledge/chave`). Nenhuma rota nova só para contar.
  */
 
-import { Card } from "@/components/ui/card";
 import { useT } from "@/hooks/i18n/useT";
 import type { SourceRow } from "@/hooks/ai/useKnowledgeSources";
 import { CheckCircle, CircleNotch, Warning } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 
 export interface ResumoDaBase {
   total: number;
@@ -46,12 +46,34 @@ export function StatusDaBase({
   const r = resumirBase(materiais);
   if (r.total === 0) return null;
 
+  // Faixa da base E: a cor diz o estado antes da leitura. Verde quando tudo
+  // está pronto, azul enquanto prepara, amarelo quando algo falhou.
+  const tudoPronto = podeIndexar && r.comErro === 0 && r.preparando === 0 && r.prontos === r.total;
+  const tom =
+    r.comErro > 0
+      ? "bg-warning-bg"
+      : r.preparando > 0
+        ? "bg-info-bg"
+        : tudoPronto
+          ? "bg-success-bg"
+          : "bg-surface shadow-sm";
+
   return (
-    <Card className="space-y-2 p-4" data-testid="status-da-base">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <h3 className="text-sm font-medium">{t("Estado da base de conhecimento")}</h3>
-          <p className="text-xs text-text-muted" data-testid="status-da-base-resumo">
+    <div className={cn("space-y-2 rounded-xl px-4 py-3", tom)} data-testid="status-da-base">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="flex min-w-0 items-center gap-2">
+          {r.preparando > 0 ? (
+            <CircleNotch className="size-5 shrink-0 animate-spin text-info-fg" aria-hidden />
+          ) : r.comErro > 0 ? (
+            <Warning className="size-5 shrink-0 text-warning-fg" aria-hidden />
+          ) : (
+            <CheckCircle
+              className={cn("size-5 shrink-0", tudoPronto ? "text-success-fg" : "text-muted-foreground")}
+              aria-hidden
+            />
+          )}
+          <h3 className="sr-only">{t("Estado da base de conhecimento")}</h3>
+          <p className="text-sm font-medium text-foreground" data-testid="status-da-base-resumo">
             {r.total} {t("materiais")} ·{" "}
             <span className="text-success-fg">
               {r.prontos} {t("prontos")}
@@ -75,26 +97,19 @@ export function StatusDaBase({
           </p>
         </div>
         {r.preparando > 0 ? (
-          <span className="flex items-center gap-1 text-xs text-text-muted">
-            <CircleNotch className="h-3.5 w-3.5 animate-spin" aria-hidden />
-            {t("preparando o material…")}
-          </span>
-        ) : podeIndexar && r.comErro === 0 && r.prontos === r.total ? (
-          <span className="flex items-center gap-1 text-xs text-success-fg">
-            <CheckCircle className="h-3.5 w-3.5" aria-hidden />
-            {t("tudo pronto")}
-          </span>
+          <span className="text-xs text-info-fg">{t("preparando o material…")}</span>
+        ) : tudoPronto ? (
+          <span className="text-xs font-medium text-success-fg">{t("tudo pronto")}</span>
         ) : null}
       </div>
 
       {r.comErro > 0 ? (
-        <p className="flex items-start gap-1.5 text-xs text-warning-fg">
-          <Warning className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+        <p className="text-xs text-warning-fg">
           {t(
             "Alguns materiais falharam ao preparar. O motivo está no cartão de cada um; depois de corrigir, clique em “Preparar tudo de novo”.",
           )}
         </p>
       ) : null}
-    </Card>
+    </div>
   );
 }

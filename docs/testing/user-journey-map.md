@@ -4807,3 +4807,57 @@ Evidência:
 - `evidence/base-e-etapa-5/campanhas-desk.jpg`
 - `evidence/base-e-etapa-5/campanhas-desk2.jpg`
 - `evidence/base-e-etapa-5/folha-cel.jpg`
+
+## Base E, Etapa 6: aba IA (17/11/2026)
+
+As telas da aba IA refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela. Nenhuma mensagem foi enviada e nenhum modelo de IA foi chamado. Sem migration. Roteiro em `evidence/base-e-etapa-6/prints-da-conferencia.mjs`.
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693):
+
+- [P1] Agentes com três rascunhos e o novo agente no primeiro passo.
+- [P1] Acompanhar e Execuções, sem atendimento da IA no período.
+- [P1] Follow-ups com os modelos prontos e um fluxo em rascunho.
+- [P1] Conhecimento sem material, com a fileira Materiais, Revisão e Memória; Memória.
+- [P1] Casos e Alertas vazios; Sugestões da IA vazia.
+- [P1] Uso e orçamento, Skills, Roteadores, Chaves, Modelos, Aviso no WhatsApp e "Mais".
+
+Auditoria (`scripts/nautilus/auditar-interface-nova.mjs`, operação, computador e celular): a lista de telas passou a incluir as catorze telas de IA que faltavam (116 telas ao todo). Achados e consertos: em Alertas e em Sugestões as abas apontavam, por `aria-controls`, para um painel que não existia; em Modelos os dois seletores do modelo padrão não tinham nome para leitor de tela. Depois dos consertos, 116 telas e nenhuma com problema. Achado pelos prints: no novo agente, no celular, os cinco passos cortavam os rótulos; a régua passou a mostrar o nome só do passo atual.
+
+Não visto: Fluxos de atendimento (módulo desligado na demonstração, a rota responde "página não encontrada"); agente publicado com o botão Testar; quadro de casos com casos; caso aberto ao lado; alertas e sugestões com itens; materiais em cartões e o teste de busca com resposta; skills instaladas; roteador com o desenho no editor; chave cadastrada; gaveta de adicionar chave; editor de follow-up. E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-6/acompanhar-cel.jpg`
+- `evidence/base-e-etapa-6/acompanhar-cel2.jpg`
+- `evidence/base-e-etapa-6/acompanhar-desk.jpg`
+- `evidence/base-e-etapa-6/acompanhar-desk2.jpg`
+- `evidence/base-e-etapa-6/agentes-cel.jpg`
+- `evidence/base-e-etapa-6/agentes-cel2.jpg`
+- `evidence/base-e-etapa-6/agentes-desk.jpg`
+- `evidence/base-e-etapa-6/agentes-desk2.jpg`
+- `evidence/base-e-etapa-6/aviso-cel.jpg`
+- `evidence/base-e-etapa-6/aviso-desk.jpg`
+- `evidence/base-e-etapa-6/casos-cel.jpg`
+- `evidence/base-e-etapa-6/casos-cel2.jpg`
+- `evidence/base-e-etapa-6/casos-desk.jpg`
+- `evidence/base-e-etapa-6/casos-desk2.jpg`
+- `evidence/base-e-etapa-6/chaves-cel.jpg`
+- `evidence/base-e-etapa-6/chaves-cel2.jpg`
+- `evidence/base-e-etapa-6/chaves-desk.jpg`
+- `evidence/base-e-etapa-6/chaves-desk2.jpg`
+- `evidence/base-e-etapa-6/conhecimento-cel.jpg`
+- `evidence/base-e-etapa-6/conhecimento-cel2.jpg`
+- `evidence/base-e-etapa-6/conhecimento-desk.jpg`
+- `evidence/base-e-etapa-6/conhecimento-desk2.jpg`
+- `evidence/base-e-etapa-6/followups-cel.jpg`
+- `evidence/base-e-etapa-6/followups-desk.jpg`
+- `evidence/base-e-etapa-6/mais-cel.jpg`
+- `evidence/base-e-etapa-6/mais-desk.jpg`
+- `evidence/base-e-etapa-6/skills-cel.jpg`
+- `evidence/base-e-etapa-6/skills-cel2.jpg`
+- `evidence/base-e-etapa-6/skills-desk.jpg`
+- `evidence/base-e-etapa-6/skills-desk2.jpg`
+- `evidence/base-e-etapa-6/sugestoes-cel.jpg`
+- `evidence/base-e-etapa-6/sugestoes-desk.jpg`
+- `evidence/base-e-etapa-6/uso-cel.jpg`
+- `evidence/base-e-etapa-6/uso-desk.jpg`

@@ -119,18 +119,16 @@ export function AlertasDoAviso({ avisos }: { avisos: AvisoDaTela[] }) {
             key={aviso.codigo}
             data-testid={`alerta-${aviso.codigo}`}
             data-bloqueia={aviso.bloqueia ? "sim" : "nao"}
-            className={`flex items-start gap-3 rounded-lg border p-3 ${
-              aviso.bloqueia
-                ? "border-destructive/40 bg-destructive/5"
-                : "border-border bg-muted/40"
+            className={`flex items-start gap-3 rounded-xl p-4 ${
+              aviso.bloqueia ? "bg-error-bg" : "bg-surface shadow-sm"
             }`}
           >
             <Icone className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" weight="duotone" />
             <div className="space-y-1">
-              <p className="text-sm font-medium">
+              <p className="text-[15px] leading-snug font-semibold">
                 {t(comandos ? DESCARTE_COM_COMANDOS.titulo : TITULO_DO_ESTADO[aviso.codigo])}
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {t(comandos ? DESCARTE_COM_COMANDOS.corpo : CORPO_DO_ESTADO[aviso.codigo])}
               </p>
 
@@ -164,7 +162,7 @@ export function AlertasDoAviso({ avisos }: { avisos: AvisoDaTela[] }) {
               {href && rotulo ? (
                 <Link
                   href={href}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline max-md:min-h-11"
                 >
                   {t(rotulo)}
                   <ArrowSquareOut className="h-3 w-3" />

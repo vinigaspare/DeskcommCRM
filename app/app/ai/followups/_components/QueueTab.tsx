@@ -5,9 +5,12 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { format, formatDistanceToNowStrict } from "date-fns";
 
+import { EmptyState } from "@/components/empty/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -94,7 +97,7 @@ function podeCancelar(row: FollowupQueueRow): boolean {
 function QueueStatusBadge({ status }: { status: string }) {
   const t = useT();
   return (
-    <Badge variant={tomDoStatus(status)} aria-label={`${t("status")}: ${rotuloDoStatus(status, t)}`}>
+    <Badge variant={tomDoStatus(status)} className="whitespace-nowrap" aria-label={`${t("status")}: ${rotuloDoStatus(status, t)}`}>
       {rotuloDoStatus(status, t)}
     </Badge>
   );
@@ -102,14 +105,14 @@ function QueueStatusBadge({ status }: { status: string }) {
 
 function NextFireCell({ iso }: { iso: string | null }) {
   const localeDaData = useLocaleDeData();
-  if (!iso) return <span className="text-text-muted">—</span>;
+  if (!iso) return <span className="text-muted-foreground">—</span>;
   const d = new Date(iso);
   const relative = formatDistanceToNowStrict(d, { addSuffix: true, locale: localeDaData });
   const absolute = format(d, "dd/MM/yyyy HH:mm", { locale: localeDaData });
   return (
     <div title={absolute} className="flex flex-col">
       <span className="text-sm">{relative}</span>
-      <span className="text-xs text-text-muted">{absolute}</span>
+      <span className="text-xs tabular-nums text-muted-foreground">{absolute}</span>
     </div>
   );
 }
@@ -143,27 +146,28 @@ export function QueueTab({ canWrite }: Props) {
   const cancelPromise = useCancelFollowupPromise();
 
   const rows: FollowupQueueRow[] = data?.pages.flatMap((p) => p.data) ?? [];
+  const temFiltro = status !== "all" || pointerId !== "all" || searchInput.trim() !== "";
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-56">
+      <div className="flex flex-col gap-2 md:flex-row md:items-center">
+        <div className="relative w-full md:w-72 md:shrink-0">
           <MagnifyingGlass
             size={14}
-            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           />
           <Input
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder={t("Buscar contato…")}
-            className="h-9 w-full pl-8 text-sm"
+            className="w-full pl-9"
             aria-label={t("Buscar contato")}
           />
         </div>
 
         <Select value={status} onValueChange={(v) => setStatus(v as FollowupEnrollmentStatus | "all")}>
-          <SelectTrigger className="h-9 w-48 text-sm" aria-label={t("Filtrar por status")}>
+          <SelectTrigger className="w-full md:w-52" aria-label={t("Filtrar por status")}>
             <SelectValue placeholder={t("Todos os status")} />
           </SelectTrigger>
           <SelectContent>
@@ -177,7 +181,7 @@ export function QueueTab({ canWrite }: Props) {
         </Select>
 
         <Select value={pointerId} onValueChange={setPointerId}>
-          <SelectTrigger className="h-9 w-48 text-sm" aria-label={t("Filtrar por fluxo")}>
+          <SelectTrigger className="w-full md:w-52" aria-label={t("Filtrar por fluxo")}>
             <SelectValue placeholder={t("Todos os fluxos")} />
           </SelectTrigger>
           <SelectContent>
@@ -191,16 +195,36 @@ export function QueueTab({ canWrite }: Props) {
         </Select>
       </div>
 
-      {!isLoading && rows.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-md border border-border py-16 text-center">
-          <Clock size={36} className="text-text-muted" aria-hidden />
-          <h2 className="font-medium">{t("Nenhum item na fila")}</h2>
-          <p className="max-w-sm text-sm text-text-muted">
-            {t("Enrollments ativos e promessas de retorno agendadas pela IA aparecem aqui.")}
-          </p>
-        </div>
+      {isLoading ? (
+        // O esqueleto tem a altura de uma página da fila já carregada, para a
+        // tela não pular quando as linhas chegam.
+        <Card aria-busy className="flex flex-col gap-3 p-4" data-testid="fila-carregando">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-12 w-full rounded-lg max-md:h-24" />
+          ))}
+        </Card>
+      ) : rows.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={Clock}
+            headline={t("Nenhum item na fila")}
+            subcopy={t("Enrollments ativos e promessas de retorno agendadas pela IA aparecem aqui.")}
+            primary={
+              temFiltro
+                ? {
+                    label: t("Limpar filtros"),
+                    onClick: () => {
+                      setStatus("all");
+                      setPointerId("all");
+                      setSearchInput("");
+                    },
+                  }
+                : undefined
+            }
+          />
+        </Card>
       ) : (
-        <div className="rounded-md border border-border">
+        <Card className="overflow-hidden">
           <Table className="max-md:block">
             <TableHeader className="max-md:hidden">
               <TableRow>
@@ -242,9 +266,9 @@ export function QueueTab({ canWrite }: Props) {
                     </TableCell>
                     <TableCell className="max-md:basis-full max-md:p-0 max-md:text-xs">
                       <div className="flex flex-col">
-                        <span>{row.flow_name ?? <span className="text-text-muted">{t("Promessa")}</span>}</span>
+                        <span>{row.flow_name ?? <span className="text-muted-foreground">{t("Promessa")}</span>}</span>
                         {row.agent_name && (
-                          <span className="text-xs text-text-muted">{t("agente")} {row.agent_name}</span>
+                          <span className="text-xs text-muted-foreground">{t("agente")} {row.agent_name}</span>
                         )}
                       </div>
                     </TableCell>
@@ -282,12 +306,12 @@ export function QueueTab({ canWrite }: Props) {
               })}
             </TableBody>
           </Table>
-        </div>
+        </Card>
       )}
 
       {hasNextPage && (
         <div className="flex justify-center">
-          <Button variant="outline" size="sm" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
+          <Button variant="secondary" size="sm" onClick={() => fetchNextPage()} carregando={isFetchingNextPage}>
             {isFetchingNextPage ? t("Carregando...") : t("Carregar mais")}
           </Button>
         </div>

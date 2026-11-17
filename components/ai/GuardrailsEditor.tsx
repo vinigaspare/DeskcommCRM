@@ -109,7 +109,7 @@ export function GuardrailsEditor({ value, onChange, disabled }: Props) {
       </div>
 
       {value.length === 0 ? (
-        <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-xl bg-surface-elevated p-6 text-center text-sm text-muted-foreground">
           {t("Nenhum guardrail definido. O agent responde sem restrições adicionais.")}
         </p>
       ) : (

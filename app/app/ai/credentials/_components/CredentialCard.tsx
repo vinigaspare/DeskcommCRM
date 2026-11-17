@@ -25,7 +25,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { ArrowsClockwise, PencilSimple, Trash } from "@/lib/ui/icons";
+import { ArrowsClockwise, Check, PencilSimple, Trash } from "@/lib/ui/icons";
 import { apiClient } from "@/lib/api/client";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import {
@@ -60,12 +60,13 @@ const STATUS_LABEL: Record<CredentialStatus, string> = {
   inactive: "Inativa",
 };
 
-const STATUS_VARIANT: Record<CredentialStatus, "default" | "secondary" | "destructive" | "outline"> = {
-  validated: "default",
-  validating: "secondary",
-  unvalidated: "outline",
-  invalid: "destructive",
-  inactive: "outline",
+// O selo de estado nas cores da fundação: verde só para o que foi conferido.
+const STATUS_VARIANT: Record<CredentialStatus, "success" | "info" | "neutral" | "error"> = {
+  validated: "success",
+  validating: "info",
+  unvalidated: "neutral",
+  invalid: "error",
+  inactive: "neutral",
 };
 
 export function CredentialCard({ credential, canWrite, usageCount, usadaEm = [], avisoAoExcluir }: Props) {
@@ -123,30 +124,38 @@ export function CredentialCard({ credential, canWrite, usageCount, usadaEm = [],
       disabled={!canWrite || inUse || isPending}
       onClick={() => setDeleteOpen(true)}
     >
-      <Trash size={14} aria-hidden />
+      <Trash aria-hidden />
     </Button>
   );
 
   return (
-    <Card className="flex flex-col gap-3 p-4">
-      <div className="flex items-start justify-between gap-2">
+    <Card className="flex h-full flex-col gap-4 p-5">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-medium" title={credential.label}>
+          <h3 className="ds-titulo-de-cartao truncate" title={credential.label}>
             {credential.label}
           </h3>
-          <p className="font-mono text-xs text-muted-foreground">
-            …{last4}
+          {/* Só o fim da chave, como sempre: o valor nunca volta do servidor. */}
+          <p className="mt-0.5 truncate text-sm text-muted-foreground">
+            <span className="font-mono">…{last4}</span>
+            {/* O provedor em elemento próprio: a tela já não agrupa por
+                provedor, então é aqui que ele é dito quando o nome não o diz. */}
+            {provedor && provedor.rotulo !== credential.label && (
+              <>
+                <span aria-hidden> · </span>
+                <span>{provedor.rotulo}</span>
+              </>
+            )}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <Badge variant={STATUS_VARIANT[status]} className="text-xs">
-            {t(STATUS_LABEL[status])}
-          </Badge>
-        </div>
+        <Badge variant={STATUS_VARIANT[status]} className="shrink-0 whitespace-nowrap">
+          {status === "validated" && <Check aria-hidden className="size-3.5" />}
+          {t(STATUS_LABEL[status])}
+        </Badge>
       </div>
 
       {credential.validation_error && (
-        <p className="text-xs text-destructive" title={credential.validation_error}>
+        <p className="text-[13px] text-destructive" title={credential.validation_error}>
           {erro.generico
             ? `${t("Falha na validação")} (${credential.validation_error}).`
             : t(erro.frase)}
@@ -167,7 +176,7 @@ export function CredentialCard({ credential, canWrite, usageCount, usadaEm = [],
       )}
 
       {status === "unvalidated" && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           {t("A validação não terminou. Clique em revalidar para testar a chave agora.")}
         </p>
       )}
@@ -176,27 +185,32 @@ export function CredentialCard({ credential, canWrite, usageCount, usadaEm = [],
           Jev: o "0" dela, colado no "Usada em" logo abaixo, dizia que dava para
           excluí-la sem efeito. */}
       {!ehProvedorDeDecisao(credential.provider) && (
-        <dl className="grid grid-cols-2 gap-2 text-xs">
-          <div>
-            <dt className="text-muted-foreground">{t("Modelos")}</dt>
-            <dd className="font-mono">{credential.models_available?.length ?? "—"}</dd>
+        <dl className="grid grid-cols-2 border-t border-border pt-4">
+          <div className="pr-4">
+            <dt className="text-[13px] text-muted-foreground">{t("Modelos disponíveis")}</dt>
+            <dd className="ds-numero-medio mt-1">{credential.models_available?.length ?? "—"}</dd>
           </div>
-          <div>
-            <dt className="text-muted-foreground">{t("Em uso por")}</dt>
-            <dd className="font-mono">{usageCount}</dd>
+          <div className="border-l border-border pl-4">
+            <dt className="text-[13px] text-muted-foreground">{t("Em uso por")}</dt>
+            <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
+              <span className="ds-numero-medio">{usageCount}</span>
+              <span className="text-[13px] text-muted-foreground">
+                {usageCount === 1 ? t("versão de agente") : t("versões de agente")}
+              </span>
+            </dd>
           </div>
         </dl>
       )}
 
       {usadaEm.length > 0 && (
-        <p className="text-xs" data-testid="credencial-usada-em">
+        <p className="text-[13px]" data-testid="credencial-usada-em">
           <span className="text-muted-foreground">{t("Usada em")}:</span>{" "}
           {usadaEm.map((tarefa) => t(tarefa)).join(", ")}
         </p>
       )}
 
       {canWrite && (
-        <div className="flex items-center justify-end gap-1 pt-1">
+        <div className="mt-auto flex items-center justify-around border-t border-border pt-2">
           {/* Rotacionar é o caminho que NÃO passa pela exclusão — e por isso
               fica habilitado mesmo com a chave em uso. É por aqui que o
               operador de um agente publicado troca a chave. */}
@@ -207,7 +221,7 @@ export function CredentialCard({ credential, canWrite, usageCount, usadaEm = [],
             disabled={isPending}
             onClick={() => setEditOpen(true)}
           >
-            <PencilSimple size={14} aria-hidden />
+            <PencilSimple aria-hidden />
           </Button>
           <Button
             variant="ghost"
@@ -216,7 +230,7 @@ export function CredentialCard({ credential, canWrite, usageCount, usadaEm = [],
             disabled={isPending}
             onClick={onRevalidate}
           >
-            <ArrowsClockwise size={14} aria-hidden />
+            <ArrowsClockwise aria-hidden />
           </Button>
           {inUse ? (
             <TooltipProvider>

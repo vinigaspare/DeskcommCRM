@@ -114,3 +114,30 @@ describe("ExecucoesDeIa — o filtro do Jev", () => {
     expect(screen.queryByTestId("filtro-jev")).toBeNull();
   });
 });
+
+describe("ExecucoesDeIa: a fileira e o agrupamento", () => {
+  it("mora dentro de Acompanhar: a fileira marca Execuções como a tela atual", async () => {
+    busca = "";
+    render(<ExecucoesDeIa />);
+    await screen.findByTestId("execucao-r1");
+    expect(screen.getByRole("link", { name: "Execuções" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Acompanhar" })).toHaveAttribute("href", "/app/ai/acompanhar");
+    expect(screen.getByRole("link", { name: "Roteamento" })).toHaveAttribute("href", "/app/ai/runs?tab=roteamento");
+  });
+
+  it("'Por tipo' junta as linhas sob o tipo, com contagem, falhas e custo, sem pedir nada à rota", async () => {
+    busca = "";
+    render(<ExecucoesDeIa />);
+    await screen.findByTestId("execucao-r1");
+    fireEvent.click(screen.getByRole("button", { name: "Por tipo" }));
+    const grupo = screen.getByTestId("grupo-sentiment_classify");
+    expect(grupo).toHaveTextContent("Medir o clima da conversa");
+    expect(grupo).toHaveTextContent("1 execução");
+    expect(grupo).toHaveTextContent("0 falhas");
+    expect(screen.getByTestId("execucao-r1")).toHaveTextContent("Jev (TypeSafe AI) · typesafe/jev-1.13.0");
+    // Fechar o grupo esconde as linhas dele.
+    fireEvent.click(grupo.querySelector("button")!);
+    expect(screen.queryByTestId("execucao-r1")).toBeNull();
+    expect(pedidas).toEqual(["/api/v1/ai/runs"]);
+  });
+});

@@ -27,12 +27,12 @@ import { lerLoginCodex } from "@/lib/ai/credenciais/login-codex";
 import { lerOuCriarHostIdSiwc } from "@/lib/ai/credenciais/host-siwc";
 import { emitirEstado } from "@/lib/agenda/google/estado";
 import { env } from "@/lib/env";
-import { PROVEDOR_POR_ASSINATURA, PROVEDORES } from "@/lib/ai/pontos/provedores";
+import { PROVEDOR_POR_ASSINATURA } from "@/lib/ai/pontos/provedores";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { tagDeIdioma } from "@/lib/i18n/datas";
 import { CredentialsList } from "./_components/CredentialsList";
 import { PainelDeLoginCodex } from "./_components/PainelDeLoginCodex";
+import { FileiraDeChavesEModelos } from "./_moldura";
 
 export const dynamic = "force-dynamic";
 
@@ -217,23 +217,26 @@ export default async function CredentialsPage() {
     ambiente.gateway || Object.values(ambiente.chavesDeProvedor).some(Boolean);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Chaves de acesso à IA", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {/* Os provedores saem da lista única: escritos à mão, a frase citava
-              três quando já eram cinco. */}
-          {traduzir(
-            "A conta de inteligência artificial é sua: você contrata direto com {provedores} e cola a chave aqui. A chave fica guardada criptografada e nunca mais aparece na tela depois de salva — nem para você. O Jev (TypeSafe) não conversa com o cliente: a chave dele serve só para decisões rápidas.",
-            idioma,
-          ).replace(
-            "{provedores}",
-            new Intl.ListFormat(tagDeIdioma(idioma), { type: "disjunction" }).format(
-              PROVEDORES.map((p) => p.rotulo),
-            ),
-          )}
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      <FileiraDeChavesEModelos atual="chaves" />
+      {/* O título da tela ("IA") é da casca: aqui fica só o nome da região,
+          para leitor de tela, e a frase que diz de quem é a conta. */}
+      <h2 className="sr-only">{traduzir("Chaves de acesso à IA", idioma)}</h2>
+      <p className="text-sm text-muted-foreground">
+        {traduzir(
+          "A conta de IA é sua. A chave fica guardada cifrada e não aparece de novo depois de salva.",
+          idioma,
+        )}
+      </p>
+      <CredentialsList
+        initialData={credentials}
+        canWrite={canWrite}
+        usageMap={usageMap}
+        jev={jev}
+        instalacaoTemIa={instalacaoTemIa}
+      />
+      {/* O login por assinatura é módulo opcional da instalação: vem depois das
+          chaves, que são o assunto da tela. */}
       {moduloLoginCodex && sessaoPkce && (
         <PainelDeLoginCodex
           url={sessaoPkce.url}
@@ -243,13 +246,6 @@ export default async function CredentialsPage() {
           siwcAutorizado={siwcAutorizado}
         />
       )}
-      <CredentialsList
-        initialData={credentials}
-        canWrite={canWrite}
-        usageMap={usageMap}
-        jev={jev}
-        instalacaoTemIa={instalacaoTemIa}
-      />
     </div>
   );
 }

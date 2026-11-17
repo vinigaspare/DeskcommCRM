@@ -226,7 +226,7 @@ test.describe("navegação agrupada", () => {
 
     await grupoNoTrilho(page, "IA").click();
     await page.waitForURL(/\/app\/ai\//);
-    await abasDoGrupo(page, "IA").getByRole("link", { name: "Tudo de IA" }).click();
+    await abasDoGrupo(page, "IA").getByRole("link", { name: "Mais", exact: true }).click();
     await page.waitForURL(/\/app\/ai$/);
 
     // O hub organiza por jornada (`reagruparHubDaIa`), não numa grade solta.

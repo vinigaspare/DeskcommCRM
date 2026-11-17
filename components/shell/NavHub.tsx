@@ -4,6 +4,7 @@ import type { InterfaceSettings } from "@/lib/navigation/interface";
 import Link from "next/link";
 
 import { Card } from "@/components/ui/card";
+import { LinhaDaLista, ListaAgrupada } from "@/components/ui/lista-agrupada";
 import type { Role } from "@/lib/auth/types";
 import { permissaoDaCapacidade } from "@/lib/extensions/capacidades";
 import { portasLegiveis } from "@/lib/extensions/portas-legiveis";
@@ -36,6 +37,8 @@ interface NavHubProps {
   secoesProntas?: Array<{ section: string; items: NavDestination[]; recolhida?: boolean }>;
   /** A casca já escreve o título desta área: a tela não repete o `<h1>`. */
   semTitulo?: boolean;
+  /** Base E: seções em duas colunas, cada uma como lista agrupada. */
+  emLista?: boolean;
   /**
    * Idioma da interface. `traduzir` é pura — roda em Server Component sem
    * provider. O default mantém os demais hubs (ex.: /app/ai) como estão até
@@ -91,6 +94,7 @@ export function NavHub({
   extensionsUnavailable = false,
   secoesProntas,
   semTitulo = false,
+  emLista = false,
 }: NavHubProps) {
   // Nautilus: a interface nova pode mandar as seções já reagrupadas (o "Tudo de
   // IA" da Etapa 9); sem elas, as seções vêm do catálogo, como sempre.
@@ -108,8 +112,30 @@ export function NavHub({
         </header>
       )}
 
+      {/* Base E: em lista (`emLista`), as seções ficam em duas colunas e cada uma
+          é uma lista agrupada, com ícone, nome, descrição e seta. */}
+      <div className={cn(emLista ? "grid items-start gap-x-6 gap-y-7 lg:grid-cols-2" : "contents")}>
       {secoes.map(({ section, items, recolhida }) => {
-        const grade = (
+        const grade = emLista ? (
+          <ListaAgrupada>
+            {items.map((item) => {
+              const Icon = item.icon;
+              return (
+                  <LinhaDaLista
+                    key={item.href}
+                    href={item.href}
+                    inicio={
+                      <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent-500" aria-hidden>
+                        <Icon size={20} weight="regular" />
+                      </span>
+                    }
+                    titulo={traduzir(item.label, locale)}
+                    descricao={traduzir(item.description, locale)}
+                  />
+              );
+            })}
+          </ListaAgrupada>
+        ) : (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
               {items.map((item) => {
                 const Icon = item.icon;
@@ -152,6 +178,7 @@ export function NavHub({
           </section>
         );
       })}
+      </div>
 
       {group === "crm" && (extensionGuides.length > 0 || extensionsUnavailable) ? (
         <section aria-labelledby="hub-crm-orientacoes-instaladas" className="space-y-3">

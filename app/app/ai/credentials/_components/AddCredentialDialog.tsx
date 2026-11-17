@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -8,14 +8,7 @@ import { z } from "zod";
 import { refreshCredentialsView } from "../_actions";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -85,6 +78,7 @@ export function AddCredentialDialog({ open, onOpenChange, providerInicial = "ant
   const t = useT();
   const router = useRouter();
   const qc = useQueryClient();
+  const idDoFormulario = useId();
   const [provider, setProvider] = useState<ProvedorComChave>(providerInicial);
   const [label, setLabel] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -231,15 +225,31 @@ export function AddCredentialDialog({ open, onOpenChange, providerInicial = "ant
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChangeWrapped}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("Adicionar credencial")}</DialogTitle>
-          <DialogDescription>
-            {t("A chave é guardada cifrada. Depois de salva, só os quatro últimos caracteres aparecem na tela.")}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4">
+    <Drawer open={open} onOpenChange={onOpenChangeWrapped}>
+      {/* Gaveta da fundação: entra pela direita no computador e sobe de baixo
+          no celular. Os botões ficam no rodapé e enviam o formulário pelo id. */}
+      <DrawerContent
+        titulo={t("Adicionar credencial")}
+        descricao={t(
+          "A chave é guardada cifrada. Depois de salva, só os quatro últimos caracteres aparecem na tela.",
+        )}
+        rodape={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChangeWrapped(false)}
+              disabled={submitting}
+            >
+              {t("Cancelar")}
+            </Button>
+            <Button type="submit" form={idDoFormulario} disabled={submitting}>
+              {submitting ? t("Salvando…") : t("Salvar e validar")}
+            </Button>
+          </>
+        }
+      >
+        <form id={idDoFormulario} onSubmit={onSubmit} className="space-y-4 pt-2">
           <div className="space-y-2">
             <Label htmlFor="cred-provider">{t("Provedor")}</Label>
             <Select value={provider} onValueChange={(v) => setProvider(v as ProvedorComChave)}>
@@ -341,21 +351,8 @@ export function AddCredentialDialog({ open, onOpenChange, providerInicial = "ant
             )}
           </div>
 
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChangeWrapped(false)}
-              disabled={submitting}
-            >
-              {t("Cancelar")}
-            </Button>
-            <Button type="submit" disabled={submitting}>
-              {submitting ? t("Salvando…") : t("Salvar e validar")}
-            </Button>
-          </DialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </DrawerContent>
+    </Drawer>
   );
 }

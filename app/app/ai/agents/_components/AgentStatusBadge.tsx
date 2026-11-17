@@ -54,18 +54,19 @@ const LABEL: Record<AgentStatus, string> = {
   invalid: "Inválido",
 };
 
-const VARIANT: Record<AgentStatus, "default" | "secondary" | "outline" | "destructive"> = {
-  published: "default",
-  draft: "secondary",
-  paused: "outline",
+// Base E: verde para quem está no ar, cinza para rascunho, âmbar para pausado.
+const VARIANT: Record<AgentStatus, "success" | "neutral" | "warning" | "outline" | "error"> = {
+  published: "success",
+  draft: "neutral",
+  paused: "warning",
   archived: "outline",
-  invalid: "destructive",
+  invalid: "error",
 };
 
 export function AgentStatusBadge({ status }: { status: AgentStatus }) {
   const t = useT();
   return (
-    <Badge variant={VARIANT[status]} aria-label={`status: ${t(LABEL[status])}`}>
+    <Badge variant={VARIANT[status]} className="whitespace-nowrap" aria-label={`status: ${t(LABEL[status])}`}>
       {t(LABEL[status])}
     </Badge>
   );

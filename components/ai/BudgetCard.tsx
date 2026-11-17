@@ -33,6 +33,7 @@ import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
  */
 import { useEffect, useState } from "react";
 
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -47,9 +48,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BarraDeProgresso } from "@/components/ui/progresso";
 import { PISO_DE_TETO_CENTS } from "@/lib/agent-engine/edge/llm/orcamento";
 import { useAiBudget, useUpdateBudget, type BudgetStatus } from "@/hooks/ai/useAiBudget";
 import { useT } from "@/hooks/i18n/useT";
+import { PencilSimple } from "@/lib/ui/icons";
 
 interface Props {
   initialData?: BudgetStatus;
@@ -165,9 +168,15 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
   const status = q.data;
 
   if (!status) {
+    // O esqueleto tem a altura do cartão com dados: título, número, barra e frase.
     return (
-      <Card className="p-4">
-        <p className="text-sm text-muted-foreground">{t("Carregando orçamento...")}</p>
+      <Card className="p-4 sm:p-5" aria-busy>
+        <span className="sr-only">{t("Carregando orçamento...")}</span>
+        <span className="ds-esqueleto block h-5 w-56 rounded-full" aria-hidden />
+        <span className="ds-esqueleto mt-2 block h-3.5 w-72 max-w-full rounded-full" aria-hidden />
+        <span className="ds-esqueleto mt-4 block h-11 w-40 rounded-md" aria-hidden />
+        <span className="ds-esqueleto mt-3 block h-2.5 w-full rounded-full" aria-hidden />
+        <span className="ds-esqueleto mt-3 block h-3.5 w-4/5 rounded-full" aria-hidden />
       </Card>
     );
   }
@@ -177,82 +186,78 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
   const pct = clamp(status.pct, 0, 100);
   const overLimit = status.pct >= 100;
   const chave = avisoDaChave(status, t);
+  const valor = fmtCents(consumed);
 
   return (
-    <Card className="p-4">
+    <Card className="p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold tracking-tight">{t("Orçamento mensal de IA")}</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+        <div className="min-w-0">
+          <h2 className="ds-titulo-de-cartao text-foreground">{t("Orçamento mensal de IA")}</h2>
+          <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
             {t("Gasto de")} {mesCorrente(tagDoIdioma)} ·{" "}
             {t("valores em dólar (é a moeda em que o provedor de IA cobra)")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {/* Um badge só de parada, e ele vem do ÚNICO produtor real: um
+          {/* Um selo só de parada, e ele vem do ÚNICO produtor real: um
               `budget_exceeded` aberto na Central. */}
-          {status.blocked_now && <Badge variant="destructive">{t("IA parada por gasto")}</Badge>}
+          {status.blocked_now && (
+            <Badge variant="error" className="whitespace-nowrap">
+              {t("IA parada por gasto")}
+            </Badge>
+          )}
           {!status.blocked_now && overLimit && limit > 0 && (
-            <Badge variant="secondary">{t("Passou do limite")}</Badge>
+            <Badge variant="warning" className="whitespace-nowrap">
+              {t("Passou do limite")}
+            </Badge>
           )}
           {isAdmin && <EditBudgetDialog status={status} />}
         </div>
       </div>
 
-      {chave && (
-        <p className="mt-3 rounded-md border border-warning/40 bg-warning/10 p-2 text-xs text-warning-fg">
-          {chave}
-        </p>
-      )}
+      {chave && <p className="mt-3 rounded-lg bg-warning-bg px-3 py-2 text-[13px] leading-snug text-warning-fg">{chave}</p>}
 
       {status.gasto_incompleto && (
         <p
           data-testid="aviso-medicao-incompleta"
-          className="mt-3 rounded-md border border-warning/40 bg-warning/10 p-2 text-xs text-warning-fg"
+          className="mt-3 rounded-lg bg-warning-bg px-3 py-2 text-[13px] leading-snug text-warning-fg"
         >
           {t(AVISO_DE_MEDICAO)}
         </p>
       )}
 
-      <div className="mt-4 space-y-2">
-        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-          <div
-            className={`h-full transition-all ${
-              status.pct >= 100
-                ? "bg-destructive"
-                : status.pct >= status.alarm_threshold_pct
-                  ? "bg-warning"
-                  : "bg-primary"
-            }`}
-            style={{ width: `${pct}%` }}
-            aria-valuenow={pct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            role="progressbar"
-          />
-        </div>
-        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-          <span>
-            <strong>{fmtCents(consumed)}</strong>
+      <div className="mt-4">
+        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="ds-numero-grande whitespace-nowrap text-foreground" data-comprido={valor.length > 6 ? "" : undefined}>
+            {valor}
+          </span>
+          <span className="text-[15px] text-muted-foreground">
             {limit > 0 ? (
               <>
-                {" "}
                 {t("gastos de")} {fmtCents(limit)}
               </>
             ) : (
-              <> {t("gastos este mês")}</>
+              t("gastos este mês")
             )}
           </span>
-          <span className="text-muted-foreground">
-            {limit > 0 ? (
-              <>
-                {status.pct.toFixed(0)}% {t("do limite")} · {frameDoEstado(status, t, tagDoIdioma)}
-              </>
-            ) : (
-              t("Sem limite definido — a IA não vai parar sozinha por gasto.")
-            )}
-          </span>
-        </div>
+        </p>
+        {limit > 0 ? (
+          <BarraDeProgresso
+            className="mt-3"
+            valor={pct}
+            rotulo={t("Orçamento mensal de IA")}
+            tom={status.pct >= 100 ? "erro" : status.pct >= status.alarm_threshold_pct ? "alerta" : "destaque"}
+          />
+        ) : null}
+        <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
+          {limit > 0 ? (
+            <>
+              {status.pct.toFixed(0)}% {t("do limite")} · {frameDoEstado(status, t, tagDoIdioma)}
+            </>
+          ) : (
+            t("Sem limite definido — a IA não vai parar sozinha por gasto.")
+          )}
+        </p>
       </div>
     </Card>
   );
@@ -389,11 +394,14 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
-          {t("Editar limite")}
-        </Button>
-      </DialogTrigger>
+      {/* O botão da tela mora no cabeçalho da casca, ao lado do título. */}
+      <NoCabecalho>
+        <DialogTrigger asChild>
+          <Button variant="secondary">
+            <PencilSimple aria-hidden /> {t("Editar limite")}
+          </Button>
+        </DialogTrigger>
+      </NoCabecalho>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("Orçamento de IA")}</DialogTitle>
