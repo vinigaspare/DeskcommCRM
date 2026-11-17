@@ -117,7 +117,10 @@ test.describe("conectar a agenda do Google", () => {
     // "Sua agenda está livre esta semana" é um segundo heading, e os dois
     // coexistem desde que o vazio deixou de esconder a grade. Sem `exact`, dois
     // elementos → strict mode → vermelho. A spec irmã já tinha pago isto.
-    await expect(page.getByRole("heading", { name: "Agendamentos", exact: true })).toBeVisible();
+    // Base E (Etapa 7): o título à vista é o da casca ("Agenda"). O nome da
+    // agenda continua na página num título de nível 2, só para leitor de tela
+    // quando vale o padrão: por isso a conta, e não a visibilidade.
+    await expect(page.getByRole("heading", { name: "Agendamentos", exact: true })).toHaveCount(1);
 
     // 2. O BOTÃO NÃO APARECE — e não é "aparece desabilitado". Desabilitado
     //    diria "você não pode"; o certo é "esta instalação ainda não tem".

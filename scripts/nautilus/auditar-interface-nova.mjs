@@ -113,6 +113,7 @@ async function telasDaEmpresa() {
     ["comandas", "/app/comandas"],
     ["mais-de-clientes", "/app/crm"],
     ["agenda", "/app/agenda"],
+    ["avisos-de-agendamento", "/app/agenda/avisos"],
     ["campanhas", "/app/campaigns"],
     ["campanha-nova", "/app/campaigns/new"],
     ["automacoes", "/app/webhooks"],

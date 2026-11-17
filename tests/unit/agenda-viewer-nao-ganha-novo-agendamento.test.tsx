@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AgendaClient } from "@/app/app/agenda/_client";
 
@@ -158,6 +158,17 @@ function montar({
     </QueryClientProvider>,
   );
 }
+
+// Base E (Etapa 7): o botão de marcar horário vai para o cabeçalho da casca
+// com `NoCabecalho`, que fora da casca não desenha nada. O teste põe na página
+// o mesmo lugar que a casca oferece.
+let lugarNoCabecalho: HTMLElement;
+beforeEach(() => {
+  lugarNoCabecalho = document.createElement("div");
+  lugarNoCabecalho.setAttribute("data-cabecalho-direita", "");
+  document.body.appendChild(lugarNoCabecalho);
+});
+afterEach(() => lugarNoCabecalho.remove());
 
 describe("Agenda — o papel de leitura não ganha 'Novo agendamento'", () => {
   it("viewer: sem botão e sem motivo, mas a tela continua de pé", () => {

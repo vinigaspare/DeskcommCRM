@@ -718,3 +718,34 @@ Decisões tomadas na execução:
 14. No celular a régua de passos mostra o nome só do passo atual; os outros ficam no número.
 
 O que o desenho mostra e o sistema não tem (fica para decisão): desempenho por agente e "Quem atende o quê", novo agente por conversa, funil das conversas e perguntas mais comuns, fila de follow-ups do dia, resposta escrita no teste de conhecimento, categoria de skill, respostas prontas no caso, mensagem editável na sugestão, lista de quem recebe o aviso, menu numerado e árvore de fluxos, previsão de fechamento e custo por agente.
+
+## 20. O que a Etapa 7 gravou (aba Agenda)
+
+Feito em 17/11/2026, branch `base-e-etapa-7`. Três telas: Agenda, Tipos de horário e Avisos de agendamento.
+
+Onde cada coisa mora:
+
+| O que | Arquivo |
+| --- | --- |
+| Nomes das abas | grupo `agenda` em `lib/nautilus/menu-novo.ts` (`rotulos`) |
+| Tela da Agenda, faixa de navegação e controles no cabeçalho | `app/app/agenda/_client.tsx` |
+| Números do topo | `components/agenda/NumerosDaAgenda.tsx`, `numeros-do-periodo.ts` |
+| Grade, legenda e lista do dia | `components/agenda/GradeDaAgenda.tsx`, `LegendaDaAgenda.tsx`, `ListaDoDia.tsx` |
+| Selo e painel do Google Agenda | `app/app/agenda/_components/CartaoDaConexaoGoogle.tsx` |
+| Tipos de horário | `app/app/settings/tenant/agenda/_client.tsx` |
+| Avisos de agendamento | `app/app/agenda/avisos/_components/AvisoDeAgendamento.tsx` |
+
+Decisões tomadas na execução:
+
+1. As abas são Agenda, Tipos de horário e Avisos. O nome que a empresa deu à agenda continua num `<h2>`, à vista quando ela escolheu um.
+2. Os modos são Dia, Semana e Mês, os que o sistema tem. "Dia por pessoa" não existe. "Hoje", o controle de modo e "Marcar horário" ficam no cabeçalho a partir de 1280px; abaixo disso o controle desce para a faixa de navegação.
+3. São três números no topo, contados nos compromissos que a tela já carregou para o período da grade: horários de hoje (ou do período, quando hoje não está nele), a confirmar e faltas. Ocupação não entrou: a tela não sabe a capacidade.
+4. A cor do bloco é de quem atende, pela paleta da Agenda. O compromisso carregado não traz o tipo, então não há cor por tipo, e a legenda lista as pessoas. Aguardando confirmação tem borda tracejada âmbar.
+5. "Resumo da IA" com "Oferecer encaixe", "Vagou" e o selo "pela IA" não existem.
+6. O Google Agenda conectado vira um selo verde que abre a conta e as ações. Sem conexão, continua a faixa inteira.
+7. No celular, a visão de dia mostra a lista do dia em cartão e a grade logo abaixo, porque é nela que se toca num horário vazio.
+8. Em Tipos de horário a lista fica à esquerda e o tipo aberto à direita, com os mesmos campos e o mesmo salvar. Nada abre sozinho. O ponto na linha diz só ativo (azul) ou desativado (cinza): o tipo não tem cor gravada. Regras gerais e Contas Google são seções que abrem, abaixo da lista.
+9. Avisos de agendamento continua com um interruptor e um número só. Não há prévia em balão nem tabela de quem recebe o quê. O silêncio das 22h às 7h aparece como frase, porque é regra fixa.
+10. O cabeçalho do dia na grade usa três letras ("seg 16").
+
+O que o desenho mostra e o sistema não tem (fica para decisão): ocupação, encaixe pela IA em horário vago, visão por pessoa, cor por tipo, "IA pode marcar" por tipo, jornada da equipe em grade, três interruptores de aviso e quem recebe o quê.
