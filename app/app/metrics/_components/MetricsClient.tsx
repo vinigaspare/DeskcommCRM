@@ -15,11 +15,12 @@ import { MetaDoMesPanel, type EstadoDaMeta } from "./MetaDoMesPanel";
 import { PerdasPanel } from "./PerdasPanel";
 import { PrevisaoPanel } from "./PrevisaoPanel";
 import { SeriePanel } from "./SeriePanel";
-import { ComPergunta } from "@/components/nautilus/ComPergunta";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { useMetasDoMes } from "@/hooks/metrics/useMetasDoMes";
 import { janelaDoMes, mesLocal } from "@/lib/metas/periodo";
 import { useTeamMembers } from "@/hooks/team/useTeamMembers";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { BarraDeProgresso } from "@/components/ui/progresso";
 import {
   Table,
   TableBody,
@@ -76,32 +77,62 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
         ? "vazio"
         : "ok";
 
+  // O filtro de atendente: no computador mora no cabeçalho da casca, ao lado
+  // das abas; no celular não cabe ao lado do título e fica no alto da página.
+  // É o mesmo estado nos dois lugares, e só um deles aparece por vez.
+  const filtroDeAtendente = (classeDoGatilho: string) => (
+    <Select value={owner} onValueChange={setOwner}>
+      <SelectTrigger className={classeDoGatilho} aria-label={t("Atendente")}>
+        <SelectValue placeholder={t("Todos os atendentes")} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL}>{t("Todos os atendentes")}</SelectItem>
+        {(team.data?.data ?? [])
+          .filter((m) => m.role !== "viewer")
+          .map((m) => (
+            <SelectItem key={m.user_id} value={m.user_id}>
+              {m.full_name ?? m.email ?? m.user_id.slice(0, 8)}
+              {m.user_id === currentUserId ? ` ${t("(você)")}` : ""}
+            </SelectItem>
+          ))}
+      </SelectContent>
+    </Select>
+  );
+  const barraDoFiltro = canCompare ? (
+    <>
+      <NoCabecalho>
+        <div className="hidden md:block">{filtroDeAtendente("w-56 rounded-full")}</div>
+      </NoCabecalho>
+      <div className="md:hidden">{filtroDeAtendente("w-full")}</div>
+    </>
+  ) : null;
+
   // ─── CARREGANDO: a SILHUETA da tela, não a palavra "Carregando…" ──────────
   //
-  // Era `<p>Carregando…</p>`: uma linha de texto cinza no alto de uma tela
-  // vazia. Esqueleto com a forma certa faz a espera parecer continuação;
-  // retângulo genérico — ou uma frase — faz parecer que a página trocou. É o
-  // que o resto do produto já faz (`app/app/kanban/loading.tsx` desenha 5
-  // colunas × 3 cards, `components/agenda/estados.tsx` desenha a grade).
-  //
-  // As três faixas abaixo são as três seções reais: o filtro de atendente, os
-  // painéis de atrito/perdas/previsão, e a tabela por atendente.
+  // Esqueleto com a forma certa faz a espera parecer continuação. As faixas
+  // abaixo são as seções reais, na mesma grade e com a altura do que vai
+  // chegar: a meta ao lado dos ganhos, os quatro cartões de custo, o funil e a
+  // tabela por atendente. Esqueleto menor que o conteúdo faz a tela pular.
   if (isLoading) {
     return (
       <div
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-4"
         aria-busy="true"
         aria-label={t("Carregando o desempenho")}
       >
-        {canCompare ? <Skeleton className="h-10 w-64" /> : null}
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-48 w-full" />
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-5 w-40" />
+        {barraDoFiltro}
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Skeleton className="h-64 w-full rounded-xl" />
+          <Skeleton className="h-[420px] w-full rounded-xl lg:col-span-2" />
+        </div>
+        <Skeleton className="h-28 w-full rounded-xl" />
+        <div className="grid gap-4 md:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-10 w-full" />
+            <Skeleton key={i} className="h-[420px] w-full rounded-xl" />
           ))}
         </div>
+        <Skeleton className="h-64 w-full rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-xl" />
       </div>
     );
   }
@@ -132,119 +163,70 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
   const maxCount = Math.max(1, ...metrics.funnel.map((s) => s.count));
 
   return (
-    <div className="flex flex-col gap-6">
-      {canCompare ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm text-muted-foreground">{t("Atendente")}</span>
-          <Select value={owner} onValueChange={setOwner}>
-            <SelectTrigger className="w-full max-w-64" aria-label={t("Atendente")}>
-              <SelectValue placeholder={t("Todos os atendentes")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>{t("Todos os atendentes")}</SelectItem>
-              {(team.data?.data ?? [])
-                .filter((m) => m.role !== "viewer")
-                .map((m) => (
-                  <SelectItem key={m.user_id} value={m.user_id}>
-                    {m.full_name ?? m.email ?? m.user_id.slice(0, 8)}
-                    {m.user_id === currentUserId ? ` ${t("(você)")}` : ""}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
-        </div>
-      ) : null}
+    <div className="flex flex-col gap-4">
+      {barraDoFiltro}
 
-      {/* Acima do funil e da performance de propósito: é o número do sistema
-          inteiro, ao qual as métricas de área se subordinam (doutrina §3.6).
-          Não filtra por atendente — atrito é propriedade do sistema, e quebrá-lo
-          por pessoa convida a otimização local que degrada o todo. */}
-      <ComPergunta pergunta={t("Onde o atendimento está custando caro?")}>
-        <AtritoPanel podeEditarRegua={canCompare} />
-      </ComPergunta>
-
-      {/* Nautilus: a nota que o cliente deu ao encerrar. Atendente vê a dele;
-          gerente vê a empresa e a quebra por atendente (a rota decide). */}
-      <ComPergunta pergunta={t("Os clientes estão satisfeitos com o atendimento?")}>
-        <CsatPanel
-          nomes={
-            new Map(
-              (team.data?.data ?? []).map((m) => [m.user_id, m.full_name ?? m.email ?? ""] as [string, string]),
-            )
-          }
-        />
-      </ComPergunta>
-
-      {/* Relatório "Perdas" (#1537): manager+, porque é o funil inteiro — o
-          mesmo critério do /metrics para quem compara. */}
-      {canCompare ? (
-        <ComPergunta pergunta={t("Por que os negócios estão sendo perdidos?")}>
-          <PerdasPanel />
-        </ComPergunta>
-      ) : null}
-
-      {/* Previsão ponderada do funil (issue #1535): por mês × moeda, com os
-          baldes "sem data" e "sem probabilidade" à parte. Depois do atrito de
-          propósito — é o número da EQUIPE comercial, que se subordina ao do
-          sistema inteiro acima. */}
-      <ComPergunta pergunta={t("Quanto o funil deve render?")}>
-        <PrevisaoPanel />
-      </ComPergunta>
-
-      {/* A meta do mês (issue #3025, fatia 1) logo acima do funil: é o ALVO, e
-          as barras do funil abaixo são o caminho até ele. O denominador é da
-          empresa (não do atendente filtrado), então este painel não segue o
-          `Select` — o alvo é um só, e o realizado é o que a empresa fechou.
+      {/* A meta do mês (issue #3025, fatia 1) no topo: é o ALVO. O denominador
+          é da empresa (não do atendente filtrado), então este painel não segue
+          o filtro — o alvo é um só, e o realizado é o que a empresa fechou.
           `canCompare` (manager+) abre a porta do cadastro, a mesma régua da
-          action. */}
-      <ComPergunta pergunta={t("Quanto falta para a meta do mês?")}>
+          action. Ao lado, os ganhos no tempo: é o gráfico que o sistema tem.
+          Projeção e "resumo da IA" não entram: nenhuma rota devolve. */}
+      <div className="grid gap-4 lg:grid-cols-3">
         <MetaDoMesPanel
           estado={estadoDaMeta}
           periodo={metasDoMes.data?.data.periodo ?? null}
           metas={metasDoMes.data?.data.metas ?? []}
           podeConfigurar={canCompare}
         />
-      </ComPergunta>
+        <SeriePanel className="min-w-0 lg:col-span-2" />
+      </div>
 
-      <ComPergunta pergunta={t("Em que etapa do funil estão os negócios abertos?")}>
+      {/* Os cartões de custo (doutrina §3.6): o número do sistema inteiro, ao
+          qual as métricas de área se subordinam. Não filtra por atendente —
+          atrito é propriedade do sistema, e quebrá-lo por pessoa convida a
+          otimização local que degrada o todo. */}
+      <AtritoPanel podeEditarRegua={canCompare} />
+
+      {/* O funil: quantos negócios abertos há em cada etapa. As barras medem
+          contra a etapa mais cheia. Conversão e tempo entre etapas não entram:
+          a rota não devolve. */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
-            {t("Funil")} {selectedOwner ? t("do atendente") : ""} · {funnelTotal}{" "}
-            {funnelTotal === 1 ? t("aberto") : t("abertos")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4 p-4 sm:p-5">
+          <div>
+            <h3 className="ds-titulo-de-cartao text-foreground">
+              {t("Funil")} {selectedOwner ? t("do atendente") : ""}
+            </h3>
+            <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
+              <span className="tabular-nums">{funnelTotal}</span>{" "}
+              {funnelTotal === 1 ? t("aberto") : t("abertos")}
+            </p>
+          </div>
           {metrics.funnel.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("Nenhuma etapa configurada.")}</p>
+            <p className="text-[15px] leading-snug text-muted-foreground">{t("Nenhuma etapa configurada.")}</p>
           ) : (
-            metrics.funnel.map((s) => (
-              <div key={s.stage_id} className="flex items-center gap-3">
-                <span className="w-24 shrink-0 truncate text-sm md:w-40">{s.stage_name}</span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="h-full rounded-full bg-primary transition-[width]"
-                    style={{ width: `${(s.count / maxCount) * 100}%` }}
-                  />
-                </div>
-                <span className="w-8 shrink-0 text-right text-sm tabular-nums">{s.count}</span>
-              </div>
-            ))
+            <ul className="flex flex-col gap-3">
+              {metrics.funnel.map((s) => (
+                <li key={s.stage_id} className="flex items-center gap-3">
+                  <span className="w-28 shrink-0 truncate text-[15px] text-foreground md:w-44">{s.stage_name}</span>
+                  <BarraDeProgresso valor={s.count} maximo={maxCount} rotulo={s.stage_name} className="min-w-0 flex-1" />
+                  <span className="w-10 shrink-0 text-right text-[15px] font-semibold tabular-nums text-foreground">
+                    {s.count}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
-        </CardContent>
+        </div>
       </Card>
-      </ComPergunta>
 
-      <ComPergunta pergunta={canCompare ? t("Quem da equipe está vendendo e respondendo rápido?") : t("Como está o seu atendimento?")}>
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
+          <h3 className="ds-titulo-de-cartao text-foreground">
             {canCompare ? t("Performance por atendente") : t("Sua performance")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+          </h3>
           {metrics.attendants.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[15px] leading-snug text-muted-foreground">
               {t("Sem atividade no período (ganhos/perdidos, conversas ou respostas).")}
             </p>
           ) : (
@@ -252,10 +234,10 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
               <TableHeader className="max-md:hidden">
                 <TableRow>
                   <TableHead>{t("Atendente")}</TableHead>
-                  <TableHead className="text-right">{t("Ganhos")}</TableHead>
-                  <TableHead className="text-right">{t("Perdidos")}</TableHead>
-                  <TableHead className="text-right">{t("Conversas")}</TableHead>
-                  <TableHead className="text-right">{t("1ª resposta (média / mediana)")}</TableHead>
+                  <TableHead numerico>{t("Ganhos")}</TableHead>
+                  <TableHead numerico>{t("Perdidos")}</TableHead>
+                  <TableHead numerico>{t("Conversas")}</TableHead>
+                  <TableHead numerico>{t("1ª resposta (média / mediana)")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="max-md:block">
@@ -291,20 +273,34 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
               </TableBody>
             </Table>
           )}
-        </CardContent>
+        </div>
       </Card>
+
+      {/* Satisfação e perdas lado a lado. A nota é a que o cliente deu ao
+          encerrar: atendente vê a dele; gerente vê a empresa e a quebra por
+          atendente (a rota decide). As perdas (#1537) são manager+, porque é o
+          funil inteiro. Sem elas, a satisfação ocupa a linha. */}
+      <div className={canCompare ? "grid items-start gap-4 lg:grid-cols-2" : "grid gap-4"}>
+        <CsatPanel
+          className="min-w-0"
+          nomes={
+            new Map(
+              (team.data?.data ?? []).map((m) => [m.user_id, m.full_name ?? m.email ?? ""] as [string, string]),
+            )
+          }
+        />
+        {canCompare ? <PerdasPanel className="min-w-0" /> : null}
+      </div>
+
+      {/* Previsão ponderada do funil (issue #1535): por mês × moeda, com os
+          baldes "sem data" e "sem probabilidade" à parte. */}
+      <PrevisaoPanel />
 
       {/* Relatório "Por canal" (issue #2390): o mesmo corte de período e de
           atendente da página, agora pelo NÚMERO — a unidade de trabalho da
           operação (rodízio #1330). Fora do filtro de atendente a RLS é quem
           escopa: agent vê as próprias conversas, manager+ a organização. */}
-      </ComPergunta>
-      <ComPergunta pergunta={t("Por qual canal os clientes chegam, e quanto esperam?")}>
-        <CanaisPanel owner={selectedOwner} />
-      </ComPergunta>
-      <ComPergunta pergunta={t("Quantos negócios foram ganhos em cada período?")}>
-        <SeriePanel />
-      </ComPergunta>
+      <CanaisPanel owner={selectedOwner} />
     </div>
   );
 }

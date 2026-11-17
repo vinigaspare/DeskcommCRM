@@ -749,3 +749,36 @@ Decisões tomadas na execução:
 10. O cabeçalho do dia na grade usa três letras ("seg 16").
 
 O que o desenho mostra e o sistema não tem (fica para decisão): ocupação, encaixe pela IA em horário vago, visão por pessoa, cor por tipo, "IA pode marcar" por tipo, jornada da equipe em grade, três interruptores de aviso e quem recebe o quê.
+
+## 21. O que a Etapa 8 gravou (aba Resultados)
+
+Feito em 17/11/2026, branch `base-e-etapa-8`. Onze telas: Painel, Desempenho, Anúncios (Meta, Google e por campanha), Faturamento, Honorários, Evolução da IA, Atividades, Histórico e "Mais".
+
+Onde cada coisa mora:
+
+| O que | Arquivo |
+| --- | --- |
+| Abas da área e telas que moram dentro de outra | grupo `resultados` em `lib/nautilus/menu-novo.ts` (`rotulos`, `dentro`, `maximoDeAbas`) |
+| "Mais" em lista de duas colunas | `app/app/analise/page.tsx` (`NavHub` com `emLista`) |
+| Painel | `app/app/painel/page.tsx` |
+| Desempenho | `app/app/metrics/_components/` (`MetaDoMesPanel`, `AtritoPanel`, `CsatPanel`, `PerdasPanel`) |
+| Anúncios | `app/app/ads/` (`_fileira.tsx`, `_periodo.tsx`, `meta/`, `google/`, `campanhas/`) |
+| Faturamento e Honorários | `app/app/faturamento/` (`_fileira.tsx`, `_lancamentos.tsx`), `app/app/honorarios/` |
+| Evolução da IA | `app/app/ai/evolution/_client.tsx`, `components/ai/EvolutionTimeline.tsx`, `EvolutionGaps.tsx` |
+| Atividades e Histórico | `app/app/activities/` (`_fileira.tsx`, `_components/pecas.tsx`), `app/app/audit/_client.tsx` |
+
+Decisões tomadas na execução:
+
+1. As abas são Painel, Desempenho, Anúncios, Faturamento, Evolução da IA e "Mais". Google e Por campanha moram em Anúncios, Honorários em Faturamento e o Histórico em Atividades, com uma fileira para alternar. A fileira só mostra o que a pessoa pode abrir (o Histórico é de gerente para cima, Honorários depende do módulo).
+2. Regra desta aba: número só com base. Nada é somado, projetado ou comparado na tela. O que a rota não devolve fica de fora.
+3. No Painel, o período (Hoje, Esta semana, 30 dias) vai para o cabeçalho a partir de 1024px. A meta fica no topo em barra. São oito cartões de número, os que a tela já tinha. Não há "Resumo da IA", lista "Precisa de alguém agora" (só chegam o total e a hora da mais antiga), meta pessoal nem os gráficos por dia e de 30 dias.
+4. Em Desempenho a primeira meta vai num anel e as demais em barra. Os quatro pares de custo ficam em cartões de duas colunas, com as linhas de custo embaixo do número. O funil mostra os abertos por etapa, sem conversão nem tempo entre etapas. O período é o das rotas, 30 dias fixos. Não há projeção de vendas nem recuperação.
+5. Em Anúncios as três rotas continuam separadas: não existe a tela com Meta e Google lado a lado. A tela da Meta não tem total, porque a rota devolve só as linhas. Por campanha mostra os quatro números do relatório e, abaixo de 1280px, cada campanha em cartão com o caminho até a venda. Não há anúncio aberto com o criativo.
+6. Em Faturamento os quatro números saem por moeda, em duas colunas até 1536px (o valor com centavos não cabe em quatro). O extrato é separado por dia, sem soma por dia. O novo lançamento abre em gaveta pelo botão do cabeçalho. Não há "A receber", "Atrasadas", "Cobrar no WhatsApp", plano de contas nem repetição mensal.
+7. Em Honorários o contrato aberto mostra as parcelas com a contagem das pagas. O selo segue "pago" ou "pendente".
+8. A Evolução da IA fica em três colunas (aprendeu, fez, mudou), com o custo embaixo, a linha do tempo e os rankings de assuntos e skills. O período continua em duas datas. Não há mês contra mês, assunto aberto nem selo de efeito.
+9. Atividades tem os três cartões de origem, as barras por dia, quem fez, o que foi feito e a linha do tempo por dia, com período de 7, 30 e 90 dias.
+10. O Histórico é uma lista por dia. A rota devolve o identificador de quem fez e a ação em código: a linha mostra o tipo de autor, o começo do identificador e o código num selo. A frase legível do desenho não existe.
+11. `components/nautilus/ComPergunta.tsx` foi apagado: ficou sem uso depois que as perguntas saíram de cima dos painéis de Desempenho.
+
+O que o desenho mostra e o sistema não tem (fica para decisão): resumo escrito pela IA, pendências com ação, meta pessoal, séries por dia e de 30 dias no Painel, projeção e período variável em Desempenho, Meta e Google na mesma tela, criativo do anúncio, contas a receber, mês contra mês na Evolução e a frase legível no Histórico.

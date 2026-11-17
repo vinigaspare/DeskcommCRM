@@ -13,6 +13,7 @@
  */
 import { redirect } from "next/navigation";
 
+import { Card } from "@/components/ui/card";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -20,6 +21,8 @@ import { faltaParaConectarOGoogleAds } from "@/lib/plataformas-de-anuncio/google
 import { lerEstadoDaConexaoGoogle } from "@/lib/plataformas-de-anuncio/google/estado-da-conexao";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+import { FileiraDeAnuncios } from "../_fileira";
+import { SemContaDeAnuncios } from "../_vazios";
 import { GoogleAdsClient } from "./_components/GoogleAdsClient";
 
 export const metadata = { title: "Google Ads" };
@@ -45,30 +48,13 @@ export default async function GoogleAdsPage() {
   const conectada = Boolean(estado?.temRefreshToken && estado.customerId);
 
   return (
-    <div
-      data-superficie="clara"
-      className="-m-4 flex min-h-[calc(100%+2rem)] flex-col gap-6 bg-bg p-4 text-text sm:-m-6 sm:min-h-[calc(100%+3rem)] sm:p-6"
-    >
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Google Ads")}</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
-          {t(
-            "O desempenho das campanhas do Google que trazem gente para cá. Os números vêm do Google no momento em que você clica em Atualizar, e nada fica guardado aqui.",
-          )}
-        </p>
-      </header>
-
-      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <a href="/app/ads/campanhas" className="font-medium text-accent underline underline-offset-2">
-          {t("Ver o resultado por campanha")}
-        </a>
-        <a href="/app/ads/meta" className="font-medium text-accent underline underline-offset-2">
-          {t("Ver as campanhas da Meta")}
-        </a>
-      </p>
+    <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-4">
+      <h2 className="sr-only">{t("Anúncios do Google")}</h2>
+      <FileiraDeAnuncios atual="google" t={t} />
 
       {faltaNaInstalacao.length > 0 ? (
-        <div className="rounded-md border p-6 text-sm">
+        // Falta do servidor, sem ação para quem está na tela: diz o que falta pelo nome.
+        <Card className="p-4 text-sm sm:p-5">
           <p className="font-medium">{t("Esta instalação ainda não lê o Google Ads.")}</p>
           <p className="mt-1 text-muted-foreground">
             {t(
@@ -76,28 +62,11 @@ export default async function GoogleAdsPage() {
             )}{" "}
             <span className="break-all font-mono text-xs">{faltaNaInstalacao.join(", ")}</span>
           </p>
-        </div>
+        </Card>
       ) : conectada ? (
         <GoogleAdsClient />
       ) : (
-        <div className="rounded-md border p-6 text-sm">
-          <p className="font-medium">{t("Nenhuma conta do Google Ads conectada.")}</p>
-          <p className="mt-1 text-muted-foreground">
-            {podeConectar
-              ? t(
-                  "Conecte o Google e informe o Customer ID em Configurações › Conversões. A mesma autorização serve para ler as campanhas e para mandar as conversões.",
-                )
-              : t("Peça a quem administra a organização para conectar o Google em Configurações › Conversões.")}
-          </p>
-          {podeConectar && (
-            <a
-              className="mt-4 inline-block rounded-md border px-4 py-2 font-medium underline-offset-2 hover:bg-muted"
-              href="/app/settings/conversoes"
-            >
-              {t("Conectar o Google")}
-            </a>
-          )}
-        </div>
+        <SemContaDeAnuncios plataforma="google" podeConectar={podeConectar} />
       )}
     </div>
   );

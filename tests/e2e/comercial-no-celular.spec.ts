@@ -321,7 +321,9 @@ test.describe("vendas e dinheiro no celular", () => {
 
     // 6. Meta Ads, sem conta conectada.
     await page.goto("/app/ads/meta");
-    await expect(page.getByRole("heading", { name: "Meta Ads" })).toBeVisible({ timeout: 30_000 });
+    // Base E: o nome da tela é um `<h2>` só para leitor de tela; o que se vê é a fileira.
+    await expect(page.getByRole("heading", { name: "Anúncios da Meta" })).toBeAttached({ timeout: 30_000 });
+    await expect(page.getByTestId("fileira-de-anuncios")).toBeVisible();
     await semRolagemNoMain(page, "Meta Ads");
     await foto("06-meta-ads");
 

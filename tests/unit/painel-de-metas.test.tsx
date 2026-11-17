@@ -12,7 +12,7 @@
  *   · nenhum número vira NaN nem some atrás de um traço mudo;
  *   · "sem meta" EXPLICA e oferece a porta do cadastro — nunca um 0 fingindo
  *     medição (um 0 diria "realizou nada", que é uma afirmação falsa);
- *   · o caso atingido não mostra falta negativa e a barra não passa de 100%.
+ *   · o caso atingido não mostra falta negativa e o anel não passa de 100%.
  */
 import { cleanup, render, screen } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
@@ -63,11 +63,27 @@ describe("MetaDoMesPanel", () => {
     expect(container.textContent).toContain("09/2026");
   });
 
-  it("a barra desenha o percentual — o mesmo desenho do card de funil", () => {
-    const { container } = renderizar();
-    const barra = container.querySelector('[data-meta="barra"]') as HTMLElement | null;
-    expect(barra).not.toBeNull();
-    expect(barra!.style.width).toBe("30%");
+  it("o anel desenha o percentual (base E: a primeira meta vai no anel da fundação)", () => {
+    renderizar();
+    const anel = screen.getByRole("progressbar", { name: "Meta do mês" });
+    expect(anel.getAttribute("aria-valuenow")).toBe("30");
+    expect(anel.getAttribute("aria-valuemax")).toBe("100");
+  });
+
+  it("as demais metas (uma por funil) vão em barra, cada uma com os seus quatro números", () => {
+    const { container } = renderizar({
+      metas: [
+        EMPRESA,
+        { ...EMPRESA, id: "m2", escopo: "funil", pipeline_id: "f1", pipeline_nome: "Comercial", alvo: 4, realizado: 1, percentual: 25, falta: 3 },
+      ],
+    });
+    const barra = screen.getByRole("progressbar", { name: "Comercial" });
+    expect(barra.getAttribute("aria-valuenow")).toBe("25");
+    const linha = container.querySelector('[data-meta-id="m2"]')!;
+    expect(linha.querySelector('[data-meta="realizado"]')?.textContent).toBe("1");
+    expect(linha.querySelector('[data-meta="alvo"]')?.textContent).toBe("4");
+    expect(linha.querySelector('[data-meta="percentual"]')?.textContent).toBe("25%");
+    expect(linha.querySelector('[data-meta="falta"]')?.textContent).toBe("3");
   });
 
   it("meta atingida: percentual acima de 100, falta zero e a barra não passa de 100%", () => {
@@ -77,8 +93,8 @@ describe("MetaDoMesPanel", () => {
     expect(container.querySelector('[data-meta="percentual"]')?.textContent).toBe("150%");
     expect(container.querySelector('[data-meta="falta"]')).toBeNull();
     expect(container.textContent).toContain("Meta atingida.");
-    const barra = container.querySelector('[data-meta="barra"]') as HTMLElement | null;
-    expect(barra!.style.width).toBe("100%");
+    // O anel para em 100: acima disso quem informa é o percentual escrito.
+    expect(screen.getByRole("progressbar", { name: "Meta do mês" }).getAttribute("aria-valuenow")).toBe("100");
   });
 
   it("sem meta: explica e oferece a porta do cadastro (nunca um zero mudo)", () => {

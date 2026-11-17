@@ -140,23 +140,30 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
   {
     id: "resultados",
     label: "Resultados",
+    // Base E (Etapa 8): cinco abas e o "Mais". Resultado por campanha e Google
+    // moram em Anúncios, honorários em Faturamento e o histórico em Atividades.
     hrefs: [
-      "/app/metrics",
-      // 6.8: logo depois do Desempenho, para caber nas seis abas do gestor.
       "/app/painel",
-      "/app/activities",
+      "/app/metrics",
       "/app/ads/meta",
-      "/app/ads/campanhas",
       "/app/faturamento",
-      "/app/honorarios",
       "/app/ai/evolution",
+      "/app/activities",
+      "/app/ads/campanhas",
+      "/app/honorarios",
       "/app/audit",
-      // 6.9: no fim, para não tirar ninguém das seis abas; a tela aberta
-      // aparece como aba, e a porta é o atalho na Meta e no Resultado por campanha.
       "/app/ads/google",
     ],
+    rotulos: { "/app/painel": "Painel", "/app/metrics": "Desempenho", "/app/ads/meta": "Anúncios" },
+    dentro: {
+      "/app/ads/campanhas": "/app/ads/meta",
+      "/app/ads/google": "/app/ads/meta",
+      "/app/honorarios": "/app/faturamento",
+      "/app/audit": "/app/activities",
+    },
+    maximoDeAbas: 5,
     prefixos: ["/app/analise"],
-    hub: { href: "/app/analise", label: "Tudo de Resultados" },
+    hub: { href: "/app/analise", label: "Mais" },
   },
   // Ajustes recolhe o grupo Organização inteiro e qualquer destino sem casa.
   { id: "ajustes", label: "Ajustes", hrefs: [], prefixos: ["/app/settings", "/app/team", "/app/lgpd", "/app/extensions", "/app/integracao-dados", "/app/agencia"], hub: { href: "/app/settings", label: "Todos os ajustes" }, semAbas: true },

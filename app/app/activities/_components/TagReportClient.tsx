@@ -4,14 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/empty";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Card } from "@/components/ui/card";
+import { BarraDeProgresso } from "@/components/ui/progresso";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -25,6 +20,8 @@ import { useTagReport } from "@/hooks/reports/useTagReport";
 import { esperaLegivel, type LinhaDeEtiqueta } from "@/lib/reports/etiquetas";
 import { Tag } from "@/lib/ui/icons";
 
+import { ErroDoRelatorio, SeletorDePeriodo } from "./pecas";
+
 /**
  * A PERGUNTA: qual assunto ocupou a operação neste período.
  *
@@ -35,8 +32,10 @@ import { Tag } from "@/lib/ui/icons";
  *
  * Sem CSV na primeira versão: o corpo da #1891 diz "não medido", então é
  * decisão de produto pendente, não código faltando.
+ *
+ * Base E: o período é o controle segmentado de `pecas.tsx`, o mesmo da aba
+ * Atividades, e a fatia usa a barra de progresso da fundação.
  */
-const PERIODOS = [7, 30, 90] as const;
 
 /**
  * Célula de número que, no celular, vira "Rótulo valor" dentro do cartão da
@@ -48,39 +47,33 @@ const CELULA_DE_NUMERO = "text-right tabular-nums max-md:p-0 max-md:text-left ma
 export function TagReportClient() {
   const t = useT();
   const [dias, setDias] = useState<number>(7);
-  const { data, isLoading, isError } = useTagReport(dias);
+  const { data, isLoading, isError, isFetching, refetch } = useTagReport(dias);
 
   const relatorio = data?.data;
-
-  const seletor = (
-    <Select value={String(dias)} onValueChange={(v) => setDias(Number(v))}>
-      <SelectTrigger className="w-44" aria-label={t("Período")}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {PERIODOS.map((p) => (
-          <SelectItem key={p} value={String(p)}>
-            {t("Últimos")} {p} {t("dias")}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
+  const seletor = <SeletorDePeriodo dias={dias} aoMudar={setDias} carregando={isFetching} />;
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-6">
-        {seletor}
-        <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
+      <div className="flex flex-col gap-4" aria-busy data-testid="etiquetas-carregando">
+        <div className="flex min-h-11 items-center">{seletor}</div>
+        {/* O esqueleto ocupa o lugar do cartão da tabela que vai chegar. */}
+        <Card className="p-4 sm:p-5">
+          <Skeleton className="h-6 w-64 max-w-full" />
+          <div className="mt-4 flex flex-col gap-3">
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
+          </div>
+        </Card>
       </div>
     );
   }
 
   if (isError || !relatorio) {
     return (
-      <div className="flex flex-col gap-6">
-        {seletor}
-        <p className="text-sm text-destructive">{t("Erro ao carregar o relatório.")}</p>
+      <div className="flex flex-col gap-4">
+        <div className="flex min-h-11 items-center">{seletor}</div>
+        <ErroDoRelatorio aoTentar={() => void refetch()} />
       </div>
     );
   }
@@ -93,27 +86,29 @@ export function TagReportClient() {
     // Só o motivo escolhe a frase — adivinhar pelo tamanho da lista mentiria
     // num dos dois casos.
     return (
-      <div className="flex flex-col gap-6">
-        {seletor}
-        <EmptyState
-          icon={Tag}
-          headline={
-            motivo === "nenhuma_etiqueta_em_uso"
-              ? t("Nenhuma etiqueta em uso")
-              : t("Nenhuma conversa com etiqueta neste período")
-          }
-          subcopy={t(
-            "Aplique etiquetas às conversas ou aumente o período — é por etiqueta que se vê qual assunto ocupa a operação.",
-          )}
-          primary={{ label: t("Ver conversas"), href: "/app/inbox" }}
-        />
+      <div className="flex flex-col gap-4">
+        <div className="flex min-h-11 items-center">{seletor}</div>
+        <Card>
+          <EmptyState
+            icon={Tag}
+            headline={
+              motivo === "nenhuma_etiqueta_em_uso"
+                ? t("Nenhuma etiqueta em uso")
+                : t("Nenhuma conversa com etiqueta neste período")
+            }
+            subcopy={t(
+              "Aplique etiquetas às conversas ou aumente o período — é por etiqueta que se vê qual assunto ocupa a operação.",
+            )}
+            primary={{ label: t("Ver conversas"), href: "/app/inbox" }}
+          />
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
+    <div className="flex flex-col gap-4">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
         {seletor}
         <p className="text-sm text-muted-foreground" data-testid="total-de-etiquetagens">
           {total_etiquetagens}{" "}
@@ -121,11 +116,9 @@ export function TagReportClient() {
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("O que mais ocupou a operação")}</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <Card className="p-4 sm:p-5">
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("O que mais ocupou a operação")}</h3>
+        <div className="mt-3">
           <Table data-testid="tabela-por-etiqueta" className="max-md:block">
             <TableHeader className="max-md:hidden">
               <TableRow>
@@ -173,12 +166,11 @@ export function TagReportClient() {
                   </TableCell>
                   <TableCell className="max-md:col-span-2 max-md:px-0">
                     <div className="flex items-center gap-2">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                        <div
-                          className="h-full rounded-full bg-accent"
-                          style={{ width: `${linha.fatia}%` }}
-                        />
-                      </div>
+                      <BarraDeProgresso
+                        valor={linha.fatia}
+                        rotulo={linha.etiqueta}
+                        className="h-2 min-w-0 flex-1"
+                      />
                       <span className="w-9 text-right text-xs tabular-nums text-muted-foreground">
                         {linha.fatia}%
                       </span>
@@ -196,7 +188,7 @@ export function TagReportClient() {
               {t("O período passou do limite de leitura: os números contam só as conversas mais recentes.")}
             </p>
           )}
-        </CardContent>
+        </div>
       </Card>
     </div>
   );

@@ -26,6 +26,8 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { existeConexaoDeLeitura } from "@/lib/plataformas-de-anuncio/credenciais-de-leitura";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+import { FileiraDeAnuncios } from "../_fileira";
+import { SemContaDeAnuncios } from "../_vazios";
 import { MetaAdsClient } from "./_components/MetaAdsClient";
 
 export const metadata = { title: "Meta Ads" };
@@ -50,57 +52,16 @@ export default async function MetaAdsPage() {
   const podeConectar = (user.is_platform_admin && !user.support) || ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
 
   return (
-    /*
-      Superfície clara — mesmo escopo de Desempenho, a vizinha no menu. `-m-6`
-      cancela o respiro do `<main>` do AppShell para o Paper alcançar a borda, e
-      o `p-6` o repõe. Abaixo de `sm` o respiro do `<main>` é `p-4`, e um `-m-6`
-      ali alargava a página 16px além da tela: o par acompanha o do AppShell.
-    */
-    <div
-      data-superficie="clara"
-      className="-m-4 flex min-h-[calc(100%+2rem)] flex-col gap-6 bg-bg p-4 text-text sm:-m-6 sm:min-h-[calc(100%+3rem)] sm:p-6"
-    >
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Meta Ads")}</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
-          {t(
-            "O desempenho das campanhas que estão trazendo gente para cá. Os números vêm da plataforma no momento em que você clica em Atualizar — nada fica guardado aqui.",
-          )}
-        </p>
-      </header>
-
-      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <a href="/app/ads/campanhas" className="font-medium text-accent underline underline-offset-2">
-          {t("Ver o resultado por campanha")}
-        </a>
-        <a href="/app/ads/google" className="font-medium text-accent underline underline-offset-2">
-          {t("Ver as campanhas do Google")}
-        </a>
-      </p>
+    // Base E: o título "Resultados" e as abas são da casca, que também dá o
+    // respiro em volta. Aqui ficam a fileira das telas irmãs e o conteúdo.
+    <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-4">
+      <h2 className="sr-only">{t("Anúncios da Meta")}</h2>
+      <FileiraDeAnuncios atual="meta" t={t} />
 
       {conexao.conectada ? (
         <MetaAdsClient contaPadrao={conexao.contaPadrao} idioma={idioma} />
       ) : (
-        <div className="rounded-md border p-6 text-sm">
-          <p className="font-medium">{t("Nenhuma conta de anúncios conectada.")}</p>
-          <p className="mt-1 text-muted-foreground">
-            {podeConectar
-              ? t(
-                  "Conecte um token de acesso com permissão de leitura de anúncios para ver as campanhas aqui.",
-                )
-              : t(
-                  "Peça a quem administra a organização para conectar a conta de anúncios em Configurações.",
-                )}
-          </p>
-          {podeConectar && (
-            <a
-              className="mt-4 inline-block rounded-md border px-4 py-2 font-medium underline-offset-2 hover:bg-muted"
-              href="/app/settings/meta-ads"
-            >
-              {t("Conectar conta de anúncios")}
-            </a>
-          )}
-        </div>
+        <SemContaDeAnuncios plataforma="meta" podeConectar={podeConectar} />
       )}
     </div>
   );

@@ -16,11 +16,29 @@
  * médio e listas —, com os números que o relatório já devolve separados em
  * `por_moeda`. A ordem dos blocos é a única decisão da tela, e ela não é uma
  * conta: a moeda da organização primeiro, as demais em ordem alfabética.
+ *
+ * Base E: quatro cartões de número, o extrato do período ao lado das formas de
+ * pagamento e, embaixo, serviços, clientes e comissão por pessoa. O título da
+ * tela e as abas são da casca; o botão "Lançamento" entra no cabeçalho dela
+ * (`_lancamentos.tsx`).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { BarraDeProgresso } from "@/components/ui/progresso";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useT } from "@/hooks/i18n/useT";
 import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
 import { apiClient } from "@/lib/api/client";
@@ -94,9 +112,12 @@ function blocosPorMoeda(r: Relatorio, moedaDaOrg: string): Array<[string, Totais
 export function Faturamento({
   podeLancar,
   moedaDaOrg,
+  fileira,
 }: {
   podeLancar: boolean;
   moedaDaOrg: string;
+  /** A fileira de links entre Faturamento e Honorários, desenhada no servidor. */
+  fileira?: ReactNode;
 }) {
   const t = useT();
   const qc = useQueryClient();
@@ -189,47 +210,89 @@ export function Faturamento({
   });
 
   const r = relatorio.data;
-  const blocos = r ? blocosPorMoeda(r, moedaDaOrg) : [];
+  // Enquanto o relatório não chega, um bloco só, sem números (`null`): ele
+  // desenha os esqueletos no lugar exato do que vem, e o extrato fica na mesma
+  // posição da árvore, para o filtro e a gaveta não se perderem na chegada.
+  const blocos: Array<[string, Totais | null]> = r
+    ? blocosPorMoeda(r, moedaDaOrg)
+    : relatorio.isError
+      ? []
+      : [[moedaDaOrg, null]];
   const variasMoedas = blocos.length > 1;
+
+  const extrato = (
+    <ListaDeLancamentos
+      lancamentos={lancamentos.data ?? []}
+      contas={contas.data ?? []}
+      // A moeda da organização é a régua do valor digitado (#3367) — mesma
+      // moeda que ordena os blocos acima. A `currency` gravada na linha ainda
+      // nasce no padrão do banco, BRL (ver #3379).
+      moeda={moedaDaOrg}
+      podeLancar={podeLancar}
+      carregando={lancamentos.isPending}
+      falhou={lancamentos.isError}
+      onTentarDeNovo={() => void lancamentos.refetch()}
+      onCriar={(corpo) => criar.mutate(corpo)}
+      onPagar={(id) => pagar.mutate(id)}
+      onRemover={(id) => remover.mutate(id)}
+    />
+  );
+  // Com uma moeda o extrato fica ao lado das formas de pagamento, dentro do
+  // bloco. Com várias (ou sem relatório) ele não é de bloco nenhum: vai embaixo.
+  const extratoNoBloco = blocos.length === 1;
 
   return (
     <div className="flex flex-col gap-4">
-      <form className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-xs text-text-muted">
-          {t("De")}
-          <input
-            type="date"
-            value={de}
-            data-testid="periodo-de"
-            onChange={(e) => setDe(e.target.value)}
-            className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-text-muted">
-          {t("Até")}
-          <input
-            type="date"
-            value={ate}
-            data-testid="periodo-ate"
-            onChange={(e) => setAte(e.target.value)}
-            className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11"
-          />
-        </label>
-      </form>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        {fileira}
+        <form
+          aria-label={t("Período")}
+          className="flex flex-wrap items-center gap-2 md:ml-auto"
+          onSubmit={(e) => e.preventDefault()}
+        >
+          <label className={PILULA_DE_DATA}>
+            {t("De")}
+            <input
+              type="date"
+              value={de}
+              data-testid="periodo-de"
+              onChange={(e) => setDe(e.target.value)}
+              className={DATA_NA_PILULA}
+            />
+          </label>
+          <label className={PILULA_DE_DATA}>
+            {t("Até")}
+            <input
+              type="date"
+              value={ate}
+              data-testid="periodo-ate"
+              onChange={(e) => setAte(e.target.value)}
+              className={DATA_NA_PILULA}
+            />
+          </label>
+        </form>
+      </div>
 
       {relatorio.isError ? (
-        <p className="text-sm text-danger">{t("Não foi possível carregar o período.")}</p>
+        <Card role="alert" className="px-4 py-8 text-center">
+          <p className="text-[15px] font-semibold text-foreground">
+            {t("Não foi possível carregar o período.")}
+          </p>
+          <Button variant="outline" size="sm" className="mt-3" onClick={() => void relatorio.refetch()}>
+            {t("Tentar de novo")}
+          </Button>
+        </Card>
       ) : null}
 
       {variasMoedas ? (
-        <p className="text-sm text-text-muted">
+        <p className="text-[15px] text-muted-foreground">
           {t("Moedas diferentes não se somam: cada uma tem o seu bloco.")}
         </p>
       ) : null}
 
       {/*
-        Com UMA moeda o bloco entra sem moldura nem título: a tela fica
-        exatamente como era. A moldura só aparece quando há o que separar.
+        Com UMA moeda o bloco entra sem moldura nem título. A moldura só aparece
+        quando há o que separar.
       */}
       {blocos.map(([moeda, totais], i) => {
         const bloco = (
@@ -239,11 +302,12 @@ export function Faturamento({
             comAviso={i === 0}
             nomeDe={nomeDe}
             nomeDoContato={nomeDoContato}
+            extrato={extratoNoBloco ? extrato : undefined}
           />
         );
         return variasMoedas ? (
           <section key={moeda} data-testid={`bloco-${moeda}`} className="flex flex-col gap-4">
-            <h2 className="text-base font-semibold">{moeda}</h2>
+            <h2 className="ds-titulo-de-cartao text-foreground">{moeda}</h2>
             {bloco}
           </section>
         ) : (
@@ -251,29 +315,27 @@ export function Faturamento({
         );
       })}
 
-      <ListaDeLancamentos
-        lancamentos={lancamentos.data ?? []}
-        contas={contas.data ?? []}
-        // A moeda da organização é a régua do valor digitado (#3367) — mesma
-        // moeda que ordena os blocos acima. A `currency` gravada na linha ainda
-        // nasce no padrão do banco, BRL (ver #3379).
-        moeda={moedaDaOrg}
-        podeLancar={podeLancar}
-        onCriar={(corpo) => criar.mutate(corpo)}
-        onPagar={(id) => pagar.mutate(id)}
-        onRemover={(id) => remover.mutate(id)}
-      />
+      {extratoNoBloco ? null : extrato}
     </div>
   );
 }
 
+/** A pílula de uma data do período: rótulo e campo dentro da mesma cápsula. */
+const PILULA_DE_DATA =
+  "flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface pr-2 pl-4 text-[13px] font-medium text-muted-foreground shadow-xs focus-within:ring-2 focus-within:ring-ring md:flex-none";
+const DATA_NA_PILULA =
+  "h-11 min-w-0 flex-1 bg-transparent text-base text-foreground focus-visible:outline-hidden md:text-[15px] lg:h-9";
+
 /**
- * Os números de UMA moeda: cartões, resumo e as quatro listas.
+ * Os números de UMA moeda: cartões, formas de pagamento e as três tabelas.
  *
  * ⚠️ Todo valor aqui é da moeda do bloco, inclusive a porcentagem de cada forma
  * de pagamento, que é sobre o faturado DESTA moeda. Dividir o real pelo
  * faturado das duas moedas juntas seria a soma entre moedas voltando por
  * outra porta.
+ *
+ * `totais` nulo é o relatório ainda carregando: cada peça desenha o esqueleto
+ * com a altura do que vai chegar.
  */
 function BlocoDaMoeda({
   moeda,
@@ -281,139 +343,243 @@ function BlocoDaMoeda({
   comAviso,
   nomeDe,
   nomeDoContato,
+  extrato,
 }: {
   moeda: string;
-  totais: Totais;
+  totais: Totais | null;
   comAviso: boolean;
   nomeDe: (id: string | null) => string;
   nomeDoContato: (id: string) => string;
+  /** O extrato do período, quando ele mora neste bloco (uma moeda só). */
+  extrato?: ReactNode;
 }) {
   const t = useT();
+  const carregando = totais === null;
+  const dinheiro = (cents: number | undefined) => (cents === undefined ? "" : formatCents(cents, moeda));
+
+  const formas = (
+    <Card className="flex min-w-0 flex-col p-4 sm:p-5">
+      <h2 className="ds-titulo-de-cartao text-foreground">{t("Por forma de pagamento")}</h2>
+      {totais === null ? (
+        <div className="mt-4 flex flex-col gap-5" aria-busy>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-3/5" />
+              <Skeleton className="h-2.5 w-full rounded-full" />
+            </div>
+          ))}
+          <Skeleton className="h-4 w-4/5" />
+        </div>
+      ) : (
+        <>
+          {totais.por_forma.length === 0 ? (
+            <p className="mt-3 text-[15px] text-muted-foreground">{t("Nenhuma comanda no período.")}</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-border">
+              {totais.por_forma.map((f) => (
+                <li key={f.nome} className="flex flex-col gap-2 py-3">
+                  <div className="flex items-baseline gap-3 text-[15px]">
+                    <span className="min-w-0 flex-1 truncate font-semibold text-foreground">{f.nome}</span>
+                    <span
+                      className="text-[13px] tabular-nums text-muted-foreground"
+                      aria-label={t("Quantidade")}
+                      title={t("Quantidade")}
+                    >
+                      {f.quantidade}
+                    </span>
+                    <span className="w-10 text-right tabular-nums text-muted-foreground">
+                      {totais.faturado_cents > 0
+                        ? `${Math.round((f.total_cents / totais.faturado_cents) * 100)}%`
+                        : "—"}
+                    </span>
+                    <span className="whitespace-nowrap tabular-nums text-foreground">
+                      {formatCents(f.total_cents, moeda)}
+                    </span>
+                  </div>
+                  <BarraDeProgresso
+                    rotulo={f.nome}
+                    valor={f.total_cents}
+                    maximo={Math.max(totais.faturado_cents, 1)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <p
+            className="mt-3 border-t border-border pt-3 text-[13px] text-muted-foreground"
+            data-testid="resumo-de-comandas"
+          >
+            {totais.comandas_finalizadas} {t("comanda(s) finalizada(s)")}
+            {totais.comandas_estornadas > 0
+              ? `, ${totais.comandas_estornadas} ${t("estornada(s)")}`
+              : ""}
+            {" · "}
+            {formatCents(totais.faturado_cents, moeda)} {t("faturado")}
+          </p>
+
+          {/*
+            ⚠️ O FATURADO E O QUE ENTROU PODEM DIFERIR, e isso não é defeito: uma
+            comanda fechada hoje pode ter lançamento com data de amanhã, e um
+            lançamento manual (aluguel, material) não veio de comanda nenhuma.
+            Comparar os dois é erro de leitura, e o aviso existe para que ninguém
+            passe a tarde procurando a diferença. Com várias moedas, ele entra só
+            no primeiro bloco: repetido em cada um, viraria ruído que ninguém lê.
+          */}
+          {comAviso ? (
+            <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
+              {t(
+                "O faturado soma comandas; o que entrou soma lançamentos pagos. Os dois não precisam bater.",
+              )}
+            </p>
+          ) : null}
+        </>
+      )}
+    </Card>
+  );
+
+  const servicos = (
+    <CartaoDeTabela
+      titulo={t("Serviços que mais faturaram")}
+      vazio={t("Nenhum item no período.")}
+      colunas={[t("Serviço"), t("Quantidade"), t("Total")]}
+      carregando={carregando}
+    >
+      {(totais?.por_servico ?? []).map((sv) => (
+        <TableRow key={sv.nome}>
+          <TableCell className="font-medium text-foreground">{sv.nome}</TableCell>
+          <TableCell numerico className="text-muted-foreground">
+            {sv.quantidade}
+          </TableCell>
+          <TableCell numerico className="whitespace-nowrap">
+            {formatCents(sv.total_cents, moeda)}
+          </TableCell>
+        </TableRow>
+      ))}
+    </CartaoDeTabela>
+  );
+
+  const clientes = (
+    <CartaoDeTabela
+      titulo={t("Clientes que mais gastaram")}
+      vazio={t("Nenhum cliente no período.")}
+      colunas={[t("Cliente"), t("Comandas"), t("Total")]}
+      carregando={carregando}
+    >
+      {(totais?.por_cliente ?? []).map((c) => (
+        <TableRow key={c.contact_id}>
+          <TableCell className="font-medium text-foreground">{nomeDoContato(c.contact_id)}</TableCell>
+          <TableCell numerico className="text-muted-foreground">
+            {c.comandas}
+          </TableCell>
+          <TableCell numerico className="whitespace-nowrap">
+            {formatCents(c.total_cents, moeda)}
+          </TableCell>
+        </TableRow>
+      ))}
+    </CartaoDeTabela>
+  );
+
+  const comissoes = (
+    <CartaoDeTabela
+      titulo={t("Comissão por pessoa")}
+      vazio={t("Nenhuma comissão no período.")}
+      colunas={[t("Pessoa"), t("Itens"), t("Comissão")]}
+      carregando={carregando}
+    >
+      {(totais?.por_profissional ?? []).map((p) => (
+        <TableRow key={p.attendant_user_id ?? "sem"}>
+          <TableCell className="font-medium text-foreground">{nomeDe(p.attendant_user_id)}</TableCell>
+          <TableCell numerico className="text-muted-foreground">
+            {p.itens}
+          </TableCell>
+          <TableCell numerico className="whitespace-nowrap">
+            {formatCents(p.comissao_cents, moeda)}
+          </TableCell>
+        </TableRow>
+      ))}
+    </CartaoDeTabela>
+  );
+
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Cartao titulo={t("Entrou")} valor={formatCents(totais.entradas_cents, moeda)} destaque />
-        <Cartao titulo={t("Saiu")} valor={formatCents(totais.saidas_cents, moeda)} />
-        <Cartao titulo={t("Saldo")} valor={formatCents(totais.saldo_cents, moeda)} destaque />
-        <Cartao titulo={t("Ticket médio")} valor={formatCents(totais.ticket_medio_cents, moeda)} />
+      {/* Duas colunas até a tela larga: o valor em dinheiro com centavos não
+          cabe em quatro cartões estreitos sem cortar o número. */}
+      <div className="grid gap-3 min-[30rem]:grid-cols-2 2xl:grid-cols-4">
+        <CartaoDeNumero rotulo={t("Entrou")} valor={dinheiro(totais?.entradas_cents)} carregando={carregando} />
+        <CartaoDeNumero rotulo={t("Saiu")} valor={dinheiro(totais?.saidas_cents)} carregando={carregando} />
+        <CartaoDeNumero rotulo={t("Saldo")} valor={dinheiro(totais?.saldo_cents)} carregando={carregando} />
+        <CartaoDeNumero
+          rotulo={t("Ticket médio")}
+          valor={dinheiro(totais?.ticket_medio_cents)}
+          carregando={carregando}
+        />
       </div>
 
-      <p className="text-sm text-text-muted" data-testid="resumo-de-comandas">
-        {totais.comandas_finalizadas} {t("comanda(s) finalizada(s)")}
-        {totais.comandas_estornadas > 0
-          ? `, ${totais.comandas_estornadas} ${t("estornada(s)")}`
-          : ""}
-        {" · "}
-        {formatCents(totais.faturado_cents, moeda)} {t("faturado")}
-      </p>
-
-      {/*
-        ⚠️ O FATURADO E O QUE ENTROU PODEM DIFERIR, e isso não é defeito: uma
-        comanda fechada hoje pode ter lançamento com data de amanhã, e um
-        lançamento manual (aluguel, material) não veio de comanda nenhuma.
-        Comparar os dois é erro de leitura, e o aviso existe para que ninguém
-        passe a tarde procurando a diferença. Com várias moedas, ele entra só no
-        primeiro bloco: repetido em cada um, viraria ruído que ninguém lê.
-      */}
-      {comAviso ? (
-        <p className="text-xs text-text-muted">
-          {t(
-            "O faturado soma comandas; o que entrou soma lançamentos pagos. Os dois não precisam bater.",
-          )}
-        </p>
-      ) : null}
-
-      <Tabela titulo={t("Por forma de pagamento")} vazio={t("Nenhuma comanda no período.")}>
-        {totais.por_forma.map((f) => (
-          <tr key={f.nome} className="border-b border-border/60">
-            <td className="py-1">{f.nome}</td>
-            <td className="py-1 text-right text-text-muted">{f.quantidade}</td>
-            <td className="py-1 text-right tabular-nums">{formatCents(f.total_cents, moeda)}</td>
-            <td className="py-1 text-right text-text-muted">
-              {totais.faturado_cents > 0
-                ? `${Math.round((f.total_cents / totais.faturado_cents) * 100)}%`
-                : "—"}
-            </td>
-          </tr>
-        ))}
-      </Tabela>
-
-      <Tabela titulo={t("Serviços que mais faturaram")} vazio={t("Nenhum item no período.")}>
-        {totais.por_servico.map((sv) => (
-          <tr key={sv.nome} className="border-b border-border/60">
-            <td className="py-1">{sv.nome}</td>
-            <td className="py-1 text-right text-text-muted">{sv.quantidade}</td>
-            <td className="py-1 text-right tabular-nums" colSpan={2}>
-              {formatCents(sv.total_cents, moeda)}
-            </td>
-          </tr>
-        ))}
-      </Tabela>
-
-      <Tabela titulo={t("Clientes que mais gastaram")} vazio={t("Nenhum cliente no período.")}>
-        {totais.por_cliente.map((c) => (
-          <tr key={c.contact_id} className="border-b border-border/60">
-            <td className="py-1">{nomeDoContato(c.contact_id)}</td>
-            <td className="py-1 text-right text-text-muted">{c.comandas}</td>
-            <td className="py-1 text-right tabular-nums" colSpan={2}>
-              {formatCents(c.total_cents, moeda)}
-            </td>
-          </tr>
-        ))}
-      </Tabela>
-
-      <Tabela titulo={t("Comissão por pessoa")} vazio={t("Nenhuma comissão no período.")}>
-        {totais.por_profissional.map((p) => (
-          <tr key={p.attendant_user_id ?? "sem"} className="border-b border-border/60">
-            <td className="py-1">{nomeDe(p.attendant_user_id)}</td>
-            <td className="py-1 text-right text-text-muted">{p.itens}</td>
-            <td className="py-1 text-right tabular-nums" colSpan={2}>
-              {formatCents(p.comissao_cents, moeda)}
-            </td>
-          </tr>
-        ))}
-      </Tabela>
+      {extrato ? (
+        <>
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+            {extrato}
+            {formas}
+          </div>
+          <div className="grid items-start gap-4 lg:grid-cols-3">
+            {servicos}
+            {clientes}
+            {comissoes}
+          </div>
+        </>
+      ) : (
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          {formas}
+          {servicos}
+          {clientes}
+          {comissoes}
+        </div>
+      )}
     </>
   );
 }
 
-function Cartao({
-  titulo,
-  valor,
-  destaque,
-}: {
-  titulo: string;
-  valor: string;
-  destaque?: boolean;
-}) {
-  return (
-    <div className="rounded-md border border-border p-3">
-      <p className="text-xs text-text-muted">{titulo}</p>
-      <p className={`tabular-nums ${destaque ? "text-xl font-semibold" : "text-lg"}`}>{valor}</p>
-    </div>
-  );
-}
-
-function Tabela({
+/** Um cartão com título e uma tabela curta de três colunas (nome, contagem, valor). */
+function CartaoDeTabela({
   titulo,
   vazio,
+  colunas,
+  carregando,
   children,
 }: {
   titulo: string;
   vazio: string;
-  children: React.ReactNode;
+  /** Os três cabeçalhos, já traduzidos: o primeiro é texto, os outros dois são número. */
+  colunas: readonly [string, string, string];
+  carregando: boolean;
+  children: ReactNode[];
 }) {
-  const temLinha = Array.isArray(children) ? children.length > 0 : Boolean(children);
   return (
-    <section className="rounded-md border border-border p-3">
-      <h2 className="mb-2 text-sm font-semibold">{titulo}</h2>
-      {temLinha ? (
-        <table className="w-full text-sm">
-          <tbody>{children}</tbody>
-        </table>
+    <Card className="min-w-0 p-4 sm:p-5">
+      <h2 className="ds-titulo-de-cartao text-foreground">{titulo}</h2>
+      {carregando ? (
+        <div className="mt-4 flex flex-col gap-3" aria-busy>
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-6 w-full" />
+          ))}
+        </div>
+      ) : children.length === 0 ? (
+        <p className="mt-3 text-[15px] text-muted-foreground">{vazio}</p>
       ) : (
-        <p className="text-sm text-text-muted">{vazio}</p>
+        <div className="-mx-3 mt-2">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>{colunas[0]}</TableHead>
+                <TableHead numerico>{colunas[1]}</TableHead>
+                <TableHead numerico>{colunas[2]}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>{children}</TableBody>
+          </Table>
+        </div>
       )}
-    </section>
+    </Card>
   );
 }

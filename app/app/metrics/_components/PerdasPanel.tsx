@@ -9,16 +9,19 @@
  * apresenta — reimplementar a soma aqui faria a tela e o teste dizerem coisas
  * diferentes.
  *
+ * Base E: um corte por vez (motivo, categoria ou etapa), escolhido no controle
+ * segmentado do cartão, em barras. O valor só existe POR MOEDA (a rota não
+ * devolve valor por motivo), então ele fica no rodapé, moeda por moeda.
+ *
  * Só manager+ (a rota é manager+): é o funil inteiro, não o pedaço de quem
  * olha.
  */
-import { useT } from "@/hooks/i18n/useT";
+import { useState } from "react";
+
+import { Card } from "@/components/ui/card";
+import { ControleSegmentado } from "@/components/ui/controle-segmentado";
+import { BarraDeProgresso } from "@/components/ui/progresso";
 import { Skeleton } from "@/components/ui/skeleton";
-import { rotuloDoMotivoDePerda } from "@/lib/schemas/leads";
-import { SEM_CATEGORIA, SEM_ETAPA, SEM_MOEDA, SEM_MOTIVO } from "@/lib/metrics/perdas";
-import { usePerdasMetrics } from "@/hooks/metrics/usePerdasMetrics";
-import { formatValorDoNegocio } from "@/lib/money";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -27,6 +30,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useT } from "@/hooks/i18n/useT";
+import { usePerdasMetrics } from "@/hooks/metrics/usePerdasMetrics";
+import { SEM_CATEGORIA, SEM_ETAPA, SEM_MOEDA, SEM_MOTIVO } from "@/lib/metrics/perdas";
+import { formatValorDoNegocio } from "@/lib/money";
+import { rotuloDoMotivoDePerda } from "@/lib/schemas/leads";
 
 function formataMoeda(moeda: string, cents: number): string {
   if (!/^[A-Z]{3}$/.test(moeda)) return "—";
@@ -35,6 +43,8 @@ function formataMoeda(moeda: string, cents: number): string {
 
 /** Os rótulos que o SERVIDOR põe no lugar da ausência: texto do produto, traduzível. */
 const SENTINELAS = new Set<string>([SEM_MOTIVO, SEM_CATEGORIA, SEM_ETAPA, SEM_MOEDA]);
+
+type Corte = "motivo" | "categoria" | "etapa";
 
 function Bloco({
   titulo,
@@ -49,95 +59,124 @@ function Bloco({
   rotulo?: (chave: string) => string;
 }) {
   const t = useT();
+  // A lista vem ordenada da maior para a menor; a barra mede contra a primeira.
+  const maior = Math.max(1, ...linhas.map((l) => l.quantidade));
   return (
-    <div className="space-y-2">
-      <h3 className="text-sm font-semibold">{t(titulo)}</h3>
+    <div className="flex flex-col gap-3" role="group" aria-label={t(titulo)}>
+      <span className="sr-only">{t(coluna)}</span>
       {linhas.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("Nenhuma perda na janela.")}</p>
+        <p className="text-[15px] leading-snug text-muted-foreground">{t("Nenhuma perda na janela.")}</p>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t(coluna)}</TableHead>
-              <TableHead className="text-right">{t("Negócios")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {linhas.map((linha) => (
-              <TableRow key={linha.chave}>
-                <TableCell className="max-md:wrap-anywhere md:truncate">
-                  {SENTINELAS.has(linha.chave) ? t(linha.chave) : rotulo(linha.chave)}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">{linha.quantidade}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <ul className="flex flex-col gap-3">
+          {linhas.map((linha) => {
+            const nome = SENTINELAS.has(linha.chave) ? t(linha.chave) : rotulo(linha.chave);
+            return (
+              <li key={linha.chave} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto]">
+                <span className="min-w-0 text-[15px] font-medium leading-snug text-foreground max-sm:wrap-anywhere sm:truncate">
+                  {nome}
+                </span>
+                <span className="text-right text-[15px] font-semibold tabular-nums text-foreground sm:order-last sm:w-8">
+                  {linha.quantidade}
+                </span>
+                <BarraDeProgresso
+                  valor={linha.quantidade}
+                  maximo={maior}
+                  rotulo={nome}
+                  tom="alerta"
+                  className="h-2 max-sm:col-span-2"
+                />
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );
 }
 
-export function PerdasPanel() {
+export function PerdasPanel({ className }: { className?: string }) {
   const t = useT();
+  const [corte, setCorte] = useState<Corte>("motivo");
   const { data, isLoading, isError } = usePerdasMetrics();
   if (isLoading)
-    // Nautilus (Etapa 15): esqueleto do tamanho do painel.
-    return <Skeleton className="h-72 w-full" role="status" aria-busy="true" aria-label={t("Carregando…")} />;
+    // Esqueleto com a altura do cartão (título, controle, linhas e rodapé).
+    return <Skeleton className={`h-[420px] w-full rounded-xl ${className ?? ""}`} role="status" aria-busy="true" aria-label={t("Carregando…")} />;
   if (isError || !data)
-    return <p className="text-sm text-destructive">{t("Erro ao carregar o relatório de perdas.")}</p>;
+    return (
+      <Card className={className}>
+        <div className="p-4 sm:p-5">
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Perdas")}</h3>
+          <p className="mt-2 text-sm text-destructive">{t("Erro ao carregar o relatório de perdas.")}</p>
+        </div>
+      </Card>
+    );
 
   const relatorio = data.data;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{t("Perdas")}</CardTitle>
-        <p className="text-xs text-muted-foreground">
-          {t("Por motivo, categoria e etapa de saída: quantidade e valor por moeda.")}
-          {relatorio.truncado ? ` ${t("Cortado no limite de leitura.")}` : ""}
-        </p>
-      </CardHeader>
-      <CardContent className="grid gap-6 md:grid-cols-3">
-        <Bloco
-          titulo="Por motivo"
-          linhas={relatorio.porMotivo}
-          coluna="Motivo"
-          rotulo={(motivo) => {
-            const canonico = rotuloDoMotivoDePerda(motivo);
-            return canonico === motivo ? motivo : t(canonico);
-          }}
-        />
-        <Bloco titulo="Por categoria" linhas={relatorio.porCategoria} coluna="Categoria" />
-        <Bloco titulo="Por etapa de saída" linhas={relatorio.porEtapa} coluna="Etapa" />
+    <Card className={className}>
+      <div className="flex flex-col gap-4 p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <div className="min-w-0">
+            <h3 className="ds-titulo-de-cartao text-foreground">{t("Perdas")}</h3>
+            <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
+              {t("Por motivo, categoria e etapa de saída: quantidade e valor por moeda.")}
+              {relatorio.truncado ? ` ${t("Cortado no limite de leitura.")}` : ""}
+            </p>
+          </div>
+          <ControleSegmentado<Corte>
+            rotulo={t("Ver perdas por")}
+            valor={corte}
+            onMudar={setCorte}
+            opcoes={[
+              { id: "motivo", rotulo: t("Motivo") },
+              { id: "categoria", rotulo: t("Categoria") },
+              { id: "etapa", rotulo: t("Etapa") },
+            ]}
+          />
+        </div>
 
-        <div className="space-y-2 md:col-span-3">
-          <h3 className="text-sm font-semibold">{t("Valor por moeda")}</h3>
+        {corte === "motivo" ? (
+          <Bloco
+            titulo="Por motivo"
+            linhas={relatorio.porMotivo}
+            coluna="Motivo"
+            rotulo={(motivo) => {
+              const canonico = rotuloDoMotivoDePerda(motivo);
+              return canonico === motivo ? motivo : t(canonico);
+            }}
+          />
+        ) : corte === "categoria" ? (
+          <Bloco titulo="Por categoria" linhas={relatorio.porCategoria} coluna="Categoria" />
+        ) : (
+          <Bloco titulo="Por etapa de saída" linhas={relatorio.porEtapa} coluna="Etapa" />
+        )}
+
+        <div className="flex flex-col gap-2 border-t border-border pt-4">
+          <h4 className="text-[13px] font-semibold text-muted-foreground">{t("Valor por moeda")}</h4>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Moeda")}</TableHead>
-                <TableHead className="text-right">{t("Negócios")}</TableHead>
-                <TableHead className="text-right">{t("Valor")}</TableHead>
+                <TableHead numerico>{t("Negócios")}</TableHead>
+                <TableHead numerico>{t("Valor")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {relatorio.porMoeda.map((m) => (
                 <TableRow key={m.moeda}>
                   <TableCell>{m.moeda === SEM_MOEDA ? t(SEM_MOEDA) : m.moeda}</TableCell>
-                  <TableCell className="text-right tabular-nums">{m.quantidade}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formataMoeda(m.moeda, m.valor_cents)}
-                  </TableCell>
+                  <TableCell numerico>{m.quantidade}</TableCell>
+                  <TableCell numerico>{formataMoeda(m.moeda, m.valor_cents)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] leading-snug text-muted-foreground">
             {t("Moedas nunca são somadas entre si: cada balde é o total da própria moeda.")}
           </p>
         </div>
-      </CardContent>
+      </div>
     </Card>
   );
 }
