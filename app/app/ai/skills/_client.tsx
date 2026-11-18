@@ -123,17 +123,19 @@ export function SkillsClient({ initialState }: Props) {
             onChange={handleFileChosen}
           />
           <NoCabecalho>
+            {/* Secundário em pílula com ícone e texto no azul de destaque, como
+                no desenho. O nome acessível ainda diz que o arquivo é .zip. */}
             <Button
-              variant="secondary"
+              variant="outline"
               disabled={importSkill.isPending}
               onClick={() => fileInputRef.current?.click()}
               aria-label={t("Enviar skill (.zip)")}
-              className="max-md:w-11 max-md:px-0"
+              className="text-accent-700 max-md:w-11 max-md:px-0"
               data-testid="skills-enviar"
             >
               <UploadSimple aria-hidden />
               <span className="max-md:sr-only">
-                {importSkill.isPending ? t("Enviando…") : t("Enviar skill (.zip)")}
+                {importSkill.isPending ? t("Enviando…") : t("Enviar skill")}
               </span>
             </Button>
           </NoCabecalho>
@@ -141,21 +143,17 @@ export function SkillsClient({ initialState }: Props) {
       )}
 
       <Card className="flex flex-col gap-4 p-4 sm:p-5">
-        <div className="space-y-1">
-          <h3 className="ds-titulo-de-cartao">{t("Skills instaladas")}</h3>
-          <p className="text-sm text-muted-foreground">
-            {t(
-              "O que seus agentes já sabem fazer além da conversa comum — cada skill só entra em ação quando o assunto pede.",
-            )}
-          </p>
-        </div>
+        {/* Só o título, como no desenho: a frase de apoio embaixo dele
+            empurrava a primeira skill para baixo. */}
+        <h3 className="ds-titulo-de-cartao">{t("Skills instaladas")}</h3>
 
         {installed.length === 0 ? (
           <EmptyState
             icon={PuzzlePiece}
             headline={t("Nenhuma skill instalada ainda")}
             subcopy={t("Instale uma pronta do catálogo abaixo ou envie a sua em um arquivo .zip.")}
-            primary={
+            // Secundário: o cabeçalho já tem "Enviar skill" com a mesma ação.
+            secondary={
               canManage
                 ? { label: t("Enviar a minha skill"), onClick: () => fileInputRef.current?.click() }
                 : undefined
@@ -171,7 +169,7 @@ export function SkillsClient({ initialState }: Props) {
                       <PuzzlePiece className="size-6" aria-hidden />
                     </span>
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="font-semibold break-words">{skill.name}</p>
+                      <p className="text-[17px] font-bold break-words">{skill.name}</p>
                       {skill.description && (
                         <p className="break-words text-muted-foreground">{skill.description}</p>
                       )}
@@ -283,23 +281,20 @@ export function SkillsClient({ initialState }: Props) {
           </ul>
         )}
 
-        <div className="flex items-start gap-2 rounded-xl bg-accent-soft p-3 text-xs text-muted-foreground">
-          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <p>
+        {/* A dica vira uma linha de rodapé, sem caixa azul: o azul de destaque
+            é de ação, e a caixa disputava com a lista (DESIGN.md, seção 4.4). */}
+        {installed.length > 0 ? (
+          <p className="flex items-start gap-2 text-[13px] text-muted-foreground">
+            <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
             {t(
-              "Use Editar para ajustar o texto de uma skill instalada — cada salvamento cria uma versão nova e a anterior fica no histórico. Também dá para reenviar um .zip com o mesmo nome; a sua versão passa a valer no lugar da do catálogo.",
+              "Editar cria uma versão nova e guarda a anterior no histórico. Reenviar um .zip com o mesmo nome põe a sua versão no lugar da do catálogo.",
             )}
           </p>
-        </div>
+        ) : null}
       </Card>
 
       <Card className="flex flex-col gap-4 p-4 sm:p-5">
-        <div className="space-y-1">
-          <h3 className="ds-titulo-de-cartao">{t("Catálogo")}</h3>
-          <p className="text-sm text-muted-foreground">
-            {t("Skills prontas, mantidas pela plataforma, disponíveis para instalar com um clique.")}
-          </p>
-        </div>
+        <h3 className="ds-titulo-de-cartao">{t("Catálogo")}</h3>
         {catalog.length === 0 ? (
           <EmptyState
             icon={PuzzlePiece}
@@ -311,7 +306,9 @@ export function SkillsClient({ initialState }: Props) {
             {catalog.map((skill) => (
               <li
                 key={skill.name}
-                className="flex flex-col gap-3 rounded-xl bg-surface-elevated p-4 text-sm"
+                // Cartão branco com fio fino, não bloco cinza dentro do cartão
+                // branco (DESIGN.md, seção 6, regra 4).
+                className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 text-sm"
               >
                 <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-700">
                   <PuzzlePiece className="size-6" aria-hidden />

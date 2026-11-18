@@ -463,9 +463,11 @@ export function CartaoDoJev({
       {/* No celular o selo desce para baixo do título e a descrição ocupa a
           largura toda: lado a lado, o selo espremia o texto numa coluna
           estreita (medido a 375 px). Do `sm` para cima, selo à direita. */}
-      <div className="grid gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <h2 className="ds-titulo-de-cartao">{t("Jev — decisões rápidas")}</h2>
-        <div className="sm:col-start-2 sm:row-start-1">
+      {/* "Decisões rápidas", com o selo colado ao título (desenho). "Jev" é o
+          nome interno; ele continua no texto onde a tela explica quem decide. */}
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 className="ds-titulo-de-cartao">{t("Decisões rápidas")}</h2>
           <SeloDoEstado estado={estado} emParte={estado === "decidindo" && decideEmParte(dados)} />
         </div>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{t(dados.provedor.quandoUsar)}</p>

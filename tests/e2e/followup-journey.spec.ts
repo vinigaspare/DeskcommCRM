@@ -244,7 +244,7 @@ test.describe("followup — jornada completa (Task 8.3)", () => {
     // =========================================================================
     const flowName = `E2E Jornada ${stamp}`;
     await page.goto("/app/ai/followups");
-    await page.getByRole("button", { name: "Novo fluxo" }).click();
+    await page.getByRole("button", { name: "Novo follow-up" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();

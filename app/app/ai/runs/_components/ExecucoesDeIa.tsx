@@ -60,7 +60,9 @@ export function ExecucoesDeIa() {
   const [erro, setErro] = useState<string | null>(null);
   const [soErros, setSoErros] = useState(false);
   // O agrupamento é só arrumação do que já veio: não muda o pedido à rota.
-  const [agrupar, setAgrupar] = useState<"sem" | "tipo">("sem");
+  // Abre agrupada por tipo, como no desenho: a faixa de cada tipo já diz
+  // quantas rodaram e quantas falharam antes de a pessoa abrir as linhas.
+  const [agrupar, setAgrupar] = useState<"sem" | "tipo">("tipo");
   const [fechados, setFechados] = useState<ReadonlySet<string>>(new Set());
   const alternarGrupo = (purpose: string) =>
     setFechados((antes) => {
@@ -281,8 +283,9 @@ export function ExecucoesDeIa() {
             </div>
           </div>
 
-          {/* O resumo responde "está tudo bem?" antes da lista. */}
-          {resumo.erros === 0 ? (
+          {/* O resumo responde "está tudo bem?" antes da lista. Sem execução
+              nenhuma não há o que resumir: "nas últimas 0 execuções" era ruído. */}
+          {resumo.total === 0 ? null : resumo.erros === 0 ? (
             <div
               className="flex items-center gap-2 rounded-xl bg-success-bg px-4 py-3 text-[15px] text-success-fg"
               data-testid="resumo"
@@ -325,6 +328,7 @@ export function ExecucoesDeIa() {
                       ? t("O Jev ainda não mediu nenhuma mensagem.")
                       : t("Nenhuma execução ainda. Assim que o agente atender alguém, aparece aqui.")
                 }
+                secondary={soErros || soOJev ? undefined : { label: t("Ver os agentes"), href: "/app/ai/agents" }}
               />
             </Card>
           ) : grupos ? (

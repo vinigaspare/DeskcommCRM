@@ -60,7 +60,7 @@ async function login(page: Page, email: string): Promise<void> {
 
 async function novoFluxo(page: Page, nome: string): Promise<string> {
   await page.goto("/app/ai/followups");
-  await page.getByRole("button", { name: "Novo fluxo" }).click();
+  await page.getByRole("button", { name: "Novo follow-up" }).click();
   const dialogo = page.getByRole("dialog");
   const campoNome = dialogo.getByLabel("Nome");
   await expect(campoNome).toBeFocused({ timeout: PRAZO });

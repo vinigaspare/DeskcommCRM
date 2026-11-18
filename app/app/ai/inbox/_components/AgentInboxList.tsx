@@ -82,8 +82,10 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
       <Card>
         <EmptyState
           icon={Bell}
-          headline="A Central de avisos é para quem atende"
-          subcopy="Os avisos são pedidos do assistente para as pessoas que atendem. Se precisar deles, peça a quem administra para revisar seu acesso."
+          headline={t("Os avisos são para quem atende")}
+          subcopy={t(
+            "Os avisos são pedidos da IA para as pessoas que atendem. Se precisar deles, peça a quem administra para revisar seu acesso.",
+          )}
         />
       </Card>
     );
@@ -127,8 +129,15 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
               {t("Abertos")}
               {/* A contagem guarda o lugar enquanto carrega: sem isto a aba ao lado
                   andava quando o número chegava (salto medido na auditoria). */}
-              <span className={data ? undefined : "invisible"} aria-hidden={data ? undefined : true}>
-                {` (${data?.open_count ?? 0})`}
+              {/* Contador em pílula, não entre parênteses (desenho). */}
+              <span
+                className={cn(
+                  "ml-1.5 rounded-full bg-accent-50 px-1.5 text-xs font-semibold tabular-nums text-accent-700",
+                  !data && "invisible",
+                )}
+                aria-hidden={data ? undefined : true}
+              >
+                {data?.open_count ?? 0}
               </span>
             </TabsTrigger>
             <TabsTrigger value="resolved">{t("Resolvidos")}</TabsTrigger>
@@ -178,11 +187,11 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
         <Card>
           <EmptyState
             icon={Bell}
-            headline={tab === "open" ? "Nenhum aviso em aberto" : "Nenhum aviso resolvido"}
+            headline={tab === "open" ? t("Nenhum aviso em aberto") : t("Nenhum aviso resolvido")}
             subcopy={
               tab === "open"
-                ? "Quando o assistente precisar de você, o aviso aparece aqui."
-                : "Avisos que você marcar como resolvidos ficam aqui."
+                ? t("Quando a IA precisar de você, o aviso aparece aqui.")
+                : t("Avisos que você marcar como resolvidos ficam aqui.")
             }
           />
         </Card>

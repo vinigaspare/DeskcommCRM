@@ -171,7 +171,7 @@ export function OrgMemoryClient({ initialState }: Props) {
 
       <Card className="flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h3 className="ds-titulo-de-cartao">{t("Documento da organização")}</h3>
+          <h3 className="ds-titulo-de-cartao">{t("Documento da casa")}</h3>
           {document ? (
             <Badge variant="success" className="whitespace-nowrap">
               {t("Versão")} {document.version_number} {t("publicada em")}{" "}
@@ -185,17 +185,20 @@ export function OrgMemoryClient({ initialState }: Props) {
         </div>
         <p className="-mt-2 text-sm text-muted-foreground">
           {t(
-            'O texto-base que qualquer agente de IA lê antes de responder — como a "política da casa" que todo atendente novo teria que decorar.',
+            "O texto que todo agente de IA lê antes de responder, como a política da casa que um atendente novo decoraria.",
           )}
         </p>
         <Textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          aria-label={t("Documento da organização")}
+          aria-label={t("Documento da casa")}
           placeholder={t(
-            "Ex.: Nunca prometa desconto sem confirmar com um humano. Horário de atendimento: 9h–18h, seg-sex. Sempre chame o cliente pelo primeiro nome.",
+            "Ex.: Nunca prometa desconto sem confirmar com uma pessoa. Atendimento das 8h às 19h, de seg a sex. Chame o cliente pelo primeiro nome.",
           )}
-          className="min-h-[220px] text-[15px] leading-relaxed"
+          // Mais baixo que antes (era 220px) e crescendo com o texto
+          // (`field-sizing-content`): a altura fixa empurrava "Aprendizados"
+          // para fora da primeira tela com o documento ainda vazio.
+          className="min-h-28 field-sizing-content text-[15px] leading-relaxed"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground tabular-nums">
@@ -244,7 +247,7 @@ export function OrgMemoryClient({ initialState }: Props) {
           <h3 className="ds-titulo-de-cartao">{t("Aprendizados")}</h3>
           <p className="text-sm text-muted-foreground">
             {t(
-              "Fatos e correções pontuais que os agentes também levam em conta — adicionados à mão ou aprendidos automaticamente pelo sistema a partir de conversas reais.",
+              "Fatos e correções pontuais que os agentes também levam em conta, escritos à mão ou aprendidos com conversas reais.",
             )}
           </p>
         </div>

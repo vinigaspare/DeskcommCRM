@@ -81,7 +81,9 @@ export function RoutersClient({ initialState, channelSessions }: Props) {
             subcopy={t(
               "Um roteador entende o que o cliente quer e entrega a conversa para o agente certo. Crie um para o seu número e escolha quais agentes ele aciona.",
             )}
-            primary={
+            // Secundário: "Novo roteador" é o principal do cabeçalho, com a
+            // mesma ação (DESIGN.md, seção 6, regra 12).
+            secondary={
               canManagePerm
                 ? { label: t("Criar meu primeiro roteador"), onClick: () => setCreateOpen(true) }
                 : undefined

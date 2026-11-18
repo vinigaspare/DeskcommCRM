@@ -62,6 +62,7 @@ import { PublishConfirmDialog } from "./PublishConfirmDialog";
 import { ComandosDoCelular } from "./ComandosDoCelular";
 import { ServidorExternoNoAtendimento } from "./ServidorExternoNoAtendimento";
 import { IndicadorDePassos } from "@/components/nautilus/IndicadorDePassos";
+import { VoltarParaAgentes } from "../../_components/VoltarParaAgentes";
 import {
   PASSOS_DO_AGENTE,
   PASSOS_DO_FORMULARIO,
@@ -457,8 +458,21 @@ export function AgentForm(props: Props) {
     { cadastro: toCadastroPayload(baseline), versao: toVersionPayload(baseline) },
   );
 
+  /**
+   * Campos que a pessoa já mexeu. Na criação o formulário abre vazio, e o erro
+   * de um campo só aparece depois que ela mexeu nele ou tentou criar: abrir a
+   * tela com "Dê um nome para este agente." em vermelho, antes de digitar,
+   * confunde repouso com erro (DESIGN.md, seção 6, regra 5).
+   */
+  const [mexidos, setMexidos] = React.useState<ReadonlySet<string>>(() => new Set());
+  const [tentouSalvar, setTentouSalvar] = React.useState(false);
+
   function patch(p: Partial<FormState>) {
     setForm((prev) => ({ ...prev, ...p }));
+    setMexidos((prev) => {
+      const novas = Object.keys(p).filter((k) => !prev.has(k));
+      return novas.length === 0 ? prev : new Set([...prev, ...novas]);
+    });
   }
 
   // Quando provider muda, limpa credential e modelo (eles dependem do provider).
@@ -535,6 +549,10 @@ export function AgentForm(props: Props) {
   }, [form, t]);
 
   const isValid = Object.keys(validation).length === 0;
+  // O que a tela MOSTRA como erro de campo. A régua (`validation`) continua
+  // valendo inteira para travar o botão e para o resumo do rodapé.
+  const erroNaTela = (campo: string): string | undefined =>
+    isEdit || tentouSalvar || mexidos.has(campo) ? validation[campo] : undefined;
   const indiceDoPasso = PASSOS_DO_FORMULARIO.indexOf(passo);
   const errosAqui = assistente ? errosDoPasso(passo, validation) : [];
   const passoComErro = primeiroPassoComErro(validation);
@@ -606,6 +624,7 @@ export function AgentForm(props: Props) {
 
   async function handleSave() {
     if (!isValid) {
+      setTentouSalvar(true);
       const first = Object.values(validation)[0];
       toast.error(first ?? t("Formulário inválido."));
       return;
@@ -684,7 +703,8 @@ export function AgentForm(props: Props) {
 
   // Status badge
   const statusBadge = (() => {
-    if (!isEdit) return <Badge variant="secondary">{t("Novo")}</Badge>;
+    // Na criação o título já diz "Novo agente"; o selo "Novo" ao lado repetia.
+    if (!isEdit) return null;
     const pubN = props.published?.version_number;
     const draftN = props.draft?.version_number;
     if (pubN && draftN) {
@@ -733,7 +753,15 @@ export function AgentForm(props: Props) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="min-w-0 max-w-full truncate text-[28px] leading-tight font-bold tracking-[-0.015em] text-foreground">
+            {/* Na criação a volta mora na linha do título, como no desenho: a
+                tela já tem o título grande da área ("IA") logo acima. */}
+            {assistente ? <VoltarParaAgentes /> : null}
+            <h2
+              className={cn(
+                "min-w-0 max-w-full truncate leading-tight tracking-[-0.015em] text-foreground",
+                assistente ? "text-[26px] font-semibold" : "text-[28px] font-bold",
+              )}
+            >
               {isEdit ? props.agent.name : t("Novo agente")}
             </h2>
             {statusBadge}
@@ -879,7 +907,7 @@ export function AgentForm(props: Props) {
       {/* Two-column grid */}
       <div
         className={
-          papel !== "conversa" ? "hidden" : assistente ? "mx-auto grid w-full max-w-3xl grid-cols-1 gap-4" : "grid grid-cols-1 gap-4 lg:grid-cols-2"
+          papel !== "conversa" ? "hidden" : assistente ? "grid w-full max-w-3xl grid-cols-1 gap-4" : "grid grid-cols-1 gap-4 lg:grid-cols-2"
         }
       >
         {/* COLUMN 1 */}
@@ -895,10 +923,10 @@ export function AgentForm(props: Props) {
                 onChange={(e) => patch({ name: e.target.value })}
                 disabled={disabled}
                 maxLength={120}
-                aria-invalid={!!validation.name}
+                aria-invalid={!!erroNaTela("name")}
               />
-              {validation.name ? (
-                <p className="text-xs text-destructive">{validation.name}</p>
+              {erroNaTela("name") ? (
+                <p className="text-xs text-destructive">{erroNaTela("name")}</p>
               ) : null}
             </div>
             <div className="space-y-1">
@@ -923,10 +951,10 @@ export function AgentForm(props: Props) {
                 value={form.priority}
                 onChange={(e) => patch({ priority: Number(e.target.value) })}
                 disabled={disabled}
-                aria-invalid={!!validation.priority}
+                aria-invalid={!!erroNaTela("priority")}
               />
-              {validation.priority ? (
-                <p className="text-xs text-destructive">{validation.priority}</p>
+              {erroNaTela("priority") ? (
+                <p className="text-xs text-destructive">{erroNaTela("priority")}</p>
               ) : null}
               <p className="text-xs text-muted-foreground">
                 {t(
@@ -983,8 +1011,8 @@ export function AgentForm(props: Props) {
               disabled={disabled}
               id="model"
             />
-            {validation.model ? (
-              <p className="text-xs text-destructive">{validation.model}</p>
+            {erroNaTela("model") ? (
+              <p className="text-xs text-destructive">{erroNaTela("model")}</p>
             ) : null}
 
             <CredentialPicker
@@ -996,8 +1024,8 @@ export function AgentForm(props: Props) {
               id="credential_id"
               instalacaoTemChave={(props.provedoresDaInstalacao ?? []).includes(form.provider)}
             />
-            {validation.credential_id ? (
-              <p className="text-xs text-destructive">{validation.credential_id}</p>
+            {erroNaTela("credential_id") ? (
+              <p className="text-xs text-destructive">{erroNaTela("credential_id")}</p>
             ) : null}
             {cred && credSt && credSt !== "validated" ? (
               <p className="text-xs text-warning">
@@ -1243,10 +1271,10 @@ export function AgentForm(props: Props) {
                */
               spellCheck={false}
               className="font-mono text-xs"
-              aria-invalid={!!validation.system_prompt}
+              aria-invalid={!!erroNaTela("system_prompt")}
             />
-            {validation.system_prompt ? (
-              <p className="text-xs text-destructive">{validation.system_prompt}</p>
+            {erroNaTela("system_prompt") ? (
+              <p className="text-xs text-destructive">{erroNaTela("system_prompt")}</p>
             ) : null}
           </Card>
 
@@ -1281,10 +1309,10 @@ export function AgentForm(props: Props) {
                   value={form.split_max_chars}
                   onChange={(e) => patch({ split_max_chars: Number(e.target.value) })}
                   disabled={disabled}
-                  aria-invalid={!!validation.split_max_chars}
+                  aria-invalid={!!erroNaTela("split_max_chars")}
                 />
-                {validation.split_max_chars ? (
-                  <p className="text-xs text-destructive">{validation.split_max_chars}</p>
+                {erroNaTela("split_max_chars") ? (
+                  <p className="text-xs text-destructive">{erroNaTela("split_max_chars")}</p>
                 ) : null}
               </div>
             ) : null}
@@ -1303,8 +1331,8 @@ export function AgentForm(props: Props) {
               onChange={(ids) => patch({ tool_ids: ids })}
               disabled={disabled}
             />
-            {validation.tool_ids ? (
-              <p className="text-xs text-destructive">{validation.tool_ids}</p>
+            {erroNaTela("tool_ids") ? (
+              <p className="text-xs text-destructive">{erroNaTela("tool_ids")}</p>
             ) : null}
           </Card>
 
@@ -1540,7 +1568,7 @@ export function AgentForm(props: Props) {
       </div>
 
       {assistente && (
-        <div className="mx-auto w-full max-w-3xl space-y-3" data-rodape-do-assistente="">
+        <div className="w-full max-w-3xl space-y-3" data-rodape-do-assistente="">
           {errosAqui.length > 0 && (
             <ul className="space-y-1 text-sm text-muted-foreground">
               {errosAqui.map((e) => (

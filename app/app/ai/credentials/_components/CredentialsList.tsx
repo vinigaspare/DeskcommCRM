@@ -133,9 +133,13 @@ export function CredentialsList({
         <Card>
           <EmptyState
             icon={Key}
-            headline="Nenhuma chave cadastrada ainda"
-            subcopy="Seus agentes só conseguem pensar depois que você cola aqui uma chave da Anthropic, da OpenAI ou do Google. A cobrança vai direto para a sua conta no provedor, e a chave fica guardada criptografada."
-            primary={canWrite ? { label: t("Adicionar credencial"), onClick: () => abrir() } : undefined}
+            headline={t("Nenhuma chave cadastrada ainda")}
+            subcopy={t(
+              "Seus agentes só conseguem pensar depois que você cola aqui uma chave da Anthropic, da OpenAI ou do Google. A cobrança vai direto para a sua conta no provedor, e a chave fica guardada criptografada.",
+            )}
+            // Secundário: o principal da tela é o do cabeçalho, com a mesma
+            // ação. Dois azuis iguais na mesma tela (DESIGN.md, seção 6, regra 12).
+            secondary={canWrite ? { label: t("Adicionar credencial"), onClick: () => abrir() } : undefined}
           />
         </Card>
         {gaveta}

@@ -53,7 +53,7 @@ export default async function AvisoDeCasoPage() {
       <h2 className="sr-only">{traduzir("Aviso no WhatsApp", idioma)}</h2>
       <p className="max-w-2xl text-[15px] leading-snug text-muted-foreground">
         {traduzir(
-          "Escolha um número da equipe para receber uma mensagem toda vez que o assistente travar e precisar de uma pessoa.",
+          "Escolha um número da equipe para receber uma mensagem toda vez que a IA travar e precisar de uma pessoa.",
           idioma,
         )}
       </p>

@@ -78,7 +78,7 @@ export default async function OrgMemoryPage() {
         </h2>
         <p className="text-sm text-muted-foreground">
           {t(
-            "Regras e aprendizados que TODOS os agentes de IA desta organização seguem em qualquer conversa — não é uma configuração de um agente específico.",
+            "Regras e aprendizados que todos os agentes de IA seguem em qualquer conversa, não só um agente.",
           )}
         </p>
       </section>

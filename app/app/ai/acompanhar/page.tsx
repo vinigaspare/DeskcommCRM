@@ -20,7 +20,6 @@ import { DIAS_DO_ACOMPANHAR, carregarAcompanhar, ehMotivoConhecido } from "@/lib
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
-import { ArrowRight, ChatCircle, CurrencyDollar, UsersThree } from "@/lib/ui/icons";
 
 import { FileiraDoAcompanhar } from "./_fileira";
 import { LigarNotaDaConversa } from "./_ligar-nota";
@@ -75,22 +74,21 @@ export default async function AcompanharIaPage() {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-4" data-acompanhar-ia="">
       <h2 className="sr-only">{t("Acompanhar a IA")}</h2>
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+      {/* Só o período ao lado da fileira, e só no computador: a frase que
+          explicava a tela empurrava o primeiro número para baixo. No celular o
+          período já está no apoio de "Passou para uma pessoa". */}
+      <div className="flex items-center justify-between gap-3">
         <FileiraDoAcompanhar atual="acompanhar" t={t} />
-        <p className="text-[13px] text-muted-foreground">
-          {t("O que a IA respondeu, onde passou para uma pessoa e quanto gastou.")} {periodo}.
-        </p>
+        <p className="text-[13px] text-muted-foreground max-md:hidden">{periodo}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <CartaoDeNumero
-          icone={ChatCircle}
           rotulo={t("Respostas da IA")}
           valor={String(d.respostas.total)}
           apoio={t("em {n} conversas").replace("{n}", String(d.respostas.conversas))}
         />
         <CartaoDeNumero
-          icone={UsersThree}
           rotulo={t("Passou para uma pessoa")}
           valor={String(d.passagens.total)}
           apoio={periodo}
@@ -98,7 +96,6 @@ export default async function AcompanharIaPage() {
         />
         <CartaoDeNumero
           className="max-lg:col-span-2"
-          icone={CurrencyDollar}
           rotulo={t("Gasto de IA no mês")}
           valor={dolar(orcamento.current_month_consumed_cents)}
           href="/app/ai/usage"
@@ -122,7 +119,9 @@ export default async function AcompanharIaPage() {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      {/* As duas listas uma embaixo da outra, em largura inteira, como o
+          "Onde passou para uma pessoa" do desenho. */}
+      <div className="grid gap-4">
         <Lista
           id="passagens"
           titulo={t("Onde passou para uma pessoa")}
@@ -226,15 +225,16 @@ function Lista({
   return (
     <section className="min-w-0 rounded-xl bg-surface shadow-sm" aria-labelledby={id}>
       <div className="flex items-baseline justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
-        <h2 id={id} className="ds-titulo-de-cartao min-w-0 truncate text-foreground">
+        {/* O título quebra linha em vez de cortar: no celular o link dividia a
+            linha e "Onde passou para uma pessoa" virava "Onde passou para u…". */}
+        <h2 id={id} className="ds-titulo-de-cartao min-w-0 text-foreground">
           {titulo}
         </h2>
         <Link
           href={rodape.href}
-          className="-my-2 inline-flex min-h-11 shrink-0 items-center gap-1 text-[15px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+          className="-my-2 inline-flex min-h-11 shrink-0 items-center text-[15px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
         >
           {rodape.rotulo}
-          <ArrowRight size={14} aria-hidden />
         </Link>
       </div>
       <div className="pt-1 pb-1">

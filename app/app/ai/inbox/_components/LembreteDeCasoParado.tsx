@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useT } from "@/hooks/i18n/useT";
 import { irAoDesafioDeMfa } from "@/lib/auth/ir-ao-desafio-de-mfa";
@@ -24,7 +25,7 @@ function comOGravado(opcoes: number[], gravado: number): number[] {
 
 /**
  * O lembrete de caso parado da organização (migration 0766), na própria
- * Central — é nela que o lembrete aparece. Só quem administra vê o cartão; a
+ * tela de Alertas, que é onde o lembrete aparece. Só quem administra vê o cartão; a
  * página decide isso com o mesmo `podeAdministrarEmpresa` da action.
  *
  * O padrão (ligado, a cada 24 horas, três avisos por espera) é o comportamento
@@ -55,16 +56,15 @@ export function LembreteDeCasoParado({ inicial }: { inicial: Lembrete }) {
     });
   }
 
-  const seletor =
-    "h-11 w-full rounded-lg bg-surface-elevated px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-50 lg:h-9";
-
+  // Os seletores são o `Select` da fundação (campo branco com contorno), e não
+  // o `select` nativo com a seta do navegador (DESIGN.md, seção 9, Campo).
   return (
     <Card className="space-y-4 p-4 sm:p-5" data-testid="lembrete-de-caso-parado">
       <div className="space-y-1">
         <h2 className="ds-titulo-de-cartao">{t("Lembrete de caso parado")}</h2>
         <p className="text-sm text-muted-foreground">
           {t(
-            "Quando um caso espera uma decisão da equipe, esta Central volta a avisar. O relógio começa quando o caso chega à equipe e recomeça quando o cliente responde.",
+            "Quando um caso espera uma decisão da equipe, esta tela volta a avisar. O relógio começa quando o caso chega à equipe e recomeça quando o cliente responde.",
           )}
         </p>
       </div>
@@ -79,36 +79,48 @@ export function LembreteDeCasoParado({ inicial }: { inicial: Lembrete }) {
         </Label>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 sm:max-w-md">
-        <label className="space-y-1.5 text-sm">
-          <span className="block font-medium">{t("Lembrar a cada")}</span>
-          <select
-            className={seletor}
-            value={valor.intervaloHoras}
+        <div className="space-y-1.5 text-sm">
+          <Label htmlFor="lembrete-intervalo" className="block font-medium">
+            {t("Lembrar a cada")}
+          </Label>
+          <Select
+            value={String(valor.intervaloHoras)}
             disabled={!valor.ligado}
-            onChange={(e) => setValor({ ...valor, intervaloHoras: Number(e.target.value) })}
+            onValueChange={(v) => setValor({ ...valor, intervaloHoras: Number(v) })}
           >
-            {comOGravado(INTERVALOS_EM_HORAS, valor.intervaloHoras).map((h) => (
-              <option key={h} value={h}>
-                {intervaloEmPalavras(h)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="space-y-1.5 text-sm">
-          <span className="block font-medium">{t("Avisos por espera")}</span>
-          <select
-            className={seletor}
-            value={valor.teto}
+            <SelectTrigger id="lembrete-intervalo">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {comOGravado(INTERVALOS_EM_HORAS, valor.intervaloHoras).map((h) => (
+                <SelectItem key={h} value={String(h)}>
+                  {intervaloEmPalavras(h)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1.5 text-sm">
+          <Label htmlFor="lembrete-teto" className="block font-medium">
+            {t("Avisos por espera")}
+          </Label>
+          <Select
+            value={String(valor.teto)}
             disabled={!valor.ligado}
-            onChange={(e) => setValor({ ...valor, teto: Number(e.target.value) })}
+            onValueChange={(v) => setValor({ ...valor, teto: Number(v) })}
           >
-            {comOGravado(TETOS, valor.teto).map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger id="lembrete-teto">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {comOGravado(TETOS, valor.teto).map((n) => (
+                <SelectItem key={n} value={String(n)}>
+                  {n}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
       <Button type="button" variant="secondary" carregando={isPending} disabled={isPending} onClick={salvar}>
         {t("Salvar lembrete")}

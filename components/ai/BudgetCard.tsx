@@ -192,10 +192,12 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
     <Card className="p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="ds-titulo-de-cartao text-foreground">{t("Orçamento mensal de IA")}</h2>
+          {/* Título curto, como no desenho. O mês continua escrito (o card diz
+              de que período é o gasto), mas sem a explicação do dólar, que já
+              está no diálogo de editar o limite, onde a pessoa decide o valor. */}
+          <h2 className="ds-titulo-de-cartao text-foreground">{t("Orçamento do mês")}</h2>
           <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
-            {t("Gasto de")} {mesCorrente(tagDoIdioma)} ·{" "}
-            {t("valores em dólar (é a moeda em que o provedor de IA cobra)")}
+            {t("Gasto de")} {mesCorrente(tagDoIdioma)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -228,7 +230,9 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
 
       <div className="mt-4">
         <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className="ds-numero-grande whitespace-nowrap text-foreground" data-comprido={valor.length > 6 ? "" : undefined}>
+          {/* Sem `data-comprido`: o cartão tem a largura inteira, e o valor em
+              dólar fica no tamanho dos outros números grandes, como no desenho. */}
+          <span className="ds-numero-grande whitespace-nowrap text-foreground">
             {valor}
           </span>
           <span className="text-[15px] text-muted-foreground">
@@ -255,7 +259,7 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
               {status.pct.toFixed(0)}% {t("do limite")} · {frameDoEstado(status, t, tagDoIdioma)}
             </>
           ) : (
-            t("Sem limite definido — a IA não vai parar sozinha por gasto.")
+            t("Sem limite definido. A IA não para sozinha por gasto.")
           )}
         </p>
       </div>

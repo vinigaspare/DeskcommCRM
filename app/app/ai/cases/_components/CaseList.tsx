@@ -16,12 +16,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { formatDistanceToNowStrict } from "date-fns";
 
-import { EmptyState } from "@/components/empty/EmptyState";
 import { AvatarDoContato } from "@/components/nautilus/AvatarDoContato";
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCases, type CaseListItem } from "@/hooks/ai/useCases";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
@@ -132,16 +130,11 @@ export function CaseList({
             comCasoAberto ? "hidden md:flex md:w-80 md:shrink-0 md:overflow-y-auto" : "flex flex-1",
           )}
         >
-          {semCasoNenhum ? (
-            <Card className="flex flex-1 items-center justify-center">
-              <EmptyState
-                icon={Robot}
-                headline="Nenhum caso aberto"
-                subcopy="Quando a IA precisar de você, aparece aqui."
-              />
-            </Card>
-          ) : (
-            <>
+          {/* O quadro aparece mesmo sem caso nenhum, com as três colunas e o
+              contador zero (desenho): o cartão único de "Nenhum caso aberto"
+              sumia com o quadro e a pessoa não via onde o caso ia cair. A frase
+              que ensina o que é um caso mora na primeira coluna. */}
+          <>
               <Tabs value={coluna} onValueChange={(v) => setColuna(v as Coluna)} className="shrink-0 md:hidden">
                 <TabsList className="justify-start">
                   {COLUNAS.map((c) => (
@@ -185,7 +178,17 @@ export function CaseList({
                         <li className="ds-esqueleto h-[132px] rounded-xl" />
                       </ul>
                     ) : porColuna[c].length === 0 ? (
-                      <p className="px-4 py-6 text-center text-sm text-muted-foreground">{t(VAZIO_DA_COLUNA[c])}</p>
+                      semCasoNenhum && c === "voce" ? (
+                        <div className="flex flex-col items-center gap-1 px-4 py-6 text-center">
+                          <Robot size={22} aria-hidden className="text-muted-foreground" />
+                          <p className="text-[15px] font-semibold text-foreground">{t("Nenhum caso aberto")}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {t("Quando a IA precisar de você, aparece aqui.")}
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="px-4 py-6 text-center text-sm text-muted-foreground">{t(VAZIO_DA_COLUNA[c])}</p>
+                      )
                     ) : (
                       <ul className={cn("flex min-h-0 flex-col gap-2 max-md:-mx-1 max-md:px-1 max-md:pb-1 md:p-2", !comCasoAberto && "overflow-y-auto")}>
                         {porColuna[c].map((item) => (
@@ -201,8 +204,7 @@ export function CaseList({
                   </section>
                 ))}
               </div>
-            </>
-          )}
+          </>
         </div>
 
         <div

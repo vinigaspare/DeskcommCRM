@@ -1,4 +1,9 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { Button } from "@/components/ui/button";
+import { WhatsappLogo } from "@/lib/ui/icons";
 
 import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -38,8 +43,23 @@ export default async function AgentInboxPage() {
     }
   }
 
+  // O MESMO gate de Casos e da página do Aviso: Alertas é irmã de Casos, e o
+  // atalho para o aviso no WhatsApp fica no cabeçalho das duas (desenho).
+  const podeConfigurarAviso =
+    (user.is_platform_admin && !user.support) || ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
+
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      {podeConfigurarAviso ? (
+        <NoCabecalho>
+          <Button asChild variant="outline" className="max-md:size-11 max-md:px-0">
+            <Link href="/app/ai/cases/avisos" aria-label={traduzir("Aviso no WhatsApp", idioma)}>
+              <WhatsappLogo size={18} aria-hidden />
+              <span className="max-md:hidden">{traduzir("Aviso no WhatsApp", idioma)}</span>
+            </Link>
+          </Button>
+        </NoCabecalho>
+      ) : null}
       {/* O título "IA" é da casca; o nome da tela fica para leitor de tela. */}
       <h2 className="sr-only">{traduzir("Central de avisos", idioma)}</h2>
       <FileiraDeCasos atual="alertas" podeVerCasos={canResolve} />
