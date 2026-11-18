@@ -1030,8 +1030,13 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             eram duas: uma faixa azul com a frase "A IA escreve a resposta e
             você revisa antes de enviar." e os modos em pílula azul cheia, que
             disputava com o botão principal da tela. A frase virou a dica do
-            botão. */}
-        <div className="mb-2 flex items-center gap-2">
+            botão.
+
+            Lote 3: os atalhos (a barra de recursos) entram nesta mesma linha,
+            entre o "Sugerir resposta" e os modos, como no desenho, e rolam
+            para o lado quando não cabem. No celular não sobra largura entre os
+            dois, e eles descem para uma linha própria logo abaixo. */}
+        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 md:flex-nowrap">
           {mode === "reply" && !sugestao && (
             <div
               className="shrink-0 max-md:group-data-[teclado-aberto]/conversa:hidden"
@@ -1047,6 +1052,28 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
                 }}
               />
             </div>
+          )}
+          {/* A BARRA DE RECURSOS (#2833) — um botão por título cadastrado. O
+              clique NÃO envia: entrega o recurso ao MESMO `applyTemplate` que
+              o `/` usa. Texto cai no campo editável; mídia (imagem OU áudio)
+              entra na fila de anexos, com prévia e legenda — não há barra de
+              anexo própria. */}
+          {mode === "reply" && (
+            <BarraDeRecursos
+              className="mb-0 max-md:order-last max-md:basis-full md:flex-1"
+              recursos={templates.data ?? []}
+              grupos={grupos.data ?? []}
+              disabled={respostaBarrada || rascunhoNoCampo}
+              dica={
+                rascunhoNoCampo
+                  ? t(
+                      "A resposta rápida substitui o texto do campo. Envie ou apague o rascunho antes.",
+                    )
+                  : undefined
+              }
+              onEscolher={escolherRecurso}
+              usuarioId={usuarioId}
+            />
           )}
           <div className="ml-auto flex shrink-0 gap-1">
             <button
@@ -1109,28 +1136,12 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             </button>
           </div>
         )}
-        {/* A BARRA DE RECURSOS (#2833) — um botão por título cadastrado. O clique
-            NÃO envia: entrega o recurso ao MESMO `applyTemplate` que o `/` usa.
-            Texto cai no campo editável; mídia (imagem OU áudio) entra na fila de
-            anexos, com prévia e legenda — não há barra de anexo própria. */}
-        {mode === "reply" && (
-          <BarraDeRecursos
-            recursos={templates.data ?? []}
-            grupos={grupos.data ?? []}
-            disabled={respostaBarrada || rascunhoNoCampo}
-            dica={
-              rascunhoNoCampo
-                ? t(
-                    "A resposta rápida substitui o texto do campo. Envie ou apague o rascunho antes.",
-                  )
-                : undefined
-            }
-            onEscolher={escolherRecurso}
-            usuarioId={usuarioId}
-          />
-        )}
-        <div className="flex items-end gap-2">
-          {/* O "+" existe nos DOIS modos desde a F3 da #1863: em "Nota interna"
+        {/* Base E, lote 3 da revisão visual: o campo é UMA pílula, com o clipe
+            de anexar, o emoji, o texto e, na ponta, o microfone ou o enviar,
+            como no desenho. Antes o "+" e o emoji ficavam soltos à esquerda
+            do campo. O anel de foco passa a ser da pílula inteira. */}
+        <div className="flex items-end gap-1 rounded-[22px] border border-border bg-card p-1 focus-within:ring-1 focus-within:ring-ring">
+          {/* O clipe (antes "+") existe nos DOIS modos desde a F3 da #1863: em "Nota interna"
               ele abre o mesmo menu, com as DUAS primeiras opções — foto/vídeo e
               documento — porque a nota passou a aceitar anexo. A terceira
               (Contato) some: cartão de contato é `type: "contact"`, uma MENSAGEM
@@ -1213,10 +1224,10 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               // 16px abaixo do `md`: o Safari do iPhone AMPLIA a página ao focar
               // campo com fonte menor, e a conversa sai do quadro. 44px de alvo
               // até o `lg`, como o resto dos botões de toque.
-              // Base E: o campo é uma pílula branca de borda fina; com várias
-              // linhas o raio de 22px vira cartão arredondado, sem cortar texto.
-              "max-h-40 min-h-11 flex-1 resize-none rounded-[22px] border border-border bg-card px-4 py-2 text-base md:text-sm lg:min-h-9",
-              "placeholder:text-muted-foreground focus:ring-1 focus:ring-ring focus:outline-hidden",
+              // Base E: a pílula branca de borda fina é o invólucro (acima);
+              // com várias linhas o raio de 22px vira cartão arredondado.
+              "max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base md:text-sm lg:min-h-9 lg:py-2",
+              "placeholder:text-muted-foreground focus:outline-hidden",
             )}
             disabled={mode === "note" ? isDisabled : respostaBarrada}
             aria-label={t("Mensagem")}

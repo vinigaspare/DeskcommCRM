@@ -5,7 +5,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FileText, ImageSquare, Plus, UserCircle } from "@/lib/ui/icons";
+import { FileText, ImageSquare, Paperclip, UserCircle } from "@/lib/ui/icons";
 
 interface Props {
   disabled?: boolean;
@@ -45,7 +45,7 @@ export function AttachMenu({ disabled, onPick, onPickContact }: Props) {
                   aria-label={t("Anexar")}
                   disabled={disabled}
                 >
-                  <Plus size={18} weight="regular" aria-hidden />
+                  <Paperclip size={18} weight="regular" aria-hidden />
                 </Button>
               </PopoverTrigger>
             </TooltipTrigger>
