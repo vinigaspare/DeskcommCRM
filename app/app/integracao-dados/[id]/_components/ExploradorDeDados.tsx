@@ -285,7 +285,7 @@ export function ExploradorDeDados({ connectionId, soLiberadas = false }: Props) 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
       {/* ─── Árvore de tabelas ─── */}
-      <aside className="flex min-h-0 flex-col rounded-md border">
+      <aside className="flex min-h-0 flex-col overflow-hidden rounded-xl bg-surface shadow-sm">
         <div className="border-b px-3 py-2 text-sm font-medium">{t("Tabelas")}</div>
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {catalogo.isLoading && (
@@ -332,7 +332,7 @@ export function ExploradorDeDados({ connectionId, soLiberadas = false }: Props) 
       </aside>
 
       {/* ─── Grade de dados ─── */}
-      <section className="flex min-h-0 flex-col rounded-md border">
+      <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl bg-surface shadow-sm">
         {!selecionada && (
           <div className="flex flex-1 items-center justify-center p-10 text-center text-sm text-muted-foreground">
             {t("Escolha uma tabela à esquerda para ver os dados.")}

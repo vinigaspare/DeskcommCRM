@@ -502,7 +502,9 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
 
   return (
     <div
-      className="flex h-full min-h-[600px] w-full flex-col"
+      // A altura vem da página (que desconta o cabeçalho da casca); o mínimo
+      // segura o canvas quando o hospedeiro não tem altura definida (#3153).
+      className="flex h-full min-h-[28rem] w-full flex-col gap-3"
       onKeyDown={(e) => {
         const alvo = e.target as HTMLElement;
         const digitando = /INPUT|TEXTAREA|SELECT/.test(alvo.tagName) || alvo.isContentEditable;
@@ -512,7 +514,9 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
         }
       }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
+      {/* A barra de cima é um cartão branco. Sem `ds-vidro` de propósito: nada
+          rola por baixo dela, e desfoque num ancestral atrapalha o arraste. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl bg-surface px-3 py-2 shadow-sm">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Button type="button" variant="ghost" size="icon" asChild>
             <Link href={VOLTAR} aria-label={t("Voltar para as automações")}>
@@ -525,26 +529,26 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
             placeholder={t("Boas-vindas a contato novo")}
             maxLength={120}
             aria-label={t("Nome da automação")}
-            className="h-8 w-64 max-w-full"
+            className="w-64 max-w-full border-transparent bg-transparent text-[17px] font-semibold shadow-none hover:bg-surface-elevated focus-visible:bg-surface lg:h-9"
           />
-          <Badge variant={regra && ativo ? "success" : "neutral"}>
+          <Badge variant={regra && ativo ? "success" : "neutral"} className="whitespace-nowrap">
             {!regra ? t("Ainda não criada") : ativo ? t("Ativa") : t("Pausada")}
           </Badge>
           {sujo ? (
-            <Badge variant="warning" data-testid="designer-alteracoes">
+            <Badge variant="warning" className="whitespace-nowrap" data-testid="designer-alteracoes">
               {t("Alterações não salvas")}
             </Badge>
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => reorganizar(desenho)}>
+          <Button type="button" variant="secondary" size="sm" onClick={() => reorganizar(desenho)}>
             <TreeStructure size={14} aria-hidden className="mr-1" />
             {t("Organizar")}
           </Button>
           {podeExcluir ? (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               className="text-destructive"
               onClick={() => setConfirmarExclusao(true)}
@@ -558,7 +562,7 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
             {salvando ? t("Salvando…") : regra ? t("Salvar alterações") : t("Criar automação")}
           </Button>
           {regra ? (
-            <label className="flex items-center gap-2 text-sm text-text">
+            <label className="flex min-h-11 items-center gap-2 rounded-full bg-surface-elevated px-3 text-sm font-medium text-text lg:min-h-8">
               <Switch
                 checked={ativo}
                 disabled={atualizar.isPending}
@@ -572,14 +576,14 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
       </div>
 
       {preservadas ? (
-        <div role="note" className="border-b border-border bg-muted px-4 py-2 text-xs text-text-muted">
+        <div role="note" className="rounded-xl bg-surface-elevated px-4 py-2 text-xs text-text-muted">
           {t(
             "Esta automação combina as condições por um grupo (qualquer uma, ou um grupo dentro de outro). Este desenho não edita esse grupo: ele é gravado como está.",
           )}
         </div>
       ) : null}
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 gap-3">
         <PaletaDaAutomacao
           evento={evento}
           temCondicoes={desenho.caixas.some((c) => c.data.kind === "condicoes")}
@@ -601,7 +605,7 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
         </Sheet>
 
         <div
-          className="relative min-h-0 flex-1 self-stretch"
+          className="relative min-h-0 min-w-0 flex-1 self-stretch overflow-hidden rounded-xl"
           data-testid="designer-canvas"
           onDragOver={(e) => {
             e.preventDefault();
@@ -646,8 +650,8 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
         <aside
           className={
             painel
-              ? "fixed inset-x-0 bottom-0 z-40 flex max-h-[75vh] flex-col overflow-hidden rounded-t-lg border-t border-border bg-surface shadow-lg lg:static lg:z-auto lg:h-full lg:w-96 lg:max-h-none lg:shrink-0 lg:rounded-none lg:border-l lg:border-t-0 lg:shadow-none"
-              : "hidden lg:flex lg:h-full lg:w-96 lg:shrink-0 lg:flex-col lg:border-l lg:border-border lg:bg-surface"
+              ? "fixed inset-x-0 bottom-[var(--rodape-ocupado,0px)] z-40 flex max-h-[75vh] flex-col overflow-hidden rounded-t-2xl bg-surface shadow-lg lg:static lg:z-auto lg:h-full lg:w-[22rem] lg:max-h-none lg:shrink-0 lg:rounded-xl lg:shadow-sm xl:w-96"
+              : "hidden lg:flex lg:h-full lg:w-[22rem] lg:shrink-0 lg:flex-col lg:overflow-hidden lg:rounded-xl lg:bg-surface lg:shadow-sm xl:w-96"
           }
           data-testid="designer-painel"
         >
@@ -658,7 +662,7 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
               </Button>
             </div>
           ) : null}
-          <div className="flex-1 overflow-y-auto p-4 pt-0 lg:pt-4">
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 pt-0 lg:p-5">
             {painel ?? (
               <ResumoDaAutomacao
                 percurso={percurso}

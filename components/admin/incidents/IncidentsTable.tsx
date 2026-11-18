@@ -7,6 +7,8 @@ import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/empty/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -82,7 +84,7 @@ function relativeDate(iso: string, locale: Locale): string {
 export function IncidentsTableSkeleton() {
   const t = useT();
   return (
-    <div className="rounded-md border">
+    <Card className="p-2">
       <Table>
         <TableHeader>
           <TableRow>
@@ -106,7 +108,7 @@ export function IncidentsTableSkeleton() {
           ))}
         </TableBody>
       </Table>
-    </div>
+    </Card>
   );
 }
 
@@ -131,19 +133,19 @@ export function IncidentsTable({
   const t = useT();
   if (data.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-md border py-16 text-center text-muted-foreground">
-        <Warning size={36} weight="duotone" className="opacity-40" aria-hidden />
-        <p className="text-sm font-medium">{t("Nenhum incidente encontrado")}</p>
-        <p className="max-w-xs text-xs opacity-70">
-          {t("Ajuste os filtros para ver outros incidentes.")}
-        </p>
-      </div>
+      <Card>
+        <EmptyState
+          icon={Warning}
+          headline="Nenhum incidente encontrado"
+          subcopy="Ajuste os filtros para ver outros incidentes."
+        />
+      </Card>
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="rounded-md border">
+      <Card className="p-2">
         <Table>
           <TableHeader>
             <TableRow>
@@ -161,7 +163,7 @@ export function IncidentsTable({
                 <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                   {relativeDate(row.created_at, localeDaData)}
                 </TableCell>
-                <TableCell className="font-mono text-xs">{row.type}</TableCell>
+                <TableCell className="whitespace-nowrap font-mono text-xs">{row.type}</TableCell>
                 <TableCell>
                   {row.tenant_name ? (
                     <span className="text-sm font-medium">{row.tenant_name}</span>
@@ -187,7 +189,7 @@ export function IncidentsTable({
             ))}
           </TableBody>
         </Table>
-      </div>
+      </Card>
 
       {hasNextPage && (
         <div className="flex justify-center">

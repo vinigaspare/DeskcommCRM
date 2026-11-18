@@ -12,6 +12,10 @@
  */
 import { redirect } from "next/navigation";
 
+import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
+import { Card } from "@/components/ui/card";
+import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import {
@@ -25,7 +29,11 @@ import {
 import { traduzir } from "@/lib/i18n/dicionario";
 import { tagDeIdioma } from "@/lib/i18n/datas";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ArrowRight, ChartLineUp, CurrencyDollar, ShoppingCart, Users } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 
+import { FileiraDeAnuncios } from "../_fileira";
+import { SemResultadoNoPeriodo } from "../_vazios";
 import { ExportarPlanilha } from "./_exportar";
 
 export const metadata = { title: "Resultado por campanha" };
@@ -106,11 +114,6 @@ export default async function ResultadoPorCampanhaPage({
     const q = new URLSearchParams({ dias: String(dias), modelo, nivel, ...mudar });
     return `?${q.toString()}`;
   };
-  const filtro = (ativo: boolean) =>
-    ativo
-      ? "rounded-md bg-accent-soft px-3 py-1.5 text-sm font-medium text-accent"
-      : "rounded-md px-3 py-1.5 text-sm text-text-muted hover:bg-surface-elevated hover:text-text";
-
   const semCusto = (leitura?.avisos ?? []).map((a) =>
     a.motivo === "sem_conta"
       ? t("Meta: escolha a conta de anúncios padrão em Configurações para ver o custo.")
@@ -122,76 +125,64 @@ export default async function ResultadoPorCampanhaPage({
   if ((leitura?.avisos ?? []).filter((a) => a.motivo === "sem_conexao").length === 2)
     semCusto.push(t("A leitura de anúncios da Meta e do Google não está conectada, então o custo fica em branco."));
 
-  return (
-    <div className="flex min-w-0 flex-col gap-6 p-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-text">{t("Resultado por campanha")}</h1>
-        <p className="max-w-3xl text-sm text-text-muted">
-          {t(
-            "Quantos negócios novos, agendamentos e vendas cada campanha trouxe, e quanto custou cada um. O custo vem da Meta e do Google no momento em que a página abre.",
-          )}
-        </p>
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <a href="/app/ads/meta" className="font-medium text-accent underline underline-offset-2">
-            {t("Campanhas na Meta")}
-          </a>
-          <a href="/app/ads/google" className="font-medium text-accent underline underline-offset-2">
-            {t("Campanhas no Google")}
-          </a>
-        </p>
-      </header>
+  const linhas = leitura?.relatorio.linhas ?? [];
+  const totais = leitura?.relatorio.totais;
+  /** A linha cinza embaixo do nome: a plataforma e, em conjunto e anúncio, a campanha. */
+  const apoioDaLinha = (l: LinhaDoRelatorio) =>
+    [l.plataforma ? nomeDaPlataforma[l.plataforma] : null, nivel !== "origem" ? l.campanha : null]
+      .filter(Boolean)
+      .join(" · ");
 
-      <div className="flex flex-col gap-3">
-        <nav aria-label={t("Período")} className="flex flex-wrap items-center gap-1">
-          <span className="mr-2 text-xs font-medium uppercase tracking-wide text-text-muted">{t("Período")}</span>
+  return (
+    // Base E: o título "Resultados" e as abas são da casca, que também dá o
+    // respiro em volta. Aqui ficam a fileira das telas irmãs, os filtros em
+    // pílulas (links, para o endereço poder ser mandado a alguém) e o relatório.
+    <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-4">
+      <h2 className="sr-only">{t("Resultado por campanha")}</h2>
+
+      <div className="flex min-w-0 flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+        <FileiraDeAnuncios atual="campanhas" t={t} />
+        <nav aria-label={t("Período")} className={cn(trilhoSegmentado, "shrink-0 self-start")}>
           {PERIODOS.map((d) => (
-            <a key={d} href={link({ dias: String(d) })} aria-current={d === dias ? "page" : undefined} className={filtro(d === dias)}>
+            <a key={d} href={link({ dias: String(d) })} aria-current={d === dias ? "page" : undefined} className={opcaoSegmentada(d === dias)}>
               {d === 7 ? t("7 dias") : d === 30 ? t("30 dias") : t("90 dias")}
             </a>
           ))}
         </nav>
-        <nav aria-label={t("Ver por")} className="flex flex-wrap items-center gap-1">
-          <span className="mr-2 text-xs font-medium uppercase tracking-wide text-text-muted">{t("Ver por")}</span>
+        <nav aria-label={t("Ver por")} className={cn(trilhoSegmentado, "shrink-0 self-start")}>
           {NIVEIS.map((n) => (
-            <a key={n} href={link({ nivel: n })} aria-current={n === nivel ? "page" : undefined} className={filtro(n === nivel)}>
+            <a key={n} href={link({ nivel: n })} aria-current={n === nivel ? "page" : undefined} className={opcaoSegmentada(n === nivel)}>
               {rotuloDoNivel[n]}
             </a>
           ))}
         </nav>
-        <nav aria-label={t("Contar pelo")} className="flex flex-wrap items-center gap-1">
-          <span className="mr-2 text-xs font-medium uppercase tracking-wide text-text-muted">{t("Contar pelo")}</span>
+        <nav aria-label={t("Contar pelo")} className={cn(trilhoSegmentado, "shrink-0 self-start")}>
           {MODELOS.map((m) => (
-            <a key={m} href={link({ modelo: m })} aria-current={m === modelo ? "page" : undefined} className={filtro(m === modelo)}>
+            <a key={m} href={link({ modelo: m })} aria-current={m === modelo ? "page" : undefined} className={opcaoSegmentada(m === modelo)}>
               {rotuloDoModelo[m]}
             </a>
           ))}
         </nav>
       </div>
 
-      {!leitura ? (
-        <p role="alert" className="rounded-md border border-error/40 p-4 text-sm text-error-fg">
+      {!leitura || !totais ? (
+        <Card role="alert" className="bg-error-bg p-4 text-sm text-error-fg">
           {t("Não foi possível montar o relatório agora. Atualize a página para tentar novamente.")}
-        </p>
+        </Card>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {(
-              [
-                [t("Negócios novos"), String(leitura.relatorio.totais.leads)],
-                [t("Vendas"), String(leitura.relatorio.totais.vendas)],
-                [t("Custo por negócio"), reais(leitura.relatorio.totais.custoPorLeadCentavos)],
-                [t("Retorno"), vezes(leitura.relatorio.totais.retorno)],
-              ] as const
-            ).map(([rotulo, valor]) => (
-              <div key={rotulo} className="rounded-lg border border-border bg-surface p-4">
-                <dt className="text-xs text-text-muted">{rotulo}</dt>
-                <dd className="mt-1 text-2xl font-semibold text-text tabular-nums">{valor}</dd>
-              </div>
-            ))}
-          </dl>
+          {/* Baixar planilha mora no cabeçalho da casca; no celular, só o ícone. */}
+          <ExportarPlanilha relatorio={leitura.relatorio} arquivo={`resultado-por-${nivel}-${dias}-dias.csv`} />
+
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <CartaoDeNumero rotulo={t("Negócios novos")} icone={Users} valor={String(totais.leads)} />
+            <CartaoDeNumero rotulo={t("Vendas")} icone={ShoppingCart} valor={String(totais.vendas)} />
+            <CartaoDeNumero rotulo={t("Custo por negócio")} icone={CurrencyDollar} valor={reais(totais.custoPorLeadCentavos)} />
+            <CartaoDeNumero rotulo={t("Retorno")} icone={ChartLineUp} valor={vezes(totais.retorno)} />
+          </div>
 
           {semCusto.length > 0 || leitura.relatorio.moedasMisturadas || leitura.cortado ? (
-            <ul className="flex flex-col gap-1 rounded-md bg-warning-bg p-3 text-sm text-warning-fg">
+            <ul className="flex flex-col gap-1 rounded-xl bg-warning-bg p-4 text-sm text-warning-fg">
               {semCusto.map((s) => (
                 <li key={s}>{s}</li>
               ))}
@@ -202,59 +193,130 @@ export default async function ResultadoPorCampanhaPage({
             </ul>
           ) : null}
 
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-text">
-              {rotuloDoNivel[nivel]} · {rotuloDoModelo[modelo]}
-            </h2>
-            <ExportarPlanilha relatorio={leitura.relatorio} arquivo={`resultado-por-${nivel}-${dias}-dias.csv`} />
-          </div>
+          <h3 className="ds-titulo-de-cartao px-1 text-foreground">
+            {rotuloDoNivel[nivel]} · {rotuloDoModelo[modelo]}
+          </h3>
 
-          {leitura.relatorio.linhas.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border p-6 text-sm text-text-muted">
-              {t("Nenhum negócio novo, agendamento, venda ou custo no período.")}
-            </p>
+          {linhas.length === 0 ? (
+            <SemResultadoNoPeriodo />
           ) : (
-            <div tabIndex={0} className="overflow-x-auto rounded-lg border border-border focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:outline-hidden">
-              <table className="w-full min-w-[56rem] text-sm">
-                <thead className="bg-surface-elevated text-left text-xs text-text-muted">
-                  <tr>
-                    <th className="p-3 font-medium">{rotuloDoNivel[nivel]}</th>
-                    <th className="p-3 text-right font-medium">{t("Negócios novos")}</th>
-                    <th className="p-3 text-right font-medium">{t("Agendamentos")}</th>
-                    <th className="p-3 text-right font-medium">{t("Vendas")}</th>
-                    <th className="p-3 text-right font-medium">{t("Valor")}</th>
-                    <th className="p-3 text-right font-medium">{t("Custo")}</th>
-                    <th className="p-3 text-right font-medium">{t("Custo por negócio")}</th>
-                    <th className="p-3 text-right font-medium">{t("Custo por venda")}</th>
-                    <th className="p-3 text-right font-medium">{t("Retorno")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {leitura.relatorio.linhas.map((l) => (
-                    <tr key={l.chave} className="border-t border-border">
-                      <td className="p-3">
-                        <span className="font-medium text-text">{nomeDaLinha(l)}</span>
-                        <span className="block text-xs text-text-muted">
-                          {[l.plataforma ? nomeDaPlataforma[l.plataforma] : null, nivel !== "origem" ? l.campanha : null]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      </td>
-                      <td className="p-3 text-right tabular-nums">{l.leads}</td>
-                      <td className="p-3 text-right tabular-nums">{l.agendamentos}</td>
-                      <td className="p-3 text-right tabular-nums">{l.vendas}</td>
-                      <td className="p-3 text-right tabular-nums">{reais(l.valorCentavos)}</td>
-                      <td className="p-3 text-right tabular-nums">{reais(l.custoCentavos)}</td>
-                      <td className="p-3 text-right tabular-nums">{reais(l.custoPorLeadCentavos)}</td>
-                      <td className="p-3 text-right tabular-nums">{reais(l.custoPorVendaCentavos)}</td>
-                      <td className="p-3 text-right tabular-nums">{vezes(l.retorno)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <>
+              {/*
+                Abaixo de `xl`: um cartão por linha, com o caminho de quem chegou
+                até a venda (negócio novo, agendamento, venda). A tabela de nove
+                colunas não cabe nessas larguras sem rolar para o lado.
+              */}
+              <ul className="grid gap-3 md:grid-cols-2 xl:hidden">
+                {linhas.map((l) => (
+                  <li key={l.chave}>
+                    <Card className="flex h-full flex-col gap-3 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold break-words text-foreground">{nomeDaLinha(l)}</p>
+                          {apoioDaLinha(l) ? (
+                            <p className="text-[13px] break-words text-muted-foreground">{apoioDaLinha(l)}</p>
+                          ) : null}
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-xs text-muted-foreground">{t("Custo")}</p>
+                          <p className="font-semibold whitespace-nowrap tabular-nums text-foreground">{reais(l.custoCentavos)}</p>
+                        </div>
+                      </div>
+                      <ol
+                        aria-label={t("Caminho até a venda")}
+                        className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1 rounded-lg bg-surface-elevated px-2 py-2.5 text-center"
+                      >
+                        <li>
+                          <span className="ds-numero-medio block tabular-nums text-foreground">{l.leads}</span>
+                          <span className="block text-xs leading-tight text-muted-foreground">{t("Negócios novos")}</span>
+                        </li>
+                        <li aria-hidden>
+                          <ArrowRight size={16} className="text-muted-foreground" />
+                        </li>
+                        <li>
+                          <span className="ds-numero-medio block tabular-nums text-foreground">{l.agendamentos}</span>
+                          <span className="block text-xs leading-tight text-muted-foreground">{t("Agendamentos")}</span>
+                        </li>
+                        <li aria-hidden>
+                          <ArrowRight size={16} className="text-muted-foreground" />
+                        </li>
+                        <li>
+                          <span className="ds-numero-medio block tabular-nums text-foreground">{l.vendas}</span>
+                          <span className="block text-xs leading-tight text-muted-foreground">{t("Vendas")}</span>
+                        </li>
+                      </ol>
+                      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                        {(
+                          [
+                            [t("Valor"), reais(l.valorCentavos)],
+                            [t("Retorno"), vezes(l.retorno)],
+                            [t("Custo por negócio"), reais(l.custoPorLeadCentavos)],
+                            [t("Custo por venda"), reais(l.custoPorVendaCentavos)],
+                          ] as const
+                        ).map(([rotulo, valor]) => (
+                          <div key={rotulo} className="min-w-0">
+                            <dt className="text-xs text-muted-foreground">{rotulo}</dt>
+                            <dd className="whitespace-nowrap tabular-nums text-foreground">{valor}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+
+              {/* De `xl` para cima: a tabela da fundação, com a linha de total que o relatório já traz. */}
+              <Card className="hidden p-2 xl:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{rotuloDoNivel[nivel]}</TableHead>
+                      <TableHead numerico>{t("Negócios novos")}</TableHead>
+                      <TableHead numerico>{t("Agendamentos")}</TableHead>
+                      <TableHead numerico>{t("Vendas")}</TableHead>
+                      <TableHead numerico>{t("Valor")}</TableHead>
+                      <TableHead numerico>{t("Custo")}</TableHead>
+                      <TableHead numerico>{t("Custo por negócio")}</TableHead>
+                      <TableHead numerico>{t("Custo por venda")}</TableHead>
+                      <TableHead numerico>{t("Retorno")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {linhas.map((l) => (
+                      <TableRow key={l.chave}>
+                        <TableCell className="max-w-72">
+                          <span className="block font-medium break-words text-foreground">{nomeDaLinha(l)}</span>
+                          <span className="block text-xs break-words text-muted-foreground">{apoioDaLinha(l)}</span>
+                        </TableCell>
+                        <TableCell numerico>{l.leads}</TableCell>
+                        <TableCell numerico>{l.agendamentos}</TableCell>
+                        <TableCell numerico>{l.vendas}</TableCell>
+                        <TableCell numerico className="whitespace-nowrap">{reais(l.valorCentavos)}</TableCell>
+                        <TableCell numerico className="whitespace-nowrap">{reais(l.custoCentavos)}</TableCell>
+                        <TableCell numerico className="whitespace-nowrap">{reais(l.custoPorLeadCentavos)}</TableCell>
+                        <TableCell numerico className="whitespace-nowrap">{reais(l.custoPorVendaCentavos)}</TableCell>
+                        <TableCell numerico>{vezes(l.retorno)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                  <TableFooter>
+                    <TableRow>
+                      <TableCell className="font-semibold">{t("Total")}</TableCell>
+                      <TableCell numerico>{totais.leads}</TableCell>
+                      <TableCell numerico>{totais.agendamentos}</TableCell>
+                      <TableCell numerico>{totais.vendas}</TableCell>
+                      <TableCell numerico className="whitespace-nowrap">{reais(totais.valorCentavos)}</TableCell>
+                      <TableCell numerico className="whitespace-nowrap">{reais(totais.custoCentavos)}</TableCell>
+                      <TableCell numerico className="whitespace-nowrap">{reais(totais.custoPorLeadCentavos)}</TableCell>
+                      <TableCell numerico className="whitespace-nowrap">{reais(totais.custoPorVendaCentavos)}</TableCell>
+                      <TableCell numerico>{vezes(totais.retorno)}</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                </Table>
+              </Card>
+            </>
           )}
-          <p className="text-xs text-text-muted">
+          <p className="px-1 text-xs text-muted-foreground">
             {t(
               "Custo só aparece por campanha e por origem: é o nível em que a Meta e o Google informam o gasto. TikTok ainda não tem leitura de custo.",
             )}

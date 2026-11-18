@@ -4,6 +4,7 @@ import type { InterfaceSettings } from "@/lib/navigation/interface";
 import Link from "next/link";
 
 import { Card } from "@/components/ui/card";
+import { LinhaDaLista, ListaAgrupada } from "@/components/ui/lista-agrupada";
 import type { Role } from "@/lib/auth/types";
 import { permissaoDaCapacidade } from "@/lib/extensions/capacidades";
 import { portasLegiveis } from "@/lib/extensions/portas-legiveis";
@@ -13,6 +14,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { IDIOMA_PADRAO, type Idioma } from "@/lib/i18n/idiomas";
 import { hubSections, type NavDestination, type NavGroupId } from "@/lib/navigation/registry";
 import { BookOpen, CaretRight, Lightbulb, ListChecks, Warning } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 
 interface NavHubProps {
   interfaceSettings?: InterfaceSettings;
@@ -33,6 +35,10 @@ interface NavHubProps {
   extensionsUnavailable?: boolean;
   /** Nautilus: seções já reagrupadas pela interface nova; `recolhida` começa fechada. */
   secoesProntas?: Array<{ section: string; items: NavDestination[]; recolhida?: boolean }>;
+  /** A casca já escreve o título desta área: a tela não repete o `<h1>`. */
+  semTitulo?: boolean;
+  /** Base E: seções em duas colunas, cada uma como lista agrupada. */
+  emLista?: boolean;
   /**
    * Idioma da interface. `traduzir` é pura — roda em Server Component sem
    * provider. O default mantém os demais hubs (ex.: /app/ai) como estão até
@@ -87,6 +93,8 @@ export function NavHub({
   extensionGuides = [],
   extensionsUnavailable = false,
   secoesProntas,
+  semTitulo = false,
+  emLista = false,
 }: NavHubProps) {
   // Nautilus: a interface nova pode mandar as seções já reagrupadas (o "Tudo de
   // IA" da Etapa 9); sem elas, as seções vêm do catálogo, como sempre.
@@ -94,29 +102,53 @@ export function NavHub({
     secoesProntas ?? hubSections(group, isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas);
 
   return (
-    <div className="flex h-full flex-col gap-8 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir(title, locale)}</h1>
-        {subtitle && <p className="text-sm text-muted-foreground">{traduzir(subtitle, locale)}</p>}
-      </header>
+    <div className={cn("flex h-full flex-col gap-7", !semTitulo && "p-6")}>
+      {/* Base E: nas áreas em que a casca já escreve o título (`semTitulo`), a
+          tela começa direto nas seções. */}
+      {semTitulo ? null : (
+        <header>
+          <h1 className="ds-titulo-de-tela">{traduzir(title, locale)}</h1>
+          {subtitle && <p className="text-sm text-muted-foreground">{traduzir(subtitle, locale)}</p>}
+        </header>
+      )}
 
+      {/* Base E: em lista (`emLista`), as seções ficam em duas colunas e cada uma
+          é uma lista agrupada, com ícone, nome, descrição e seta. */}
+      <div className={cn(emLista ? "grid items-start gap-x-6 gap-y-7 lg:grid-cols-2" : "contents")}>
       {secoes.map(({ section, items, recolhida }) => {
-        const grade = (
+        const grade = emLista ? (
+          <ListaAgrupada>
+            {items.map((item) => {
+              const Icon = item.icon;
+              return (
+                  <LinhaDaLista
+                    key={item.href}
+                    href={item.href}
+                    inicio={
+                      <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent-500" aria-hidden>
+                        <Icon size={20} weight="regular" />
+                      </span>
+                    }
+                    titulo={traduzir(item.label, locale)}
+                    descricao={traduzir(item.description, locale)}
+                  />
+              );
+            })}
+          </ListaAgrupada>
+        ) : (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
               {items.map((item) => {
                 const Icon = item.icon;
                 return (
                   <Link key={item.href} href={item.href} className="block">
-                    <Card className="flex h-full gap-3 p-4 transition-colors hover:border-border-strong">
-                      <Icon
-                        size={20}
-                        weight="regular"
-                        aria-hidden
-                        className="mt-0.5 shrink-0 text-muted-foreground"
-                      />
-                      <div>
-                        <h3 className="text-sm font-semibold">{traduzir(item.label, locale)}</h3>
-                        <p className="mt-1 text-xs text-muted-foreground">
+                    <Card className="flex h-full items-center gap-3.5 p-4 transition-shadow hover:shadow-md">
+                      {/* Base E: o ícone em quadro azul claro, como nos cartões do desenho. */}
+                      <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-500" aria-hidden>
+                        <Icon size={22} weight="regular" />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="text-[15px] font-semibold leading-tight">{traduzir(item.label, locale)}</h3>
+                        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
                           {traduzir(item.description, locale)}
                         </p>
                       </div>
@@ -128,7 +160,7 @@ export function NavHub({
         );
         return recolhida ? (
           <details key={section} className="group space-y-3" data-secao-recolhida="">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[13px] font-semibold text-muted-foreground">
               <CaretRight size={12} className="transition-transform group-open:rotate-90" aria-hidden />
               {traduzir(section, locale)}
             </summary>
@@ -138,7 +170,7 @@ export function NavHub({
           <section key={section} aria-labelledby={`hub-${group}-${slug(section)}`} className="space-y-3">
             <h2
               id={`hub-${group}-${slug(section)}`}
-              className="text-xs font-medium tracking-wider text-muted-foreground uppercase"
+              className="ds-titulo-de-cartao text-foreground"
             >
               {traduzir(section, locale)}
             </h2>
@@ -146,6 +178,7 @@ export function NavHub({
           </section>
         );
       })}
+      </div>
 
       {group === "crm" && (extensionGuides.length > 0 || extensionsUnavailable) ? (
         <section aria-labelledby="hub-crm-orientacoes-instaladas" className="space-y-3">
@@ -153,7 +186,7 @@ export function NavHub({
             <div>
               <h2
                 id="hub-crm-orientacoes-instaladas"
-                className="text-xs font-medium tracking-wider text-muted-foreground uppercase"
+                className="text-[13px] font-semibold text-muted-foreground"
               >
                 {traduzir("Orientações instaladas", locale)}
               </h2>
@@ -208,7 +241,7 @@ export function NavHub({
                       className="block rounded-lg focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:outline-hidden"
                     >
                       <Card
-                        className={`flex h-full gap-3 transition-colors hover:border-border-strong ${compact ? "p-3" : "p-4"}`}
+                        className={`flex h-full gap-3 transition-shadow hover:shadow-md ${compact ? "p-3" : "p-4"}`}
                       >
                         <Icon
                           size={20}
@@ -217,7 +250,7 @@ export function NavHub({
                           className="mt-0.5 shrink-0 text-accent"
                         />
                         <div className="min-w-0">
-                          <p className="truncate text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                          <p className="truncate text-[11px] font-medium text-muted-foreground">
                             {localize(guide.manifest.display.title, locale).text}
                           </p>
                           <h3 className="mt-0.5 text-sm font-semibold">

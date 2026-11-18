@@ -78,7 +78,7 @@ function CampoDeDiagnostico({ linha, idioma }: { linha: LinhaDaTela; idioma: Idi
       </button>
 
       {aberto && definicao.comoTrocar && (
-        <p className="rounded-md bg-muted/50 p-3 text-sm text-text-muted">
+        <p className="rounded-lg bg-surface-elevated p-3 text-sm text-text-muted">
           {t(definicao.comoTrocar)}
         </p>
       )}
@@ -89,11 +89,11 @@ function CampoDeDiagnostico({ linha, idioma }: { linha: LinhaDaTela; idioma: Idi
 export function PainelDeConfiguracao({ grupos, idioma }: { grupos: Grupo[]; idioma: Idioma }) {
   const t = (s: string) => traduzir(s, idioma);
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {grupos.map((g) => (
-        <Card key={g.grupo} className="p-5">
+        <Card key={g.grupo} className="p-4 sm:p-5">
           <div className="mb-1">
-            <h2 className="text-base font-semibold">{t(g.titulo)}</h2>
+            <h2 className="ds-titulo-de-cartao">{t(g.titulo)}</h2>
             <p className="text-sm text-text-muted">{t(g.resumo)}</p>
           </div>
           {g.ponteiro ? (

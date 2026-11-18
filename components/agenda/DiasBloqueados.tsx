@@ -165,7 +165,7 @@ export function DiasBloqueados({ podeEditar }: { podeEditar: boolean }) {
   });
 
   return (
-    <section className="space-y-3 rounded-xl border p-4" data-testid="dias-bloqueados">
+    <section className="space-y-3 rounded-xl bg-surface-elevated p-4" data-testid="dias-bloqueados">
       <h2 className="font-semibold">{t("Dias fora da rotina")}</h2>
       <p className="text-sm text-text-muted">
         {t(

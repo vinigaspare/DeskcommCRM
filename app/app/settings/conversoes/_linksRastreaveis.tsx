@@ -121,7 +121,7 @@ export function LinksRastreaveis({
   return (
     <section className="space-y-5" data-testid="links-rastreaveis">
       <div>
-        <h2 className="text-lg font-semibold">{t("Links rastreáveis")}</h2>
+        <h2 className="ds-titulo-de-cartao text-foreground">{t("Links rastreáveis")}</h2>
         <p className="text-sm text-muted-foreground">
           {t(
             "Crie um link por campanha ou botão. O código liga o clique à mensagem enviada pelo visitante.",
@@ -181,7 +181,7 @@ export function LinksRastreaveis({
         )}
       </p>
       <form
-        className="max-w-2xl space-y-4 rounded-md border p-4"
+        className="max-w-2xl space-y-4 rounded-xl bg-surface shadow-sm p-4"
         onSubmit={(e) => {
           e.preventDefault();
           start(async () => {
@@ -202,7 +202,7 @@ export function LinksRastreaveis({
           });
         }}
       >
-        <h3 className="font-medium">{t(form.id ? "Editar link" : "Novo link")}</h3>
+        <h3 className="ds-titulo-de-cartao text-foreground">{t(form.id ? "Editar link" : "Novo link")}</h3>
         <div>
           <Label htmlFor="link-name">{t("Nome")}</Label>
           <Input
@@ -296,7 +296,7 @@ export function LinksRastreaveis({
         </div>
       </form>
       {saved && (
-        <div className="max-w-2xl space-y-4 rounded-md border p-4">
+        <div className="max-w-2xl space-y-4 rounded-xl bg-surface shadow-sm p-4">
           {!saved.enabled && (
             <p role="alert">
               {t("Este link está desativado e não abre o WhatsApp. Ative e salve para usar.")}
@@ -307,7 +307,7 @@ export function LinksRastreaveis({
           <Button variant="outline" onClick={() => copy(url)}>
             {t("Copiar link")}
           </Button>
-          <h3 className="font-medium">{t("Script para instalar no site")}</h3>
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Script para instalar no site")}</h3>
           <code className="block text-xs break-all">{snippet}</code>
           <Button variant="outline" onClick={() => copy(snippet)}>
             {t("Copiar script do site")}
@@ -330,7 +330,7 @@ export function LinksRastreaveis({
           <p role="status" className="text-sm">
             {verification}
           </p>
-          <h3 className="font-medium">{t("Sufixo de URL final do Google Ads")}</h3>
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Sufixo de URL final do Google Ads")}</h3>
           <code className="block text-xs break-all">{SUFIXO_GOOGLE}</code>
           <Button variant="outline" onClick={() => copy(SUFIXO_GOOGLE)}>
             {t("Copiar sufixo")}

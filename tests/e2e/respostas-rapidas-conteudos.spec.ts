@@ -161,21 +161,24 @@ test("sete combinações e edição de áudio no teto5 conservam bytes e snapsho
   }
   async function navegar(destino: string) { await page.goto(destino); await esperarARevelacao(page); }
   const linha = (titulo: string) => page.getByRole("listitem").filter({ has: page.getByText(titulo, { exact: true }) });
+  // Base E (Etapa 3): o editor ocupa a tela no lugar da biblioteca, e não é
+  // mais uma janela (`dialog`). Clicar no cartão ("Editar resposta rápida") abre.
+  const editorDaResposta = () => page.getByTestId("editor-da-resposta");
   async function editar(modelo: Modelo) {
     await navegar("/app/templates");
     await linha(modelo.title).getByRole("button", { name: "Editar resposta rápida" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(editorDaResposta()).toBeVisible();
   }
   async function salvar() {
     const resposta = page.waitForResponse((r) => r.url().includes("/api/v1/message-templates/") && r.request().method() === "PATCH");
-    await page.getByRole("dialog").getByRole("button", { name: "Salvar", exact: true }).click();
+    await editorDaResposta().getByRole("button", { name: "Salvar", exact: true }).click();
     expect((await resposta).status()).toBe(200);
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(editorDaResposta()).toHaveCount(0);
   }
   async function cadastrar(titulo: string, texto: string, imagens: number, audio: boolean): Promise<Modelo> {
     await navegar("/app/templates");
     await page.getByRole("button", { name: "Nova resposta rápida", exact: true }).click();
-    const dialogo = page.getByRole("dialog");
+    const dialogo = editorDaResposta();
     await dialogo.getByLabel("Título", { exact: true }).fill(titulo);
     await dialogo.getByLabel("Mensagem", { exact: true }).fill(texto);
     if (imagens) await dialogo.locator("#tpl-midias").setInputFiles(Array.from({ length: imagens }, (_, i) => ({ name: `Imagem sintética ${i + 1}.png`, mimeType: "image/png", buffer: PNG })));
@@ -414,14 +417,14 @@ test("sete combinações e edição de áudio no teto5 conservam bytes e snapsho
     const anterior = cheio.midias.find((m) => m.storage_path.endsWith(".wav"))!;
     await page.locator("#tpl-audio").setInputFiles({ name: "Recusado.wav", mimeType: "audio/wav", buffer: Buffer.from("nao e audio") });
     const recusado = page.waitForResponse((r) => r.url().endsWith(`/message-templates/${cheio.id}/midias`) && r.request().method() === "POST");
-    await page.getByRole("dialog").getByRole("button", { name: "Salvar", exact: true }).click();
+    await editorDaResposta().getByRole("button", { name: "Salvar", exact: true }).click();
     expect((await recusado).status()).toBe(415);
     expect((await ler(cheio.id)).midias).toEqual(cheio.midias);
     const bytesAntigos = await admin.storage.from("whatsapp-media").download(anterior.storage_path);
     expect(bytesAntigos.error === null).toBe(true);
     expect(Buffer.from(await bytesAntigos.data!.arrayBuffer())).toEqual(wav);
     recibo.recusaConservaAnterior = true;
-    await expect(page.getByRole("dialog").getByRole("button", { name: "Salvar", exact: true })).toBeEnabled();
+    await expect(editorDaResposta().getByRole("button", { name: "Salvar", exact: true })).toBeEnabled();
     const wavNovo = audioSintetico(660);
     await page.locator("#tpl-audio").setInputFiles({ name: "Substituto áéç.wav", mimeType: "audio/wav", buffer: wavNovo });
     await salvar();
@@ -436,7 +439,7 @@ test("sete combinações e edição de áudio no teto5 conservam bytes e snapsho
     recibo.trocaNoTeto = true;
 
     await editar(cheio);
-    await page.getByRole("dialog").getByRole("button", { name: "Remover imagem" }).first().click();
+    await editorDaResposta().getByRole("button", { name: "Remover imagem" }).first().click();
     const segundoAudio = audioSintetico(880);
     await page.locator("#tpl-audio").setInputFiles({ name: "Segundo áudio.wav", mimeType: "audio/wav", buffer: segundoAudio });
     await salvar();
@@ -450,18 +453,18 @@ test("sete combinações e edição de áudio no teto5 conservam bytes e snapsho
     recibo.trocaComImagemRemovida = true;
 
     await editar(cheio);
-    await page.getByRole("dialog").getByRole("button", { name: "Remover áudio", exact: true }).click();
+    await editorDaResposta().getByRole("button", { name: "Remover áudio", exact: true }).click();
     await expect(page.getByRole("button", { name: "Desfazer remoção do áudio" })).toBeVisible();
     await capturar("remocao-pendente.png");
     expect((await ler(cheio.id)).midias).toEqual(cheio.midias);
     await page.getByRole("button", { name: "Desfazer remoção do áudio" }).click();
     await expect(page.getByLabel("Áudio da resposta rápida")).toBeVisible();
-    await page.getByRole("dialog").getByRole("button", { name: "Remover áudio", exact: true }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Cancelar", exact: true }).click();
+    await editorDaResposta().getByRole("button", { name: "Remover áudio", exact: true }).click();
+    await editorDaResposta().getByRole("button", { name: "Cancelar", exact: true }).click();
     expect((await ler(cheio.id)).midias).toEqual(cheio.midias);
     await editar(cheio);
     await expect(page.getByLabel("Áudio da resposta rápida")).toBeVisible();
-    await page.getByRole("dialog").getByRole("button", { name: "Remover áudio", exact: true }).click();
+    await editorDaResposta().getByRole("button", { name: "Remover áudio", exact: true }).click();
     await salvar();
     expect((await ler(cheio.id)).midias).toHaveLength(3);
     expect(Boolean((await admin.storage.from("whatsapp-media").download(substituto.storage_path)).error)).toBe(true);
@@ -531,7 +534,7 @@ test("sete combinações e edição de áudio no teto5 conservam bytes e snapsho
     // A transformação de texto+áudio em só texto também é feita pela tela.
     const textoAudio = cadastrados[4]!;
     await editar(textoAudio);
-    await page.getByRole("dialog").getByRole("button", { name: "Remover áudio", exact: true }).click();
+    await editorDaResposta().getByRole("button", { name: "Remover áudio", exact: true }).click();
     await salvar();
     expect((await ler(textoAudio.id)).midias).toEqual([]);
     await expect(linha(textoAudio.title).getByText("Áudio", { exact: true })).toHaveCount(0);

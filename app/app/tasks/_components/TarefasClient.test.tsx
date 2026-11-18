@@ -37,11 +37,22 @@ beforeAll(() => {
   proto.scrollIntoView ??= () => undefined;
 });
 
+// Base E (Etapa 4): "Criar tarefa" é o botão principal da tela e mora no
+// cabeçalho da CASCA, onde entra por `NoCabecalho`. Fora da casca ele não
+// desenha nada, então o teste põe na página o mesmo lugar que a casca oferece.
+let lugarNoCabecalho: HTMLElement;
+
 beforeEach(() => {
   fetchEspiao.mockClear();
   vi.stubGlobal("fetch", fetchEspiao);
+  lugarNoCabecalho = document.createElement("div");
+  lugarNoCabecalho.setAttribute("data-cabecalho-direita", "");
+  document.body.appendChild(lugarNoCabecalho);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  lugarNoCabecalho.remove();
+});
 
 function renderTela(minhasDeInicio: boolean) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -123,3 +134,28 @@ describe("TarefasClient — o calendário não prende o celular", () => {
   });
 });
 
+
+describe("TarefasClient — o desenho da base E", () => {
+  it("a tela não escreve <h1> (o título é da casca) e nomeia a região", async () => {
+    const { container } = renderTela(false);
+    await waitFor(() => expect(fetchEspiao).toHaveBeenCalled());
+
+    expect(container.querySelector("h1")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Tarefas" })).toBeTruthy();
+  });
+
+  it("sem tarefa nenhuma, diz o que fazer; o botão principal segue sendo um só", async () => {
+    renderTela(false);
+
+    expect(await screen.findByText("Nenhuma tarefa por aqui")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Criar tarefa" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Criar a primeira tarefa" })).toBeTruthy();
+  });
+
+  it("a porta dos planos de tarefa está na tela", async () => {
+    renderTela(false);
+    await waitFor(() => expect(fetchEspiao).toHaveBeenCalled());
+
+    expect(screen.getByRole("link", { name: "Planos de tarefa" }).getAttribute("href")).toBe("/app/tasks/planos");
+  });
+});

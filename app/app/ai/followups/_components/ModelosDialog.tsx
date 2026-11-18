@@ -139,7 +139,7 @@ export function ModelosDialog({ open, onOpenChange, nomesExistentes }: Props) {
               <li
                 key={modelo.id}
                 data-testid={`modelo-${modelo.id}`}
-                className="flex flex-col gap-3 rounded-lg border border-border p-4"
+                className="flex flex-col gap-3 rounded-lg bg-surface-elevated p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">

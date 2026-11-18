@@ -1,6 +1,6 @@
 "use client";
 import { useT } from "@/hooks/i18n/useT";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CaretLeft, CaretRight, MagnifyingGlass } from "@/lib/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -119,9 +119,15 @@ interface Props {
   onChange: (next: InboxFiltersValue) => void;
   /** Os setores da empresa. Sem nenhum, o seletor nem aparece. */
   setores?: readonly SetorDaOrg[];
+  /**
+   * Base E: o que a tela põe no fim da linha de chips (as visões salvas). Sem
+   * isto cada controle ganhava uma linha própria, e no celular a lista começava
+   * depois da dobra.
+   */
+  acoes?: ReactNode;
 }
 
-export function InboxFilters({ value, onChange, setores }: Props) {
+export function InboxFilters({ value, onChange, setores, acoes }: Props) {
   const t = useT();
   const [searchInput, setSearchInput] = useState(value.search);
   const tabsListRef = useRef<HTMLDivElement>(null);
@@ -397,10 +403,12 @@ export function InboxFilters({ value, onChange, setores }: Props) {
   }, [searchInput]);
 
   return (
-    <div className="border-b border-border bg-background">
+    <div className="border-b border-border/60">
       <div className="space-y-2 px-3 pt-3 pb-2">
-        <div className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1">
+        {/* Base E: a busca ocupa a linha inteira e os filtros de apertar descem
+            para a linha de baixo, como chips. */}
+        <div className="flex flex-wrap items-center gap-2 lg:gap-1.5">
+          <div className="relative min-w-0 flex-1 basis-full">
             <MagnifyingGlass
               size={15}
               weight="regular"
@@ -429,11 +437,11 @@ export function InboxFilters({ value, onChange, setores }: Props) {
             aria-pressed={value.onlyUnread}
             onClick={() => onChange({ ...value, onlyUnread: !value.onlyUnread })}
             className={cn(
-              "h-9 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors",
+              "h-9 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors lg:h-8 lg:px-2.5",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.onlyUnread
                 ? "border-accent bg-accent text-accent-foreground"
-                : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
+                : "border-transparent bg-surface-elevated text-foreground hover:bg-neutral-200",
             )}
           >
             {t("Não lidos")}
@@ -446,15 +454,16 @@ export function InboxFilters({ value, onChange, setores }: Props) {
             aria-pressed={value.onlyGroups ?? false}
             onClick={() => onChange({ ...value, onlyGroups: !value.onlyGroups })}
             className={cn(
-              "h-9 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors",
+              "h-9 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors lg:h-8 lg:px-2.5",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.onlyGroups
                 ? "border-accent bg-accent text-accent-foreground"
-                : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
+                : "border-transparent bg-surface-elevated text-foreground hover:bg-neutral-200",
             )}
           >
             {t("Grupos")}
           </button>
+          {acoes ? <div className="ml-auto flex shrink-0 items-center">{acoes}</div> : null}
         </div>
 
         {(showChannelSwitch || mostrarSeletorDeTag || mostrarSeletorDeAtendente || mostrarSeletorDeSetor) && (
@@ -541,7 +550,15 @@ export function InboxFilters({ value, onChange, setores }: Props) {
                       "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                       etiquetas.length > 0 && "border-accent bg-accent-soft text-accent",
                     )}
-                    aria-label={t("Filtrar por tag")}
+                    // O nome acessível leva junto o texto que está à vista
+                    // ("Todas as tags" ou a etiqueta escolhida): quem comanda
+                    // por voz fala o que lê, e o axe reprova o botão cujo nome
+                    // não contém o próprio texto (label-content-name-mismatch).
+                    aria-label={`${t("Filtrar por tag")}: ${
+                      etiquetas.length > 0
+                        ? `${etiquetas[0]}${etiquetas.length > 1 ? ` +${etiquetas.length - 1}` : ""}`
+                        : t("Todas as tags")
+                    }`}
                   >
                     {etiquetas.length > 0 ? (
                       <span className="inline-flex items-center gap-1">
@@ -702,12 +719,13 @@ export function InboxFilters({ value, onChange, setores }: Props) {
               <CaretLeft size={13} aria-hidden />
             </button>
           ) : (
-            <span className="w-4 shrink-0" aria-hidden />
+            <span className="w-0 shrink-0" aria-hidden />
           )}
           <TabsList
             ref={tabsListRef}
             onScroll={updateMoreTabs}
-            className="h-auto min-w-0 flex-1 flex-wrap justify-between gap-x-1 gap-y-2 rounded-none bg-transparent p-0 [scrollbar-width:none]"
+            data-sem-trilho=""
+            className="h-auto min-w-0 flex-1 flex-wrap justify-between gap-x-1 gap-y-2 rounded-none bg-transparent p-0 px-1 pb-2.5 shadow-none [scrollbar-width:none] max-lg:gap-y-0 max-lg:pb-0 max-md:flex-nowrap max-md:justify-start max-md:gap-x-4 max-md:overflow-x-auto"
           >
             {tabs.map((tab) => {
               const meta = INBOX_TABS.find((t) => t.value === tab)!;
@@ -719,11 +737,16 @@ export function InboxFilters({ value, onChange, setores }: Props) {
                   // A aba é filtro da lista, não tem painel próprio (`TabsContent`): sem isto
                   // o Radix aponta `aria-controls` para um id que não existe (achado do axe).
                   aria-controls={undefined}
-                  className="shrink-0 gap-1 rounded-none border-b-2 border-transparent px-0 pb-2 pt-1 text-xs font-medium text-text-muted data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-text data-[state=active]:shadow-none"
+                  // Base E: a aba ativa é uma pílula azul clara. A pílula é um
+                  // pseudo-elemento atrás do texto, 4px para fora de cada lado
+                  // e com altura própria: a largura de cada aba continua a
+                  // medida no #2745 (as seis cabem em duas linhas na coluna de
+                  // 272px) e a pílula não cresce com os 44px de toque do celular.
+                  className="group/aba relative isolate shrink-0 gap-1 rounded-none border-0 bg-transparent px-0 py-0.5 text-xs font-medium text-text-muted shadow-none before:absolute before:-inset-x-1 before:top-1/2 before:-z-10 before:h-6 before:-translate-y-1/2 before:rounded-full data-[state=active]:bg-transparent data-[state=active]:text-accent data-[state=active]:shadow-none data-[state=active]:before:bg-accent-soft"
                 >
                   {t(meta.label)}
                   {typeof count === "number" && (
-                    <span className="text-[11px] tabular-nums text-text-subtle">{count}</span>
+                    <span className="text-[11px] tabular-nums text-text-subtle group-data-[state=active]/aba:text-accent">{count}</span>
                   )}
                   {/* Nautilus (Etapa 15): enquanto os contadores não chegam, o lugar de dois
                       dígitos fica reservado; no celular as abas quebravam linha quando o
@@ -750,7 +773,7 @@ export function InboxFilters({ value, onChange, setores }: Props) {
               <CaretRight size={13} aria-hidden />
             </button>
           ) : (
-            <span className="w-4 shrink-0" aria-hidden />
+            <span className="w-0 shrink-0" aria-hidden />
           )}
         </div>
       </Tabs>

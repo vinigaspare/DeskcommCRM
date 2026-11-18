@@ -70,7 +70,7 @@ function MultiSelectPopover({
         >
           {label}
           {selected.length > 0 && (
-            <Badge variant="info" className="h-4 px-1 text-[10px]">
+            <Badge variant="info" className="h-4 px-1 text-[10px] tabular-nums">
               {selected.length}
             </Badge>
           )}
@@ -88,7 +88,7 @@ function MultiSelectPopover({
           {selected.length > 0 && (
             <button
               onClick={() => { onClear(); setSearch(""); }}
-              className="w-full rounded-md px-2 py-1 text-left text-xs text-muted-foreground hover:bg-accent"
+              className="w-full rounded-md px-2 py-1 text-left text-xs text-muted-foreground hover:bg-surface-elevated"
             >
               {t("Limpar seleção")} ({selected.length})
             </button>
@@ -105,8 +105,8 @@ function MultiSelectPopover({
                 onClick={() => onToggle(o.value)}
                 className={`w-full rounded-md px-2 py-1.5 text-left text-sm transition-colors ${
                   selected.includes(o.value)
-                    ? "bg-accent font-medium"
-                    : "hover:bg-accent/50"
+                    ? "bg-accent-50 font-medium text-accent"
+                    : "hover:bg-surface-elevated"
                 }`}
               >
                 {o.label}

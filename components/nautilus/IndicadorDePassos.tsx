@@ -30,7 +30,7 @@ export function IndicadorDePassos<T extends string>({
   const indiceAtual = passos.findIndex((p) => p.id === atual);
   return (
     <ol
-      className="grid gap-2"
+      className="grid gap-2 max-sm:flex"
       style={{ gridTemplateColumns: `repeat(${passos.length}, minmax(0, 1fr))` }}
       aria-label={rotulo}
       data-indicador-de-passos=""
@@ -39,26 +39,37 @@ export function IndicadorDePassos<T extends string>({
         const feito = i < indiceAtual;
         const ativo = passo.id === atual;
         return (
-          <li key={passo.id}>
+          <li key={passo.id} className={cn("min-w-0", ativo ? "max-sm:flex-1" : "max-sm:shrink-0")}>
+            {/* No celular só o passo atual mostra o nome; os outros ficam no número. */}
             <button
               type="button"
               disabled={!ativo && !liberado(passo.id)}
               onClick={() => onIr(passo.id)}
               aria-current={ativo ? "step" : undefined}
               className={cn(
-                "flex min-h-11 w-full flex-col items-start gap-1 border-t-2 pt-2 text-left text-sm transition-colors disabled:cursor-not-allowed",
-                ativo
-                  ? "border-primary font-semibold text-foreground"
-                  : feito
-                    ? "border-primary/50 text-foreground"
-                    : "border-border text-muted-foreground",
+                // Base E (DESIGN.md 9): o passo atual no grau 600, os feitos com
+                // a marca de visto, os próximos em neutro.
+                "group flex min-h-11 w-full min-w-0 flex-col items-start gap-2 rounded-md text-left text-sm transition-colors duration-fast",
+                "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed",
+                ativo ? "font-semibold text-foreground" : feito ? "text-foreground" : "text-muted-foreground",
               )}
             >
-              <span className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
-                {feito ? <Check size={12} weight="bold" aria-hidden /> : null}
-                {i + 1}
+              <span aria-hidden className={cn("h-1 w-full rounded-full", ativo || feito ? "bg-accent-500" : "bg-trilho")} />
+              <span className="flex w-full min-w-0 items-center gap-2">
+                <span
+                  className={cn(
+                    "grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums",
+                    ativo
+                      ? "bg-accent text-accent-foreground"
+                      : feito
+                        ? "bg-accent-soft text-accent-700"
+                        : "bg-neutro-bg text-neutro-fg",
+                  )}
+                >
+                  {feito ? <Check size={12} weight="bold" aria-hidden /> : i + 1}
+                </span>
+                <span className={cn("min-w-0 truncate leading-tight", !ativo && "max-sm:sr-only")}>{passo.rotulo}</span>
               </span>
-              <span className="break-words leading-tight">{passo.rotulo}</span>
             </button>
           </li>
         );

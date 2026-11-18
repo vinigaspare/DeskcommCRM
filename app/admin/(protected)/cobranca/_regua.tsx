@@ -39,7 +39,7 @@ export function ReguaDaCobranca({ tolerancia }: { tolerancia: number }) {
   }
 
   return (
-    <Card className="max-w-2xl space-y-4 p-6">
+    <Card className="max-w-3xl space-y-4 p-4 sm:p-5">
       <div className="space-y-1">
         <Label htmlFor="tolerancia">{t("Dias de tolerância")}</Label>
         <Input id="tolerancia" type="number" min={MINIMO} max={MAXIMO} value={dias} onChange={(e) => setDias(e.target.value)} className="w-28" />

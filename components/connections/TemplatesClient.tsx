@@ -5,8 +5,8 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DialogoDeApagarModelo, type AlvoDoApagamento } from "./DialogoDeApagarModelo";
 import { FormularioDaDefinicao, type CorpoDoModelo, type ModeloEmEdicao } from "./FormularioDaDefinicao";
 import {
@@ -20,15 +20,27 @@ import {
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
-import { PencilSimple, Trash } from "@/lib/ui/icons";
+import { ArrowsClockwise, PencilSimple, Plus, Trash } from "@/lib/ui/icons";
 
 /** Só APPROVED pode ser disparado — o resto é informação, não opção. */
-function statusTone(status: string): "default" | "secondary" | "destructive" | "outline" {
-  if (status === "APPROVED") return "default";
-  if (status === "REJECTED" || status === "DISABLED") return "destructive";
-  if (status === "PENDING") return "secondary";
-  return "outline";
+function statusTone(status: string): "success" | "warning" | "error" | "neutral" {
+  if (status === "APPROVED") return "success";
+  if (status === "REJECTED" || status === "DISABLED") return "error";
+  if (status === "PENDING") return "warning";
+  return "neutral";
 }
+
+/**
+ * A situação do modelo em português. A plataforma tem mais estados que estes
+ * quatro; o que não está na tabela aparece como veio, porque inventar uma
+ * tradução para um estado que ninguém mediu seria pior que mostrar o original.
+ */
+const SITUACAO: Record<string, string> = {
+  APPROVED: "Aprovado",
+  PENDING: "Em análise",
+  REJECTED: "Recusado",
+  DISABLED: "Desativado",
+};
 
 /**
  * O preview é a peça central desta tela. A Meta **não devolve** valores de exemplo
@@ -44,7 +56,7 @@ function Preview({ preview }: { preview: TemplatePreview }) {
   const partes = preview.text.split(/(\{\{\w+\}\})/g);
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-xs uppercase tracking-wide text-muted-foreground">
+      <span className="text-[13px] font-semibold text-muted-foreground">
         {t(preview.onde)}
       </span>
       <p className="whitespace-pre-wrap text-sm leading-relaxed">
@@ -102,7 +114,7 @@ function LinkDaMidia({ tpl, slot }: { tpl: TemplateView; slot: TemplateSlotView 
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs uppercase tracking-wide text-muted-foreground">
+      <label htmlFor={id} className="text-[13px] font-semibold text-muted-foreground">
         {t(slot.onde)} · {slot.expects}
       </label>
       <div className="flex gap-2">
@@ -164,6 +176,12 @@ export function TemplatesClient() {
 
   const waba = data?.data.waba ?? null;
   const templates = data?.data.templates ?? null;
+
+  // Base E: a lista é uma tabela e a prévia fica ao lado, para UM modelo. Sem
+  // escolha, vale o primeiro: a prévia nunca abre vazia.
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  const chaveDe = (tpl: TemplateView) => `${tpl.name}:${tpl.language}`;
+  const naPrevia = templates?.find((tpl) => chaveDe(tpl) === escolhido) ?? templates?.[0] ?? null;
 
   /** As duas listas que leem o espelho: o seletor do inbox e o construtor de fluxo. */
   function invalidarEspelho() {
@@ -243,13 +261,13 @@ export function TemplatesClient() {
   // template" é a diferença entre o operador saber o próximo passo ou não.
   if (!waba) {
     return (
-      <Card className="p-6">
-        <h2 className="font-medium">{t("Canal oficial não conectado")}</h2>
+      <div className="py-2">
+        <h3 className="ds-titulo-de-cartao">{t("Canal oficial não conectado")}</h3>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("Os templates vivem na sua conta do WhatsApp Business (Meta) — esta tela é um espelho deles. Conecte o canal oficial em")}{" "}
           <strong>{t("Conexões WhatsApp")}</strong> {t("para começar a sincronizar.")}
         </p>
-      </Card>
+      </div>
     );
   }
 
@@ -261,7 +279,8 @@ export function TemplatesClient() {
           {templates.length} {t("template(s)")}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={sincronizar} disabled={sync.isPending} data-testid="btn-sync">
+          <Button variant="outline" onClick={sincronizar} disabled={sync.isPending} data-testid="btn-sync">
+            <ArrowsClockwise aria-hidden className={sync.isPending ? "animate-spin" : undefined} />
             {sync.isPending ? t("Sincronizando…") : t("Sincronizar com a Meta")}
           </Button>
           <Button
@@ -271,6 +290,7 @@ export function TemplatesClient() {
             }}
             data-testid="btn-criar-modelo"
           >
+            {criando ? null : <Plus aria-hidden />}
             {criando ? t("Cancelar") : t("Criar modelo")}
           </Button>
         </div>
@@ -293,98 +313,143 @@ export function TemplatesClient() {
       )}
 
       {templates.length === 0 ? (
-        <Card className="p-6">
-          <h2 className="font-medium">{t("Nenhum template ainda")}</h2>
+        <div className="py-2">
+          <h3 className="ds-titulo-de-cartao">{t("Nenhum template ainda")}</h3>
           <p className="mt-1 text-sm text-muted-foreground">
             {t("Crie o modelo aqui mesmo em")} <strong>{t("Criar modelo")}</strong>.{" "}
             {t("Só templates aprovados podem ser enviados fora da janela de 24 horas.")}
           </p>
-        </Card>
+        </div>
       ) : (
-        <div className="flex flex-col gap-3">
-          {templates.map((tpl) => (
-            <Card key={`${tpl.name}:${tpl.language}`} className="p-4" data-testid="template-card">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{tpl.name}</span>
-                <Badge variant="outline" className="font-mono text-xs">
-                  {tpl.language}
-                </Badge>
-                <Badge variant={statusTone(tpl.status)}>{tpl.status}</Badge>
-                {tpl.category ? (
-                  <Badge variant="outline" className="text-xs">
-                    {tpl.category}
-                  </Badge>
-                ) : null}
-                <span className="ml-auto text-xs text-muted-foreground">
-                  {tpl.slots.length === 0
-                    ? t("sem parâmetros")
-                    : `${tpl.slots.length} ${t("parâmetro(s)")}`}
-                </span>
-              </div>
+        // A prévia só vai para o lado em tela bem larga: dentro do cartão da
+        // moldura a tabela precisa da largura, e embaixo ela não espreme nada.
+        <div className="grid min-w-0 gap-5 2xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] 2xl:items-start">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("Modelo")}</TableHead>
+                <TableHead className="max-md:hidden">{t("Categoria")}</TableHead>
+                <TableHead className="max-md:hidden">{t("Idioma")}</TableHead>
+                <TableHead>{t("Situação")}</TableHead>
+                <TableHead>
+                  <span className="sr-only">{t("Ações")}</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {templates.map((tpl) => {
+                const aberto = naPrevia !== null && chaveDe(naPrevia) === chaveDe(tpl);
+                return (
+                  <TableRow
+                    key={chaveDe(tpl)}
+                    data-testid="template-card"
+                    data-state={aberto ? "selected" : undefined}
+                  >
+                    <TableCell>
+                      {/* O nome é o botão que escolhe a prévia: a linha inteira
+                          não pode ser, porque tem Editar e Apagar dentro. */}
+                      <button
+                        type="button"
+                        aria-pressed={aberto}
+                        onClick={() => setEscolhido(chaveDe(tpl))}
+                        className="flex min-h-11 flex-col items-start justify-center rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-0"
+                      >
+                        <span className="font-semibold break-all text-foreground">{tpl.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {tpl.slots.length === 0
+                            ? t("sem parâmetros")
+                            : `${tpl.slots.length} ${t("parâmetro(s)")}`}
+                        </span>
+                      </button>
+                    </TableCell>
+                    {/* No celular a tabela fica com o nome, a situação e as
+                        ações; categoria e idioma voltam a partir de `md`. */}
+                    <TableCell className="text-muted-foreground max-md:hidden">{tpl.category ?? "—"}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground max-md:hidden">{tpl.language}</TableCell>
+                    <TableCell>
+                      <Badge variant={statusTone(tpl.status)}>
+                        {SITUACAO[tpl.status] ? t(SITUACAO[tpl.status] as string) : tpl.status}
+                      </Badge>
+                      {tpl.rejectedReason ? (
+                        <p className="mt-1 max-w-56 text-xs text-destructive">
+                          {t("Recusado:")} {tpl.rejectedReason}
+                        </p>
+                      ) : null}
+                    </TableCell>
+                    <TableCell>
+                      {/* Editar e apagar pela TELA: era o que faltava para o canal
+                          oficial direto. A categoria viaja junto porque é ela que o
+                          formulário mostra travada. Só no modelo DESTA conexão: o do
+                          parceiro também está no espelho, e a rota oficial o recusa. */}
+                      {tpl.daConexao ? (
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          <Button variant="outline" size="sm" onClick={() => abrirEdicao(tpl)}>
+                            <PencilSimple size={14} aria-hidden />
+                            {t("Editar")}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => setApagando({ name: tpl.name, language: tpl.language, usos: null })}
+                          >
+                            <Trash size={14} aria-hidden />
+                            {t("Apagar")}
+                          </Button>
+                        </div>
+                      ) : null}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
 
-              {tpl.rejectedReason ? (
-                <p className="mt-2 text-sm text-destructive">
-                  {t("Recusado:")} {tpl.rejectedReason}
-                </p>
-              ) : null}
-
-              {tpl.previews.length > 0 || tpl.slots.length > 0 ? (
-                <div className="mt-3 flex flex-col gap-3 border-l-2 border-muted pl-3">
-                  {tpl.previews.map((p, i) => (
+          {naPrevia ? (
+            <aside
+              aria-label={t("Prévia")}
+              data-testid="template-previa"
+              className="flex min-w-0 flex-col gap-3 rounded-lg bg-surface-elevated/60 p-4"
+            >
+              <h3 className="ds-titulo-de-cartao">{t("Prévia")}</h3>
+              <p className="text-sm font-semibold break-all text-foreground">{naPrevia.name}</p>
+              {naPrevia.previews.length > 0 || naPrevia.slots.length > 0 ? (
+                <div className="flex flex-col gap-3">
+                  {naPrevia.previews.map((p, i) => (
                     <Preview key={`${p.onde}:${i}`} preview={p} />
                   ))}
                   {/* Slots SEM texto ao redor: header de mídia. É justamente o
                       parâmetro que contar `{{n}}` não enxerga. */}
-                  {tpl.slots
-                    .filter((s) => s.expects !== "text")
-                    .map((s, i) =>
-                      ehMidia(s) ? (
+                  {naPrevia.slots
+                    .filter((slot) => slot.expects !== "text")
+                    .map((slot, i) =>
+                      ehMidia(slot) ? (
                         // `salvo` na chave: o campo nasce do link salvo e não o
                         // acompanha depois. Se o link mudar por outra porta (o
                         // painel da conversa), o refetch remonta o campo em vez
                         // de deixar o valor velho pronto para ser gravado de volta.
                         <LinkDaMidia
-                          key={`m:${s.valueKey}:${tpl.savedValues[s.valueKey] ?? ""}`}
-                          tpl={tpl}
-                          slot={s}
+                          key={`m:${chaveDe(naPrevia)}:${slot.valueKey}:${naPrevia.savedValues[slot.valueKey] ?? ""}`}
+                          tpl={naPrevia}
+                          slot={slot}
                         />
                       ) : (
-                        <div key={`m:${s.onde}:${i}`} className="flex flex-col gap-0.5">
-                          <span className="text-xs uppercase tracking-wide text-muted-foreground">
-                            {t(s.onde)} · {s.expects}
+                        <div key={`m:${slot.onde}:${i}`} className="flex flex-col gap-0.5">
+                          <span className="text-[13px] font-semibold text-muted-foreground">
+                            {t(slot.onde)} · {slot.expects}
                           </span>
                           <span className="text-sm text-muted-foreground">
-                            {t("arquivo de")} {s.expects} {t("enviado no disparo")}
+                            {t("arquivo de")} {slot.expects} {t("enviado no disparo")}
                           </span>
                         </div>
                       ),
                     )}
                 </div>
-              ) : null}
-
-              {/* Editar e apagar pela TELA: era o que faltava para o canal
-                  oficial direto. A categoria viaja junto porque é ela que o
-                  formulário mostra travada. Só no modelo DESTA conexão: o do
-                  parceiro também está no espelho, e a rota oficial o recusa. */}
-              {tpl.daConexao ? (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <Button variant="outline" size="sm" onClick={() => abrirEdicao(tpl)}>
-                    <PencilSimple size={14} className="mr-1.5" aria-hidden />
-                    {t("Editar")}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => setApagando({ name: tpl.name, language: tpl.language, usos: null })}
-                  >
-                    <Trash size={14} className="mr-1.5" aria-hidden />
-                    {t("Apagar")}
-                  </Button>
-                </div>
-              ) : null}
-            </Card>
-          ))}
+              ) : (
+                <p className="text-sm text-muted-foreground">{t("sem parâmetros")}</p>
+              )}
+            </aside>
+          ) : null}
         </div>
       )}
 

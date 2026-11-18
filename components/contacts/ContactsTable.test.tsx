@@ -71,6 +71,8 @@ function renderTabela(
     selecionados?: Set<string>;
     onAlternarSelecao?: (id: string) => void;
     onSelecionarTodosVisiveis?: () => void;
+    onAbrirPrevia?: (contato: Contact) => void;
+    contatoEmPrevia?: string | null;
   },
 ) {
   const client = new QueryClient({
@@ -229,5 +231,51 @@ describe("ContactsTable — seleção múltipla (#2484, F3)", () => {
         expect(contrasteNoTema(borda, "surface", tema), `${borda} no ${tema}`).toBeGreaterThanOrEqual(3);
       }
     }
+  });
+});
+
+// Base E — o resumo do contato ao lado da lista. A tabela só avisa quem foi
+// escolhido; a gaveta mora no cliente da página.
+describe("ContactsTable — o resumo do contato (base E)", () => {
+  afterEach(() => cleanup());
+
+  it("sem `onAbrirPrevia`, a linha não ganha o botão do resumo", () => {
+    renderTabela();
+    expect(screen.queryByRole("button", { name: /Ver resumo de/ })).toBeNull();
+  });
+
+  it("o avatar e o clique na linha abrem o resumo do contato certo", async () => {
+    const user = userEvent.setup();
+    const onAbrirPrevia = vi.fn();
+    renderTabela([contato], { onAbrirPrevia });
+
+    await user.click(screen.getByRole("button", { name: "Ver resumo de Web Speed" }));
+    expect(onAbrirPrevia).toHaveBeenCalledTimes(1);
+    expect(onAbrirPrevia).toHaveBeenLastCalledWith(contato);
+
+    // A célula do telefone não é controle: o clique nela é o clique na linha.
+    await user.click(within(linhaDoContato()).getByText(/99361/));
+    expect(onAbrirPrevia).toHaveBeenCalledTimes(2);
+  });
+
+  it("o nome continua levando à ficha, e os botões da linha não abrem o resumo", async () => {
+    const user = userEvent.setup();
+    const onAbrirPrevia = vi.fn();
+    renderTabela([contato], { onAbrirPrevia, selecionados: new Set(), onAlternarSelecao: vi.fn() });
+
+    const nome = screen.getByRole("link", { name: "Web Speed" });
+    expect(nome).toHaveAttribute("href", `/app/contacts/${contato.id}`);
+    // A caixa primeiro: o lápis abre um diálogo, que tira o resto da tela do alcance.
+    await user.click(screen.getByRole("checkbox", { name: "Selecionar contato Web Speed" }));
+    await user.click(screen.getByRole("button", { name: "Editar contato Web Speed" }));
+    expect(onAbrirPrevia).not.toHaveBeenCalled();
+  });
+
+  it("a linha com o resumo aberto fica marcada, e a origem aparece em selo", () => {
+    renderTabela([contato], { onAbrirPrevia: vi.fn(), contatoEmPrevia: contato.id });
+    const linha = linhaDoContato();
+    expect(linha).toHaveAttribute("data-state", "selected");
+    // Uma vez na coluna do computador e outra junto das etiquetas, para o celular.
+    expect(within(linha).getAllByText("Manual").length).toBeGreaterThan(0);
   });
 });

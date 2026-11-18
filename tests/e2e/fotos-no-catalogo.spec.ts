@@ -114,8 +114,8 @@ async function medirImagem(img: Locator): Promise<{ nome: string; src: string; n
 }
 
 const linha = (page: Page) => page.getByTestId(`produto-${CODIGO}`);
-/** A capa é o `<img>` filho direto da faixa da linha — o painel de fotos é outro `div`. */
-const capa = (page: Page) => linha(page).locator(":scope > div > img");
+/** A capa é a miniatura da linha (`data-capa`) — as fotos do painel moram na gaveta, fora da linha. */
+const capa = (page: Page) => linha(page).locator("img[data-capa]");
 const painel = (page: Page) => page.getByTestId(`fotos-${CODIGO}`);
 
 /** A ordem que a tela mostra, pelo nome do arquivo de cada miniatura. */

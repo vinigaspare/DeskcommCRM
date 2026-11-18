@@ -56,7 +56,7 @@ vi.mock("@/components/shell/BarraDeProgressoNavegacao", () => ({
 // (Desde o passo 2.2 do pós-virada a barra é a `BarraInferiorNova`, do menu novo.)
 vi.mock("@/components/nautilus/MenuNovo", () => ({
   TrilhoNovo: () => null,
-  AbasDoGrupo: () => null,
+  CabecalhoDoGrupo: () => null,
   BarraInferiorNova: () => null,
 }));
 vi.mock("@/hooks/atendimento/useSinalDePresenca", () => ({ useSinalDePresenca: () => {} }));

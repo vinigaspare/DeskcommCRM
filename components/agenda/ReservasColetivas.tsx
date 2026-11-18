@@ -32,7 +32,7 @@ export function ReservasColetivas({ today, zone, canWrite }: { today: string; zo
     const members = groups.get(row.servico.occurrence_id) ?? []; members.push(row); groups.set(row.servico.occurrence_id, members);
   }
   async function execute(action: () => Promise<unknown>) { setBusy(true); try { await action(); setEditing(null); await query.refetch(); void qc.invalidateQueries({ queryKey: ["agenda"] }); } catch (e) { showApiError(e); } finally { setBusy(false); } }
-  return <details className="shrink-0 rounded-md border border-border p-3" open={opened} onToggle={(e) => setOpened(e.currentTarget.open)}>
+  return <details className="shrink-0 rounded-xl bg-surface p-3 shadow-sm" open={opened} onToggle={(e) => setOpened(e.currentTarget.open)}>
     <summary className="cursor-pointer font-medium">{t("Turmas e reservas coletivas")}</summary>
     {opened && <div className="max-h-80 space-y-3 overflow-y-auto pt-3"><label className="block space-y-1">{t("Semana a partir de")} <input className={field} type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)}/></label>
       <p className="text-xs text-text-muted">{t("Cada pessoa tem sua reserva. Remarcar ou cancelar aqui afeta somente a pessoa escolhida.")}</p>
@@ -40,7 +40,7 @@ export function ReservasColetivas({ today, zone, canWrite }: { today: string; zo
       {query.isLoading && <p>{t("Carregando…")}</p>}
       {(query.data?.length ?? 0) >= 500 && <p role="status">{t("A consulta atingiu 500 reservas. Os totais abaixo incluem somente esta consulta.")}</p>}
       {query.isSuccess && groups.size === 0 && <p>{t("Nenhuma reserva coletiva neste período.")}</p>}
-      {[...groups.entries()].map(([id, rows]) => { const first = rows[0]; if (!first) return null; return <section className="space-y-2 rounded-md border p-3" key={id}>
+      {[...groups.entries()].map(([id, rows]) => { const first = rows[0]; if (!first) return null; return <section className="space-y-2 rounded-lg bg-surface-elevated p-3" key={id}>
         <h3 className="font-medium">{first.tipo?.nome ?? first.titulo} · {new Date(first.iniciaEm).toLocaleString(locale, { timeZone: first.fuso })}</h3>
         <p className="text-sm">{rows.filter((r) => r.situacao === "pending" || r.situacao === "confirmed").length} {t("pessoas nesta consulta")} · {t("Regra guardada na reserva:")} {first.servico!.capacity_limit == null ? t("Sem limite automático") : first.servico!.capacity_limit}</p>
         <ul>{rows.map((r) => <li className="space-y-2 border-t py-2" key={r.id}>

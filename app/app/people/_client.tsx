@@ -2,18 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { MagnifyingGlass, Plus, UserCircle } from "@/lib/ui/icons";
+import { CaretRight, MagnifyingGlass, Plus, UserCircle } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { AvatarDoContato } from "@/components/nautilus/AvatarDoContato";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +18,12 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
+
+import {
+  BuscaDoCadastro,
+  EsqueletoDeLinhas,
+  MolduraDoCadastro,
+} from "../companies/_moldura";
 
 interface PersonRow {
   id: string;
@@ -35,6 +36,7 @@ export function PeopleListClient() {
   const t = useT();
   const [rows, setRows] = useState<PersonRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [falhaAoCarregar, setFalhaAoCarregar] = useState(false);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -50,9 +52,15 @@ export function PeopleListClient() {
   const load = useCallback(async () => {
     setLoading(true);
     const qs = search ? `?search=${encodeURIComponent(search)}` : "";
-    const res = await fetch(`/api/v1/people${qs}`);
-    const json = await res.json();
-    setRows(Array.isArray(json.data) ? json.data : []);
+    try {
+      const res = await fetch(`/api/v1/people${qs}`);
+      const json = await res.json();
+      setRows(Array.isArray(json.data) ? json.data : []);
+      setFalhaAoCarregar(!res.ok);
+    } catch {
+      setRows([]);
+      setFalhaAoCarregar(true);
+    }
     setLoading(false);
   }, [search]);
 
@@ -76,71 +84,87 @@ export function PeopleListClient() {
     }
   }
 
+  const abrirNova = () => setCreateOpen(true);
+
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">{t("Pessoas")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("Decisores e contatos — telefones ficam em Contatos.")}
-          </p>
-        </div>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="mr-2 size-4" />
-          {t("Nova pessoa")}
-        </Button>
-      </div>
-
-      <div className="relative max-w-sm">
-        <MagnifyingGlass className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-        <Input
-          className="pl-8"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          placeholder={t("Buscar por nome ou e-mail")}
-          autoComplete="new-password"
+    <MolduraDoCadastro
+      atual="pessoas"
+      busca={
+        <BuscaDoCadastro
+          valor={searchInput}
+          aoMudar={setSearchInput}
+          rotulo={t("Buscar por nome ou e-mail")}
         />
-      </div>
+      }
+    >
+      <h2 className="sr-only">{t("Pessoas")}</h2>
+      <NoCabecalho>
+        <Button
+          type="button"
+          onClick={abrirNova}
+          aria-label={t("Nova pessoa")}
+          className="max-md:w-11 max-md:px-0"
+        >
+          <Plus /> <span className="max-md:sr-only">{t("Nova pessoa")}</span>
+        </Button>
+      </NoCabecalho>
 
-      <Card className="overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("Nome")}</TableHead>
-              <TableHead>E-mail</TableHead>
-              <TableHead>{t("Atualizado")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              <TableRow>
-                <TableCell colSpan={3}>{t("Carregando…")}</TableCell>
-              </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={3} className="py-10 text-center text-muted-foreground">
-                  <UserCircle className="mx-auto mb-2 size-8 opacity-40" />
-                  {t("Nenhuma pessoa ainda.")}
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell>
-                    <Link className="font-medium hover:underline" href={`/app/people/${p.id}`}>
-                      {p.full_name}
-                    </Link>
-                  </TableCell>
-                  <TableCell>{p.email || "—"}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {new Date(p.updated_at).toLocaleString()}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Card>
+      <p className="px-1 text-sm text-muted-foreground">
+        {t("Decisores e contatos de cada empresa. Os telefones ficam em Contatos.")}
+      </p>
+
+      {loading && rows.length === 0 ? (
+        <EsqueletoDeLinhas redondo />
+      ) : falhaAoCarregar ? (
+        <Card className="flex flex-col items-start gap-3 p-5" role="alert">
+          <p className="text-sm">{t("Não foi possível carregar as pessoas.")}</p>
+          <Button type="button" variant="outline" onClick={() => void load()}>
+            {t("Tentar de novo")}
+          </Button>
+        </Card>
+      ) : rows.length === 0 ? (
+        <Card className="px-6">
+          {search ? (
+            <EmptyState
+              icon={MagnifyingGlass}
+              headline={t("Nenhuma pessoa encontrada.")}
+              subcopy={t("Tente outro nome ou outro e-mail.")}
+            />
+          ) : (
+            <EmptyState
+              icon={UserCircle}
+              headline={t("Nenhuma pessoa ainda.")}
+              subcopy={t("Cadastre quem decide em cada empresa.")}
+              primary={{ label: t("Nova pessoa"), onClick: abrirNova }}
+            />
+          )}
+        </Card>
+      ) : (
+        <ul
+          data-testid="lista-de-pessoas"
+          className="flex flex-col gap-2 lg:gap-1 lg:rounded-xl lg:bg-surface lg:p-2 lg:shadow-sm"
+        >
+          {rows.map((p) => (
+            <li key={p.id}>
+              <Link
+                href={`/app/people/${p.id}`}
+                className="flex min-h-[76px] items-center gap-3 rounded-xl bg-surface px-4 py-3 shadow-sm transition-[background-color,scale] duration-fast ease-out hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] lg:shadow-none"
+              >
+                <AvatarDoContato nome={p.full_name} className="size-11" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold tracking-tight">
+                    {p.full_name}
+                  </span>
+                  <span className="block truncate text-sm text-muted-foreground">
+                    {p.email || t("Sem e-mail")}
+                  </span>
+                </span>
+                <CaretRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
@@ -167,6 +191,6 @@ export function PeopleListClient() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </MolduraDoCadastro>
   );
 }

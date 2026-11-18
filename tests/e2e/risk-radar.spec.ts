@@ -49,7 +49,11 @@ async function login(page: Page, email: string): Promise<void> {
 async function gotoRadar(page: Page): Promise<void> {
   await page.getByRole("link", { name: "Radar" }).click();
   await page.waitForURL(/\/app\/radar/);
-  await expect(page.getByRole("heading", { name: "Radar de risco" })).toBeVisible();
+  // Base E: o Radar não tem mais título próprio. O título da página é o da área
+  // (Início), e a tela aberta é a aba Radar do cabeçalho.
+  await expect(
+    page.getByRole("navigation", { name: "Telas de Início" }).getByRole("link", { name: "Radar", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
 }
 
 function radarItem(page: Page) {
@@ -78,6 +82,9 @@ test("o atendente assume a demanda direto do Radar e vira o responsável", async
   await item.getByTestId("radar-claim").click();
 
   // Após assumir, o radar recarrega: a demanda passa a ter atendente e o botão some.
-  await expect(radarItem(page).getByTestId("radar-assignee")).toHaveText("Com atendente");
+  // Base E (DESIGN.md seção 15): a coluna do dono mostra o primeiro nome de quem
+  // assumiu, e não mais o genérico "Com atendente". Quem assume aqui é o manager
+  // do seed, "E2E Manager".
+  await expect(radarItem(page).getByTestId("radar-assignee")).toHaveText("E2E");
   await expect(radarItem(page).getByTestId("radar-claim")).toHaveCount(0);
 });

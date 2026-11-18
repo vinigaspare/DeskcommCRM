@@ -25,7 +25,16 @@ const ERRO: Record<string, string> = {
   mfa_required: "Confirme o segundo fator para salvar esta mudança.",
 };
 
-export function InterruptorAiDecide({ ligado, idioma }: { ligado: boolean; idioma: Idioma }) {
+export function InterruptorAiDecide({
+  ligado,
+  idioma,
+  descricao,
+}: {
+  ligado: boolean;
+  idioma: Idioma;
+  /** A linha de explicação do cartão, já traduzida pela página. */
+  descricao?: string;
+}) {
   const t = (texto: string) => traduzir(texto, idioma);
   const router = useRouter();
   const [valor, setValor] = useState(ligado);
@@ -46,11 +55,19 @@ export function InterruptorAiDecide({ ligado, idioma }: { ligado: boolean; idiom
   }
 
   return (
-    <Card className="p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="ai_decide_empresa">{t("A IA pode decidir entre as opções de uma regra")}</Label>
-          <p className="max-w-2xl text-xs text-muted-foreground">
+    <Card className="space-y-4 p-4 sm:p-5">
+      <div className="space-y-1">
+        <h3 className="ds-titulo-de-cartao">{t("A IA decide")}</h3>
+        {descricao ? (
+          <p className="text-[13px] leading-snug text-muted-foreground">{descricao}</p>
+        ) : null}
+      </div>
+      <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <Label htmlFor="ai_decide_empresa" className="cursor-pointer leading-snug">
+            {t("A IA pode decidir entre as opções de uma regra")}
+          </Label>
+          <p className="text-xs text-muted-foreground">
             {t(
               "Com o interruptor desligado, nenhuma regra consulta o modelo: o passo a IA decide é pulado e o motivo aparece na aba Atividade. As regras sem esse passo continuam rodando igual. O padrão é ligado, para não quebrar regra já gravada.",
             )}
@@ -61,6 +78,7 @@ export function InterruptorAiDecide({ ligado, idioma }: { ligado: boolean; idiom
           checked={valor}
           disabled={isPending}
           onCheckedChange={mudar}
+          className="mt-0.5"
         />
       </div>
     </Card>

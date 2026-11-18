@@ -116,7 +116,7 @@ export function InstalledExtensionCard({
     return (
       <Card className="flex h-full flex-col p-5" data-testid={`extension-installed-${extension.id}`}>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-base font-semibold">{title}</h2>
+          <h2 className="ds-titulo-de-cartao">{title}</h2>
           <Badge variant="neutral">{t("Removida")}</Badge>
         </div>
         <p className="mt-1 font-mono text-xs text-muted-foreground">
@@ -134,7 +134,7 @@ export function InstalledExtensionCard({
   const deactivatedByRemoval =
     !extension.enabled && extension.deactivated_by_removal_at ? (
       <p
-        className="mt-4 rounded-md border border-info/30 bg-info-bg p-3 text-sm"
+        className="mt-4 rounded-lg bg-info-bg p-3 text-sm"
         data-testid={`extension-reactivate-${extension.id}`}
       >
         {(!extension.compatible
@@ -162,12 +162,12 @@ export function InstalledExtensionCard({
   return (
     <Card className="flex h-full flex-col p-5" data-testid={`extension-installed-${extension.id}`}>
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-700">
           <Icon size={22} weight="duotone" aria-hidden />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold">{title}</h2>
+            <h2 className="ds-titulo-de-cartao">{title}</h2>
             <Badge variant={status.variant}>{status.label}</Badge>
           </div>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
@@ -180,7 +180,7 @@ export function InstalledExtensionCard({
         </div>
       </div>
 
-      <dl className="mt-4 grid gap-2 rounded-md border border-border bg-surface-elevated/55 p-3 text-xs sm:grid-cols-2">
+      <dl className="mt-4 grid gap-2 rounded-lg bg-surface-elevated p-3 text-xs sm:grid-cols-2">
         <div>
           <dt className="text-muted-foreground">{t("Versão")}</dt>
           <dd className="mt-0.5 font-mono">{extension.version}</dd>
@@ -202,7 +202,7 @@ export function InstalledExtensionCard({
       ) : null}
 
       {!extension.compatible ? (
-        <div className="mt-4 rounded-md border border-error/30 bg-error-bg p-3 text-sm">
+        <div className="mt-4 rounded-lg bg-error-bg p-3 text-sm">
           <p className="font-medium text-error-fg">{t("Esta versão não pode ser ativada")}</p>
           <p className="mt-1 text-muted-foreground">
             {extension.compatibility_reason
@@ -278,7 +278,7 @@ export function InstalledExtensionCard({
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
+            <div className="flex items-center justify-between gap-4 rounded-lg bg-surface-elevated p-3">
               <Label htmlFor={`description-${extension.id}`} className="leading-snug">
                 {t("Mostrar descrição nos cards")}
               </Label>
@@ -395,7 +395,7 @@ function PlatformBlock({
       : null;
   return (
     <section
-      className="mt-4 space-y-3 rounded-md border border-border bg-surface-elevated/40 p-3"
+      className="mt-4 space-y-3 rounded-lg bg-surface-elevated p-3"
       data-testid={`extension-platform-${extension.id}`}
     >
       <div>

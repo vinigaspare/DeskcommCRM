@@ -222,8 +222,8 @@ export function AvisoDaConexaoGoogle() {
       data-acao={faixa.acao ?? "nenhuma"}
       role="alert"
       className={cn(
-        "flex items-start gap-3 rounded-lg border p-3",
-        "border-warning/40 bg-warning-bg",
+        "flex items-start gap-3 rounded-lg p-3",
+        "bg-warning-bg",
       )}
     >
       <Warning size={18} weight="fill" className="mt-0.5 shrink-0 text-warning" aria-hidden />

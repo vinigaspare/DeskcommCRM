@@ -3,22 +3,15 @@
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import * as React from "react";
 import Link from "next/link";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 
+import { EvolutionGaps } from "@/components/ai/EvolutionGaps";
+import { EvolutionTimeline } from "@/components/ai/EvolutionTimeline";
+import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BarraDeProgresso } from "@/components/ui/progresso";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EvolutionGaps } from "@/components/ai/EvolutionGaps";
-import { EvolutionTimeline } from "@/components/ai/EvolutionTimeline";
 import { useEvolution } from "@/hooks/ai/useEvolution";
 import type { EvolutionPayload } from "@/lib/ai/evolution/aggregate";
 import { useT } from "@/hooks/i18n/useT";
@@ -28,6 +21,11 @@ import { useT } from "@/hooks/i18n/useT";
  * este mês, e o que melhorou?". Por isso a tela é uma narrativa em quatro
  * blocos, nesta ordem — aprendeu → fez → mudou o resultado → o que ainda trava —
  * e não uma grade de indicadores.
+ *
+ * Base E: os três primeiros blocos são três colunas de cartões de número lado a
+ * lado (uma embaixo da outra em tela estreita); embaixo vêm o custo, a linha do
+ * tempo do aprendizado com os assuntos e as habilidades, e o que está travando.
+ * Os gráficos de linha viraram o número do período com as barrinhas por dia.
  *
  * Regra de escrita: TODO número leva uma frase dizendo o que ele significa.
  * Quem construiu o sistema entende "handoff rate"; o dono da clínica entende
@@ -135,44 +133,66 @@ function diaCurto(s: string, idioma: string): string {
   });
 }
 
+type Serie = Array<{ day: string; value: number }>;
+
+/** Uma coluna da narrativa: o título do bloco, a frase que o explica e os cartões. */
 function Bloco({
   titulo,
   descricao,
   children,
   testId,
+  className,
 }: {
   titulo: string;
   descricao: string;
   children: React.ReactNode;
   testId: string;
+  className?: string;
 }) {
   return (
-    <section className="flex flex-col gap-3" data-testid={testId}>
+    <section className={`flex min-w-0 flex-col gap-3 ${className ?? ""}`} data-testid={testId}>
       <div>
-        <h2 className="text-lg font-semibold tracking-tight">{titulo}</h2>
-        <p className="text-sm text-text-muted">{descricao}</p>
+        <h3 className="ds-titulo-de-cartao text-foreground">{titulo}</h3>
+        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{descricao}</p>
       </div>
       {children}
     </section>
   );
 }
 
-function StatCard({
+/**
+ * O cartão de número desta tela. Com `valor` é o `CartaoDeNumero` da fundação;
+ * sem `valor` (ainda carregando) é o mesmo desenho com o número em esqueleto e
+ * a MESMA frase embaixo, para o cartão já nascer com a altura que vai ter. O
+ * `carregando` do `CartaoDeNumero` esconde a frase de apoio, e a tela pularia
+ * quando o número chegasse.
+ */
+function Numero({
   rotulo,
   valor,
   significa,
+  extra,
 }: {
   rotulo: string;
-  valor: string;
+  /** Sem valor, o cartão mostra que está carregando. */
+  valor: string | undefined;
   /** O que o número quer dizer. Nunca opcional: número sozinho não informa. */
   significa: string;
+  /** O que vem embaixo da frase: as barrinhas por dia ou o vazio que ensina. */
+  extra?: React.ReactNode;
 }) {
+  if (valor !== undefined) {
+    return <CartaoDeNumero rotulo={rotulo} valor={valor} apoio={significa} selo={extra} />;
+  }
   return (
-    <Card className="flex flex-col p-4">
-      <p className="text-xs text-text-muted">{rotulo}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight">{valor}</p>
-      <p className="mt-2 text-xs leading-relaxed text-text-muted">{significa}</p>
-    </Card>
+    <div className="block min-w-0 rounded-xl bg-surface p-4 shadow-sm sm:p-5" aria-busy>
+      <p className="text-[15px] font-medium leading-snug text-foreground">{rotulo}</p>
+      <div className="mt-2">
+        <Skeleton className="h-10 w-20 md:h-11" />
+        <p className="mt-1.5 text-[13px] leading-snug text-muted-foreground">{significa}</p>
+        {extra ? <div className="mt-2 flex flex-wrap gap-1.5">{extra}</div> : null}
+      </div>
+    </div>
   );
 }
 
@@ -190,15 +210,15 @@ function Vazio({
   acoes?: Array<{ href: string; label: string }>;
 }) {
   return (
-    <div className="flex flex-col items-start gap-2 p-1">
-      <p className="text-sm leading-relaxed text-text-muted">{texto}</p>
+    <div className="flex flex-col items-start gap-2">
+      <p className="text-[13px] leading-relaxed text-muted-foreground">{texto}</p>
       {acoes && acoes.length > 0 && (
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {acoes.map((a) => (
             <Link
               key={a.href}
               href={a.href}
-              className="text-sm font-medium text-accent underline underline-offset-4"
+              className="text-sm font-medium text-accent underline underline-offset-4 max-md:inline-flex max-md:min-h-11 max-md:items-center"
             >
               {a.label}
             </Link>
@@ -209,71 +229,65 @@ function Vazio({
   );
 }
 
-function GraficoDiario({
-  titulo,
+/**
+ * As barrinhas por dia: a forma do período embaixo do número. Trilho claro e
+ * preenchimento no grau 500, como no desenho. O valor de cada dia mora no
+ * `title` da barra; o total é o número grande do cartão.
+ */
+function BarrasPorDia({ dados }: { dados: Serie }) {
+  const tagDoIdioma = useTagDeIdioma();
+  const teto = Math.max(1, ...dados.map((p) => p.value));
+  // Período comprido não cabe com folga entre as barras: o respiro encolhe.
+  const respiro = dados.length <= 14 ? "gap-1.5" : dados.length <= 31 ? "gap-0.5" : "gap-0";
+  return (
+    <div aria-hidden className={`flex h-10 w-full min-w-40 items-stretch ${respiro}`} data-testid="barras-por-dia">
+      {dados.map((p) => (
+        <span
+          key={p.day}
+          title={`${diaCurto(p.day, tagDoIdioma)}: ${num(p.value)}`}
+          className="flex min-w-0 flex-1 items-end overflow-hidden rounded-full bg-trilho"
+        >
+          <span
+            className="block w-full rounded-full bg-accent-500"
+            style={{ height: p.value > 0 ? `${Math.max(12, (p.value / teto) * 100)}%` : "0%" }}
+          />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Número do período com a série por dia embaixo, ou o vazio que ensina. */
+function NumeroDeSerie({
+  rotulo,
   significa,
   dados,
-  cor,
   vazio,
 }: {
-  titulo: string;
+  rotulo: string;
   significa: string;
-  dados: Array<{ day: string; value: number }>;
-  cor: string;
+  /** Sem dados, o cartão mostra que está carregando. */
+  dados: Serie | undefined;
   vazio: React.ReactNode;
 }) {
-  const tagDoIdioma = useTagDeIdioma();
-  const t = useT();
-  const temDado = dados.some((p) => p.value > 0);
+  if (!dados) {
+    return (
+      <Numero
+        rotulo={rotulo}
+        valor={undefined}
+        significa={significa}
+        extra={<Skeleton className="h-10 w-full" />}
+      />
+    );
+  }
   const total = dados.reduce((acc, p) => acc + p.value, 0);
   return (
-    <Card className="p-4">
-      <h3 className="text-sm font-medium">{titulo}</h3>
-      <p className="mt-1 text-xs leading-relaxed text-text-muted">{significa}</p>
-      {!temDado ? (
-        <div className="mt-4">{vazio}</div>
-      ) : (
-        <>
-          <p className="mt-3 text-2xl font-semibold tracking-tight">
-            {num(total)}{" "}
-            <span className="text-xs font-normal text-text-muted">{t("no período")}</span>
-          </p>
-          <div className="mt-2">
-            <ResponsiveContainer width="100%" height={160}>
-              <LineChart data={dados} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
-                <XAxis
-                  dataKey="day"
-                  tickFormatter={(v) => diaCurto(v, tagDoIdioma)}
-                  tick={{ fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={false}
-                  interval="preserveStartEnd"
-                />
-                <YAxis
-                  tick={{ fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={false}
-                  allowDecimals={false}
-                  width={36}
-                />
-                <Tooltip
-                  formatter={(v) => [num(Number(v)), t("no dia")]}
-                  labelFormatter={(l) => diaCurto(String(l), tagDoIdioma)}
-                  contentStyle={{
-                    borderRadius: "8px",
-                    fontSize: "12px",
-                    border: "1px solid var(--color-border)",
-                    background: "var(--color-surface)",
-                  }}
-                />
-                <Line type="monotone" dataKey="value" stroke={cor} strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </>
-      )}
-    </Card>
+    <Numero
+      rotulo={rotulo}
+      valor={num(total)}
+      significa={significa}
+      extra={total > 0 ? <BarrasPorDia dados={dados} /> : vazio}
+    />
   );
 }
 
@@ -285,59 +299,44 @@ function Ranking({
 }: {
   titulo: string;
   significa: string;
-  contagem: Record<string, number>;
+  /** Sem contagem, o cartão mostra que está carregando. */
+  contagem: Record<string, number> | undefined;
   vazio: React.ReactNode;
 }) {
-  const linhas = Object.entries(contagem)
+  const linhas = Object.entries(contagem ?? {})
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8);
   const maior = linhas[0]?.[1] ?? 0;
   return (
-    <Card className="p-4">
-      <h3 className="text-sm font-medium">{titulo}</h3>
-      <p className="mt-1 text-xs leading-relaxed text-text-muted">{significa}</p>
-      {linhas.length === 0 ? (
-        <div className="mt-4">{vazio}</div>
+    <Card className="p-4 sm:p-5" aria-busy={!contagem || undefined}>
+      <h4 className="text-[15px] font-semibold leading-snug text-foreground">{titulo}</h4>
+      <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{significa}</p>
+      {!contagem ? (
+        <div className="mt-3 flex flex-col gap-3">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} className="h-8 w-full" />
+          ))}
+        </div>
+      ) : linhas.length === 0 ? (
+        <div className="mt-3">{vazio}</div>
       ) : (
-        <ul className="mt-3 flex flex-col gap-2">
+        <ul className="mt-3 flex flex-col gap-2.5">
           {linhas.map(([nome, qtd]) => (
             <li key={nome} className="flex flex-col gap-1">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="truncate text-sm" title={nome}>
+                <span className="truncate text-sm text-foreground" title={nome}>
                   {nome}
                 </span>
-                <span className="shrink-0 text-sm tabular-nums text-text-muted">
+                <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
                   {num(qtd)}
                 </span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-surface-elevated">
-                <div
-                  className="h-1.5 rounded-full bg-accent"
-                  style={{ width: `${maior > 0 ? Math.max(4, (qtd / maior) * 100) : 0}%` }}
-                />
-              </div>
+              <BarraDeProgresso valor={qtd} maximo={maior} rotulo={nome} className="h-2" />
             </li>
           ))}
         </ul>
       )}
     </Card>
-  );
-}
-
-function Carregando() {
-  return (
-    <div className="flex flex-col gap-4" data-testid="evolution-carregando">
-      <div className="grid gap-3 sm:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <Card key={i} className="p-4">
-            <Skeleton className="h-3 w-28" />
-            <Skeleton className="mt-2 h-8 w-16" />
-            <Skeleton className="mt-3 h-3 w-full" />
-          </Card>
-        ))}
-      </div>
-      <Skeleton className="h-64 w-full" />
-    </div>
   );
 }
 
@@ -348,52 +347,52 @@ export function EvolutionClient({ defaultRange }: { defaultRange: { from: string
   const q = useEvolution({ from, to });
 
   return (
-    <div className="flex flex-col gap-8">
-      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:gap-4">
-        <div className="flex-1">
-          <p className="text-sm font-medium">{t("Período analisado")}</p>
-          <p className="text-xs text-text-muted">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-6">
+        <div className="min-w-0">
+          <p className="text-[15px] font-semibold leading-snug text-foreground">{t("Período analisado")}</p>
+          <p className="text-[13px] leading-snug text-muted-foreground">
             {t(
               "Todos os números desta página são só deste intervalo. Mude as datas para comparar um mês com o outro.",
             )}
           </p>
         </div>
-        <div className="flex gap-3">
-          <div className="space-y-1">
-            <Label htmlFor="evolution-de" className="text-xs text-text-muted">
+        <div className="grid shrink-0 grid-cols-2 gap-3">
+          <div className="min-w-0 space-y-1">
+            <Label htmlFor="evolution-de" className="text-xs text-muted-foreground">
               {t("De")}
             </Label>
             <Input
               id="evolution-de"
               type="date"
+              className="min-w-0 rounded-full"
               value={from}
               max={to}
               onChange={(e) => setFrom(e.target.value)}
             />
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="evolution-ate" className="text-xs text-text-muted">
+          <div className="min-w-0 space-y-1">
+            <Label htmlFor="evolution-ate" className="text-xs text-muted-foreground">
               {t("Até")}
             </Label>
             <Input
               id="evolution-ate"
               type="date"
+              className="min-w-0 rounded-full"
               value={to}
               min={from}
               onChange={(e) => setTo(e.target.value)}
             />
           </div>
         </div>
-      </Card>
+      </div>
 
       {q.error ? (
-        <Card className="p-6 text-sm" data-testid="evolution-erro">
+        <Card className="p-5 text-sm" data-testid="evolution-erro">
           {t(
             "Não conseguimos carregar os números agora. Recarregue a página em alguns instantes — se continuar assim, avise quem cuida da sua instalação.",
           )}
         </Card>
-      ) : !q.data ? (
-        <Carregando />
       ) : (
         <Conteudo payload={q.data} />
       )}
@@ -401,54 +400,181 @@ export function EvolutionClient({ defaultRange }: { defaultRange: { from: string
   );
 }
 
-function Conteudo({ payload }: { payload: NonNullable<ReturnType<typeof useEvolution>["data"]> }) {
+/**
+ * Sem `payload` é o carregamento: os mesmos blocos, com os rótulos e as frases
+ * que não dependem do dado e os números em esqueleto. Assim o que chega ocupa o
+ * lugar que já estava reservado.
+ */
+function Conteudo({ payload }: { payload: EvolutionPayload | undefined }) {
   const t = useT();
-  const { learned, activity, outcome, gaps } = payload;
+  const learned = payload?.learned;
+  const activity = payload?.activity;
+  const outcome = payload?.outcome;
 
-  const soma = (s: Array<{ value: number }>) => s.reduce((a, p) => a + p.value, 0);
+  const soma = (s: Serie) => s.reduce((a, p) => a + p.value, 0);
   // Contagens SEPARADAS, não um booleano só: cada frase de "nada travando" é uma
   // afirmação sobre uma fonte diferente, e um guarda único as autorizaria todas
   // com a evidência de uma. Ver o comentário em EvolutionGaps.
-  const buscas = soma(activity.series.knowledge_searches);
-  const decisoes = soma(activity.series.router_decisions);
+  const buscas = activity ? soma(activity.series.knowledge_searches) : 0;
+  const decisoes = activity ? soma(activity.series.router_decisions) : 0;
+  const valor = (n: number | undefined) => (n === undefined ? undefined : num(n));
 
   return (
-    <>
-      <Bloco
-        testId="bloco-aprendeu"
-        titulo={t("O que seu agente aprendeu")}
-        descricao={t("Tudo o que entrou na cabeça dele neste período, e de onde veio.")}
-      >
-        <div className="grid gap-3 sm:grid-cols-3">
-          <StatCard
-            rotulo={t("Regras que você ensinou")}
-            valor={num(learned.memory_entries)}
-            significa={t(
-              "Instruções publicadas na Memória da IA. Valem para toda conversa, de todos os agentes.",
-            )}
-          />
-          <StatCard
-            rotulo={t("Melhorias que você aprovou")}
-            valor={num(learned.proposals_applied)}
-            significa={t(
-              "Sugestões que o sistema tirou dos próprios atendimentos e que você revisou e aceitou.",
-            )}
-          />
-          <StatCard
-            rotulo={t("Habilidades instaladas")}
-            valor={num(learned.skills_installed)}
-            significa={t(
-              "Skills que o agente passou a carregar quando a conversa pede — por exemplo, fechar um agendamento.",
-            )}
-          />
-        </div>
-        <Card className="p-4">
-          <h3 className="text-sm font-medium">{t("Linha do tempo do aprendizado")}</h3>
-          <p className="mt-1 text-xs text-text-muted">
+    <div
+      className="flex flex-col gap-6"
+      aria-busy={!payload || undefined}
+      data-testid={payload ? "evolution-conteudo" : "evolution-carregando"}
+    >
+      <div className="grid gap-6 xl:grid-cols-3">
+        <Bloco
+          testId="bloco-aprendeu"
+          titulo={t("O que seu agente aprendeu")}
+          descricao={t("Tudo o que entrou na cabeça dele neste período, e de onde veio.")}
+        >
+          <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
+            <Numero
+              rotulo={t("Regras que você ensinou")}
+              valor={valor(learned?.memory_entries)}
+              significa={t(
+                "Instruções publicadas na Memória da IA. Valem para toda conversa, de todos os agentes.",
+              )}
+            />
+            <Numero
+              rotulo={t("Melhorias que você aprovou")}
+              valor={valor(learned?.proposals_applied)}
+              significa={t(
+                "Sugestões que o sistema tirou dos próprios atendimentos e que você revisou e aceitou.",
+              )}
+            />
+            <Numero
+              rotulo={t("Habilidades instaladas")}
+              valor={valor(learned?.skills_installed)}
+              significa={t(
+                "Skills que o agente passou a carregar quando a conversa pede — por exemplo, fechar um agendamento.",
+              )}
+            />
+          </div>
+        </Bloco>
+
+        <Bloco
+          testId="bloco-fez"
+          titulo={t("O que ele fez")}
+          descricao={t("O trabalho do dia a dia: quantas vezes ele usou cada recurso que você deu a ele.")}
+        >
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+            <NumeroDeSerie
+              rotulo={t("Habilidades usadas")}
+              significa={t(
+                "Quantas vezes o agente puxou uma habilidade especializada para dar conta da conversa.",
+              )}
+              dados={activity?.series.skill_activations}
+              vazio={
+                <Vazio
+                  texto={t(
+                    "Nenhuma habilidade foi usada. Ou o agente ainda não tem nenhuma instalada, ou as conversas do período não pediram nenhuma.",
+                  )}
+                  acoes={[{ href: "/app/ai/skills", label: t("Ver habilidades disponíveis") }]}
+                />
+              }
+            />
+            <NumeroDeSerie
+              rotulo={t("Conversas encaminhadas")}
+              significa={t(
+                "Quantas vezes o sistema leu o que o cliente queria e escolheu qual atendimento devia responder.",
+              )}
+              dados={activity?.series.router_decisions}
+              vazio={
+                <Vazio
+                  texto={t(
+                    "Nenhuma conversa foi encaminhada. Isso só acontece em números que têm um roteador configurado — sem ele, tudo cai no atendimento padrão.",
+                  )}
+                  acoes={[{ href: "/app/ai/routers", label: t("Configurar um roteador") }]}
+                />
+              }
+            />
+            <NumeroDeSerie
+              rotulo={t("Consultas aos seus materiais")}
+              significa={t(
+                "Quantas vezes o agente foi procurar a resposta no que você escreveu, em vez de improvisar.",
+              )}
+              dados={activity?.series.knowledge_searches}
+              vazio={
+                <Vazio
+                  texto={t(
+                    "O agente não consultou seus materiais. Ou não há nada publicado na base de conhecimento, ou as conversas não chegaram a precisar.",
+                  )}
+                  acoes={[{ href: "/app/ai/knowledge/sources", label: t("Publicar material") }]}
+                />
+              }
+            />
+            {/* Série SEPARADA de propósito (#1877): a busca de quem atende não é
+                trabalho do agente nem pergunta de cliente, e somá-la ao cartão
+                acima faria o painel mentir sobre os dois. */}
+            <NumeroDeSerie
+              rotulo={t("Consultas da equipe ao acervo")}
+              significa={t(
+                "Quantas vezes alguém da equipe perguntou ao acervo pela caixa ao lado da conversa. Não entra nos números do agente.",
+              )}
+              dados={activity?.series.knowledge_searches_equipe}
+              vazio={
+                <Vazio
+                  texto={t("Ninguém da equipe consultou o acervo pela conversa neste período.")}
+                  acoes={[{ href: "/app/inbox", label: t("Ver conversas") }]}
+                />
+              }
+            />
+          </div>
+        </Bloco>
+
+        <Bloco
+          testId="bloco-resultado"
+          titulo={t("O que mudou no resultado")}
+          descricao={outcome ? descricaoResultado(outcome, t) : t(DESCRICAO_RESULTADO)}
+        >
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+            <Numero
+              rotulo={t("Negócios fechados pelo agente")}
+              valor={valor(outcome?.won)}
+              significa={t(SIGNIFICA_GANHOS)}
+            />
+            <Numero
+              rotulo={t("Negócios perdidos pelo agente")}
+              valor={valor(outcome?.lost)}
+              significa={t(SIGNIFICA_PERDIDOS)}
+            />
+            <Numero
+              rotulo={t("Mudanças de passo no atendimento")}
+              valor={valor(outcome?.stage_transitions)}
+              significa={t(SIGNIFICA_MUDANCAS)}
+            />
+            <Numero
+              rotulo={t("Casos que precisaram de uma pessoa")}
+              valor={outcome ? taxaDeAjuda(outcome.handoff_rate, t) : undefined}
+              significa={t(SIGNIFICA_AJUDA)}
+            />
+          </div>
+        </Bloco>
+      </div>
+
+      {/* O custo fecha a narrativa numa faixa só, como no desenho. */}
+      <div data-testid="evolution-custo">
+        <Numero
+          rotulo={t("Custo da IA no período")}
+          valor={outcome ? usd.format(outcome.cost_cents / 100) : undefined}
+          significa={t("O que você pagou aos provedores de IA para tudo isto acontecer.")}
+        />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="p-4 sm:p-5 lg:col-span-2" data-testid="evolution-linha-do-tempo">
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Linha do tempo do aprendizado")}</h3>
+          <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
             {t("Cada linha é uma coisa nova que o agente passou a saber, na ordem em que aconteceu.")}
           </p>
-          <div className="mt-3">
-            {learned.timeline.length === 0 ? (
+          <div className="mt-4">
+            {!learned ? (
+              <EvolutionTimeline items={[]} carregando />
+            ) : learned.timeline.length === 0 ? (
               // Um só texto, e não dois: a linha do tempo é montada das MESMAS três
               // fontes dos três contadores acima, então `timeline.length === 0` é
               // equivalente a "os três contadores são zero". O ramo "aprendeu algo
@@ -468,85 +594,11 @@ function Conteudo({ payload }: { payload: NonNullable<ReturnType<typeof useEvolu
             )}
           </div>
         </Card>
-      </Bloco>
-
-      <Bloco
-        testId="bloco-fez"
-        titulo={t("O que ele fez")}
-        descricao={t("O trabalho do dia a dia: quantas vezes ele usou cada recurso que você deu a ele.")}
-      >
-        <div className="grid gap-3 lg:grid-cols-3">
-          <GraficoDiario
-            titulo={t("Habilidades usadas")}
-            significa={t(
-              "Quantas vezes o agente puxou uma habilidade especializada para dar conta da conversa.",
-            )}
-            dados={activity.series.skill_activations}
-            cor="hsl(262 83% 58%)"
-            vazio={
-              <Vazio
-                texto={t(
-                  "Nenhuma habilidade foi usada. Ou o agente ainda não tem nenhuma instalada, ou as conversas do período não pediram nenhuma.",
-                )}
-                acoes={[{ href: "/app/ai/skills", label: t("Ver habilidades disponíveis") }]}
-              />
-            }
-          />
-          <GraficoDiario
-            titulo={t("Conversas encaminhadas")}
-            significa={t(
-              "Quantas vezes o sistema leu o que o cliente queria e escolheu qual atendimento devia responder.",
-            )}
-            dados={activity.series.router_decisions}
-            cor="hsl(199 89% 48%)"
-            vazio={
-              <Vazio
-                texto={t(
-                  "Nenhuma conversa foi encaminhada. Isso só acontece em números que têm um roteador configurado — sem ele, tudo cai no atendimento padrão.",
-                )}
-                acoes={[{ href: "/app/ai/routers", label: t("Configurar um roteador") }]}
-              />
-            }
-          />
-          <GraficoDiario
-            titulo={t("Consultas aos seus materiais")}
-            significa={t(
-              "Quantas vezes o agente foi procurar a resposta no que você escreveu, em vez de improvisar.",
-            )}
-            dados={activity.series.knowledge_searches}
-            cor="hsl(142 76% 36%)"
-            vazio={
-              <Vazio
-                texto={t(
-                  "O agente não consultou seus materiais. Ou não há nada publicado na base de conhecimento, ou as conversas não chegaram a precisar.",
-                )}
-                acoes={[{ href: "/app/ai/knowledge/sources", label: t("Publicar material") }]}
-              />
-            }
-          />
-        </div>
-        {/* Série SEPARADA de propósito (#1877): a busca de quem atende não é
-            trabalho do agente nem pergunta de cliente, e somá-la ao gráfico
-            acima faria o painel mentir sobre os dois. */}
-        <GraficoDiario
-          titulo={t("Consultas da equipe ao acervo")}
-          significa={t(
-            "Quantas vezes alguém da equipe perguntou ao acervo pela caixa ao lado da conversa. Não entra nos números do agente.",
-          )}
-          dados={activity.series.knowledge_searches_equipe}
-          cor="hsl(32 95% 44%)"
-          vazio={
-            <Vazio
-              texto={t("Ninguém da equipe consultou o acervo pela conversa neste período.")}
-              acoes={[{ href: "/app/inbox", label: t("Ver conversas") }]}
-            />
-          }
-        />
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4">
           <Ranking
             titulo={t("Habilidades mais usadas")}
             significa={t("Onde o agente mais precisou de conhecimento especializado.")}
-            contagem={activity.by_skill}
+            contagem={activity?.by_skill}
             vazio={
               <Vazio
                 texto={t("Nenhuma habilidade foi usada neste período, então não há o que ranquear.")}
@@ -559,7 +611,7 @@ function Conteudo({ payload }: { payload: NonNullable<ReturnType<typeof useEvolu
             significa={t(
               "O que os clientes mais quiseram, segundo o que o roteador entendeu de cada conversa.",
             )}
-            contagem={activity.by_intent}
+            contagem={activity?.by_intent}
             vazio={
               <Vazio
                 texto={t(
@@ -570,41 +622,7 @@ function Conteudo({ payload }: { payload: NonNullable<ReturnType<typeof useEvolu
             }
           />
         </div>
-      </Bloco>
-
-      <Bloco
-        testId="bloco-resultado"
-        titulo={t("O que mudou no resultado")}
-        descricao={descricaoResultado(outcome, t)}
-      >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <StatCard
-            rotulo={t("Negócios fechados pelo agente")}
-            valor={num(outcome.won)}
-            significa={t(SIGNIFICA_GANHOS)}
-          />
-          <StatCard
-            rotulo={t("Negócios perdidos pelo agente")}
-            valor={num(outcome.lost)}
-            significa={t(SIGNIFICA_PERDIDOS)}
-          />
-          <StatCard
-            rotulo={t("Mudanças de passo no atendimento")}
-            valor={num(outcome.stage_transitions)}
-            significa={t(SIGNIFICA_MUDANCAS)}
-          />
-          <StatCard
-            rotulo={t("Casos que precisaram de uma pessoa")}
-            valor={taxaDeAjuda(outcome.handoff_rate, t)}
-            significa={t(SIGNIFICA_AJUDA)}
-          />
-          <StatCard
-            rotulo={t("Custo da IA no período")}
-            valor={usd.format(outcome.cost_cents / 100)}
-            significa={t("O que você pagou aos provedores de IA para tudo isto acontecer.")}
-          />
-        </div>
-      </Bloco>
+      </div>
 
       <Bloco
         testId="bloco-travando"
@@ -613,8 +631,12 @@ function Conteudo({ payload }: { payload: NonNullable<ReturnType<typeof useEvolu
           "Cada linha aqui é uma coisa que está limitando seu agente, e o que fazer a respeito — às vezes você mesmo, às vezes quem cuida da sua instalação.",
         )}
       >
-        <EvolutionGaps gaps={gaps} buscas={buscas} decisoes={decisoes} />
+        {payload ? (
+          <EvolutionGaps gaps={payload.gaps} buscas={buscas} decisoes={decisoes} />
+        ) : (
+          <Skeleton className="h-20 w-full rounded-xl" />
+        )}
       </Bloco>
-    </>
+    </div>
   );
 }

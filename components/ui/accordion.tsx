@@ -50,7 +50,7 @@ export function Accordion({
   };
 
   return (
-    <div className={cn("divide-y divide-border rounded-lg border border-border", className)}>
+    <div className={cn("divide-y divide-border rounded-lg", className)}>
       {partes.map((parte, i) => {
         const aberta = abertas.includes(parte.id);
         const idCabecalho = `${base}-${parte.id}-cabecalho`;

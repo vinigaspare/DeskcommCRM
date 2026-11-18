@@ -41,7 +41,7 @@ export function FormularioDeCadastro({ modoInicial }: { modoInicial: ModoDeCadas
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("Quem pode criar conta")}</CardTitle>
+        <CardTitle className="ds-titulo-de-cartao">{t("Quem pode criar conta")}</CardTitle>
         <CardDescription>
           {t(
             "Vale para a instalação inteira, não para uma empresa só. Quem já tem conta continua entrando normalmente.",
@@ -49,7 +49,7 @@ export function FormularioDeCadastro({ modoInicial }: { modoInicial: ModoDeCadas
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+        <div className="flex items-start justify-between gap-4 rounded-lg bg-surface-elevated p-4">
           <div className="space-y-1">
             <Label htmlFor="so-convite" className="text-base">
               {t("Cadastro apenas por convite")}
@@ -80,7 +80,7 @@ export function FormularioDeCadastro({ modoInicial }: { modoInicial: ModoDeCadas
         {/* A chave do recorte do PR #714 (migration 0383). Nasce desligada, e
             fica inerte com o convite obrigatório: nesse modo ninguém sem
             convite chega a pedir empresa. */}
-        <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+        <div className="flex items-start justify-between gap-4 rounded-lg bg-surface-elevated p-4">
           <div className="space-y-1">
             <Label htmlFor="com-aprovacao" className="text-base">
               {t("Cadastro com aprovação")}
@@ -111,7 +111,7 @@ export function FormularioDeCadastro({ modoInicial }: { modoInicial: ModoDeCadas
         )}
 
         {modo === "so_convite" && (
-          <p className="rounded-md border border-warning/60 bg-warning-bg px-4 py-3 text-sm">
+          <p className="rounded-lg bg-warning-bg px-4 py-3 text-sm">
             {t(
               "Com isto ligado, a única porta de entrada é o convite — inclusive para você, se um dia precisar de uma conta nova. Convide pela tela de Equipe antes de precisar.",
             )}

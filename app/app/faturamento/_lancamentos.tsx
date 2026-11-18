@@ -1,6 +1,6 @@
 "use client";
 /**
- * Os lançamentos do período — o dinheiro que não veio de comanda.
+ * O extrato do período: os lançamentos, um grupo por dia.
  *
  * Até a rota existir, `financial_entries` só nascia da finalização de comanda, e
  * o cartão "Saiu" do relatório logo acima era zero para sempre: não havia como
@@ -10,13 +10,33 @@
  * espelha a rota de propósito. Pago é história, e o que veio de comanda pertence
  * à comanda — mostrar o botão e deixar a recusa para o servidor ensinaria a
  * pessoa a tentar o que nunca vai funcionar.
+ *
+ * Base E: o extrato é um cartão com as linhas agrupadas pelo dia do lançamento
+ * (a rota já devolve do mais novo para o mais velho; aqui só se separa por
+ * `entry_date`, sem conta nenhuma). O formulário de lançamento novo mora numa
+ * gaveta, aberta pelo botão "Lançamento" do cabeçalho da casca.
+ *
+ * As linhas continuam `<tr>`: `tests/e2e/comercial-no-celular.spec.ts` mede os
+ * botões Pagar e × dentro da linha, que no celular vira `flex`.
  */
 import { useState } from "react";
 
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ControleSegmentado } from "@/components/ui/controle-segmentado";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import { Input } from "@/components/ui/input";
+import { ListaAgrupada } from "@/components/ui/lista-agrupada";
+import { Switch } from "@/components/ui/switch";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
 import { formatCents, parseReaisToCents } from "@/lib/money";
+import { Plus, Receipt } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 
 export type Lancamento = {
   id: string;
@@ -32,6 +52,12 @@ export type Lancamento = {
 
 export type Conta = { id: string; name: string };
 
+type Filtro = "todos" | "entradas" | "saidas";
+
+/** O campo de escolha nativo, no desenho do `Input` da fundação. */
+export const CAMPO_DE_ESCOLHA =
+  "h-10 min-h-11 w-full rounded-md border border-border-strong bg-surface px-3 text-base text-text transition-[border-color,box-shadow] duration-fast ease-out hover:border-neutral-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:text-[15px] lg:min-h-0";
+
 /**
  * O dia de HOJE no calendário de quem usa a tela (#2935) — a data que o campo
  * "data" do lançamento novo recebe. `toISOString()` dava o dia UTC, e depois das
@@ -39,14 +65,49 @@ export type Conta = { id: string; name: string };
  */
 export const hoje = () => diaDeHojeLocal();
 
+/**
+ * Separa os lançamentos por dia, na ordem em que vieram. Não soma nem conta:
+ * só põe junto o que tem a mesma `entry_date`.
+ */
+export function agruparPorDia(lancamentos: Lancamento[]): Array<[string, Lancamento[]]> {
+  const grupos = new Map<string, Lancamento[]>();
+  for (const l of lancamentos) {
+    const dia = l.entry_date.slice(0, 10);
+    const grupo = grupos.get(dia);
+    if (grupo) grupo.push(l);
+    else grupos.set(dia, [l]);
+  }
+  return [...grupos.entries()];
+}
+
+/**
+ * "sábado, 14 de novembro de 2026". A data é montada pelas partes do dia, no
+ * calendário local: `new Date("2026-11-14")` é meia-noite UTC e, no Brasil,
+ * cairia no dia 13.
+ */
+function nomeDoDia(dia: string, tag: string): string {
+  const [ano, mes, d] = dia.split("-").map(Number);
+  if (!ano || !mes || !d) return dia;
+  return new Date(ano, mes - 1, d).toLocaleDateString(tag, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
 export function ListaDeLancamentos({
   lancamentos,
   contas,
   moeda,
   podeLancar,
+  carregando = false,
+  falhou = false,
+  onTentarDeNovo,
   onCriar,
   onPagar,
   onRemover,
+  className,
 }: {
   lancamentos: Lancamento[];
   contas: Conta[];
@@ -58,9 +119,183 @@ export function ListaDeLancamentos({
    */
   moeda: string;
   podeLancar: boolean;
+  /** A lista ainda não chegou: esqueleto no lugar das linhas. */
+  carregando?: boolean;
+  /** A leitura da lista falhou. */
+  falhou?: boolean;
+  onTentarDeNovo?: () => void;
   onCriar: (corpo: Record<string, unknown>) => void;
   onPagar: (id: string) => void;
   onRemover: (id: string) => void;
+  className?: string;
+}) {
+  const t = useT();
+  const tag = useTagDeIdioma();
+  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [lancando, setLancando] = useState(false);
+
+  const visiveis =
+    filtro === "todos"
+      ? lancamentos
+      : lancamentos.filter((l) => (filtro === "entradas" ? l.direction === "in" : l.direction === "out"));
+  const dias = agruparPorDia(visiveis);
+
+  return (
+    <Card className={cn("flex min-w-0 flex-col", className)}>
+      {podeLancar ? (
+        <NoCabecalho>
+          <Button
+            onClick={() => setLancando(true)}
+            aria-label={t("Novo lançamento")}
+            className="max-md:w-11 max-md:px-0"
+            data-testid="novo-lancamento"
+          >
+            <Plus aria-hidden />
+            <span className="max-md:sr-only">{t("Lançamento")}</span>
+          </Button>
+        </NoCabecalho>
+      ) : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
+        <h2 className="ds-titulo-de-cartao text-foreground">{t("Lançamentos do período")}</h2>
+        <ControleSegmentado
+          rotulo={t("Filtrar lançamentos")}
+          valor={filtro}
+          onMudar={setFiltro}
+          opcoes={[
+            { id: "todos", rotulo: t("Todos") },
+            { id: "entradas", rotulo: t("Entradas") },
+            { id: "saidas", rotulo: t("Saídas") },
+          ]}
+        />
+      </div>
+
+      {carregando ? (
+        <ListaAgrupada carregando semCartao linhasNoEsqueleto={5} />
+      ) : falhou ? (
+        <div role="alert" className="px-4 py-10 text-center">
+          <p className="text-[15px] font-semibold text-foreground">
+            {t("Não foi possível carregar os lançamentos.")}
+          </p>
+          {onTentarDeNovo ? (
+            <Button variant="outline" size="sm" className="mt-3" onClick={onTentarDeNovo}>
+              {t("Tentar de novo")}
+            </Button>
+          ) : null}
+        </div>
+      ) : lancamentos.length === 0 ? (
+        <EmptyState
+          icon={Receipt}
+          headline="Nenhum lançamento no período."
+          subcopy="Aluguel, material e outras entradas e saídas que não vieram de comanda aparecem aqui."
+          primary={podeLancar ? { label: t("Novo lançamento"), onClick: () => setLancando(true) } : undefined}
+        />
+      ) : dias.length === 0 ? (
+        <p className="px-4 py-10 text-center text-[15px] text-muted-foreground">
+          {t("Nenhum lançamento neste filtro.")}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-1 px-2 pb-2 sm:px-3 sm:pb-3">
+          {dias.map(([dia, linhas]) => (
+            <section key={dia} aria-label={nomeDoDia(dia, tag)}>
+              <h3 className="rounded-lg bg-surface-elevated px-3 py-1.5 text-[13px] font-semibold text-muted-foreground first-letter:uppercase">
+                {nomeDoDia(dia, tag)}
+              </h3>
+              <table className="w-full text-[15px] max-md:block">
+                <tbody className="max-md:block">
+                  {linhas.map((l) => (
+                    <tr
+                      key={l.id}
+                      className="border-b border-border last:border-b-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:px-2 max-md:py-2"
+                    >
+                      <td className="py-3 md:px-3 max-md:order-first max-md:basis-full max-md:py-1">
+                        <span className="font-semibold text-foreground">{l.description ?? "—"}</span>
+                        {l.origin !== "manual" ? (
+                          <span className="ml-2 text-[13px] text-muted-foreground">{t("de comanda")}</span>
+                        ) : null}
+                      </td>
+                      <td
+                        className={cn(
+                          "py-3 text-right font-semibold whitespace-nowrap tabular-nums md:px-3 max-md:py-1",
+                          l.direction === "in" ? "text-success-fg" : "text-muted-foreground",
+                        )}
+                      >
+                        {l.direction === "out" ? "-" : "+"}
+                        {formatCents(l.amount_cents, l.currency)}
+                      </td>
+                      <td className="py-3 text-right md:w-28 md:px-3 max-md:py-1">
+                        <Badge
+                          variant={l.status === "paid" ? "success" : "warning"}
+                          className="whitespace-nowrap"
+                        >
+                          {l.status === "paid" ? t("pago") : t("pendente")}
+                        </Badge>
+                      </td>
+                      <td className="py-1 text-right whitespace-nowrap max-md:ml-auto md:w-28 md:px-3">
+                        {podeLancar && l.status === "pending" ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onPagar(l.id)}
+                              className="rounded-full text-[13px] font-semibold text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
+                              data-testid={`pagar-${l.id}`}
+                            >
+                              {t("Pagar")}
+                            </button>
+                            {l.origin === "manual" ? (
+                              <button
+                                type="button"
+                                aria-label={t("Remover lançamento")}
+                                onClick={() => onRemover(l.id)}
+                                className="ml-2 rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
+                              >
+                                ×
+                              </button>
+                            ) : null}
+                          </>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          ))}
+        </div>
+      )}
+
+      {podeLancar ? (
+        <GavetaDeLancamento
+          aberta={lancando}
+          onAbrir={setLancando}
+          contas={contas}
+          moeda={moeda}
+          onCriar={onCriar}
+        />
+      ) : null}
+    </Card>
+  );
+}
+
+/**
+ * O lançamento novo, na gaveta (folha que sobe de baixo no celular).
+ *
+ * A validação e o corpo enviado são os de sempre. Depois de lançar, a gaveta
+ * continua aberta com descrição e valor limpos, como o formulário em linha
+ * fazia: quem lança o aluguel costuma lançar a luz em seguida.
+ */
+function GavetaDeLancamento({
+  aberta,
+  onAbrir,
+  contas,
+  moeda,
+  onCriar,
+}: {
+  aberta: boolean;
+  onAbrir: (aberta: boolean) => void;
+  contas: Conta[];
+  moeda: string;
+  onCriar: (corpo: Record<string, unknown>) => void;
 }) {
   const t = useT();
   const [descricao, setDescricao] = useState("");
@@ -75,15 +310,13 @@ export function ListaDeLancamentos({
   // devolve null no que não é dinheiro, e o botão fica desabilitado — em vez de
   // mandar NaN para uma rota que escreve no extrato.
   const cents = parseReaisToCents(valor, moeda);
-  const pode = podeLancar && descricao.trim().length > 0 && cents !== null && contaId !== "";
+  const pode = descricao.trim().length > 0 && cents !== null && contaId !== "";
 
   return (
-    <section className="rounded-md border border-border p-3">
-      <h2 className="mb-2 text-sm font-semibold">{t("Lançamentos do período")}</h2>
-
-      {podeLancar ? (
+    <Drawer open={aberta} onOpenChange={onAbrir}>
+      <DrawerContent titulo={t("Novo lançamento")}>
         <form
-          className="mb-3 flex flex-wrap items-end gap-2 border-b border-border pb-3"
+          className="flex flex-col gap-4 py-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (!pode) return;
@@ -99,26 +332,46 @@ export function ListaDeLancamentos({
             setValor("");
           }}
         >
-          <label className="flex flex-col gap-1 text-xs text-text-muted">
-            {t("Tipo")}
-            <select
-              value={direcao}
-              data-testid="lancamento-direcao"
-              onChange={(e) => setDirecao(e.target.value as "in" | "out")}
-              className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11"
-            >
-              <option value="out">{t("Saída")}</option>
-              <option value="in">{t("Entrada")}</option>
-            </select>
+          <div data-testid="lancamento-direcao" data-valor={direcao}>
+            <ControleSegmentado
+              rotulo={t("Tipo")}
+              valor={direcao}
+              onMudar={setDirecao}
+              opcoes={[
+                { id: "in", rotulo: t("Entrada") },
+                { id: "out", rotulo: t("Saída") },
+              ]}
+              className="flex w-full [&>button]:flex-1 [&>button]:justify-center"
+            />
+          </div>
+
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-foreground">
+            {t("Descrição")}
+            <Input
+              value={descricao}
+              data-testid="lancamento-descricao"
+              onChange={(e) => setDescricao(e.target.value)}
+            />
           </label>
 
-          <label className="flex flex-col gap-1 text-xs text-text-muted">
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-foreground">
+            {t("Valor")}
+            <Input
+              value={valor}
+              inputMode="decimal"
+              placeholder="0,00"
+              data-testid="lancamento-valor"
+              onChange={(e) => setValor(e.target.value)}
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-foreground">
             {t("Conta")}
             <select
               value={contaId}
               data-testid="lancamento-conta"
               onChange={(e) => setContaId(e.target.value)}
-              className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11"
+              className={CAMPO_DE_ESCOLHA}
             >
               <option value="">{t("Escolha")}</option>
               {contas.map((c) => (
@@ -129,109 +382,31 @@ export function ListaDeLancamentos({
             </select>
           </label>
 
-          <label className="flex flex-col gap-1 text-xs text-text-muted">
-            {t("Descrição")}
-            <input
-              value={descricao}
-              data-testid="lancamento-descricao"
-              onChange={(e) => setDescricao(e.target.value)}
-              className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs text-text-muted">
-            {t("Valor")}
-            <input
-              value={valor}
-              inputMode="decimal"
-              placeholder="0,00"
-              data-testid="lancamento-valor"
-              onChange={(e) => setValor(e.target.value)}
-              className="w-28 rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs text-text-muted">
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-foreground">
             {t("Data")}
-            <input
+            <Input
               type="date"
               value={data}
               data-testid="lancamento-data"
               onChange={(e) => setData(e.target.value)}
-              className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11"
             />
           </label>
 
-          <label className="flex items-center gap-2 text-xs text-text-muted max-md:min-h-11">
-            <input
-              type="checkbox"
-              checked={jaPago}
-              data-testid="lancamento-ja-pago"
-              onChange={(e) => setJaPago(e.target.checked)}
-              className="size-4 rounded-sm border-border accent-accent"
-            />
+          <label className="flex min-h-11 items-center justify-between gap-3 text-[15px] font-medium text-foreground">
             {t("Já pago")}
+            <Switch checked={jaPago} onCheckedChange={setJaPago} data-testid="lancamento-ja-pago" />
           </label>
 
-          <Button type="submit" disabled={!pode} data-testid="incluir-lancamento">
-            {t("Lançar")}
-          </Button>
+          <div className="flex gap-2 pt-1">
+            <Button type="button" variant="outline" className="flex-1" onClick={() => onAbrir(false)}>
+              {t("Cancelar")}
+            </Button>
+            <Button type="submit" disabled={!pode} className="flex-1" data-testid="incluir-lancamento">
+              {t("Lançar")}
+            </Button>
+          </div>
         </form>
-      ) : null}
-
-      {lancamentos.length === 0 ? (
-        <p className="text-sm text-text-muted">{t("Nenhum lançamento no período.")}</p>
-      ) : (
-        <table className="w-full text-sm max-md:block">
-          <tbody className="max-md:block">
-            {lancamentos.map((l) => (
-              <tr
-                key={l.id}
-                className="border-b border-border/60 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:py-2"
-              >
-                <td className="py-1 text-text-muted">{l.entry_date}</td>
-                <td className="py-1 max-md:order-first max-md:basis-full">
-                  {l.description ?? "—"}
-                  {l.origin !== "manual" ? (
-                    <span className="ml-2 text-xs text-text-muted">{t("de comanda")}</span>
-                  ) : null}
-                </td>
-                <td className="py-1 text-right tabular-nums">
-                  {l.direction === "out" ? "-" : "+"}
-                  {formatCents(l.amount_cents, l.currency)}
-                </td>
-                <td className="py-1 text-right text-xs text-text-muted">
-                  {l.status === "paid" ? t("pago") : t("pendente")}
-                </td>
-                <td className="py-1 text-right max-md:ml-auto md:w-24">
-                  {podeLancar && l.status === "pending" ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => onPagar(l.id)}
-                        className="text-xs text-accent max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
-                        data-testid={`pagar-${l.id}`}
-                      >
-                        {t("Pagar")}
-                      </button>
-                      {l.origin === "manual" ? (
-                        <button
-                          type="button"
-                          aria-label={t("Remover lançamento")}
-                          onClick={() => onRemover(l.id)}
-                          className="ml-2 text-text-muted hover:text-text max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
-                        >
-                          ×
-                        </button>
-                      ) : null}
-                    </>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </section>
+      </DrawerContent>
+    </Drawer>
   );
 }

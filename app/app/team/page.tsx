@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { ROLE_RANK } from "@/lib/auth/types";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BotaoConvidar } from "./_components/BotaoConvidar";
+import { IrmasDaEquipe } from "./_irmas";
 import { TeamMembersClient } from "./_components/TeamMembersClient";
 import { TeamInvitesClient } from "./_components/TeamInvitesClient";
 import { AttendantsClient } from "./_components/AttendantsClient";
@@ -53,21 +52,17 @@ export default async function TeamPage({
   const isAdmin = !!activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
   const isManager = !!activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
+  // A irmã "Distribuição" só aparece para quem a rota de lá deixa entrar: a
+  // MESMA régua de `app/app/settings/atendimento/page.tsx`.
+  const podeDistribuicao = (user.is_platform_admin && !user.support) || isManager;
+
   return (
-    <div className="flex h-full flex-col gap-6 md:p-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Equipe")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("Quem trabalha aqui, com qual papel e como atende.")}
-          </p>
-        </div>
-        {isAdmin ? (
-          <Button asChild className="shrink-0">
-            <Link href="/app/team/invite">{t("Convidar membros")}</Link>
-          </Button>
-        ) : null}
-      </header>
+    // Base E: o nome da tela é da casca, e a coluna não tem respiro de fora. O
+    // título antigo fica para leitor de tela (specs procuram por ele).
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <h2 className="sr-only">{t("Equipe")}</h2>
+      {isAdmin ? <BotaoConvidar /> : null}
+      <IrmasDaEquipe atual="equipe" esconder={podeDistribuicao ? [] : ["distribuicao"]} />
 
       <Tabs defaultValue={abaInicial} className="flex flex-1 flex-col">
         <TabsList>
@@ -77,7 +72,7 @@ export default async function TeamPage({
             <TabsTrigger value="sectors">{t("Setores")}</TabsTrigger>
           ) : null}
         </TabsList>
-        <TabsContent value="members" className="mt-4 flex flex-col gap-8">
+        <TabsContent value="members" className="mt-4 flex flex-col gap-4">
           <TeamMembersClient currentUserId={user.id} canManage={isAdmin} />
           {/*
             Convites pendentes vivem AQUI, na mesma aba de quem já entrou —
@@ -95,7 +90,7 @@ export default async function TeamPage({
               setoresLigado={setoresLigado}
             />
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <p className="rounded-xl bg-surface p-4 text-sm text-muted-foreground shadow-sm">
               {/*
                 A recusa DIZ O QUE FAZER, e isso passou a importar porque a Agenda
                 agora manda gente para cá: o aviso "você ainda não publicou seus

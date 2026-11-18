@@ -117,9 +117,9 @@ export function FormularioDaMeta({
   }
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("API Oficial da Meta desta instalação")}</h1>
+        <h1 className="ds-titulo-de-tela">{t("API Oficial da Meta desta instalação")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("É com estas duas informações que o sistema confere que cada mensagem recebida pelo número oficial veio mesmo da Meta. Elas valem para a instalação inteira — cada empresa conecta o próprio número depois, em Conexões.")}
         </p>
@@ -128,13 +128,13 @@ export function FormularioDaMeta({
       {leituraFalhou ? (
         <p
           role="alert"
-          className="rounded-md border border-warning/40 bg-warning-bg p-3 text-xs leading-4 text-text-muted"
+          className="rounded-xl bg-warning-bg p-3 text-xs leading-4 text-text-muted shadow-sm"
         >
           {t("Não deu para ler a configuração salva agora, então o que aparece abaixo pode não ser o que está valendo. Recarregue a página antes de trocar qualquer coisa.")}
         </p>
       ) : null}
 
-      <Card className="flex flex-col gap-4 p-4">
+      <Card className="flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="meta-app-secret">{t("Chave secreta do aplicativo")}</Label>
           <Input
@@ -156,13 +156,13 @@ export function FormularioDaMeta({
         {temNoAmbiente ? (
           <p
             data-testid="meta-tem-no-ambiente"
-            className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground"
+            className="rounded-lg bg-surface-elevated p-3 text-xs text-muted-foreground"
           >
             {t("Esta instalação já tem a chave e o token no arquivo de configuração do servidor. O que você salvar aqui passa a valer no lugar deles — e, a partir daí, é o token desta tela que precisa estar colado no painel da Meta.")}
           </p>
         ) : null}
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">
             {atualizadoEm
               ? `${t("Última alteração em")} ${atualizadoEm}.`
@@ -174,9 +174,9 @@ export function FormularioDaMeta({
         </div>
       </Card>
 
-      <Card className="flex flex-col gap-4 p-4">
+      <Card className="flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-col gap-1">
-          <h2 className="font-medium">{t("Token de verificação")}</h2>
+          <h2 className="ds-titulo-de-cartao">{t("Token de verificação")}</h2>
           <p className="text-sm text-muted-foreground" data-testid="meta-token-estado">
             {temTokenSalvo && tokenGeradoEm
               ? `${t("Gerado em")} ${tokenGeradoEm}.`
@@ -206,7 +206,7 @@ export function FormularioDaMeta({
                 {t("Copiar")}
               </Button>
             </div>
-            <p className="rounded-md border border-warning/40 bg-warning-bg p-3 text-xs leading-4 text-text-muted">
+            <p className="rounded-lg bg-warning-bg p-3 text-xs leading-4 text-text-muted">
               <strong className="font-semibold text-text">{t("Copie agora.")}</strong>{" "}
               {t("Por segurança, ele não aparece de novo depois que você sair desta página. Se perder, é só gerar outro aqui.")}
             </p>

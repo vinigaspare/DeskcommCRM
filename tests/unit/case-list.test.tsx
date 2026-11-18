@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import type * as UseCasesModule from "@/hooks/ai/useCases";
@@ -56,8 +56,19 @@ describe("CaseList", () => {
     render(wrap(<CaseList />));
 
     expect(screen.getByText("Cliente pede desconto acima do permitido")).toBeInTheDocument();
-    expect(screen.getByText("Aguardando você")).toBeInTheDocument();
-    expect(screen.getByText("Aguardando o cliente")).toBeInTheDocument();
+    // Base E: a situação é o título da COLUNA (e a aba do celular), não mais um
+    // selo em cada linha. Cada caso mora na coluna da situação dele.
+    const colunas = screen.getByTestId("case-list").querySelectorAll<HTMLElement>("[data-coluna]");
+    expect([...colunas].map((c) => c.dataset.coluna)).toEqual(["voce", "cliente", "concluidos"]);
+    const [voce, cliente, concluidos] = [...colunas] as [HTMLElement, HTMLElement, HTMLElement];
+    expect(within(voce).getByRole("heading", { name: "Aguardando você" })).toBeInTheDocument();
+    expect(within(voce).getByText("Cliente pede desconto acima do permitido")).toBeInTheDocument();
+    expect(within(voce).queryByText("Aguardando CPF do cliente")).not.toBeInTheDocument();
+    expect(within(cliente).getByRole("heading", { name: "Aguardando o cliente" })).toBeInTheDocument();
+    expect(within(cliente).getByText("Aguardando CPF do cliente")).toBeInTheDocument();
+    // Caso aberto não aparece em "Concluídos", mesmo que a consulta dos
+    // fechados o devolva: quem decide a coluna é a situação.
+    expect(within(concluidos).queryAllByTestId("case-item")).toHaveLength(0);
     expect(screen.queryByText("awaiting_human")).not.toBeInTheDocument();
     expect(screen.queryByText("awaiting_lead")).not.toBeInTheDocument();
   });

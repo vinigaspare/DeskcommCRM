@@ -17,22 +17,27 @@ fs.mkdirSync(EVIDENCE, { recursive: true });
 
 test("as duas formas de conectar vivem lado a lado, na mesma tela", async ({ page }) => {
   await page.goto("/app/connections");
-  await expect(page.getByRole("tab", { name: /Números por QR/i })).toBeVisible();
-  await expect(page.getByRole("tab", { name: /API Oficial/i })).toBeVisible();
+  // Base E: os tipos de canal são grupos da lista da esquerda, e não mais abas.
+  const lista = page.getByTestId("lista-de-canais");
+  await expect(lista.getByRole("heading", { name: "WhatsApp por QR" })).toBeVisible();
+  await expect(lista.getByRole("heading", { name: "WhatsApp oficial" })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/01-abas.png`, fullPage: true });
 });
 
-test("a aba oficial abre a conexão e tem os templates da Meta como sub-aba", async ({ page }) => {
+test("o canal oficial abre a conexão e tem os modelos da Meta como aba", async ({ page }) => {
   await page.goto("/app/connections");
-  await page.getByRole("tab", { name: /API Oficial/i }).click();
+  // O botão "Conectar canal" leva a cada tipo; a linha da lista leva ao mesmo
+  // lugar, mas o nome dela é o do número quando já existe um conectado.
+  await page.getByTestId("conectar-canal").click();
+  await page.getByRole("menuitem", { name: /API Oficial/i }).click();
 
   // A tela de conectar é a MESMA de antes — mudou o lugar, não o que ela faz.
   await expect(page.getByTestId("canal-oficial-root")).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("tab", { name: /Templates da Meta/i })).toBeVisible();
+  await expect(page.getByRole("tab", { name: /Modelos da Meta/i })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCE}/02-oficial-conexao.png`, fullPage: true });
 
-  await page.getByRole("tab", { name: /Templates da Meta/i }).click();
-  await expect(page.getByRole("tab", { name: /Templates da Meta/i })).toHaveAttribute(
+  await page.getByRole("tab", { name: /Modelos da Meta/i }).click();
+  await expect(page.getByRole("tab", { name: /Modelos da Meta/i })).toHaveAttribute(
     "data-state",
     "active",
   );
@@ -43,7 +48,7 @@ test("a aba fica na URL — link colado abre onde deveria", async ({ page }) => 
   // Aba que só vive em `useState` transforma todo link salvo em "abre e procura
   // de novo". É também o que faz os redirects das rotas antigas funcionarem.
   await page.goto("/app/connections?aba=oficial&sub=templates");
-  await expect(page.getByRole("tab", { name: /Templates da Meta/i })).toHaveAttribute(
+  await expect(page.getByRole("tab", { name: /Modelos da Meta/i })).toHaveAttribute(
     "data-state",
     "active",
   );
@@ -56,7 +61,7 @@ test("quem tinha o link antigo salvo não cai em 404", async ({ page }) => {
 
   await page.goto("/app/settings/templates");
   await page.waitForURL(/sub=templates/);
-  await expect(page.getByRole("tab", { name: /Templates da Meta/i })).toHaveAttribute(
+  await expect(page.getByRole("tab", { name: /Modelos da Meta/i })).toHaveAttribute(
     "data-state",
     "active",
   );

@@ -322,6 +322,9 @@ export function PipelinesClient({
     // está a um clique, é o mesmo beco sem saída de antes, no sentido inverso.
     // O link NÃO cita o rótulo do botão: com zero funil vivo a lista mostra
     // "Criar meu primeiro funil", não "Novo funil".
+    // Base E: `/app/kanban` leva ao quadro do funil padrão, mas SEM funil vivo
+    // (que é este caso) não há quadro para onde ir, e a rota mostra a lista com
+    // o botão de criar. Por isso o link segue sem `?gerenciar=1`.
     return (
       <Card className="p-6 text-sm leading-relaxed text-muted-foreground" data-testid="sem-funil-configuracao">
         {t("Você ainda não tem nenhum funil. Enquanto for assim, o agente atende normalmente, mas não tem para onde levar o card de ninguém — não há etapas para onde mover.")}{" "}
@@ -384,9 +387,9 @@ function CardDoFunil({
   // apagaria em silêncio o que foi editado e ainda não salvo.
   const [editorMontado, setEditorMontado] = useState(false);
   return (
-    <Card className="space-y-6 p-6">
-      <header>
-        <h2 className="text-base font-semibold">{pipeline.name}</h2>
+    <Card className="space-y-6 p-4 sm:p-6">
+      <header className="flex flex-wrap items-baseline gap-x-2">
+        <h2 className="ds-titulo-de-cartao">{pipeline.name}</h2>
         <p className="text-xs text-muted-foreground">/{pipeline.slug}</p>
       </header>
       {/* As ETAPAS vêm primeiro, e a ordem é a do raciocínio de quem
@@ -556,7 +559,7 @@ export function OpcoesDaLista({
       </div>
       {aberta && (
         <div
-          className="space-y-2 rounded-md border border-border p-2"
+          className="space-y-2 rounded-lg bg-surface-elevated p-2"
           data-testid={`lista-opcoes-${indice + 1}`}
         >
           <Input
@@ -1201,7 +1204,7 @@ function PipelineEditor({
             dentro seguem o MESMO corte: um `md:col-span-4` sozinho cria quatro colunas
             implícitas e devolve a linha espremida, mesmo sem o template. */}
         {fields.map((f, i) => (
-          <div key={`${f.key}-${i}`} className="grid gap-2 rounded-md border border-border p-2 lg:grid-cols-[1fr_1fr_13rem_auto]">
+          <div key={`${f.key}-${i}`} className="grid gap-2 rounded-lg bg-surface-elevated p-2 lg:grid-cols-[1fr_1fr_13rem_auto]">
             <Input
               aria-label={`${t("Chave do campo")} ${i + 1}`}
               placeholder={t("chave (endereco)")}

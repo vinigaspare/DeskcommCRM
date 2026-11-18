@@ -161,7 +161,7 @@ export function ExtensionGuide({
 
   if (loading && !guide) {
     return (
-      <main className="mx-auto w-full max-w-4xl p-4 sm:p-6" data-testid="extension-guide-loading">
+      <main className="mx-auto w-full max-w-4xl" data-testid="extension-guide-loading">
         <Card className="flex items-center gap-3 p-5 text-sm text-muted-foreground">
           <CircleNotch className="animate-spin" aria-hidden />
           {t("Conferindo se o guia continua ativo…")}
@@ -174,12 +174,12 @@ export function ExtensionGuide({
     const removed = errorCode === "extension_removed";
     return (
       <main
-        className="mx-auto w-full max-w-4xl p-4 sm:p-6"
+        className="mx-auto w-full max-w-4xl"
         data-testid="extension-guide-unavailable"
       >
         <Card className="border-warning/40 bg-warning-bg p-5 sm:p-6" role="alert">
           <Warning size={24} weight="duotone" aria-hidden className="text-warning-fg" />
-          <h1 className="mt-3 text-xl font-semibold">{t("Este guia não está disponível")}</h1>
+          <h2 className="ds-titulo-de-cartao mt-3">{t("Este guia não está disponível")}</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             {error ?? t("Não foi possível confirmar o estado atual desta extensão.")}
           </p>
@@ -222,7 +222,7 @@ export function ExtensionGuide({
 
   return (
     <main
-      className="mx-auto flex w-full max-w-4xl flex-col gap-5 p-4 sm:p-6"
+      className="mx-auto flex w-full max-w-4xl flex-col gap-4"
       data-testid="extension-guide"
     >
       <Link
@@ -233,7 +233,7 @@ export function ExtensionGuide({
         {t("Voltar às extensões")}
       </Link>
 
-      <header className="overflow-hidden rounded-xl border border-border bg-surface shadow-xs">
+      <header className="overflow-hidden rounded-xl bg-surface shadow-sm">
         <div className="border-b border-border bg-accent-soft/45 px-5 py-4 sm:px-7">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="success">{t("Ativa")}</Badge>
@@ -241,7 +241,7 @@ export function ExtensionGuide({
           </div>
         </div>
         <div className="p-5 sm:p-7">
-          <h1 className="text-2xl font-semibold tracking-tight">{displayTitle.text}</h1>
+          <h2 className="ds-titulo-de-cartao">{displayTitle.text}</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             {displaySummary.text}
           </p>
@@ -293,10 +293,10 @@ export function ExtensionGuide({
               key={card.id}
               id={`extension-card-${card.id}`}
               data-testid={`extension-guide-card-${card.id}`}
-              className={`scroll-mt-6 rounded-xl border bg-surface shadow-xs ${
+              className={`scroll-mt-6 rounded-xl border bg-surface shadow-sm ${
                 card.id === selectedCardId
                   ? "border-accent ring-1 ring-accent-200"
-                  : "border-border"
+                  : "border-transparent"
               } ${compact ? "p-4" : "p-5 sm:p-6"}`}
             >
               <div className="flex items-start gap-3">
@@ -304,7 +304,7 @@ export function ExtensionGuide({
                   <Icon size={22} weight="duotone" aria-hidden />
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold">{title.text}</h2>
+                  <h3 className="ds-titulo-de-cartao">{title.text}</h3>
                   {guide.configuration.show_description ? (
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                       {description.text}
@@ -322,7 +322,7 @@ export function ExtensionGuide({
                       key={`${card.id}:${index}`}
                       className="border-l-2 border-accent-200 pl-4"
                     >
-                      <h3 className="text-sm font-semibold">{heading.text}</h3>
+                      <h4 className="text-sm font-semibold">{heading.text}</h4>
                       <p className="mt-1 text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
                         {body.text}
                       </p>

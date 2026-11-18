@@ -22,6 +22,7 @@ import {
   PaperPlaneTilt,
   ClockCountdown,
 } from "@/lib/ui/icons";
+import { EmptyState } from "@/components/empty/EmptyState";
 import { cn } from "@/lib/utils";
 import {
   useAutomationRuns,
@@ -474,7 +475,8 @@ export function ActivityTab() {
   const runs = data?.data ?? [];
 
   return (
-    <div className="space-y-4 pt-4">
+    <div className="space-y-4 pt-2">
+      <h2 className="sr-only">{t("Atividade")}</h2>
       <div className="flex sm:justify-end">
         <Button
           type="button"
@@ -488,30 +490,33 @@ export function ActivityTab() {
       </div>
 
       {isLoading ? (
-        <div className="space-y-3">
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
+        <div className="space-y-3" aria-hidden>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-[116px] w-full rounded-xl" />
+          ))}
         </div>
       ) : runs.length === 0 ? (
-        <div className="flex justify-center pt-10">
-          <Card className="max-w-md">
-            <CardContent className="pt-6 text-center text-sm text-muted-foreground">
-              {t(
-                "Nenhuma automação rodou ainda. Assim que uma regra ligada disparar, o histórico aparece aqui.",
-              )}
-            </CardContent>
-          </Card>
-        </div>
+        <Card>
+          <EmptyState
+            icon={ClockCountdown}
+            headline="Nada rodou ainda"
+            subcopy="Nenhuma automação rodou ainda. Assim que uma regra ligada disparar, o histórico aparece aqui."
+          />
+        </Card>
       ) : (
         <div className="space-y-3">
           {runs.map((run) => (
-            <Card key={run.id}>
+            // `border-border` sem largura não desenha borda: fica só o nome da
+            // classe, que é por onde as specs de tela acham o cartão.
+            <Card key={run.id} className="border-border">
               <CardHeader className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="truncate text-sm">
+                  <CardTitle className="truncate text-[15px]">
                     {run.automation_rules?.name ?? t("Automação removida")}
                   </CardTitle>
-                  <Badge variant={statusBadgeVariant(run.status)}>{statusBadgeLabel(run.status, t)}</Badge>
+                  <Badge variant={statusBadgeVariant(run.status)} className="whitespace-nowrap">
+                    {statusBadgeLabel(run.status, t)}
+                  </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">{relativeCreatedAt(run.created_at, localeDaData)}</p>
               </CardHeader>

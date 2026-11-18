@@ -219,6 +219,17 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+// Base E (Etapa 7): o botão de marcar horário vai para o cabeçalho da casca
+// com `NoCabecalho`, que fora da casca não desenha nada. O teste põe na página
+// o mesmo lugar que a casca oferece.
+let lugarNoCabecalho: HTMLElement;
+beforeEach(() => {
+  lugarNoCabecalho = document.createElement("div");
+  lugarNoCabecalho.setAttribute("data-cabecalho-direita", "");
+  document.body.appendChild(lugarNoCabecalho);
+});
+afterEach(() => lugarNoCabecalho.remove());
+
 describe("o tipo escolhido na grade sobrevive ao reload", () => {
   it("sem ?tipo na URL, o padrão continua sendo o primeiro tipo", () => {
     montar();

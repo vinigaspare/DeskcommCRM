@@ -41,7 +41,7 @@ export function AvisoSemSmtp() {
           <Warning size={18} weight="fill" aria-hidden />
           <span className="font-semibold tracking-tight">{t("Sem SMTP configurado")}</span>
         </span>
-        <span className="opacity-80">
+        <span>
           {t("Convites, recuperação de senha e avisos por e-mail não saem por SMTP até configurá-lo aqui.")}
         </span>
         <Link

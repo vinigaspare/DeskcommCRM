@@ -86,7 +86,7 @@ test.describe("Lote 12 — #955 o vocabulário de etiquetas", () => {
     await link.click();
     await page.waitForURL(/\/app\/settings\/tags/);
 
-    await expect(page.getByRole("heading", { name: "Tags", level: 1 })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Tags", level: 2 })).toBeVisible({ timeout: 30_000 });
     const linha = page.getByRole("row", { name: new RegExp(TAG_A) });
     await expect(linha).toBeVisible({ timeout: 30_000 });
     const celulas = await linha.locator("td").allInnerTexts();
@@ -352,7 +352,11 @@ test.describe("Lote 12 — #941 radar sem funil arquivado e #907 o nome escolhid
   }) => {
     await login(page, cc.users.manager!.email, cc.password);
     await page.goto("/app/radar");
-    await expect(page.getByRole("heading", { name: "Radar de risco" })).toBeVisible({ timeout: 60_000 });
+    // Base E: o Radar não tem mais título próprio. O título da página é o da área
+    // (Início), e a tela aberta é a aba Radar do cabeçalho.
+    await expect(
+      page.getByRole("navigation", { name: "Telas de Início" }).getByRole("link", { name: "Radar", exact: true }),
+    ).toHaveAttribute("aria-current", "page", { timeout: 60_000 });
     await page.waitForLoadState("networkidle").catch(() => {});
 
     const corpo = await page.locator("main").innerText();

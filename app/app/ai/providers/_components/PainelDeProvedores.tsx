@@ -25,7 +25,7 @@
  * configuração a algo que a pessoa já viu acontecer no negócio dela.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -40,8 +40,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { useT } from "@/hooks/i18n/useT";
+import { Plus } from "@/lib/ui/icons";
 
+import { AddCredentialDialog } from "../../credentials/_components/AddCredentialDialog";
+import { FileiraDeChavesEModelos } from "../../credentials/_moldura";
 import { CartaoDeMapas } from "./CartaoDeMapas";
 import { CartaoDoJev, jevNoPonto, useDadosDoJev, type DadosDoJev } from "./CartaoDoJev";
 
@@ -107,6 +111,7 @@ export function PainelDeProvedores() {
   const [dados, setDados] = useState<Dados | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [avancado, setAvancado] = useState<Record<string, boolean>>({});
+  const [adicionando, setAdicionando] = useState(false);
   const jev = useDadosDoJev();
 
   const carregar = useCallback(async () => {
@@ -164,36 +169,66 @@ export function PainelDeProvedores() {
 
   if (erro) {
     return (
-      <div className="p-6">
-        <Card className="border-destructive/40 p-6">
-          <h2 className="font-medium">{t("Não consegui carregar a configuração de IA")}</h2>
+      <Moldura>
+        <Card className="p-5">
+          <h2 className="ds-titulo-de-cartao">{t("Não consegui carregar a configuração de IA")}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{erro}</p>
           <Button className="mt-4" variant="outline" onClick={() => void carregar()}>
             {t("Tentar de novo")}
           </Button>
         </Card>
-      </div>
+      </Moldura>
     );
   }
 
   if (!dados) {
-    return <div className="p-6 text-sm text-muted-foreground">{t("Carregando…")}</div>;
+    return (
+      <Moldura>
+        <Esqueleto />
+      </Moldura>
+    );
   }
 
   const semChave = dados.credenciais.length === 0;
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-6" data-testid="painel-de-provedores">
-      <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Provedores de IA")}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          {t("Seu sistema usa inteligência artificial em")} {dados.pontos.length}{" "}
-          {t("lugares diferentes. Aqui você vê qual está atendendo cada um — e troca, se quiser.")}
-        </p>
-      </header>
+    <Moldura testid="painel-de-provedores">
+      {/* O título da tela ("IA") é da casca. Aqui fica o nome da região, para
+          leitor de tela, e a frase que diz o tamanho do que a pessoa controla. */}
+      <h2 className="sr-only">{t("Provedores de IA")}</h2>
+      <p className="max-w-2xl text-sm text-muted-foreground">
+        {t("Seu sistema usa inteligência artificial em")} {dados.pontos.length}{" "}
+        {t("lugares diferentes. Aqui você vê qual está atendendo cada um — e troca, se quiser.")}
+      </p>
+
+      {/* O botão principal mora no cabeçalho da casca, como em Chaves: abre o
+          mesmo formulário, e a tela se relê depois de salvar. Só para quem a
+          rota deixa cadastrar chave (quem administra a empresa). */}
+      {dados.podeEditar && (
+        <>
+          <NoCabecalho>
+            <Button
+              onClick={() => setAdicionando(true)}
+              aria-label={t("Adicionar credencial")}
+              className="max-md:w-11 max-md:px-0"
+            >
+              <Plus aria-hidden />
+              <span className="max-md:hidden">{t("Adicionar credencial")}</span>
+            </Button>
+          </NoCabecalho>
+          <AddCredentialDialog
+            open={adicionando}
+            onOpenChange={setAdicionando}
+            aoSalvar={() => {
+              void carregar();
+              void jev.recarregar();
+            }}
+          />
+        </>
+      )}
 
       {semChave && (
-        <Card className="mb-6 border-warning/40 bg-warning/5 p-4" data-testid="aviso-sem-chave">
+        <Card className="bg-warning-bg p-4 text-warning-fg shadow-none" data-testid="aviso-sem-chave">
           <p className="text-sm">
             {t("Você ainda não cadastrou a chave da sua IA principal, a que conversa com os clientes.")}{" "}
             {/* Só é verdade quando a instalação tem chave; sem ela, a frase
@@ -208,23 +243,32 @@ export function PainelDeProvedores() {
 
       <CartaoDoPadrao dados={dados} aoSalvar={carregar} />
 
-      <CartaoDoJev dados={jev.dados} erro={jev.erro} recarregar={jev.recarregar} />
+      {/* O cartão do Jev vem de outra rota e chega depois: enquanto ele não
+          chega, o lugar dele fica guardado para a tela não pular. */}
+      {!jev.dados && !jev.erro ? (
+        <Card aria-busy className="min-h-44 space-y-3 p-5">
+          <span className="ds-esqueleto block h-5 w-48 rounded-full" />
+          <span className="ds-esqueleto block h-3.5 w-full max-w-xl rounded-full" />
+          <span className="ds-esqueleto block h-3.5 w-2/3 max-w-md rounded-full" />
+        </Card>
+      ) : (
+        <CartaoDoJev dados={jev.dados} erro={jev.erro} recarregar={jev.recarregar} />
+      )}
 
-      <div className="space-y-8">
-        {porPapel.map(({ papel, info, pontos }) => (
-          <section key={papel} data-testid={`papel-${papel}`}>
-            <div className="mb-3">
-              <h2 className="text-lg font-medium">{t(info.rotulo)}</h2>
-              <p className="text-sm text-muted-foreground">{t(info.explicacao)}</p>
-            </div>
+      {porPapel.map(({ papel, info, pontos }) => (
+        <Card key={papel} className="p-5" data-testid={`papel-${papel}`}>
+          <section>
+            <h2 className="ds-titulo-de-cartao">{t(info.rotulo)}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t(info.explicacao)}</p>
 
             <ResumoDoGrupo pontos={pontos} />
 
             <div className="mt-3">
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="sm"
                 data-testid={`avancado-${papel}`}
+                aria-expanded={avancado[papel] === true}
                 onClick={() => setAvancado((a) => ({ ...a, [papel]: !a[papel] }))}
               >
                 {avancado[papel] ? t("Ocultar") : t("Configuração avançada")} ({pontos.length}{" "}
@@ -233,7 +277,7 @@ export function PainelDeProvedores() {
             </div>
 
             {avancado[papel] && (
-              <div className="mt-3 space-y-3">
+              <div className="mt-4 divide-y divide-border border-t border-border">
                 {pontos.map((ponto) => (
                   <CartaoDoPonto
                     key={ponto.id}
@@ -246,10 +290,54 @@ export function PainelDeProvedores() {
               </div>
             )}
           </section>
-        ))}
-      </div>
+        </Card>
+      ))}
 
       <CartaoDeMapas />
+    </Moldura>
+  );
+}
+
+/**
+ * A moldura que os três estados repetem (carregando, erro e com dados): a
+ * largura, o espaço entre os cartões e a fileira de links entre Chaves e
+ * Modelos. O respiro em volta é da casca.
+ */
+function Moldura({ testid, children }: { testid?: string; children: ReactNode }) {
+  return (
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4" data-testid={testid}>
+      <FileiraDeChavesEModelos atual="modelos" />
+      {children}
+    </div>
+  );
+}
+
+/**
+ * O esqueleto ocupa a altura do que vai chegar: a frase, o cartão do modelo
+ * padrão, o do Jev e os grupos de pontos.
+ */
+function Esqueleto() {
+  const t = useT();
+  return (
+    <div aria-busy className="flex flex-col gap-4" data-testid="painel-carregando">
+      <span className="sr-only">{t("Carregando…")}</span>
+      <span className="ds-esqueleto block h-5 w-full max-w-2xl rounded-full" />
+      <Card className="min-h-52 space-y-4 p-5">
+        <span className="ds-esqueleto block h-5 w-40 rounded-full" />
+        <span className="ds-esqueleto block h-3.5 w-full max-w-xl rounded-full" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <span className="ds-esqueleto block h-11 rounded-lg lg:h-9" />
+          <span className="ds-esqueleto block h-11 rounded-lg lg:h-9" />
+        </div>
+      </Card>
+      {Array.from({ length: 4 }, (_, i) => (
+        <Card key={i} className="min-h-44 space-y-3 p-5">
+          <span className="ds-esqueleto block h-5 w-48 rounded-full" />
+          <span className="ds-esqueleto block h-3.5 w-full max-w-xl rounded-full" />
+          <span className="ds-esqueleto block h-6 w-56 rounded-full" />
+          <span className="ds-esqueleto block h-11 w-52 rounded-full lg:h-8" />
+        </Card>
+      ))}
     </div>
   );
 }
@@ -306,16 +394,12 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
   }
 
   return (
-    <Card className="mb-6 p-4" data-testid="cartao-do-padrao">
-      <h2 className="text-base font-semibold">{t("Modelo padrão")}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {t("Vale em todo ponto que você não configurou individualmente — hoje,")} {herdam.length}{" "}
-        {t("de")} {dados.pontos.length}. {t("Trocar aqui muda todos eles de uma vez.")}
-      </p>
+    <Card className="p-5" data-testid="cartao-do-padrao">
+      <h2 className="ds-titulo-de-cartao">{t("Modelo padrão")}</h2>
 
-      <div className="mt-4 flex flex-wrap items-end gap-3">
-        <div className="min-w-48">
-          <Label className="text-xs">{t("Provedor")}</Label>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="min-w-0">
+          <Label className="text-[13px]">{t("Provedor")}</Label>
           <Select
             value={provider}
             onValueChange={(v) => {
@@ -326,7 +410,7 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
               setModelId("");
             }}
           >
-            <SelectTrigger data-testid="padrao-provider">
+            <SelectTrigger data-testid="padrao-provider" aria-label={t("Provedor")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -339,7 +423,7 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
           </Select>
         </div>
 
-        <div className="min-w-64">
+        <div className="min-w-0">
           <Label className="text-xs">{t("Modelo")}</Label>
           {/*
             AQUI VALE A MESMA REGRA DO `CartaoDoPonto`, e pelo mesmo motivo: o
@@ -367,7 +451,7 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
             </>
           ) : (
             <Select value={modelId} onValueChange={setModelId}>
-              <SelectTrigger data-testid="padrao-modelo">
+              <SelectTrigger data-testid="padrao-modelo" aria-label={t("Modelo")}>
                 <SelectValue placeholder={t("escolha")} />
               </SelectTrigger>
               <SelectContent>
@@ -380,10 +464,18 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
             </Select>
           )}
         </div>
+      </div>
 
+      {/* A frase que diz o alcance e o botão, na mesma linha no computador;
+          no celular o botão desce e ocupa a largura. */}
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted-foreground">
+          {t("Vale em todo ponto que você não configurou individualmente — hoje,")} {herdam.length}{" "}
+          {t("de")} {dados.pontos.length}. {t("Trocar aqui muda todos eles de uma vez.")}
+        </p>
         {dados.podeEditar && (
           <Button
-            size="sm"
+            className="shrink-0"
             disabled={salvando || !mudou || modelId === ""}
             onClick={() => void salvar()}
             data-testid="salvar-padrao"
@@ -412,23 +504,23 @@ function ResumoDoGrupo({ pontos }: { pontos: Ponto[] }) {
   const comAviso = pontos.filter((p) => p.avisos.length > 0).length;
 
   return (
-    <Card className="p-4">
+    <div className="mt-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted-foreground">{t("Usando:")}</span>
         {modelos.map((m) => (
-          <Badge key={m} variant="secondary" className="font-mono text-xs">
+          <Badge key={m} variant="neutral" className="font-mono whitespace-nowrap">
             {m}
           </Badge>
         ))}
       </div>
       {comAviso > 0 && (
-        <p className="mt-2 text-sm text-warning" data-testid="grupo-com-aviso">
+        <p className="mt-2 text-sm text-warning-fg" data-testid="grupo-com-aviso">
           {comAviso === 1
             ? t("1 ponto deste grupo precisa da sua atenção.")
             : `${comAviso} ${t("pontos deste grupo precisam da sua atenção.")}`}
         </p>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -498,18 +590,19 @@ function CartaoDoPonto({
   }
 
   return (
-    <Card className="p-4" data-testid={`ponto-${ponto.id}`}>
+    // Uma linha do grupo, separada das outras por um fio: o cartão é o do grupo.
+    <div className="py-4 last:pb-0" data-testid={`ponto-${ponto.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="font-medium">{t(ponto.rotulo)}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-[15px] font-semibold">{t(ponto.rotulo)}</h3>
             {ponto.exige.tools && (
-              <Badge variant="outline" className="text-xs">
+              <Badge variant="info" className="whitespace-nowrap">
                 {t("precisa de ferramentas")}
               </Badge>
             )}
             {ponto.fixo && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="neutral" className="whitespace-nowrap">
                 {t("fixo")}
               </Badge>
             )}
@@ -527,21 +620,21 @@ function CartaoDoPonto({
             </p>
           )}
         </div>
-        <div className="text-right text-xs text-muted-foreground">
-          <div className="font-mono">{ponto.efetivo.modelId ?? "—"}</div>
+        <div className="text-xs text-muted-foreground sm:text-right">
+          <div className="font-mono break-all">{ponto.efetivo.modelId ?? "—"}</div>
           <div data-testid={`origem-${ponto.id}`}>{t(ponto.efetivo.porQue)}</div>
         </div>
       </div>
 
       {/* O que a pessoa VÊ quando este ponto falha. É a razão de a tela existir. */}
-      <p className="mt-3 rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">
+      <p className="mt-3 rounded-lg bg-surface-elevated p-3 text-[13px] text-muted-foreground">
         <span className="font-medium">{t("Se falhar:")}</span> {t(ponto.sintomaDeFalha)}
       </p>
 
       {ponto.avisos.map((a) => (
         <p
           key={a}
-          className="mt-2 rounded-md bg-warning/10 p-2 text-xs text-warning-fg"
+          className="mt-2 rounded-lg bg-warning-bg p-3 text-[13px] text-warning-fg"
           data-testid={`aviso-${ponto.id}`}
         >
           {t(a)}
@@ -676,6 +769,6 @@ function CartaoDoPonto({
           </div>
         </div>
       )}
-    </Card>
+    </div>
   );
 }

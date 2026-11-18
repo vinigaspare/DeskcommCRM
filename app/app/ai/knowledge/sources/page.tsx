@@ -9,6 +9,7 @@ import { listarAgentesQueUsam } from "@/lib/ai/knowledge/agentes-que-usam";
 import { situacaoDaFila } from "@/lib/ai/rag/revisao";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SourceRow } from "@/hooks/ai/useKnowledgeSources";
+import { FileiraDoConhecimento } from "../_fileira";
 import { AcervoClient } from "./_client";
 
 export const dynamic = "force-dynamic";
@@ -67,17 +68,11 @@ export default async function AcervoPage() {
   const initialSources = (sourcesRaw ?? []) as unknown as SourceRow[];
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("O que o agente sabe")}</h1>
-        <p className="text-sm text-text-muted">
-          {t(
-            "O material do seu negócio que os assistentes consultam antes de responder. Cada assistente escolhe, na tela dele, o que pode ler daqui.",
-          )}
-        </p>
-      </header>
-
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      {/* O título da tela ("IA") é da casca; este nomeia a região para leitor de tela. */}
+      <h2 className="sr-only">{t("O que o agente sabe")}</h2>
       <AcervoClient
+        fileira={<FileiraDoConhecimento atual="materiais" t={t} />}
         initialSources={initialSources}
         initialChave={estadoDaChave}
         agentes={agentes}

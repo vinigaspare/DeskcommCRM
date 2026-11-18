@@ -118,7 +118,7 @@ function montar() {
 /** Abre o painel e digita o telefone — o começo de todo caso. */
 async function abrirComTelefone(telefone: string) {
   montar();
-  fireEvent.click(screen.getByRole("button", { name: "Iniciar conversa" }));
+  fireEvent.click(screen.getByRole("button", { name: "Nova conversa" }));
   const campo = await screen.findByLabelText("Para quem");
   fireEvent.change(campo, { target: { value: telefone } });
   return campo;
@@ -324,6 +324,6 @@ describe("Painel Iniciar conversa no Inbox (#2813)", () => {
     lerCanaisE([], []);
     montar();
 
-    expect(screen.queryByRole("button", { name: "Iniciar conversa" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Nova conversa" })).toBeNull();
   });
 });

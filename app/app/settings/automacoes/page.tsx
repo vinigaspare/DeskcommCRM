@@ -55,18 +55,17 @@ export default async function AutomacoesSettingsPage() {
   const idioma = user.idioma;
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Automações", idioma)}</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">{traduzir(DESCRICAO, idioma)}</p>
-      </header>
+    // Base E: o nome da tela é da casca, e a coluna não tem respiro de fora. O
+    // título antigo fica para leitor de tela (specs procuram por ele).
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <h2 className="sr-only">{traduzir("Automações", idioma)}</h2>
 
       {error ? (
-        <p role="alert" className="max-w-2xl rounded-md border border-destructive/40 p-4 text-sm text-destructive">
+        <p role="alert" className="rounded-xl bg-error-bg p-4 text-sm text-error-fg">
           {traduzir(ERRO_DE_LEITURA, idioma)}
         </p>
       ) : (
-        <InterruptorAiDecide ligado={ligado} idioma={idioma} />
+        <InterruptorAiDecide ligado={ligado} idioma={idioma} descricao={traduzir(DESCRICAO, idioma)} />
       )}
     </div>
   );

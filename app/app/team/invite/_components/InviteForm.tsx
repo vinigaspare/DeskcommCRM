@@ -30,6 +30,9 @@ interface ResultState {
   failed: Array<{ email: string; reason: string }>;
 }
 
+/** O cartão da base E, igual nos dois lados da tela. */
+const CARTAO = "rounded-xl bg-surface p-4 shadow-sm sm:p-5";
+
 export function InviteForm() {
   const t = useT();
   const [emailsRaw, setEmailsRaw] = useState("");
@@ -74,8 +77,14 @@ export function InviteForm() {
   };
 
   return (
-    <div className="grid gap-6 md:grid-cols-[1fr,2fr]">
-      <form onSubmit={onSubmit} className="space-y-4">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <form onSubmit={onSubmit} className={`${CARTAO} space-y-4`}>
+        <div>
+          <h3 className="ds-titulo-de-cartao">{t("Quem você quer convidar")}</h3>
+          <p className="text-[13px] leading-snug text-muted-foreground">
+            {t("Cole até 20 emails (um por linha) e escolha a role compartilhada.")}
+          </p>
+        </div>
         <div className="space-y-2">
           <Label htmlFor="emails">Emails</Label>
           <Textarea
@@ -118,13 +127,14 @@ export function InviteForm() {
           {invite.isPending ? t("Enviando…") : t("Enviar convites")}
         </Button>
         {limiteDoPlano && (
-          <p role="alert" data-testid="convite-limite-do-plano" className="rounded-md border p-3 text-sm text-warning-fg">
+          <p role="alert" data-testid="convite-limite-do-plano" className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg">
             {limiteDoPlano}
           </p>
         )}
       </form>
 
-      <div className="space-y-4">
+      <div className={`${CARTAO} space-y-4`} aria-live="polite">
+        <h3 className="ds-titulo-de-cartao">{t("Resultado do envio")}</h3>
         {result ? (
           <>
             {result.sent.length > 0 ? (
@@ -134,7 +144,7 @@ export function InviteForm() {
                 </h2>
                 <ul className="mt-2 space-y-2 text-sm">
                   {result.sent.map((s) => (
-                    <li key={s.email} className="rounded-md border p-2">
+                    <li key={s.email} className="rounded-lg bg-surface-elevated p-3">
                       <div className="font-medium">{s.email}</div>
                       <div className="text-xs text-muted-foreground">
                         {s.email_dispatched

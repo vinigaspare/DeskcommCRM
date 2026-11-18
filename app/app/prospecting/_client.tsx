@@ -9,6 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { IndicadorDePassos } from "@/components/nautilus/IndicadorDePassos";
+import { Gear, MagnifyingGlass, Plus } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 import { apiClient } from "@/lib/api/client";
 import { useT } from "@/hooks/i18n/useT";
 import { rodapeDeSaida } from "@/lib/prospecting/rodape-de-saida";
@@ -94,7 +100,34 @@ const labels: Record<string, string> = {
   replied: "Respondeu",
   qualified: "Qualificado",
 };
-const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
+const selectClass =
+  "h-11 w-full rounded-md border border-border-strong bg-surface px-3 text-sm lg:h-10";
+/** O tom do selo de cada estado (base E): verde anda, âmbar espera, vermelho pede revisão. */
+type TomDoSelo = "neutral" | "success" | "warning" | "error" | "info";
+const TOM_DO_ESTADO: Record<string, TomDoSelo> = {
+  draft: "neutral",
+  running: "success",
+  paused: "warning",
+  completed: "info",
+  failed: "error",
+  new: "neutral",
+  queued: "info",
+  sending: "info",
+  sent: "info",
+  skipped: "neutral",
+  replied: "success",
+  qualified: "success",
+};
+/** Os três passos da tela, na ordem dos cartões. */
+type PassoDaProspeccao = "encontrar" | "preparar" | "acompanhar";
+const ANCORA_DO_PASSO: Record<PassoDaProspeccao, string> = {
+  encontrar: "prospecting-passo-encontrar",
+  preparar: "prospecting-passo-preparar",
+  acompanhar: "prospecting-passo-acompanhar",
+};
+/** Cartão de aviso da base E: fundo do estado, sem borda. */
+const CAIXA_DE_ERRO = "rounded-xl bg-error-bg p-4 text-sm text-error-fg";
+const CAIXA_DE_AVISO = "rounded-xl bg-surface p-3 text-sm shadow-sm";
 const emptyConfig: CampaignConfig = {
   agent_id: "",
   channel_session_id: "",
@@ -614,25 +647,83 @@ export function ProspectingClient() {
     );
     if (excluiu) setConfirmandoExclusao(false);
   }
+  const carregando = !data && !query.error;
+  // A régua de passos acompanha a campanha aberta: sem campanha (ou com a busca
+  // ainda rodando) é hora de encontrar; no rascunho, de preparar; depois, de acompanhar.
+  const passoExiste: Record<PassoDaProspeccao, boolean> = {
+    encontrar: true,
+    preparar: noRascunho && candidates.length > 0,
+    acompanhar: candidates.length > 0,
+  };
+  const passoAtual: PassoDaProspeccao = passoExiste.preparar
+    ? "preparar"
+    : campaign && campaign.status !== "draft" && passoExiste.acompanhar
+      ? "acompanhar"
+      : "encontrar";
+  function irParaOPasso(passo: PassoDaProspeccao) {
+    document.getElementById(ANCORA_DO_PASSO[passo])?.scrollIntoView?.({ block: "start" });
+  }
+  /** "Nova busca": leva ao formulário do passo 1, na aba do mapa, com o campo pronto. */
+  function novaBusca() {
+    setAba("maps");
+    irParaOPasso("encontrar");
+    // O campo só existe na tela depois que a aba do mapa abre: espera o desenho.
+    setTimeout(
+      () => document.getElementById("prospecting-niche")?.focus({ preventScroll: true }),
+      0,
+    );
+  }
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 md:p-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">CRM</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">{t("Prospecção")}</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            {t("Encontre empresas, aborde aos poucos e acompanhe quem avança na conversa.")}
-          </p>
-        </div>
-        <Button variant="outline" onClick={() => setSettings((s) => !s)}>
-          {t("Configurar busca")}
-        </Button>
-      </header>
-      {(error || query.error) && (
-        <div
-          role="alert"
-          className="rounded-lg border border-destructive p-4 text-sm text-destructive"
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      {/* O título da tela é o da casca ("Clientes"); aqui fica só o nome da região. */}
+      <h2 className="sr-only">{t("Prospecção")}</h2>
+      {/* No cabeçalho da casca: a configuração (chave, voz e vocabulário) e o
+          botão principal. No celular os dois ficam só com o ícone. */}
+      <NoCabecalho>
+        <Button
+          type="button"
+          variant="outline"
+          aria-label={t("Configurar busca")}
+          aria-expanded={settings}
+          onClick={() => setSettings((s) => !s)}
+          className="max-md:w-11 max-md:px-0"
         >
+          <Gear /> <span className="max-md:sr-only">{t("Configurar busca")}</span>
+        </Button>
+        <Button
+          type="button"
+          aria-label={t("Nova busca")}
+          onClick={novaBusca}
+          className="max-md:w-11 max-md:px-0"
+        >
+          <Plus /> <span className="max-md:sr-only">{t("Nova busca")}</span>
+        </Button>
+      </NoCabecalho>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 max-w-xl flex-1 basis-72">
+          <IndicadorDePassos<PassoDaProspeccao>
+            rotulo={t("Passos da prospecção")}
+            passos={[
+              { id: "encontrar", rotulo: t("Encontrar") },
+              { id: "preparar", rotulo: t("Preparar") },
+              { id: "acompanhar", rotulo: t("Acompanhar") },
+            ]}
+            atual={passoAtual}
+            liberado={(passo) => passoExiste[passo]}
+            onIr={irParaOPasso}
+          />
+        </div>
+        {/* A altura fica reservada enquanto o estado da chave não chegou. */}
+        <div className="flex min-h-7 items-center">
+          {data ? (
+            <Badge variant={data.configured ? "success" : "warning"}>
+              {data.configured ? t("Chave da Apify conectada") : t("Falta a chave da Apify")}
+            </Badge>
+          ) : null}
+        </div>
+      </div>
+      {(error || query.error) && (
+        <div role="alert" className={CAIXA_DE_ERRO}>
           {error ??
             (query.error instanceof Error
               ? query.error.message
@@ -640,11 +731,15 @@ export function ProspectingClient() {
         </div>
       )}
       {notice && (
-        <div role="status" className="rounded-lg border bg-muted/30 p-3 text-sm">
+        <div role="status" className={CAIXA_DE_AVISO}>
           {notice}
         </div>
       )}
-      {!data && !query.error && <p role="status">{t("Carregando campanhas…")}</p>}
+      {carregando && (
+        <p role="status" className="sr-only">
+          {t("Carregando campanhas…")}
+        </p>
+      )}
       {(settings || data?.configured === false) && (
         <>
         <Card className="p-5">
@@ -682,7 +777,7 @@ export function ProspectingClient() {
           </form>
         </Card>
         <Card className="p-5">
-          <h2 className="text-lg font-semibold">{t("Voz e vocabulário")}</h2>
+          <h2 className="ds-titulo-de-cartao">{t("Voz e vocabulário")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {t("A voz assina as mensagens; o vocabulário traduz o nicho para a dor dele.")}
           </p>
@@ -774,14 +869,14 @@ export function ProspectingClient() {
         </Card>
         </>
       )}
-      <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-        <aside className="flex flex-col gap-5">
-          <Card className="p-5">
-            <h2 className="text-lg font-semibold">{t("1. Encontrar empresas")}</h2>
+      <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
+        <aside className="flex min-w-0 flex-col gap-4">
+          <Card id={ANCORA_DO_PASSO.encontrar} className="scroll-mt-4 p-5">
+            <h2 className="ds-titulo-de-cartao">{t("1. Encontrar empresas")}</h2>
             <div
               role="tablist"
               aria-label={t("Como trazer as empresas")}
-              className="mt-3 flex gap-1 rounded-lg bg-muted p-1 text-sm"
+              className={cn(trilhoSegmentado, "mt-3 flex w-full")}
             >
               {(
                 [
@@ -797,7 +892,10 @@ export function ProspectingClient() {
                   aria-selected={aba === id}
                   aria-controls={`prospecting-painel-${id}`}
                   onClick={() => setAba(id)}
-                  className={`flex-1 rounded-md px-2 py-1.5 ${aba === id ? "bg-background font-medium shadow-sm" : "text-muted-foreground"}`}
+                  className={cn(
+                    opcaoSegmentada(aba === id),
+                    "flex-1 shrink justify-center px-2 text-[13px]",
+                  )}
                 >
                   {rotulo}
                 </button>
@@ -1014,7 +1112,7 @@ export function ProspectingClient() {
                 {t(
                   "Aceita .csv ou .xlsx (primeira aba), até 500 empresas. Colunas obrigatórias: nome da empresa e telefone. Quem já é contato do CRM não é abordado. Nenhuma abordagem começa nesta etapa.",
                 )}{" "}
-                <button type="button" className="underline" onClick={baixarModelo}>
+                <button type="button" className="font-medium text-accent underline-offset-4 hover:underline" onClick={baixarModelo}>
                   {t("Baixar modelo")}
                 </button>
               </p>
@@ -1023,7 +1121,7 @@ export function ProspectingClient() {
                 {busy ? t("Aguarde…") : t("Importar planilha")}
               </Button>
               {resumoDaImportacao && (
-                <p role="status" className="rounded-md bg-muted/40 p-3 text-sm">
+                <p role="status" className="rounded-xl bg-surface-elevated p-3 text-sm">
                   {resumoDaImportacao}
                 </p>
               )}
@@ -1043,8 +1141,20 @@ export function ProspectingClient() {
             )}
           </Card>
           <section>
-            <h2 className="mb-3 text-sm font-semibold">{t("Suas campanhas")}</h2>
+            <h2 className="ds-titulo-de-cartao mb-3 px-1">{t("Suas campanhas")}</h2>
             <div className="space-y-2">
+              {carregando &&
+                [0, 1, 2].map((i) => (
+                  <div key={i} aria-hidden className="space-y-2 rounded-xl bg-surface p-4 shadow-sm">
+                    <span className="ds-esqueleto block h-3.5 w-3/5 rounded-full" />
+                    <span className="ds-esqueleto block h-3 w-4/5 rounded-full" />
+                  </div>
+                ))}
+              {data && data.campaigns.length === 0 && (
+                <p className="rounded-xl bg-surface p-4 text-sm text-muted-foreground shadow-sm">
+                  {t("Nenhuma campanha ainda. Faça a primeira busca acima.")}
+                </p>
+              )}
               {data?.campaigns.map((c) => (
                 <button
                   key={c.id}
@@ -1059,9 +1169,17 @@ export function ProspectingClient() {
                     setConfirmandoExclusao(false);
                     setMostrarDesmarcadas(false);
                   }}
-                  className={`w-full rounded-lg border p-3 text-left ${campaign?.id === c.id ? "border-primary bg-primary/5" : "bg-card"}`}
+                  aria-current={campaign?.id === c.id ? "true" : undefined}
+                  className={cn(
+                    "min-h-11 w-full rounded-xl px-4 py-3 text-left shadow-sm",
+                    "transition-[background-color,scale] duration-fast ease-out active:scale-[0.99]",
+                    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                    campaign?.id === c.id
+                      ? "bg-accent-soft"
+                      : "bg-surface hover:bg-surface-elevated",
+                  )}
                 >
-                  <span className="block text-sm font-medium">{c.name}</span>
+                  <span className="block text-[15px] font-semibold tracking-tight">{c.name}</span>
                   <span className="mt-1 block text-xs text-muted-foreground">
                     {c.search?.origem === "planilha" && <>{t("Planilha")} · </>}
                     {t(labels[c.status] ?? c.status)} · {c.result_count} {t("empresas")}
@@ -1072,14 +1190,27 @@ export function ProspectingClient() {
           </section>
         </aside>
         <div className="min-w-0 space-y-5">
-          {!campaign && (
-            <Card className="flex min-h-80 flex-col items-center justify-center gap-3 p-8 text-center">
-              <h2 className="text-xl font-semibold">{t("Sua próxima conversa começa aqui")}</h2>
-              <p className="max-w-md text-sm text-muted-foreground">
-                {t(
+          {carregando && (
+            <Card aria-hidden className="min-h-80 space-y-4 p-5">
+              <span className="ds-esqueleto block h-5 w-2/5 rounded-full" />
+              <span className="ds-esqueleto block h-3 w-1/4 rounded-full" />
+              <div className="grid grid-cols-3 gap-4 pt-2">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <span key={i} className="ds-esqueleto block h-12 rounded-lg" />
+                ))}
+              </div>
+            </Card>
+          )}
+          {!campaign && !carregando && (
+            <Card className="flex min-h-80 flex-col items-center justify-center px-6">
+              <EmptyState
+                icon={MagnifyingGlass}
+                headline={t("Sua próxima conversa começa aqui")}
+                subcopy={t(
                   "Escolha um segmento e uma região. Depois da pesquisa, defina como a IA deve abordar e o que precisa confirmar para qualificar.",
                 )}
-              </p>
+                primary={{ label: t("Nova busca"), onClick: novaBusca }}
+              />
             </Card>
           )}
           {campaign && (
@@ -1087,7 +1218,7 @@ export function ProspectingClient() {
               <Card className="@container p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-xl font-semibold">{campaign.name}</h2>
+                    <h2 className="ds-titulo-de-cartao">{campaign.name}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {campaign.search?.origem === "planilha"
                         ? t("Planilha")
@@ -1097,10 +1228,12 @@ export function ProspectingClient() {
                         : ""}
                     </p>
                   </div>
-                  <Badge variant="outline">{t(labels[campaign.status] ?? campaign.status)}</Badge>
+                  <Badge variant={TOM_DO_ESTADO[campaign.status] ?? "neutral"}>
+                    {t(labels[campaign.status] ?? campaign.status)}
+                  </Badge>
                 </div>
                 {campaign.error && (
-                  <p role="alert" className="mt-4 rounded-md bg-destructive/10 p-3 text-sm">
+                  <p role="alert" className={cn(CAIXA_DE_ERRO, "mt-4 p-3")}>
                     {campaign.error}
                   </p>
                 )}
@@ -1118,7 +1251,7 @@ export function ProspectingClient() {
                     [t("Score médio"), scoreMedio()],
                   ].map(([label, value]) => (
                     <div key={label}>
-                      <p className="text-2xl font-semibold tabular-nums">{value}</p>
+                      <p className="ds-numero-medio">{value}</p>
                       <p className="text-xs text-muted-foreground">{label}</p>
                     </div>
                   ))}
@@ -1131,7 +1264,7 @@ export function ProspectingClient() {
                 )}
                 {configCompleta && (
                   <>
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                       <p className="text-sm text-muted-foreground">
                         {t("Ritmo:")} {configCompleta.daily_limit}{" "}
                         {t("abordagens em 24 horas, com pelo menos")}{" "}
@@ -1175,7 +1308,7 @@ export function ProspectingClient() {
                     </div>
                     {campaign.status === "paused" && ritmo?.campaignId === campaign.id && (
                       <form
-                        className="mt-4 space-y-3 rounded-md border p-4"
+                        className="mt-4 space-y-3 rounded-xl bg-surface-elevated p-4"
                         onSubmit={(e) => {
                           e.preventDefault();
                           void salvarRitmo();
@@ -1243,8 +1376,8 @@ export function ProspectingClient() {
               {campaign.status === "draft" &&
                 campaign.search_status === "succeeded" &&
                 candidates.length > 0 && (
-                  <Card className="p-5">
-                    <h2 className="text-lg font-semibold">{t("2. Preparar a abordagem")}</h2>
+                  <Card id={ANCORA_DO_PASSO.preparar} className="scroll-mt-4 p-5">
+                    <h2 className="ds-titulo-de-cartao">{t("2. Preparar a abordagem")}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {t(
                         "A IA usa o agente escolhido para abrir a conversa e atender as respostas. As proteções do canal continuam valendo.",
@@ -1288,7 +1421,7 @@ export function ProspectingClient() {
                         {!manual && config.agent_id && (
                           <section
                             aria-label={t("Agente selecionado")}
-                            className="space-y-2 rounded-xl border bg-muted/20 p-4 text-sm"
+                            className="space-y-2 rounded-xl bg-surface-elevated p-4 text-sm"
                           >
                             <p className="font-semibold">
                               {agents.find((agent) => agent.id === config.agent_id)?.name ??
@@ -1299,13 +1432,13 @@ export function ProspectingClient() {
                             </p>
                             <div className="flex flex-wrap gap-4">
                               <Link
-                                className="underline"
+                                className="font-medium text-accent underline-offset-4 hover:underline"
                                 href={`/app/ai/agents/${config.agent_id}`}
                               >
                                 {t("Configurações avançadas do agente")}
                               </Link>
                               <Link
-                                className="underline"
+                                className="font-medium text-accent underline-offset-4 hover:underline"
                                 href={`/app/ai/agents/${config.agent_id}#voice-assistant`}
                               >
                                 {t("Configurar assistente de voz")}
@@ -1684,11 +1817,11 @@ export function ProspectingClient() {
                   </Card>
                 )}
               {candidates.length > 0 && (
-                <Card className="overflow-hidden">
-                  <div className="border-b p-5">
+                <Card id={ANCORA_DO_PASSO.acompanhar} className="scroll-mt-4 overflow-hidden">
+                  <div className="p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <h2 className="text-lg font-semibold">{t("3. Acompanhar resultados")}</h2>
+                        <h2 className="ds-titulo-de-cartao">{t("3. Acompanhar resultados")}</h2>
                         <p className="text-sm text-muted-foreground">
                           {t(
                             "Encontrado é diferente de qualificado. A qualificação depende do que for confirmado na conversa.",
@@ -1714,7 +1847,7 @@ export function ProspectingClient() {
                         <Label htmlFor="prospecting-ordenar">{t("Ordenar")}</Label>
                         <select
                           id="prospecting-ordenar"
-                          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+                          className="h-11 rounded-md border border-border-strong bg-surface px-3 text-sm lg:h-9"
                           value={ordenar}
                           disabled={busy}
                           onChange={(e) => setOrdenar(e.target.value as "" | "score")}
@@ -1862,13 +1995,14 @@ export function ProspectingClient() {
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b bg-muted/30 text-xs text-muted-foreground">
+                      <thead className="bg-surface-elevated text-xs text-muted-foreground">
                         <tr>
                           {canSelect && (
-                            <th className="p-4">
+                            <th className="px-4 py-3 font-medium">
                               <label className="flex items-center gap-2">
                                 <input
                                   type="checkbox"
+                                  className="size-4 accent-accent"
                                   checked={allSelected}
                                   disabled={busy || elegiveis.length === 0}
                                   onChange={() =>
@@ -1883,21 +2017,22 @@ export function ProspectingClient() {
                               </label>
                             </th>
                           )}
-                          <th className="p-4">{t("Empresa")}</th>
-                          <th className="p-4">{t("Informações")}</th>
-                          <th className="p-4">{t("Progresso")}</th>
-                          <th className="p-4">{t("Auditoria")}</th>
-                          <th className="p-4">{t("Conversa")}</th>
+                          <th className="px-4 py-3 font-medium">{t("Empresa")}</th>
+                          <th className="px-4 py-3 font-medium">{t("Informações")}</th>
+                          <th className="px-4 py-3 font-medium">{t("Progresso")}</th>
+                          <th className="px-4 py-3 font-medium">{t("Auditoria")}</th>
+                          <th className="px-4 py-3 font-medium">{t("Conversa")}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {visiveis.map((c) => (
-                          <tr key={c.id} className="border-b last:border-0">
+                          <tr key={c.id} className="border-b border-border last:border-0">
                             {canSelect && (
                               <td className="p-4 align-top">
                                 {marcavel(c) && (
                                   <input
                                     type="checkbox"
+                                    className="size-4 accent-accent"
                                     checked={c.selected !== false}
                                     disabled={busy}
                                     onChange={() => setSelection([c.id], c.selected === false)}
@@ -1907,7 +2042,7 @@ export function ProspectingClient() {
                               </td>
                             )}
                             <td className="p-4 align-top">
-                              <p className="font-medium">{c.data.name}</p>
+                              <p className="text-[15px] font-semibold tracking-tight">{c.data.name}</p>
                               <p className="mt-1 text-xs text-muted-foreground">
                                 {c.data.category}
                               </p>
@@ -1935,7 +2070,9 @@ export function ProspectingClient() {
                               ))}
                             </td>
                             <td className="max-w-64 p-4 align-top">
-                              <Badge variant="outline">{t(labels[c.progress] ?? c.progress)}</Badge>
+                              <Badge variant={TOM_DO_ESTADO[c.progress] ?? "neutral"}>
+                                {t(labels[c.progress] ?? c.progress)}
+                              </Badge>
                               {c.error && (
                                 <p className="mt-2 text-xs text-muted-foreground">{c.error}</p>
                               )}
@@ -1977,7 +2114,7 @@ export function ProspectingClient() {
                             <td className="p-4 align-top">
                               {c.conversation_id && (
                                 <Link
-                                  className="underline"
+                                  className="font-medium text-accent underline-offset-4 hover:underline"
                                   href={`/app/inbox?id=${c.conversation_id}`}
                                 >
                                   {t("Abrir no Inbox")}

@@ -234,7 +234,7 @@ export function ServidorExternoNoAtendimento({
             <p
               role="alert"
               data-testid="erro-do-servidor"
-              className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+              className="rounded-lg bg-error-bg p-3 text-sm text-error-fg"
             >
               {erro}{" "}
               <span data-testid="erro-preserva-o-salvo">
@@ -253,7 +253,7 @@ export function ServidorExternoNoAtendimento({
             <p
               role="alert"
               data-testid="recusa-teto"
-              className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+              className="rounded-lg bg-error-bg p-3 text-sm text-error-fg"
             >
               {recusa}
             </p>
@@ -274,7 +274,7 @@ export function ServidorExternoNoAtendimento({
                     key={opcao.nome}
                     data-testid={`ferramenta-${opcao.nome}`}
                     data-marcada={marca === null ? "nao" : "sim"}
-                    className="flex flex-wrap items-start gap-3 rounded-md border border-border px-3 py-2"
+                    className="flex flex-wrap items-start gap-3 rounded-lg bg-surface-elevated px-3 py-2"
                   >
                     <input
                       type="checkbox"
@@ -326,7 +326,7 @@ export function ServidorExternoNoAtendimento({
           {orfas.length > 0 ? (
             <div
               data-testid="remotas-orfas"
-              className="space-y-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-warning-fg"
+              className="space-y-2 rounded-lg bg-warning-bg p-3 text-xs text-warning-fg"
             >
               <p>
                 {t("O servidor não anuncia mais estas ferramentas marcadas")}:{" "}

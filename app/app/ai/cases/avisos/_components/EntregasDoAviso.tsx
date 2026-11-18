@@ -76,9 +76,9 @@ export function EntregasDoAviso({
   const locale = useLocaleDeData();
 
   return (
-    <Card className="p-4">
+    <Card className="min-w-0 p-4 sm:p-5">
       <div className="mb-3 space-y-1">
-        <h2 className="text-sm font-semibold">{t("Últimos avisos enviados")}</h2>
+        <h2 className="ds-titulo-de-cartao">{t("Últimos avisos enviados")}</h2>
         <p className="text-xs text-muted-foreground">
           {t(
             "O que saiu, o que não saiu e por quê. Esta lista é o registro do sistema — ela não some quando alguém resolve um alerta.",
@@ -88,7 +88,7 @@ export function EntregasDoAviso({
 
       {entregas.length === 0 ? (
         <p
-          className="rounded-lg border border-dashed p-4 text-xs text-muted-foreground"
+          className="rounded-xl bg-surface-elevated p-4 text-sm text-muted-foreground"
           data-testid="entregas-vazias"
         >
           {t(
@@ -96,12 +96,12 @@ export function EntregasDoAviso({
           )}
         </p>
       ) : (
-        <ul className="divide-y rounded-lg border" data-testid="lista-de-entregas">
+        <ul className="divide-y divide-border" data-testid="lista-de-entregas">
           {entregas.map((entrega) => {
             const frase = fraseDoErro(entrega.erro_codigo);
             const quando = entrega.enviado_em ?? entrega.created_at;
             return (
-              <li key={entrega.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 p-3">
+              <li key={entrega.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3">
                 <span className="text-xs text-muted-foreground tabular-nums">
                   {format(new Date(quando), "dd/MM 'às' HH:mm", { locale })}
                 </span>
@@ -114,7 +114,7 @@ export function EntregasDoAviso({
                 <span className="text-xs text-muted-foreground">{entrega.destino_mascarado}</span>
                 <Link
                   href={`/app/ai/cases?caso=${entrega.case_id}`}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
                 >
                   {t("Abrir o atendimento")}
                   <ArrowSquareOut className="h-3 w-3" />
@@ -146,8 +146,8 @@ function LacoDeRetorno({ laco }: { laco: LacoDoAviso }) {
   const temAmostra = laco.comAviso.respondidos > 0 || laco.semAviso.respondidos > 0;
 
   return (
-    <div className="mt-4 border-t pt-3" data-testid="laco-do-aviso">
-      <h3 className="text-xs font-semibold">{t("O aviso está adiantando o atendimento?")}</h3>
+    <div className="mt-4 border-t border-border pt-4" data-testid="laco-do-aviso">
+      <h3 className="text-sm font-semibold">{t("O aviso está adiantando o atendimento?")}</h3>
       {!temAmostra ? (
         <p className="mt-1 text-xs text-muted-foreground">
           {t(
@@ -155,7 +155,7 @@ function LacoDeRetorno({ laco }: { laco: LacoDoAviso }) {
           )}
         </p>
       ) : (
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           <Medida
             titulo={t("Casos em que o aviso chegou")}
             casos={laco.comAviso.casos}
@@ -192,9 +192,9 @@ function Medida({
 }) {
   const t = useT();
   return (
-    <div className="rounded-lg border p-3">
+    <div className="rounded-xl bg-surface-elevated p-3">
       <p className="text-xs text-muted-foreground">{titulo}</p>
-      <p className="text-lg font-semibold tabular-nums">
+      <p className="ds-numero-medio">
         {minutos === null ? "—" : `${minutos} min`}
       </p>
       <p className="text-[11px] text-muted-foreground">

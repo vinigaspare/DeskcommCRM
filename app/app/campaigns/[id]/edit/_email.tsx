@@ -4,6 +4,7 @@
  * o e-mail (o mesmo editor da criação). O público e o ritmo seguem como foram
  * criados; para mudar o público, duplique a campanha.
  */
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -14,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { useEditarCampanha, type CampanhaDetalhada } from "@/hooks/campanhas/useCampanhas";
 import { useDominiosDeEmail } from "@/hooks/email/useDominiosDeEmail";
 import { useT } from "@/hooks/i18n/useT";
+import { CaretLeft } from "@/lib/ui/icons";
 
 import { EditorDeEmail, conteudoPronto, type ConteudoDoEmail } from "../../_components/EditorDeEmail";
 
@@ -38,9 +40,18 @@ export function EdicaoDeEmail({ id, campanha }: { id: string; campanha: Campanha
   const pode = nome.trim() !== "" && dominioId !== "" && remetenteValido && conteudoPronto(conteudo);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("Editar campanha de e-mail")}</h1>
-      <Card className="space-y-3 p-4">
+    <div className="mx-auto w-full max-w-[1100px] space-y-4" data-testid="editar-campanha">
+      <div>
+        <Link
+          href="/app/campaigns"
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent hover:underline lg:min-h-0"
+        >
+          <CaretLeft size={14} aria-hidden />
+          {t("Campanhas")}
+        </Link>
+      </div>
+      <h2 className="ds-titulo-de-cartao text-foreground">{t("Editar campanha de e-mail")}</h2>
+      <Card className="space-y-3 p-5">
         <div className="space-y-2">
           <Label htmlFor="nome">{t("Nome da campanha")}</Label>
           <Input id="nome" value={nome} onChange={(e) => setNome(e.target.value)} />
@@ -50,7 +61,7 @@ export function EdicaoDeEmail({ id, campanha }: { id: string; campanha: Campanha
             <Label htmlFor="dominio">{t("Domínio de envio")}</Label>
             <select
               id="dominio"
-              className="h-9 w-full rounded-md border border-border bg-surface px-2 text-sm"
+              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
               value={dominioId}
               onChange={(e) => setDominioId(e.target.value)}
             >
@@ -74,10 +85,10 @@ export function EdicaoDeEmail({ id, campanha }: { id: string; campanha: Campanha
           </div>
         </div>
       </Card>
-      <Card className="p-4">
+      <Card className="p-5">
         <EditorDeEmail valor={conteudo} onChange={setConteudo} nomeDaEmpresa={nomeRemetente.trim() || t("Sua empresa")} />
       </Card>
-      <div className="flex justify-end gap-2">
+      <div className="flex items-center justify-between gap-2">
         <Button variant="outline" onClick={() => router.push(`/app/campaigns/${id}`)}>
           {t("Cancelar")}
         </Button>

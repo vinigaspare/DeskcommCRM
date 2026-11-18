@@ -24,16 +24,10 @@ export default async function CanalDeEmailPage() {
   }
   const t = (texto: string) => traduzir(texto, user.idioma);
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("E-mail")}</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t(
-            "Conecte a caixa de e-mail da empresa. Os e-mails que chegarem a partir de agora viram conversa na Inbox, e a resposta sai pela mesma caixa, no mesmo fio, do endereço da empresa.",
-          )}
-        </p>
-      </header>
+    <>
+      {/* O nome da tela já está na aba da casca; este título é só para leitor de tela. */}
+      <h2 className="sr-only">{t("E-mail")}</h2>
       <CanalDeEmailClient />
-    </div>
+    </>
   );
 }

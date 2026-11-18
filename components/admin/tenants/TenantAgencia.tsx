@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
@@ -47,12 +48,12 @@ export function TenantAgencia({ organizationId, readOnly }: { organizationId: st
   }
 
   return (
-    <div className="space-y-3 rounded-lg border bg-card p-5" data-tenant-agencia>
-      <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("Agência")}</h2>
+    <Card className="space-y-3 p-4 sm:p-5" data-tenant-agencia>
+      <h2 className="ds-titulo-de-cartao">{t("Agência")}</h2>
       <div className="flex items-start justify-between gap-3">
-        <label htmlFor="e-agencia" className="block text-sm">
+        <label htmlFor="e-agencia" className="block text-[15px]">
           {t("Esta empresa é uma agência")}
-          <span className="mt-1 block text-xs text-muted-foreground">
+          <span className="mt-1 block text-[13px] leading-snug text-muted-foreground">
             {t("Ela passa a criar empresas de clientes a partir de um modelo e vê todas num painel. Desmarcar não apaga as empresas já criadas.")}
           </span>
         </label>
@@ -64,10 +65,10 @@ export function TenantAgencia({ organizationId, readOnly }: { organizationId: st
         />
       </div>
       {estado && estado.empresas > 0 && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           {estado.empresas} {t("empresas criadas por esta agência.")}
         </p>
       )}
-    </div>
+    </Card>
   );
 }

@@ -673,3 +673,45 @@ describe("H: recarrega sozinha enquanto há o que preparar, e para quando zera",
     expect(api.get).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("base E: a moldura da prospecção", () => {
+  // O botão principal e a configuração moram no cabeçalho da CASCA
+  // (`NoCabecalho`): o teste põe na página o mesmo lugar que a casca oferece.
+  let lugarNoCabecalho: HTMLElement;
+  beforeEach(() => {
+    lugarNoCabecalho = document.createElement("div");
+    lugarNoCabecalho.setAttribute("data-cabecalho-direita", "");
+    document.body.appendChild(lugarNoCabecalho);
+  });
+  afterEach(() => lugarNoCabecalho.remove());
+
+  it("não repete o título da casca e põe os dois botões no cabeçalho", async () => {
+    openPage();
+    await screen.findByRole("button", { name: /Verificar agora/ });
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    const cabecalho = within(lugarNoCabecalho);
+    expect(cabecalho.getByRole("button", { name: "Nova busca" })).toBeVisible();
+    // "Configurar busca" abre a chave e a voz, como antes.
+    expect(screen.queryByLabelText("Chave da Apify")).toBeNull();
+    fireEvent.click(cabecalho.getByRole("button", { name: "Configurar busca" }));
+    expect(screen.getByLabelText("Chave da Apify")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Voz e vocabulário" })).toBeVisible();
+  });
+
+  it("a régua de passos acompanha a campanha aberta", async () => {
+    openPage();
+    const regua = within(await screen.findByRole("list", { name: "Passos da prospecção" }));
+    const atual = () =>
+      regua.getAllByRole("button").find((b) => b.getAttribute("aria-current") === "step");
+    // O rascunho com a busca concluída está no passo de preparar a abordagem,
+    // e os outros dois cartões existem: dá para ir até eles pela régua.
+    await waitFor(() => expect(atual()).toHaveTextContent("Preparar"));
+    expect(regua.getByRole("button", { name: /Encontrar/ })).toBeEnabled();
+    expect(regua.getByRole("button", { name: /Acompanhar/ })).toBeEnabled();
+  });
+
+  it("diz se a chave da busca está conectada", async () => {
+    openPage();
+    expect(await screen.findByText("Chave da Apify conectada")).toBeVisible();
+  });
+});

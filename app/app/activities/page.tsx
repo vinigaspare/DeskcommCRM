@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { requireAuth } from "@/lib/auth/server";
+import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
+import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 
 import { Relatorios } from "./_components/Relatorios";
+import { FileiraDeAtividades } from "./_fileira";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Atividades" };
@@ -14,6 +16,10 @@ export const metadata: Metadata = { title: "Atividades" };
  *
  * `aba` em português porque é o que aparece na barra de endereço de quem usa
  * o produto — a mesma convenção do time e das telas de settings.
+ *
+ * Base E: o título "Resultados" e as abas são da casca. Aqui fica o nome da
+ * tela para leitor de tela e a fileira que leva ao Histórico, que mora dentro
+ * de Atividades.
  */
 const ABAS: Record<string, string> = { atividades: "atividades", etiquetas: "etiquetas" };
 
@@ -29,15 +35,18 @@ export default async function ActivitiesReportPage({
   const { aba } = await searchParams;
   const abaInicial = ABAS[aba ?? ""] ?? "atividades";
 
-  return (
-    <div className="flex h-full flex-col gap-6 md:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Atividades")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("O que aconteceu na operação no período — e quanto disso foi a equipe.")}
-        </p>
-      </header>
+  // A MESMA regra do `redirect` de `/app/audit`: o link só aparece para quem a
+  // página de lá deixa entrar. Esta tela continua aberta a qualquer papel.
+  const activeOrg = await resolveActiveOrg(user);
+  const podeVerHistorico =
+    !!activeOrg &&
+    ((user.is_platform_admin && !user.support) ||
+      ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager);
 
+  return (
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      <h2 className="sr-only">{t("Atividades")}</h2>
+      <FileiraDeAtividades atual="atividades" t={t} podeVerHistorico={podeVerHistorico} />
       <Relatorios abaInicial={abaInicial} />
     </div>
   );

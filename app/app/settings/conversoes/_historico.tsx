@@ -95,7 +95,7 @@ export function HistoricoDeEnvios({
 
   return (
     <section className="flex flex-col gap-4" data-testid="historico-de-envios">
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-md border p-4">
+      <form method="get" className="flex flex-wrap items-end gap-3 rounded-xl bg-surface p-4 shadow-sm">
         <input type="hidden" name="aba" value="historico" />
         <label className="flex flex-col gap-1 text-xs">
           {t("Período")}
@@ -174,11 +174,11 @@ export function HistoricoDeEnvios({
       </p>
 
       {linhas.length === 0 ? (
-        <p className="rounded-md border p-4 text-sm text-muted-foreground">
+        <p className="rounded-xl bg-surface p-4 text-sm text-muted-foreground shadow-sm">
           {t("Nenhum envio com estes filtros.")}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y rounded-md border">
+        <ul className="flex flex-col divide-y overflow-hidden rounded-xl bg-surface shadow-sm">
           {linhas.map((l) => {
             const situacao = situacaoDaLinha(l.status, l.motivo) as Exclude<Situacao, "todas">;
             return (

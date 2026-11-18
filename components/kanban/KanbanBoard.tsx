@@ -1,10 +1,13 @@
 "use client";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DragDropContext, type DropResult } from "@hello-pangea/dnd";
 import { useQueryClient } from "@tanstack/react-query";
 import { useT } from "@/hooks/i18n/useT";
 import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { Kanban } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 import { chaveDoQuadro, useBoard } from "@/hooks/kanban/useBoard";
 import { useMoveCard, type MoveArgs, type RecusaDeCampos, type RetomadaPendente } from "@/hooks/kanban/useMoveCard";
 import { useRenameStage } from "@/hooks/kanban/useRenameStage";
@@ -18,6 +21,7 @@ import { posicaoNoFimDaEtapa, proximoNaEtapaInteira } from "@/lib/kanban/vizinho
 import { decideMotivoDaPerda } from "@/lib/leads/motivo-da-perda";
 import type { Lead } from "@/lib/types/leads";
 import type { BoardData, Pipeline, Stage } from "@/lib/kanban/types";
+import { EsqueletoDoQuadro } from "./EsqueletoDoQuadro";
 import { StageColumn } from "./StageColumn";
 import { LeadDossier } from "./LeadDossier";
 import { RetomarComoNovoNegocioDialog } from "./RetomarComoNovoNegocioDialog";
@@ -50,7 +54,28 @@ interface KanbanBoardProps {
    * então o cabeçalho fica só leitura para eles.
    */
   podeRenomearEtapa?: boolean;
+  /** Base E: o "Adicionar" do pé de cada coluna. Quem tem o diálogo é a página. */
+  onAdicionarNaEtapa?: (stageId: string) => void;
 }
+
+/**
+ * A tela é de celular (abaixo de `sm`, onde cada etapa ocupa a largura toda)?
+ *
+ * Decide se a faixa de etapas existe. É condição de RENDER e não classe
+ * `sm:hidden`: no computador a faixa repetiria o nome de cada etapa no DOM, ao
+ * lado do cabeçalho da coluna, para ninguém ver. No servidor e onde não há
+ * `matchMedia` a resposta é não.
+ */
+const TELA_DE_CELULAR = "(max-width: 39.9375rem)";
+function inscreverNaLargura(avisar: () => void): () => void {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const consulta = window.matchMedia(TELA_DE_CELULAR);
+  consulta.addEventListener("change", avisar);
+  return () => consulta.removeEventListener("change", avisar);
+}
+const lerLargura = (): boolean =>
+  typeof window.matchMedia === "function" && window.matchMedia(TELA_DE_CELULAR).matches;
+const larguraNoServidor = (): boolean => false;
 
 function groupLeadsByStage(stages: Stage[], leads: Lead[]): Map<string, Lead[]> {
   const map = new Map<string, Lead[]>();
@@ -66,24 +91,6 @@ function groupLeadsByStage(stages: Stage[], leads: Lead[]): Map<string, Lead[]> 
   return map;
 }
 
-function BoardSkeleton() {
-  return (
-    <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto p-4">
-      {[0, 1, 2].map((c) => (
-        <div
-          key={c}
-          className="flex w-80 shrink-0 flex-col gap-2 rounded-lg border border-border bg-surface-muted/40 p-3"
-        >
-          <Skeleton className="h-5 w-32" />
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-24 w-full animate-pulse" />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function KanbanBoard({
   pipelineId,
   stages: stagesProp,
@@ -94,8 +101,39 @@ export function KanbanBoard({
   onSelectionChange,
   leadInicial,
   podeRenomearEtapa = false,
+  onAdicionarNaEtapa,
 }: KanbanBoardProps) {
   const t = useT();
+  // Base E, celular: a faixa de etapas em cima do quadro. `etapaAVista` é a
+  // coluna encostada na borda esquerda do quadro, lida da rolagem.
+  const telaDeCelular = useSyncExternalStore(inscreverNaLargura, lerLargura, larguraNoServidor);
+  const quadroRef = useRef<HTMLDivElement | null>(null);
+  const [etapaAVista, setEtapaAVista] = useState<string | null>(null);
+  const aoRolarOQuadro = useCallback(() => {
+    const quadro = quadroRef.current;
+    if (!quadro) return;
+    const borda = quadro.getBoundingClientRect().left;
+    let maisPerto: string | null = null;
+    let distancia = Infinity;
+    for (const coluna of Array.from(quadro.querySelectorAll<HTMLElement>("[data-etapa-do-quadro]"))) {
+      const d = Math.abs(coluna.getBoundingClientRect().left - borda);
+      if (d < distancia) {
+        distancia = d;
+        maisPerto = coluna.getAttribute("data-etapa-do-quadro");
+      }
+    }
+    setEtapaAVista((atual) => (atual === maisPerto ? atual : maisPerto));
+  }, []);
+  const irParaAEtapa = useCallback((stageId: string) => {
+    const quadro = quadroRef.current;
+    const coluna = quadro?.querySelector<HTMLElement>(`[data-etapa-do-quadro="${stageId}"]`);
+    if (!quadro || !coluna) return;
+    setEtapaAVista(stageId);
+    quadro.scrollTo({
+      left: quadro.scrollLeft + coluna.getBoundingClientRect().left - quadro.getBoundingClientRect().left,
+      behavior: "smooth",
+    });
+  }, []);
   const useExternal = stagesProp !== undefined && leadsProp !== undefined;
   const queryResult = useBoard(useExternal ? null : pipelineId);
   // O funil INTEIRO, sem o filtro da página: com `leads` vindo de fora esse
@@ -307,12 +345,12 @@ export function KanbanBoard({
   );
 
   if (isLoading) {
-    return <BoardSkeleton />;
+    return <EsqueletoDoQuadro />;
   }
 
   if (isError) {
     return (
-      <Card className="m-4 p-6 text-sm text-text-muted">
+      <Card className="p-6 text-sm text-text-muted">
         {t("Falha ao carregar o board.")}
         {error instanceof Error ? ` ${error.message}` : null}
       </Card>
@@ -325,8 +363,10 @@ export function KanbanBoard({
 
   if (data.stages.length === 0) {
     return (
-      <Card className="m-4 p-6 text-sm text-text-muted">
-        {t("Nenhum negócio neste funil ainda.")}
+      // Funil sem etapa: não há coluna para desenhar nem onde criar negócio.
+      // O texto é o de sempre; a moldura é o vazio padrão da base E.
+      <Card className="flex flex-1 items-center justify-center p-6">
+        <EmptyState icon={Kanban} headline={t("Nenhum negócio neste funil ainda.")} />
       </Card>
     );
   }
@@ -348,8 +388,43 @@ export function KanbanBoard({
           de 16px acima dele por onde os cards apareciam rolando (medido no e2e
           "o quadro cabe na tela"). O respiro até os filtros vem do `gap-4` da
           página. */}
+      {telaDeCelular && data.stages.length > 1 && (
+        // BASE E, celular: uma etapa por vez. Esta faixa diz em qual se está e
+        // leva às outras; o dedo para o lado continua valendo (é a mesma
+        // rolagem), e arrastar um card para a etapa vizinha também.
+        <div
+          role="group"
+          aria-label={t("Etapas do funil")}
+          className={cn(trilhoSegmentado, "w-full shrink-0")}
+          data-testid="faixa-de-etapas"
+        >
+          {data.stages.map((stage, i) => {
+            const ativa = (etapaAVista ?? data.stages[0]?.id) === stage.id;
+            return (
+              <button
+                key={stage.id}
+                type="button"
+                aria-pressed={ativa}
+                onClick={() => irParaAEtapa(stage.id)}
+                className={opcaoSegmentada(ativa)}
+                data-testid={`ir-para-etapa-${i}`}
+              >
+                {stage.name}
+                <span className="tabular-nums text-muted-foreground">
+                  {grouped.get(stage.id)?.length ?? 0}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {/* Sem respiro dos lados (era `px-4`): as colunas alinham com a faixa de
+          cima e com o cabeçalho da casca. Abaixo de `sm` a rolagem para o lado
+          encosta na coluna (`snap`), que ali tem a largura da tela. */}
       <div
-        className="flex min-h-0 flex-1 items-start gap-3 overflow-auto px-4 pb-4"
+        ref={quadroRef}
+        onScroll={telaDeCelular ? aoRolarOQuadro : undefined}
+        className="flex min-h-0 flex-1 items-start gap-3 overflow-auto pb-4 max-sm:snap-x max-sm:snap-proximity"
         data-quadro-do-funil
       >
         {/* A FAIXA entre o rolo e as colunas (#3030). O contêiner de fora é o
@@ -384,6 +459,7 @@ export function KanbanBoard({
               onMoverPara={aoMoverPelaLista}
               podeRenomear={podeRenomearEtapa}
               onRenomear={(nome) => renameStage.mutate({ stageId: stage.id, name: nome })}
+              onAdicionar={onAdicionarNaEtapa}
             />
           ))}
         </div>

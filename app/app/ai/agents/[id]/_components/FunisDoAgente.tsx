@@ -70,7 +70,7 @@ export function FunisDoAgente({ funis, value, onChange, cobertura, disabled = fa
   return (
     <Card className="space-y-3 p-4">
       <div>
-        <h3 className="text-sm font-medium">{t("Em que negócios ele pode mexer")}</h3>
+        <h3 className="ds-titulo-de-cartao">{t("Em que negócios ele pode mexer")}</h3>
         <p className="text-xs text-muted-foreground">
           {t(
             "Marque os funis que este assistente cuida. Ele conversa com qualquer cliente, mas só move, edita ou encerra negócio dos funis marcados aqui.",

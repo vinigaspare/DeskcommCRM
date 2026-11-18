@@ -58,15 +58,22 @@ export function TelefoneDoPerfil() {
   const pedirToken = !linha || trocando || linha.situacao === "token_invalido";
 
   return (
-    <Card id="telefone" className="flex max-w-xl scroll-mt-6 flex-col gap-4 p-6" data-testid="telefone-do-perfil">
+    <Card id="telefone" className="flex scroll-mt-6 flex-col gap-4 p-4 sm:p-5" data-testid="telefone-do-perfil">
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">{t("Telefone para ligar pelo CRM")}</h2>
-        <p className="text-sm text-muted-foreground">
+        <h3 className="ds-titulo-de-cartao">{t("Telefone para ligar pelo CRM")}</h3>
+        <p className="text-[13px] leading-snug text-muted-foreground">
           {t("As ligações saem pela API4COM, com o seu usuário de lá. Você atende no Webphone da API4COM, a extensão do Chrome, e cada ligação fica registrada na ficha do negócio.")}
         </p>
       </div>
 
-      {estado.isLoading ? null : linha && !trocando ? (
+      {estado.isLoading ? (
+        // Ocupa a altura do caso mais comum (linha conectada), para o cartão não pular.
+        <div aria-busy className="flex flex-col gap-2">
+          <span className="ds-esqueleto block h-4 w-3/5 rounded-full" />
+          <span className="ds-esqueleto block h-4 w-4/5 rounded-full" />
+          <span className="ds-esqueleto mt-1 block h-11 w-32 rounded-full lg:h-8" />
+        </div>
+      ) : linha && !trocando ? (
         <div className="flex flex-col gap-2 text-sm">
           {linha.situacao === "token_invalido" ? (
             <p role="alert" className="text-destructive">
@@ -88,13 +95,13 @@ export function TelefoneDoPerfil() {
           <p className="text-muted-foreground">
             {t("Para ligar, deixe o Webphone aberto no Chrome, com \"Você está online\", e use o botão Eu ligo na ficha do negócio.")}
           </p>
-          <div className="flex gap-2">
+          <div className="mt-1 flex flex-wrap gap-2">
             {linha.situacao === "ativa" && (
               <Button type="button" variant="outline" size="sm" onClick={() => setTrocando(true)}>
                 {t("Trocar token")}
               </Button>
             )}
-            <Button type="button" variant="ghost" size="sm" onClick={() => desconectar.mutate()} disabled={desconectar.isPending}>
+            <Button type="button" variant="secondary" size="sm" onClick={() => desconectar.mutate()} disabled={desconectar.isPending}>
               {t("Desconectar")}
             </Button>
           </div>
@@ -132,7 +139,7 @@ export function TelefoneDoPerfil() {
               {conectar.error instanceof Error ? conectar.error.message : t("Não deu para conectar agora.")}
             </p>
           )}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button type="submit" size="sm" disabled={conectar.isPending || token.trim().length < 20}>
               {conectar.isPending ? t("Conectando…") : t("Conectar")}
             </Button>

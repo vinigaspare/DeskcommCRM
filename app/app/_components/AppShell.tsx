@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, type ReactNode } from "react";
 import { TopBar } from "@/components/shell/TopBar";
-import { AbasDoGrupo, BarraInferiorNova, TrilhoNovo } from "@/components/nautilus/MenuNovo";
+import { BarraInferiorNova, CabecalhoDoGrupo, TrilhoNovo } from "@/components/nautilus/MenuNovo";
 import { BarraDeProgressoNavegacao } from "@/components/shell/BarraDeProgressoNavegacao";
 import { useSinalDePresenca } from "@/hooks/atendimento/useSinalDePresenca";
 import { useInboundMessageAlerts } from "@/hooks/notifications/useInboundMessageAlerts";
@@ -89,7 +89,9 @@ export function AppShell({ podeAtender, children }: AppShellProps) {
       */}
       <div className="flex min-h-[calc(100dvh-var(--faixas-de-cima,0px))] min-w-0 flex-1 flex-col">
         <TopBar />
-        <AbasDoGrupo />
+        {/* Base E: a linha do título da área, com as telas dela em controle
+            segmentado. Rola com a página, como o título grande do iPhone. */}
+        <CabecalhoDoGrupo />
         {/*
           O RODAPÉ DESCONTA O QUE AS PEÇAS FIXAS OCUPAM (issue #1305).
 

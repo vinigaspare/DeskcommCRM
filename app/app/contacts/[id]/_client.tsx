@@ -5,7 +5,9 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { useState } from "react";
 import { format } from "date-fns";
-import { ShieldCheck, PencilSimple, LockOpen, DotsThree } from "@/lib/ui/icons";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { CaretLeft, ChatCircle, DotsThree, LockOpen, PencilSimple, ShieldCheck } from "@/lib/ui/icons";
 import { Card } from "@/components/ui/card";
 import { FichasDoModulo } from "@/components/modulos/FichasDoModulo";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
@@ -22,7 +24,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import { AvatarDoContato } from "@/components/nautilus/AvatarDoContato";
+import { SeloDaOrigem } from "@/components/contacts/SeloDaOrigem";
+import { useConversasDoCliente } from "@/components/contacts/dados-da-ficha";
+import { useConversaNovaComEscolhaDeCanal } from "@/components/channels/SeletorDeCanalParaConversa";
+import { ordenarConversas } from "@/lib/nautilus/ficha";
 import { useContact } from "@/hooks/contacts/useContact";
 import { useUnblockContact } from "@/hooks/contacts/useUnblockContact";
 import {
@@ -73,12 +79,21 @@ interface Props {
 function NivelDaOrigem({ rotulo, valor }: { rotulo: string; valor: string | null }) {
   if (!valor) return null;
   return (
-    <div>
-      <dt className="text-xs uppercase text-muted-foreground">{rotulo}</dt>
-      <dd className="mt-1 break-words">{valor}</dd>
+    <div className={LINHA}>
+      <dt className={ROTULO}>{rotulo}</dt>
+      <dd className={VALOR}>{valor}</dd>
     </div>
   );
 }
+
+/**
+ * A linha da lista "Dados" (base E): o rótulo à esquerda, em cinza, e o valor ao
+ * lado, com um fio entre as linhas. Na coluna estreita o valor quebra em vez de
+ * cortar: nome, e-mail e endereço são o que a tela existe para mostrar.
+ */
+const LINHA = "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-0.5 py-2.5";
+const ROTULO = "text-[13px] leading-snug text-muted-foreground";
+const VALOR = "min-w-0 break-words text-[15px] leading-snug text-foreground";
 
 /**
  * Rótulos do tipo e do WhatsApp de um telefone (Spec 31, B1). Cada ramo traz o
@@ -111,9 +126,9 @@ function textoDoWhatsappDoTelefone(
 function BlocoDeTelefones({ contato, t }: { contato: Contact; t: (texto: string) => string }) {
   const extras = contato.additional_phones ?? [];
   return (
-    <div className="md:col-span-2">
-      <dt className="text-xs uppercase text-muted-foreground">{t("Telefones")}</dt>
-      <dd className="mt-1">
+    <div className={LINHA}>
+      <dt className={ROTULO}>{t("Telefones")}</dt>
+      <dd className={VALOR}>
         <ul className="flex flex-col gap-2">
           {contato.phone_number && (
             <li className="flex flex-wrap items-center gap-2">
@@ -153,6 +168,19 @@ function BlocoDeTelefones({ contato, t }: { contato: Contact; t: (texto: string)
         </ul>
       </dd>
     </div>
+  );
+}
+
+/** A volta para a lista, no lugar da trilha: "‹ Contatos". O texto chega traduzido. */
+function VoltarParaContatos({ rotulo }: { rotulo: string }) {
+  return (
+    <Link
+      href="/app/contacts"
+      className="inline-flex min-h-11 items-center gap-1 rounded-full pr-2 text-[15px] font-medium text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:min-h-8"
+    >
+      <CaretLeft size={14} weight="bold" aria-hidden />
+      {rotulo}
+    </Link>
   );
 }
 
@@ -209,20 +237,49 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
     typeof metadataDoContato.ad_id === "string" && metadataDoContato.ad_id.trim() !== "";
   const jaTemNome = typeof metadataDoContato.campaign_name === "string";
   const hierarquia = useHierarquiaDoAnuncio(contactId, temAnuncio && !jaTemNome);
+  // Base E: o cabeçalho mostra o canal da conversa mais recente (o selo do
+  // avatar) e a porta para ela. A leitura é a MESMA da seção "Conversas" do
+  // corpo da ficha (mesma chave de cache), então não há segunda requisição.
+  const conversasDoContato = useConversasDoCliente(contactId);
+  const router = useRouter();
+  const {
+    iniciarConversa,
+    abrindo: abrindoConversa,
+    seletor: seletorDeCanal,
+  } = useConversaNovaComEscolhaDeCanal({
+    aoAbrir: (conversationId) => router.push(`/app/inbox?id=${conversationId}`),
+  });
 
   if (q.isLoading) {
+    // O esqueleto tem a forma da ficha (cabeçalho, quatro números e as colunas),
+    // para a tela não pular quando o contato chega.
     return (
-      <div className="space-y-4 p-6">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-32 w-full" />
+      <div className="space-y-4" aria-busy>
+        <div className="ds-esqueleto h-5 w-24 rounded-full" />
+        <div className="ds-esqueleto h-[248px] w-full rounded-xl md:h-[136px]" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="ds-esqueleto h-[86px] rounded-xl" />
+          ))}
+        </div>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
+          <div className="ds-esqueleto h-96 rounded-xl" />
+          <div className="ds-esqueleto h-96 rounded-xl" />
+        </div>
       </div>
     );
   }
 
   if (q.isError || !q.data) {
     return (
-      <div className="p-6">
-        <Card className="p-6 text-center text-sm text-error-fg">{t("Erro ao carregar contato.")}</Card>
+      <div className="space-y-4">
+        <VoltarParaContatos rotulo={t("Contatos")} />
+        <Card className="p-6 text-center">
+          <p className="text-sm text-error-fg">{t("Erro ao carregar contato.")}</p>
+          <Button size="sm" variant="outline" className="mt-3" onClick={() => void q.refetch()}>
+            {t("Tentar novamente")}
+          </Button>
+        </Card>
       </div>
     );
   }
@@ -258,32 +315,39 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
     contact.source,
   );
 
+  // A conversa mais recente: dá o selo do canal no avatar e a porta do cabeçalho.
+  // `Array.isArray`: a leitura é de outra rota, e uma resposta fora do formato
+  // não pode derrubar a ficha inteira por causa de um selo no avatar.
+  const conversaRecente =
+    ordenarConversas(Array.isArray(conversasDoContato.data) ? conversasDoContato.data : [])[0] ?? null;
+
   // O que a ficha diz da pessoa, na coluna ao lado.
   const visaoGeral = (
     <>
-      <Card className="p-4">
-        <dl className="grid grid-cols-1 gap-4 text-sm">
-          <div>
-            <dt className="text-xs uppercase text-muted-foreground">{t("Nome")}</dt>
-            <dd className="mt-1">{contact.name ?? "—"}</dd>
+      <Card className="p-4 sm:p-5">
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Dados")}</h3>
+        <dl className="mt-1 divide-y divide-border">
+          <div className={LINHA}>
+            <dt className={ROTULO}>{t("Nome")}</dt>
+            <dd className={VALOR}>{contact.name ?? "—"}</dd>
           </div>
-          <div>
-            <dt className="text-xs uppercase text-muted-foreground">{t("Nome")} · WhatsApp</dt>
-            <dd className="mt-1">{contact.display_name ?? "—"}</dd>
+          <div className={LINHA}>
+            <dt className={ROTULO}>{t("Nome")} · WhatsApp</dt>
+            <dd className={VALOR}>{contact.display_name ?? "—"}</dd>
           </div>
           {contact.address_book_name && (
-            <div>
+            <div className={LINHA}>
               {/* Só a equipe vê: nenhuma mensagem usa este nome (PR #2439). */}
-              <dt className="text-xs uppercase text-muted-foreground">{t("Nome na agenda do celular")}</dt>
-              <dd className="mt-1">{contact.address_book_name}</dd>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <dt className={ROTULO}>{t("Nome na agenda do celular")}</dt>
+              <dd className={VALOR}>{contact.address_book_name}</dd>
+              <p className="col-start-2 text-xs text-muted-foreground">
                 {t("Só a equipe vê. Para usar em mensagens, copie para o nome.")}
               </p>
             </div>
           )}
-          <div>
-            <dt className="text-xs uppercase text-muted-foreground">Email</dt>
-            <dd className="mt-1">{contact.email ?? "—"}</dd>
+          <div className={LINHA}>
+            <dt className={ROTULO}>Email</dt>
+            <dd className={VALOR}>{contact.email ?? "—"}</dd>
           </div>
           {/*
             Com telefone extra, o bloco lista o principal e os extras (Spec 31,
@@ -292,9 +356,9 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
           {contact.additional_phones && contact.additional_phones.length > 0 ? (
             <BlocoDeTelefones contato={contact} t={t} />
           ) : (
-            <div>
-              <dt className="text-xs uppercase text-muted-foreground">{t("Telefone")}</dt>
-              <dd className="mt-1">
+            <div className={LINHA}>
+              <dt className={ROTULO}>{t("Telefone")}</dt>
+              <dd className={VALOR}>
                 {contact.phone_number ? phoneForDisplay(contact.phone_number) : "—"}
                 {contact.phone_number && textoDoTipoDoTelefone(contact.phone_type, t) && (
                   <span className="ml-2 text-xs text-muted-foreground">
@@ -305,9 +369,9 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
             </div>
           )}
           {linksDoContato.length > 0 && (
-            <div>
-              <dt className="text-xs uppercase text-muted-foreground">{t("Links")}</dt>
-              <dd className="mt-1">
+            <div className={LINHA}>
+              <dt className={ROTULO}>{t("Links")}</dt>
+              <dd className={VALOR}>
                 <ListaDeLinks links={linksDoContato} />
               </dd>
             </div>
@@ -320,18 +384,18 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
             `format` no fuso da tela (UTC-3) devolveria 13/09 — o
             aniversário de ontem para quem olha.
           */}
-          <div>
-            <dt className="text-xs uppercase text-muted-foreground">
+          <div className={LINHA}>
+            <dt className={ROTULO}>
               {t("Data de nascimento")}
             </dt>
-            <dd className="mt-1">
+            <dd className={VALOR}>
               {contact.birthdate ? contact.birthdate.split("-").reverse().join("/") : "—"}
             </dd>
           </div>
           {(contact.zip_code || contact.street || contact.city || contact.state) && (
-            <div className="sm:col-span-2">
-              <dt className="text-xs uppercase text-muted-foreground">{t("Endereço")}</dt>
-              <dd className="mt-1">
+            <div className={LINHA}>
+              <dt className={ROTULO}>{t("Endereço")}</dt>
+              <dd className={VALOR}>
                 {[contact.street, contact.number, contact.complement, contact.district, contact.city, contact.state, contact.zip_code]
                   .filter(Boolean)
                   .join(", ")}
@@ -345,9 +409,9 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
             link do site, ou o nome da plataforma para quem clicou num
             anúncio — mesmo com o `utm_source` da campanha gravado ao lado.
           */}
-          <div>
-            <dt className="text-xs uppercase text-muted-foreground">{t("Origem")}</dt>
-            <dd className="mt-1">
+          <div className={LINHA}>
+            <dt className={ROTULO}>{t("Origem")}</dt>
+            <dd className={VALOR}>
               {origem.origem === ORIGEM_AGENDA_DO_CELULAR ? t("Agenda do celular") : origem.origem}
             </dd>
           </div>
@@ -356,18 +420,18 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
           <NivelDaOrigem rotulo={t("Anúncio")} valor={origem.anuncio} />
           <NivelDaOrigem rotulo={t("Posicionamento")} valor={origem.posicionamento} />
           {origem.semPosicionamentoDeAnuncio && (
-            <div>
-              <dt className="text-xs uppercase text-muted-foreground">
+            <div className={LINHA}>
+              <dt className={ROTULO}>
                 {t("Posicionamento")}
               </dt>
-              <dd className="mt-1 text-sm text-muted-foreground">
+              <dd className="min-w-0 text-sm text-muted-foreground">
                 {t("A plataforma não informa o posicionamento de cada clique em anúncio.")}
               </dd>
             </div>
           )}
-          <div>
-            <dt className="text-xs uppercase text-muted-foreground">{t("Última atividade")}</dt>
-            <dd className="mt-1">
+          <div className={LINHA}>
+            <dt className={ROTULO}>{t("Última atividade")}</dt>
+            <dd className={VALOR}>
               {contact.last_activity_at
                 ? format(new Date(contact.last_activity_at), "dd/MM/yyyy HH:mm", {
                     locale: localeDaData,
@@ -375,9 +439,9 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
                 : "—"}
             </dd>
           </div>
-          <div>
-            <dt className="text-xs uppercase text-muted-foreground">{t("Criado em")}</dt>
-            <dd className="mt-1">
+          <div className={LINHA}>
+            <dt className={ROTULO}>{t("Criado em")}</dt>
+            <dd className={VALOR}>
               {format(new Date(contact.created_at), "dd/MM/yyyy", { locale: localeDaData })}
             </dd>
           </div>
@@ -388,20 +452,20 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
             "Clientes pela agenda" desligada: a data está congelada.
           */}
           {clientesLigado && contact.first_service_at && (
-            <div>
-              <dt className="text-xs uppercase text-muted-foreground">
+            <div className={LINHA}>
+              <dt className={ROTULO}>
                 {t("Cliente desde")}
               </dt>
-              <dd className="mt-1">
+              <dd className={VALOR}>
                 {format(new Date(contact.first_service_at), "dd/MM/yyyy", {
                   locale: localeDaData,
                 })}
               </dd>
             </div>
           )}
-          <div>
-            <dt className="text-xs uppercase text-muted-foreground">Tags</dt>
-            <dd className="mt-1 flex flex-wrap gap-1">
+          <div className={LINHA}>
+            <dt className={ROTULO}>Tags</dt>
+            <dd className="flex min-w-0 flex-wrap gap-1 text-[15px]">
               {contact.tags.length === 0
                 ? "—"
                 : contact.tags.map((t) => (
@@ -418,18 +482,16 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
           rota `PATCH /contacts/[id]/carteira`). Só de `agent` para cima: é
           o piso do GET da carteira, e o `viewer` receberia 403. */}
       {activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent && (
-        <div className="mt-4">
-          <CartaoDaCarteira contactId={contactId} papelDoUsuario={activeOrg.role} />
-        </div>
+        <CartaoDaCarteira contactId={contactId} papelDoUsuario={activeOrg.role} />
       )}
-      <div className="mt-4">
-        <RoteirosDoContato contactId={contactId} />
-      </div>
+      <RoteirosDoContato contactId={contactId} />
       {/* AS ÚLTIMAS COMPRAS (issue #3179): a MESMA seção do painel do Inbox,
           na ficha do contato — negócios ganhos em todos os funis, com data,
           título, valor, campos escolhidos pela organização e atalho. */}
       {!contact.is_anonymized && (
-        <div className="mt-4">
+        // `empty:hidden`: a seção não desenha nada enquanto carrega nem quando
+        // o contato não tem compra, e o cartão vazio leria como tela quebrada.
+        <div className="rounded-xl bg-surface p-4 shadow-sm empty:hidden sm:p-5">
           <UltimasComprasDoContato contactId={contactId} />
         </div>
       )}
@@ -439,22 +501,21 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
         nada a mais, que é o estado de primeira classe do não-negociável 1.
       */}
       {paineisDeModulo.map((painel) => (
-        <div className="mt-4" key={`${painel.modulo}:${painel.objeto}`}>
-          <FichasDoModulo
-            modulo={painel.modulo}
-            objeto={painel.objeto}
-            contatoId={contactId}
-          />
-        </div>
+        <FichasDoModulo
+          key={`${painel.modulo}:${painel.objeto}`}
+          modulo={painel.modulo}
+          objeto={painel.objeto}
+          contatoId={contactId}
+        />
       ))}
     </>
   );
 
   const cartaoLgpd = (
-    <Card className="space-y-4 p-4">
+    <Card className="space-y-3 p-4 sm:p-5">
       <div>
-        <h2 className="text-lg font-semibold">{t("Direito ao esquecimento (LGPD)")}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Direito ao esquecimento (LGPD)")}</h3>
+        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
           {t(
             "A anonimização é irreversível. Use somente após confirmação formal do titular ou ordem judicial.",
           )}
@@ -476,11 +537,13 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
   );
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4">
+      <VoltarParaContatos rotulo={t("Contatos")} />
+
       {contact.is_anonymized && (
         <div
           role="alert"
-          className="border-error-fg/30 sticky top-0 z-20 flex items-center gap-3 rounded-md border bg-error-bg p-3 text-sm text-error-fg"
+          className="sticky top-0 z-20 flex items-center gap-3 rounded-xl bg-error-bg p-3 text-sm text-error-fg"
         >
           <ShieldCheck size={18} weight="duotone" aria-hidden />
           <span>
@@ -492,44 +555,86 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
         </div>
       )}
 
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <div className="min-w-0">
-          {/* Sem truncar: nome é dado que a tela existe pra mostrar, e cortar
-              com reticências sem um jeito de ver o resto violaria o princípio
-              de nunca esconder informação crítica. Deixa quebrar linha. */}
-          <h1 className="break-words text-2xl font-semibold tracking-tight">{displayName}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            {contact.email && <span>{contact.email}</span>}
-            {contact.email && contact.phone_number && <span>•</span>}
-            {contact.phone_number && <span>{phoneForDisplay(contact.phone_number)}</span>}
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1">
-            {contact.tags.map((t) => (
-              <ChipDeEtiqueta key={t} tag={t} />
-            ))}
-            {contact.is_blocked && <Badge variant="warning">{t("Bloqueado")}</Badge>}
-            {/* Selo lido da COLUNA, nunca da etiqueta (critério 5): editar
-                etiquetas não apaga o selo — mesma regra do "Bloqueado" acima. */}
-            {contact.is_personal && <Badge variant="secondary">{t("Pessoal")}</Badge>}
-            {/* O TIPO DO CONTATO (issue 3005, fatia 1): selo lido da COLUNA
-                (`contacts.contact_type`), mesma regra dos de cima — a etiqueta
-                `fornecedor` é de trabalho e removível; o selo não. Só o
-                fornecedor aparece: cliente é o padrão da coluna. */}
-            {contact.contact_type === "fornecedor" && (
-              <Badge variant="secondary">{t("Fornecedor")}</Badge>
-            )}
-            {/* A marca PERMANENTE (issue 2379): lida da COLUNA, mesma régua do
-                "Bloqueado" e do "Pessoal" — a devolução não a apaga, então o selo
-                continua a verdade mesmo quando a conversa já voltou ao automático. */}
-            {contact.ai_opt_out && <Badge variant="secondary">{t("Sempre atendimento humano")}</Badge>}
-            {contact.is_anonymized && <Badge variant="destructive">{t("Anonimizado")}</Badge>}
+      {/* O cabeçalho do contato (base E): avatar com o selo do canal, nome,
+          contatos e selos; as ações ficam à direita. No celular tudo se
+          centraliza, com as ações embaixo. */}
+      <Card className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-6">
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-3 text-center md:flex-row md:items-center md:gap-5 md:text-left">
+          {/* A foto do contato não chega por esta rota: o avatar mostra as iniciais. */}
+          <AvatarDoContato
+            nome={displayName}
+            canal={conversaRecente?.channel ?? null}
+            className="size-20 md:size-24 [&>span:first-child]:text-2xl [&>span:nth-child(2)]:size-7 [&>span:nth-child(2)>svg]:size-4"
+          />
+          <div className="min-w-0">
+            {/* Sem truncar: nome é dado que a tela existe pra mostrar, e cortar
+                com reticências sem um jeito de ver o resto violaria o princípio
+                de nunca esconder informação crítica. Deixa quebrar linha.
+                `h2`: o `h1` da página é o título da área, na casca. */}
+            <h2 className="ds-titulo-de-tela break-words text-foreground" data-nome-do-contato="">
+              {displayName}
+            </h2>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[15px] text-muted-foreground md:justify-start">
+              {contact.phone_number && <span className="tabular-nums">{phoneForDisplay(contact.phone_number)}</span>}
+              {contact.email && contact.phone_number && <span aria-hidden>·</span>}
+              {contact.email && <span className="min-w-0 break-all">{contact.email}</span>}
+            </div>
+            <div className="mt-2.5 flex flex-wrap justify-center gap-1.5 md:justify-start">
+              {contact.tags.map((t) => (
+                <ChipDeEtiqueta key={t} tag={t} />
+              ))}
+              {/* De onde a pessoa chegou: a coluna `source`. A origem inteira
+                  (campanha, conjunto, anúncio) está em "Dados" e em "Origem". */}
+              <SeloDaOrigem origem={contact.source} comRotulo />
+              {contact.is_blocked && <Badge variant="warning">{t("Bloqueado")}</Badge>}
+              {/* Selo lido da COLUNA, nunca da etiqueta (critério 5): editar
+                  etiquetas não apaga o selo — mesma regra do "Bloqueado" acima. */}
+              {contact.is_personal && <Badge variant="secondary">{t("Pessoal")}</Badge>}
+              {/* O TIPO DO CONTATO (issue 3005, fatia 1): selo lido da COLUNA
+                  (`contacts.contact_type`), mesma regra dos de cima — a etiqueta
+                  `fornecedor` é de trabalho e removível; o selo não. Só o
+                  fornecedor aparece: cliente é o padrão da coluna. */}
+              {contact.contact_type === "fornecedor" && (
+                <Badge variant="secondary">{t("Fornecedor")}</Badge>
+              )}
+              {/* A marca PERMANENTE (issue 2379): lida da COLUNA, mesma régua do
+                  "Bloqueado" e do "Pessoal" — a devolução não a apaga, então o selo
+                  continua a verdade mesmo quando a conversa já voltou ao automático. */}
+              {contact.ai_opt_out && <Badge variant="secondary">{t("Sempre atendimento humano")}</Badge>}
+              {contact.is_anonymized && <Badge variant="destructive">{t("Anonimizado")}</Badge>}
+            </div>
           </div>
         </div>
         {!contact.is_anonymized && user.support?.access_mode !== "support_readonly" && (
+          // A largura mínima é a das ações que ficam à vista: o resto abre com
+          // "Mais ações" e quebra de linha dentro do cartão.
           <div
-            className="flex shrink-0 flex-wrap items-center gap-2"
+            className="flex shrink-0 flex-wrap items-center justify-center gap-2 lg:max-w-[26rem] lg:justify-end"
             data-acoes-recolhidas={!maisAcoesAbertas ? "" : undefined}
           >
+            {/* A CONVERSA: a mais recente quando existe; senão, começa uma pelo
+                telefone, com o mesmo caminho da linha da lista de contatos. */}
+            {conversaRecente ? (
+              <Button variant="outline" className="shrink-0" data-acao-principal="" asChild>
+                <Link href={`/app/inbox?id=${conversaRecente.id}`}>
+                  <ChatCircle size={16} weight="bold" aria-hidden />
+                  <span>{t("Abrir conversa")}</span>
+                </Link>
+              </Button>
+            ) : contact.phone_number && !conversasDoContato.isLoading ? (
+              <Button
+                variant="outline"
+                className="shrink-0"
+                data-acao-principal=""
+                disabled={abrindoConversa}
+                onClick={() =>
+                  void iniciarConversa({ contact_id: contactId, phone_number: contact.phone_number as string })
+                }
+              >
+                <ChatCircle size={16} weight="bold" aria-hidden />
+                <span>{t("Iniciar conversa")}</span>
+              </Button>
+            ) : null}
             {/* O CAMINHO DE VOLTA do descadastro. Sem ele, o contato que pediu
                 para sair — ou que caiu num falso positivo — ficava preso para
                 sempre: `before-send` recusa todo envio, o funil não cria lead,
@@ -696,7 +801,7 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
             </Button>
           </div>
         )}
-      </header>
+      </Card>
 
       {/* ANTES do corpo da ficha: é o único conteúdo desta tela que PEDE uma
           ação. Enterrado lá dentro, viraria pendência que só
@@ -733,6 +838,7 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
         canonicalTags={canonicalTags}
       />
       <AnonymizeDialog contactId={contactId} open={anonOpen} onOpenChange={setAnonOpen} />
+      {seletorDeCanal}
       {podeJuntar && (
         <JuntarComOutraFicha
           contatoAtual={contact}

@@ -13,8 +13,11 @@ import type { FollowupFlowDetailRow } from "@/hooks/followup/useFollowupFlow";
 const FlowCanvas = dynamic(() => import("./FlowCanvas").then((m) => m.FlowCanvas), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full min-h-[600px] items-center justify-center p-6">
-      <Skeleton className="h-full w-full" />
+    // Mesma arrumação da tela pronta (barra de cima e quadro), para nada pular
+    // quando o construtor chega.
+    <div className="flex h-full w-full flex-col gap-3">
+      <Skeleton className="h-[60px] w-full shrink-0 rounded-xl" />
+      <Skeleton className="w-full flex-1 rounded-xl" />
     </div>
   ),
 });
@@ -26,7 +29,13 @@ interface Props {
 
 export function FlowBuilder({ flowId, initialData }: Props) {
   return (
-    <div className="flex h-full min-h-[600px] flex-1 flex-col" data-testid="flow-builder-shell">
+    // Tela de janela inteira: a altura desconta as faixas de cima, o cabeçalho
+    // da casca com as abas da área e o que o rodapé ocupa no celular, como o
+    // quadro do funil (`app/app/pipelines/[id]/_client.tsx`).
+    <div
+      className="flex h-[calc(100dvh-var(--faixas-de-cima,0px)-3.5rem-var(--abas-do-grupo,0px)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] min-h-[28rem] flex-col"
+      data-testid="flow-builder-shell"
+    >
       <FlowCanvas flowId={flowId} initialData={initialData} />
     </div>
   );

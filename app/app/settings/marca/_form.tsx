@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { updateMarcaDaOrganizacao } from "@/app/actions/settings/updateMarcaDaOrganizacao";
 import { CampoDeLogo } from "@/components/branding/CampoDeLogo";
 import { TiraDeTons, type ItemDaLegenda } from "@/components/branding/TiraDeTons";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -48,6 +49,10 @@ import {
 import { marcaDaOrganizacaoSchema } from "@/lib/schemas/settings";
 import { dicaDoRelatorio, type VocabularioDaEmpresa } from "@/lib/legal/dica-do-relatorio-de-dados";
 import { useT } from "@/hooks/i18n/useT";
+import { cn } from "@/lib/utils";
+
+/** O formulário e o botão de salvar moram em lugares diferentes: o `id` os liga. */
+const ID_DO_FORMULARIO = "form-marca-da-organizacao";
 
 interface Props {
   /**
@@ -137,9 +142,61 @@ function origemEmPortugues(
 
 function LinhaDeOrigem({ campo, valor }: { campo: string; valor: string }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border py-2 last:border-b-0">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border py-2.5 last:border-b-0">
       <span className="text-sm text-text">{campo}</span>
       <span className="text-sm text-text-muted">{valor}</span>
+    </div>
+  );
+}
+
+/**
+ * A PRÉVIA nos dois temas (base E): o nome em vigor e o botão principal, pintado
+ * com o tom que o motor da marca JÁ escolheu para cada tema (`derivada.claro` e
+ * `derivada.escuro`). Nada é calculado aqui. Sem cor da empresa, vale a cor que
+ * o sistema já usa, pelos tokens.
+ *
+ * O logo fica de fora de propósito: ele sobe na hora, pelo campo de logo, que já
+ * tem a própria prévia nos dois temas. Repeti-lo aqui mostraria o logo velho até
+ * a página recarregar.
+ */
+function PreviaDaMarca({
+  nome,
+  claro,
+  escuro,
+}: {
+  nome: string;
+  claro: { accent: string; accentFg: string } | null;
+  escuro: { accent: string; accentFg: string } | null;
+}) {
+  const t = useT();
+  const temas = [
+    { id: "claro", cor: claro, caixa: "bg-surface text-foreground ring-1 ring-border ring-inset" },
+    { id: "escuro", cor: escuro, caixa: "bg-neutral-900 text-neutral-50" },
+  ] as const;
+  return (
+    <div className="grid grid-cols-2 gap-3" data-previa-da-marca="">
+      {temas.map((tema) => (
+        <div key={tema.id} className="flex min-w-0 flex-col gap-2">
+          <span className="text-center text-[13px] font-medium text-muted-foreground">
+            {tema.id === "claro" ? t("Clara") : t("Escura")}
+          </span>
+          <div
+            data-previa-da-marca-tema={tema.id}
+            className={cn("flex min-w-0 flex-col gap-3 rounded-lg p-3", tema.caixa)}
+          >
+            <span className="truncate text-sm font-semibold">{nome}</span>
+            <span
+              className={cn(
+                "inline-flex min-h-9 items-center justify-center rounded-full px-3 text-[13px] font-semibold",
+                tema.cor ? null : "bg-accent text-accent-foreground",
+              )}
+              style={tema.cor ? { backgroundColor: tema.cor.accent, color: tema.cor.accentFg } : undefined}
+            >
+              {t("Botão principal")}
+            </span>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -311,11 +368,23 @@ export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente, 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-3xl space-y-6">
-      <Card className="space-y-4 p-6">
-        <h2 className="text-base font-semibold tracking-tight text-text">
-          {t("Como sua empresa aparece")}
-        </h2>
+    <form id={ID_DO_FORMULARIO} onSubmit={handleSubmit} className="flex flex-col gap-4">
+      {/* Um salvar só, no cabeçalho da casca. O atributo `form` liga o botão a
+          este formulário mesmo desenhado fora dele. */}
+      <NoCabecalho>
+        <Button
+          type="submit"
+          form={ID_DO_FORMULARIO}
+          carregando={isPending}
+          disabled={isPending || !hexValido || !hexEscuroValido || !responderParaValido}
+        >
+          {t("Salvar")}
+        </Button>
+      </NoCabecalho>
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+      <Card className="space-y-4 p-4 sm:p-5">
+        <h2 className="ds-titulo-de-cartao">{t("Como sua empresa aparece")}</h2>
 
         <div className="space-y-2">
           <Label htmlFor="org_app_name">{t("Nome da sua empresa")}</Label>
@@ -473,6 +542,21 @@ export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente, 
         />
       </Card>
 
+      <Card className="space-y-3 p-4 sm:p-5 lg:sticky lg:top-4">
+        <div className="space-y-1">
+          <h2 className="ds-titulo-de-cartao">{t("Prévia")}</h2>
+          <p className="text-[13px] leading-snug text-muted-foreground">
+            {t("Como o nome e o botão principal ficam nos dois temas, com o que está nos campos.")}
+          </p>
+        </div>
+        <PreviaDaMarca
+          nome={resolvida.name}
+          claro={derivada ? derivada.claro : null}
+          escuro={derivadaEscura ? derivadaEscura.escuro : null}
+        />
+      </Card>
+      </div>
+
       {/*
         O remetente do e-mail de AUTOMAÇÃO (#3287, fatia 1). Fica na MESMA tela
         da marca porque, para quem administra a empresa, é a mesma pergunta
@@ -481,16 +565,15 @@ export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente, 
         endereço de ENVIO (o domínio) continua sendo o do sistema. O SMTP próprio
         da organização é a fatia 2 e ainda não aparece aqui.
       */}
-      <Card className="space-y-4 p-6">
-        <h2 className="text-base font-semibold tracking-tight text-text">
-          {t("Como seus e-mails saem")}
-        </h2>
-        <p className="text-sm text-text-muted">
+      <Card className="space-y-4 p-4 sm:p-5">
+        <h2 className="ds-titulo-de-cartao">{t("Como seus e-mails saem")}</h2>
+        <p className="text-[13px] leading-snug text-text-muted">
           {t(
             "Vale para os e-mails que as automações enviam ao seu cliente. O endereço de envio continua sendo o do sistema — o que muda é o nome que aparece e para onde vai a resposta.",
           )}
         </p>
 
+        <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="org_email_from_name">{t("Nome de exibição")}</Label>
           <Input
@@ -528,6 +611,7 @@ export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente, 
             {t("Para onde vai a resposta do cliente. Deixe em branco para usar o endereço do sistema.")}
           </p>
         </div>
+        </div>
       </Card>
 
       {/*
@@ -539,12 +623,10 @@ export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente, 
         cor dela, e de onde vem cada campo, com os motivos que o próprio motor
         emitiu (nunca uma conclusão que a tela tirou por conta).
       */}
-      <Card className="space-y-3 p-6">
-        <div>
-          <h2 className="text-base font-semibold tracking-tight text-text">
-            {t("De onde vem cada coisa")}
-          </h2>
-          <p className="text-sm text-text-muted">
+      <Card className="space-y-3 p-4 sm:p-5">
+        <div className="space-y-1">
+          <h2 className="ds-titulo-de-cartao">{t("De onde vem cada coisa")}</h2>
+          <p className="text-[13px] leading-snug text-text-muted">
             {t("Considerando o que está nos campos acima.")}
           </p>
         </div>
@@ -582,10 +664,8 @@ export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente, 
         algum canto do produto e conclui que não funcionou — e "não funcionou" é
         o que ela vai repetir para o fornecedor dela.
       */}
-      <Card className="space-y-2 p-6">
-        <h2 className="text-base font-semibold tracking-tight text-text">
-          {t("O que isto ainda não muda")}
-        </h2>
+      <Card className="space-y-2 p-4 sm:p-5">
+        <h2 className="ds-titulo-de-cartao">{t("O que isto ainda não muda")}</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm text-text-muted">
           <li>
             {t(
@@ -643,14 +723,9 @@ export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente, 
         </ul>
       </Card>
 
-      <div className="flex items-center justify-end gap-3">
-        {erroTecnico ? (
-          <span className="font-mono text-xs text-text-muted">{erroTecnico}</span>
-        ) : null}
-        <Button type="submit" disabled={isPending || !hexValido || !hexEscuroValido || !responderParaValido}>
-          {isPending ? t("Salvando…") : t("Salvar")}
-        </Button>
-      </div>
+      {erroTecnico ? (
+        <p className="text-right font-mono text-xs text-text-muted">{erroTecnico}</p>
+      ) : null}
     </form>
   );
 }

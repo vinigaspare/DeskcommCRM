@@ -70,8 +70,8 @@ export function UsersClient() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Usuários")}</h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <h1 className="ds-titulo-de-tela">{t("Usuários")}</h1>
+        <p className="mt-1.5 text-[15px] leading-snug text-muted-foreground">
           {isLoading
             ? t("Carregando...")
             : `${total} ${total !== 1 ? t("usuários") : t("usuário")}${hasNextPage ? "+" : ""}`}

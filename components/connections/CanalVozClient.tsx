@@ -4,7 +4,6 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import { CheckCircle, CircleNotch, Phone } from "@/lib/ui/icons";
@@ -141,7 +140,7 @@ export function CanalVozClient({ wacallsConfigured }: { wacallsConfigured: boole
 
   if (!wacallsConfigured) {
     return (
-      <div className="rounded-md border border-warning bg-warning-bg p-4 text-sm text-warning-fg">
+      <div className="rounded-lg bg-warning-bg p-4 text-sm text-warning-fg">
         <p className="font-medium">{t("A chamada de voz não está configurada.")}</p>
         <p className="mt-1">
           {t("Falta o endereço do serviço (")}
@@ -154,7 +153,7 @@ export function CanalVozClient({ wacallsConfigured }: { wacallsConfigured: boole
 
   if (vozLigada === false) {
     return (
-      <div className="rounded-md border border-border bg-surface p-4 text-sm">
+      <div className="rounded-lg bg-surface-elevated p-4 text-sm">
         <p className="font-medium">{t("A chamada de voz está desligada nesta empresa.")}</p>
         <p className="mt-1 text-muted-foreground">
           {t(
@@ -168,10 +167,10 @@ export function CanalVozClient({ wacallsConfigured }: { wacallsConfigured: boole
   const conectado = estado?.paired ?? false;
 
   return (
-    <Card className="flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold">{t("Chamada de voz por WhatsApp")}</h3>
+          <h3 className="ds-titulo-de-cartao">{t("Chamada de voz por WhatsApp")}</h3>
           <p className="text-xs text-muted-foreground">
             {t(
               "Um segundo aparelho vinculado ao mesmo número já conectado, só para ligar e atender chamadas. Escaneie uma vez para ativar.",
@@ -186,7 +185,7 @@ export function CanalVozClient({ wacallsConfigured }: { wacallsConfigured: boole
       </div>
 
       {conectado && (
-        <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+        <div className="rounded-lg bg-surface-elevated p-3 text-sm">
           <p className="font-medium">{estado?.jid ?? t("Aparelho pareado")}</p>
         </div>
       )}
@@ -228,6 +227,6 @@ export function CanalVozClient({ wacallsConfigured }: { wacallsConfigured: boole
           {t("Pronto para ligar — o botão de chamar aparece nos contatos com telefone.")}
         </div>
       )}
-    </Card>
+    </div>
   );
 }

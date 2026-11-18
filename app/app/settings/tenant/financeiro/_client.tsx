@@ -11,10 +11,21 @@ import { useState } from "react";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import { Check } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 
 import { RegrasDeComissao, type Pessoa, type Regra, type Servico } from "./_comissao";
+import {
+  CartaoDeSecao,
+  CLASSE_DA_LINHA,
+  CLASSE_DA_LISTA,
+  CLASSE_DO_SELETOR,
+  CLASSE_DOS_CAMPOS,
+  SecaoVazia,
+} from "./_pecas";
 import { Recorrencias, type Recorrencia } from "./_recorrencias";
 import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 
@@ -137,28 +148,74 @@ export function CatalogoFinanceiro({
   const nomeDaConta = (id: string | null) =>
     id ? (contas.data?.find((c) => c.id === id)?.name ?? t("conta removida")) : null;
 
+  // As partes da tela, na ordem em que aparecem. "Feita" é ter ao menos um item:
+  // o dado já chegou para desenhar a lista, e nada novo é pedido ao servidor.
+  const partes = [
+    { id: "financeiro-contas", rotulo: t("Contas"), feita: (contas.data?.length ?? 0) > 0 },
+    { id: "financeiro-formas", rotulo: t("Formas de pagamento"), feita: (formas.data?.length ?? 0) > 0 },
+    { id: "financeiro-plano", rotulo: t("Plano de contas"), feita: (planos.data?.length ?? 0) > 0 },
+    ...(comissaoDisponivel
+      ? [{ id: "financeiro-comissao", rotulo: t("Comissão"), feita: (regras.data?.length ?? 0) > 0 }]
+      : []),
+    { id: "financeiro-todo-mes", rotulo: t("Todo mês"), feita: (recorrencias.data?.length ?? 0) > 0 },
+  ];
+
   return (
-    <div className="space-y-4" data-testid="catalogo-financeiro">
+    <div className="flex flex-col gap-4" data-testid="catalogo-financeiro">
+      {/*
+        A RÉGUA DO ALTO (base E). As partes continuam todas na mesma página, porque
+        se leem juntas (ver o cabeçalho do arquivo); a régua só leva até cada uma e
+        marca com o visto a que já tem item cadastrado.
+      */}
+      <nav aria-label={t("Partes do financeiro")}>
+        <ol className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+          {partes.map((parte, i) => (
+            <li key={parte.id} className="shrink-0">
+              <a
+                href={`#${parte.id}`}
+                data-parte-feita={parte.feita ? "" : undefined}
+                className={cn(
+                  "inline-flex min-h-11 items-center gap-2 rounded-full bg-surface py-1 pr-4 pl-2 text-sm font-medium text-foreground shadow-xs",
+                  "transition-colors duration-fast hover:bg-surface-elevated",
+                  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums",
+                    parte.feita ? "bg-success-bg text-success-fg" : "bg-neutro-bg text-neutro-fg",
+                  )}
+                >
+                  {parte.feita ? <Check size={14} weight="bold" /> : i + 1}
+                </span>
+                {parte.rotulo}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
       {/* ─── contas ─────────────────────────────────────────────────── */}
-      <section className="space-y-3 rounded-xl border p-4">
-        <h2 className="font-semibold">{t("Contas")}</h2>
-        <p className="text-sm text-text-muted">
-          {t(
-            "Onde o dinheiro fica. O saldo que aparece nos relatórios é sempre somado dos lançamentos — o valor aqui é só o ponto de partida.",
-          )}
-        </p>
+      <CartaoDeSecao
+        id="financeiro-contas"
+        titulo={t("Contas")}
+        descricao={t(
+          "Onde o dinheiro fica. O saldo que aparece nos relatórios é sempre somado dos lançamentos — o valor aqui é só o ponto de partida.",
+        )}
+      >
         {podeEditar ? (
-          <div className="flex flex-wrap items-end gap-2">
-            <input
+          <div className={CLASSE_DOS_CAMPOS}>
+            <Input
               aria-label={t("Nome da conta")}
-              className="min-h-11 rounded-md border p-2"
+              className="sm:w-56"
               placeholder={t("Ex.: Caixa")}
               value={nomeConta}
               onChange={(e) => setNomeConta(e.target.value)}
             />
             <select
               aria-label={t("Tipo da conta")}
-              className="min-h-11 rounded-md border p-2"
+              className={CLASSE_DO_SELETOR}
               value={tipoConta}
               onChange={(e) => setTipoConta(e.target.value)}
             >
@@ -169,7 +226,6 @@ export function CatalogoFinanceiro({
               ))}
             </select>
             <Button
-              className="min-h-11"
               disabled={nomeConta.trim().length < 2 || criar.isPending || editar.isPending}
               onClick={() => {
                 const corpo = { name: nomeConta.trim(), kind: tipoConta };
@@ -186,7 +242,7 @@ export function CatalogoFinanceiro({
               {editandoConta ? t("Salvar") : t("Adicionar conta")}
             </Button>
             {editandoConta ? (
-              <Button variant="ghost" className="min-h-11" onClick={limparConta}>
+              <Button variant="ghost" size="sm" onClick={limparConta}>
                 {t("Cancelar")}
               </Button>
             ) : null}
@@ -205,28 +261,28 @@ export function CatalogoFinanceiro({
             setEditandoConta(c.id);
           }}
         />
-      </section>
+      </CartaoDeSecao>
 
       {/* ─── formas de pagamento ────────────────────────────────────── */}
-      <section className="space-y-3 rounded-xl border p-4">
-        <h2 className="font-semibold">{t("Formas de pagamento")}</h2>
-        <p className="text-sm text-text-muted">
-          {t(
-            "Como o cliente paga. A conta escolhida aqui é onde esse dinheiro entra quando a comanda é fechada.",
-          )}
-        </p>
+      <CartaoDeSecao
+        id="financeiro-formas"
+        titulo={t("Formas de pagamento")}
+        descricao={t(
+          "Como o cliente paga. A conta escolhida aqui é onde esse dinheiro entra quando a comanda é fechada.",
+        )}
+      >
         {podeEditar ? (
-          <div className="flex flex-wrap items-end gap-2">
-            <input
+          <div className={CLASSE_DOS_CAMPOS}>
+            <Input
               aria-label={t("Nome da forma de pagamento")}
-              className="min-h-11 rounded-md border p-2"
+              className="sm:w-56"
               placeholder={t("Ex.: Pix")}
               value={nomeForma}
               onChange={(e) => setNomeForma(e.target.value)}
             />
             <select
               aria-label={t("Conta de destino")}
-              className="min-h-11 rounded-md border p-2"
+              className={CLASSE_DO_SELETOR}
               value={contaDaForma}
               onChange={(e) => setContaDaForma(e.target.value)}
             >
@@ -238,7 +294,6 @@ export function CatalogoFinanceiro({
               ))}
             </select>
             <Button
-              className="min-h-11"
               disabled={nomeForma.trim().length < 2 || criar.isPending || editar.isPending}
               onClick={() => {
                 const nome = nomeForma.trim();
@@ -267,7 +322,7 @@ export function CatalogoFinanceiro({
               {editandoForma ? t("Salvar") : t("Adicionar forma")}
             </Button>
             {editandoForma ? (
-              <Button variant="ghost" className="min-h-11" onClick={limparForma}>
+              <Button variant="ghost" size="sm" onClick={limparForma}>
                 {t("Cancelar")}
               </Button>
             ) : null}
@@ -290,19 +345,19 @@ export function CatalogoFinanceiro({
             setEditandoForma(f.id);
           }}
         />
-      </section>
+      </CartaoDeSecao>
 
       {/* ─── plano de contas ────────────────────────────────────────── */}
-      <section className="space-y-3 rounded-xl border p-4">
-        <h2 className="font-semibold">{t("Plano de contas")}</h2>
-        <p className="text-sm text-text-muted">
-          {t("Como cada lançamento é classificado. Entrada e saída são coisas diferentes.")}
-        </p>
+      <CartaoDeSecao
+        id="financeiro-plano"
+        titulo={t("Plano de contas")}
+        descricao={t("Como cada lançamento é classificado. Entrada e saída são coisas diferentes.")}
+      >
         {podeEditar ? (
-          <div className="flex flex-wrap items-end gap-2">
-            <input
+          <div className={CLASSE_DOS_CAMPOS}>
+            <Input
               aria-label={t("Nome do plano de contas")}
-              className="min-h-11 rounded-md border p-2"
+              className="sm:w-56"
               placeholder={t("Ex.: Serviços")}
               value={nomePlano}
               onChange={(e) => setNomePlano(e.target.value)}
@@ -315,7 +370,7 @@ export function CatalogoFinanceiro({
             */}
             <select
               aria-label={t("Entrada ou saída")}
-              className="min-h-11 rounded-md border p-2"
+              className={CLASSE_DO_SELETOR}
               value={direcaoPlano}
               onChange={(e) => setDirecaoPlano(e.target.value as "in" | "out" | "")}
             >
@@ -324,7 +379,6 @@ export function CatalogoFinanceiro({
               <option value="out">{t("Saída")}</option>
             </select>
             <Button
-              className="min-h-11"
               disabled={
                 nomePlano.trim().length < 2 || !direcaoPlano || criar.isPending || editar.isPending
               }
@@ -351,7 +405,7 @@ export function CatalogoFinanceiro({
               {editandoPlano ? t("Salvar") : t("Adicionar plano")}
             </Button>
             {editandoPlano ? (
-              <Button variant="ghost" className="min-h-11" onClick={limparPlano}>
+              <Button variant="ghost" size="sm" onClick={limparPlano}>
                 {t("Cancelar")}
               </Button>
             ) : null}
@@ -370,7 +424,7 @@ export function CatalogoFinanceiro({
             setEditandoPlano(p.id);
           }}
         />
-      </section>
+      </CartaoDeSecao>
 
       {comissaoDisponivel && (
         <RegrasDeComissao
@@ -430,22 +484,22 @@ function Lista<T extends { id: string }>({
 }) {
   const t = useT();
   if (carregando) return <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 2 }]} />;
-  if (itens.length === 0) return <p className="text-sm text-text-muted">{vazio}</p>;
+  if (itens.length === 0) return <SecaoVazia>{vazio}</SecaoVazia>;
   return (
-    <ul className="space-y-1">
+    <ul className={CLASSE_DA_LISTA}>
       {itens.map((i) => (
-        <li key={i.id} className="flex items-center justify-between gap-2 text-sm">
-          <span>{rotulo(i)}</span>
+        <li key={i.id} className={CLASSE_DA_LINHA}>
+          <span className="min-w-0 break-words">{rotulo(i)}</span>
           {podeEditar ? (
-            <span className="flex items-center gap-1">
+            <span className="flex shrink-0 items-center gap-1">
               {aoEditar ? (
-                <Button variant="ghost" className="min-h-11" onClick={() => aoEditar(i)}>
+                <Button variant="ghost" size="sm" onClick={() => aoEditar(i)}>
                   {t("Editar")}
                 </Button>
               ) : null}
               {/* "Remover" seria mentira: a linha continua, inativa, porque
                   lançamento antigo aponta para ela. */}
-              <Button variant="ghost" className="min-h-11" onClick={() => aoRemover(i.id)}>
+              <Button variant="ghost" size="sm" onClick={() => aoRemover(i.id)}>
                 {t("Desativar")}
               </Button>
             </span>

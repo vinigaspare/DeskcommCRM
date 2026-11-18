@@ -23,7 +23,7 @@ export default async function WebhooksPage({
   const abaInicial = ABAS.find((a) => a === pedida);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full flex-col">
       <CabecalhoDosWebhooks />
       <WebhooksClient abaInicial={abaInicial} />
     </div>

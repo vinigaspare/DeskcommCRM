@@ -66,9 +66,13 @@ async function limpar(): Promise<void> {
   await admin.from("calendar_appointments").delete().eq("organization_id", orgId).like("title", `${PREFIXO} %`);
 }
 
+/** O cartão de número (base E): filho direto da faixa `[data-numeros]`, achado pelo rótulo exato. */
 async function cartao(page: Page, rotulo: string) {
-  return page.locator("dl > div").filter({ has: page.locator("dt", { hasText: new RegExp(`^${rotulo}$`) }) });
+  return page.locator("[data-numeros] > *").filter({ has: page.locator("p", { hasText: new RegExp(`^${rotulo}$`) }) });
 }
+
+/** O número grande do cartão. */
+const NUMERO = ".ds-numero-grande";
 
 test.describe("Painel do gestor", () => {
   test.afterAll(limpar);
@@ -103,13 +107,13 @@ test.describe("Painel do gestor", () => {
     const marcadas = await cartao(page, "Agendas marcadas");
     await expect(marcadas).toContainText(/pela equipe/);
     if ((antes.count ?? 0) === 0) {
-      await expect(marcadas.locator("dd").first()).toHaveText("5");
+      await expect(marcadas.locator(NUMERO)).toHaveText("5");
       await expect(marcadas).toContainText("4 pela equipe, 1 pela IA");
-      await expect((await cartao(page, "Agendas realizadas")).locator("dd").first()).toHaveText("2");
+      await expect((await cartao(page, "Agendas realizadas")).locator(NUMERO)).toHaveText("2");
       await expect(await cartao(page, "Agendas realizadas")).toContainText("67% de comparecimento");
-      await expect((await cartao(page, "Faltas")).locator("dd").first()).toHaveText("1");
-      await expect((await cartao(page, "Sem registro")).locator("dd").first()).toHaveText("1");
-      await expect((await cartao(page, "Agendas a acontecer")).locator("dd").first()).toHaveText("1");
+      await expect((await cartao(page, "Faltas")).locator(NUMERO)).toHaveText("1");
+      await expect((await cartao(page, "Sem registro")).locator(NUMERO)).toHaveText("1");
+      await expect((await cartao(page, "Agendas a acontecer")).locator(NUMERO)).toHaveText("1");
       await expect(page.locator("[data-agenda-de-hoje]")).toContainText("Sem responsável");
     }
     await expect(page.locator("[data-pessoa]").first()).toBeVisible();

@@ -2,17 +2,11 @@
 import { useT } from "@/hooks/i18n/useT";
 
 /**
- * O título da tela: "Automações" (é o que o menu diz e o que a pessoa veio
- * fazer). Até o passo 2.2 do pós-virada a interface antiga dizia "Webhooks".
+ * O nome da região para leitor de tela. O título visível ("Divulgar") e as abas
+ * da área são da casca, então aqui não há `<h1>` nem subtítulo solto: só o
+ * `<h2>` escondido que diz que esta parte são as automações.
  */
 export function CabecalhoDosWebhooks() {
   const t = useT();
-  return (
-    <header>
-      <h1 className="text-2xl font-semibold tracking-tight">{t("Automações")}</h1>
-      <p className="text-sm text-muted-foreground">
-        {t("O que o sistema faz sozinho quando algo acontece, e os formulários de fora que trazem contatos.")}
-      </p>
-    </header>
-  );
+  return <h2 className="sr-only">{t("Automações")}</h2>;
 }

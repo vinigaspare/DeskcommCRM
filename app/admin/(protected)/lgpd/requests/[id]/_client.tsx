@@ -74,7 +74,7 @@ function SlaTimelineInline({ received_at, due_at, request_type }: SlaTimelinePro
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
           <div
-            className={`h-full rounded-full transition-all ${progressColor}`}
+            className={`h-full rounded-full transition-[width] ${progressColor}`}
             style={{ width: `${progressPct}%` }}
             role="progressbar"
             aria-valuenow={progressPct}
@@ -232,11 +232,11 @@ export function LgpdRequestAdminDetail({ id }: Props) {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <Skeleton className="h-8 w-64" />
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Skeleton className="h-48 rounded-lg" />
-          <Skeleton className="h-48 rounded-lg" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Skeleton className="h-72 rounded-xl" />
+          <Skeleton className="h-72 rounded-xl" />
         </div>
       </div>
     );
@@ -244,9 +244,9 @@ export function LgpdRequestAdminDetail({ id }: Props) {
 
   if (error || !data) {
     return (
-      <div className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+      <Card className="px-4 py-3 text-sm text-destructive">
         {t("Falha ao carregar solicitação.")}
-      </div>
+      </Card>
     );
   }
 
@@ -261,7 +261,7 @@ export function LgpdRequestAdminDetail({ id }: Props) {
   const statusLabel = t(STATUS_LABELS[request.status] ?? request.status);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {/* Back nav */}
       <div>
         <Button
@@ -280,9 +280,9 @@ export function LgpdRequestAdminDetail({ id }: Props) {
       {/* Header */}
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-xl font-semibold tracking-tight font-mono">#{shortId}</h1>
-          <Badge variant={STATUS_VARIANT[request.status] ?? "secondary"}>{statusLabel}</Badge>
-          <Badge variant="outline">{typeLabel}</Badge>
+          <h1 className="ds-titulo-de-tela font-mono">#{shortId}</h1>
+          <Badge variant={STATUS_VARIANT[request.status] ?? "secondary"} className="whitespace-nowrap">{statusLabel}</Badge>
+          <Badge variant="outline" className="whitespace-nowrap">{typeLabel}</Badge>
           {request.emergency && <Badge variant="destructive">{t("Urgente")}</Badge>}
           {tenant && <TenantBadge name={tenant.display_name} slug={tenant.slug} />}
         </div>
@@ -322,11 +322,11 @@ export function LgpdRequestAdminDetail({ id }: Props) {
       </div>
 
       {/* 2-col grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* SLA Timeline */}
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
-            <CardTitle className="text-sm font-medium">{t("Linha do tempo SLA")}</CardTitle>
+            <CardTitle className="ds-titulo-de-cartao">{t("Linha do tempo SLA")}</CardTitle>
           </CardHeader>
           <CardContent>
             {request.due_at ? (
@@ -342,9 +342,9 @@ export function LgpdRequestAdminDetail({ id }: Props) {
         </Card>
 
         {/* Details */}
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
-            <CardTitle className="text-sm font-medium">{t("Detalhes")}</CardTitle>
+            <CardTitle className="ds-titulo-de-cartao">{t("Detalhes")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <Row label={t("ID completo")} value={request.id} mono />
@@ -374,7 +374,7 @@ export function LgpdRequestAdminDetail({ id }: Props) {
               />
             )}
             {request.error_message && (
-              <div className="rounded-md border border-destructive/30 bg-destructive/5 px-2 py-1">
+              <div className="rounded-lg bg-error-bg px-3 py-2">
                 <p className="text-xs text-muted-foreground">{t("Erro")}</p>
                 <p className="text-destructive text-xs">{request.error_message}</p>
               </div>
@@ -383,9 +383,9 @@ export function LgpdRequestAdminDetail({ id }: Props) {
         </Card>
 
         {/* Audit trail — spans both cols */}
-        <Card className="lg:col-span-2">
+        <Card className="min-w-0 lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-sm font-medium">
+            <CardTitle className="ds-titulo-de-cartao">
               {t("Trilha de auditoria")} ({audit_trail.length})
             </CardTitle>
           </CardHeader>

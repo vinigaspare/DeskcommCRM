@@ -14,8 +14,20 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useT } from "@/hooks/i18n/useT";
 import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
+import { X } from "@/lib/ui/icons";
+
+import {
+  CartaoDeSecao,
+  CLASSE_DA_LINHA,
+  CLASSE_DA_LISTA,
+  CLASSE_DO_BOTAO_DE_REMOVER,
+  CLASSE_DO_SELETOR,
+  CLASSE_DOS_CAMPOS,
+  SecaoVazia,
+} from "./_pecas";
 
 export type Regra = {
   id: string;
@@ -92,22 +104,19 @@ export function RegrasDeComissao({
   };
 
   return (
-    <section className="space-y-3 rounded-xl border p-4">
-      <h2 className="font-semibold">{t("Comissão")}</h2>
-      <p className="text-sm text-text-muted">
-        {t("Quanto cada pessoa recebe por atendimento. Sem regra, a comissão é zero.")}
-      </p>
-      <p className="text-xs text-text-muted">
-        {t(
-          "A regra mais específica vence: pessoa e serviço vence pessoa, que vence serviço. Não é o maior percentual que ganha.",
-        )}
-      </p>
-
+    <CartaoDeSecao
+      id="financeiro-comissao"
+      titulo={t("Comissão")}
+      descricao={t("Quanto cada pessoa recebe por atendimento. Sem regra, a comissão é zero.")}
+      nota={t(
+        "A regra mais específica vence: pessoa e serviço vence pessoa, que vence serviço. Não é o maior percentual que ganha.",
+      )}
+    >
       {podeEditar ? (
-        <div className="flex flex-wrap items-end gap-2">
+        <div className={CLASSE_DOS_CAMPOS}>
           <select
             aria-label={t("Pessoa")}
-            className="min-h-11 rounded-md border p-2"
+            className={CLASSE_DO_SELETOR}
             value={pessoaId}
             onChange={(e) => setPessoaId(e.target.value)}
           >
@@ -121,7 +130,7 @@ export function RegrasDeComissao({
 
           <select
             aria-label={t("Serviço")}
-            className="min-h-11 rounded-md border p-2"
+            className={CLASSE_DO_SELETOR}
             value={servicoId}
             onChange={(e) => setServicoId(e.target.value)}
           >
@@ -133,9 +142,9 @@ export function RegrasDeComissao({
             ))}
           </select>
 
-          <input
+          <Input
             aria-label={t("Percentual")}
-            className="min-h-11 w-24 rounded-md border p-2"
+            className="sm:w-24"
             placeholder="30"
             inputMode="decimal"
             value={percentual}
@@ -143,7 +152,6 @@ export function RegrasDeComissao({
           />
 
           <Button
-            className="min-h-11"
             disabled={!temAlvo || !percentualValido || percentual === ""}
             onClick={() => {
               // O nome é montado a partir do que foi escolhido, e continua
@@ -161,7 +169,7 @@ export function RegrasDeComissao({
             {editandoId ? t("Salvar") : t("Adicionar regra")}
           </Button>
           {editandoId ? (
-            <Button variant="ghost" className="min-h-11" onClick={limpar}>
+            <Button variant="ghost" size="sm" onClick={limpar}>
               {t("Cancelar")}
             </Button>
           ) : null}
@@ -177,24 +185,19 @@ export function RegrasDeComissao({
       {carregando ? (
         <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 2 }]} />
       ) : regras.length === 0 ? (
-        <p className="text-sm text-text-muted">
-          {t("Nenhuma regra de comissão. Todo item entra com zero.")}
-        </p>
+        <SecaoVazia>{t("Nenhuma regra de comissão. Todo item entra com zero.")}</SecaoVazia>
       ) : (
-        <ul className="space-y-1">
+        <ul className={CLASSE_DA_LISTA}>
           {regras.map((r) => (
-            <li
-              key={r.id}
-              className="flex items-center justify-between rounded-md border border-border p-2 text-sm"
-            >
-              <span>
+            <li key={r.id} className={CLASSE_DA_LINHA}>
+              <span className="min-w-0 break-words">
                 {rotuloDe(r)} · {r.percent}%
               </span>
               {podeEditar ? (
-                <span className="flex items-center gap-1">
+                <span className="flex shrink-0 items-center gap-1">
                   <Button
                     variant="ghost"
-                    className="min-h-11"
+                    size="sm"
                     onClick={() => {
                       // Preenche o MESMO formulário da criação com a regra
                       // escolhida; o Salvar manda o PATCH (#2641).
@@ -210,9 +213,9 @@ export function RegrasDeComissao({
                     type="button"
                     aria-label={t("Remover regra")}
                     onClick={() => onInativar(r.id)}
-                    className="text-text-muted hover:text-text"
+                    className={CLASSE_DO_BOTAO_DE_REMOVER}
                   >
-                    ×
+                    <X size={16} aria-hidden />
                   </button>
                 </span>
               ) : null}
@@ -220,6 +223,6 @@ export function RegrasDeComissao({
           ))}
         </ul>
       )}
-    </section>
+    </CartaoDeSecao>
   );
 }

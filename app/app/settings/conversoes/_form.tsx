@@ -98,7 +98,7 @@ export function FormularioDeConversoes({
   }
 
   return (
-    <Card className="p-6">
+    <Card className="p-4 sm:p-5">
       <form onSubmit={salvar} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <Label htmlFor="dataset_id">{t("Identificador do destino de conversões")}</Label>
@@ -146,7 +146,7 @@ export function FormularioDeConversoes({
           </p>
         </div>
 
-        <div className="flex items-center justify-between rounded-md border p-4">
+        <div className="flex items-center justify-between rounded-lg bg-surface-elevated p-4">
           <div className="flex flex-col gap-1">
             <Label htmlFor="enabled">{t("Reportar vendas automaticamente")}</Label>
             <p className="text-xs text-muted-foreground">

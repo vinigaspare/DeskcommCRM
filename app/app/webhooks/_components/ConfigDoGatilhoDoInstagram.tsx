@@ -108,7 +108,7 @@ function SeletorDePosts({ escolhidos, onChange }: { escolhidos: string[]; onChan
           {error instanceof Error && error.message ? error.message : t("O Instagram não respondeu. Tente de novo em instantes.")}
         </p>
       ) : data && !data.conectado ? (
-        <p className="rounded-sm border border-border bg-muted p-3 text-xs text-text-muted">
+        <p className="rounded-lg bg-surface-elevated p-3 text-xs text-text-muted">
           {t("Nenhuma conta do Instagram conectada. A regra vale para qualquer post assim que a conta for conectada.")}{" "}
           <Link href="/app/settings/instagram" className="underline">
             {t("Conectar o Instagram")}
@@ -129,7 +129,7 @@ function SeletorDePosts({ escolhidos, onChange }: { escolhidos: string[]; onChan
                   aria-pressed={escolhido}
                   title={legenda || t("Post sem legenda")}
                   className={cn(
-                    "relative flex w-full flex-col overflow-hidden rounded-sm border text-left",
+                    "relative flex w-full flex-col overflow-hidden rounded-lg border text-left",
                     escolhido ? "border-accent ring-2 ring-accent" : "border-border",
                   )}
                 >
@@ -205,7 +205,7 @@ function SeletorDeBotao({
   return (
     <div className="space-y-3">
       {regras.length === 0 && !tela.regra_id ? (
-        <p className="rounded-sm border border-border bg-muted p-3 text-xs text-text-muted">
+        <p className="rounded-lg bg-surface-elevated p-3 text-xs text-text-muted">
           {t(
             "Nenhuma automação tem botão Continuar fluxo ainda. Numa automação, use a ação Mandar DM no Instagram com um botão Continuar fluxo, salve, e escolha o botão aqui.",
           )}
@@ -276,7 +276,7 @@ export function ConfigDoGatilhoDoInstagram({
   const t = useT();
   if (evento === GATILHO_DE_BOTAO) {
     return (
-      <div className="space-y-4 rounded-sm border border-border p-3" data-testid="config-do-gatilho-do-instagram">
+      <div className="space-y-4 rounded-xl bg-surface-elevated p-3" data-testid="config-do-gatilho-do-instagram">
         <SeletorDeBotao tela={tela} regraAtual={regraAtual} onTela={onTela} />
         <div className="space-y-1">
           <label className="flex items-center gap-2 text-sm">
@@ -293,7 +293,7 @@ export function ConfigDoGatilhoDoInstagram({
   const quantasPalavras = palavrasDoTexto(tela.palavras).length;
 
   return (
-    <div className="space-y-4 rounded-sm border border-border p-3" data-testid="config-do-gatilho-do-instagram">
+    <div className="space-y-4 rounded-xl bg-surface-elevated p-3" data-testid="config-do-gatilho-do-instagram">
       {ehComentario ? (
         <SeletorDePosts escolhidos={tela.posts} onChange={(posts) => onTela({ ...tela, posts })} />
       ) : (

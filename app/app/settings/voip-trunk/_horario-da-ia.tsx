@@ -14,7 +14,6 @@ import { toast } from "sonner";
 import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -24,6 +23,10 @@ import { ligacaoIaSchema, type ConfigDaLigacaoIa } from "@/lib/voice/ligacao-ia/
 
 const CHAVE = ["settings-ligacao-ia"] as const;
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"] as const;
+/** A semana na tela começa na segunda. O valor gravado continua o do dia (0 é domingo). */
+const ORDEM_NA_TELA = [1, 2, 3, 4, 5, 6, 0] as const;
+/** Uma linha do cartão: o nome à esquerda e o controle à direita. */
+const LINHA = "flex flex-col gap-2 border-t border-border py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6";
 
 interface FormNaTela {
   dias: number[];
@@ -75,7 +78,8 @@ export function HorarioDaLigacaoIa({ podeEditar }: { podeEditar: boolean }) {
     select: (r) => r.data.config,
   });
   if (!q.data) {
-    return <EsqueletoDeAjuste semCabecalho className="max-w-3xl" blocos={[{ tipo: "formulario", campos: 4 }]} />;
+    // Seis campos: a altura do cartão que chega (título, sete linhas e o salvar).
+    return <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "formulario", campos: 6 }]} />;
   }
   return <Editor inicial={q.data} podeEditar={podeEditar} />;
 }
@@ -110,63 +114,83 @@ function Editor({ inicial, podeEditar }: { inicial: ConfigDaLigacaoIa; podeEdita
   }
 
   return (
-    <form onSubmit={salvar} className="flex max-w-3xl flex-col gap-4" data-testid="form-ligacao-ia">
-      <Card className="flex flex-col gap-4 p-4">
-        <div>
-          <h2 className="text-base font-semibold">{t("Ligação feita pela IA")}</h2>
-          <p className="text-sm text-muted-foreground">
+    <form onSubmit={salvar} className="flex min-w-0 flex-col" data-testid="form-ligacao-ia">
+      <Card className="flex min-w-0 flex-col p-4 sm:p-5">
+        <div className="flex flex-col gap-1.5 pb-4">
+          <h2 className="ds-titulo-de-cartao">{t("Ligação feita pela IA")}</h2>
+          <p className="text-[13px] leading-snug text-muted-foreground">
             {t(
               "Quando a IA pode ligar para os contatos. Fora deste horário a ligação espera na fila. A IA só liga para quem já é negócio da empresa e nunca para quem pediu para sair ou recusou ligação.",
             )}
           </p>
         </div>
 
-        <fieldset className="flex flex-col gap-2" disabled={!podeEditar}>
-          <legend className="mb-1 text-sm font-medium">{t("Dias")}</legend>
-          <div className="flex flex-wrap gap-x-4 gap-y-2">
-            {DIAS.map((_, dia) => (
-              <label key={dia} className="flex items-center gap-1.5 text-sm">
-                <Checkbox
-                  checked={form.dias.includes(dia)}
-                  onChange={(ev) =>
-                    mudar({ dias: ev.target.checked ? [...form.dias, dia] : form.dias.filter((d) => d !== dia) })
-                  }
-                />
-                {t(DIAS[dia]!)}
-              </label>
-            ))}
+        {/* A legenda fica só para leitor de tela: `legend` não entra em linha flexível. */}
+        <fieldset className="min-w-0" disabled={!podeEditar}>
+          <legend className="sr-only">{t("Dias")}</legend>
+          <div className={LINHA}>
+            <span aria-hidden className="text-sm font-medium">
+              {t("Dias")}
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {ORDEM_NA_TELA.map((dia) => (
+                <label key={dia} className="relative">
+                  <input
+                    type="checkbox"
+                    className="peer sr-only"
+                    checked={form.dias.includes(dia)}
+                    onChange={(ev) =>
+                      mudar({ dias: ev.target.checked ? [...form.dias, dia] : form.dias.filter((d) => d !== dia) })
+                    }
+                  />
+                  <span className="inline-flex h-11 min-w-12 cursor-pointer items-center justify-center rounded-full bg-surface-elevated px-3.5 text-sm font-medium text-muted-foreground transition-colors duration-fast peer-checked:bg-accent peer-checked:text-accent-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-50 lg:h-9">
+                    {t(DIAS[dia]!)}
+                  </span>
+                </label>
+              ))}
+            </div>
           </div>
         </fieldset>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-1.5">
-            <Label htmlFor="ligacao-inicio">{t("Começa às")}</Label>
-            <Input id="ligacao-inicio" type="time" value={form.inicio} disabled={!podeEditar} onChange={(e) => mudar({ inicio: e.target.value })} />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="ligacao-fim">{t("Termina às")}</Label>
-            <Input id="ligacao-fim" type="time" value={form.fim} disabled={!podeEditar} onChange={(e) => mudar({ fim: e.target.value })} />
+        <div className={LINHA}>
+          <span className="text-sm font-medium">{t("Horário")}</span>
+          <div className="grid grid-cols-2 gap-3 sm:w-80">
+            <div className="grid gap-1.5">
+              <Label htmlFor="ligacao-inicio">{t("Começa às")}</Label>
+              <Input id="ligacao-inicio" type="time" value={form.inicio} disabled={!podeEditar} onChange={(e) => mudar({ inicio: e.target.value })} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="ligacao-fim">{t("Termina às")}</Label>
+              <Input id="ligacao-fim" type="time" value={form.fim} disabled={!podeEditar} onChange={(e) => mudar({ fim: e.target.value })} />
+            </div>
           </div>
         </div>
 
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={form.comPausa} disabled={!podeEditar} onChange={(e) => mudar({ comPausa: e.target.checked })} />
-          {t("Pausa no meio do dia")}
-        </label>
-        {form.comPausa && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-1.5">
-              <Label htmlFor="ligacao-pausa-inicio">{t("Pausa começa às")}</Label>
-              <Input id="ligacao-pausa-inicio" type="time" value={form.pausaInicio} disabled={!podeEditar} onChange={(e) => mudar({ pausaInicio: e.target.value })} />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="ligacao-pausa-fim">{t("Pausa termina às")}</Label>
-              <Input id="ligacao-pausa-fim" type="time" value={form.pausaFim} disabled={!podeEditar} onChange={(e) => mudar({ pausaFim: e.target.value })} />
-            </div>
+        <div className="flex flex-col gap-3 border-t border-border py-3">
+          <div className="flex min-h-11 items-center justify-between gap-4">
+            <Label htmlFor="ligacao-com-pausa">{t("Pausa no meio do dia")}</Label>
+            <Switch
+              id="ligacao-com-pausa"
+              checked={form.comPausa}
+              disabled={!podeEditar}
+              onCheckedChange={(v) => mudar({ comPausa: v })}
+            />
           </div>
-        )}
+          {form.comPausa && (
+            <div className="grid grid-cols-2 gap-3 sm:w-80 sm:self-end">
+              <div className="grid gap-1.5">
+                <Label htmlFor="ligacao-pausa-inicio">{t("Pausa começa às")}</Label>
+                <Input id="ligacao-pausa-inicio" type="time" value={form.pausaInicio} disabled={!podeEditar} onChange={(e) => mudar({ pausaInicio: e.target.value })} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="ligacao-pausa-fim">{t("Pausa termina às")}</Label>
+                <Input id="ligacao-pausa-fim" type="time" value={form.pausaFim} disabled={!podeEditar} onChange={(e) => mudar({ pausaFim: e.target.value })} />
+              </div>
+            </div>
+          )}
+        </div>
 
-        <div className="grid gap-1.5 sm:max-w-xs">
+        <div className={LINHA}>
           <Label htmlFor="ligacao-max">{t("Ligações da IA por contato, por dia")}</Label>
           <Input
             id="ligacao-max"
@@ -176,37 +200,39 @@ function Editor({ inicial, podeEditar }: { inicial: ConfigDaLigacaoIa; podeEdita
             value={form.maxPorDia}
             disabled={!podeEditar}
             onChange={(e) => mudar({ maxPorDia: e.target.value })}
+            className="sm:w-28"
           />
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="ligacao-pausa-sem-interesse">{t("Dias sem ligar depois de \"não tem interesse\"")}</Label>
-            <Input
-              id="ligacao-pausa-sem-interesse"
-              type="number"
-              min={0}
-              max={365}
-              value={form.pausaSemInteresse}
-              disabled={!podeEditar}
-              onChange={(e) => mudar({ pausaSemInteresse: e.target.value })}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="ligacao-pausa-numero-errado">{t("Dias sem ligar depois de \"número errado\"")}</Label>
-            <Input
-              id="ligacao-pausa-numero-errado"
-              type="number"
-              min={0}
-              max={3650}
-              value={form.pausaNumeroErrado}
-              disabled={!podeEditar}
-              onChange={(e) => mudar({ pausaNumeroErrado: e.target.value })}
-            />
-          </div>
+        <div className={LINHA}>
+          <Label htmlFor="ligacao-pausa-sem-interesse">{t("Dias sem ligar depois de \"não tem interesse\"")}</Label>
+          <Input
+            id="ligacao-pausa-sem-interesse"
+            type="number"
+            min={0}
+            max={365}
+            value={form.pausaSemInteresse}
+            disabled={!podeEditar}
+            onChange={(e) => mudar({ pausaSemInteresse: e.target.value })}
+            className="sm:w-28"
+          />
         </div>
 
-        <div className="flex items-start justify-between gap-4">
+        <div className={LINHA}>
+          <Label htmlFor="ligacao-pausa-numero-errado">{t("Dias sem ligar depois de \"número errado\"")}</Label>
+          <Input
+            id="ligacao-pausa-numero-errado"
+            type="number"
+            min={0}
+            max={3650}
+            value={form.pausaNumeroErrado}
+            disabled={!podeEditar}
+            onChange={(e) => mudar({ pausaNumeroErrado: e.target.value })}
+            className="sm:w-28"
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-4 border-t border-border py-3">
           <div className="min-w-0">
             <Label htmlFor="ligacao-recuperacao">{t("A IA liga nos passos de ligação da recuperação")}</Label>
             <p className="text-xs text-muted-foreground">
@@ -220,15 +246,16 @@ function Editor({ inicial, podeEditar }: { inicial: ConfigDaLigacaoIa; podeEdita
             onCheckedChange={(v) => mudar({ naRecuperacao: v })}
           />
         </div>
-      </Card>
 
-      {podeEditar && (
-        <div>
-          <Button type="submit" disabled={!sujo || isPending}>
-            {isPending ? t("Salvando…") : t("Salvar horário")}
-          </Button>
-        </div>
-      )}
+        {/* O salvar deste assunto mora no cartão dele; a altura fica reservada para quem só lê. */}
+        {podeEditar && (
+          <div className="flex justify-end border-t border-border pt-4">
+            <Button type="submit" disabled={!sujo || isPending}>
+              {isPending ? t("Salvando…") : t("Salvar horário")}
+            </Button>
+          </div>
+        )}
+      </Card>
     </form>
   );
 }

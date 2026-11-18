@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
 
+import { AvatarDoContato } from "@/components/nautilus/AvatarDoContato";
+import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
+import { Badge } from "@/components/ui/badge";
+import { LinhaDaLista, ListaAgrupada } from "@/components/ui/lista-agrupada";
+import { BarraDeProgresso } from "@/components/ui/progresso";
 import { lerNotaLigada, notasRecentes } from "@/lib/atendimento/nota-da-conversa";
 import { isServiceRoleConfigured } from "@/lib/audit";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -17,7 +22,9 @@ import { createClient } from "@/lib/supabase/server";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { ArrowRight, ChatCircle, CurrencyDollar, UsersThree } from "@/lib/ui/icons";
 
+import { FileiraDoAcompanhar } from "./_fileira";
 import { LigarNotaDaConversa } from "./_ligar-nota";
+import { VazioDePassagens, VazioDeRespostas } from "./_vazio";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Acompanhar a IA" };
@@ -63,78 +70,107 @@ export default async function AcompanharIaPage() {
   const semTeto = !orcamento.monthly_limit_cents;
   const periodo = t("Últimos {n} dias").replace("{n}", String(DIAS_DO_ACOMPANHAR));
 
+  const tomDoGasto = orcamento.pct >= 100 ? "erro" : orcamento.pct >= orcamento.alarm_threshold_pct ? "alerta" : "destaque";
+
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6" data-acompanhar-ia="">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Acompanhar a IA")}</h1>
-        <p className="text-sm text-muted-foreground">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4" data-acompanhar-ia="">
+      <h2 className="sr-only">{t("Acompanhar a IA")}</h2>
+      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <FileiraDoAcompanhar atual="acompanhar" t={t} />
+        <p className="text-[13px] text-muted-foreground">
           {t("O que a IA respondeu, onde passou para uma pessoa e quanto gastou.")} {periodo}.
         </p>
-      </header>
+      </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Numero
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <CartaoDeNumero
           icone={ChatCircle}
           rotulo={t("Respostas da IA")}
           valor={String(d.respostas.total)}
-          detalhe={t("em {n} conversas").replace("{n}", String(d.respostas.conversas))}
+          apoio={t("em {n} conversas").replace("{n}", String(d.respostas.conversas))}
         />
-        <Numero
+        <CartaoDeNumero
           icone={UsersThree}
           rotulo={t("Passou para uma pessoa")}
           valor={String(d.passagens.total)}
-          detalhe={periodo}
+          apoio={periodo}
+          href="/app/ai/cases"
         />
-        <Numero
+        <CartaoDeNumero
+          className="max-lg:col-span-2"
           icone={CurrencyDollar}
           rotulo={t("Gasto de IA no mês")}
           valor={dolar(orcamento.current_month_consumed_cents)}
-          detalhe={
+          href="/app/ai/usage"
+          apoio={
             semTeto
               ? t("Sem teto definido")
               : t("{pct}% do teto de {teto}")
                   .replace("{pct}", String(Math.round(orcamento.pct)))
                   .replace("{teto}", dolar(orcamento.monthly_limit_cents))
           }
+          selo={
+            semTeto ? undefined : (
+              <BarraDeProgresso
+                valor={Math.min(orcamento.pct, 100)}
+                rotulo={t("Gasto de IA no mês")}
+                tom={tomDoGasto}
+                className="h-1.5 w-44 max-w-full"
+              />
+            )
+          }
         />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Lista
-          titulo={t("O que a IA respondeu")}
-          vazio={t("A IA não respondeu ninguém nestes dias.")}
-          rodape={{ href: "/app/ai/runs", rotulo: t("Ver cada execução") }}
-        >
-          {d.respostas.ultimas.map((r, i) => (
-            <Linha key={`${r.conversa}-${i}`} href={`/app/inbox?id=${r.conversa}`} titulo={r.contato} quando={quando(r.quando)}>
-              {r.texto}
-            </Linha>
-          ))}
-        </Lista>
-        <Lista
+          id="passagens"
           titulo={t("Onde passou para uma pessoa")}
-          vazio={t("Nenhuma conversa saiu da IA para uma pessoa nestes dias.")}
+          vazio={<VazioDePassagens />}
           rodape={{ href: "/app/ai/cases", rotulo: t("Ver os casos") }}
         >
           {d.passagens.ultimas.map((p, i) => (
-            <Linha
+            <LinhaDaLista
               key={`${p.conversa ?? "sem"}-${i}`}
-              href={p.conversa ? `/app/inbox?id=${p.conversa}` : null}
+              href={p.conversa ? `/app/inbox?id=${p.conversa}` : undefined}
+              inicio={<AvatarDoContato nome={p.contato} />}
               titulo={p.contato}
-              quando={quando(p.quando)}
-            >
-              {ehMotivoConhecido(p.motivo) ? t(FRASE_DO_MOTIVO[p.motivo]) : p.motivo}
-            </Linha>
+              descricao={ehMotivoConhecido(p.motivo) ? t(FRASE_DO_MOTIVO[p.motivo]) : p.motivo}
+              fim={quando(p.quando)}
+            />
+          ))}
+        </Lista>
+        <Lista
+          id="respostas"
+          titulo={t("O que a IA respondeu")}
+          vazio={<VazioDeRespostas />}
+          rodape={{ href: "/app/ai/runs", rotulo: t("Ver cada execução") }}
+        >
+          {d.respostas.ultimas.map((r, i) => (
+            <LinhaDaLista
+              key={`${r.conversa}-${i}`}
+              href={`/app/inbox?id=${r.conversa}`}
+              inicio={<AvatarDoContato nome={r.contato} />}
+              titulo={r.contato}
+              descricao={r.texto}
+              fim={quando(r.quando)}
+            />
           ))}
         </Lista>
       </div>
 
       {notas ? (
-        <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4" data-nota-das-conversas="">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex flex-col gap-0.5">
-              <h2 className="text-base font-semibold">{t("Nota das conversas")}</h2>
-              <p className="text-sm text-muted-foreground">
+        <section
+          className="min-w-0 rounded-xl bg-surface shadow-sm"
+          aria-labelledby="nota-das-conversas-titulo"
+          data-nota-das-conversas=""
+        >
+          <div className="flex flex-col gap-3 px-4 pt-4 pb-4 sm:px-5 sm:pt-5 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h2 id="nota-das-conversas-titulo" className="ds-titulo-de-cartao text-foreground">
+                {t("Nota das conversas")}
+              </h2>
+              <p className="text-[15px] leading-snug text-muted-foreground">
                 {notas[1].media === null
                   ? t("Nenhuma conversa com nota nestes dias.")
                   : t("Nota média {nota} em {n} conversas")
@@ -142,115 +178,70 @@ export default async function AcompanharIaPage() {
                       .replace("{n}", String(notas[1].total))}
               </p>
             </div>
-            <LigarNotaDaConversa ligada={notas[0]} />
+            <div className="lg:max-w-md">
+              <LigarNotaDaConversa ligada={notas[0]} />
+            </div>
           </div>
           {notas[1].conversas.length > 0 ? (
-            <ul className="-mx-2 divide-y divide-border">
+            <ListaAgrupada semCartao aria-labelledby="nota-das-conversas-titulo" className="border-t border-border pb-1">
               {notas[1].conversas.map((c) => (
-                <Linha
+                <LinhaDaLista
                   key={c.conversaId}
                   href={`/app/inbox?id=${c.conversaId}`}
-                  titulo={`${c.contato} · ${t("Nota {nota}").replace("{nota}", String(c.nota))}`}
-                  quando={quando(c.avaliadaEm)}
-                >
-                  {[c.pontoForte, c.pontoFraco ? `${t("A melhorar")}: ${c.pontoFraco}` : null].filter(Boolean).join(" ")}
-                </Linha>
+                  inicio={<AvatarDoContato nome={c.contato} />}
+                  titulo={c.contato}
+                  descricao={[c.pontoForte, c.pontoFraco ? `${t("A melhorar")}: ${c.pontoFraco}` : null].filter(Boolean).join(" ")}
+                  fim={
+                    <>
+                      <span className="max-sm:hidden">{quando(c.avaliadaEm)}</span>
+                      <Badge variant={c.nota >= 7 ? "success" : c.nota >= 5 ? "warning" : "error"} className="whitespace-nowrap">
+                        {t("Nota {nota}").replace("{nota}", String(c.nota))}
+                      </Badge>
+                    </>
+                  }
+                />
               ))}
-            </ul>
+            </ListaAgrupada>
           ) : null}
         </section>
       ) : null}
-
-      <Link
-        href="/app/ai/usage"
-        className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-primary hover:underline"
-      >
-        {t("Ver uso e orçamento em detalhe")}
-        <ArrowRight size={14} aria-hidden />
-      </Link>
     </div>
   );
 }
 
-function Numero({
-  icone: Icone,
-  rotulo,
-  valor,
-  detalhe,
-}: {
-  icone: ComponentType<{ size?: number; className?: string; "aria-hidden"?: boolean; weight?: "duotone" }>;
-  rotulo: string;
-  valor: string;
-  detalhe: string;
-}) {
-  return (
-    <div className="rounded-lg border border-border bg-card px-4 py-3">
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Icone size={14} weight="duotone" aria-hidden />
-        {rotulo}
-      </p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{valor}</p>
-      <p className="mt-0.5 text-xs text-muted-foreground">{detalhe}</p>
-    </div>
-  );
-}
-
+/** Um cartão com título, a lista dentro e o caminho para o detalhe no canto. */
 function Lista({
+  id,
   titulo,
   vazio,
   rodape,
   children,
 }: {
+  id: string;
   titulo: string;
-  vazio: string;
+  vazio: ReactNode;
   rodape: { href: string; rotulo: string };
   children: ReactNode[];
 }) {
   return (
-    <section className="flex flex-col rounded-lg border border-border bg-card p-4">
-      <h2 className="mb-2 text-base font-semibold">{titulo}</h2>
-      {children.length === 0 ? (
-        <p className="py-2 text-sm text-muted-foreground">{vazio}</p>
-      ) : (
-        <ul className="-mx-2 flex-1 divide-y divide-border">{children}</ul>
-      )}
-      <Link href={rodape.href} className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline">
-        {rodape.rotulo}
-        <ArrowRight size={14} aria-hidden />
-      </Link>
-    </section>
-  );
-}
-
-function Linha({
-  href,
-  titulo,
-  quando,
-  children,
-}: {
-  href: string | null;
-  titulo: string;
-  quando: string;
-  children: ReactNode;
-}) {
-  const corpo = (
-    <>
-      <span className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate text-sm font-medium">{titulo}</span>
-        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{quando}</span>
-      </span>
-      <span className="line-clamp-2 text-sm text-muted-foreground">{children}</span>
-    </>
-  );
-  return (
-    <li>
-      {href ? (
-        <Link href={href} className="flex min-h-11 flex-col gap-0.5 rounded-md px-2 py-2 hover:bg-muted">
-          {corpo}
+    <section className="min-w-0 rounded-xl bg-surface shadow-sm" aria-labelledby={id}>
+      <div className="flex items-baseline justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
+        <h2 id={id} className="ds-titulo-de-cartao min-w-0 truncate text-foreground">
+          {titulo}
+        </h2>
+        <Link
+          href={rodape.href}
+          className="-my-2 inline-flex min-h-11 shrink-0 items-center gap-1 text-[15px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+        >
+          {rodape.rotulo}
+          <ArrowRight size={14} aria-hidden />
         </Link>
-      ) : (
-        <div className="flex min-h-11 flex-col gap-0.5 px-2 py-2">{corpo}</div>
-      )}
-    </li>
+      </div>
+      <div className="pt-1 pb-1">
+        <ListaAgrupada semCartao aria-labelledby={id} vazio={vazio}>
+          {children}
+        </ListaAgrupada>
+      </div>
+    </section>
   );
 }

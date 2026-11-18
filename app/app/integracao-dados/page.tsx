@@ -43,17 +43,16 @@ export default async function IntegracaoDeDadosPage() {
     (user.is_platform_admin && !user.support) || ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Dados externos", idioma)}</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {traduzir(
-            "Conecte um banco de dados de outro sistema — o seu segundo CRM, um ERP, uma planilha num banco PostgreSQL ou MySQL — e o agente passa a consultá-lo em tempo real. A conexão é sempre somente leitura: nada que o agente faz altera o banco de origem.",
-            idioma,
-          )}
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
+      <h2 className="sr-only">{traduzir("Dados externos", idioma)}</h2>
       <ListaDeConexoes initialData={conexoes} canWrite={canWrite} />
+      <p className="max-w-3xl px-1 text-[13px] leading-snug text-muted-foreground">
+        {traduzir(
+          "Conecte um banco de dados de outro sistema — o seu segundo CRM, um ERP, uma planilha num banco PostgreSQL ou MySQL — e o agente passa a consultá-lo em tempo real. A conexão é sempre somente leitura: nada que o agente faz altera o banco de origem.",
+          idioma,
+        )}
+      </p>
     </div>
   );
 }

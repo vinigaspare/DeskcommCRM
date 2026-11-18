@@ -3,7 +3,6 @@
 import { useT } from "@/hooks/i18n/useT";
 import * as React from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import type { DropResult } from "@hello-pangea/dnd";
 
@@ -11,17 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { ControleSegmentado } from "@/components/ui/controle-segmentado";
 import {
   Dialog,
   DialogContent,
@@ -30,7 +19,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Plus } from "@/lib/ui/icons";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { ChatCircle, MagnifyingGlass, Plus } from "@/lib/ui/icons";
 import { apiClient } from "@/lib/api/client";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import {
@@ -44,8 +35,10 @@ import {
   type MessageTemplate,
 } from "@/hooks/inbox/useMessageTemplates";
 import { secoesDeRespostas } from "@/lib/templates/grupos";
-import { TemplateFormDialog } from "./TemplateFormDialog";
+import { EditorDaResposta } from "./EditorDaResposta";
 import { ListaDeRespostas, chaveDaSecao } from "./ListaDeRespostas";
+import { FILTRO_SO_MINHAS, FILTRO_TODOS, ehRecorte, filtrarRespostas } from "./filtro-de-respostas";
+import { useEditorNaUrl } from "./useEditorNaUrl";
 
 const TEMPLATES_KEY = CHAVE_DOS_TEMPLATES;
 
@@ -55,7 +48,22 @@ interface Props {
 }
 
 /**
- * A TELA DAS RESPOSTAS RÁPIDAS (#3244 + #3245).
+ * A TELA DAS RESPOSTAS RÁPIDAS (#3244 + #3245), no desenho da base E (Etapa 3).
+ *
+ * ─── Duas vistas na mesma página ───────────────────────────────────────────
+ *
+ * A BIBLIOTECA (busca, filtro por grupo e os cartões) e o EDITOR, que ocupa a
+ * tela no lugar dela em vez de abrir uma janela por cima. Qual das duas está
+ * aberta mora na URL (`?nova=1`, `?editar=<id>`), por `useEditorNaUrl`: não há
+ * rota nova, e o "voltar" do navegador sai do editor.
+ *
+ * O título da tela e as abas são do cabeçalho da casca; o botão principal
+ * ("Nova resposta") entra nele por `NoCabecalho`, e só na biblioteca: no editor
+ * o botão principal é o "Salvar".
+ *
+ * A busca e o "Só minhas" são um recorte do que já foi carregado
+ * (`filtro-de-respostas.ts`). Com o recorte ligado o arrasto desliga: a posição
+ * solta seria contada na lista recortada e gravada na inteira.
  *
  * ─── O que o arrasto manda no fio ───────────────────────────────────────────
  *
@@ -80,13 +88,13 @@ interface Props {
  *
  * ─── Grupo é OPCIONAL ──────────────────────────────────────────────────────
  *
- * Sem grupo nenhum, `ListaDeRespostas` devolve a lista plana de hoje, e esta
- * tela não desenha cabeçalho, botão de grupo nem nada que tenha mudado. Quem
- * nunca usou o recurso tem a mesma tela de antes, byte a byte.
+ * Sem grupo nenhum, `ListaDeRespostas` devolve a lista plana, sem seção nem
+ * cabeçalho de grupo, e o filtro mostra só "Todos" e "Só minhas". Quem nunca
+ * usou o recurso não vê nada de grupo além do botão de criar o primeiro.
  */
 export function TemplatesClient({ canShare, currentUserId }: Props) {
   const t = useT();
-  const { data: templates, isLoading } = useMessageTemplates();
+  const { data: templates, isLoading, isError, refetch } = useMessageTemplates();
   const { data: grupos } = useGruposDeRespostas();
   const qc = useQueryClient();
   const mover = useMoverTemplate();
@@ -96,8 +104,10 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
     onError: showApiError,
     onSuccess: () => qc.invalidateQueries({ queryKey: TEMPLATES_KEY }),
   });
-  const [formOpen, setFormOpen] = React.useState(false);
-  const [editing, setEditing] = React.useState<MessageTemplate | null>(null);
+  // A busca e o filtro da biblioteca. O filtro é UM valor: "todos", a chave de
+  // uma seção (`grupo:<id>`) ou "so-minhas".
+  const [busca, setBusca] = React.useState("");
+  const [filtro, setFiltro] = React.useState<string>(FILTRO_TODOS);
   // A ordem que o dedo do operador acabou de desenhar, enquanto o servidor não
   // respondeu. `null` = a tela segue a lista do servidor (o caso normal). A
   // chave é a SEÇÃO: uma ordem vale para a lista onde o arrasto aconteceu.
@@ -109,13 +119,6 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
   const [grupoEmEdicao, setGrupoEmEdicao] = React.useState<{ id: string | null; nome: string } | null>(
     null,
   );
-  // Deep link: `/app/templates?modelo=<id>` abre aquele modelo. É o link que a
-  // integração devolve ("use o modelo X") e que a tela não tinha — sem ele, quem
-  // recebe a mensagem cai na lista e tem de caçar de qual texto se falava.
-  // `?.` porque o hook devolve null fora de um contexto de navegação (o que
-  // acontece em teste e em render estático), como no resto do repo.
-  const idDoModelo = useSearchParams()?.get("modelo") ?? null;
-  const [abertoPelaUrl, setAbertoPelaUrl] = React.useState(false);
   // Só quem pode editar/apagar pela RLS vê as ações: o dono do pessoal, ou
   // manager+ no compartilhado (owner null). Sem isto, um agent veria botões
   // que o backend rejeita (404/nada apagado).
@@ -124,6 +127,13 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
       template.owner_user_id === currentUserId || (template.owner_user_id === null && canShare),
     [canShare, currentUserId],
   );
+  // O editor, e a URL que diz se ele está aberto. O link direto
+  // (`?editar=<id>`, e o antigo `?modelo=<id>`) só abre a EDIÇÃO para quem pode
+  // editar: a régua é a de cima, e quem a aplica é o hook.
+  const { editor, abrirNova, abrirEdicao, voltar } = useEditorNaUrl({
+    templates,
+    podeEditar: canModify,
+  });
 
   /**
    * A lista RENDERIZADA: a do servidor, com a ordem otimista por cima enquanto
@@ -157,28 +167,34 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
     });
   }, [templates, grupos, ordemOtimista]);
 
-  React.useEffect(() => {
-    if (abertoPelaUrl || !idDoModelo) return;
-    // A lista chega depois: enquanto ela não tem o modelo pedido, NÃO marca como
-    // aberto — marcar aqui faria o link depender de o dado já estar em cache.
-    const alvo = templates?.find((template) => template.id === idDoModelo);
-    if (!alvo) return;
-    setAbertoPelaUrl(true);
-    // O link só abre a EDIÇÃO para quem pode editar — a mesma régua da lista.
-    // Um agent que recebe o link de um compartilhado fica na lista, onde o
-    // modelo está visível: abrir o form ali seria um Salvar que a RLS recusa.
-    if (!canModify(alvo)) return;
-    setEditing(alvo);
-    setFormOpen(true);
-  }, [abertoPelaUrl, idDoModelo, templates, canModify]);
-
-  const openNew = () => {
-    setEditing(null);
-    setFormOpen(true);
-  };
-  const openEdit = (template: MessageTemplate) => {
-    setEditing(template);
-    setFormOpen(true);
+  // Os grupos na ordem da tela, para o filtro: a MESMA ordem das seções.
+  const gruposOrdenados = React.useMemo(
+    () => (secoesDeRespostas<MessageTemplate>([], grupos) ?? []).flatMap((secao) => (secao.grupo ? [secao.grupo] : [])),
+    [grupos],
+  );
+  // O grupo do filtro pode ter sido excluído (aqui ou em outra aba): aí o
+  // filtro volta para "Todos" em vez de mostrar uma tela vazia sem saída.
+  const filtroValido =
+    filtro === FILTRO_TODOS ||
+    filtro === FILTRO_SO_MINHAS ||
+    gruposOrdenados.some((grupo) => chaveDaSecao(grupo) === filtro)
+      ? filtro
+      : FILTRO_TODOS;
+  const soMinhas = filtroValido === FILTRO_SO_MINHAS;
+  const secaoDoFiltro = filtroValido.startsWith("grupo:") ? filtroValido : null;
+  const recorte = ehRecorte({ busca, soMinhas });
+  const visiveis = React.useMemo(
+    () => filtrarRespostas(lista, { busca, soMinhas, usuario: currentUserId }),
+    [lista, busca, soMinhas, currentUserId],
+  );
+  // Quantas respostas o recorte deixou no que a tela vai mostrar (a seção do
+  // filtro, ou a lista inteira). Zero é o estado "nada encontrado".
+  const encontradas = secaoDoFiltro
+    ? visiveis.filter((template) => `grupo:${template.grupo_id ?? ""}` === secaoDoFiltro).length
+    : visiveis.length;
+  const limparFiltros = () => {
+    setBusca("");
+    setFiltro(FILTRO_TODOS);
   };
 
   const salvarGrupo = useMutation({
@@ -309,63 +325,153 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
     );
   };
 
+  const excluirResposta = (template: MessageTemplate, depois?: () => void) =>
+    del.mutate(template.id, {
+      onSuccess: () => {
+        toast.success(t("Resposta rápida excluída."));
+        depois?.();
+      },
+    });
+
+  // O EDITOR ocupa a tela no lugar da biblioteca. A `key` troca o formulário
+  // inteiro quando a resposta em edição troca: nenhum campo sobra da anterior.
+  if (editor) {
+    const emEdicao = editor.modo === "editar" ? editor.template : null;
+    return (
+      <EditorDaResposta
+        key={emEdicao?.id ?? "nova"}
+        template={emEdicao}
+        canShare={canShare}
+        grupos={grupos ?? []}
+        aoVoltar={voltar}
+        aoExcluir={(template) => excluirResposta(template, voltar)}
+        excluindo={del.isPending}
+      />
+    );
+  }
+
+  // O botão principal da tela, no cabeçalho da casca. No celular ele fica ao
+  // lado do título, só com o ícone; o nome acessível é o de sempre.
+  const botaoDeNova = (
+    <NoCabecalho>
+      <Button
+        type="button"
+        onClick={abrirNova}
+        aria-label={t("Nova resposta rápida")}
+        className="max-md:w-11 max-md:px-0"
+      >
+        <Plus /> <span className="max-md:sr-only">{t("Nova resposta")}</span>
+      </Button>
+    </NoCabecalho>
+  );
+
   if (isLoading) {
     return (
-      <div className="space-y-2">
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-16 w-full" />
+      <div className="flex flex-col gap-4" aria-busy>
+        {botaoDeNova}
+        <Skeleton className="h-11 w-full max-w-xl rounded-full" />
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <Skeleton className="h-40 w-full rounded-xl" />
+          <Skeleton className="h-40 w-full rounded-xl" />
+          <Skeleton className="h-40 w-full rounded-xl max-md:hidden" />
+        </div>
       </div>
     );
   }
 
+  const semRespostas = !templates?.length;
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-        {/* A ação principal vem PRIMEIRO: o grupo é opcional, e quem chega à
-            tela procurando "criar" acha a resposta rápida antes do grupo. */}
-        <Button type="button" onClick={openNew} className="w-full sm:w-auto">
-          <Plus /> {t("Nova resposta rápida")}
-        </Button>
+    <div className="flex flex-col gap-4">
+      {botaoDeNova}
+      {/* O título da tela é do cabeçalho da casca; este nomeia a região. */}
+      <h2 className="sr-only">{t("Respostas rápidas")}</h2>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        {!semRespostas && (
+          <>
+            <div className="relative lg:w-72 lg:shrink-0">
+              <MagnifyingGlass
+                aria-hidden
+                className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-neutral-500"
+              />
+              <Input
+                type="search"
+                value={busca}
+                onChange={(evento) => setBusca(evento.target.value)}
+                placeholder={t("Buscar resposta")}
+                aria-label={t("Buscar resposta")}
+                className="rounded-full pl-10"
+              />
+            </div>
+            <ControleSegmentado
+              rotulo={t("Filtrar respostas")}
+              valor={filtroValido}
+              onMudar={setFiltro}
+              opcoes={[
+                { id: FILTRO_TODOS, rotulo: t("Todos") },
+                ...gruposOrdenados.map((grupo) => ({ id: chaveDaSecao(grupo), rotulo: grupo.name })),
+                { id: FILTRO_SO_MINHAS, rotulo: t("Só minhas") },
+              ]}
+              className="min-w-0 max-lg:self-start"
+            />
+          </>
+        )}
         {/* Só `manager+` cria grupo: é estrutura da organização, e a policy
             `message_template_groups_write` cobra o mesmo (migration 0808). */}
         {canShare && (
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             onClick={() => setGrupoEmEdicao({ id: null, nome: "" })}
-            className="w-full sm:w-auto"
+            className="shrink-0 self-start lg:ml-auto lg:self-auto"
           >
             <Plus /> {t("Novo grupo")}
           </Button>
         )}
       </div>
-      {!templates?.length ? (
-        <p className="text-sm text-muted-foreground">{t("Nenhuma resposta rápida ainda.")}</p>
+      {semRespostas && isError ? (
+        <div role="alert" className="flex flex-col items-center gap-3 rounded-xl bg-surface px-4 py-12 text-center shadow-sm">
+          <p className="text-[15px] leading-snug text-foreground">
+            {t("Não foi possível carregar as respostas rápidas.")}
+          </p>
+          <Button type="button" variant="secondary" onClick={() => void refetch()}>
+            {t("Tentar de novo")}
+          </Button>
+        </div>
+      ) : semRespostas ? (
+        <div className="rounded-xl bg-surface shadow-sm">
+          <EmptyState
+            icon={ChatCircle}
+            headline={t("Nenhuma resposta rápida ainda.")}
+            subcopy={t("Salve as mensagens que você mais envia e responda com um toque.")}
+            primary={{ label: t("Criar a primeira resposta"), onClick: abrirNova }}
+          />
+        </div>
+      ) : recorte && encontradas === 0 ? (
+        <div className="rounded-xl bg-surface shadow-sm">
+          <EmptyState
+            icon={MagnifyingGlass}
+            headline={t("Nenhuma resposta encontrada.")}
+            subcopy={t("Tente outra busca ou outro filtro.")}
+            primary={{ label: t("Limpar filtros"), onClick: limparFiltros }}
+          />
+        </div>
       ) : (
         <ListaDeRespostas
-          templates={lista}
+          templates={visiveis}
           grupos={grupos}
           podeMover={canModify}
-          onEditar={openEdit}
-          onExcluir={(template) =>
-            del.mutate(template.id, {
-              onSuccess: () => toast.success(t("Resposta rápida excluída.")),
-            })
-          }
+          onEditar={abrirEdicao}
+          onExcluir={(template) => excluirResposta(template)}
           aoSoltar={aoSoltar}
           podeGerirGrupos={canShare}
           onRenomearGrupo={(grupo) => setGrupoEmEdicao({ id: grupo.id, nome: grupo.name })}
           onExcluirGrupo={(grupo) => excluirGrupo.mutate(grupo.id)}
           onMoverGrupo={moverGrupoNaLista}
+          recorte={recorte}
+          soASecao={secaoDoFiltro}
         />
       )}
-      <TemplateFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        canShare={canShare}
-        template={editing}
-        grupos={grupos ?? []}
-      />
       {/* O grupo — criar e renomear no MESMO diálogo: é um campo só, e o
           formulário mudaria uma palavra entre os dois modos. */}
       <Dialog

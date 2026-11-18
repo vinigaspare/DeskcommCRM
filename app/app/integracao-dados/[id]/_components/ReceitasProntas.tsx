@@ -929,9 +929,9 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
   }
 
   return (
-    <Card className="border border-border">
+    <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle className="text-sm font-semibold">{t("Receitas prontas")}</CardTitle>
+        <CardTitle className="ds-titulo-de-cartao">{t("Receitas prontas")}</CardTitle>
         {/* Só depois que a lista chegou: salvar troca a lista INTEIRA, e uma
             receita adicionada antes disso apagaria as que já estavam salvas. */}
         {canWrite && query.data && opcoes.length > 0 && (
@@ -950,7 +950,7 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
 
         {/* ─── A ESCOLHA DA RECEITA (só na adição) ──────────────────────────── */}
         {escolhendo && canWrite && (
-          <Card className="border border-border p-3">
+          <Card className="bg-surface-elevated p-3 shadow-none">
             <p className="text-xs font-medium text-muted-foreground mb-2">
               {t("Qual receita você quer usar?")}
             </p>
@@ -1013,7 +1013,7 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
 
           if (editandoEsta && canWrite) {
             return (
-              <Card key={inst.id} className="border border-border p-3 mb-2">
+              <Card key={inst.id} className="mb-2 bg-surface-elevated p-3 shadow-none">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                   <div className="col-span-1 md:col-span-2">
                     <Label htmlFor={idInputRotulo} className="text-xs text-muted-foreground">
@@ -1119,7 +1119,7 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
                         ))}
                       </div>
                       {confirmandoModelo && (
-                        <div className="mt-2 rounded-md border p-2">
+                        <div className="mt-2 rounded-lg bg-surface p-2">
                           <p className="text-xs text-muted-foreground mb-1">
                             {t("Trocar de modelo apaga o que você preencheu. Quer continuar?")}
                           </p>
@@ -1465,7 +1465,7 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
                         ))}
                       </div>
                       {confirmandoModelo && (
-                        <div className="mt-2 rounded-md border p-2">
+                        <div className="mt-2 rounded-lg bg-surface p-2">
                           <p className="text-xs text-muted-foreground mb-1">
                             {t("Trocar de modelo apaga o que você preencheu. Quer continuar?")}
                           </p>
@@ -1874,7 +1874,7 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
           }
 
           return (
-            <Card key={inst.id} className="border border-border p-3 mb-2">
+            <Card key={inst.id} className="mb-2 bg-surface-elevated p-3 shadow-none">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-sm font-medium">

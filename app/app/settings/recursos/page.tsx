@@ -15,7 +15,8 @@
  */
 import { redirect } from "next/navigation";
 
-import { LinhaDoRecurso } from "@/components/recursos-opcionais/LinhaDoRecurso";
+import { FileiraDeTelas } from "@/components/recursos-opcionais/FileiraDeTelas";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK, type Role } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -29,6 +30,8 @@ import {
 } from "@/lib/recursos-opcionais/catalogo";
 import { fontesDaEmpresa } from "@/lib/recursos-opcionais/estado";
 import { createAdminClient } from "@/lib/supabase/admin";
+
+import { LinhaDeRecurso } from "./_components/LinhaDeRecurso";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Recursos opcionais" };
@@ -60,13 +63,22 @@ export default async function RecursosOpcionaisPage() {
   const semModulo = (r: RecursoOpcional): boolean =>
     !!r.modulo && fontes.modulos !== null && !fontes.modulos.includes(r.modulo);
 
+  /**
+   * Ligados no topo (plano aprovado da base E): a ordem do catálogo se mantém
+   * dentro de cada metade, só sobe o que está ligado.
+   */
+  const ligadosPrimeiro = (lista: readonly RecursoOpcional[]): RecursoOpcional[] => {
+    const ligado = (r: RecursoOpcional) => !semModulo(r) && estadoDoRecurso(r, fontes) === "ligado";
+    return [...lista.filter(ligado), ...lista.filter((r) => !ligado(r))];
+  };
+
   const linha = (r: RecursoOpcional) => {
     const estado = estadoDoRecurso(r, fontes);
     const rotulo = semModulo(r)
       ? traduzir("Desligado por quem administra o servidor", idioma)
       : traduzir(ROTULO_DO_ESTADO[estado], idioma);
     return (
-      <LinhaDoRecurso
+      <LinhaDeRecurso
         key={r.id}
         recurso={r}
         estado={estado}
@@ -78,75 +90,93 @@ export default async function RecursosOpcionaisPage() {
   };
 
   return (
-    <div className="flex h-full flex-col gap-8 overflow-y-auto p-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Recursos opcionais", idioma)}</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {traduzir(
-            "Tudo o que se liga e desliga, num lugar só. Cada recurso continua sendo ligado na tela dele: o botão Ajustar leva até lá.",
-            idioma,
-          )}
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
+      <h2 className="sr-only">{traduzir("Recursos opcionais", idioma)}</h2>
+      <FileiraDeTelas
+        rotulo={traduzir("Recursos e extensões", idioma)}
+        telas={[
+          { href: "/app/settings/recursos", rotulo: traduzir("Recursos opcionais", idioma), atual: true },
+          // Extensões abre para qualquer pessoa da empresa: a irmã sempre aparece.
+          { href: "/app/extensions", rotulo: traduzir("Extensões", idioma), atual: false },
+        ]}
+      />
 
-      <section className="space-y-3" aria-labelledby="recursos-modulos">
-        <div className="space-y-1">
-          <h2 id="recursos-modulos" className="text-lg font-semibold">
-            {traduzir("Módulos desta instalação", idioma)}
-          </h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            {traduzir(
-              "Quem administra o servidor decide se eles existem aqui. Desligado, peça a essa pessoa.",
-              idioma,
-            )}
-          </p>
-        </div>
-        <ul className="space-y-3">
-          {modulos.map((r) => {
-            const estado = estadoDoRecurso(r, fontes);
-            const porta = r.modulo ? portaDoModuloNaEmpresa(r.modulo) : null;
-            return (
-              <LinhaDoRecurso
-                key={r.id}
-                recurso={r}
-                estado={estado}
-                rotuloDoEstado={
-                  estado === "ligado"
-                    ? traduzir("Disponível nesta instalação", idioma)
-                    : estado === "desligado"
-                      ? traduzir("Desligado por quem administra o servidor", idioma)
-                      : traduzir(ROTULO_DO_ESTADO[estado], idioma)
-                }
-                ajustar={
-                  estado === "ligado" && porta && (dono || ROLE_RANK[activeOrg.role] >= ROLE_RANK[porta.minRole ?? "viewer"])
-                    ? porta.href
-                    : null
-                }
-                idioma={idioma}
-              />
-            );
-          })}
-        </ul>
-      </section>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Card aria-labelledby="recursos-modulos" role="region">
+          <CardHeader>
+            <h3 id="recursos-modulos" className="ds-titulo-de-cartao">
+              {traduzir("Módulos desta instalação", idioma)}
+            </h3>
+            <CardDescription>
+              {traduzir(
+                "Quem administra o servidor decide se eles existem aqui. Desligado, peça a essa pessoa.",
+                idioma,
+              )}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul>
+              {ligadosPrimeiro(modulos).map((r) => {
+                const estado = estadoDoRecurso(r, fontes);
+                const porta = r.modulo ? portaDoModuloNaEmpresa(r.modulo) : null;
+                return (
+                  <LinhaDeRecurso
+                    key={r.id}
+                    recurso={r}
+                    estado={estado}
+                    rotuloDoEstado={
+                      estado === "ligado"
+                        ? traduzir("Disponível nesta instalação", idioma)
+                        : estado === "desligado"
+                          ? traduzir("Desligado por quem administra o servidor", idioma)
+                          : traduzir(ROTULO_DO_ESTADO[estado], idioma)
+                    }
+                    ajustar={
+                      estado === "ligado" && porta && (dono || ROLE_RANK[activeOrg.role] >= ROLE_RANK[porta.minRole ?? "viewer"])
+                        ? porta.href
+                        : null
+                    }
+                    idioma={idioma}
+                  />
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
 
-      <section className="space-y-3" aria-labelledby="recursos-empresa">
-        <h2 id="recursos-empresa" className="text-lg font-semibold">
-          {traduzir("Da sua empresa", idioma)}
-        </h2>
-        <ul className="space-y-3">{daEmpresa.map(linha)}</ul>
-      </section>
+        <Card aria-labelledby="recursos-empresa" role="region">
+          <CardHeader>
+            <h3 id="recursos-empresa" className="ds-titulo-de-cartao">
+              {traduzir("Da sua empresa", idioma)}
+            </h3>
+          </CardHeader>
+          <CardContent>
+            <ul>{ligadosPrimeiro(daEmpresa).map(linha)}</ul>
+          </CardContent>
+        </Card>
 
-      <section className="space-y-3" aria-labelledby="recursos-agente">
-        <div className="space-y-1">
-          <h2 id="recursos-agente" className="text-lg font-semibold">
-            {traduzir("Em cada agente", idioma)}
-          </h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            {traduzir("Estes se ligam em cada agente, em Agente de IA › Agentes.", idioma)}
-          </p>
-        </div>
-        <ul className="space-y-3">{deCadaAgente.map(linha)}</ul>
-      </section>
+        <Card aria-labelledby="recursos-agente" role="region" className="lg:col-span-2">
+          <CardHeader>
+            <h3 id="recursos-agente" className="ds-titulo-de-cartao">
+              {traduzir("Em cada agente", idioma)}
+            </h3>
+            <CardDescription>
+              {traduzir("Estes se ligam em cada agente, em Agente de IA › Agentes.", idioma)}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="lg:grid lg:grid-cols-2 lg:gap-x-8">{ligadosPrimeiro(deCadaAgente).map(linha)}</ul>
+          </CardContent>
+        </Card>
+      </div>
+
+      <p className="px-1 text-[13px] leading-snug text-muted-foreground">
+        {traduzir(
+          "Tudo o que se liga e desliga, num lugar só. Cada recurso continua sendo ligado na tela dele: o botão Ajustar leva até lá.",
+          idioma,
+        )}
+      </p>
     </div>
   );
 }

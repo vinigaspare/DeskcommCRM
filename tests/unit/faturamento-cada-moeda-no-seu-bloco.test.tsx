@@ -122,10 +122,13 @@ function montar(moedaDaOrg = "BRL") {
   );
 }
 
-/** O valor do cartão com este título, dentro de `onde`. */
+/**
+ * O valor do cartão com este título, dentro de `onde`. No `CartaoDeNumero`
+ * (base E) o rótulo mora numa linha própria, um nível abaixo do cartão.
+ */
 function cartao(onde: HTMLElement, titulo: string): string {
   const rotulo = within(onde).getByText(titulo);
-  return semNbsp(rotulo.parentElement?.textContent ?? "").replace(titulo, "");
+  return semNbsp(rotulo.parentElement?.parentElement?.textContent ?? "").replace(titulo, "");
 }
 
 beforeEach(() => {
@@ -199,7 +202,7 @@ describe("faturamento com DUAS moedas — um bloco para cada, nada somado", () =
     const real = await screen.findByTestId("bloco-BRL");
 
     // Pix é todo o faturado em real. Sobre os 350 misturados, sairia 43%.
-    const pix = within(real).getByText("Pix").closest("tr");
+    const pix = within(real).getByText("Pix").closest("li");
     expect(pix?.textContent).toContain("100%");
     expect(pix?.textContent).not.toContain("43%");
   });

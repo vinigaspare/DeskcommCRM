@@ -85,7 +85,7 @@ export function AgendaDosColegas({
   }
 
   return (
-    <section className="space-y-3 rounded-xl border p-4" data-testid="agenda-dos-colegas">
+    <section className="space-y-3 rounded-xl bg-surface-elevated p-4" data-testid="agenda-dos-colegas">
       <h2 className="font-semibold">{t("Agenda dos colegas")}</h2>
 
       <div className="flex items-center gap-3">

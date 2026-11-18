@@ -76,6 +76,15 @@ const ehRegra = (metodo: string) => (r: Request) =>
  * defeito: a linha tem centenas de px e o canvas, 0.
  */
 async function medirOCanvas(page: Page, estado: string) {
+  // A bancada roda com movimento reduzido, e a regra global dá a TODO elemento
+  // uma transição de 0,01 ms. A caixa nasce `visibility: hidden` e só vira
+  // `visible` depois de medida pelo React Flow: enquanto o quadro seguinte não
+  // sai, essa transição ainda vale o valor de partida e `elementFromPoint`
+  // atravessa a caixa (medido no trace: caixa visível no DOM 3 ms antes, clique
+  // caindo no fundo). Dois quadros deixam o estilo assentar; a medida é a mesma.
+  await page.evaluate(
+    () => new Promise<void>((pronto) => requestAnimationFrame(() => requestAnimationFrame(() => pronto()))),
+  );
   const medida = await page.getByTestId("designer-canvas").evaluate((el) => {
     const container = el as HTMLElement;
     const caixa = document.querySelector<HTMLElement>('[data-testid="caixa-gatilho"]');
@@ -131,7 +140,7 @@ test.describe("designer de automações", () => {
       // ── A porta: aba Automações → "Criar automação" → "Em branco" ────────
       // (2.2 do pós-virada: o botão "Montar no designer" era da interface antiga.)
       await page.goto(`${APP_URL}/app/webhooks?aba=automacoes`);
-      await page.getByRole("button", { name: "Criar automação" }).first().click();
+      await page.getByRole("button", { name: /Nova automação|Criar automação/ }).first().click();
       await page.locator('[data-modelo="em-branco"]').click();
       await page.waitForURL(/\/app\/webhooks\/automacoes\/nova$/);
       await expect(page.getByTestId("caixa-gatilho")).toBeVisible();
@@ -279,7 +288,7 @@ test.describe("designer de automações", () => {
     await login(page, creds.users.manager!.email);
 
     await page.goto(`${APP_URL}/app/webhooks?aba=automacoes`);
-    await page.getByRole("button", { name: "Criar automação" }).first().click();
+    await page.getByRole("button", { name: /Nova automação|Criar automação/ }).first().click();
     await page.locator('[data-modelo="em-branco"]').click();
     await page.waitForURL(/\/app\/webhooks\/automacoes\/nova$/);
 

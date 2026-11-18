@@ -1,6 +1,12 @@
 import Link from "next/link";
 
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
+import {
+  APOIO_DE_ACESSO,
+  CABECA_DE_ACESSO,
+  LINK_DE_ACESSO,
+  TITULO_DE_ACESSO,
+} from "@/components/auth/MolduraDeAcesso";
 import { createClient } from "@/lib/supabase/server";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -21,16 +27,16 @@ export default async function ForgotPasswordPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Recuperar senha")}</h1>
-        <p className="text-sm text-muted-foreground">
+      <div className={CABECA_DE_ACESSO}>
+        <h1 className={TITULO_DE_ACESSO}>{t("Recuperar senha")}</h1>
+        <p className={APOIO_DE_ACESSO}>
           {t("Informe seu e-mail e enviaremos um link de redefinição")}
         </p>
       </div>
       <ForgotPasswordForm />
       <p className="text-center text-sm text-muted-foreground">
         {t("Lembrou a senha?")}{" "}
-        <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
+        <Link href="/login" className={LINK_DE_ACESSO}>
           {t("Entrar")}
         </Link>
       </p>

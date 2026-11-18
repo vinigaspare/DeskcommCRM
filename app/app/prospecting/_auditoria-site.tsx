@@ -187,13 +187,13 @@ export function AuditoriaDoCandidato({
           {erroDaPrevia && (
             <p
               role="alert"
-              className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
+              className="rounded-xl bg-error-bg p-3 text-xs text-error-fg"
             >
               {erroDaPrevia}
             </p>
           )}
           {previa && (
-            <div ref={previaRef} className="rounded-md border p-3 text-xs leading-relaxed">
+            <div ref={previaRef} className="rounded-xl bg-surface-elevated p-3 text-xs leading-relaxed">
               <p className="whitespace-pre-wrap">{previa.mensagem}</p>
             </div>
           )}

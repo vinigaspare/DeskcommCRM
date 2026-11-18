@@ -148,21 +148,70 @@ describe("TeamMembersClient — seletor de papel (G2-02)", () => {
 });
 
 /**
- * No celular a tabela vira cartão só por classes `max-md:` (ADR-0006, F4). O
- * jsdom não aplica media query: o que se mede aqui é o contrato das classes, e
- * a geometria a 390px fica com `tests/e2e/equipe-no-celular.spec.ts`.
+ * Base E: a equipe abre em cartões de pessoa, e a tabela é o segundo modo
+ * ("Permissões"), no controle segmentado. As ações são as mesmas nos dois.
  */
-describe("TeamMembersClient — cartão no celular", () => {
-  it("o cabeçalho some abaixo de md e Última atividade leva o rótulo no atributo", async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({
-      data: members().map((m) => ({ ...m, last_sign_in_at: "2026-10-20T12:00:00Z" })),
-    });
+describe("TeamMembersClient: cartões de pessoa e modo Permissões", () => {
+  it("abre em cartões, um por pessoa, sem tabela", async () => {
     const { container } = renderClient();
     await screen.findByText("agente@example.com");
 
+    expect(screen.getAllByTestId("cartao-da-pessoa")).toHaveLength(2);
+    expect(container.querySelector("table")).toBeNull();
+    expect(screen.getByRole("button", { name: "Pessoas" })).toHaveAttribute("aria-pressed", "true");
+    // Quem administra não tem menu de ações no próprio cartão.
+    expect(screen.getAllByRole("button", { name: "Ações" })).toHaveLength(1);
+    expect(screen.getByText("você")).toBeInTheDocument();
+    // O convite em cartão é só um link para o formulário: não manda nada.
+    expect(screen.getByTestId("cartao-convidar")).toHaveAttribute("href", "/app/team/invite");
+  });
+
+  it("quem não administra não vê o cartão de convidar nem o menu de ações", async () => {
+    renderClient({ canManage: false });
+    await screen.findByText("agente@example.com");
+    expect(screen.queryByTestId("cartao-convidar")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ações" })).toBeNull();
+  });
+
+  /**
+   * No celular a tabela vira cartão só por classes `max-md:` (ADR-0006, F4). O
+   * jsdom não aplica media query: o que se mede aqui é o contrato das classes.
+   */
+  it("Permissões mostra a tabela: o cabeçalho some abaixo de md e Última atividade leva o rótulo no atributo", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: members().map((m) => ({ ...m, last_sign_in_at: "2026-10-20T12:00:00Z" })),
+    });
+    const user = userEvent.setup();
+    const { container } = renderClient();
+    await screen.findByText("agente@example.com");
+
+    await user.click(screen.getByRole("button", { name: "Permissões" }));
+    expect(screen.queryAllByTestId("cartao-da-pessoa")).toHaveLength(0);
     expect(container.querySelector("thead")).toHaveClass("max-md:hidden");
     const comRotulo = container.querySelectorAll('td[data-rotulo="Última atividade"]');
     expect(comRotulo).toHaveLength(2);
     expect(comRotulo[0]).toHaveClass("max-md:before:content-[attr(data-rotulo)]");
+    // O seletor de papel continua lá, com o mesmo nome.
+    expect(screen.getByRole("combobox", { name: /Papel de Agente/i })).toBeInTheDocument();
+  });
+
+  it("lista vazia mostra o que fazer", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
+    renderClient();
+    expect(await screen.findByText("Nenhum membro ativo.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Convidar membros" })).toHaveAttribute(
+      "href",
+      "/app/team/invite",
+    );
+  });
+
+  it("erro ao carregar oferece tentar de novo", async () => {
+    vi.mocked(apiClient.get).mockRejectedValue(new Error("falhou"));
+    const user = userEvent.setup();
+    renderClient();
+    expect(await screen.findByText("Erro ao carregar membros.")).toBeInTheDocument();
+    vi.mocked(apiClient.get).mockResolvedValue({ data: members() });
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByText("agente@example.com")).toBeInTheDocument();
   });
 });

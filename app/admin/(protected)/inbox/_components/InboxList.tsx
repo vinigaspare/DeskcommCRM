@@ -17,7 +17,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { CircleNotch, MagnifyingGlass } from "@/lib/ui/icons";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ChatCircle, MagnifyingGlass } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
@@ -109,20 +111,21 @@ export function InboxList() {
   );
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       {/* ── Filters ── */}
       <div className="flex flex-col gap-2 border-b border-border p-3">
         <div className="relative">
           <MagnifyingGlass
-            size={14}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            size={16}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           />
           <Input
             value={rawSearch}
             onChange={(e) => setRawSearch(e.target.value)}
             placeholder={t("Buscar mensagem...")}
-            className="h-8 pl-8 text-xs"
+            className="pl-9"
+            aria-label={t("Buscar mensagem...")}
           />
         </div>
         <Select
@@ -131,12 +134,12 @@ export function InboxList() {
             setStatusFilter(v as "all" | "pending" | "open" | "resolved")
           }
         >
-          <SelectTrigger className="h-8 text-xs">
+          <SelectTrigger aria-label={t("Status")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {STATUS_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value} className="text-xs">
+              <SelectItem key={opt.value} value={opt.value}>
                 {t(opt.label)}
               </SelectItem>
             ))}
@@ -147,8 +150,15 @@ export function InboxList() {
       {/* ── List ── */}
       <div className="flex-1 overflow-y-auto">
         {isLoading && (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
-            <CircleNotch size={20} className="animate-spin" aria-label={t("Carregando")} />
+          // Esqueleto no formato das linhas: nome, empresa e a prévia.
+          <div role="status" aria-busy aria-label={t("Carregando")}>
+            {Array.from({ length: 7 }, (_, i) => (
+              <div key={i} className="space-y-2 border-b border-border px-4 py-3">
+                <Skeleton className="h-4 w-2/5" />
+                <Skeleton className="h-3 w-1/4" />
+                <Skeleton className="h-3 w-4/5" />
+              </div>
+            ))}
           </div>
         )}
 
@@ -158,10 +168,8 @@ export function InboxList() {
           </p>
         )}
 
-        {!isLoading && rows.length === 0 && (
-          <p className="p-4 text-center text-xs text-muted-foreground">
-            {t("Nenhuma conversa encontrada.")}
-          </p>
+        {!isLoading && !isError && rows.length === 0 && (
+          <EmptyState icon={ChatCircle} headline="Nenhuma conversa encontrada." />
         )}
 
         {rows.map((row) => {
@@ -178,8 +186,8 @@ export function InboxList() {
               type="button"
               onClick={() => handleSelect(row.id)}
               className={cn(
-                "group flex w-full flex-col gap-1 border-b border-border px-3 py-2.5 text-left transition-colors hover:bg-accent/40",
-                isSelected && "bg-accent/60",
+                "group flex w-full flex-col gap-1 border-b border-border px-4 py-3 text-left transition-colors hover:bg-surface-elevated/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-hidden",
+                isSelected && "bg-accent-50 hover:bg-accent-50",
               )}
               aria-current={isSelected ? "true" : undefined}
             >
@@ -199,7 +207,7 @@ export function InboxList() {
                   {preview.length > 55 ? `${preview.slice(0, 55)}…` : preview}
                 </p>
                 {unread > 0 && (
-                  <Badge className="h-4 min-w-4 shrink-0 px-1.5 text-[10px]">{unread}</Badge>
+                  <Badge className="h-4 min-w-4 shrink-0 px-1.5 text-[10px] tabular-nums">{unread}</Badge>
                 )}
               </div>
             </button>
@@ -212,7 +220,7 @@ export function InboxList() {
               type="button"
               onClick={() => void fetchNextPage()}
               disabled={isFetchingNextPage}
-              className="text-xs text-muted-foreground underline-offset-2 hover:underline disabled:opacity-50"
+              className="inline-flex min-h-11 items-center text-[13px] font-medium text-accent underline-offset-2 hover:underline disabled:opacity-50"
             >
               {isFetchingNextPage ? t("Carregando…") : t("Carregar mais")}
             </button>

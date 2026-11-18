@@ -5,7 +5,6 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -17,6 +16,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { useT } from "@/hooks/i18n/useT";
 import { ChannelAiAccess } from "./ChannelAiAccess";
 import { ParaIntegrar } from "./ParaIntegrar";
+import { Bloco } from "./PecasDoDetalhe";
 
 /** Campo somente-leitura com botão de copiar — o que o operador cola na Meta. */
 function ParaColar({
@@ -33,7 +33,7 @@ function ParaColar({
   if (!valor) {
     return (
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <span className="text-[13px] font-semibold text-muted-foreground">
           {rotulo}
         </span>
         {semValor}
@@ -42,7 +42,7 @@ function ParaColar({
   }
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <span className="text-[13px] font-semibold text-muted-foreground">
         {rotulo}
       </span>
       <div className="flex items-center gap-2">
@@ -62,7 +62,18 @@ function ParaColar({
   );
 }
 
-export function CanalOficialClient() {
+export function CanalOficialClient({
+  naMoldura = false,
+  comNumero = false,
+}: {
+  /** Dentro do cartão da moldura de Conexões: os blocos viram seções. */
+  naMoldura?: boolean;
+  /**
+   * O detalhe do número já está acima, com o acesso da IA: aqui não se repete.
+   * Fora da moldura (primeiro acesso) continua tudo junto.
+   */
+  comNumero?: boolean;
+} = {}) {
   const t = useT();
   const { data, isPending } = useOfficialChannel();
   const conectar = useConnectOfficialChannel();
@@ -85,7 +96,7 @@ export function CanalOficialClient() {
   return (
     <div className="flex flex-col gap-4" data-testid="canal-oficial-root">
       {estado?.connected ? (
-        <Card className="p-4" data-testid="canal-conectado">
+        <Bloco naMoldura={naMoldura} data-testid="canal-conectado">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{estado.displayName}</span>
             {estado.phoneNumber ? (
@@ -103,18 +114,18 @@ export function CanalOficialClient() {
             WABA <span className="font-mono">{estado.wabaId}</span> · {t("número")}{" "}
             <span className="font-mono">{estado.phoneNumberId}</span>
           </p>
-        </Card>
+        </Bloco>
       ) : null}
-      {estado?.channel_session_id && <ChannelAiAccess channelId={estado.channel_session_id} />}
+      {estado?.channel_session_id && !comNumero && <ChannelAiAccess channelId={estado.channel_session_id} />}
 
       {estado?.webhook ? (
-        <Card className="flex flex-col gap-3 p-4">
+        <Bloco naMoldura={naMoldura} className="flex flex-col gap-3">
           <div>
-            <h2 className="font-medium">
+            <h3 className="ds-titulo-de-cartao">
               {estado.webhookRegistro?.registrado
                 ? t("Webhook registrado pela instalação")
                 : t("Cole isto no painel da Meta")}
-            </h2>
+            </h3>
             <p className="mt-1 text-sm text-muted-foreground">
               {estado.webhookRegistro?.registrado ? (
                 t(
@@ -137,7 +148,7 @@ export function CanalOficialClient() {
             verdadeiro — a tela nunca diz "registrado" sem ter registrado.
           */}
           {estado.webhookRegistro && !estado.webhookRegistro.registrado ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning/5 p-3">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-warning-bg p-3">
               <Badge
                 variant="outline"
                 className="border-warning/60 font-normal text-warning-fg"
@@ -192,7 +203,7 @@ export function CanalOficialClient() {
             }
           />
           <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <span className="text-[13px] font-semibold text-muted-foreground">
               {t("Campos a assinar")}
             </span>
             <div className="flex flex-wrap gap-1">
@@ -203,11 +214,12 @@ export function CanalOficialClient() {
               ))}
             </div>
           </div>
-        </Card>
+        </Bloco>
       ) : null}
 
       {estado?.connected ? (
         <ParaIntegrar
+          naMoldura={naMoldura}
           campos={[
             { rotulo: t("Endpoint da API"), valor: estado.endpoint ?? null },
             { rotulo: t("ID do número de telefone"), valor: estado.phoneNumberId ?? null },
@@ -236,10 +248,10 @@ export function CanalOficialClient() {
         />
       ) : null}
 
-      <Card className="p-4">
-        <h2 className="font-medium">
+      <Bloco naMoldura={naMoldura}>
+        <h3 className="ds-titulo-de-cartao">
           {estado?.connected ? t("Trocar credencial") : t("Conectar canal oficial")}
-        </h2>
+        </h3>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("Os três valores vêm do seu app na Meta (")}
           <strong>WhatsApp → {t("Configuração da API")}</strong>
@@ -288,7 +300,7 @@ export function CanalOficialClient() {
             {conectar.isPending ? t("Validando com a Meta…") : t("Validar e conectar")}
           </Button>
         </form>
-      </Card>
+      </Bloco>
     </div>
   );
 }

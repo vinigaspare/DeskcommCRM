@@ -1,6 +1,6 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 
@@ -30,43 +30,43 @@ function MedidaLinha({ m }: { m: Medida }) {
   // interpolado degrada para português sem quebrar nada.
   const t = useT();
   return (
-    <div className="flex items-baseline justify-between gap-4 py-1.5">
+    <li className="flex items-baseline justify-between gap-4 py-2.5">
       <div className="min-w-0">
-        <p className="text-sm md:truncate">{t(m.rotulo)}</p>
-        {m.nota ? <p className="mt-0.5 text-xs text-muted-foreground">{t(m.nota)}</p> : null}
+        <p className="text-[15px] leading-snug text-foreground">{t(m.rotulo)}</p>
+        {m.nota ? <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{t(m.nota)}</p> : null}
       </div>
-      <span className="shrink-0 text-sm font-medium tabular-nums">{formatarMedida(m)}</span>
-    </div>
+      <span className="shrink-0 text-[15px] font-semibold tabular-nums text-foreground">{formatarMedida(m)}</span>
+    </li>
   );
 }
 
+/**
+ * Base E: o cartão de custo. Em cima o número que o sistema é empurrado a
+ * maximizar, em peso leve; embaixo, no MESMO cartão, as linhas do que isso
+ * custou. Não usa `CartaoDeNumero` porque ele não aceita a lista de danos, e a
+ * doutrina proíbe mostrar a eficiência sozinha.
+ */
 function ParCard({ par }: { par: Par }) {
   const t = useT();
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm font-normal text-muted-foreground">{t(par.titulo)}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4 sm:flex-row">
-        {/* Eficiência — o que o sistema é empurrado a maximizar. */}
-        <div className="sm:w-48 sm:shrink-0">
-          <p className="text-2xl font-semibold tabular-nums">{formatarMedida(par.eficiencia)}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{t(par.eficiencia.rotulo)}</p>
-          {par.eficiencia.nota ? (
-            <p className="mt-1 text-xs text-muted-foreground">{t(par.eficiencia.nota)}</p>
-          ) : null}
-        </div>
+    <Card className="flex flex-col p-4 sm:p-5">
+      <h3 className="text-[13px] font-semibold text-muted-foreground">{t(par.titulo)}</h3>
+      {/* Eficiência — o que o sistema é empurrado a maximizar. */}
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+        <span className="ds-numero-grande whitespace-nowrap text-foreground">{formatarMedida(par.eficiencia)}</span>
+        <span className="text-[15px] leading-snug text-foreground">{t(par.eficiencia.rotulo)}</span>
+      </div>
+      {par.eficiencia.nota ? (
+        <p className="mt-1.5 text-[13px] leading-snug text-muted-foreground">{t(par.eficiencia.nota)}</p>
+      ) : null}
 
-        {/* O custo disso. Mesmo cartão, sempre. */}
-        <div className="min-w-0 flex-1 border-t pt-3 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-          <p className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">
-            {t("O que isso custou")}
-          </p>
-          {par.danos.map((d) => (
-            <MedidaLinha key={d.chave} m={d} />
-          ))}
-        </div>
-      </CardContent>
+      {/* O custo disso. Mesmo cartão, sempre. */}
+      <p className="mt-4 text-[13px] font-medium text-muted-foreground">{t("O que isso custou")}</p>
+      <ul className="mt-1 divide-y divide-border border-t border-border">
+        {par.danos.map((d) => (
+          <MedidaLinha key={d.chave} m={d} />
+        ))}
+      </ul>
     </Card>
   );
 }
@@ -87,7 +87,7 @@ function ReguaAbandono({ horas, padrao, podeEditar }: { horas: number; padrao: n
 
   if (!podeEditar) {
     return (
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[13px] leading-snug text-muted-foreground">
         {t("Uma conversa conta como perdida no silêncio após")} <strong>{horas}h</strong>{" "}
         {t("sem resposta")}
         {horas === padrao ? ` ${t("(padrão do sistema)")}` : ""}.
@@ -96,7 +96,7 @@ function ReguaAbandono({ horas, padrao, podeEditar }: { horas: number; padrao: n
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
       <span>{t("Contar como perdida no silêncio após")}</span>
       <Input
         className="h-7 w-20 text-xs"
@@ -135,21 +135,28 @@ export function AtritoPanel({ podeEditarRegua }: { podeEditarRegua: boolean }) {
   const { data, isLoading, isError } = useAtritoMetrics();
 
   if (isLoading) {
-    // Nautilus (Etapa 15): o esqueleto já ocupa o lugar do painel (quatro
-    // pares), para o que vem abaixo não pular quando ele chega.
+    // O esqueleto ocupa o lugar do painel (cabeçalho e os quatro cartões, na
+    // mesma grade), para o que vem abaixo não pular quando ele chega.
     return (
-      <div className="space-y-3" role="status" aria-busy="true" aria-label={t("Carregando o índice de atrito…")}>
-        <Skeleton className="h-6 w-40" />
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-56 w-full" />
-        ))}
+      <div className="flex flex-col gap-4" role="status" aria-busy="true" aria-label={t("Carregando o índice de atrito…")}>
+        <Skeleton className="h-28 w-full rounded-xl" />
+        <div className="grid gap-4 md:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-[420px] w-full rounded-xl" />
+          ))}
+        </div>
       </div>
     );
   }
   // Falha aberta na informação: dizer que não carregou é melhor que sumir com a
   // seção — seção ausente lê-se como "não há atrito" (doutrina cap. 4.5).
   if (isError || !data) {
-    return <p className="text-sm text-destructive">{t("Erro ao carregar o índice de atrito.")}</p>;
+    return (
+      <Card className="p-4 sm:p-5">
+        <h2 className="ds-titulo-de-cartao text-foreground">{t("Atrito")}</h2>
+        <p className="mt-2 text-sm text-destructive">{t("Erro ao carregar o índice de atrito.")}</p>
+      </Card>
+    );
   }
 
   const { escopo, pares, regua } = data.data;
@@ -158,10 +165,10 @@ export function AtritoPanel({ podeEditarRegua }: { podeEditarRegua: boolean }) {
   );
 
   return (
-    <section className="flex flex-col gap-3">
-      <div>
-        <h2 className="text-base font-medium">{t("Atrito")}</h2>
-        <p className="text-sm text-muted-foreground">
+    <section className="flex flex-col gap-4">
+      <Card className="p-4 sm:p-5">
+        <h2 className="ds-titulo-de-cartao text-foreground">{t("Atrito")}</h2>
+        <p className="mt-1 text-[15px] leading-snug text-muted-foreground">
           {t("O que o resultado custou para os dois lados.")}{" "}
           {escopo.demandas === 0 ? (
             <>{t("Nenhuma demanda encerrada no período. Os números abaixo ainda não têm base.")}</>
@@ -176,16 +183,19 @@ export function AtritoPanel({ podeEditarRegua }: { podeEditarRegua: boolean }) {
         {/* A régua fica AQUI, no cabeçalho, e não no rodapé da seção: o rótulo
             do dano interpola as horas ("após 72h") e quem lê o número precisa
             enxergar de onde ele veio sem rolar a tela (cap. 3.4, regra 4). */}
-        <div className="mt-2">
+        <div className="mt-3">
           <ReguaAbandono
             horas={regua.abandono_horas}
             padrao={regua.default}
             podeEditar={podeEditarRegua}
           />
         </div>
-      </div>
+      </Card>
 
-      <div className="flex flex-col gap-3">
+      {/* Duas colunas, e não quatro como no desenho: cada cartão leva de três a
+          seis linhas de custo com a ressalva de cada uma, e em quatro colunas
+          de 250px o texto vira coluna de uma palavra por linha. */}
+      <div className="grid gap-4 md:grid-cols-2">
         {pares.map((p) => (
           <ParCard key={p.chave} par={p} />
         ))}
@@ -194,7 +204,7 @@ export function AtritoPanel({ podeEditarRegua }: { podeEditarRegua: boolean }) {
       {/* A legenda só existe se houver o que legendar. Explicar um símbolo que
           não está na tela é ruído, e ruído compete com o que importava. */}
       {temMedidaAusente ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] leading-snug text-muted-foreground">
           {t('"—" significa que não houve dado suficiente para medir, e não que o valor seja zero.')}
         </p>
       ) : null}

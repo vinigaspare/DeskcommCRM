@@ -93,7 +93,7 @@ describe("quem desconta as faixas", () => {
     // documento medir tela + faixa no computador.
     const topo = readFileSync("components/shell/TopBar.tsx", "utf8");
     // A lateral é o trilho do menu novo desde o passo 2.2 do pós-virada.
-    const lateral = readFileSync("components/nautilus/MenuNovo.tsx", "utf8").split("export function TrilhoNovo")[1]!.split("export function AbasDoGrupo")[0]!;
+    const lateral = readFileSync("components/nautilus/MenuNovo.tsx", "utf8").split("export function TrilhoNovo")[1]!.split("export function CabecalhoDoGrupo")[0]!;
     expect(topo).toMatch(/<header className="sticky top-\[var\(--faixas-de-cima,0px\)\] /);
     expect(lateral).toMatch(
       /"sticky top-\[var\(--faixas-de-cima,0px\)\] flex h-\[calc\(100dvh-var\(--faixas-de-cima,0px\)\)\] /,

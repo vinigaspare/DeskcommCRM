@@ -21,7 +21,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // O menu antigo (Sidebar e BarraInferior) saiu no passo 2.2 do pós-virada.
-const ARQUIVOS_DO_MENU = ["components/nautilus/MenuNovo.tsx"];
+// O cabeçalho da tela desenha as abas da área (base E): são links de menu também.
+const ARQUIVOS_DO_MENU = ["components/nautilus/MenuNovo.tsx", "components/nautilus/CabecalhoDaTela.tsx"];
 
 function fonte(relativo: string): string {
   return readFileSync(join(process.cwd(), relativo), "utf8");

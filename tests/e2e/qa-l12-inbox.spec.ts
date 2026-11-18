@@ -451,7 +451,8 @@ test("resposta rápida usa a reserva sem nome e preserva o nome preenchido no en
     // para a própria empresa. O recibo real da criação confirma o escopo.
     await page.goto("/app/templates");
     await page.getByRole("button", { name: "Nova resposta rápida", exact: true }).click();
-    const dialog = page.getByRole("dialog");
+    // Base E (Etapa 3): o editor ocupa a tela no lugar da biblioteca, não é mais janela.
+    const dialog = page.getByTestId("editor-da-resposta");
     await expect(dialog.getByText('Para não depender do dado, ponha um texto de reserva: {{primeiro_nome|"aluno"}}.')).toBeVisible();
     await dialog.getByLabel("Título", { exact: true }).fill(titulo);
     await dialog.getByLabel("Mensagem", { exact: true }).fill('Oi {{primeiro_nome|"aluno"}}!');
@@ -464,6 +465,11 @@ test("resposta rápida usa a reserva sem nome e preserva o nome preenchido no en
     const recibo = (await criada.json()) as { data: { id: string; organization_id: string } };
     expect(recibo.data.organization_id).toBe(cc.org_id);
     const templateId = recibo.data.id;
+    // Base E (Etapa 3): salvar fecha o editor com window.history.back(), que é
+    // assíncrono. Navegar antes de a biblioteca voltar deixa essa volta no
+    // histórico cancelar o goto (net::ERR_ABORTED). Espera a volta terminar.
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/\/app\/templates$/);
     const escolher = async (esperado: string) => {
       await page.goto(`/app/inbox?id=${conversa}`);
       const campo = page.getByRole("textbox", { name: "Mensagem", exact: true });

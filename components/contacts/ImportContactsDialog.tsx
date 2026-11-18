@@ -129,7 +129,7 @@ export function ImportContactsDialog({ open, onOpenChange }: Props) {
               </div>
 
               {resumo.errors.length > 0 && (
-                <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border p-2 text-sm">
+                <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg bg-surface-elevated p-2 text-sm">
                   {resumo.errors.map((err) => (
                     <p key={err.linha}>
                       {t("Linha")} {err.linha}: {err.motivo}

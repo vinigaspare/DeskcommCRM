@@ -178,7 +178,7 @@ function AvisoTeto({ texto }: { texto: string }) {
       ref={ref}
       role="alert"
       data-testid="aviso-teto"
-      className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+      className="rounded-lg bg-error-bg p-3 text-sm text-error-fg"
     >
       {texto}
     </p>
@@ -314,7 +314,7 @@ export function ToolPicker({ value: valorSalvo, onChange, disabled, ocultar }: P
   }
   if (query.isError) {
     return (
-      <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+      <p className="rounded-lg bg-error-bg p-3 text-sm text-error-fg">
         {t("Não foi possível carregar as capacidades. Recarregue a página.")}
       </p>
     );
@@ -323,7 +323,7 @@ export function ToolPicker({ value: valorSalvo, onChange, disabled, ocultar }: P
   return (
     <div className="space-y-4" data-testid="tool-picker">
       {/* Consumo do teto — o número que impede a surpresa no salvar. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/60 bg-muted/30 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-elevated p-3">
         <p className="text-sm">
           <strong data-testid="consumo-teto">
             {value.length} {t("de")} {TETO_TOOLS_POR_AGENTE}
@@ -356,7 +356,7 @@ export function ToolPicker({ value: valorSalvo, onChange, disabled, ocultar }: P
               key={pacote.id}
               data-testid={`pacote-${pacote.id}`}
               data-estado={estado}
-              className="space-y-3 rounded-md border border-border/60 p-4"
+              className="space-y-3 rounded-lg bg-surface-elevated p-4"
             >
               <div className="flex items-start gap-3">
                 <Switch
@@ -394,9 +394,9 @@ export function ToolPicker({ value: valorSalvo, onChange, disabled, ocultar }: P
               {criticas.length > 0 ? (
                 <div
                   data-testid={`criticas-${pacote.id}`}
-                  className="space-y-1 rounded-md border border-destructive/30 bg-destructive/5 p-2"
+                  className="space-y-1 rounded-lg bg-error-bg p-2"
                 >
-                  <p className="text-xs font-medium text-destructive">
+                  <p className="text-xs font-medium text-error-fg">
                     {t("Só ligando uma a uma — o pacote não liga por você:")}
                   </p>
                   {criticas.map((name) => {
@@ -436,7 +436,7 @@ export function ToolPicker({ value: valorSalvo, onChange, disabled, ocultar }: P
         {avancado ? (
           <div
             data-testid="lista-avancada"
-            className="space-y-1 rounded-md border border-border/60 p-3"
+            className="space-y-1 rounded-lg bg-surface-elevated p-3"
           >
             <p className="pb-1 text-xs text-muted-foreground">
               {t(
@@ -464,7 +464,7 @@ export function ToolPicker({ value: valorSalvo, onChange, disabled, ocultar }: P
       {desligadasSalvas.length > 0 ? (
         <p
           data-testid="capacidades-desligadas-pela-organizacao"
-          className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground"
+          className="rounded-lg bg-surface-elevated p-3 text-xs text-muted-foreground"
         >
           {t(
             "Propostas está desligada nesta organização: o rascunho automático de proposta fica guardado e volta a valer quando alguém ligar em Configurações › Propostas.",
@@ -475,7 +475,7 @@ export function ToolPicker({ value: valorSalvo, onChange, disabled, ocultar }: P
       {orfas.length > 0 ? (
         <div
           data-testid="capacidades-orfas"
-          className="space-y-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-warning-fg"
+          className="space-y-2 rounded-lg bg-warning-bg p-3 text-xs text-warning-fg"
         >
           <p>
             {orfas.length === 1

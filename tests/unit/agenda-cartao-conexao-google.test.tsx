@@ -14,7 +14,7 @@
  * o PAR (com conta → desconectar e sem "conectar"; sem conta → o inverso), que é
  * o que impede um `true` cravado de passar.
  */
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CartaoDaConexaoGoogle } from "@/app/app/agenda/_components/CartaoDaConexaoGoogle";
@@ -27,6 +27,9 @@ describe("cartão da conexão do Google", () => {
   it("com conta conectada: mostra a conta E oferece desconectar", () => {
     render(<CartaoDaConexaoGoogle configurado falta={[]} contaConectada="ana@clinica.com.br" />);
     expect(screen.getByTestId("google-conectado")).toBeTruthy();
+    // Base E (Etapa 7): conectada, a conexão é um selo na faixa de navegação.
+    // A conta e o desconectar moram no painel que o selo abre.
+    fireEvent.click(screen.getByTestId("google-conectado"));
     expect(screen.getByText("ana@clinica.com.br")).toBeTruthy();
     expect(
       screen.getByTestId("desconectar-google"),

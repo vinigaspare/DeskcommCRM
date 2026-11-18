@@ -1,6 +1,7 @@
 "use client";
 /**
  * Nautilus: a tela do chat do site. Lê e grava por `/api/v1/chat-do-site`.
+ * Base E: três passos livres (aparência, colar no site, testar), um cartão por vez.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -8,6 +9,8 @@ import { toast } from "sonner";
 
 import { ChannelAiAccess } from "@/components/connections/ChannelAiAccess";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { IndicadorDePassos } from "@/components/nautilus/IndicadorDePassos";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { copyToClipboard } from "@/lib/clipboard";
+import { ArrowSquareOut, ChatCircle, Copy } from "@/lib/ui/icons";
 import type { ConfigDoSite } from "@/lib/channels/site/visitante";
 import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 import { FORMA_DO_AJUSTE } from "@/lib/nautilus/esqueletos-de-ajuste";
@@ -50,6 +54,8 @@ export function ChatDoSiteClient() {
     },
   });
   const [form, setForm] = useState<ConfigDoSite | null>(null);
+  // Os três passos são livres: quem já instalou volta direto ao que precisa.
+  const [passo, setPasso] = useState<"aparencia" | "colar" | "testar">("aparencia");
   useEffect(() => {
     if (canal.data) setForm(canal.data.config);
   }, [canal.data]);
@@ -57,9 +63,17 @@ export function ChatDoSiteClient() {
   if (canal.isLoading) return <EsqueletoDeAjuste semCabecalho blocos={FORMA_DO_AJUSTE["/app/settings/chat-do-site"]} />;
   if (!canal.data) {
     return (
-      <Card className="max-w-3xl space-y-3 p-4">
-        <p className="text-sm">{t("O chat do site ainda não foi criado nesta empresa.")}</p>
-        <Button type="button" onClick={() => criar.mutate()} disabled={criar.isPending}>
+      <Card className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3 p-6 text-center sm:p-8">
+        <span className="flex size-12 items-center justify-center rounded-lg bg-surface-elevated text-muted-foreground">
+          <ChatCircle size={24} aria-hidden />
+        </span>
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("O chat do site ainda não foi criado nesta empresa.")}</h3>
+        <p className="max-w-xl text-[13px] leading-snug text-muted-foreground">
+          {t(
+            "Uma janela de conversa no site da empresa. O visitante deixa nome e WhatsApp, escreve, e a conversa chega na Inbox como as do WhatsApp, para a equipe ou o agente responder.",
+          )}
+        </p>
+        <Button type="button" onClick={() => criar.mutate()} disabled={criar.isPending} carregando={criar.isPending}>
           {t("Criar o chat do site")}
         </Button>
       </Card>
@@ -69,40 +83,41 @@ export function ChatDoSiteClient() {
   const origem = typeof window !== "undefined" ? window.location.origin : "";
   const codigo = `<script src="${origem}/site-chat/v1.js" data-chave="${canal.data.chave}" async></script>`;
   const paginaDeTeste = `${origem}/site-chat/teste.html?chave=${encodeURIComponent(canal.data.chave)}`;
+  const passos = [
+    { id: "aparencia", rotulo: t("Aparência") },
+    { id: "colar", rotulo: t("Colar no site") },
+    { id: "testar", rotulo: t("Testar") },
+  ] as const;
+  const podeSalvar = !!form && !salvar.isPending && !!form.titulo.trim() && !!form.boasVindas.trim();
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
-      <Card className="space-y-3 p-4">
-        <h2 className="text-sm font-semibold">{t("Código para colar no site")}</h2>
-        <p className="text-xs text-muted-foreground">
-          {t("Cole antes do fim do body em todas as páginas onde o chat deve aparecer.")}
-        </p>
-        <pre tabIndex={0} className="overflow-x-auto rounded-md bg-muted p-3 text-xs focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:outline-hidden" data-testid="codigo-do-chat">
-          {codigo}
-        </pre>
-        <div className="flex flex-wrap gap-2">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      {/* Um salvar só (a aparência): mora no cabeçalho da casca enquanto o passo dele está aberto. */}
+      {passo === "aparencia" && form ? (
+        <NoCabecalho>
           <Button
             type="button"
-            variant="outline"
-            onClick={() => {
-              void copyToClipboard(codigo).then((ok) => {
-                if (ok) toast.success(t("Código copiado."));
-              });
-            }}
+            aria-label={t("Salvar aparência")}
+            onClick={() => salvar.mutate(form)}
+            disabled={!podeSalvar}
+            carregando={salvar.isPending}
           >
-            {t("Copiar código")}
+            {salvar.isPending ? t("Salvando…") : t("Salvar")}
           </Button>
-          <a href={paginaDeTeste} target="_blank" rel="noreferrer">
-            <Button type="button" variant="outline">
-              {t("Abrir página de teste")}
-            </Button>
-          </a>
-        </div>
-      </Card>
+        </NoCabecalho>
+      ) : null}
 
-      {form ? (
-        <Card className="space-y-4 p-4">
-          <h2 className="text-sm font-semibold">{t("Aparência")}</h2>
+      <IndicadorDePassos
+        passos={passos}
+        atual={passo}
+        liberado={() => true}
+        onIr={setPasso}
+        rotulo={t("Passos do chat do site")}
+      />
+
+      {passo === "aparencia" && form ? (
+        <Card className="space-y-4 p-4 sm:p-5">
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Aparência")}</h3>
           <div className="space-y-1">
             <Label htmlFor="chat-titulo">{t("Título da janela")}</Label>
             <Input
@@ -129,29 +144,75 @@ export function ChatDoSiteClient() {
               type="color"
               value={form.cor}
               onChange={(e) => setForm({ ...form, cor: e.target.value })}
-              className="h-9 w-14 cursor-pointer rounded-md border border-input bg-background"
+              className="h-11 w-14 cursor-pointer rounded-md border border-input bg-background lg:h-9"
             />
             <span className="text-xs text-muted-foreground">{form.cor}</span>
           </div>
-          <Button
-            type="button"
-            onClick={() => salvar.mutate(form)}
-            disabled={salvar.isPending || !form.titulo.trim() || !form.boasVindas.trim()}
-          >
-            {salvar.isPending ? t("Salvando…") : t("Salvar aparência")}
-          </Button>
+          <div className="flex justify-end">
+            <Button type="button" variant="secondary" onClick={() => setPasso("colar")}>
+              {t("Continuar")}
+            </Button>
+          </div>
         </Card>
       ) : null}
 
-      <Card className="space-y-3 p-4">
-        <h2 className="text-sm font-semibold">{t("IA no chat do site")}</h2>
-        <p className="text-xs text-muted-foreground">
-          {t(
-            "Como todo canal novo, o chat do site nasce com a IA fechada: ela só responde os números de teste. Para o agente atender aqui, abra a IA abaixo e escolha este canal na configuração do agente.",
-          )}
-        </p>
-        <ChannelAiAccess channelId={canal.data.id} />
-      </Card>
+      {passo === "colar" ? (
+        <Card className="space-y-3 p-4 sm:p-5">
+          <div className="space-y-1">
+            <h3 className="ds-titulo-de-cartao text-foreground">{t("Código para colar no site")}</h3>
+            <p className="text-[13px] leading-snug text-muted-foreground">
+              {t("Cole antes do fim do body em todas as páginas onde o chat deve aparecer.")}
+            </p>
+          </div>
+          <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-surface-elevated p-3 text-xs focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:outline-hidden" data-testid="codigo-do-chat">
+            {codigo}
+          </pre>
+          <div className="flex flex-wrap justify-between gap-2">
+            <Button
+              type="button"
+              onClick={() => {
+                void copyToClipboard(codigo).then((ok) => {
+                  if (ok) toast.success(t("Código copiado."));
+                });
+              }}
+            >
+              <Copy aria-hidden /> {t("Copiar código")}
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => setPasso("testar")}>
+              {t("Continuar")}
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+
+      {passo === "testar" ? (
+        <>
+          <Card className="space-y-3 p-4 sm:p-5">
+            <div className="space-y-1">
+              <h3 className="ds-titulo-de-cartao text-foreground">{t("Testar o chat")}</h3>
+              <p className="text-[13px] leading-snug text-muted-foreground">
+                {t("Abra a página de teste para ver a janela como o visitante vê e mandar uma mensagem.")}
+              </p>
+            </div>
+            <Button type="button" variant="secondary" asChild>
+              <a href={paginaDeTeste} target="_blank" rel="noreferrer">
+                {t("Abrir página de teste")} <ArrowSquareOut aria-hidden />
+              </a>
+            </Button>
+          </Card>
+          <Card className="space-y-3 p-4 sm:p-5">
+            <div className="space-y-1">
+              <h3 className="ds-titulo-de-cartao text-foreground">{t("IA no chat do site")}</h3>
+              <p className="text-[13px] leading-snug text-muted-foreground">
+                {t(
+                  "Como todo canal novo, o chat do site nasce com a IA fechada: ela só responde os números de teste. Para o agente atender aqui, abra a IA abaixo e escolha este canal na configuração do agente.",
+                )}
+              </p>
+            </div>
+            <ChannelAiAccess channelId={canal.data.id} />
+          </Card>
+        </>
+      ) : null}
     </div>
   );
 }

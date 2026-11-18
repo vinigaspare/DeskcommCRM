@@ -119,20 +119,48 @@ export function BarraDeContatosEmLote({
   };
 
   return (
+    // Base E: pílula de vidro que flutua. No computador fica presa ao pé da
+    // tabela; no celular fica no alto da lista, porque o pé da tela é da barra
+    // de navegação. As classes são as da `BarraDeAcoesEmMassa` da fundação, que
+    // não é usada direto porque não aceita os `data-testid` desta barra.
     <div
-      className="flex flex-wrap items-center gap-1.5 border-b border-border bg-surface-elevated px-3 py-2"
+      className="ds-vidro ds-barra-em-massa sticky z-10 mx-auto flex bg-surface w-fit max-w-full items-center gap-1 rounded-full py-1.5 pr-1.5 pl-4 text-sm max-md:top-2 max-md:order-first md:bottom-3"
       role="toolbar"
       aria-label={t("Ações em lote")}
       data-testid="barra-de-contatos-em-lote"
     >
-      <span className="mr-1 text-xs font-medium text-foreground">
+      <span className="mr-2 min-w-0 truncate font-semibold tabular-nums text-accent">
         {quantidade === 1
           ? t("1 contato selecionado")
           : `${quantidade} ${t("contatos selecionados")}`}
       </span>
+      {/* As duas ações mais usadas ficam à vista no computador; todas seguem
+          no menu "Mais ações", que é o caminho do celular. */}
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={pendente}
+        className="shrink-0 max-md:hidden"
+        onClick={() => setEtiquetaAberta("add")}
+      >
+        <Tag size={14} aria-hidden />
+        {t("Etiquetar")}
+      </Button>
+      {onMudarResponsavel && (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={pendente}
+          className="shrink-0 max-md:hidden"
+          onClick={() => setResponsavelAberto(true)}
+        >
+          <Users size={14} aria-hidden />
+          {t("Trocar dono")}
+        </Button>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="outline" disabled={pendente} data-testid="lote-mais-acoes">
+          <Button size="sm" variant="ghost" disabled={pendente} data-testid="lote-mais-acoes" className="shrink-0">
             {t("Mais ações")}
           </Button>
         </DropdownMenuTrigger>
@@ -175,7 +203,7 @@ export function BarraDeContatosEmLote({
         size="sm"
         variant="ghost"
         onClick={onLimpar}
-        className="ml-auto"
+        className="shrink-0 text-muted-foreground"
         aria-label={t("Limpar seleção")}
         data-testid="lote-limpar"
       >

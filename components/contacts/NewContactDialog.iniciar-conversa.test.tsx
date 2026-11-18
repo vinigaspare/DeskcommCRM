@@ -175,13 +175,21 @@ function corpoDo(fetchMock: ReturnType<typeof rotear>, sufixo: string): Record<s
   return JSON.parse(String(chamada?.[1]?.body ?? "{}")) as Record<string, unknown>;
 }
 
+// Base E: o "Adicionar contato" da lista mora no cabeçalho da casca
+// (`NoCabecalho`), que só desenha quando a casca oferece o lugar.
+let lugarNoCabecalho: HTMLElement;
+
 beforeEach(() => {
   pushMock.mockReset();
   showApiErrorMock.mockReset();
   Object.values(toastMock).forEach((f) => f.mockReset());
+  lugarNoCabecalho = document.createElement("div");
+  lugarNoCabecalho.setAttribute("data-cabecalho-direita", "");
+  document.body.appendChild(lugarNoCabecalho);
 });
 
 afterEach(() => {
+  lugarNoCabecalho.remove();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });

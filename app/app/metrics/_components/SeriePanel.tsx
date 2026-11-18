@@ -25,15 +25,9 @@ import {
   YAxis,
 } from "recharts";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { ControleSegmentado } from "@/components/ui/controle-segmentado";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -45,7 +39,7 @@ import {
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { useSerieTemporal } from "@/hooks/metrics/useSerieTemporal";
-import { granularidadeValida, type Granularidade } from "@/lib/metrics/serie-temporal";
+import type { Granularidade } from "@/lib/metrics/serie-temporal";
 
 /**
  * O rótulo do balde na data: `AAAA-MM` vira mês/ano, `AAAA-MM-DD` vira dia/mês.
@@ -61,32 +55,58 @@ function rotuloDoBalde(balde: string, tagDoIdioma: string): string {
     : d.toLocaleDateString(tagDoIdioma, { day: "2-digit", month: "2-digit" });
 }
 
-export function SeriePanel() {
+export function SeriePanel({ className }: { className?: string }) {
   const t = useT();
   const tagDoIdioma = useTagDeIdioma();
   const [granularidade, setGranularidade] = useState<Granularidade>("dia");
   const { data, isLoading, isError } = useSerieTemporal(granularidade);
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-col gap-2" aria-busy="true" aria-label={t("Ganhos por período")}>
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-64 w-full" />
+  // O controle de granularidade fica no cartão em todos os estados: trocar de
+  // "Dia" para "Mês" não pode fazer o cabeçalho sumir e voltar.
+  const cabecalho = (total: number | null) => (
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0">
+        <h3 className="ds-titulo-de-cartao text-foreground">{t("Ganhos por período")}</h3>
+        {total === null ? null : (
+          <p className="mt-0.5 text-[13px] leading-snug tabular-nums text-muted-foreground">
+            {t("Ganhos")} · {total}
+          </p>
+        )}
       </div>
+      <ControleSegmentado<Granularidade>
+        rotulo={t("Granularidade")}
+        valor={granularidade}
+        onMudar={setGranularidade}
+        carregando={isLoading}
+        opcoes={[
+          { id: "dia", rotulo: t("Dia") },
+          { id: "semana", rotulo: t("Semana") },
+          { id: "mes", rotulo: t("Mês") },
+        ]}
+      />
+    </div>
+  );
+
+  if (isLoading) {
+    // O esqueleto tem a altura do gráfico (h-64) e da linha "Ver tabela".
+    return (
+      <Card className={className} aria-busy="true" aria-label={t("Ganhos por período")}>
+        <div className="flex flex-col gap-4 p-4 sm:p-5">
+          {cabecalho(null)}
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-11 w-28" />
+        </div>
+      </Card>
     );
   }
 
   if (isError || !data) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("Ganhos por período")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-destructive">
-            {t("Erro ao carregar a evolução dos ganhos.")}
-          </p>
-        </CardContent>
+      <Card className={className}>
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
+          {cabecalho(null)}
+          <p className="text-sm text-destructive">{t("Erro ao carregar a evolução dos ganhos.")}</p>
+        </div>
       </Card>
     );
   }
@@ -96,32 +116,13 @@ export function SeriePanel() {
   const formatar = (n: number) => n.toLocaleString(tagDoIdioma);
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-        <CardTitle className="text-base">
-          {t("Ganhos por período")} · {serie.total}
-        </CardTitle>
-        <Select
-          value={granularidade}
-          onValueChange={(v) => {
-            if (granularidadeValida(v)) setGranularidade(v);
-          }}
-        >
-          <SelectTrigger className="w-32 md:w-40" aria-label={t("Granularidade")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="dia">{t("Dia")}</SelectItem>
-            <SelectItem value="semana">{t("Semana")}</SelectItem>
-            <SelectItem value="mes">{t("Mês")}</SelectItem>
-          </SelectContent>
-        </Select>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+    <Card className={className}>
+      <div className="flex flex-col gap-4 p-4 sm:p-5">
+        {cabecalho(serie.total)}
         {/* Nautilus (Etapa 10): sem nenhum ganho, um aviso no lugar da linha reta
             no zero; e a tabela, que no "Dia" tem 31 linhas, fica recolhida. */}
         {baldes.length === 0 || baldes.every((b) => b.ganhos === 0) ? (
-          <p className="text-sm text-muted-foreground">{t("Sem ganhos no período.")}</p>
+          <p className="text-[15px] leading-snug text-muted-foreground">{t("Sem ganhos no período.")}</p>
         ) : (
           <>
             <div data-testid="ganhos-no-tempo" className="h-64 w-full">
@@ -179,7 +180,7 @@ export function SeriePanel() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t("Período")}</TableHead>
-                      <TableHead className="text-right">{t("Ganhos")}</TableHead>
+                      <TableHead numerico>{t("Ganhos")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -188,7 +189,7 @@ export function SeriePanel() {
                         <TableCell className="font-medium tabular-nums">
                           {rotuloDoBalde(b.balde, tagDoIdioma)}
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">{formatar(b.ganhos)}</TableCell>
+                        <TableCell numerico>{formatar(b.ganhos)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -196,7 +197,7 @@ export function SeriePanel() {
               );
               return (
                 <details className="group">
-                  <summary className="min-h-11 cursor-pointer list-none py-2 text-sm font-medium text-primary hover:underline">
+                  <summary className="min-h-11 cursor-pointer list-none py-2 text-sm font-medium text-accent hover:underline">
                     {t("Ver tabela")}
                   </summary>
                   {tabela}
@@ -204,13 +205,13 @@ export function SeriePanel() {
               );
             })()}
             {serie.truncado && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[13px] leading-snug text-muted-foreground">
                 {t("Série cortada no teto de leitura.")}
               </p>
             )}
           </>
         )}
-      </CardContent>
+      </div>
     </Card>
   );
 }

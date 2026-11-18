@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import type {
   ExtensionOperationView,
   InstalledExtensionView,
 } from "@/lib/extensions/view";
-import { ArrowsClockwise, CircleNotch, Info, PuzzlePiece, Warning } from "@/lib/ui/icons";
+import { ArrowsClockwise, CircleNotch, Info, Warning } from "@/lib/ui/icons";
 import { requestExtensionApi, type ExtensionApiResult } from "./api-client";
 import {
   CatalogAdmission,
@@ -53,10 +53,13 @@ export function ExtensionsManager({
   organizationId,
   actorId,
   supportMode = false,
+  topo,
 }: {
   organizationId: string;
   actorId: string;
   supportMode?: boolean;
+  /** O que a página põe acima de tudo: a fileira de links para a tela irmã. */
+  topo?: ReactNode;
 }) {
   const t = useT();
   const locale = useIdioma();
@@ -892,29 +895,15 @@ export function ExtensionsManager({
   const mutationsReady = mutationBlockedReason === undefined;
 
   return (
-    <main
-      className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 sm:p-6"
-      data-testid="extensions-manager"
-    >
-      <header className="relative overflow-hidden rounded-xl border border-border bg-surface p-5 shadow-xs sm:p-7">
-        <div
-          aria-hidden
-          className="absolute -top-16 -right-12 h-40 w-40 rounded-full bg-accent-soft/70 blur-2xl"
-        />
-        <div className="relative flex items-start gap-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-accent-200 bg-accent-soft text-accent">
-            <PuzzlePiece size={24} weight="duotone" aria-hidden />
-          </div>
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{t("Extensões")}</h1>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              {t(
-                "Adicione guias ao CRM sem entregar dados ou executar código de terceiros. Antes de abrir Tarefas, o acesso e a ativação são conferidos novamente.",
-              )}
-            </p>
-          </div>
-        </div>
-      </header>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4" data-testid="extensions-manager">
+      {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
+      <h2 className="sr-only">{t("Extensões")}</h2>
+      {topo}
+      <p className="max-w-3xl px-1 text-[13px] leading-snug text-muted-foreground">
+        {t(
+          "Adicione guias ao CRM sem entregar dados ou executar código de terceiros. Antes de abrir Tarefas, o acesso e a ativação são conferidos novamente.",
+        )}
+      </p>
 
       {loadError ? (
         <Card
@@ -970,7 +959,7 @@ export function ExtensionsManager({
                   <div
                     key={receipt.id}
                     data-testid={`extension-local-receipt-${receipt.id}`}
-                    className="flex flex-col gap-2 rounded-md border border-info/25 bg-surface/70 p-3 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-2 rounded-lg bg-surface/70 p-3 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">
@@ -1023,7 +1012,7 @@ export function ExtensionsManager({
             />
           ) : null}
 
-          <Tabs defaultValue="installed" className="space-y-5">
+          <Tabs defaultValue="installed" className="space-y-4">
             <TabsList aria-label={t("Seções de extensões")}>
               <TabsTrigger value="installed">{t("Instaladas")}</TabsTrigger>
               <TabsTrigger value="catalog">{t("Catálogo")}</TabsTrigger>

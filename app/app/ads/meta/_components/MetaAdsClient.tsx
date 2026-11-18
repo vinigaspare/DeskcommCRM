@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -18,10 +17,22 @@ import { ApiError } from "@/lib/api/types";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
+import {
+  AtualizarNoCabecalho,
+  EsqueletoDaTabela,
+  haDias,
+  PERSONALIZADO,
+  PeriodoDosAnuncios,
+  type Preset,
+} from "../../_periodo";
 import { TabelaDeCampanhas } from "./TabelaDeCampanhas";
 
 /**
  * O corpo da tela: escolher conta, escolher período, atualizar, ler.
+ *
+ * Base E: o período é um controle segmentado, Atualizar mora no cabeçalho da
+ * casca e a tabela vem dentro de um cartão. Não há cartões de número aqui: a
+ * rota devolve uma linha por campanha e nenhum total, e a tela não soma.
  *
  * ─── Por que a falha aparece com FRASE, e não como "erro ao carregar" ───────
  *
@@ -71,23 +82,6 @@ const STATUS_DA_CONTA: Record<number, string> = {
   101: "encerrada",
 };
 
-function comoData(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
-/** Ontem — nunca hoje. O dia corrente está incompleto e a plataforma ainda o reprocessa. */
-function ontem(): Date {
-  return new Date(Date.now() - 24 * 60 * 60 * 1000);
-}
-
-function haDias(dias: number): { de: string; ate: string } {
-  const fim = ontem();
-  const inicio = new Date(fim.getTime() - (dias - 1) * 24 * 60 * 60 * 1000);
-  return { de: comoData(inicio), ate: comoData(fim) };
-}
-
-const PERSONALIZADO = "personalizado";
-
 interface Props {
   contaPadrao: string | null;
   idioma: Idioma;
@@ -100,7 +94,7 @@ export function MetaAdsClient({ contaPadrao }: Props) {
   const tagDoIdioma = useTagDeIdioma();
 
   const [conta, setConta] = useState<string | null>(contaPadrao);
-  const [preset, setPreset] = useState<string>("7");
+  const [preset, setPreset] = useState<Preset>("7");
   const [intervalo, setIntervalo] = useState(() => haDias(7));
 
   const contas = useMetaAdAccounts(true);
@@ -130,7 +124,7 @@ export function MetaAdsClient({ contaPadrao }: Props) {
     ate: intervalo.ate,
   });
 
-  function trocarPreset(valor: string) {
+  function trocarPreset(valor: Preset) {
     setPreset(valor);
     if (valor !== PERSONALIZADO) setIntervalo(haDias(Number(valor)));
   }
@@ -147,15 +141,27 @@ export function MetaAdsClient({ contaPadrao }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
+      {/*
+        Atualizar é o único gatilho da leitura e mora no cabeçalho da casca.
+        Desligado enquanto busca: cada clique gasta 2 chamadas na plataforma
+        (campanhas + insights), e a cota da conta em `development_access` é
+        justa.
+      */}
+      <AtualizarNoCabecalho
+        aoAtualizar={() => campanhas.refetch()}
+        carregando={carregando}
+        desligado={!contaEfetiva}
+      />
+
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor="conta">{t("Conta de anúncios")}</Label>
           <Select
             value={contaEfetiva ?? ""}
             onValueChange={setConta}
             disabled={listaDeContas.length === 0}
           >
-            <SelectTrigger id="conta" className="w-72">
+            <SelectTrigger id="conta" className="w-full md:w-72">
               <SelectValue placeholder={t("Carregando…")} />
             </SelectTrigger>
             <SelectContent>
@@ -172,75 +178,25 @@ export function MetaAdsClient({ contaPadrao }: Props) {
           </Select>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="periodo">{t("Período")}</Label>
-          <Select value={preset} onValueChange={trocarPreset}>
-            <SelectTrigger id="periodo" className="w-52">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="7">{t("Últimos 7 dias")}</SelectItem>
-              <SelectItem value="14">{t("Últimos 14 dias")}</SelectItem>
-              <SelectItem value="30">{t("Últimos 30 dias")}</SelectItem>
-              <SelectItem value="90">{t("Últimos 90 dias")}</SelectItem>
-              <SelectItem value={PERSONALIZADO}>{t("Personalizado")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {preset === PERSONALIZADO && (
-          <>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="de">{t("De")}</Label>
-              <Input
-                id="de"
-                type="date"
-                className="w-40"
-                value={intervalo.de}
-                max={intervalo.ate}
-                onChange={(e) => setIntervalo((i) => ({ ...i, de: e.target.value }))}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ate">{t("Até")}</Label>
-              <Input
-                id="ate"
-                type="date"
-                className="w-40"
-                value={intervalo.ate}
-                min={intervalo.de}
-                max={comoData(ontem())}
-                onChange={(e) => setIntervalo((i) => ({ ...i, ate: e.target.value }))}
-              />
-            </div>
-          </>
-        )}
-
-        {/*
-          `disabled` enquanto busca não é polimento: cada clique gasta 2 chamadas
-          na plataforma (campanhas + insights), e a conta sondada está em
-          `development_access`, cuja cota é justa. Um botão clicável durante a
-          busca convida ao clique repetido que provoca o próprio rate limit.
-        */}
-        <Button onClick={() => campanhas.refetch()} disabled={carregando || !contaEfetiva}>
-          {carregando ? t("Atualizando…") : t("Atualizar")}
-        </Button>
+        <PeriodoDosAnuncios
+          preset={preset}
+          aoTrocarPreset={trocarPreset}
+          intervalo={intervalo}
+          aoMudarIntervalo={setIntervalo}
+        />
       </div>
 
       {erro && (
-        <div
-          role="alert"
-          className="rounded-md border border-error/40 bg-error/10 p-4 text-sm"
-        >
+        <Card role="alert" className="bg-error-bg p-4 text-sm text-error-fg">
           <p className="font-medium">{mensagemDeErro(erro)}</p>
           {erro instanceof ApiError && (
             // O id da requisição vai junto: é o que liga esta tela ao log do
             // servidor quando alguém precisar investigar.
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-xs break-all">
               {t("Código")}: {erro.code} · {t("Requisição")}: {erro.requestId}
             </p>
           )}
-        </div>
+        </Card>
       )}
 
       {campanhas.data && !erro && (
@@ -252,7 +208,7 @@ export function MetaAdsClient({ contaPadrao }: Props) {
           />
           {/*
             Sem carimbo, uma tabela que falhou ao atualizar é visualmente
-            idêntica a uma recém-atualizada — e a promessa desta tela é
+            idêntica a uma recém-atualizada, e a promessa desta tela é
             justamente "número de agora".
           */}
           <p className="text-xs text-muted-foreground">
@@ -262,9 +218,8 @@ export function MetaAdsClient({ contaPadrao }: Props) {
         </>
       )}
 
-      {campanhas.isLoading && !erro && (
-        <p className="text-sm text-muted-foreground">{t("Carregando campanhas…")}</p>
-      )}
+      {/* Primeira leitura: o esqueleto ocupa a altura da tabela que vai chegar. */}
+      {!campanhas.data && !erro && carregando && <EsqueletoDaTabela />}
     </div>
   );
 }

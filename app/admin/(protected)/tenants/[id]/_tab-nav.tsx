@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useT } from "@/hooks/i18n/useT";
+import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
 
 interface TabItem {
   label: string;
@@ -20,7 +21,7 @@ export function TabNav({ basePath, tabs }: TabNavProps) {
   const pathname = usePathname();
 
   return (
-    <div className="flex gap-0 border-b">
+    <div className={trilhoSegmentado}>
       {tabs.map((tab) => {
         const href = basePath + tab.href;
         // Overview matches exactly; others match as prefix
@@ -33,20 +34,12 @@ export function TabNav({ basePath, tabs }: TabNavProps) {
             key={tab.label}
             href={tab.disabled ? "#" : href}
             aria-disabled={tab.disabled}
-            className={[
-              "px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors",
-              tab.disabled
-                ? "cursor-not-allowed text-muted-foreground border-transparent"
-                : isActive
-                  ? "border-foreground text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/40",
-            ]
-              .filter(Boolean)
-              .join(" ")}
+            aria-current={!tab.disabled && isActive ? "page" : undefined}
+            className={opcaoSegmentada(!tab.disabled && isActive)}
           >
             {t(tab.label)}
             {tab.disabled && (
-              <span className="ml-1.5 text-[10px] font-normal opacity-60">
+              <span className="text-xs font-normal">
                 {t("em breve")}
               </span>
             )}

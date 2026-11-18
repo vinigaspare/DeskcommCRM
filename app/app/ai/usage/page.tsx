@@ -55,16 +55,9 @@ export default async function AiUsagePage({ searchParams }: PageProps) {
   const idioma = user.idioma;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Uso de IA", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Quanto a inteligência artificial custou, quantas vezes foi chamada, quantos turnos o agente fez, quanto demora uma chamada e quantas vezes precisou chamar uma pessoa — nos últimos 30 dias.",
-            idioma,
-          )}
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      {/* O título visível é o "IA" da casca; este nomeia a região para leitor de tela. */}
+      <h2 className="sr-only">{traduzir("Uso de IA", idioma)}</h2>
       <BudgetCard initialData={budget} isAdmin={isAdmin} />
       <UsageDashboardClient agents={agents} initial={initial} />
     </div>

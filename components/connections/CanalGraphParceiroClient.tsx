@@ -5,7 +5,6 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/client";
@@ -13,6 +12,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { nomeDoCanal } from "@/lib/channels/estado";
 import { useT } from "@/hooks/i18n/useT";
 import { ChannelAiAccess } from "./ChannelAiAccess";
+import { Bloco } from "./PecasDoDetalhe";
 
 /**
  * Conectar um número pelo parceiro que espelha a Cloud API — recorte do PR
@@ -53,7 +53,7 @@ function ParaColar({ rotulo, valor }: { rotulo: string; valor: string }) {
   const t = useT();
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <span className="text-[13px] font-semibold text-muted-foreground">
         {rotulo}
       </span>
       <div className="flex items-center gap-2">
@@ -73,7 +73,15 @@ function ParaColar({ rotulo, valor }: { rotulo: string; valor: string }) {
   );
 }
 
-export function CanalGraphParceiroClient() {
+export function CanalGraphParceiroClient({
+  naMoldura = false,
+  comNumero = false,
+}: {
+  /** Dentro do cartão da moldura de Conexões: os blocos viram seções. */
+  naMoldura?: boolean;
+  /** O detalhe do número já está acima, com o acesso da IA: não repete. */
+  comNumero?: boolean;
+} = {}) {
   const t = useT();
   const qc = useQueryClient();
   // Falha de leitura não trava a tela: sem estado, o formulário continua servindo.
@@ -121,10 +129,10 @@ export function CanalGraphParceiroClient() {
 
   return (
     <div className="flex flex-col gap-4" data-testid="canal-graph-parceiro">
-      <Card className="flex flex-col gap-4 p-4">
+      <Bloco naMoldura={naMoldura} className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold">
+            <h3 className="ds-titulo-de-cartao">
               {t("Conectar por")} {rotulo}
             </h3>
             <p className="text-xs text-muted-foreground">
@@ -141,7 +149,7 @@ export function CanalGraphParceiroClient() {
         </div>
 
         {conectado && (
-          <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
+          <div className="rounded-lg bg-surface-elevated p-3 text-sm">
             <p className="font-medium">{nomeDoCanal(estado ?? {}, t)}</p>
             <p className="text-xs text-muted-foreground">
               {estado?.phone_number ?? t("sem número informado")} · {estado?.status ?? "—"}
@@ -149,7 +157,7 @@ export function CanalGraphParceiroClient() {
           </div>
         )}
 
-        {estado?.channel_session_id && <ChannelAiAccess channelId={estado.channel_session_id} />}
+        {estado?.channel_session_id && !comNumero && <ChannelAiAccess channelId={estado.channel_session_id} />}
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="graph-parceiro-token">{t("Token de acesso")}</Label>
@@ -176,21 +184,24 @@ export function CanalGraphParceiroClient() {
             {t("A credencial é testada contra o provedor antes de ser gravada.")}
           </p>
         </div>
-      </Card>
+      </Bloco>
 
       {/* Só depois de conectar: antes disso não há URL a mostrar, e um passo 2
           vazio faz parecer que falta algo que ainda não podia existir. */}
       {conectado && estado?.webhook_url && (
-        <Card
+        <Bloco
+          // Sem o segredo o bloco é um aviso: fica com o fundo âmbar nos dois
+          // lugares, e na moldura não leva o fio de cima.
+          naMoldura={naMoldura && estado.has_signing_secret}
           className={
             estado.has_signing_secret
-              ? "flex flex-col gap-4 p-4"
-              : "flex flex-col gap-4 border-warning/40 bg-warning-bg p-4"
+              ? "flex flex-col gap-4"
+              : "flex flex-col gap-4 border-warning/40 bg-warning-bg"
           }
         >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold">{t("Receber as respostas")}</h3>
+              <h3 className="ds-titulo-de-cartao">{t("Receber as respostas")}</h3>
               <p className="text-xs text-muted-foreground">
                 {t(
                   "No painel do provedor, cole a URL abaixo no webhook do número e ative a assinatura. Depois cole aqui o segredo que o painel mostrar. Sem o segredo o CRM envia, mas recusa tudo o que chega — a resposta do cliente não entra.",
@@ -226,7 +237,7 @@ export function CanalGraphParceiroClient() {
               {salvando === "segredo" ? t("Salvando…") : t("Salvar")}
             </Button>
           </div>
-        </Card>
+        </Bloco>
       )}
     </div>
   );

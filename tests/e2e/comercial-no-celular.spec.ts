@@ -157,8 +157,15 @@ test.describe("vendas e dinheiro no celular", () => {
       aberta_em: new Date(Date.now() - 30 * 24 * 3_600_000).toISOString(),
     });
     ids.conta = await insere("financial_accounts", { organization_id: c.org_id, name: `Caixa ${MARCA}` });
-    // Sem `entry_date`: o padrão é o dia de hoje, dentro do período que a tela abre.
+    // `entry_date` explícito, no dia do NAVEGADOR: a tela abre o período até
+    // "hoje" pelo relógio de quem olha, e o padrão da coluna é o dia do banco,
+    // em UTC. Depois das 21h de Brasília os dois discordam, e o lançamento
+    // semeado caía fora do período (medido em 17/11/2026, às 21h18). A rota do
+    // produto exige a data, então isto só valia para este preparo.
+    const agora = new Date();
+    const diaLocal = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
     ids.lancamento = await insere("financial_entries", {
+      entry_date: diaLocal,
       organization_id: c.org_id,
       account_id: ids.conta,
       direction: "out",
@@ -215,15 +222,29 @@ test.describe("vendas e dinheiro no celular", () => {
       info.attach(nome, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
     // 1. Conexões.
+    // Base E: no celular a lista de canais ocupa a tela, com o botão "Conectar
+    // canal" no pé dela (e no cabeçalho, só com o ícone). Tocar numa linha abre
+    // o detalhe no lugar da lista.
     await page.goto("/app/connections");
-    const conectar = page.getByRole("button", { name: "Conectar novo WhatsApp" });
+    const conectar = page.getByTestId("conectar-canal-na-lista");
     await expect(conectar).toBeVisible({ timeout: 30_000 });
     await semRolagemNoMain(page, "Conexões");
-    await dentroDaTela(conectar, "Conectar novo WhatsApp");
+    await dentroDaTela(conectar, "Conectar canal");
     await dentroDaTela(page.getByRole("button", { name: "Agendar pausa" }), "Agendar pausa");
-    const responsaveis = page.getByRole("link", { name: "Configurar responsáveis por número" });
-    expect((await medir(responsaveis)).height, "link de responsáveis").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+    const linhaDoCanal = page.getByTestId("lista-de-canais").getByRole("link").first();
+    expect((await medir(linhaDoCanal)).height, "linha da lista de canais").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
     await foto("01-conexoes");
+    await linhaDoCanal.click();
+    const detalhe = page.getByTestId("detalhe-do-canal");
+    await expect(detalhe).toBeVisible({ timeout: 30_000 });
+    await semRolagemNoMain(page, "Conexões, detalhe");
+    // O link dos responsáveis mora no detalhe de um número. Sem número
+    // conectado ele não existe, e o detalhe mostra o convite para conectar.
+    const responsaveis = detalhe.getByRole("link", { name: "Configurar responsáveis por número" });
+    if ((await responsaveis.count()) > 0) {
+      expect((await medir(responsaveis)).height, "link de responsáveis").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+    }
+    await foto("01-conexoes-detalhe");
 
     // 2. Webhooks: as quatro abas na tela, nenhuma rolando escondida.
     await page.goto("/app/webhooks");
@@ -266,7 +287,10 @@ test.describe("vendas e dinheiro no celular", () => {
     const item = page.getByTestId("radar-item").filter({ hasText: radar.radar.at_risk_title });
     await expect(item).toBeVisible({ timeout: 30_000 });
     await dentroDaTela(item.getByTestId("radar-claim"), "Assumir");
-    const titulo = item.getByText(radar.radar.at_risk_title, { exact: true });
+    // Base E: a linha abre pelo nome do cliente, e o título do negócio divide a
+    // segunda linha com a etapa ("título · etapa"). O texto exato deixou de
+    // existir sozinho; a medida continua sendo a largura da linha que o carrega.
+    const titulo = item.getByText(radar.radar.at_risk_title);
     expect((await medir(titulo)).width, "o título do item espremido pelos botões").toBeGreaterThanOrEqual(150);
     const semPasso = page.getByTestId("radar-sem-passo-link").first();
     await expect(semPasso).toBeVisible();
@@ -278,11 +302,12 @@ test.describe("vendas e dinheiro no celular", () => {
     await page.goto("/app/proposals");
     const linkDaProposta = page.getByRole("link", { name: TITULO });
     await expect(linkDaProposta).toBeVisible({ timeout: 30_000 });
-    expect(await page.locator("thead").evaluate((el) => getComputedStyle(el).display)).toBe("none");
+    // Base E: a lista deixou de ser tabela. No celular cada proposta é um
+    // cartão, e a lista não pode rolar para o lado.
     const caixa = await page
-      .locator("table")
-      .evaluate((tabela) => tabela.parentElement!.scrollWidth - tabela.parentElement!.clientWidth);
-    expect(caixa, "a caixa da tabela de propostas rola para o lado").toBeLessThanOrEqual(1);
+      .getByTestId("lista-de-propostas")
+      .evaluate((lista) => lista.scrollWidth - lista.clientWidth);
+    expect(caixa, "a lista de propostas rola para o lado").toBeLessThanOrEqual(1);
     // A altura da PRIMEIRA caixa do link, não a do retângulo inteiro: sem o
     // conserto o link é `inline` numa coluna estreita, o título longo quebra em
     // várias linhas e o `getBoundingClientRect` somaria todas (passaria de
@@ -306,7 +331,9 @@ test.describe("vendas e dinheiro no celular", () => {
 
     // 6. Meta Ads, sem conta conectada.
     await page.goto("/app/ads/meta");
-    await expect(page.getByRole("heading", { name: "Meta Ads" })).toBeVisible({ timeout: 30_000 });
+    // Base E: o nome da tela é um `<h2>` só para leitor de tela; o que se vê é a fileira.
+    await expect(page.getByRole("heading", { name: "Anúncios da Meta" })).toBeAttached({ timeout: 30_000 });
+    await expect(page.getByTestId("fileira-de-anuncios")).toBeVisible();
     await semRolagemNoMain(page, "Meta Ads");
     await foto("06-meta-ads");
 

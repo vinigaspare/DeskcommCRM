@@ -4,8 +4,8 @@
  * que ficou cadastrada de antes. Marcar a errada levava a apagar a chave viva.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CredentialsList } from "./CredentialsList";
 import type { CredentialRow } from "@/hooks/ai/useCredentials";
 
@@ -55,5 +55,61 @@ describe("CredentialsList — a chave do Jev segue a origem", () => {
     const cartao = marcas[0]!.closest("li");
     expect(cartao).toHaveTextContent("Conversa (OpenRouter)");
     expect(cartao).not.toHaveTextContent("Jev (TypeSafe AI)");
+  });
+});
+
+/**
+ * Base E: o botão principal mora no cabeçalho da casca, e a fileira de atalhos
+ * abre o formulário já no provedor escolhido. A casca não existe no teste: o
+ * lugar que ela oferece (`data-cabecalho-direita`) é posto na página à mão.
+ */
+describe("CredentialsList — botão do cabeçalho e atalhos de provedor", () => {
+  afterEach(() => {
+    cleanup();
+    document.querySelectorAll("[data-cabecalho-direita]").forEach((el) => el.remove());
+  });
+
+  function montar(canWrite: boolean) {
+    const slot = document.createElement("div");
+    slot.setAttribute("data-cabecalho-direita", "");
+    document.body.appendChild(slot);
+    const linhas = [conferida({ provider: "anthropic", label: "Atendimento" })];
+    api.get.mockResolvedValue({ data: linhas });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CredentialsList initialData={linhas} canWrite={canWrite} usageMap={{}} />
+      </QueryClientProvider>,
+    );
+    return slot;
+  }
+
+  it("o botão principal entra no cabeçalho da casca e abre a gaveta", () => {
+    const slot = montar(true);
+    fireEvent.click(within(slot).getByRole("button", { name: "Adicionar credencial" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Adicionar credencial");
+    // Sem atalho escolhido, o formulário abre no provedor recomendado.
+    expect(screen.getByLabelText("Chave")).toHaveAttribute("placeholder", "sk-ant-…");
+  });
+
+  it("o atalho abre o formulário já no provedor escolhido", () => {
+    montar(true);
+    const atalhos = screen.getByTestId("atalhos-de-provedor");
+    fireEvent.click(within(atalhos).getByRole("button", { name: "OpenAI (GPT)" }));
+    expect(screen.getByLabelText("Chave")).toHaveAttribute("placeholder", "sk-…");
+  });
+
+  it("os atalhos não oferecem a conta por assinatura nem a chave do Jev", () => {
+    montar(true);
+    const atalhos = screen.getByTestId("atalhos-de-provedor");
+    expect(within(atalhos).queryByRole("button", { name: /assinatura/ })).toBeNull();
+    expect(within(atalhos).queryByRole("button", { name: /Jev/ })).toBeNull();
+  });
+
+  it("quem só lê não vê botão de adicionar nem atalhos", () => {
+    const slot = montar(false);
+    expect(within(slot).queryByRole("button")).toBeNull();
+    expect(screen.queryByTestId("atalhos-de-provedor")).toBeNull();
+    // O provedor vai dito no cartão quando o nome da chave não o diz.
+    expect(screen.getByText("Anthropic (Claude)")).toBeInTheDocument();
   });
 });

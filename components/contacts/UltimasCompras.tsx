@@ -77,7 +77,7 @@ export function UltimasCompras({
           <li
             key={compra.id}
             data-testid={`compra-${compra.id}`}
-            className="rounded-md border border-border p-2 text-xs"
+            className="rounded-lg bg-surface-elevated p-2 text-xs"
           >
             <div className="flex items-baseline justify-between gap-2">
               <span className="min-w-0 truncate font-medium" data-testid="compra-titulo">

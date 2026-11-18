@@ -47,18 +47,16 @@ export default async function AvisoDeCasoPage() {
   const idioma = user.idioma;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {traduzir("Aviso no WhatsApp", idioma)}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Escolha um número da equipe para receber uma mensagem toda vez que o assistente travar e precisar de uma pessoa.",
-            idioma,
-          )}
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      {/* O título "IA" é da casca. O nome da tela fica para leitor de tela, e a
+          frase diz para que ela serve. */}
+      <h2 className="sr-only">{traduzir("Aviso no WhatsApp", idioma)}</h2>
+      <p className="max-w-2xl text-[15px] leading-snug text-muted-foreground">
+        {traduzir(
+          "Escolha um número da equipe para receber uma mensagem toda vez que o assistente travar e precisar de uma pessoa.",
+          idioma,
+        )}
+      </p>
       <AvisoNoWhatsApp />
     </div>
   );

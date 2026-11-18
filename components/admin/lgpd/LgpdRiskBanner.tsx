@@ -53,9 +53,9 @@ export function LgpdRiskBanner({ requests }: LgpdRiskBannerProps) {
       {count > 0 && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-4 rounded-lg border border-error/30 bg-error-bg px-4 py-3 text-sm text-error-fg"
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-error-bg px-4 py-3 text-sm text-error-fg shadow-sm"
         >
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <Warning size={18} weight="fill" className="shrink-0 text-error" aria-hidden />
             <span>
               <strong>{count}</strong>{" "}
@@ -92,9 +92,9 @@ function AvisoDeEmpresaAguardando({ aguardando }: { aguardando: EmpresaAguardand
   return (
     <div
       role="status"
-      className="flex items-center justify-between gap-4 rounded-lg border border-warning/30 bg-warning-bg px-4 py-3 text-sm text-warning-fg"
+      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-warning-bg px-4 py-3 text-sm text-warning-fg shadow-sm"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3">
         <Warning size={18} weight="fill" className="shrink-0 text-warning" aria-hidden />
         <span>
           {aguardando.length === 1

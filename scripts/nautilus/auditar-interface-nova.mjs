@@ -36,7 +36,9 @@ function argumento(nome, padrao) {
 
 const BASE = argumento("base", "http://localhost:3000");
 const CONTA = argumento("conta", "alfa@exemplo.test");
-const MODOS = argumento("modos", "desk-claro,desk-escuro,cel").split(",");
+// Base E: o tema está fixo no claro (lib/tema-fixo.ts), então o modo escuro saiu
+// do padrão. `--modos desk-claro,desk-escuro,cel` volta a pedir os três.
+const MODOS = argumento("modos", "desk-claro,cel").split(",");
 const SAIDA = resolve(argumento("saida", "auditoria-interface-nova"));
 const COMPARAR = argumento("comparar", null);
 /** `operacao`, `ajustes` ou `todas` (padrão): as telas do dia a dia, as 33 de Configurações, ou as duas. */
@@ -82,13 +84,36 @@ async function telasDaEmpresa() {
   ]);
   const operacao = [
     ["inicio", "/app/inicio"],
+    ["inicio-semana", "/app/inicio?periodo=semana"],
+    ["radar", "/app/radar"],
     ["conversas", "/app/inbox"],
+    // Base E, Etapa 3: as outras telas da aba Conversas.
+    ["conversas-todas", "/app/inbox?filter=all"],
+    ["chat-da-equipe", "/app/equipe"],
+    ["respostas-rapidas", "/app/templates"],
+    ["respostas-rapidas-nova", "/app/templates?nova=1"],
+    ["conexoes", "/app/connections"],
+    ["conexoes-oficial", "/app/connections?aba=oficial"],
+    ["conexoes-modelos", "/app/connections?aba=oficial&sub=templates"],
+    ["nuvemshop", "/app/integrations/nuvemshop"],
     ["contatos", "/app/contacts"],
     ...(contato ? [["ficha", `/app/contacts/${contato.id}`]] : []),
-    ["funis", "/app/kanban"],
+    ["funis", "/app/kanban?gerenciar=1"],
     ...(funil ? [["quadro", `/app/pipelines/${funil.id}`]] : []),
     ["tarefas", "/app/tasks"],
+    ["planos-de-tarefa", "/app/tasks/planos"],
+    ["produtos", "/app/products"],
+    ["chamadas", "/app/calls"],
+    ["campanhas-de-ligacao", "/app/calls/campanhas"],
+    ["prospeccao", "/app/prospecting"],
+    ["empresas", "/app/companies"],
+    ["pessoas", "/app/people"],
+    ["importacoes", "/app/imports"],
+    ["propostas", "/app/proposals"],
+    ["comandas", "/app/comandas"],
+    ["mais-de-clientes", "/app/crm"],
     ["agenda", "/app/agenda"],
+    ["avisos-de-agendamento", "/app/agenda/avisos"],
     ["campanhas", "/app/campaigns"],
     ["campanha-nova", "/app/campaigns/new"],
     ["automacoes", "/app/webhooks"],
@@ -97,11 +122,31 @@ async function telasDaEmpresa() {
     ["agentes", "/app/ai/agents"],
     ["agente-novo", "/app/ai/agents/new"],
     ["acompanhar", "/app/ai/acompanhar"],
+    ["execucoes", "/app/ai/runs"],
+    ["uso-de-ia", "/app/ai/usage"],
+    ["follow-ups", "/app/ai/followups"],
+    ["conhecimento", "/app/ai/knowledge/sources"],
+    ["revisao-de-conversas", "/app/ai/knowledge/revisao"],
+    ["memoria", "/app/ai/memory"],
+    ["casos", "/app/ai/cases"],
+    ["alertas", "/app/ai/inbox"],
+    ["aviso-no-whatsapp", "/app/ai/cases/avisos"],
+    ["sugestoes-da-ia", "/app/ai/proposals"],
+    ["skills", "/app/ai/skills"],
+    ["roteadores", "/app/ai/routers"],
+    ["chaves-de-ia", "/app/ai/credentials"],
+    ["modelos-de-ia", "/app/ai/providers"],
     ["resultados", "/app/metrics"],
     ["painel", "/app/painel"],
     ["anuncios-meta", "/app/ads/meta"],
     ["anuncios-google", "/app/ads/google"],
     ["resultado-por-campanha", "/app/ads/campanhas"],
+    ["atividades", "/app/activities"],
+    ["historico", "/app/audit"],
+    ["faturamento", "/app/faturamento"],
+    ["honorarios", "/app/honorarios"],
+    ["evolucao-da-ia", "/app/ai/evolution"],
+    ["mais-de-resultados", "/app/analise"],
     ["agencia", "/app/agencia"],
     ["ajustes", "/app/settings"],
   ];
@@ -117,6 +162,11 @@ async function telasDaEmpresa() {
  */
 export const AJUSTES = [
   ["ajuste-indice", "/app/settings"],
+  ["equipe-da-empresa", "/app/team"],
+  ["convidar", "/app/team/invite"],
+  ["extensoes", "/app/extensions"],
+  ["dados-externos", "/app/integracao-dados"],
+  ["lgpd", "/app/lgpd/requests"],
   ["ajuste-perfil", "/app/settings/profile"],
   ["ajuste-seguranca", "/app/settings/security"],
   ["ajuste-avisos", "/app/settings/notifications"],

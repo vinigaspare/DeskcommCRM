@@ -35,17 +35,15 @@ export default async function AtendimentoFlowsPage() {
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Fluxos de atendimento")}</h1>
-          <p className="text-sm text-text-muted">
-            {t(
-              "Perguntas que a IA faz durante a conversa, em ordem, e o que fazer ao concluir — os dados ficam guardados por cliente.",
-            )}
-          </p>
-        </div>
-      </header>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      {/* O título "IA" é da casca. O nome da tela fica para leitor de tela, e a
+          frase diz para que ela serve. */}
+      <h2 className="sr-only">{t("Fluxos de atendimento")}</h2>
+      <p className="max-w-2xl text-[15px] leading-snug text-muted-foreground">
+        {t(
+          "Perguntas que a IA faz durante a conversa, em ordem, e o que fazer ao concluir — os dados ficam guardados por cliente.",
+        )}
+      </p>
       <ComoUsar t={t} />
       <FlowsList initialData={flows} canWrite={canWrite} surface="atendimento" />
     </div>

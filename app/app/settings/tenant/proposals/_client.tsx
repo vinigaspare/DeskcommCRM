@@ -1,8 +1,9 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -13,6 +14,7 @@ import { apiClient } from "@/lib/api/client";
 import type { ApiSuccess } from "@/lib/api/wrappers";
 import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 import { FORMA_DO_AJUSTE } from "@/lib/nautilus/esqueletos-de-ajuste";
+import { MolduraDePropostas } from "./_moldura";
 
 interface Config { enabled: boolean; default_valid_days: number; default_conditions: string | null; avisar_no_whatsapp?: boolean }
 
@@ -50,57 +52,62 @@ export function ProposalsSettingsClient() {
     }
   }
 
-  if (!cfg) return <EsqueletoDeAjuste blocos={FORMA_DO_AJUSTE["/app/settings/tenant/proposals"]} />;
+  if (!cfg) return <EsqueletoDeAjuste className="mx-auto w-full max-w-3xl" blocos={FORMA_DO_AJUSTE["/app/settings/tenant/proposals"]} />;
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-4 p-6">
-      <h1 className="text-xl font-semibold">{t("Propostas")}</h1>
-      {enabledSalvo ? (
-        <p className="text-sm">
-          <Link href="/app/settings/tenant/proposals/modelos" className="underline underline-offset-4">
-            {t("Modelos de proposta")}
-          </Link>
-        </p>
-      ) : null}
-      <div className="flex items-center gap-2">
-        <Switch id="proposals_enabled" checked={cfg.enabled} onCheckedChange={(v) => setCfg({ ...cfg, enabled: v })} />
-        <Label htmlFor="proposals_enabled">{t("Ligar propostas comerciais para esta organização")}</Label>
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="proposals_valid_days">{t("Validade padrão (dias)")}</Label>
-        <Input
-          id="proposals_valid_days"
-          type="number"
-          min={1}
-          value={cfg.default_valid_days}
-          onChange={(e) => setCfg({ ...cfg, default_valid_days: Number(e.target.value) })}
-        />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="proposals_conditions">{t("Condições padrão")}</Label>
-        <Textarea
-          id="proposals_conditions"
-          rows={4}
-          value={cfg.default_conditions ?? ""}
-          onChange={(e) => setCfg({ ...cfg, default_conditions: e.target.value || null })}
-        />
-      </div>
-      <div className="flex items-start gap-2">
-        <Switch
-          id="proposals_avisar_whatsapp"
-          checked={cfg.avisar_no_whatsapp !== false}
-          onCheckedChange={(v) => setCfg({ ...cfg, avisar_no_whatsapp: v })}
-        />
-        <div className="space-y-1">
-          <Label htmlFor="proposals_avisar_whatsapp">
-            {t("Avisar no WhatsApp da equipe quando a IA rascunhar uma proposta")}
-          </Label>
-          <p className="text-xs text-muted-foreground">
-            {t("Usa o número configurado em Aviso no WhatsApp. Sem ele configurado e ligado, nada é enviado.")}
-          </p>
+    <MolduraDePropostas atual="propostas" mostrarModelos={enabledSalvo}>
+      {/* Um salvar só para a tela inteira: vai no cabeçalho da casca. */}
+      <NoCabecalho>
+        <Button onClick={salvar} disabled={salvando}>
+          {salvando ? t("Salvando…") : t("Salvar")}
+        </Button>
+      </NoCabecalho>
+
+      <Card className="flex flex-col p-4 sm:p-5">
+        <h3 className="ds-titulo-de-cartao pb-2">{t("Propostas comerciais")}</h3>
+        <div className="flex min-h-11 items-center justify-between gap-4 py-3">
+          <Label htmlFor="proposals_enabled">{t("Ligar propostas comerciais para esta organização")}</Label>
+          <Switch id="proposals_enabled" checked={cfg.enabled} onCheckedChange={(v) => setCfg({ ...cfg, enabled: v })} />
         </div>
-      </div>
-      <Button onClick={salvar} disabled={salvando}>{salvando ? t("Salvando…") : t("Salvar")}</Button>
-    </div>
+        <div className="flex items-start justify-between gap-4 border-t border-border py-3">
+          <div className="min-w-0 space-y-1">
+            <Label htmlFor="proposals_avisar_whatsapp">
+              {t("Avisar no WhatsApp da equipe quando a IA rascunhar uma proposta")}
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              {t("Usa o número configurado em Aviso no WhatsApp. Sem ele configurado e ligado, nada é enviado.")}
+            </p>
+          </div>
+          <Switch
+            id="proposals_avisar_whatsapp"
+            checked={cfg.avisar_no_whatsapp !== false}
+            onCheckedChange={(v) => setCfg({ ...cfg, avisar_no_whatsapp: v })}
+          />
+        </div>
+      </Card>
+
+      <Card className="flex flex-col gap-4 p-4 sm:p-5">
+        <h3 className="ds-titulo-de-cartao">{t("Padrões de cada proposta")}</h3>
+        <div className="flex flex-col gap-1.5 sm:max-w-xs">
+          <Label htmlFor="proposals_valid_days">{t("Validade padrão (dias)")}</Label>
+          <Input
+            id="proposals_valid_days"
+            type="number"
+            min={1}
+            value={cfg.default_valid_days}
+            onChange={(e) => setCfg({ ...cfg, default_valid_days: Number(e.target.value) })}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="proposals_conditions">{t("Condições padrão")}</Label>
+          <Textarea
+            id="proposals_conditions"
+            rows={4}
+            value={cfg.default_conditions ?? ""}
+            onChange={(e) => setCfg({ ...cfg, default_conditions: e.target.value || null })}
+          />
+        </div>
+      </Card>
+    </MolduraDePropostas>
   );
 }

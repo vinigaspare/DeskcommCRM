@@ -38,8 +38,8 @@ export function MensagensAgendadas({ conversationId }: { conversationId: string 
           <li
             key={m.id}
             className={cn(
-              "flex items-start gap-2 rounded-md border px-2 py-1.5 text-xs",
-              falhou ? "border-destructive/40 bg-destructive/5" : "border-border bg-muted/40",
+              "flex items-start gap-2 rounded-lg px-2 py-1.5 text-xs",
+              falhou ? "bg-error-bg" : "bg-surface-elevated",
             )}
           >
             {falhou ? (

@@ -3,6 +3,8 @@
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/empty/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -49,7 +51,7 @@ function StatusBadge({
   // 'onboarding' não existe no banco — é derivado: ativo sem onboarding concluído.
   const effective = status === "active" && !onboardedAt ? "onboarding" : status;
   return (
-    <Badge variant={STATUS_VARIANTS[effective] ?? "neutral"}>
+    <Badge variant={STATUS_VARIANTS[effective] ?? "neutral"} className="whitespace-nowrap">
       {t(STATUS_LABELS[effective] ?? effective)}
     </Badge>
   );
@@ -90,8 +92,8 @@ function shortCnpj(cnpj: string | null): string {
 export function TenantsTableSkeleton() {
   const t = useT();
   return (
-    <div className="rounded-md border">
-      <Table>
+    <Card className="overflow-hidden px-1 py-1 sm:px-2">
+      <Table className="min-w-[820px]">
         <TableHeader>
           <TableRow>
             {["Slug", t("Nome"), "CNPJ", t("Status"), t("Usuários"), t("Conversas"), t("Criado em"), ""].map(
@@ -113,7 +115,7 @@ export function TenantsTableSkeleton() {
           ))}
         </TableBody>
       </Table>
-    </div>
+    </Card>
   );
 }
 
@@ -138,28 +140,28 @@ export function TenantsTable({
   const t = useT();
   if (data.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-md border py-16 text-center text-muted-foreground">
-        <Buildings size={36} weight="duotone" className="opacity-40" aria-hidden />
-        <p className="text-sm font-medium">{t("Nenhuma empresa encontrada")}</p>
-        <p className="max-w-xs text-xs opacity-70">
-          {t("Ajuste os filtros ou crie um novo tenant.")}
-        </p>
-      </div>
+      <Card>
+        <EmptyState
+          icon={Buildings}
+          headline="Nenhuma empresa encontrada"
+          subcopy="Ajuste os filtros ou crie um novo tenant."
+        />
+      </Card>
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="rounded-md border">
-        <Table>
+      <Card className="overflow-hidden px-1 py-1 sm:px-2">
+        <Table className="min-w-[820px]">
           <TableHeader>
             <TableRow>
               <TableHead className="w-[140px]">Slug</TableHead>
               <TableHead>{t("Nome")}</TableHead>
               <TableHead className="w-[130px]">CNPJ</TableHead>
               <TableHead className="w-[110px]">{t("Status")}</TableHead>
-              <TableHead className="w-[70px] text-right">{t("Usuários")}</TableHead>
-              <TableHead className="w-[90px] text-right">{t("Conversas")}</TableHead>
+              <TableHead numerico className="w-[90px]">{t("Usuários")}</TableHead>
+              <TableHead numerico className="w-[100px]">{t("Conversas")}</TableHead>
               <TableHead className="w-[90px]">{t("Criado em")}</TableHead>
               <TableHead className="w-[124px]">
                 <span className="sr-only">{t("Ações")}</span>
@@ -177,10 +179,10 @@ export function TenantsTable({
                 <TableCell>
                   <StatusBadge status={row.status} onboardedAt={row.onboarded_at} />
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell numerico>
                   {extractCount(row.user_count)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell numerico>
                   {extractCount(row.conversations_count)}
                 </TableCell>
                 <TableCell className="text-xs text-muted-foreground">
@@ -193,13 +195,12 @@ export function TenantsTable({
             ))}
           </TableBody>
         </Table>
-      </div>
+      </Card>
 
       {hasNextPage && (
         <div className="flex justify-center">
           <Button
             variant="outline"
-            size="sm"
             onClick={onLoadMore}
             disabled={isFetchingNextPage}
           >

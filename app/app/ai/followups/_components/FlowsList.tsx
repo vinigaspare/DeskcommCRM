@@ -6,11 +6,15 @@ import { useT } from "@/hooks/i18n/useT";
 import { useState } from "react";
 import Link from "next/link";
 
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FlowArrow, Plus, Sparkle, UploadSimple } from "@/lib/ui/icons";
 import { useFollowupFlows, type FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
 import type { FollowupFlowSurface } from "@/lib/followup/api-schemas";
+import { MODELOS_DE_FOLLOWUP } from "@/lib/followup/modelos";
 import { DeleteFollowupFlowButton } from "./DeleteFollowupFlowButton";
 import { DuplicateFollowupFlowButton } from "./DuplicateFollowupFlowButton";
 import { ExportFollowupFlowButton } from "./ExportFollowupFlowButton";
@@ -63,39 +67,32 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
   // pode jogar o usuário na lista de Follow-ups.
   const baseHref = deAtendimento ? "/app/ai/atendimento" : "/app/ai/followups";
 
-  // ⚠️ "Começar de um modelo" vem ANTES de "Novo fluxo", e na tela vazia é o
-  // botão cheio. Quem chega aqui numa instalação nova não sabe o que é nó, ramo
-  // ou prazo de graça — mandá-lo para uma tela em branco é o caminho mais curto
-  // para a clínica nunca ter follow-up nenhum. Desenhar do zero continua a um
-  // clique, para quem já sabe o que quer.
-  const modelosButton = (
-    <Button onClick={() => setModelosOpen(true)} className="w-full sm:w-auto">
-      <Sparkle size={14} aria-hidden className="mr-2" /> {t("Começar de um modelo")}
-    </Button>
-  );
-
-  const newFlowButton = (
-    <Button
-      onClick={() => setDialogOpen(true)}
-      variant={deAtendimento ? "default" : "outline"}
-      className="w-full sm:w-auto"
-    >
-      <Plus size={14} aria-hidden className="mr-2" />
-      {deAtendimento ? t("Novo fluxo de atendimento") : t("Novo fluxo")}
-    </Button>
-  );
-
-  // Importar fica ao lado de "Novo fluxo", sempre como botão secundário: é o
-  // caminho de quem JÁ tem um fluxo pronto (exportado aqui ou em outra conta).
-  const importButton = (
-    <Button
-      onClick={() => setImportOpen(true)}
-      variant="outline"
-      className="w-full sm:w-auto"
-      data-testid="import-followup-flow"
-    >
-      <UploadSimple size={14} aria-hidden className="mr-2" /> {t("Importar fluxo")}
-    </Button>
+  // Base E: criar e importar moram no cabeçalho da casca, ao lado do título. No
+  // celular ficam só com o ícone; o nome acessível é o de sempre. "Começar de um
+  // modelo" continua sendo o caminho de quem chega do zero: é a ação do estado
+  // vazio e abre a fileira de modelos quando já existe fluxo.
+  const noCabecalho = canWrite && (
+    <NoCabecalho>
+      <Button
+        onClick={() => setImportOpen(true)}
+        variant="secondary"
+        aria-label={t("Importar fluxo")}
+        className="max-md:w-11 max-md:px-0"
+        data-testid="import-followup-flow"
+      >
+        <UploadSimple aria-hidden /> <span className="max-md:sr-only">{t("Importar fluxo")}</span>
+      </Button>
+      <Button
+        onClick={() => setDialogOpen(true)}
+        aria-label={deAtendimento ? t("Novo fluxo de atendimento") : t("Novo fluxo")}
+        className="max-md:w-11 max-md:px-0"
+      >
+        <Plus aria-hidden />{" "}
+        <span className="max-md:sr-only">
+          {deAtendimento ? t("Novo fluxo de atendimento") : t("Novo fluxo")}
+        </span>
+      </Button>
+    </NoCabecalho>
   );
 
   const dialogos = canWrite && (
@@ -112,91 +109,129 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
     </>
   );
 
-  if (flows.length === 0) {
-    return (
-      <>
-        <Card className="flex flex-col items-center gap-3 p-10 text-center">
-          <FlowArrow size={36} aria-hidden className="text-text-muted" />
-          <h2 className="font-medium">
-            {deAtendimento ? t("Nenhum fluxo de atendimento ainda") : t("Nenhum fluxo de follow-up ainda")}
-          </h2>
-          <p className="max-w-sm text-sm text-text-muted">
-            {deAtendimento
-              ? t(
-                  "Os fluxos de atendimento cadastram as perguntas que a IA faz durante a conversa e o que acontece ao concluir — os dados ficam guardados por cliente.",
-                )
-              : t(
-                  "Follow-ups reengajam contatos após silêncio, mudança de etapa, uma regra em Webhooks ou a resposta do contato — sem depender de alguém lembrar de mandar mensagem.",
-                )}
-          </p>
-          {canWrite && (
-            <div className="mt-1 flex flex-col items-center gap-2 sm:flex-row">
-              {!deAtendimento && modelosButton}
-              {newFlowButton}
-              {importButton}
-            </div>
-          )}
-        </Card>
-        {dialogos}
-      </>
-    );
-  }
+  // O cabeçalho, o conteúdo e os diálogos ficam SEMPRE na mesma posição do
+  // fragmento, com lista vazia ou não. Em ramos diferentes, a primeira
+  // importação (a lista vai de 0 para 1) remontava o diálogo e o resultado
+  // sumia: o que resolver antes de publicar e o link « Abrir o fluxo » nunca
+  // apareciam.
+  const vazio = (
+    <Card>
+      <EmptyState
+        icon={FlowArrow}
+        headline={deAtendimento ? t("Nenhum fluxo de atendimento ainda") : t("Nenhum fluxo de follow-up ainda")}
+        subcopy={
+          deAtendimento
+            ? t(
+                "Os fluxos de atendimento cadastram as perguntas que a IA faz durante a conversa e o que acontece ao concluir — os dados ficam guardados por cliente.",
+              )
+            : t(
+                "Follow-ups reengajam contatos após silêncio, mudança de etapa, uma regra em Webhooks ou a resposta do contato — sem depender de alguém lembrar de mandar mensagem.",
+              )
+        }
+        primary={
+          !canWrite
+            ? undefined
+            : deAtendimento
+              ? { label: t("Novo fluxo de atendimento"), onClick: () => setDialogOpen(true) }
+              : { label: t("Começar de um modelo"), onClick: () => setModelosOpen(true) }
+        }
+      />
+    </Card>
+  );
 
-  // Os diálogos ficam no MESMO lugar da árvore nos dois ramos — segundo filho do fragmento.
-  // Dentro da <div> deste ramo, a primeira importação (a lista vai de 0 para 1) remontava o diálogo e o
-  // resultado sumia: o que resolver antes de publicar e o link « Abrir o fluxo » nunca apareciam.
-  return (
-    <>
-    <div className="flex flex-col gap-4">
-      {canWrite && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-          {!deAtendimento && modelosButton}
-          {newFlowButton}
-          {importButton}
-        </div>
+  const lista = (
+    <div className="flex flex-col gap-6">
+      {canWrite && !deAtendimento && (
+        <section aria-labelledby="titulo-dos-modelos" className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="titulo-dos-modelos" className="ds-titulo-de-cartao">
+              {t("Modelos prontos")}
+            </h3>
+            <Button onClick={() => setModelosOpen(true)} variant="secondary" size="sm">
+              <Sparkle aria-hidden /> {t("Começar de um modelo")}
+            </Button>
+          </div>
+          {/* Atalhos para a galeria: `div`, e não lista, porque o nome do modelo
+              é também o nome do fluxo instalado, e a linha do fluxo é um `li`. */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {MODELOS_DE_FOLLOWUP.map((modelo) => (
+              <button
+                key={modelo.id}
+                type="button"
+                onClick={() => setModelosOpen(true)}
+                data-testid={`atalho-do-modelo-${modelo.id}`}
+                className="flex min-h-28 flex-col items-start gap-2 rounded-xl bg-surface p-4 text-left shadow-sm transition-[box-shadow,scale] duration-fast hover:shadow-md active:scale-[0.99] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Sparkle size={22} aria-hidden className="text-accent-500" />
+                <span className="text-[15px] font-semibold leading-snug text-foreground">{modelo.nome}</span>
+                {flows.some((f) => f.name === modelo.nome) && (
+                  <Badge variant="success" className="whitespace-nowrap">
+                    {t("Já instalado")}
+                  </Badge>
+                )}
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {flows.map((flow) => (
-          <li key={flow.id}>
-            <Card className="flex h-full flex-col gap-3 p-4 transition-colors hover:border-accent-400">
-              <Link href={`${baseHref}/${flow.id}`} className="flex flex-1 flex-col gap-3">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="min-w-0 flex-1 truncate font-medium" title={flow.name}>
-                    {flow.name}
-                  </h3>
-                  <FlowStatusBadge status={flow.status} />
-                </div>
-                <dl className="grid grid-cols-2 gap-2 pt-1 text-xs">
-                  <div>
-                    <dt className="text-text-muted">{t("Versão")}</dt>
-                    <dd className="font-mono">{flow.active_version_id ? t("publicada") : "—"}</dd>
+      <section aria-labelledby="titulo-dos-fluxos" className="flex flex-col gap-3">
+        <h3 id="titulo-dos-fluxos" className="ds-titulo-de-cartao">
+          {t("Seus fluxos")}
+        </h3>
+        <ul className="flex flex-col gap-3">
+          {flows.map((flow) => (
+            <li key={flow.id}>
+              <Card className="flex flex-col gap-3 p-4 transition-shadow duration-fast hover:shadow-md xl:flex-row xl:items-center xl:gap-5 xl:px-5">
+                <Link
+                  href={`${baseHref}/${flow.id}`}
+                  className="flex min-w-0 flex-1 flex-col gap-3 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:flex-row md:items-center md:gap-5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <h4 className="truncate text-[17px] font-semibold leading-snug tracking-tight" title={flow.name}>
+                      {flow.name}
+                    </h4>
+                    <p className="text-[13px] text-muted-foreground">
+                      {t("Atualizado em")} {formatUpdatedAt(flow.updated_at, tagDoIdioma)}
+                    </p>
                   </div>
-                  <div>
-                    <dt className="text-text-muted">{t("Handoff")}</dt>
-                    <dd className="font-mono">
-                      {t(HANDOFF_EM_PALAVRA[flow.handoff_policy] ?? flow.handoff_policy)}
-                    </dd>
+                  <dl className="flex shrink-0 gap-5 text-[13px] md:border-l md:border-border md:pl-5">
+                    <div>
+                      <dt className="text-muted-foreground">{t("Versão")}</dt>
+                      <dd className="font-medium">{flow.active_version_id ? t("publicada") : "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">{t("Handoff")}</dt>
+                      <dd className="font-medium">
+                        {t(HANDOFF_EM_PALAVRA[flow.handoff_policy] ?? flow.handoff_policy)}
+                      </dd>
+                    </div>
+                  </dl>
+                  <span className="shrink-0">
+                    <FlowStatusBadge status={flow.status} />
+                  </span>
+                </Link>
+                {canWrite && (
+                  <div className="flex flex-wrap gap-2 border-t border-border pt-3 xl:shrink-0 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+                    <RenameFollowupFlowButton flowId={flow.id} flowName={flow.name} />
+                    <DuplicateFollowupFlowButton flowId={flow.id} />
+                    <ExportFollowupFlowButton flowId={flow.id} />
+                    <DeleteFollowupFlowButton flowId={flow.id} flowName={flow.name} listHref={baseHref} />
                   </div>
-                </dl>
-                <p className="mt-auto pt-2 text-xs text-text-muted">
-                  {t("Atualizado em")} {formatUpdatedAt(flow.updated_at, tagDoIdioma)}
-                </p>
-              </Link>
-              {canWrite && (
-                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-2">
-                  <RenameFollowupFlowButton flowId={flow.id} flowName={flow.name} />
-                  <DuplicateFollowupFlowButton flowId={flow.id} />
-                  <ExportFollowupFlowButton flowId={flow.id} />
-                  <DeleteFollowupFlowButton flowId={flow.id} flowName={flow.name} listHref={baseHref} />
-                </div>
-              )}
-            </Card>
-          </li>
-        ))}
-      </ul>
+                )}
+              </Card>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
-    {dialogos}
+  );
+
+  return (
+    <>
+      {noCabecalho}
+      {flows.length === 0 ? vazio : lista}
+      {dialogos}
     </>
   );
 }

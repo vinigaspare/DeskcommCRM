@@ -89,6 +89,13 @@ interface Props {
    * que não exige nada continua com o formulário byte a byte como era.
    */
   settings?: Record<string, unknown> | null;
+  /**
+   * Base E: a etapa em que o formulário nasce, para o "Adicionar" do pé de cada
+   * coluna do quadro. Sem ela (ou com uma etapa que não está em `stages`) vale
+   * a primeira etapa aberta, como sempre. Quem troca a etapa com o diálogo já
+   * montado remonta por `key`: o valor inicial do formulário é lido uma vez.
+   */
+  etapaInicial?: string | null;
 }
 
 function defaultStageId(stages: Stage[]): string {
@@ -105,6 +112,7 @@ export function NewLeadDialog({
   leads,
   settings,
   onCreated,
+  etapaInicial,
 }: Props) {
   const t = useT();
   const org = useActiveOrg();
@@ -120,7 +128,13 @@ export function NewLeadDialog({
    * formulário continua sem depender de router/provider no render.
    */
   const [conversaAoCriar, setConversaAoCriar] = useState<AlvoDeConversa | null>(null);
-  const initialStage = useMemo(() => defaultStageId(stages), [stages]);
+  const initialStage = useMemo(
+    () =>
+      etapaInicial && stages.some((s) => s.id === etapaInicial)
+        ? etapaInicial
+        : defaultStageId(stages),
+    [stages, etapaInicial],
+  );
   // Quem abre o diálogo já sabendo o contato (Inbox) não escolhe de novo.
   const [contato, setContato] = useState<Contact | null>(null);
   /**
@@ -615,7 +629,7 @@ export function NewLeadDialog({
               a MESMA do servidor (`recusaDeCamposObrigatorios`), agora ao lado
               do campo — o aviso antigo aparecia sem nada para preencher. */}
           {camposExigidos.length > 0 && (
-            <div className="space-y-3 rounded-md border border-border p-3">
+            <div className="space-y-3 rounded-lg bg-surface-elevated p-3">
               <p className="text-sm font-medium">
                 {t("A etapa escolhida exige alguns dados. Preencha para continuar.")}
               </p>
@@ -643,7 +657,7 @@ export function NewLeadDialog({
           {aviso && (
             <div
               role="alert"
-              className="rounded-md border border-warning/40 bg-warning-bg p-3 text-sm text-warning-fg"
+              className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg"
             >
               <p className="font-medium">
                 {t("Este contato já tem um negócio aberto neste funil.")}

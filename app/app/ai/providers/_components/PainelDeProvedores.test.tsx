@@ -91,6 +91,33 @@ function montar() {
   );
 }
 
+describe("PainelDeProvedores — moldura da base E", () => {
+  it("a fileira marca Modelos e o painel não escreve um segundo título de tela", async () => {
+    montar();
+    await screen.findByTestId("painel-de-provedores");
+    expect(screen.getByRole("link", { name: "Modelos" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Chaves" })).toHaveAttribute("href", "/app/ai/credentials");
+    // O `<h1>` é da casca ("IA").
+    expect(document.querySelector("h1")).toBeNull();
+  });
+
+  it("enquanto carrega, mostra o esqueleto com a fileira já no lugar", () => {
+    montar();
+    expect(screen.getByTestId("painel-carregando")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("link", { name: "Modelos" })).toBeInTheDocument();
+  });
+
+  it("quando a rota falha, diz o que houve e oferece tentar de novo", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ error: { message: "falhou" } }), { status: 500 })),
+    );
+    montar();
+    expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+    expect(screen.getByText("Não consegui carregar a configuração de IA")).toBeInTheDocument();
+  });
+});
+
 describe("PainelDeProvedores — o Jev no painel", () => {
   it("o cartão do Jev vem logo abaixo do Modelo padrão", async () => {
     montar();

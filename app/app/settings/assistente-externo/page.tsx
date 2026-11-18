@@ -14,6 +14,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { FileiraDeTelas } from "@/components/recursos-opcionais/FileiraDeTelas";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { env } from "@/lib/env";
@@ -31,17 +32,27 @@ export default async function AssistenteExternoPage() {
   const t = (texto: string) => traduzir(texto, user.idioma);
   const endereco = `${(env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "")}/api/mcp`;
 
+  const ehAdmin = ROLE_RANK[org.role] >= ROLE_RANK.admin;
+
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 max-md:px-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-text">{t("Assistente externo (MCP)")}</h1>
-        <p className="text-sm text-text-muted">
-          {t(
-            "Use o CRM de dentro do Claude ou de outro assistente que aceite MCP: pedir relatório, criar tarefa, mover negócio. O assistente age com as suas permissões, e nada dele manda mensagem a cliente.",
-          )}
-        </p>
-      </header>
-      <AssistenteExterno endereco={endereco} ehAdmin={ROLE_RANK[org.role] >= ROLE_RANK.admin} />
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
+      <h2 className="sr-only">{t("Assistente externo (MCP)")}</h2>
+      <FileiraDeTelas
+        rotulo={t("API e assistente externo")}
+        telas={[
+          // A tela de API é só de quem administra a empresa: os outros não veem o link.
+          ...(ehAdmin ? [{ href: "/app/settings/api-tokens", rotulo: t("API"), atual: false }] : []),
+          { href: "/app/settings/assistente-externo", rotulo: t("Assistente externo"), atual: true },
+        ]}
+      />
+      <AssistenteExterno
+        endereco={endereco}
+        ehAdmin={ehAdmin}
+        descricao={t(
+          "Use o CRM de dentro do Claude ou de outro assistente que aceite MCP: pedir relatório, criar tarefa, mover negócio. O assistente age com as suas permissões, e nada dele manda mensagem a cliente.",
+        )}
+      />
     </div>
   );
 }

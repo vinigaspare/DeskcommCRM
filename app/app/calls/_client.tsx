@@ -1,14 +1,37 @@
 "use client";
+/**
+ * CHAMADAS (base E, Etapa 4).
+ *
+ * Duas vistas na mesma tela, sem rota nova:
+ *
+ * - o PAINEL: os números da semana, as ligações por dia, as campanhas e as
+ *   últimas ligações;
+ * - a LIGAÇÃO aberta: a lista à esquerda e, à direita, o que a ligação tem
+ *   (resultado, resumo da IA, gravação, transcrição). Abre ao tocar numa linha
+ *   ou por `?ligacao=<id>`, que é o endereço que a tela de campanhas usa.
+ *
+ * O título da tela e as abas são da casca; "Nova ligação" e "Campanhas de
+ * ligação" entram no cabeçalho dela por `NoCabecalho`.
+ *
+ * Os números saem da lista já carregada (`_resumo.ts`): não há rota de resumo.
+ */
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 
+import { EmptyState } from "@/components/empty/EmptyState";
+import { AvatarDoContato } from "@/components/nautilus/AvatarDoContato";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ControleSegmentado } from "@/components/ui/controle-segmentado";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ListaAgrupada, LinhaDaLista } from "@/components/ui/lista-agrupada";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -19,19 +42,13 @@ import {
   DialogDescription,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useTelefoneExemplo } from "@/hooks/contacts/useTelefoneExemplo";
 import { useT } from "@/hooks/i18n/useT";
 import { useCallsQuery, useDialCall, type CallRow } from "@/hooks/calls/useCallsQuery";
+import { apiClient } from "@/lib/api/client";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
+import { CaretLeft, CheckCircle, Clock, Megaphone, Phone, Plus, Sparkle, UserCircle } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 import {
   MENSAGEM_DE_NAO_LIGAR,
   ROTULO_DO_MOTIVO,
@@ -41,6 +58,7 @@ import {
   type ResultadoDaLigacao,
 } from "@/lib/voice/ligacao-ia/missao";
 import { GravarETranscrever } from "./_gravar-e-transcrever";
+import { duracaoEmMinutos, resumoDaSemana, TETO_DA_LISTA } from "./_resumo";
 import {
   MENSAGEM_DA_RECUSA,
   ROTULO_DO_RESULTADO_DA_PESSOA,
@@ -56,13 +74,6 @@ function fmtDate(iso: string | null, idioma: string): string {
   }
 }
 
-function fmtDuration(seconds: number | null): string {
-  if (seconds == null) return "—";
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${m}:${s.toString().padStart(2, "0")}`;
-}
-
 const STATUS_LABEL: Record<CallRow["status"], string> = {
   queued: "Na fila",
   ringing: "Chamando",
@@ -73,6 +84,41 @@ const STATUS_LABEL: Record<CallRow["status"], string> = {
   failed: "Falhou",
   canceled: "Cancelada",
 };
+
+/** O tom do selo: verde para a que aconteceu, âmbar para a que não atendeu, vermelho para a que falhou. */
+const TOM_DO_STATUS: Record<CallRow["status"], "neutral" | "info" | "success" | "warning" | "error"> = {
+  queued: "neutral",
+  ringing: "info",
+  in_progress: "info",
+  completed: "success",
+  no_answer: "warning",
+  busy: "warning",
+  failed: "error",
+  canceled: "neutral",
+};
+
+/** A situação da campanha, no vocabulário da tela de campanhas. */
+const ROTULO_DA_CAMPANHA: Record<string, string> = {
+  rascunho: "Rascunho",
+  rodando: "Rodando",
+  pausada: "Pausada",
+  concluida: "Concluída",
+};
+const TOM_DA_CAMPANHA: Record<string, "neutral" | "info" | "success" | "warning"> = {
+  rascunho: "neutral",
+  rodando: "info",
+  pausada: "warning",
+  concluida: "success",
+};
+
+interface CampanhaDaLista {
+  id: string;
+  nome: string;
+  motivo: MotivoDaLigacao;
+  situacao: string;
+}
+
+type FiltroDeQuem = "todas" | "ia" | "equipe";
 
 /** Número de quem ligou/foi ligado — o CLIENTE, não a linha da clínica. */
 function counterpartNumber(call: CallRow): string {
@@ -86,6 +132,22 @@ function counterpartLabel(call: CallRow): string {
     name: call.contact?.name,
     phone_number: counterpartNumber(call),
   });
+}
+
+/** Quem conduziu: a IA (selo no destaque) ou alguém da equipe (selo neutro). */
+function SeloDeQuem({ ligacao, className }: { ligacao: CallRow; className?: string }) {
+  const t = useT();
+  return ligacao.handled_by === "ai" ? (
+    <Badge className={className}>
+      <Sparkle size={12} aria-hidden />
+      {t("IA")}
+    </Badge>
+  ) : (
+    <Badge variant="neutral" className={className}>
+      <UserCircle size={12} aria-hidden />
+      {t("Equipe")}
+    </Badge>
+  );
 }
 
 function DialerDialog() {
@@ -112,7 +174,9 @@ function DialerDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>{t("Nova ligação")}</Button>
+        <Button className="max-md:w-11 max-md:px-0">
+          <Plus aria-hidden /> <span className="max-md:sr-only">{t("Nova ligação")}</span>
+        </Button>
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <form onSubmit={handleSubmit}>
@@ -153,7 +217,7 @@ function LigacaoDaIa({ ligacao }: { ligacao: NonNullable<CallRow["ligacao_ia"]> 
   const resultado = ligacao.resultado as ResultadoDaLigacao | null;
   const recusa = ligacao.motivo_da_recusa as MotivoDeNaoLigar | null;
   return (
-    <div className="space-y-1 rounded-lg border border-border bg-muted/40 p-3 text-sm" data-testid="ligacao-da-ia">
+    <div className="space-y-1.5 rounded-xl bg-surface-elevated/60 p-4 text-[15px] leading-snug" data-testid="ligacao-da-ia">
       <p>
         <span className="text-muted-foreground">{t("Motivo")}:</span> {t(ROTULO_DO_MOTIVO[motivo] ?? "")}
       </p>
@@ -163,7 +227,15 @@ function LigacaoDaIa({ ligacao }: { ligacao: NonNullable<CallRow["ligacao_ia"]> 
         </p>
       )}
       {recusa && MENSAGEM_DE_NAO_LIGAR[recusa] && <p className="text-muted-foreground">{t(MENSAGEM_DE_NAO_LIGAR[recusa])}</p>}
-      {ligacao.resumo && <p className="break-words">{ligacao.resumo}</p>}
+      {ligacao.resumo && (
+        <div className="pt-1">
+          <p className="flex items-center gap-1.5 font-semibold text-foreground">
+            <Sparkle size={16} aria-hidden className="text-ia" />
+            {t("Resumo da IA")}
+          </p>
+          <p className="break-words">{ligacao.resumo}</p>
+        </div>
+      )}
       {ligacao.avaliacao?.nota != null && (
         <div className="flex flex-col gap-0.5">
           <p>
@@ -200,7 +272,7 @@ function LigacaoDaPessoa({ ligacao }: { ligacao: CallRow }) {
   const resultado = h?.resultado as ResultadoDaPessoa | null | undefined;
   const recusa = h?.recusa as keyof typeof MENSAGEM_DA_RECUSA | null | undefined;
   return (
-    <div className="space-y-2 rounded-lg border border-border bg-muted/40 p-3 text-sm" data-testid="ligacao-da-pessoa">
+    <div className="space-y-2 rounded-xl bg-surface-elevated/60 p-4 text-[15px] leading-snug" data-testid="ligacao-da-pessoa">
       {recusa && MENSAGEM_DA_RECUSA[recusa] && <p className="text-muted-foreground">{t(MENSAGEM_DA_RECUSA[recusa])}</p>}
       {h?.sem_retorno && <p className="text-muted-foreground">{t("A API4COM não devolveu o resultado desta ligação.")}</p>}
       {resultado && ROTULO_DO_RESULTADO_DA_PESSOA[resultado] ? (
@@ -227,142 +299,342 @@ function LigacaoDaPessoa({ ligacao }: { ligacao: CallRow }) {
   );
 }
 
+/** O que a ligação tem: cabeçalho, desfecho, gravação e transcrição. */
+function DetalheDaLigacao({ ligacao }: { ligacao: CallRow }) {
+  const t = useT();
+  const idioma = useTagDeIdioma();
+  const nome = counterpartLabel(ligacao);
+  const resultadoDaIa = ligacao.ligacao_ia?.resultado as ResultadoDaLigacao | null | undefined;
+  const resultadoDaPessoa = ligacao.ligacao_humana?.resultado as ResultadoDaPessoa | null | undefined;
+  return (
+    <Card className="flex min-w-0 flex-col gap-4 p-5 sm:p-6" data-testid="ligacao-aberta">
+      <div className="flex flex-wrap items-start gap-3">
+        <AvatarDoContato nome={nome} className="size-14" />
+        <div className="min-w-0 flex-1">
+          <h3 className="ds-titulo-de-cartao break-words text-foreground">
+            <span className="sr-only">{t("Chamada com")} </span>
+            {nome}
+          </h3>
+          <p className="mt-0.5 text-[15px] leading-snug text-muted-foreground">
+            {fmtDate(ligacao.started_at, idioma)} · {ligacao.direction === "outbound" ? t("Saída") : t("Entrada")} ·{" "}
+            {t(STATUS_LABEL[ligacao.status])}
+            {ligacao.duration_seconds != null ? <> · <span className="tabular-nums">{duracaoEmMinutos(ligacao.duration_seconds)}</span></> : null}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <SeloDeQuem ligacao={ligacao} />
+          {/* O desfecho, quando alguém (a IA ou a pessoa) o registrou; senão, o estado da ligação. */}
+          {resultadoDaIa && ROTULO_DO_RESULTADO[resultadoDaIa] ? (
+            <Badge variant="success">{t(ROTULO_DO_RESULTADO[resultadoDaIa])}</Badge>
+          ) : resultadoDaPessoa && ROTULO_DO_RESULTADO_DA_PESSOA[resultadoDaPessoa] ? (
+            <Badge variant="success">{t(ROTULO_DO_RESULTADO_DA_PESSOA[resultadoDaPessoa])}</Badge>
+          ) : (
+            <Badge variant={TOM_DO_STATUS[ligacao.status]}>{t(STATUS_LABEL[ligacao.status])}</Badge>
+          )}
+        </div>
+      </div>
+
+      {ligacao.ligacao_ia && <LigacaoDaIa ligacao={ligacao.ligacao_ia} />}
+      {((ligacao.handled_by === "human" && ligacao.ligacao_humana) || ligacao.canal === "whatsapp") && <LigacaoDaPessoa ligacao={ligacao} />}
+
+      {(ligacao.handled_by === "ai" || (ligacao.transcript?.length ?? 0) > 0) && (
+        <section className="border-t border-border pt-4">
+          <h4 className="text-[17px] font-semibold text-foreground">{t("Transcrição")}</h4>
+          {ligacao.transcript && ligacao.transcript.length > 0 ? (
+            <div className="mt-3 flex flex-col gap-2.5">
+              {ligacao.transcript.map((turn, i) => {
+                const daCasa = turn.speaker === "agent" || turn.speaker === "equipe";
+                return (
+                  <div key={i} className="flex items-start gap-2.5">
+                    <span
+                      className={cn(
+                        "mt-1.5 w-16 shrink-0 truncate rounded-full px-2 py-1 text-center text-xs font-medium",
+                        daCasa ? "bg-accent-soft text-accent-700" : "bg-surface-elevated text-muted-foreground",
+                      )}
+                    >
+                      {turn.speaker === "agent" ? t("IA") : turn.speaker === "equipe" ? t("Equipe") : nome}
+                    </span>
+                    <p
+                      className={cn(
+                        "min-w-0 flex-1 break-words rounded-2xl px-4 py-2.5 text-[15px] leading-snug",
+                        daCasa ? "bg-accent-soft text-foreground" : "bg-surface text-foreground ring-1 ring-inset ring-border",
+                      )}
+                    >
+                      {turn.text || <span className="italic text-muted-foreground">{t("(sem áudio detectado)")}</span>}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="py-6 text-center text-[15px] text-muted-foreground">{t("Sem transcrição pra esta chamada.")}</p>
+          )}
+        </section>
+      )}
+    </Card>
+  );
+}
+
+/** Uma ligação na lista: quem é, quando, quem conduziu, como terminou e quanto durou. */
+function LinhaDaLigacao({
+  ligacao,
+  selecionada,
+  compacta = false,
+  aoAbrir,
+}: {
+  ligacao: CallRow;
+  selecionada?: boolean;
+  /** Na coluna estreita ao lado da ligação aberta: só quem conduziu e a duração. */
+  compacta?: boolean;
+  aoAbrir: (ligacao: CallRow) => void;
+}) {
+  const t = useT();
+  const idioma = useTagDeIdioma();
+  const nome = counterpartLabel(ligacao);
+  return (
+    <LinhaDaLista
+      inicio={<AvatarDoContato nome={nome} />}
+      titulo={nome}
+      descricao={
+        <>
+          {fmtDate(ligacao.started_at, idioma)} · {ligacao.direction === "outbound" ? t("Saída") : t("Entrada")}
+        </>
+      }
+      fim={
+        <>
+          <SeloDeQuem ligacao={ligacao} className={compacta ? undefined : "max-sm:hidden"} />
+          {compacta ? null : <Badge variant={TOM_DO_STATUS[ligacao.status]}>{t(STATUS_LABEL[ligacao.status])}</Badge>}
+          <span className={cn("w-10 text-right", !compacta && "max-sm:hidden")}>{duracaoEmMinutos(ligacao.duration_seconds)}</span>
+        </>
+      }
+      selecionada={selecionada}
+      onClick={() => aoAbrir(ligacao)}
+    />
+  );
+}
+
 export function CallsClient() {
   const t = useT();
   // A data segue o idioma de quem lê — `tests/unit/i18n-a-data-segue-o-idioma`
   // reprova `toLocaleString("pt-BR")` fixo.
   const idioma = useTagDeIdioma();
-  const { data: calls, isLoading } = useCallsQuery();
+  const { data: calls, isLoading, isError, refetch } = useCallsQuery();
   const [selected, setSelected] = useState<CallRow | null>(null);
+  const [quem, setQuem] = useState<FiltroDeQuem>("todas");
   // `?ligacao=<id>` abre a ligação: a tela de campanhas aponta para cá (6.6, parte 2).
   const ligacaoDoLink = useSearchParams().get("ligacao");
   const [fechouALigacaoDoLink, setFechouALigacaoDoLink] = useState(false);
   const daLigacaoDoLink = !fechouALigacaoDoLink && ligacaoDoLink ? (calls?.find((c) => c.id === ligacaoDoLink) ?? null) : null;
   const aberta = selected ?? daLigacaoDoLink;
 
-  return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header className="flex items-start justify-between gap-4">
+  // As campanhas são de gerente para cima, como as ligações: só pede depois que
+  // a lista de ligações veio, para quem a rota recusa não tomar dois 403.
+  const campanhas = useQuery({
+    queryKey: ["campanhas-de-ligacao"],
+    enabled: calls !== undefined,
+    queryFn: async () => (await apiClient.get<{ data: CampanhaDaLista[] }>("/api/v1/ligacao-ia/campanhas")).data,
+  });
+
+  const lista = calls ?? [];
+  const filtradas = lista.filter((c) => (quem === "ia" ? c.handled_by !== "human" : quem === "equipe" ? c.handled_by !== "ai" : true));
+  const resumo = resumoDaSemana(lista);
+  const maiorDia = Math.max(1, ...resumo.porDia.map((d) => d.total));
+  const nomeDoDia = new Intl.DateTimeFormat(idioma, { weekday: "short" });
+  const falhaDosNumeros = isError ? t("Não deu para ler agora.") : undefined;
+  // Só quando a lista veio cheia: o número é das 50 mais recentes, não da semana toda.
+  const avisoDeCorte = resumo.cortada ? t("Só as {n} ligações mais recentes entram na conta.").replace("{n}", String(TETO_DA_LISTA)) : undefined;
+
+  function fechar() {
+    setSelected(null);
+    setFechouALigacaoDoLink(true);
+  }
+
+  const noCabecalho = (
+    <NoCabecalho>
+      <Button asChild variant="outline" className="max-md:w-11 max-md:px-0">
+        <Link href="/app/calls/campanhas">
+          <Megaphone aria-hidden /> <span className="max-md:sr-only">{t("Campanhas de ligação")}</span>
+        </Link>
+      </Button>
+      <DialerDialog />
+    </NoCabecalho>
+  );
+
+  if (aberta) {
+    return (
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
+        <h2 className="sr-only">{t("Chamadas")}</h2>
+        {noCabecalho}
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Chamadas")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("Histórico das ligações da IA e das ligações feitas pela equipe no CRM.")}
-          </p>
+          <button
+            type="button"
+            onClick={fechar}
+            className="inline-flex min-h-11 items-center gap-1 rounded-full text-sm font-medium text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:min-h-0"
+          >
+            <CaretLeft size={14} aria-hidden />
+            {t("Painel de ligações")}
+          </button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="outline">
-            <Link href="/app/calls/campanhas">{t("Campanhas de ligação")}</Link>
-          </Button>
-          <DialerDialog />
-        </div>
-      </header>
-
-      <GravarETranscrever />
-
-      <Card className="overflow-hidden">
-        {isLoading ? (
-          <div className="space-y-2 p-4">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-10 w-full" />
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+          {/* No celular fica só a ligação aberta; a lista volta pelo "Painel de ligações". */}
+          <ListaAgrupada className="max-lg:hidden" aria-label={t("Últimas ligações")}>
+            {lista.map((call) => (
+              <LinhaDaLigacao key={call.id} ligacao={call} compacta selecionada={call.id === aberta.id} aoAbrir={setSelected} />
             ))}
+          </ListaAgrupada>
+          <DetalheDaLigacao ligacao={aberta} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
+      <h2 className="sr-only">{t("Chamadas")}</h2>
+      {noCabecalho}
+
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <CartaoDeNumero
+          rotulo={t("Ligações na semana")}
+          icone={Phone}
+          valor={String(resumo.total)}
+          apoio={avisoDeCorte ?? t("Últimos 7 dias")}
+          carregando={isLoading}
+          falhou={falhaDosNumeros}
+        />
+        <CartaoDeNumero
+          rotulo={t("Atendidas")}
+          icone={CheckCircle}
+          valor={resumo.percentualAtendidas == null ? "—" : `${resumo.percentualAtendidas}%`}
+          apoio={t("{n} de {total} encerradas").replace("{n}", String(resumo.atendidas)).replace("{total}", String(resumo.encerradas))}
+          carregando={isLoading}
+          falhou={falhaDosNumeros}
+        />
+        <CartaoDeNumero
+          rotulo={t("Tempo médio")}
+          icone={Clock}
+          valor={duracaoEmMinutos(resumo.tempoMedioSegundos)}
+          apoio={t("Das ligações atendidas")}
+          carregando={isLoading}
+          falhou={falhaDosNumeros}
+        />
+        <CartaoDeNumero
+          rotulo={t("Feitas pela IA")}
+          icone={Sparkle}
+          valor={String(resumo.daIa)}
+          apoio={
+            resumo.notaMedia == null
+              ? t("Sem nota nesta semana")
+              : t("Nota média {n} de 10").replace("{n}", String(resumo.notaMedia).replace(".", ","))
+          }
+          carregando={isLoading}
+          falhou={falhaDosNumeros}
+        />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="p-5">
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Ligações por dia")}</h3>
+          {isLoading ? (
+            <Skeleton className="mt-4 h-40 w-full rounded-lg" />
+          ) : (
+            <ol className="mt-4 grid h-40 grid-cols-7 items-end gap-2 sm:gap-3">
+              {resumo.porDia.map(({ dia, total }) => (
+                <li key={dia.getTime()} className="flex h-full min-w-0 flex-col items-center justify-end gap-1">
+                  <span className="text-[13px] font-medium tabular-nums text-foreground">{total}</span>
+                  {/* A altura é a proporção do dia mais cheio; o piso mantém a barra do dia vazio à vista. */}
+                  <span
+                    aria-hidden
+                    className={cn("w-full max-w-12 rounded-md", total > 0 ? "bg-accent-500" : "bg-trilho")}
+                    style={{ height: `${Math.max(4, Math.round((total / maiorDia) * 100))}%` }}
+                  />
+                  <span className="text-[13px] text-muted-foreground">{nomeDoDia.format(dia).replace(".", "")}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Card>
+
+        <Card className="p-5">
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Campanhas de ligação")}</h3>
+          <ListaAgrupada
+            semCartao
+            className="mt-2 -mx-4"
+            carregando={isLoading || campanhas.isLoading}
+            linhasNoEsqueleto={2}
+            vazio={
+              <p className="px-4 py-6 text-[15px] leading-snug text-muted-foreground">
+                {isError || campanhas.isError ? t("Não deu para ler as campanhas agora.") : t("Nenhuma campanha ainda.")}
+              </p>
+            }
+          >
+            {(campanhas.data ?? []).slice(0, 4).map((c) => (
+              <LinhaDaLista
+                key={c.id}
+                href={`/app/calls/campanhas?campanha=${c.id}`}
+                inicio={
+                  <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent-700">
+                    <Phone size={20} aria-hidden />
+                  </span>
+                }
+                titulo={c.nome}
+                descricao={t(ROTULO_DO_MOTIVO[c.motivo])}
+                fim={<Badge variant={TOM_DA_CAMPANHA[c.situacao] ?? "neutral"}>{t(ROTULO_DA_CAMPANHA[c.situacao] ?? c.situacao)}</Badge>}
+              />
+            ))}
+          </ListaAgrupada>
+        </Card>
+      </div>
+
+      <Card className="p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Últimas ligações")}</h3>
+          <ControleSegmentado
+            rotulo={t("Quem ligou")}
+            valor={quem}
+            onMudar={setQuem}
+            opcoes={[
+              { id: "todas", rotulo: t("Todas") },
+              { id: "ia", rotulo: t("IA") },
+              { id: "equipe", rotulo: t("Equipe") },
+            ]}
+          />
+        </div>
+        {isError ? (
+          <div role="alert" className="py-8 text-center">
+            <p className="text-[15px] font-semibold text-foreground">{t("Não foi possível carregar as ligações.")}</p>
+            <Button variant="outline" size="sm" className="mt-3" onClick={() => void refetch()}>
+              {t("Tentar de novo")}
+            </Button>
           </div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("Data")}</TableHead>
-                <TableHead>{t("Direção")}</TableHead>
-                <TableHead>{t("Quem é")}</TableHead>
-                <TableHead>{t("Status")}</TableHead>
-                <TableHead>{t("Atendido por")}</TableHead>
-                <TableHead>{t("Duração")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(calls ?? []).map((call) => (
-                <TableRow
-                  key={call.id}
-                  className="cursor-pointer"
-                  onClick={() => setSelected(call)}
-                >
-                  <TableCell>{fmtDate(call.started_at, idioma)}</TableCell>
-                  <TableCell>{call.direction === "outbound" ? t("Saída") : t("Entrada")}</TableCell>
-                  <TableCell className="font-medium">{counterpartLabel(call)}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{t(STATUS_LABEL[call.status])}</Badge>
-                  </TableCell>
-                  <TableCell>{call.handled_by === "ai" ? t("IA") : t("Humano")}</TableCell>
-                  <TableCell>{fmtDuration(call.duration_seconds)}</TableCell>
-                </TableRow>
-              ))}
-              {(calls ?? []).length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
-                    {t("Nenhuma chamada ainda.")}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <ListaAgrupada
+            semCartao
+            className="mt-2 -mx-4"
+            carregando={isLoading}
+            linhasNoEsqueleto={6}
+            vazio={
+              lista.length === 0 ? (
+                <EmptyState
+                  icon={Phone}
+                  headline="Nenhuma chamada ainda."
+                  subcopy="Use Nova ligação para a IA ligar para um número. As ligações da equipe também aparecem aqui."
+                />
+              ) : (
+                <p className="px-4 py-8 text-center text-[15px] text-muted-foreground">{t("Nenhuma ligação neste filtro.")}</p>
+              )
+            }
+          >
+            {filtradas.map((call) => (
+              <LinhaDaLigacao key={call.id} ligacao={call} aoAbrir={setSelected} />
+            ))}
+          </ListaAgrupada>
         )}
       </Card>
 
-      <Dialog
-        open={!!aberta}
-        onOpenChange={(open) => {
-          if (open) return;
-          setSelected(null);
-          setFechouALigacaoDoLink(true);
-        }}
-      >
-        <DialogContent className="max-w-lg">
-          {aberta && (
-            <>
-              <DialogHeader>
-                <DialogTitle>
-                  {t("Chamada com")} {counterpartLabel(aberta)}
-                </DialogTitle>
-                <DialogDescription>
-                  {fmtDate(aberta.started_at, idioma)} ·{" "}
-                  {aberta.direction === "outbound" ? t("Saída") : t("Entrada")} ·{" "}
-                  {t(STATUS_LABEL[aberta.status])}
-                </DialogDescription>
-              </DialogHeader>
-              {aberta.ligacao_ia && <LigacaoDaIa ligacao={aberta.ligacao_ia} />}
-              {((aberta.handled_by === "human" && aberta.ligacao_humana) || aberta.canal === "whatsapp") && <LigacaoDaPessoa ligacao={aberta} />}
-              {(aberta.handled_by === "ai" || (aberta.transcript?.length ?? 0) > 0) && <ScrollArea className="max-h-[60vh] pr-4">
-                {aberta.transcript && aberta.transcript.length > 0 ? (
-                  <div className="flex flex-col gap-3 py-2">
-                    {aberta.transcript.map((turn, i) => (
-                      <div
-                        key={i}
-                        className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${
-                          turn.speaker === "agent" || turn.speaker === "equipe"
-                            ? "self-start bg-muted"
-                            : "self-end bg-primary text-primary-foreground"
-                        }`}
-                      >
-                        <div className="mb-1 text-xs opacity-70">
-                          {turn.speaker === "agent"
-                            ? t("IA")
-                            : turn.speaker === "equipe"
-                              ? t("Equipe")
-                              : counterpartLabel(aberta)}
-                        </div>
-                        {turn.text || <span className="italic opacity-60">{t("(sem áudio detectado)")}</span>}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="py-8 text-center text-sm text-muted-foreground">
-                    {t("Sem transcrição pra esta chamada.")}
-                  </p>
-                )}
-              </ScrollArea>}
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      <Card className="p-5">
+        <GravarETranscrever />
+      </Card>
     </div>
   );
 }

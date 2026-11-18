@@ -143,9 +143,9 @@ export function SectorsClient({ canManage }: { canManage: boolean }) {
         </Card>
       ) : null}
 
-      <div className="rounded-md border" data-testid="lista-de-setores">
-        <div className="border-b px-4 py-3">
-          <h2 className="text-sm font-semibold">{t("Setores")}</h2>
+      <div className="overflow-hidden rounded-xl bg-surface shadow-sm" data-testid="lista-de-setores">
+        <div className="border-b border-border px-4 py-3 sm:px-5">
+          <h2 className="ds-titulo-de-cartao">{t("Setores")}</h2>
         </div>
         {sectors.isLoading ? (
           <div className="space-y-2 p-4">

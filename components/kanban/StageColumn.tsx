@@ -8,6 +8,7 @@ import type { Stage } from "@/lib/kanban/types";
 import { buildCardInput } from "@/lib/kanban/card-state";
 import { intervaloDaColuna } from "@/lib/kanban/selecao";
 import { formatSomaPorMoeda, formatValorDoNegocio, MOEDA_PADRAO, somaPorMoeda } from "@/lib/money";
+import { Plus } from "@/lib/ui/icons";
 import { KanbanCard, type GestoDeSelecao } from "./KanbanCard";
 
 interface StageColumnProps {
@@ -40,6 +41,12 @@ interface StageColumnProps {
   /** `manager`+ — mesmo corte de papel da rota que renomeia a etapa. */
   podeRenomear?: boolean;
   onRenomear?: (nome: string) => void;
+  /**
+   * Base E: "Adicionar" no pé da coluna abre o diálogo de novo negócio já nesta
+   * etapa. Sem a prop o botão não existe (quem monta a coluna fora da página
+   * do funil não tem o diálogo).
+   */
+  onAdicionar?: (stageId: string) => void;
 }
 
 export function StageColumn({
@@ -58,6 +65,7 @@ export function StageColumn({
   onMoverPara,
   podeRenomear = false,
   onRenomear,
+  onAdicionar,
 }: StageColumnProps) {
   const t = useT();
   // O TOTAL É POR MOEDA (#1531). Antes ele somava todos os `value_cents` e
@@ -134,28 +142,28 @@ export function StageColumn({
     ancora.current = null;
     onSelectMany?.(idsVisiveis, !todosSelecionados);
   };
+  // Base E: a cor da etapa é a barra no alto da coluna (era um ponto ao lado
+  // do nome). Sem cor cadastrada, a barra fica no cinza da borda forte.
   const accentStyle: CSSProperties | undefined = stage.color
-    ? { backgroundColor: stage.color }
+    ? { borderTopColor: stage.color }
     : undefined;
 
   return (
     <div
       /*
-        `w-[85vw] max-w-80 snap-center md:w-80` — a coluna cabe na tela do
-        celular, e uma por vez.
+        BASE E: a coluna é um painel claro e translúcido, sem borda, com a cor
+        da etapa numa barra no alto. Não usa `ds-vidro`: o desfoque de fundo
+        (`backdrop-filter`) num ancestral vira referência para `position: fixed`,
+        e o `@hello-pangea/dnd` posiciona o card arrastado assim.
 
-        Com `w-80` fixo (320px) numa tela de 360px a coluna ocupava 89% da
-        largura útil e a de ao lado aparecia como uma fatia de poucos pixels: um
-        quadro que parece CORTADO em vez de rolável, sem pista de que há mais
-        etapa adiante. 85vw deixa uma sobra, que é onde a coluna seguinte se
-        anuncia — e `snap-center` faz a rolagem parar nela em vez de deixar o
-        dedo no meio de duas.
-
-        `max-w-80` segura o crescimento no tablet: 85% de 1023px seriam 870px, e
-        coluna de etapa não vira painel. De `md` para cima volta o `w-80` de
-        sempre, onde a graça é justamente ver várias etapas ao mesmo tempo.
+        `w-[calc(100vw-2rem)]` no celular: uma etapa por vez, na largura da
+        tela (o `<main>` tem 1rem de respiro de cada lado abaixo de `sm`). Quem
+        troca de etapa é a faixa de etapas em cima do quadro ou o dedo para o
+        lado; `snap-start` faz a rolagem parar na coluna em vez de deixá-la no
+        meio de duas. De `sm` para cima volta a largura fixa de 20rem, onde a
+        graça é ver várias etapas ao mesmo tempo.
       */
-      className="bg-surface-muted/40 flex min-h-full w-[85vw] max-w-80 shrink-0 snap-center flex-col rounded-lg border border-border md:w-80"
+      className="flex min-h-full w-[calc(100vw-2rem)] shrink-0 snap-start flex-col rounded-xl bg-surface/55 sm:w-80"
       data-etapa-do-quadro={stage.id}
     >
       {/* Cabeçalho e total PRESOS no alto do quadro enquanto os cards rolam: com
@@ -163,18 +171,20 @@ export function StageColumn({
           opaco (`bg-background`) é o que impede os cards de aparecerem por baixo;
           por dentro, a mesma camada translúcida da coluna, para o tom não mudar.
 
-          A BORDA DE CIMA É DO CABEÇALHO, não da coluna (#3030): a coluna tem
-          `border` e o cabeçalho `sticky top-0`, então ao rolar a borda da coluna
-          saía da tela e o cabeçalho ficava solto, sem contorno em cima. Com
-          `border-x border-t` aqui e `-mx-px -mt-px` (1px para cima e para os
-          lados), o contorno de cima cobre exatamente a borda da coluna e viaja
-          junto com o cabeçalho preso. */}
+          A BORDA DE CIMA É DO CABEÇALHO, não da coluna (#3030): ele é
+          `sticky top-0`, e um contorno que fosse da coluna sairia da tela ao
+          rolar. Na base E essa borda é a barra com a cor da etapa (3px), e
+          viaja junto com o cabeçalho preso. */}
       <div
-        className="sticky top-0 z-10 -mx-px -mt-px rounded-t-lg border-x border-t border-border bg-background"
+        className={cn(
+          "sticky top-0 z-10 rounded-t-xl border-t-[3px] border-solid bg-background",
+          !stage.color && "border-t-border-strong",
+        )}
+        style={accentStyle}
         data-cabecalho-da-etapa
       >
-        <div className="bg-surface-muted/40 rounded-t-lg">
-          <div className="group/etapa flex items-center gap-2 border-b border-border px-3 py-2.5">
+        <div className="rounded-t-xl bg-surface/55 pb-2">
+          <div className="group/etapa flex items-center gap-2 px-3 pt-3">
             {/* "Selecionar a etapa inteira" é o gesto que faz a ação em lote valer a
             pena: sem ele, mover trinta cards deixa de ser trinta arrastes e vira
             trinta cliques com modificador. Fica no cabeçalho porque é ali que a
@@ -208,11 +218,6 @@ export function StageColumn({
                   : "opacity-0 group-hover/etapa:opacity-100 pointer-coarse:opacity-100",
               )}
             />
-            <span
-              className={cn("h-2 w-2 rounded-full", !stage.color && "bg-text-muted/40")}
-              style={accentStyle}
-              aria-hidden
-            />
             {podeRenomear && onRenomear ? (
               // `key` pelo nome: remonta (e descarta o rascunho) quando o nome
               // GRAVADO muda — mesmo contrato de `NomeDaEtapa` em Configurações,
@@ -224,15 +229,15 @@ export function StageColumn({
                 <NomeDaEtapaNoQuadro key={stage.name} nome={stage.name} onConfirmar={onRenomear} />
               </h2>
             ) : (
-              <h2 className="flex-1 truncate text-sm font-semibold text-text">{stage.name}</h2>
+              <h2 className="flex-1 truncate text-base font-semibold tracking-tight text-text">{stage.name}</h2>
             )}
-            <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-text-muted tabular-nums">
+            <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-text tabular-nums shadow-xs">
               {selecionadosAqui > 0 ? `${selecionadosAqui}/${leads.length}` : leads.length}
             </span>
           </div>
 
           {temTotal && (
-            <div className="border-b border-border px-3 py-1.5 text-[11px] text-text-muted tabular-nums">
+            <div className="px-3 pt-1 text-sm text-text-muted tabular-nums">
               {formatSomaPorMoeda(totais, formatValorDoNegocio, { primeira })}
               {ponderados !== null && (
                 <span className="ml-2">
@@ -251,7 +256,7 @@ export function StageColumn({
             ref={provided.innerRef}
             {...provided.droppableProps}
             className={cn(
-              "flex flex-1 flex-col gap-2 p-2 transition-colors",
+              "flex flex-1 flex-col gap-2.5 p-2 transition-colors",
               snapshot.isDraggingOver && "bg-accent/5",
             )}
           >
@@ -279,13 +284,29 @@ export function StageColumn({
             ))}
             {provided.placeholder}
             {leads.length === 0 && !snapshot.isDraggingOver && (
-              <div className="flex h-20 items-center justify-center text-[11px] text-text-muted">
+              <div className="flex h-20 items-center justify-center text-xs text-text-muted">
                 {t("vazio")}
               </div>
             )}
           </div>
         )}
       </Droppable>
+      {onAdicionar && (
+        // Fora do `Droppable`: o botão não é destino de arraste nem conta como
+        // card. Fica no pé da coluna, que tem a altura da mais comprida.
+        <div className="p-2 pt-0">
+          <button
+            type="button"
+            onClick={() => onAdicionar(stage.id)}
+            aria-label={`${t("Adicionar negócio em")} ${stage.name}`}
+            data-testid={`adicionar-na-etapa-${stage.id}`}
+            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-surface/70 text-sm font-medium text-accent transition-colors hover:bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:min-h-9"
+          >
+            <Plus size={16} aria-hidden />
+            {t("Adicionar")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -340,7 +361,7 @@ function NomeDaEtapaNoQuadro({
           e.currentTarget.blur();
         }
       }}
-      className="min-w-0 flex-1 truncate rounded-sm bg-transparent px-1 py-0.5 text-sm font-semibold text-text outline-hidden hover:bg-surface focus:bg-surface"
+      className="min-w-0 flex-1 truncate rounded-md bg-transparent px-1 py-0.5 text-base font-semibold tracking-tight text-text outline-hidden hover:bg-surface focus:bg-surface"
     />
   );
 }

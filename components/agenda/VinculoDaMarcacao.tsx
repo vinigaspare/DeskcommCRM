@@ -130,7 +130,7 @@ export function VinculoDaMarcacao({
             <ul
               id={listaId}
               role="listbox"
-              className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-surface shadow-md"
+              className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg bg-surface shadow-md"
               onMouseDown={(e) => e.preventDefault()}
             >
               {opcoes.map((opcao, i) => (

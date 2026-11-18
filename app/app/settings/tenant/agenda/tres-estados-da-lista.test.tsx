@@ -148,3 +148,93 @@ describe("canal dos lembretes pela tela", () => {
     expect(screen.getByText(/A escolha guardada será preservada/)).toBeTruthy();
   });
 });
+
+/**
+ * BASE E (Etapa 7): a lista fica à esquerda e o tipo escolhido abre ao lado.
+ *
+ * O que estes casos travam é a arrumação, não o salvar (que os casos de cima e
+ * `tests/unit/agenda-edicao-tipo-layout.test.tsx` já cobrem): o formulário saiu
+ * de dentro da linha, só uma coisa fica aberta por vez, e o botão principal
+ * mora no cabeçalho da casca.
+ */
+describe("lista à esquerda, tipo aberto ao lado", () => {
+  const OUTRO: TipoRow = { ...TIPO, id: "33333333-3333-4333-8333-333333333333", name: "Avaliação", is_active: false };
+
+  it("o formulário abre fora da linha, e a linha continua na lista", () => {
+    montar({ tiposIniciais: [TIPO, OUTRO] });
+    expect(screen.queryByTestId("tipo-aberto")).toBeNull();
+
+    fireEvent.click(screen.getByTestId(`editar-${TIPO.id}`));
+
+    const aberto = screen.getByTestId("tipo-aberto");
+    const linha = screen.getByTestId(`tipo-${TIPO.id}`);
+    expect(aberto.contains(screen.getByTestId(`form-editar-${TIPO.id}`))).toBe(true);
+    expect(linha.contains(screen.getByTestId(`form-editar-${TIPO.id}`))).toBe(false);
+    expect(screen.getByTestId("lista-de-tipos").contains(linha)).toBe(true);
+    // Desativar mora no tipo aberto; o outro tipo, desativado, não ganhou botão.
+    expect(aberto.contains(screen.getByTestId(`desativar-${TIPO.id}`))).toBe(true);
+    expect(screen.queryByTestId(`reativar-${OUTRO.id}`)).toBeNull();
+  });
+
+  it("abrir outro tipo troca o que está ao lado, com os campos do tipo novo", () => {
+    montar({ tiposIniciais: [TIPO, OUTRO] });
+    fireEvent.click(screen.getByTestId(`editar-${TIPO.id}`));
+    fireEvent.click(screen.getByTestId(`editar-${OUTRO.id}`));
+
+    expect(screen.queryByTestId(`form-editar-${TIPO.id}`)).toBeNull();
+    expect((screen.getByTestId(`editar-nome-${OUTRO.id}`) as HTMLInputElement).value).toBe("Avaliação");
+    expect(screen.getByTestId(`reativar-${OUTRO.id}`)).toBeTruthy();
+  });
+
+  it("o mesmo botão fecha, e quem só lê não ganha botão nenhum", () => {
+    const { unmount } = montar({ tiposIniciais: [TIPO] });
+    const botao = screen.getByTestId(`editar-${TIPO.id}`);
+    expect(botao.getAttribute("aria-label")).toBe("Editar");
+    fireEvent.click(botao);
+    expect(botao.getAttribute("aria-label")).toBe("Fechar");
+    fireEvent.click(botao);
+    expect(screen.queryByTestId("tipo-aberto")).toBeNull();
+    unmount();
+
+    montar({ tiposIniciais: [TIPO], podeEditar: false });
+    expect(screen.getByText("Retirada de pedido")).toBeTruthy();
+    expect(screen.queryByTestId(`editar-${TIPO.id}`)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Configurar Retirada de pedido" })).toBeNull();
+  });
+
+  it("o botão de novo tipo mora no cabeçalho da casca e abre o formulário ao lado", () => {
+    // `NoCabecalho` não desenha nada fora da casca: o teste oferece o mesmo lugar.
+    const lugar = document.createElement("div");
+    lugar.setAttribute("data-cabecalho-direita", "");
+    document.body.appendChild(lugar);
+    try {
+      montar({ tiposIniciais: [TIPO] });
+      fireEvent.click(screen.getByTestId(`editar-${TIPO.id}`));
+      const novo = screen.getByTestId("abrir-novo-tipo");
+      expect(lugar.contains(novo)).toBe(true);
+      expect(novo.getAttribute("aria-label")).toBe("Novo tipo de agendamento");
+
+      fireEvent.click(novo);
+      expect(screen.getByTestId("form-novo-tipo")).toBeTruthy();
+      // Uma coisa aberta por vez: a edição deu lugar ao tipo novo.
+      expect(screen.queryByTestId("tipo-aberto")).toBeNull();
+    } finally {
+      lugar.remove();
+    }
+  });
+
+  it("sem tipo nenhum, o vazio oferece criar o primeiro", () => {
+    montar();
+    fireEvent.click(screen.getByRole("button", { name: "Criar o primeiro tipo" }));
+    expect(screen.getByTestId("form-novo-tipo")).toBeTruthy();
+  });
+
+  it("o ponto diz só ativo ou desativado: o tipo não tem cor própria", () => {
+    montar({ tiposIniciais: [TIPO, OUTRO] });
+    const ponto = screen.getByTestId(`tipo-${TIPO.id}`).querySelector("span[aria-hidden]") as HTMLElement;
+    expect(ponto.className).toContain("bg-accent-500");
+    expect(ponto.style.backgroundColor).toBe("");
+    const apagado = screen.getByTestId(`tipo-${OUTRO.id}`).querySelector("span[aria-hidden]") as HTMLElement;
+    expect(apagado.className).toContain("bg-neutral-400");
+  });
+});

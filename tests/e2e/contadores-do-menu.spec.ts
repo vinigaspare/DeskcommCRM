@@ -154,7 +154,8 @@ async function captura(page: Page, nome: string): Promise<void> {
 
 /** Quantos itens da lista de Casos (abertos) esperam uma pessoa. */
 async function casosEsperandoNaTela(page: Page): Promise<number> {
-  return page.getByTestId("case-item").filter({ hasText: "Aguardando você" }).count();
+  // Base E: a situação é a COLUNA do quadro, não mais um selo em cada cartão.
+  return page.locator('[data-coluna="voce"]').getByTestId("case-item").count();
 }
 
 /**
@@ -167,10 +168,15 @@ async function abrirCasos(page: Page, casoVisivel: boolean): Promise<void> {
   for (let tentativa = 1; tentativa <= 3; tentativa++) {
     await page.goto("/app/ai/cases");
     try {
-      // "Abertos (N)" só aparece com a lista CARREGADA — antes disso, contar
-      // itens mediria o esqueleto.
-      await expect(page.getByRole("tab", { name: /^Abertos \(\d+\)$/ })).toBeVisible({ timeout: 20_000 });
-      const alvo = page.getByTestId("case-item").filter({ hasText: TITULO_DO_CASO });
+      // O quadro marca `data-carregado="sim"` com as duas consultas prontas —
+      // antes disso, contar itens mediria o esqueleto.
+      await expect(page.getByTestId("case-list")).toHaveAttribute("data-carregado", "sim", { timeout: 20_000 });
+      // Só as colunas de casos ABERTOS: o caso concluído continua na tela, na
+      // coluna "Concluídos", e não é dele que este contador fala.
+      const alvo = page
+        .locator('[data-coluna="voce"], [data-coluna="cliente"]')
+        .getByTestId("case-item")
+        .filter({ hasText: TITULO_DO_CASO });
       await expect(alvo).toHaveCount(casoVisivel ? 1 : 0, { timeout: 20_000 });
       return;
     } catch (erro) {

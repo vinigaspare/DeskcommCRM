@@ -23,7 +23,7 @@ export function AgentOperation({ agent, readOnly }: { agent: AgentRow; readOnly?
   }
   return (
     <section
-      className="flex flex-wrap items-center gap-3 rounded-md border p-3"
+      className="flex flex-wrap items-center gap-3 rounded-xl bg-surface p-4 shadow-sm"
       aria-label={t("Operação do agente")}
     >
       <label className="text-sm max-md:w-full max-md:min-w-0">

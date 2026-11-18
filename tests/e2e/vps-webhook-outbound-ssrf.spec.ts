@@ -126,7 +126,7 @@ test.describe("J6.8 — anti-SSRF do outbound call_webhook (real, ponta a ponta)
       await page.getByRole("tab", { name: "Automações" }).click();
       // Passo 2.2 do pós-virada: "Criar automação" abre os modelos; o editor em
       // lista vem por "Prefiro montar em lista".
-      await page.getByRole("button", { name: "Criar automação" }).first().click();
+      await page.getByRole("button", { name: /Nova automação|Criar automação/ }).first().click();
       await page.getByRole("button", { name: "Prefiro montar em lista" }).click();
       const ruleSheet = page.getByRole("dialog");
       await ruleSheet.locator("#rule-name").fill(RULE_NAME);

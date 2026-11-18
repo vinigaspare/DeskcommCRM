@@ -141,16 +141,16 @@ export function CartaoDeMapas() {
   };
 
   return (
-    <Card className="mt-8 p-4" data-testid="cartao-de-mapas">
+    <Card className="p-5" data-testid="cartao-de-mapas">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">{t("Mapas (Google)")}</h2>
+        <h2 className="ds-titulo-de-cartao">{t("Mapas (Google)")}</h2>
         {estado &&
           (estado.configurada ? (
-            <Badge variant="secondary" data-testid="mapas-estado">
+            <Badge variant="success" className="whitespace-nowrap" data-testid="mapas-estado">
               {t("Chave gravada")} ···{estado.ultimos4}
             </Badge>
           ) : (
-            <Badge variant="outline" data-testid="mapas-estado">
+            <Badge variant="neutral" className="whitespace-nowrap" data-testid="mapas-estado">
               {t("Sem chave")}
             </Badge>
           ))}
@@ -201,7 +201,7 @@ export function CartaoDeMapas() {
 
       {teste && (
         <div
-          className={`mt-3 rounded-md border p-3 text-sm ${teste.ok ? "border-success/40 bg-success/5" : "border-destructive/40 bg-destructive/5"}`}
+          className={`mt-3 rounded-lg p-3 text-sm ${teste.ok ? "bg-success-bg text-success-fg" : "bg-error-bg text-error-fg"}`}
           data-testid="mapas-resultado"
         >
           {teste.ok ? (
@@ -211,7 +211,7 @@ export function CartaoDeMapas() {
           ) : (
             <>
               <p>{explicacao[teste.motivo]}</p>
-              {teste.detalhe && <p className="mt-1 text-xs text-muted-foreground">{teste.detalhe}</p>}
+              {teste.detalhe && <p className="mt-1 text-xs">{teste.detalhe}</p>}
             </>
           )}
         </div>

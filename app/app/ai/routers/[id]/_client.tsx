@@ -50,6 +50,7 @@ import { useFollowupFlows } from "@/hooks/followup/useFollowupFlows";
 // #2155 — funil/etapa de DESTINO da intenção: o card vai para o funil do produto.
 import { usePipelines, usePipelineStages } from "@/hooks/webhooks/useWebhookSources";
 import { useT } from "@/hooks/i18n/useT";
+import { DesenhoDoRoteador, ramosDoRoteador } from "./_desenho";
 
 interface AgentLite {
   id: string;
@@ -326,11 +327,11 @@ export function RouterEditorClient({
         <div className="flex items-center gap-3">
           <Link
             href="/app/ai/routers"
-            className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            className="flex min-h-11 items-center gap-1 text-sm font-medium text-accent hover:underline lg:min-h-0"
           >
             <CaretLeft size={14} aria-hidden /> {t("Roteadores")}
           </Link>
-          <Badge variant={router.is_active ? "success" : "neutral"} className="text-xs">
+          <Badge variant={router.is_active ? "success" : "neutral"} className="whitespace-nowrap">
             {router.is_active ? t("ativo") : t("inativo")}
           </Badge>
         </div>
@@ -346,10 +347,26 @@ export function RouterEditorClient({
         )}
       </div>
 
+      {/* O roteador em desenho: um retrato do que os cartões abaixo configuram. */}
+      <Card className="space-y-3 p-4 sm:p-5">
+        <div>
+          <h2 className="ds-titulo-de-cartao break-words">{name.trim() || router.name}</h2>
+          {channel ? (
+            <p className="text-sm break-words text-muted-foreground">
+              {`${channel.display_name}${channel.phone_number ? ` · ${channel.phone_number}` : ""}`}
+            </p>
+          ) : null}
+        </div>
+        <DesenhoDoRoteador
+          ramos={ramosDoRoteador(draftMembers, agents)}
+          fallback={agents.find((a) => a.id === fallbackAgentId)?.name ?? null}
+        />
+      </Card>
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="space-y-4">
-          <Card className="space-y-3 p-4">
-            <h3 className="text-sm font-medium">{t("Identificação")}</h3>
+          <Card className="space-y-3 p-4 sm:p-5">
+            <h3 className="ds-titulo-de-cartao">{t("Identificação")}</h3>
             <div className="space-y-1">
               <Label htmlFor="router-name">{t("Nome")}</Label>
               <Input
@@ -362,7 +379,7 @@ export function RouterEditorClient({
             </div>
             <div className="space-y-1">
               <Label>{t("Número de WhatsApp")}</Label>
-              <p className="rounded-md border border-border/60 px-3 py-2 text-sm text-muted-foreground">
+              <p className="rounded-lg bg-surface-elevated px-3 py-2 text-sm text-muted-foreground">
                 {channel
                   ? `${channel.display_name}${channel.phone_number ? ` · ${channel.phone_number}` : ""}`
                   : t("Número removido")}
@@ -388,15 +405,15 @@ export function RouterEditorClient({
             </div>
           </Card>
 
-          <Card className="space-y-3 p-4">
-            <h3 className="text-sm font-medium">{t("Agente por número do remetente")}</h3>
+          <Card className="space-y-3 p-4 sm:p-5">
+            <h3 className="ds-titulo-de-cartao">{t("Agente por número do remetente")}</h3>
             <p className="text-xs text-muted-foreground">
               {t(
                 "Com regras nesta lista, o telefone vinculado à conversa escolhe o agente antes da IA. Os demais números usam o fallback público. Intenções, campanhas e o agente anterior não mudam essa escolha.",
               )}
             </p>
             {senderRoutes.map((route, index) => (
-              <div key={index} className="space-y-2 rounded-md border p-2">
+              <div key={index} className="space-y-2 rounded-lg bg-surface-elevated p-2">
                 <Label htmlFor={`sender-phone-${index}`}>{t("Telefone com DDI")}</Label>
                 <Input
                   id={`sender-phone-${index}`}
@@ -456,8 +473,8 @@ export function RouterEditorClient({
             )}
           </Card>
 
-          <Card className="space-y-3 p-4">
-            <h3 className="text-sm font-medium">{t("Modelo que identifica a intenção")}</h3>
+          <Card className="space-y-3 p-4 sm:p-5">
+            <h3 className="ds-titulo-de-cartao">{t("Modelo que identifica a intenção")}</h3>
             <div className="space-y-1">
               <Label htmlFor="router-classifier">{t("Modelo do classificador")}</Label>
               <Select
@@ -521,8 +538,8 @@ export function RouterEditorClient({
             </div>
           </Card>
 
-          <Card className="space-y-3 p-4">
-            <h3 className="text-sm font-medium">{t("Se nenhuma intenção casar")}</h3>
+          <Card className="space-y-3 p-4 sm:p-5">
+            <h3 className="ds-titulo-de-cartao">{t("Se nenhuma intenção casar")}</h3>
             <div className="space-y-1">
               <Label htmlFor="router-fallback">{t("Agente de fallback")}</Label>
               <Select
@@ -564,10 +581,10 @@ export function RouterEditorClient({
         </div>
 
         <div className="space-y-4">
-          <Card className="space-y-3 p-4">
+          <Card className="space-y-3 p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <h3 className="text-sm font-medium">{t("Intenções")}</h3>
+                <h3 className="ds-titulo-de-cartao">{t("Intenções")}</h3>
                 <p className="text-xs text-muted-foreground">
                   {t(
                     "Cada intenção descreve uma situação e diz qual agente deve assumir a conversa quando o cliente quer aquilo.",
@@ -590,7 +607,7 @@ export function RouterEditorClient({
             ) : (
               <ul className="flex flex-col gap-3">
                 {draftMembers.map((m, i) => (
-                  <li key={m.key} className="rounded-md border border-border/60 p-3">
+                  <li key={m.key} className="rounded-lg bg-surface-elevated p-3">
                     <IntentRow
                       member={m}
                       agents={agents}
@@ -962,9 +979,9 @@ function TestPanel({
   const abaixoDoMinimo =
     confianca !== null && result !== undefined && confianca < result.min_confidence;
   return (
-    <Card className="space-y-3 p-4">
+    <Card className="space-y-3 p-4 sm:p-5">
       <CardHeader className="p-0">
-        <CardTitle className="text-sm">{t("Testar classificação")}</CardTitle>
+        <CardTitle className="ds-titulo-de-cartao">{t("Testar classificação")}</CardTitle>
         <CardDescription>
           {t(
             "Escreva uma frase como um cliente escreveria e veja qual intenção e qual agente o roteador escolheria — sem afetar nenhuma conversa real.",
@@ -997,7 +1014,7 @@ function TestPanel({
         </Button>
         {result && (
           <div
-            className="rounded-md border border-border/60 p-3 text-sm"
+            className="rounded-lg bg-surface-elevated p-3 text-sm"
             data-testid="teste-resultado"
           >
             <p>
@@ -1056,7 +1073,7 @@ function EscolhasLadoALado({
   return (
     <div className="grid gap-2 sm:grid-cols-2" data-testid="teste-com-o-jev">
       <div
-        className="rounded-md border border-border/60 p-3 text-sm"
+        className="rounded-lg bg-surface-elevated p-3 text-sm"
         data-testid="teste-escolha-da-ia"
       >
         <p className="text-xs text-muted-foreground">{t("Sua IA escolheu")}</p>
@@ -1075,7 +1092,7 @@ function EscolhasLadoALado({
         )}
       </div>
       <div
-        className="rounded-md border border-border/60 p-3 text-sm"
+        className="rounded-lg bg-surface-elevated p-3 text-sm"
         data-testid="teste-escolha-do-jev"
       >
         <p className="text-xs text-muted-foreground">{t("O Jev escolheu")}</p>

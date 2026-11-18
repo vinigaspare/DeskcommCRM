@@ -16,6 +16,13 @@ import { AvisoDaConexaoGoogle } from "./_components/AvisoDaConexaoGoogle";
 import { CartaoDaConexaoGoogle } from "./_components/CartaoDaConexaoGoogle";
 
 import { AgendaInterativa } from "@/components/agenda/AgendaInterativa";
+import { ALTURA_DA_AREA_DA_GRADE, ALTURA_NO_COMPUTADOR } from "@/components/agenda/alturas";
+import { LegendaDaAgenda } from "@/components/agenda/LegendaDaAgenda";
+import { ListaDoDia } from "@/components/agenda/ListaDoDia";
+import { NumerosDaAgenda } from "@/components/agenda/NumerosDaAgenda";
+import { hojeEstaNaVisao, numerosDoPeriodo } from "@/components/agenda/numeros-do-periodo";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
 import { ReservasColetivas } from "@/components/agenda/ReservasColetivas";
 import { FiltroDePessoas } from "@/components/agenda/FiltroDePessoas";
 import { HistoricoDaAgenda } from "@/components/agenda/HistoricoDaAgenda";
@@ -42,7 +49,7 @@ import {
   useRemarcarAgendamento,
 } from "@/hooks/agenda/useRemarcarAgendamento";
 import { usePessoasDaAgenda } from "@/hooks/agenda/usePessoasDaAgenda";
-import { CalendarPlus, CaretLeft, CaretRight } from "@/lib/ui/icons";
+import { CaretLeft, CaretRight, Plus } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
 const VISOES: Array<{ id: VisaoDaAgenda; rotulo: string }> = [
@@ -50,6 +57,35 @@ const VISOES: Array<{ id: VisaoDaAgenda; rotulo: string }> = [
   { id: "semana", rotulo: "Semana" },
   { id: "mes", rotulo: "Mês" },
 ];
+
+/**
+ * A partir desta largura os controles de visão ("Hoje" e Dia, Semana, Mês)
+ * sobem para o cabeçalho da casca, ao lado do botão de marcar. Abaixo dela o
+ * cabeçalho não tem espaço (título, abas e botão já ocupam a linha), e eles
+ * ficam na faixa de navegação da própria tela.
+ */
+const LARGURA_DO_CABECALHO = "(min-width: 1280px)";
+const LUGAR_NO_CABECALHO = "[data-cabecalho-direita]";
+
+function inscreverNaLargura(avisar: () => void): () => void {
+  if (typeof window.matchMedia !== "function") return () => undefined;
+  const consulta = window.matchMedia(LARGURA_DO_CABECALHO);
+  consulta.addEventListener?.("change", avisar);
+  return () => consulta.removeEventListener?.("change", avisar);
+}
+/**
+ * Só sobe quando a casca OFERECE o lugar: sem ela (teste isolado, tela fora do
+ * app) `NoCabecalho` não desenha nada, e o controle que decide o que a agenda
+ * mostra sumiria da tela.
+ */
+function cabeNoCabecalho(): boolean {
+  if (typeof window.matchMedia !== "function") return false;
+  return (
+    window.matchMedia(LARGURA_DO_CABECALHO).matches === true &&
+    document.querySelector(LUGAR_NO_CABECALHO) !== null
+  );
+}
+const naoCabeNoServidor = (): boolean => false;
 
 /**
  * A tela da Agenda.
@@ -416,7 +452,11 @@ export function AgendaClient({
   const naJanelaDoServidor =
     recorteDaGrade.de === recorteDoServidor.de && recorteDaGrade.ate === recorteDoServidor.ate;
 
-  const { data: agendamentosVivos } = useAgendamentos(recorteDaGrade);
+  const {
+    data: agendamentosVivos,
+    isError: agendamentosFalharam,
+    refetch: recarregarAgendamentos,
+  } = useAgendamentos(recorteDaGrade);
   const todos: Agendamento[] =
     agendamentosVivos ?? (naJanelaDoServidor ? agendamentosIniciais : []);
 
@@ -529,13 +569,118 @@ export function AgendaClient({
             .replace("{fim}", format(addDays(startOfWeek(ancora, { weekStartsOn: 0 }), 6), t("d 'de' MMM"), { locale: localeDaData }))
         : format(ancora, t("EEEE, d 'de' MMMM"), { locale: localeDaData });
 
+  // ─── Base E (Etapa 7): os números do topo ───────────────────────────────
+  // Contados só no que a tela já carregou para o período da grade (e para a
+  // pessoa isolada, quando há). Ver `components/agenda/numeros-do-periodo.ts`.
+  const numeros = React.useMemo(
+    () => numerosDoPeriodo(agendamentosAcionaveis, hojeNaOrganizacao, fusoDaAgenda),
+    [agendamentosAcionaveis, hojeNaOrganizacao, fusoDaAgenda],
+  );
+  // Fora da janela que o servidor pintou, enquanto a busca não volta, a lista
+  // está vazia por ESPERA e não por agenda livre: o número não pode dizer zero.
+  const carregandoPeriodo =
+    agendamentosVivos === undefined && !naJanelaDoServidor && !agendamentosFalharam;
+
+  /* Abrir um compromisso (toque num card da grade ou numa linha da lista do
+     dia). Reusa o MESMO parâmetro que `EntradaDaAgenda` já lê, e `push`, não
+     `replace`: é o que faz o botão voltar do celular fechar o detalhe. O
+     `?tipo=` vai JUNTO, senão o F5 seguinte voltava ao primeiro tipo (#1657). */
+  const abrirCompromisso = (id: string) => {
+    const parametros = new URLSearchParams();
+    if (tipo) parametros.set("tipo", tipo.id);
+    parametros.set("compromisso", id);
+    router.push(`/app/agenda?${parametros.toString()}`);
+  };
+
+  const controlesNoCabecalho = React.useSyncExternalStore(
+    inscreverNaLargura,
+    cabeNoCabecalho,
+    naoCabeNoServidor,
+  );
+  const controlesDeVisao = (
+    <>
+      {/* "Hoje" é o hoje DA ORGANIZAÇÃO. Com `new Date()` o botão desfazia a
+          âncora do servidor e devolvia a semana do navegador — o defeito que
+          a tela acabou de fechar, a um clique de distância. */}
+      <Button
+        variant="outline"
+        className="shrink-0 rounded-full"
+        onClick={() => setAncora(ancoraLocalDoDia(hojeNaOrganizacao))}
+      >
+        {t("Hoje")}
+      </Button>
+      {/* Controle segmentado da fundação, com as classes e não com o
+          componente: cada opção guarda o `data-testid` que as specs usam. */}
+      <div
+        data-testid="alternador-de-visao"
+        role="group"
+        aria-label={t("Modo de ver")}
+        className={cn(trilhoSegmentado, "shrink-0")}
+      >
+        {VISOES.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            data-testid={`visao-${v.id}`}
+            aria-pressed={visao === v.id}
+            onClick={() => setVisao(v.id)}
+            className={opcaoSegmentada(visao === v.id)}
+          >
+            {t(v.rotulo)}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+  const cartaoDoGoogle = (
+    <CartaoDaConexaoGoogle
+      configurado={googleConfigurado}
+      falta={faltaNoGoogle}
+      linkDeConfiguracao={linkDeConfiguracaoDoGoogle}
+      contaConectada={contaConectada}
+      enderecoDeRetorno={enderecoDeRetorno}
+    />
+  );
+  // Conectada, a conexão é um selo na faixa de navegação; sem conexão (ou sem
+  // o aplicativo do Google cadastrado) ela é uma faixa inteira, porque ali há
+  // um passo a dar.
+  const googleEmSelo = googleConfigurado && Boolean(contaConectada);
+
   return (
     <div
       data-testid="tela-agenda"
       data-fonte={agendamentosIniciais.length > 0 ? "api" : "api-sem-dado"}
       data-fuso={fusoDeApresentacao ?? "organizacao"}
-      className="flex h-full flex-col gap-4 p-6"
+      // Sem respiro próprio: a casca já dá o respiro em volta da página.
+      className="flex flex-col gap-4"
     >
+      {/* O título de nível 1 é da casca, que escreve "Agenda". O nome que a empresa
+          escolheu continua aqui: à vista quando ela escolheu um, e só para
+          leitor de tela quando vale o padrão (seria o título repetido). */}
+      <h2 className={tituloDaAgenda ? "ds-titulo-de-cartao text-foreground" : "sr-only"}>
+        {tituloDaAgenda ?? t("Agendamentos")}
+      </h2>
+
+      <NoCabecalho>
+        {controlesNoCabecalho ? controlesDeVisao : null}
+        {/* PRIMEIRA PORTA da escrita nesta tela. Quem só lê não vê o botão: o
+            403 da rota nunca chega a ser oferecido. No celular fica só o ícone,
+            com o mesmo nome acessível. */}
+        {podeMarcar && (
+          <Button
+            disabled={!tipo}
+            // `data-testid` porque o RÓTULO não é estável: ele passa por `t()`,
+            // e casar por rótulo depende do idioma da conta de teste.
+            data-testid="novo-agendamento"
+            title={tipo ? undefined : t("Cadastre um tipo de agendamento para começar")}
+            onClick={abrirMarcacao}
+            className="max-md:w-11 max-md:px-0"
+          >
+            <Plus aria-hidden /> <span className="max-md:sr-only">{t("Marcar horário")}</span>
+          </Button>
+        )}
+      </NoCabecalho>
+
       {tiposIniciais.some((tipo) => tipo.servicoColetivo) && <ReservasColetivas today={hojeNaOrganizacao} zone={fusoDaAgenda} canWrite={podeMarcar}/>}
       {/*
         Em Suspense porque `useSearchParams` obriga: sem a fronteira, o Next
@@ -547,179 +692,98 @@ export function AgendaClient({
         <EntradaDaAgenda onContext={onContext} />
       </React.Suspense>
 
-      <CartaoDaConexaoGoogle
-        configurado={googleConfigurado}
-        falta={faltaNoGoogle}
-        linkDeConfiguracao={linkDeConfiguracaoDoGoogle}
-        contaConectada={contaConectada}
-        enderecoDeRetorno={enderecoDeRetorno}
+      {!googleEmSelo && cartaoDoGoogle}
+
+      <NumerosDaAgenda
+        numeros={numeros}
+        visao={visao}
+        hojeNaVisao={hojeEstaNaVisao(visao, ancora, hojeNaOrganizacao)}
+        carregando={carregandoPeriodo}
       />
 
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{tituloDaAgenda ?? t("Agendamentos")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("Os horários marcados por você e pela equipe, com quem e quem atende.")}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {/* "Hoje" é o hoje DA ORGANIZAÇÃO. Com `new Date()` o botão desfazia a
-              âncora do servidor e devolvia a semana do navegador — o defeito que
-              a tela acabou de fechar, a um clique de distância. */}
+      {/* A FAIXA DE NAVEGAÇÃO: setas e período em pílulas, quem está na agenda
+          e, à direita, o selo do Google e (abaixo de 1280px) os controles de
+          visão. `flex-wrap` porque a lista de pessoas cresce com a equipe: sem
+          ele a faixa estoura e o `overflow-x: hidden` da página corta o
+          alternador em silêncio. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex min-w-0 items-center gap-1.5">
           <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setAncora(ancoraLocalDoDia(hojeNaOrganizacao))}
+            variant="ghost"
+            size="icon"
+            aria-label={t("Período anterior")}
+            data-testid="periodo-anterior"
+            className="shrink-0 rounded-full bg-surface shadow-xs"
+            onClick={() => setAncora((d) => addDays(d, -passo))}
           >
-            {t("Hoje")}
+            <CaretLeft size={16} weight="bold" aria-hidden />
           </Button>
           {/*
-            DESABILITADO COM O MOTIVO À VISTA, e não ligado a um `onClick` vazio.
-            Enquanto a frente 1 não expõe `/api/v1/agenda` não há o que marcar, e
-            um botão primário, com cor de ação e sem `disabled`, que não faz nada
-            ao clique é pior do que não existir: quem clica conclui que o produto
-            está quebrado e não tem o que reportar além de "não abre". É o
-            anti-pattern de controle decorativo, e esta base já pagou por ele.
+            A pílula QUEBRA EM DUAS LINHAS no celular, em vez de cortar: em
+            360px, "Segunda-feira, 5 de outubro" com reticências come justamente
+            o MÊS, a informação que diz onde a pessoa está no calendário.
 
-            O motivo vai em texto ao lado, não só no `title`: atributo de
-            hover não existe para quem usa toque, que é o dono de clínica no
-            celular.
-          */}
-          {podeMarcar && !tipo && (
-            // Sem NENHUM tipo de agendamento cadastrado não há o que marcar — e
-            // isto é diferente de "a API não existe": a ação faz sentido, falta
-            // configuração. Por isso o motivo à vista, e não um botão mudo.
-            //
-            // `podeMarcar` vem ANTES de `!tipo`, e a ordem é o ponto: para quem
-            // só lê não existe botão desabilitado a explicar, então o motivo
-            // seria conversa sobre um gesto que não está na tela dele.
-            <span
-              data-testid="motivo-novo-agendamento"
-              className="hidden text-xs text-text-subtle sm:inline"
-            >
-              {t("Cadastre um tipo de agendamento para começar")}
-            </span>
-          )}
-          {/* PRIMEIRA PORTA da escrita nesta tela. Quem só lê não vê o botão: o
-              403 da rota nunca chega a ser oferecido, e o rótulo segue igual (a
-              spec e2e o acha por papel/rótulo, e não muda). */}
-          {podeMarcar && (
-            <Button
-              size="sm"
-              disabled={!tipo}
-              // `data-testid` porque o RÓTULO deixou de ser estável: até este PR
-              // ele era literal, e `agenda-escopo-da-organizacao.spec.ts` o acha
-              // por `getByRole("button", { name: /Novo agendamento/i })`. Com o
-              // texto passando por `t()`, casar por rótulo passa a depender do
-              // idioma da conta de teste — hoje passa porque a conta nasce em
-              // português, mas é acoplamento que não precisa existir. O testid é
-              // o caminho estável; trocar a spec para usá-lo é decisão de quem a
-              // escreveu, e vai anotada no PR.
-              data-testid="novo-agendamento"
-              title={tipo ? undefined : t("Cadastre um tipo de agendamento para começar")}
-              onClick={abrirMarcacao}
-            >
-              <CalendarPlus size={16} weight="bold" aria-hidden />
-              <span>{t("Marcar horário")}</span>
-            </Button>
-          )}
-        </div>
-      </header>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="flex items-center gap-0.5">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t("Período anterior")}
-              data-testid="periodo-anterior"
-              onClick={() => setAncora((d) => addDays(d, -passo))}
-            >
-              <CaretLeft size={16} weight="bold" aria-hidden />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t("Próximo período")}
-              data-testid="periodo-seguinte"
-              onClick={() => setAncora((d) => addDays(d, passo))}
-            >
-              <CaretRight size={16} weight="bold" aria-hidden />
-            </Button>
-          </div>
-          {/*
             `first-letter:uppercase` e NÃO `capitalize`: o `capitalize` do CSS
-            maiúscula toda palavra, e o date-fns em pt-br devolve "23 de ago" —
-            virava "23 De Ago". Preposição com maiúscula é o detalhe que faz o
-            produto parecer traduzido em vez de escrito, e fica na primeira
-            linha abaixo do título.
+            maiúscula toda palavra, e o date-fns em pt-br devolve "23 de ago",
+            que virava "23 De Ago". O `::first-letter` não vale em contêiner
+            flex, por isso ele mora no `span` de dentro.
           */}
-          <span
-            data-testid="periodo"
-            /*
-              QUEBRA EM DUAS LINHAS NO CELULAR, em vez de cortar.
-
-              Era `truncate`. Em 360px, "Segunda-feira, 5 de outubro" vira
-              "Segunda-feira, 5 de outu…" — e o que o corte come é justamente o
-              MÊS, a informação que diz onde a pessoa está no calendário. Medido
-              na captura de 360px: a reticência caía depois de "outu".
-
-              Trocar o formato por viewport exigiria decidir layout em
-              JavaScript, que é o que a casa recusa (pisca na hidratação), e o
-              padrão é traduzível — ele vem do dicionário, não do código. Duas
-              linhas custam ~20px e dizem a data inteira.
-
-              `lg:truncate` devolve uma linha onde a largura sobra: ali o corte
-              nunca chegava a acontecer, e manter o `truncate` protege a barra
-              de uma data longa num idioma mais verboso.
-            */
-            className="text-sm font-semibold text-balance first-letter:uppercase lg:truncate"
+          <div className="flex min-h-11 min-w-0 items-center rounded-3xl bg-surface px-4 py-1.5 shadow-xs lg:min-h-9">
+            <span
+              data-testid="periodo"
+              className="block min-w-0 text-sm font-semibold text-balance text-foreground first-letter:uppercase lg:truncate"
+            >
+              {periodo}
+            </span>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t("Próximo período")}
+            data-testid="periodo-seguinte"
+            className="shrink-0 rounded-full bg-surface shadow-xs"
+            onClick={() => setAncora((d) => addDays(d, passo))}
           >
-            {periodo}
-          </span>
+            <CaretRight size={16} weight="bold" aria-hidden />
+          </Button>
         </div>
 
-        {/* `flex-wrap` pelo mesmo motivo da vitrine, e aqui é conserto de CLASSE e
-            não de instância: esta linha passou no gate por sorte de largura (a
-            organização de teste tem cinco pessoas), não por estar certa. Com mais
-            gente no filtro, ela estoura igual — e o `overflow-x: hidden` corta o
-            alternador de visão em silêncio. */}
-        <div className="flex flex-wrap items-center gap-3">
-          <FiltroDePessoas pessoas={pessoas} isolada={isolada} onIsolar={setIsolada} />
-          <div
-            data-testid="alternador-de-visao"
-            className="flex items-center gap-0.5 rounded-md border border-border bg-surface p-0.5"
+        <FiltroDePessoas pessoas={pessoas} isolada={isolada} onIsolar={setIsolada} />
+
+        {podeMarcar && !tipo && (
+          // Sem NENHUM tipo de agendamento cadastrado não há o que marcar: a
+          // ação faz sentido, falta configuração. Por isso o motivo à vista, e
+          // não um botão mudo no cabeçalho.
+          //
+          // `podeMarcar` vem ANTES de `!tipo`, e a ordem é o ponto: para quem
+          // só lê não existe botão desabilitado a explicar, então o motivo
+          // seria conversa sobre um gesto que não está na tela dele.
+          <span
+            data-testid="motivo-novo-agendamento"
+            className="hidden text-[13px] text-text-subtle sm:inline"
           >
-            {VISOES.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                data-testid={`visao-${v.id}`}
-                aria-pressed={visao === v.id}
-                onClick={() => setVisao(v.id)}
-                className={cn(
-                  // `min-h-11 px-3` até `lg` — o alternador de visão media
-                  // **24px de altura** em 360px (`py-1` em volta de `text-xs`),
-                  // pouco mais da metade do piso de 44px da Apple HIG. É o
-                  // controle que decide o que a agenda mostra, e no celular ele
-                  // era uma tira fina entre dois outros controles.
-                  //
-                  // `lg:` devolve o compacto onde quem aciona é cursor, no mesmo
-                  // corte que `components/ui/button.tsx` já usa.
-                  "min-h-11 rounded-sm px-3 py-1 text-xs transition-colors duration-fast ease-out lg:min-h-0 lg:px-2.5",
-                  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
-                  visao === v.id
-                    ? "bg-accent font-semibold text-accent-foreground"
-                    : "text-text-muted hover:bg-surface-elevated hover:text-text",
-                )}
-              >
-                {t(v.rotulo)}
-              </button>
-            ))}
-          </div>
+            {t("Cadastre um tipo de agendamento para começar")}
+          </span>
+        )}
+
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+          {googleEmSelo && cartaoDoGoogle}
+          {controlesNoCabecalho ? null : controlesDeVisao}
         </div>
       </div>
+
+      {agendamentosFalharam && (
+        <div
+          role="alert"
+          data-testid="agenda-nao-carregou"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-error-bg px-4 py-3 text-sm text-foreground"
+        >
+          <span>{t("Não consegui carregar a agenda")}</span>
+          <Button variant="outline" size="sm" onClick={() => void recarregarAgendamentos()}>
+            {t("Tentar de novo")}
+          </Button>
+        </div>
+      )}
 
       {/*
         O HISTÓRICO na tela do produto, e não só na vitrine. Ele aparece mesmo
@@ -817,7 +881,7 @@ export function AgendaClient({
               {remarcandoId ? t("Remarcar agendamento") : t("Novo agendamento")}
             </SheetTitle>
           </SheetHeader>
-          <div className="grid shrink-0 gap-3 rounded-lg border p-3 lg:grid-cols-2">
+          <div className="grid shrink-0 gap-3 rounded-xl bg-surface-elevated p-4 lg:grid-cols-2">
             {!remarcandoId ? (
               <div className="lg:col-span-2">
                 <VinculoDaMarcacao
@@ -1186,61 +1250,6 @@ export function AgendaClient({
         não informa nada que a grade — que O DESENHA no horário — já não diga
         melhor. A ocupação continua inteira onde ela serve.
       */}
-      <HistoricoDaAgenda
-        agendamentos={agendamentosAcionaveis}
-        pessoas={pessoas}
-        agora={new Date()}
-        // Mesma régua da grade ao lado: sem isto a lista imprime o relógio do
-        // navegador e a MESMA tela diz duas horas para o mesmo compromisso.
-        fuso={fusoDaAgenda}
-        className={agendamentos.length === 0 ? undefined : "max-h-[320px]"}
-        vazioDosProximos={agendamentos.length === 0 ? <EmptyAgenda /> : undefined}
-        // ⚠️ ESTAS DUAS PROPS FALTAVAM, e a ausência tinha cara de permissão.
-        // `HistoricoDaAgenda` usa `disabled={!onRemarcar}`; sem elas os botões
-        // nasciam cinzas em toda linha, de toda organização — e o `title` dizia
-        // "Disponível quando a agenda estiver conectada", que é falso: PATCH e
-        // DELETE não tocam o Google. Só a IA conseguia remarcar ou cancelar.
-        onRemarcar={(id) => {
-          setRemarcandoId(id);
-          setMarcando(true);
-        }}
-        onCancelar={(id) => {
-          setMotivo("");
-          setCancelandoId(id);
-        }}
-        // E ESTAS DUAS TAMBÉM FALTAVAM — o conserto acima alcançou 2 dos 4
-        // botões do MESMO componente, e "Realizado"/"Faltou" ficaram cinzas,
-        // com a mesma frase falsa, por mais tempo ainda. Conserto por instância
-        // custa a segunda passada; a varredura custaria um `grep`.
-        //
-        // Sem cerimônia de confirmação, ao contrário de cancelar: registrar
-        // desfecho não avisa ninguém e se desfaz voltando o status. Cancelar
-        // exige motivo porque é o que a equipe lê ao ver o horário vago.
-        // CONFIRMAR usa o mesmo `desfecho` que realizado/faltou: os três são o
-        // mesmo PATCH com outro `status`. Criar um hook próprio duplicaria a
-        // invalidação de cache e o tratamento de erro por nada.
-        onConfirmar={(id) =>
-          desfecho.mutate({
-            id,
-            revision: agendamentos.find((a) => a.id === id)?.revision,
-            status: "confirmed",
-          })
-        }
-        onRealizado={(id) =>
-          desfecho.mutate({
-            id,
-            revision: agendamentos.find((a) => a.id === id)?.revision,
-            status: "completed",
-          })
-        }
-        onFaltou={(id) =>
-          desfecho.mutate({
-            id,
-            revision: agendamentos.find((a) => a.id === id)?.revision,
-            status: "no_show",
-          })
-        }
-      />
 
       {/* ⚠️ O VAZIO NÃO ESCONDE MAIS A GRADE, e o achado veio do CI.
           Isto era um ternário: com zero agendamentos, `EmptyAgenda` entrava NO
@@ -1264,58 +1273,133 @@ export function AgendaClient({
           remarca. Toda a fiação (a consulta de horários da janela desenhada, a
           proposta de remarcação, o otimismo com volta atrás) mora em
           `AgendaInterativa`; aqui fica só o que esta tela já sabia. */}
-      <AgendaInterativa
-        fuso={fusoDaAgenda}
-        visao={visao}
-        ancora={ancora}
-        agora={new Date()}
-        pessoas={pessoas}
-        agendamentos={agendamentosDaGrade}
-        recorte={recorteDaGrade}
-        tipos={tiposIniciais.map((t) => ({ id: t.id, nome: t.nome, duracaoMin: t.duracaoMin }))}
-        tipo={tipo ? { id: tipo.id, duracaoMin: tipo.duracaoMin } : null}
-        onEscolherTipo={escolherTipo}
-        // SEGUNDA PORTA: o clique num bloco livre da grade. Sem `onMarcarEm`, a
-        // `AgendaInterativa` não monta a interação, e a grade volta a ser o que
-        // ela é para quem só lê — uma leitura, sem bloco clicável.
-        // Nautilus (Etapa 10): marcar em dois toques. O bloco vazio também abre
-        // a marcação, como encaixe (tocar no horário e confirmar quem é
-        // atendido). A rota decide o resto, como sempre.
-        onEncaixarEm={podeMarcar ? marcarNoHorario : undefined}
-        onMarcarEm={
-          podeMarcar
-            ? (instante) => {
-                setHorarioEscolhido({
-                  instante,
-                  // HH:mm no MESMO fuso em que a grade desenhou o clique: sem
-                  // isto o resumo guardava a hora do NAVEGADOR e não batia com
-                  // a célula que a pessoa acabou de escolher.
-                  rotulo: format(dataDeParede(new Date(instante), fusoDaAgenda), "HH:mm"),
-                });
-                setRemarcandoId(null);
-                // `abrirMarcacao` e não `setMarcando(true)`: clicar num bloco
-                // livre abre uma marcação NOVA, e ela nasce com o vínculo da rota.
-                abrirMarcacao();
-              }
-            : undefined
-        }
-        /* Tocar num card abre o detalhe. A prop já atravessava `AgendaInterativa`
-           e `GradeDaAgenda` e chegava `undefined` aqui: o toque não fazia nada, e
-           o detalhe só abria por `?compromisso=`, que apenas o Histórico e o Radar
-           linkavam. Reusa o MESMO parâmetro que `EntradaDaAgenda` já lê — e `push`,
-           não `replace`, porque é o que o Histórico faz com `<Link>` e é o que faz
-           o botão voltar do celular fechar o detalhe. E o `?tipo=` vai JUNTO:
-           sem ele, abrir um card trocava a URL por só `?compromisso=`, o fecho
-           não achava tipo nenhum para manter e o F5 seguinte voltava ao
-           primeiro (#1657). */
-        onAbrirAgendamento={(id) => {
-          const parametros = new URLSearchParams();
-          if (tipo) parametros.set("tipo", tipo.id);
-          parametros.set("compromisso", id);
-          router.push(`/app/agenda?${parametros.toString()}`);
-        }}
-        className="min-h-0 flex-1"
-      />
+      {/* A GRADE E A COLUNA DA DIREITA (base E). No computador ficam lado a
+          lado e têm a altura que sobra da janela; no celular empilham: o dia em
+          lista, a grade, a legenda e os horários marcados. */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-3">
+          {/* No celular a visão de dia é lida em lista, como no desenho. A
+              grade segue logo abaixo: é nela que se toca num horário vazio. */}
+          {visao === "dia" && (
+            <ListaDoDia
+              className="md:hidden"
+              dia={ancora}
+              fuso={fusoDaAgenda}
+              agendamentos={agendamentosDaGrade}
+              pessoas={pessoas}
+              onAbrir={abrirCompromisso}
+            />
+          )}
+          <AgendaInterativa
+            fuso={fusoDaAgenda}
+            visao={visao}
+            ancora={ancora}
+            agora={new Date()}
+            pessoas={pessoas}
+            agendamentos={agendamentosDaGrade}
+            recorte={recorteDaGrade}
+            tipos={tiposIniciais.map((t) => ({ id: t.id, nome: t.nome, duracaoMin: t.duracaoMin }))}
+            tipo={tipo ? { id: tipo.id, duracaoMin: tipo.duracaoMin } : null}
+            onEscolherTipo={escolherTipo}
+            // SEGUNDA PORTA: o clique num bloco livre da grade. Sem `onMarcarEm`, a
+            // `AgendaInterativa` não monta a interação, e a grade volta a ser o que
+            // ela é para quem só lê — uma leitura, sem bloco clicável.
+            // Nautilus (Etapa 10): marcar em dois toques. O bloco vazio também abre
+            // a marcação, como encaixe (tocar no horário e confirmar quem é
+            // atendido). A rota decide o resto, como sempre.
+            onEncaixarEm={podeMarcar ? marcarNoHorario : undefined}
+            onMarcarEm={
+              podeMarcar
+                ? (instante) => {
+                    setHorarioEscolhido({
+                      instante,
+                      // HH:mm no MESMO fuso em que a grade desenhou o clique: sem
+                      // isto o resumo guardava a hora do NAVEGADOR e não batia com
+                      // a célula que a pessoa acabou de escolher.
+                      rotulo: format(dataDeParede(new Date(instante), fusoDaAgenda), "HH:mm"),
+                    });
+                    setRemarcandoId(null);
+                    // `abrirMarcacao` e não `setMarcando(true)`: clicar num bloco
+                    // livre abre uma marcação NOVA, e ela nasce com o vínculo da rota.
+                    abrirMarcacao();
+                  }
+                : undefined
+            }
+            /* Tocar num card abre o detalhe. A prop já atravessava `AgendaInterativa`
+               e `GradeDaAgenda` e chegava `undefined` aqui: o toque não fazia nada, e
+               o detalhe só abria por `?compromisso=`, que apenas o Histórico e o Radar
+               linkavam. Reusa o MESMO parâmetro que `EntradaDaAgenda` já lê — e `push`,
+               não `replace`, porque é o que o Histórico faz com `<Link>` e é o que faz
+               o botão voltar do celular fechar o detalhe. E o `?tipo=` vai JUNTO:
+               sem ele, abrir um card trocava a URL por só `?compromisso=`, o fecho
+               não achava tipo nenhum para manter e o F5 seguinte voltava ao
+               primeiro (#1657). */
+            onAbrirAgendamento={abrirCompromisso}
+            className={cn("min-h-0", ALTURA_DA_AREA_DA_GRADE)}
+          />
+        </div>
+
+        <aside className={cn("flex min-h-0 min-w-0 flex-col gap-4", ALTURA_NO_COMPUTADOR)}>
+          <LegendaDaAgenda pessoas={pessoas} className="shrink-0" />
+          <HistoricoDaAgenda
+            agendamentos={agendamentosAcionaveis}
+            pessoas={pessoas}
+            agora={new Date()}
+            // Mesma régua da grade ao lado: sem isto a lista imprime o relógio do
+            // navegador e a MESMA tela diz duas horas para o mesmo compromisso.
+            fuso={fusoDaAgenda}
+            // No computador ocupa o que sobra da coluna e rola por dentro; no
+            // celular tem teto, para a página não virar uma lista sem fim.
+            className="min-h-0 flex-1 max-lg:max-h-[28rem]"
+            vazioDosProximos={agendamentos.length === 0 ? <EmptyAgenda /> : undefined}
+            // ⚠️ ESTAS DUAS PROPS FALTAVAM, e a ausência tinha cara de permissão.
+            // `HistoricoDaAgenda` usa `disabled={!onRemarcar}`; sem elas os botões
+            // nasciam cinzas em toda linha, de toda organização — e o `title` dizia
+            // "Disponível quando a agenda estiver conectada", que é falso: PATCH e
+            // DELETE não tocam o Google. Só a IA conseguia remarcar ou cancelar.
+            onRemarcar={(id) => {
+              setRemarcandoId(id);
+              setMarcando(true);
+            }}
+            onCancelar={(id) => {
+              setMotivo("");
+              setCancelandoId(id);
+            }}
+            // E ESTAS DUAS TAMBÉM FALTAVAM — o conserto acima alcançou 2 dos 4
+            // botões do MESMO componente, e "Realizado"/"Faltou" ficaram cinzas,
+            // com a mesma frase falsa, por mais tempo ainda. Conserto por instância
+            // custa a segunda passada; a varredura custaria um `grep`.
+            //
+            // Sem cerimônia de confirmação, ao contrário de cancelar: registrar
+            // desfecho não avisa ninguém e se desfaz voltando o status. Cancelar
+            // exige motivo porque é o que a equipe lê ao ver o horário vago.
+            // CONFIRMAR usa o mesmo `desfecho` que realizado/faltou: os três são o
+            // mesmo PATCH com outro `status`. Criar um hook próprio duplicaria a
+            // invalidação de cache e o tratamento de erro por nada.
+            onConfirmar={(id) =>
+              desfecho.mutate({
+                id,
+                revision: agendamentos.find((a) => a.id === id)?.revision,
+                status: "confirmed",
+              })
+            }
+            onRealizado={(id) =>
+              desfecho.mutate({
+                id,
+                revision: agendamentos.find((a) => a.id === id)?.revision,
+                status: "completed",
+              })
+            }
+            onFaltou={(id) =>
+              desfecho.mutate({
+                id,
+                revision: agendamentos.find((a) => a.id === id)?.revision,
+                status: "no_show",
+              })
+            }
+          />
+        </aside>
+      </div>
     </div>
   );
 }

@@ -175,15 +175,17 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight">{agent.name}</h2>
-          <p className="text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="min-w-0 max-w-full truncate text-[28px] leading-tight font-bold tracking-[-0.015em] text-foreground">
+            {agent.name}
+          </h2>
+          <p className="text-[13px] text-muted-foreground">
             {agent.is_default ? `${t("Agent default")} · ` : ""}
             {t("Criado em")} {new Date(agent.created_at).toLocaleDateString(tagDoIdioma)}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={handleReset} disabled={!dirty || disabled}>
             {t("Descartar")}
           </Button>
@@ -193,8 +195,9 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
         </div>
       </div>
 
-      <Tabs defaultValue="general">
-        <TabsList>
+      <Tabs defaultValue="general" className="flex flex-col gap-4">
+        {/* No celular as abas não cabem numa linha: elas quebram linha. */}
+        <TabsList className="h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="general">{t("Geral")}</TabsTrigger>
           <TabsTrigger value="model">{t("Modelo")}</TabsTrigger>
           <TabsTrigger value="rag">RAG</TabsTrigger>
@@ -202,8 +205,8 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
           <TabsTrigger value="guardrails">Guardrails</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="general">
-          <Card className="space-y-4 p-4">
+        <TabsContent value="general" className="m-0">
+          <Card className="space-y-4 p-4 sm:p-5">
             <div className="space-y-1">
               <Label htmlFor="name">{t("Nome")}</Label>
               <Input
@@ -241,8 +244,8 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
           </Card>
         </TabsContent>
 
-        <TabsContent value="model">
-          <Card className="space-y-4 p-4">
+        <TabsContent value="model" className="m-0">
+          <Card className="space-y-4 p-4 sm:p-5">
             {agent.channel === "voice" ? (
               <p className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">
                 {t(
@@ -320,8 +323,8 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
           </Card>
         </TabsContent>
 
-        <TabsContent value="rag">
-          <Card className="space-y-4 p-4">
+        <TabsContent value="rag" className="m-0">
+          <Card className="space-y-4 p-4 sm:p-5">
             {/* Havia um terceiro campo aqui — o limiar de confiança, com o
                 rótulo em inglês, prometendo passar a conversa para uma
                 pessoa quando a resposta ficasse abaixo dele. Saiu
@@ -367,8 +370,8 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
         </TabsContent>
 
         {agent.channel === "voice" && (
-          <TabsContent value="voz">
-            <Card className="space-y-4 p-4">
+          <TabsContent value="voz" className="m-0">
+            <Card className="space-y-4 p-4 sm:p-5">
               <div className="space-y-1">
                 <Label>{t("Modelo de voz")}</Label>
                 <Select
@@ -448,8 +451,8 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
           </TabsContent>
         )}
 
-        <TabsContent value="guardrails">
-          <Card className="p-4">
+        <TabsContent value="guardrails" className="m-0">
+          <Card className="p-4 sm:p-5">
             <GuardrailsEditor
               value={formState.guardrails}
               onChange={(v) => patchForm({ guardrails: v })}

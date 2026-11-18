@@ -2,6 +2,8 @@
 
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import {
+  Bar,
+  BarChart,
   ResponsiveContainer,
   LineChart,
   Line,
@@ -13,7 +15,9 @@ import {
 } from "recharts";
 import type { UsagePayload } from "@/lib/ai/usage/aggregate";
 import { formatCentsUSD } from "@/lib/money";
+import { Card } from "@/components/ui/card";
 import { useT } from "@/hooks/i18n/useT";
+import { cn } from "@/lib/utils";
 
 interface Props {
   payload: UsagePayload;
@@ -38,27 +42,35 @@ function formatTokens(n: number): string {
   return String(n);
 }
 
-function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
+function ChartCard({
+  title,
+  className,
+  children,
+}: {
+  title: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="rounded-lg border bg-card p-4">
-      <h3 className="mb-4 text-sm font-medium text-muted-foreground">{title}</h3>
+    <Card className={cn("min-w-0 p-4 sm:p-5", className)}>
+      <h3 className="ds-titulo-de-cartao mb-4 text-foreground">{title}</h3>
       {children}
-    </div>
+    </Card>
   );
 }
 
 function EmptyChart() {
   const t = useT();
   return (
-    <div className="flex h-[200px] items-center justify-center text-sm text-muted-foreground">
+    <div className="flex h-[200px] items-center justify-center text-[15px] text-muted-foreground">
       {t("Sem dados no período")}
     </div>
   );
 }
 
 const tooltipStyle = {
-  borderRadius: "8px",
-  fontSize: "12px",
+  borderRadius: "12px",
+  fontSize: "13px",
   border: "1px solid var(--color-border)",
   background: "var(--color-surface)",
 };
@@ -86,13 +98,14 @@ export function UsageChart({ payload }: Props) {
   const hasHandoff = handoffData.some((p) => p.pct > 0);
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <ChartCard title={t("Quanto gastou por dia (US$)")}>
+    <div className="grid gap-4 lg:grid-cols-3">
+      {/* O gasto por dia é o gráfico da tela: em barras e na largura toda. */}
+      <ChartCard title={t("Quanto gastou por dia (US$)")} className="lg:col-span-3">
         {!hasCost ? (
           <EmptyChart />
         ) : (
           <ResponsiveContainer width="100%" height={200}>
-            <LineChart
+            <BarChart
               data={series.cost_cents}
               margin={{ top: 4, right: 8, bottom: 0, left: 0 }}
             >
@@ -116,15 +129,10 @@ export function UsageChart({ payload }: Props) {
                 formatter={(value) => [formatCentsUSD(Number(value)), t("Custo")]}
                 labelFormatter={(label) => formatDateTick(String(label), tagDoIdioma)}
                 contentStyle={tooltipStyle}
+                cursor={{ fill: "var(--color-trilho)" }}
               />
-              <Line
-                type="monotone"
-                dataKey="value"
-                stroke="hsl(142 76% 36%)"
-                strokeWidth={2}
-                dot={false}
-              />
-            </LineChart>
+              <Bar dataKey="value" fill="var(--color-accent-500)" radius={[6, 6, 6, 6]} maxBarSize={28} />
+            </BarChart>
           </ResponsiveContainer>
         )}
       </ChartCard>
@@ -162,7 +170,7 @@ export function UsageChart({ payload }: Props) {
               <Line
                 type="monotone"
                 dataKey="value"
-                stroke="hsl(262 83% 58%)"
+                stroke="var(--color-accent-500)"
                 strokeWidth={2}
                 dot={false}
               />
@@ -216,7 +224,7 @@ export function UsageChart({ payload }: Props) {
                 type="monotone"
                 dataKey="p50"
                 name={t("a maioria responde em")}
-                stroke="hsl(199 89% 48%)"
+                stroke="var(--color-accent-500)"
                 strokeWidth={2}
                 dot={false}
               />
@@ -224,7 +232,7 @@ export function UsageChart({ payload }: Props) {
                 type="monotone"
                 dataKey="p95"
                 name={t("pior caso comum")}
-                stroke="hsl(0 84% 60%)"
+                stroke="var(--color-error)"
                 strokeWidth={2}
                 dot={false}
               />
@@ -266,7 +274,7 @@ export function UsageChart({ payload }: Props) {
               <Line
                 type="monotone"
                 dataKey="pct"
-                stroke="hsl(38 92% 50%)"
+                stroke="var(--color-warning)"
                 strokeWidth={2}
                 dot={false}
               />

@@ -2,9 +2,9 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { CampoDaMensagem } from "@/components/chat-da-equipe/CampoDaMensagem";
-import { MensagemDoChat } from "@/components/chat-da-equipe/MensagemDoChat";
+import { EmptyState } from "@/components/empty/EmptyState";
 import { FotoDaPessoa } from "@/components/equipe/FotoDaPessoa";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,6 +25,7 @@ import {
 } from "@/hooks/chat-da-equipe/useChatDaEquipe";
 import { useT } from "@/hooks/i18n/useT";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
+import { useAttendants } from "@/hooks/team/useAttendants";
 import {
   normalizarNomeDoCanal,
   outraPessoa,
@@ -34,16 +35,73 @@ import {
   type MensagemDoChat as Mensagem,
 } from "@/lib/chat-da-equipe/regras";
 import { rotuloDoAtendente } from "@/lib/users/rotulo-do-atendente";
-import { Archive, CaretLeft, Plus, X } from "@/lib/ui/icons";
+import { Archive, CaretLeft, ChatCircle, ChatsCircle, Plus, X } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
+import { CampoDaMensagem } from "./_campo";
+import { ListaDoChat } from "./_lista";
+import { MensagemDoChat } from "./_mensagem";
+import { presencaDe } from "./_regras";
+
+/** Quantas fotos o cabeçalho do canal empilha antes de resumir em "+N". */
+const FOTOS_NO_CABECALHO = 3;
+
 /**
- * Nautilus: a tela do chat da equipe.
+ * O painel da conversa e o do fio. No computador é um cartão branco. No celular
+ * não tem caixa: o cabeçalho é uma pílula de vidro, cada mensagem é um cartão e
+ * a caixa de escrever é uma pílula, tudo sobre o fundo cinza.
+ */
+const PAINEL =
+  "min-h-0 min-w-0 flex-1 flex-col max-md:gap-3 md:overflow-hidden md:rounded-xl md:bg-surface md:shadow-sm";
+const CABECA =
+  "relative isolate flex min-h-16 shrink-0 items-center gap-2 px-2 py-2 md:gap-3 md:border-b md:border-border md:px-5 md:py-3";
+/** No celular a rolagem vai até a borda da tela, senão ela corta a sombra dos cartões. */
+const ROLAGEM =
+  "min-h-0 flex-1 overflow-y-auto max-md:-mx-4 max-md:space-y-3 max-md:px-4 max-md:pb-1";
+const CENTRO = "flex flex-1 items-center justify-center p-6 text-[15px] text-muted-foreground";
+
+/** O vidro da pílula do cabeçalho, só no celular. Fica atrás do conteúdo. */
+function VidroDoCabecalho() {
+  return (
+    <span
+      aria-hidden
+      className="ds-vidro pointer-events-none absolute inset-0 -z-10 rounded-full [--vidro-sombra:var(--shadow-sm)] md:hidden"
+    />
+  );
+}
+
+/** Linhas no formato das mensagens enquanto a conversa não chega. */
+function EsqueletoDeMensagens() {
+  return (
+    <div aria-busy className="max-md:space-y-3">
+      {[0, 1, 2].map((i) => (
+        <div
+          key={i}
+          className="flex items-start gap-3 max-md:rounded-xl max-md:bg-surface max-md:p-4 max-md:shadow-sm md:px-5 md:py-3.5"
+        >
+          <span className="ds-esqueleto h-10 w-10 shrink-0 rounded-full" />
+          <span className="flex-1 space-y-2 pt-1">
+            <span className="ds-esqueleto block h-3 w-1/4 rounded-full" />
+            <span className="ds-esqueleto block h-3 w-3/5 rounded-full" />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Nautilus: a tela do chat da equipe, no desenho da base E.
  *
- * Três colunas no computador (canais e mensagens diretas, conversa aberta, fio
- * aberto) e uma por vez no celular. O canal e o fio abertos moram no endereço
- * (`?canal=&fio=`), que é o mesmo link que o aviso de menção abre. A conversa
- * direta é um canal de duas pessoas: abre pela lista de colegas, com a foto.
+ * No computador, dois cartões lado a lado sobre o fundo cinza: a lista (canais e
+ * mensagens diretas) e a conversa aberta. O fio aberto é um terceiro cartão em
+ * tela bem larga; abaixo disso ele toma o lugar da conversa. No celular, uma
+ * coisa por vez. O canal e o fio abertos moram no endereço (`?canal=&fio=`), que
+ * é o mesmo link que o aviso de menção abre. A conversa direta é um canal de
+ * duas pessoas: abre pela lista de colegas, com a foto.
+ *
+ * O título da tela e as abas são da casca; o botão "Novo canal" sobe para o
+ * cabeçalho dela por `NoCabecalho`.
  */
 export function ChatDaEquipeClient() {
   const t = useT();
@@ -75,6 +133,8 @@ export function ChatDaEquipeClient() {
     .toSorted((a, b) =>
       rotuloDoAtendente(a.full_name, t).localeCompare(rotuloDoAtendente(b.full_name, t)),
     );
+  // Quem está com o app aberto agora: a mesma lista do pé do menu.
+  const equipe = useAttendants().data?.data;
 
   const pagina = useMensagensDoCanal(canalId);
   const canal = pagina.data?.canal ?? canalDaLista;
@@ -94,6 +154,18 @@ export function ChatDaEquipeClient() {
   const com = canal ? outraPessoa(canal, eu.id) : null;
   const nomeDeCom = com ? rotuloDoAtendente(pessoas.get(com)?.nome ?? null, t) : "";
   const titulo = direta ? nomeDeCom : canal ? `# ${canal.nome}` : "";
+  const presencaDeCom = com ? presencaDe(com, equipe) : null;
+
+  // O canal da equipe é de todo mundo que atende: quem está nele é a equipe.
+  const noCanal = membros.data ?? [];
+  const fotosNoCabecalho = noCanal.slice(0, FOTOS_NO_CABECALHO);
+  const restoNoCabecalho = noCanal.length - fotosNoCabecalho.length;
+  const rotuloDePessoas =
+    noCanal.length === 0
+      ? ""
+      : noCanal.length === 1
+        ? t("1 pessoa")
+        : `${noCanal.length} ${t("pessoas")}`;
 
   function conversarCom(userId: string) {
     const ja = diretas.find((d) => d.com === userId);
@@ -242,166 +314,54 @@ export function ChatDaEquipeClient() {
   }
 
   const podeArquivar = !!canal && !direta && (lista.data?.gerencia || canal.criado_por === eu.id);
+  // Erro só vira aviso quando não há nada para mostrar: falha de uma releitura
+  // com a conversa já na tela não troca a conversa por um aviso.
+  const erroNaConversa = pagina.isError && !pagina.data;
 
   return (
-    <div className="flex h-[calc(100dvh-8rem)] min-h-[420px] overflow-hidden rounded-lg border border-border bg-background md:h-[calc(100dvh-7rem)]">
-      {/* ---- Canais ---- */}
-      <aside
-        className={cn(
-          "w-full shrink-0 flex-col border-r border-border md:flex md:w-60",
-          canalNaUrl ? "hidden" : "flex",
-        )}
-        aria-label={t("Canais e mensagens diretas")}
-      >
-        <div className="flex items-center justify-between px-3 py-3">
-          <h1 className="text-sm font-semibold">{t("Chat da equipe")}</h1>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label={t("Novo canal")}
-            onClick={() => setCriando(true)}
-          >
-            <Plus size={16} aria-hidden />
-          </Button>
-        </div>
-        <nav className="flex-1 overflow-y-auto px-2 pb-3">
-          {lista.isLoading && (
-            <p className="px-2 text-xs text-muted-foreground">{t("Carregando…")}</p>
-          )}
-          <ul className="space-y-0.5">
-            {canais.map((c) => (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  data-testid="canal-do-chat"
-                  onClick={() => irPara(c.id, null)}
-                  aria-current={c.id === canalId ? "page" : undefined}
-                  className={cn(
-                    "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm",
-                    c.id === canalId
-                      ? "bg-accent text-accent-foreground"
-                      : "hover:bg-surface-elevated",
-                    c.nao_lidas > 0 && c.id !== canalId && "font-semibold",
-                  )}
-                >
-                  <span className="truncate"># {c.nome}</span>
-                  {c.mencoes > 0 && c.id !== canalId && (
-                    <span className="ml-auto rounded-full bg-warning px-1.5 text-[10px] font-semibold text-white">
-                      @{c.mencoes}
-                    </span>
-                  )}
-                  {c.nao_lidas > 0 && c.id !== canalId && (
-                    <span
-                      className={cn(
-                        "rounded-full bg-error px-1.5 text-[10px] font-semibold text-white tabular-nums",
-                        c.mencoes > 0 ? "" : "ml-auto",
-                      )}
-                    >
-                      {c.nao_lidas > 99 ? "99+" : c.nao_lidas}
-                    </span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-          {!lista.isLoading && canais.length === 0 && (
-            <p className="px-2 py-2 text-xs text-muted-foreground">
-              {t("Nenhum canal ativo. Crie um para a equipe conversar.")}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={() => setVerArquivados((v) => !v)}
-            className="mt-4 px-2 text-xs text-muted-foreground hover:text-foreground"
-          >
-            {verArquivados ? t("Esconder arquivados") : t("Ver arquivados")}
-          </button>
-          {verArquivados && (
-            <ul className="mt-1 space-y-0.5">
-              {arquivados.length === 0 && (
-                <li className="px-2 text-xs text-muted-foreground">
-                  {t("Nenhum canal arquivado.")}
-                </li>
-              )}
-              {arquivados.map((c) => (
-                <li key={c.id}>
-                  <button
-                    type="button"
-                    onClick={() => irPara(c.id, null)}
-                    className={cn(
-                      "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground",
-                      c.id === canalId ? "bg-surface-elevated" : "hover:bg-surface-elevated",
-                    )}
-                  >
-                    <Archive size={14} aria-hidden />
-                    <span className="truncate">{c.nome}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+    // A mesma conta do Inbox: tira as faixas, o topo, o cabeçalho da área e o
+    // respiro da casca, e lê a reserva do rodapé (a barra do celular) em vez de
+    // chutar. É isso que deixa a caixa de escrever acima da barra de baixo.
+    <div className="flex h-[calc(100dvh-var(--faixas-de-cima,0px)-3.5rem-var(--abas-do-grupo,0px)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] min-h-[320px] gap-4 md:min-h-[420px]">
+      <NoCabecalho>
+        <Button
+          aria-label={t("Novo canal")}
+          className="max-md:w-11 max-md:px-0"
+          onClick={() => setCriando(true)}
+        >
+          <Plus aria-hidden />
+          <span className="max-md:hidden">{t("Novo canal")}</span>
+        </Button>
+      </NoCabecalho>
 
-          <h2 className="mt-5 px-2 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            {t("Mensagens diretas")}
-          </h2>
-          {membros.isLoading && (
-            <p className="px-2 text-xs text-muted-foreground">{t("Carregando…")}</p>
-          )}
-          {!membros.isLoading && colegas.length === 0 && (
-            <p className="px-2 text-xs text-muted-foreground">
-              {t("Ninguém mais na equipe por enquanto.")}
-            </p>
-          )}
-          <ul className="space-y-0.5">
-            {colegas.map((p) => {
-              const conversa = diretas.find((d) => d.com === p.user_id);
-              const aberta = !!conversa && conversa.id === canalId;
-              const naoLidas = conversa && !aberta ? conversa.nao_lidas : 0;
-              return (
-                <li key={p.user_id}>
-                  <button
-                    type="button"
-                    data-testid="direta-do-chat"
-                    disabled={abrirDireta.isPending}
-                    onClick={() => conversarCom(p.user_id)}
-                    aria-current={aberta ? "page" : undefined}
-                    className={cn(
-                      "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm",
-                      aberta ? "bg-accent text-accent-foreground" : "hover:bg-surface-elevated",
-                      naoLidas > 0 && "font-semibold",
-                    )}
-                  >
-                    <FotoDaPessoa
-                      nome={p.full_name}
-                      url={p.avatar_url}
-                      // Na linha selecionada o fundo é da cor de destaque: as iniciais
-                      // ganham fundo próprio para não sumirem.
-                      className={cn(
-                        "h-6 w-6 text-[10px]",
-                        aberta && "[&_span]:bg-background [&_span]:text-foreground",
-                      )}
-                    />
-                    <span className="truncate">{rotuloDoAtendente(p.full_name, t)}</span>
-                    {naoLidas > 0 && (
-                      <span className="ml-auto rounded-full bg-error px-1.5 text-[10px] font-semibold text-white tabular-nums">
-                        {naoLidas > 99 ? "99+" : naoLidas}
-                      </span>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      </aside>
+      {/* ---- Canais e mensagens diretas ---- */}
+      <ListaDoChat
+        className={canalNaUrl ? "hidden md:flex" : "flex"}
+        canais={canais}
+        diretas={diretas}
+        arquivados={arquivados}
+        colegas={colegas}
+        equipe={equipe}
+        canalId={canalId}
+        carregandoCanais={lista.isLoading}
+        erroNosCanais={lista.isError && !lista.data}
+        onTentarDeNovo={() => void lista.refetch()}
+        carregandoColegas={membros.isLoading}
+        verArquivados={verArquivados}
+        onAlternarArquivados={() => setVerArquivados((v) => !v)}
+        abrindoDireta={abrirDireta.isPending}
+        onAbrirCanal={(id) => irPara(id, null)}
+        onConversarCom={conversarCom}
+        onNovoCanal={() => setCriando(true)}
+      />
 
       {/* ---- Conversa do canal ---- */}
       <section
         className={cn(
-          "min-w-0 flex-1 flex-col",
-          // Com o fio aberto, a conversa do canal só fica ao lado em tela larga;
-          // abaixo disso o fio toma o lugar dela, e o X do fio volta.
-          fioId ? "hidden xl:flex" : canalNaUrl ? "flex" : "hidden md:flex",
+          PAINEL,
+          // Com o fio aberto, a conversa do canal só fica ao lado em tela bem
+          // larga; abaixo disso o fio toma o lugar dela, e o X do fio volta.
+          fioId ? "hidden 2xl:flex" : canalNaUrl ? "flex" : "hidden md:flex",
         )}
         aria-label={canal ? titulo : t("Canal")}
       >
@@ -409,45 +369,100 @@ export function ChatDaEquipeClient() {
             hora. Sem isso, quem digitasse durante a criação mandaria a mensagem
             no canal que ainda estava na tela. */}
         {abrirDireta.isPending ? (
-          <div className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
-            {t("Abrindo a conversa…")}
-          </div>
+          <div className={CENTRO}>{t("Abrindo a conversa…")}</div>
         ) : canal ? (
           <>
-            <header className="flex items-center gap-2 border-b border-border px-3 py-2">
+            <header className={CABECA}>
+              <VidroDoCabecalho />
               <Button
                 size="icon"
                 variant="ghost"
-                className="md:hidden"
+                className="shrink-0 md:hidden"
                 aria-label={t("Voltar aos canais")}
                 onClick={() => irPara(null, null)}
               >
                 <CaretLeft size={16} aria-hidden />
               </Button>
               {direta && (
-                <FotoDaPessoa
-                  nome={pessoas.get(com ?? "")?.nome}
-                  url={pessoas.get(com ?? "")?.foto}
-                />
+                <span className="relative shrink-0">
+                  <FotoDaPessoa
+                    nome={pessoas.get(com ?? "")?.nome}
+                    url={pessoas.get(com ?? "")?.foto}
+                    className="h-10 w-10"
+                  />
+                  {presencaDeCom && (
+                    <span
+                      aria-hidden
+                      data-presenca={presencaDeCom}
+                      className={cn(
+                        "absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full ring-2 ring-surface",
+                        presencaDeCom === "online" ? "bg-success" : "bg-neutral-400",
+                      )}
+                    />
+                  )}
+                </span>
               )}
               <div className="min-w-0 flex-1">
-                <h2 className="truncate text-sm font-semibold" data-testid="titulo-da-conversa">
+                <h2
+                  className="truncate text-[17px] leading-tight font-semibold text-foreground md:text-xl md:tracking-[-0.01em]"
+                  data-testid="titulo-da-conversa"
+                >
                   {titulo}
                 </h2>
                 {direta ? (
-                  <p className="truncate text-xs text-muted-foreground">
+                  <p className="truncate text-[13px] text-muted-foreground">
                     {t("Conversa direta, só vocês dois veem.")}
                   </p>
                 ) : (
-                  canal.descricao && (
-                    <p className="truncate text-xs text-muted-foreground">{t(canal.descricao)}</p>
+                  (canal.descricao || rotuloDePessoas) && (
+                    // No computador vale a descrição do canal; no celular, quantas
+                    // pessoas estão nele. Sem descrição, a contagem nos dois.
+                    <p className="truncate text-[13px] text-muted-foreground">
+                      {canal.descricao ? (
+                        <>
+                          <span className={rotuloDePessoas ? "max-md:hidden" : undefined}>
+                            {t(canal.descricao)}
+                          </span>
+                          {rotuloDePessoas && <span className="md:hidden">{rotuloDePessoas}</span>}
+                        </>
+                      ) : (
+                        rotuloDePessoas
+                      )}
+                    </p>
                   )
                 )}
               </div>
+              {/* Entre `md` e `lg` a conversa fica estreita ao lado da lista: as
+                  fotos saem para o nome do canal caber. No celular a contagem
+                  já está escrita embaixo do nome, então o "+N" não repete. */}
+              {!direta && fotosNoCabecalho.length > 0 && (
+                <ul
+                  aria-hidden
+                  title={rotuloDePessoas}
+                  data-testid="pessoas-do-canal"
+                  className="flex shrink-0 -space-x-2 md:max-lg:hidden"
+                >
+                  {fotosNoCabecalho.map((m) => (
+                    <li key={m.user_id}>
+                      <FotoDaPessoa
+                        nome={m.full_name}
+                        url={m.avatar_url}
+                        className="h-9 w-9 ring-2 ring-surface"
+                      />
+                    </li>
+                  ))}
+                  {restoNoCabecalho > 0 && (
+                    <li className="grid h-9 min-w-9 place-items-center rounded-full bg-surface-elevated px-1.5 text-xs font-medium text-muted-foreground tabular-nums ring-2 ring-surface max-md:hidden">
+                      +{restoNoCabecalho}
+                    </li>
+                  )}
+                </ul>
+              )}
               {podeArquivar && (
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
+                  className="shrink-0 max-md:w-11 max-md:px-0"
                   disabled={arquivarCanal.isPending}
                   onClick={() =>
                     arquivarCanal.mutate(
@@ -461,37 +476,56 @@ export function ChatDaEquipeClient() {
                     )
                   }
                 >
-                  {arquivado ? t("Desarquivar") : t("Arquivar")}
+                  <Archive aria-hidden className="md:hidden" />
+                  <span className="max-md:sr-only">
+                    {arquivado ? t("Desarquivar") : t("Arquivar")}
+                  </span>
                 </Button>
               )}
             </header>
             {arquivado && (
-              <p className="border-b border-border bg-surface-elevated px-3 py-2 text-xs text-muted-foreground">
+              <p className="shrink-0 bg-surface-elevated px-5 py-2 text-[13px] text-muted-foreground max-md:rounded-xl max-md:px-4 md:border-b md:border-border">
                 {t("Este canal está arquivado. O histórico fica, mas ninguém escreve nele.")}
               </p>
             )}
-            <div ref={rolagem} className="flex-1 space-y-0.5 overflow-y-auto py-2">
+            <div ref={rolagem} className={ROLAGEM}>
               {temMais && mensagens.length > 0 && (
-                <div className="px-3 pb-2 text-center">
+                <div className="px-3 py-2 text-center">
                   <Button
                     size="sm"
                     variant="ghost"
-                    disabled={buscandoAnteriores}
+                    carregando={buscandoAnteriores}
                     onClick={() => void verAnteriores()}
                   >
                     {t("Ver mensagens anteriores")}
                   </Button>
                 </div>
               )}
-              {pagina.isLoading && (
-                <p className="px-3 text-xs text-muted-foreground">{t("Carregando…")}</p>
+              {pagina.isLoading && <EsqueletoDeMensagens />}
+              {erroNaConversa && (
+                <div className="px-5 py-10 text-center">
+                  <p className="text-[15px] text-muted-foreground">
+                    {t("Não foi possível carregar agora.")}
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="mt-3"
+                    onClick={() => void pagina.refetch()}
+                  >
+                    {t("Tentar de novo")}
+                  </Button>
+                </div>
               )}
-              {!pagina.isLoading && mensagens.length === 0 && (
-                <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-                  {direta
-                    ? t("Nada por aqui ainda. Comece a conversa.")
-                    : t("Nada por aqui ainda. Escreva a primeira mensagem do canal.")}
-                </p>
+              {!pagina.isLoading && !erroNaConversa && mensagens.length === 0 && (
+                <EmptyState
+                  icon={ChatCircle}
+                  headline={
+                    direta
+                      ? t("Nada por aqui ainda. Comece a conversa.")
+                      : t("Nada por aqui ainda. Escreva a primeira mensagem do canal.")
+                  }
+                />
               )}
               {mensagens.map((m) => (
                 <MensagemDoChat
@@ -520,11 +554,16 @@ export function ChatDaEquipeClient() {
               mencionaveis={direta && com ? [com] : undefined}
             />
           </>
+        ) : lista.isLoading ? (
+          <div className="flex-1 md:py-2">
+            <EsqueletoDeMensagens />
+          </div>
         ) : (
-          <div className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
-            {lista.isLoading
-              ? t("Carregando…")
-              : t("Escolha um canal ou um colega para conversar.")}
+          <div className="flex flex-1 items-center justify-center">
+            <EmptyState
+              icon={ChatsCircle}
+              headline={t("Escolha um canal ou um colega para conversar.")}
+            />
           </div>
         )}
       </section>
@@ -532,26 +571,30 @@ export function ChatDaEquipeClient() {
       {/* ---- Fio ---- */}
       {fioId && (
         <aside
-          className="flex min-w-0 flex-1 flex-col border-l border-border xl:w-96 xl:flex-none"
+          className={cn(PAINEL, "flex 2xl:w-96 2xl:flex-none")}
           aria-label={t("Conversa em fio")}
         >
-          <header className="flex items-center justify-between border-b border-border px-3 py-2">
-            <h2 className="text-sm font-semibold">{t("Conversa em fio")}</h2>
+          <header className={CABECA}>
+            <VidroDoCabecalho />
+            <h2 className="min-w-0 flex-1 truncate text-[17px] leading-tight font-semibold text-foreground max-md:pl-3 md:text-xl md:tracking-[-0.01em]">
+              {t("Conversa em fio")}
+            </h2>
             <Button
               size="icon"
               variant="ghost"
+              className="shrink-0"
               aria-label={t("Fechar o fio")}
               onClick={() => irPara(canalId, null)}
             >
               <X size={16} aria-hidden />
             </Button>
           </header>
-          <div className="flex-1 overflow-y-auto py-2">
-            {fio.isLoading && (
-              <p className="px-3 text-xs text-muted-foreground">{t("Carregando…")}</p>
-            )}
+          <div className={ROLAGEM}>
+            {fio.isLoading && <EsqueletoDeMensagens />}
             {fio.isError && (
-              <p className="px-3 text-xs text-muted-foreground">{t("Mensagem não encontrada.")}</p>
+              <p className="px-5 py-6 text-[15px] text-muted-foreground max-md:px-1">
+                {t("Mensagem não encontrada.")}
+              </p>
             )}
             {fio.data && (
               <>
@@ -560,7 +603,7 @@ export function ChatDaEquipeClient() {
                   foto={pessoas.get(fio.data.mensagem.autor_id ?? "")?.foto}
                   {...acoesDe(fio.data.mensagem)}
                 />
-                <p className="mx-3 my-2 border-b border-border pb-1 text-xs text-muted-foreground">
+                <p className="px-5 py-2 text-[13px] text-muted-foreground max-md:px-1 md:border-b md:border-border md:bg-surface-elevated/50">
                   {fio.data.respostas.length === 1
                     ? t("1 resposta")
                     : `${fio.data.respostas.length} ${t("respostas")}`}
@@ -670,7 +713,7 @@ function NovoCanal({
             <Button type="button" variant="ghost" onClick={onFechar}>
               {t("Cancelar")}
             </Button>
-            <Button type="submit" disabled={!normalizado || salvando}>
+            <Button type="submit" disabled={!normalizado} carregando={salvando}>
               {t("Criar canal")}
             </Button>
           </DialogFooter>

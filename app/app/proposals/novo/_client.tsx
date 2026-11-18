@@ -138,9 +138,9 @@ export function NewProposalClient({
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 p-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="sm" asChild>
+        <Button variant="ghost" size="sm" asChild className="-ml-2">
           <Link href="/app/proposals" className="flex items-center gap-1.5 text-muted-foreground">
             <ArrowLeft className="h-4 w-4" />
             <span>{t("Voltar às propostas")}</span>
@@ -150,7 +150,7 @@ export function NewProposalClient({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">{t("Nova Proposta Comercial")}</CardTitle>
+          <CardTitle className="ds-titulo-de-cartao">{t("Nova Proposta Comercial")}</CardTitle>
           <CardDescription>
             {t(
               "Preencha as informações básicas para iniciar o rascunho da proposta. Os itens, produtos e valores poderão ser adicionados no editor a seguir.",
@@ -163,7 +163,7 @@ export function NewProposalClient({
             {initialLeads.length === 0 ? (
               <div
                 role="alert"
-                className="rounded-lg border border-warning/30 bg-warning-bg p-4 text-sm text-warning-fg"
+                className="rounded-lg bg-warning-bg p-4 text-sm leading-snug text-warning-fg"
               >
                 <p className="font-medium">
                   {t("Nenhum negócio elegível encontrado")}
@@ -276,7 +276,7 @@ export function NewProposalClient({
             </div>
           </CardContent>
 
-          <CardFooter className="flex items-center justify-between border-t p-6">
+          <CardFooter className="flex items-center justify-between gap-2 border-t border-border pt-4 sm:pt-5">
             <Button variant="outline" type="button" asChild disabled={criando}>
               <Link href="/app/proposals">{t("Cancelar")}</Link>
             </Button>

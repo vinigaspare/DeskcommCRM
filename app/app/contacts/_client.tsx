@@ -1,11 +1,23 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
-import { Plus, DownloadSimple, MagnifyingGlass, UploadSimple, UsersThree, ArrowsClockwise } from "@/lib/ui/icons";
+import {
+  ArrowsClockwise,
+  CaretDown,
+  DotsThree,
+  DownloadSimple,
+  MagnifyingGlass,
+  Plus,
+  UploadSimple,
+  UsersThree,
+} from "@/lib/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { PreviaDoContato } from "@/components/contacts/PreviaDoContato";
+import type { Contact } from "@/lib/types/contacts";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -120,6 +132,9 @@ export function ContactsListClient() {
   const [importOpen, setImportOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [duplicadosOpen, setDuplicadosOpen] = useState(false);
+  // Base E: o resumo do contato ao lado da lista. Guarda o id, e não a linha,
+  // para o resumo acompanhar a lista quando ela recarrega.
+  const [idEmPrevia, setIdEmPrevia] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(searchInput), 250);
@@ -187,6 +202,11 @@ export function ContactsListClient() {
     [q.data],
   );
 
+  const contatoEmPrevia = useMemo<Contact | null>(
+    () => (idEmPrevia ? (allContacts.find((c) => c.id === idEmPrevia) ?? null) : null),
+    [allContacts, idEmPrevia],
+  );
+
   const tagOptions = useMemo(() => {
     const set = new Set<string>();
     for (const c of allContacts) for (const tag of c.tags) set.add(tag);
@@ -241,89 +261,28 @@ export function ContactsListClient() {
     [search, tags, tagMode, source, soPessoais, orderBy, orderDir],
   );
 
-  return (
-    <div className="space-y-4 md:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Contatos")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("Busque, filtre e organize seus clientes.")}
-          </p>
-        </div>
-        {/*
-          A estrutura é a da main (o "Importar CSV" do PR #313). Os botões
-          QUEBRAM linha em vez de passar da tela: o `whitespace-nowrap` do
-          Button impede o rótulo de comprimir, e sem `flex-wrap` a fila
-          estourava em 390px (medido: "Novo contato" em 446–585). O `shrink-0`
-          do PR #267 saiu por outro motivo: com o header em linha (sm+), ele
-          esmagava o título até largura 0. O `flex-wrap` do header faz o mesmo
-          um nível acima: quando título e botões não cabem lado a lado, os
-          botões descem de linha e o título não é espremido. Onde cabem
-          (1280px), nada muda.
-        */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/*
-            A porta do recurso de duplicados fica AQUI, na tela que já existe, e
-            não num item de menu novo: quem descobre que tem contato repetido
-            descobre olhando a lista, e a barra lateral não precisa crescer para
-            um trabalho que se faz de vez em quando.
-          */}
-          <Button variant="outline" onClick={() => setDuplicadosOpen(true)}>
-            <UsersThree size={16} weight="bold" aria-hidden />
-            <span>{t("Ver duplicados")}</span>
-          </Button>
-          <Button variant="outline" onClick={() => setImportOpen(true)}>
-            <UploadSimple size={16} weight="bold" aria-hidden />
-            <span>{t("Importar CSV")}</span>
-          </Button>
-          {/*
-            O lado de cá do mesmo gesto (#2736): a base que a equipe já tem
-            mora na agenda do celular pareado, e ela não passa por CSV nenhum.
-            Colado ao "Importar CSV" de propósito — os dois são "trazer base de
-            fora", e separá-los em cantos diferentes da tela faria cada um
-            parecer um recurso que o outro não é.
-          */}
-          <Button variant="outline" onClick={() => setSyncOpen(true)}>
-            <ArrowsClockwise size={16} weight="bold" aria-hidden />
-            <span>{t("Sincronizar agenda")}</span>
-          </Button>
-          {/*
-            A porta de VOLTA do mesmo dado: importar sem exportar deixava o CRM
-            como saída única (SSH + psql), e o celular nem importa CSV — importa
-            vCard. Os dois formatos moram num menu porque são dois arquivos
-            diferentes para dois destinos diferentes, e um botão por formato
-            dobraria a largura do header numa tela de 390px.
-          */}
-          {podeExportar && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline">
-                  <DownloadSimple size={16} weight="bold" aria-hidden />
-                  <span>{t("Exportar")}</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => exportar("csv")}>
-                  {t("Exportar CSV")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => exportar("vcf")}>
-                  {t("Exportar vCard")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus size={16} weight="bold" aria-hidden />
-            <span>{t("Adicionar contato")}</span>
-          </Button>
-        </div>
-      </header>
+  const chip = "shrink-0 bg-surface shadow-xs border-transparent";
 
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-2">
-        <div className="relative w-full sm:w-72">
+  return (
+    <div className="space-y-4">
+      <h2 className="sr-only">{t("Contatos")}</h2>
+
+      {/* O botão principal da tela vai para o cabeçalho da casca, ao lado do
+          título "Clientes". No celular fica só o "+", com o mesmo nome. */}
+      <NoCabecalho>
+        <Button onClick={() => setCreateOpen(true)} aria-label={t("Adicionar contato")} className="max-md:w-11 max-md:px-0">
+          <Plus size={16} weight="bold" aria-hidden />
+          <span className="max-md:hidden">{t("Adicionar contato")}</span>
+        </Button>
+      </NoCabecalho>
+
+      {/* Busca em pílula e filtros em chips, direto sobre o fundo da página.
+          No celular os chips rolam para o lado numa linha só. */}
+      <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+        <div className="relative w-full lg:w-80">
           <MagnifyingGlass
-            size={16}
-            className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+            size={18}
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           />
           <Input
@@ -331,293 +290,345 @@ export function ContactsListClient() {
             placeholder={t("Buscar por nome, email ou telefone…")}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="h-9 w-full pl-8"
+            className="h-11 w-full rounded-full border-transparent bg-surface pl-11 shadow-xs"
           />
         </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" disabled={tagOptions.length === 0}>
-              {tags[0] ? <PontoDaEtiqueta tag={tags[0]} className="mr-2" /> : null}
-              {/* Resumo, e não a lista inteira: o gatilho tem a largura do filtro de
-                  origem ao lado. Uma etiqueta mostra o nome; duas mostram a
-                  primeira e o resto em contagem. */}
-              {tags.length === 0
-                ? `${t("Tag")}: ${t("todas")}`
-                : tags.length === 1
-                  ? `${t("Tag")}: ${tags[0]}`
-                  : `${t("Tag")}: ${tags[0]} +${tags.length - 1}`}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuLabel>{t("Tag")}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => {
-                setTags([]);
-                setTagMode(undefined);
-              }}
-            >
-              {t("Todas")}
-            </DropdownMenuItem>
-            {/* O E/OU so aparece com DUAS etiquetas: com uma so o parametro nao
-                muda o resultado, e um controle que nao muda nada e pior do que
-                nenhum. */}
-            {tags.length > 1 && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuRadioGroup
-                  value={tagMode === "ou" ? "ou" : "e"}
-                  onValueChange={(modo) => setTagMode(modo === "ou" ? "ou" : undefined)}
-                >
-                  <DropdownMenuRadioItem value="e">{t("Todas (E)")}</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="ou">{t("Qualquer uma (OU)")}</DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-              </>
-            )}
-            <DropdownMenuSeparator />
-            {/* `DropdownMenuCheckboxItem` marca e NAO fecha o menu — e o
-                `onSelect` com `preventDefault` trava esse comportamento, porque
-                o item de checkbox fecha por padrao. Sem isso, escolher a segunda
-                etiqueta exigiria reabrir o menu. */}
-            {tagOptions.map((tagOption) => (
-              <DropdownMenuCheckboxItem
-                key={tagOption}
-                checked={tags.includes(tagOption)}
-                onCheckedChange={() => {
-                  const escolhida = tags.includes(tagOption);
-                  const proximas = escolhida
-                    ? tags.filter((et) => et !== tagOption)
-                    : [...tags, tagOption];
-                  setTags(proximas);
-                  // O modo so faz sentido com DUAS: com uma so ele nao muda o
-                  // resultado, e o `&modo=ou` na URL seria ruido.
-                  setTagMode(proximas.length > 1 ? tagMode : undefined);
+        <div className="-mx-1 flex min-w-0 items-center gap-2 overflow-x-auto px-1 py-1 lg:flex-1 lg:flex-nowrap lg:overflow-visible">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className={chip} disabled={tagOptions.length === 0}>
+                {tags[0] ? <PontoDaEtiqueta tag={tags[0]} className="mr-2" /> : null}
+                {/* Resumo, e não a lista inteira: o gatilho tem a largura do filtro de
+                    origem ao lado. Uma etiqueta mostra o nome; duas mostram a
+                    primeira e o resto em contagem. */}
+                {tags.length === 0
+                  ? `${t("Tag")}: ${t("todas")}`
+                  : tags.length === 1
+                    ? `${t("Tag")}: ${tags[0]}`
+                    : `${t("Tag")}: ${tags[0]} +${tags.length - 1}`}
+                <CaretDown size={12} aria-hidden className="text-muted-foreground" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuLabel>{t("Tag")}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => {
+                  setTags([]);
+                  setTagMode(undefined);
                 }}
-                onSelect={(e) => e.preventDefault()}
               >
-                <PontoDaEtiqueta tag={tagOption} className="mr-2" />
-                {tagOption}
-              </DropdownMenuCheckboxItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
-              {t(SOURCE_OPTIONS.find((s) => s.value === source)?.label ?? "Origem")}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            {SOURCE_OPTIONS.map((s) => (
-              <DropdownMenuItem key={s.label} onClick={() => setSource(s.value)}>
-                {t(s.label)}
+                {t("Todas")}
               </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+              {/* O E/OU so aparece com DUAS etiquetas: com uma so o parametro nao
+                  muda o resultado, e um controle que nao muda nada e pior do que
+                  nenhum. */}
+              {tags.length > 1 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuRadioGroup
+                    value={tagMode === "ou" ? "ou" : "e"}
+                    onValueChange={(modo) => setTagMode(modo === "ou" ? "ou" : undefined)}
+                  >
+                    <DropdownMenuRadioItem value="e">{t("Todas (E)")}</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="ou">{t("Qualquer uma (OU)")}</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </>
+              )}
+              <DropdownMenuSeparator />
+              {/* `DropdownMenuCheckboxItem` marca e NAO fecha o menu — e o
+                  `onSelect` com `preventDefault` trava esse comportamento, porque
+                  o item de checkbox fecha por padrao. Sem isso, escolher a segunda
+                  etiqueta exigiria reabrir o menu. */}
+              {tagOptions.map((tagOption) => (
+                <DropdownMenuCheckboxItem
+                  key={tagOption}
+                  checked={tags.includes(tagOption)}
+                  onCheckedChange={() => {
+                    const escolhida = tags.includes(tagOption);
+                    const proximas = escolhida
+                      ? tags.filter((et) => et !== tagOption)
+                      : [...tags, tagOption];
+                    setTags(proximas);
+                    // O modo so faz sentido com DUAS: com uma so ele nao muda o
+                    // resultado, e o `&modo=ou` na URL seria ruido.
+                    setTagMode(proximas.length > 1 ? tagMode : undefined);
+                  }}
+                  onSelect={(e) => e.preventDefault()}
+                >
+                  <PontoDaEtiqueta tag={tagOption} className="mr-2" />
+                  {tagOption}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-        {/* Só pessoais: o filtro que acha quem saiu da operação — e a porta do
-            desmarcar em lote mental (abre a ficha e desmarca um a um). O
-            `data-testid` é contrato do e2e da spec. */}
-        {podeVerPessoais && (
-          <Button
-            variant={soPessoais ? "default" : "outline"}
-            size="sm"
-            data-testid="filtro-pessoais"
-            aria-pressed={soPessoais}
-            onClick={() => setSoPessoais((v) => !v)}
-          >
-            {t("Pessoais")}
-          </Button>
-        )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className={chip}>
+                {t(SOURCE_OPTIONS.find((s) => s.value === source)?.label ?? "Origem")}
+                <CaretDown size={12} aria-hidden className="text-muted-foreground" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              {SOURCE_OPTIONS.map((s) => (
+                <DropdownMenuItem key={s.label} onClick={() => setSource(s.value)}>
+                  {t(s.label)}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
-              {limit} {t("por página")}
+          {/* Só pessoais: o filtro que acha quem saiu da operação — e a porta do
+              desmarcar em lote mental (abre a ficha e desmarca um a um). O
+              `data-testid` é contrato do e2e da spec. */}
+          {podeVerPessoais && (
+            <Button
+              variant={soPessoais ? "default" : "outline"}
+              size="sm"
+              className={soPessoais ? "shrink-0" : chip}
+              data-testid="filtro-pessoais"
+              aria-pressed={soPessoais}
+              onClick={() => setSoPessoais((v) => !v)}
+            >
+              {t("Pessoais")}
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuLabel>{t("Itens por página")}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {PAGE_SIZE_OPTIONS.map((n) => (
-              <DropdownMenuItem key={n} onClick={() => setLimit(n)}>
-                {n}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+          )}
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
-              {t("Escolher colunas")}
-              {colunasOcultas.length > 0 ? (
-                <span className="ml-1 text-muted-foreground">
-                  ({COLUNAS_DOS_CONTATOS.length - colunasOcultas.length + 1})
-                </span>
-              ) : null}
+          <VisoesSalvas
+            tela="contatos"
+            filtrosAtuais={() =>
+              filtrosDosContatosParaSalvar({
+                search,
+                tags,
+                tagMode,
+                source,
+                soPessoais,
+                orderBy,
+                orderDir,
+                limit: limit as 25 | 50 | 100,
+                colunasOcultas,
+              })
+            }
+            aoAplicar={(bruto) => {
+              const v = filtrosDosContatosSalvos(
+                bruto,
+                SOURCE_OPTIONS.flatMap((s) => (s.value ? [s.value] : [])),
+              );
+              setSearchInput(v.search);
+              setSearch(v.search);
+              setTags(v.tags);
+              setTagMode(v.tagMode);
+              setSource(v.source);
+              setSoPessoais(v.soPessoais && podeVerPessoais);
+              setOrderBy(v.orderBy);
+              setOrderDir(v.orderDir);
+              setLimit(v.limit);
+              mudarColunas(v.colunasOcultas);
+            }}
+          />
+
+          {(search || tags.length > 0 || source || soPessoais) && (
+            <Button variant="ghost" size="sm" className="shrink-0" onClick={limparFiltros}>
+              {t("Limpar filtros")}
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuLabel>{t("Colunas visíveis")}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {COLUNAS_DOS_CONTATOS.map((coluna) => (
-              <DropdownMenuCheckboxItem
-                key={coluna}
-                checked={!colunasOcultas.includes(coluna)}
-                onCheckedChange={(ligada) =>
-                  mudarColunas(
-                    ligada
-                      ? colunasOcultas.filter((c) => c !== coluna)
-                      : COLUNAS_DOS_CONTATOS.filter((c) => c === coluna || colunasOcultas.includes(c)),
-                  )
-                }
-                onSelect={(e) => e.preventDefault()}
-              >
-                {t(ROTULO_DA_COLUNA[coluna])}
-              </DropdownMenuCheckboxItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+          )}
 
-        <VisoesSalvas
-          tela="contatos"
-          filtrosAtuais={() =>
-            filtrosDosContatosParaSalvar({
-              search,
-              tags,
-              tagMode,
-              source,
-              soPessoais,
-              orderBy,
-              orderDir,
-              limit: limit as 25 | 50 | 100,
-              colunasOcultas,
-            })
-          }
-          aoAplicar={(bruto) => {
-            const v = filtrosDosContatosSalvos(
-              bruto,
-              SOURCE_OPTIONS.flatMap((s) => (s.value ? [s.value] : [])),
-            );
-            setSearchInput(v.search);
-            setSearch(v.search);
-            setTags(v.tags);
-            setTagMode(v.tagMode);
-            setSource(v.source);
-            setSoPessoais(v.soPessoais && podeVerPessoais);
-            setOrderBy(v.orderBy);
-            setOrderDir(v.orderDir);
-            setLimit(v.limit);
-            mudarColunas(v.colunasOcultas);
-          }}
-        />
+          {/* À direita: o que arruma a tabela e o que traz ou leva a base. */}
+          <div className="flex shrink-0 items-center gap-2 lg:ml-auto">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className={chip}>
+                  {t("Escolher colunas")}
+                  {colunasOcultas.length > 0 ? (
+                    <span className="text-muted-foreground">
+                      ({COLUNAS_DOS_CONTATOS.length - colunasOcultas.length + 1})
+                    </span>
+                  ) : null}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>{t("Colunas visíveis")}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {COLUNAS_DOS_CONTATOS.map((coluna) => (
+                  <DropdownMenuCheckboxItem
+                    key={coluna}
+                    checked={!colunasOcultas.includes(coluna)}
+                    onCheckedChange={(ligada) =>
+                      mudarColunas(
+                        ligada
+                          ? colunasOcultas.filter((c) => c !== coluna)
+                          : COLUNAS_DOS_CONTATOS.filter((c) => c === coluna || colunasOcultas.includes(c)),
+                      )
+                    }
+                    onSelect={(e) => e.preventDefault()}
+                  >
+                    {t(ROTULO_DA_COLUNA[coluna])}
+                  </DropdownMenuCheckboxItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>{t("Itens por página")}</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={String(limit)} onValueChange={(n) => setLimit(Number(n))}>
+                  {PAGE_SIZE_OPTIONS.map((n) => (
+                    <DropdownMenuRadioItem key={n} value={String(n)} onSelect={(e) => e.preventDefault()}>
+                      {n} {t("por página")}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-        {(search || tags.length > 0 || source || soPessoais) && (
-          <Button variant="ghost" size="sm" onClick={limparFiltros}>
-            {t("Limpar filtros")}
-          </Button>
-        )}
+            {/*
+              Trazer e levar a base, num menu só: importar por CSV, sincronizar
+              a agenda do celular pareado (#2736), ver duplicados e exportar o
+              que a tela está mostrando. Exportar segue o MESMO portão da rota
+              (`requireRole("manager")`): quem só lê nem vê o item.
+            */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className={chip} data-testid="contatos-importar-e-exportar">
+                  <DotsThree size={16} weight="bold" aria-hidden />
+                  {t("Importar e exportar")}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setImportOpen(true)}>
+                  <UploadSimple size={16} aria-hidden className="mr-2" />
+                  {t("Importar CSV")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setSyncOpen(true)}>
+                  <ArrowsClockwise size={16} aria-hidden className="mr-2" />
+                  {t("Sincronizar agenda")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setDuplicadosOpen(true)}>
+                  <UsersThree size={16} aria-hidden className="mr-2" />
+                  {t("Ver duplicados")}
+                </DropdownMenuItem>
+                {podeExportar && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => exportar("csv")}>
+                      <DownloadSimple size={16} aria-hidden className="mr-2" />
+                      {t("Exportar CSV")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => exportar("vcf")}>
+                      <DownloadSimple size={16} aria-hidden className="mr-2" />
+                      {t("Exportar vCard")}
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
       </div>
 
-      {podeAgirEmLote && (
-        <BarraDeContatosEmLote
-          quantidade={selecao.quantidade}
-          pendente={lote.isPending}
-          onAdicionarEtiqueta={(tag) => rodarLote({ action: "tag", op: "add", tag })}
-          onRemoverEtiqueta={(tag) => rodarLote({ action: "tag", op: "remove", tag })}
-          onMudarResponsavel={
-            podeMudarResponsavel
-              ? (donoUserId) =>
-                  rodarLote({ action: "carteira", dono_user_id: donoUserId, origem: "manual" })
-              : undefined
-          }
-          onPreencherCampo={(chave, valor) => rodarLote({ action: "custom-field", chave, valor })}
-          onLimpar={selecao.limpar}
-        />
-      )}
-
-      {q.isLoading ? (
-        <div className="space-y-2">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-12 w-full" />
-          ))}
-        </div>
-      ) : q.isError ? (
-        <Card className="p-6 text-center">
-          <p className="text-sm text-error-fg">{t("Erro ao carregar contatos.")}</p>
-          <Button
-            size="sm"
-            variant="outline"
-            className="mt-2"
-            onClick={() => q.refetch()}
-          >
-            {t("Tentar novamente")}
-          </Button>
-        </Card>
-      ) : allContacts.length === 0 ? (
-        <Card className="p-2">
-          {filtrandoALista ? (
-            <EmptyContactsFiltered primary={{ label: t("Limpar filtros"), onClick: limparFiltros }} />
-          ) : (
-            <EmptyContacts />
-          )}
-        </Card>
-      ) : (
-        <>
-          {/* Abaixo de `md` a tabela vira cartão e o cabeçalho some, levando a
-              caixa "selecionar todas": este botão é a porta que a substitui. */}
-          {podeAgirEmLote && (
+      <div className="flex flex-col gap-3">
+        {q.isLoading ? (
+          // O esqueleto tem a altura da primeira página (cabeçalho e linhas),
+          // para a tela não pular quando a lista chega.
+          <Card className="space-y-2 p-3 max-md:bg-transparent max-md:p-1 max-md:shadow-none" aria-busy>
+            <Skeleton className="h-10 w-full rounded-full max-md:hidden" />
+            {Array.from({ length: 8 }, (_, i) => (
+              <Skeleton key={i} className="h-[60px] w-full rounded-xl max-md:h-[132px]" />
+            ))}
+          </Card>
+        ) : q.isError ? (
+          <Card className="p-6 text-center">
+            <p className="text-sm text-error-fg">{t("Erro ao carregar contatos.")}</p>
             <Button
               size="sm"
               variant="outline"
-              className="md:hidden"
-              onClick={() => selecao.selecionarTodos(allContacts.map((c) => c.id))}
+              className="mt-2"
+              onClick={() => q.refetch()}
             >
-              {t("Selecionar todos os contatos visíveis")}
+              {t("Tentar novamente")}
             </Button>
-          )}
-          <Card className="overflow-hidden">
-            <ContactsTable
-              contacts={allContacts}
-              orderBy={orderBy}
-              orderDir={orderDir}
-              onSort={handleSort}
-              colunasOcultas={colunasOcultas}
-              // Sem `contact.update` não há barra, então as caixas seriam um
-              // controle que marca e não leva a nada: a tabela só as desenha
-              // quando recebe `onAlternarSelecao`.
-              selecionados={podeAgirEmLote ? selecao.selecionados : undefined}
-              onAlternarSelecao={podeAgirEmLote ? selecao.alternar : undefined}
-              onSelecionarTodosVisiveis={
-                podeAgirEmLote
-                  ? () => selecao.selecionarTodos(allContacts.map((c) => c.id))
-                  : undefined
-              }
-            />
           </Card>
-          <div className="flex flex-col items-center gap-2 sm:flex-row sm:justify-between">
-            <p className="text-sm text-muted-foreground">
-              {allContacts.length} {allContacts.length === 1 ? t("contato") : t("contatos")}
-              {q.hasNextPage ? ` ${t("carregados — há mais resultados")}` : ""}
-            </p>
-            {q.hasNextPage && (
+        ) : allContacts.length === 0 ? (
+          <Card className="p-2">
+            {filtrandoALista ? (
+              <EmptyContactsFiltered primary={{ label: t("Limpar filtros"), onClick: limparFiltros }} />
+            ) : (
+              <EmptyContacts />
+            )}
+          </Card>
+        ) : (
+          <>
+            {/* Abaixo de `md` a tabela vira cartão e o cabeçalho some, levando a
+                caixa "selecionar todas": este botão é a porta que a substitui. */}
+            {podeAgirEmLote && (
               <Button
-                variant="outline"
                 size="sm"
-                onClick={() => q.fetchNextPage()}
-                disabled={q.isFetchingNextPage}
+                variant="outline"
+                className="md:hidden"
+                onClick={() => selecao.selecionarTodos(allContacts.map((c) => c.id))}
               >
-                {q.isFetchingNextPage ? t("Carregando…") : t("Carregar mais")}
+                {t("Selecionar todos os contatos visíveis")}
               </Button>
             )}
-          </div>
-        </>
-      )}
+            {/* No computador a tabela mora num cartão só. No celular cada linha é
+                o próprio cartão, então o de fora some. */}
+            <Card className="p-2 max-md:rounded-none max-md:bg-transparent max-md:p-0 max-md:shadow-none">
+              <ContactsTable
+                contacts={allContacts}
+                orderBy={orderBy}
+                orderDir={orderDir}
+                onSort={handleSort}
+                colunasOcultas={colunasOcultas}
+                // Sem `contact.update` não há barra, então as caixas seriam um
+                // controle que marca e não leva a nada: a tabela só as desenha
+                // quando recebe `onAlternarSelecao`.
+                selecionados={podeAgirEmLote ? selecao.selecionados : undefined}
+                onAlternarSelecao={podeAgirEmLote ? selecao.alternar : undefined}
+                onSelecionarTodosVisiveis={
+                  podeAgirEmLote
+                    ? () => selecao.selecionarTodos(allContacts.map((c) => c.id))
+                    : undefined
+                }
+                onAbrirPrevia={(c) => setIdEmPrevia(c.id)}
+                contatoEmPrevia={idEmPrevia}
+              />
+            </Card>
+            <div className="flex flex-col items-center gap-2 sm:flex-row sm:justify-between">
+              <p className="text-sm text-muted-foreground">
+                {allContacts.length} {allContacts.length === 1 ? t("contato") : t("contatos")}
+                {q.hasNextPage ? ` ${t("carregados — há mais resultados")}` : ""}
+              </p>
+              {q.hasNextPage && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => q.fetchNextPage()}
+                  disabled={q.isFetchingNextPage}
+                >
+                  {q.isFetchingNextPage ? t("Carregando…") : t("Carregar mais")}
+                </Button>
+              )}
+            </div>
+          </>
+        )}
 
+        {podeAgirEmLote && (
+          <BarraDeContatosEmLote
+            quantidade={selecao.quantidade}
+            pendente={lote.isPending}
+            onAdicionarEtiqueta={(tag) => rodarLote({ action: "tag", op: "add", tag })}
+            onRemoverEtiqueta={(tag) => rodarLote({ action: "tag", op: "remove", tag })}
+            onMudarResponsavel={
+              podeMudarResponsavel
+                ? (donoUserId) =>
+                    rodarLote({ action: "carteira", dono_user_id: donoUserId, origem: "manual" })
+                : undefined
+            }
+            onPreencherCampo={(chave, valor) => rodarLote({ action: "custom-field", chave, valor })}
+            onLimpar={selecao.limpar}
+          />
+        )}
+      </div>
+
+      <PreviaDoContato contato={contatoEmPrevia} onFechar={() => setIdEmPrevia(null)} />
       <NewContactDialog open={createOpen} onOpenChange={setCreateOpen} />
       <ImportContactsDialog open={importOpen} onOpenChange={setImportOpen} />
       <SyncPhoneContactsDialog open={syncOpen} onOpenChange={setSyncOpen} />

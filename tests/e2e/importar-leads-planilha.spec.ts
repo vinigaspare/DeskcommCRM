@@ -84,7 +84,9 @@ test("importa uma planilha sem escolher etapa (não há esse seletor) e o negóc
   page,
 }) => {
   await login(page, creds.users.agent!.email);
-  await page.goto("/app/kanban");
+  // Base E: `/app/kanban` leva ao quadro; a lista de funis (onde mora a
+  // importação) fica atrás de `?gerenciar=1`.
+  await page.goto("/app/kanban?gerenciar=1");
 
   await page.getByTestId("abrir-importar-leads").click();
 

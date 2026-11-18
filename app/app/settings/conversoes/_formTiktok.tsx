@@ -57,9 +57,9 @@ export function FormularioDoTiktok({ estado }: { estado: EstadoDaConexao }) {
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-6">
+    <section className="flex flex-col gap-4 rounded-xl bg-surface p-4 shadow-sm sm:p-5">
       <header className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-text">TikTok</h2>
+        <h2 className="ds-titulo-de-cartao text-foreground">TikTok</h2>
         <p className="text-sm text-text-muted">
           {t(
             "Quem chega do anúncio do TikTok e vira contato, agendamento ou venda é avisado ao TikTok, para ele achar mais gente parecida.",
@@ -96,7 +96,7 @@ export function FormularioDoTiktok({ estado }: { estado: EstadoDaConexao }) {
         >
           <Input value={codigoDeTeste} onChange={(e) => setCodigoDeTeste(e.target.value)} placeholder="TEST12345" />
         </Field>
-        <label className="flex items-center justify-between gap-3 rounded-md border border-border p-4 text-sm font-medium text-text">
+        <label className="flex items-center justify-between gap-3 rounded-lg bg-surface-elevated p-4 text-sm font-medium text-text">
           {t("Mandar eventos para o TikTok")}
           <Switch checked={ligada} onCheckedChange={setLigada} />
         </label>

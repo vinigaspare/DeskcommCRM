@@ -88,7 +88,9 @@ describe("Tarefas › Planos não grava uma lista que a tela não leu", () => {
     } as never);
     montar();
 
-    await screen.findByText("Plano A");
+    // Base E (Etapa 4): o nome aparece na lista da esquerda e no cartão do
+    // plano aberto; o título do cartão é o que diz qual plano está à mostra.
+    await screen.findByRole("heading", { name: "Plano A" });
     expect(screen.getByRole("button", { name: "Novo plano" })).toBeEnabled();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Excluir" })[0]!);

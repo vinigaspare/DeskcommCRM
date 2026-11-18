@@ -44,6 +44,7 @@ import {
   type AlvoDeConversa,
   useConversaNovaComEscolhaDeCanal,
 } from "@/components/channels/SeletorDeCanalParaConversa";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -67,7 +68,7 @@ import { apiClient } from "@/lib/api/client";
 import { normalizePhoneBR, phoneForDisplay, samePhone } from "@/lib/channels/phone-variants";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { assumirConversaAoAbrir } from "@/lib/inbox/assumir-conversa-ao-abrir";
-import { ChatCircle, UserCircle, Users } from "@/lib/ui/icons";
+import { ChatCircle, Plus, UserCircle, Users } from "@/lib/ui/icons";
 import { useAuth, usePermission } from "@/hooks/auth/AuthProvider";
 import { useContactList } from "@/hooks/contacts/useContactList";
 import { useT } from "@/hooks/i18n/useT";
@@ -167,7 +168,7 @@ function CorpoDoPainel({
           {alvoContato ? (
             <div
               className={cn(
-                "flex items-center gap-2 rounded-lg border border-primary bg-primary/5 px-3 py-2",
+                "flex items-center gap-2 rounded-lg bg-accent-soft px-3 py-2",
                 "text-sm",
               )}
             >
@@ -177,7 +178,7 @@ function CorpoDoPainel({
               </span>
             </div>
           ) : telefone ? (
-            <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+            <div className="flex items-center gap-2 rounded-lg bg-surface-elevated px-3 py-2 text-sm">
               <UserCircle size={16} weight="regular" aria-hidden className="shrink-0" />
               <span className="min-w-0 flex-1 truncate">
                 {t("Novo contato")}: {phoneForDisplay(telefone)}
@@ -192,8 +193,8 @@ function CorpoDoPainel({
                   key={c.id}
                   type="button"
                   className={cn(
-                    "flex w-full items-center gap-2 rounded-lg border border-border px-3 py-2 text-left text-sm",
-                    "hover:border-accent hover:bg-accent-soft",
+                    "flex w-full items-center gap-2 rounded-lg bg-surface-elevated px-3 py-2 text-left text-sm",
+                    "transition-colors duration-fast hover:bg-accent-soft",
                   )}
                   onClick={() => setContatoEscolhido(c)}
                 >
@@ -375,7 +376,7 @@ export function IniciarConversaDialog({
  * `agent`, que é o que a rota exige para abrir conversa em nome da organização.
  * Quem não pode atender não vê um botão que o servidor vai recusar.
  */
-export function BotaoIniciarConversa() {
+export function BotaoIniciarConversa({ noCabecalho = false }: { noCabecalho?: boolean } = {}) {
   const t = useT();
   const podeIniciar = usePermission("inbox.claim");
   const [aberto, setAberto] = useState(false);
@@ -384,17 +385,28 @@ export function BotaoIniciarConversa() {
 
   return (
     <>
-      <div className="px-3 pt-3">
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full justify-center gap-2"
-          onClick={() => setAberto(true)}
-        >
-          <ChatCircle size={16} weight="regular" aria-hidden />
-          {t("Iniciar conversa")}
-        </Button>
-      </div>
+      {noCabecalho ? (
+        // Base E: o botão principal da tela mora no cabeçalho da casca. No
+        // celular fica só o ícone, com o nome para leitor de tela.
+        <NoCabecalho>
+          <Button type="button" className="gap-2 max-md:w-11 max-md:px-0" onClick={() => setAberto(true)}>
+            <Plus size={16} weight="bold" aria-hidden />
+            <span className="max-md:sr-only">{t("Nova conversa")}</span>
+          </Button>
+        </NoCabecalho>
+      ) : (
+        <div className="px-3 pt-3">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full justify-center gap-2"
+            onClick={() => setAberto(true)}
+          >
+            <ChatCircle size={16} weight="regular" aria-hidden />
+            {t("Nova conversa")}
+          </Button>
+        </div>
+      )}
       <IniciarConversaDialog open={aberto} onOpenChange={setAberto} />
     </>
   );

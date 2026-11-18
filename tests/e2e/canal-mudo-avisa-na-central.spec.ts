@@ -133,9 +133,15 @@ test.describe("o canal em modo de teste avisa na Central", () => {
     // `pre-go-live-whatsapp.spec.ts` já exerce nesta mesma tela — o painel se
     // abre por "Configurar acesso da IA", e a lista é um campo com rótulo.
     await page.goto("/app/connections");
-    await expect(page.getByText(`WhatsApp mudo ${SUFIXO}`, { exact: true })).toBeVisible({
-      timeout: 60_000,
-    });
+    // Base E: o número é escolhido na lista da esquerda, e o detalhe dele abre
+    // à direita. O nome aparece nos dois lugares, então a prova é o detalhe.
+    await page
+      .getByTestId("lista-de-canais")
+      .getByRole("link", { name: `WhatsApp mudo ${SUFIXO}` })
+      .click({ timeout: 60_000 });
+    await expect(
+      page.getByTestId("detalhe-do-canal").getByRole("heading", { name: `WhatsApp mudo ${SUFIXO}` }),
+    ).toBeVisible({ timeout: 60_000 });
     await page.getByRole("button", { name: "Configurar acesso da IA" }).click();
     const campo = page.getByLabel("Números autorizados para teste");
     await campo.fill("+5511999990000");

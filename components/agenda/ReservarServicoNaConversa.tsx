@@ -68,7 +68,7 @@ export function ReservarServicoNaConversa({ contactId, conversationId, contactNa
             setReceipts(result.appointments ?? [result]); setSelected(null); void qc.invalidateQueries({ queryKey: ["agenda"] });
           })}>{busy ? t("Reservando…") : t("Reservar o horário escolhido")}</Button>
         </>}
-        {receipts?.map((r) => <section key={r.id} className="space-y-2 rounded-md border p-3" aria-label={t("Recibo da reserva")}>
+        {receipts?.map((r) => <section key={r.id} className="space-y-2 rounded-lg bg-surface-elevated p-3" aria-label={t("Recibo da reserva")}>
           <p className="font-semibold">{r.participant_name ?? contactName} · {new Date(r.starts_at).toLocaleString(locale, { timeZone: r.time_zone })}</p>
           <dl className="grid grid-cols-2 gap-2 text-sm"><dt>{t("Reserva CRM")}</dt><dd>{t(r.status === "pending" ? "Reservado, aguardando confirmação" : r.status === "confirmed" ? "Confirmada" : r.status === "cancelled" ? "Cancelada" : "Encerrada")}</dd>
             <dt>{t("Confirmação humana")}</dt><dd>{t(r.human_confirmation === "pending" ? "Pendente" : r.human_confirmation === "not_required" ? "Não exigida para este serviço" : r.human_confirmation === "confirmed" ? "Confirmada pela equipe" : r.human_confirmation === "not_applicable" ? "Não se aplica à reserva encerrada" : "Confira o registro da equipe")}</dd>

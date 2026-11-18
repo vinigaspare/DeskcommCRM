@@ -28,6 +28,7 @@ import { expect, test, type Page } from "./helpers/test";
 import { createClient } from "@supabase/supabase-js";
 
 import { carregarEnvLocal } from "../../scripts/lib/env-de-teste";
+import { TEMA_FIXO } from "@/lib/tema-fixo";
 
 const CREDS_PATH = path.join(process.cwd(), ".e2e-creds.json");
 const EVIDENCIA = path.join(process.cwd(), "evidence/inbox-selecionada-no-escuro");
@@ -105,6 +106,7 @@ function medir(el: Element): { contraste: number; fundo: [number, number, number
 
 test.describe("Inbox — a conversa selecionada é legível no tema escuro", () => {
   test.describe.configure({ timeout: 180_000 });
+  test.skip(TEMA_FIXO !== null, "base E: o tema está fixo no claro (lib/tema-fixo.ts); os casos do escuro voltam quando TEMA_FIXO for null");
 
   test.beforeAll(async () => {
     if (!fs.existsSync(CREDS_PATH)) {

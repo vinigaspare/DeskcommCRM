@@ -62,13 +62,15 @@ export function InterfaceDaEmpresaForm({ initial, role, camposDeCompra = [] }: P
   }
 
   return (
-    <Card className="space-y-3 p-4">
-      <h2 className="text-sm font-medium">{t("Menu lateral")}</h2>
-      <p className="text-xs text-muted-foreground">
-        {t(
-          "Escolha as áreas que esta empresa mostra. Cada pessoa escolhe menos do que isto em Equipe — nunca mais — e as áreas essenciais continuam sempre visíveis. As permissões não mudam: o que o papel autoriza segue acessível por link, aviso e busca.",
-        )}
-      </p>
+    <Card className="space-y-4 p-4 sm:p-5">
+      <div className="space-y-1">
+        <h2 className="ds-titulo-de-cartao">{t("Menu lateral")}</h2>
+        <p className="text-[13px] leading-snug text-muted-foreground">
+          {t(
+            "Escolha as áreas que esta empresa mostra. Cada pessoa escolhe menos do que isto em Equipe — nunca mais — e as áreas essenciais continuam sempre visíveis. As permissões não mudam: o que o papel autoriza segue acessível por link, aviso e busca.",
+          )}
+        </p>
+      </div>
       <InterfaceEditor
         value={value}
         onChange={(next) =>
@@ -90,7 +92,7 @@ export function InterfaceDaEmpresaForm({ initial, role, camposDeCompra = [] }: P
         lugar onde ela já escolhe as áreas — nada de tela nova.
       */}
       {camposDeCompra.length > 0 && (
-        <fieldset disabled={isPending} className="space-y-2 rounded-md border p-4">
+        <fieldset disabled={isPending} className="space-y-2 rounded-lg bg-surface-elevated p-4">
           <legend className="px-1 text-sm font-medium">{t("Últimas compras")}</legend>
           <p className="text-xs text-muted-foreground">
             {t(
@@ -98,23 +100,24 @@ export function InterfaceDaEmpresaForm({ initial, role, camposDeCompra = [] }: P
             ).replace("{max}", String(MAX_CAMPOS_DE_COMPRA))}
           </p>
           {camposDeCompra.map((campo) => (
-            <label key={campo.key} className="flex items-start gap-2 text-sm">
+            <label key={campo.key} className="flex min-h-11 items-center gap-2 text-sm lg:min-h-0">
               <input
                 type="checkbox"
                 data-testid={`compra-campo-${campo.key}`}
                 checked={escolhidosDeCompra.includes(campo.key)}
                 disabled={isPending || (!escolhidosDeCompra.includes(campo.key) && escolhidosDeCompra.length >= MAX_CAMPOS_DE_COMPRA)}
                 onChange={(e) => alternarCampoDeCompra(campo.key, e.target.checked)}
-                className="mt-1"
               />
               {campo.label}
             </label>
           ))}
         </fieldset>
       )}
-      <Button type="button" size="sm" disabled={isPending} onClick={salvar}>
-        {t("Aplicar interface")}
-      </Button>
+      <div className="flex sm:justify-end">
+        <Button type="button" disabled={isPending} onClick={salvar} className="w-full sm:w-auto">
+          {t("Aplicar interface")}
+        </Button>
+      </div>
     </Card>
   );
 }

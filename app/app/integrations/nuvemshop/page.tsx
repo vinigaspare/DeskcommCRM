@@ -8,87 +8,97 @@
  *
  * The Connect Server Action redirects to Nuvemshop's authorize URL. Callback
  * lives at /api/v1/integrations/nuvemshop/callback.
+ *
+ * Base E, Etapa 3: a loja mora dentro de Conexões, no grupo E-commerce. Esta
+ * rota continua existindo (é destino do catálogo e a volta do OAuth) e desenha
+ * a MESMA moldura de Conexões, com a linha da loja aberta e o detalhe à direita.
+ * Quem não administra a empresa não entra em Conexões: vê só o detalhe, como
+ * sempre viu, sem a lista de canais.
  */
 
-import { Storefront } from "@/lib/ui/icons";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Suspense, type ReactNode } from "react";
+
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { MolduraDaLoja } from "@/components/connections/MolduraDaLoja";
+import { CabecalhoDoDetalhe, LinhaDoDetalhe, SecaoDoDetalhe } from "@/components/connections/PecasDoDetalhe";
 import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { isConfigured } from "@/lib/nuvemshop/config";
-import { ConnectButton, DisconnectButton } from "./_components/ConnectButton";
-import { StatusToast } from "./_components/StatusToast";
-import { Suspense } from "react";
+import { canalGraphParceiroLigado, GRAPH_PARTNER_LABEL } from "@/lib/channels/graph-parceiro/credentials";
+import { lerTransporteDeWhatsapp } from "@/lib/channels/transporte";
 import { tagDeIdioma } from "@/lib/i18n/datas";
-import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { normalizarIdioma } from "@/lib/i18n/idiomas";
+import { isConfigured } from "@/lib/nuvemshop/config";
 
-interface IntegrationRow {
-  id: string;
-  status: string;
-  scopes: string[];
-  store_metadata: { store_id?: string } | null;
-  webhook_subscriptions: Record<string, { id: number | null; error?: string }> | null;
-  last_sync_at: string | null;
-}
-
-async function loadIntegration(orgId: string): Promise<IntegrationRow | null> {
-  const admin = createAdminClient();
-  const { data } = await admin
-    .from("tenant_integrations")
-    .select("id, status, scopes, store_metadata, webhook_subscriptions, last_sync_at")
-    .eq("organization_id", orgId)
-    .eq("provider", "nuvemshop")
-    .maybeSingle();
-  return (data as IntegrationRow | null) ?? null;
-}
+import { ConnectButton, DisconnectButton } from "./_components/ConnectButton";
+import { estadoDaLoja, loadIntegration, lojaConectada } from "./_components/integracao";
+import { StatusToast } from "./_components/StatusToast";
 
 export default async function NuvemshopIntegrationPage() {
   const user = await loadAuthUser();
   const activeOrg = user ? await resolveActiveOrg(user) : null;
   const configured = isConfigured();
   const idioma = normalizarIdioma(user?.locale ?? null);
+  const t = (texto: string) => traduzir(texto, idioma);
 
   const integration =
     activeOrg && configured ? await loadIntegration(activeOrg.orgId) : null;
 
   const isAdmin = activeOrg?.role === "admin" || (user?.is_platform_admin === true && !user.support);
+  const conectada = lojaConectada(integration);
+  const saudavel = conectada && integration.status === "healthy";
+  const webhooks = integration?.webhook_subscriptions
+    ? Object.entries(integration.webhook_subscriptions).filter(([, v]) => v.id !== null).length
+    : 0;
 
-  return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6">
-      <Suspense fallback={null}>
-        <StatusToast />
-      </Suspense>
+  // O serviço do WhatsApp por QR está ligado? Quem responde é a fronteira dos
+  // canais: esta página não lê o nome de provedor nenhum.
+  const transporte = lerTransporteDeWhatsapp(process.env);
 
-      <header className="flex items-start gap-4">
-        <div className="rounded-md border border-border bg-surface p-3">
-          <Storefront size={28} weight="duotone" className="text-muted-foreground" />
-        </div>
-        <div>
-          <h1 className="text-xl font-semibold">Nuvemshop</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {traduzir("Sincroniza pedidos, produtos e clientes via OAuth + webhooks.", idioma)}
-          </p>
-        </div>
-      </header>
+  const detalhe: ReactNode = (
+    <div className="flex flex-col gap-5" data-testid="detalhe-da-loja">
+      <CabecalhoDoDetalhe
+        icone="loja"
+        titulo="Nuvemshop"
+        subtitulo={conectada ? `${t("Loja")} #${integration.store_metadata?.store_id ?? "—"}` : undefined}
+        selos={
+          !configured ? null : conectada ? (
+            <>
+              <Badge variant="success">{t("Conectado")}</Badge>
+              {/* Fora do estado saudável o selo cru é o que quem dá suporte pede. */}
+              {saudavel ? null : <Badge variant="warning">{integration.status}</Badge>}
+            </>
+          ) : (
+            <Badge variant="neutral">{t("Não conectado")}</Badge>
+          )
+        }
+        meta={
+          conectada ? (
+            <span>
+              {t("última sync:")}{" "}
+              {integration.last_sync_at
+                ? new Date(integration.last_sync_at).toLocaleString(tagDeIdioma(idioma))
+                : "—"}
+            </span>
+          ) : undefined
+        }
+      />
 
       {!configured ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{traduzir("Integração não configurada", idioma)}</CardTitle>
-            <CardDescription>
-              {traduzir("Configure", idioma)}{" "}
-              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_APP_ID</code>,{" "}
-              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_CLIENT_ID</code>{" "}
-              {traduzir("e", idioma)}{" "}
-              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_CLIENT_SECRET</code>{" "}
-              {traduzir("em", idioma)}{" "}
-              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">.env.local</code>{" "}
-              {traduzir("para ativar a integração.", idioma)}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            {traduzir("Obtenha as credenciais em", idioma)}{" "}
+        <div className="flex flex-col gap-2">
+          <h3 className="ds-titulo-de-cartao">{t("Integração não configurada")}</h3>
+          <p className="text-[13px] leading-snug text-muted-foreground">
+            {t("Configure")}{" "}
+            <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_APP_ID</code>,{" "}
+            <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_CLIENT_ID</code>{" "}
+            {t("e")}{" "}
+            <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_CLIENT_SECRET</code>{" "}
+            {t("em")}{" "}
+            <code className="rounded-md bg-muted px-1 py-0.5 text-xs">.env.local</code>{" "}
+            {t("para ativar a integração.")}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {t("Obtenha as credenciais em")}{" "}
             <a
               className="underline"
               href="https://partners.tiendanube.com/"
@@ -98,65 +108,66 @@ export default async function NuvemshopIntegrationPage() {
               partners.tiendanube.com
             </a>
             .
-          </CardContent>
-        </Card>
-      ) : !integration || integration.status === "disconnected" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{traduzir("Conectar Nuvemshop", idioma)}</CardTitle>
-            <CardDescription>
-              {traduzir("Você será redirecionado para autorizar o app na sua loja.", idioma)}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <ConnectButton disabled={!isAdmin} />
-            {!isAdmin ? (
-              <p className="text-xs text-muted-foreground">
-                {traduzir("Somente administradores podem conectar integrações.", idioma)}
-              </p>
-            ) : null}
-          </CardContent>
-        </Card>
+          </p>
+        </div>
+      ) : !conectada ? (
+        <div className="flex flex-col items-start gap-3">
+          <div>
+            <h3 className="ds-titulo-de-cartao">{t("Conectar Nuvemshop")}</h3>
+            <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
+              {t("Sincroniza pedidos, produtos e clientes via OAuth + webhooks.")}{" "}
+              {t("Você será redirecionado para autorizar o app na sua loja.")}
+            </p>
+          </div>
+          <ConnectButton disabled={!isAdmin} />
+          {!isAdmin ? (
+            <p className="text-xs text-muted-foreground">
+              {t("Somente administradores podem conectar integrações.")}
+            </p>
+          ) : null}
+        </div>
       ) : (
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-3">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                {traduzir("Conectado", idioma)}
-                <Badge variant="secondary">{integration.status}</Badge>
-              </CardTitle>
-              <CardDescription>
-                {traduzir("Loja", idioma)} #{integration.store_metadata?.store_id ?? "—"} ·{" "}
-                {traduzir("última sync:", idioma)}{" "}
-                {integration.last_sync_at
-                  ? new Date(integration.last_sync_at).toLocaleString(tagDeIdioma(idioma))
-                  : "—"}
-              </CardDescription>
-            </div>
-            {isAdmin ? <DisconnectButton /> : null}
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div>
-              <span className="font-medium">{traduzir("Escopos:", idioma)}</span>{" "}
-              {integration.scopes.length > 0 ? (
-                <span className="text-muted-foreground">{integration.scopes.join(", ")}</span>
-              ) : (
-                <span className="text-muted-foreground">—</span>
-              )}
-            </div>
-            <div>
-              <span className="font-medium">{traduzir("Webhooks registrados:", idioma)}</span>{" "}
-              <span className="text-muted-foreground">
-                {integration.webhook_subscriptions
-                  ? Object.entries(integration.webhook_subscriptions).filter(
-                      ([, v]) => v.id !== null,
-                    ).length
-                  : 0}{" "}
-                / 8
+        <>
+          <SecaoDoDetalhe titulo={t("O que sincroniza")}>
+            <LinhaDoDetalhe titulo={t("Sincroniza pedidos, produtos e clientes via OAuth + webhooks.")} />
+            <LinhaDoDetalhe titulo={t("Escopos:")}>
+              <span className="text-[13px] text-muted-foreground">
+                {integration.scopes.length > 0 ? integration.scopes.join(", ") : "—"}
               </span>
+            </LinhaDoDetalhe>
+            <LinhaDoDetalhe titulo={t("Webhooks registrados:")}>
+              <span className="text-[15px] font-semibold text-foreground tabular-nums">{webhooks} / 8</span>
+            </LinhaDoDetalhe>
+          </SecaoDoDetalhe>
+          {isAdmin ? (
+            <div className="flex justify-end">
+              <DisconnectButton />
             </div>
-          </CardContent>
-        </Card>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+
+  // Base E: o título "Conversas" e as abas da área vêm do cabeçalho da casca.
+  return (
+    <div className="mx-auto flex h-full w-full max-w-[1400px] flex-col gap-4">
+      <h2 className="sr-only">{t("Conexões")}</h2>
+      <Suspense fallback={null}>
+        <StatusToast />
+      </Suspense>
+
+      {isAdmin ? (
+        <MolduraDaLoja
+          transporteNoAr={transporte.apontado && transporte.comChave}
+          vozConfigurada={Boolean(process.env.WACALLS_API_BASE_URL)}
+          graphParceiro={canalGraphParceiroLigado() ? { label: GRAPH_PARTNER_LABEL } : null}
+          estado={estadoDaLoja(integration)}
+        >
+          {detalhe}
+        </MolduraDaLoja>
+      ) : (
+        <Card className="mx-auto w-full max-w-3xl p-4 sm:p-5">{detalhe}</Card>
       )}
     </div>
   );

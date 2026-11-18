@@ -836,7 +836,7 @@ export function PainelDeMarcacao({
           // próximo passo em vez de constatar a ausência.
           <div
             data-testid="sem-jornada-publicada"
-            className="mb-3 rounded-sm border border-warning/40 bg-warning-bg p-3"
+            className="mb-3 rounded-sm bg-warning-bg p-3"
           >
             <AvisoDeJornadaNaoPublicada quemLeEhODono={responsavel.nome === "Você"} />
             {/*
@@ -872,7 +872,7 @@ export function PainelDeMarcacao({
           <div
             data-testid="motivo-do-bloqueio"
             data-motivo="erro"
-            className="mb-3 rounded-sm border border-warning/40 bg-warning-bg p-3"
+            className="mb-3 rounded-sm bg-warning-bg p-3"
           >
             <p className="text-sm font-semibold text-text">{t("Não consegui carregar os horários")}</p>
             <p className="mt-1 text-xs leading-4 text-text-muted">
@@ -892,7 +892,7 @@ export function PainelDeMarcacao({
           <div
             data-testid="motivo-do-bloqueio"
             data-motivo="sem-vaga"
-            className="mb-3 rounded-sm border border-border bg-surface-sunken p-3"
+            className="mb-3 rounded-sm bg-surface-sunken p-3"
           >
             <p className="text-sm font-semibold text-text">
               {t("Nenhum horário livre em")} {format(mes, "MMMM", { locale: localeDaData })}
@@ -923,7 +923,7 @@ export function PainelDeMarcacao({
 
         <div className="grid grid-cols-7 gap-1 text-center">
           {semanas[0]?.map((d) => (
-            <span key={`c-${d.toISOString()}`} className="pb-1 text-[10px] font-semibold uppercase text-text-subtle">
+            <span key={`c-${d.toISOString()}`} className="pb-1 text-[10px] font-semibold text-text-subtle">
               {format(d, "EEEEEE", { locale: localeDaData }).replace(".", "")}
             </span>
           ))}
@@ -1003,7 +1003,7 @@ export function PainelDeMarcacao({
               <div
                 data-testid="recusa-da-marcacao"
                 role="alert"
-                className="mt-3 flex gap-2 rounded-sm border border-warning/40 bg-warning-bg p-2.5 lg:w-0 lg:min-w-full"
+                className="mt-3 flex gap-2 rounded-sm bg-warning-bg p-2.5 lg:w-0 lg:min-w-full"
               >
                 <Warning size={16} weight="fill" className="mt-0.5 shrink-0 text-warning" aria-hidden />
                 <p className="text-xs leading-4 text-text">{recusa.mensagem}</p>
@@ -1018,7 +1018,7 @@ export function PainelDeMarcacao({
               <div
                 data-testid="aviso-sem-lembrete"
                 role="status"
-                className="mt-3 flex gap-2 rounded-sm border border-warning/40 bg-warning-bg p-2.5"
+                className="mt-3 flex gap-2 rounded-sm bg-warning-bg p-2.5"
               >
                 <Warning size={16} weight="fill" className="mt-0.5 shrink-0 text-warning" aria-hidden />
                 <p className="text-xs leading-4 text-text">

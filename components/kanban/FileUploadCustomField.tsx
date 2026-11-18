@@ -218,7 +218,7 @@ export function FileUploadCustomField({
             return (
               <div
                 key={file.id}
-                className="flex items-center justify-between gap-2 rounded-md border border-border/80 bg-background/80 px-2.5 py-1.5 text-xs shadow-sm"
+                className="flex items-center justify-between gap-2 rounded-md bg-background/80 px-2.5 py-1.5 text-xs shadow-sm"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   {isImage ? (

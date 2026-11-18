@@ -25,7 +25,7 @@ import { collectExportData } from "@/lib/lgpd/export-collector";
 
 import { credenciaisSupabaseDeTeste, destinoEhLocal } from "../../scripts/lib/env-de-teste";
 import { lerCreds, loginComoAdmin } from "./helpers/login-admin";
-import { expect, test, type APIRequestContext } from "./helpers/test";
+import { esperarARevelacao, expect, test, type APIRequestContext } from "./helpers/test";
 
 const GRAPH_BASE = "http://127.0.0.1:3995";
 const DATASET_ID = `qa-dataset-${randomUUID()}`;
@@ -732,7 +732,17 @@ test.describe("LeadSubmitted causal pelo webhook WAHA", () => {
     const chave = page.getByRole("switch", { name: "Enviar LeadSubmitted por clique CTWA à Meta" });
     await expect(chave).toBeChecked();
     await page.getByRole("link", { name: "Histórico de envios", exact: true }).click();
-    const historico = page.getByTestId("historico-de-cliques-ctwa");
+    // O link recarrega o documento (medido: `performance.now()` volta a zero), e
+    // carga por clique não passa pelo embrulho de `goto`. Sem esperar a
+    // revelação, o histórico é lido com a cópia do servidor ainda na caixa.
+    await page.waitForURL(/aba=historico/);
+    await esperarARevelacao(page);
+    // A tela pode voltar a carregar depois da troca de aba, e a cada carga
+    // a cópia do servidor fica um instante numa caixa escondida FORA do
+    // `<main>` (ver `helpers/test.ts`). Contar até sobrar uma não bastou: a
+    // caixa voltou depois da contagem (rodada de 17/11/2026). O histórico que o
+    // usuário vê é o do `<main>`, e é esse que a spec lê.
+    const historico = page.getByRole("main").getByTestId("historico-de-cliques-ctwa");
     await expect(historico).toBeVisible();
     const linha = historico.locator("li").filter({ hasText: eventId });
     await expect(linha).toHaveCount(1);

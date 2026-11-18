@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Card } from "@/components/ui/card";
 import {
   conexoesExternasQueryKey,
@@ -135,22 +137,27 @@ export function ListaDeConexoes({ initialData, canWrite }: Props) {
     setFormAberto(true);
   }
 
+  // O botão principal mora no cabeçalho da casca, com ou sem conexão na lista.
+  const botaoPrincipal = canWrite ? (
+    <NoCabecalho>
+      <Button onClick={abrirNova}>
+        <Plus aria-hidden />
+        {t("Nova conexão")}
+      </Button>
+    </NoCabecalho>
+  ) : null;
+
   if (conexoes.length === 0) {
     return (
       <>
-        <Card className="flex flex-col items-center gap-3 p-10 text-center">
-          <PlugsConnected size={28} aria-hidden className="text-muted-foreground" />
-          <h2 className="font-medium">{t("Nenhum banco externo conectado ainda")}</h2>
-          <p className="max-w-md text-sm text-muted-foreground">
-            {t(
-              "Quando o seu outro sistema guarda os dados num banco PostgreSQL ou MySQL, conecte-o aqui e o agente passa a responder com esses dados — pedido, assinatura, matrícula, saldo.",
-            )}
-          </p>
-          {canWrite && (
-            <Button className="mt-1" onClick={abrirNova}>
-              <Plus size={14} aria-hidden className="mr-2" /> {t("Conectar banco de dados")}
-            </Button>
-          )}
+        {botaoPrincipal}
+        <Card>
+          <EmptyState
+            icon={PlugsConnected}
+            headline="Nenhum banco externo conectado ainda"
+            subcopy="Quando o seu outro sistema guarda os dados num banco PostgreSQL ou MySQL, conecte-o aqui e o agente passa a responder com esses dados — pedido, assinatura, matrícula, saldo."
+            primary={canWrite ? { label: t("Conectar banco de dados"), onClick: abrirNova } : undefined}
+          />
         </Card>
 
         {formAberto && (
@@ -162,25 +169,23 @@ export function ListaDeConexoes({ initialData, canWrite }: Props) {
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium text-muted-foreground">
-          {conexoes.length === 1 ? t("1 conexão") : `${conexoes.length} ${t("conexões")}`}
-        </h2>
-        {canWrite && (
-          <Button size="sm" onClick={abrirNova}>
-            <Plus size={14} aria-hidden className="mr-2" /> {t("Nova conexão")}
-          </Button>
-        )}
-      </div>
+      {botaoPrincipal}
+      <h3 className="px-1 text-[13px] font-medium text-muted-foreground">
+        {conexoes.length === 1 ? t("1 conexão") : `${conexoes.length} ${t("conexões")}`}
+      </h3>
 
       <div className="flex flex-col gap-3">
         {conexoes.map((conexao) => (
-          <Card key={conexao.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <Card
+            key={conexao.id}
+            data-conexao={conexao.id}
+            className="flex flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between"
+          >
             <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href={`/app/integracao-dados/${conexao.id}`}
-                  className="truncate font-medium hover:underline"
+                  className="ds-titulo-de-cartao min-w-0 truncate hover:underline"
                 >
                   {conexao.label}
                 </Link>
@@ -204,7 +209,7 @@ export function ListaDeConexoes({ initialData, canWrite }: Props) {
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <Button variant="outline" size="sm" asChild>
                 <Link href={`/app/integracao-dados/${conexao.id}`}>{t("Explorar")}</Link>
               </Button>

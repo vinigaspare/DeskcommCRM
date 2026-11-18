@@ -4,6 +4,7 @@ import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { SEM_PREFERENCIA_DE_IDIOMA } from "@/lib/schemas/settings";
 import { CampoDaFoto } from "./_foto";
 import { ProfileForm } from "./_form";
+import { FileiraDeIrmas } from "./_irmas";
 import { TelefoneDoPerfil } from "./_telefone";
 
 export const dynamic = "force-dynamic";
@@ -29,13 +30,17 @@ export default async function ProfilePage() {
   //                    a troca de idioma da empresa passaria por cima dela.
   const idioma = user.idioma;
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Perfil", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir("Informações pessoais. Email só pode ser trocado em breve.", idioma)}
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      {/* O título visível é da casca (a aba "Perfil"); este fica para leitor de tela. */}
+      <h2 className="sr-only">{traduzir("Perfil", idioma)}</h2>
+      <FileiraDeIrmas
+        rotulo={traduzir("Perfil e segurança", idioma)}
+        atual="/app/settings/profile"
+        telas={[
+          { href: "/app/settings/profile", rotulo: traduzir("Perfil", idioma) },
+          { href: "/app/settings/security", rotulo: traduzir("Segurança", idioma) },
+        ]}
+      />
       <CampoDaFoto nome={meta.full_name ?? user.email} fotoInicial={meta.avatar_url} />
       <ProfileForm
         email={user.email}

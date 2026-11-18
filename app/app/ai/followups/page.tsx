@@ -37,24 +37,22 @@ export default async function FollowupFlowsPage() {
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Follow-ups</h1>
-          <p className="text-sm text-text-muted">
-            {t("Retomam sozinhos a conversa que esfriou: por silêncio, por etapa, por automação ou pela resposta do cliente, sem você mexer em cada mensagem.")}
-          </p>
-        </div>
-      </header>
+    // Base E: o título "IA" e as abas da área são da casca, e ela já dá o
+    // respiro em volta. Aqui fica só um título de região para leitor de tela.
+    <div className="flex flex-col gap-3">
+      <h2 className="sr-only">{t("Follow-ups")}</h2>
       <Tabs defaultValue="fluxos" className="flex flex-1 flex-col">
-        <TabsList>
+        <TabsList className="self-start">
           <TabsTrigger value="fluxos">{t("Fluxos")}</TabsTrigger>
           <TabsTrigger value="fila">{t("Fila")}</TabsTrigger>
         </TabsList>
-        <TabsContent value="fluxos">
+        {/* `forceMount`: os botões de criar e importar moram no cabeçalho da
+            casca e nascem dentro desta aba. Montada sempre, eles continuam lá
+            quando a pessoa está na Fila. */}
+        <TabsContent value="fluxos" forceMount className="mt-4 data-[state=inactive]:hidden">
           <FlowsList initialData={flows} canWrite={canWrite} />
         </TabsContent>
-        <TabsContent value="fila">
+        <TabsContent value="fila" className="mt-4">
           <QueueTab canWrite={canWrite} />
         </TabsContent>
       </Tabs>

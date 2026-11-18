@@ -1,5 +1,7 @@
 # 00 — Overview
 
+> **Nautilus, base E (16/11/2026).** A direção visual do Nautilus é a base E ("Vidro Apple"), descrita no [`DESIGN.md`](../../DESIGN.md), seções 2 e 6. A filosofia abaixo é a do upstream (Sage, soft-tech) e fica como histórico. Onde este arquivo e o `DESIGN.md` discordarem, vale o `DESIGN.md`.
+
 > **Source of truth:** `app/design/README.md`, `app/design/lib/tokens.ts`
 
 ## Filosofia

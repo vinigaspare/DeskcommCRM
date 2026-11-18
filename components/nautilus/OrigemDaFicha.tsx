@@ -13,7 +13,6 @@ import { format } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
@@ -78,9 +77,9 @@ export function OrigemDaFicha({ contactId }: { contactId: string }) {
 
   if (toques.isLoading)
     return (
-      <div className="space-y-2">
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
+      <div className="space-y-2" aria-hidden>
+        <div className="ds-esqueleto h-14 w-full rounded-lg" />
+        <div className="ds-esqueleto h-14 w-full rounded-lg" />
       </div>
     );
   if (toques.isError)
@@ -88,13 +87,17 @@ export function OrigemDaFicha({ contactId }: { contactId: string }) {
   const lista = toques.data ?? [];
   if (lista.length === 0)
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-[15px] leading-snug text-muted-foreground">
         {t("Nenhuma chegada registrada ainda. Ela aparece quando o cliente chega por anúncio, site, formulário ou cadastro.")}
       </p>
     );
 
   return (
-    <ol className="relative space-y-4 border-l border-border pl-4" data-origem-da-ficha="">
+    // O fio que liga os toques é o `before` da lista, como na linha do tempo da fundação.
+    <ol
+      className="relative space-y-4 pl-5 before:absolute before:bottom-2 before:left-[4px] before:top-2 before:w-0.5 before:rounded-full before:bg-border"
+      data-origem-da-ficha=""
+    >
       {lista.map((toque, i) => {
         const ultimo = i === 0;
         const primeiro = i === lista.length - 1;
@@ -103,11 +106,11 @@ export function OrigemDaFicha({ contactId }: { contactId: string }) {
         return (
           <li key={toque.id} className="relative">
             <span
-              className="absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-card bg-primary"
+              className="absolute -left-5 top-1.5 size-2.5 rounded-full bg-accent-500"
               aria-hidden
             />
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-sm font-medium">{rotuloDoCanal(toque.canal)}</span>
+              <span className="text-[15px] font-medium">{rotuloDoCanal(toque.canal)}</span>
               {toque.plataforma && <Badge variant="outline">{NOME_DA_PLATAFORMA[toque.plataforma]}</Badge>}
               {primeiro && <Badge variant="secondary">{t("Primeiro toque")}</Badge>}
               {ultimo && !primeiro && <Badge variant="secondary">{t("Último toque")}</Badge>}
@@ -129,7 +132,7 @@ export function OrigemDaFicha({ contactId }: { contactId: string }) {
                   <li key={n.id}>
                     <Link
                       href={`/app/leads/${n.id}`}
-                      className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-border px-2 text-xs hover:bg-muted"
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-surface-elevated px-3 text-xs transition-colors duration-fast hover:bg-neutral-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-lg:min-h-11"
                     >
                       <Kanban size={14} aria-hidden />
                       <span>

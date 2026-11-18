@@ -468,7 +468,7 @@ export function ScheduleDialog({
             região que nasce já cheia. */}
         <div role="status">
           {publicado ? (
-            <div data-testid="resumo-publicado" className="space-y-1 rounded-md border p-3">
+            <div data-testid="resumo-publicado" className="space-y-1 rounded-lg bg-surface-elevated p-3">
               <p className="text-sm font-medium">{t("Publicado")}</p>
               <ul className="text-sm text-muted-foreground">
                 {resumoDaJornada(publicado, t).map((linha) => (
@@ -654,12 +654,12 @@ export function AttendantsClient({ canManage, organizationTimezone, setoresLigad
   const isError = avail.isError;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <RoutingCard canManage={canManage} />
 
-      <div className="rounded-md border">
-        <div className="border-b px-4 py-3" data-testid="atendentes-e-horarios">
-          <h2 className="text-sm font-semibold">{t("Atendentes e horários de atendimento")}</h2>
+      <div className="overflow-hidden rounded-xl bg-surface shadow-sm">
+        <div className="border-b border-border px-4 py-3 sm:px-5" data-testid="atendentes-e-horarios">
+          <h2 className="ds-titulo-de-cartao">{t("Atendentes e horários de atendimento")}</h2>
           <p className="text-xs text-muted-foreground">
             {/*
               A frase NOMEIA o que a coluna "Horário" faz, e isso é o conserto —

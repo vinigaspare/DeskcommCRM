@@ -1,5 +1,7 @@
 "use client";
 
+import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { LinhaDoTempo } from "@/components/ui/linha-do-tempo";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { Brain, Lightbulb, PuzzlePiece } from "@/lib/ui/icons";
 import type { TimelineItem } from "@/lib/ai/evolution/aggregate";
@@ -11,11 +13,19 @@ import { useT } from "@/hooks/i18n/useT";
  * lista de frases soltas não diz se aquilo foi uma regra que o dono escreveu, uma
  * melhoria que ele aprovou ou uma habilidade que instalou. Três origens diferentes,
  * três coisas diferentes a fazer se ele quiser mais.
+ *
+ * Base E: o fio, o ponto no grau 500 e os estados (carregando) são da
+ * `LinhaDoTempo` da fundação. O item é daqui, e não o `ItemDaLinhaDoTempo`,
+ * porque aquele corta o texto em uma linha só, e o título de uma regra ou de
+ * uma melhoria precisa ser lido inteiro, também no celular. O tipo virou selo.
  */
-const TIPOS: Record<TimelineItem["kind"], { rotulo: string; Icone: typeof Brain; cor: string }> = {
-  memory: { rotulo: "Regra que você ensinou", Icone: Brain, cor: "text-accent" },
-  proposal: { rotulo: "Melhoria que você aprovou", Icone: Lightbulb, cor: "text-warning-fg" },
-  skill: { rotulo: "Habilidade instalada", Icone: PuzzlePiece, cor: "text-info-fg" },
+const TIPOS: Record<
+  TimelineItem["kind"],
+  { rotulo: string; Icone: typeof Brain; selo: NonNullable<BadgeProps["variant"]> }
+> = {
+  memory: { rotulo: "Regra que você ensinou", Icone: Brain, selo: "default" },
+  proposal: { rotulo: "Melhoria que você aprovou", Icone: Lightbulb, selo: "warning" },
+  skill: { rotulo: "Habilidade instalada", Icone: PuzzlePiece, selo: "info" },
 };
 
 /**
@@ -41,25 +51,41 @@ function dia(s: string, idioma: string): string {
   });
 }
 
-export function EvolutionTimeline({ items }: { items: TimelineItem[] }) {
+export function EvolutionTimeline({
+  items,
+  carregando = false,
+}: {
+  items: TimelineItem[];
+  carregando?: boolean;
+}) {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
+  if (carregando) return <LinhaDoTempo carregando className="space-y-4" />;
   return (
-    <ol className="max-h-80 divide-y divide-border overflow-y-auto">
-      {items.map((it, i) => {
-        const tipo = TIPOS[it.kind];
-        return (
-          <li key={`${it.day}-${it.kind}-${i}`} className="flex items-start gap-3 py-3">
-            <tipo.Icone size={18} className={`mt-0.5 shrink-0 ${tipo.cor}`} aria-hidden />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-text-muted">
-                {dia(it.day, tagDoIdioma)} · {t(tipo.rotulo)}
-              </p>
-              <p className="mt-0.5 break-words text-sm">{titulo(it.title)}</p>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+    // A rolagem mora na caixa de fora: o fio da lista acompanha o conteúdo.
+    <div className="max-h-96 overflow-y-auto pr-1">
+      <LinhaDoTempo className="space-y-4">
+        {items.map((it, i) => {
+          const tipo = TIPOS[it.kind];
+          return (
+            <li key={`${it.day}-${it.kind}-${i}`} className="relative flex items-start gap-3">
+              <span aria-hidden className="relative z-[1] mt-2 size-2.5 shrink-0 rounded-full bg-accent-500" />
+              <span className="mt-0.5 shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-[13px] font-semibold tabular-nums text-accent-700">
+                {dia(it.day, tagDoIdioma)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-[15px] font-semibold leading-snug text-foreground">
+                  {titulo(it.title)}
+                </p>
+                <Badge variant={tipo.selo} className="mt-1.5 whitespace-nowrap">
+                  <tipo.Icone size={14} aria-hidden />
+                  {t(tipo.rotulo)}
+                </Badge>
+              </div>
+            </li>
+          );
+        })}
+      </LinhaDoTempo>
+    </div>
   );
 }

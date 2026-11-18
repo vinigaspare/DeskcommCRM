@@ -32,16 +32,10 @@ export default async function CentralDeAjudaPage() {
   const t = (texto: string) => traduzir(texto, user.idioma);
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Central de ajuda")}</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t(
-            "Artigos que o cliente lê sozinho na página pública da empresa. O que está publicado também entra na base de conhecimento da IA, pela fonte Central de ajuda: marque essa fonte nos materiais do agente para ele consultar.",
-          )}
-        </p>
-      </header>
+    <>
+      {/* O nome da tela já está na aba da casca; este título é só para leitor de tela. */}
+      <h2 className="sr-only">{t("Central de ajuda")}</h2>
       <CentralDeAjudaClient enderecoPublico={slug ? `/ajuda/${slug}` : null} />
-    </div>
+    </>
   );
 }

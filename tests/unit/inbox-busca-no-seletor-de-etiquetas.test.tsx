@@ -65,7 +65,9 @@ vi.mock("@/hooks/inbox/useConversationCounts", () => ({
   useConversationCounts: h.contagens,
 }));
 
-const GATILHO = "Filtrar por tag";
+// O nome acessível do gatilho começa por "Filtrar por tag" e segue com o texto
+// à vista (ex.: "Filtrar por tag: Todas as tags"), por isso a busca é por começo.
+const GATILHO = /^Filtrar por tag/;
 const BUSCA = "Buscar etiqueta";
 
 const VALUE: InboxFiltersValue = { tab: "unassigned", search: "", onlyUnread: false };

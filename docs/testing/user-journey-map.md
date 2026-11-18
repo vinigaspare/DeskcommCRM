@@ -4642,3 +4642,444 @@ Capturas:
 - `evidence/seguranca-lote7/2-5-trecho-descartado-fila-vazia.png`
 - Menu da revisão do acervo, depois do conserto (PR #67): medido no ar em 14/11/2026 com `evidence/seguranca-lote7/prova-lote7-menu.mjs`. Na tela Revisar conversas o menu lateral acende IA, não acende Ajustes, e a aba ativa é Revisar conversas (`evidence/seguranca-lote7/registro-menu-depois.json`). A imagem do app no crm-teste é `159a530-patch`: a `40e614c` com a linha do menu aplicada ao JavaScript compilado, porque o GitHub recusou os jobs de imagem por cobrança e o build na VPS morreu por falta de memória. É dívida de deploy, e a próxima publicação pelo CI a substitui.
 - Grupos do menu depois do PR #69, medidos no ar em 14/11/2026 com `evidence/seguranca-lote7/prova-menu-grupos.mjs` (`evidence/seguranca-lote7/registro-menu-grupos.json`): a revisão do acervo acende IA, as campanhas de ligação acendem Clientes e não Ajustes, e a agência fica em Ajustes com a aba Agência ativa. A imagem do app no crm-teste é `8a106d3-patch`, mais um remendo do JavaScript compilado sobre a `159a530-patch`, porque o GitHub segue recusando os jobs de imagem por cobrança. A próxima publicação pelo CI a substitui.
+
+## Base E, Etapa 1: a fundação pela tela `[P1]` (2026-11-16, fork)
+
+Casca nova (menu lateral em vidro, topo sem faixa, barra do celular em pílula, cabeçalho da área) e os componentes compartilhados, medidos no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela. Roteiro em `evidence/base-e-etapa-1/prints-da-conferencia.mjs`.
+
+O que foi medido:
+
+- Início, Conversas e Ajustes (Perfil), telas ainda não refeitas, abrem com a casca nova no computador (1366 x 768), em janela de 1024 px (menu estreito) e no celular (390 px), sem rolagem lateral e sem erro de JavaScript.
+- A fonte que a tela usa no Mac é a do sistema (`.SF NS`, lida por `CSS.getPlatformFontsForNode`), e o arquivo da Inter não é pedido.
+- `scripts/nautilus/auditar-interface-nova.mjs --modos desk-claro,cel`, nas duas listas: 46 telas da operação e 70 de Ajustes (35 telas, computador e celular), nenhuma com problema (acessibilidade, estouro, salto de layout, erro de JS).
+- No celular, o "Mais" abre o menu inteiro em folha e o "+" abre a lista do Criar.
+
+Achados, consertados na mesma etapa:
+
+1. Texto na cor de destaque abaixo de 4,5:1. A primeira rodada da auditoria reprovou 14 telas por contraste: `text-accent` e `text-primary` no azul de preenchimento (`#0071e3`) dão 4,21:1 sobre o fundo cinza e 4,02:1 sobre o destaque suave. Conserto no token: o utilitário de texto passou a ler `--color-accent-texto` (grau 700), sem mexer no preenchimento.
+2. Trilho do controle segmentado invisível sobre cartão branco (vidro branco sobre branco). Virou vidro cinza (`ds-trilho`).
+3. `/design` estourava para o lado no celular: item de grade sem `min-w-0` com uma tabela dentro.
+4. No cabeçalho da tela, no celular, o botão principal caía para uma terceira linha e estourava a altura fixa. O título passou a ocupar o que sobra e cortar com reticências.
+5. A folha paralela não escurecia o fundo no celular (o Radix não desenha cortina com `modal={false}`). Ganhou cortina própria só no celular.
+6. `div` dentro de `p` na `/design` quebrava a hidratação.
+
+Não medido: a suíte de e2e (Playwright) não rodou. Ela precisa de um Supabase local, que este Mac não tem, e o workflow `e2e` está desligado no fork. Os specs que dependiam do hambúrguer do topo, do nome da fonte e do tema escuro foram ajustados pela leitura. O arrasto da folha com dedo de verdade também ficou sem medição: o Playwright toca, não arrasta com inércia.
+
+Capturas:
+
+- `evidence/base-e-etapa-1/01-casca-inicio-computador.jpg`
+- `evidence/base-e-etapa-1/02-casca-inicio-celular.jpg`
+- `evidence/base-e-etapa-1/03-menu-pelo-mais-celular.jpg`
+- `evidence/base-e-etapa-1/04-casca-conversas-computador.jpg`
+- `evidence/base-e-etapa-1/05-menu-estreito-1024.jpg`
+- `evidence/base-e-etapa-1/06-casca-ajustes-celular.jpg`
+- `evidence/base-e-etapa-1/07-design-os-dois-azuis.jpg`
+- `evidence/base-e-etapa-1/08-design-tabela-e-acoes-em-massa.jpg`
+
+## Base E, Etapa 2: Início (Hoje e Radar) pela tela `[P0]` (2026-11-16, fork)
+
+As duas telas da área Início refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela. Sem migration. Roteiro em `evidence/base-e-etapa-2/prints-da-conferencia.mjs`.
+
+O que foi medido:
+
+- Hoje, no computador (1366 x 768) e no celular (390 px): resumo do dia com as ações, quatro números, quem espera resposta com a prévia e o selo do canal, agenda de hoje, funil por etapa e atividade das últimas 24 horas. O controle de período troca para a semana pela URL (`?periodo=semana`).
+- Radar, nos dois tamanhos: quatro números com o valor em risco, resumo, lista com filtro por risco, em voo e parados por etapa.
+- `scripts/nautilus/auditar-interface-nova.mjs --so operacao --modos desk-claro,cel`, agora com `inicio-semana` e `radar` na lista: 50 telas, nenhuma com problema.
+
+Achados, consertados na mesma etapa:
+
+1. A janela de comparação dos contatos novos pegava as últimas horas de ontem, e não ontem até a mesma hora. Quem pegou foi o teste com banco falso (`lib/nautilus/inicio-hoje.test.ts`).
+2. A página de servidor importava as classes do controle segmentado de um módulo `"use client"`. Foram para `components/ui/segmentado-classes.ts`.
+3. O valor em dinheiro era cortado com reticências no cartão de número. Valor comprido desce um degrau de tamanho.
+4. O cartão "Em voo" dizia 5 e a lista vinha vazia: a rota devolvia 50 itens, ordenados por risco, e os em voo ficavam de fora. A tela pede 200 e diz quantos ficaram fora da lista.
+
+Não medido: o e2e (Playwright) não rodou, pelo mesmo motivo da Etapa 1. Os três specs que esperavam o título "Radar de risco" foram ajustados pela leitura. "Assumir" no Radar não foi clicado (a demonstração não tem conversa sem dono no radar). A atividade ao vivo apareceu só com eventos do sistema, porque a demonstração não grava atividade de pessoa nem de IA. A foto de contato não foi vista (nenhum contato da demonstração tem foto).
+
+Capturas:
+
+- `evidence/base-e-etapa-2/01-hoje-computador.jpg`
+- `evidence/base-e-etapa-2/02-hoje-computador-ao-rolar.jpg`
+- `evidence/base-e-etapa-2/03-hoje-celular.jpg`
+- `evidence/base-e-etapa-2/04-radar-computador.jpg`
+- `evidence/base-e-etapa-2/05-radar-computador-ao-rolar.jpg`
+- `evidence/base-e-etapa-2/06-radar-celular.jpg`
+
+## Base E, Etapa 3: aba Conversas (16/11/2026)
+
+As telas da aba Conversas refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela. Sem migration. Roteiro em `evidence/base-e-etapa-3/prints-da-conferencia.mjs`.
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693):
+
+- [P1] Caixa de entrada na aba Todas, com a conversa aberta e o negócio preso ao cabeçalho.
+- [P1] Chat da equipe: lista de canais e diretas, canal aberto vazio.
+- [P1] Respostas rápidas: biblioteca vazia e editor de resposta nova com a prévia.
+- [P1] Conexões: lista agrupada, tipo sem canal, canal oficial e modelos.
+- [P1] Nuvemshop dentro de Conexões, com a integração não configurada.
+
+Auditoria (`scripts/nautilus/auditar-interface-nova.mjs`, operação, computador e celular): 66 telas. Achado: Conexões pulava ao carregar no celular (CLS 0,275), porque a lista nascia com uma linha de esqueleto por grupo e as ações gerais só apareciam depois. Consertado; na segunda rodada, nenhuma tela com problema.
+
+Não visto: conversa com canal conectado (a demonstração não tem canal), detalhe de um número por QR, biblioteca de respostas com itens, mensagens no chat da equipe. E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-3/caixa-cel.jpg`
+- `evidence/base-e-etapa-3/caixa-cel2.jpg`
+- `evidence/base-e-etapa-3/caixa-desk.jpg`
+- `evidence/base-e-etapa-3/conexoes-cel.jpg`
+- `evidence/base-e-etapa-3/conexoes-cel2.jpg`
+- `evidence/base-e-etapa-3/conexoes-desk.jpg`
+- `evidence/base-e-etapa-3/conexoes-desk2.jpg`
+- `evidence/base-e-etapa-3/equipe-cel.jpg`
+- `evidence/base-e-etapa-3/equipe-desk.jpg`
+- `evidence/base-e-etapa-3/nuvemshop-cel.jpg`
+- `evidence/base-e-etapa-3/nuvemshop-desk.jpg`
+- `evidence/base-e-etapa-3/respostas-cel.jpg`
+- `evidence/base-e-etapa-3/respostas-cel2.jpg`
+- `evidence/base-e-etapa-3/respostas-desk.jpg`
+- `evidence/base-e-etapa-3/respostas-desk2.jpg`
+
+## Base E, Etapa 4: aba Clientes (16/11/2026)
+
+As telas da aba Clientes refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela. Sem migration. Roteiro em `evidence/base-e-etapa-4/prints-da-conferencia.mjs`.
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693):
+
+- [P1] Clientes abre no quadro do funil padrão; lista de funis em `/app/kanban?gerenciar=1`.
+- [P1] Contatos: lista, resumo ao lado e ficha.
+- [P1] Tarefas com atrasadas e de hoje; Planos de tarefa vazio.
+- [P1] Produtos com sete itens.
+- [P1] Chamadas e Campanhas de ligação, sem ligação nem campanha.
+- [P1] Prospecção, Etapas do funil e "Mais".
+
+Auditoria (`scripts/nautilus/auditar-interface-nova.mjs`, operação, computador e celular): 88 telas, nenhuma com problema.
+
+Não visto: Empresas, Pessoas, Importações, Propostas e Comandas (os módulos estão desligados na demonstração e a rota responde "página não encontrada"); arraste de cartão entre colunas; ligação aberta ao lado da lista; gavetas de produto e de comanda; plano de tarefa com passos. A rota `GET /api/v1/prospecting` respondeu 500 no app local, sem mudança nela nesta etapa. E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-4/chamadas-cel.jpg`
+- `evidence/base-e-etapa-4/chamadas-desk.jpg`
+- `evidence/base-e-etapa-4/chamadas-desk2.jpg`
+- `evidence/base-e-etapa-4/contatos-cel.jpg`
+- `evidence/base-e-etapa-4/contatos-cel2.jpg`
+- `evidence/base-e-etapa-4/contatos-cel3.jpg`
+- `evidence/base-e-etapa-4/contatos-desk.jpg`
+- `evidence/base-e-etapa-4/contatos-desk2.jpg`
+- `evidence/base-e-etapa-4/contatos-desk3.jpg`
+- `evidence/base-e-etapa-4/etapas-cel.jpg`
+- `evidence/base-e-etapa-4/etapas-desk.jpg`
+- `evidence/base-e-etapa-4/funil-cel.jpg`
+- `evidence/base-e-etapa-4/funil-desk.jpg`
+- `evidence/base-e-etapa-4/funis-desk.jpg`
+- `evidence/base-e-etapa-4/mais-cel.jpg`
+- `evidence/base-e-etapa-4/mais-desk.jpg`
+- `evidence/base-e-etapa-4/produtos-cel.jpg`
+- `evidence/base-e-etapa-4/produtos-desk.jpg`
+- `evidence/base-e-etapa-4/prospeccao-cel.jpg`
+- `evidence/base-e-etapa-4/prospeccao-desk.jpg`
+- `evidence/base-e-etapa-4/tarefas-cel.jpg`
+- `evidence/base-e-etapa-4/tarefas-desk.jpg`
+- `evidence/base-e-etapa-4/tarefas-desk2.jpg`
+
+## Base E, Etapa 5: aba Divulgar (16/11/2026)
+
+As telas da aba Divulgar refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela, e nenhuma mensagem foi enviada. Sem migration. Roteiro em `evidence/base-e-etapa-5/prints-da-conferencia.mjs`.
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693):
+
+- [P1] Campanhas: lista com três campanhas e a primeira aberta ao lado; no celular, a lista.
+- [P1] Nova campanha no passo Público, com a régua dos quatro passos.
+- [P1] Automações: abas internas, modelos e o vazio de "Suas automações".
+- [P1] Editor de automação aberto a partir de um modelo, ainda não criada.
+
+Auditoria (`scripts/nautilus/auditar-interface-nova.mjs`, operação, computador e celular): 88 telas, nenhuma com problema. Achado pelos prints: na nova campanha, no celular, o rótulo "Mensagem" invadia o passo 3; o `IndicadorDePassos` passou a cortar o rótulo que não cabe.
+
+Não visto: campanha em envio com números e com "Quem respondeu" (as três da demonstração não têm lista preparada), passos Mensagem, Ritmo e Revisar da nova campanha, grade com automações criadas e o interruptor, arraste de caixas no editor, abas Receber dados, Contatos recebidos e Atividade com dados. E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-5/automacoes-cel.jpg`
+- `evidence/base-e-etapa-5/automacoes-cel2.jpg`
+- `evidence/base-e-etapa-5/automacoes-desk.jpg`
+- `evidence/base-e-etapa-5/automacoes-desk2.jpg`
+- `evidence/base-e-etapa-5/campanhas-cel.jpg`
+- `evidence/base-e-etapa-5/campanhas-cel2.jpg`
+- `evidence/base-e-etapa-5/campanhas-desk.jpg`
+- `evidence/base-e-etapa-5/campanhas-desk2.jpg`
+- `evidence/base-e-etapa-5/folha-cel.jpg`
+
+## Base E, Etapa 6: aba IA (17/11/2026)
+
+As telas da aba IA refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela. Nenhuma mensagem foi enviada e nenhum modelo de IA foi chamado. Sem migration. Roteiro em `evidence/base-e-etapa-6/prints-da-conferencia.mjs`.
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693):
+
+- [P1] Agentes com três rascunhos e o novo agente no primeiro passo.
+- [P1] Acompanhar e Execuções, sem atendimento da IA no período.
+- [P1] Follow-ups com os modelos prontos e um fluxo em rascunho.
+- [P1] Conhecimento sem material, com a fileira Materiais, Revisão e Memória; Memória.
+- [P1] Casos e Alertas vazios; Sugestões da IA vazia.
+- [P1] Uso e orçamento, Skills, Roteadores, Chaves, Modelos, Aviso no WhatsApp e "Mais".
+
+Auditoria (`scripts/nautilus/auditar-interface-nova.mjs`, operação, computador e celular): a lista de telas passou a incluir as catorze telas de IA que faltavam (116 telas ao todo). Achados e consertos: em Alertas e em Sugestões as abas apontavam, por `aria-controls`, para um painel que não existia; em Modelos os dois seletores do modelo padrão não tinham nome para leitor de tela. Depois dos consertos, 116 telas e nenhuma com problema. Achado pelos prints: no novo agente, no celular, os cinco passos cortavam os rótulos; a régua passou a mostrar o nome só do passo atual.
+
+Não visto: Fluxos de atendimento (módulo desligado na demonstração, a rota responde "página não encontrada"); agente publicado com o botão Testar; quadro de casos com casos; caso aberto ao lado; alertas e sugestões com itens; materiais em cartões e o teste de busca com resposta; skills instaladas; roteador com o desenho no editor; chave cadastrada; gaveta de adicionar chave; editor de follow-up. E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-6/acompanhar-cel.jpg`
+- `evidence/base-e-etapa-6/acompanhar-cel2.jpg`
+- `evidence/base-e-etapa-6/acompanhar-desk.jpg`
+- `evidence/base-e-etapa-6/acompanhar-desk2.jpg`
+- `evidence/base-e-etapa-6/agentes-cel.jpg`
+- `evidence/base-e-etapa-6/agentes-cel2.jpg`
+- `evidence/base-e-etapa-6/agentes-desk.jpg`
+- `evidence/base-e-etapa-6/agentes-desk2.jpg`
+- `evidence/base-e-etapa-6/aviso-cel.jpg`
+- `evidence/base-e-etapa-6/aviso-desk.jpg`
+- `evidence/base-e-etapa-6/casos-cel.jpg`
+- `evidence/base-e-etapa-6/casos-cel2.jpg`
+- `evidence/base-e-etapa-6/casos-desk.jpg`
+- `evidence/base-e-etapa-6/casos-desk2.jpg`
+- `evidence/base-e-etapa-6/chaves-cel.jpg`
+- `evidence/base-e-etapa-6/chaves-cel2.jpg`
+- `evidence/base-e-etapa-6/chaves-desk.jpg`
+- `evidence/base-e-etapa-6/chaves-desk2.jpg`
+- `evidence/base-e-etapa-6/conhecimento-cel.jpg`
+- `evidence/base-e-etapa-6/conhecimento-cel2.jpg`
+- `evidence/base-e-etapa-6/conhecimento-desk.jpg`
+- `evidence/base-e-etapa-6/conhecimento-desk2.jpg`
+- `evidence/base-e-etapa-6/followups-cel.jpg`
+- `evidence/base-e-etapa-6/followups-desk.jpg`
+- `evidence/base-e-etapa-6/mais-cel.jpg`
+- `evidence/base-e-etapa-6/mais-desk.jpg`
+- `evidence/base-e-etapa-6/skills-cel.jpg`
+- `evidence/base-e-etapa-6/skills-cel2.jpg`
+- `evidence/base-e-etapa-6/skills-desk.jpg`
+- `evidence/base-e-etapa-6/skills-desk2.jpg`
+- `evidence/base-e-etapa-6/sugestoes-cel.jpg`
+- `evidence/base-e-etapa-6/sugestoes-desk.jpg`
+- `evidence/base-e-etapa-6/uso-cel.jpg`
+- `evidence/base-e-etapa-6/uso-desk.jpg`
+
+## Base E, Etapa 7: aba Agenda (17/11/2026)
+
+As telas da aba Agenda refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela: nenhum horário marcado, mudado ou desmarcado, e nenhuma mensagem enviada. Sem migration. Roteiro em `evidence/base-e-etapa-7/prints-da-conferencia.mjs`.
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693):
+
+- [P1] Agenda na semana, com os três números, a grade e a legenda; no celular, a visão de dia.
+- [P1] Tipos de horário com sete tipos, nenhum aberto.
+- [P1] Avisos de agendamento.
+
+Auditoria (`scripts/nautilus/auditar-interface-nova.mjs`, operação, computador e celular): a lista ganhou a tela de avisos de agendamento. 118 telas, nenhuma com problema. Achados pelos prints: os cartões de número ocupavam altura demais e empurravam a grade para baixo; o nome do dia na grade aparecia cortado ("domi...", "segun..."). Os dois foram consertados.
+
+Não visto: tipo de horário aberto ao lado; criar tipo; marcar horário pela grade; arraste de compromisso; compromisso aberto; Google Agenda conectado (a instalação local não tem); visão de mês. E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-7/agenda-cel.jpg`
+- `evidence/base-e-etapa-7/agenda-desk.jpg`
+- `evidence/base-e-etapa-7/avisos-cel.jpg`
+- `evidence/base-e-etapa-7/avisos-desk.jpg`
+- `evidence/base-e-etapa-7/tipos-cel.jpg`
+- `evidence/base-e-etapa-7/tipos-desk.jpg`
+
+## Base E, Etapa 8: aba Resultados (17/11/2026)
+
+As telas da aba Resultados refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela: nenhum lançamento, nenhuma parcela, nenhuma meta. Sem migration. Roteiro em `evidence/base-e-etapa-8/prints-da-conferencia.mjs`.
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693):
+
+- [P1] Painel em Hoje e em Esta semana, com os oito números e a equipe.
+- [P1] Desempenho com a meta do mês (9 de 12), os ganhos por período e o atrito.
+- [P1] Anúncios da Meta sem conta conectada e Resultado por campanha com 133 negócios e 9 vendas.
+- [P1] Faturamento com os quatro números e o extrato por dia; Honorários com o módulo não instalado.
+- [P1] Evolução da IA, Atividades com 132 acontecimentos, Histórico e "Mais".
+
+Auditoria (`scripts/nautilus/auditar-interface-nova.mjs`, operação, computador e celular): a lista ganhou seis telas de Resultados que faltavam (atividades, histórico, faturamento, honorários, evolução e "Mais"). 130 telas, nenhuma com problema. Achado pelos prints: com o período no cabeçalho, "Painel do gestor" cortava a última aba; a aba passou a se chamar "Painel", como no desenho.
+
+Não visto: Anúncios do Google; gaveta de novo lançamento; contrato de honorários aberto (o módulo não está instalado na demonstração); anúncios com conta conectada; exportar CSV do histórico e a planilha de campanhas. E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-8/anuncios-cel.jpg`
+- `evidence/base-e-etapa-8/anuncios-cel2.jpg`
+- `evidence/base-e-etapa-8/anuncios-desk.jpg`
+- `evidence/base-e-etapa-8/anuncios-desk2.jpg`
+- `evidence/base-e-etapa-8/atividades-cel.jpg`
+- `evidence/base-e-etapa-8/atividades-cel2.jpg`
+- `evidence/base-e-etapa-8/atividades-desk.jpg`
+- `evidence/base-e-etapa-8/atividades-desk2.jpg`
+- `evidence/base-e-etapa-8/desempenho-cel.jpg`
+- `evidence/base-e-etapa-8/desempenho-desk.jpg`
+- `evidence/base-e-etapa-8/evolucao-cel.jpg`
+- `evidence/base-e-etapa-8/evolucao-desk.jpg`
+- `evidence/base-e-etapa-8/faturamento-cel.jpg`
+- `evidence/base-e-etapa-8/faturamento-cel2.jpg`
+- `evidence/base-e-etapa-8/faturamento-desk.jpg`
+- `evidence/base-e-etapa-8/faturamento-desk2.jpg`
+- `evidence/base-e-etapa-8/mais-cel.jpg`
+- `evidence/base-e-etapa-8/mais-desk.jpg`
+- `evidence/base-e-etapa-8/painel-cel.jpg`
+- `evidence/base-e-etapa-8/painel-cel2.jpg`
+- `evidence/base-e-etapa-8/painel-desk.jpg`
+- `evidence/base-e-etapa-8/painel-desk2.jpg`
+
+## Base E, Etapa 9: aba Ajustes (17/11/2026)
+
+As telas de Ajustes refeitas na base E e medidas no app local (`next dev`, banco de teste) como a Marina da Clínica Sorriso, que entra por link mágico. Nada foi gravado no banco além da sessão dela: nenhum convite, token, senha, plano, meta ou configuração. Sem migration. Roteiro em `evidence/base-e-etapa-9/prints-da-conferencia.mjs`.
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693):
+
+- [P1] Índice "Todos os ajustes" e Configuração guiada (5 de 10 prontos).
+- [P1] Perfil, Segurança, Notificações e App no celular.
+- [P1] Organização, Marca, Financeiro, Plano e cobrança, Metas e Recuperação.
+- [P1] Tags, Central de ajuda, E-mail, Instagram, Chat do site, Meta Ads e Conversões.
+- [P1] Equipe em cartões e Distribuição; Recursos opcionais e Extensões; API e Assistente externo; Ligações; LGPD.
+
+Auditoria (`scripts/nautilus/auditar-interface-nova.mjs`, todas as listas, computador e celular): 208 telas. A lista de Ajustes ganhou cinco telas (equipe, convite, extensões, dados externos e LGPD). Achado: a tela de etapas do funil pulava ao carregar no computador (CLS 0,125). A causa, medida com o observador de saltos do navegador, era a frase de estatística de cada etapa, que chegava depois e fazia a linha crescer. A linha passou a reservar a altura enquanto carrega (salto de 0,064 para 0,0005). Depois do conserto: 80 telas de Ajustes, nenhuma com problema, e as 128 de operação já tinham passado.
+
+Achado fora da tela: as áreas Divulgar, IA, Agenda e Resultados estavam sem título de nível 1 desde as Etapas 5 a 8 (a tela perdeu o `<h1>` e a área não entrou na lista da casca). Corrigido nesta etapa, com a cerca `tests/unit/base-e-titulo-da-casca.test.ts`.
+
+Não visto: gaveta e diálogos (criar token, convidar, novo artigo, cadastrar a verificação em duas etapas); pedido de LGPD aberto; extensão instalada; tipo de permissão trocado; servidor MCP externo, dados externos, atualização e agência (sem print); propostas e modelos (módulo desligado na demonstração). E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-9/canais-cel.jpg`
+- `evidence/base-e-etapa-9/canais-cel2.jpg`
+- `evidence/base-e-etapa-9/canais-desk.jpg`
+- `evidence/base-e-etapa-9/canais-desk2.jpg`
+- `evidence/base-e-etapa-9/chatsite-cel.jpg`
+- `evidence/base-e-etapa-9/chatsite-cel2.jpg`
+- `evidence/base-e-etapa-9/chatsite-desk.jpg`
+- `evidence/base-e-etapa-9/chatsite-desk2.jpg`
+- `evidence/base-e-etapa-9/conversoes-cel.jpg`
+- `evidence/base-e-etapa-9/conversoes-desk.jpg`
+- `evidence/base-e-etapa-9/equipe-cel.jpg`
+- `evidence/base-e-etapa-9/equipe-cel2.jpg`
+- `evidence/base-e-etapa-9/equipe-desk.jpg`
+- `evidence/base-e-etapa-9/equipe-desk2.jpg`
+- `evidence/base-e-etapa-9/financeiro-cel.jpg`
+- `evidence/base-e-etapa-9/financeiro-cel2.jpg`
+- `evidence/base-e-etapa-9/financeiro-desk.jpg`
+- `evidence/base-e-etapa-9/financeiro-desk2.jpg`
+- `evidence/base-e-etapa-9/integracoes-cel.jpg`
+- `evidence/base-e-etapa-9/integracoes-cel2.jpg`
+- `evidence/base-e-etapa-9/integracoes-desk.jpg`
+- `evidence/base-e-etapa-9/integracoes-desk2.jpg`
+- `evidence/base-e-etapa-9/lgpd-cel.jpg`
+- `evidence/base-e-etapa-9/lgpd-desk.jpg`
+- `evidence/base-e-etapa-9/metas-cel.jpg`
+- `evidence/base-e-etapa-9/metas-cel2.jpg`
+- `evidence/base-e-etapa-9/metas-desk.jpg`
+- `evidence/base-e-etapa-9/metas-desk2.jpg`
+- `evidence/base-e-etapa-9/notificacoes-cel.jpg`
+- `evidence/base-e-etapa-9/notificacoes-cel2.jpg`
+- `evidence/base-e-etapa-9/notificacoes-desk.jpg`
+- `evidence/base-e-etapa-9/notificacoes-desk2.jpg`
+- `evidence/base-e-etapa-9/organizacao-cel.jpg`
+- `evidence/base-e-etapa-9/organizacao-cel2.jpg`
+- `evidence/base-e-etapa-9/organizacao-desk.jpg`
+- `evidence/base-e-etapa-9/organizacao-desk2.jpg`
+- `evidence/base-e-etapa-9/perfil-cel.jpg`
+- `evidence/base-e-etapa-9/perfil-cel2.jpg`
+- `evidence/base-e-etapa-9/perfil-desk.jpg`
+- `evidence/base-e-etapa-9/perfil-desk2.jpg`
+- `evidence/base-e-etapa-9/recursos-cel.jpg`
+- `evidence/base-e-etapa-9/recursos-cel2.jpg`
+- `evidence/base-e-etapa-9/recursos-desk.jpg`
+- `evidence/base-e-etapa-9/recursos-desk2.jpg`
+- `evidence/base-e-etapa-9/tags-cel.jpg`
+- `evidence/base-e-etapa-9/tags-cel2.jpg`
+- `evidence/base-e-etapa-9/tags-desk.jpg`
+- `evidence/base-e-etapa-9/tags-desk2.jpg`
+- `evidence/base-e-etapa-9/todos-cel.jpg`
+- `evidence/base-e-etapa-9/todos-cel2.jpg`
+- `evidence/base-e-etapa-9/todos-desk.jpg`
+- `evidence/base-e-etapa-9/todos-desk2.jpg`
+- `evidence/base-e-etapa-9/voz-cel.jpg`
+- `evidence/base-e-etapa-9/voz-desk.jpg`
+
+## Base E, Etapa 10: telas sem desenho (17/11/2026)
+
+As telas públicas e o painel do dono da plataforma receberam a base E. Sem migration. Nada foi gravado no banco: nenhuma conta criada, nenhuma senha trocada, nenhuma empresa suspensa, nenhum "entrar como".
+
+Casos vistos pela tela, no computador (1366x768) e no celular (390x693), sem entrar em conta (roteiro em `evidence/base-e-etapa-10/prints-das-telas-publicas.mjs`):
+
+- [P0] Entrar: um `<h1>`, sem estouro de largura.
+- [P0] Cadastro, com a instalação aceitando só convite.
+- [P1] Esqueci a senha, descadastro com link inválido e central de ajuda pública sem artigo.
+
+Medido em cada uma: quantidade de `<h1>` (1 em todas) e estouro de largura (0 em todas).
+
+Achado fora da etapa: Alertas (aba IA) pulava ao carregar no celular (CLS 0,148). A causa, medida com o observador de saltos do navegador: o esqueleto era mais baixo que o estado vazio, e a aba "Resolvidos" andava quando a contagem de abertos chegava. O esqueleto ganhou uma linha e a contagem passou a guardar o lugar.
+
+Não visto: o painel do dono da plataforma inteiro (`/admin`). Ele exige conta de dono da plataforma, e a regra da sessão é entrar só com contas `@exemplo.test`, que não têm esse papel. A casca, o menu e as cerca de trinta telas foram convertidos e passam nos testes de unidade, mas nenhuma foi aberta em navegador. Também não vistos: verificação em duas etapas, nova senha, continuar acesso e recuperação por código (pedem sessão parcial ou link válido). E2E não rodou neste computador.
+
+Evidência:
+
+- `evidence/base-e-etapa-10/ajuda-cel.jpg`
+- `evidence/base-e-etapa-10/ajuda-desk.jpg`
+- `evidence/base-e-etapa-10/cadastro-cel.jpg`
+- `evidence/base-e-etapa-10/cadastro-desk.jpg`
+- `evidence/base-e-etapa-10/descadastro-cel.jpg`
+- `evidence/base-e-etapa-10/descadastro-desk.jpg`
+- `evidence/base-e-etapa-10/entrar-cel.jpg`
+- `evidence/base-e-etapa-10/entrar-desk.jpg`
+- `evidence/base-e-etapa-10/esqueci-cel.jpg`
+- `evidence/base-e-etapa-10/esqueci-desk.jpg`
+
+## Base E, Etapa 11: qualidade (17/11/2026)
+
+Passada de conferência sobre as Etapas 1 a 10, no app local (`next dev`, banco de teste), como a Marina da Clínica Sorriso e, nas telas públicas, sem entrar em conta. Nada foi gravado no banco. Sem migration.
+
+Medido:
+
+- [P0] Telas de `/app`, todas as listas da auditoria, computador e celular: 208 telas, nenhuma com problema, antes e depois da passada de regras.
+- [P0] Telas que abrem sem entrar em conta (`scripts/nautilus/auditar-telas-publicas.mjs`, novo): entrar, esqueci a senha, nova senha sem link, cadastro, central de ajuda, descadastro com link inválido, privacidade, termos, 403, 500, 503 e acesso revogado. 24 telas, nenhuma com problema.
+- [P1] Vidro com processador 6 vezes mais lento, no celular: Início, Conversas, Contatos e Ajustes rolam a 60 quadros por segundo com o vidro ligado (mediana de 16,7 ms; no máximo 2 quadros acima de 33 ms em 180).
+
+Passada de regras (seção 4 do plano): 153 arquivos, só troca de classe. Caixa interna com borda dura virou bloco suave, aviso de estado perdeu a borda, `transition-all` saiu do código, rótulo em maiúsculas espaçadas voltou à caixa normal.
+
+Não provado: o E2E (o Actions do repositório recusa rodadas por cobrança desde 14/11/2026); o painel `/admin` (nenhuma auditoria alcança); o vidro em aparelho de verdade (o teste desacelera o processador, não a placa de vídeo); a revisão pela skill `web-design-guidelines`.
+
+## Base E: E2E completo numa bancada local (17/11/2026)
+
+O Actions do repositório recusa rodadas por cobrança desde 14/11/2026, então a suíte Playwright rodou neste Mac: máquina virtual própria (Colima, perfil `e2e`), Supabase local com o `baseline.sql`, build de produção na porta 3001, um trabalhador, uma parte por vez e banco zerado a cada parte, como o CI. Nada tocou o banco de teste remoto nem o crm-teste. Sem migration.
+
+Placar da última rodada de cada parte (1, 2, 3, 5, 6, 7 e 8): 593 aprovados, 5 falhas. A primeira passada, antes dos consertos, tinha dado 475 aprovados e 37 falhas nas partes 1, 2, 3, 5, 6 e 7.
+
+Defeitos achados e consertados no produto:
+
+- [P1] Equipe no celular (390 px): o cartão de pessoa passava da largura da tela com nome ou e-mail comprido. A grade ganhou `grid-cols-1`.
+- [P1] Etiquetas no celular: «Renomear», «Juntar» e «Excluir» saíam pela direita (medido: borda em 413 px). Cada etiqueta virou um bloco, com as ações na linha de baixo.
+- [P1] Quadro do funil em janela de 600 px de altura: a página rolava 16 px além do quadro. O piso de altura do quadro desceu de 28rem para 27rem.
+- [P2] Caixa de entrada: o botão do filtro de etiqueta tinha `aria-label` sem o texto à vista (axe `label-content-name-mismatch`). Anterior à Base E; só aparece em empresa com etiquetas.
+
+Specs ajustadas (o produto estava certo): o título da tela passou para a casca; a lista de funis fica atrás de "Gerenciar funis"; a linha do Radar abre pelo nome do cliente e os "em voo" ganharam cartão próprio; a sexta tela de Resultados fica em "Mais"; a barra de cima é transparente ao toque; cartão com canto de 22 px desloca o ponto de pega do arraste. `tests/e2e/helpers/test.ts` passou a esperar a revelação do carregamento em etapas também nas páginas que a spec abre à mão (`browser.newContext`, `browser.newPage`): sete falhas por "resolved to 2 elements" tinham essa causa. Três specs estavam velhas por causa dos lotes de segurança de 09 a 14/11 (mídia só pelo servidor, envio assinado do Respondi, caminho de mídia do WAHA).
+
+Falhas que ficaram, nenhuma de interface:
+
+- `agenda-google-sync.spec.ts:359`: a bancada roda Node 26 e o produto pede 22. A rota de repetição faz `new Request(request, …)` sobre o objeto que o Next entrega, e isso lança no Node 24 em diante. Vale como aviso: o `package.json` aceita `>=22`.
+- `comercial-no-celular.spec.ts:210`, passo do Faturamento: o lançamento nasce com a data de hoje do banco (UTC) e a tela abre no dia da empresa. Rodou depois das 21h de Brasília, já dia 18 em UTC.
+- `painel-do-gestor.spec.ts:80` e `encerramento-atendimento.spec.ts:72`: passaram às 21h20 e falharam às 22h10 com o mesmo código. Causa provável: virada do dia; não confirmado.
+- `encerramento-atendimento.spec.ts:339` e `agenda-presenca-recuperacao.spec.ts:725`: regra de backend, sem tela. Sem diagnóstico fechado. O relógio da máquina virtual anda 25 a 50 ms à frente do Mac (medido), o que explica `roteamento-por-canal.spec.ts:105` na passada em que ela falhou.
+
+Não rodado: a parte 4 (`vps-fresh-onboarding`, que pede WAHA e Redis de verdade) e as cinco specs de `FORA_DO_CI`. Não provado: nenhuma destas rodadas substitui o CI; o Node e o relógio da bancada são diferentes dos dele.
+
+## Base E: pendências fechadas antes da virada (17/11/2026)
+
+Mesma bancada local da rodada anterior, remontada. Sem migration.
+
+- [P0] Instalação fresca (`vps-fresh-onboarding`, a parte 4 do CI): banco só com o `baseline.sql` e o dono criado por `scripts/bootstrap-owner.ts`, WAHA CORE sem número pareado, Redis com a ponte HTTP, e-mail e Nuvemshop no dublê, sem chave de IA. 13 de 13 casos aprovados.
+- [P1] Painel `/admin`, visto em tela pela primeira vez: 21 telas como dono da instalação, no computador (1366) e no celular (390). Prints e medidas em `evidence/base-e-admin/` (`medidas.json`). Um `<h1>` por tela, nenhuma estoura a largura, nenhum erro de JavaScript. Achado e consertado: contraste abaixo de 4,5:1 no texto de apoio das faixas "Modo plataforma" e "Sem SMTP" (em todas as telas) e no vazio da caixa de entrada do admin; os três tinham transparência por cima da cor. Depois do conserto, 40 de 42 sem achado. As duas restantes são `/admin/cobranca` nos dois tamanhos, que responde 404 com a cobrança desligada na bancada.
+- Falhas de horário da rodada anterior, agora com causa:
+  - `comercial-no-celular` (Faturamento): o preparo da spec deixava a data do lançamento por conta do banco (UTC). A rota do produto exige a data, então o defeito era só do preparo. A spec passou a mandar o dia do navegador e passa à noite.
+  - `agenda-presenca-recuperacao:725`: o envio de texto fixo respeita a janela de disparo do canal (`lib/followup/janela-de-disparo.ts`), então fora da janela ele adia em vez de enviar. A spec passou às 18h25 e falha à noite. O produto está certo; a spec só vale dentro da janela.
+  - `painel-do-gestor` e `encerramento-atendimento:72`: passam sozinhas e passaram na parte 8 inteira às 22h47. A falha das 22h10 não se repetiu; sem causa fechada.
+- `meta-lead-submitted-causal`: a spec passa a ler o histórico dentro do `<main>`. A cópia do servidor volta à caixa escondida a cada carga, e contar até sobrar uma não bastou.
+
+Seguem falhando na bancada: `encerramento-atendimento:339` quando roda depois das outras specs da parte 8 (passa sozinha; dependência de ordem no backend, sem diagnóstico) e `agenda-google-sync:359` (Node 26). `ia-no-celular:278` e `atender-pelo-celular:560` falharam uma vez cada numa medida de toque logo depois de rolar a tela e passaram nas outras rodadas.
+
+Não provado: as cinco specs de `FORA_DO_CI` (pedem chave real de terceiro); o vidro em aparelho de verdade; a revisão pela skill `web-design-guidelines`.

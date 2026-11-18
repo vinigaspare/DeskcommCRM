@@ -1,8 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ControleSegmentado } from "@/components/ui/controle-segmentado";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -22,6 +28,9 @@ import type { NovaTarefa, SituacaoDaTarefa, Tarefa } from "@/lib/tarefas/tipos";
 import { CalendarioDeTarefas } from "./CalendarioDeTarefas";
 import { FormularioDeTarefa } from "./FormularioDeTarefa";
 import { ListaDeTarefas } from "./ListaDeTarefas";
+
+/** O filtro em pílula, como o desenho. A altura de dedo é do próprio gatilho. */
+const CLASSE_DO_FILTRO = "h-11 w-auto min-w-[8.5rem] gap-2 rounded-full border-0 bg-surface px-4 text-sm shadow-xs lg:h-9";
 
 /** "aberto" não é uma situação do banco: é o filtro que a tela abre por padrão. */
 type FiltroDeSituacao = "aberto" | SituacaoDaTarefa;
@@ -83,120 +92,110 @@ export function TarefasClient({
     else await criarTarefa(entrada);
   }
 
+  const semTarefas = !falhou && !carregando && tarefas.length === 0;
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Tarefas")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t(
-              "O que ficou combinado, com prazo. Tarefa presa a um negócio aparece na linha do tempo dele.",
-            )}
-          </p>
-        </div>
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
+      {/* O título da tela e as abas são da casca; este é o nome da região. */}
+      <h2 className="sr-only">{t("Tarefas")}</h2>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Select
-            value={situacao}
-            onValueChange={(v) => setSituacao(v as FiltroDeSituacao)}
-          >
-            <SelectTrigger aria-label={t("Situação")} className="h-11 w-[168px] text-xs lg:h-9">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="aberto">{t("Em aberto")}</SelectItem>
-              <SelectItem value="pending">{t("Pendente")}</SelectItem>
-              <SelectItem value="in_progress">{t("Em andamento")}</SelectItem>
-              <SelectItem value="done">{t("Concluída")}</SelectItem>
-              <SelectItem value="cancelled">{t("Cancelada")}</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select value={responsavel} onValueChange={(v) => setResponsavel(v as FiltroDeResponsavel)}>
-            <SelectTrigger aria-label={t("Responsável")} className="h-11 w-[168px] text-xs lg:h-9" data-testid="tarefas-filtro-responsavel">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">{t("Todos")}</SelectItem>
-              <SelectItem value="eu">{t("Minhas")}</SelectItem>
-              {(membros ?? [])
-                .filter((m) => m.user_id !== usuario.id)
-                .map((m) => (
-                  <SelectItem key={m.user_id} value={m.user_id}>
-                    {m.full_name ?? m.user_id.slice(0, 8)}
-                  </SelectItem>
-                ))}
-              <SelectItem value="ninguem">{t("Sem responsável")}</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* O calendário tem 7 colunas: a 390px não cabe, e no celular fica a lista. */}
-          <div className="hidden items-center gap-0.5 rounded-md border bg-muted p-0.5 md:flex">
-            <button
-              type="button"
-              onClick={() => setModo("lista")}
-              aria-pressed={modo === "lista"}
-              className={cn(
-                "flex min-h-11 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors lg:min-h-0",
-                modo === "lista"
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <ListChecks size={14} aria-hidden />
-              {t("Lista")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setModo("calendario")}
-              aria-pressed={modo === "calendario"}
-              className={cn(
-                "flex min-h-11 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors lg:min-h-0",
-                modo === "calendario"
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <CalendarBlank size={14} aria-hidden />
-              {t("Calendário")}
-            </button>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5 text-xs md:h-9"
-            onClick={() => recarregar()}
-            disabled={carregando}
-          >
-            <ArrowsClockwise size={14} className={cn(carregando && "animate-spin")} aria-hidden />
-            {t("Atualizar")}
+      {podeEditar ? (
+        <NoCabecalho>
+          <Button type="button" onClick={() => abrirNova()} className="max-md:w-11 max-md:px-0">
+            <Plus aria-hidden /> <span className="max-md:sr-only">{t("Criar tarefa")}</span>
           </Button>
+        </NoCabecalho>
+      ) : null}
 
-          {podeEditar && (
-            <Button size="sm" className="gap-1.5 text-xs md:h-9" onClick={() => abrirNova()}>
-              <Plus size={14} aria-hidden />
-              {t("Criar tarefa")}
-            </Button>
-          )}
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {/* O calendário tem 7 colunas: a 390px não cabe, e no celular fica a lista. */}
+        <ControleSegmentado
+          rotulo={t("Modo de ver")}
+          className="hidden md:inline-flex"
+          valor={modo}
+          onMudar={setModo}
+          opcoes={[
+            {
+              id: "lista",
+              rotulo: (
+                <>
+                  <ListChecks size={16} aria-hidden />
+                  {t("Lista")}
+                </>
+              ),
+            },
+            {
+              id: "calendario",
+              rotulo: (
+                <>
+                  <CalendarBlank size={16} aria-hidden />
+                  {t("Calendário")}
+                </>
+              ),
+            },
+          ]}
+        />
+
+        <Select value={responsavel} onValueChange={(v) => setResponsavel(v as FiltroDeResponsavel)}>
+          <SelectTrigger aria-label={t("Responsável")} className={CLASSE_DO_FILTRO} data-testid="tarefas-filtro-responsavel">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">{t("Todos")}</SelectItem>
+            <SelectItem value="eu">{t("Minhas")}</SelectItem>
+            {(membros ?? [])
+              .filter((m) => m.user_id !== usuario.id)
+              .map((m) => (
+                <SelectItem key={m.user_id} value={m.user_id}>
+                  {m.full_name ?? m.user_id.slice(0, 8)}
+                </SelectItem>
+              ))}
+            <SelectItem value="ninguem">{t("Sem responsável")}</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select value={situacao} onValueChange={(v) => setSituacao(v as FiltroDeSituacao)}>
+          <SelectTrigger aria-label={t("Situação")} className={CLASSE_DO_FILTRO}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="aberto">{t("Em aberto")}</SelectItem>
+            <SelectItem value="pending">{t("Pendente")}</SelectItem>
+            <SelectItem value="in_progress">{t("Em andamento")}</SelectItem>
+            <SelectItem value="done">{t("Concluída")}</SelectItem>
+            <SelectItem value="cancelled">{t("Cancelada")}</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => recarregar()} disabled={carregando}>
+          <ArrowsClockwise size={14} className={cn(carregando && "animate-spin")} aria-hidden />
+          {t("Atualizar")}
+        </Button>
+
+        <Link
+          href="/app/tasks/planos"
+          className="ml-auto inline-flex min-h-11 items-center rounded-full px-2 text-sm font-medium text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:min-h-9"
+        >
+          {t("Planos de tarefa")}
+        </Link>
       </div>
 
       {falhou ? (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
-          <p className="text-sm font-medium text-destructive">
-            {t("Não foi possível carregar as tarefas.")}
-          </p>
-          <Button variant="outline" size="sm" className="mt-3 text-xs" onClick={() => recarregar()}>
+        <Card role="alert" className="p-6 text-center">
+          <p className="text-[15px] font-semibold text-foreground">{t("Não foi possível carregar as tarefas.")}</p>
+          <Button variant="outline" size="sm" className="mt-3" onClick={() => recarregar()}>
             {t("Tentar novamente")}
           </Button>
-        </div>
+        </Card>
       ) : carregando ? (
-        <div className="space-y-3" aria-busy>
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-14 animate-pulse rounded-lg border bg-card" />
+        // O esqueleto tem o formato do que chega: o selo do grupo e as linhas
+        // na altura das de verdade, para a tela não pular.
+        <Card className="space-y-2 p-4" aria-busy>
+          <Skeleton className="h-8 w-28 rounded-full" />
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full rounded-lg" />
           ))}
-        </div>
+        </Card>
       ) : (
         <>
           {/* A MESMA régua `md` que esconde o seletor esconde o calendário:
@@ -213,13 +212,26 @@ export function TarefasClient({
             </div>
           )}
           <div data-testid="tarefas-lista" className={cn(modo === "calendario" && "md:hidden")}>
-            <ListaDeTarefas
-              tarefas={tarefas}
-              podeEditar={podeEditar}
-              aoAlternarConcluida={alternarConcluida}
-              aoEditar={abrirEdicao}
-              aoApagar={(tarefa) => apagarTarefa(tarefa.id)}
-            />
+            {semTarefas ? (
+              <Card>
+                <EmptyState
+                  icon={ListChecks}
+                  headline="Nenhuma tarefa por aqui"
+                  subcopy="Enquanto isto estiver vazio, o que foi combinado vive só na memória de alguém."
+                  // Rótulo próprio: o "Criar tarefa" é o botão principal, no cabeçalho.
+                  primary={podeEditar ? { label: t("Criar a primeira tarefa"), onClick: () => abrirNova() } : undefined}
+                />
+              </Card>
+            ) : (
+              <ListaDeTarefas
+                desenho="tela"
+                tarefas={tarefas}
+                podeEditar={podeEditar}
+                aoAlternarConcluida={alternarConcluida}
+                aoEditar={abrirEdicao}
+                aoApagar={(tarefa) => apagarTarefa(tarefa.id)}
+              />
+            )}
           </div>
         </>
       )}

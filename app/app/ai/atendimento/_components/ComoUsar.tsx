@@ -1,4 +1,4 @@
-import { Info } from "@/lib/ui/icons";
+import { CaretRight, Info } from "@/lib/ui/icons";
 
 type Traduzir = (texto: string) => string;
 
@@ -13,12 +13,13 @@ type Traduzir = (texto: string) => string;
  */
 export function ComoUsar({ t }: { t: Traduzir }) {
   return (
-    <details className="group rounded-md border border-border bg-surface p-4" data-testid="como-usar">
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
-        <Info size={16} aria-hidden className="text-accent" />
-        {t("Como usar os fluxos de atendimento (guia rápido)")}
+    <details className="group rounded-xl bg-surface shadow-sm" data-testid="como-usar">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3 text-[15px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden sm:px-5 [&::-webkit-details-marker]:hidden">
+        <Info size={18} aria-hidden className="shrink-0 text-accent-500" />
+        <span className="min-w-0 flex-1">{t("Como usar os fluxos de atendimento (guia rápido)")}</span>
+        <CaretRight size={16} aria-hidden className="shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-90" />
       </summary>
-      <div className="mt-3 space-y-4 text-sm text-text-muted">
+      <div className="space-y-4 px-4 pb-4 text-sm text-muted-foreground sm:px-5 sm:pb-5">
         <p>
           {t(
             "É um roteiro de perguntas que a IA segue durante a conversa: ela pergunta uma coisa por vez, entende a resposta e guarda o dado no cadastro do cliente.",
@@ -26,7 +27,7 @@ export function ComoUsar({ t }: { t: Traduzir }) {
         </p>
 
         <div>
-          <p className="font-medium text-text">{t("Montando o roteiro")}</p>
+          <p className="font-semibold text-foreground">{t("Montando o roteiro")}</p>
           <ol className="mt-1 list-decimal space-y-1 pl-5">
             <li>{t("Crie o roteiro e dê um nome.")}</li>
             <li>
@@ -50,7 +51,7 @@ export function ComoUsar({ t }: { t: Traduzir }) {
         </div>
 
         <div>
-          <p className="font-medium text-text">{t("Como a IA se comporta")}</p>
+          <p className="font-semibold text-foreground">{t("Como a IA se comporta")}</p>
           <ul className="mt-1 list-disc space-y-1 pl-5">
             <li>{t("Só grava uma resposta que esteja escrita na mensagem do cliente.")}</li>
             <li>{t("Se o cliente já disser um dado antes de ser perguntado, ela registra sem perguntar.")}</li>

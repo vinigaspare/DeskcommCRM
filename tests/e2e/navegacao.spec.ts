@@ -154,8 +154,9 @@ test.describe("navegação agrupada", () => {
     // Clientes", tela. Este teste percorre o caminho INTEIRO em vez de checar
     // um link.
     await grupoNoTrilho(page, "Clientes").click();
-    await page.waitForURL(/\/app\/kanban/);
-    await abasDoGrupo(page, "Clientes").getByRole("link", { name: "Tudo de Clientes" }).click();
+    // Base E: Clientes abre no quadro do funil padrão (`/app/pipelines/<id>`).
+    await page.waitForURL(/\/app\/(kanban|pipelines)/);
+    await abasDoGrupo(page, "Clientes").getByRole("link", { name: "Mais", exact: true }).click();
     await page.waitForURL(/\/app\/crm$/);
     await expect(page.getByRole("heading", { name: "O dia a dia da venda" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Preparar a venda" })).toBeVisible();
@@ -164,7 +165,8 @@ test.describe("navegação agrupada", () => {
 
     await conteudo(page).getByRole("link", { name: /Etapas do funil/ }).click();
     await page.waitForURL(/settings\/tenant\/pipelines/);
-    await expect(page.getByRole("heading", { name: "Etapas do funil", level: 1 })).toBeVisible();
+    // O `<h1>` é da casca ("Clientes"); o nome da tela é o título da região.
+    await expect(page.getByRole("heading", { name: "Etapas do funil" })).toBeVisible();
 
     // "Sem passar por Configurações" também vale para ONDE a pessoa se vê: a
     // tela acende Clientes no trilho, e não Ajustes, embora o endereço more
@@ -179,8 +181,9 @@ test.describe("navegação agrupada", () => {
     await loginAdmin(page);
 
     await grupoNoTrilho(page, "Clientes").click();
-    await page.waitForURL(/\/app\/kanban/);
-    await abasDoGrupo(page, "Clientes").getByRole("link", { name: "Tudo de Clientes" }).click();
+    // Base E: Clientes abre no quadro do funil padrão (`/app/pipelines/<id>`).
+    await page.waitForURL(/\/app\/(kanban|pipelines)/);
+    await abasDoGrupo(page, "Clientes").getByRole("link", { name: "Mais", exact: true }).click();
     await page.waitForURL(/\/app\/crm$/);
     await conteudo(page).getByRole("link", { name: /Produtos/ }).click();
     await page.waitForURL(/\/app\/products/);
@@ -193,12 +196,26 @@ test.describe("navegação agrupada", () => {
     );
   });
 
-  test("e a lista de funis é a primeira tela de Clientes, com nome próprio", async ({ page }) => {
+  test("o quadro do funil é a primeira tela de Clientes, e a lista de funis fica a um clique", async ({ page }) => {
+    // Base E (Etapa 4): Clientes abre no quadro do funil padrão. A lista de
+    // funis continua alcançável pela tela: "Gerenciar funis" no seletor do
+    // quadro (ou o link no lugar dele, quando só há um funil vivo).
     await loginAdmin(page);
     await grupoNoTrilho(page, "Clientes").click();
-    await page.waitForURL(/\/app\/kanban/);
-    await expect(page.getByRole("heading", { name: "Funis", level: 1 })).toBeVisible();
-    await expect(abasDoGrupo(page, "Clientes").getByRole("link", { name: "Funis", exact: true })).toHaveAttribute(
+    await page.waitForURL(/\/app\/pipelines\//);
+    await expect(page.locator("[data-testid='faixa-do-funil']")).toBeVisible();
+    const seletor = page.getByTestId("trocar-funil");
+    const link = page.getByTestId("gerenciar-funis");
+    await expect(seletor.or(link)).toBeVisible();
+    if (await seletor.isVisible()) {
+      await seletor.click();
+      await page.getByTestId("trocar-funil-gerenciar").click();
+    } else {
+      await link.click();
+    }
+    await page.waitForURL(/\/app\/kanban\?gerenciar=1/);
+    await expect(page.getByRole("heading", { name: "Funis" })).toBeVisible();
+    await expect(abasDoGrupo(page, "Clientes").getByRole("link", { name: "Funil", exact: true })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -209,7 +226,7 @@ test.describe("navegação agrupada", () => {
 
     await grupoNoTrilho(page, "IA").click();
     await page.waitForURL(/\/app\/ai\//);
-    await abasDoGrupo(page, "IA").getByRole("link", { name: "Tudo de IA" }).click();
+    await abasDoGrupo(page, "IA").getByRole("link", { name: "Mais", exact: true }).click();
     await page.waitForURL(/\/app\/ai$/);
 
     // O hub organiza por jornada (`reagruparHubDaIa`), não numa grade solta.
@@ -239,7 +256,11 @@ test.describe("navegação agrupada", () => {
     await page.waitForURL(/\/app\/inbox/);
     await abasDoGrupo(page, "Conversas").getByRole("link", { name: "Conexões", exact: true }).click();
     await page.waitForURL(/\/app\/connections/);
-    await expect(page.getByRole("tab", { name: /oficial/i })).toBeVisible();
+    // Base E: a fileira de abas por tipo virou a lista de canais, à esquerda.
+    // O canal oficial é um grupo dela, com ou sem número conectado.
+    await expect(
+      page.getByTestId("lista-de-canais").getByRole("heading", { name: "WhatsApp oficial" }),
+    ).toBeVisible();
   });
 
   test("a lupa do topo abre a busca, que acha o canal oficial por nome", async ({ page }) => {
@@ -317,7 +338,9 @@ test.describe("navegação agrupada", () => {
       await expect(barra).toBeVisible();
       await expectSemOverflowHorizontal(page, "casca mobile após login");
 
-      await page.getByRole("button", { name: "Abrir navegação" }).click();
+      // Base E: o hambúrguer do topo saiu. A porta do menu inteiro no celular
+      // é o "Mais" da barra de baixo, que abre a folha.
+      await barra.getByRole("button", { name: "Mais" }).click();
       await expect(gaveta(page)).toBeVisible();
       await expect(gaveta(page).getByRole("navigation", { name: "Menu principal" })).toBeVisible();
       await expectSemOverflowHorizontal(page, "casca mobile com a gaveta aberta");
@@ -326,12 +349,12 @@ test.describe("navegação agrupada", () => {
         fullPage: true,
       });
 
-      await gaveta(page).getByRole("link", { name: "Funis", exact: true }).click();
-      await page.waitForURL(/\/app\/kanban/);
+      await gaveta(page).getByRole("link", { name: "Funil", exact: true }).click();
+      await page.waitForURL(/\/app\/(kanban|pipelines)/);
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expectSemOverflowHorizontal(page, "casca mobile após navegar pela gaveta");
 
-      // A segunda porta da mesma gaveta: o "Mais" da barra de baixo.
+      // A mesma folha abre de novo depois de navegar, e fecha com Esc.
       await barra.getByRole("button", { name: "Mais" }).click();
       await expect(gaveta(page)).toBeVisible();
       await page.keyboard.press("Escape");
@@ -388,7 +411,10 @@ test.describe("navegação agrupada", () => {
     await grupoNoTrilho(page, "Conversas").click();
     await page.waitForURL(/\/app\/inbox/);
     const abas = abasDoGrupo(page, "Conversas");
-    await expect(abas.getByRole("link", { name: "Conversas", exact: true })).toBeVisible();
+    // A aba leva o contador da fila no nome acessível ("Conversas 3 conversas
+    // esperando uma pessoa") sempre que há conversa esperando: o nome exato só
+    // casava com a fila vazia. Mesma régua de `grupoNoTrilho`.
+    await expect(abas.getByRole("link", { name: /^Conversas(\s|$)/ })).toBeVisible();
     await expect(abas.getByRole("link", { name: "Conexões", exact: true })).toHaveCount(0);
   });
 
@@ -453,7 +479,7 @@ test.describe("navegação agrupada", () => {
     // é a última aba. O link de Faturamento é o do conteúdo do hub: a mesma
     // tela pode estar também nas abas.
     await grupoNoTrilho(page, "Resultados").click();
-    await abasDoGrupo(page, "Resultados").getByRole("link", { name: "Tudo de Resultados", exact: true }).click();
+    await abasDoGrupo(page, "Resultados").getByRole("link", { name: "Mais", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/analise$/);
     const relatorioRecebido = page.waitForResponse(
       (r) =>

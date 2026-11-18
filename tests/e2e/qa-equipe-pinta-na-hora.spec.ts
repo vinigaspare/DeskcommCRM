@@ -69,13 +69,14 @@ test("revogar pinta a linha ANTES de o servidor responder", async ({ page }) => 
   await loginComoAdmin(page, lerCreds());
   await page.goto("/app/team?aba=membros");
 
-  // ⚠️ `tr` por CSS, e NÃO `getByRole("row")`. O diálogo de confirmação do
+  // ⚠️ O cartão por `data-testid`, e NÃO por papel de acessibilidade (base E: a
+  // equipe abre em cartões de pessoa, não mais em linhas de tabela). O diálogo de confirmação do
   // Radix marca todo o resto da página como `aria-hidden`, então enquanto ele
   // está aberto — que é exatamente a janela em que se mede — a linha some da
   // árvore de acessibilidade e `getByRole` não a encontra. Medido: a primeira
   // versão deste caso reprovou por isso, dizendo "a pintura otimista saiu"
   // quando a pintura estava lá, atrás do modal.
-  const linha = page.locator("tr").filter({ hasText: alvo.email });
+  const linha = page.getByTestId("cartao-da-pessoa").filter({ hasText: alvo.email });
   await expect(linha.getByText("Aceito", { exact: true })).toBeVisible({ timeout: 20_000 });
 
   // ── Segura a resposta do POST. Nada de `setTimeout`: a resposta só sai
@@ -112,7 +113,7 @@ test("revogar pinta a linha ANTES de o servidor responder", async ({ page }) => 
   // E o efeito é do servidor, não só da tela: recarregar mantém.
   await page.reload();
   await expect(
-    page.locator("tr").filter({ hasText: alvo.email }).getByText("Revogado", { exact: true }),
+    page.getByTestId("cartao-da-pessoa").filter({ hasText: alvo.email }).getByText("Revogado", { exact: true }),
   ).toBeVisible({ timeout: 20_000 });
 });
 
@@ -122,7 +123,7 @@ test("a recusa do servidor DESFAZ a pintura de devolver acesso", async ({ page }
   await loginComoAdmin(page, lerCreds());
   await page.goto("/app/team?aba=membros");
 
-  const linha = page.locator("tr").filter({ hasText: alvo.email });
+  const linha = page.getByTestId("cartao-da-pessoa").filter({ hasText: alvo.email });
   await expect(linha.getByText("Revogado", { exact: true })).toBeVisible({ timeout: 20_000 });
 
   // O servidor recusa — e demora 1,2 s, para dar tempo de ler a tela ANTES da

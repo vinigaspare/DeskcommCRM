@@ -366,7 +366,7 @@ test.describe("Quadro do funil — coluna vazia acompanha a rolagem e cabeçalho
     // continua acontecendo com a faixa no meio. Sem o arraste, ela não testa nada.
     await abrirQuadro(page, pipelinePrincipal, TITULO(0, 1));
 
-    // O gesto parte do respiro do CARD (canto de cima, à esquerda), não do título: o
+    // O gesto parte do respiro do CARD (a margem interna da esquerda), não do título: o
     // título é um `<button>`, e o dnd não começa arraste em elemento interativo — com o
     // ponteiro nele, nenhum arraste começava, com ou sem o conserto.
     const cartao = page
@@ -377,8 +377,13 @@ test.describe("Quadro do funil — coluna vazia acompanha a rolagem e cabeçalho
     expect(caixaCartao).not.toBeNull();
     expect(caixaQuadro).not.toBeNull();
 
+    // Base E: o cartão ganhou canto de 22px (`rounded-xl` em interface-nova.css).
+    // O ponto antigo (6px, 4px) cai no canto recortado, fora do cartão: o clique
+    // pegava a coluna e o navegador selecionava texto em vez de arrastar. O gesto
+    // segue partindo do respiro da esquerda (o padding de 14px), agora a meia
+    // altura, onde a borda é reta e não há botão nem caixa de seleção.
     const x = caixaCartao!.x + 6;
-    const y = caixaCartao!.y + 4;
+    const y = caixaCartao!.y + caixaCartao!.height / 2;
 
     await page.mouse.move(x, y);
     await page.mouse.down();

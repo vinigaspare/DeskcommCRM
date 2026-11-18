@@ -19,17 +19,16 @@ export default async function MetricsPage() {
   const idioma = user.idioma;
   const t = (texto: string) => traduzir(texto, idioma);
 
+  // Base E: o `<h1>` ("Resultados") e as abas são da casca, e o respiro em
+  // volta também. Aqui fica só o nome da região para leitor de tela, com a
+  // janela dos números (30 dias, fixa nas rotas).
   return (
-    <div className="flex h-full flex-col gap-6 md:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Desempenho")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {canCompare
-            ? t("Atrito, funil e performance por atendente nos últimos 30 dias.")
-            : t("Atrito, seu funil e sua performance nos últimos 30 dias.")}
-        </p>
-      </header>
-
+    <div className="flex flex-col gap-4">
+      <h2 className="sr-only">
+        {canCompare
+          ? t("Atrito, funil e performance por atendente nos últimos 30 dias.")
+          : t("Atrito, seu funil e sua performance nos últimos 30 dias.")}
+      </h2>
       <MetricsClient canCompare={canCompare} currentUserId={user.id} />
     </div>
   );

@@ -17,6 +17,20 @@ import { CanvasDaAutomacao } from "./CanvasDaAutomacao";
  * (`useAutomationRules`), então não há rota nova na API, e grava pelas mesmas
  * mutações do editor em lista.
  */
+/** A barra de cima, a paleta, o canvas e o painel, nas medidas do desenho pronto. */
+function EsqueletoDoDesigner() {
+  return (
+    <div className="flex h-full min-h-[28rem] flex-col gap-3" aria-hidden>
+      <Skeleton className="h-[60px] w-full rounded-xl lg:h-[52px]" />
+      <div className="flex min-h-0 flex-1 gap-3">
+        <Skeleton className="hidden h-full w-60 rounded-xl lg:block" />
+        <Skeleton className="h-full flex-1 rounded-xl" />
+        <Skeleton className="hidden h-full w-[22rem] rounded-xl lg:block xl:w-96" />
+      </div>
+    </div>
+  );
+}
+
 export function DesignerDeAutomacao({ id, modelo = null }: { id: string; modelo?: string | null }) {
   const t = useT();
   const nova = id === "nova";
@@ -24,10 +38,7 @@ export function DesignerDeAutomacao({ id, modelo = null }: { id: string; modelo?
 
   if (!nova && isLoading) {
     return (
-      <div className="flex h-full flex-col gap-3 p-4">
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-full w-full" />
-      </div>
+      <EsqueletoDoDesigner />
     );
   }
 
@@ -36,15 +47,12 @@ export function DesignerDeAutomacao({ id, modelo = null }: { id: string; modelo?
   // "não existe" só depois de a resposta chegar.
   if (!nova && !regra && isFetching) {
     return (
-      <div className="flex h-full flex-col gap-3 p-4">
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-full w-full" />
-      </div>
+      <EsqueletoDoDesigner />
     );
   }
   if (!nova && !regra) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+      <div className="flex h-full flex-col items-center justify-center gap-3 rounded-xl bg-surface p-6 text-center shadow-sm">
         <p className="max-w-md text-sm text-text-muted">
           {isError
             ? t("Não consegui carregar as automações agora. Recarregue a página; se continuar, avise quem cuida da instalação.")

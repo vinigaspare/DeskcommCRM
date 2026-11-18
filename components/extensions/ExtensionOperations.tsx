@@ -82,7 +82,7 @@ export function ExtensionOperations({
   return (
     <section aria-labelledby="extension-operations-title" className="space-y-3">
       <div>
-        <h2 id="extension-operations-title" className="text-lg font-semibold">
+        <h2 id="extension-operations-title" className="ds-titulo-de-cartao">
           {t("Atividade recente")}
         </h2>
         <p className="text-sm text-muted-foreground">

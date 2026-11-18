@@ -33,12 +33,17 @@ interface Props {
   onSave?: (dados: TenantInput) => Promise<{ ok: true } | { ok: false; error: string }>;
   /** Chamado depois de gravar com sucesso (ex.: fechar o diálogo do admin). */
   onSaved?: () => void;
+  /**
+   * O título do cartão, já traduzido. Só a tela de Ajustes passa: no diálogo do
+   * admin da plataforma o título é o do próprio diálogo.
+   */
+  titulo?: string;
 }
 
 // A mesma lista de toda tela de fuso — ver `lib/tempo/fusos.ts`.
 const TIMEZONES = FUSOS_OFERECIDOS.map((f) => f.codigo);
 
-export function TenantForm({ initial, onSave, onSaved }: Props) {
+export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
   const t = useT();
   const [form, setForm] = useState<TenantInput>(initial);
   const [isPending, startTransition] = useTransition();
@@ -71,9 +76,11 @@ export function TenantForm({ initial, onSave, onSaved }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-2xl">
-      <Card className="space-y-4 p-6">
-        <div className="grid grid-cols-2 gap-4">
+    <form onSubmit={handleSubmit}>
+      <Card className="space-y-4 p-4 sm:p-5">
+        {titulo ? <h2 className="ds-titulo-de-cartao">{titulo}</h2> : null}
+        {/* Uma coluna no celular: duas colunas em 390 px espremiam o seletor de fuso. */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="display_name">{t("Nome de exibição")}</Label>
             <Input
@@ -200,7 +207,7 @@ export function TenantForm({ initial, onSave, onSaved }: Props) {
               <p
                 role="note"
                 data-testid="aviso-revisao-por-ia"
-                className="rounded-md border border-warning bg-warning-bg p-3 text-xs text-warning-fg"
+                className="rounded-lg bg-warning-bg p-3 text-xs text-warning-fg"
               >
                 {t(
                   "A citação do RGPD (artigo 15.º do Regulamento (UE) 2016/679) foi conferida contra o texto oficial numa revisão feita por IA, sem advogado em Portugal. Os prazos do sistema (7 e 15 dias úteis) são mais curtos que o prazo legal de um mês, e o relatório de acesso ainda não traz todas as informações do art. 15.º. Trocar o país muda a regra do documento do contato: a partir daí, CPF enviado por API, importação ou integração é recusado como NIF inválido. O sistema não substitui o seu encarregado da proteção de dados: confirme com ele os textos enviados aos titulares, sobretudo nas campanhas de marketing, que em Portugal, em regra, exigem consentimento prévio (Lei 41/2004, art. 13.º-A).",
@@ -219,8 +226,8 @@ export function TenantForm({ initial, onSave, onSaved }: Props) {
               onChange={(e) => set("media_retention_days", Number(e.target.value))}
             />
           </div>
-          <div className="flex items-center justify-between rounded-lg border p-3">
-            <div>
+          <div className="flex items-center justify-between gap-4 rounded-lg bg-surface-elevated p-3">
+            <div className="min-w-0">
               <Label htmlFor="media_retention_enforced">
                 {t("Limpeza automática de mídia antiga")}
               </Label>

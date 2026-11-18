@@ -15,14 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -32,7 +25,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useT } from "@/hooks/i18n/useT";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
+import { CaretRight, Key, Plus } from "@/lib/ui/icons";
 
 /**
  * `mcp:read`/`mcp:write` faltavam nesta lista, e sem eles NENHUMA ferramenta
@@ -75,7 +71,7 @@ const SCOPES: { id: string; label: string }[] = [
 export function ApiTokensClient() {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
-  const { data, isLoading } = useApiTokens();
+  const { data, isLoading, isError, refetch } = useApiTokens();
   const create = useCreateApiToken();
   const revoke = useRevokeApiToken();
 
@@ -113,85 +109,120 @@ export function ApiTokensClient() {
     setScopes((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
   };
 
+  const ativos = tokens.filter((tok) => !tok.revoked_at);
+  const revogados = tokens.filter((tok) => tok.revoked_at);
+  const vencimento = (iso: string | null) =>
+    iso ? `${t("Vence")} ${new Date(iso).toLocaleDateString(tagDoIdioma)}` : t("Sem validade");
+
+  /** Nome, prefixo, escopos e validade de um token. O segredo nunca passa por aqui. */
+  const linha = (tok: (typeof tokens)[number]) => (
+    <li
+      key={tok.id}
+      data-token={tok.id}
+      className="flex flex-col gap-2 border-b border-border py-3.5 last:border-b-0 lg:grid lg:grid-cols-[minmax(0,1.1fr)_7rem_minmax(0,2fr)_auto_auto] lg:items-center lg:gap-4"
+    >
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="min-w-0 truncate text-[15px] font-semibold text-foreground">{tok.name}</span>
+        {tok.tipo === "uso" || tok.tipo === "implantacao" ? (
+          <Badge variant="neutral" className="whitespace-nowrap">
+            {tok.tipo === "uso" ? t("MCP de uso") : t("MCP de implantação")}
+          </Badge>
+        ) : null}
+      </div>
+      <code className="text-[13px] text-muted-foreground">{tok.prefix}…</code>
+      <div className="flex min-w-0 flex-wrap gap-1">
+        {tok.scopes.map((s) => (
+          <Badge key={s} variant="secondary" className="text-xs whitespace-nowrap">
+            {s}
+          </Badge>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {tok.revoked_at ? <Badge variant="destructive">{t("Revogado")}</Badge> : null}
+        <Badge variant="neutral" className="whitespace-nowrap">
+          {vencimento(tok.expires_at)}
+        </Badge>
+      </div>
+      {!tok.revoked_at ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="max-lg:self-start"
+          disabled={revoke.isPending}
+          aria-label={`${t("Revogar")}: ${tok.name}`}
+          onClick={async () => {
+            await revoke.mutateAsync(tok.id);
+            toast.success(t("Token revogado."));
+          }}
+        >
+          {t("Revogar")}
+        </Button>
+      ) : (
+        <span aria-hidden className="max-lg:hidden" />
+      )}
+    </li>
+  );
+
   return (
     <>
-      <div className="flex sm:justify-end">
-        <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
+      <NoCabecalho>
+        <Button onClick={() => setCreateOpen(true)}>
+          <Plus aria-hidden />
           {t("Criar token")}
         </Button>
-      </div>
+      </NoCabecalho>
 
       {isLoading ? (
         <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 4 }]} />
+      ) : isError ? (
+        <Card role="alert" className="flex flex-col items-start gap-3 p-5">
+          <p className="text-[15px] text-foreground">{t("Não foi possível carregar os tokens.")}</p>
+          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            {t("Tentar de novo")}
+          </Button>
+        </Card>
       ) : tokens.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("Nenhum token criado ainda.")}</p>
+        <Card>
+          <EmptyState
+            icon={Key}
+            headline="Nenhum token criado ainda."
+            subcopy="Crie um token para outro sistema conversar com o seu CRM."
+            primary={{ label: t("Criar token"), onClick: () => setCreateOpen(true) }}
+          />
+        </Card>
       ) : (
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("Nome")}</TableHead>
-                <TableHead>{t("Prefixo")}</TableHead>
-                <TableHead>{t("Escopos")}</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>{t("Expira")}</TableHead>
-                <TableHead className="w-[120px]" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {tokens.map((tok) => (
-                <TableRow key={tok.id}>
-                  <TableCell className="font-medium">
-                    {tok.name}
-                    {tok.tipo === "uso" || tok.tipo === "implantacao" ? (
-                      <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
-                        {tok.tipo === "uso" ? t("MCP de uso") : t("MCP de implantação")}
-                      </span>
-                    ) : null}
-                  </TableCell>
-                  <TableCell>
-                    <code className="text-xs">{tok.prefix}…</code>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {tok.scopes.map((s) => (
-                        <Badge key={s} variant="secondary" className="text-xs">
-                          {s}
-                        </Badge>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {tok.revoked_at ? (
-                      <Badge variant="destructive">{t("Revogado")}</Badge>
-                    ) : (
-                      <Badge variant="default">{t("Ativo")}</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {tok.expires_at ? new Date(tok.expires_at).toLocaleDateString(tagDoIdioma) : "—"}
-                  </TableCell>
-                  <TableCell>
-                    {!tok.revoked_at ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={revoke.isPending}
-                        onClick={async () => {
-                          await revoke.mutateAsync(tok.id);
-                          toast.success(t("Token revogado."));
-                        }}
-                      >
-                        {t("Revogar")}
-                      </Button>
-                    ) : null}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <Card>
+          <CardHeader>
+            <h3 className="ds-titulo-de-cartao">{t("Tokens ativos")}</h3>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {ativos.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("Nenhum token ativo.")}</p>
+            ) : (
+              <ul data-tokens="ativos">{ativos.map(linha)}</ul>
+            )}
+            {revogados.length > 0 ? (
+              <details className="group rounded-lg bg-surface-elevated" data-tokens="revogados">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 text-[15px] font-semibold text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden [&::-webkit-details-marker]:hidden">
+                  {revogados.length === 1
+                    ? t("1 token revogado")
+                    : `${revogados.length} ${t("tokens revogados")}`}
+                  <CaretRight
+                    size={16}
+                    aria-hidden
+                    className="shrink-0 transition-transform duration-fast group-open:rotate-90"
+                  />
+                </summary>
+                <ul className="px-4 pb-1">{revogados.map(linha)}</ul>
+              </details>
+            ) : null}
+          </CardContent>
+        </Card>
       )}
+
+      <p className="px-1 text-[13px] leading-snug text-muted-foreground">
+        {t("O token aparece uma vez só, na criação.")}
+      </p>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>

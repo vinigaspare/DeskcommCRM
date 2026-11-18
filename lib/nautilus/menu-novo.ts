@@ -35,6 +35,15 @@ export interface DefinicaoDoGrupoNovo {
   rotulos?: Readonly<Record<string, string>>;
   /** Ajustes não lista abas: o índice de ajustes já é a lista. */
   semAbas?: boolean;
+  /**
+   * Telas que moram DENTRO de outra tela do grupo: não ganham aba própria, e
+   * quando estão abertas acendem a aba da tela que as contém. A chave é o
+   * endereço (ou o prefixo dele) e o valor é a aba que acende. Base E, Etapa 3:
+   * a Nuvemshop, o canal oficial e os modelos dele moram em Conexões.
+   */
+  dentro?: Readonly<Record<string, string>>;
+  /** Quantas abas este grupo mostra, quando o desenho da área pede menos que o padrão. */
+  maximoDeAbas?: number;
 }
 
 /** Quantas abas o grupo mostra antes do "Tudo de...". A tela aberta sempre aparece. */
@@ -46,28 +55,42 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
     id: "conversas",
     label: "Conversas",
     hrefs: ["/app/inbox", "/app/equipe", "/app/templates", "/app/connections", "/app/integrations/nuvemshop"],
+    // A Nuvemshop continua sendo destino do catálogo (e do menu inteiro, no
+    // "Mais"), mas a porta dela é a tela de Conexões, no grupo E-commerce. O
+    // canal oficial e os modelos dele têm endereço de Ajustes e são telas de
+    // Conexões: abrem com o cabeçalho de Conversas.
+    dentro: {
+      "/app/integrations/nuvemshop": "/app/connections",
+      "/app/settings/canal-oficial": "/app/connections",
+      "/app/settings/templates": "/app/connections",
+    },
   },
   {
     id: "clientes",
     label: "Clientes",
+    // Base E, Etapa 4: as cinco abas do desenho primeiro (Funil, Contatos,
+    // Tarefas, Produtos, Chamadas); o resto fica no "Mais". Quem não tem
+    // Produtos ou Chamadas ligados vê as seguintes subirem para o lugar.
     hrefs: [
       "/app/kanban",
       "/app/contacts",
+      "/app/tasks",
+      "/app/products",
+      "/app/calls",
+      "/app/prospecting",
+      "/app/calls/campanhas",
+      "/app/tasks/planos",
       "/app/companies",
       "/app/people",
-      "/app/tasks",
       "/app/proposals",
-      "/app/products",
       "/app/comandas",
-      "/app/calls",
-      "/app/calls/campanhas",
-      "/app/prospecting",
-      "/app/tasks/planos",
       "/app/imports",
       "/app/settings/tenant/pipelines",
     ],
     prefixos: ["/app/pipelines", "/app/leads", "/app/crm"],
-    hub: { href: "/app/crm", label: "Tudo de Clientes" },
+    rotulos: { "/app/kanban": "Funil" },
+    maximoDeAbas: 5,
+    hub: { href: "/app/crm", label: "Mais" },
   },
   { id: "divulgar", label: "Divulgar", hrefs: ["/app/campaigns", "/app/webhooks"], rotulos: { "/app/webhooks": "Automações" } },
   {
@@ -80,8 +103,8 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
       "/app/ai/acompanhar",
       "/app/ai/followups",
       "/app/ai/knowledge/sources",
-      "/app/ai/knowledge/revisao",
       "/app/ai/cases",
+      "/app/ai/knowledge/revisao",
       "/app/ai/inbox",
       "/app/ai/atendimento",
       "/app/ai/proposals",
@@ -94,30 +117,53 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
       "/app/ai/providers",
       "/app/ai/cases/avisos",
     ],
+    // Base E (Etapa 6): cinco abas e o "Mais". Revisão e memória moram em
+    // Conhecimento, alertas em Casos e execuções em Acompanhar.
+    rotulos: { "/app/ai/knowledge/sources": "Conhecimento" },
+    dentro: {
+      "/app/ai/knowledge/revisao": "/app/ai/knowledge/sources",
+      "/app/ai/memory": "/app/ai/knowledge/sources",
+      "/app/ai/inbox": "/app/ai/cases",
+      "/app/ai/runs": "/app/ai/acompanhar",
+    },
+    maximoDeAbas: 5,
     prefixos: ["/app/ai"],
-    hub: { href: "/app/ai", label: "Tudo de IA" },
+    hub: { href: "/app/ai", label: "Mais" },
   },
-  { id: "agenda", label: "Agenda", hrefs: ["/app/agenda", "/app/settings/tenant/agenda", "/app/agenda/avisos"] },
+  {
+    id: "agenda",
+    label: "Agenda",
+    hrefs: ["/app/agenda", "/app/settings/tenant/agenda", "/app/agenda/avisos"],
+    // Base E (Etapa 7): os nomes das abas como no desenho.
+    rotulos: { "/app/settings/tenant/agenda": "Tipos de horário", "/app/agenda/avisos": "Avisos" },
+  },
   {
     id: "resultados",
     label: "Resultados",
+    // Base E (Etapa 8): cinco abas e o "Mais". Resultado por campanha e Google
+    // moram em Anúncios, honorários em Faturamento e o histórico em Atividades.
     hrefs: [
-      "/app/metrics",
-      // 6.8: logo depois do Desempenho, para caber nas seis abas do gestor.
       "/app/painel",
-      "/app/activities",
+      "/app/metrics",
       "/app/ads/meta",
-      "/app/ads/campanhas",
       "/app/faturamento",
-      "/app/honorarios",
       "/app/ai/evolution",
+      "/app/activities",
+      "/app/ads/campanhas",
+      "/app/honorarios",
       "/app/audit",
-      // 6.9: no fim, para não tirar ninguém das seis abas; a tela aberta
-      // aparece como aba, e a porta é o atalho na Meta e no Resultado por campanha.
       "/app/ads/google",
     ],
+    rotulos: { "/app/painel": "Painel", "/app/metrics": "Desempenho", "/app/ads/meta": "Anúncios" },
+    dentro: {
+      "/app/ads/campanhas": "/app/ads/meta",
+      "/app/ads/google": "/app/ads/meta",
+      "/app/honorarios": "/app/faturamento",
+      "/app/audit": "/app/activities",
+    },
+    maximoDeAbas: 5,
     prefixos: ["/app/analise"],
-    hub: { href: "/app/analise", label: "Tudo de Resultados" },
+    hub: { href: "/app/analise", label: "Mais" },
   },
   // Ajustes recolhe o grupo Organização inteiro e qualquer destino sem casa.
   { id: "ajustes", label: "Ajustes", hrefs: [], prefixos: ["/app/settings", "/app/team", "/app/lgpd", "/app/extensions", "/app/integracao-dados", "/app/agencia"], hub: { href: "/app/settings", label: "Todos os ajustes" }, semAbas: true },
@@ -133,8 +179,11 @@ export const GRUPOS_NO_TRILHO: readonly IdDoGrupoNovo[] = [
   "resultados",
 ];
 
-/** As quatro abas do celular; a quinta é "Mais", com o menu inteiro. */
-export const GRUPOS_NA_BARRA_DO_CELULAR: readonly IdDoGrupoNovo[] = ["inicio", "conversas", "clientes", "agenda"];
+/**
+ * As quatro áreas da barra do celular, na ordem da base E: Início e Conversas,
+ * o "+" no meio, Agenda e Clientes. A última posição é "Mais", com o menu inteiro.
+ */
+export const GRUPOS_NA_BARRA_DO_CELULAR: readonly IdDoGrupoNovo[] = ["inicio", "conversas", "agenda", "clientes"];
 
 export interface GrupoNovo {
   id: IdDoGrupoNovo;
@@ -145,6 +194,9 @@ export interface GrupoNovo {
   hub?: { href: string; label: string };
   prefixos: readonly string[];
   semAbas: boolean;
+  /** Ver `DefinicaoDoGrupoNovo.dentro`. */
+  dentro: Readonly<Record<string, string>>;
+  maximoDeAbas: number;
 }
 
 /**
@@ -183,7 +235,7 @@ export function montarMenuNovo(visiveis: readonly NavDestination[]): GrupoNovo[]
       .filter((d): d is NavDestination => d !== undefined)
       .map((d) => (g.rotulos?.[d.href] ? { ...d, label: g.rotulos[d.href]! } : d));
     for (const d of itens) usados.add(d.href);
-    grupos.push({ id: g.id, label: g.label, href: "", itens, hub: g.hub, prefixos: g.prefixos ?? [], semAbas: !!g.semAbas });
+    grupos.push({ id: g.id, label: g.label, href: "", itens, hub: g.hub, prefixos: g.prefixos ?? [], semAbas: !!g.semAbas, dentro: g.dentro ?? {}, maximoDeAbas: g.maximoDeAbas ?? MAXIMO_DE_ABAS });
   }
   const ajustes = grupos.find((g) => g.id === "ajustes")!;
   for (const d of visiveis) if (!usados.has(d.href)) ajustes.itens.push(d);
@@ -198,6 +250,14 @@ function casa(pathname: string, href: string): boolean {
 
 /** O grupo da página aberta: o destino mais específico vence, depois os prefixos. */
 export function grupoDaPagina(pathname: string, menu: readonly GrupoNovo[]): GrupoNovo | null {
+  // Tela que mora dentro de outra vem primeiro: o endereço dela pode ter o
+  // prefixo de outro grupo (o canal oficial tem endereço de Ajustes). Só vale
+  // para quem alcança a tela que a contém.
+  for (const g of menu) {
+    for (const [endereco, aba] of Object.entries(g.dentro)) {
+      if (casa(pathname, endereco) && g.itens.some((d) => d.href === aba)) return g;
+    }
+  }
   let melhor: { g: GrupoNovo; n: number } | null = null;
   for (const g of menu) {
     for (const d of g.itens) if (casa(pathname, d.href) && (!melhor || d.href.length > melhor.n)) melhor = { g, n: d.href.length };
@@ -213,6 +273,9 @@ export function grupoDaPagina(pathname: string, menu: readonly GrupoNovo[]): Gru
 /** A aba ativa dentro do grupo: o destino mais específico que casa com a página. */
 export function abaDaPagina(pathname: string, grupo: GrupoNovo | null): string | null {
   if (!grupo) return null;
+  for (const [endereco, aba] of Object.entries(grupo.dentro)) {
+    if (casa(pathname, endereco) && grupo.itens.some((d) => d.href === aba)) return aba;
+  }
   let melhor: string | null = null;
   for (const d of grupo.itens) if (casa(pathname, d.href) && (!melhor || d.href.length > melhor.length)) melhor = d.href;
   if (melhor) return melhor;
@@ -234,7 +297,9 @@ export const APELIDOS_DA_ABA: Readonly<Record<string, readonly string[]>> = {
  */
 export function abasVisiveis(grupo: GrupoNovo, aba: string | null): NavDestination[] {
   if (grupo.semAbas) return grupo.itens.filter((d) => d.href === aba);
-  const primeiras = grupo.itens.slice(0, MAXIMO_DE_ABAS);
-  const aberta = aba ? grupo.itens.find((d) => d.href === aba) : undefined;
+  // Quem mora dentro de outra tela não ganha aba.
+  const comAba = grupo.itens.filter((d) => !(d.href in grupo.dentro));
+  const primeiras = comAba.slice(0, grupo.maximoDeAbas);
+  const aberta = aba ? comAba.find((d) => d.href === aba) : undefined;
   return aberta && !primeiras.includes(aberta) ? [...primeiras, aberta] : primeiras;
 }

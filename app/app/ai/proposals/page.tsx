@@ -27,16 +27,9 @@ export default async function ProposalsPage() {
   const idioma = user.idioma;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Propostas", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Próximos passos que o assistente sugeriu e esperam sua decisão. Aprovar e ignorar são registrados — ignorar é uma decisão, não a falta dela.",
-            idioma,
-          )}
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      {/* O título "IA" é da casca; o nome da tela fica para leitor de tela. */}
+      <h2 className="sr-only">{traduzir("Propostas", idioma)}</h2>
       <ProposalsList canDecide={canDecide} />
     </div>
   );

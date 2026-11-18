@@ -7,6 +7,8 @@ import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/empty/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -44,7 +46,7 @@ const ROLE_LABELS: Record<string, string> = {
 function RoleBadge({ role }: { role: string }) {
   const t = useT();
   return (
-    <Badge variant={ROLE_VARIANTS[role] ?? "neutral"}>
+    <Badge variant={ROLE_VARIANTS[role] ?? "neutral"} className="whitespace-nowrap">
       {t(ROLE_LABELS[role] ?? role)}
     </Badge>
   );
@@ -73,8 +75,8 @@ function relativeDate(iso: string | null, locale: Locale): string {
 export function UsersTableAdminSkeleton() {
   const t = useT();
   return (
-    <div className="rounded-md border">
-      <Table>
+    <Card className="overflow-hidden px-1 py-1 sm:px-2">
+      <Table className="min-w-[860px]">
         <TableHeader>
           <TableRow>
             {["Email", t("Nome"), "Tenant", "Role", t("Último acesso"), t("Status"), ""].map(
@@ -96,7 +98,7 @@ export function UsersTableAdminSkeleton() {
           ))}
         </TableBody>
       </Table>
-    </div>
+    </Card>
   );
 }
 
@@ -121,20 +123,20 @@ export function UsersTableAdmin({
   const t = useT();
   if (data.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-md border py-16 text-center text-muted-foreground">
-        <Users size={36} weight="duotone" className="opacity-40" aria-hidden />
-        <p className="text-sm font-medium">{t("Nenhum usuário encontrado")}</p>
-        <p className="max-w-xs text-xs opacity-70">
-          {t("Ajuste os filtros para refinar a busca.")}
-        </p>
-      </div>
+      <Card>
+        <EmptyState
+          icon={Users}
+          headline="Nenhum usuário encontrado"
+          subcopy="Ajuste os filtros para refinar a busca."
+        />
+      </Card>
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="rounded-md border">
-        <Table>
+      <Card className="overflow-hidden px-1 py-1 sm:px-2">
+        <Table className="min-w-[860px]">
           <TableHeader>
             <TableRow>
               <TableHead>Email</TableHead>
@@ -158,7 +160,7 @@ export function UsersTableAdmin({
                 <TableCell>
                   <div className="flex flex-col gap-0.5">
                     <span className="text-xs font-medium">{row.tenant_name}</span>
-                    <span className="font-mono text-[10px] text-muted-foreground">
+                    <span className="font-mono text-xs text-muted-foreground">
                       {row.tenant_slug}
                     </span>
                   </div>
@@ -171,15 +173,15 @@ export function UsersTableAdmin({
                 </TableCell>
                 <TableCell>
                   {row.revoked_at ? (
-                    <Badge variant="error">{t("Revogado")}</Badge>
+                    <Badge variant="error" className="whitespace-nowrap">{t("Revogado")}</Badge>
                   ) : (
-                    <Badge variant="success">{t("Ativo")}</Badge>
+                    <Badge variant="success" className="whitespace-nowrap">{t("Ativo")}</Badge>
                   )}
                 </TableCell>
                 <TableCell>
                   <Link
                     href={`/admin/users/${row.user_id}`}
-                    className="text-xs font-medium text-accent hover:underline"
+                    className="inline-flex min-h-11 items-center text-[13px] font-medium text-accent hover:underline lg:min-h-0"
                   >
                     {t("Ver")}
                   </Link>
@@ -188,13 +190,12 @@ export function UsersTableAdmin({
             ))}
           </TableBody>
         </Table>
-      </div>
+      </Card>
 
       {hasNextPage && (
         <div className="flex justify-center">
           <Button
             variant="outline"
-            size="sm"
             onClick={onLoadMore}
             disabled={isFetchingNextPage}
           >

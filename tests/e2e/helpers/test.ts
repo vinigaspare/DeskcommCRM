@@ -29,7 +29,7 @@
  * O remédio é esperar a revelação terminar, uma vez, aqui — e não `.first()`
  * espalhado, que escolheria às cegas entre a cópia viva e a escondida.
  */
-import { test as base, type Page } from "@playwright/test";
+import { test as base, type Browser, type Page } from "@playwright/test";
 
 import {
   EVIDENCIA_DE_ERRO_VAZIA,
@@ -118,7 +118,34 @@ function esperarARevelacaoNasCargas(page: Page): void {
   embrulharANavegacao(page, () => esperarARevelacao(page));
 }
 
-export const test = base.extend({
+export const test = base.extend<object, { browser: Browser }>({
+  // ⚠️ PÁGINA ABERTA À MÃO TAMBÉM ESPERA. As fixtures `context` e `page` abaixo
+  // só alcançam o que o Playwright cria sozinho. Spec que faz
+  // `browser.newContext()` ou `browser.newPage()` num `beforeAll` (a segunda
+  // pessoa da cobrança, a página serial da Agenda e do acervo) ficava de fora,
+  // e lia o documento no meio da revelação. Medido na rodada local da Base E,
+  // em 17/11/2026: 7 falhas por "resolved to 2 elements", todas em página
+  // aberta à mão, nenhuma em página de fixture.
+  browser: [
+    async ({ browser }, usar) => {
+      const novoContexto = browser.newContext.bind(browser);
+      const novaPagina = browser.newPage.bind(browser);
+      browser.newContext = async (opcoes) => {
+        const contexto = await novoContexto(opcoes);
+        if (opcoes?.javaScriptEnabled !== false) contexto.on("page", esperarARevelacaoNasCargas);
+        return contexto;
+      };
+      browser.newPage = async (opcoes) => {
+        const pagina = await novaPagina(opcoes);
+        if (opcoes?.javaScriptEnabled !== false) esperarARevelacaoNasCargas(pagina);
+        return pagina;
+      };
+      await usar(browser);
+      browser.newContext = novoContexto;
+      browser.newPage = novaPagina;
+    },
+    { scope: "worker" },
+  ],
   // Sem JavaScript os reveladores não rodam e a caixa fica por definição.
   context: async ({ context, javaScriptEnabled }, usar) => {
     if (javaScriptEnabled !== false) context.on("page", esperarARevelacaoNasCargas);

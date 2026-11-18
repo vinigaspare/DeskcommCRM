@@ -1,5 +1,7 @@
 # 05 — Iconografia Phosphor
 
+> **Nautilus, base E (16/11/2026).** A família continua sendo a Phosphor, sempre por `lib/ui/icons.ts`. Na base E o ícone é de linha (peso `regular`); o `fill` aparece só no item ativo da barra do celular. O peso `duotone` descrito abaixo é do upstream. Onde este arquivo e o `DESIGN.md` discordarem, vale o `DESIGN.md`.
+
 > **Source of truth:** `@phosphor-icons/react`, peso default `duotone`.
 
 ## Por que Phosphor

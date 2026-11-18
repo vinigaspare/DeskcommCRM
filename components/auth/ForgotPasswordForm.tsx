@@ -11,6 +11,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requestPasswordReset } from "@/app/actions/auth/requestPasswordReset";
 import { AvisoSemResposta, useEnvioComTeto } from "@/components/auth/teto-da-espera";
+import {
+  AVISO_DE_ERRO,
+  BLOCO_DE_RETORNO,
+  ERRO_DO_CAMPO,
+} from "@/components/auth/MolduraDeAcesso";
 
 export function ForgotPasswordForm() {
   const t = useT();
@@ -56,10 +61,10 @@ export function ForgotPasswordForm() {
   if (sent) {
     return (
       <div
-        className="space-y-2 rounded-md border bg-muted/40 px-4 py-6 text-center"
+        className={`space-y-2 ${BLOCO_DE_RETORNO}`}
         role="status"
       >
-        <p className="text-sm font-medium">{t("Verifique seu e-mail")}</p>
+        <p className="text-[15px] font-semibold text-foreground">{t("Verifique seu e-mail")}</p>
         <p className="text-sm text-muted-foreground">
           {t("Se existir uma conta com esse e-mail, enviamos um link para redefinir a senha.")}
         </p>
@@ -80,12 +85,12 @@ export function ForgotPasswordForm() {
           {...register("email")}
         />
         {errors.email && (
-          <p className="text-xs text-destructive">{t(errors.email.message ?? "")}</p>
+          <p className={ERRO_DO_CAMPO}>{t(errors.email.message ?? "")}</p>
         )}
       </div>
       {serverError && (
         <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className={AVISO_DE_ERRO}
           role="alert"
         >
           {serverError}

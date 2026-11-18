@@ -24,16 +24,10 @@ export default async function ChatDoSitePage() {
   }
   const t = (texto: string) => traduzir(texto, user.idioma);
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Chat do site")}</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t(
-            "Uma janela de conversa no site da empresa. O visitante deixa nome e WhatsApp, escreve, e a conversa chega na Inbox como as do WhatsApp, para a equipe ou o agente responder.",
-          )}
-        </p>
-      </header>
+    <>
+      {/* O nome da tela já está na aba da casca; este título é só para leitor de tela. */}
+      <h2 className="sr-only">{t("Chat do site")}</h2>
       <ChatDoSiteClient />
-    </div>
+    </>
   );
 }

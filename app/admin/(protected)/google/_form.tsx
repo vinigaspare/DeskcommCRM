@@ -57,15 +57,15 @@ export function FormularioDoGoogle({
     (temSegredoSalvo || clientSecret.trim().length >= 10);
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Google Agenda desta instalação")}</h1>
+        <h1 className="ds-titulo-de-tela">{t("Google Agenda desta instalação")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("Com estas duas informações, quem atende consegue conectar a agenda pessoal do Google e ver os compromissos do CRM lá. Elas valem para a instalação inteira — cada pessoa conecta a conta dela depois, sozinha.")}
         </p>
       </header>
 
-      <Card className="flex flex-col gap-4 p-4">
+      <Card className="flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="redirect">{t("Endereço de retorno")}</Label>
           {/*
@@ -124,13 +124,13 @@ export function FormularioDoGoogle({
         {temNoAmbiente ? (
           <p
             data-testid="google-tem-no-ambiente"
-            className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground"
+            className="rounded-lg bg-surface-elevated p-3 text-xs text-muted-foreground"
           >
             {t("Esta instalação já tem as credenciais no arquivo de configuração do servidor. O que você salvar aqui passa a valer no lugar delas; apagar o que está aqui faz o sistema voltar a usar as do arquivo.")}
           </p>
         ) : null}
 
-        <p className="rounded-md border border-warning/40 bg-warning-bg p-3 text-xs leading-4 text-text-muted">
+        <p className="rounded-lg bg-warning-bg p-3 text-xs leading-4 text-text-muted">
           {/*
             O efeito colateral que ninguém antecipa: trocar o client id ou a
             chave invalida os refresh tokens que o Google já emitiu para esta
@@ -142,7 +142,7 @@ export function FormularioDoGoogle({
           {t("quem já conectou a agenda vai precisar conectar de novo. O Google invalida as autorizações antigas quando o aplicativo muda — não há como evitar, e ninguém perde compromisso por isso.")}
         </p>
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">
             {atualizadoEm ? `Última alteração em ${atualizadoEm}.` : t("Nunca configurado por aqui.")}
           </span>

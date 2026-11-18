@@ -89,7 +89,7 @@ function abrirFicha(customFields: Record<string, unknown>) {
   const comQuery = (ui: ReactNode) => <QueryClientProvider client={qc}>{ui}</QueryClientProvider>;
   render(comQuery(<ContactDetailClient contactId="c-1" />));
   // Controle de vacuidade: a ficha renderizou, então a ausência abaixo é de verdade.
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Joana");
+  expect(screen.getByRole("heading", { level: 2, name: /Joana/ })).toHaveTextContent("Joana");
 }
 
 /** A linha "Links" da `<dl>` — `null` quando ela não aparece. */
@@ -115,7 +115,10 @@ describe("a ficha do contato mostra os links", () => {
     abrirFicha({ cor_favorita: "azul" });
 
     expect(linhaDeLinks()).toBeNull();
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    // Base E: a ficha tem a volta "‹ Contatos" no topo. Ela é navegação da
+    // tela, e não link do contato: nenhum link aponta para fora do app.
+    const links = screen.queryAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/app/contacts"]);
   });
 
   it("⭐ javascript: gravado no banco não vira link, e a linha some junto", () => {

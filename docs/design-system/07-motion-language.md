@@ -1,5 +1,7 @@
 # 07 — Motion Language
 
+> **Nautilus, base E (16/11/2026).** Os tempos e as curvas da base E estão no [`DESIGN.md`](../../DESIGN.md), seção 4.10. Mudou um valor (`--duration-slow`, de 320 ms para 280 ms) e entraram duas regras: animar só `transform` e `opacity`, e folha que acompanha o dedo. O resto deste documento continua valendo. Onde este arquivo e o `DESIGN.md` discordarem, vale o `DESIGN.md`.
+
 > **Source of truth:** `app/globals.css` (tokens em `:root`, keyframes `ds-*` no
 > fim do arquivo). O showcase (`app/design/lib/tokens.ts` → `MOTION`,
 > `app/design/showcase.css`) foi a fonte até 05/10/2026, quando o movimento foi

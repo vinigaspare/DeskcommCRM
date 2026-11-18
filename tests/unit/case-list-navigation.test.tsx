@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CaseList } from '@/app/app/ai/cases/_components/CaseList';
 
@@ -14,15 +14,20 @@ vi.mock('@/app/app/ai/cases/_components/CaseDetail', () => ({
 
 beforeEach(() => { state.selectedInUrl = null; });
 
+// Base E: o quadro mostra as colunas juntas, então há um cartão em cada uma.
+// O teste acha o cartão dentro da coluna dele.
+const cartaoDa = (coluna: 'voce' | 'concluidos') =>
+  within(screen.getByTestId('case-list').querySelector<HTMLElement>(`[data-coluna="${coluna}"]`)!).getByTestId('case-item');
+
 describe('navegação de Casos entre lista e detalhe', () => {
   it('não rouba foco ao carregar a lista', () => {
     render(<CaseList />);
-    expect(screen.getByRole('tab', { name: /Abertos/ })).not.toHaveFocus();
+    expect(screen.getByRole('tab', { name: /Aguardando você/ })).not.toHaveFocus();
     expect(screen.getByTestId('selected-case')).toHaveTextContent('Sem seleção');
   });
   it('abre o caso e volta à lista, devolvendo foco ao botão de origem', () => {
     render(<CaseList />);
-    const trigger = screen.getByTestId('case-item'); fireEvent.click(trigger);
+    const trigger = cartaoDa('voce'); fireEvent.click(trigger);
     expect(screen.getByTestId('selected-case')).toHaveTextContent('open-case');
     fireEvent.click(screen.getByRole('button', { name: 'Voltar aos casos' }));
     expect(screen.getByTestId('selected-case')).toHaveTextContent('Sem seleção');
@@ -33,15 +38,24 @@ describe('navegação de Casos entre lista e detalhe', () => {
     expect(screen.getByTestId('selected-case')).toHaveTextContent('linked-case');
     fireEvent.click(screen.getByRole('button', { name: 'Voltar aos casos' }));
     expect(screen.getByTestId('selected-case')).toHaveTextContent('Sem seleção');
-    expect(screen.getByRole('tab', { name: /Abertos/ })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: /Aguardando você/ })).toHaveFocus();
   });
-  it('voltar preserva o filtro de concluídos', () => {
+  it('voltar preserva a coluna de concluídos escolhida no celular', () => {
     render(<CaseList />);
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Concluídos' }), { button: 0, ctrlKey: false });
-    const trigger = screen.getByTestId('case-item'); fireEvent.click(trigger);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Concluídos/ }), { button: 0, ctrlKey: false });
+    const trigger = cartaoDa('concluidos'); fireEvent.click(trigger);
     expect(screen.getByTestId('selected-case')).toHaveTextContent('closed-case');
     fireEvent.click(screen.getByRole('button', { name: 'Voltar aos casos' }));
-    expect(screen.getByRole('tab', { name: 'Concluídos' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /Concluídos/ })).toHaveAttribute('aria-selected', 'true');
     expect(trigger).toHaveFocus();
+  });
+  it('o atalho do Aviso no WhatsApp só aparece no cabeçalho para quem administra', () => {
+    const lugar = document.createElement('div'); lugar.setAttribute('data-cabecalho-direita', ''); document.body.appendChild(lugar);
+    const semPapel = render(<CaseList />);
+    expect(screen.queryByRole('link', { name: 'Aviso no WhatsApp' })).toBeNull();
+    semPapel.unmount();
+    render(<CaseList podeConfigurarAviso />);
+    expect(screen.getByRole('link', { name: 'Aviso no WhatsApp' })).toHaveAttribute('href', '/app/ai/cases/avisos');
+    lugar.remove();
   });
 });

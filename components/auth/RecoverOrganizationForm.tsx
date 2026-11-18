@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { recoverOrganization } from "@/app/actions/auth/recoverOrganization";
 import { AvisoSemResposta, useEnvioComTeto } from "@/components/auth/teto-da-espera";
+import { AVISO_DE_ERRO } from "@/components/auth/MolduraDeAcesso";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -94,7 +95,7 @@ export function RecoverOrganizationForm({
           <Label htmlFor="recovery-plano">{t("Plano")}</Label>
           <select
             id="recovery-plano"
-            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+            className="h-11 w-full rounded-md border border-border-strong bg-surface px-3.5 text-base text-foreground md:text-[15px] lg:h-10"
             value={plano}
             onChange={(event) => setPlano(event.target.value)}
             disabled={isPending}
@@ -109,7 +110,7 @@ export function RecoverOrganizationForm({
         </div>
       )}
       {error && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className={AVISO_DE_ERRO} role="alert">
           {error}
         </p>
       )}

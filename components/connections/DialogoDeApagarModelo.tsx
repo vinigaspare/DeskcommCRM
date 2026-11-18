@@ -63,7 +63,7 @@ export function DialogoDeApagarModelo({
           </AlertDialogDescription>
         </AlertDialogHeader>
         {emUso && (
-          <div className="rounded-md border border-warning/40 bg-warning-bg/50 p-2 text-sm">
+          <div className="rounded-lg bg-warning-bg p-2 text-sm">
             <p className="font-medium">{t("Este modelo está em uso:")}</p>
             <ul className="mt-1 list-disc pl-5">
               {(alvo?.usos ?? []).map((u) => (

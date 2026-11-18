@@ -117,7 +117,7 @@ export function FormularioDeCapturaDeUtm({
   }
 
   return (
-    <Card className="p-6" data-testid={`captura-${plataforma}`}>
+    <Card className="p-4 sm:p-5" data-testid={`captura-${plataforma}`}>
       <form onSubmit={salvar} className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
           <p className="font-medium">
@@ -174,7 +174,7 @@ export function FormularioDeCapturaDeUtm({
           </p>
         </div>
 
-        <div className="flex items-center justify-between rounded-md border p-4">
+        <div className="flex items-center justify-between rounded-lg bg-surface-elevated p-4">
           <div className="flex flex-col gap-1">
             <Label htmlFor={`${plataforma}_captura_habilitada`}>
               {t("Endereço de captura ligado")}
@@ -192,7 +192,7 @@ export function FormularioDeCapturaDeUtm({
           />
         </div>
 
-        <div className="rounded-md border p-4">
+        <div className="rounded-lg bg-surface-elevated p-4">
           <p className="text-sm font-medium">{t("Cole este endereço no botão da sua página")}</p>
           {plataforma === "google" && (
             <p className="mt-2 text-sm">

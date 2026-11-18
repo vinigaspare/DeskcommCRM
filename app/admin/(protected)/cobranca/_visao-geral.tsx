@@ -14,7 +14,7 @@ import type { Idioma } from "@/lib/i18n/idiomas";
 export function FaixaDoModoDeTeste({ modo, idioma }: { modo: string | null; idioma: Idioma }) {
   if (modo !== "teste") return null;
   return (
-    <p role="alert" className="rounded-md border border-warning/40 bg-warning-bg p-3 text-sm text-warning-fg">
+    <p role="alert" className="rounded-xl bg-warning-bg p-3 text-sm text-warning-fg shadow-sm">
       {traduzir(
         "Modo de teste: suas empresas reais ainda não conseguem pagar. Quando a compra de teste der certo, troque para a chave de produção em Conexão.",
         idioma,
@@ -63,9 +63,9 @@ export function VisaoGeral({
   ] as const;
 
   return (
-    <div className="space-y-6">
-      <Card className="space-y-3 p-6">
-        <h2 className="text-base font-semibold">{t("Primeira cobrança: o que falta")}</h2>
+    <div className="max-w-3xl space-y-4">
+      <Card className="space-y-3 p-4 sm:p-5">
+        <h2 className="ds-titulo-de-cartao">{t("Primeira cobrança: o que falta")}</h2>
         <ol className="space-y-3">
           {checklist.map((p) => (
             <li key={p.id} data-passo={p.id} data-feito={String(p.feito)} className="flex gap-3">
@@ -86,10 +86,10 @@ export function VisaoGeral({
         </ol>
       </Card>
 
-      <Card className="space-y-2 p-6">
-        <div className="flex items-center gap-2">
-          <h2 className="text-base font-semibold">{t("Situação da cobrança")}</h2>
-          {dados.modo && <Badge variant={dados.modo === "producao" ? "success" : "warning"}>{t(dados.modo === "producao" ? "PRODUÇÃO" : "MODO DE TESTE")}</Badge>}
+      <Card className="space-y-2 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="ds-titulo-de-cartao">{t("Situação da cobrança")}</h2>
+          {dados.modo && <Badge variant={dados.modo === "producao" ? "success" : "warning"} className="whitespace-nowrap">{t(dados.modo === "producao" ? "PRODUÇÃO" : "MODO DE TESTE")}</Badge>}
         </div>
         <p className="text-sm">
           {t("Último aviso do provedor:")}{" "}
@@ -103,8 +103,8 @@ export function VisaoGeral({
       </Card>
 
       {problemas.some(([n]) => n > 0) && (
-        <Card className="space-y-2 p-6" role="region" aria-label={t("Problemas para resolver")}>
-          <h2 className="text-base font-semibold">{t("Problemas para resolver")}</h2>
+        <Card className="space-y-2 p-4 sm:p-5" role="region" aria-label={t("Problemas para resolver")}>
+          <h2 className="ds-titulo-de-cartao">{t("Problemas para resolver")}</h2>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {problemas
               .filter(([n]) => n > 0)

@@ -130,7 +130,11 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     // Área oculta autorizada continua disponível diretamente (Radar sai do grupo
     // Início na simplificada, mas o papel ainda alcança a tela).
     await member.goto("/app/radar");
-    await expect(member.getByRole("heading", { name: /Radar/ }).first()).toBeVisible();
+    // Base E: o `<h1>` é da casca e o Radar não escreve o próprio nome em
+    // título. O que prova que a tela abriu é o conteúdo dela (os números, ou o
+    // vazio) no endereço certo, e não a página de acesso negado.
+    await expect(member).toHaveURL(/\/app\/radar$/);
+    await expect(member.getByTestId("radar-counts").or(member.getByTestId("radar-empty")).first()).toBeVisible();
     await member.goto("/app/settings/profile");
     await customize(page, emails[1]!, "Produtos");
     await expect(grupoNoTrilho(member, "Conversas")).toHaveCount(0);
@@ -138,7 +142,7 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     await member.waitForURL("**/app/products");
     // O grupo Clientes ficou com uma tela só, e o hub "Tudo de Clientes" segue
     // como aba: é a porta para o inventário do grupo, já recortado.
-    await abasDoGrupo(member, "Clientes").getByRole("link", { name: "Tudo de Clientes" }).click();
+    await abasDoGrupo(member, "Clientes").getByRole("link", { name: "Mais", exact: true }).click();
     await member.waitForURL("**/app/crm");
     await expect(member.locator("main").getByRole("link", { name: /Produtos/ }).last()).toBeVisible();
     await expect(member.getByRole("link", { name: /Contatos/ })).toHaveCount(0);
@@ -149,7 +153,8 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     mkdirSync(evidence, { recursive: true });
     await member.screenshot({ path: `${evidence}/interface-hub-only.png` });
     await member.setViewportSize({ width: 390, height: 844 });
-    await member.getByRole("button", { name: "Abrir navegação" }).click();
+    // Base E: o menu inteiro no celular abre pelo "Mais" da barra de baixo.
+    await member.getByRole("navigation", { name: "Navegação rápida" }).getByRole("button", { name: "Mais" }).click();
     // A gaveta lista o menu inteiro por grupo, com o mesmo recorte do vínculo.
     const gaveta = member.getByRole("dialog", { name: "Navegação principal" });
     await expect(gaveta.getByRole("link", { name: "Produtos", exact: true })).toBeVisible();
@@ -207,7 +212,7 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     await page.getByRole("option", { name: "Gerente", exact: true }).click();
     await expect(page.getByText("Papel atualizado.", { exact: true })).toBeVisible();
     await other.goto("/app/team");
-    await expect(other.getByRole("row").filter({ hasText: emails[2] }).getByText("Personalizada", { exact: true })).toBeVisible();
+    await expect(other.getByTestId("cartao-da-pessoa").filter({ hasText: emails[2] }).getByText("Personalizada", { exact: true })).toBeVisible();
   } finally {
     await memberContext.close();
     await otherContext.close();

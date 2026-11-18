@@ -147,7 +147,7 @@ export function ActiveCallPanel() {
       // aqui, então o painel de uma chamada em andamento aparecia de um quadro
       // para o outro — sem aviso de movimento para uma peça que SURGE em cima
       // do que a pessoa estava fazendo. A régua está em `app/globals.css`.
-      className="ds-surge fixed right-4 z-50 flex w-[min(320px,calc(100%-2rem))] items-center gap-3 rounded-xl border border-border bg-popover p-3 shadow-2xl"
+      className="ds-surge fixed right-4 z-50 flex w-[min(320px,calc(100%-2rem))] items-center gap-3 rounded-xl bg-popover p-3 shadow-2xl"
     >
       <Avatar className="h-10 w-10 shrink-0">
         {contact?.id ? (

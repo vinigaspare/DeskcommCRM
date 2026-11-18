@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Tooltip,
   TooltipContent,
@@ -13,6 +12,8 @@ import {
 import { copyToClipboard } from "@/lib/clipboard";
 import { Info } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
+
+import { Bloco } from "./PecasDoDetalhe";
 
 export interface CampoDeIntegracao {
   /** Rótulo já traduzido pelo chamador (`t(...)`). */
@@ -35,7 +36,10 @@ export function ParaIntegrar({
   campos,
   ajuda,
   aviso,
+  naMoldura = false,
 }: {
+  /** Dentro do cartão da moldura de Conexões: vira seção, sem cartão próprio. */
+  naMoldura?: boolean;
   campos: CampoDeIntegracao[];
   /** Conteúdo da caixinha de ajuda (hover no ícone). */
   ajuda: ReactNode;
@@ -52,10 +56,10 @@ export function ParaIntegrar({
   };
 
   return (
-    <Card className="flex flex-col gap-3 p-4" data-testid="para-integrar">
+    <Bloco naMoldura={naMoldura} className="flex flex-col gap-3" data-testid="para-integrar">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold">{t("Para integrar")}</h3>
+          <h3 className="ds-titulo-de-cartao">{t("Para integrar")}</h3>
           <p className="mt-1 text-xs text-muted-foreground">
             {t(
               "Estes dados conectam outro sistema ao mesmo número. O token não aparece aqui: o ícone ao lado diz onde achá-lo no painel do provedor.",
@@ -81,7 +85,7 @@ export function ParaIntegrar({
       <dl className="flex flex-col gap-2">
         {preenchidos.map((c, i) => (
           <div key={i} className="flex flex-col gap-0.5">
-            <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            <dt className="text-[11px] font-medium text-muted-foreground">
               {c.rotulo}
             </dt>
             <dd className="break-all font-mono text-xs">{c.valor}</dd>
@@ -90,7 +94,7 @@ export function ParaIntegrar({
       </dl>
 
       {aviso ? (
-        <p className="rounded-md border border-warning/40 bg-warning-bg p-2 text-xs text-warning-fg">
+        <p className="rounded-lg bg-warning-bg p-2 text-xs text-warning-fg">
           {aviso}
         </p>
       ) : null}
@@ -102,6 +106,6 @@ export function ParaIntegrar({
           </Button>
         ) : null}
       </div>
-    </Card>
+    </Bloco>
   );
 }

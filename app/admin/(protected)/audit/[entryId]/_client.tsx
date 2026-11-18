@@ -7,6 +7,7 @@ import Link from "next/link";
 import { formatDistanceToNow, format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CaretLeft } from "@/lib/ui/icons";
 import { useAdminAuditEntry } from "@/hooks/useAdminAuditEntry";
@@ -79,9 +80,9 @@ export function AuditDetailClient({ entryId }: AuditDetailClientProps) {
     return (
       <div className="space-y-6">
         <Skeleton className="h-8 w-64" />
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Skeleton className="h-64 rounded-lg" />
-          <Skeleton className="h-64 rounded-lg" />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Skeleton className="h-96 rounded-xl" />
+          <Skeleton className="h-96 rounded-xl" />
         </div>
       </div>
     );
@@ -89,9 +90,9 @@ export function AuditDetailClient({ entryId }: AuditDetailClientProps) {
 
   if (isError || !detail) {
     return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-6 py-10 text-center text-sm text-destructive">
+      <Card className="px-6 py-10 text-center text-sm text-destructive">
         {t("Entrada de audit não encontrada.")}
-      </div>
+      </Card>
     );
   }
 
@@ -111,14 +112,14 @@ export function AuditDetailClient({ entryId }: AuditDetailClientProps) {
       {/* Header */}
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-mono text-xl font-semibold">{entry.action}</h1>
+          <h1 className="ds-titulo-de-tela min-w-0 break-all font-mono">{entry.action}</h1>
           {tenant && (
-            <Badge variant="neutral" className="font-mono text-xs">
+            <Badge variant="neutral" className="whitespace-nowrap font-mono text-xs">
               {tenant.slug}
             </Badge>
           )}
           {entry.acting_as_platform_admin && (
-            <Badge variant="warning" className="text-xs">
+            <Badge variant="warning" className="whitespace-nowrap text-xs">
               Platform Admin
             </Badge>
           )}
@@ -129,16 +130,19 @@ export function AuditDetailClient({ entryId }: AuditDetailClientProps) {
       </div>
 
       {/* Body — 2 columns */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         {/* Metadata JSON viewer */}
-        <div className="space-y-3">
-          <h2 className="text-sm font-medium">Metadata</h2>
-          <pre className="overflow-auto rounded-md border bg-muted/40 p-4 text-xs leading-relaxed">
-            {JSON.stringify(entry.metadata, null, 2)}
-          </pre>
+        <div className="min-w-0 space-y-4">
+          <Card className="space-y-3 p-4 sm:p-5">
+            <h2 className="ds-titulo-de-cartao">Metadata</h2>
+            <pre className="max-h-96 overflow-auto rounded-lg bg-surface-elevated p-4 text-xs leading-relaxed">
+              {JSON.stringify(entry.metadata, null, 2)}
+            </pre>
+          </Card>
 
           {/* Extra entry fields */}
-          <div className="rounded-md border p-4 space-y-2 text-sm">
+          <Card className="space-y-2 p-4 text-sm sm:p-5">
+            <h2 className="ds-titulo-de-cartao">{t("Detalhes")}</h2>
             <Row label="Request ID" value={entry.request_id ?? "—"} mono />
             <Row label="Resource Type" value={entry.resource_type ?? "—"} />
             <Row label="Resource ID" value={entry.resource_id ?? "—"} mono />
@@ -149,14 +153,14 @@ export function AuditDetailClient({ entryId }: AuditDetailClientProps) {
               value={entry.actor_user_agent ?? "—"}
               truncate
             />
-          </div>
+          </Card>
         </div>
 
         {/* Right sidebar: actor + tenant + resource link */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {/* Actor card */}
-          <div className="rounded-md border p-4 space-y-2">
-            <h2 className="text-sm font-medium">Actor</h2>
+          <Card className="space-y-2 p-4 sm:p-5">
+            <h2 className="ds-titulo-de-cartao">Actor</h2>
             {actor ? (
               <div className="space-y-1 text-sm">
                 <Row label="User ID" value={actor.id} mono />
@@ -169,12 +173,12 @@ export function AuditDetailClient({ entryId }: AuditDetailClientProps) {
                   : t("Sem actor registrado")}
               </p>
             )}
-          </div>
+          </Card>
 
           {/* Tenant card */}
           {tenant && (
-            <div className="rounded-md border p-4 space-y-2">
-              <h2 className="text-sm font-medium">Tenant</h2>
+            <Card className="space-y-2 p-4 sm:p-5">
+              <h2 className="ds-titulo-de-cartao">Tenant</h2>
               <div className="space-y-1 text-sm">
                 <Row label={t("Nome")} value={tenant.display_name} />
                 <Row label="Slug" value={tenant.slug} mono />
@@ -185,13 +189,13 @@ export function AuditDetailClient({ entryId }: AuditDetailClientProps) {
                   {t("Ver empresa")}
                 </Link>
               </Button>
-            </div>
+            </Card>
           )}
 
           {/* Resource deep link */}
           {deepLink && (
-            <div className="rounded-md border p-4">
-              <h2 className="text-sm font-medium mb-2">{t("Recurso")}</h2>
+            <Card className="p-4 sm:p-5">
+              <h2 className="ds-titulo-de-cartao mb-2">{t("Recurso")}</h2>
               <p className="text-sm text-muted-foreground mb-3">
                 {entry.resource_type}&nbsp;·&nbsp;
                 <span className="font-mono">{entry.resource_id}</span>
@@ -201,7 +205,7 @@ export function AuditDetailClient({ entryId }: AuditDetailClientProps) {
                   {t("Abrir recurso")}
                 </Link>
               </Button>
-            </div>
+            </Card>
           )}
         </div>
       </div>

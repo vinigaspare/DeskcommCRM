@@ -159,34 +159,36 @@ export function AdminSidebar({ userEmail, variant = "desktop", modulosLigados = 
   // batia com o hidratado, que é hydration mismatch. Ver `lib/branding/contexto.tsx`.
   const marca = useMarcaDaInstalacao();
 
-  return (
-    <aside
-      className={cn(
-        "flex flex-col border-r bg-card",
-        isMobile ? "h-full w-full" : "hidden w-60 shrink-0 lg:flex",
-      )}
-    >
-      <div className="flex h-14 items-center gap-3 border-b px-4">
+  // Base E: o menu do painel no jeito do menu do CRM (`MenuNovo`). No desktop é
+  // um painel de vidro com cantos arredondados, preso logo abaixo das faixas
+  // do topo (`--faixas-do-admin`, que a casca declara: 40px da tarja do modo
+  // plataforma, mais o aviso de SMTP quando ele existe); no celular é o conteúdo da folha que a casca abre,
+  // sem moldura própria. Item ativo em pílula azul com texto branco.
+  const conteudo = (
+    <>
+      <div className="flex min-h-12 items-center gap-3 px-1.5 pb-2 pt-1">
         {/* O nome já está escrito ao lado — o símbolo é reforço, não legenda. */}
         {marcaEhADoProduto(marca) && (
-          <SimboloDoProduto nome={marca.name} decorativo className="h-8 w-8" />
+          <SimboloDoProduto nome={marca.name} decorativo className="h-9 w-9 shrink-0" />
         )}
-        <div className="flex flex-col">
-          <span className="text-xs uppercase tracking-wider text-muted-foreground">
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate text-[13px] leading-snug text-muted-foreground">
             {marca.name}
           </span>
-          <span className="text-sm font-semibold tracking-tight">{t("Admin Plataforma")}</span>
+          <span className="truncate text-[15px] font-semibold leading-snug tracking-tight text-foreground">
+            {t("Admin Plataforma")}
+          </span>
         </div>
       </div>
-      <nav className="flex-1 overflow-y-auto p-2" aria-label={t("Navegação plataforma")}>
+      <nav className="min-h-0 flex-1 overflow-y-auto" aria-label={t("Navegação plataforma")}>
         {SECOES_DO_ADMIN.map((secao) => {
           const itens = NAV_ITEMS.filter(
             (item) => (!item.modulo || modulosLigados.includes(item.modulo)) && secaoDoItemDoAdmin(item.href) === secao,
           );
           if (itens.length === 0) return null;
           return (
-            <div key={secao} className="space-y-1 pb-2" data-secao-do-admin={secao}>
-              <p className="px-3 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground first:pt-1">
+            <div key={secao} className="space-y-0.5 pb-2" data-secao-do-admin={secao}>
+              <p className="px-3.5 pb-1 pt-3 text-[13px] font-medium leading-snug text-muted-foreground">
                 {secao === "Operação" ? t("Operação") : secao === "Pessoas e acesso" ? t("Pessoas e acesso") : t("Instalação")}
               </p>
               {itens.map((item) => {
@@ -198,13 +200,15 @@ export function AdminSidebar({ userEmail, variant = "desktop", modulosLigados = 
                     href={item.href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+                      "flex h-11 items-center gap-3 rounded-full px-3.5 text-[15px] leading-tight lg:h-10",
+                      "transition-[color,background-color,scale] duration-fast ease-out active:scale-[0.98]",
+                      "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                       isActive
-                        ? "bg-accent-soft font-medium text-accent"
-                        : "text-muted-foreground hover:bg-surface-elevated hover:text-foreground",
+                        ? "bg-accent font-semibold text-accent-foreground shadow-xs"
+                        : "text-foreground hover:bg-surface-elevated",
                     )}
                   >
-                    <Icon size={18} weight={isActive ? "fill" : "regular"} aria-hidden />
+                    <Icon size={20} weight={isActive ? "fill" : "regular"} aria-hidden className="shrink-0" />
                     <span className="truncate">{t(item.label)}</span>
                   </Link>
                 );
@@ -213,18 +217,28 @@ export function AdminSidebar({ userEmail, variant = "desktop", modulosLigados = 
           );
         })}
       </nav>
-      <div className="space-y-2 border-t p-3">
+      <div className="space-y-1 border-t border-border pt-2">
         <Link
           href="/app"
-          className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+          className="flex h-11 items-center gap-2 rounded-full px-3.5 text-[13px] text-muted-foreground transition-colors duration-fast hover:bg-surface-elevated hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:h-9"
         >
-          <ArrowRight size={14} aria-hidden />
+          <ArrowRight size={16} aria-hidden />
           <span>{t("Voltar pra app")}</span>
         </Link>
-        <p className="truncate px-2 text-xs text-muted-foreground" title={userEmail}>
+        <p className="truncate px-3.5 pb-1 text-[13px] text-muted-foreground" title={userEmail}>
           {userEmail}
         </p>
       </div>
+    </>
+  );
+
+  if (isMobile) {
+    return <aside className="flex h-full w-full flex-col gap-1 bg-surface p-3">{conteudo}</aside>;
+  }
+
+  return (
+    <aside className="sticky top-[var(--faixas-do-admin,2.5rem)] hidden h-[calc(100dvh-var(--faixas-do-admin,2.5rem))] w-[17rem] shrink-0 flex-col self-start py-3 pl-3 lg:flex">
+      <div className="ds-vidro flex min-h-0 flex-1 flex-col gap-1 rounded-2xl p-3">{conteudo}</div>
     </aside>
   );
 }

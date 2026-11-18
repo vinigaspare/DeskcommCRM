@@ -88,16 +88,9 @@ export default async function SkillsPage() {
   const idioma = user.idioma;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Skills da IA", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Habilidades especializadas que seus agentes carregam só quando a conversa pede — instale prontas do catálogo ou envie a sua.",
-            idioma,
-          )}
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      {/* O título da tela ("IA") é da casca; este nomeia a região para leitor de tela. */}
+      <h2 className="sr-only">{traduzir("Skills da IA", idioma)}</h2>
       <SkillsClient initialState={initialState} />
     </div>
   );

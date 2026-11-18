@@ -54,19 +54,19 @@ export function CampoDaFoto({
   }
 
   return (
-    <Card className="max-w-xl p-6">
-      <div className="flex items-center gap-4">
-        <FotoDaPessoa nome={nome} url={foto} className="h-16 w-16 text-base" />
-        <div className="space-y-2">
-          <p className="text-sm font-medium">{t("Foto")}</p>
-          <p className="text-xs text-muted-foreground">
+    <Card className="p-4 sm:p-5">
+      <div className="flex items-center gap-4 sm:gap-5">
+        <FotoDaPessoa nome={nome} url={foto} className="h-16 w-16 text-base sm:h-20 sm:w-20 sm:text-lg" />
+        <div className="min-w-0 space-y-2">
+          <h3 className="ds-titulo-de-cartao">{t("Foto")}</h3>
+          <p className="text-[13px] leading-snug text-muted-foreground">
             {t("JPG ou PNG, até 2 MB. Aparece para a sua equipe.")}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               size="sm"
-              disabled={ocupado}
+              carregando={ocupado}
               onClick={() => entrada.current?.click()}
             >
               {foto ? t("Trocar foto") : t("Enviar foto")}
@@ -75,7 +75,7 @@ export function CampoDaFoto({
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 disabled={ocupado}
                 onClick={() => void pedir("DELETE")}
               >

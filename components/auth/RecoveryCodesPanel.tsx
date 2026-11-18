@@ -75,7 +75,7 @@ export function RecoveryCodesPanel({ codes, onAcknowledge }: RecoveryCodesPanelP
 
   return (
     <div className="space-y-4">
-      <div className="rounded-md border border-border bg-muted/40 p-4">
+      <div className="rounded-lg bg-surface-elevated p-4">
         <p className="mb-3 text-sm text-muted-foreground">
           {t("Salve esses 10 códigos em um local seguro. Cada um pode ser usado")}{" "}
           <strong>{t("uma única vez")}</strong> {t("para entrar caso você perca acesso ao autenticador.")}{" "}
@@ -85,7 +85,7 @@ export function RecoveryCodesPanel({ codes, onAcknowledge }: RecoveryCodesPanelP
           {codes.map((c, i) => (
             <div
               key={i}
-              className="rounded-md border border-border bg-background px-3 py-2 text-center font-mono text-sm tracking-widest"
+              className="rounded-md bg-surface px-3 py-2 text-center font-mono text-sm tracking-widest"
             >
               {c}
             </div>

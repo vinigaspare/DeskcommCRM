@@ -14,15 +14,18 @@
  * `list` e nada foi marcado — conexão nova enxerga NADA, e a primeira impressão
  * não pode ser um assistente mudo sem explicação.
  */
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { ExploradorDeDados } from "./_components/ExploradorDeDados";
 import { PainelDeFontes } from "./_components/PainelDeFontes";
 import ReceitasProntas from "./_components/ReceitasProntas";
+import { Card } from "@/components/ui/card";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createClient } from "@/lib/supabase/server";
+import { CaretLeft } from "@/lib/ui/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -72,17 +75,25 @@ export default async function ConexaoExternaPage({
   const abertoInicial = fontes === "1" || (conexao.source_mode === "list" && conexao.sources_count === 0);
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{conexao.label}</h1>
-        <p className="text-sm text-muted-foreground">
+    <div className="flex w-full min-w-0 flex-col gap-4">
+      <h2 className="sr-only">{traduzir("Dados externos", idioma)}</h2>
+      <Card className="flex flex-col gap-1 p-4 sm:p-5">
+        <Link
+          href="/app/integracao-dados"
+          className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-0"
+        >
+          <CaretLeft aria-hidden size={16} />
+          {traduzir("Dados externos", idioma)}
+        </Link>
+        <h3 className="ds-titulo-de-cartao break-words">{conexao.label}</h3>
+        <p className="text-[13px] leading-snug break-all text-muted-foreground">
           {conexao.host}:{conexao.port}/{conexao.database_name} · {conexao.username} ·{" "}
           {traduzir("somente leitura", idioma)}
         </p>
-      </header>
+      </Card>
 
       {!conexao.enabled && (
-        <div className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+        <div className="rounded-xl bg-warning-bg p-4 text-sm text-warning-fg">
           {traduzir("Esta conexão está desativada. Ative-a na lista para consultar os dados.", idioma)}
         </div>
       )}

@@ -995,7 +995,7 @@ export function CRMSidePanel({
   if (recolhido && onAlternarRecolhido) {
     return (
       <aside
-        className="flex h-full flex-col items-center border-l border-border bg-background py-2"
+        className="flex h-full flex-col items-center rounded-xl bg-card py-2 shadow-sm"
         data-testid="inbox-painel-recolhido"
       >
         <BotaoDeRecolherDoPainel recolhido onAlternar={onAlternarRecolhido} />
@@ -1005,7 +1005,7 @@ export function CRMSidePanel({
 
   if (!conversation) {
     return (
-      <aside className="relative flex h-full items-center justify-center border-l border-border p-4 text-center text-xs text-muted-foreground">
+      <aside className="relative flex h-full items-center justify-center rounded-xl bg-card p-4 text-center text-xs text-muted-foreground shadow-sm">
         {onAlternarRecolhido && (
           <div className="absolute top-2 right-2">
             <BotaoDeRecolherDoPainel recolhido={false} onAlternar={onAlternarRecolhido} />
@@ -1186,8 +1186,8 @@ export function CRMSidePanel({
                   key={d.id}
                   data-testid={semPasso ? "demanda-sem-proximo-passo" : "demanda-com-proximo-passo"}
                   className={cn(
-                    "rounded-md border p-2 text-xs",
-                    semPasso ? "border-warning-border bg-warning-bg/40" : "border-border",
+                    "rounded-lg p-2 text-xs",
+                    semPasso ? "bg-warning-bg" : "bg-surface-elevated",
                   )}
                 >
                   <div className="flex items-baseline justify-between gap-2">
@@ -1323,7 +1323,7 @@ export function CRMSidePanel({
               {orders.map((o) => (
                 <li
                   key={o.id}
-                  className="flex items-center justify-between rounded-md border border-border p-2 text-xs"
+                  className="flex items-center justify-between rounded-lg bg-surface-elevated p-2 text-xs"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1 truncate font-medium">
@@ -1356,7 +1356,7 @@ export function CRMSidePanel({
           ) : activities && activities.length > 0 ? (
             <ul className="mt-2 space-y-1.5">
               {activities.map((a) => (
-                <li key={a.id} className="rounded-md border border-border p-2 text-xs">
+                <li key={a.id} className="rounded-lg bg-surface-elevated p-2 text-xs">
                   {/* Rótulo do vocabulário único (activity-vocabulary), nunca o
                       tipo cru: a tela e o banco divergiram justamente por manter
                       duas listas. Marcador por ator, forma e não cor (§5). */}
@@ -1404,7 +1404,9 @@ export function CRMSidePanel({
   };
 
   return (
-    <aside className="flex h-full flex-col gap-4 overflow-y-auto border-l border-border bg-background p-4">
+    // Base E: sem borda nem fundo próprio no computador; cada módulo é um
+    // cartão solto sobre o cinza da página. Na folha do celular o respiro fica.
+    <aside className="flex h-full flex-col gap-3 overflow-y-auto bg-background p-4 xl:px-1 xl:pt-0">
       {/* A FAIXA DO ALTO (#3004/#3008): o recolher do painel, no mesmo lugar do
           recolher do menu da esquerda, e o botão que abre a personalização da
           lateral. `sticky` para não rolar para fora com o conteúdo, e o
@@ -1416,7 +1418,7 @@ export function CRMSidePanel({
           celular chega à personalização. Sem o controle de recolher, o espaço
           dele fica com um vazio — o botão de módulos não muda de lugar. */}
       <div
-        className="sticky top-0 z-10 -mx-4 -mt-4 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-4 py-1"
+        className="sticky top-0 z-10 -mx-4 -mt-4 flex shrink-0 items-center justify-between gap-2 bg-background px-4 py-1 xl:-mx-1 xl:mt-0 xl:px-1 xl:py-0"
         data-testid="inbox-cabecalho-do-painel"
       >
         <DialogoDosModulos modulos={modulos} onSalvos={setModulos} />

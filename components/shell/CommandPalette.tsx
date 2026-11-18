@@ -257,7 +257,7 @@ function Resultados({ aoEscolher }: { aoEscolher: () => void }) {
             return (
               <div key={grupoId} role="group" aria-label={t(rotuloGrupo)} className="space-y-2">
                 <div className="flex items-center justify-between border-b pb-1">
-                  <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                  <h3 className="text-[13px] font-semibold text-muted-foreground">
                     {t(rotuloGrupo)}
                   </h3>
                   <span className="text-[11px] text-muted-foreground">
@@ -281,7 +281,7 @@ function Resultados({ aoEscolher }: { aoEscolher: () => void }) {
                         onMouseEnter={() => setDestacado(idxGlobal)}
                         onClick={() => navegar(d)}
                         className={cn(
-                          "group flex cursor-pointer items-start gap-3 rounded-lg border border-border/50 p-2.5 transition-all",
+                          "group flex cursor-pointer items-start gap-3 rounded-lg border border-border/50 p-2.5 transition-[color,background-color,border-color,box-shadow]",
                           ativo
                             ? "border-primary/40 bg-accent text-accent-foreground shadow-xs ring-1 ring-primary/20"
                             : "hover:border-border hover:bg-muted/50",

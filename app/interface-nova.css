@@ -1,80 +1,153 @@
 /*
- * NAUTILUS: O CSS BASE DA INTERFACE (direção A "clara e arejada").
+ * NAUTILUS: O CSS BASE DA INTERFACE (base E, "Vidro Apple").
  *
- * Nasceu na repaginação (Etapa 3) atrás da chave `interface_nova` da empresa.
- * No passo 2.2 do pós-virada a interface antiga saiu e este arquivo virou a
- * base de toda tela: o app, as telas públicas, o admin e a central de ajuda.
+ * A fonte de estilo é o `DESIGN.md` da raiz: este arquivo grava o que ele
+ * descreve. Nasceu na repaginação (direção A) e virou a base E na Etapa 1 do
+ * plano de 16/11/2026.
  *
  * Fica num arquivo próprio, importado depois do `globals.css` (app/layout.tsx),
  * para o `globals.css` continuar perto do upstream. A especificidade
  * `html:root[data-theme]` vence o `[data-theme]` de lá sem `!important`.
  *
- * O que muda em relação ao globals.css: neutros frios no lugar do bege, a fonte
- * Atkinson Hyperlegible Next, cantos mais suaves e as cores de estado afinadas
- * para os dois modos. O que NÃO muda: a rampa de accent (`--color-accent-*`),
- * que continua sendo a cor de cada empresa.
+ * Três regras de cascata que quebram em silêncio (DESIGN.md 4.1):
+ * 1. Superfície, texto, borda, estado e sombra entram em `html:root[data-theme="light"]`.
+ * 2. A régua `--color-accent-50` a `-950` entra SÓ em `html:root` (0,1,1). Dentro
+ *    de `html:root[data-theme="light"]` (0,2,1) ela venceria o `:root:root` (0,2,0)
+ *    que `lib/branding/css.ts` injeta, e a cor da instalação deixaria de valer.
+ * 3. Todo seletor começa com `html:root` (cerca `lib/nautilus/interface-nova.test.ts`).
  */
 
 html:root {
-  --font-atkinson: var(--font-atkinson-next);
-  /* Cantos mais suaves (direção A): botão e campo 6px, cartão 12px. */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  /* Fonte (DESIGN.md 4.8). Na Apple, `-apple-system` resolve para a SF Pro e a
+     Inter nem é baixada (`preload: false` em app/layout.tsx). Fora da Apple os
+     nomes de cima não existem e a pilha cai na Inter. `system-ui` fica de fora
+     de propósito: no Windows viraria Segoe UI antes de chegar na Inter.
+     `--font-atkinson` é o nome que o `globals.css` (upstream) lê no `@theme` e
+     no `body`: aqui ele passa a carregar a pilha da base E. */
+  --font-base-e:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", var(--font-inter), "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-atkinson: var(--font-base-e);
+
+  /* Raio (DESIGN.md 4.5). Botão, busca, selo e controle segmentado são pílula
+     (`--radius-full`). Canto interno é menor que o do cartão que o contém. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-2xl: 28px;
+
+  /* Destaque padrão do Nautilus (DESIGN.md 4.3 e 5.3). 500 é o azul do desenho
+     (`#0a84ff`): barra, anel, ponto, foco, ícone ativo, texto grande. 600 é o
+     que recebe texto pequeno em cima (branco dá 4,70:1). O resto sai de
+     `rampaDeSemente("#0071e3")`. A cor da instalação (`:root:root`) e a da
+     empresa (`body:has([data-marca-org])`) continuam vencendo pela cascata. */
+  --color-accent-50: #eff6ff;
+  --color-accent-100: #e0edff;
+  --color-accent-200: #c3ddff;
+  --color-accent-300: #9bc6ff;
+  --color-accent-400: #74b0ff;
+  --color-accent-500: #0a84ff;
+  --color-accent-600: #0071e3;
+  --color-accent-700: #105ab0;
+  --color-accent-800: #14498b;
+  --color-accent-900: #163e70;
+  --color-accent-950: #051c3a;
+
+  /* Movimento (DESIGN.md 4.10): só a entrada de folha, gaveta e janela muda. */
+  --duration-slow: 280ms;
+
+  /* Vidro (DESIGN.md 4.7): material da camada que flutua. */
+  --vidro-fundo: rgba(255, 255, 255, 0.72);
+  --vidro-fundo-forte: rgba(255, 255, 255, 0.86);
+  --vidro-borda: rgba(255, 255, 255, 0.6);
+  --vidro-desfoque: blur(20px) saturate(180%);
+
+  /* Tipo (DESIGN.md 4.8). Tamanho, linha, letras e peso de cada papel. */
+  --tipo-titulo-de-tela: 34px;
+  --tipo-saudacao: 22px;
+  --tipo-titulo-de-cartao: 20px;
+  --tipo-corpo: 15px;
+  --tipo-secundario: 13px;
+  --tipo-rotulo: 12px;
+  --tipo-numero-grande: 44px;
+  --tipo-numero-medio: 28px;
+
+  /* Casca: largura da barra lateral aberta e do trilho estreito. */
+  --menu-largo: 220px;
+  --menu-estreito: 84px;
 }
 
 html:root[data-theme="light"] {
-  --color-bg: #f6f7f8;
+  /* Superfícies, texto e borda (DESIGN.md 4.2), com o contraste medido lá. */
+  --color-bg: #f2f2f7;
   --color-surface: #ffffff;
-  --color-surface-elevated: #f1f3f5;
-  --color-overlay: rgba(16, 20, 26, 0.42);
-  --color-text: #16191d;
-  --color-text-muted: #59626b;
-  /* Etapa 15: #6f7882 dava 4,0:1 sobre a superfície elevada; #5f6871 passa de 4,5:1 em todas. */
-  --color-text-subtle: #5f6871;
+  --color-surface-elevated: #ebebf0;
+  --color-overlay: rgba(0, 0, 0, 0.32);
+  --color-text: #1c1c1e;
+  --color-text-muted: #55555a;
+  --color-text-subtle: #636368;
   /* As iniciais brancas das pessoas da Agenda pedem 4,5:1, e duas pessoas vizinhas
      pedem distância acima de 0,10 em OKLab (`agenda-kit-visual.spec.ts`). Só
      escurecer o âmbar e a turquesa deixou cada um colado no vizinho, por isso o
-     oliva e o azul também mudam. */
+     oliva e o azul também mudam. A pessoa 6 fica colada no azul de destaque: a
+     Etapa 7 (Agenda) revê (DESIGN.md 12.5). */
   --agenda-pessoa-2: #926e21;
   --agenda-pessoa-3: #546307;
   --agenda-pessoa-4: #26815e;
   --agenda-pessoa-5: #177494;
   --agenda-pessoa-6: #3f73d2;
   --agenda-pessoa-8: #bb4a97;
-  --color-border: #e3e7eb;
-  --color-border-strong: #cfd5db;
-  --color-neutral-50: #f6f7f8;
-  --color-neutral-100: #f1f3f5;
-  --color-neutral-200: #e3e7eb;
-  --color-neutral-300: #cfd5db;
-  --color-neutral-400: #a4acb4;
-  --color-neutral-500: #6f7882;
-  --color-neutral-600: #59626b;
-  --color-neutral-700: #424a52;
-  --color-neutral-800: #2a3036;
-  --color-neutral-900: #16191d;
-  --color-neutral-950: #0b0d10;
-  --color-success: #1d7a4f;
-  --color-success-bg: rgba(29, 122, 79, 0.1);
-  --color-success-fg: #17643f;
-  --color-warning: #a2610b;
-  --color-warning-bg: rgba(162, 97, 11, 0.1);
-  --color-warning-fg: #82500d;
-  --color-error: #b4322b;
-  --color-error-bg: rgba(180, 50, 43, 0.09);
-  --color-error-fg: #962a24;
-  --color-info: #2f6aa8;
-  --color-info-bg: rgba(47, 106, 168, 0.1);
-  --color-info-fg: #255688;
-  --color-ia: #6a4fd6;
-  --color-ia-soft: #efecfb;
-  --shadow-xs: 0 1px 2px 0 rgba(16, 24, 32, 0.04);
-  --shadow-sm: 0 1px 2px 0 rgba(16, 24, 32, 0.06), 0 1px 1px 0 rgba(16, 24, 32, 0.03);
-  --shadow-md: 0 4px 12px -2px rgba(16, 24, 32, 0.07), 0 2px 4px -1px rgba(16, 24, 32, 0.04);
-  --shadow-lg: 0 12px 32px -6px rgba(16, 24, 32, 0.11), 0 4px 12px -2px rgba(16, 24, 32, 0.06);
-  --shadow-xl: 0 24px 48px -12px rgba(16, 24, 32, 0.17), 0 8px 16px -4px rgba(16, 24, 32, 0.08);
+  --color-border: #e5e5ea;
+  --color-border-strong: #c7c7cc;
+  /* Neutros na escala de cinzas do iOS. O 500 dá 3,26:1 sobre branco: serve
+     para ícone e divisória, nunca para texto. */
+  --color-neutral-50: #f2f2f7;
+  --color-neutral-100: #ebebf0;
+  --color-neutral-200: #e5e5ea;
+  --color-neutral-300: #d1d1d6;
+  --color-neutral-400: #aeaeb2;
+  --color-neutral-500: #8e8e93;
+  --color-neutral-600: #636366;
+  --color-neutral-700: #48484a;
+  --color-neutral-800: #3a3a3c;
+  --color-neutral-900: #1c1c1e;
+  --color-neutral-950: #0b0b0c;
+  /* Texto na cor de destaque (`text-accent`, `text-primary`): o grau 700. O 600
+     como texto pequeno dá 4,21:1 sobre o fundo cinza e 4,02:1 sobre o destaque
+     suave; o 700 passa de 4,5:1 nos dois e no cartão branco (DESIGN.md 5.1). */
+  --color-accent-texto: var(--color-accent-700);
+  /* Trilho de barra e de anel: sobre o cartão branco vira #e9e9eb. */
+  --color-trilho: rgba(120, 120, 128, 0.16);
+  /* Estados e selos (DESIGN.md 4.4). Cor cheia aguenta texto branco pequeno;
+     o selo é fundo tingido com texto escuro da mesma família. */
+  --color-success: #1a7f37;
+  --color-success-bg: rgba(26, 127, 55, 0.14);
+  --color-success-fg: #176b2c;
+  --color-warning: #b25000;
+  --color-warning-bg: rgba(178, 80, 0, 0.14);
+  --color-warning-fg: #8a4b00;
+  --color-error: #d70015;
+  --color-error-bg: rgba(215, 0, 21, 0.1);
+  --color-error-fg: #a81b12;
+  /* Azul petróleo, para não se confundir com o destaque padrão. */
+  --color-info: #0e7490;
+  --color-info-bg: rgba(14, 116, 144, 0.12);
+  --color-info-fg: #0b5a6e;
+  /* Selo neutro. */
+  --color-neutro-bg: rgba(120, 120, 128, 0.12);
+  --color-neutro-fg: #48484a;
+  /* A base E não tem roxo: a IA usa o destaque. O grau 600 porque `text-ia`
+     também pinta texto pequeno (o 500 daria 3,65:1 sobre branco). */
+  --color-ia: var(--color-accent-600);
+  --color-ia-soft: var(--color-accent-100);
+  /* Sombra neutra, sem tinta de cor (DESIGN.md 4.6). Cartão usa sombra e não
+     usa borda. */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.1);
+  --shadow-xl: 0 24px 64px rgba(0, 0, 0, 0.16);
 }
 
 html:root[data-theme="dark"] {
@@ -157,12 +230,154 @@ html:root [data-sonner-toaster][data-sonner-theme="light"] {
   --success-text: hsl(140, 100%, 24%);
 }
 
-/* A altura das abas do grupo (`AbasDoGrupo`), para quem conta a altura da tela. É
-   fixa, então não precisa medir depois de hidratar, e zero quando o grupo não tem
-   abas. A grade do Inbox, o funil e os Casos descontam esta variável. */
+/* A altura do cabeçalho da área (`CabecalhoDoGrupo`, em
+   components/nautilus/CabecalhoDaTela.tsx), para quem conta a altura da tela. É
+   fixa por largura, então não precisa medir depois de hidratar, e zero quando a
+   página não tem cabeçalho. A grade do Inbox, o funil e os Casos descontam esta
+   variável. O nome vem das abas sublinhadas que o cabeçalho substituiu.
+
+   No celular o título fica na primeira linha e as abas na segunda; sem abas, só
+   a linha do título. No computador é uma linha só. Cada número aqui é a classe
+   de altura do componente (`tests/unit/altura-desconta-as-abas-do-grupo.test.ts`). */
 html:root {
   --abas-do-grupo: 0px;
 }
 html:root:has([data-abas-do-grupo]) {
-  --abas-do-grupo: 45px;
+  --abas-do-grupo: 104px;
+}
+html:root:has([data-abas-do-grupo="so-titulo"]) {
+  --abas-do-grupo: 52px;
+}
+@media (min-width: 48rem) {
+  html:root:has([data-abas-do-grupo]) {
+    --abas-do-grupo: 64px;
+  }
+}
+
+/* ═══ BASE E: o que o `globals.css` não tem ═══════════════════════════════ */
+
+/* O texto de destaque acompanha a cor da EMPRESA. A cor da empresa é injetada
+   no `<body>` (`body:has([data-marca-org])`, lib/branding/css.ts), e uma
+   variável que aponta para outra é resolvida no elemento em que foi declarada:
+   declarada só no `<html>`, ela guardaria o grau 700 da instalação. Repetida no
+   `<body>`, resolve com a régua que estiver valendo ali. */
+html:root[data-theme="light"] body {
+  --color-accent-texto: var(--color-accent-700);
+}
+
+/* A SF e a Inter têm algarismo e letra próprios: o `ss01` que o upstream liga
+   para a Atkinson trocaria o desenho dos números nas duas. */
+html:root body {
+  font-feature-settings:
+    "rlig" 1,
+    "calt" 1;
+}
+
+/* ---- Vidro (DESIGN.md 4.7) ------------------------------------------------
+   Uma classe só. Nenhum componente escreve `backdrop-filter` por conta própria.
+   A sombra padrão é a do que flutua (`--shadow-lg`); peça pequena (busca,
+   controle segmentado, sino) declara `--vidro-sombra` com um grau menor. */
+html:root .ds-vidro {
+  background-color: var(--vidro-fundo);
+  -webkit-backdrop-filter: var(--vidro-desfoque);
+  backdrop-filter: var(--vidro-desfoque);
+  border: 1px solid var(--vidro-borda);
+  box-shadow: var(--vidro-sombra, var(--shadow-lg));
+}
+html:root .ds-vidro[data-vidro="forte"] {
+  background-color: var(--vidro-fundo-forte);
+}
+/* O trilho do controle segmentado: vidro cinza, sem borda e sem sombra. O
+   branco de 72% sumiria sobre o cartão branco (vidro claro sobre claro não
+   entra); o cinza translúcido aparece no cartão e no fundo da página, e a opção
+   ativa, em branco sólido, se destaca nos dois. */
+html:root .ds-trilho {
+  background-color: var(--color-neutro-bg);
+  -webkit-backdrop-filter: var(--vidro-desfoque);
+  backdrop-filter: var(--vidro-desfoque);
+}
+/* Fileira de abas que não é trilho: os filtros da caixa de entrada são pílulas
+   soltas dentro do cartão da lista (Etapa 3). */
+html:root .ds-trilho[data-sem-trilho] {
+  background-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Quedas obrigatórias: sem desfoque o vidro de 72% deixaria o texto de baixo
+   atravessar. Nos dois casos o material vira superfície sólida. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html:root .ds-vidro {
+    background-color: var(--color-surface);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html:root .ds-vidro {
+    background-color: var(--color-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ---- Papéis de tipo (DESIGN.md 4.8) --------------------------------------- */
+html:root .ds-titulo-de-tela {
+  font-size: var(--tipo-titulo-de-tela);
+  line-height: 1.1;
+  letter-spacing: -0.022em;
+  font-weight: 700;
+}
+html:root .ds-saudacao {
+  font-size: var(--tipo-saudacao);
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  font-weight: 500;
+}
+html:root .ds-titulo-de-cartao {
+  font-size: var(--tipo-titulo-de-cartao);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+/* Número de dado: peso leve só a partir de 24px, sempre com algarismo tabular. */
+html:root .ds-numero-grande {
+  font-size: var(--tipo-numero-grande);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+html:root .ds-numero-medio {
+  font-size: var(--tipo-numero-medio);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+/* Valor comprido (dinheiro): o mesmo desenho, um degrau menor, para caber no
+   cartão sem cortar. */
+html:root .ds-numero-grande[data-comprido] {
+  font-size: 34px;
+  line-height: 1.15;
+}
+@media (max-width: 47.99rem) {
+  html:root .ds-numero-grande {
+    font-size: 40px;
+  }
+  html:root .ds-numero-grande[data-comprido] {
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 1.3;
+  }
+}
+
+/* ---- Anel de progresso ----------------------------------------------------
+   O traço entra girando do zero ao valor: anima `stroke-dashoffset`, que não
+   mexe em layout. Com movimento reduzido o `globals.css` já encurta a duração. */
+html:root .ds-anel-valor {
+  transition: stroke-dashoffset var(--duration-slow) var(--ease-out);
+}
+
+/* ---- Barra de ações em massa (tabela) -------------------------------------
+   Peça que monta ao selecionar a primeira linha: só entrada, como `ds-surge`. */
+html:root .ds-barra-em-massa {
+  animation: ds-surge var(--duration-base) var(--ease-out) both;
 }

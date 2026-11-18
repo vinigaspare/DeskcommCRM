@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { apiClient } from "@/lib/api/client";
 import { useT } from "@/hooks/i18n/useT";
 import type { ConfigCsat } from "@/lib/csat/config";
+import { LinhaDeChave } from "./_pecas";
 
 export function CsatForm({ initial }: { initial: ConfigCsat }) {
   const t = useT();
@@ -35,27 +36,24 @@ export function CsatForm({ initial }: { initial: ConfigCsat }) {
   }
 
   return (
-    <form onSubmit={salvar} className="flex max-w-3xl flex-col gap-4" data-testid="form-csat">
-      <Card className="space-y-4 p-4">
+    <form onSubmit={salvar} className="flex flex-col gap-4" data-testid="form-csat">
+      <Card className="space-y-4 p-4 sm:p-5">
         <div>
-          <h2 className="text-sm font-semibold">{t("Pesquisa de satisfação")}</h2>
-          <p className="text-xs text-muted-foreground">
+          <h3 className="ds-titulo-de-cartao">{t("Pesquisa de satisfação")}</h3>
+          <p className="text-[13px] leading-snug text-muted-foreground">
             {t(
               "Ligada, quando um atendente encerra a conversa o cliente recebe a pergunta e responde com uma nota de 1 a 5. A nota não reabre a conversa e aparece em Desempenho. Cada cliente recebe no máximo uma pesquisa por dia.",
             )}
           </p>
         </div>
-        <label className="flex cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            data-testid="csat-ativo"
-            checked={form.ativo}
-            disabled={isPending}
-            onChange={(e) => setForm((f) => ({ ...f, ativo: e.target.checked }))}
-            className="mt-1 h-4 w-4 shrink-0 accent-primary"
-          />
-          <span className="block text-sm font-medium">{t("Enviar a pesquisa ao encerrar a conversa")}</span>
-        </label>
+        <LinhaDeChave
+          id="csat-ativo"
+          testid="csat-ativo"
+          titulo={t("Enviar a pesquisa ao encerrar a conversa")}
+          ligada={form.ativo}
+          desligada={isPending}
+          aoMudar={(ativo) => setForm((f) => ({ ...f, ativo }))}
+        />
         <div className="space-y-1">
           <Label htmlFor="csat-pergunta">{t("Pergunta")}</Label>
           <Textarea

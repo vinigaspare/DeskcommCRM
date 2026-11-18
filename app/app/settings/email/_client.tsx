@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { ChannelAiAccess } from "@/components/connections/ChannelAiAccess";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { apiClient } from "@/lib/api/client";
+import { EnvelopeSimple } from "@/lib/ui/icons";
 import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 import { FORMA_DO_AJUSTE } from "@/lib/nautilus/esqueletos-de-ajuste";
 
@@ -38,7 +40,7 @@ interface Modelo {
 
 const CHAVE = ["canal-email"] as const;
 const CAMPO =
-  "h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus:ring-1 focus:ring-ring focus:outline-hidden";
+  "h-11 w-full rounded-md border border-input bg-background px-2 text-sm focus:ring-1 focus:ring-ring focus:outline-hidden lg:h-9";
 
 export function CanalDeEmailClient() {
   const t = useT();
@@ -61,6 +63,8 @@ export function CanalDeEmailClient() {
     smtpPort: 465,
   });
   const [confirmandoSair, setConfirmandoSair] = useState(false);
+  // Com a caixa conectada, o formulário de troca só abre quando a pessoa pede.
+  const [trocando, setTrocando] = useState(false);
 
   const conectar = useMutation({
     mutationFn: () =>
@@ -77,6 +81,7 @@ export function CanalDeEmailClient() {
     onError: showApiError,
     onSuccess: () => {
       setForm((f) => ({ ...f, senhaApp: "" }));
+      setTrocando(false);
       void qc.invalidateQueries({ queryKey: CHAVE });
       toast.success(t("Caixa conectada. Os e-mails que chegarem a partir de agora aparecem em Conversas."));
     },
@@ -112,36 +117,72 @@ export function CanalDeEmailClient() {
     </div>
   );
 
+  const mostrarFormulario = !caixa || trocando;
+
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       {caixa ? (
-        <Card className="space-y-2 p-4" data-testid="caixa-conectada">
-          <h2 className="text-sm font-semibold">{t("Caixa conectada")}</h2>
-          <p className="text-sm">
-            {caixa.nome ? `${caixa.nome} · ` : ""}
-            {caixa.endereco}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {caixa.ultimaLeitura
-              ? `${t("Última leitura")}: ${new Date(caixa.ultimaLeitura).toLocaleString(tag)}`
-              : t("A primeira leitura acontece em até um minuto.")}
-          </p>
-          {caixa.erro ? <p className="text-xs text-destructive">{`${t("A última leitura falhou")}: ${caixa.erro}`}</p> : null}
-          <Button
-            type="button"
-            variant="ghost"
-            className="text-destructive"
-            disabled={desconectar.isPending}
-            onClick={() => (confirmandoSair ? desconectar.mutate() : setConfirmandoSair(true))}
-          >
-            {confirmandoSair ? t("Confirmar: desconectar a caixa") : t("Desconectar")}
-          </Button>
+        <Card className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5" data-testid="caixa-conectada">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-500">
+            <EnvelopeSimple size={24} aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1 space-y-1">
+            <h3 className="ds-titulo-de-cartao text-foreground">{t("Caixa conectada")}</h3>
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="min-w-0 break-all font-medium">
+                {caixa.nome ? `${caixa.nome} · ` : ""}
+                {caixa.endereco}
+              </span>
+              {caixa.erro ? (
+                <Badge variant="error" className="whitespace-nowrap">{t("com erro")}</Badge>
+              ) : caixa.ultimaLeitura ? (
+                <Badge variant="success" className="whitespace-nowrap">{t("recebendo")}</Badge>
+              ) : null}
+            </p>
+            <p className="text-[13px] leading-snug text-muted-foreground">
+              {caixa.ultimaLeitura
+                ? `${t("Última leitura")}: ${new Date(caixa.ultimaLeitura).toLocaleString(tag)}`
+                : t("A primeira leitura acontece em até um minuto.")}
+            </p>
+            {caixa.erro ? (
+              <p className="text-[13px] leading-snug break-words text-destructive">{`${t("A última leitura falhou")}: ${caixa.erro}`}</p>
+            ) : null}
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              aria-expanded={trocando}
+              onClick={() => setTrocando((v) => !v)}
+            >
+              {t("Trocar caixa")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-destructive"
+              disabled={desconectar.isPending}
+              onClick={() => (confirmandoSair ? desconectar.mutate() : setConfirmandoSair(true))}
+            >
+              {confirmandoSair ? t("Confirmar: desconectar a caixa") : t("Desconectar")}
+            </Button>
+          </div>
         </Card>
       ) : null}
 
-      <Card className="space-y-4 p-4">
-        <h2 className="text-sm font-semibold">{caixa ? t("Trocar a caixa ou a senha") : t("Conectar a caixa")}</h2>
-        <p className="text-xs text-muted-foreground">
+      {mostrarFormulario ? (
+      <Card className="space-y-4 p-4 sm:p-5">
+        <div className="space-y-1">
+          <h3 className="ds-titulo-de-cartao text-foreground">{caixa ? t("Trocar a caixa ou a senha") : t("Conectar a caixa")}</h3>
+          {caixa ? null : (
+            <p className="text-[13px] leading-snug text-muted-foreground">
+              {t(
+                "Conecte a caixa de e-mail da empresa. Os e-mails que chegarem a partir de agora viram conversa na Inbox, e a resposta sai pela mesma caixa, no mesmo fio, do endereço da empresa.",
+              )}
+            </p>
+          )}
+        </div>
+        <p className="rounded-lg bg-surface-elevated p-3 text-[13px] leading-snug text-muted-foreground">
           {t(
             "Use uma senha de app, não a senha normal da conta. No Gmail ela exige a verificação em duas etapas ligada e sai em myaccount.google.com/apppasswords. A senha fica cifrada e não aparece mais na tela.",
           )}
@@ -184,19 +225,23 @@ export function CanalDeEmailClient() {
           type="button"
           onClick={() => conectar.mutate()}
           disabled={conectar.isPending || !form.endereco.trim() || !form.nome.trim() || form.senhaApp.length < 4}
+          carregando={conectar.isPending}
         >
           {conectar.isPending ? t("Testando…") : t("Testar e conectar")}
         </Button>
       </Card>
+      ) : null}
 
       {caixa ? (
-        <Card className="space-y-3 p-4">
-          <h2 className="text-sm font-semibold">{t("IA no e-mail")}</h2>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "Como todo canal novo, o e-mail nasce com a IA fechada. Para o agente responder e-mails, abra a IA abaixo e escolha este canal na configuração do agente.",
-            )}
-          </p>
+        <Card className="space-y-3 p-4 sm:p-5">
+          <div className="space-y-1">
+            <h3 className="ds-titulo-de-cartao text-foreground">{t("IA no e-mail")}</h3>
+            <p className="text-[13px] leading-snug text-muted-foreground">
+              {t(
+                "Como todo canal novo, o e-mail nasce com a IA fechada. Para o agente responder e-mails, abra a IA abaixo e escolha este canal na configuração do agente.",
+              )}
+            </p>
+          </div>
           <ChannelAiAccess channelId={caixa.id} phoneTesting={false} />
         </Card>
       ) : null}

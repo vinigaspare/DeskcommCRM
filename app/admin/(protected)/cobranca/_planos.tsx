@@ -5,11 +5,15 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { EmptyState } from "@/components/empty/EmptyState";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import { Tag } from "@/lib/ui/icons";
 import { cadastroExigeEscolhaDePlano } from "@/lib/cobranca/cadastro";
 import type { Intervalo } from "@/lib/cobranca/vocabulario";
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
@@ -126,9 +130,10 @@ export function PlanosDaInstalacao({ planos }: { planos: readonly PlanoDaTela[] 
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
-      <form onSubmit={salvar} className="space-y-3 rounded-lg border p-4" aria-label={editando ? t("Editar plano") : t("Novo plano")}>
-        <h3 className="text-sm font-semibold">{editando ? t("Editar plano") : t("Novo plano")}</h3>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
+      {/* O formulário É o cartão: mesmas classes do `Card`, sem um invólucro a mais. */}
+      <form onSubmit={salvar} className="space-y-3 rounded-xl bg-surface p-4 shadow-sm sm:p-5" aria-label={editando ? t("Editar plano") : t("Novo plano")}>
+        <h3 className="ds-titulo-de-cartao">{editando ? t("Editar plano") : t("Novo plano")}</h3>
         <div className="space-y-1">
           <Label htmlFor="plano-nome">{t("Nome do plano")}</Label>
           <Input id="plano-nome" maxLength={60} {...campo("nome")} />
@@ -142,7 +147,7 @@ export function PlanosDaInstalacao({ planos }: { planos: readonly PlanoDaTela[] 
             <Label htmlFor="plano-intervalo">{t("Intervalo de cobrança")}</Label>
             <select
               id="plano-intervalo"
-              className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+              className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm max-md:min-h-11"
               value={campos.intervalo}
               onChange={(e) => setCampos({ ...campos, intervalo: e.target.value as Intervalo })}
             >
@@ -185,13 +190,13 @@ export function PlanosDaInstalacao({ planos }: { planos: readonly PlanoDaTela[] 
         </div>
       </form>
 
-      <div className="space-y-2">
+      <div className="min-w-0 space-y-3">
         {/* O critério do gatilho da 0679 (doc 146): com plano oferecido e sem padrão, quem se cadastra é obrigado a escolher. */}
         {cadastroExigeEscolhaDePlano({
           padraoId: planos.find((p) => p.padrao_no_cadastro && !p.arquivado_em)?.id ?? null,
           oferecidos: planos.filter((p) => p.oferecido_ao_cliente && !p.arquivado_em),
         }) && (
-          <p role="status" className="rounded-md border border-warning/60 bg-warning-bg px-3 py-2 text-sm">
+          <p role="status" className="rounded-xl bg-warning-bg px-4 py-3 text-sm shadow-sm">
             {t("Nenhum plano está marcado para o cadastro. Quem se cadastra precisa escolher um plano, o “Entrar com Google” some da tela de cadastro e empresas criadas sem plano pela integração são recusadas. Use “Usar no cadastro” em um plano.")}
           </p>
         )}
@@ -199,20 +204,24 @@ export function PlanosDaInstalacao({ planos }: { planos: readonly PlanoDaTela[] 
           {t("O preço e o intervalo de um plano travam quando alguém o assina: para mudar, arquive e crie outro.")}
         </p>
         {planos.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t("Nenhum plano ainda. Crie o primeiro no formulário acima: nome, preço, dias de teste grátis e, se quiser, os limites. Depois atribua-o a cada empresa no painel dela, em Tenants.")}
-          </p>
+          <Card>
+            <EmptyState
+              icon={Tag}
+              headline="Nenhum plano ainda"
+              subcopy="Crie o primeiro no formulário desta tela: nome, preço, dias de teste grátis e, se quiser, os limites. Depois atribua o plano a cada empresa no painel dela, em Empresas."
+            />
+          </Card>
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {planos.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface p-4 text-sm shadow-sm">
                 <div className="min-w-0 space-y-0.5">
-                  <p className="font-medium">
-                    {p.nome}
-                    {p.padrao_no_cadastro && <span className="ml-2 rounded-md bg-muted px-1.5 py-0.5 text-xs">{t("Plano do cadastro")}</span>}
-                    {p.arquivado_em && <span className="ml-2 rounded-md bg-muted px-1.5 py-0.5 text-xs">{t("Arquivado")}</span>}
-                    {!p.oferecido_ao_cliente && <span className="ml-2 rounded-md bg-muted px-1.5 py-0.5 text-xs">{t("Só você atribui")}</span>}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2 font-medium">
+                    <span className="text-[15px]">{p.nome}</span>
+                    {p.padrao_no_cadastro && <Badge variant="info" className="whitespace-nowrap">{t("Plano do cadastro")}</Badge>}
+                    {p.arquivado_em && <Badge variant="neutral" className="whitespace-nowrap">{t("Arquivado")}</Badge>}
+                    {!p.oferecido_ao_cliente && <Badge variant="neutral" className="whitespace-nowrap">{t("Só você atribui")}</Badge>}
+                  </div>
                   <p className="text-muted-foreground">
                     {brl.format(p.preco_cents / 100)} {p.intervalo === "mes" ? t("por mês") : t("por ano")} · {p.trial_dias} {t("dias de teste")}
                   </p>
