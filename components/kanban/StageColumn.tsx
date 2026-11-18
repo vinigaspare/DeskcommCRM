@@ -49,6 +49,14 @@ interface StageColumnProps {
   onAdicionar?: (stageId: string) => void;
 }
 
+/** As cores de etapa sem cor cadastrada, pela posição no funil. Tokens da régua. */
+const CORES_POR_POSICAO = [
+  "var(--color-accent-500)",
+  "var(--color-success)",
+  "var(--color-warning)",
+  "var(--color-info)",
+] as const;
+
 export function StageColumn({
   stage,
   leads,
@@ -144,9 +152,28 @@ export function StageColumn({
   };
   // Base E: a cor da etapa é a barra no alto da coluna (era um ponto ao lado
   // do nome). Sem cor cadastrada, a barra fica no cinza da borda forte.
-  const accentStyle: CSSProperties | undefined = stage.color
-    ? { borderTopColor: stage.color }
+  //
+  // Revisão de 18/11/2026: o desenho aprovado pinta cada etapa de uma cor. Sem
+  // cor cadastrada, a etapa ganha uma da régua pela posição no funil (ganho em
+  // verde, perda em vermelho); fora do quadro (sem `etapas`) segue o cinza.
+  const posicao = etapas?.findIndex((e) => e.id === stage.id) ?? -1;
+  const corPadrao = stage.is_won
+    ? "var(--color-success)"
+    : stage.is_lost
+      ? "var(--color-error)"
+      : posicao >= 0
+        ? CORES_POR_POSICAO[posicao % CORES_POR_POSICAO.length]
+        : undefined;
+  const corDaEtapa = stage.color ?? corPadrao;
+  const accentStyle: CSSProperties | undefined = corDaEtapa
+    ? { borderTopColor: corDaEtapa }
     : undefined;
+  // O total sem ",00" quando a soma é redonda: o cartão logo abaixo já escreve
+  // "R$ 1.250", e a mesma tela não escreve dinheiro de dois jeitos. Com
+  // centavos de verdade eles aparecem, porque arredondar um total mente.
+  const formatarTotal = (cents: number, moeda: string) =>
+    formatValorDoNegocio(cents, moeda, { semCentavos: cents % 100 === 0 });
+  const quantosTexto = `${leads.length} ${leads.length === 1 ? t("negócio") : t("negócios")}`;
 
   return (
     <div
@@ -160,10 +187,15 @@ export function StageColumn({
         tela (o `<main>` tem 1rem de respiro de cada lado abaixo de `sm`). Quem
         troca de etapa é a faixa de etapas em cima do quadro ou o dedo para o
         lado; `snap-start` faz a rolagem parar na coluna em vez de deixá-la no
-        meio de duas. De `sm` para cima volta a largura fixa de 20rem, onde a
-        graça é ver várias etapas ao mesmo tempo.
+        meio de duas. De `sm` para cima volta a largura fixa de 15rem, onde a
+        graça é ver várias etapas ao mesmo tempo: era 20rem e cabiam três e
+        meia; o desenho aprovado mostra quatro e meia (revisão de 18/11/2026).
+
+        No celular a coluna NÃO é caixa: o cartão do negócio já é o cartão, e
+        coluna clara em volta dele era cartão dentro de cartão (DESIGN.md 6,
+        regra 4). O painel translúcido volta de `sm` para cima.
       */
-      className="flex min-h-full w-[calc(100vw-2rem)] shrink-0 snap-start flex-col rounded-xl bg-surface/55 sm:w-80"
+      className="flex min-h-full w-[calc(100vw-2rem)] shrink-0 snap-start flex-col sm:w-60 sm:rounded-xl sm:bg-surface/55"
       data-etapa-do-quadro={stage.id}
     >
       {/* Cabeçalho e total PRESOS no alto do quadro enquanto os cards rolam: com
@@ -177,21 +209,45 @@ export function StageColumn({
           viaja junto com o cabeçalho preso. */}
       <div
         className={cn(
-          "sticky top-0 z-10 rounded-t-xl border-t-[3px] border-solid bg-background",
-          !stage.color && "border-t-border-strong",
+          // A barra é do computador: no celular a coluna não é caixa, e quem
+          // diz a etapa é a faixa de pílulas em cima do quadro.
+          "sticky top-0 z-10 border-solid bg-background sm:rounded-t-xl sm:border-t-[3px]",
+          !corDaEtapa && "border-t-border-strong",
         )}
         style={accentStyle}
         data-cabecalho-da-etapa
       >
-        <div className="rounded-t-xl bg-surface/55 pb-2">
-          <div className="group/etapa flex items-center gap-2 px-3 pt-3">
+        <div className="pb-2 sm:rounded-t-xl sm:bg-surface/55">
+          <div className="group/etapa flex items-center gap-2 px-1 pt-2 sm:px-3 sm:pt-3">
+            {podeRenomear && onRenomear ? (
+              // `key` pelo nome: remonta (e descarta o rascunho) quando o nome
+              // GRAVADO muda — mesmo contrato de `NomeDaEtapa` em Configurações,
+              // para uma edição feita em outra aba não ficar escondida atrás de
+              // um rascunho velho aqui.
+              // Dentro do <h2>: a coluna segue sendo título para quem navega
+              // por leitor de tela, com ou sem permissão de renomear.
+              <h2 className="flex min-w-0 flex-1">
+                <NomeDaEtapaNoQuadro key={stage.name} nome={stage.name} onConfirmar={onRenomear} />
+              </h2>
+            ) : (
+              <h2 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight text-text sm:text-xl">
+                {stage.name}
+              </h2>
+            )}
+            {/* A contagem é um número solto, como no desenho (era pílula). */}
+            <span className="shrink-0 text-base font-medium text-text tabular-nums max-sm:hidden">
+              {selecionadosAqui > 0 ? `${selecionadosAqui}/${leads.length}` : leads.length}
+            </span>
             {/* "Selecionar a etapa inteira" é o gesto que faz a ação em lote valer a
             pena: sem ele, mover trinta cards deixa de ser trinta arrastes e vira
             trinta cliques com modificador. Fica no cabeçalho porque é ali que a
-            etapa é um objeto — o mesmo lugar onde já se lê a contagem dela.
-            Indeterminado quando a seleção é parcial: "alguns" e "nenhum" não
-            podem ter a mesma aparência num controle que o próximo clique
-            inverte. */}
+            etapa é um objeto. Indeterminado quando a seleção é parcial: "alguns"
+            e "nenhum" não podem ter a mesma aparência num controle que o próximo
+            clique inverte.
+
+            Base E (revisão de 18/11/2026): mudou para depois da contagem. No
+            começo da linha, invisível, ela empurrava o nome 24px para a direita
+            do total que fica embaixo dele. */}
             <input
               type="checkbox"
               checked={todosSelecionados}
@@ -218,35 +274,28 @@ export function StageColumn({
                   : "opacity-0 group-hover/etapa:opacity-100 pointer-coarse:opacity-100",
               )}
             />
-            {podeRenomear && onRenomear ? (
-              // `key` pelo nome: remonta (e descarta o rascunho) quando o nome
-              // GRAVADO muda — mesmo contrato de `NomeDaEtapa` em Configurações,
-              // para uma edição feita em outra aba não ficar escondida atrás de
-              // um rascunho velho aqui.
-              // Dentro do <h2>: a coluna segue sendo título para quem navega
-              // por leitor de tela, com ou sem permissão de renomear.
-              <h2 className="flex min-w-0 flex-1">
-                <NomeDaEtapaNoQuadro key={stage.name} nome={stage.name} onConfirmar={onRenomear} />
-              </h2>
-            ) : (
-              <h2 className="flex-1 truncate text-base font-semibold tracking-tight text-text">{stage.name}</h2>
-            )}
-            <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-text tabular-nums shadow-xs">
-              {selecionadosAqui > 0 ? `${selecionadosAqui}/${leads.length}` : leads.length}
-            </span>
           </div>
 
-          {temTotal && (
-            <div className="px-3 pt-1 text-sm text-text-muted tabular-nums">
-              {formatSomaPorMoeda(totais, formatValorDoNegocio, { primeira })}
-              {ponderados !== null && (
-                <span className="ml-2">
-                  · {t("ponderado")}{" "}
-                  {formatSomaPorMoeda(ponderados, formatValorDoNegocio, { primeira })}
-                </span>
-              )}
-            </div>
-          )}
+          {/* No celular a linha diz "64 negócios · R$ 38.400", como o desenho:
+              a faixa de etapas em cima já tem o nome. A contagem fica num irmão
+              do total, e não dentro dele, para o total seguir sendo um texto só. */}
+          <div className="flex items-baseline gap-1 px-1 pt-0.5 text-sm text-text-muted tabular-nums sm:px-3 sm:pt-1 sm:text-lg">
+            <span className="shrink-0 sm:hidden">
+              {selecionadosAqui > 0 ? `${selecionadosAqui}/${leads.length}` : quantosTexto}
+              {temTotal ? " ·" : ""}
+            </span>
+            {temTotal && (
+              <div className="min-w-0">
+                {formatSomaPorMoeda(totais, formatarTotal, { primeira })}
+                {ponderados !== null && (
+                  <span className="ml-2 text-sm">
+                    · {t("ponderado")}{" "}
+                    {formatSomaPorMoeda(ponderados, formatarTotal, { primeira })}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -256,7 +305,7 @@ export function StageColumn({
             ref={provided.innerRef}
             {...provided.droppableProps}
             className={cn(
-              "flex flex-1 flex-col gap-2.5 p-2 transition-colors",
+              "flex flex-1 flex-col gap-2.5 px-0 py-2 transition-colors sm:p-2",
               snapshot.isDraggingOver && "bg-accent/5",
             )}
           >
@@ -294,7 +343,7 @@ export function StageColumn({
       {onAdicionar && (
         // Fora do `Droppable`: o botão não é destino de arraste nem conta como
         // card. Fica no pé da coluna, que tem a altura da mais comprida.
-        <div className="p-2 pt-0">
+        <div className="pt-0 sm:p-2 sm:pt-0">
           <button
             type="button"
             onClick={() => onAdicionar(stage.id)}
@@ -361,7 +410,7 @@ function NomeDaEtapaNoQuadro({
           e.currentTarget.blur();
         }
       }}
-      className="min-w-0 flex-1 truncate rounded-md bg-transparent px-1 py-0.5 text-base font-semibold tracking-tight text-text outline-hidden hover:bg-surface focus:bg-surface"
+      className="min-w-0 flex-1 truncate rounded-md bg-transparent px-1 py-0.5 text-lg font-bold tracking-tight text-text outline-hidden hover:bg-surface focus:bg-surface sm:text-xl"
     />
   );
 }

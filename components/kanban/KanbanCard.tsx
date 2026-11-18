@@ -67,15 +67,15 @@ function formatValor(cents: number | null, currency: string | null): string | nu
 }
 
 /**
- * O card do Kanban — orçamento FIXO: 5 elementos, 3 faixas, altura constante.
+ * O card do Kanban.
  *
- * As alturas são reservadas em vez de derivadas do conteúdo: título sempre
- * ocupa 2 linhas, valor sempre ocupa a sua linha (com "—" quando não há valor),
- * e a faixa do agente existe mesmo vazia. É isso que faz o board continuar
- * legível quando score, próxima ação e alerta chegarem — o card não cresce com
- * dados, ele TROCA de estado.
+ * Era de altura fixa (título sempre em 2 linhas, faixa do agente sempre
+ * reservada). A base E, na revisão contra o desenho aprovado (18/11/2026),
+ * trocou isso por altura do conteúdo: a reserva deixava um vão vazio em quase
+ * todo card, e o desenho não tem vão. O valor continua com a linha dele (com
+ * "Sem valor" quando não há), para o olho achar o número no mesmo lugar.
  *
- * Cor só aparece na borda esquerda, e só quando o estado pede (Lei C).
+ * Sem cor no cartão: o estado sai por extenso na faixa do agente.
  */
 export function KanbanCard({
   card,
@@ -188,16 +188,9 @@ export function KanbanCard({
               className="card-pulse pointer-events-none absolute inset-0"
             />
           )}
-          {/* Borda de estado — 2px, a única cor do card. */}
-          <span
-            aria-hidden
-            className={cn(
-              "absolute inset-y-0 left-0 w-0.5",
-              state.border === "accent" && "bg-accent",
-              state.border === "warning" && "bg-warning",
-              state.border === "neutral" && "bg-transparent",
-            )}
-          />
+          {/* Base E (revisão de 18/11/2026): sem a borda colorida à esquerda.
+              O desenho aprovado não pinta o cartão; o estado (parado, IA
+              atendendo) continua dito por extenso na faixa do agente. */}
 
           {/* Base E: as etiquetas do negócio em selos, no alto do cartão. Até
               duas; o resto vira contagem (a lista inteira segue no `title` do
@@ -221,40 +214,16 @@ export function KanbanCard({
             </div>
           )}
 
-          {/* ① identidade — altura FIXA de 2 linhas, com ou sem texto longo. */}
+          {/* ① identidade. Base E (revisão de 18/11/2026): o título ocupa o
+              que precisa (até duas linhas), sem a altura fixa de duas linhas
+              que deixava um vão vazio sob título curto, e começa alinhado às
+              etiquetas de cima. A caixa de seleção mudou para a direita, junto
+              do menu: invisível, ela ocupava 16px antes do título e o recuava. */}
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 flex-1 items-start gap-1.5">
-              {/* A largura é SEMPRE reservada (`h-4 w-4` num wrapper que não
-                  some), só a tinta é condicional: o card tem orçamento fixo de
-                  altura e largura, e uma caixa que aparece no hover EMPURRANDO
-                  o título faria o quadro inteiro tremer com o mouse. Some por
-                  opacidade, nunca por `hidden`. `focus:opacity-100` no próprio
-                  input: uma caixa invisível e tabulável seria armadilha de
-                  teclado. */}
-              <input
-                type="checkbox"
-                checked={Boolean(isSelected)}
-                aria-label={`${t("Selecionar")}: ${card.title}`}
-                onClick={(e) => {
-                  // O card inteiro tem onClick (abre o dossiê): sem parar a
-                  // propagação, marcar a caixa abriria o dossiê por cima.
-                  e.stopPropagation();
-                  onSelect?.(card.id, e.shiftKey ? "intervalo" : "alterna");
-                }}
-                onChange={() => {
-                  /* estado vem de `isSelected`; quem decide é o onClick acima */
-                }}
-                className={cn(
-                  "mt-1 h-4 w-4 shrink-0 cursor-pointer accent-accent transition-opacity",
-                  "focus:opacity-100 focus-visible:outline-2 focus-visible:outline-accent",
-                  isSelected || isSelecting
-                    ? "opacity-100"
-                    : "opacity-0 group-hover:opacity-100",
-                )}
-              />
               {card.canonicalTag && (
                 <span
-                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
                   title={card.canonicalTag}
                   // role="img": um span nu não aceita aria-label (aria-prohibited-attr).
                   role="img"
@@ -269,7 +238,7 @@ export function KanbanCard({
                   acessibilidade; deixar só onKeyDown daria uma ação que existe
                   e NÃO É DESCOBERTA por leitor de tela. O título como button
                   atende mouse, teclado e leitor sem desfazer a decisão antiga. */}
-              <h3 className="line-clamp-2 h-10 text-[15px] font-semibold leading-5 tracking-tight text-text">
+              <h3 className="line-clamp-2 min-w-0 text-base font-bold leading-snug tracking-tight text-text">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -286,12 +255,40 @@ export function KanbanCard({
                 </button>
               </h3>
             </div>
-            <KanbanCardActions
-              lead={lead}
-              pipelineId={pipelineId}
-              etapas={etapas}
-              onMoverPara={onMoverPara}
-            />
+            <div className="flex shrink-0 items-center gap-1">
+              {/* A largura é SEMPRE reservada, só a tinta é condicional: uma
+                  caixa que aparece no hover EMPURRANDO o menu faria o quadro
+                  tremer com o mouse. Some por opacidade, nunca por `hidden`.
+                  `focus:opacity-100` no próprio input: uma caixa invisível e
+                  tabulável seria armadilha de teclado. */}
+              <input
+                type="checkbox"
+                checked={Boolean(isSelected)}
+                aria-label={`${t("Selecionar")}: ${card.title}`}
+                onClick={(e) => {
+                  // O card inteiro tem onClick (abre o dossiê): sem parar a
+                  // propagação, marcar a caixa abriria o dossiê por cima.
+                  e.stopPropagation();
+                  onSelect?.(card.id, e.shiftKey ? "intervalo" : "alterna");
+                }}
+                onChange={() => {
+                  /* estado vem de `isSelected`; quem decide é o onClick acima */
+                }}
+                className={cn(
+                  "h-4 w-4 shrink-0 cursor-pointer accent-accent transition-opacity",
+                  "focus:opacity-100 focus-visible:outline-2 focus-visible:outline-accent",
+                  isSelected || isSelecting
+                    ? "opacity-100"
+                    : "opacity-0 group-hover:opacity-100",
+                )}
+              />
+              <KanbanCardActions
+                lead={lead}
+                pipelineId={pipelineId}
+                etapas={etapas}
+                onMoverPara={onMoverPara}
+              />
+            </div>
           </div>
 
           {/* ② valor — altura reservada mesmo sem valor, senão o card encolhe.
@@ -301,9 +298,9 @@ export function KanbanCard({
           <p
             data-testid="card-valor"
             className={cn(
-              "mt-1 flex h-6 items-baseline gap-1 leading-6 tabular-nums",
+              "mt-1 flex min-h-7 items-baseline gap-1 leading-7 tabular-nums",
               value || recorrente
-                ? "text-base font-semibold tracking-tight text-text"
+                ? "text-xl font-bold tracking-tight text-text"
                 : "text-xs font-medium text-text-muted",
             )}
             title={recorrente ? `${value ?? ""} + ${recorrente}`.trim() : undefined}
@@ -320,8 +317,10 @@ export function KanbanCard({
             {!value && !recorrente && t("Sem valor")}
           </p>
 
-          {/* ③ a linha do agente — um slot, três estados, nunca três blocos. */}
-          <div className="mt-1.5 flex h-6 items-center gap-2 text-xs">
+          {/* ③ a linha do agente — um slot, três estados, nunca três blocos.
+              `empty:hidden`: sem nada a dizer (negócio aberto e quieto) a faixa
+              some, em vez de deixar um vão de 24px no meio do cartão. */}
+          <div className="mt-1.5 flex h-6 items-center gap-2 text-xs empty:hidden">
             {state.slot.type === "awaiting" && (
               // A proposta do agente é a ÚNICA linha do card com ação: é o
               // ponto onde a decisão do humano entra. Sem os botões aqui, o

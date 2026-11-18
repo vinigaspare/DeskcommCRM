@@ -19,6 +19,7 @@
  * mão e a confiar na marca de idempotência só metade das vezes.
  */
 import Link from "next/link";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -207,11 +208,22 @@ export function PlanosDeTarefa({
             )}
           </p>
         </div>
-        <Button type="button" variant="ghost" className="text-accent" disabled={!listaLida} onClick={abrirNovo}>
-          <Plus aria-hidden />
-          {t("Novo plano")}
-        </Button>
       </header>
+      {/* O botão principal mora no cabeçalho da casca, como nas telas irmãs
+          (revisão de 18/11/2026). Era um link de texto dentro da tela, e o lado
+          direito do cabeçalho ficava vazio. No celular fica só o "+". */}
+      <NoCabecalho>
+        <Button
+          type="button"
+          disabled={!listaLida}
+          onClick={abrirNovo}
+          aria-label={t("Novo plano")}
+          className="max-md:w-11 max-md:px-0"
+        >
+          <Plus aria-hidden />
+          <span className="max-md:hidden">{t("Novo plano")}</span>
+        </Button>
+      </NoCabecalho>
 
       {erro ? (
         <p role="alert" className="rounded-xl bg-error-bg p-3 text-sm text-error-fg">

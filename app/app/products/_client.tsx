@@ -35,6 +35,17 @@ import { cn } from "@/lib/utils";
 
 import { EdicaoDoProduto } from "./_edicao";
 
+/**
+ * O preço da lista sem ",00" quando é redondo ("R$ 350"), como o desenho
+ * aprovado (revisão de 18/11/2026). Com centavos de verdade eles aparecem
+ * ("R$ 249,90"). Só tira o par de zeros que fecha o número: moeda sem casa
+ * decimal ("Gs. 250.000") não tem o que tirar e sai como estava.
+ */
+function precoDaLista(cents: number, moeda: string): string {
+  const texto = formatCents(cents, moeda);
+  return cents % 100 === 0 ? texto.replace(/[.,]00(?=\D*$)/, "") : texto;
+}
+
 interface Textos {
   titulo: string;
   subtitulo: string;
@@ -410,7 +421,8 @@ export function ProdutosClient({
             onChange={(e) => setBusca(e.target.value)}
             placeholder={t("Buscar por nome, código ou marca")}
             aria-label={t("Buscar por nome, código ou marca")}
-            className="rounded-full pl-10"
+            // Pílula sem contorno, como a busca de Contatos e o desenho.
+            className="rounded-full border-transparent bg-surface pl-10 shadow-xs"
             data-testid="busca-produto"
           />
         </div>
@@ -555,20 +567,25 @@ export function ProdutosClient({
                     partir de `md` ela é uma coluna da grade. */}
                 <div className="min-w-0 flex-1 md:contents">
                   <div className="min-w-0">
+                    {/* Nome em negrito e maior, sem risco quando desligado: o
+                        interruptor já diz que a IA não cita (revisão de
+                        18/11/2026). O cinza continua marcando o desligado. */}
                     <p
                       className={cn(
-                        "truncate text-[15px] font-semibold leading-snug",
-                        p.ativo ? "text-foreground" : "text-muted-foreground line-through",
+                        "truncate text-base font-bold leading-snug md:text-xl",
+                        p.ativo ? "text-foreground" : "text-muted-foreground",
                       )}
                     >
                       {p.nome}
                     </p>
-                    <p className="truncate text-[13px] leading-snug text-muted-foreground">
+                    {/* O código e o estoque, só no computador: o cartão do
+                        celular é nome e categoria, como no desenho, e o resto
+                        está no painel do produto. "Sem controle de estoque" saiu
+                        da linha: o estoque só aparece de quem o controla. */}
+                    <p className="truncate text-[13px] leading-snug text-muted-foreground max-md:hidden">
                       {p.codigo}
                       {p.marca ? ` · ${p.marca}` : ""}
-                      {p.controla_estoque
-                        ? ` · ${p.quantidade} ${t("em estoque")}`
-                        : ` · ${t("sem controle de estoque")}`}
+                      {p.controla_estoque ? ` · ${p.quantidade} ${t("em estoque")}` : ""}
                     </p>
                   </div>
                   {p.categoria ? (
@@ -582,8 +599,11 @@ export function ProdutosClient({
                   )}
                 </div>
 
-                <span data-preco="" className="shrink-0 text-[15px] tabular-nums text-foreground md:text-[17px]">
-                  {formatCents(p.preco_cents, p.moeda)}
+                <span
+                  data-preco=""
+                  className="shrink-0 text-lg font-light tabular-nums text-foreground md:text-2xl"
+                >
+                  {precoDaLista(p.preco_cents, p.moeda)}
                 </span>
 
                 {podeEditar ? (

@@ -58,7 +58,8 @@ describe("coluna do quadro na base E", () => {
     const cabecalho = container.querySelector<HTMLElement>("[data-cabecalho-da-etapa]")!;
 
     expect(cabecalho.style.borderTopColor).toBe("rgb(10, 132, 255)");
-    expect(cabecalho.className).toContain("border-t-[3px]");
+    // `sm:`: a barra é do computador; no celular a coluna não é caixa.
+    expect(cabecalho.className).toContain("sm:border-t-[3px]");
   });
 
   it("etapa sem cor fica com a barra no cinza da borda, nunca sem barra", () => {
@@ -67,5 +68,24 @@ describe("coluna do quadro na base E", () => {
 
     expect(cabecalho.style.borderTopColor).toBe("");
     expect(cabecalho.className).toContain("border-t-border-strong");
+  });
+
+  it("no quadro, etapa sem cor ganha uma cor da régua pela posição", () => {
+    // Revisão de 18/11/2026: o desenho aprovado pinta cada etapa de uma cor.
+    const primeira = etapa(null);
+    const segunda = { ...etapa(null), id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" } as Stage;
+    const { container } = render(
+      <DragDropContext onDragEnd={() => {}}>
+        <StageColumn
+          stage={segunda}
+          leads={[]}
+          pipelineId={segunda.pipeline_id}
+          etapas={[primeira, segunda]}
+        />
+      </DragDropContext>,
+    );
+    const cabecalho = container.querySelector<HTMLElement>("[data-cabecalho-da-etapa]")!;
+
+    expect(cabecalho.style.borderTopColor).toBe("var(--color-success)");
   });
 });

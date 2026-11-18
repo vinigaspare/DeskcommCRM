@@ -101,7 +101,9 @@ describe("o preço do catálogo na moeda da loja", () => {
   it("não muda o que o lojista brasileiro já via", () => {
     montar([produto({ codigo: "BR1", moeda: "BRL", preco_cents: 549900 })]);
 
-    expect(precoNaTela("BR1")).toBe("R$ 5.499,00");
+    // Base E (revisão de 18/11/2026): preço redondo sai sem ",00", como no
+    // desenho aprovado. A convenção da moeda (ponto de milhar, "R$") é a mesma.
+    expect(precoNaTela("BR1")).toBe("R$ 5.499");
   });
 
   /**

@@ -4,7 +4,7 @@ import { DragDropContext, type DropResult } from "@hello-pangea/dnd";
 import { useQueryClient } from "@tanstack/react-query";
 import { useT } from "@/hooks/i18n/useT";
 import { Card } from "@/components/ui/card";
-import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
+import { opcaoSegmentada } from "@/components/ui/segmentado-classes";
 import { EmptyState } from "@/components/empty/EmptyState";
 import { Kanban } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
@@ -395,7 +395,11 @@ export function KanbanBoard({
         <div
           role="group"
           aria-label={t("Etapas do funil")}
-          className={cn(trilhoSegmentado, "w-full shrink-0")}
+          // Pílulas soltas que rolam para o lado, como o desenho aprovado do
+          // celular (revisão de 18/11/2026): no trilho único a etapa ativa se
+          // perdia no vidro cinza. A opção é a mesma do controle segmentado; a
+          // inativa ganha fundo branco para ser pílula sozinha.
+          className="-mx-4 flex shrink-0 gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none]"
           data-testid="faixa-de-etapas"
         >
           {data.stages.map((stage, i) => {
@@ -406,11 +410,11 @@ export function KanbanBoard({
                 type="button"
                 aria-pressed={ativa}
                 onClick={() => irParaAEtapa(stage.id)}
-                className={opcaoSegmentada(ativa)}
+                className={cn(opcaoSegmentada(ativa), !ativa && "bg-surface shadow-xs")}
                 data-testid={`ir-para-etapa-${i}`}
               >
                 {stage.name}
-                <span className="tabular-nums text-muted-foreground">
+                <span className={cn("tabular-nums", ativa ? "text-accent-700" : "text-muted-foreground")}>
                   {grouped.get(stage.id)?.length ?? 0}
                 </span>
               </button>

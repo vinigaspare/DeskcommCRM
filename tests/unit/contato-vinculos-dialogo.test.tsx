@@ -13,6 +13,7 @@
  *     e continua sem aviso nenhum quando não há vínculo — caso em que a
  *     exclusão segue e sai.
  */
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextRequest } from "next/server";
@@ -214,7 +215,10 @@ function montarTabela() {
 
 async function abrirExclusao() {
   montarTabela();
-  fireEvent.click(screen.getByTitle("Excluir contato"));
+  // Base E: a exclusão mora no menu "…" da linha (revisão de 18/11/2026).
+  const user = userEvent.setup();
+  await user.click(screen.getByTitle("Ações do contato"));
+  await user.click(await screen.findByRole("menuitem", { name: "Excluir contato" }));
 }
 
 describe("diálogo 'Excluir contato?' — o aviso antes do clique", () => {
