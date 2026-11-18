@@ -6,6 +6,8 @@ import {
   ordenarConversas,
   ordenarNegocios,
   resumoDaFicha,
+  tempoNaEtapa,
+  textoDoTempoNaEtapa,
   type ConversaDaFicha,
   type NegocioDaFicha,
 } from "./ficha";
@@ -106,5 +108,39 @@ describe("a ficha única do cliente", () => {
     const r = resumoDaFicha({ conversas: [], negocios: [negocio({})], tarefasAbertas: 0 });
     expect(r.valorAberto).toEqual([]);
     expect(r.ultimaMensagemEm).toBeNull();
+  });
+});
+
+describe("o tempo do negócio na etapa", () => {
+  const agora = new Date("2026-11-18T12:00:00Z");
+  const horasAtras = (h: number) => new Date(agora.getTime() - h * 3_600_000).toISOString();
+
+  it("negócio fechado ou sem troca de etapa não tem selo", () => {
+    expect(tempoNaEtapa(negocio({ status: "won", stage_changed_at: horasAtras(5) }), agora)).toBeNull();
+    expect(tempoNaEtapa(negocio({ stage_changed_at: null }), agora)).toBeNull();
+  });
+
+  it("texto curto: horas no primeiro dia, dias depois", () => {
+    const texto = (h: number) => textoDoTempoNaEtapa(tempoNaEtapa(negocio({ stage_changed_at: horasAtras(h) }), agora)!, t);
+    expect(texto(0.5)).toBe("nesta etapa há menos de 1 h");
+    expect(texto(8)).toBe("nesta etapa há 8 h");
+    expect(texto(30)).toBe("nesta etapa há 1 dia");
+    expect(texto(50)).toBe("nesta etapa há 2 dias");
+  });
+
+  it("parado é a régua do Início: mais de 3 dias sem trocar de etapa nem ter atividade", () => {
+    const parado = tempoNaEtapa(negocio({ stage_changed_at: horasAtras(9 * 24 + 2) }), agora)!;
+    expect(parado.parado).toBe(true);
+    expect(textoDoTempoNaEtapa(parado, t)).toBe("parado há 9 dias");
+
+    const mexido = tempoNaEtapa(
+      negocio({ stage_changed_at: horasAtras(9 * 24), last_activity_at: horasAtras(5) }),
+      agora,
+    )!;
+    expect(mexido.parado).toBe(false);
+    expect(textoDoTempoNaEtapa(mexido, t)).toBe("nesta etapa há 9 dias");
+
+    // Controle da fronteira: dois dias e meio ainda não é parado.
+    expect(tempoNaEtapa(negocio({ stage_changed_at: horasAtras(60) }), agora)!.parado).toBe(false);
   });
 });
