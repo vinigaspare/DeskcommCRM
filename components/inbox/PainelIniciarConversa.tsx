@@ -65,7 +65,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { apiClient } from "@/lib/api/client";
-import { normalizePhoneBR, phoneForDisplay, samePhone } from "@/lib/channels/phone-variants";
+import { normalizePhoneBR, telefoneParaLer, samePhone } from "@/lib/channels/phone-variants";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { assumirConversaAoAbrir } from "@/lib/inbox/assumir-conversa-ao-abrir";
 import { ChatCircle, Plus, UserCircle, Users } from "@/lib/ui/icons";
@@ -181,7 +181,7 @@ function CorpoDoPainel({
             <div className="flex items-center gap-2 rounded-lg bg-surface-elevated px-3 py-2 text-sm">
               <UserCircle size={16} weight="regular" aria-hidden className="shrink-0" />
               <span className="min-w-0 flex-1 truncate">
-                {t("Novo contato")}: {phoneForDisplay(telefone)}
+                {t("Novo contato")}: {telefoneParaLer(telefone)}
               </span>
             </div>
           ) : null}
@@ -202,7 +202,7 @@ function CorpoDoPainel({
                   <span className="min-w-0 flex-1 truncate">{rotuloDoContato(c, t)}</span>
                   {c.phone_number && (
                     <span className="shrink-0 text-xs text-muted-foreground">
-                      {phoneForDisplay(c.phone_number)}
+                      {telefoneParaLer(c.phone_number)}
                     </span>
                   )}
                 </button>

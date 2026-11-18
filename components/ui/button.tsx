@@ -36,15 +36,20 @@ const buttonVariants = cva(
         primary: "bg-accent text-accent-foreground hover:bg-accent-hover shadow-xs",
         default: "bg-accent text-accent-foreground hover:bg-accent-hover shadow-xs",
         secondary: "bg-surface-elevated text-text hover:bg-neutral-200",
-        outline: "border border-border-strong bg-surface text-text hover:bg-surface-elevated",
+        // Secundário da base E (DESIGN.md 9): pílula sem contorno. Sobre o fundo
+        // da página é branca com sombra curta; dentro de cartão vira o cinza
+        // `surface-elevated` (`ds-botao-secundario` em app/interface-nova.css).
+        // O contorno que existia aqui saiu na revisão visual de 18/11/2026: o
+        // desenho não tem botão contornado em tela nenhuma.
+        outline: "ds-botao-secundario text-text",
         ghost: "bg-transparent text-text hover:bg-surface-elevated",
         destructive: "bg-error text-white hover:brightness-95 shadow-xs",
         link: "bg-transparent text-accent underline underline-offset-4 decoration-1 hover:decoration-2 h-auto p-0",
       },
       size: {
         sm: "h-11 px-3.5 text-[13px] lg:h-8",
-        default: "h-11 px-4 text-sm lg:h-9",
-        md: "h-11 px-4 text-sm lg:h-9",
+        default: "h-11 px-4 text-[15px] lg:h-10",
+        md: "h-11 px-4 text-[15px] lg:h-10",
         lg: "h-11 px-6 text-[15px]",
         icon: "h-11 w-11 lg:h-9 lg:w-9",
       },

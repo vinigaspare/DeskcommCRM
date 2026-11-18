@@ -113,8 +113,8 @@ describe("a ficha do contato mostra os telefones extras", () => {
 
     const titulo = screen.getByText("Telefones", { selector: "dt" });
     const bloco = titulo.parentElement as HTMLElement;
-    expect(digitosDoTextoDe(bloco)).toContain("5511999998888");
-    expect(digitosDoTextoDe(bloco)).toContain("5521977776666");
+    expect(digitosDoTextoDe(bloco)).toContain("11999998888");
+    expect(digitosDoTextoDe(bloco)).toContain("21977776666");
     expect(bloco).toHaveTextContent("Principal");
     expect(bloco).toHaveTextContent("Trabalho");
     expect(bloco).toHaveTextContent("WhatsApp: não sabemos");
@@ -128,7 +128,7 @@ describe("a ficha do contato mostra os telefones extras", () => {
 
     const titulo = screen.getByText("Telefone", { selector: "dt" });
     const linha = titulo.parentElement as HTMLElement;
-    expect(digitosDoTextoDe(linha)).toContain("5511999998888");
+    expect(digitosDoTextoDe(linha)).toContain("11999998888");
     expect(linha).toHaveTextContent("Celular");
     expect(screen.queryByText("Telefones", { selector: "dt" })).toBeNull();
   });

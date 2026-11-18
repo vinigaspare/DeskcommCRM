@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { canonicalPhoneBR, phoneForDisplay, phoneLookupVariants, samePhone } from "@/lib/channels/phone-variants";
+import { canonicalPhoneBR, phoneForDisplay, phoneLookupVariants, samePhone, telefoneParaLer } from "@/lib/channels/phone-variants";
 
 /** Payloads REAIS capturados da WABA de teste em 2026-07-29. */
 const INBOUND = JSON.parse(
@@ -130,5 +130,19 @@ describe("samePhone", () => {
 
   it("fixo e celular com dígitos parecidos NÃO se confundem", () => {
     expect(samePhone("553132345678", "5531932345678")).toBe(false);
+  });
+});
+
+describe("telefoneParaLer: a máscara brasileira só para exibir", () => {
+  it("celular e fixo brasileiros saem com DDD entre parênteses e hífen", () => {
+    expect(telefoneParaLer("+5511987654321")).toBe("(11) 98765-4321");
+    expect(telefoneParaLer("+551134567890")).toBe("(11) 3456-7890");
+    // O nono dígito entra como na gravação.
+    expect(telefoneParaLer("+553284793302")).toBe("(32) 98479-3302");
+  });
+  it("estrangeiro e vazio ficam como estão", () => {
+    expect(telefoneParaLer("+14155550123")).toBe("+14155550123");
+    expect(telefoneParaLer(null)).toBe("");
+    expect(telefoneParaLer("  ")).toBe("");
   });
 });

@@ -885,3 +885,32 @@ O que esta etapa NÃO provou:
 3. O vidro em aparelho de verdade: o teste desacelera o processador, e o desfoque é trabalho da placa de vídeo.
 4. Regras 4 (número tabular em toda coluna), 7 (um botão principal por tela) e 8 (foco e alvo de toque) não foram varridas tela por tela; a auditoria cobre contraste e nome acessível, e a cerca `toque-nos-primitivos` cobre o alvo nos primitivos.
 5. A revisão pela skill `web-design-guidelines` não foi feita.
+
+## 25. Revisão contra os desenhos aprovados (18/11/2026), lote 1
+
+Depois da virada o Vinicius apontou que a tela no ar estava diferente dos desenhos aprovados "em muitos aspectos". A revisão comparou o desenho aprovado e o print do código das 55 telas com par em `/telas` (mesma largura, 1672 px no computador e 941 no celular). Deu 822 diferenças, uma por linha, com severidade e arquivo provável, em `evidence/base-e-revisao-visual/` (um arquivo por grupo de abas). O print do código da conferência e a tela no ar são iguais: a diferença não veio da subida, veio da construção.
+
+O lote 1 corrige as peças compartilhadas, as que se repetem em quase todas as telas:
+
+| Peça | Era | Agora, como no desenho |
+| --- | --- | --- |
+| Controle segmentado (`segmentado-classes.ts`, `ds-trilho`) | trilho cinza, ativa em preto, inativas em cinza, 14px | trilho de vidro branco com fio de luz e `--shadow-xs` sobre o fundo da página (dentro de cartão continua cinza), ativa em `accent-700` sobre `accent-50`, inativas em preto, 15px |
+| Tela que mora em "Mais" (`telaNoMais`, `abasVisiveis`) | ganhava uma aba temporária, às vezes com nome antigo | o "Mais ⌄" acende e a trilha "Mais › tela" aparece abaixo do título (no celular, ao lado dele) |
+| Trilho no celular | a aba ativa podia ficar fora da vista | o trilho rola até a aba ativa ao abrir |
+| "Mais" da barra do celular | nunca acendia | acende nas telas de Divulgar, IA, Resultados e Ajustes |
+| Menu lateral | 12px da borda, rótulo de 15px, ícone de 22px, marca de 40px | 24px da borda, rótulo de 17px, ícone de 24px, marca de 44px e nome em 19px negrito; pílula ativa com sombra na cor do destaque (`ds-pilula-ativa`) |
+| Título de cartão (`--tipo-titulo-de-cartao`) | 20px, peso 600 | 24px, peso 700. A seção 4.8 tinha medido só o desenho do Início; as outras 54 telas usam o maior |
+| Botão secundário (`variant="outline"`) | contornado | sem contorno: branco com sombra curta sobre o fundo, `surface-elevated` dentro de cartão (`ds-botao-secundario`) |
+| Botão | 14px, 36px de altura no computador | 15px, 40px |
+| Interruptor | 36 x 20, desligado quase invisível | 44 x 26, desligado em `neutral-300` |
+| Caixa de seleção da lista de contatos | círculo (o `rounded-md` da base E vale 12px numa caixa de 20) | quadrado de canto 6px |
+| Telefone na tela | E.164 cru, "+5511987654321" | "(11) 98765-4321" (`telefoneParaLer`); o campo de edição segue no formato de gravação |
+| Origem do contato | "instagram", "indicacao" | "Instagram", "Indicação"; valor fora da tabela ganha maiúscula e perde `_` |
+| Lista do "Mais" no celular | passava da borda direita | cabe na tela |
+| Porcentagem de Uso | "0.00%" | "0,0%" |
+
+A sombra azul da pílula ativa contraria a seção 4.6 ("sombra neutra, sem tinta de cor"). Ficou porque o desenho a mostra; se o Vinicius preferir a regra, sai uma classe.
+
+O que a revisão achou e o lote 1 NÃO mexeu (vai por aba, nos próximos lotes): Ajustes com seções do desenho (Todos, Conta, Empresa, Canais, Equipe, Avançado) no lugar de "tela | Todos os ajustes" e dois seletores empilhados; celular de Ajustes em lista do iPhone; largura das telas de ajuste; cartão do funil e coluna do quadro; linha da caixa de entrada e filtros; grade e blocos da Agenda; Radar; cartões do celular mais altos que o desenho; ações por linha que o desenho não tem; mais de um botão principal por tela; seletor "PT" no topo, que o desenho não tem.
+
+Data de campo nativo em "mm/dd/yyyy" nos prints é do navegador do teste, que roda em inglês; no Chrome em português o mesmo campo mostra "dd/mm/aaaa". Não é defeito do produto.

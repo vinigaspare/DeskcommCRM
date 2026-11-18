@@ -31,7 +31,7 @@ import { DialButton } from "@/components/voice/DialButton";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { useTasks } from "@/hooks/tasks/useTasks";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneParaLer } from "@/lib/channels/phone-variants";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { formatCents } from "@/lib/money";
 import { ordenarNegocios, type NegocioDaFicha } from "@/lib/nautilus/ficha";
@@ -230,7 +230,7 @@ function Corpo({ contato }: { contato: Contact }) {
             <LinhaDeDado rotulo={t("Nome")} valor={contato.name ?? "—"} />
             <LinhaDeDado
               rotulo={t("Telefone")}
-              valor={contato.phone_number ? phoneForDisplay(contato.phone_number) : "—"}
+              valor={contato.phone_number ? telefoneParaLer(contato.phone_number) : "—"}
             />
             <LinhaDeDado rotulo={t("Email")} valor={contato.email ?? "—"} />
             <LinhaDeDado
@@ -290,7 +290,7 @@ export function PreviaDoContato({
             </span>
           }
           descricao={
-            [contato.phone_number ? phoneForDisplay(contato.phone_number) : null, contato.email]
+            [contato.phone_number ? telefoneParaLer(contato.phone_number) : null, contato.email]
               .filter(Boolean)
               .join(" · ") || undefined
           }

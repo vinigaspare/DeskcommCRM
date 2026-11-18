@@ -27,10 +27,11 @@
  * `tests/unit/altura-desconta-as-abas-do-grupo.test.ts` reprova quando divergem.
  */
 import Link from "next/link";
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/controle-segmentado";
+import { CaretDown, CaretRight } from "@/lib/ui/icons";
 import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +51,8 @@ export interface AbaDoCabecalho {
   ativa: boolean;
   /** Selo de contagem ao lado do rótulo (por exemplo, o contador da fila). */
   contador?: ReactNode;
+  /** A opção "Mais" do grupo: leva a seta para baixo do desenho. */
+  abreMais?: boolean;
 }
 
 export type EstadoDaConexao = "ok" | "atencao" | "fora";
@@ -93,6 +96,7 @@ export function CabecalhoDaTela({
   data,
   abas = [],
   rotuloDasAbas,
+  trilha,
   conexoes = [],
   acao,
   marcador,
@@ -112,6 +116,11 @@ export function CabecalhoDaTela({
   /** Nome da navegação das abas para leitor de tela: "Telas de Conversas". */
   rotuloDasAbas?: string;
   conexoes?: readonly ConexaoDoCabecalho[];
+  /**
+   * Quando a tela aberta mora em "Mais": a trilha "Mais › Uso e orçamento" do
+   * desenho. No computador fica logo abaixo do título; no celular, ao lado dele.
+   */
+  trilha?: { de: string; href: string; tela: string };
   /** O botão principal da tela. Um por tela. */
   acao?: ReactNode;
   /**
@@ -124,11 +133,21 @@ export function CabecalhoDaTela({
   const intencao = usePrefetchPorIntencao();
   const Titulo = tituloComo;
   const temAbas = abas.length > 0;
+  const trilhoRef = useRef<HTMLDivElement>(null);
+  const ativa = abas.find((a) => a.ativa)?.href;
+  // No celular o trilho rola para o lado: sem isto a aba aberta podia ficar fora
+  // da vista (Chamadas, Conhecimento, Faturamento), e a pessoa não via onde está.
+  useEffect(() => {
+    const trilho = trilhoRef.current;
+    const alvo = trilho?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!trilho || !alvo || trilho.scrollWidth <= trilho.clientWidth) return;
+    trilho.scrollLeft = Math.max(0, alvo.offsetLeft - (trilho.clientWidth - alvo.offsetWidth) / 2);
+  }, [ativa]);
   return (
     <header
       data-cabecalho-da-tela=""
       {...(marcador ? { "data-abas-do-grupo": marcador } : {})}
-      className={cn("px-4 sm:px-6", className)}
+      className={cn("relative px-4 sm:px-6", className)}
     >
       {saudacao ? (
         // `suppressHydrationWarning`: a saudação e a data dependem da hora, e o
@@ -157,13 +176,20 @@ export function CabecalhoDaTela({
             linha, que estouraria a altura fixa. */}
         <Titulo className="ds-titulo-de-tela order-1 flex h-[52px] min-w-0 flex-1 items-center text-foreground md:h-auto md:flex-none">
           <span className="truncate">{titulo}</span>
+          {trilha ? (
+            // No celular a trilha cabe ao lado do título; no computador ela
+            // desce para baixo dele, no respiro antes do conteúdo.
+            <span className="ml-2 min-w-0 truncate text-[15px] font-normal tracking-normal text-muted-foreground md:hidden">
+              › {trilha.tela}
+            </span>
+          ) : null}
         </Titulo>
         {temAbas ? (
           <nav
             aria-label={rotuloDasAbas}
             className="order-3 flex h-[52px] min-w-0 basis-full items-start md:order-2 md:h-auto md:flex-1 md:basis-auto md:items-center"
           >
-            <div className={trilhoSegmentado}>
+            <div ref={trilhoRef} className={trilhoSegmentado}>
               {abas.map((aba) => (
                 <Link
                   key={aba.href}
@@ -174,6 +200,7 @@ export function CabecalhoDaTela({
                 >
                   {aba.rotulo}
                   {aba.contador}
+                  {aba.abreMais ? <CaretDown size={14} weight="bold" aria-hidden className="-mr-0.5" /> : null}
                 </Link>
               ))}
             </div>
@@ -197,6 +224,18 @@ export function CabecalhoDaTela({
           {marcador ? <div {...{ [SLOT]: "" }} className="contents" /> : null}
         </div>
       </div>
+      {trilha ? (
+        <nav
+          aria-label={trilha.de}
+          className="absolute left-4 top-full z-[1] hidden items-center gap-1 text-[15px] text-muted-foreground sm:left-6 md:flex"
+        >
+          <Link href={trilha.href} prefetch={false} className="rounded-md hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+            {trilha.de}
+          </Link>
+          <CaretRight size={12} aria-hidden />
+          <span aria-current="page">{trilha.tela}</span>
+        </nav>
+      ) : null}
     </header>
   );
 }

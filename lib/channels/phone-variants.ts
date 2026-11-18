@@ -76,6 +76,25 @@ export function canonicalPhoneBR(raw: string): string {
   return variants.reduce((a, b) => (digitsOf(a).length >= digitsOf(b).length ? a : b));
 }
 
+/**
+ * Para LER na tela: o telefone brasileiro com a máscara de sempre,
+ * "(11) 98765-4321" no celular e "(11) 3456-7890" no fixo. Estrangeiro e
+ * número que não se reconhece saem como a gravação os deixou.
+ *
+ * Só para exibir. Campo de edição usa `phoneForDisplay`, o formato de gravação.
+ * Antes a tela mostrava o E.164 cru ("+5511987654321"), e o desenho aprovado
+ * sempre teve a máscara (revisão visual de 18/11/2026).
+ */
+export function telefoneParaLer(raw: string | null | undefined): string {
+  const canonico = phoneForDisplay(raw);
+  const d = canonico.replace(/\D/g, "");
+  if (!canonico.startsWith("+55") || (d.length !== 12 && d.length !== 13)) return canonico;
+  const ddd = d.slice(2, 4);
+  const local = d.slice(4);
+  const corte = local.length - 4;
+  return `(${ddd}) ${local.slice(0, corte)}-${local.slice(corte)}`;
+}
+
 /** Exibição: mesma regra da gravação. Vazio continua vazio. */
 export function phoneForDisplay(raw: string | null | undefined): string {
   if (raw == null || !raw.trim()) return "";

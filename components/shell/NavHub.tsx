@@ -114,7 +114,10 @@ export function NavHub({
 
       {/* Base E: em lista (`emLista`), as seções ficam em duas colunas e cada uma
           é uma lista agrupada, com ícone, nome, descrição e seta. */}
-      <div className={cn(emLista ? "grid items-start gap-x-6 gap-y-7 lg:grid-cols-2" : "contents")}>
+      {/* `minmax(0,1fr)` no celular: sem coluna declarada a grade cria uma coluna
+          do tamanho do conteúdo, e a lista passava da borda direita da tela, com
+          a descrição cortada e a seta fora da vista (revisão visual de 18/11/2026). */}
+      <div className={cn(emLista ? "grid grid-cols-[minmax(0,1fr)] items-start gap-x-6 gap-y-7 lg:grid-cols-2" : "contents")}>
       {secoes.map(({ section, items, recolhida }) => {
         const grade = emLista ? (
           <ListaAgrupada>

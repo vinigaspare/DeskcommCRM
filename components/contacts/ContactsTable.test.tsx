@@ -254,7 +254,7 @@ describe("ContactsTable — o resumo do contato (base E)", () => {
     expect(onAbrirPrevia).toHaveBeenLastCalledWith(contato);
 
     // A célula do telefone não é controle: o clique nela é o clique na linha.
-    await user.click(within(linhaDoContato()).getByText(/99361/));
+    await user.click(within(linhaDoContato()).getByText(/93619-7571/));
     expect(onAbrirPrevia).toHaveBeenCalledTimes(2);
   });
 

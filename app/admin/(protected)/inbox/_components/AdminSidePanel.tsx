@@ -4,7 +4,7 @@ import { useT } from "@/hooks/i18n/useT";
 import Link from "next/link";
 import type { AdminConversationDetailResponse } from "@/hooks/useAdminConversation";
 import { Buildings, Phone, ArrowRight } from "@/lib/ui/icons";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneParaLer } from "@/lib/channels/phone-variants";
 import { Badge } from "@/components/ui/badge";
 
 interface Props {
@@ -42,7 +42,7 @@ export function AdminSidePanel({ data }: Props) {
             {contact.phone_number && (
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Phone size={12} weight="duotone" aria-hidden />
-                {phoneForDisplay(contact.phone_number)}
+                {telefoneParaLer(contact.phone_number)}
               </div>
             )}
             {contact.email && (

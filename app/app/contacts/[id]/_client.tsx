@@ -56,7 +56,7 @@ import { UltimasComprasDoContato } from "@/components/contacts/UltimasCompras";
 import { CorpoDaFicha } from "@/components/nautilus/FichaUnica";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { ORIGEM_AGENDA_DO_CELULAR, origemDoContato } from "@/lib/leads/origem-do-contato";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneParaLer } from "@/lib/channels/phone-variants";
 import { DialButton } from "@/components/voice/DialButton";
 import type { Contact } from "@/lib/types/contacts";
 import { ListaDeLinks } from "@/components/contacts/ListaDeLinks";
@@ -132,7 +132,7 @@ function BlocoDeTelefones({ contato, t }: { contato: Contact; t: (texto: string)
         <ul className="flex flex-col gap-2">
           {contato.phone_number && (
             <li className="flex flex-wrap items-center gap-2">
-              <span>{phoneForDisplay(contato.phone_number)}</span>
+              <span>{telefoneParaLer(contato.phone_number)}</span>
               <Badge variant="secondary">{t("Principal")}</Badge>
               {textoDoTipoDoTelefone(contato.phone_type, t) && (
                 <span className="text-xs text-muted-foreground">
@@ -148,7 +148,7 @@ function BlocoDeTelefones({ contato, t }: { contato: Contact; t: (texto: string)
           )}
           {extras.map((extra) => (
             <li key={extra.phone_number} className="flex flex-wrap items-center gap-2">
-              <span>{phoneForDisplay(extra.phone_number)}</span>
+              <span>{telefoneParaLer(extra.phone_number)}</span>
               {textoDoTipoDoTelefone(extra.type, t) && (
                 <span className="text-xs text-muted-foreground">
                   {textoDoTipoDoTelefone(extra.type, t)}
@@ -359,7 +359,7 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
             <div className={LINHA}>
               <dt className={ROTULO}>{t("Telefone")}</dt>
               <dd className={VALOR}>
-                {contact.phone_number ? phoneForDisplay(contact.phone_number) : "—"}
+                {contact.phone_number ? telefoneParaLer(contact.phone_number) : "—"}
                 {contact.phone_number && textoDoTipoDoTelefone(contact.phone_type, t) && (
                   <span className="ml-2 text-xs text-muted-foreground">
                     {textoDoTipoDoTelefone(contact.phone_type, t)}
@@ -575,7 +575,7 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
               {displayName}
             </h2>
             <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[15px] text-muted-foreground md:justify-start">
-              {contact.phone_number && <span className="tabular-nums">{phoneForDisplay(contact.phone_number)}</span>}
+              {contact.phone_number && <span className="tabular-nums">{telefoneParaLer(contact.phone_number)}</span>}
               {contact.email && contact.phone_number && <span aria-hidden>·</span>}
               {contact.email && <span className="min-w-0 break-all">{contact.email}</span>}
             </div>

@@ -23,7 +23,25 @@ const ROTULO_DA_ORIGEM = {
   [ORIGEM_AGENDA_DO_CELULAR]: "Agenda do celular",
   meta_ads: "Anúncio da Meta",
   google_ads: "Anúncio do Google",
+  // Origens que a equipe digita ou que chegam de formulário e importação, e que
+  // apareciam cruas na tela ("instagram", "indicacao"). Revisão visual de 18/11/2026.
+  instagram: "Instagram",
+  facebook: "Facebook",
+  messenger: "Messenger",
+  google: "Google",
+  indicacao: "Indicação",
+  email: "E-mail",
 } as const;
+
+/**
+ * Valor que não está na tabela continua sendo o dado gravado, mas com a
+ * primeira letra maiúscula e sem `_` ou `-` ("newsletter_maio" vira
+ * "Newsletter maio"): é o que separa um rótulo de tela de um valor de banco.
+ */
+function legivel(cru: string): string {
+  const limpo = cru.replace(/[_-]+/g, " ").trim();
+  return limpo.charAt(0).toLocaleUpperCase("pt-BR") + limpo.slice(1);
+}
 
 type OrigemConhecida = keyof typeof ROTULO_DA_ORIGEM;
 
@@ -44,7 +62,8 @@ export function SeloDaOrigem({
   const t = useT();
   const cru = (origem ?? "").trim();
   if (!cru) return null;
-  const nome = ehConhecida(cru) ? t(ROTULO_DA_ORIGEM[cru]) : cru;
+  const chave = cru.toLowerCase();
+  const nome = ehConhecida(chave) ? t(ROTULO_DA_ORIGEM[chave]) : legivel(cru);
   return (
     <Badge
       className={cn("max-w-full truncate whitespace-nowrap", className)}
