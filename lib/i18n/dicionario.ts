@@ -18856,6 +18856,7 @@ export const DICIONARIO: Traducoes = {
   "Procurar um ajuste": { es: "Buscar un ajuste" },
   "Falta configurar": { es: "Falta configurar" },
   "{feitos} de {total}": { es: "{feitos} de {total}" },
+  "Voltar ao resumo": { es: "Volver al resumen" },
   "Procurar nos ajustes": { es: "Buscar en los ajustes" },
   "Nenhum ajuste com esse nome.": { es: "Ningún ajuste con ese nombre." },
   "Primeiros passos": { es: "Primeros pasos" },
