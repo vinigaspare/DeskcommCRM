@@ -176,4 +176,7 @@ export {
   Package,
   // Nautilus: componentes base do passo 1.4 do pós-virada.
   Minus,
+  // Revisão visual, lote 3: o botão "Filtros" da faixa do funil (o desenho usa
+  // os controles deslizantes; o funil já é o ícone de "Visões").
+  SlidersHorizontal,
 } from "@phosphor-icons/react/dist/ssr";

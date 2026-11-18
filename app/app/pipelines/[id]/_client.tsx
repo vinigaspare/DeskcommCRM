@@ -40,17 +40,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
-import { CalendarBlank, ChartLineUp, Funnel, Gear, Kanban, List, Plus, Warning } from "@/lib/ui/icons";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CalendarBlank, Gear, Kanban, List, Plus } from "@/lib/ui/icons";
 import { resumoDoFunil } from "@/lib/nautilus/funil";
 import { formatSomaPorMoeda, formatValorDoNegocio, MOEDA_PADRAO, somaPorMoeda } from "@/lib/money";
 import type { LeadFilters } from "@/lib/kanban/filters";
-import {
-  applyFilters,
-  filtersFromParams,
-  filtersToParams,
-  marcadoresDoFiltro,
-} from "@/lib/kanban/filters";
+import { applyFilters, filtersFromParams, filtersToParams } from "@/lib/kanban/filters";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
 import { categoriaDoMotivo } from "@/lib/leads/motivos-de-perda-do-funil";
 import { ROLE_RANK, type Role } from "@/lib/auth/types";
@@ -89,25 +83,19 @@ const GERENCIAR_FUNIS = "/app/kanban?gerenciar=1";
 /** O valor da opção "Gerenciar funis" no seletor. Não é id de funil nenhum. */
 const OPCAO_GERENCIAR = "__gerenciar__";
 
+/**
+ * A largura do seletor de funil na faixa. No celular a base desconta o botão
+ * "Filtros" ao lado dele (44px) e o vão de 8px: a linha de cima fica cheia e
+ * as visões descem sempre. No computador, o nome inteiro até 14rem.
+ */
+const SELETOR_NA_FAIXA = "max-sm:basis-[calc(100%-3.25rem)] sm:w-auto sm:max-w-56";
+
 /** As três visões, na ordem do controle. */
 const VISOES = [
   { id: "quadro", icone: Kanban },
   { id: "lista", icone: List },
   { id: "calendario", icone: CalendarBlank },
 ] as const;
-
-/** Quantos filtros estão ligados: é o número do botão "Filtros" no celular. */
-function filtrosLigados(f: LeadFilters): number {
-  return [
-    f.search,
-    f.owner && f.owner !== "any",
-    marcadoresDoFiltro(f.tag).length > 0,
-    f.overdueOnly,
-    f.lostReason,
-    f.lostCategory,
-    f.status && f.status !== "all",
-  ].filter(Boolean).length;
-}
 
 export function PipelinePageClient({
   pipelineId,
@@ -230,9 +218,6 @@ export function PipelinePageClient({
     setEtapaDoNovo(etapa);
     setNewOpen(true);
   }, []);
-  // No celular os filtros ficam recolhidos atrás de um botão: abertos, eles
-  // tomariam a tela que é do quadro.
-  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 
   /**
    * Motivo e categoria da perda (#1537): a categoria NÃO vem no lead — ela é
@@ -284,7 +269,6 @@ export function PipelinePageClient({
             : null,
         }
       : null;
-  const quantosFiltros = filtrosLigados(filters);
   // Se há negócio parado, o resumo da faixa vem com o triângulo de atenção: é
   // o que a faixa bege de largura inteira dizia antes de virar este botão.
   const temParado = useMemo(
@@ -362,9 +346,15 @@ export function PipelinePageClient({
         </Button>
       </NoCabecalho>
       {/*
-        A FAIXA DE CIMA DO QUADRO (base E): o seletor de funil, as três visões
-        e o resumo do que a tela mostra. No celular o seletor ocupa a linha
-        inteira, e as visões dividem a linha de baixo com o botão dos filtros.
+        A FAIXA DE CIMA DO QUADRO (base E), numa linha só no computador, como o
+        desenho aprovado: o seletor de funil, as três visões, os filtros que
+        cabem, o botão "Filtros" com o que não coube e "Visões". Quem decide o
+        que cabe é o `FilterBar`, medindo.
+
+        No celular são duas linhas: o seletor "Funil: Pacientes" com o botão
+        "Filtros" ao lado, e embaixo as três visões com o botão das visões
+        salvas. A base do seletor desconta o botão (44px) e o vão, para a linha
+        de cima nunca receber as visões nem perder o botão.
       */}
       <div className="flex shrink-0 flex-wrap items-center gap-2" data-testid="faixa-do-funil">
         {/*
@@ -372,7 +362,8 @@ export function PipelinePageClient({
           "Gerenciar funis" (a lista onde se cria, renomeia e arquiva). Trocar
           zera a query string: filtro de um funil aplicado no outro é resultado
           fantasma. Com um funil só não há o que trocar, e o que fica é o
-          caminho para a lista.
+          caminho para a lista. "Funil:" na frente só no celular, onde o seletor
+          é uma linha sozinho; no computador ele fica logo abaixo da aba "Funil".
         */}
         {podeTrocar ? (
           <Select
@@ -385,9 +376,16 @@ export function PipelinePageClient({
             <SelectTrigger
               aria-label={`${t("Trocar de funil")}: ${nomeAtual}`}
               data-testid="trocar-funil"
-              className="ds-vidro h-11 w-full min-w-0 gap-2 rounded-full px-4 text-sm font-medium [--vidro-sombra:var(--shadow-xs)] focus:ring-2 focus:ring-ring sm:w-auto sm:max-w-72 lg:h-9 [&>span]:truncate"
+              className={cn(
+                "ds-vidro h-11 min-w-0 justify-start gap-2 rounded-full px-4 text-[15px] font-medium [--vidro-sombra:var(--shadow-xs)] focus:ring-2 focus:ring-ring lg:h-9 [&>span]:truncate",
+                SELETOR_NA_FAIXA,
+              )}
             >
+              <span aria-hidden className="shrink-0 font-normal text-muted-foreground sm:hidden">
+                {t("Funil")}:
+              </span>
               <SelectValue placeholder={nomeAtual} />
+              <span aria-hidden className="flex-1 sm:hidden" />
             </SelectTrigger>
             <SelectContent>
               {funis.map((f) => (
@@ -404,9 +402,16 @@ export function PipelinePageClient({
         ) : (
           <Link
             href={GERENCIAR_FUNIS}
+            prefetch={false}
             data-testid="gerenciar-funis"
-            className="ds-vidro inline-flex h-11 w-full min-w-0 items-center gap-2 rounded-full px-4 text-sm font-medium text-foreground [--vidro-sombra:var(--shadow-xs)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:max-w-72 lg:h-9"
+            className={cn(
+              "ds-vidro inline-flex h-11 min-w-0 items-center gap-2 rounded-full px-4 text-[15px] font-medium text-foreground [--vidro-sombra:var(--shadow-xs)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:h-9",
+              SELETOR_NA_FAIXA,
+            )}
           >
+            <span aria-hidden className="shrink-0 font-normal text-muted-foreground sm:hidden">
+              {t("Funil")}:
+            </span>
             <span className="min-w-0 flex-1 truncate">{nomeAtual}</span>
             <Gear size={16} aria-hidden className="shrink-0 text-muted-foreground" />
             <span className="sr-only">{t("Gerenciar funis")}</span>
@@ -416,9 +421,10 @@ export function PipelinePageClient({
           AS VISÕES DO FUNIL (#2770, #3172). As três olham o MESMO funil e não
           discordam sobre quem está nele. A troca passa por `mudarVisao` e não
           por `setVisao`: a visão é da URL (#3172, item 4 do CR), e é o endereço
-          que faz a aba ser alcançável sem passar pelo quadro.
+          que faz a aba ser alcançável sem passar pelo quadro. No celular vão
+          para a segunda linha (`order-last`).
         */}
-        <div role="group" aria-label={t("Visão do funil")} className={trilhoSegmentado}>
+        <div role="group" aria-label={t("Visão do funil")} className={cn(trilhoSegmentado, "shrink-0 max-sm:order-last")}>
           {VISOES.map((v) => {
             const Icone = v.icone;
             return (
@@ -436,75 +442,28 @@ export function PipelinePageClient({
             );
           })}
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="border-transparent shadow-xs sm:hidden"
-          aria-expanded={filtrosAbertos}
-          aria-controls="filtros-do-funil"
-          onClick={() => setFiltrosAbertos((aberto) => !aberto)}
-          data-testid="abrir-filtros"
-        >
-          <Funnel aria-hidden />
-          {t("Filtros")}
-          {quantosFiltros > 0 ? <span className="tabular-nums text-accent">{quantosFiltros}</span> : null}
-        </Button>
         {/*
-          OS FILTROS NA MESMA FAIXA (revisão de 18/11/2026). Eram uma segunda
-          faixa inteira embaixo desta; o desenho aprovado tem uma só: visões,
-          busca, filtros e "Visões" seguidos. No celular continuam recolhidos
-          atrás do botão "Filtros" e ocupam a linha inteira quando abertos.
+          OS FILTROS NA MESMA LINHA (revisão de 18/11/2026, lotes 2 e 3). O
+          resumo da tela ("133 negócios · R$ 148.300") entra como o último da
+          fila: na linha quando sobra lugar, no painel "Filtros" quando não. Ele
+          abre o resumo do funil (acúmulo na primeira etapa, sem valor, parados),
+          que já foi faixa bege de largura inteira em cima do quadro.
         */}
-        <div
-          id="filtros-do-funil"
-          className={cn("min-w-0 max-sm:w-full sm:flex-1", !filtrosAbertos && "max-sm:hidden")}
-        >
-          {/* No celular o resumo do funil mora dentro dos filtros: em cima do
-              quadro ele empurrava o primeiro cartão para fora da tela. */}
-          {data && visao === "quadro" ? (
-            <div className="mb-2 sm:hidden">
-              <ResumoDoFunil stages={data.stages} leads={data.leads} />
-            </div>
-          ) : null}
-          <FilterBar
-            filters={filters}
-            onChange={setFilters}
-            leads={data?.leads ?? []}
-            settings={data?.pipeline.settings}
-          />
-        </div>
-        {/* O RESUMO DA TELA: quantos negócios e quanto somam. Abre o resumo do
-            funil (acúmulo na primeira etapa, sem valor, parados), que era uma
-            faixa de largura inteira em cima do quadro e empurrava o quadro para
-            baixo; o desenho aprovado não tem faixa. O lugar é reservado
-            (`min-h`) enquanto o quadro carrega, para a faixa não pular. */}
-        <div className="min-h-5 shrink-0 max-sm:hidden" aria-live="polite">
-          {resumo ? (
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="tabular-nums"
-                  data-testid="resumo-da-faixa"
-                >
-                  {temParado ? (
-                    <Warning aria-hidden className="text-warning-fg" />
-                  ) : (
-                    <ChartLineUp aria-hidden className="text-muted-foreground" />
-                  )}
-                  {resumo.quantos} {resumo.quantos === 1 ? t("negócio") : t("negócios")}
-                  {resumo.soma ? ` · ${resumo.soma}` : ""}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-80 p-2">
-                {data ? <ResumoDoFunil stages={data.stages} leads={data.leads} /> : null}
-              </PopoverContent>
-            </Popover>
-          ) : null}
-        </div>
+        <FilterBar
+          filters={filters}
+          onChange={setFilters}
+          leads={data?.leads ?? []}
+          settings={data?.pipeline.settings}
+          resumo={
+            resumo && data
+              ? {
+                  rotulo: `${resumo.quantos} ${resumo.quantos === 1 ? t("negócio") : t("negócios")}${resumo.soma ? ` · ${resumo.soma}` : ""}`,
+                  atencao: temParado,
+                  detalhe: <ResumoDoFunil stages={data.stages} leads={data.leads} />,
+                }
+              : null
+          }
+        />
       </div>
       {etapasIniciais.length > 0 && (
         <NewLeadDialog

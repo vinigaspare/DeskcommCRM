@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PontoDaEtiqueta } from "@/components/tags/PontoDaEtiqueta";
 import { useUser } from "@/hooks/auth/AuthProvider";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
@@ -31,9 +32,22 @@ import {
 } from "@/lib/kanban/filters";
 import { categoriaDoMotivo } from "@/lib/leads/motivos-de-perda-do-funil";
 import { rotuloDoMotivoDePerda } from "@/lib/schemas/leads";
-import { MagnifyingGlass } from "@/lib/ui/icons";
+import { CaretDown, ChartLineUp, MagnifyingGlass, SlidersHorizontal, Warning } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { VisoesSalvas } from "@/components/visoes/VisoesSalvas";
+
+/**
+ * O resumo do que a tela mostra ("133 negócios · R$ 148.300"), que a página
+ * calcula da MESMA lista filtrada que o quadro desenha. Na faixa ele é o último
+ * da fila: o primeiro a ir para o painel "Filtros" quando não cabe.
+ */
+export interface ResumoDaFaixa {
+  rotulo: string;
+  /** Há negócio parado: o resumo leva o triângulo de atenção. */
+  atencao: boolean;
+  /** O resumo do funil por extenso (`ResumoDoFunil`). */
+  detalhe: ReactNode;
+}
 
 interface FilterBarProps {
   filters: LeadFilters;
@@ -45,13 +59,25 @@ interface FilterBarProps {
    * de categoria não teria o que oferecer.
    */
   settings?: Record<string, unknown>;
+  resumo?: ResumoDaFaixa | null;
 }
 
 /**
- * Base E: cada filtro é um chip, pílula branca sem contorno com sombra curta.
- * Entra por cima da variante `outline` do botão, que traz a altura de toque.
+ * Base E: cada filtro é uma pílula curta, branca e sem contorno, com a seta
+ * junto do texto, na altura do controle segmentado ao lado (36px no
+ * computador, 44px onde o dedo aciona). Entra por cima da variante `outline`.
  */
-const CHIP = "border-transparent shadow-xs";
+const CHIP = "h-11 gap-1.5 border-transparent px-3.5 text-sm shadow-xs lg:h-9";
+/** No painel "Filtros": uma linha por filtro, na largura do painel. */
+const LINHA = "h-11 w-full justify-between gap-2 px-3.5 text-sm lg:h-10";
+/** O `gap-2` da faixa, em px: entra na conta de quantos cabem. */
+const VAO = 8;
+
+/**
+ * A ordem da faixa é a ordem de prioridade. Quem não cabe na linha sai pelo
+ * FIM e vai para o painel "Filtros", na mesma ordem.
+ */
+type IdDoItem = "busca" | "dona" | "etiqueta" | "atrasados" | "status" | "motivo" | "categoria" | "resumo";
 
 const STATUS_OPTIONS: Array<{ value: NonNullable<LeadFilters["status"]>; label: string }> = [
   { value: "all", label: "Todos" },
@@ -60,7 +86,40 @@ const STATUS_OPTIONS: Array<{ value: NonNullable<LeadFilters["status"]>; label: 
   { value: "lost", label: "Perdidos" },
 ];
 
-export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps) {
+/** Quantos filtros estão ligados: é o número do botão "Filtros". */
+function filtrosLigados(f: LeadFilters): number {
+  return [
+    f.search,
+    f.owner && f.owner !== "any",
+    marcadoresDoFiltro(f.tag).length > 0,
+    f.overdueOnly,
+    f.lostReason,
+    f.lostCategory,
+    f.status && f.status !== "all",
+  ].filter(Boolean).length;
+}
+
+/**
+ * OS FILTROS DO QUADRO, NUMA LINHA SÓ (revisão visual de 18/11/2026, lote 3).
+ *
+ * O desenho aprovado tem uma faixa só: visões, busca, "Dona", "Etiqueta", "Só
+ * parados" e "Visões". A faixa do código quebrava em três linhas no computador.
+ * Agora os filtros entram na linha enquanto couberem, na ordem de prioridade
+ * (`IdDoItem`); o que não cabe sai pelo fim e mora no painel "Filtros", que
+ * abre no botão ao lado. Nenhum filtro some: ou está na linha, ou no painel.
+ *
+ * Como sabe o que cabe: os itens são medidos onde estão (`offsetWidth`) e
+ * somados contra a largura do grupo. O que fica de fora continua montado na
+ * linha, mas invisível e fora do fluxo (`invisible absolute`, `aria-hidden`):
+ * é assim que a largura dele segue medível quando a janela cresce de novo. Antes
+ * da primeira medida (a página vinda do servidor), a linha mostra todos e o grupo
+ * corta o excesso sem quebrar linha: nada empurra o quadro para baixo.
+ *
+ * Este componente desenha `contents`: o grupo, o botão "Filtros" e "Visões"
+ * são filhos diretos da faixa da página, ao lado do seletor de funil e das
+ * visões do quadro.
+ */
+export function FilterBar({ filters, onChange, leads, settings, resumo }: FilterBarProps) {
   const t = useT();
   const user = useUser();
   const { data: members } = useAssignableMembers(true);
@@ -136,17 +195,18 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
     ];
     return rows.sort((x, y) => x.name.localeCompare(y.name, "pt-BR"));
   }, [members, agents, user.id, t]);
+  // "Dona", como no desenho aprovado (era "Responsável"). O dono de um negócio
+  // é um campo só, humano ou agente; o nome do filtro é que mudou.
   const ownerLabel =
     filters.owner === "unassigned"
-      ? t("Sem responsável")
+      ? t("Sem dona")
       : !filters.owner || filters.owner === "any"
-        ? t("Todos")
+        ? t("todas")
         : filteredAgentId
           ? (agents?.find((a) => a.agent_id === filteredAgentId)?.name ?? t("Agente"))
           : filters.owner === user.id
             ? t("Eu")
-            : (members?.find((m) => m.user_id === filters.owner)?.full_name ??
-              t("Responsável"));
+            : (members?.find((m) => m.user_id === filters.owner)?.full_name ?? t("Dona"));
 
   const statusLabel = t(
     STATUS_OPTIONS.find((o) => o.value === (filters.status ?? "all"))?.label ?? "Todos",
@@ -155,14 +215,15 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
   // ⚠️ O RÓTULO DO GATILHO RESUME, E NÃO CORTA O FILTRO (#1274). O nome da
   // primeira etiqueta e o resto viram contagem: o que importa na tela é que há
   // filtro com DUAS etiquetas, e não qual é a segunda — ela está no menu, com a
-  // caixa marcada. Uma etiqueta só mostra o nome dela, como sempre.
+  // caixa marcada. Uma etiqueta só mostra o nome dela, como sempre. Sem
+  // etiqueta escolhida o gatilho diz só "Etiqueta", como o desenho.
   const marcadoresEscolhidos = marcadoresDoFiltro(filters.tag);
   const tagLabel =
     marcadoresEscolhidos.length === 0
-      ? t("Tag: todas")
+      ? t("Etiqueta")
       : marcadoresEscolhidos.length === 1
-        ? `${t("Tag")}: ${marcadoresEscolhidos[0]}`
-        : `${t("Tag")}: ${marcadoresEscolhidos[0]} +${marcadoresEscolhidos.length - 1}`;
+        ? `${t("Etiqueta")}: ${marcadoresEscolhidos[0]}`
+        : `${t("Etiqueta")}: ${marcadoresEscolhidos[0]} +${marcadoresEscolhidos.length - 1}`;
   const alternaEtiqueta = (tag: string) => {
     const escolhida = marcadoresEscolhidos.includes(tag);
     const proximas = escolhida
@@ -207,239 +268,384 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
   const motivoLabel = filters.lostReason ? rotuloDoMotivo(filters.lostReason) : t("Todos");
   const categoriaLabel = filters.lostCategory ?? t("Todas");
 
-  return (
-    <div className="flex flex-wrap items-center gap-2" data-testid="filtros-do-quadro">
-      <div className="relative w-full sm:w-52">
-        <MagnifyingGlass
-          size={16}
-          aria-hidden
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          type="search"
-          // O desenho aprovado diz "Buscar negócio"; a busca é pelo título dele.
-          placeholder={t("Buscar negócio")}
-          aria-label={t("Buscar negócio pelo título")}
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          className="h-11 w-full rounded-full border-transparent bg-surface pl-10 shadow-xs lg:h-8"
-        />
-      </div>
+  const quantosLigados = filtrosLigados(filters);
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className={CHIP}>
-            {t("Responsável")}: {ownerLabel}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuLabel>{t("Responsável")}</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => onChange({ ...filters, owner: "any" })}>
-            {t("Todos")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onChange({ ...filters, owner: "unassigned" })}>
-            {t("Sem responsável")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onChange({ ...filters, owner: user.id })}>
-            {t("Eu")}
-          </DropdownMenuItem>
-          {/*
-            Humanos e agentes numa lista SÓ, ordenados juntos por nome. Não existe
-            separador entre eles: separador agrupa, e agrupar comunica "as pessoas,
-            e depois também os bots" — segregação por posição, que é a mesma ideia
-            do badge "AI" colorido que o contrato de UI proíbe. Quem distingue é o
-            avatar (disco preenchido = humano, círculo vazado com anel = agente),
-            reusando o OwnerBadge do card para os dois não divergirem.
-            O separador ACIMA (linha do "Eu") fica: ele divide as opções meta
-            (Todos / Sem responsável / Eu) das pessoas, e ali agrupar está certo.
-          */}
-          {assignees.length > 0 && (
-            <>
+  // ─── O que cabe na linha ────────────────────────────────────────────────
+  const itens: IdDoItem[] = [
+    "busca",
+    "dona",
+    "etiqueta",
+    "atrasados",
+    "status",
+    ...(mostraPerda ? (["motivo"] as const) : []),
+    ...(mostraPerda && categoriasPerdidas.length > 0 ? (["categoria"] as const) : []),
+    ...(resumo ? (["resumo"] as const) : []),
+  ];
+  const grupoRef = useRef<HTMLDivElement | null>(null);
+  const medidas = useRef(new Map<IdDoItem, HTMLDivElement>());
+  // `null` até a primeira medida: aí todos ficam na linha e o grupo corta.
+  const [quantosCabem, setQuantosCabem] = useState<number | null>(null);
+  const [painelAberto, setPainelAberto] = useState(false);
+  const chaveDosItens = itens.join("|");
+  const medir = useCallback(() => {
+    const grupo = grupoRef.current;
+    // Com o painel aberto a linha não se rearruma: um filtro que pulasse do
+    // painel para a linha no meio da escolha fecharia o menu dele.
+    if (!grupo || painelAberto) return;
+    // O `p-1` do grupo (a folga do anel de foco) não é lugar de filtro.
+    const livre = grupo.clientWidth - 8;
+    let usado = 0;
+    let cabem = 0;
+    for (const id of chaveDosItens.split("|") as IdDoItem[]) {
+      const el = medidas.current.get(id);
+      if (!el) break;
+      const proximo = usado + (cabem > 0 ? VAO : 0) + el.offsetWidth;
+      if (proximo > livre) break;
+      usado = proximo;
+      cabem += 1;
+    }
+    setQuantosCabem(cabem);
+  }, [chaveDosItens, painelAberto]);
+  // Toda renderização pode mudar a largura de um rótulo ("Dona: todas" vira
+  // "Dona: Ana Beatriz"), então a medida é refeita depois de cada uma. O
+  // `setState` com o mesmo número não renderiza de novo.
+  useLayoutEffect(medir);
+  useEffect(() => {
+    const grupo = grupoRef.current;
+    if (!grupo || typeof ResizeObserver === "undefined") return;
+    const observador = new ResizeObserver(() => medir());
+    observador.observe(grupo);
+    return () => observador.disconnect();
+  }, [medir]);
+  const naLinha = quantosCabem ?? itens.length;
+  const noPainel = itens.slice(naLinha);
+  // Antes da primeira medida o botão já existe: no celular tudo mora no painel,
+  // e o botão chegar depois empurraria a linha do seletor.
+  const temPainel = quantosCabem === null || noPainel.length > 0 || quantosLigados > 0;
+
+  // ─── Cada filtro, na linha ou no painel ────────────────────────────────
+  // O gatilho de cada menu de filtro: o rótulo com a seta junto (na linha) ou
+  // na ponta (no painel).
+  const gatilho = (painel: boolean, rotulo: ReactNode, opcoes?: { antes?: ReactNode; disabled?: boolean }) => (
+    <DropdownMenuTrigger asChild>
+      <Button variant="outline" size="sm" className={painel ? LINHA : CHIP} disabled={opcoes?.disabled}>
+        <span className="flex min-w-0 items-center gap-1.5">
+          {opcoes?.antes}
+          <span className="max-w-48 truncate">{rotulo}</span>
+        </span>
+        <CaretDown size={14} weight="bold" aria-hidden className="text-muted-foreground" />
+      </Button>
+    </DropdownMenuTrigger>
+  );
+
+  const desenhar = (id: IdDoItem, painel: boolean): ReactNode => {
+    switch (id) {
+      case "busca":
+        return (
+          <div className={cn("relative", painel ? "w-full" : "w-44")}>
+            <MagnifyingGlass
+              size={16}
+              aria-hidden
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              // O desenho aprovado diz "Buscar negócio"; a busca é pelo título dele.
+              placeholder={t("Buscar negócio")}
+              aria-label={t("Buscar negócio pelo título")}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className={cn(
+                "h-11 w-full rounded-full pl-10",
+                painel ? "lg:h-10" : "border-transparent bg-surface shadow-xs lg:h-9",
+              )}
+            />
+          </div>
+        );
+      case "dona":
+        return (
+          <DropdownMenu>
+            {gatilho(painel, `${t("Dona")}: ${ownerLabel}`)}
+            <DropdownMenuContent align="start">
+              <DropdownMenuLabel>{t("Dona")}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {assignees.map((a) => (
-                <DropdownMenuItem key={a.key} onClick={() => onChange({ ...filters, owner: a.owner })}>
-                  <OwnerBadge
-                    ownerKind={a.kind}
-                    ownerName={a.name}
-                    agentVersion={a.version}
-                  />
+              <DropdownMenuItem onClick={() => onChange({ ...filters, owner: "any" })}>
+                {t("Todas")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onChange({ ...filters, owner: "unassigned" })}>
+                {t("Sem dona")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onChange({ ...filters, owner: user.id })}>
+                {t("Eu")}
+              </DropdownMenuItem>
+              {/*
+                Humanos e agentes numa lista SÓ, ordenados juntos por nome. Não existe
+                separador entre eles: separador agrupa, e agrupar comunica "as pessoas,
+                e depois também os bots" — segregação por posição, que é a mesma ideia
+                do badge "AI" colorido que o contrato de UI proíbe. Quem distingue é o
+                avatar (disco preenchido = humano, círculo vazado com anel = agente),
+                reusando o OwnerBadge do card para os dois não divergirem.
+                O separador ACIMA (linha do "Eu") fica: ele divide as opções meta
+                (Todas / Sem dona / Eu) das pessoas, e ali agrupar está certo.
+              */}
+              {assignees.length > 0 && (
+                <>
+                  <DropdownMenuSeparator />
+                  {assignees.map((a) => (
+                    <DropdownMenuItem key={a.key} onClick={() => onChange({ ...filters, owner: a.owner })}>
+                      <OwnerBadge ownerKind={a.kind} ownerName={a.name} agentVersion={a.version} />
+                    </DropdownMenuItem>
+                  ))}
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      case "etiqueta":
+        return (
+          <DropdownMenu>
+            {gatilho(painel, tagLabel, {
+              disabled: tagOptions.length === 0,
+              antes: marcadoresEscolhidos[0] ? <PontoDaEtiqueta tag={marcadoresEscolhidos[0]} /> : null,
+            })}
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onClick={() => onChange({ ...filters, tag: undefined, tagMode: undefined })}>
+                {t("Todas")}
+              </DropdownMenuItem>
+              {/* O E/OU só aparece com DUAS etiquetas. Com uma só o parâmetro não
+                  muda o resultado — e um controle que não muda nada é pior do que
+                  nenhum. */}
+              {marcadoresEscolhidos.length > 1 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuRadioGroup
+                    value={filters.tagMode === "ou" ? "ou" : "e"}
+                    onValueChange={(modo) => onChange({ ...filters, tagMode: modo === "ou" ? "ou" : undefined })}
+                  >
+                    <DropdownMenuRadioItem value="e">{t("Todas (E)")}</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="ou">{t("Qualquer uma (OU)")}</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </>
+              )}
+              <DropdownMenuSeparator />
+              {/* Checkbox, e não item comum: `DropdownMenuCheckboxItem` marca e NÃO
+                  fecha o menu, que é o que permite escolher a segunda etiqueta sem
+                  reabrir o menu. O `onSelect` com `preventDefault` trava esse
+                  comportamento, porque o item de checkbox fecha por padrão. */}
+              {tagOptions.map((tag) => (
+                <DropdownMenuCheckboxItem
+                  key={tag}
+                  checked={marcadoresEscolhidos.includes(tag)}
+                  onCheckedChange={() => alternaEtiqueta(tag)}
+                  onSelect={(e) => e.preventDefault()}
+                >
+                  <PontoDaEtiqueta tag={tag} className="mr-2" />
+                  {tag}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      case "atrasados":
+        // Liga e desliga, como pílula: o desenho não tem caixa de seleção aqui.
+        // O filtro é o de sempre (aberto com previsão de fechamento vencida); o
+        // rótulo encurtou de "Apenas atrasados" para caber na faixa.
+        return (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-pressed={!!filters.overdueOnly}
+            onClick={() => onChange({ ...filters, overdueOnly: !filters.overdueOnly })}
+            className={cn(
+              painel ? cn(LINHA, "justify-start") : CHIP,
+              filters.overdueOnly && "bg-accent-soft text-accent-700 hover:bg-accent-soft",
+            )}
+          >
+            {t("Só atrasados")}
+          </Button>
+        );
+      case "status":
+        return (
+          <DropdownMenu>
+            {gatilho(painel, `${t("Status")}: ${statusLabel}`)}
+            <DropdownMenuContent align="start">
+              {STATUS_OPTIONS.map((o) => (
+                <DropdownMenuItem key={o.value} onClick={() => onChange({ ...filters, status: o.value })}>
+                  {t(o.label)}
                 </DropdownMenuItem>
               ))}
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className={CHIP}>
-            {t("Status")}: {statusLabel}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          {STATUS_OPTIONS.map((o) => (
-            <DropdownMenuItem
-              key={o.value}
-              onClick={() => onChange({ ...filters, status: o.value })}
-            >
-              {t(o.label)}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {mostraPerda ? (
-        <>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      case "motivo":
+        return (
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className={CHIP}>
-                {t("Motivo")}: {motivoLabel}
-              </Button>
-            </DropdownMenuTrigger>
+            {gatilho(painel, `${t("Motivo")}: ${motivoLabel}`)}
             <DropdownMenuContent align="start">
               <DropdownMenuItem onClick={() => onChange({ ...filters, lostReason: undefined })}>
                 {t("Todos")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               {motivosPerdidos.map((motivo) => (
-                <DropdownMenuItem
-                  key={motivo}
-                  onClick={() => onChange({ ...filters, lostReason: motivo })}
-                >
+                <DropdownMenuItem key={motivo} onClick={() => onChange({ ...filters, lostReason: motivo })}>
                   {rotuloDoMotivo(motivo)}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-
-          {categoriasPerdidas.length > 0 ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className={CHIP}>
-                  {t("Categoria")}: {categoriaLabel}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem
-                  onClick={() => onChange({ ...filters, lostCategory: undefined })}
-                >
-                  {t("Todas")}
+        );
+      case "categoria":
+        return (
+          <DropdownMenu>
+            {gatilho(painel, `${t("Categoria")}: ${categoriaLabel}`)}
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onClick={() => onChange({ ...filters, lostCategory: undefined })}>
+                {t("Todas")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {categoriasPerdidas.map((categoria) => (
+                <DropdownMenuItem key={categoria} onClick={() => onChange({ ...filters, lostCategory: categoria })}>
+                  {categoria}
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                {categoriasPerdidas.map((categoria) => (
-                  <DropdownMenuItem
-                    key={categoria}
-                    onClick={() => onChange({ ...filters, lostCategory: categoria })}
-                  >
-                    {categoria}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
-        </>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      case "resumo": {
+        if (!resumo) return null;
+        const Icone = resumo.atencao ? Warning : ChartLineUp;
+        const icone = (
+          <Icone aria-hidden className={resumo.atencao ? "text-warning-fg" : "text-muted-foreground"} />
+        );
+        // No painel o resumo já vem aberto: rótulo e as frases do funil.
+        if (painel) {
+          return (
+            <div className="space-y-2" data-testid="resumo-no-painel">
+              <p className="flex items-center gap-2 text-sm font-medium tabular-nums">
+                {icone}
+                {resumo.rotulo}
+              </p>
+              {resumo.detalhe}
+            </div>
+          );
+        }
+        // Na linha, abre o resumo do funil (acúmulo na primeira etapa, sem valor,
+        // parados), que já foi faixa de largura inteira em cima do quadro.
+        return (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button type="button" variant="outline" size="sm" className={cn(CHIP, "tabular-nums")} data-testid="resumo-da-faixa">
+                {icone}
+                {resumo.rotulo}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80 p-2">
+              {resumo.detalhe}
+            </PopoverContent>
+          </Popover>
+        );
+      }
+    }
+  };
+
+  return (
+    <div className="contents">
+      {/*
+        A linha. `min-w-46` é o que cabe a busca (176px mais a folga): abaixo disso o grupo desce
+        para a linha de baixo (tablet) em vez de espremer. No celular ele não
+        aparece, e tudo mora no painel. `p-1 -m-1` é folga para o anel de foco
+        e a sombra das pílulas, que o `overflow-hidden` cortaria.
+      */}
+      <div
+        ref={grupoRef}
+        className="relative -m-1 flex min-w-46 flex-1 items-center gap-2 overflow-hidden p-1 max-sm:hidden"
+        data-testid="filtros-do-quadro"
+      >
+        {itens.map((id, i) => {
+          const fora = i >= naLinha;
+          return (
+            <div
+              key={id}
+              ref={(el) => {
+                if (el) medidas.current.set(id, el);
+                else medidas.current.delete(id);
+              }}
+              aria-hidden={fora || undefined}
+              className={cn("shrink-0", fora && "pointer-events-none invisible absolute left-0 top-0")}
+            >
+              {desenhar(id, false)}
+            </div>
+          );
+        })}
+      </div>
+
+      {temPainel ? (
+        <Popover open={painelAberto} onOpenChange={setPainelAberto}>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className={cn(CHIP, "relative shrink-0 max-sm:w-11 max-sm:px-0")}
+              aria-label={quantosLigados > 0 ? `${t("Filtros")} (${quantosLigados})` : t("Filtros")}
+              data-testid="abrir-filtros"
+            >
+              <SlidersHorizontal aria-hidden />
+              <span className="max-sm:sr-only">{t("Filtros")}</span>
+              {quantosLigados > 0 ? (
+                <span className="tabular-nums text-accent-700 max-sm:absolute max-sm:right-1.5 max-sm:top-1 max-sm:text-xs">
+                  {quantosLigados}
+                </span>
+              ) : null}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            className="w-[min(20rem,calc(100vw-2rem))] space-y-2 p-3"
+            aria-label={t("Filtros")}
+            data-testid="painel-de-filtros"
+          >
+            {noPainel.map((id) => (
+              <div key={id}>{desenhar(id, true)}</div>
+            ))}
+            {quantosLigados > 0 ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full"
+                onClick={() => {
+                  setSearchInput("");
+                  onChange({ status: "all" });
+                }}
+              >
+                {t("Limpar filtros")}
+              </Button>
+            ) : null}
+          </PopoverContent>
+        </Popover>
       ) : null}
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className={CHIP} disabled={tagOptions.length === 0}>
-            {marcadoresEscolhidos[0] ? (
-              <PontoDaEtiqueta tag={marcadoresEscolhidos[0]} className="mr-2" />
-            ) : null}
-            {tagLabel}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuItem
-            onClick={() => onChange({ ...filters, tag: undefined, tagMode: undefined })}
-          >
-            {t("Todas")}
-          </DropdownMenuItem>
-          {/* O E/OU só aparece com DUAS etiquetas. Com uma só o parâmetro não
-              muda o resultado — e um controle que não muda nada é pior do que
-              nenhum. */}
-          {marcadoresEscolhidos.length > 1 && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuRadioGroup
-                value={filters.tagMode === "ou" ? "ou" : "e"}
-                onValueChange={(modo) =>
-                  onChange({ ...filters, tagMode: modo === "ou" ? "ou" : undefined })
-                }
-              >
-                <DropdownMenuRadioItem value="e">{t("Todas (E)")}</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="ou">{t("Qualquer uma (OU)")}</DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </>
-          )}
-          <DropdownMenuSeparator />
-          {/* Checkbox, e não item comum: `DropdownMenuCheckboxItem` marca e NÃO
-              fecha o menu, que é o que permite escolher a segunda etiqueta sem
-              reabrir o menu. O `onSelect` com `preventDefault` trava esse
-              comportamento, porque o item de checkbox fecha por padrão. */}
-          {tagOptions.map((tag) => (
-            <DropdownMenuCheckboxItem
-              key={tag}
-              checked={marcadoresEscolhidos.includes(tag)}
-              onCheckedChange={() => alternaEtiqueta(tag)}
-              onSelect={(e) => e.preventDefault()}
-            >
-              <PontoDaEtiqueta tag={tag} className="mr-2" />
-              {tag}
-            </DropdownMenuCheckboxItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <label
-        className={cn(
-          "flex h-11 cursor-pointer select-none items-center gap-2 rounded-full bg-surface px-3.5 text-[13px] font-medium shadow-xs lg:h-8",
-          "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-          filters.overdueOnly && "bg-accent-soft text-accent",
-        )}
-      >
-        <input
-          type="checkbox"
-          checked={!!filters.overdueOnly}
-          className="accent-accent"
-          onChange={(e) => onChange({ ...filters, overdueOnly: e.target.checked })}
-        />
-        {t("Apenas atrasados")}
-      </label>
-
-      {(filters.search ||
-        filters.owner ||
-        marcadoresEscolhidos.length > 0 ||
-        filters.overdueOnly ||
-        filters.lostReason ||
-        filters.lostCategory ||
-        (filters.status && filters.status !== "all")) && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setSearchInput("");
-            onChange({ status: "all" });
-          }}
-        >
-          {t("Limpar filtros")}
-        </Button>
-      )}
       {/* Nautilus: as visões salvas de quem está logado. Guardam a mesma string
-          dos links do funil e voltam pelo mesmo `filtersFromParams`. */}
-      <div className="ml-auto">
-        <VisoesSalvas
-          tela="funil"
-          filtrosAtuais={() => ({ qs: filtersToParams(filters) })}
-          aoAplicar={(f) => {
-            const aplicados = filtersFromParams(new URLSearchParams(typeof f.qs === "string" ? f.qs : ""));
-            buscaDaVisao.current = aplicados.search ?? "";
-            setSearchInput(aplicados.search ?? "");
-            onChange(aplicados);
-          }}
-        />
-      </div>
+          dos links do funil e voltam pelo mesmo `filtersFromParams`. No celular
+          o botão vira ícone e desce para a linha das visões do quadro
+          (`order-last`, como elas); são duas instâncias porque a troca é por
+          largura, e só a visível conta para o leitor de tela. */}
+      {(["computador", "celular"] as const).map((onde) => (
+        <div key={onde} className={cn("shrink-0", onde === "computador" ? "max-sm:hidden" : "order-last sm:hidden")}>
+          <VisoesSalvas
+            tela="funil"
+            compacto={onde === "celular"}
+            filtrosAtuais={() => ({ qs: filtersToParams(filters) })}
+            aoAplicar={(f) => {
+              const aplicados = filtersFromParams(new URLSearchParams(typeof f.qs === "string" ? f.qs : ""));
+              buscaDaVisao.current = aplicados.search ?? "";
+              setSearchInput(aplicados.search ?? "");
+              onChange(aplicados);
+            }}
+          />
+        </div>
+      ))}
     </div>
   );
 }
