@@ -43,6 +43,7 @@ export default async function AiHubPage() {
     <NavHub
       secoesProntas={secoesProntas}
       semTitulo
+      mais={{ area: traduzir("IA", idioma) }}
       emLista
       group="ia"
       isPlatformAdmin={isPlatformAdmin}

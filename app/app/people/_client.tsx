@@ -105,7 +105,7 @@ export function PeopleListClient() {
           aria-label={t("Nova pessoa")}
           className="max-md:w-11 max-md:px-0"
         >
-          <Plus /> <span className="max-md:sr-only">{t("Nova pessoa")}</span>
+          <Plus weight="bold" /> <span className="max-md:sr-only">{t("Nova pessoa")}</span>
         </Button>
       </NoCabecalho>
 

@@ -109,7 +109,7 @@ export function CredentialsList({
   const botaoDoCabecalho = canWrite ? (
     <NoCabecalho>
       <Button onClick={() => abrir()} aria-label={t("Adicionar credencial")} className="max-md:w-11 max-md:px-0">
-        <Plus aria-hidden />
+        <Plus weight="bold" aria-hidden />
         <span className="max-md:hidden">{t("Adicionar credencial")}</span>
       </Button>
     </NoCabecalho>

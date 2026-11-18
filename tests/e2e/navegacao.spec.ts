@@ -158,7 +158,7 @@ test.describe("navegação agrupada", () => {
     await page.waitForURL(/\/app\/(kanban|pipelines)/);
     await abasDoGrupo(page, "Clientes").getByRole("link", { name: "Mais", exact: true }).click();
     await page.waitForURL(/\/app\/crm$/);
-    await expect(page.getByRole("heading", { name: "O dia a dia da venda" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Dia a dia da venda" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Preparar a venda" })).toBeVisible();
 
     await page.screenshot({ path: path.join(EVIDENCE, "nav-hub-crm.png"), fullPage: true });

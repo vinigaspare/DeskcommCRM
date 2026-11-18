@@ -720,7 +720,7 @@ export function TiposDeAgendamentoClient({
             className="max-md:w-11 max-md:px-0"
             onClick={abrirNovo}
           >
-            <Plus aria-hidden />
+            <Plus weight="bold" aria-hidden />
             <span className="max-md:sr-only">{t("Novo tipo")}</span>
           </Button>
         </NoCabecalho>

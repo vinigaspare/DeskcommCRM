@@ -12,9 +12,12 @@ import { localize, type ExtensionManifest } from "@/lib/extensions/manifest";
 import type { ExtensionGuideView } from "@/lib/extensions/view";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { IDIOMA_PADRAO, type Idioma } from "@/lib/i18n/idiomas";
+import { CLASSES_DA_COR, corNoMais, tituloNoMais } from "@/lib/nautilus/mais-da-area";
 import { hubSections, type NavDestination, type NavGroupId } from "@/lib/navigation/registry";
 import { BookOpen, CaretRight, Lightbulb, ListChecks, Warning } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
+
+import { MaisDaArea } from "./MaisDaArea";
 
 interface NavHubProps {
   interfaceSettings?: InterfaceSettings;
@@ -39,6 +42,14 @@ interface NavHubProps {
   semTitulo?: boolean;
   /** Base E: seções em duas colunas, cada uma como lista agrupada. */
   emLista?: boolean;
+  /**
+   * Base E, o "Mais" de uma área (Clientes, IA, Resultados): busca no topo,
+   * quadrado de ícone na cor de cada tela e título curto da seção
+   * (`components/shell/MaisDaArea.tsx`). `area` é o nome da área já traduzido,
+   * para "Procurar em Clientes". Com `emLista`, listas em duas colunas; sem,
+   * cartões em grade.
+   */
+  mais?: { area: string };
   /**
    * Idioma da interface. `traduzir` é pura — roda em Server Component sem
    * provider. O default mantém os demais hubs (ex.: /app/ai) como estão até
@@ -95,6 +106,7 @@ export function NavHub({
   secoesProntas,
   semTitulo = false,
   emLista = false,
+  mais,
 }: NavHubProps) {
   // Nautilus: a interface nova pode mandar as seções já reagrupadas (o "Tudo de
   // IA" da Etapa 9); sem elas, as seções vêm do catálogo, como sempre.
@@ -112,11 +124,45 @@ export function NavHub({
         </header>
       )}
 
+      {/* Base E: o "Mais" de Clientes, IA e Resultados, com busca e cor por tela. */}
+      {mais ? (
+        <MaisDaArea
+          emCartoes={!emLista}
+          rotuloDaBusca={traduzir("Procurar em {area}", locale).replace("{area}", mais.area)}
+          vazio={traduzir("Nenhuma tela com esse nome.", locale)}
+          secoes={secoes.map(({ section, items, recolhida }) => ({
+            id: `hub-${group}-${slug(section)}`,
+            titulo: traduzir(tituloNoMais(section), locale),
+            recolhida,
+            itens: items.map((item) => {
+              const Icon = item.icon;
+              return {
+                href: item.href,
+                titulo: traduzir(item.label, locale),
+                descricao: traduzir(item.description, locale),
+                icone: (
+                  <span
+                    className={cn(
+                      "grid size-10 place-items-center rounded-md md:size-16 md:rounded-lg [&_svg]:size-[22px] md:[&_svg]:size-8",
+                      CLASSES_DA_COR[corNoMais(item.href)],
+                    )}
+                    aria-hidden
+                  >
+                    <Icon weight="regular" />
+                  </span>
+                ),
+              };
+            }),
+          }))}
+        />
+      ) : null}
+
       {/* Base E: em lista (`emLista`), as seções ficam em duas colunas e cada uma
           é uma lista agrupada, com ícone, nome, descrição e seta. */}
       {/* `minmax(0,1fr)` no celular: sem coluna declarada a grade cria uma coluna
           do tamanho do conteúdo, e a lista passava da borda direita da tela, com
           a descrição cortada e a seta fora da vista (revisão visual de 18/11/2026). */}
+      {mais ? null : (
       <div className={cn(emLista ? "grid grid-cols-[minmax(0,1fr)] items-start gap-x-6 gap-y-7 lg:grid-cols-2" : "contents")}>
       {secoes.map(({ section, items, recolhida }) => {
         const grade = emLista ? (
@@ -182,6 +228,7 @@ export function NavHub({
         );
       })}
       </div>
+      )}
 
       {group === "crm" && (extensionGuides.length > 0 || extensionsUnavailable) ? (
         <section aria-labelledby="hub-crm-orientacoes-instaladas" className="space-y-3">

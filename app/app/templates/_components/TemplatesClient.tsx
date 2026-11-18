@@ -360,7 +360,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
         aria-label={t("Nova resposta rápida")}
         className="max-md:w-11 max-md:px-0"
       >
-        <Plus /> <span className="max-md:sr-only">{t("Nova resposta")}</span>
+        <Plus weight="bold" /> <span className="max-md:sr-only">{t("Nova resposta")}</span>
       </Button>
     </NoCabecalho>
   );

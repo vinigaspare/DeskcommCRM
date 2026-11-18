@@ -124,7 +124,7 @@ export function RulesTab() {
   const botaoPrincipal = (
     <NoCabecalho>
       <Button type="button" onClick={novaAutomacao} className="max-md:w-11 max-md:px-0">
-        <Plus aria-hidden /> <span className="max-md:sr-only">{t("Nova automação")}</span>
+        <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Nova automação")}</span>
       </Button>
     </NoCabecalho>
   );

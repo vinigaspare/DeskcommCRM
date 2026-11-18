@@ -84,7 +84,7 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
       {/* O botão principal mora no cabeçalho da casca; no celular fica só o ícone. */}
       <NoCabecalho>
         <Button type="button" onClick={abrirNovo} aria-label={t("Novo artigo")} className="max-md:w-11 max-md:px-0">
-          <Plus aria-hidden /> <span className="max-md:sr-only">{t("Novo artigo")}</span>
+          <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Novo artigo")}</span>
         </Button>
       </NoCabecalho>
 

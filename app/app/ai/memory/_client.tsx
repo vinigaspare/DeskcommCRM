@@ -164,7 +164,7 @@ export function OrgMemoryClient({ initialState }: Props) {
           className="max-md:w-11 max-md:px-0"
           data-testid="memoria-novo-aprendizado"
         >
-          <Plus aria-hidden />
+          <Plus weight="bold" aria-hidden />
           <span className="max-md:sr-only">{t("Novo aprendizado")}</span>
         </Button>
       </NoCabecalho>
