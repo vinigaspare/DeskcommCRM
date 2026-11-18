@@ -12,3 +12,10 @@ Prints do lote 1, no app local, como a Marina da Clínica Sorriso:
 - `evidence/base-e-revisao-visual/lote1-celular.png`: Contatos, Uso, Mais da IA e Conversões no celular; o trilho rola até a aba ativa e a lista do Mais cabe na tela.
 
 A bolinha de praia no canto e o "1 Insight" são ferramentas do modo de desenvolvimento (TanStack Query e Next), que não existem no app publicado.
+
+Prints do lote 2 (correções tela a tela, nas seis abas), desenho à esquerda e app local à direita:
+
+- `evidence/base-e-revisao-visual/lote2-lado-perfil.jpg`: Ajustes com as seções do desenho e a trilha "Conta › Perfil".
+- `evidence/base-e-revisao-visual/lote2-lado-funil.jpg`: quadro do funil com colunas mais estreitas e o aviso compacto. A faixa de filtros ainda ocupa três linhas, contra uma no desenho.
+- `evidence/base-e-revisao-visual/lote2-lado-caixa.jpg`: caixa de entrada sem caixa de seleção nas linhas e com os filtros em quatro linhas (a demonstração não tem conversa na fila).
+- `evidence/base-e-revisao-visual/lote2-celular.jpg`: Início, Agenda, Funil, Contatos, Perfil e Todos os ajustes no celular.

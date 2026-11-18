@@ -914,3 +914,16 @@ A sombra azul da pílula ativa contraria a seção 4.6 ("sombra neutra, sem tint
 O que a revisão achou e o lote 1 NÃO mexeu (vai por aba, nos próximos lotes): Ajustes com seções do desenho (Todos, Conta, Empresa, Canais, Equipe, Avançado) no lugar de "tela | Todos os ajustes" e dois seletores empilhados; celular de Ajustes em lista do iPhone; largura das telas de ajuste; cartão do funil e coluna do quadro; linha da caixa de entrada e filtros; grade e blocos da Agenda; Radar; cartões do celular mais altos que o desenho; ações por linha que o desenho não tem; mais de um botão principal por tela; seletor "PT" no topo, que o desenho não tem.
 
 Data de campo nativo em "mm/dd/yyyy" nos prints é do navegador do teste, que roda em inglês; no Chrome em português o mesmo campo mostra "dd/mm/aaaa". Não é defeito do produto.
+
+## 26. Revisão contra os desenhos, lote 2 (18/11/2026)
+
+Correções tela a tela nas seis abas, com a lista dos relatórios de `evidence/base-e-revisao-visual/`. Feitas em paralelo, uma aba por vez de trabalho, e juntadas numa branch só. O que cada aba mudou está no corpo do PR do lote 2; o que mudou de regra:
+
+- Ajustes deixou de ter "tela | Todos os ajustes" e a fileira de irmãs: o cabeçalho mostra as seções do desenho (Todos, Conta, Empresa, Canais, Equipe, Avançado) e a trilha "Conta › Perfil". Cada seção leva ao índice filtrado. As telas de ajuste ocupam a largura toda, alinhadas ao título. No celular, Perfil e Organização abrem numa lista do iPhone (`components/settings/ResumoNoCelular.tsx`).
+- Agenda: a grade vem logo abaixo da navegação e abre nas 08h; "Horários livres de" e o aviso de responsável foram para baixo da grade.
+- Caixa de entrada: a caixa de seleção e o brilho saíram de toda linha e voltam no modo de seleção.
+- Contatos e Tarefas: as ações da linha foram para um menu "…".
+- Funil: colunas de 15rem e a faixa de aviso virou um botão compacto.
+- O nome "Português (BR)" do registro de idiomas virou "Português (Brasil)".
+
+O que ficou de fora, por peça compartilhada, recurso que o sistema não tem ou decisão anterior deste documento, está listado no PR. As maiores distâncias que restam: a faixa de filtros do funil em três linhas (o desenho tem uma), os filtros da caixa em quatro (a seção 16.6 fixa as abas da fila em duas linhas), a ficha do contato (`FichaUnica`), a régua de passos (`IndicadorDePassos`) e a tela de passos da configuração guiada.
