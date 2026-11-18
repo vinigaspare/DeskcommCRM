@@ -264,8 +264,7 @@ export function TemplatesClient() {
       <div className="py-2">
         <h3 className="ds-titulo-de-cartao">{t("Canal oficial não conectado")}</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          {t("Os templates vivem na sua conta do WhatsApp Business (Meta) — esta tela é um espelho deles. Conecte o canal oficial em")}{" "}
-          <strong>{t("Conexões WhatsApp")}</strong> {t("para começar a sincronizar.")}
+          {t("Os modelos vivem na sua conta do WhatsApp Business (Meta), e esta tela é um espelho deles. Conecte o canal oficial em Conexões, na linha API Oficial (Meta), para começar a sincronizar.")}
         </p>
       </div>
     );

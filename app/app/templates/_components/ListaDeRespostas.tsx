@@ -154,7 +154,7 @@ function CartaoDeResposta({
             <DragHandle />
           </span>
         )}
-        <span id={idDoTitulo} className="min-w-0 flex-1 truncate text-[17px] font-semibold leading-snug text-foreground">
+        <span id={idDoTitulo} className="min-w-0 flex-1 truncate text-xl font-bold leading-snug text-foreground">
           {template.title}
         </span>
         {template.shortcut?.trim() ? (

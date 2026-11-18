@@ -19426,6 +19426,10 @@ export const DICIONARIO: Traducoes = {
   "Atribua um plano no painel da empresa, em Empresas.": { es: "Asigna un plan en el panel de la empresa, en Empresas." },
   "Nenhum plano ainda": { es: "Todavía no hay planes" },
   "Crie o primeiro no formulário desta tela: nome, preço, dias de teste grátis e, se quiser, os limites. Depois atribua o plano a cada empresa no painel dela, em Empresas.": { es: "Crea el primero en el formulario de esta pantalla: nombre, precio, días de prueba gratis y, si quieres, los límites. Después asigna el plan a cada empresa en su panel, en Empresas." },
+  "Selecionar conversas": { es: "Seleccionar conversaciones" },
+  "Os modelos vivem na sua conta do WhatsApp Business (Meta), e esta tela é um espelho deles. Conecte o canal oficial em Conexões, na linha API Oficial (Meta), para começar a sincronizar.": { es: "Las plantillas viven en tu cuenta de WhatsApp Business (Meta), y esta pantalla es un espejo de ellas. Conecta el canal oficial en Conexiones, en la línea API Oficial (Meta), para empezar a sincronizar." },
+  "Canal novo começa em modo de teste: a IA só responde números autorizados até você liberar ao público.": { es: "Un canal nuevo empieza en modo de prueba: la IA solo responde a números autorizados hasta que lo liberes al público." },
+  "A Nuvemshop ainda não está ligada nesta instalação. Quem instalou o sistema precisa cadastrar o aplicativo da loja e guardar as credenciais dele.": { es: "Nuvemshop todavía no está activada en esta instalación. Quien instaló el sistema necesita registrar la aplicación de la tienda y guardar sus credenciales." },
 };
 
 /**

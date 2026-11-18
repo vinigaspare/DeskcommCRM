@@ -102,10 +102,15 @@ export function ListaDeCanais({
         </p>
       ) : null}
       {grupos.map((grupo) => (
-        <section key={grupo.id} aria-labelledby={`grupo-de-canais-${grupo.id}`}>
+        <section
+          key={grupo.id}
+          aria-labelledby={`grupo-de-canais-${grupo.id}`}
+          // No computador um fio fino separa os grupos, como no desenho.
+          className="lg:border-t lg:border-border lg:pt-1 lg:first-of-type:border-t-0 lg:first-of-type:pt-0"
+        >
           <h3
             id={`grupo-de-canais-${grupo.id}`}
-            className="px-1 pb-1.5 text-[13px] font-semibold text-muted-foreground lg:px-2 lg:pt-2 lg:pb-1"
+            className="px-1 pb-1.5 text-[13px] font-semibold text-muted-foreground lg:px-2 lg:pt-2 lg:pb-1 lg:text-base"
           >
             {t(grupo.titulo)}
           </h3>
@@ -181,9 +186,11 @@ function Linha({
         scroll={false}
         className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pl-4 transition-colors duration-fast hover:text-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset lg:min-h-10 lg:py-1.5 lg:pl-2"
       >
-        <IconeDoCanal icone={linha.icone} size={22} />
+        {/* No computador o ícone é de linha em cinza escuro: a cor da linha
+            fica para o ponto do estado (verde, âmbar, cinza). */}
+        <IconeDoCanal icone={linha.icone} size={22} className="lg:text-foreground" />
         <span className="min-w-0 flex-1">
-          <span className={cn("block truncate text-[15px] leading-snug", aberta ? "font-semibold" : "font-medium")}>
+          <span className={cn("block truncate text-[15px] leading-snug lg:text-[17px]", aberta ? "font-semibold" : "font-normal")}>
             {nome}
           </span>
           {numero ? (

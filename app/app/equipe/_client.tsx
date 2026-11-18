@@ -404,7 +404,7 @@ export function ChatDaEquipeClient() {
               )}
               <div className="min-w-0 flex-1">
                 <h2
-                  className="truncate text-[17px] leading-tight font-semibold text-foreground md:text-xl md:tracking-[-0.01em]"
+                  className="truncate text-[17px] leading-tight font-bold text-foreground md:text-2xl md:tracking-[-0.01em]"
                   data-testid="titulo-da-conversa"
                 >
                   {titulo}
@@ -447,22 +447,26 @@ export function ChatDaEquipeClient() {
                       <FotoDaPessoa
                         nome={m.full_name}
                         url={m.avatar_url}
-                        className="h-9 w-9 ring-2 ring-surface"
+                        className="h-10 w-10 ring-2 ring-surface"
                       />
                     </li>
                   ))}
                   {restoNoCabecalho > 0 && (
-                    <li className="grid h-9 min-w-9 place-items-center rounded-full bg-surface-elevated px-1.5 text-xs font-medium text-muted-foreground tabular-nums ring-2 ring-surface max-md:hidden">
+                    <li className="grid h-10 min-w-10 place-items-center rounded-full bg-surface-elevated px-1.5 text-xs font-medium text-muted-foreground tabular-nums ring-2 ring-surface max-md:hidden">
                       +{restoNoCabecalho}
                     </li>
                   )}
                 </ul>
               )}
               {podeArquivar && (
+                // Base E: botão redondo de ícone no canto do cabeçalho, como no
+                // desenho; o nome ("Arquivar" ou "Desarquivar") segue no leitor
+                // de tela e na dica.
                 <Button
-                  size="sm"
+                  size="icon"
                   variant="secondary"
-                  className="shrink-0 max-md:w-11 max-md:px-0"
+                  className="shrink-0"
+                  title={arquivado ? t("Desarquivar") : t("Arquivar")}
                   disabled={arquivarCanal.isPending}
                   onClick={() =>
                     arquivarCanal.mutate(
@@ -476,8 +480,8 @@ export function ChatDaEquipeClient() {
                     )
                   }
                 >
-                  <Archive aria-hidden className="md:hidden" />
-                  <span className="max-md:sr-only">
+                  <Archive aria-hidden />
+                  <span className="sr-only">
                     {arquivado ? t("Desarquivar") : t("Arquivar")}
                   </span>
                 </Button>
