@@ -71,9 +71,10 @@ describe("lista de fluxos", () => {
   it("vazia: criar e importar no cabeçalho, e o modelo como a ação do vazio", () => {
     render(tela(true));
     const cabecalho = document.querySelector("[data-cabecalho-direita]")!;
-    expect(cabecalho.querySelector('[aria-label="Novo fluxo"]')).toBeTruthy();
+    // O desenho chama o botão de "Novo follow-up" (revisão visual, lote 2).
+    expect(cabecalho.querySelector('[aria-label="Novo follow-up"]')).toBeTruthy();
     expect(cabecalho.querySelector('[data-testid="import-followup-flow"]')).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Novo fluxo" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Novo follow-up" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: /Começar de um modelo/ })).toHaveLength(1);
   });
 

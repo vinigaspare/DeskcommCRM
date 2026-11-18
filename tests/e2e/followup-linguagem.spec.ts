@@ -113,7 +113,7 @@ test.describe("construtor de follow-up — a tela não fala em código (W2-LINGU
 
     await page.goto("/app/ai/followups");
     const nomeDoFluxo = `E2E Linguagem ${Date.now()}`;
-    await page.getByRole("button", { name: "Novo fluxo" }).click();
+    await page.getByRole("button", { name: "Novo follow-up" }).click();
     const dialogo = page.getByRole("dialog");
     const campoNome = dialogo.getByLabel("Nome");
     // O Radix anima a abertura; um fill() antes do foco é engolido.

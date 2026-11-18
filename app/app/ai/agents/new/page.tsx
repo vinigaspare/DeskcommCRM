@@ -12,7 +12,6 @@ import { lerAmbiente } from "@/lib/instalacao/ambiente";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
 
 import { AgentForm } from "../[id]/_components/AgentForm";
-import { VoltarParaAgentes } from "../_components/VoltarParaAgentes";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +61,7 @@ export default async function NewAgentPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
-      <VoltarParaAgentes />
+      {/* A volta "< Agentes" mora na linha do título, dentro do formulário. */}
       <AgentForm
         mode="create"
         credentials={credentials}

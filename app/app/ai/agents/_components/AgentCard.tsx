@@ -54,6 +54,39 @@ export function modeloEmVigor(agent: AgentRow): string {
   return `${provedor} · ${resto.join("/")}`;
 }
 
+/** Sigla que se escreve em maiúsculas no nome do modelo. */
+const SIGLAS_DE_MODELO = new Set(["gpt", "ai", "llm", "r1", "v3"]);
+
+/**
+ * O nome do modelo como se lê: "claude-sonnet-4-6" vira "Claude Sonnet 4.6",
+ * "gemini-2.5-flash" vira "Gemini 2.5 Flash". O provedor sai (o nome do modelo
+ * já diz de quem é) e a data de versão no fim ("-20241022") também. É só
+ * apresentação: `modeloEmVigor` segue devolvendo o valor gravado, que vai no
+ * `title` para quem precisa conferir.
+ */
+export function nomeLegivelDoModelo(bruto: string): string {
+  const semProvedor = (bruto.includes(" · ") ? bruto.split(" · ").pop() : bruto) ?? "";
+  const id = (semProvedor.includes("/") ? semProvedor.split("/").pop() : semProvedor)?.trim() ?? "";
+  if (id === "" || id === "—") return "—";
+  const pedacos = id.split(/[-_\s]+/).filter((p) => p !== "" && !/^\d{8}$/.test(p) && p !== "latest");
+  const palavras: string[] = [];
+  for (const pedaco of pedacos) {
+    const anterior = palavras[palavras.length - 1];
+    // "4-6" é "4.6": dois números seguidos são uma versão.
+    if (/^\d+$/.test(pedaco) && anterior && /^\d+(\.\d+)*$/.test(anterior)) {
+      palavras[palavras.length - 1] = `${anterior}.${pedaco}`;
+      continue;
+    }
+    if (SIGLAS_DE_MODELO.has(pedaco.toLowerCase())) {
+      palavras.push(pedaco.toUpperCase());
+      continue;
+    }
+    // "o3", "o4" são nomes da OpenAI em minúscula.
+    palavras.push(/^[a-z]/.test(pedaco) && !/^o\d/.test(pedaco) ? pedaco[0]!.toUpperCase() + pedaco.slice(1) : pedaco);
+  }
+  return palavras.length > 0 ? palavras.join(" ") : id;
+}
+
 /**
  * "Testar" só aparece para quem tem versão publicada: é o caso em que a lista
  * SABE que a aba de teste do agente abre. A lista não recebe os rascunhos, e um
@@ -90,13 +123,13 @@ function LinhaDoModelo({ agent, className }: { agent: AgentRow; className?: stri
   return (
     <p
       className={className}
-      title={
+      title={`${modeloEmVigor(agent)}. ${
         origemDoModelo(agent) === "versao_publicada"
           ? t("Modelo da versão publicada, o que atende o cliente.")
           : t("Modelo do cadastro; nenhuma versão publicada ainda.")
-      }
+      }`}
     >
-      {modeloEmVigor(agent)}
+      {nomeLegivelDoModelo(modeloEmVigor(agent))}
     </p>
   );
 }
@@ -108,14 +141,18 @@ function Selos({ agent }: { agent: AgentRow }) {
       <AgentStatusBadge status={deriveAgentStatus(agent)} />
       {agent.is_default ? (
         <Badge variant="neutral" className="whitespace-nowrap">
-          {t("default")}
+          {t("Padrão")}
         </Badge>
       ) : null}
     </span>
   );
 }
 
-/** O agente como cartão: é assim que a lista aparece no celular. */
+/**
+ * O agente como cartão: é assim que a lista aparece no celular. Como no
+ * desenho, é curto: ícone, nome, modelo, selo e as ações. Tipo e prioridade
+ * cabem numa linha secundária; a descrição fica na tela do agente.
+ */
 export function AgentCard({ agent, canWrite }: Props) {
   const t = useT();
 
@@ -129,7 +166,7 @@ export function AgentCard({ agent, canWrite }: Props) {
           <Sparkle size={20} />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="ds-titulo-de-cartao truncate" title={agent.name}>
+          <h3 className="truncate text-[17px] leading-snug font-bold text-foreground" title={agent.name}>
             {agent.name}
           </h3>
           <LinhaDoModelo agent={agent} className="truncate text-[13px] text-muted-foreground" />
@@ -139,21 +176,13 @@ export function AgentCard({ agent, canWrite }: Props) {
         </div>
         {canWrite ? <AgentRowMenu agent={agent} /> : null}
       </div>
-      {agent.description ? (
-        <p className="line-clamp-2 text-[13px] text-muted-foreground">{agent.description}</p>
-      ) : null}
-      <dl className="grid grid-cols-2 gap-2 border-t border-border pt-3 text-[13px]">
-        <div>
-          <dt className="text-muted-foreground">{t("Tipo")}</dt>
-          {/* O nome do tipo, não o código (`mcp_agent`, `rag_bot`): passo 1.5 do pós-virada. */}
-          <dd>{agent.kind === "mcp_agent" ? t("Atende e age") : t("Só responde")}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">{t("Prioridade")}</dt>
-          <dd className="tabular-nums">{agent.priority ?? "—"}</dd>
-        </div>
-      </dl>
-      <div className="flex flex-wrap gap-2">
+      <p className="text-[13px] text-muted-foreground">
+        {/* O nome do tipo, não o código (`mcp_agent`, `rag_bot`): passo 1.5 do pós-virada. */}
+        {agent.kind === "mcp_agent" ? t("Atende e age") : t("Só responde")}
+        {" · "}
+        {t("Prioridade")} <span className="tabular-nums">{agent.priority ?? "—"}</span>
+      </p>
+      <div className="grid grid-cols-2 gap-2 [&>a:only-child]:col-span-2">
         <AcoesDoAgente agent={agent} canWrite={canWrite} />
       </div>
     </Card>
@@ -167,7 +196,7 @@ export function LinhaDoAgente({ agent, canWrite }: Props) {
   return (
     <TableRow data-agente={agent.id}>
       <TableCell className="max-w-0 w-[38%] py-3.5">
-        <p className="truncate text-[15px] font-semibold text-foreground" title={agent.name}>
+        <p className="truncate text-[17px] font-bold text-foreground" title={agent.name}>
           {agent.name}
         </p>
         <LinhaDoModelo agent={agent} className="truncate text-[13px] text-muted-foreground" />

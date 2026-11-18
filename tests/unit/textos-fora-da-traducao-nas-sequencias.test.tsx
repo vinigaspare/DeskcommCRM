@@ -99,7 +99,9 @@ describe("o cartão da lista", () => {
     h.lista = [FLUXO];
     const { container } = render(noIdioma("es", <FlowsList initialData={[FLUXO]} canWrite />));
     const tela = textoDaTela(container);
-    expect(screen.getByText("Transferencia")).toBeTruthy();
+    // O rótulo deixou de ser "Handoff" (revisão visual, lote 2): é a passagem
+    // para uma pessoa, dita por extenso.
+    expect(screen.getByText("Si pasa a una persona")).toBeTruthy();
     expect(tela).toMatch(/Actualizado el/);
     expect(tela).toContain("Pausar");
     expect(tela).not.toMatch(/\bpause\b/);
@@ -110,7 +112,8 @@ describe("o cartão da lista", () => {
     h.lista = [FLUXO];
     const { container } = render(noIdioma("pt-BR", <FlowsList initialData={[FLUXO]} canWrite />));
     const tela = textoDaTela(container);
-    expect(tela).toContain("Handoff");
+    expect(tela).toContain("Se passar para uma pessoa");
+    expect(tela).not.toContain("Handoff");
     expect(tela).toMatch(/Atualizado em/);
     expect(tela).toContain("Pausar");
     expect(tela).not.toMatch(/\bpause\b/);
@@ -138,7 +141,8 @@ describe("a aba « Fila » da página", () => {
   // layout: o que a tela mostra de fato é conferido na prova pela tela.
   it("passa por t(), e em espanhol vira « Cola »", () => {
     const src = readFileSync("app/app/ai/followups/page.tsx", "utf8");
-    expect(src).toMatch(/<TabsTrigger value="fila">\{t\("Fila"\)\}<\/TabsTrigger>/);
+    // A aba ganhou `className` (largura inteira no celular): a régua aceita o atributo.
+    expect(src).toMatch(/<TabsTrigger value="fila"[^>]*>\s*\{t\("Fila"\)\}\s*<\/TabsTrigger>/);
     expect(traduzir("Fila", "es")).toBe("Cola");
   });
 });

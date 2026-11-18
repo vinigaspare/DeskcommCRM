@@ -60,12 +60,29 @@ import {
   type EstadoDoAviso,
 } from "@/hooks/ai/useAvisoDeCaso";
 import { ApiError } from "@/lib/api/types";
+import { telefoneParaLer } from "@/lib/channels/phone-variants";
 import { normalizarTelefoneDeAviso, telefoneDeAvisoValido } from "@/lib/escalacao/estado-do-aviso";
 import { FRASE_DO_ERRO_DO_AVISO } from "@/lib/escalacao/vocabulario-do-aviso";
 import { CheckCircle, PaperPlaneTilt, WarningOctagon } from "@/lib/ui/icons";
 
 import { AlertasDoAviso } from "./AlertasDoAviso";
 import { EntregasDoAviso } from "./EntregasDoAviso";
+
+/** Rótulo de campo do formulário em corpo forte, como no desenho. */
+const ROTULO_DO_CAMPO = "text-[15px] font-semibold";
+
+/**
+ * O número no campo: "+55 (11) 99999-8888" quando é um celular do Brasil
+ * completo (13 dígitos, com o nono), e o que a pessoa digitou enquanto não é.
+ * Só o celular completo: com 12 dígitos a leitura canônica acrescentaria o
+ * nono dígito, e o campo mostraria um número diferente do que vai ser salvo.
+ * Fora do Brasil o campo segue "+ e dígitos" (ver `normalizarTelefoneDeAviso`).
+ */
+function telefoneNoCampo(gravado: string): string {
+  if (!/^\+55\d{11}$/.test(gravado)) return gravado;
+  const lido = telefoneParaLer(gravado);
+  return lido.startsWith("(") ? `+55 ${lido}` : gravado;
+}
 
 /**
  * As duas recusas do teste que NÃO são código de entrega.
@@ -124,7 +141,9 @@ export function AvisoNoWhatsApp() {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
       <div className="flex min-w-0 flex-col gap-4">
-        <AlertasDoAviso avisos={estado.avisos} />
+        {/* Só o que TRAVA o interruptor fica antes do formulário: é o motivo
+            de ele não ligar, e a pessoa precisa lê-lo antes de tentar. */}
+        <AlertasDoAviso avisos={estado.avisos.filter((a) => a.bloqueia)} />
 
         {/* ⚠️ `key` e não `useEffect`: o formulário é CONTROLADO, e preenchê-lo de
             dentro de um efeito é `setState` em cascata (o ESLint do projeto acusa,
@@ -134,12 +153,17 @@ export function AvisoNoWhatsApp() {
             pessoa está digitando não é atropelado por nenhuma re-consulta. */}
         <FormularioDoAviso key={estado.config?.atualizado_em ?? "sem-configuracao"} estado={estado} />
 
+        {/* Os alertas que só informam vêm DEPOIS do formulário (desenho): antes
+            dele, eles tomavam a primeira tela e nenhum campo aparecia no
+            celular. */}
+        <AlertasDoAviso avisos={estado.avisos.filter((a) => !a.bloqueia)} testid="alertas-do-aviso-depois" />
+
         {/* F1 da revisão: o aviso sai na ABERTURA do caso e não se repete. Sem esta
             frase, a equipe conclui que o sistema parou de avisar quando o cliente
             responde — e passa a não confiar no que chega. */}
         <p className="px-1 text-xs text-muted-foreground">
           {t(
-            "O aviso sai quando o assistente abre o caso. Quando o cliente responde e o caso volta a esperar você, o aviso não se repete — acompanhe pela Central de alertas.",
+            "O aviso sai quando a IA abre o caso. Quando o cliente responde e o caso volta a esperar você, o aviso não se repete: acompanhe pela tela de Alertas.",
           )}
         </p>
       </div>
@@ -265,7 +289,9 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
       </NoCabecalho>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="conexao">{t("Conexão que envia os avisos")}</Label>
+        <Label htmlFor="conexao" className={ROTULO_DO_CAMPO}>
+          {t("Número que envia os avisos")}
+        </Label>
         <Select
           value={rascunho.canal}
           onValueChange={(v) => setRascunho((r) => ({ ...r, canal: v }))}
@@ -288,13 +314,18 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="telefone">{t("Número que recebe os avisos")}</Label>
+        <Label htmlFor="telefone" className={ROTULO_DO_CAMPO}>
+          {t("Número que recebe os avisos")}
+        </Label>
+        {/* O rascunho guarda o formato de gravação (+5511999998888); o campo
+            mostra o número com máscara quando ele está completo. Digitar por
+            cima volta a normalizar, então a máscara não muda o que é salvo. */}
         <Input
           id="telefone"
           inputMode="tel"
           className="w-full"
           placeholder={telefoneExemplo}
-          value={rascunho.telefone}
+          value={telefoneNoCampo(rascunho.telefone)}
           onChange={(e) =>
             setRascunho((r) => ({ ...r, telefone: normalizarTelefoneDeAviso(e.target.value) }))
           }
@@ -332,7 +363,9 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="rotulo">{t("Como chamar esse número (opcional)")}</Label>
+        <Label htmlFor="rotulo" className={ROTULO_DO_CAMPO}>
+          {t("Como chamar esse número (opcional)")}
+        </Label>
         <Input
           id="rotulo"
           className="w-full"

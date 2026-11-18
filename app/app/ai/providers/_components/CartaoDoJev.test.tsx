@@ -528,7 +528,8 @@ describe("CartaoDoJev — leitura e idioma", () => {
 
   it("fala espanhol com quem escolheu espanhol", () => {
     montar(dados({ config: { ligado: true, modo: "decide" } }), { idioma: "es" });
-    expect(screen.getByRole("heading", { name: "Jev: decisiones rápidas" })).toBeInTheDocument();
+    // O título é "Decisões rápidas", sem o nome interno (revisão visual, lote 2).
+    expect(screen.getByRole("heading", { name: "Decisiones rápidas" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Desactivar" })).toBeInTheDocument();
   });
 });

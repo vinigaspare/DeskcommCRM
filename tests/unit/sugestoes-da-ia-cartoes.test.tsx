@@ -75,7 +75,8 @@ describe("Sugestões da IA em cartões", () => {
   it("sem sugestão, o vazio diz o que vai aparecer ali", () => {
     estado.pending = [];
     render(<ProposalsList canDecide />);
-    expect(screen.getByText("Nenhuma proposta esperando você")).toBeInTheDocument();
+    // A tela é "Sugestões da IA": o vazio fala em sugestão (revisão visual, lote 2).
+    expect(screen.getByText("Nenhuma sugestão esperando você")).toBeInTheDocument();
     expect(screen.queryByTestId("sugestao")).toBeNull();
   });
 

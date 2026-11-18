@@ -150,7 +150,7 @@ test.describe("nó de espera — o modo Adaptativo tem de decidir de verdade", (
 
     // ─── 1. o fluxo, criado pela tela ────────────────────────────────────
     await page.goto("/app/ai/followups");
-    await page.getByRole("button", { name: "Novo fluxo" }).click();
+    await page.getByRole("button", { name: "Novo follow-up" }).click();
     const dialog = page.getByRole("dialog");
     // Esperar o FOCO, não só a visibilidade. O Radix anima a abertura e o
     // `autoFocus` do input chega depois do primeiro paint; um `fill()` disparado

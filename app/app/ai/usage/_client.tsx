@@ -10,7 +10,6 @@ import { useT } from "@/hooks/i18n/useT";
 import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
 import { BarraDeProgresso } from "@/components/ui/progresso";
 import { PONTO_POR_ID } from "@/lib/ai/pontos/registro";
-import { ArrowsClockwise, Clock, CurrencyDollar, Robot, Sparkle, UsersThree } from "@/lib/ui/icons";
 
 interface Props {
   agents: UsageFiltersAgent[];
@@ -32,10 +31,13 @@ function formatCentsUSDFino(cents: number): string {
 }
 
 /**
- * A altura mínima vale para o cartão carregando e para o cartão com número: a
- * linha de apoio chega depois, e sem a reserva a grade pula quando ela entra.
+ * Cartões compactos, como no desenho: rótulo, número e, só onde é dado (custo
+ * por turno, tempo típico), uma linha de apoio. Sem ícone de canto e sem a
+ * frase que explicava cada número, que deixavam o cartão quase duas vezes mais
+ * alto. A reserva de altura cobre o cartão carregando e o que tem apoio, para a
+ * grade não pular quando os números chegam.
  */
-const ALTURA_DO_CARTAO = "min-h-[152px]";
+const ALTURA_DO_CARTAO = "min-h-[116px]";
 
 function ChartSkeletons() {
   return (
@@ -78,11 +80,10 @@ export function UsageDashboardClient({ agents, initial }: Props) {
     <div className="flex flex-col gap-4">
       <UsageFilters agents={agents} kinds={kinds} initial={initial} />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy={carregando || undefined}>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-busy={carregando || undefined}>
         <CartaoDeNumero
           className={ALTURA_DO_CARTAO}
           rotulo={t("Custo no período")}
-          icone={CurrencyDollar}
           carregando={carregando}
           // DÓLAR: é a mesma moeda do cartão de orçamento logo acima.
           valor={totais ? formatCentsUSD(totais.cost_cents) : ""}
@@ -95,10 +96,8 @@ export function UsageDashboardClient({ agents, initial }: Props) {
         <CartaoDeNumero
           className={ALTURA_DO_CARTAO}
           rotulo={t("Chamadas de IA")}
-          icone={Sparkle}
           carregando={carregando}
           valor={totais ? numero(totais.invocations) : ""}
-          apoio={t("cada resposta do agente pode fazer várias")}
         />
         {/*
           Turno = um job distinto com chamada `agent_turn` que deu certo, e o
@@ -109,7 +108,6 @@ export function UsageDashboardClient({ agents, initial }: Props) {
         <CartaoDeNumero
           className={ALTURA_DO_CARTAO}
           rotulo={t("Turnos do agente")}
-          icone={Robot}
           carregando={carregando}
           valor={totais ? numero(totais.agent_turns) : ""}
           apoio={
@@ -123,18 +121,14 @@ export function UsageDashboardClient({ agents, initial }: Props) {
         <CartaoDeNumero
           className={ALTURA_DO_CARTAO}
           rotulo={t("Taxa de cache")}
-          icone={ArrowsClockwise}
           carregando={carregando}
           valor={totais ? `${numero(totais.cache_hit_rate * 100, 1)}%` : ""}
-          apoio={t("do texto enviado à IA veio do cache, que custa bem menos")}
         />
         <CartaoDeNumero
           className={ALTURA_DO_CARTAO}
           rotulo={t("Passaram para uma pessoa")}
-          icone={UsersThree}
           carregando={carregando}
           valor={totais ? `${numero(totais.handoff_rate * 100, 1)}%` : ""}
-          apoio={t("quanto mais alto, mais a IA precisou de ajuda")}
         />
         {/*
           "p95" quer dizer: em 95 das 100 chamadas o tempo foi ATÉ isso. É a
@@ -146,11 +140,11 @@ export function UsageDashboardClient({ agents, initial }: Props) {
         <CartaoDeNumero
           className={ALTURA_DO_CARTAO}
           rotulo={t("Tempo de uma chamada à IA")}
-          icone={Clock}
           carregando={carregando}
           valor={totais ? `${numero(totais.p95_latency_ms / 1000, 1)} s` : ""}
+          // Sem chamada no período não há "a maioria responde em 0 s".
           apoio={
-            totais
+            totais && totais.invocations > 0
               ? `${t("a maioria responde em")} ${numero(totais.p50_latency_ms / 1000, 1)} s; ${t("este é o pior caso comum")}`
               : undefined
           }

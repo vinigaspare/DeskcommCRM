@@ -126,7 +126,7 @@ test.describe("condição com várias regras — uma bolinha por regra", () => {
     // ─── 1. fluxo novo ───────────────────────────────────────────────────
     const nomeDoFluxo = `E2E Ramos ${Date.now()}`;
     await page.goto("/app/ai/followups");
-    await page.getByRole("button", { name: "Novo fluxo" }).click();
+    await page.getByRole("button", { name: "Novo follow-up" }).click();
     const dialogo = page.getByRole("dialog");
     const campoNome = dialogo.getByLabel("Nome");
     // O Radix anima a abertura e o autoFocus chega DEPOIS do primeiro paint: um

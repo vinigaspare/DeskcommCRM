@@ -137,39 +137,45 @@ export function ChaveDeConhecimento({ estado, onChaveCadastrada }: Props) {
   }
 
   if (estado.pode_indexar) {
+    // Faixa verde de largura inteira, como no desenho: o estado da base em
+    // destaque, numa linha, e o detalhe (qual chave, quem prepara) embaixo em
+    // texto menor. No celular o ícone fica ao lado do texto, não numa linha só dele.
     return (
       <div
         data-testid="conhecimento-chave-ok"
-        className="flex flex-wrap items-center gap-2 text-xs text-text-muted"
+        className="flex items-start gap-3 rounded-xl bg-success-bg px-4 py-3 text-success-fg"
       >
-        <CheckCircle className="h-3.5 w-3.5 text-success-fg" aria-hidden />
-        <span>
-          {t("Pronto para preparar material.")}{" "}
-          {estado.chave_em_uso ? (
-            <>
-              {t("Usando a chave")}{" "}
-              <span className="font-medium text-foreground">{estado.chave_em_uso}</span>.
-            </>
-          ) : (
-            // `explicacao` e `avisos` vêm do servidor, de catálogos fechados
-            // (`EXPLICACAO_DA_ORIGEM` em `lib/ai/embeddings/chave.ts`). Passar
-            // por um route handler não os tira do alcance do dicionário: a
-            // correspondência é por igualdade de string, venha de onde vier.
-            estado.explicacao ? t(estado.explicacao) : null
-          )}
-        </span>
-        {estado.avisos.map((a) => (
-          <span key={a} className="w-full text-warning-fg">
-            {t(a)}
-          </span>
-        ))}
-        {estado.provedor ? (
-          <TrocaDeProvedor
-            atual={estado.provedor}
-            destino={estado.pode_trocar_para}
-            onTrocado={onChaveCadastrada}
-          />
-        ) : null}
+        <CheckCircle className="mt-0.5 size-5 shrink-0" aria-hidden />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="text-[15px] font-semibold">{t("Pronto para preparar material.")}</p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+            <span>
+              {estado.chave_em_uso ? (
+                <>
+                  {t("Usando a chave")} <span className="font-medium">{estado.chave_em_uso}</span>.
+                </>
+              ) : (
+                // `explicacao` e `avisos` vêm do servidor, de catálogos fechados
+                // (`EXPLICACAO_DA_ORIGEM` em `lib/ai/embeddings/chave.ts`). Passar
+                // por um route handler não os tira do alcance do dicionário: a
+                // correspondência é por igualdade de string, venha de onde vier.
+                estado.explicacao ? t(estado.explicacao) : null
+              )}
+            </span>
+            {estado.avisos.map((a) => (
+              <span key={a} className="w-full text-warning-fg">
+                {t(a)}
+              </span>
+            ))}
+            {estado.provedor ? (
+              <TrocaDeProvedor
+                atual={estado.provedor}
+                destino={estado.pode_trocar_para}
+                onTrocado={onChaveCadastrada}
+              />
+            ) : null}
+          </div>
+        </div>
       </div>
     );
   }
@@ -322,7 +328,7 @@ export function ChaveDeConhecimento({ estado, onChaveCadastrada }: Props) {
               href="/app/ai/credentials"
               className="font-medium text-foreground underline underline-offset-4"
             >
-              {t("IA › Credenciais")}
+              {t("IA › Chaves")}
             </Link>
           </span>
         </div>
@@ -402,7 +408,7 @@ function TrocaDeProvedor({
             href="/app/ai/credentials"
             className="font-medium text-foreground underline underline-offset-4"
           >
-            {t("IA › Credenciais")}
+            {t("IA › Chaves")}
           </Link>
           .
         </span>

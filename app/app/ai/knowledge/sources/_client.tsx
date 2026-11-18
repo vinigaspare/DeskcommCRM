@@ -108,13 +108,15 @@ export function AcervoClient({ fileira, initialSources, initialChave, agentes, p
         </Button>
       </NoCabecalho>
 
+      {/* A contagem só aparece quando há material: sem nenhum, o estado vazio
+          logo abaixo já diz isso, e a frase solta repetia. */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         {fileira}
-        <p className="text-sm text-muted-foreground">
-          {lista.length === 0
-            ? t("Nenhum material ainda.")
-            : `${lista.length} ${lista.length === 1 ? t("material") : t("materiais")} ${t("no acervo.")}`}
-        </p>
+        {lista.length > 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {`${lista.length} ${lista.length === 1 ? t("material") : t("materiais")} ${t("no acervo.")}`}
+          </p>
+        ) : null}
       </div>
 
       <ChaveDeConhecimento estado={estado} onChaveCadastrada={recarregar} />
@@ -155,7 +157,9 @@ export function AcervoClient({ fileira, initialSources, initialChave, agentes, p
             subcopy={t(
               "Comece pelo que ele mais vai precisar: as perguntas que se repetem, e a política que você mais explica. Ele passa a consultar isso antes de responder, em vez de improvisar.",
             )}
-            primary={{ label: t("Adicionar o primeiro material"), onClick: () => setNovoAberto(true) }}
+            // Secundário: "Adicionar material" já é o principal do cabeçalho
+            // (DESIGN.md, seção 6, regra 12).
+            secondary={{ label: t("Adicionar o primeiro material"), onClick: () => setNovoAberto(true) }}
           />
         </Card>
       ) : (

@@ -84,12 +84,12 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
       </Button>
       <Button
         onClick={() => setDialogOpen(true)}
-        aria-label={deAtendimento ? t("Novo fluxo de atendimento") : t("Novo fluxo")}
+        aria-label={deAtendimento ? t("Novo fluxo de atendimento") : t("Novo follow-up")}
         className="max-md:w-11 max-md:px-0"
       >
         <Plus aria-hidden />{" "}
         <span className="max-md:sr-only">
-          {deAtendimento ? t("Novo fluxo de atendimento") : t("Novo fluxo")}
+          {deAtendimento ? t("Novo fluxo de atendimento") : t("Novo follow-up")}
         </span>
       </Button>
     </NoCabecalho>
@@ -147,20 +147,25 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
             <h3 id="titulo-dos-modelos" className="ds-titulo-de-cartao">
               {t("Modelos prontos")}
             </h3>
-            <Button onClick={() => setModelosOpen(true)} variant="secondary" size="sm">
+            {/* Texto sem fundo: os cartões abaixo já abrem a mesma galeria, e
+                um segundo botão cheio disputava com o principal do cabeçalho. */}
+            <Button onClick={() => setModelosOpen(true)} variant="ghost" size="sm" className="text-accent-700">
               <Sparkle aria-hidden /> {t("Começar de um modelo")}
             </Button>
           </div>
           {/* Atalhos para a galeria: `div`, e não lista, porque o nome do modelo
               é também o nome do fluxo instalado, e a linha do fluxo é um `li`. */}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {/* No celular cada modelo é uma linha curta (ícone e nome lado a
+              lado): em duas colunas o nome quebrava em três linhas e os quatro
+              cartões tomavam a primeira tela inteira. */}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
             {MODELOS_DE_FOLLOWUP.map((modelo) => (
               <button
                 key={modelo.id}
                 type="button"
                 onClick={() => setModelosOpen(true)}
                 data-testid={`atalho-do-modelo-${modelo.id}`}
-                className="flex min-h-28 flex-col items-start gap-2 rounded-xl bg-surface p-4 text-left shadow-sm transition-[box-shadow,scale] duration-fast hover:shadow-md active:scale-[0.99] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex min-h-14 flex-row flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-surface px-4 py-3 text-left shadow-sm sm:min-h-28 sm:flex-col sm:flex-nowrap sm:items-start sm:gap-2 sm:p-4 transition-[box-shadow,scale] duration-fast hover:shadow-md active:scale-[0.99] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Sparkle size={22} aria-hidden className="text-accent-500" />
                 <span className="text-[15px] font-semibold leading-snug text-foreground">{modelo.nome}</span>
@@ -195,13 +200,16 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
                       {t("Atualizado em")} {formatUpdatedAt(flow.updated_at, tagDoIdioma)}
                     </p>
                   </div>
-                  <dl className="flex shrink-0 gap-5 text-[13px] md:border-l md:border-border md:pl-5">
+                  {/* Sem fio vertical entre as colunas (o desenho não usa fio em
+                      cartão), e sem termo em inglês: "Handoff" é a passagem
+                      para uma pessoa. */}
+                  <dl className="flex shrink-0 gap-5 text-[13px]">
                     <div>
                       <dt className="text-muted-foreground">{t("Versão")}</dt>
-                      <dd className="font-medium">{flow.active_version_id ? t("publicada") : "—"}</dd>
+                      <dd className="font-medium">{flow.active_version_id ? t("publicada") : t("não publicada")}</dd>
                     </div>
                     <div>
-                      <dt className="text-muted-foreground">{t("Handoff")}</dt>
+                      <dt className="text-muted-foreground">{t("Se passar para uma pessoa")}</dt>
                       <dd className="font-medium">
                         {t(HANDOFF_EM_PALAVRA[flow.handoff_policy] ?? flow.handoff_policy)}
                       </dd>
@@ -212,7 +220,7 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
                   </span>
                 </Link>
                 {canWrite && (
-                  <div className="flex flex-wrap gap-2 border-t border-border pt-3 xl:shrink-0 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+                  <div className="flex flex-wrap gap-2 xl:shrink-0">
                     <RenameFollowupFlowButton flowId={flow.id} flowName={flow.name} />
                     <DuplicateFollowupFlowButton flowId={flow.id} />
                     <ExportFollowupFlowButton flowId={flow.id} />

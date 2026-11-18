@@ -8,8 +8,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CaretDown } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
 import { PONTO_POR_ID } from "@/lib/ai/pontos/registro";
 
@@ -81,65 +85,102 @@ export function UsageFilters({ agents, kinds, initial }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agentId, kind, from, to]);
 
+  const nomeDoAgente =
+    agentId === ALL_AGENTS ? t("todos") : (agents.find((a) => a.id === agentId)?.name ?? t("todos"));
+  const nomeDoTipo = kind === "all" ? t("todos") : (kindOptions.find((o) => o.value === kind)?.label ?? kind);
+  const dataCurta = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : iso);
+  const periodo =
+    from && to
+      ? t("{de} a {ate}").replace("{de}", dataCurta(from)).replace("{ate}", dataCurta(to))
+      : from
+        ? `${t("desde")} ${dataCurta(from)}`
+        : to
+          ? `${t("até")} ${dataCurta(to)}`
+          : // Sem data, a rota de uso lê os últimos 30 dias (`resolveRange`).
+            t("últimos 30 dias");
+
+  // Pílulas compactas com o rótulo dentro ("Agente: todos ⌄"), como no
+  // desenho: os quatro campos com rótulo em cima tomavam a largura inteira e,
+  // no celular, empurravam os números para baixo da barra. As datas moram numa
+  // pílula "Período" que abre os dois campos.
+  const pilula = "h-11 w-auto max-w-full gap-2 rounded-full border-0 bg-surface px-4 text-sm shadow-xs lg:h-9";
+
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <div className="min-w-0 space-y-1 max-sm:col-span-2">
-        <Label className="text-[13px] text-muted-foreground">{t("Agente")}</Label>
-        <Select value={agentId} onValueChange={setAgentId}>
-          <SelectTrigger aria-label={t("Agente")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_AGENTS}>{t("Todos")}</SelectItem>
-            {agents.map((a) => (
-              <SelectItem key={a.id} value={a.id}>
-                {a.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+    <div className="flex flex-wrap items-center gap-2">
+      <Select value={agentId} onValueChange={setAgentId}>
+        <SelectTrigger aria-label={t("Agente")} className={pilula}>
+          <SelectValue>
+            {t("Agente")}: {nomeDoAgente}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL_AGENTS}>{t("Todos")}</SelectItem>
+          {agents.map((a) => (
+            <SelectItem key={a.id} value={a.id}>
+              {a.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
 
-      <div className="min-w-0 space-y-1 max-sm:col-span-2">
-        <Label className="text-[13px] text-muted-foreground">{t("Tipo de uso")}</Label>
-        <Select value={kind} onValueChange={setKind}>
-          <SelectTrigger aria-label={t("Tipo de uso")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("Todas")}</SelectItem>
-            {kindOptions.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <Select value={kind} onValueChange={setKind}>
+        <SelectTrigger aria-label={t("Tipo de uso")} className={pilula}>
+          <SelectValue>
+            {t("Tipo de uso")}: {nomeDoTipo}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{t("Todas")}</SelectItem>
+          {kindOptions.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
 
-      <div className="min-w-0 space-y-1">
-        <Label htmlFor="usage-from" className="text-[13px] text-muted-foreground">
-          {t("De")}
-        </Label>
-        <Input
-          id="usage-from"
-          type="date"
-          value={from}
-          onChange={(e) => setFrom(e.target.value)}
-        />
-      </div>
-
-      <div className="min-w-0 space-y-1">
-        <Label htmlFor="usage-to" className="text-[13px] text-muted-foreground">
-          {t("Até")}
-        </Label>
-        <Input
-          id="usage-to"
-          type="date"
-          value={to}
-          onChange={(e) => setTo(e.target.value)}
-        />
-      </div>
+      <Popover>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className={cn(
+              pilula,
+              "inline-flex min-h-11 items-center whitespace-nowrap text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-0",
+            )}
+          >
+            {t("Período")}: {periodo}
+            <CaretDown aria-hidden className="size-4 opacity-50" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="grid w-72 gap-3">
+          <div className="min-w-0 space-y-1">
+            <Label htmlFor="usage-from" className="text-[13px] text-muted-foreground">
+              {t("De")}
+            </Label>
+            <Input id="usage-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          </div>
+          <div className="min-w-0 space-y-1">
+            <Label htmlFor="usage-to" className="text-[13px] text-muted-foreground">
+              {t("Até")}
+            </Label>
+            <Input id="usage-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          </div>
+          {from || to ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="justify-self-start"
+              onClick={() => {
+                setFrom("");
+                setTo("");
+              }}
+            >
+              {t("Limpar datas")}
+            </Button>
+          ) : null}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

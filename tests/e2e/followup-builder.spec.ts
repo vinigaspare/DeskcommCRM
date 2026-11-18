@@ -109,7 +109,7 @@ test.describe("followup flows — lista + criação (Task 6.1)", () => {
 
     const flowName = `E2E Follow-up ${Date.now()}`;
 
-    await page.getByRole("button", { name: "Novo fluxo" }).click();
+    await page.getByRole("button", { name: "Novo follow-up" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Novo fluxo de follow-up")).toBeVisible();
     await page.screenshot({ path: "test-results/followup-6.1-02-dialog-open.png", fullPage: true });
@@ -136,7 +136,7 @@ test.describe("followup flows — lista + criação (Task 6.1)", () => {
     await page.goto("/app/ai/followups");
 
     const flowName = `E2E Cópia ${Date.now()}`;
-    await page.getByRole("button", { name: "Novo fluxo" }).click();
+    await page.getByRole("button", { name: "Novo follow-up" }).click();
     const criar = page.getByRole("dialog");
     await criar.getByLabel("Nome").fill(flowName);
     await criar.getByRole("button", { name: "Criar fluxo" }).click();
@@ -171,7 +171,7 @@ test.describe("followup flows — lista + criação (Task 6.1)", () => {
     await login(page, creds.users.viewer!.email);
     await page.goto("/app/ai/followups");
     await expect(page.getByRole("heading", { name: "Follow-ups" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Novo fluxo" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Novo follow-up" })).toHaveCount(0);
   });
 });
 
@@ -239,7 +239,7 @@ test.describe("followup flow builder — canvas visual (Task 6.2)", () => {
 
     await page.goto("/app/ai/followups");
     const flowName = `E2E Builder ${Date.now()}`;
-    await page.getByRole("button", { name: "Novo fluxo" }).click();
+    await page.getByRole("button", { name: "Novo follow-up" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
@@ -266,7 +266,7 @@ test.describe("followup flow builder — canvas visual (Task 6.2)", () => {
 
     await page.goto("/app/ai/followups");
     const flowName = `E2E Connect ${Date.now()}`;
-    await page.getByRole("button", { name: "Novo fluxo" }).click();
+    await page.getByRole("button", { name: "Novo follow-up" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
@@ -320,7 +320,7 @@ test.describe("followup flow builder — canvas visual (Task 6.2)", () => {
 
     await page.goto("/app/ai/followups");
     const flowName = `E2E Organizar ${Date.now()}`;
-    await page.getByRole("button", { name: "Novo fluxo" }).click();
+    await page.getByRole("button", { name: "Novo follow-up" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
@@ -392,7 +392,7 @@ test.describe("followup flow builder — canvas visual (Task 6.2)", () => {
 
     await page.goto("/app/ai/followups");
     const flowName = `E2E Config ${Date.now()}`;
-    await page.getByRole("button", { name: "Novo fluxo" }).click();
+    await page.getByRole("button", { name: "Novo follow-up" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
@@ -446,7 +446,7 @@ test.describe("followup flow builder — canvas visual (Task 6.2)", () => {
 
     await page.goto("/app/ai/followups");
     const flowName = `E2E Acceptance ${Date.now()}`;
-    await page.getByRole("button", { name: "Novo fluxo" }).click();
+    await page.getByRole("button", { name: "Novo follow-up" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
@@ -581,7 +581,7 @@ test.describe("followup flow builder — canvas visual (Task 6.2)", () => {
 
     await page.goto("/app/ai/followups");
     const flowName = `E2E Excluir ${Date.now()}`;
-    await page.getByRole("button", { name: "Novo fluxo" }).click();
+    await page.getByRole("button", { name: "Novo follow-up" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
@@ -715,7 +715,7 @@ test.describe("followup flow builder — editor de condição de aresta / ai_cla
 
     await page.goto("/app/ai/followups");
     const flowName = `E2E Classify ${Date.now()}`;
-    await page.getByRole("button", { name: "Novo fluxo" }).click();
+    await page.getByRole("button", { name: "Novo follow-up" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();

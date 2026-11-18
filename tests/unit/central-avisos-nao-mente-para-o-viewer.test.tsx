@@ -62,10 +62,10 @@ import { ROLE_RANK, type ActiveOrg, type AuthUser, type Role } from "@/lib/auth/
 const ORG = "11111111-1111-4111-8111-111111111111";
 /** A frase que mente para quem não alcança a Central. */
 const FRASE_FALSA = "Nenhum aviso em aberto";
-/** A frase que diz o que é verdade. */
-const FRASE_VERDADEIRA = "A Central de avisos é para quem atende";
+/** A frase que diz o que é verdade. (Revisão visual, lote 2: a tela fala em IA, não em "Central" e "assistente".) */
+const FRASE_VERDADEIRA = "Os avisos são para quem atende";
 /** A segunda linha do estado vazio legítimo, que só quem alcança deve ler. */
-const EXPLICACAO_DO_ESTADO_VAZIO = "Quando o assistente precisar de você, o aviso aparece aqui.";
+const EXPLICACAO_DO_ESTADO_VAZIO = "Quando a IA precisar de você, o aviso aparece aqui.";
 
 function usuario(): AuthUser {
   return {

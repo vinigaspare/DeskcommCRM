@@ -190,16 +190,29 @@ export function PainelDeProvedores() {
   }
 
   const semChave = dados.credenciais.length === 0;
+  // Com a chave da instalação atendendo, faltar a da empresa é aviso e vem
+  // depois do "Modelo padrão"; sem chave nenhuma, é o que trava tudo e fica no topo.
+  const avisoSemChave = (
+    <Card className="bg-warning-bg p-4 text-warning-fg shadow-none" data-testid="aviso-sem-chave">
+      <p className="text-sm">
+        {t("Você ainda não cadastrou a chave da sua IA principal, a que conversa com os clientes.")}{" "}
+        {/* Só é verdade quando a instalação tem chave; sem ela, a frase
+            contradizia o cartão do Jev logo abaixo. */}
+        {dados.instalacaoTemChave && t("Enquanto isso, o atendimento usa a chave que veio na instalação.")}{" "}
+        <Link className="underline underline-offset-4" href="/app/ai/credentials">
+          {t("Cadastrar uma chave")}
+        </Link>
+      </p>
+    </Card>
+  );
 
   return (
     <Moldura testid="painel-de-provedores">
       {/* O título da tela ("IA") é da casca. Aqui fica o nome da região, para
-          leitor de tela, e a frase que diz o tamanho do que a pessoa controla. */}
+          leitor de tela. */}
       <h2 className="sr-only">{t("Provedores de IA")}</h2>
-      <p className="max-w-2xl text-sm text-muted-foreground">
-        {t("Seu sistema usa inteligência artificial em")} {dados.pontos.length}{" "}
-        {t("lugares diferentes. Aqui você vê qual está atendendo cada um — e troca, se quiser.")}
-      </p>
+      {/* Sem frase de abertura: a tela começa no "Modelo padrão", que já diz
+          em quantos pontos ele vale (desenho). */}
 
       {/* O botão principal mora no cabeçalho da casca, como em Chaves: abre o
           mesmo formulário, e a tela se relê depois de salvar. Só para quem a
@@ -227,21 +240,9 @@ export function PainelDeProvedores() {
         </>
       )}
 
-      {semChave && (
-        <Card className="bg-warning-bg p-4 text-warning-fg shadow-none" data-testid="aviso-sem-chave">
-          <p className="text-sm">
-            {t("Você ainda não cadastrou a chave da sua IA principal, a que conversa com os clientes.")}{" "}
-            {/* Só é verdade quando a instalação tem chave; sem ela, a frase
-                contradizia o cartão do Jev logo abaixo. */}
-            {dados.instalacaoTemChave && t("Enquanto isso, o atendimento usa a chave que veio na instalação.")}{" "}
-            <Link className="underline underline-offset-4" href="/app/ai/credentials">
-              {t("Cadastrar uma chave")}
-            </Link>
-          </p>
-        </Card>
-      )}
-
+      {semChave && !dados.instalacaoTemChave ? avisoSemChave : null}
       <CartaoDoPadrao dados={dados} aoSalvar={carregar} />
+      {semChave && dados.instalacaoTemChave ? avisoSemChave : null}
 
       {/* O cartão do Jev vem de outra rota e chega depois: enquanto ele não
           chega, o lugar dele fica guardado para a tela não pular. */}
@@ -470,8 +471,9 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
           no celular o botão desce e ocupa a largura. */}
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
-          {t("Vale em todo ponto que você não configurou individualmente — hoje,")} {herdam.length}{" "}
-          {t("de")} {dados.pontos.length}. {t("Trocar aqui muda todos eles de uma vez.")}
+          {t("Vale em {n} dos {total} pontos. Trocar aqui muda todos de uma vez.")
+            .replace("{n}", String(herdam.length))
+            .replace("{total}", String(dados.pontos.length))}
         </p>
         {dados.podeEditar && (
           <Button
