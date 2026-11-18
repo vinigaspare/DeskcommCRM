@@ -10,7 +10,6 @@ import {
 } from "@/app/actions/settings/updateAdInsightsConnection";
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -92,7 +91,7 @@ export function FormularioDeMetaAds({
   }
 
   return (
-    <Card className="p-4 sm:p-5">
+    <div className="border-t border-border pt-4">
       {/* Um salvar só: o botão mora no cabeçalho da casca e envia este formulário pelo `form`. */}
       <NoCabecalho>
         <Button type="submit" form={ID_DO_FORMULARIO} disabled={isPending || !podeSalvar} carregando={isPending}>
@@ -108,14 +107,16 @@ export function FormularioDeMetaAds({
             autoComplete="off"
             value={token}
             onChange={(e) => setToken(e.target.value)}
-            placeholder={conectada ? t("Guardado — preencha só para trocar") : "EAA…"}
+            placeholder={conectada ? t("Guardado. Preencha só para trocar") : "EAA…"}
           />
           <p className="text-xs text-muted-foreground">
             {conectada
               ? t(
                   "Já existe um token guardado. Deixe em branco para mantê-lo, ou cole um novo para substituir.",
                 )
-              : t("Precisa da permissão ads_read.")}
+              : // O motivo do "Salvar" desligado fica junto do campo que o destrava,
+                // não no pé do cartão, longe do botão (revisão visual de 18/11/2026).
+                t("Cole o token para poder salvar.")}
           </p>
         </div>
 
@@ -134,8 +135,8 @@ export function FormularioDeMetaAds({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 empty:hidden">
-          {conectada && (
+        {conectada && (
+          <div className="flex flex-wrap items-center gap-3">
             <Button
               type="button"
               variant="ghost"
@@ -145,14 +146,8 @@ export function FormularioDeMetaAds({
             >
               {t("Desconectar")}
             </Button>
-          )}
-
-          {!podeSalvar && (
-            <span className="text-sm text-muted-foreground">
-              {t("Cole o token para poder salvar.")}
-            </span>
-          )}
-        </div>
+          </div>
+        )}
 
         {conectada && (
           <p className="text-xs text-muted-foreground">
@@ -163,11 +158,11 @@ export function FormularioDeMetaAds({
               estar conectado.
             */}
             {t(
-              "Desconectar apaga o token guardado. A tela de Meta Ads volta a pedir uma conexão, e nenhum dado histórico é perdido — nada é armazenado aqui.",
+              "Desconectar apaga o token guardado. A tela de Meta Ads volta a pedir uma conexão, e nenhum dado histórico é perdido: nada é armazenado aqui.",
             )}
           </p>
         )}
       </form>
-    </Card>
+    </div>
   );
 }

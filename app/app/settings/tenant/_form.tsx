@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { ResumoNoCelular } from "@/components/settings/ResumoNoCelular";
 import {
   Select,
   SelectContent,
@@ -21,7 +22,7 @@ import { IDIOMAS_VISIVEIS } from "@/lib/i18n/registro";
 import { MOEDAS_SERVIDAS, simboloDaMoeda, type MoedaServida } from "@/lib/money";
 import { paisesOferecidos, perfilDoPais } from "@/lib/legal/perfil-do-pais";
 import { tenantSchema, type Locale, type TenantInput } from "@/lib/schemas/settings";
-import { FUSOS_OFERECIDOS } from "@/lib/tempo/fusos";
+import { FUSOS_OFERECIDOS, cidadeDoFuso } from "@/lib/tempo/fusos";
 
 interface Props {
   initial: TenantInput;
@@ -40,8 +41,10 @@ interface Props {
   titulo?: string;
 }
 
-// A mesma lista de toda tela de fuso — ver `lib/tempo/fusos.ts`.
-const TIMEZONES = FUSOS_OFERECIDOS.map((f) => f.codigo);
+// A mesma lista de toda tela de fuso (ver `lib/tempo/fusos.ts`). A tela mostra
+// o nome da cidade, nunca o código cru do fuso (revisão visual de
+// 18/11/2026); o valor gravado continua o código.
+const ROTULO_DO_FUSO = new Map(FUSOS_OFERECIDOS.map((f) => [f.codigo, f.rotulo]));
 
 export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
   const t = useT();
@@ -75,7 +78,7 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
     });
   }
 
-  return (
+  const formulario = (
     <form onSubmit={handleSubmit}>
       <Card className="space-y-4 p-4 sm:p-5">
         {titulo ? <h2 className="ds-titulo-de-cartao">{titulo}</h2> : null}
@@ -108,7 +111,7 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="dpo_email">{t("DPO email")}</Label>
+            <Label htmlFor="dpo_email">{t("E-mail do encarregado (LGPD)")}</Label>
             <Input
               id="dpo_email"
               type="email"
@@ -123,9 +126,9 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {TIMEZONES.map((tz) => (
-                  <SelectItem key={tz} value={tz}>
-                    {tz}
+                {FUSOS_OFERECIDOS.map((f) => (
+                  <SelectItem key={f.codigo} value={f.codigo}>
+                    {t(f.rotulo)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -161,7 +164,7 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
               <SelectContent>
                 {MOEDAS_SERVIDAS.map((moeda) => (
                   <SelectItem key={moeda} value={moeda}>
-                    {moeda} · {simboloDaMoeda(moeda)}
+                    {simboloDaMoeda(moeda)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -197,7 +200,7 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
             </Select>
             <p className="text-xs text-muted-foreground">
               {t(
-                "De onde saem o documento do contato, a lei citada no documento de acesso e o prazo em dias úteis. Só aparecem países com a lei revisada — a lista é curta de propósito.",
+                "De onde saem o documento do contato, a lei citada no documento de acesso e o prazo em dias úteis. Só aparecem países com a lei revisada, e a lista é curta de propósito.",
               )}
             </p>
             {/* Quem responde pelo documento precisa saber que a revisão foi
@@ -226,7 +229,8 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
               onChange={(e) => set("media_retention_days", Number(e.target.value))}
             />
           </div>
-          <div className="flex items-center justify-between gap-4 rounded-lg bg-surface-elevated p-3">
+          {/* Linha do cartão, sem caixa cinza dentro do cartão (DESIGN.md 6, regra 4). */}
+          <div className="flex items-center justify-between gap-4 self-end py-1">
             <div className="min-w-0">
               <Label htmlFor="media_retention_enforced">
                 {t("Limpeza automática de mídia antiga")}
@@ -272,5 +276,27 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
         </div>
       </Card>
     </form>
+  );
+
+  // Só em Ajustes (quem passa o título): no celular, a lista do iPhone do
+  // desenho, que abre o formulário ao tocar. O diálogo do admin segue igual.
+  if (!titulo) return formulario;
+  const fuso = ROTULO_DO_FUSO.has(form.timezone) ? cidadeDoFuso(form.timezone) : form.timezone;
+  return (
+    <ResumoNoCelular
+      linhas={[
+        { rotulo: t("Nome"), valor: form.display_name },
+        { rotulo: t(perfil.empresa.rotuloNomeLegal), valor: form.legal_name },
+        { rotulo: t(perfil.empresa.rotuloNumero), valor: form.cnpj ?? "" },
+        { rotulo: t("Fuso"), valor: fuso },
+        { rotulo: t("Moeda"), valor: simboloDaMoeda(form.currency) },
+        {
+          rotulo: t("Mídia"),
+          valor: t("{n} dias").replace("{n}", String(form.media_retention_days)),
+        },
+      ]}
+    >
+      {formulario}
+    </ResumoNoCelular>
   );
 }

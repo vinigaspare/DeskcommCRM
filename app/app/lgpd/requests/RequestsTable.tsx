@@ -142,8 +142,9 @@ export function RequestsTable({
       {/* SLA Banner — shown based on full current page data */}
       {!q.isLoading && rows.length > 0 && <SlaBanner requests={rows} />}
 
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Filtros em pílula (revisão visual de 18/11/2026). No celular a fileira
+          rola de lado em vez de empilhar três seletores de largura total. */}
+      <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
         <Select
           value={status ?? ALL}
           onValueChange={(v) => {
@@ -151,11 +152,11 @@ export function RequestsTable({
             setPage(1);
           }}
         >
-          <SelectTrigger aria-label={t("Status")} className="w-full sm:w-[170px]">
-            <SelectValue placeholder={t("Status: todos")} />
+          <SelectTrigger aria-label={t("Situação")} className="h-11 w-auto shrink-0 gap-2 rounded-full border-transparent bg-surface px-4 shadow-xs">
+            <SelectValue placeholder={t("Situação: todas")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>{t("Status: todos")}</SelectItem>
+            <SelectItem value={ALL}>{t("Situação: todas")}</SelectItem>
             <SelectItem value="received">{t(STATUS_LABELS.received)}</SelectItem>
             <SelectItem value="processing">{t(STATUS_LABELS.processing)}</SelectItem>
             <SelectItem value="completed">{t(STATUS_LABELS.completed)}</SelectItem>
@@ -171,7 +172,7 @@ export function RequestsTable({
             setPage(1);
           }}
         >
-          <SelectTrigger aria-label={t("Tipo")} className="w-full sm:w-[200px]">
+          <SelectTrigger aria-label={t("Tipo")} className="h-11 w-auto shrink-0 gap-2 rounded-full border-transparent bg-surface px-4 shadow-xs">
             <SelectValue placeholder={t("Tipo: todos")} />
           </SelectTrigger>
           <SelectContent>
@@ -189,11 +190,11 @@ export function RequestsTable({
             setPage(1);
           }}
         >
-          <SelectTrigger aria-label="SLA" className="w-full sm:w-[160px]">
-            <SelectValue placeholder={t("SLA: todos")} />
+          <SelectTrigger aria-label={t("Prazo")} className="h-11 w-auto shrink-0 gap-2 rounded-full border-transparent bg-surface px-4 shadow-xs">
+            <SelectValue placeholder={t("Prazo: todos")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>{t("SLA: todos")}</SelectItem>
+            <SelectItem value={ALL}>{t("Prazo: todos")}</SelectItem>
             <SelectItem value="overdue">{t(SLA_LABELS.overdue)}</SelectItem>
             <SelectItem value="critical">{t(SLA_LABELS.critical)}</SelectItem>
             <SelectItem value="warning">{t(SLA_LABELS.warning)}</SelectItem>
@@ -202,17 +203,18 @@ export function RequestsTable({
         </Select>
 
         {comFiltro && (
-          <Button variant="ghost" size="sm" onClick={limparFiltros}>
+          <Button variant="ghost" size="sm" className="shrink-0" onClick={limparFiltros}>
             {t("Limpar filtros")}
           </Button>
         )}
-
-        {meta && (
-          <span className="ml-auto text-xs text-muted-foreground">
-            {meta.total} {t(meta.total === 1 ? "solicitação" : "solicitações")}
-          </span>
-        )}
       </div>
+
+      {/* A contagem fica junto da tabela, não solta na ponta da fileira de filtros. */}
+      {meta && meta.total > 0 ? (
+        <p className="px-1 text-[13px] text-muted-foreground">
+          {meta.total} {t(meta.total === 1 ? "solicitação" : "solicitações")}
+        </p>
+      ) : null}
 
       {/* Table */}
       <Card className="min-w-0 overflow-hidden">
@@ -221,11 +223,11 @@ export function RequestsTable({
             <TableRow>
               <TableHead className="w-[90px]">ID</TableHead>
               <TableHead>{t("Tipo")}</TableHead>
-              <TableHead>{t("Sujeito")}</TableHead>
+              <TableHead>{t("Quem pediu")}</TableHead>
               <TableHead>{t("Recebido")}</TableHead>
               <TableHead>{t("Vence")}</TableHead>
-              <TableHead>SLA</TableHead>
-              <TableHead>{t("Status")}</TableHead>
+              <TableHead>{t("Prazo")}</TableHead>
+              <TableHead>{t("Situação")}</TableHead>
               <TableHead className="w-[60px]" />
             </TableRow>
           </TableHeader>
@@ -254,7 +256,7 @@ export function RequestsTable({
               </TableRow>
             ) : rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center max-md:block">
+                <TableCell colSpan={8} className="text-center max-md:block [&_p]:text-balance">
                   {/* O `EmptyState` traduz o que recebe. Com filtro ligado, a ação é tirar o filtro. */}
                   <EmptyState
                     icon={ShieldCheck}

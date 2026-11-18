@@ -11,6 +11,7 @@ import { useState } from "react";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
+import { SeletorNativo } from "@/components/settings/SeletorNativo";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
@@ -22,7 +23,6 @@ import {
   CartaoDeSecao,
   CLASSE_DA_LINHA,
   CLASSE_DA_LISTA,
-  CLASSE_DO_SELETOR,
   CLASSE_DOS_CAMPOS,
   SecaoVazia,
 } from "./_pecas";
@@ -168,7 +168,9 @@ export function CatalogoFinanceiro({
         marca com o visto a que já tem item cadastrado.
       */}
       <nav aria-label={t("Partes do financeiro")}>
-        <ol className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+        {/* No celular a régua quebra em linhas: rolando para o lado, a última parte
+            ficava cortada seca na borda (revisão visual de 18/11/2026). */}
+        <ol className="flex flex-wrap gap-2 pb-1 md:flex-nowrap md:overflow-x-auto md:[scrollbar-width:none]">
           {partes.map((parte, i) => (
             <li key={parte.id} className="shrink-0">
               <a
@@ -201,7 +203,7 @@ export function CatalogoFinanceiro({
         id="financeiro-contas"
         titulo={t("Contas")}
         descricao={t(
-          "Onde o dinheiro fica. O saldo que aparece nos relatórios é sempre somado dos lançamentos — o valor aqui é só o ponto de partida.",
+          "Onde o dinheiro fica. O saldo que aparece nos relatórios é sempre somado dos lançamentos, e o valor aqui é só o ponto de partida.",
         )}
       >
         {podeEditar ? (
@@ -213,9 +215,9 @@ export function CatalogoFinanceiro({
               value={nomeConta}
               onChange={(e) => setNomeConta(e.target.value)}
             />
-            <select
+            <SeletorNativo
               aria-label={t("Tipo da conta")}
-              className={CLASSE_DO_SELETOR}
+              className="sm:w-auto sm:min-w-44"
               value={tipoConta}
               onChange={(e) => setTipoConta(e.target.value)}
             >
@@ -224,8 +226,9 @@ export function CatalogoFinanceiro({
                   {t(r)}
                 </option>
               ))}
-            </select>
+            </SeletorNativo>
             <Button
+              variant="outline"
               disabled={nomeConta.trim().length < 2 || criar.isPending || editar.isPending}
               onClick={() => {
                 const corpo = { name: nomeConta.trim(), kind: tipoConta };
@@ -280,9 +283,9 @@ export function CatalogoFinanceiro({
               value={nomeForma}
               onChange={(e) => setNomeForma(e.target.value)}
             />
-            <select
+            <SeletorNativo
               aria-label={t("Conta de destino")}
-              className={CLASSE_DO_SELETOR}
+              className="sm:w-auto sm:min-w-44"
               value={contaDaForma}
               onChange={(e) => setContaDaForma(e.target.value)}
             >
@@ -292,8 +295,9 @@ export function CatalogoFinanceiro({
                   {c.name}
                 </option>
               ))}
-            </select>
+            </SeletorNativo>
             <Button
+              variant="outline"
               disabled={nomeForma.trim().length < 2 || criar.isPending || editar.isPending}
               onClick={() => {
                 const nome = nomeForma.trim();
@@ -368,17 +372,18 @@ export function CatalogoFinanceiro({
               que existia e não distinguia nada, porque quem cadastra depressa
               aceita o que já vem preenchido.
             */}
-            <select
+            <SeletorNativo
               aria-label={t("Entrada ou saída")}
-              className={CLASSE_DO_SELETOR}
+              className="sm:w-auto sm:min-w-44"
               value={direcaoPlano}
               onChange={(e) => setDirecaoPlano(e.target.value as "in" | "out" | "")}
             >
               <option value="">{t("Entrada ou saída?")}</option>
               <option value="in">{t("Entrada")}</option>
               <option value="out">{t("Saída")}</option>
-            </select>
+            </SeletorNativo>
             <Button
+              variant="outline"
               disabled={
                 nomePlano.trim().length < 2 || !direcaoPlano || criar.isPending || editar.isPending
               }
@@ -493,13 +498,13 @@ function Lista<T extends { id: string }>({
           {podeEditar ? (
             <span className="flex shrink-0 items-center gap-1">
               {aoEditar ? (
-                <Button variant="ghost" size="sm" onClick={() => aoEditar(i)}>
+                <Button variant="ghost" size="sm" className="text-accent-700" onClick={() => aoEditar(i)}>
                   {t("Editar")}
                 </Button>
               ) : null}
               {/* "Remover" seria mentira: a linha continua, inativa, porque
                   lançamento antigo aponta para ela. */}
-              <Button variant="ghost" size="sm" onClick={() => aoRemover(i.id)}>
+              <Button variant="ghost" size="sm" className="text-error-fg" onClick={() => aoRemover(i.id)}>
                 {t("Desativar")}
               </Button>
             </span>

@@ -22,10 +22,14 @@ import {
   SEM_PREFERENCIA_DE_IDIOMA,
   type Locale,
 } from "@/lib/schemas/settings";
-import { FUSOS_OFERECIDOS } from "@/lib/tempo/fusos";
+import { FUSOS_OFERECIDOS, cidadeDoFuso } from "@/lib/tempo/fusos";
 
-// A mesma lista de toda tela de fuso — ver `lib/tempo/fusos.ts`.
-const TIMEZONES = FUSOS_OFERECIDOS.map((f) => f.codigo);
+// A mesma lista de toda tela de fuso (ver `lib/tempo/fusos.ts`), com o nome da
+// cidade na tela e o código só no valor gravado (revisão visual de 18/11/2026:
+// a tela mostrava o código cru do fuso).
+
+/** O nome que a tela mostra para o idioma, quando o do registro é abreviado. */
+export const NOME_DO_IDIOMA_NA_TELA: Readonly<Record<string, string>> = { "pt-BR": "Português (Brasil)" };
 
 /** Liga o botão do cabeçalho ao formulário, que fica em outro ponto da árvore. */
 const ID_DO_FORMULARIO = "form-do-perfil";
@@ -82,7 +86,7 @@ export function ProfileForm({
         <h3 className="ds-titulo-de-cartao">{t("Seus dados")}</h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="full_name">{t("Nome completo")}</Label>
+            <Label htmlFor="full_name">{t("Nome")}</Label>
             <Input
               id="full_name"
               value={fullName}
@@ -91,11 +95,9 @@ export function ProfileForm({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="email">{t("Email")}</Label>
+            <Label htmlFor="email">{t("E-mail")}</Label>
             <Input id="email" value={email} disabled />
-            <p className="text-xs text-muted-foreground">
-              {t("Trocar email — em breve.")}
-            </p>
+            <p className="text-[13px] text-muted-foreground">{t("Trocar e-mail em breve")}</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="locale">{t("Idioma")}</Label>
@@ -113,7 +115,7 @@ export function ProfileForm({
                     em construção fica fora pela mesma razão. */}
                 {IDIOMAS_VISIVEIS.map(({ codigo, nomeNativo }) => (
                   <SelectItem key={codigo} value={codigo}>
-                    {nomeNativo}
+                    {NOME_DO_IDIOMA_NA_TELA[codigo] ?? nomeNativo}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -126,9 +128,13 @@ export function ProfileForm({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {TIMEZONES.map((tz) => (
-                  <SelectItem key={tz} value={tz}>
-                    {tz}
+                {/* Fuso gravado que a lista não oferece continua escolhido, com o nome da cidade. */}
+                {FUSOS_OFERECIDOS.some((f) => f.codigo === timezone) ? null : (
+                  <SelectItem value={timezone}>{cidadeDoFuso(timezone)}</SelectItem>
+                )}
+                {FUSOS_OFERECIDOS.map((f) => (
+                  <SelectItem key={f.codigo} value={f.codigo}>
+                    {t(f.rotulo)}
                   </SelectItem>
                 ))}
               </SelectContent>

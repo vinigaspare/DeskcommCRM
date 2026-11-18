@@ -81,13 +81,13 @@ export function LigacaoPelaElevenLabs({ podeEditar }: { podeEditar: boolean }) {
         </div>
         <p className="text-[13px] leading-snug text-muted-foreground">
           {t(
-            "A ElevenLabs conversa na ligação e disca pelo ramal acima. O prompt, a missão e o resultado continuam no CRM.",
+            "A ElevenLabs conversa na ligação e disca pelo ramal do provedor de telefonia. O prompt, a missão e o resultado continuam no CRM.",
           )}
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {!temTronco ? (
-          <p className="text-sm text-muted-foreground">{t("Salve o ramal acima antes.")}</p>
+          <p className="text-sm text-muted-foreground">{t("Salve o provedor de telefonia antes.")}</p>
         ) : (
           <>
             <div className="flex flex-col gap-2">

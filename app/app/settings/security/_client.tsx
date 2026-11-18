@@ -15,6 +15,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { SeletorNativo } from "@/components/settings/SeletorNativo";
 import { LinhaDaLista, ListaAgrupada } from "@/components/ui/lista-agrupada";
 import { RecoveryCodesPanel } from "@/components/auth/RecoveryCodesPanel";
 import { MfaEnrollModal } from "@/components/auth/MfaEnrollModal";
@@ -112,7 +114,7 @@ export function SecurityClient({
           r.error === "unauthenticated"
             ? t("Sua sessão expirou. Entre de novo.")
             : r.error === "mfa_not_enrolled"
-              ? t("Habilite MFA antes de gerar códigos.")
+              ? t("Ative a verificação em duas etapas antes de gerar códigos.")
               : t("Não consegui salvar essa mudança agora."),
         );
       }
@@ -134,19 +136,21 @@ export function SecurityClient({
       {/* Os dois cartões da conta lado a lado no computador, como no desenho. */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className={CARTAO}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+          {/* O selo vai junto do título e desce para a linha de baixo quando
+              não cabe: no celular ele espremia o título em duas linhas. */}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h2 className="ds-titulo-de-cartao">{t("Verificação em duas etapas")}</h2>
-              <p className={cn(EXPLICACAO, "mt-1")}>
-                {t(
-                  "Além da senha, o sistema pede um código de 6 dígitos que só existe no seu celular. É a proteção que segura uma senha vazada.",
-                )}
-              </p>
+              <Badge variant={mfaEnrolled ? "success" : "warning"} className="shrink-0 whitespace-nowrap text-[13px]">
+                {mfaEnrolled ? <Check aria-hidden className="size-3.5" /> : null}
+                {mfaEnrolled ? t("Ativada") : t("Desativada")}
+              </Badge>
             </div>
-            <Badge variant={mfaEnrolled ? "success" : "neutral"} className="shrink-0 whitespace-nowrap">
-              {mfaEnrolled ? <Check aria-hidden className="size-3.5" /> : null}
-              {mfaEnrolled ? t("Ativada") : t("Desativada")}
-            </Badge>
+            <p className={cn(EXPLICACAO, "mt-1")}>
+              {t(
+                "Além da senha, o sistema pede um código de 6 dígitos que só existe no seu celular. É a proteção que segura uma senha vazada.",
+              )}
+            </p>
           </div>
 
           {mfaEnrolled ? (
@@ -204,7 +208,7 @@ export function SecurityClient({
           )}
           {!mfaEnrolled && (
             <p className={EXPLICACAO}>
-              {t("Habilite MFA antes de gerar códigos.")}
+              {t("Ative a verificação em duas etapas antes de gerar códigos.")}
             </p>
           )}
         </Card>
@@ -215,16 +219,16 @@ export function SecurityClient({
           <h2 className="ds-titulo-de-cartao">{t("Exigir da equipe")}</h2>
           <p className={EXPLICACAO}>
             {t(
-              "Escolha quem precisa configurar a verificação em duas etapas. Ligue se a sua equipe mexe com dados de clientes — é a diferença entre uma senha vazada virar um susto ou virar um vazamento.",
+              "Escolha quem precisa configurar a verificação em duas etapas. Ligue se a sua equipe mexe com dados de clientes: é a diferença entre uma senha vazada virar um susto ou virar um vazamento.",
             )}
           </p>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <label className="flex flex-1 flex-col gap-1.5 text-sm font-medium">
               {t("Nível mínimo")}
-              <select
+              <SeletorNativo
                 id="mfa-papel-minimo"
-                className="h-9 rounded-lg border border-input bg-background px-3 text-sm font-normal max-md:min-h-11"
+                className="font-normal"
                 value={novoPapel}
                 disabled={mexendo}
                 onChange={(e) => setNovoPapel(e.target.value as PapelMinimoDeMfa)}
@@ -235,17 +239,17 @@ export function SecurityClient({
                     {t(ROTULO_DO_PAPEL[p])}
                   </option>
                 ))}
-              </select>
+              </SeletorNativo>
             </label>
 
             <label className="flex flex-col gap-1.5 text-sm font-medium">
               {t("Dias de carência")}
-              <input
+              <Input
                 id="mfa-carencia-dias"
                 type="number"
                 min={0}
                 max={30}
-                className="h-9 w-24 rounded-lg border border-input bg-background px-3 text-sm font-normal max-md:min-h-11"
+                className="w-24 font-normal"
                 value={novosDias}
                 disabled={mexendo || novoPapel === "none"}
                 onChange={(e) =>
@@ -323,7 +327,7 @@ export function SecurityClient({
       <Card className={CARTAO}>
         <h2 className="ds-titulo-de-cartao">{t("Sessões ativas")}</h2>
         <p className={EXPLICACAO}>
-          {t("Listagem de sessões — em breve. Por enquanto, deslogue todos os dispositivos:")}
+          {t("A lista de sessões chega em breve. Por enquanto, saia de todos os dispositivos de uma vez.")}
         </p>
         <Button
           variant="secondary"

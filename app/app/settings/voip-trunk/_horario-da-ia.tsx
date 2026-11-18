@@ -143,7 +143,7 @@ function Editor({ inicial, podeEditar }: { inicial: ConfigDaLigacaoIa; podeEdita
                       mudar({ dias: ev.target.checked ? [...form.dias, dia] : form.dias.filter((d) => d !== dia) })
                     }
                   />
-                  <span className="inline-flex h-11 min-w-12 cursor-pointer items-center justify-center rounded-full bg-surface-elevated px-3.5 text-sm font-medium text-muted-foreground transition-colors duration-fast peer-checked:bg-accent peer-checked:text-accent-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-50 lg:h-9">
+                  <span className="inline-flex h-11 min-w-12 cursor-pointer items-center justify-center rounded-full bg-surface-elevated px-3.5 text-sm font-medium text-muted-foreground transition-colors duration-fast peer-checked:bg-accent-50 peer-checked:font-semibold peer-checked:text-accent-700 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-50 lg:h-9">
                     {t(DIAS[dia]!)}
                   </span>
                 </label>

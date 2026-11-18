@@ -63,12 +63,14 @@ export function ChatDoSiteClient() {
   if (canal.isLoading) return <EsqueletoDeAjuste semCabecalho blocos={FORMA_DO_AJUSTE["/app/settings/chat-do-site"]} />;
   if (!canal.data) {
     return (
-      <Card className="flex w-full flex-col items-center gap-3 p-6 text-center sm:p-8">
-        <span className="flex size-12 items-center justify-center rounded-lg bg-surface-elevated text-muted-foreground">
+      // Revisão visual de 18/11/2026: alinhado à esquerda na largura do cartão.
+      <Card className="flex w-full flex-col gap-4 p-4 sm:flex-row sm:items-start sm:p-5">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-500">
           <ChatCircle size={24} aria-hidden />
         </span>
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
         <h3 className="ds-titulo-de-cartao text-foreground">{t("O chat do site ainda não foi criado nesta empresa.")}</h3>
-        <p className="max-w-xl text-[13px] leading-snug text-muted-foreground">
+        <p className="text-[15px] leading-snug text-muted-foreground">
           {t(
             "Uma janela de conversa no site da empresa. O visitante deixa nome e WhatsApp, escreve, e a conversa chega na Inbox como as do WhatsApp, para a equipe ou o agente responder.",
           )}
@@ -76,6 +78,7 @@ export function ChatDoSiteClient() {
         <Button type="button" onClick={() => criar.mutate()} disabled={criar.isPending} carregando={criar.isPending}>
           {t("Criar o chat do site")}
         </Button>
+        </div>
       </Card>
     );
   }
@@ -157,19 +160,20 @@ export function ChatDoSiteClient() {
       ) : null}
 
       {passo === "colar" ? (
-        <Card className="space-y-3 p-4 sm:p-5">
-          <div className="space-y-1">
-            <h3 className="ds-titulo-de-cartao text-foreground">{t("Código para colar no site")}</h3>
-            <p className="text-[13px] leading-snug text-muted-foreground">
-              {t("Cole antes do fim do body em todas as páginas onde o chat deve aparecer.")}
-            </p>
-          </div>
-          <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-surface-elevated p-3 text-xs focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:outline-hidden" data-testid="codigo-do-chat">
-            {codigo}
-          </pre>
-          <div className="flex flex-wrap justify-between gap-2">
+        // Revisão visual de 18/11/2026: a instrução é o título do cartão, o código
+        // fica em mono legível e o "Copiar" mora no próprio bloco, como secundário.
+        <Card className="space-y-4 p-4 sm:p-5">
+          <h3 className="ds-titulo-de-cartao text-foreground">
+            {t("Cole antes do fim do body em todas as páginas onde o chat deve aparecer.")}
+          </h3>
+          <div className="flex flex-col gap-3 rounded-lg bg-surface-elevated p-3 sm:flex-row sm:items-start sm:p-4">
+            <pre tabIndex={0} className="min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[15px] leading-relaxed text-foreground focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:outline-hidden" data-testid="codigo-do-chat">
+              {codigo}
+            </pre>
             <Button
               type="button"
+              variant="ghost"
+              className="shrink-0 self-end bg-surface text-accent-700 shadow-xs hover:bg-surface sm:self-start"
               onClick={() => {
                 void copyToClipboard(codigo).then((ok) => {
                   if (ok) toast.success(t("Código copiado."));
@@ -178,6 +182,8 @@ export function ChatDoSiteClient() {
             >
               <Copy aria-hidden /> {t("Copiar código")}
             </Button>
+          </div>
+          <div className="flex justify-end">
             <Button type="button" variant="secondary" onClick={() => setPasso("testar")}>
               {t("Continuar")}
             </Button>

@@ -97,7 +97,9 @@ export function FormularioDaMetaDeAgendas({ mes, alvoAtual }: { mes: string; alv
           )}
         </div>
         <div className="flex sm:justify-end">
-          <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
+          {/* Secundário: a meta de vendas, ao lado, tem o principal da tela
+              (um principal por tela, DESIGN.md 6, regra 12). */}
+          <Button type="submit" variant="outline" disabled={isPending} className="w-full sm:w-auto">
             {isPending ? t("Salvando…") : t("Salvar meta de agendas")}
           </Button>
         </div>

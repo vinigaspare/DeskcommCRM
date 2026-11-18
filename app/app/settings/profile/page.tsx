@@ -4,6 +4,7 @@ import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { SEM_PREFERENCIA_DE_IDIOMA } from "@/lib/schemas/settings";
 import { CampoDaFoto } from "./_foto";
 import { ProfileForm } from "./_form";
+import { ResumoDoPerfil } from "./_resumo";
 import { TelefoneDoPerfil } from "./_telefone";
 
 export const dynamic = "force-dynamic";
@@ -32,15 +33,24 @@ export default async function ProfilePage() {
     <div className="flex w-full flex-col gap-4">
       {/* O título visível é da casca (a aba "Perfil"); este fica para leitor de tela. */}
       <h2 className="sr-only">{traduzir("Perfil", idioma)}</h2>
-      <CampoDaFoto nome={meta.full_name ?? user.email} fotoInicial={meta.avatar_url} />
-      <ProfileForm
+      {/* No celular, a lista de leitura do desenho; o formulário abre ao tocar. */}
+      <ResumoDoPerfil
+        nome={meta.full_name}
         email={user.email}
-        initialFullName={meta.full_name}
-        initialAvatarUrl={meta.avatar_url}
-        initialLocale={user.locale ? normalizarIdioma(user.locale) : SEM_PREFERENCIA_DE_IDIOMA}
-        initialTimezone={meta.timezone ?? "America/Sao_Paulo"}
-      />
-      <TelefoneDoPerfil />
+        foto={meta.avatar_url}
+        idioma={user.locale ? normalizarIdioma(user.locale) : SEM_PREFERENCIA_DE_IDIOMA}
+        fuso={meta.timezone ?? "America/Sao_Paulo"}
+      >
+        <CampoDaFoto nome={meta.full_name ?? user.email} fotoInicial={meta.avatar_url} />
+        <ProfileForm
+          email={user.email}
+          initialFullName={meta.full_name}
+          initialAvatarUrl={meta.avatar_url}
+          initialLocale={user.locale ? normalizarIdioma(user.locale) : SEM_PREFERENCIA_DE_IDIOMA}
+          initialTimezone={meta.timezone ?? "America/Sao_Paulo"}
+        />
+        <TelefoneDoPerfil />
+      </ResumoDoPerfil>
     </div>
   );
 }

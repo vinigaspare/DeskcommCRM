@@ -107,7 +107,7 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     await page.goto("/app/team");
     await login(member, emails[1]!);
     await member.goto("/app/settings/profile");
-    await member.getByLabel("Nome completo").fill("Rascunho não salvo");
+    await member.getByLabel("Nome", { exact: true }).fill("Rascunho não salvo");
     await login(other, emails[2]!);
     await expect(grupoNoTrilho(member, "Resultados")).toBeVisible();
     const framesBefore = realtime.length;
@@ -116,7 +116,7 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     await expect.poll(() => realtime.length, { timeout: 15_000 }).toBeGreaterThan(framesBefore);
     await expect(grupoNoTrilho(member, "Resultados")).toHaveCount(0);
     await expect(grupoNoTrilho(other, "Resultados")).toBeVisible();
-    await expect(member.getByLabel("Nome completo")).toHaveValue("Rascunho não salvo");
+    await expect(member.getByLabel("Nome", { exact: true })).toHaveValue("Rascunho não salvo");
     expect(member.url()).toContain("/app/settings/profile");
     await expect(member.getByTestId("alerts-bell")).toHaveCount(0);
     expect((await member.request.get("/api/v1/team")).status()).toBe(403);

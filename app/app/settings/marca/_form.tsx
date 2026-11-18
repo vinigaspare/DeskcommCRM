@@ -187,12 +187,12 @@ function PreviaDaMarca({
             <span className="truncate text-sm font-semibold">{nome}</span>
             <span
               className={cn(
-                "inline-flex min-h-9 items-center justify-center rounded-full px-3 text-[13px] font-semibold",
+                "inline-flex min-h-9 min-w-0 items-center justify-center whitespace-nowrap rounded-full px-3 text-[13px] font-semibold",
                 tema.cor ? null : "bg-accent text-accent-foreground",
               )}
               style={tema.cor ? { backgroundColor: tema.cor.accent, color: tema.cor.accentFg } : undefined}
             >
-              {t("Botão principal")}
+              <span className="truncate">{t("Botão principal")}</span>
             </span>
           </div>
         </div>
@@ -430,7 +430,9 @@ export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente, 
               id="org_accent_hex"
               value={hex}
               onChange={(e) => setHex(e.target.value)}
-              placeholder="#7a5cd6"
+              // O exemplo é a mesma cor neutra da amostra ao lado, e não um roxo
+              // que a base E exclui (revisão visual de 18/11/2026).
+              placeholder={COR_NEUTRA_DO_SELETOR}
               spellCheck={false}
               autoComplete="off"
               aria-invalid={!hexValido}
@@ -439,7 +441,7 @@ export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente, 
             />
             {hexLimpo.length > 0 && !hexValido ? (
               <span className="text-sm text-error-fg">
-                {t("Use um código de cor como #7a5cd6.")}
+                {t("Use um código de cor como #0a84ff.")}
               </span>
             ) : null}
           </div>
@@ -481,7 +483,9 @@ export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente, 
               id="org_accent_dark_hex"
               value={hexEscuro}
               onChange={(e) => setHexEscuro(e.target.value)}
-              placeholder="#7a5cd6"
+              // O exemplo é a mesma cor neutra da amostra ao lado, e não um roxo
+              // que a base E exclui (revisão visual de 18/11/2026).
+              placeholder={COR_NEUTRA_DO_SELETOR}
               spellCheck={false}
               autoComplete="off"
               aria-invalid={!hexEscuroValido}
@@ -490,7 +494,7 @@ export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente, 
             />
             {hexEscuroLimpo.length > 0 && !hexEscuroValido ? (
               <span className="text-sm text-error-fg">
-                {t("Use um código de cor como #7a5cd6.")}
+                {t("Use um código de cor como #0a84ff.")}
               </span>
             ) : null}
           </div>

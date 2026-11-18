@@ -46,9 +46,10 @@ describe("ProfileForm em espanhol", () => {
 
   it("com locale es, os rótulos vêm do dicionário", () => {
     renderForm("es", "es");
-    expect(screen.getByText("Nombre completo")).toBeTruthy();
+    // Revisão visual de 18/11/2026: o rótulo é "Nome", como no desenho.
+    expect(screen.getByText("Nombre")).toBeTruthy();
     expect(screen.getByText("Zona horaria")).toBeTruthy();
-    expect(screen.queryByText("Nome completo")).toBeNull();
+    expect(screen.queryByText("Nome")).toBeNull();
   });
 
   it("a voz do espanhol é tuteio neutro — voseo reprova", () => {
@@ -81,7 +82,7 @@ describe("ProfileForm: o salvar no cabeçalho da casca", () => {
     expect(salvar.closest("form")).toBeNull();
     expect((salvar as HTMLButtonElement).form?.id).toBe("form-do-perfil");
 
-    fireEvent.change(screen.getByLabelText("Nome completo"), { target: { value: "Nome de Teste" } });
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Nome de Teste" } });
     fireEvent.click(salvar);
     await waitFor(() =>
       expect(vi.mocked(updateProfile)).toHaveBeenCalledWith(

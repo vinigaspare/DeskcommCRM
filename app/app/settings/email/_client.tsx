@@ -16,7 +16,8 @@ import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { apiClient } from "@/lib/api/client";
-import { EnvelopeSimple } from "@/lib/ui/icons";
+import { CaretRight, EnvelopeSimple } from "@/lib/ui/icons";
+import { SeletorNativo } from "@/components/settings/SeletorNativo";
 import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 import { FORMA_DO_AJUSTE } from "@/lib/nautilus/esqueletos-de-ajuste";
 
@@ -39,8 +40,6 @@ interface Modelo {
 }
 
 const CHAVE = ["canal-email"] as const;
-const CAMPO =
-  "h-11 w-full rounded-md border border-input bg-background px-2 text-sm focus:ring-1 focus:ring-ring focus:outline-hidden lg:h-9";
 
 export function CanalDeEmailClient() {
   const t = useT();
@@ -177,26 +176,34 @@ export function CanalDeEmailClient() {
           {caixa ? null : (
             <p className="text-[13px] leading-snug text-muted-foreground">
               {t(
-                "Conecte a caixa de e-mail da empresa. Os e-mails que chegarem a partir de agora viram conversa na Inbox, e a resposta sai pela mesma caixa, no mesmo fio, do endereço da empresa.",
+                "Conecte a caixa de e-mail da empresa. Os e-mails que chegarem a partir de agora viram conversa em Conversas, e a resposta sai pela mesma caixa, no mesmo fio, do endereço da empresa.",
               )}
             </p>
           )}
         </div>
         <p className="rounded-lg bg-surface-elevated p-3 text-[13px] leading-snug text-muted-foreground">
           {t(
-            "Use uma senha de app, não a senha normal da conta. No Gmail ela exige a verificação em duas etapas ligada e sai em myaccount.google.com/apppasswords. A senha fica cifrada e não aparece mais na tela.",
-          )}
+            "Use uma senha de app, não a senha normal da conta. No Gmail ela exige a verificação em duas etapas ligada. A senha fica cifrada e não aparece mais na tela.",
+          )}{" "}
+          <a
+            href="https://myaccount.google.com/apppasswords"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-accent-700 underline underline-offset-2"
+          >
+            {t("Criar a senha de app no Google")}
+          </a>
         </p>
         <div className="space-y-1">
           <Label htmlFor="email-modelo">{t("Provedor")}</Label>
-          <select id="email-modelo" className={CAMPO} value={form.modelo} onChange={(e) => escolherModelo(e.target.value)}>
+          <SeletorNativo id="email-modelo" value={form.modelo} onChange={(e) => escolherModelo(e.target.value)}>
             {Object.entries(modelos).map(([id, m]) => (
               <option key={id} value={id}>
                 {m.rotulo}
               </option>
             ))}
             <option value="outro">{t("Outro (preencher os servidores)")}</option>
-          </select>
+          </SeletorNativo>
         </div>
         {campo(t("Endereço da caixa"), "endereco", { type: "email", placeholder: "contato@suaempresa.com.br" })}
         {campo(t("Nome que aparece para o cliente"), "nome", { placeholder: t("Ex.: Clínica Bem Estar") })}
@@ -210,8 +217,11 @@ export function CanalDeEmailClient() {
             onChange={(e) => setForm((f) => ({ ...f, senhaApp: e.target.value }))}
           />
         </div>
-        <details className="text-sm">
-          <summary className="cursor-pointer text-xs text-muted-foreground">{t("Servidores e usuário (avançado)")}</summary>
+        <details className="group text-sm">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-muted-foreground [&::-webkit-details-marker]:hidden lg:min-h-0">
+            <CaretRight size={14} aria-hidden className="transition-transform duration-fast group-open:rotate-90" />
+            {t("Servidores e usuário (avançado)")}
+          </summary>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {campo(t("Usuário (em branco = o endereço)"), "usuario")}
             <span />

@@ -153,17 +153,20 @@ export function CanalDoInstagramClient() {
           </div>
         </Card>
       ) : (
-        <Card className="flex flex-col items-center gap-3 p-6 text-center sm:p-8">
-          <span className="flex size-12 items-center justify-center rounded-lg bg-surface-elevated text-muted-foreground">
+        // Revisão visual de 18/11/2026: texto alinhado à esquerda, na largura do
+        // cartão, como os outros cartões de Ajustes (era uma coluna centrada).
+        <Card className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:p-5">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-500">
             <InstagramLogo size={24} aria-hidden />
           </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
           <h3 className="ds-titulo-de-cartao text-foreground">{t("Conectar o Instagram")}</h3>
-          <p className="max-w-xl text-[13px] leading-snug text-muted-foreground">
+          <p className="text-[15px] leading-snug text-muted-foreground">
             {t(
               "Conecte a conta profissional do Instagram da empresa. As mensagens do Direct viram conversa na Inbox, e a resposta sai pela Inbox enquanto a janela de 24 horas da pessoa estiver aberta.",
             )}
           </p>
-          <p className="max-w-xl text-[13px] leading-snug text-muted-foreground">
+          <p className="text-[15px] leading-snug text-muted-foreground">
             {t(
               "Você vai entrar no Instagram com a conta profissional da empresa e autorizar o acesso ao Direct e aos comentários. A senha fica no Instagram: o CRM recebe só uma chave de acesso, guardada cifrada.",
             )}
@@ -177,6 +180,7 @@ export function CanalDoInstagramClient() {
               {t("O app do Instagram ainda não foi configurado pelo administrador da plataforma.")}
             </p>
           )}
+          </div>
         </Card>
       )}
 

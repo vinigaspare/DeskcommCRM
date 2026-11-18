@@ -95,7 +95,8 @@ test("um endereço de aba desconhecido cai na aba padrão, não numa tela vazia"
   const creds = lerCreds();
   await entrar(page, creds);
   await page.goto("/app/team?aba=aba-que-nao-existe");
-  await expect(page.getByRole("tab", { name: /Membros/i })).toHaveAttribute("data-state", "active", {
+  // A aba padrão chama "Pessoas" desde a revisão visual de 18/11/2026.
+  await expect(page.getByRole("tab", { name: /^Pessoas$/i })).toHaveAttribute("data-state", "active", {
     timeout: 20_000,
   });
 });

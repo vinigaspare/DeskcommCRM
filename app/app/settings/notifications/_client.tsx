@@ -128,9 +128,12 @@ export function NotificationPrefsClient() {
         <thead className="border-b border-border">
           <tr>
             <th className={cn(CELULA, "text-left font-semibold")}>{t("Categoria")}</th>
-            <th className={cn(CELULA_DO_CANAL, "font-semibold")}>Email</th>
-            <th className={cn(CELULA_DO_CANAL, "font-semibold")}>In-app</th>
-            <th className={cn(CELULA_DO_CANAL, "font-semibold")}>Push</th>
+            {/* Os canais com nome de gente, como no desenho (eram Email, In-app e
+                Push). O e-mail ainda não sai, então no celular a coluna dele
+                some: sobra um interruptor por aviso, como na lista do desenho. */}
+            <th className={cn(CELULA_DO_CANAL, "font-semibold max-sm:hidden")}>{t("E-mail")}</th>
+            <th className={cn(CELULA_DO_CANAL, "font-semibold")}>{t("No app")}</th>
+            <th className={cn(CELULA_DO_CANAL, "font-semibold")}>{t("Celular")}</th>
           </tr>
         </thead>
         <tbody>
@@ -168,7 +171,7 @@ export function NotificationPrefsClient() {
                   </div>
                 ) : null}
               </td>
-              <td className={CELULA_DO_CANAL}>
+              <td className={cn(CELULA_DO_CANAL, "max-sm:hidden")}>
                 <Switch checked={false} disabled aria-label={`${t(LABELS[cat])} via email`} />
               </td>
               <td className={CELULA_DO_CANAL}>

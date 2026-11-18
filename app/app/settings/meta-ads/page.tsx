@@ -84,25 +84,19 @@ export default async function MetaAdsSettingsPage() {
           */}
           <span>
             {t(
-              "O token precisa da permissão ads_read. Gere-o no Meta for Developers, na sua conta de aplicativo, e cole abaixo — ele fica guardado criptografado e nunca é mostrado de volta.",
+              "O token precisa da permissão ads_read. Gere-o no Meta for Developers, na sua conta de aplicativo, e cole abaixo. Ele fica guardado criptografado e nunca é mostrado de volta.",
             )}
           </span>
         </p>
+        {/* Um cartão por assunto (revisão visual de 18/11/2026): a conexão e o
+            formulário dela moram juntos. A frase "para trocar só a conta" saiu:
+            a dica do campo do token já diz o mesmo. */}
+        <FormularioDeMetaAds
+          conectada={conexao.conectada}
+          contaPadrao={conexao.contaPadrao}
+          idioma={idioma}
+        />
       </Card>
-
-      <FormularioDeMetaAds
-        conectada={conexao.conectada}
-        contaPadrao={conexao.contaPadrao}
-        idioma={idioma}
-      />
-
-      {conexao.conectada && (
-        <p className="px-1 text-[13px] leading-snug text-muted-foreground">
-          {t(
-            "Para trocar apenas a conta padrão, deixe o campo do token em branco — o token guardado é mantido.",
-          )}
-        </p>
-      )}
     </div>
   );
 }

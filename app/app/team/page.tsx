@@ -27,7 +27,7 @@ export const metadata: Metadata = { title: "Equipe" };
  * `aba` em português porque é o que aparece na barra de endereço de quem usa o
  * produto; os valores internos das abas seguem os do componente.
  */
-const ABAS: Record<string, string> = { membros: "members", atendimento: "attendants" };
+const ABAS: Record<string, string> = { membros: "members", permissoes: "permissions", atendimento: "attendants" };
 
 export default async function TeamPage({
   searchParams,
@@ -58,16 +58,20 @@ export default async function TeamPage({
       <h2 className="sr-only">{t("Equipe")}</h2>
       {isAdmin ? <BotaoConvidar /> : null}
 
+      {/* Um seletor só abaixo da casca (revisão visual de 18/11/2026): os modos
+          Pessoas e Permissões, que eram um segundo controle dentro de Membros,
+          viraram abas desta fila. */}
       <Tabs defaultValue={abaInicial} className="flex flex-1 flex-col">
-        <TabsList>
-          <TabsTrigger value="members">{t("Membros")}</TabsTrigger>
+        <TabsList className="self-start max-md:self-stretch max-md:justify-start">
+          <TabsTrigger value="members">{t("Pessoas")}</TabsTrigger>
+          <TabsTrigger value="permissions">{t("Permissões")}</TabsTrigger>
           <TabsTrigger value="attendants">{t("Atendimento")}</TabsTrigger>
           {setoresLigado ? (
             <TabsTrigger value="sectors">{t("Setores")}</TabsTrigger>
           ) : null}
         </TabsList>
         <TabsContent value="members" className="mt-4 flex flex-col gap-4">
-          <TeamMembersClient currentUserId={user.id} canManage={isAdmin} />
+          <TeamMembersClient currentUserId={user.id} canManage={isAdmin} modoFixo="pessoas" />
           {/*
             Convites pendentes vivem AQUI, na mesma aba de quem já entrou —
             antes só apareciam numa lista efêmera dentro do modal "Convidar
@@ -75,6 +79,9 @@ export default async function TeamPage({
             (as rotas são admin-only). Ver `docs/testing/user-journey-map.md`.
           */}
           {isManager ? <TeamInvitesClient canManage={isAdmin} /> : null}
+        </TabsContent>
+        <TabsContent value="permissions" className="mt-4 flex flex-col gap-4">
+          <TeamMembersClient currentUserId={user.id} canManage={isAdmin} modoFixo="permissoes" />
         </TabsContent>
         <TabsContent value="attendants" className="mt-4">
           {isManager ? (

@@ -157,17 +157,19 @@ test.describe("cuidar da equipe pelo celular", () => {
     expect(caixaDoCartao.left, "membros: o cartão passa da borda esquerda").toBeGreaterThanOrEqual(0);
     expect(caixaDoCartao.right, "membros: o cartão passa da borda direita").toBeLessThanOrEqual(LARGURA);
     await esperarAlvoNaTela(cartaoDoAgente.getByRole("button", { name: "Ações" }), "membros: ⋯");
-    await esperarAlvoNaTela(page.getByRole("button", { name: "Permissões" }), "membros: modo Permissões");
+    // Desde a revisão visual de 18/11/2026 Pessoas e Permissões são abas da
+    // fila da página (um seletor só sob a casca), não um segundo controle.
+    await esperarAlvoNaTela(page.getByRole("tab", { name: "Permissões" }), "membros: modo Permissões");
 
     // ── 1b. Permissões: a tabela vira cartão abaixo de md ──────────────────
-    await page.getByRole("button", { name: "Permissões" }).click();
+    await page.getByRole("tab", { name: "Permissões" }).click();
     const membros = painel.getByTestId("equipe-em-tabela").locator("table");
     const linhaDoAgente = membros.locator("tbody tr").filter({ hasText: emailDoAgente });
     await expect(linhaDoAgente).toBeVisible({ timeout: 30_000 });
     expect(await rolagemDoMain(page), "permissões: o <main> rola para o lado").toBeLessThanOrEqual(1);
     await esperarCartao(membros, "permissões");
     await esperarAlvoNaTela(linhaDoAgente.getByRole("button", { name: "Ações" }), "permissões: ⋯");
-    await page.getByRole("button", { name: "Pessoas" }).click();
+    await page.getByRole("tab", { name: "Pessoas" }).click();
 
     // ── 2. Convites ────────────────────────────────────────────────────────
     // Os convites são uma lista dentro de um cartão: não há tabela para virar.
