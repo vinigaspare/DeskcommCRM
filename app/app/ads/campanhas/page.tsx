@@ -12,6 +12,8 @@
  */
 import { redirect } from "next/navigation";
 
+import { SeletorCompacto } from "@/components/analise/SeletorCompacto";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
 import { Card } from "@/components/ui/card";
 import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
@@ -110,6 +112,7 @@ export default async function ResultadoPorCampanhaPage({
   const reais = (c: number | null) => (c === null ? "—" : dinheiro.format(c / 100));
   const vezes = (r: number | null) => (r === null ? "—" : `${r.toLocaleString(tagDeIdioma(idioma))}×`);
 
+  const rotuloDoPeriodo = (d: number) => (d === 7 ? t("7 dias") : d === 30 ? t("30 dias") : t("90 dias"));
   const link = (mudar: Record<string, string>) => {
     const q = new URLSearchParams({ dias: String(dias), modelo, nivel, ...mudar });
     return `?${q.toString()}`;
@@ -140,29 +143,42 @@ export default async function ResultadoPorCampanhaPage({
     <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-4">
       <h2 className="sr-only">{t("Resultado por campanha")}</h2>
 
-      <div className="flex min-w-0 flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
-        <FileiraDeAnuncios atual="campanhas" t={t} />
-        <nav aria-label={t("Período")} className={cn(trilhoSegmentado, "shrink-0 self-start")}>
+      {/* O período mora no cabeçalho da casca, como no desenho: controle
+          segmentado no computador e um seletor só no celular. "Ver por" e
+          "Contar pelo" viram seletores na mesma linha da fileira. Antes eram
+          quatro trilhos empilhados (cinco no celular) antes do primeiro número. */}
+      <NoCabecalho>
+        <nav aria-label={t("Período")} className={cn(trilhoSegmentado, "shrink-0 max-lg:hidden")}>
           {PERIODOS.map((d) => (
             <a key={d} href={link({ dias: String(d) })} aria-current={d === dias ? "page" : undefined} className={opcaoSegmentada(d === dias)}>
-              {d === 7 ? t("7 dias") : d === 30 ? t("30 dias") : t("90 dias")}
+              {rotuloDoPeriodo(d)}
             </a>
           ))}
         </nav>
-        <nav aria-label={t("Ver por")} className={cn(trilhoSegmentado, "shrink-0 self-start")}>
-          {NIVEIS.map((n) => (
-            <a key={n} href={link({ nivel: n })} aria-current={n === nivel ? "page" : undefined} className={opcaoSegmentada(n === nivel)}>
-              {rotuloDoNivel[n]}
-            </a>
-          ))}
-        </nav>
-        <nav aria-label={t("Contar pelo")} className={cn(trilhoSegmentado, "shrink-0 self-start")}>
-          {MODELOS.map((m) => (
-            <a key={m} href={link({ modelo: m })} aria-current={m === modelo ? "page" : undefined} className={opcaoSegmentada(m === modelo)}>
-              {rotuloDoModelo[m]}
-            </a>
-          ))}
-        </nav>
+        <div className="lg:hidden">
+          <SeletorCompacto
+            rotulo={t("Período")}
+            valor={String(dias)}
+            opcoes={PERIODOS.map((d) => ({ id: String(d), rotulo: rotuloDoPeriodo(d), href: link({ dias: String(d) }) }))}
+          />
+        </div>
+      </NoCabecalho>
+
+      <div className="flex min-w-0 flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+        <FileiraDeAnuncios atual="campanhas" t={t} />
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <SeletorCompacto
+            rotulo={t("Ver por")}
+            prefixo={t("Ver por")}
+            valor={nivel}
+            opcoes={NIVEIS.map((n) => ({ id: n, rotulo: rotuloDoNivel[n], href: link({ nivel: n }) }))}
+          />
+          <SeletorCompacto
+            rotulo={t("Contar pelo")}
+            valor={modelo}
+            opcoes={MODELOS.map((m) => ({ id: m, rotulo: rotuloDoModelo[m], href: link({ modelo: m }) }))}
+          />
+        </div>
       </div>
 
       {!leitura || !totais ? (

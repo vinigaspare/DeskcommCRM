@@ -55,7 +55,7 @@ export function TagReportClient() {
   if (isLoading) {
     return (
       <div className="flex flex-col gap-4" aria-busy data-testid="etiquetas-carregando">
-        <div className="flex min-h-11 items-center">{seletor}</div>
+        {seletor}
         {/* O esqueleto ocupa o lugar do cartão da tabela que vai chegar. */}
         <Card className="p-4 sm:p-5">
           <Skeleton className="h-6 w-64 max-w-full" />
@@ -72,7 +72,7 @@ export function TagReportClient() {
   if (isError || !relatorio) {
     return (
       <div className="flex flex-col gap-4">
-        <div className="flex min-h-11 items-center">{seletor}</div>
+        {seletor}
         <ErroDoRelatorio aoTentar={() => void refetch()} />
       </div>
     );
@@ -87,7 +87,7 @@ export function TagReportClient() {
     // num dos dois casos.
     return (
       <div className="flex flex-col gap-4">
-        <div className="flex min-h-11 items-center">{seletor}</div>
+        {seletor}
         <Card>
           <EmptyState
             icon={Tag}
@@ -108,8 +108,8 @@ export function TagReportClient() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
-        {seletor}
+      {seletor}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground" data-testid="total-de-etiquetagens">
           {total_etiquetagens}{" "}
           {total_etiquetagens === 1 ? t("etiquetagem") : t("etiquetagens")}

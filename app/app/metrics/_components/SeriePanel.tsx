@@ -16,9 +16,9 @@
  */
 import { useState } from "react";
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -127,18 +127,22 @@ export function SeriePanel({ className }: { className?: string }) {
           <>
             <div data-testid="ganhos-no-tempo" className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart
+                {/* Como no desenho: linha reta entre os pontos com área azul clara
+                    embaixo e grade só na horizontal. A curva suavizada inventava
+                    subidas e descidas entre dois dias que não existiram. */}
+                <AreaChart
                   data={baldes}
                   margin={{ top: 4, right: 8, bottom: 0, left: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
+                  <CartesianGrid vertical={false} className="stroke-border" />
                   <XAxis
                     dataKey="balde"
                     tickFormatter={(v: string) => rotuloDoBalde(v, tagDoIdioma)}
-                    tick={{ fontSize: 11 }}
+                    tick={{ fontSize: 12 }}
                     tickLine={false}
                     axisLine={false}
                     interval="preserveStartEnd"
+                    minTickGap={16}
                   />
                   <YAxis
                     tick={{ fontSize: 11 }}
@@ -160,9 +164,11 @@ export function SeriePanel({ className }: { className?: string }) {
                       background: "var(--color-surface)",
                     }}
                   />
-                  <Line
-                    type="monotone"
+                  <Area
+                    type="linear"
                     dataKey="ganhos"
+                    fill="var(--color-accent-soft)"
+                    fillOpacity={1}
                     // `--accent` não existe no globals.css: o `hsl()` em volta dele
                     // computava `none` e a linha não aparecia. `--color-accent`
                     // segue a marca do revendedor.
@@ -170,7 +176,7 @@ export function SeriePanel({ className }: { className?: string }) {
                     strokeWidth={2}
                     dot={false}
                   />
-                </LineChart>
+                </AreaChart>
               </ResponsiveContainer>
             </div>
 

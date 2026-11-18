@@ -31,10 +31,21 @@ import {
 } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
-function truncJson(v: unknown, max = 80): string {
-  if (v == null) return "—";
-  const s = JSON.stringify(v);
-  if (!s) return "—";
+/**
+ * O detalhe da ação em "chave: valor", separado por ponto, no lugar do JSON cru
+ * com chaves e aspas. Sem detalhe (nulo ou `{}`) não há linha nenhuma.
+ */
+function detalheLegivel(v: unknown, max = 120): string | null {
+  if (v == null) return null;
+  let s: string;
+  if (typeof v === "object" && !Array.isArray(v)) {
+    const pares = Object.entries(v as Record<string, unknown>).filter(([, x]) => x !== null && x !== undefined && x !== "");
+    if (pares.length === 0) return null;
+    s = pares.map(([k, x]) => `${k}: ${typeof x === "object" ? JSON.stringify(x) : String(x)}`).join(" · ");
+  } else {
+    s = typeof v === "string" ? v : JSON.stringify(v);
+  }
+  if (!s) return null;
   return s.length > max ? s.slice(0, max) + "…" : s;
 }
 
@@ -93,8 +104,14 @@ function LinhaDoHistorico({ r }: { r: AuditEntry }) {
   const quem = quemFez(r);
   const Icone = ICONE_DE_QUEM[quem.tipo];
   const hora = horaLegivel(r.created_at, tagDoIdioma);
+  const detalhe = detalheLegivel(r.metadata);
+  // O identificador do pedido não aparece na linha (era "req:272c0d88" em fonte
+  // de código); fica no `title` da linha e na planilha exportada.
   return (
-    <li className="flex items-start gap-3 border-b border-border px-4 py-3 last:border-b-0">
+    <li
+      className="flex items-start gap-3 border-b border-border px-4 py-3 last:border-b-0"
+      title={r.request_id ? `Request ID ${r.request_id}` : undefined}
+    >
       <span
         aria-hidden
         className={cn(
@@ -129,13 +146,8 @@ function LinhaDoHistorico({ r }: { r: AuditEntry }) {
               {r.resource_id ? `:${r.resource_id.slice(0, 8)}` : ""}
             </span>
           </div>
-          <p className="mt-1 font-mono text-[11px] leading-snug text-muted-foreground max-md:wrap-anywhere md:truncate">
-            {truncJson(r.metadata)}
-          </p>
-          {r.request_id ? (
-            <p className="font-mono text-[11px] leading-snug text-muted-foreground" title="Request ID">
-              req:{r.request_id.slice(0, 8)}
-            </p>
+          {detalhe ? (
+            <p className="mt-1 text-[13px] leading-snug text-muted-foreground max-md:wrap-anywhere md:truncate">{detalhe}</p>
           ) : null}
         </div>
       </div>

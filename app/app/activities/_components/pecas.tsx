@@ -4,7 +4,9 @@
  * Peças que as duas abas de Atividades repetem (base E): o período em controle
  * segmentado, o avatar de quem fez e o cartão de erro com tentar de novo.
  */
+import { SeletorCompacto } from "@/components/analise/SeletorCompacto";
 import { AvatarDoContato } from "@/components/nautilus/AvatarDoContato";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ControleSegmentado } from "@/components/ui/controle-segmentado";
@@ -17,6 +19,11 @@ import { cn } from "@/lib/utils";
 export const PERIODOS = ["7", "30", "90"] as const;
 export type Periodo = (typeof PERIODOS)[number];
 
+/**
+ * O período mora no cabeçalho da casca, como no desenho: controle segmentado
+ * no computador e um seletor só no celular, ao lado do título. Antes ele era um
+ * trilho a mais embaixo das abas, e no celular empurrava os números para baixo.
+ */
 export function SeletorDePeriodo({
   dias,
   aoMudar,
@@ -27,14 +34,27 @@ export function SeletorDePeriodo({
   carregando?: boolean;
 }) {
   const t = useT();
+  const opcoes = PERIODOS.map((p) => ({ id: p, rotulo: `${p} ${t("dias")}` }));
   return (
-    <ControleSegmentado<Periodo>
-      rotulo={t("Período")}
-      valor={String(dias) as Periodo}
-      onMudar={(p) => aoMudar(Number(p))}
-      carregando={carregando}
-      opcoes={PERIODOS.map((p) => ({ id: p, rotulo: `${p} ${t("dias")}` }))}
-    />
+    <NoCabecalho>
+      <div className="max-lg:hidden">
+        <ControleSegmentado<Periodo>
+          rotulo={t("Período")}
+          valor={String(dias) as Periodo}
+          onMudar={(p) => aoMudar(Number(p))}
+          carregando={carregando}
+          opcoes={opcoes}
+        />
+      </div>
+      <div className="lg:hidden">
+        <SeletorCompacto
+          rotulo={t("Período")}
+          valor={String(dias)}
+          aoEscolher={(p) => aoMudar(Number(p))}
+          opcoes={opcoes}
+        />
+      </div>
+    </NoCabecalho>
   );
 }
 

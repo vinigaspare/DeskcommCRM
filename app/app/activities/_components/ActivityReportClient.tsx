@@ -19,6 +19,7 @@ import type {
   LinhaDoDia,
 } from "@/lib/reports/atividades";
 import { ClockCounterClockwise, Gear, Sparkle, Users } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 
 import { AvatarDoAtor, ErroDoRelatorio, SeletorDePeriodo } from "./pecas";
 
@@ -70,8 +71,10 @@ function SerieDiaria({ dias }: { dias: LinhaDoDia[] }) {
       {dias.map((d) => (
         <div key={d.data} className="flex min-w-[18px] flex-1 flex-col items-center gap-1">
           <div
+            // Dia sem nada não desenha barra: o traço de 2px na base parecia uma
+            // barra pequena. O número escrito embaixo continua dizendo zero.
             className="w-full max-w-24 rounded-md bg-accent-500"
-            style={{ height: `${Math.max(2, (d.quantidade / teto) * 96)}px` }}
+            style={{ height: `${d.quantidade > 0 ? Math.max(4, (d.quantidade / teto) * 96) : 0}px` }}
             title={`${d.rotulo}: ${d.quantidade}`}
             data-dia={d.data}
             data-quantidade={d.quantidade}
@@ -93,9 +96,11 @@ function SerieDiaria({ dias }: { dias: LinhaDoDia[] }) {
 function Carregando() {
   return (
     <div className="flex flex-col gap-4" aria-busy data-testid="atividades-carregando">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2.5 md:gap-3">
         {Array.from({ length: 3 }, (_, i) => (
-          <div key={i} className={`rounded-xl bg-surface p-4 shadow-sm sm:p-5 ${ALTURA_DO_CARTAO}`}>
+          // No celular, a altura do cartão compacto (três numa linha); do `md`
+          // para cima, a do `CartaoDeNumero`.
+          <div key={i} className="min-h-[99px] rounded-xl bg-surface p-3 shadow-sm md:min-h-[150px] md:p-5">
             <Skeleton className="h-4 w-24" />
             <Skeleton className="mt-3 h-10 w-20" />
             <Skeleton className="mt-3 h-5 w-12 rounded-full" />
@@ -124,7 +129,7 @@ export function ActivityReportClient() {
   if (isLoading) {
     return (
       <div className="flex flex-col gap-4">
-        <div className="flex min-h-11 items-center">{seletor}</div>
+        {seletor}
         <Carregando />
       </div>
     );
@@ -133,7 +138,7 @@ export function ActivityReportClient() {
   if (isError || !relatorio) {
     return (
       <div className="flex flex-col gap-4">
-        <div className="flex min-h-11 items-center">{seletor}</div>
+        {seletor}
         <ErroDoRelatorio aoTentar={() => void refetch()} />
       </div>
     );
@@ -143,8 +148,8 @@ export function ActivityReportClient() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
-        {seletor}
+      {seletor}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground" data-testid="total-de-atividades">
           {total} {total === 1 ? t("acontecimento") : t("acontecimentos")}
         </p>
@@ -168,7 +173,7 @@ export function ActivityReportClient() {
         <>
           {/* A PERGUNTA, respondida em três números: quanto foi gente, quanto
               foi agente, quanto não foi nem um nem outro. */}
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-3 gap-2.5 md:gap-3">
             <CartaoDeOrigem
               rotulo={t("A equipe")}
               valor={resumo.pessoas}
@@ -190,7 +195,7 @@ export function ActivityReportClient() {
           </div>
 
           <Card className="p-4 sm:p-5">
-            <h3 className="ds-titulo-de-cartao text-foreground">{t("Quando")}</h3>
+            <h3 className="ds-titulo-de-cartao text-foreground">{t("Por dia")}</h3>
             <div className="mt-4">
               <SerieDiaria dias={relatorio.dias} />
             </div>
@@ -314,19 +319,27 @@ function CartaoDeOrigem({
   forma: LinhaDeAtor["forma"];
 }) {
   const fatia = total > 0 ? Math.round((valor / total) * 100) : 0;
+  const Icone = ICONE_DA_ORIGEM[forma];
   return (
     <div data-testid={`origem-${forma}`} className="min-w-0">
+      {/* Computador: a porcentagem num selo ao lado do número, como no desenho. */}
       <CartaoDeNumero
         rotulo={rotulo}
-        icone={ICONE_DA_ORIGEM[forma]}
+        icone={Icone}
         valor={String(valor)}
-        selo={
-          <Badge variant="neutral" className="whitespace-nowrap">
+        aoLado={
+          <Badge variant={forma === "ring" ? "success" : "neutral"} className="whitespace-nowrap">
             {fatia}%
           </Badge>
         }
-        className={ALTURA_DO_CARTAO}
+        className={cn(ALTURA_DO_CARTAO, "max-md:hidden")}
       />
+      {/* Celular: os três numa linha, rótulo cinza e número médio. */}
+      <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-surface p-3 shadow-sm md:hidden">
+        <span className="truncate text-[13px] leading-snug text-muted-foreground">{rotulo}</span>
+        <span className="ds-numero-medio truncate text-foreground">{valor}</span>
+        <span className="text-[13px] tabular-nums text-muted-foreground">{fatia}%</span>
+      </div>
     </div>
   );
 }

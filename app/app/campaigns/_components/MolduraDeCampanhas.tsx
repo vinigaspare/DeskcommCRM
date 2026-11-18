@@ -62,7 +62,9 @@ export function MolduraDeCampanhas({
       <div
         className={cn(
           "grid items-start gap-4",
-          !soConvite && "lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]",
+          // A lista desce até a altura da campanha aberta, como no desenho, em
+          // vez de encolher ao conteúdo e deixar a coluna vazia embaixo.
+          !soConvite && "lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:items-stretch",
         )}
       >
         <aside className={cn("min-w-0", !naLista && "max-lg:hidden")}>

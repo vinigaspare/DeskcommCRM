@@ -127,7 +127,10 @@ function montar(moedaDaOrg = "BRL") {
  * (base E) o rótulo mora numa linha própria, um nível abaixo do cartão.
  */
 function cartao(onde: HTMLElement, titulo: string): string {
-  const rotulo = within(onde).getByText(titulo);
+  // O primeiro é o `CartaoDeNumero` do computador; o celular repete os quatro
+  // números num 2x2 compacto (`data-numeros-curtos`), escondido pelo CSS, que o
+  // jsdom não aplica. Os dois saem dos mesmos totais.
+  const rotulo = within(onde).getAllByText(titulo)[0]!;
   return semNbsp(rotulo.parentElement?.parentElement?.textContent ?? "").replace(titulo, "");
 }
 
