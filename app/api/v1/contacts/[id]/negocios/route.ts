@@ -22,7 +22,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 const NEGOCIO_COLS =
-  "id, title, status, value_cents, currency, updated_at, stage_changed_at, closed_at, crm_pipelines!inner(name, is_archived), crm_stages!crm_leads_stage_id_fkey(name)";
+  "id, title, status, value_cents, currency, updated_at, stage_changed_at, last_activity_at, closed_at, crm_pipelines!inner(name, is_archived), crm_stages!crm_leads_stage_id_fkey(name)";
 
 const LIMITE = 30;
 
@@ -34,6 +34,7 @@ interface LinhaDoNegocio {
   currency: string | null;
   updated_at: string;
   stage_changed_at: string | null;
+  last_activity_at: string | null;
   closed_at: string | null;
   crm_pipelines: { name: string } | null;
   crm_stages: { name: string } | null;
@@ -48,6 +49,7 @@ function paraFicha(linha: LinhaDoNegocio, relacionado: boolean): NegocioDaFicha 
     currency: linha.currency,
     updated_at: linha.updated_at,
     stage_changed_at: linha.stage_changed_at,
+    last_activity_at: linha.last_activity_at,
     closed_at: linha.closed_at,
     funil: linha.crm_pipelines?.name ?? "",
     etapa: linha.crm_stages?.name ?? "",

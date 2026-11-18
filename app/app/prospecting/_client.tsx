@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
 import { EmptyState } from "@/components/empty/EmptyState";
-import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { BotaoDoCabecalho, NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { IndicadorDePassos } from "@/components/nautilus/IndicadorDePassos";
 import { Gear, MagnifyingGlass, Plus, Warning } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
@@ -686,30 +686,25 @@ export function ProspectingClient() {
       {/* O título da tela é o da casca ("Clientes"); aqui fica só o nome da região. */}
       <h2 className="sr-only">{t("Prospecção")}</h2>
       {/* No cabeçalho da casca: a configuração (chave, voz e vocabulário) e o
-          botão principal. No celular os dois ficam só com o ícone. */}
+          botão principal. No celular fica só o "+": a configuração desce para
+          a linha dos passos, logo abaixo. */}
       <NoCabecalho>
         <Button
           type="button"
           variant="outline"
-          aria-label={t("Configurar busca")}
           aria-expanded={settings}
           onClick={() => setSettings((s) => !s)}
-          className="max-md:w-11 max-md:px-0"
+          className="max-md:hidden"
         >
-          <Gear /> <span className="max-md:sr-only">{t("Configurar busca")}</span>
+          <Gear aria-hidden /> <span>{t("Configurar busca")}</span>
         </Button>
-        <Button
-          type="button"
-          aria-label={t("Nova busca")}
-          onClick={novaBusca}
-          className="max-md:w-11 max-md:px-0"
-        >
-          <Plus /> <span className="max-md:sr-only">{t("Nova busca")}</span>
-        </Button>
+        <BotaoDoCabecalho type="button" icone={Plus} rotulo={t("Nova busca")} onClick={novaBusca} />
       </NoCabecalho>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 max-w-xl flex-1 basis-72">
+          {/* A régua baixa do desenho: divide a linha com o selo da chave. */}
           <IndicadorDePassos<PassoDaProspeccao>
+            compacto
             rotulo={t("Passos da prospecção")}
             passos={[
               { id: "encontrar", rotulo: t("Encontrar") },
@@ -722,12 +717,23 @@ export function ProspectingClient() {
           />
         </div>
         {/* A altura fica reservada enquanto o estado da chave não chegou. */}
-        <div className="flex min-h-7 items-center">
+        <div className="flex min-h-7 items-center gap-2">
           {data ? (
             <Badge variant={data.configured ? "success" : "warning"}>
               {data.configured ? t("Chave da Apify conectada") : t("Falta a chave da Apify")}
             </Badge>
           ) : null}
+          {/* No celular a configuração mora aqui, e não no cabeçalho. */}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-expanded={settings}
+            onClick={() => setSettings((s) => !s)}
+            className="md:hidden"
+          >
+            <Gear aria-hidden /> <span>{t("Configurar busca")}</span>
+          </Button>
         </div>
       </div>
       {(error || query.error) && (

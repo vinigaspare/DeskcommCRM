@@ -1720,6 +1720,7 @@ export const DICIONARIO: Traducoes = {
   "Todas (E)": { es: "Todas (Y)" },
   "Qualquer uma (OU)": { es: "Cualquiera (O)" },
   "Não lidos": { es: "No leídos" },
+  "Não lidas": { es: "No leídas" },
   Grupo: { es: "Grupo" },
   Fila: { es: "Cola" },
   Minhas: { es: "Mías" },
@@ -1884,6 +1885,10 @@ export const DICIONARIO: Traducoes = {
 
   // ─── Kanban ───
   "Apenas atrasados": { es: "Solo atrasados" },
+  // Revisão visual, lote 3: os nomes do desenho na faixa do funil.
+  Dona: { es: "Responsable" },
+  "Sem dona": { es: "Sin responsable" },
+  "Só atrasados": { es: "Solo atrasados" },
   "Sem responsável": { es: "Sin responsable" },
   "Editar campos": { es: "Editar campos" },
   "Linha do tempo": { es: "Línea de tiempo" },
@@ -2093,6 +2098,15 @@ export const DICIONARIO: Traducoes = {
   // toda semana fica no sidebar, o que se visita de propósito fica só no hub.
   "Os números do período": { es: "Los números del período" },
   "O histórico que se consulta": { es: "El historial que se consulta" },
+
+  // ─── O "Mais" de Clientes, IA e Resultados (base E, lote 3) ───
+  //
+  // Os nomes curtos das seções no "Mais" (`lib/nautilus/mais-da-area.ts`) e a
+  // busca que filtra as telas dele.
+  "Dia a dia da venda": { es: "Día a día de la venta" },
+  "Números": { es: "Números" },
+  "Procurar em {area}": { es: "Buscar en {area}" },
+  "Nenhuma tela com esse nome.": { es: "Ninguna pantalla con ese nombre." },
   "Como o negócio foi no período — e o histórico para quando alguém perguntar por quê.": {
     es: "Cómo le fue al negocio en el período y el historial para cuando alguien pregunte por qué.",
   },
@@ -19301,6 +19315,13 @@ export const DICIONARIO: Traducoes = {
   "Próxima tarefa": { es: "Próxima tarea" },
   "Última conversa": { es: "Última conversación" },
   "Nesta etapa": { es: "En esta etapa" },
+  // Revisão visual, lote 3 (18/11/2026): a ficha do contato.
+  "parado há {n} dias": { es: "detenido hace {n} días" },
+  "nesta etapa há 1 dia": { es: "en esta etapa hace 1 día" },
+  "nesta etapa há {n} dias": { es: "en esta etapa hace {n} días" },
+  "nesta etapa há {n} h": { es: "en esta etapa hace {n} h" },
+  "nesta etapa há menos de 1 h": { es: "en esta etapa hace menos de 1 h" },
+  Menos: { es: "Menos" },
   // Nautilus, base E (Etapa 5): Divulgar.
   "Quem respondeu": { es: "Quién respondió" },
   "Não foi possível carregar quem respondeu.": { es: "No fue posible cargar quién respondió." },

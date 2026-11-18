@@ -87,7 +87,7 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
         aria-label={deAtendimento ? t("Novo fluxo de atendimento") : t("Novo follow-up")}
         className="max-md:w-11 max-md:px-0"
       >
-        <Plus aria-hidden />{" "}
+        <Plus weight="bold" aria-hidden />{" "}
         <span className="max-md:sr-only">
           {deAtendimento ? t("Novo fluxo de atendimento") : t("Novo follow-up")}
         </span>

@@ -8,6 +8,8 @@
 import type { ChannelSummary } from "@/hooks/inbox/useConversationsRealtime";
 import { formatCents } from "@/lib/money";
 
+import { DIAS_PARA_PARADO } from "./inicio";
+
 /** O que a ficha lê de cada conversa (subconjunto da lista do Inbox). */
 export interface ConversaDaFicha {
   id: string;
@@ -31,6 +33,8 @@ export interface NegocioDaFicha {
   currency: string | null;
   updated_at: string;
   stage_changed_at: string | null;
+  /** Última atividade no negócio: com ela a ficha diz "parado" pela mesma régua do Início. */
+  last_activity_at?: string | null;
   closed_at: string | null;
   funil: string;
   etapa: string;
@@ -129,4 +133,50 @@ export function resumoDaFicha(entrada: {
     tarefasAbertas: entrada.tarefasAbertas,
     ultimaMensagemEm: ultima ?? null,
   };
+}
+
+/**
+ * Há quanto tempo o negócio aberto está na etapa, em texto curto ("há 9 dias",
+ * "há 8 h"), e se ele está PARADO.
+ *
+ * "Parado" é a régua da tela Início e do resumo do funil (`DIAS_PARA_PARADO`,
+ * mesma conta de `estaParado` em `./funil`): sem trocar de etapa nem ter
+ * atividade há mais desse tanto de dias. A ficha não inventa régua própria: o
+ * negócio que ela pinta de âmbar é o mesmo que o Início lista em "parados".
+ */
+export interface TempoNaEtapa {
+  /** Dias inteiros desde a última troca de etapa. */
+  dias: number;
+  /** Horas inteiras, quando ainda não passou um dia. */
+  horas: number;
+  parado: boolean;
+}
+
+export function tempoNaEtapa(
+  n: Pick<NegocioDaFicha, "status" | "stage_changed_at" | "last_activity_at">,
+  agora: Date = new Date(),
+): TempoNaEtapa | null {
+  if (n.status !== "open" || !n.stage_changed_at) return null;
+  const mudou = new Date(n.stage_changed_at).getTime();
+  if (Number.isNaN(mudou)) return null;
+  const passou = Math.max(0, agora.getTime() - mudou);
+  const corte = agora.getTime() - DIAS_PARA_PARADO * 86_400_000;
+  const mexeu = n.last_activity_at ? new Date(n.last_activity_at).getTime() : null;
+  return {
+    dias: Math.floor(passou / 86_400_000),
+    horas: Math.floor(passou / 3_600_000),
+    parado: mudou < corte && (mexeu === null || Number.isNaN(mexeu) || mexeu < corte),
+  };
+}
+
+/**
+ * O texto do selo do tempo na etapa. Cada ramo traz o `t("...")` LITERAL: o
+ * guardião de espanhol só enxerga texto escrito no código.
+ */
+export function textoDoTempoNaEtapa(tempo: TempoNaEtapa, t: (texto: string) => string): string {
+  if (tempo.parado) return t("parado há {n} dias").replace("{n}", String(tempo.dias));
+  if (tempo.dias === 1) return t("nesta etapa há 1 dia");
+  if (tempo.dias > 1) return t("nesta etapa há {n} dias").replace("{n}", String(tempo.dias));
+  if (tempo.horas >= 1) return t("nesta etapa há {n} h").replace("{n}", String(tempo.horas));
+  return t("nesta etapa há menos de 1 h");
 }

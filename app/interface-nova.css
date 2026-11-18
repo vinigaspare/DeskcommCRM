@@ -315,11 +315,17 @@ html:root [role="dialog"] .ds-trilho {
   box-shadow: none;
 }
 /* Fileira de abas que não é trilho: os filtros da caixa de entrada são pílulas
-   soltas dentro do cartão da lista (Etapa 3). */
-html:root .ds-trilho[data-sem-trilho] {
-  background-color: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+   soltas dentro do cartão da lista (Etapa 3). Só do `md` para cima: no celular
+   a mesma fileira fica sobre o fundo da página e vira o controle segmentado de
+   vidro do desenho (lote 3 da revisão visual). */
+@media (min-width: 48rem) {
+  html:root .ds-trilho[data-sem-trilho] {
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: transparent;
+    box-shadow: none;
+  }
 }
 /* A pílula azul do item ativo do menu e o quadrado da marca: no desenho elas
    brilham, com uma sombra difusa na própria cor. A cor sai do destaque, então

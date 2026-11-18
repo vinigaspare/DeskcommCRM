@@ -49,6 +49,16 @@ function ehConhecida(origem: string): origem is OrigemConhecida {
   return Object.prototype.hasOwnProperty.call(ROTULO_DA_ORIGEM, origem);
 }
 
+/**
+ * O nome da origem para ler na tela, o mesmo do selo: "instagram" vira
+ * "Instagram". Também usado na linha "Origem" dos Dados da ficha.
+ */
+export function nomeDaOrigem(origem: string, t: (s: string) => string): string {
+  const cru = origem.trim();
+  const chave = cru.toLowerCase();
+  return ehConhecida(chave) ? t(ROTULO_DA_ORIGEM[chave]) : legivel(cru);
+}
+
 export function SeloDaOrigem({
   origem,
   comRotulo = false,
@@ -62,8 +72,7 @@ export function SeloDaOrigem({
   const t = useT();
   const cru = (origem ?? "").trim();
   if (!cru) return null;
-  const chave = cru.toLowerCase();
-  const nome = ehConhecida(chave) ? t(ROTULO_DA_ORIGEM[chave]) : legivel(cru);
+  const nome = nomeDaOrigem(cru, t);
   return (
     <Badge
       className={cn("max-w-full truncate whitespace-nowrap", className)}

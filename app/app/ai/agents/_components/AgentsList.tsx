@@ -78,7 +78,7 @@ export function AgentsList({ initialData, canWrite }: Props) {
     <NoCabecalho>
       <Button asChild aria-label={t("Novo agente")} className="max-md:w-11 max-md:px-0">
         <Link href={NOVO_AGENTE} data-testid="novo-agente">
-          <Plus aria-hidden /> <span className="max-md:sr-only">{t("Novo agente")}</span>
+          <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Novo agente")}</span>
         </Link>
       </Button>
     </NoCabecalho>

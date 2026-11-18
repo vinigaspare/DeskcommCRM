@@ -9,7 +9,7 @@ import type { ConversationsFilters } from "@/hooks/inbox/useConversationsRealtim
  * LISTA VAZIA POR FILTRO NÃO É CAIXA VAZIA.
  *
  * ─── O defeito, medido na tela de uma instalação real ────────────────────────
- * Com duas conversas EXISTINDO e "Não lidos" ligado, a tela dizia:
+ * Com duas conversas EXISTINDO e "Não lidas" ligado, a tela dizia:
  *
  *     "Sem conversas por aqui — quando chegarem mensagens, elas aparecem aqui"
  *
@@ -73,10 +73,10 @@ describe("quais filtros a tela nomeia", () => {
 
   it("os quatro auxiliares entram, e só quando ligados", () => {
     expect(filtrosAuxiliaresAtivos({} as ConversationsFilters)).toEqual([]);
-    expect(filtrosAuxiliaresAtivos({ unread: true } as ConversationsFilters)).toEqual(["Não lidos"]);
+    expect(filtrosAuxiliaresAtivos({ unread: true } as ConversationsFilters)).toEqual(["Não lidas"]);
     expect(
       filtrosAuxiliaresAtivos({ unread: true, tag: "urgente" } as ConversationsFilters),
-    ).toEqual(["Não lidos", "Etiqueta"]);
+    ).toEqual(["Não lidas", "Etiqueta"]);
   });
 });
 
@@ -90,7 +90,7 @@ describe("o vazio por FILTRO não se disfarça de caixa vazia", () => {
     montar({ unread: true } as ConversationsFilters);
     expect(screen.queryByText(/Sem conversas por aqui/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Nenhuma conversa com esses filtros/i)).toBeInTheDocument();
-    expect(screen.getByText(/Não lidos/i)).toBeInTheDocument();
+    expect(screen.getByText(/Não lidas/i)).toBeInTheDocument();
   });
 
   it("⭐ COM filtro, sem resultado e com próxima página: o 'Carregar mais' CONTINUA lá", () => {

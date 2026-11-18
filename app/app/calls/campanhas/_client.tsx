@@ -306,7 +306,7 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
       {/* O botão principal da tela, no cabeçalho da casca. */}
       <NoCabecalho>
         <Button type="button" onClick={() => setNova(true)} className="max-md:w-11 max-md:px-0">
-          <Plus aria-hidden /> <span className="max-md:sr-only">{t("Nova campanha")}</span>
+          <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Nova campanha")}</span>
         </Button>
       </NoCabecalho>
 

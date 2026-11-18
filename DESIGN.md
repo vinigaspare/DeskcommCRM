@@ -376,7 +376,7 @@ Arquivos de hoje: `app/app/_components/AppShell.tsx`, `components/nautilus/MenuN
 ### 7.3 Barra do celular
 
 - Pílula de vidro fixa embaixo, afastada das bordas, respeitando `env(safe-area-inset-bottom)`.
-- Seis posições: Início, Conversas, botão "+" redondo `bg-accent` no meio (56px, mais alto que a barra), Agenda, Clientes e Mais.
+- Seis posições: Início, Conversas, botão "+" redondo `bg-accent` no meio (44px desde o lote 3, seção 27; antes 56px), mais alto que a barra, Agenda, Clientes e Mais.
 - "+" abre a mesma lista do "Criar" do computador. "Mais" abre o menu inteiro em folha.
 - Item ativo: ícone e rótulo no grau 500 com fundo `--color-accent-soft` em pílula. O rótulo ativo tem 11 ou 12px, então a cor do texto ativo é o grau 700 e o ícone fica no 500.
 - A barra é `fixed` e se registra no contrato do rodapé (`usePecaDoRodape` de `lib/ui/rodape-ocupado.tsx`), como a de hoje. A altura registrada inclui o afastamento da borda e a parte do "+" que passa da barra. Nenhuma tela desconta o rodapé com `var(--space-N)`: lê `--rodape-ocupado` (cercas `altura-fixa-le-a-reserva-do-rodape` e `painel-do-no-acima-da-barra`).
@@ -641,7 +641,7 @@ Decisões tomadas na execução:
 3. A coluna do quadro é branco translúcido, sem `ds-vidro`: desfoque num ancestral desloca o cartão durante o arraste. No celular as colunas seguem todas montadas, com uma faixa de etapas para pular entre elas.
 4. O cartão do negócio não mostra foto, canal nem "Origem", e os avisos ("parado há N dias", "IA atendendo") seguem na faixa que já existia. "Campos do cartão" não foi feito: não há configuração por usuário.
 5. Em Contatos o nome leva à ficha e o avatar (ou o resto da linha) abre o resumo ao lado. Os nomes "Adicionar contato" e "Tag:" ficaram, porque as specs procuram por eles. Dona, negócio aberto, total de contatos e foto não entram na lista: a rota não devolve.
-6. Na ficha, as ações à vista são a conversa e "Editar"; o resto fica em "Mais ações". O tempo na etapa aparece em selo neutro, sem a régua de risco do Radar.
+6. Na ficha, as ações à vista são a conversa e "Editar"; o resto fica em "Mais ações". O tempo na etapa aparece em selo neutro, sem a régua de risco do Radar (trocado no lote 3: selo âmbar quando o negócio está parado, seção 27).
 7. Tarefas mantém "Criar tarefa" e as faixas do sistema (Atrasadas, Hoje, Esta semana, Mais tarde, Sem prazo, Encerradas). O calendário não aparece no celular. A lista de tarefas do painel do negócio e da conversa usa o mesmo arquivo e também mudou de cara.
 8. Os quatro números de Chamadas são calculados da lista carregada (as 50 mais recentes) e o cartão avisa quando ela não alcança a semana inteira. A ligação aberta fica ao lado da lista, não em janela.
 9. Em Produtos o interruptor "IA pode citar" é o campo `ativo`, que também tira o produto do seletor de propostas. Filtro por categoria e por visibilidade não existem na busca do servidor.
@@ -927,3 +927,19 @@ Correções tela a tela nas seis abas, com a lista dos relatórios de `evidence/
 - O nome "Português (BR)" do registro de idiomas virou "Português (Brasil)".
 
 O que ficou de fora, por peça compartilhada, recurso que o sistema não tem ou decisão anterior deste documento, está listado no PR. As maiores distâncias que restam: a faixa de filtros do funil em três linhas (o desenho tem uma), os filtros da caixa em quatro (a seção 16.6 fixa as abas da fila em duas linhas), a ficha do contato (`FichaUnica`), a régua de passos (`IndicadorDePassos`) e a tela de passos da configuração guiada.
+
+## 27. Revisão contra os desenhos, lote 3 (18/11/2026)
+
+Peças compartilhadas e as duas faixas de filtro que o lote 2 deixou de fora, em cinco frentes paralelas juntadas numa branch só. Regras novas:
+
+- **Faixa de filtros do funil:** uma linha só no computador. Os filtros entram por ordem de prioridade (busca, Dona, Etiqueta, Só atrasados, Status) e o que não cabe vai para o botão "Filtros", com ícone de controles deslizantes, que abre um painel com uma linha por filtro e mostra quantos estão ligados. Nada some. No celular tudo fica no painel, e o seletor de funil leva o prefixo "Funil:". O seletor segue no começo da faixa (17.2), não no cabeçalho como no desenho.
+- **Filtros da caixa:** os filtros que só existem para alguns (número, setor, etiquetas, atendente) e as visões salvas moram no painel "Filtros". A linha de chips leva só os de um toque ("Não lidas", "Grupos"). No celular, a fila é controle segmentado de vidro com a ativa em branco, rolando para o lado; no computador continuam as pílulas soltas em duas linhas (16.6).
+- **Rodapé de escrever:** duas linhas. Em cima, "Sugerir resposta", os atalhos em pílulas cinzas e "Responder | Nota interna"; embaixo, o campo único em pílula com clipe, emoji e, na ponta, microfone ou enviar. O azul cheio é só do enviar.
+- **Ficha do contato:** ações do topo em botões redondos com rótulo embaixo, divisória e "Editar" em pílula (no celular, redondo); o resto abre em "Mais". O selo do tempo na etapa fica âmbar quando o negócio está parado pela régua do Início (`DIAS_PARA_PARADO`, 3 dias) e neutro antes disso. No celular a ficha não tem cartões de número, segue a ordem Negócios, Linha do tempo, Dados, e os títulos de seção são selos cinza. Valor de negócio sem ",00" quando é redondo. A linha "Origem" dos Dados usa o mesmo nome do selo (`nomeDaOrigem`).
+- **Régua de passos (`IndicadorDePassos`):** no computador, pílulas ligadas por fio de 1px `border-strong`; o passo atual é `bg-accent` com o número em círculo branco, o feito é pílula secundária com visto, o próximo é pílula `neutro`. A variante compacta, para régua que divide a linha com outra peça, leva o número no texto. No celular a régua é o chip "N de M · passo", feito como `<select>` para manter o pulo entre passos; a tela pode pôr o chip dentro do cartão.
+- **"Mais" da área:** busca "Procurar em <área>" no topo, que filtra só as telas dele; quadrado de 64px no computador e 40px no celular, fundo claro com o ícone na cor da tela, declarada por endereço em `lib/nautilus/mais-da-area.ts` (azul por padrão); título de seção curto no token de título de cartão; no celular, lista agrupada só com o nome.
+- **Cabeçalho no celular:** um único botão, o principal, como círculo azul de 44px com ícone em traço grosso, sempre pelo `BotaoDoCabecalho`. Ações secundárias saem do cabeçalho no celular e vão para um "…" ou para dentro da tela.
+- **Barra do celular:** o "+" passa de 56px para 44px (7.3).
+- **Um botão principal por tela:** vazio de lista e de editor não repete o botão principal do cabeçalho (central de ajuda, equipe).
+
+Em aberto, para o dono decidir: o rótulo "Só atrasados" contra o "Só parados" do desenho (o filtro pega previsão de fechamento vencida, e "parado" já quer dizer outra coisa na tela); o seletor de funil no cabeçalho; revogar a 16.6 para a fila da caixa caber numa linha; o seletor "PT" no topo; a sombra azul do menu.

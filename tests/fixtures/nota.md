@@ -48,3 +48,18 @@ fixture de respostas do teste (`TEMPLATES`, `grupos={[]}` e o mesmo `podeMover`)
 trocou os contadores `_r_<n>_` por `_r_X_` e gravou o `outerHTML` do `<ul>`.
 A barra do Inbox (`respostas-rapidas-barra-plana-antes-dos-grupos.html`) não foi
 tocada.
+
+## Barra do Inbox regerada em 18/11/2026 (base E, lote 3 da revisão visual)
+
+`respostas-rapidas-barra-plana-antes-dos-grupos.html` foi regerada de propósito:
+no desenho aprovado os atalhos ("Tabela de preços", "Endereço da clínica") são
+pílulas cinzas cheias, sem contorno, numa linha só ao lado do "Sugerir resposta".
+Conferido nó a nó contra a referência anterior: os mesmos quatro nós (a barra e
+os três botões), com os mesmos atributos e textos. Mudaram só as classes: a
+barra deixou de quebrar linha e passou a rolar para o lado (`flex-wrap` saiu,
+entraram `min-w-0`, `overflow-x-auto` e `gap-1.5`), e o botão trocou o contorno
+e o `bg-muted/60` por `bg-surface-elevated`, em 14px (`text-sm`) com o alvo de
+toque de 44px (`ds-alvo-44`).
+
+Como foi gerada: um teste temporário renderizou `BarraDeRecursos` com o mesmo
+`RECURSOS` e `grupos={[]}` do teste e gravou o `outerHTML` da barra.

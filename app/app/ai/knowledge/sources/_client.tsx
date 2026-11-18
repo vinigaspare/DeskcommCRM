@@ -103,7 +103,7 @@ export function AcervoClient({ fileira, initialSources, initialChave, agentes, p
           className="max-md:w-11 max-md:px-0"
           data-testid="acervo-adicionar"
         >
-          <Plus aria-hidden />
+          <Plus weight="bold" aria-hidden />
           <span className="max-md:sr-only">{t("Adicionar material")}</span>
         </Button>
       </NoCabecalho>

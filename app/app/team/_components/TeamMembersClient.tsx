@@ -133,7 +133,8 @@ export function TeamMembersClient({ currentUserId, canManage, modoFixo }: Props)
         <EmptyState
           icon={UsersThree}
           headline={t("Nenhum membro ativo.")}
-          primary={canManage ? { label: t("Convidar membros"), href: "/app/team/invite" } : undefined}
+          // Secundário: o principal da tela é o "Convidar" do cabeçalho (um por tela).
+          secondary={canManage ? { label: t("Convidar membros"), href: "/app/team/invite" } : undefined}
         />
       </div>
     );

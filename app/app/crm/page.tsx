@@ -59,6 +59,7 @@ export default async function CrmHubPage() {
     <NavHub
       group="crm"
       semTitulo
+      mais={{ area: traduzir("Clientes", idioma) }}
       capacidadesLigadas={capacidadesLigadas}
       isPlatformAdmin={user.is_platform_admin && !user.support}
       role={activeOrg?.role ?? null}

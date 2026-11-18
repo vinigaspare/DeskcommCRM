@@ -104,12 +104,12 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
   const [dossieId, setDossieId] = useState<string | null>(null);
   const { data, isLoading, error } = useLeadsPaginados(pipelineId, pagina, daLista);
 
-  /** O nome do filtro como a BARRA o chama — quem leu "Tag" lá reconhece aqui. */
+  /** O nome do filtro como a BARRA o chama — quem leu "Etiqueta" lá reconhece aqui. */
   const nomeDoFiltro = (f: FiltroForaDaLista): string =>
     ({
       busca: t("Busca"),
-      etiqueta: t("Tag"),
-      atrasados: t("Apenas atrasados"),
+      etiqueta: t("Etiqueta"),
+      atrasados: t("Só atrasados"),
       motivo: t("Motivo"),
       categoria: t("Categoria"),
     })[f];

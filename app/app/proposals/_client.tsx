@@ -133,7 +133,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
         <NoCabecalho>
           <Button asChild className="max-md:w-11 max-md:px-0">
             <Link href="/app/proposals/novo">
-              <Plus aria-hidden /> <span className="max-md:sr-only">{t("Nova proposta")}</span>
+              <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Nova proposta")}</span>
             </Link>
           </Button>
         </NoCabecalho>

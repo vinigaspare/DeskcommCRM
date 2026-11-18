@@ -7,7 +7,16 @@ import { useState } from "react";
 import { format } from "date-fns";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CaretLeft, ChatCircle, DotsThree, LockOpen, PencilSimple, Plus, ShieldCheck } from "@/lib/ui/icons";
+import {
+  CaretLeft,
+  ChatCircle,
+  DotsThree,
+  LockOpen,
+  PencilSimple,
+  Plus,
+  ShieldCheck,
+  WhatsappLogo,
+} from "@/lib/ui/icons";
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { NewContactDialog } from "@/components/contacts/NewContactDialog";
 import { Card } from "@/components/ui/card";
@@ -27,7 +36,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { AvatarDoContato } from "@/components/nautilus/AvatarDoContato";
-import { SeloDaOrigem } from "@/components/contacts/SeloDaOrigem";
+import { SeloDaOrigem, nomeDaOrigem } from "@/components/contacts/SeloDaOrigem";
 import { useConversasDoCliente } from "@/components/contacts/dados-da-ficha";
 import { useConversaNovaComEscolhaDeCanal } from "@/components/channels/SeletorDeCanalParaConversa";
 import { ordenarConversas } from "@/lib/nautilus/ficha";
@@ -56,8 +65,9 @@ import { PropostasDeDado } from "@/components/contacts/PropostasDeDado";
 import { RoteirosDoContato } from "@/components/contacts/RoteirosDoContato";
 import { UltimasComprasDoContato } from "@/components/contacts/UltimasCompras";
 import { CorpoDaFicha } from "@/components/nautilus/FichaUnica";
+import { AcaoRedonda, TITULO_DE_SECAO_DA_FICHA } from "@/components/nautilus/PecasDaFicha";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
-import { ORIGEM_AGENDA_DO_CELULAR, origemDoContato } from "@/lib/leads/origem-do-contato";
+import { origemDoContato } from "@/lib/leads/origem-do-contato";
 import { telefoneParaLer } from "@/lib/channels/phone-variants";
 import { DialButton } from "@/components/voice/DialButton";
 import type { Contact } from "@/lib/types/contacts";
@@ -224,8 +234,9 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
   // efeito que o Inbox enxerga.
   const marcarSempreHumano = useMarkAlwaysHumanContact(contactId);
   const desmarcarSempreHumano = useUnmarkAlwaysHumanContact(contactId);
-  // Nautilus: a ficha é uma página só (sem abas) e o topo mostra uma ação, com
-  // o resto atrás de "Mais ações" (mesma regra do Inbox).
+  // Nautilus: a ficha é uma página só (sem abas). O topo mostra em botões
+  // redondos o que se faz com a pessoa (chamar, conversar, editar); o resto
+  // (bloqueio, pessoal, sempre humano, juntar) abre embaixo com "Mais".
   const [maisAcoesAbertas, setMaisAcoesAbertas] = useState(false);
 
   /*
@@ -263,10 +274,10 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
     return (
       <div className="space-y-4" aria-busy>
         <div className="ds-esqueleto h-5 w-24 rounded-full" />
-        <div className="ds-esqueleto h-[248px] w-full rounded-xl md:h-[136px]" />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="ds-esqueleto h-[300px] w-full rounded-xl md:h-[128px]" />
+        <div className="hidden gap-3 md:grid md:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="ds-esqueleto h-[86px] rounded-xl" />
+            <div key={i} className="ds-esqueleto h-[76px] rounded-xl" />
           ))}
         </div>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
@@ -328,20 +339,68 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
   const conversaRecente =
     ordenarConversas(Array.isArray(conversasDoContato.data) ? conversasDoContato.data : [])[0] ?? null;
 
+  // Quem pode agir sobre o contato pelo topo: ninguém com a ficha anonimizada, e
+  // nem o suporte só de leitura.
+  const podeAgir = !contact.is_anonymized && user.support?.access_mode !== "support_readonly";
+  // "Mais" só aparece quando há o que abrir.
+  const temMaisAcoes = Boolean((contact.is_blocked && isAdmin) || podeMarcarPessoal || podeJuntar);
+
+  // A CONVERSA: a mais recente quando existe; senão, começa uma pelo telefone,
+  // com o mesmo caminho da linha da lista de contatos. Pelo telefone a conversa
+  // nova é de WhatsApp; a que já existe diz o próprio canal.
+  const conversaEhWhatsapp = !conversaRecente || conversaRecente.channel === "whatsapp";
+  const rotuloDaConversa = conversaEhWhatsapp ? t("WhatsApp") : t("Conversa");
+  const iconeDaConversa = conversaEhWhatsapp ? (
+    <WhatsappLogo weight="regular" className="text-canal-whatsapp" />
+  ) : (
+    <ChatCircle weight="regular" className="text-foreground" />
+  );
+  const iniciar = () =>
+    void iniciarConversa({ contact_id: contactId, phone_number: contact.phone_number as string });
+  const acaoDaConversa = conversaRecente ? (
+    <AcaoRedonda
+      href={`/app/inbox?id=${conversaRecente.id}`}
+      icone={iconeDaConversa}
+      rotulo={rotuloDaConversa}
+      aria-label={`${t("Abrir conversa")}: ${rotuloDaConversa}`}
+    />
+  ) : contact.phone_number && !conversasDoContato.isLoading ? (
+    <AcaoRedonda
+      icone={iconeDaConversa}
+      rotulo={rotuloDaConversa}
+      aria-label={`${t("Iniciar conversa")}: ${rotuloDaConversa}`}
+      disabled={abrindoConversa}
+      onClick={iniciar}
+    />
+  ) : null;
+  // O estado vazio de "Conversas" oferece a mesma porta (DESIGN.md 9: ícone,
+  // frase e a ação que resolve).
+  const acaoSemConversa =
+    podeAgir && contact.phone_number ? (
+      <Button variant="outline" size="sm" disabled={abrindoConversa} onClick={iniciar}>
+        <ChatCircle size={14} weight="bold" aria-hidden />
+        <span>{t("Iniciar conversa")}</span>
+      </Button>
+    ) : undefined;
+
   // O que a ficha diz da pessoa, na coluna ao lado.
   const visaoGeral = (
     <>
       <Card className="p-4 sm:p-5">
-        <h3 className="ds-titulo-de-cartao text-foreground">{t("Dados")}</h3>
+        <h3 className={TITULO_DE_SECAO_DA_FICHA}>{t("Dados")}</h3>
         <dl className="mt-1 divide-y divide-border">
           <div className={LINHA}>
             <dt className={ROTULO}>{t("Nome")}</dt>
             <dd className={VALOR}>{contact.name ?? "—"}</dd>
           </div>
-          <div className={LINHA}>
-            <dt className={ROTULO}>{t("Nome")} · WhatsApp</dt>
-            <dd className={VALOR}>{contact.display_name ?? "—"}</dd>
-          </div>
+          {/* O nome que a pessoa usa no WhatsApp só aparece quando diz algo a
+              mais: vazio ou igual ao nome, a linha repetiria o de cima. */}
+          {contact.display_name && contact.display_name !== contact.name && (
+            <div className={LINHA}>
+              <dt className={ROTULO}>{t("Nome")} · WhatsApp</dt>
+              <dd className={VALOR}>{contact.display_name}</dd>
+            </div>
+          )}
           {contact.address_book_name && (
             <div className={LINHA}>
               {/* Só a equipe vê: nenhuma mensagem usa este nome (PR #2439). */}
@@ -423,7 +482,7 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
           <div className={LINHA}>
             <dt className={ROTULO}>{t("Origem")}</dt>
             <dd className={VALOR}>
-              {origem.origem === ORIGEM_AGENDA_DO_CELULAR ? t("Agenda do celular") : origem.origem}
+              {nomeDaOrigem(origem.origem, t)}
             </dd>
           </div>
           <NivelDaOrigem rotulo={t("Campanha")} valor={origem.campanha} />
@@ -578,86 +637,96 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
         </div>
       )}
 
-      {/* O cabeçalho do contato (base E): avatar com o selo do canal, nome,
-          contatos e selos; as ações ficam à direita. No celular tudo se
-          centraliza, com as ações embaixo. */}
-      <Card className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-6">
-        <div className="flex min-w-0 flex-1 flex-col items-center gap-3 text-center md:flex-row md:items-center md:gap-5 md:text-left">
-          {/* A foto do contato não chega por esta rota: o avatar mostra as iniciais. */}
-          <AvatarDoContato
-            nome={displayName}
-            canal={conversaRecente?.channel ?? null}
-            className="size-20 md:size-24 [&>span:first-child]:text-2xl [&>span:nth-child(2)]:size-7 [&>span:nth-child(2)>svg]:size-4"
-          />
-          <div className="min-w-0">
-            {/* Sem truncar: nome é dado que a tela existe pra mostrar, e cortar
-                com reticências sem um jeito de ver o resto violaria o princípio
-                de nunca esconder informação crítica. Deixa quebrar linha.
-                `h2`: o `h1` da página é o título da área, na casca. */}
-            <h2 className="ds-titulo-de-tela break-words text-foreground" data-nome-do-contato="">
-              {displayName}
-            </h2>
-            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[15px] text-muted-foreground md:justify-start">
-              {contact.phone_number && <span className="tabular-nums">{telefoneParaLer(contact.phone_number)}</span>}
-              {contact.email && contact.phone_number && <span aria-hidden>·</span>}
-              {contact.email && <span className="min-w-0 break-all">{contact.email}</span>}
-            </div>
-            <div className="mt-2.5 flex flex-wrap justify-center gap-1.5 md:justify-start">
-              {contact.tags.map((t) => (
-                <ChipDeEtiqueta key={t} tag={t} />
-              ))}
-              {/* De onde a pessoa chegou: a coluna `source`. A origem inteira
-                  (campanha, conjunto, anúncio) está em "Dados" e em "Origem". */}
-              <SeloDaOrigem origem={contact.source} comRotulo />
-              {contact.is_blocked && <Badge variant="warning">{t("Bloqueado")}</Badge>}
-              {/* Selo lido da COLUNA, nunca da etiqueta (critério 5): editar
-                  etiquetas não apaga o selo — mesma regra do "Bloqueado" acima. */}
-              {contact.is_personal && <Badge variant="secondary">{t("Pessoal")}</Badge>}
-              {/* O TIPO DO CONTATO (issue 3005, fatia 1): selo lido da COLUNA
-                  (`contacts.contact_type`), mesma regra dos de cima — a etiqueta
-                  `fornecedor` é de trabalho e removível; o selo não. Só o
-                  fornecedor aparece: cliente é o padrão da coluna. */}
-              {contact.contact_type === "fornecedor" && (
-                <Badge variant="secondary">{t("Fornecedor")}</Badge>
-              )}
-              {/* A marca PERMANENTE (issue 2379): lida da COLUNA, mesma régua do
-                  "Bloqueado" e do "Pessoal" — a devolução não a apaga, então o selo
-                  continua a verdade mesmo quando a conversa já voltou ao automático. */}
-              {contact.ai_opt_out && <Badge variant="secondary">{t("Sempre atendimento humano")}</Badge>}
-              {contact.is_anonymized && <Badge variant="destructive">{t("Anonimizado")}</Badge>}
+      {/* O topo do contato (base E): avatar com o selo do canal, nome, contatos e
+          selos; as ações em botões redondos com o rótulo embaixo. No computador
+          fica num cartão, com as ações à direita e "Editar" em pílula depois da
+          divisória. No celular (desenho aprovado) vai direto sobre o fundo, tudo
+          centralizado, e "Editar" é mais um botão redondo da fileira. Sem
+          `bg-surface` (só `md:bg-surface`): é essa classe que acinzenta o botão
+          secundário dentro de cartão, e o desenho tem "Editar" branco com sombra. */}
+      <section className="md:rounded-xl md:bg-surface md:px-5 md:py-4 md:shadow-sm" data-topo-da-ficha="">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
+          <div className="flex min-w-0 flex-1 flex-col items-center gap-3 text-center md:flex-row md:items-center md:gap-5 md:text-left">
+            {/* A foto do contato não chega por esta rota: o avatar mostra as iniciais. */}
+            <AvatarDoContato
+              nome={displayName}
+              canal={conversaRecente?.channel ?? null}
+              className="size-20 md:size-24 [&>span:first-child]:text-2xl [&>span:nth-child(2)]:size-7 [&>span:nth-child(2)>svg]:size-4"
+            />
+            <div className="min-w-0">
+              {/* Sem truncar: nome é dado que a tela existe pra mostrar, e cortar
+                  com reticências sem um jeito de ver o resto violaria o princípio
+                  de nunca esconder informação crítica. Deixa quebrar linha.
+                  `h2`: o `h1` da página é o título da área, na casca. */}
+              {/* 28px no celular (desenho aprovado); no computador o título de tela. */}
+              <h2
+                className="break-words text-[28px] font-bold leading-[1.1] tracking-[-0.022em] text-foreground md:text-[length:var(--tipo-titulo-de-tela)]"
+                data-nome-do-contato=""
+              >
+                {displayName}
+              </h2>
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[15px] text-muted-foreground md:justify-start">
+                {contact.phone_number && <span className="tabular-nums">{telefoneParaLer(contact.phone_number)}</span>}
+                {contact.email && contact.phone_number && <span aria-hidden>·</span>}
+                {contact.email && <span className="min-w-0 break-all">{contact.email}</span>}
+              </div>
+              <div className="mt-2.5 flex flex-wrap justify-center gap-1.5 md:justify-start">
+                {contact.tags.map((t) => (
+                  <ChipDeEtiqueta key={t} tag={t} />
+                ))}
+                {/* De onde a pessoa chegou: a coluna `source`. A origem inteira
+                    (campanha, conjunto, anúncio) está em "Dados" e em "Origem". */}
+                <SeloDaOrigem origem={contact.source} comRotulo />
+                {contact.is_blocked && <Badge variant="warning">{t("Bloqueado")}</Badge>}
+                {/* Selo lido da COLUNA, nunca da etiqueta (critério 5): editar
+                    etiquetas não apaga o selo — mesma regra do "Bloqueado" acima. */}
+                {contact.is_personal && <Badge variant="secondary">{t("Pessoal")}</Badge>}
+                {/* O TIPO DO CONTATO (issue 3005, fatia 1): selo lido da COLUNA
+                    (`contacts.contact_type`), mesma regra dos de cima — a etiqueta
+                    `fornecedor` é de trabalho e removível; o selo não. Só o
+                    fornecedor aparece: cliente é o padrão da coluna. */}
+                {contact.contact_type === "fornecedor" && (
+                  <Badge variant="secondary">{t("Fornecedor")}</Badge>
+                )}
+                {/* A marca PERMANENTE (issue 2379): lida da COLUNA, mesma régua do
+                    "Bloqueado" e do "Pessoal" — a devolução não a apaga, então o selo
+                    continua a verdade mesmo quando a conversa já voltou ao automático. */}
+                {contact.ai_opt_out && <Badge variant="secondary">{t("Sempre atendimento humano")}</Badge>}
+                {contact.is_anonymized && <Badge variant="destructive">{t("Anonimizado")}</Badge>}
+              </div>
             </div>
           </div>
+          {podeAgir && (
+            <div className="flex shrink-0 flex-wrap items-start justify-center gap-x-3 gap-y-3 md:gap-x-4 lg:flex-nowrap lg:items-center lg:justify-end">
+              {/* Só a org que pareou chamada de voz vê este botão. */}
+              <DialButton contactId={contactId} hasPhone={!!contact.phone_number} redondo />
+              {acaoDaConversa}
+              <AcaoRedonda
+                icone={<PencilSimple weight="regular" className="text-foreground" />}
+                rotulo={t("Editar")}
+                pilulaNoComputador
+                className="md:order-2"
+                onClick={() => setEditOpen(true)}
+              />
+              {temMaisAcoes && (
+                <AcaoRedonda
+                  icone={<DotsThree weight="bold" className="text-foreground" />}
+                  rotulo={maisAcoesAbertas ? t("Menos") : t("Mais")}
+                  aria-label={maisAcoesAbertas ? t("Menos ações") : t("Mais ações")}
+                  aria-expanded={maisAcoesAbertas}
+                  data-mais-acoes=""
+                  title={
+                    maisAcoesAbertas ? t("Deixa à vista só a ação principal.") : t("Mostra as outras ações deste contato.")
+                  }
+                  onClick={() => setMaisAcoesAbertas((v) => !v)}
+                />
+              )}
+              <span aria-hidden className="hidden h-12 w-px self-center bg-border md:order-1 md:block" />
+            </div>
+          )}
         </div>
-        {!contact.is_anonymized && user.support?.access_mode !== "support_readonly" && (
-          // A largura mínima é a das ações que ficam à vista: o resto abre com
-          // "Mais ações" e quebra de linha dentro do cartão.
-          <div
-            className="flex shrink-0 flex-wrap items-center justify-center gap-2 lg:max-w-[26rem] lg:justify-end"
-            data-acoes-recolhidas={!maisAcoesAbertas ? "" : undefined}
-          >
-            {/* A CONVERSA: a mais recente quando existe; senão, começa uma pelo
-                telefone, com o mesmo caminho da linha da lista de contatos. */}
-            {conversaRecente ? (
-              <Button variant="outline" className="shrink-0" data-acao-principal="" asChild>
-                <Link href={`/app/inbox?id=${conversaRecente.id}`}>
-                  <ChatCircle size={16} weight="bold" aria-hidden />
-                  <span>{t("Abrir conversa")}</span>
-                </Link>
-              </Button>
-            ) : contact.phone_number && !conversasDoContato.isLoading ? (
-              <Button
-                variant="outline"
-                className="shrink-0"
-                data-acao-principal=""
-                disabled={abrindoConversa}
-                onClick={() =>
-                  void iniciarConversa({ contact_id: contactId, phone_number: contact.phone_number as string })
-                }
-              >
-                <ChatCircle size={16} weight="bold" aria-hidden />
-                <span>{t("Iniciar conversa")}</span>
-              </Button>
-            ) : null}
+        {podeAgir && temMaisAcoes && maisAcoesAbertas && (
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 lg:justify-end">
             {/* O CAMINHO DE VOLTA do descadastro. Sem ele, o contato que pediu
                 para sair — ou que caiu num falso positivo — ficava preso para
                 sempre: `before-send` recusa todo envio, o funil não cria lead,
@@ -791,7 +860,6 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
                 </span>
               </Button>
             )}
-            <DialButton contactId={contactId} hasPhone={!!contact.phone_number} />
             {podeJuntar && (
               <Button
                 variant="outline"
@@ -802,29 +870,9 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
                 <span>{t("Juntar com outra ficha")}</span>
               </Button>
             )}
-            <Button
-              variant="outline"
-              onClick={() => setEditOpen(true)}
-              className="shrink-0"
-              data-acao-principal=""
-            >
-              <PencilSimple size={16} weight="bold" aria-hidden />
-              <span>{t("Editar")}</span>
-            </Button>
-            <Button
-              variant="ghost"
-              className="shrink-0"
-              data-mais-acoes=""
-              aria-expanded={maisAcoesAbertas}
-              title={maisAcoesAbertas ? t("Deixa à vista só a ação principal.") : t("Mostra as outras ações deste contato.")}
-              onClick={() => setMaisAcoesAbertas((v) => !v)}
-            >
-              <DotsThree size={16} weight="bold" aria-hidden />
-              <span>{maisAcoesAbertas ? t("Menos ações") : t("Mais ações")}</span>
-            </Button>
           </div>
         )}
-      </Card>
+      </section>
 
       {/* ANTES do corpo da ficha: é o único conteúdo desta tela que PEDE uma
           ação. Enterrado lá dentro, viraria pendência que só
@@ -841,6 +889,7 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
       <CorpoDaFicha
         contactId={contactId}
         naBaseDesde={contact.created_at}
+        acaoSemConversa={acaoSemConversa}
         lateral={
           <>
             {visaoGeral}

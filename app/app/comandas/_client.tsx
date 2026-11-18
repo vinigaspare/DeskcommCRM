@@ -224,7 +224,7 @@ export function Comandas({
             aria-label={t("Nova comanda")}
             className="max-md:w-11 max-md:px-0"
           >
-            <Plus aria-hidden /> <span className="max-md:sr-only">{t("Nova comanda")}</span>
+            <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Nova comanda")}</span>
           </Button>
         </NoCabecalho>
       ) : null}

@@ -418,6 +418,9 @@ export function abasDosAjustes(grupo: GrupoNovo, pathname: string, secaoNaBusca:
     ativa: s.id === aberta,
   }));
   if (!tela || !aberta) return { abas };
+  // A configuração guiada escreve a própria volta, "‹ Todos os ajustes", acima
+  // das colunas (revisão visual de 18/11/2026, lote 3).
+  if (tela.href === TELA_DA_GUIADA) return { abas };
   const secao = SECOES_DOS_AJUSTES.find((s) => s.id === aberta)!;
   // "Equipe › Equipe" não diz nada: a seção já é o nome da tela.
   if (secao.label === tela.label) return { abas };

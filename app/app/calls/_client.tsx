@@ -23,7 +23,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { EmptyState } from "@/components/empty/EmptyState";
 import { AvatarDoContato } from "@/components/nautilus/AvatarDoContato";
-import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { BotaoDoCabecalho, NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -174,9 +174,7 @@ function DialerDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="max-md:w-11 max-md:px-0">
-          <Plus aria-hidden /> <span className="max-md:sr-only">{t("Nova ligação")}</span>
-        </Button>
+        <BotaoDoCabecalho icone={Plus} rotulo={t("Nova ligação")} />
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <form onSubmit={handleSubmit}>
@@ -451,9 +449,11 @@ export function CallsClient() {
 
   const noCabecalho = (
     <NoCabecalho>
-      <Button asChild variant="outline" className="max-md:w-11 max-md:px-0">
-        <Link href="/app/calls/campanhas">
-          <Megaphone aria-hidden /> <span className="max-md:sr-only">{t("Campanhas de ligação")}</span>
+      {/* No celular o cabeçalho leva só o "+": as campanhas se abrem pelo
+          cartão "Campanhas de ligação" da própria tela. */}
+      <Button asChild variant="outline" className="max-md:hidden">
+        <Link href="/app/calls/campanhas" prefetch={false}>
+          <Phone aria-hidden /> <span>{t("Campanhas de ligação")}</span>
         </Link>
       </Button>
       <DialerDialog />
@@ -558,7 +558,17 @@ export function CallsClient() {
         </Card>
 
         <Card className="p-5">
-          <h3 className="ds-titulo-de-cartao text-foreground">{t("Campanhas de ligação")}</h3>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="ds-titulo-de-cartao text-foreground">{t("Campanhas de ligação")}</h3>
+            {/* No computador a mesma porta está no cabeçalho. */}
+            <Link
+              href="/app/calls/campanhas"
+              prefetch={false}
+              className="inline-flex min-h-11 shrink-0 items-center text-[15px] font-medium text-accent hover:underline md:hidden"
+            >
+              {t("Ver todas")}
+            </Link>
+          </div>
           <ListaAgrupada
             semCartao
             className="mt-2 -mx-4"

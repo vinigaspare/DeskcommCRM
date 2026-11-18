@@ -113,7 +113,7 @@ describe("a ficha do contato mostra a origem da campanha", () => {
       "site",
     );
 
-    expect(valorDe("Origem")).toBe("instagram");
+    expect(valorDe("Origem")).toBe("Instagram");
     expect(valorDe("Campanha")).toBe("black-friday");
     expect(valorDe("Conjunto")).toBe("publico-quente");
     expect(valorDe("Anúncio")).toBe("video-01");
@@ -131,7 +131,7 @@ describe("a ficha do contato mostra a origem da campanha", () => {
   it("contato que não veio de campanha: a coluna `source`, e nenhum nível vazio", () => {
     abrirFicha({});
 
-    expect(valorDe("Origem")).toBe("whatsapp");
+    expect(valorDe("Origem")).toBe("WhatsApp");
     for (const nivel of ["Campanha", "Conjunto", "Anúncio", "Posicionamento"]) {
       expect(valorDe(nivel), nivel).toBeNull();
     }

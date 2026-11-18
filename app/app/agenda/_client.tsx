@@ -705,7 +705,7 @@ export function AgendaClient({
             onClick={abrirMarcacao}
             className="max-md:w-11 max-md:px-0"
           >
-            <Plus aria-hidden /> <span className="max-md:sr-only">{t("Marcar horário")}</span>
+            <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Marcar horário")}</span>
           </Button>
         )}
       </NoCabecalho>

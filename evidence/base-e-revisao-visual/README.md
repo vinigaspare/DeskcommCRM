@@ -19,3 +19,12 @@ Prints do lote 2 (correções tela a tela, nas seis abas), desenho à esquerda e
 - `evidence/base-e-revisao-visual/lote2-lado-funil.jpg`: quadro do funil com colunas mais estreitas e o aviso compacto. A faixa de filtros ainda ocupa três linhas, contra uma no desenho.
 - `evidence/base-e-revisao-visual/lote2-lado-caixa.jpg`: caixa de entrada sem caixa de seleção nas linhas e com os filtros em quatro linhas (a demonstração não tem conversa na fila).
 - `evidence/base-e-revisao-visual/lote2-celular.jpg`: Início, Agenda, Funil, Contatos, Perfil e Todos os ajustes no celular.
+
+Prints do lote 3 (peças compartilhadas e faixas de filtro), desenho à esquerda e app local à direita:
+
+- `evidence/base-e-revisao-visual/lote3-lado-funil.jpg`: a faixa de filtros do funil numa linha só, com "Filtros" guardando o que não cabe.
+- `evidence/base-e-revisao-visual/lote3-lado-caixa.jpg`: a caixa com os chips "Não lidas", "Grupos" e "Filtros" numa linha (a demonstração não tem conversa na fila).
+- `evidence/base-e-revisao-visual/lote3-lado-ficha.jpg`: a ficha do contato com ações redondas, "Editar" em pílula, cartões de número mais baixos e o selo do tempo na etapa.
+- `evidence/base-e-revisao-visual/lote3-lado-mais.jpg`: o Mais de Clientes com busca, ícones coloridos e "Dia a dia da venda".
+- `evidence/base-e-revisao-visual/lote3-guiada-e-regua.jpg`: a configuração guiada com "‹ Todos os ajustes" e a régua de passos da Prospecção (app nos dois lados).
+- `evidence/base-e-revisao-visual/lote3-celular.jpg`: Funil, Caixa, Ficha, Mais de Clientes, Produtos e Configuração guiada no celular, com o "+" de 44 px e um botão só no cabeçalho.

@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { ChannelAiAccess } from "@/components/connections/ChannelAiAccess";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
-import { IndicadorDePassos } from "@/components/nautilus/IndicadorDePassos";
+import { IndicadorDePassos, PassoEmChip } from "@/components/nautilus/IndicadorDePassos";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -92,6 +92,15 @@ export function ChatDoSiteClient() {
     { id: "testar", rotulo: t("Testar") },
   ] as const;
   const podeSalvar = !!form && !salvar.isPending && !!form.titulo.trim() && !!form.boasVindas.trim();
+  const regua = {
+    passos,
+    atual: passo,
+    liberado: () => true,
+    onIr: setPasso,
+    rotulo: t("Passos do chat do site"),
+  };
+  // No celular o passo é o chip "2 de 3 · Colar no site" dentro do cartão, como no desenho.
+  const chip = <PassoEmChip {...regua} className="md:hidden" />;
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -110,17 +119,14 @@ export function ChatDoSiteClient() {
         </NoCabecalho>
       ) : null}
 
-      <IndicadorDePassos
-        passos={passos}
-        atual={passo}
-        liberado={() => true}
-        onIr={setPasso}
-        rotulo={t("Passos do chat do site")}
-      />
+      {/* No computador, as três pílulas centradas acima do cartão. */}
+      <IndicadorDePassos {...regua} semChip className="md:justify-center" />
 
       {passo === "aparencia" && form ? (
         <Card className="space-y-4 p-4 sm:p-5">
-          <h3 className="ds-titulo-de-cartao text-foreground">{t("Aparência")}</h3>
+          {chip}
+          {/* No celular o chip já diz "Aparência". */}
+          <h3 className="ds-titulo-de-cartao text-foreground max-md:sr-only">{t("Aparência")}</h3>
           <div className="space-y-1">
             <Label htmlFor="chat-titulo">{t("Título da janela")}</Label>
             <Input
@@ -163,6 +169,7 @@ export function ChatDoSiteClient() {
         // Revisão visual de 18/11/2026: a instrução é o título do cartão, o código
         // fica em mono legível e o "Copiar" mora no próprio bloco, como secundário.
         <Card className="space-y-4 p-4 sm:p-5">
+          {chip}
           <h3 className="ds-titulo-de-cartao text-foreground">
             {t("Cole antes do fim do body em todas as páginas onde o chat deve aparecer.")}
           </h3>
@@ -173,7 +180,9 @@ export function ChatDoSiteClient() {
             <Button
               type="button"
               variant="ghost"
-              className="shrink-0 self-end bg-surface text-accent-700 shadow-xs hover:bg-surface sm:self-start"
+              // No celular o "Copiar" é o principal azul do passo, como no desenho;
+              // no computador, pílula branca dentro do bloco.
+              className="shrink-0 self-end max-md:bg-accent max-md:text-accent-foreground max-md:hover:bg-accent-hover sm:self-start md:bg-surface md:text-accent-700 md:shadow-xs md:hover:bg-surface"
               onClick={() => {
                 void copyToClipboard(codigo).then((ok) => {
                   if (ok) toast.success(t("Código copiado."));
@@ -194,6 +203,7 @@ export function ChatDoSiteClient() {
       {passo === "testar" ? (
         <>
           <Card className="space-y-3 p-4 sm:p-5">
+            {chip}
             <div className="space-y-1">
               <h3 className="ds-titulo-de-cartao text-foreground">{t("Testar o chat")}</h3>
               <p className="text-[13px] leading-snug text-muted-foreground">

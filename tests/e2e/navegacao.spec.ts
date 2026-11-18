@@ -158,7 +158,7 @@ test.describe("navegação agrupada", () => {
     await page.waitForURL(/\/app\/(kanban|pipelines)/);
     await abasDoGrupo(page, "Clientes").getByRole("link", { name: "Mais", exact: true }).click();
     await page.waitForURL(/\/app\/crm$/);
-    await expect(page.getByRole("heading", { name: "O dia a dia da venda" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Dia a dia da venda" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Preparar a venda" })).toBeVisible();
 
     await page.screenshot({ path: path.join(EVIDENCE, "nav-hub-crm.png"), fullPage: true });
@@ -445,6 +445,9 @@ test.describe("navegação agrupada", () => {
     );
     await page.goto("/app/inbox");
     await page.getByRole("tab", { name: /^Todas/ }).click();
+    // O seletor de atendente mora no painel "Filtros" (lote 3 da revisão
+    // visual da base E), e a equipe só é pedida quando ele abre.
+    await page.getByRole("button", { name: /^Filtros/ }).click();
     await expect(page.getByLabel("Filtrar por atendente")).toBeVisible();
     const resposta = await equipeRecebida;
     expect(resposta.ok()).toBe(true);
