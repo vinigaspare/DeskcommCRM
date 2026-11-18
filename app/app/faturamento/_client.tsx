@@ -44,6 +44,7 @@ import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
 import { apiClient } from "@/lib/api/client";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { formatCents } from "@/lib/money";
+import { cn } from "@/lib/utils";
 
 import { ListaDeLancamentos, type Conta, type Lancamento } from "./_lancamentos";
 
@@ -410,9 +411,10 @@ function BlocoDaMoeda({
             className="mt-3 border-t border-border pt-3 text-[13px] text-muted-foreground"
             data-testid="resumo-de-comandas"
           >
-            {totais.comandas_finalizadas} {t("comanda(s) finalizada(s)")}
+            {totais.comandas_finalizadas}{" "}
+            {totais.comandas_finalizadas === 1 ? t("comanda finalizada") : t("comandas finalizadas")}
             {totais.comandas_estornadas > 0
-              ? `, ${totais.comandas_estornadas} ${t("estornada(s)")}`
+              ? `, ${totais.comandas_estornadas} ${totais.comandas_estornadas === 1 ? t("estornada") : t("estornadas")}`
               : ""}
             {" · "}
             {formatCents(totais.faturado_cents, moeda)} {t("faturado")}
@@ -504,21 +506,54 @@ function BlocoDaMoeda({
   return (
     <>
       {/* Duas colunas até a tela larga: o valor em dinheiro com centavos não
-          cabe em quatro cartões estreitos sem cortar o número. */}
-      <div className="grid gap-3 min-[30rem]:grid-cols-2 2xl:grid-cols-4">
+          cabe em quatro cartões estreitos sem cortar o número. O saldo leva a
+          cor do sinal, como no desenho (verde positivo, vermelho negativo). */}
+      <div className="grid grid-cols-2 gap-3 max-md:hidden 2xl:grid-cols-4">
         <CartaoDeNumero rotulo={t("Entrou")} valor={dinheiro(totais?.entradas_cents)} carregando={carregando} />
         <CartaoDeNumero rotulo={t("Saiu")} valor={dinheiro(totais?.saidas_cents)} carregando={carregando} />
-        <CartaoDeNumero rotulo={t("Saldo")} valor={dinheiro(totais?.saldo_cents)} carregando={carregando} />
+        <CartaoDeNumero
+          rotulo={t("Saldo")}
+          valor={dinheiro(totais?.saldo_cents)}
+          carregando={carregando}
+          className={corDoSaldo(totais?.saldo_cents, true)}
+        />
         <CartaoDeNumero
           rotulo={t("Ticket médio")}
           valor={dinheiro(totais?.ticket_medio_cents)}
           carregando={carregando}
         />
       </div>
+      {/* Celular: 2x2 compacto, rótulo cinza e número em peso leve, para o
+          extrato aparecer já na primeira tela. Um por linha, os quatro números
+          ocupavam a tela inteira. */}
+      <dl className="grid grid-cols-2 gap-2.5 md:hidden" data-numeros-curtos="">
+        {(
+          [
+            ["entrou", t("Entrou"), totais?.entradas_cents],
+            ["saiu", t("Saiu"), totais?.saidas_cents],
+            ["saldo", t("Saldo"), totais?.saldo_cents],
+            ["ticket", t("Ticket médio"), totais?.ticket_medio_cents],
+          ] as const
+        ).map(([id, rotulo, cents]) => (
+          <div key={id} className="flex min-w-0 flex-col gap-1 rounded-xl bg-surface p-3 shadow-sm">
+            <dt className="truncate text-[13px] leading-snug text-muted-foreground">{rotulo}</dt>
+            <dd
+              className={cn(
+                "text-xl leading-tight font-light tabular-nums [overflow-wrap:anywhere] text-foreground",
+                id === "saldo" && corDoSaldo(cents, false),
+              )}
+            >
+              {carregando ? <Skeleton className="h-6 w-24" /> : dinheiro(cents)}
+            </dd>
+          </div>
+        ))}
+      </dl>
 
       {extrato ? (
         <>
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          {/* As duas colunas com a mesma altura: o cartão das formas desce até o
+              fim do extrato, como no desenho. */}
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-stretch">
             {extrato}
             {formas}
           </div>
@@ -538,6 +573,17 @@ function BlocoDaMoeda({
       )}
     </>
   );
+}
+
+/**
+ * A cor do saldo pelo sinal. `noCartao` leva a cor ao número do `CartaoDeNumero`
+ * (que pinta o número de preto); as classes ficam escritas por inteiro para o
+ * Tailwind achá-las.
+ */
+function corDoSaldo(cents: number | undefined, noCartao: boolean): string | undefined {
+  if (cents === undefined || cents === 0) return undefined;
+  if (noCartao) return cents > 0 ? "[&_.ds-numero-grande]:text-success-fg" : "[&_.ds-numero-grande]:text-error-fg";
+  return cents > 0 ? "text-success-fg" : "text-error-fg";
 }
 
 /** Um cartão com título e uma tabela curta de três colunas (nome, contagem, valor). */

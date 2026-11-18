@@ -20,7 +20,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Check, Pause, PencilSimple, Plus, Robot, Trash } from "@/lib/ui/icons";
-import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/empty/EmptyState";
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { MODELOS_DE_AUTOMACAO } from "@/lib/nautilus/modelos-de-automacao";
@@ -167,7 +166,9 @@ export function RulesTab() {
         <h2 id="titulo-dos-modelos" className="ds-titulo-de-cartao">
           {t("Comece de um modelo")}
         </h2>
-        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-4" data-modelos-na-tela="">
+        {/* Os cinco modelos numa linha só no computador largo: com quatro
+            colunas o quinto caía sozinho numa segunda linha. */}
+        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-5" data-modelos-na-tela="">
           {MODELOS_DE_AUTOMACAO.map((m) => {
             const visual = visualDaAcao(m.regra.actions[0]?.type ?? "");
             const Icone = visual.icon;
@@ -179,10 +180,9 @@ export function RulesTab() {
                   data-modelo-na-tela={m.id}
                   className="flex h-full min-h-[72px] items-center gap-3 rounded-xl bg-surface p-4 shadow-sm transition-shadow duration-fast ease-out hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", visual.chipClassName)}>
-                    <Icone size={20} aria-hidden />
-                  </span>
-                  <span className="min-w-0 text-[15px] font-semibold leading-snug text-text">{t(m.nome)}</span>
+                  {/* Ícone de linha azul, grande e sem fundo, como no desenho. */}
+                  <Icone size={32} aria-hidden className="shrink-0 text-accent-600" />
+                  <span className="min-w-0 text-[17px] font-bold leading-snug text-text">{t(m.nome)}</span>
                 </Link>
               </li>
             );
@@ -200,7 +200,9 @@ export function RulesTab() {
               icon={Robot}
               headline="Crie sua primeira automação"
               subcopy="Ex.: quando entrar um contato novo, enviar uma mensagem de boas-vindas."
-              primary={{ label: t("Criar automação"), onClick: novaAutomacao }}
+              // Secundário: o principal da tela é o "Nova automação" do cabeçalho
+              // (DESIGN.md 6, regra 12: um principal por tela).
+              secondary={{ label: t("Criar automação"), onClick: novaAutomacao }}
             />
           </Card>
         ) : (

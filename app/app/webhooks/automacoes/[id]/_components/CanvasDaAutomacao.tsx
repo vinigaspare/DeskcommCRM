@@ -516,8 +516,13 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
     >
       {/* A barra de cima é um cartão branco. Sem `ds-vidro` de propósito: nada
           rola por baixo dela, e desfoque num ancestral atrapalha o arraste. */}
+      {/* No celular são duas linhas: o nome na primeira, com a largura toda (antes
+          ele cortava sem reticências em 256px), e na segunda o aviso de não
+          salvo e os botões, com Organizar e Excluir só no ícone. O selo de
+          situação fica só no computador: no celular o botão "Criar automação" e
+          o interruptor "Ligada/Pausada" já dizem o mesmo. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl bg-surface px-3 py-2 shadow-sm">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2 max-lg:basis-full">
           <Button type="button" variant="ghost" size="icon" asChild>
             <Link href={VOLTAR} aria-label={t("Voltar para as automações")}>
               <CaretLeft size={16} aria-hidden />
@@ -529,33 +534,46 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
             placeholder={t("Boas-vindas a contato novo")}
             maxLength={120}
             aria-label={t("Nome da automação")}
-            className="w-64 max-w-full border-transparent bg-transparent text-[17px] font-semibold shadow-none hover:bg-surface-elevated focus-visible:bg-surface lg:h-9"
+            className="min-w-0 flex-1 border-transparent bg-transparent text-[17px] font-semibold text-ellipsis shadow-none hover:bg-surface-elevated focus-visible:bg-surface lg:h-9 lg:w-64 lg:flex-none"
           />
-          <Badge variant={regra && ativo ? "success" : "neutral"} className="whitespace-nowrap">
+          <Badge variant={regra && ativo ? "success" : "neutral"} className="whitespace-nowrap max-lg:hidden">
             {!regra ? t("Ainda não criada") : ativo ? t("Ativa") : t("Pausada")}
           </Badge>
           {sujo ? (
-            <Badge variant="warning" className="whitespace-nowrap" data-testid="designer-alteracoes">
+            <Badge variant="warning" className="whitespace-nowrap max-lg:hidden" data-testid="designer-alteracoes">
               {t("Alterações não salvas")}
             </Badge>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={() => reorganizar(desenho)}>
-            <TreeStructure size={14} aria-hidden className="mr-1" />
-            {t("Organizar")}
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-lg:w-full">
+          {sujo ? (
+            <Badge variant="warning" className="mr-auto whitespace-nowrap lg:hidden">
+              {t("Não salvo")}
+            </Badge>
+          ) : null}
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => reorganizar(desenho)}
+            aria-label={t("Organizar")}
+            className="max-lg:ml-auto max-lg:w-11 max-lg:px-0"
+          >
+            <TreeStructure size={14} aria-hidden className="lg:mr-1" />
+            <span className="max-lg:hidden">{t("Organizar")}</span>
           </Button>
           {podeExcluir ? (
             <Button
               type="button"
               variant="secondary"
               size="sm"
-              className="text-destructive"
+              className="text-destructive max-lg:w-11 max-lg:px-0"
               onClick={() => setConfirmarExclusao(true)}
+              aria-label={selecionado ? t("Excluir caixa") : t("Excluir ligação")}
               data-testid="designer-excluir"
             >
-              <Trash size={14} aria-hidden className="mr-1" />
-              {selecionado ? t("Excluir caixa") : t("Excluir ligação")}
+              <Trash size={14} aria-hidden className="lg:mr-1" />
+              <span className="max-lg:hidden">{selecionado ? t("Excluir caixa") : t("Excluir ligação")}</span>
             </Button>
           ) : null}
           <Button type="button" size="sm" onClick={() => void salvar()} disabled={salvando} data-testid="designer-salvar">
@@ -569,7 +587,7 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
                 onCheckedChange={alternarAtivo}
                 aria-label={ativo ? t("Pausar automação") : t("Ligar automação")}
               />
-              {ativo ? t("Ligada") : t("Pausada")}
+              <span className="max-sm:sr-only">{ativo ? t("Ligada") : t("Pausada")}</span>
             </label>
           ) : null}
         </div>
@@ -629,9 +647,15 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
             connectionLineType={ConnectionLineType.SmoothStep}
             fitView
             fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
+            // A marca da biblioteca no canto ficava, no celular, por cima da barra
+            // de baixo; a licença MIT permite esconder.
+            proOptions={{ hideAttribution: true }}
           >
             <Background />
-            <Controls />
+            {/* À direita, longe do "Adicionar caixa" do celular, que fica à
+                esquerda: antes os dois dividiam o canto e o botão cobria o
+                quarto controle. */}
+            <Controls position="bottom-right" />
           </ReactFlow>
           <Button
             type="button"

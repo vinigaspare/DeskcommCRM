@@ -261,17 +261,19 @@ export function NovaCampanha() {
 
   return (
     <div className="mx-auto w-full max-w-[1100px] space-y-4" data-testid="nova-campanha">
-      <div>
-        <Link
-          href="/app/campaigns"
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent hover:underline lg:min-h-0"
-        >
-          <CaretLeft size={14} aria-hidden />
-          {t("Campanhas")}
-        </Link>
-      </div>
+      {/* A volta e o nome do formulário numa linha só: com o link azul numa linha
+          e o título noutra, a tela tinha dois títulos empilhados sob "Divulgar". */}
       <header>
-        <h2 className="ds-titulo-de-cartao text-foreground">{t("Nova campanha")}</h2>
+        <div className="flex items-center gap-1">
+          <Link
+            href="/app/campaigns"
+            aria-label={t("Campanhas")}
+            className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full text-accent hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:size-9"
+          >
+            <CaretLeft size={18} aria-hidden />
+          </Link>
+          <h2 className="ds-titulo-de-cartao text-foreground">{t("Nova campanha")}</h2>
+        </div>
         <p className="mt-1 text-[15px] leading-snug text-muted-foreground">
           {t("Isto cria um rascunho. Nada é enviado antes de você preparar a lista e iniciar.")}
         </p>

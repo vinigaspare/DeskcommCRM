@@ -27,6 +27,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BarraDeProgresso } from "@/components/ui/progresso";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -152,12 +153,10 @@ export function PainelDaCampanha({ id }: { id: string }) {
       <Card className="p-5 sm:p-6">
         <header className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="ds-titulo-de-cartao min-w-0 break-words text-foreground">{c.name}</h2>
-              <span className="shrink-0 whitespace-nowrap">
-                <EstadoDaCampanha status={c.status} />
-              </span>
-            </div>
+            {/* O nome é o título da campanha aberta: maior que o título de cartão
+                no computador, como no desenho. O selo foi para a direita, ao lado
+                dos botões. */}
+            <h2 className="min-w-0 break-words text-[24px] leading-tight font-bold tracking-[-0.015em] text-foreground lg:text-[28px]">{c.name}</h2>
             <p className="mt-1 text-[15px] leading-snug text-muted-foreground">
               {ehEmail ? t("E-mail") : t("WhatsApp")}
               {numero ? ` · ${channelLabel(numero, t)}` : ""}
@@ -172,7 +171,10 @@ export function PainelDaCampanha({ id }: { id: string }) {
               </p>
             )}
           </div>
-          <div className="flex flex-wrap gap-2 xl:shrink-0 xl:justify-end">
+          <div className="flex flex-wrap items-center gap-2 xl:shrink-0 xl:justify-end">
+            <span className="shrink-0 whitespace-nowrap">
+              <EstadoDaCampanha status={c.status} />
+            </span>
             {c.status === "draft" && (
               <Button variant="outline" asChild>
                 <Link href={`/app/campaigns/${c.id}/edit`}>{t("Editar")}</Link>
@@ -202,7 +204,7 @@ export function PainelDaCampanha({ id }: { id: string }) {
 
         <div
           className={cn(
-            "mt-5 grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-3",
+            "mt-6 grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-3",
             ehEmail ? "xl:grid-cols-6" : "xl:grid-cols-5",
           )}
         >
@@ -328,21 +330,26 @@ export function PainelDaCampanha({ id }: { id: string }) {
       <Card className="space-y-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="ds-titulo-de-cartao text-foreground">{t("Quem está na lista")}</h3>
-          <select
-            className="h-11 rounded-full border border-border bg-surface px-3 text-sm lg:h-9"
-            value={filtroDeStatus}
-            onChange={(e) => setFiltroDeStatus(e.target.value)}
-            aria-label={t("Filtrar destinatários")}
-          >
-            <option value="">{t("Todos")}</option>
-            <option value="pending">{t("Ainda não enviadas")}</option>
-            <option value="sent">{t("Enviadas")}</option>
-            <option value="delivered">{t("Entregues")}</option>
-            <option value="read">{t("Lidas")}</option>
-            <option value="replied">{t("Responderam")}</option>
-            <option value="skipped">{t("Fora da lista")}</option>
-            <option value="failed">{t("Falharam")}</option>
-          </select>
+          {/* Pílula cinza sem contorno no lugar do seletor nativo. "Todos" é o
+              filtro vazio; o Radix não aceita valor vazio, daí o "todos". */}
+          <Select value={filtroDeStatus || "todos"} onValueChange={(v) => setFiltroDeStatus(v === "todos" ? "" : v)}>
+            <SelectTrigger
+              aria-label={t("Filtrar destinatários")}
+              className="h-11 w-auto gap-2 rounded-full border-0 bg-surface-elevated px-4 text-[15px] lg:h-9"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">{t("Todos")}</SelectItem>
+              <SelectItem value="pending">{t("Ainda não enviadas")}</SelectItem>
+              <SelectItem value="sent">{t("Enviadas")}</SelectItem>
+              <SelectItem value="delivered">{t("Entregues")}</SelectItem>
+              <SelectItem value="read">{t("Lidas")}</SelectItem>
+              <SelectItem value="replied">{t("Responderam")}</SelectItem>
+              <SelectItem value="skipped">{t("Fora da lista")}</SelectItem>
+              <SelectItem value="failed">{t("Falharam")}</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {c.snapshot_total === 0 ? (
@@ -774,16 +781,18 @@ function Numero({
   carregando?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 flex-col">
-      <p className="order-2 mt-1 truncate text-[15px] leading-snug text-foreground">{titulo}</p>
-      <p className="ds-numero-medio order-1 text-foreground" aria-busy={carregando || undefined}>
-        {carregando ? <span className="ds-esqueleto inline-block h-7 w-12 rounded-md align-middle" aria-hidden /> : valor}
+    // Número grande em peso leve, fio vertical entre as colunas no computador
+    // (onde todas cabem numa linha) e barra mais grossa, como no desenho.
+    <div className="flex min-w-0 flex-col xl:border-l xl:border-border xl:pl-5 xl:first:border-l-0 xl:first:pl-0">
+      <p className="order-2 mt-1 truncate text-[17px] leading-snug text-foreground">{titulo}</p>
+      <p className="ds-numero-grande order-1 text-foreground" aria-busy={carregando || undefined}>
+        {carregando ? <span className="ds-esqueleto inline-block h-10 w-14 rounded-md align-middle" aria-hidden /> : valor}
       </p>
       <BarraDeProgresso
         valor={carregando ? undefined : valor}
         maximo={Math.max(base, valor, 1)}
         rotulo={titulo}
-        className="order-3 mt-2 h-1.5"
+        className="order-3 mt-3 h-2"
       />
     </div>
   );

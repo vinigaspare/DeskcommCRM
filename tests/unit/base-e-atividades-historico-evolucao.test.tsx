@@ -126,7 +126,9 @@ describe("o Histórico de ações", () => {
     expect(within(lista).getByText("pipeline.stage_created")).toBeTruthy();
     expect(within(lista).getByText("lead.created")).toBeTruthy();
     expect(within(lista).getAllByText("pipeline_stage:99999999")).toHaveLength(2);
-    expect(within(lista).getAllByText('{"name":"Orçamento"}')).toHaveLength(2);
+    // O detalhe sai em "chave: valor", não mais como JSON cru (revisão visual
+    // de 18/11/2026: o desenho não mostra chaves e aspas).
+    expect(within(lista).getAllByText("name: Orçamento")).toHaveLength(2);
     expect(within(lista).getAllByText("Pessoa da equipe")).toHaveLength(2);
 
     expect(within(lugarNoCabecalho).getByRole("button", { name: "Exportar CSV" })).toBeTruthy();

@@ -135,7 +135,8 @@ export function MetaDoMesPanel({ estado, periodo, metas, podeConfigurar, classNa
               espessura={11}
               tom={principal.atingida ? "sucesso" : "destaque"}
             >
-              <span className="whitespace-nowrap text-lg font-normal tabular-nums text-foreground">
+              {/* Número em peso leve, como os números grandes da base E. */}
+              <span className="whitespace-nowrap text-2xl font-light tabular-nums text-foreground">
                 <span data-meta="realizado">{principal.realizado}</span> {t("de")}{" "}
                 <span data-meta="alvo">{principal.alvo}</span>
               </span>
@@ -191,11 +192,15 @@ function SeloDoQueFalta({ meta }: { meta: MetaDaEmpresa }) {
     </Badge>
   ) : (
     <Badge className="whitespace-nowrap">
-      {t("Faltam")}&nbsp;
-      <span className="tabular-nums" data-meta="falta">
-        {meta.falta}
+      {/* Um texto só dentro do selo: em filhos soltos o espaço entre eles virava
+          o vão largo do selo, "Faltam  3  para a meta". */}
+      <span>
+        {t("Faltam")}{" "}
+        <span className="tabular-nums" data-meta="falta">
+          {meta.falta}
+        </span>{" "}
+        {t("para a meta")}
       </span>
-      &nbsp;{t("para a meta")}
     </Badge>
   );
 }
