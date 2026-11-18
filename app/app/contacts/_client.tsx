@@ -6,8 +6,10 @@ import {
   CaretDown,
   DotsThree,
   DownloadSimple,
+  LinkIcon,
   MagnifyingGlass,
   Plus,
+  Tag,
   UploadSimple,
   UsersThree,
 } from "@/lib/ui/icons";
@@ -65,12 +67,23 @@ const ROTULO_DA_COLUNA: Record<ColunaDosContatos, string> = {
 };
 const CHAVE_DAS_COLUNAS = "nautilus:contatos:colunas-ocultas";
 
+/**
+ * As colunas que nascem escondidas para quem nunca escolheu: E-mail e Status.
+ * O desenho aprovado não as tem (revisão de 18/11/2026): o e-mail ficava vazio
+ * na maioria das linhas e o "Ativo" repetia em todas. As duas seguem em
+ * "Escolher colunas", e o que é exceção no Status (bloqueado, pessoal…) vai
+ * para o lado do nome enquanto a coluna estiver escondida.
+ */
+const COLUNAS_OCULTAS_DE_FABRICA: ColunaDosContatos[] = ["email", "status"];
+
 function colunasGuardadas(): ColunaDosContatos[] {
   try {
-    const cru = JSON.parse(window.localStorage.getItem(CHAVE_DAS_COLUNAS) ?? "[]") as unknown;
+    const guardado = window.localStorage.getItem(CHAVE_DAS_COLUNAS);
+    if (guardado === null) return COLUNAS_OCULTAS_DE_FABRICA;
+    const cru = JSON.parse(guardado) as unknown;
     return Array.isArray(cru) ? COLUNAS_DOS_CONTATOS.filter((c) => cru.includes(c)) : [];
   } catch {
-    return [];
+    return COLUNAS_OCULTAS_DE_FABRICA;
   }
 }
 
@@ -118,7 +131,8 @@ export function ContactsListClient() {
   const [limit, setLimit] = useState<number>(25);
   // Nautilus: as colunas escondidas valem para esta pessoa neste navegador e
   // também entram na visão salva.
-  const [colunasOcultas, setColunasOcultas] = useState<ColunaDosContatos[]>([]);
+  const [colunasOcultas, setColunasOcultas] =
+    useState<ColunaDosContatos[]>(COLUNAS_OCULTAS_DE_FABRICA);
   useEffect(() => setColunasOcultas(colunasGuardadas()), []);
   const mudarColunas = useCallback((proximas: ColunaDosContatos[]) => {
     setColunasOcultas(proximas);
@@ -268,8 +282,60 @@ export function ContactsListClient() {
       <h2 className="sr-only">{t("Contatos")}</h2>
 
       {/* O botão principal da tela vai para o cabeçalho da casca, ao lado do
-          título "Clientes". No celular fica só o "+", com o mesmo nome. */}
+          título "Clientes". No celular fica só o "+", com o mesmo nome.
+
+          O menu "Importar e exportar" mora ao lado dele, como secundário, a
+          exemplo do desenho aprovado (revisão de 18/11/2026). No fim da faixa
+          de filtros ele passava da borda direita e saía cortado. */}
       <NoCabecalho>
+            {/*
+              Trazer e levar a base, num menu só: importar por CSV, sincronizar
+              a agenda do celular pareado (#2736), ver duplicados e exportar o
+              que a tela está mostrando. Exportar segue o MESMO portão da rota
+              (`requireRole("manager")`): quem só lê nem vê o item.
+            */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="max-md:w-11 max-md:px-0"
+                  data-testid="contatos-importar-e-exportar"
+                  aria-label={t("Importar e exportar")}
+                >
+                  <DotsThree size={16} weight="bold" aria-hidden className="md:hidden" />
+                  <UploadSimple size={16} aria-hidden className="max-md:hidden" />
+                  <span className="max-md:hidden">{t("Importar e exportar")}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setImportOpen(true)}>
+                  <UploadSimple size={16} aria-hidden className="mr-2" />
+                  {t("Importar CSV")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setSyncOpen(true)}>
+                  <ArrowsClockwise size={16} aria-hidden className="mr-2" />
+                  {t("Sincronizar agenda")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setDuplicadosOpen(true)}>
+                  <UsersThree size={16} aria-hidden className="mr-2" />
+                  {t("Ver duplicados")}
+                </DropdownMenuItem>
+                {podeExportar && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => exportar("csv")}>
+                      <DownloadSimple size={16} aria-hidden className="mr-2" />
+                      {t("Exportar CSV")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => exportar("vcf")}>
+                      <DownloadSimple size={16} aria-hidden className="mr-2" />
+                      {t("Exportar vCard")}
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
         <Button onClick={() => setCreateOpen(true)} aria-label={t("Adicionar contato")} className="max-md:w-11 max-md:px-0">
           <Plus size={16} weight="bold" aria-hidden />
           <span className="max-md:hidden">{t("Adicionar contato")}</span>
@@ -298,7 +364,12 @@ export function ContactsListClient() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className={chip} disabled={tagOptions.length === 0}>
-                {tags[0] ? <PontoDaEtiqueta tag={tags[0]} className="mr-2" /> : null}
+                {/* Base E: o filtro com ícone, como o desenho aprovado. */}
+                {tags[0] ? (
+                  <PontoDaEtiqueta tag={tags[0]} className="mr-2" />
+                ) : (
+                  <Tag size={16} aria-hidden className="text-muted-foreground" />
+                )}
                 {/* Resumo, e não a lista inteira: o gatilho tem a largura do filtro de
                     origem ao lado. Uma etiqueta mostra o nome; duas mostram a
                     primeira e o resto em contagem. */}
@@ -367,6 +438,7 @@ export function ContactsListClient() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className={chip}>
+                <LinkIcon size={16} aria-hidden className="text-muted-foreground" />
                 {t(SOURCE_OPTIONS.find((s) => s.value === source)?.label ?? "Origem")}
                 <CaretDown size={12} aria-hidden className="text-muted-foreground" />
               </Button>
@@ -479,47 +551,6 @@ export function ContactsListClient() {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/*
-              Trazer e levar a base, num menu só: importar por CSV, sincronizar
-              a agenda do celular pareado (#2736), ver duplicados e exportar o
-              que a tela está mostrando. Exportar segue o MESMO portão da rota
-              (`requireRole("manager")`): quem só lê nem vê o item.
-            */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className={chip} data-testid="contatos-importar-e-exportar">
-                  <DotsThree size={16} weight="bold" aria-hidden />
-                  {t("Importar e exportar")}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setImportOpen(true)}>
-                  <UploadSimple size={16} aria-hidden className="mr-2" />
-                  {t("Importar CSV")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setSyncOpen(true)}>
-                  <ArrowsClockwise size={16} aria-hidden className="mr-2" />
-                  {t("Sincronizar agenda")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setDuplicadosOpen(true)}>
-                  <UsersThree size={16} aria-hidden className="mr-2" />
-                  {t("Ver duplicados")}
-                </DropdownMenuItem>
-                {podeExportar && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => exportar("csv")}>
-                      <DownloadSimple size={16} aria-hidden className="mr-2" />
-                      {t("Exportar CSV")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => exportar("vcf")}>
-                      <DownloadSimple size={16} aria-hidden className="mr-2" />
-                      {t("Exportar vCard")}
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
           </div>
         </div>
       </div>
@@ -561,8 +592,10 @@ export function ContactsListClient() {
             {podeAgirEmLote && (
               <Button
                 size="sm"
-                variant="outline"
-                className="md:hidden"
+                variant="ghost"
+                // Texto, e não botão cheio de largura inteira: é um atalho, e o
+                // desenho aprovado não tem a faixa. O alvo segue com 44px.
+                className="min-h-11 self-start px-1 text-accent-700 md:hidden"
                 onClick={() => selecao.selecionarTodos(allContacts.map((c) => c.id))}
               >
                 {t("Selecionar todos os contatos visíveis")}

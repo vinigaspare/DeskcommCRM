@@ -30,7 +30,10 @@ import { FormularioDeTarefa } from "./FormularioDeTarefa";
 import { ListaDeTarefas } from "./ListaDeTarefas";
 
 /** O filtro em pílula, como o desenho. A altura de dedo é do próprio gatilho. */
-const CLASSE_DO_FILTRO = "h-11 w-auto min-w-[8.5rem] gap-2 rounded-full border-0 bg-surface px-4 text-sm shadow-xs lg:h-9";
+// Pílula curta, com a seta junto do texto, como no desenho aprovado (revisão de
+// 18/11/2026). Era um campo largo de 8,5rem com a seta na ponta.
+const CLASSE_DO_FILTRO =
+  "h-11 w-auto justify-start gap-1.5 rounded-full border-0 bg-surface px-4 text-sm shadow-xs lg:h-9";
 
 /** "aberto" não é uma situação do banco: é o filtro que a tela abre por padrão. */
 type FiltroDeSituacao = "aberto" | SituacaoDaTarefa;
@@ -167,9 +170,18 @@ export function TarefasClient({
           </SelectContent>
         </Select>
 
-        <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => recarregar()} disabled={carregando}>
-          <ArrowsClockwise size={14} className={cn(carregando && "animate-spin")} aria-hidden />
-          {t("Atualizar")}
+        {/* Só o ícone: o desenho não tem o botão, e a lista já se atualiza
+            sozinha a cada mudança. O nome segue para leitor de tela e dica. */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-muted-foreground lg:h-9 lg:w-9"
+          onClick={() => recarregar()}
+          disabled={carregando}
+          aria-label={t("Atualizar")}
+          title={t("Atualizar")}
+        >
+          <ArrowsClockwise size={16} className={cn(carregando && "animate-spin")} aria-hidden />
         </Button>
 
         <Link

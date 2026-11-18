@@ -121,7 +121,9 @@ describe("ContatoNoCard", () => {
       />,
     );
 
-    expect(screen.getByText("+5511999998888")).toBeInTheDocument();
+    // Base E (revisão de 18/11/2026): o cartão escreve com máscara, como o
+    // desenho aprovado; o dado gravado continua em E.164.
+    expect(screen.getByText("(11) 99999-8888")).toBeInTheDocument();
     expect(screen.getByText("ana@exemplo.com")).toBeInTheDocument();
 
     const instagram = screen.getByRole("link", { name: "Abrir Instagram" });

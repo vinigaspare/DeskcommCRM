@@ -24,6 +24,7 @@ import { hojeEstaNaVisao, numerosDoPeriodo } from "@/components/agenda/numeros-d
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
 import { ReservasColetivas } from "@/components/agenda/ReservasColetivas";
+import { FaixaDeDias } from "@/components/agenda/FaixaDeDias";
 import { FiltroDePessoas } from "@/components/agenda/FiltroDePessoas";
 import { HistoricoDaAgenda } from "@/components/agenda/HistoricoDaAgenda";
 import type { Agendamento, HorarioLivre, VisaoDaAgenda } from "@/components/agenda/tipos";
@@ -578,13 +579,23 @@ export function AgendaClient({
   // espanhol ela também é "de" — mas quem garante isso é a chave no dicionário,
   // não a coincidência. Passando o padrão por `t()`, um idioma que ordene a
   // data de outro jeito não precisa de código novo aqui.
+  // Base E: "16 a 21 de novembro". O mês só aparece duas vezes quando a
+  // semana atravessa a virada ("29 de nov a 5 de dez"), e por extenso.
+  const periodoDaSemana = (inicio: Date) => {
+    const fim = addDays(inicio, 6);
+    return inicio.getMonth() === fim.getMonth()
+      ? t("{inicio} a {fim}")
+          .replace("{inicio}", format(inicio, "d", { locale: localeDaData }))
+          .replace("{fim}", format(fim, t("d 'de' MMMM"), { locale: localeDaData }))
+      : t("{inicio} a {fim}")
+          .replace("{inicio}", format(inicio, t("d 'de' MMM"), { locale: localeDaData }))
+          .replace("{fim}", format(fim, t("d 'de' MMM"), { locale: localeDaData }));
+  };
   const periodo =
     visao === "mes"
       ? format(ancora, t("MMMM 'de' yyyy"), { locale: localeDaData })
       : visao === "semana"
-        ? t("{inicio} a {fim}")
-            .replace("{inicio}", format(startOfWeek(ancora, { weekStartsOn: 0 }), t("d 'de' MMM"), { locale: localeDaData }))
-            .replace("{fim}", format(addDays(startOfWeek(ancora, { weekStartsOn: 0 }), 6), t("d 'de' MMM"), { locale: localeDaData }))
+        ? periodoDaSemana(startOfWeek(ancora, { weekStartsOn: 0 }))
         : format(ancora, t("EEEE, d 'de' MMMM"), { locale: localeDaData });
 
   // ─── Base E (Etapa 7): os números do topo ───────────────────────────────
@@ -717,6 +728,9 @@ export function AgendaClient({
         visao={visao}
         hojeNaVisao={hojeEstaNaVisao(visao, ancora, hojeNaOrganizacao)}
         carregando={carregandoPeriodo}
+        // No celular os números vêm DEPOIS dos dias e das pessoas, como no
+        // desenho: primeiro se escolhe o dia, depois se lê o que ele tem.
+        className="max-md:order-2"
       />
 
       {/* A FAIXA DE NAVEGAÇÃO: setas e período em pílulas, quem está na agenda
@@ -724,8 +738,19 @@ export function AgendaClient({
           visão. `flex-wrap` porque a lista de pessoas cresce com a equipe: sem
           ele a faixa estoura e o `overflow-x: hidden` da página corta o
           alternador em silêncio. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex min-w-0 items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 max-md:order-1">
+        {/* No celular, na visão de dia, o dia se escolhe na fileira de pílulas
+            do desenho; as setas com a data por extenso ficam para o computador
+            e para as visões de semana e de mês. */}
+        {visao === "dia" && (
+          <FaixaDeDias
+            ancora={ancora}
+            hoje={hojeNaOrganizacao}
+            onEscolher={setAncora}
+            className="w-full md:hidden"
+          />
+        )}
+        <div className={cn("flex min-w-0 items-center gap-1.5", visao === "dia" && "max-md:hidden")}>
           <Button
             variant="ghost"
             size="icon"
@@ -766,7 +791,12 @@ export function AgendaClient({
           </Button>
         </div>
 
-        <FiltroDePessoas pessoas={pessoas} isolada={isolada} onIsolar={setIsolada} />
+        <FiltroDePessoas
+          pessoas={pessoas}
+          isolada={isolada}
+          onIsolar={setIsolada}
+          className="min-w-0 max-md:w-full"
+        />
 
         {podeMarcar && !tipo && (
           // Sem NENHUM tipo de agendamento cadastrado não há o que marcar: a
@@ -784,7 +814,9 @@ export function AgendaClient({
           </span>
         )}
 
-        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+        {/* No celular a linha de "Hoje" e dos modos começa à esquerda: alinhada à
+            direita ela deixava um vão vazio no começo da linha. */}
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 max-md:ml-0 max-md:w-full max-md:justify-start">
           {googleEmSelo && cartaoDoGoogle}
           {controlesNoCabecalho ? null : controlesDeVisao}
         </div>
@@ -794,7 +826,7 @@ export function AgendaClient({
         <div
           role="alert"
           data-testid="agenda-nao-carregou"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-error-bg px-4 py-3 text-sm text-foreground"
+          className="flex flex-wrap max-md:order-2 items-center justify-between gap-2 rounded-xl bg-error-bg px-4 py-3 text-sm text-foreground"
         >
           <span>{t("Não consegui carregar a agenda")}</span>
           <Button variant="outline" size="sm" onClick={() => void recarregarAgendamentos()}>
@@ -1294,7 +1326,7 @@ export function AgendaClient({
       {/* A GRADE E A COLUNA DA DIREITA (base E). No computador ficam lado a
           lado e têm a altura que sobra da janela; no celular empilham: o dia em
           lista, a grade, a legenda e os horários marcados. */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid gap-4 max-md:order-2 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-3">
           {/* No celular a visão de dia é lida em lista, como no desenho. A
               grade segue logo abaixo: é nela que se toca num horário vazio. */}
@@ -1353,7 +1385,8 @@ export function AgendaClient({
                não achava tipo nenhum para manter e o F5 seguinte voltava ao
                primeiro (#1657). */
             onAbrirAgendamento={abrirCompromisso}
-            className={cn("min-h-0", ALTURA_DA_AREA_DA_GRADE)}
+            className="min-h-0"
+            classeDaGrade={ALTURA_DA_AREA_DA_GRADE}
           />
         </div>
 

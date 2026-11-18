@@ -275,9 +275,11 @@ export function fraseDeTempoNaEtapa(
   t: (texto: string) => string = (texto) => texto,
 ): string | null {
   if (linha.quantidade === 0 || linha.horas_mediana === null) return null;
+  // Vírgula decimal ("7,5 h"), como se escreve em português e em espanhol: o
+  // `String()` deixava o ponto do JavaScript ("7.5 h"). Revisão de 18/11/2026.
   const mediana = t("mediana de {horas} h desde que entraram").replace(
     "{horas}",
-    String(linha.horas_mediana),
+    String(linha.horas_mediana).replace(".", ","),
   );
   return `${contagemDeNegocios(linha.quantidade, t)} ${t("nesta etapa agora")}, ${mediana}.`;
 }

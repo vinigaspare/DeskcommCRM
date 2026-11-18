@@ -135,8 +135,10 @@ describe("Configurações › Segurança — Exigir da equipe no celular (ADR-00
   it("Nível mínimo e Dias de carência têm 44px de altura abaixo de md", () => {
     // Contrato de classe: o jsdom não aplica media query, e nenhuma spec mede esta tela.
     renderTela({ podeExigirDaEquipe: true });
-    expect(screen.getByLabelText("Nível mínimo")).toHaveClass("max-md:min-h-11");
-    expect(screen.getByLabelText("Dias de carência")).toHaveClass("max-md:min-h-11");
+    // Desde a revisão visual de 18/11/2026 são o campo e o seletor da base E
+    // (`Input`, `SeletorNativo`), que já têm o piso de 44px fora do `lg`.
+    expect(screen.getByLabelText("Nível mínimo")).toHaveClass("min-h-11");
+    expect(screen.getByLabelText("Dias de carência")).toHaveClass("min-h-11");
   });
 });
 

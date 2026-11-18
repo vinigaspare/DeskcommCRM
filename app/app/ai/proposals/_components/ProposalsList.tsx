@@ -37,10 +37,17 @@ export function ProposalsList({ canDecide }: { canDecide: boolean }) {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <Tabs value={tab} onValueChange={(v) => setTab(v as "pending" | "history")}>
         <TabsList>
+          {/* "Aguardando" e "Decididas", com o contador em pílula azul e não
+              entre parênteses (desenho de Sugestões da IA). */}
           <TabsTrigger value="pending">
-            {t("Aguardando decisão")}{data ? ` (${data.pending.length})` : ""}
+            {t("Aguardando")}
+            {data ? (
+              <span className="ml-1.5 rounded-full bg-accent-50 px-1.5 text-xs font-semibold tabular-nums text-accent-700">
+                {data.pending.length}
+              </span>
+            ) : null}
           </TabsTrigger>
-          <TabsTrigger value="history">{t("Já decididas")}</TabsTrigger>
+          <TabsTrigger value="history">{t("Decididas")}</TabsTrigger>
         </TabsList>
           {/* As abas só filtram a lista de baixo. Os painéis vazios existem para o `aria-controls` de cada aba apontar para um elemento de verdade. */}
           <TabsContent value="pending" forceMount hidden />
@@ -85,8 +92,8 @@ function Pendentes({
       <Card>
         <EmptyState
           icon={Lightbulb}
-          headline="Nenhuma proposta esperando você"
-          subcopy="Quando o assistente sugerir um próximo passo, ele aparece aqui — e some daqui assim que você decidir."
+          headline={t("Nenhuma sugestão esperando você")}
+          subcopy={t("Quando a IA sugerir um próximo passo, ele aparece aqui e sai daqui assim que você decidir.")}
         />
       </Card>
     );
@@ -113,7 +120,7 @@ function Pendentes({
               {/* Há quanto tempo espera é a informação que decide a ORDEM de quem
                   olha: fica na linha do título, não escondida embaixo. */}
               <span className="text-xs whitespace-nowrap text-muted-foreground">
-                {t("proposta")} {quando(p.proposed_at, localeDaData)}
+                {t("sugerida")} {quando(p.proposed_at, localeDaData)}
               </span>
             </div>
 
@@ -161,8 +168,8 @@ function Historico({ itens }: { itens: DecisaoPassada[] }) {
       <Card>
         <EmptyState
           icon={Checks}
-          headline="Nenhuma decisão registrada ainda"
-          subcopy="Aprovar e ignorar viram registro — os dois. Quando você decidir a primeira, ela fica aqui."
+          headline={t("Nenhuma decisão registrada ainda")}
+          subcopy={t("Aprovar e ignorar ficam registrados. Quando você decidir a primeira, ela aparece aqui.")}
         />
       </Card>
     );

@@ -43,7 +43,7 @@ export default async function IntegracaoDeDadosPage() {
     (user.is_platform_admin && !user.support) || ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
       <h2 className="sr-only">{traduzir("Dados externos", idioma)}</h2>
       <ListaDeConexoes initialData={conexoes} canWrite={canWrite} />

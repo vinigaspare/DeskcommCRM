@@ -1,6 +1,6 @@
 # Revisão visual: Ajustes, segunda metade
 
-Escopo: chatsite-codigo, conversoes-codigo, equipe-codigo, recursos-codigo, integracoes-codigo, voz-codigo e lgpd-codigo. Desenho aprovado = `ativo-desk.jpg` e `ativo-cel.jpg`; código = `codigo-*.jpg`, em `/Users/viniciusgasparetto/sites/custos-nautilus-crm/public/telas/ajustes/img/`. Medidas em pixels do print (1672 de largura no computador, 941 no celular). No computador o print do código está em escala de cerca de 1,22 sobre o CSS (o `max-w-3xl` de 768px aparece com 940px), então 24px no print são cerca de 20px no CSS.
+Escopo: chatsite-codigo, conversoes-codigo, equipe-codigo, recursos-codigo, integracoes-codigo, voz-codigo e lgpd-codigo. Desenho aprovado = ativo-desk.jpg (no site de conferência) e ativo-cel.jpg (no site de conferência); código = codigo-*.jpg (no site de conferência), em `/Users/viniciusgasparetto/sites/custos-nautilus-crm/public/telas/ajustes/img/`. Medidas em pixels do print (1672 de largura no computador, 941 no celular). No computador o print do código está em escala de cerca de 1,22 sobre o CSS (o `max-w-3xl` de 768px aparece com 940px), então 24px no print são cerca de 20px no CSS.
 
 Aviso de régua antes de corrigir: os prints têm data de 17/11 às 14:25, antes do commit da Etapa 9 (14:41) e da Etapa 11 (17:44). Um achado já mudou no código depois do print (a caixa do interruptor em Conversões, marcado abaixo). Antes de mexer em cada item, confira a linha citada no código atual.
 

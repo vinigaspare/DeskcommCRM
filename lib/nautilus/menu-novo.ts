@@ -12,6 +12,8 @@
 import type { NavDestination } from "@/lib/navigation/registry";
 import { ChartLineUp, House } from "@/lib/ui/icons";
 
+import { GRUPO_DO_AJUSTE } from "./indice-de-ajustes";
+
 export type IdDoGrupoNovo =
   | "inicio"
   | "conversas"
@@ -119,7 +121,13 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
     ],
     // Base E (Etapa 6): cinco abas e o "Mais". Revisão e memória moram em
     // Conhecimento, alertas em Casos e execuções em Acompanhar.
-    rotulos: { "/app/ai/knowledge/sources": "Conhecimento" },
+    // Os nomes do desenho na trilha "Mais › tela" (o catálogo guarda os antigos).
+    rotulos: {
+      "/app/ai/knowledge/sources": "Conhecimento",
+      "/app/ai/proposals": "Sugestões da IA",
+      "/app/ai/credentials": "Chaves e modelos",
+      "/app/ai/providers": "Chaves e modelos",
+    },
     dentro: {
       "/app/ai/knowledge/revisao": "/app/ai/knowledge/sources",
       "/app/ai/memory": "/app/ai/knowledge/sources",
@@ -166,7 +174,24 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
     hub: { href: "/app/analise", label: "Mais" },
   },
   // Ajustes recolhe o grupo Organização inteiro e qualquer destino sem casa.
-  { id: "ajustes", label: "Ajustes", hrefs: [], prefixos: ["/app/settings", "/app/team", "/app/lgpd", "/app/extensions", "/app/integracao-dados", "/app/agencia"], hub: { href: "/app/settings", label: "Todos os ajustes" }, semAbas: true },
+  // As abas dele não são telas: são as seções do índice (`abasDosAjustes`).
+  {
+    id: "ajustes",
+    label: "Ajustes",
+    hrefs: [],
+    prefixos: ["/app/settings", "/app/team", "/app/lgpd", "/app/extensions", "/app/integracao-dados", "/app/agencia"],
+    hub: { href: "/app/settings", label: "Todos os ajustes" },
+    semAbas: true,
+    // Os nomes curtos do desenho (revisão visual de 18/11/2026): o do catálogo
+    // aparecia na casca e discordava da tela ("API Tokens", "Trunk SIP").
+    rotulos: {
+      "/app/settings/api-tokens": "API",
+      "/app/settings/assistente-externo": "Assistente externo",
+      "/app/settings/atendimento": "Distribuição",
+      "/app/settings/voip-trunk": "Ligações",
+      "/app/settings/recuperacao": "Recuperação",
+    },
+  },
 ] as const;
 
 export const GRUPOS_NO_TRILHO: readonly IdDoGrupoNovo[] = [
@@ -238,7 +263,11 @@ export function montarMenuNovo(visiveis: readonly NavDestination[]): GrupoNovo[]
     grupos.push({ id: g.id, label: g.label, href: "", itens, hub: g.hub, prefixos: g.prefixos ?? [], semAbas: !!g.semAbas, dentro: g.dentro ?? {}, maximoDeAbas: g.maximoDeAbas ?? MAXIMO_DE_ABAS });
   }
   const ajustes = grupos.find((g) => g.id === "ajustes")!;
-  for (const d of visiveis) if (!usados.has(d.href)) ajustes.itens.push(d);
+  const rotulosDosAjustes = GRUPOS_NOVOS.find((g) => g.id === "ajustes")?.rotulos ?? {};
+  for (const d of visiveis) {
+    if (usados.has(d.href)) continue;
+    ajustes.itens.push(rotulosDosAjustes[d.href] ? { ...d, label: rotulosDosAjustes[d.href]! } : d);
+  }
   return grupos
     .map((g) => ({ ...g, href: g.itens[0]?.href ?? g.hub?.href ?? "" }))
     .filter((g) => g.itens.length > 0);
@@ -319,4 +348,81 @@ export function telaNoMais(grupo: GrupoNovo, aba: string | null): NavDestination
   if (!grupo.hub || grupo.semAbas || !aba) return null;
   if (abasVisiveis(grupo, aba).some((d) => d.href === aba)) return null;
   return grupo.itens.find((d) => d.href === aba) ?? null;
+}
+
+/**
+ * AS SEÇÕES DE AJUSTES (revisão visual de 18/11/2026).
+ *
+ * O desenho aprovado põe no cabeçalho de Ajustes as seções do índice (Todos,
+ * Conta, Empresa, Canais, Equipe e Avançado) e, abaixo do título, a trilha
+ * "Conta › Perfil". Antes a casca mostrava "<tela> | Todos os ajustes" e cada
+ * tela empilhava embaixo a fileira das irmãs: dois seletores, até quatro em
+ * Equipe. Agora a seção leva ao índice só com as telas dela, e a trilha diz
+ * onde a pessoa está.
+ *
+ * A seção de cada tela é a do índice (`GRUPO_DO_AJUSTE`); Cobrança mora em
+ * Empresa, como no desenho, e tela que o índice não nomeia vai para Avançado.
+ */
+export type IdDaSecaoDeAjustes = "todos" | "conta" | "empresa" | "canais" | "equipe" | "avancado";
+
+export const SECOES_DOS_AJUSTES: readonly { id: IdDaSecaoDeAjustes; label: string }[] = [
+  { id: "todos", label: "Todos" },
+  { id: "conta", label: "Conta" },
+  { id: "empresa", label: "Empresa" },
+  { id: "canais", label: "Canais" },
+  { id: "equipe", label: "Equipe" },
+  { id: "avancado", label: "Avançado" },
+];
+
+/** A configuração guiada é o caminho por todos os ajustes, não uma seção. */
+const TELA_DA_GUIADA = "/app/settings/configuracao-guiada";
+
+/** A seção de uma tela de Ajustes. */
+export function secaoDoAjuste(href: string): IdDaSecaoDeAjustes {
+  if (href === TELA_DA_GUIADA) return "todos";
+  const grupo = GRUPO_DO_AJUSTE[href];
+  if (!grupo) return "avancado";
+  return grupo === "cobranca" ? "empresa" : grupo;
+}
+
+/** O endereço da seção: o índice, filtrado pela seção. "Todos" é o índice inteiro. */
+export function hrefDaSecao(id: IdDaSecaoDeAjustes): string {
+  return id === "todos" ? "/app/settings" : `/app/settings?secao=${id}`;
+}
+
+/** A seção pedida no endereço do índice; valor desconhecido vale "Todos". */
+export function secaoDoEndereco(valor: string | null | undefined): IdDaSecaoDeAjustes {
+  return SECOES_DOS_AJUSTES.find((s) => s.id === valor)?.id ?? "todos";
+}
+
+export interface AbasDosAjustes {
+  abas: { href: string; label: string; ativa: boolean }[];
+  /** "Conta › Perfil": a seção e a tela aberta. Ausente no índice. */
+  trilha?: { de: string; href: string; tela: string };
+}
+
+/**
+ * As abas do cabeçalho de Ajustes e a trilha. Só aparece a seção em que esta
+ * pessoa tem pelo menos uma tela; "Todos" sempre. No índice acende a seção do
+ * endereço; numa tela, a seção dela.
+ */
+export function abasDosAjustes(grupo: GrupoNovo, pathname: string, secaoNaBusca: string | null | undefined): AbasDosAjustes {
+  const noIndice = !!grupo.hub && pathname === grupo.hub.href;
+  const aba = noIndice ? null : abaDaPagina(pathname, grupo);
+  const tela = aba ? grupo.itens.find((d) => d.href === aba) : undefined;
+  const comTela = new Set(grupo.itens.map((d) => secaoDoAjuste(d.href)));
+  const aberta: IdDaSecaoDeAjustes | null = noIndice ? secaoDoEndereco(secaoNaBusca) : tela ? secaoDoAjuste(tela.href) : null;
+  const abas = SECOES_DOS_AJUSTES.filter((s) => s.id === "todos" || comTela.has(s.id) || s.id === aberta).map((s) => ({
+    href: hrefDaSecao(s.id),
+    label: s.label,
+    ativa: s.id === aberta,
+  }));
+  if (!tela || !aberta) return { abas };
+  const secao = SECOES_DOS_AJUSTES.find((s) => s.id === aberta)!;
+  // "Equipe › Equipe" não diz nada: a seção já é o nome da tela.
+  if (secao.label === tela.label) return { abas };
+  return {
+    abas,
+    trilha: { de: aberta === "todos" ? (grupo.hub?.label ?? secao.label) : secao.label, href: hrefDaSecao(aberta), tela: tela.label },
+  };
 }

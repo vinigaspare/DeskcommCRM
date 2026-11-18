@@ -23,7 +23,6 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { mesLocal } from "@/lib/metas/periodo";
 import { createClient } from "@/lib/supabase/server";
 
-import { TelasIrmas } from "../tenant/_irmas";
 import { FormularioDaMeta } from "./_form";
 import { FormularioDaMetaDeAgendas } from "./_form-agendas";
 
@@ -65,17 +64,12 @@ export default async function MetaDeVendasPage() {
 
   const idioma = user.idioma;
   const t = (texto: string) => traduzir(texto, idioma);
-  // A MESMA régua de `settings/recuperacao/page.tsx`: gerente, ou o dono da
-  // instalação fora do modo suporte. Sem ela a irmã não aparece na fileira.
-  const podeAbrirRecuperacao =
-    (user.is_platform_admin && !user.support) || ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (
     // Base E: o nome da tela é da casca; o título antigo fica para leitor de tela.
     // As duas metas ficam lado a lado, cada uma no seu cartão, com o seu salvar.
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <h2 className="sr-only">{t("Metas")}</h2>
-      <TelasIrmas atual="metas" esconder={podeAbrirRecuperacao ? [] : ["recuperacao"]} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <FormularioDaMeta mes={mes} alvoAtual={alvoAtual} />
         <FormularioDaMetaDeAgendas mes={mes} alvoAtual={alvoDeAgendas} />

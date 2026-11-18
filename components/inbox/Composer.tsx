@@ -955,25 +955,6 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             <ReplyReviewPanel conversationId={conversationId} disabled={isDisabled} />
           </div>
         )}
-        {/* Nautilus (Etapa 6): a sugestão da IA à vista, numa faixa com o botão
-            escrito, no lugar do ícone que ficava na linha do campo (issue #3027).
-            O gesto é o mesmo (`DraftReplyButton`). */}
-        {mode === "reply" && !sugestao && (
-          <div
-            className="flex items-center gap-2 rounded-lg bg-[var(--color-ia-soft,var(--color-surface-elevated))] px-3 py-2 text-xs text-muted-foreground max-md:group-data-[teclado-aberto]/conversa:hidden"
-            data-testid="faixa-sugestao-ia"
-          >
-            <span className="min-w-0 flex-1">{t("A IA escreve a resposta e você revisa antes de enviar.")}</span>
-            <DraftReplyButton
-              conversationId={conversationId}
-              disabled={isDisabled}
-              rotulado
-              onDraft={() => {
-                void invalidar();
-              }}
-            />
-          </div>
-        )}
         <TemplateMenu
           open={menuOpen}
           query={slash.query}
@@ -1043,31 +1024,58 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             </p>
           </div>
         )}
-        <div className="mb-1.5 flex gap-1">
-          <button
-            type="button"
-            onClick={() => setMode("reply")}
-            className={cn(
-              "min-h-11 rounded-full px-3 py-1 text-xs font-medium transition-colors lg:min-h-0 lg:px-2.5",
-              mode === "reply"
-                ? "bg-accent text-accent-foreground"
-                : "text-muted-foreground hover:bg-muted",
-            )}
-          >
-            {t("Responder")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("note")}
-            className={cn(
-              "min-h-11 rounded-full px-3 py-1 text-xs font-medium transition-colors lg:min-h-0 lg:px-2.5",
-              mode === "note"
-                ? "bg-warning text-warning-fg"
-                : "text-muted-foreground hover:bg-muted",
-            )}
-          >
-            {t("Nota interna")}
-          </button>
+        {/* Base E, revisão de 18/11/2026: uma linha só acima do campo, com o
+            "Sugerir resposta" (o gesto da IA, à vista desde a Etapa 6 e a
+            issue #3027) e, à direita, o modo Responder ou Nota interna. Antes
+            eram duas: uma faixa azul com a frase "A IA escreve a resposta e
+            você revisa antes de enviar." e os modos em pílula azul cheia, que
+            disputava com o botão principal da tela. A frase virou a dica do
+            botão. */}
+        <div className="mb-2 flex items-center gap-2">
+          {mode === "reply" && !sugestao && (
+            <div
+              className="shrink-0 max-md:group-data-[teclado-aberto]/conversa:hidden"
+              data-testid="faixa-sugestao-ia"
+              title={t("A IA escreve a resposta e você revisa antes de enviar.")}
+            >
+              <DraftReplyButton
+                conversationId={conversationId}
+                disabled={isDisabled}
+                rotulado
+                onDraft={() => {
+                  void invalidar();
+                }}
+              />
+            </div>
+          )}
+          <div className="ml-auto flex shrink-0 gap-1">
+            <button
+              type="button"
+              onClick={() => setMode("reply")}
+              aria-pressed={mode === "reply"}
+              className={cn(
+                "min-h-11 rounded-full px-3 py-1 text-[13px] font-medium transition-colors lg:min-h-8",
+                mode === "reply"
+                  ? "bg-surface-elevated text-text"
+                  : "text-muted-foreground hover:bg-muted",
+              )}
+            >
+              {t("Responder")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("note")}
+              aria-pressed={mode === "note"}
+              className={cn(
+                "min-h-11 rounded-full px-3 py-1 text-[13px] font-medium transition-colors lg:min-h-8",
+                mode === "note"
+                  ? "bg-warning-bg text-warning-fg"
+                  : "text-muted-foreground hover:bg-muted",
+              )}
+            >
+              {t("Nota interna")}
+            </button>
+          </div>
         </div>
         {/*
           A FAIXA DA CITAÇÃO — o que o atendente escolheu responder.

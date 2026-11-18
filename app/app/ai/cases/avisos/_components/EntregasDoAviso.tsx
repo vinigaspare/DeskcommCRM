@@ -36,7 +36,6 @@ import { useT } from "@/hooks/i18n/useT";
 import { FRASE_DO_ERRO_DO_AVISO } from "@/lib/escalacao/vocabulario-do-aviso";
 import type { EntregaNaTela } from "@/lib/escalacao/tela-do-aviso";
 import type { LacoDoAviso } from "@/lib/escalacao/laco-do-aviso";
-import { ArrowSquareOut } from "@/lib/ui/icons";
 
 /**
  * A palavra que descreve cada estado da entrega para quem não programa.
@@ -87,12 +86,9 @@ export function EntregasDoAviso({
       </div>
 
       {entregas.length === 0 ? (
-        <p
-          className="rounded-xl bg-surface-elevated p-4 text-sm text-muted-foreground"
-          data-testid="entregas-vazias"
-        >
+        <p className="text-sm text-muted-foreground" data-testid="entregas-vazias">
           {t(
-            "Nenhum aviso saiu ainda. Quando o assistente abrir um caso, a tentativa aparece aqui — inclusive se ela falhar.",
+            "Nenhum aviso saiu ainda. Quando a IA abrir um caso, a tentativa aparece aqui, inclusive se ela falhar.",
           )}
         </p>
       ) : (
@@ -117,7 +113,6 @@ export function EntregasDoAviso({
                   className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
                 >
                   {t("Abrir o atendimento")}
-                  <ArrowSquareOut className="h-3 w-3" />
                 </Link>
                 {frase ? (
                   <span className="basis-full text-xs text-muted-foreground">{t(frase)}</span>
@@ -172,7 +167,7 @@ function LacoDeRetorno({ laco }: { laco: LacoDoAviso }) {
       )}
       <p className="mt-2 text-[11px] text-muted-foreground">
         {t(
-          "Tempo típico entre o assistente travar e alguém da equipe agir, nos últimos 30 dias. Os dois grupos contam a partir do mesmo momento.",
+          "Tempo típico entre a IA travar e alguém da equipe agir, nos últimos 30 dias. Os dois grupos contam a partir do mesmo momento.",
         )}
       </p>
     </div>

@@ -32,55 +32,54 @@ export function LinhaDeRecurso({
   recurso,
   estado,
   rotuloDoEstado,
+  detalheDoEstado,
   ajustar,
   idioma,
 }: {
   recurso: RecursoOpcional;
   estado: EstadoDoRecurso;
-  /** Já traduzido. */
+  /** Já traduzido. Curto: "Ligado", "Desligado". */
   rotuloDoEstado: string;
+  /** Já traduzido. O porquê do selo ("Desligado por quem administra o servidor"), no `title` e para leitor de tela. */
+  detalheDoEstado?: string;
   /** `null` = sem botão (não há tela, ou quem vê não pode abri-la). */
   ajustar: string | null;
   idioma: Idioma;
 }) {
+  // Revisão visual de 18/11/2026: a linha do desenho tem o nome e o selo. O que o
+  // recurso faz cabe numa linha (o texto inteiro fica no `title`), e quem decide e
+  // o padrão vão para o `title` do nome, em vez de uma terceira linha de 12px.
+  const oQueFaz = traduzir(recurso.oQueFaz, idioma);
+  const comoLigar = recurso.comoLigar && estado !== "ligado" ? traduzir(recurso.comoLigar, idioma) : null;
+  const quemDecide = `${traduzir(ROTULO_DE_QUEM_DECIDE[recurso.quemDecide], idioma)} · ${traduzir(ROTULO_DO_PADRAO[recurso.padrao], idioma)}`;
   return (
     <li
-      className="flex flex-col gap-1.5 border-b border-border py-3.5 last:border-b-0"
+      className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border py-3 last:border-b-0"
       data-recurso={recurso.id}
       data-estado={estado}
     >
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <p className="min-w-0 text-[15px] leading-snug font-semibold text-foreground">
+      <div className="min-w-0 flex-1 basis-56">
+        <p className="text-[15px] leading-snug font-semibold text-foreground" title={quemDecide}>
           {traduzir(recurso.nome, idioma)}
         </p>
-        <Badge variant={VARIANTE[estado]} className="shrink-0 whitespace-nowrap">
-          {rotuloDoEstado}
-        </Badge>
-      </div>
-      <p className="text-[13px] leading-snug text-muted-foreground">
-        {traduzir(recurso.oQueFaz, idioma)}
-      </p>
-      {recurso.comoLigar && (
-        <p className="text-[13px] leading-snug text-muted-foreground">
-          {traduzir(recurso.comoLigar, idioma)}
+        <p className="truncate text-[13px] leading-snug text-muted-foreground" title={comoLigar ? `${oQueFaz} ${comoLigar}` : oQueFaz}>
+          {comoLigar ?? oQueFaz}
         </p>
+      </div>
+      <Badge variant={VARIANTE[estado]} className="shrink-0 whitespace-nowrap" title={detalheDoEstado}>
+        {rotuloDoEstado}
+        {detalheDoEstado ? <span className="sr-only">{`: ${detalheDoEstado}`}</span> : null}
+      </Badge>
+      {ajustar && (
+        <Button asChild size="sm" variant="outline" className="shrink-0">
+          <Link
+            href={ajustar}
+            aria-label={`${traduzir("Ajustar", idioma)}: ${traduzir(recurso.nome, idioma)}`}
+          >
+            {traduzir("Ajustar", idioma)}
+          </Link>
+        </Button>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <p className="text-xs text-muted-foreground">
-          {traduzir(ROTULO_DE_QUEM_DECIDE[recurso.quemDecide], idioma)} ·{" "}
-          {traduzir(ROTULO_DO_PADRAO[recurso.padrao], idioma)}
-        </p>
-        {ajustar && (
-          <Button asChild size="sm" variant="outline">
-            <Link
-              href={ajustar}
-              aria-label={`${traduzir("Ajustar", idioma)}: ${traduzir(recurso.nome, idioma)}`}
-            >
-              {traduzir("Ajustar", idioma)}
-            </Link>
-          </Button>
-        )}
-      </div>
     </li>
   );
 }

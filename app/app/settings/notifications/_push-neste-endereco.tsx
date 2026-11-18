@@ -41,7 +41,7 @@ export function PushProntoNesteEndereco() {
       className="bg-info-bg p-4 text-sm sm:p-5"
     >
       {t(
-        "Email ainda não está disponível. In-app (toast) e Push (Chrome) já funcionam para as cinco categorias, inclusive com a aba fechada.",
+        "O e-mail ainda não sai. Os avisos no app e no celular já funcionam para todos os tipos, inclusive com a aba fechada.",
       )}
     </Card>
   );

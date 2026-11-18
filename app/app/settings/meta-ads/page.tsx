@@ -58,7 +58,7 @@ export default async function MetaAdsSettingsPage() {
   const t = (texto: string) => traduzir(texto, idioma);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/* O nome da tela já está na aba da casca; este título é só para leitor de tela. */}
       <h2 className="sr-only">{t("Meta Ads")}</h2>
 
@@ -84,25 +84,19 @@ export default async function MetaAdsSettingsPage() {
           */}
           <span>
             {t(
-              "O token precisa da permissão ads_read. Gere-o no Meta for Developers, na sua conta de aplicativo, e cole abaixo — ele fica guardado criptografado e nunca é mostrado de volta.",
+              "O token precisa da permissão ads_read. Gere-o no Meta for Developers, na sua conta de aplicativo, e cole abaixo. Ele fica guardado criptografado e nunca é mostrado de volta.",
             )}
           </span>
         </p>
+        {/* Um cartão por assunto (revisão visual de 18/11/2026): a conexão e o
+            formulário dela moram juntos. A frase "para trocar só a conta" saiu:
+            a dica do campo do token já diz o mesmo. */}
+        <FormularioDeMetaAds
+          conectada={conexao.conectada}
+          contaPadrao={conexao.contaPadrao}
+          idioma={idioma}
+        />
       </Card>
-
-      <FormularioDeMetaAds
-        conectada={conexao.conectada}
-        contaPadrao={conexao.contaPadrao}
-        idioma={idioma}
-      />
-
-      {conexao.conectada && (
-        <p className="px-1 text-[13px] leading-snug text-muted-foreground">
-          {t(
-            "Para trocar apenas a conta padrão, deixe o campo do token em branco — o token guardado é mantido.",
-          )}
-        </p>
-      )}
     </div>
   );
 }

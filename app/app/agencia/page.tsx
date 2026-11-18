@@ -36,7 +36,7 @@ export default async function AgenciaPage() {
     .maybeSingle();
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
       <h2 className="sr-only">{t("Agência")}</h2>
 

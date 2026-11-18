@@ -465,24 +465,24 @@ export function FunisClient({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Base E: o botão principal da tela mora no cabeçalho da casca. Fora da
-          casca `NoCabecalho` não desenha nada. */}
-      {podeGerenciar && novo === null ? (
+      {/* Base E: o botão principal da tela mora no cabeçalho da casca, e o
+          secundário ("Importar planilha") ao lado dele, como nas telas irmãs.
+          Era uma linha própria embaixo do título, com um vão de 60px. Fora da
+          casca `NoCabecalho` não desenha nada.
+
+          A porta da importação continua nesta tela, e não numa própria: é
+          desta lista que se escolhe o funil, e a planilha precisa de um
+          destino. */}
+      {podeImportar || (podeGerenciar && novo === null) ? (
         <NoCabecalho>
-          <Button onClick={() => setNovo("")} disabled={ocupado} data-testid="novo-funil">
-            <Plus aria-hidden /> {t("Criar funil")}
-          </Button>
+          {podeImportar ? <ImportarLeads funis={funis} /> : null}
+          {podeGerenciar && novo === null ? (
+            <Button onClick={() => setNovo("")} disabled={ocupado} data-testid="novo-funil">
+              <Plus aria-hidden /> {t("Criar funil")}
+            </Button>
+          ) : null}
         </NoCabecalho>
       ) : null}
-      {podeImportar && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-          {/* A porta da importação fica AQUI, e não numa tela própria: é desta
-              lista que se escolhe o funil, e a planilha precisa de um destino.
-              Uma rota nova exigiria um item de menu para uma coisa que se faz
-              uma vez por mês — ruído permanente para um gesto ocasional. */}
-          <ImportarLeads funis={funis} />
-        </div>
-      )}
 
       {formularioDeCriacao}
 

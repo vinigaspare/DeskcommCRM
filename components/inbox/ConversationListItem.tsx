@@ -5,7 +5,7 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import type { Locale } from "date-fns";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
-import { Check, Robot, Sparkle } from "@/lib/ui/icons";
+import { CaretRight, Check, Robot, Sparkle } from "@/lib/ui/icons";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -280,7 +280,7 @@ export function ConversationListItem({
       className={cn(
         // Base E: linhas separadas por um fio recuado (como lista do iOS), e a
         // conversa aberta vira um bloco azul claro de cantos redondos.
-        "relative flex w-full items-start px-1.5 after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-border/60",
+        "relative flex w-full items-center px-1.5 after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-border/60",
         selecionado && "bg-accent-soft",
       )}
     >
@@ -299,14 +299,14 @@ export function ConversationListItem({
           data-testid={`selecao-em-lote-${conversation.id}`}
           onClick={() => onAlternarSelecao(conversation.id)}
           className={cn(
-            "mt-3 ml-2 flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-colors",
+            "ds-alvo-44 ml-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border transition-colors",
             "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent",
             selecionado
               ? "border-accent bg-accent text-accent-foreground"
               : "border-muted-foreground bg-background hover:bg-surface-elevated",
           )}
         >
-          {selecionado && <Check size={12} weight="bold" aria-hidden />}
+          {selecionado && <Check size={14} weight="bold" aria-hidden />}
         </button>
       )}
       <button
@@ -314,7 +314,7 @@ export function ConversationListItem({
         data-conversation-id={conversation.id}
         onClick={() => onSelect(conversation.id)}
         className={cn(
-          "group relative flex min-w-0 flex-1 items-start gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-surface-elevated",
+          "group relative flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2.5 py-3 text-left transition-colors hover:bg-surface-elevated",
           "focus-visible:outline-hidden focus-visible:bg-surface-elevated",
           // `accent-soft`, e não um degrau fixo da rampa: os degraus têm o MESMO
           // hex nos dois temas, e o `accent-50` (quase branco) no escuro deixava o
@@ -331,7 +331,7 @@ export function ConversationListItem({
         aria-current={isSelected ? "true" : undefined}
       >
       <div className="relative shrink-0">
-        <Avatar className="h-11 w-11">
+        <Avatar className="h-12 w-12">
           {/* Só monta a <img> quando existe arquivo: sem isso o browser pediria
               a rota para TODO contato da lista e levaria 404 em cada um sem
               foto — que é a maioria. O AvatarFallback do Radix já cobre o caso
@@ -343,7 +343,7 @@ export function ConversationListItem({
               className="object-cover"
             />
           ) : null}
-          <AvatarFallback className="bg-surface-elevated text-xs font-medium text-text-muted">
+          <AvatarFallback className="bg-accent-soft text-[15px] font-semibold text-accent">
             {initials(displayName, phoneFallback)}
           </AvatarFallback>
         </Avatar>
@@ -363,12 +363,12 @@ export function ConversationListItem({
         {naFila && (
           <div className="mb-1 flex items-center gap-1.5">
             <span
-              className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-soft px-1 text-[10px] font-medium tabular-nums text-accent"
+              className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-soft px-1.5 text-xs font-medium tabular-nums text-accent"
               aria-label={`${t("Posição")} ${queuePosition} ${t("na fila")}`}
             >
               {queuePosition}º
             </span>
-            <span className="text-[11px] text-text-muted">
+            <span className="text-xs text-text-muted">
               {waitingLabel(conversation, t, localeDaData)}
             </span>
           </div>
@@ -377,8 +377,10 @@ export function ConversationListItem({
           <span className="flex min-w-0 items-center gap-1.5">
             <span
               className={cn(
-                "truncate text-sm",
-                unread > 0 ? "font-semibold text-text" : "font-medium text-text",
+                // Base E, revisão de 18/11/2026: o nome é o que se lê primeiro,
+                // em negrito e maior que a prévia, lida ou não. Quem não leu se
+                // reconhece pelo contador azul e pela prévia em preto.
+                "truncate text-base font-bold text-text lg:text-[17px]",
                 c?.is_anonymized && "font-normal italic text-text-muted",
               )}
             >
@@ -393,13 +395,13 @@ export function ConversationListItem({
               mandou cada mensagem dentro do grupo).
             */}
             {conversation.is_group && (
-              <Badge variant="secondary" className="h-4 shrink-0 px-1.5 text-[10px]">
+              <Badge variant="secondary" className="h-5 shrink-0 px-2 text-xs">
                 {t("Grupo")}
               </Badge>
             )}
           </span>
           <span
-            className="shrink-0 text-[11px] tabular-nums text-text-subtle"
+            className="shrink-0 text-[13px] tabular-nums text-text-muted"
             // O mesmo lugar da tela mostra duas coisas diferentes conforme a aba:
             // na Fila é "desde quando o cliente ESPERA" (a mensagem mais antiga sem
             // resposta — #990), nas outras é "há quanto tempo a conversa mexeu". O
@@ -413,7 +415,7 @@ export function ConversationListItem({
         <div className="mt-0.5 flex items-center justify-between gap-2">
           <p
             className={cn(
-              "min-w-0 truncate text-[13px]",
+              "min-w-0 truncate text-sm lg:text-[15px]",
               // Na aberta, `text-text`: `text-muted` sobre o `accent-soft` do
               // escuro dá 4,2:1, abaixo do AA (medido em selecionada-legivel-no-escuro.test).
               unread > 0 || isSelected ? "text-text" : "text-text-muted",
@@ -425,14 +427,14 @@ export function ConversationListItem({
             {truncated}
           </p>
           {unread > 0 && (
-            <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-[10px] font-semibold tabular-nums text-accent-foreground">
+            <span className="inline-flex h-5.5 min-w-5.5 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold tabular-nums text-accent-foreground">
               {unread}
             </span>
           )}
         </div>
 
         {temSelos && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-1">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {/* O SELO DO EXEMPLO vem ANTES das etiquetas de propósito: a faixa
                 mostra no máximo 2 etiquetas e as que sobram viram "+N". Um
                 estado que decide se a conversa entra na base de conhecimento
@@ -441,17 +443,17 @@ export function ConversationListItem({
               <Badge
                 variant="outline"
                 data-testid="selo-exemplo-ia"
-                className="h-4 gap-1 px-1.5 text-[10px] font-normal text-accent"
+                className="h-5 gap-1 border-transparent bg-accent-soft px-2 text-xs font-medium text-accent"
               >
-                <Sparkle size={10} weight="fill" aria-hidden />
+                <Sparkle size={12} weight="fill" aria-hidden />
                 {t("Exemplo para a IA")}
               </Badge>
             )}
             {visibleTags.map((t) => (
-              <ChipDeEtiqueta key={t} tag={t} className="h-4 px-1.5 text-[10px]" />
+              <ChipDeEtiqueta key={t} tag={t} className="h-5 px-2 text-xs" />
             ))}
             {overflow > 0 && (
-              <span className="text-[10px] text-text-muted" title={hiddenTags.join(", ")}>+{overflow}</span>
+              <span className="text-xs text-text-muted" title={hiddenTags.join(", ")}>+{overflow}</span>
             )}
             {mostrarAtendente && comando.quem === "humano" && (
               <OwnerBadge ownerKind="user" ownerName={comando.nome ?? t("Atendente")} compacto />
@@ -464,7 +466,7 @@ export function ConversationListItem({
             {mostrarCanal && rotuloCanal && (
               <Badge
                 variant="outline"
-                className="h-4 min-w-0 max-w-[9rem] gap-1 truncate px-1.5 text-[10px] font-normal text-text-muted"
+                className="h-5 min-w-0 max-w-[9rem] gap-1 truncate border-transparent bg-surface-elevated px-2 text-xs font-medium text-text-muted"
                 title={`${t("Entrou por")} ${rotuloCanal}`}
               >
                 <span className="truncate">{rotuloCanal}</span>
@@ -473,7 +475,7 @@ export function ConversationListItem({
             {nomeDoSetor && (
               <Badge
                 variant="outline"
-                className="h-4 min-w-0 max-w-[9rem] gap-1 truncate px-1.5 text-[10px] font-normal text-text-muted"
+                className="h-5 min-w-0 max-w-[9rem] gap-1 truncate border-transparent bg-surface-elevated px-2 text-xs font-medium text-text-muted"
                 title={`${t("Setor")}: ${nomeDoSetor}`}
                 data-testid="selo-do-setor"
               >
@@ -481,18 +483,21 @@ export function ConversationListItem({
               </Badge>
             )}
             {c?.is_blocked && (
-              <Badge variant="destructive" className="h-4 px-1.5 text-[10px]">
+              <Badge variant="destructive" className="h-5 px-2 text-xs">
                 {t("Bloqueado")}
               </Badge>
             )}
             {c?.is_anonymized && (
-              <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
+              <Badge variant="secondary" className="h-5 px-2 text-xs">
                 {t("Anonimizado")}
               </Badge>
             )}
           </div>
         )}
       </div>
+      {/* No celular a linha leva a outra tela, e a lista que navega tem a seta
+          à direita (DESIGN.md, seção 9). No computador a conversa abre ao lado. */}
+      <CaretRight size={18} className="shrink-0 text-text-subtle md:hidden" aria-hidden />
       </button>
       {/*
         O CONTROLE DE "EXEMPLO PARA A IA" (#3006) fica FORA do botão da linha,
@@ -520,14 +525,14 @@ export function ConversationListItem({
           title={rotuloExemplo}
           onClick={() => onAlternarExemplo(conversation.id, !exemploMarcado)}
           className={cn(
-            "mr-1 mt-2.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-sm transition-colors",
+            "ds-alvo-44 mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors",
             "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent",
             exemploMarcado
               ? "text-accent hover:bg-accent-soft"
               : "text-text-muted hover:bg-surface-elevated hover:text-text",
           )}
         >
-          <Sparkle size={14} weight={exemploMarcado ? "fill" : "regular"} aria-hidden />
+          <Sparkle size={16} weight={exemploMarcado ? "fill" : "regular"} aria-hidden />
         </button>
       )}
     </div>

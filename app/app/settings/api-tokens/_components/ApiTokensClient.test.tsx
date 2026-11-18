@@ -1,7 +1,7 @@
 /**
  * A tela de tokens de API no desenho da base E: ativos primeiro, revogados
- * recolhidos, botão principal no cabeçalho da casca e a fileira de links para
- * a tela irmã.
+ * recolhidos e botão principal no cabeçalho da casca. (A fileira de links para
+ * a tela irmã saiu na revisão visual de 18/11/2026: a casca mostra a seção.)
  *
  * O que se mede é a ARRUMAÇÃO. Quem emite e revoga continua sendo a API, com
  * teste próprio (`tests/api/emitir-token-respeita-o-teto-da-organizacao.test.ts`).
@@ -27,7 +27,6 @@ vi.mock("@/hooks/team/useApiTokens", () => ({
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useTagDeIdioma: () => "pt-BR" }));
 
-import { FileiraDeTelas } from "@/components/recursos-opcionais/FileiraDeTelas";
 
 import { ApiTokensClient } from "./ApiTokensClient";
 
@@ -103,33 +102,5 @@ describe("tokens de API: ativos primeiro, revogados recolhidos", () => {
     expect(screen.queryByText("Nenhum token criado ainda.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(refetch).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("fileira de links entre telas irmãs", () => {
-  it("marca a tela aberta e some quando só há uma tela para mostrar", () => {
-    const { rerender, container } = render(
-      <FileiraDeTelas
-        rotulo="API e assistente externo"
-        telas={[
-          { href: "/app/settings/api-tokens", rotulo: "API", atual: true },
-          { href: "/app/settings/assistente-externo", rotulo: "Assistente externo", atual: false },
-        ]}
-      />,
-    );
-    expect(screen.getByRole("link", { name: "API" }).getAttribute("aria-current")).toBe("page");
-    expect(
-      screen.getByRole("link", { name: "Assistente externo" }).getAttribute("aria-current"),
-    ).toBeNull();
-
-    rerender(
-      <FileiraDeTelas
-        rotulo="API e assistente externo"
-        telas={[
-          { href: "/app/settings/assistente-externo", rotulo: "Assistente externo", atual: true },
-        ]}
-      />,
-    );
-    expect(container.querySelector("[data-fileira-de-telas]")).toBeNull();
   });
 });

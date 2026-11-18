@@ -32,16 +32,20 @@ export default async function TrunkSettingsPage() {
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       {/* O título visível é da casca (a aba da tela). A explicação mora no cartão do provedor. */}
       <h2 className="sr-only">{traduzir("Trunk SIP", idioma)}</h2>
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         <TrunkSettingsClient initialData={(data as TrunkSettingsRow | null) ?? null} canWrite={canWrite} />
-        {/* Nautilus 6.6, parte 1: a ligação da IA pela ElevenLabs Agents. Só admin edita, como a rota. */}
-        <LigacaoPelaElevenLabs podeEditar={canWrite} />
+        {/* A coluna da direita leva a IA e o horário dela: sem o vão embaixo do
+            cartão curto da ElevenLabs (revisão visual de 18/11/2026). */}
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* Nautilus 6.6, parte 1: a ligação da IA pela ElevenLabs Agents. Só admin edita, como a rota. */}
+          <LigacaoPelaElevenLabs podeEditar={canWrite} />
+          {/* Nautilus 6.6: o horário da ligação feita pela IA. Gerente edita, como a rota. */}
+          <HorarioDaLigacaoIa podeEditar={ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager} />
+        </div>
       </div>
-      {/* Nautilus 6.6: o horário da ligação feita pela IA. Gerente edita, como a rota. */}
-      <HorarioDaLigacaoIa podeEditar={ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager} />
     </div>
   );
 }

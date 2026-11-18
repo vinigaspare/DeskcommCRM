@@ -419,11 +419,13 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
         {/* Só `manager+` cria grupo: é estrutura da organização, e a policy
             `message_template_groups_write` cobra o mesmo (migration 0808). */}
         {canShare && (
+          // Base E: ação de apoio, em texto azul sem pílula. O botão principal
+          // da tela é o "Nova resposta" do cabeçalho.
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             onClick={() => setGrupoEmEdicao({ id: null, nome: "" })}
-            className="shrink-0 self-start lg:ml-auto lg:self-auto"
+            className="shrink-0 self-start text-accent lg:ml-auto lg:self-auto"
           >
             <Plus /> {t("Novo grupo")}
           </Button>
@@ -444,7 +446,9 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
             icon={ChatCircle}
             headline={t("Nenhuma resposta rápida ainda.")}
             subcopy={t("Salve as mensagens que você mais envia e responda com um toque.")}
-            primary={{ label: t("Criar a primeira resposta"), onClick: abrirNova }}
+            // Secundário: o principal da tela já é o "Nova resposta" do
+            // cabeçalho, e dois azuis cheios disputavam (regra 12 da seção 6).
+            secondary={{ label: t("Criar a primeira resposta"), onClick: abrirNova }}
           />
         </div>
       ) : recorte && encontradas === 0 ? (

@@ -44,7 +44,7 @@ function SeletorComEquipe({
     <Select value={value ?? "all"} onValueChange={(v) => onChange(v === "all" ? undefined : v)}>
       <SelectTrigger
         className={cn(
-          "h-8 min-w-0 flex-1 rounded-full border-transparent bg-surface-elevated px-3 text-xs shadow-none",
+          "ds-alvo-44 h-8 w-auto shrink-0 gap-1 rounded-full border-transparent bg-surface-elevated px-3 text-[13px] shadow-none",
           value != null && "border-accent bg-accent-soft text-accent",
         )}
         aria-label={t("Filtrar por atendente")}

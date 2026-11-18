@@ -77,9 +77,10 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
         ? "vazio"
         : "ok";
 
-  // O filtro de atendente: no computador mora no cabeçalho da casca, ao lado
-  // das abas; no celular não cabe ao lado do título e fica no alto da página.
-  // É o mesmo estado nos dois lugares, e só um deles aparece por vez.
+  // O filtro de atendente mora no cabeçalho da casca, ao lado das abas no
+  // computador e ao lado do título no celular (estreito, cortando o nome com
+  // reticências). Antes, no celular, ele ocupava uma linha inteira de largura
+  // total acima da meta. Pílula sem contorno, como os secundários da base E.
   const filtroDeAtendente = (classeDoGatilho: string) => (
     <Select value={owner} onValueChange={setOwner}>
       <SelectTrigger className={classeDoGatilho} aria-label={t("Atendente")}>
@@ -99,12 +100,11 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
     </Select>
   );
   const barraDoFiltro = canCompare ? (
-    <>
-      <NoCabecalho>
-        <div className="hidden md:block">{filtroDeAtendente("w-56 rounded-full")}</div>
-      </NoCabecalho>
-      <div className="md:hidden">{filtroDeAtendente("w-full")}</div>
-    </>
+    <NoCabecalho>
+      {filtroDeAtendente(
+        "ds-botao-secundario h-11 w-40 gap-2 rounded-full border-0 px-4 text-[15px] md:w-56 lg:h-9",
+      )}
+    </NoCabecalho>
   ) : null;
 
   // ─── CARREGANDO: a SILHUETA da tela, não a palavra "Carregando…" ──────────
@@ -172,14 +172,18 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
           `canCompare` (manager+) abre a porta do cadastro, a mesma régua da
           action. Ao lado, os ganhos no tempo: é o gráfico que o sistema tem.
           Projeção e "resumo da IA" não entram: nenhuma rota devolve. */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      {/* `items-start`: a meta fica com a altura dela, em vez de esticar até a
+          altura do gráfico e deixar a metade de baixo vazia. */}
+      {/* No celular a grade some (`contents`) e o gráfico desce para o fim da
+          tela (`order-1`): o desenho do celular abre na meta e nos números. */}
+      <div className="grid items-start gap-4 max-lg:contents lg:grid-cols-3">
         <MetaDoMesPanel
           estado={estadoDaMeta}
           periodo={metasDoMes.data?.data.periodo ?? null}
           metas={metasDoMes.data?.data.metas ?? []}
           podeConfigurar={canCompare}
         />
-        <SeriePanel className="min-w-0 lg:col-span-2" />
+        <SeriePanel className="min-w-0 max-lg:order-1 lg:col-span-2" />
       </div>
 
       {/* Os cartões de custo (doutrina §3.6): o número do sistema inteiro, ao

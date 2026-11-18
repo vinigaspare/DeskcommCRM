@@ -19,9 +19,15 @@ interface Props {
   tela: TelaComVisao;
   filtrosAtuais: () => Record<string, unknown>;
   aoAplicar: (filtros: Record<string, unknown>) => void;
+  /**
+   * Só o ícone do funil, sem o rótulo: a caixa de entrada põe o gatilho ao lado
+   * da busca, numa coluna de 272px onde o rótulo empurrava o seletor para uma
+   * linha própria. O nome acessível continua sendo "Visões".
+   */
+  compacto?: boolean;
 }
 
-export function VisoesSalvas({ tela, filtrosAtuais, aoAplicar }: Props) {
+export function VisoesSalvas({ tela, filtrosAtuais, aoAplicar, compacto = false }: Props) {
   const t = useT();
   const { lista, salvar, apagar } = useVisoesSalvas(tela);
   const [aberto, setAberto] = useState(false);
@@ -44,13 +50,28 @@ export function VisoesSalvas({ tela, filtrosAtuais, aoAplicar }: Props) {
 
   return (
     <Popover open={aberto} onOpenChange={setAberto}>
-      <PopoverTrigger asChild>
-        <Button type="button" size="sm" variant="outline" className="flex shrink-0 items-center gap-1">
-          <Funnel size={12} aria-hidden />
-          {t("Visões")}
-          {visoes.length > 0 ? <span className="text-muted-foreground">({visoes.length})</span> : null}
-        </Button>
-      </PopoverTrigger>
+      {compacto ? (
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            size="icon"
+            variant="secondary"
+            className="relative shrink-0"
+            aria-label={visoes.length > 0 ? `${t("Visões")} (${visoes.length})` : t("Visões")}
+            title={t("Visões")}
+          >
+            <Funnel aria-hidden />
+          </Button>
+        </PopoverTrigger>
+      ) : (
+        <PopoverTrigger asChild>
+          <Button type="button" size="sm" variant="outline" className="flex shrink-0 items-center gap-1">
+            <Funnel size={12} aria-hidden />
+            {t("Visões")}
+            {visoes.length > 0 ? <span className="text-muted-foreground">({visoes.length})</span> : null}
+          </Button>
+        </PopoverTrigger>
+      )}
       <PopoverContent align="end" className="w-72 space-y-3">
         <div className="space-y-1">
           <p className="text-sm font-medium">{t("Visões salvas")}</p>

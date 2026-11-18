@@ -208,22 +208,16 @@ export function ListaDeLancamentos({
                       key={l.id}
                       className="border-b border-border last:border-b-0 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:px-2 max-md:py-2"
                     >
-                      <td className="py-3 md:px-3 max-md:order-first max-md:basis-full max-md:py-1">
+                      {/* A descrição ocupa o que sobra e o valor encosta à direita
+                          (DESIGN.md 6, regra 7), depois do selo. Antes o valor
+                          ficava no meio da linha. */}
+                      <td className="py-3 md:w-full md:px-3 max-md:order-first max-md:basis-full max-md:py-1">
                         <span className="font-semibold text-foreground">{l.description ?? "—"}</span>
                         {l.origin !== "manual" ? (
                           <span className="ml-2 text-[13px] text-muted-foreground">{t("de comanda")}</span>
                         ) : null}
                       </td>
-                      <td
-                        className={cn(
-                          "py-3 text-right font-semibold whitespace-nowrap tabular-nums md:px-3 max-md:py-1",
-                          l.direction === "in" ? "text-success-fg" : "text-muted-foreground",
-                        )}
-                      >
-                        {l.direction === "out" ? "-" : "+"}
-                        {formatCents(l.amount_cents, l.currency)}
-                      </td>
-                      <td className="py-3 text-right md:w-28 md:px-3 max-md:py-1">
+                      <td className="py-3 text-right md:px-3 max-md:py-1">
                         <Badge
                           variant={l.status === "paid" ? "success" : "warning"}
                           className="whitespace-nowrap"
@@ -231,7 +225,16 @@ export function ListaDeLancamentos({
                           {l.status === "paid" ? t("pago") : t("pendente")}
                         </Badge>
                       </td>
-                      <td className="py-1 text-right whitespace-nowrap max-md:ml-auto md:w-28 md:px-3">
+                      <td
+                        className={cn(
+                          "py-3 text-right font-semibold whitespace-nowrap tabular-nums md:px-3 max-md:ml-auto max-md:py-1",
+                          l.direction === "in" ? "text-success-fg" : "text-muted-foreground",
+                        )}
+                      >
+                        {l.direction === "out" ? "-" : "+"}
+                        {formatCents(l.amount_cents, l.currency)}
+                      </td>
+                      <td className="py-1 text-right whitespace-nowrap md:px-3">
                         {podeLancar && l.status === "pending" ? (
                           <>
                             <button

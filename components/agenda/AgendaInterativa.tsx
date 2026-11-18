@@ -57,6 +57,7 @@ export function AgendaInterativa({
   onEncaixarEm,
   onAbrirAgendamento,
   className,
+  classeDaGrade,
 }: {
   visao: VisaoDaAgenda;
   ancora: Date;
@@ -111,6 +112,11 @@ export function AgendaInterativa({
   onEncaixarEm?: (instante: string) => void;
   onAbrirAgendamento?: (id: string) => void;
   className?: string;
+  /**
+   * A altura da GRADE, e não do conjunto: o seletor de tipo e o aviso ficam
+   * abaixo dela e não podem roubar a altura que a grade tem para mostrar o dia.
+   */
+  classeDaGrade?: string;
 }) {
   const localeDaData = useLocaleDeData();
   const t = useT();
@@ -235,15 +241,103 @@ export function AgendaInterativa({
   return (
     <div className={cn("flex min-h-0 flex-col gap-3", className)}>
       {horarios?.google_cobertura_parcial && <p role="status" className="text-[13px] text-warning-fg">{t("Ocupação do Google ainda não verificada neste período.")}</p>}
+      {/* A CONFIRMAÇÃO, antes de consumar. Remarcar avisa o cliente do outro
+          lado — a regra do tempo da doutrina do Sistema Vivo pede que a ação
+          que sai para fora aconteça no tempo do humano, não no do gesto. */}
+      {pendente && (
+        <div
+          data-testid="confirmar-remarcacao"
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft px-4 py-3"
+        >
+          <p className="text-[13px] leading-snug text-text">
+            {t("Remarcar")} <span className="font-semibold">{nomeDoPendente}</span> {t("para")}{" "}
+            <span className="font-semibold">
+              {format(dataDeParede(new Date(pendente.instante), fuso), t("EEEE, d 'de' MMMM 'às' HH:mm"), {
+                locale: localeDaData,
+              })}
+            </span>
+            {t("? Quem foi atendido recebe o aviso da mudança.")}
+          </p>
+          <div className="flex shrink-0 gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setPendente(null)}>
+              {t("Cancelar")}
+            </Button>
+            <Button size="sm" data-testid="confirmar-remarcacao-botao" onClick={confirmar}>
+              {t("Remarcar")}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {recusa && (
+        <div
+          data-testid="remarcacao-recusada"
+          role="status"
+          className="flex items-center justify-between gap-2 rounded-xl bg-warning-bg px-4 py-3"
+        >
+          <p className="text-[13px] leading-snug text-text">{recusa}</p>
+          <button
+            type="button"
+            onClick={() => setRecusa(null)}
+            className="shrink-0 rounded-full px-2 py-1 text-[13px] font-medium text-text-muted underline underline-offset-2 hover:text-text"
+          >
+            {t("Entendi")}
+          </button>
+        </div>
+      )}
+
+      <GradeDaAgenda
+        visao={visao}
+        ancora={ancora}
+        agora={agora}
+        fuso={fuso}
+        pessoas={pessoas}
+        agendamentos={desenhados}
+        onAbrirAgendamento={onAbrirAgendamento}
+        className={cn("min-h-0 flex-1", classeDaGrade)}
+        interacao={
+          tipo && onMarcarEm
+            ? {
+                horariosPorDia,
+                motivo,
+                duracaoMin: tipo.duracaoMin,
+                onMarcarEm,
+                onEncaixarEm,
+                onArrastarPara: ({ instante, razao, id }) => {
+                  if (!instante) {
+                    // RECUSA EXPLÍCITA, sem tocar no servidor: o destino não
+                    // está na disponibilidade publicada. Remarcar assim mesmo
+                    // criaria um compromisso que o motor não teria oferecido.
+                    setPendente(null);
+                    setRecusa(t("Não dá para remarcar para esse horário — {motivo}.").replace("{motivo}", t(razao)));
+                    return;
+                  }
+                  setRecusa(null);
+                  setPendente({ id, instante });
+                },
+              }
+            : undefined
+        }
+      />
+
+      {/*
+        O TIPO E O MOTIVO DESCERAM PARA BAIXO DA GRADE (base E). No desenho a
+        grade começa logo abaixo da faixa de navegação e mostra o dia de
+        trabalho inteiro na primeira tela; o seletor de tipo e o aviso de
+        configuração, acima dela, empurravam a grade para baixo da dobra. Os dois
+        continuam aqui, na mesma tela e com os mesmos efeitos, e o motivo
+        continua escrito também em cada bloco (`title` e `aria-label`).
+      */}
       {tipos.length > 1 && (
         <div
           data-testid="tipo-da-grade"
-          className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-text-muted"
+          className="flex min-w-0 items-center gap-2 text-[13px] text-text-muted"
         >
           <span className="shrink-0">{t("Horários livres de")}</span>
           {/* Controle segmentado da fundação: o trilho rola para o lado quando
-              os tipos não cabem, em vez de empurrar a grade. */}
-          <div className={trilhoSegmentado}>
+              os tipos não cabem, na mesma linha do rótulo, em vez de quebrar. */}
+          <div className={cn(trilhoSegmentado, "min-w-0")}>
             {tipos.map((t) => (
               <button
                 key={t.id}
@@ -315,86 +409,6 @@ export function AgendaInterativa({
           )}
         </div>
       )}
-
-      {/* A CONFIRMAÇÃO, antes de consumar. Remarcar avisa o cliente do outro
-          lado — a regra do tempo da doutrina do Sistema Vivo pede que a ação
-          que sai para fora aconteça no tempo do humano, não no do gesto. */}
-      {pendente && (
-        <div
-          data-testid="confirmar-remarcacao"
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft px-4 py-3"
-        >
-          <p className="text-[13px] leading-snug text-text">
-            {t("Remarcar")} <span className="font-semibold">{nomeDoPendente}</span> {t("para")}{" "}
-            <span className="font-semibold">
-              {format(dataDeParede(new Date(pendente.instante), fuso), t("EEEE, d 'de' MMMM 'às' HH:mm"), {
-                locale: localeDaData,
-              })}
-            </span>
-            {t("? Quem foi atendido recebe o aviso da mudança.")}
-          </p>
-          <div className="flex shrink-0 gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setPendente(null)}>
-              {t("Cancelar")}
-            </Button>
-            <Button size="sm" data-testid="confirmar-remarcacao-botao" onClick={confirmar}>
-              {t("Remarcar")}
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {recusa && (
-        <div
-          data-testid="remarcacao-recusada"
-          role="status"
-          className="flex items-center justify-between gap-2 rounded-xl bg-warning-bg px-4 py-3"
-        >
-          <p className="text-[13px] leading-snug text-text">{recusa}</p>
-          <button
-            type="button"
-            onClick={() => setRecusa(null)}
-            className="shrink-0 rounded-full px-2 py-1 text-[13px] font-medium text-text-muted underline underline-offset-2 hover:text-text"
-          >
-            {t("Entendi")}
-          </button>
-        </div>
-      )}
-
-      <GradeDaAgenda
-        visao={visao}
-        ancora={ancora}
-        agora={agora}
-        fuso={fuso}
-        pessoas={pessoas}
-        agendamentos={desenhados}
-        onAbrirAgendamento={onAbrirAgendamento}
-        className="min-h-0 flex-1"
-        interacao={
-          tipo && onMarcarEm
-            ? {
-                horariosPorDia,
-                motivo,
-                duracaoMin: tipo.duracaoMin,
-                onMarcarEm,
-                onEncaixarEm,
-                onArrastarPara: ({ instante, razao, id }) => {
-                  if (!instante) {
-                    // RECUSA EXPLÍCITA, sem tocar no servidor: o destino não
-                    // está na disponibilidade publicada. Remarcar assim mesmo
-                    // criaria um compromisso que o motor não teria oferecido.
-                    setPendente(null);
-                    setRecusa(t("Não dá para remarcar para esse horário — {motivo}.").replace("{motivo}", t(razao)));
-                    return;
-                  }
-                  setRecusa(null);
-                  setPendente({ id, instante });
-                },
-              }
-            : undefined
-        }
-      />
     </div>
   );
 }

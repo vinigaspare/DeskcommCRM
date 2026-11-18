@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { CaretRight } from "@/lib/ui/icons";
 
 export interface TrunkSettingsRow {
   organization_id: string;
@@ -145,16 +146,28 @@ retry_interval=60`
     <div className="flex min-w-0 flex-col gap-4">
       <Card className="min-w-0">
         <CardHeader>
-          <CardTitle className="ds-titulo-de-cartao">{t("Provedor SIP")}</CardTitle>
+          {/* Revisão visual de 18/11/2026: o nome de gente na frente; o detalhe
+              técnico (Asterisk, o arquivo da VPS) fica recolhido para quem cuida
+              do servidor, sem sumir. */}
+          <CardTitle className="ds-titulo-de-cartao">{t("Provedor de telefonia")}</CardTitle>
           <p className="text-[13px] leading-snug text-muted-foreground">
-            {t("Credenciais de registro do seu provedor SIP (Asterisk/AudioSocket). Depois de salvar, aplique o bloco abaixo em")}{" "}
-            <code>asterisk/pjsip.conf</code> {t("na VPS — a aplicação ainda é manual.")}
+            {t("Os dados de acesso que o seu provedor de telefonia passou.")}
           </p>
+          <details className="group text-[13px] leading-snug text-muted-foreground">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-medium [&::-webkit-details-marker]:hidden lg:min-h-0">
+              <CaretRight size={12} aria-hidden className="transition-transform duration-fast group-open:rotate-90" />
+              {t("Para quem cuida do servidor")}
+            </summary>
+            <p className="mt-1">
+              {t("Credenciais de registro do seu provedor SIP (Asterisk/AudioSocket). Depois de salvar, aplique o bloco abaixo em")}{" "}
+              <code>asterisk/pjsip.conf</code> {t("na VPS. A aplicação ainda é manual.")}
+            </p>
+          </details>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
             <div className="flex min-w-0 flex-col gap-1.5">
-              <Label htmlFor="host">{t("Host")}</Label>
+              <Label htmlFor="host">{t("Endereço")}</Label>
               <Input
                 id="host"
                 placeholder="sip.provedor.example"
@@ -204,7 +217,7 @@ retry_interval=60`
             </div>
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
-            <Label htmlFor="from_domain">{t("From-domain (opcional)")}</Label>
+            <Label htmlFor="from_domain">{t("Domínio de origem (opcional)")}</Label>
             <Input
               id="from_domain"
               placeholder={t("IP público da VPS, se o provedor exigir")}
@@ -240,7 +253,7 @@ retry_interval=60`
           <CardContent className="flex min-w-0 flex-col gap-3">
             <p className="text-sm text-muted-foreground">
               {t(
-                "Só aparece agora, logo após salvar — a senha não é guardada em claro, então este bloco completo não pode ser reconstruído depois.",
+                "Só aparece agora, logo após salvar: a senha não é guardada em claro, então este bloco completo não pode ser reconstruído depois.",
               )}
             </p>
             <pre className="max-w-full overflow-x-auto rounded-lg bg-surface-elevated p-3 text-xs">{blocoParaColar}</pre>

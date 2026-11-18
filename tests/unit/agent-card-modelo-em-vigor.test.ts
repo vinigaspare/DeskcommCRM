@@ -31,7 +31,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { modeloEmVigor } from "@/app/app/ai/agents/_components/AgentCard";
+import { modeloEmVigor, nomeLegivelDoModelo } from "@/app/app/ai/agents/_components/AgentCard";
 import type { AgentRow } from "@/hooks/ai/useAgent";
 
 function agente(over: Partial<AgentRow>): AgentRow {
@@ -80,5 +80,21 @@ describe("modelo mostrado no cartão do agente", () => {
 
   it("agente sem modelo nenhum não inventa um", () => {
     expect(modeloEmVigor(agente({ model: "" }))).toBe("—");
+  });
+});
+
+// A lista mostra o nome como se lê, não o id gravado (revisão visual, lote 2).
+describe("nome legível do modelo", () => {
+  it.each([
+    ["anthropic · claude-sonnet-4-6", "Claude Sonnet 4.6"],
+    ["claude-sonnet-4-6", "Claude Sonnet 4.6"],
+    ["anthropic · claude-3-5-haiku-20241022", "Claude 3.5 Haiku"],
+    ["google · gemini-2.5-flash", "Gemini 2.5 Flash"],
+    ["openai · gpt-4o-mini", "GPT 4o Mini"],
+    ["openai · o3", "o3"],
+    ["openrouter · deepseek/deepseek-r1", "Deepseek R1"],
+    ["—", "—"],
+  ])("%s vira %s", (bruto, legivel) => {
+    expect(nomeLegivelDoModelo(bruto)).toBe(legivel);
   });
 });

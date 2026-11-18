@@ -64,7 +64,8 @@ export function CartaoDaConexaoGoogle({
             <span className="sm:hidden">{t("Agenda do Google indisponível")}</span>
             <span className="hidden sm:inline">{t("A agenda do Google ainda não está disponível nesta instalação.")}</span>
           </span>
-          <span className="shrink-0 text-xs font-medium text-accent underline underline-offset-2">
+          {/* Sem sublinhado (base E): texto de ação no azul, como os outros. */}
+          <span className="shrink-0 text-[13px] font-medium text-accent-700">
             <span className="group-open:hidden sm:hidden">{t("Detalhes")}</span>
             <span className="hidden sm:inline sm:group-open:hidden">{t("Ver detalhes")}</span>
             <span className="hidden group-open:inline">{t("Fechar detalhes")}</span>

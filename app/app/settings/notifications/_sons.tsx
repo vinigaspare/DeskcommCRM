@@ -17,6 +17,7 @@ import { Card } from "@/components/ui/card";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import { Play } from "@/lib/ui/icons";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { playSound } from "@/lib/notifications/sounds";
 import { SOM_PADRAO, TIPOS_DE_SOM, type TipoDeSom } from "@/lib/notifications/sons-da-org";
@@ -91,19 +92,25 @@ export function SonsDosAvisos() {
       </p>
       <ul className="divide-y divide-border">
         {TIPOS_DE_SOM.map((tipo) => (
+          // Revisão visual de 18/11/2026: nome e estado numa linha curta, "Ouvir"
+          // em azul claro e "Trocar som" sem contorno (a base E não tem botão
+          // contornado).
           <li key={tipo} className="flex flex-wrap items-center gap-2 py-3" data-testid={`som-${tipo}`}>
             <div className="min-w-0 basis-full">
-              <p className="text-[15px] font-semibold leading-snug">{t(ROTULO[tipo].titulo)}</p>
-              <p className="text-xs text-muted-foreground">{t(ROTULO[tipo].quando)}</p>
-              <p className="text-xs text-muted-foreground" data-testid={`som-${tipo}-estado`}>
-                {urls?.[tipo] ? t("Som personalizado") : t("Som do sistema")}
+              <p className="text-[15px] font-semibold leading-snug">
+                {t(ROTULO[tipo].titulo)}{" "}
+                <span className="font-normal text-muted-foreground" data-testid={`som-${tipo}-estado`}>
+                  {urls?.[tipo] ? t("Som personalizado") : t("Som do sistema")}
+                </span>
               </p>
+              <p className="text-[13px] leading-snug text-muted-foreground">{t(ROTULO[tipo].quando)}</p>
             </div>
-            <Button variant="secondary" size="sm" onClick={() => ouvir(tipo)}>
+            <Button variant="outline" size="sm" className="text-accent-700" onClick={() => ouvir(tipo)}>
+              <Play aria-hidden weight="fill" />
               {t("Ouvir")}
             </Button>
             {podeTrocar ? (
-              <label className="inline-flex h-11 cursor-pointer items-center rounded-full border border-border-strong bg-surface px-3.5 text-[13px] font-medium transition-colors duration-fast hover:bg-surface-elevated has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-default has-[:disabled]:opacity-50 lg:h-8">
+              <label className="ds-botao-secundario inline-flex h-11 cursor-pointer items-center rounded-full px-3.5 text-[13px] font-medium transition-colors duration-fast has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-default has-[:disabled]:opacity-50 lg:h-8">
                 {enviando === tipo ? t("Enviando…") : t("Trocar som")}
                 <input
                   type="file"

@@ -47,6 +47,16 @@ interface Props {
   onAlternarSelecao?: (id: string) => void;
   onSelecionarTodosVisiveis?: () => void;
   /**
+   * O MODO DE SELEÇÃO (revisão visual de 18/11/2026). O desenho aprovado não
+   * tem caixa de marcação nem o brilho de "exemplo para a IA" em toda linha:
+   * os dois controles só aparecem quando quem atende entra no modo de seleção
+   * (o botão ao lado da busca). Ausente vale `true`: quem monta a lista sem
+   * dizer nada recebe a lista de antes, com os controles à vista.
+   */
+  modoDeSelecao?: boolean;
+  /** Sai do modo de seleção. Sem ela, a cabeça da seleção não oferece "Concluir". */
+  onSairDaSelecao?: () => void;
+  /**
    * Quem a rota `usable-for-rag` aceita (atendente para cima, ou admin de
    * plataforma fora do suporte). Sem isto a linha mostra o selo e não o
    * controle: o leitor veria um botão que só devolve 403.
@@ -64,6 +74,8 @@ export function ConversationList({
   selecionados,
   onAlternarSelecao,
   onSelecionarTodosVisiveis,
+  modoDeSelecao = true,
+  onSairDaSelecao,
   podeMarcarExemplo = false,
   setores,
 }: Props) {
@@ -230,8 +242,8 @@ export function ConversationList({
         {/* Cabeça da seleção em lote (#2484, F1): marca de uma vez tudo o que
             está na tela. Some com a lista vazia — oferecer "selecionar todas"
             quando não há nenhuma é botão de mentira. */}
-        {onAlternarSelecao && items.length > 0 && (
-          <div className="flex items-center gap-2 border-b border-border/70 px-3 py-1.5">
+        {modoDeSelecao && onAlternarSelecao && items.length > 0 && (
+          <div className="flex items-center gap-2 px-4 py-1.5">
             <button
               type="button"
               role="checkbox"
@@ -250,7 +262,16 @@ export function ConversationList({
                 <Check size={12} weight="bold" aria-hidden />
               )}
             </button>
-            <span className="text-xs text-text-muted">{t("Selecionar todas")}</span>
+            <span className="text-[13px] text-text-muted">{t("Selecionar todas")}</span>
+            {onSairDaSelecao && (
+              <button
+                type="button"
+                onClick={onSairDaSelecao}
+                className="ds-alvo-44 ml-auto rounded-full px-2 py-1 text-[13px] font-semibold text-accent hover:bg-accent-soft focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {t("Concluir")}
+              </button>
+            )}
           </div>
         )}
         {items.map((c, i) => (
@@ -266,8 +287,8 @@ export function ConversationList({
             mostrarAutomatico={mostrarAutomatico}
             automaticoDaOrg={automaticoDaOrg.data}
             selecionado={selecionados?.has(c.id)}
-            onAlternarSelecao={onAlternarSelecao}
-            onAlternarExemplo={podeMarcarExemplo ? alternarExemplo : undefined}
+            onAlternarSelecao={modoDeSelecao ? onAlternarSelecao : undefined}
+            onAlternarExemplo={podeMarcarExemplo && modoDeSelecao ? alternarExemplo : undefined}
           />
         ))}
         {q.hasNextPage && (

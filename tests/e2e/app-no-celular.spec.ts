@@ -238,8 +238,12 @@ test.describe("iPhone", () => {
 });
 
 test("6. a porta: de Notificações chega-se à tela", async ({ page }) => {
+  // Desde a revisão visual de 18/11/2026 não há fileira de irmãs: a porta é a
+  // seção Conta do cabeçalho de Ajustes, que lista as telas dela.
   await page.goto("/app/settings/notifications");
-  await page.getByTestId("link-app-no-celular").click();
+  await page.getByRole("navigation", { name: "Telas de Ajustes" }).getByRole("link", { name: "Conta" }).click();
+  await expect(page).toHaveURL(/\/app\/settings\?secao=conta$/);
+  await page.getByRole("link", { name: "App no celular" }).click();
   await expect(page).toHaveURL(/\/app\/settings\/aplicativo$/);
   await expect(page.getByRole("heading", { name: "App no celular" })).toBeVisible();
 });

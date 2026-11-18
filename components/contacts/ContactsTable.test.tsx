@@ -96,44 +96,58 @@ function linhaDoContato() {
   return nome.closest("tr") as HTMLElement;
 }
 
+// Base E (revisão de 18/11/2026): as três ações da linha (conversa, lápis,
+// lixeira) foram para um menu "…" da linha, porque o desenho aprovado não tem
+// ícone na linha e, no celular, eles espremiam o nome. O que estes casos prendem
+// é o mesmo de antes: as três ações existem, nomeiam o contato e o lápis abre o
+// MESMO diálogo da ficha. Muda só o caminho: abrir o menu primeiro.
+async function abrirMenuDaLinha(user: ReturnType<typeof userEvent.setup>, nome = "Web Speed") {
+  await user.click(screen.getByRole("button", { name: `Ações do contato ${nome}` }));
+}
+
 describe("ContactsTable — atalho de edição na linha (issue #2715)", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
-  it("mostra o lápis entre a ação de conversa e a de excluir, nomeando o contato", () => {
+  it("o menu da linha traz conversa, editar e excluir, nessa ordem", async () => {
+    const user = userEvent.setup();
     renderTabela();
+    // Um botão só na linha: o do menu, com o nome do contato.
     const botoes = within(linhaDoContato()).getAllByRole("button");
-    const rotulos = botoes.map((b) => b.getAttribute("aria-label"));
-    expect(rotulos).toHaveLength(3);
-    expect(rotulos[0]).toMatch(/conversa/i);
-    expect(rotulos[1]).toBe("Editar contato Web Speed");
-    expect(rotulos[2]).toBe("Excluir contato Web Speed");
+    expect(botoes.map((b) => b.getAttribute("aria-label"))).toEqual(["Ações do contato Web Speed"]);
+    await abrirMenuDaLinha(user);
+    const itens = (await screen.findAllByRole("menuitem")).map((i) => i.textContent);
+    expect(itens).toHaveLength(3);
+    expect(itens[0]).toMatch(/conversa/i);
+    expect(itens[1]).toBe("Editar contato");
+    expect(itens[2]).toBe("Excluir contato");
   });
 
   it("abre o EditContactDialog pré-preenchido com a linha", async () => {
     const user = userEvent.setup();
     renderTabela();
-    await user.click(screen.getByRole("button", { name: "Editar contato Web Speed" }));
+    await abrirMenuDaLinha(user);
+    await user.click(await screen.findByRole("menuitem", { name: "Editar contato" }));
     // O mesmo diálogo da ficha: título e campo de nome já com o valor da linha.
-    expect(await screen.findByText("Editar contato")).toBeInTheDocument();
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(screen.getByDisplayValue("Web Speed")).toBeInTheDocument();
   });
 
-  it("fechar zera o state e o lápis reabre de novo", async () => {
+  it("fechar zera o state e o menu reabre o diálogo de novo", async () => {
     const user = userEvent.setup();
     renderTabela();
-    const botaoEditar = () => screen.getByRole("button", { name: "Editar contato Web Speed" });
-    await user.click(botaoEditar());
-    await screen.findByText("Editar contato");
+    await abrirMenuDaLinha(user);
+    await user.click(await screen.findByRole("menuitem", { name: "Editar contato" }));
+    await screen.findByRole("dialog");
     await user.keyboard("{Escape}");
-    await waitFor(() =>
-      expect(screen.queryByText("Editar contato")).not.toBeInTheDocument(),
-    );
-    await user.click(botaoEditar());
-    expect(await screen.findByText("Editar contato")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await abrirMenuDaLinha(user);
+    await user.click(await screen.findByRole("menuitem", { name: "Editar contato" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
-  it("contato anonimizado não ganha o lápis, como na ficha; a linha comum segue tendo", () => {
+  it("contato anonimizado não ganha o editar, como na ficha; a linha comum segue tendo", async () => {
+    const user = userEvent.setup();
     const anonimizado: Contact = {
       ...contato,
       id: "00000000-0000-4000-8000-000000000003",
@@ -143,11 +157,12 @@ describe("ContactsTable — atalho de edição na linha (issue #2715)", () => {
       anonymized_at: "2026-10-02T12:00:00.000Z",
     };
     renderTabela([contato, anonimizado]);
-    const linhaAnon = screen.getByText("Cliente Anonimizado #7").closest("tr") as HTMLElement;
-    expect(within(linhaAnon).queryByRole("button", { name: /Editar contato/ })).toBeNull();
-    expect(
-      within(linhaDoContato()).getByRole("button", { name: "Editar contato Web Speed" }),
-    ).toBeInTheDocument();
+    await abrirMenuDaLinha(user, "Cliente Anonimizado #7");
+    await screen.findByRole("menuitem", { name: "Excluir contato" });
+    expect(screen.queryByRole("menuitem", { name: "Editar contato" })).toBeNull();
+    await user.keyboard("{Escape}");
+    await abrirMenuDaLinha(user);
+    expect(await screen.findByRole("menuitem", { name: "Editar contato" })).toBeInTheDocument();
   });
 });
 
@@ -265,9 +280,9 @@ describe("ContactsTable — o resumo do contato (base E)", () => {
 
     const nome = screen.getByRole("link", { name: "Web Speed" });
     expect(nome).toHaveAttribute("href", `/app/contacts/${contato.id}`);
-    // A caixa primeiro: o lápis abre um diálogo, que tira o resto da tela do alcance.
+    // A caixa primeiro: o menu da linha abre um menu, que tira o resto da tela do alcance.
     await user.click(screen.getByRole("checkbox", { name: "Selecionar contato Web Speed" }));
-    await user.click(screen.getByRole("button", { name: "Editar contato Web Speed" }));
+    await user.click(screen.getByRole("button", { name: "Ações do contato Web Speed" }));
     expect(onAbrirPrevia).not.toHaveBeenCalled();
   });
 

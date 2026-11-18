@@ -532,7 +532,9 @@ export function CallsClient() {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      {/* O gráfico mais estreito que as campanhas, como no desenho aprovado
+          (revisão de 18/11/2026): era meio a meio. */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card className="p-5">
           <h3 className="ds-titulo-de-cartao text-foreground">{t("Ligações por dia")}</h3>
           {isLoading ? (
@@ -563,9 +565,20 @@ export function CallsClient() {
             carregando={isLoading || campanhas.isLoading}
             linhasNoEsqueleto={2}
             vazio={
-              <p className="px-4 py-6 text-[15px] leading-snug text-muted-foreground">
-                {isError || campanhas.isError ? t("Não deu para ler as campanhas agora.") : t("Nenhuma campanha ainda.")}
-              </p>
+              isError || campanhas.isError ? (
+                <p className="px-4 py-6 text-[15px] leading-snug text-muted-foreground">
+                  {t("Não deu para ler as campanhas agora.")}
+                </p>
+              ) : (
+                // Estado vazio inteiro (ícone, frase e a ação que resolve), como
+                // o "Nenhuma chamada ainda" logo abaixo. Secundário: o botão
+                // principal da tela é "Nova ligação", no cabeçalho.
+                <EmptyState
+                  icon={Megaphone}
+                  headline="Nenhuma campanha ainda."
+                  secondary={{ label: t("Criar campanha"), href: "/app/calls/campanhas" }}
+                />
+              )
             }
           >
             {(campanhas.data ?? []).slice(0, 4).map((c) => (
@@ -586,7 +599,11 @@ export function CallsClient() {
         </Card>
       </div>
 
-      <Card className="p-5">
+      {/* No celular a lista vem primeiro, logo abaixo das abas: é ela que o
+          desenho aprovado do celular mostra. Os números e o gráfico seguem
+          embaixo (revisão de 18/11/2026: a lista só aparecia depois de rolar
+          mais de uma tela). */}
+      <Card className="p-5 max-md:order-first">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="ds-titulo-de-cartao text-foreground">{t("Últimas ligações")}</h3>
           <ControleSegmentado

@@ -336,6 +336,10 @@ export default async function AgendaPage() {
           // são reescritas pelo cascade de LGPD, então nenhuma vaza titular
           // anonimizado.
           quemSeraAtendido: contatoDoEmbed(a.contacts),
+          // O nome do tipo, para a segunda linha do bloco (base E). Sai da lista
+          // de tipos ativos já carregada acima; tipo desativado fica sem nome, e
+          // o bloco cai no título, como antes.
+          tipo: (tipos ?? []).find((x) => x.id === a.event_type_id)?.name ?? undefined,
         })) as AgendamentoDaTela[]
       ).concat(
         /**

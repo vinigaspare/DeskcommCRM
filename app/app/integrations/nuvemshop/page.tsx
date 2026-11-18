@@ -85,30 +85,41 @@ export default async function NuvemshopIntegrationPage() {
       />
 
       {!configured ? (
+        // Falta de configuração dita sem jargão, como a do WhatsApp por QR em
+        // Conexões: o nome das variáveis e o endereço do portal da Nuvemshop
+        // ficam recolhidos, para quem instalou o sistema.
         <div className="flex flex-col gap-2">
           <h3 className="ds-titulo-de-cartao">{t("Integração não configurada")}</h3>
-          <p className="text-[13px] leading-snug text-muted-foreground">
-            {t("Configure")}{" "}
-            <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_APP_ID</code>,{" "}
-            <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_CLIENT_ID</code>{" "}
-            {t("e")}{" "}
-            <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_CLIENT_SECRET</code>{" "}
-            {t("em")}{" "}
-            <code className="rounded-md bg-muted px-1 py-0.5 text-xs">.env.local</code>{" "}
-            {t("para ativar a integração.")}
+          <p className="text-[15px] leading-snug text-muted-foreground">
+            {t("A Nuvemshop ainda não está ligada nesta instalação. Quem instalou o sistema precisa cadastrar o aplicativo da loja e guardar as credenciais dele.")}
           </p>
-          <p className="text-sm text-muted-foreground">
-            {t("Obtenha as credenciais em")}{" "}
-            <a
-              className="underline"
-              href="https://partners.tiendanube.com/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              partners.tiendanube.com
-            </a>
-            .
-          </p>
+          <details className="text-[13px] leading-snug text-muted-foreground">
+            <summary className="cursor-pointer list-none font-medium text-accent-700 [&::-webkit-details-marker]:hidden">
+              {t("Detalhes para quem instalou o sistema")} ›
+            </summary>
+            <p className="mt-2">
+              {t("Configure")}{" "}
+              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_APP_ID</code>,{" "}
+              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_CLIENT_ID</code>{" "}
+              {t("e")}{" "}
+              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_CLIENT_SECRET</code>{" "}
+              {t("em")}{" "}
+              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">.env.local</code>{" "}
+              {t("para ativar a integração.")}
+            </p>
+            <p className="mt-1">
+              {t("Obtenha as credenciais em")}{" "}
+              <a
+                className="underline"
+                href="https://partners.tiendanube.com/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                partners.tiendanube.com
+              </a>
+              .
+            </p>
+          </details>
         </div>
       ) : !conectada ? (
         <div className="flex flex-col items-start gap-3">

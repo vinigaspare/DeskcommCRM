@@ -26,18 +26,24 @@ export function WebhooksClient({ abaInicial }: { abaInicial?: AbaDosWebhooks }) 
     () => false,
   );
 
+  // Aberta por link numa aba do fim da fila (`?aba=atividade`), a fila rola até
+  // ela no celular, para a pessoa ver onde está.
+  const fila = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const trilho = fila.current;
+    const alvo = trilho?.querySelector<HTMLElement>('[data-state="active"]');
+    if (!trilho || !alvo || trilho.scrollWidth <= trilho.clientWidth) return;
+    trilho.scrollLeft = Math.max(0, alvo.offsetLeft - (trilho.clientWidth - alvo.offsetWidth) / 2);
+  }, [mounted]);
+
   if (!mounted) {
     // O esqueleto tem a altura da fila de abas e do que vem embaixo, para a
-    // tela não pular no primeiro paint. No computador a fila tem 36px (`h-9`).
-    // Abaixo de `lg` a aba tem 44px (`min-h-11` do trigger) e a lista quebra
-    // linha: uma fila = 44 + 8 do `p-1` = 52px. Abaixo de `sm` (a 390px) as
-    // quatro abas viram DUAS filas, 96px (abaixo de `md` os ícones somem, então
-    // a conta é a mesma de antes). A largura de 580px é estimada pelas classes (quatro
-    // rótulos com ícone), não medida; ela não empurra nada, só o `max-w-full`
-    // impede que passe da tela no celular.
+    // tela não pular no primeiro paint. No computador a fila tem 36px (`h-9`);
+    // abaixo de `lg` a aba tem 44px (`min-h-11`), mais 8 do `p-1` = 52px. A fila
+    // não quebra mais linha: no celular ela rola para o lado (DESIGN.md 8).
     return (
       <div className="flex-1 space-y-6">
-        <Skeleton className="h-24 w-[580px] max-w-full rounded-2xl sm:h-[52px] sm:rounded-full lg:h-9" />
+        <Skeleton className="h-[52px] w-[580px] max-w-full rounded-full lg:h-9" />
         {abaInicial === undefined || abaInicial === "automacoes" ? <EsqueletoDasAutomacoes /> : null}
       </div>
     );
@@ -45,25 +51,30 @@ export function WebhooksClient({ abaInicial }: { abaInicial?: AbaDosWebhooks }) 
 
   // Ícone só a partir de `md`: abaixo disso a fila fica com a largura de antes.
   const icone = "max-md:hidden";
+  // A aba ativa com a cara do controle segmentado da base E (azul sobre pílula
+  // azulada), igual às abas da área logo acima. O `TabsTrigger` da fundação
+  // ainda pinta a ativa em preto sobre branco.
+  const aba =
+    "gap-2 text-[15px] font-normal text-foreground data-[state=active]:bg-accent-50 data-[state=active]:text-accent-700";
   return (
     <Tabs defaultValue={abaInicial ? ABAS[abaInicial] : "rules"} className="flex-1">
-      {/* No celular a fila quebra em duas linhas (nenhuma aba rola escondida), e
-          aí o trilho deixa de ser pílula. */}
-      <TabsList className="h-auto flex-wrap justify-start max-sm:rounded-2xl">
-        <TabsTrigger value="rules" className="gap-1.5">
-          <TreeStructure size={16} aria-hidden className={icone} />
+      {/* Uma fila só, que rola para o lado no celular quando não cabe
+          (DESIGN.md 8). Antes ela quebrava em duas linhas num bloco cinza alto. */}
+      <TabsList ref={fila} className="h-auto flex-nowrap justify-start [scrollbar-width:none]">
+        <TabsTrigger value="rules" className={aba}>
+          <TreeStructure size={20} aria-hidden className={icone} />
           {t("Automações")}
         </TabsTrigger>
-        <TabsTrigger value="sources" className="gap-1.5">
-          <DownloadSimple size={16} aria-hidden className={icone} />
+        <TabsTrigger value="sources" className={aba}>
+          <DownloadSimple size={20} aria-hidden className={icone} />
           {t("Receber dados")}
         </TabsTrigger>
-        <TabsTrigger value="capturas" className="gap-1.5">
-          <Users size={16} aria-hidden className={icone} />
+        <TabsTrigger value="capturas" className={aba}>
+          <Users size={20} aria-hidden className={icone} />
           {t("Contatos recebidos")}
         </TabsTrigger>
-        <TabsTrigger value="activity" className="gap-1.5">
-          <ClockCounterClockwise size={16} aria-hidden className={icone} />
+        <TabsTrigger value="activity" className={aba}>
+          <ClockCounterClockwise size={20} aria-hidden className={icone} />
           {t("Atividade")}
         </TabsTrigger>
       </TabsList>

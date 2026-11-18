@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { NAV_DESTINATIONS } from "@/lib/navigation/registry";
 
-import { GRUPOS_NOVOS, MAXIMO_DE_ABAS, TELAS_DA_INTERFACE_NOVA, abaDaPagina, abasVisiveis, grupoDaPagina, montarMenuNovo, telaNoMais } from "./menu-novo";
+import { GRUPOS_NOVOS, MAXIMO_DE_ABAS, TELAS_DA_INTERFACE_NOVA, abaDaPagina, abasDosAjustes, abasVisiveis, grupoDaPagina, montarMenuNovo, secaoDoAjuste, secaoDoEndereco, telaNoMais } from "./menu-novo";
 
 describe("menu da interface nova", () => {
   const menu = montarMenuNovo(NAV_DESTINATIONS);
@@ -92,5 +92,51 @@ describe("menu da interface nova", () => {
   it("dá nome de gente para a tela técnica", () => {
     const divulgar = menu.find((g) => g.id === "divulgar")!;
     expect(divulgar.itens.find((d) => d.href === "/app/webhooks")?.label).toBe("Automações");
+  });
+
+  describe("Ajustes: as seções do desenho no cabeçalho e a trilha", () => {
+    const ajustes = menu.find((g) => g.id === "ajustes")!;
+    const rotulos = (r: ReturnType<typeof abasDosAjustes>) => r.abas.map((a) => a.label);
+    const ativa = (r: ReturnType<typeof abasDosAjustes>) => r.abas.find((a) => a.ativa)?.label;
+
+    it("no índice mostra as seis seções e acende a do endereço", () => {
+      const todos = abasDosAjustes(ajustes, "/app/settings", null);
+      expect(rotulos(todos)).toEqual(["Todos", "Conta", "Empresa", "Canais", "Equipe", "Avançado"]);
+      expect(ativa(todos)).toBe("Todos");
+      expect(todos.trilha).toBeUndefined();
+      expect(ativa(abasDosAjustes(ajustes, "/app/settings", "canais"))).toBe("Canais");
+      expect(ativa(abasDosAjustes(ajustes, "/app/settings", "inventada"))).toBe("Todos");
+      expect(todos.abas.find((a) => a.label === "Conta")?.href).toBe("/app/settings?secao=conta");
+    });
+
+    it("numa tela acende a seção dela e escreve a trilha com o nome curto", () => {
+      const perfil = abasDosAjustes(ajustes, "/app/settings/profile", null);
+      expect(ativa(perfil)).toBe("Conta");
+      expect(perfil.trilha).toEqual({ de: "Conta", href: "/app/settings?secao=conta", tela: "Perfil" });
+      expect(abasDosAjustes(ajustes, "/app/settings/billing", null).trilha?.de).toBe("Empresa");
+      expect(abasDosAjustes(ajustes, "/app/settings/voip-trunk", null).trilha).toEqual({
+        de: "Avançado",
+        href: "/app/settings?secao=avancado",
+        tela: "Ligações",
+      });
+      expect(abasDosAjustes(ajustes, "/app/lgpd/requests/abc", null).trilha?.tela).toBe("LGPD");
+      // "Equipe › Equipe" não diz nada.
+      const equipe = abasDosAjustes(ajustes, "/app/team", null);
+      expect(ativa(equipe)).toBe("Equipe");
+      expect(equipe.trilha).toBeUndefined();
+      // A configuração guiada é o caminho por todos os ajustes.
+      expect(abasDosAjustes(ajustes, "/app/settings/configuracao-guiada", null).trilha).toEqual({
+        de: "Todos os ajustes",
+        href: "/app/settings",
+        tela: "Configuração guiada",
+      });
+    });
+
+    it("toda tela de Ajustes tem seção, e a seção só aparece para quem tem tela nela", () => {
+      for (const d of ajustes.itens) expect(secaoDoAjuste(d.href), d.href).toMatch(/^(todos|conta|empresa|canais|equipe|avancado)$/);
+      expect(secaoDoEndereco(undefined)).toBe("todos");
+      const soPerfil = montarMenuNovo(NAV_DESTINATIONS.filter((d) => d.href === "/app/settings/profile")).find((g) => g.id === "ajustes")!;
+      expect(rotulos(abasDosAjustes(soPerfil, "/app/settings/profile", null))).toEqual(["Todos", "Conta"]);
+    });
   });
 });

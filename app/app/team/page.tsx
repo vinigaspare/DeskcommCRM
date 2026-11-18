@@ -4,7 +4,6 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BotaoConvidar } from "./_components/BotaoConvidar";
-import { IrmasDaEquipe } from "./_irmas";
 import { TeamMembersClient } from "./_components/TeamMembersClient";
 import { TeamInvitesClient } from "./_components/TeamInvitesClient";
 import { AttendantsClient } from "./_components/AttendantsClient";
@@ -28,7 +27,7 @@ export const metadata: Metadata = { title: "Equipe" };
  * `aba` em português porque é o que aparece na barra de endereço de quem usa o
  * produto; os valores internos das abas seguem os do componente.
  */
-const ABAS: Record<string, string> = { membros: "members", atendimento: "attendants" };
+const ABAS: Record<string, string> = { membros: "members", permissoes: "permissions", atendimento: "attendants" };
 
 export default async function TeamPage({
   searchParams,
@@ -52,28 +51,27 @@ export default async function TeamPage({
   const isAdmin = !!activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
   const isManager = !!activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
-  // A irmã "Distribuição" só aparece para quem a rota de lá deixa entrar: a
-  // MESMA régua de `app/app/settings/atendimento/page.tsx`.
-  const podeDistribuicao = (user.is_platform_admin && !user.support) || isManager;
-
   return (
     // Base E: o nome da tela é da casca, e a coluna não tem respiro de fora. O
     // título antigo fica para leitor de tela (specs procuram por ele).
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <h2 className="sr-only">{t("Equipe")}</h2>
       {isAdmin ? <BotaoConvidar /> : null}
-      <IrmasDaEquipe atual="equipe" esconder={podeDistribuicao ? [] : ["distribuicao"]} />
 
+      {/* Um seletor só abaixo da casca (revisão visual de 18/11/2026): os modos
+          Pessoas e Permissões, que eram um segundo controle dentro de Membros,
+          viraram abas desta fila. */}
       <Tabs defaultValue={abaInicial} className="flex flex-1 flex-col">
-        <TabsList>
-          <TabsTrigger value="members">{t("Membros")}</TabsTrigger>
+        <TabsList className="self-start max-md:self-stretch max-md:justify-start">
+          <TabsTrigger value="members">{t("Pessoas")}</TabsTrigger>
+          <TabsTrigger value="permissions">{t("Permissões")}</TabsTrigger>
           <TabsTrigger value="attendants">{t("Atendimento")}</TabsTrigger>
           {setoresLigado ? (
             <TabsTrigger value="sectors">{t("Setores")}</TabsTrigger>
           ) : null}
         </TabsList>
         <TabsContent value="members" className="mt-4 flex flex-col gap-4">
-          <TeamMembersClient currentUserId={user.id} canManage={isAdmin} />
+          <TeamMembersClient currentUserId={user.id} canManage={isAdmin} modoFixo="pessoas" />
           {/*
             Convites pendentes vivem AQUI, na mesma aba de quem já entrou —
             antes só apareciam numa lista efêmera dentro do modal "Convidar
@@ -81,6 +79,9 @@ export default async function TeamPage({
             (as rotas são admin-only). Ver `docs/testing/user-journey-map.md`.
           */}
           {isManager ? <TeamInvitesClient canManage={isAdmin} /> : null}
+        </TabsContent>
+        <TabsContent value="permissions" className="mt-4 flex flex-col gap-4">
+          <TeamMembersClient currentUserId={user.id} canManage={isAdmin} modoFixo="permissoes" />
         </TabsContent>
         <TabsContent value="attendants" className="mt-4">
           {isManager ? (

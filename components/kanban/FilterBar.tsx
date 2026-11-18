@@ -209,7 +209,7 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
 
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="filtros-do-quadro">
-      <div className="relative w-full sm:w-64">
+      <div className="relative w-full sm:w-52">
         <MagnifyingGlass
           size={16}
           aria-hidden
@@ -217,7 +217,9 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
         />
         <Input
           type="search"
-          placeholder={t("Buscar por título…")}
+          // O desenho aprovado diz "Buscar negócio"; a busca é pelo título dele.
+          placeholder={t("Buscar negócio")}
+          aria-label={t("Buscar negócio pelo título")}
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           className="h-11 w-full rounded-full border-transparent bg-surface pl-10 shadow-xs lg:h-8"

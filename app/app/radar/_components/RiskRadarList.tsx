@@ -32,7 +32,7 @@ import { useAtRiskLeads, type AtRiskData, type AtRiskLead } from "@/hooks/leads/
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 import { tagDeIdioma } from "@/lib/i18n/datas";
 import type { RiskBucket } from "@/lib/leads/risk-radar";
-import { CaretRight, CheckCircle, ClockCountdown, CurrencyDollar, Kanban, PaperPlaneTilt, Warning } from "@/lib/ui/icons";
+import { CaretRight, CheckCircle, ClockCountdown, Coins, Kanban, PaperPlaneTilt, Warning } from "@/lib/ui/icons";
 
 const RISK_META: Record<
   Exclude<RiskBucket, "em_dia">,
@@ -248,33 +248,33 @@ function PainelDoRadar({ data }: { data: AtRiskData }) {
           rotulo={t("Crítico")}
           icone={Warning}
           valor={String(data.counts.critico)}
-          selo={<Badge variant="error">{t("muito além do prazo")}</Badge>}
+          selo={<Badge variant="error" className="whitespace-nowrap">{t("muito além do prazo")}</Badge>}
         />
         <CartaoDeNumero
           rotulo={t("Em risco")}
           icone={ClockCountdown}
           valor={String(data.counts.em_risco)}
-          selo={<Badge variant="warning">{t("além do prazo da etapa")}</Badge>}
+          selo={<Badge variant="warning" className="whitespace-nowrap">{t("além do prazo da etapa")}</Badge>}
         />
         <CartaoDeNumero
           rotulo={t("Em voo")}
           icone={PaperPlaneTilt}
           valor={String(data.counts.em_voo)}
-          selo={<Badge variant="info">{t("retorno marcado")}</Badge>}
+          selo={<Badge variant="info" className="whitespace-nowrap">{t("retorno marcado")}</Badge>}
         />
         <CartaoDeNumero
           rotulo={t("Valor em risco")}
-          icone={CurrencyDollar}
+          icone={Coins}
           valor={valorEmRisco}
           selo={
-            <Badge variant="neutral">
+            <Badge variant="neutral" className="whitespace-nowrap">
               {t("em {n} negócios").replace("{n}", String(negociosComValor))}
             </Badge>
           }
         />
       </div>
 
-      <ResumoDoDia titulo={t("Resumo do radar")} acoes={[{ rotulo: t("Abrir o funil"), href: "/app/kanban", icone: Kanban }]}>
+      <ResumoDoDia emFaixa titulo={t("Resumo do radar")} acoes={[{ rotulo: t("Abrir o funil"), href: "/app/kanban", icone: Kanban }]}>
         {frases.join(" ")}
       </ResumoDoDia>
 
@@ -284,7 +284,10 @@ function PainelDoRadar({ data }: { data: AtRiskData }) {
             <h2 id="radar-sem-passo" className="ds-titulo-de-cartao">
               {t("Sem próximo passo")}
             </h2>
+            {/* No computador o filtro é discreto, como no desenho: o controle
+                grande disputava a atenção com o título do cartão. */}
             <ControleSegmentado
+              className="lg:[&>button]:min-h-7 lg:[&>button]:px-2.5 lg:[&>button]:text-[13px]"
               rotulo={t("Filtrar por risco")}
               valor={filtro}
               onMudar={setFiltro}
@@ -352,7 +355,7 @@ function PainelDoRadar({ data }: { data: AtRiskData }) {
                 {etapas.map((e) => (
                   <li key={e.stage_id} className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.5rem] items-center gap-3 text-[15px]">
                     <span className="truncate">{e.stage_name || t("Etapa sem nome")}</span>
-                    <BarraDeProgresso valor={e.count} maximo={maiorEtapa} rotulo={e.stage_name || t("Etapa sem nome")} />
+                    <BarraDeProgresso valor={e.count} maximo={maiorEtapa} rotulo={e.stage_name || t("Etapa sem nome")} className="h-3.5" />
                     <span className="text-right tabular-nums">{e.count}</span>
                   </li>
                 ))}
@@ -408,67 +411,107 @@ function RadarRow({ lead, nomeDoDono, compacta = false }: { lead: AtRiskLead; no
   }
 
   const nome = lead.contact_name ?? lead.title;
+  const subtitulo = [lead.contact_name ? lead.title : null, lead.stage_name].filter(Boolean).join(" · ");
+  // A situação do compromisso, quando há um: é o que diz por que está em voo.
+  const situacaoDaAgenda = lead.agenda?.appointment_id
+    ? t(
+        lead.agenda.motivo === "presenca_vencida"
+          ? "Presença não confirmada · revise o compromisso"
+          : lead.agenda.motivo === "presenca_pendente"
+            ? "Confirme a presença · cobrança aguardando"
+            : "Compromisso agendado · cobrança aguardando",
+      )
+    : null;
+  const retorno =
+    lead.in_flight && lead.next_followup_at
+      ? `${t("Assistente retorna")} ${followupWhen(lead.next_followup_at, t)}`
+      : null;
 
+  // EM VOO, numa linha só (base E): avião, nome em negrito e o que está marcado.
+  // Quanto tempo parado e quem é o dono ficam na lista de quem não tem passo,
+  // onde decidem alguma coisa.
+  if (compacta) {
+    return (
+      <li
+        data-testid="radar-item"
+        data-risk={lead.risk}
+        className="group/linha relative flex items-center gap-2 pr-3 transition-colors duration-fast hover:bg-surface-elevated/60 sm:pr-4 after:absolute after:bottom-0 after:left-[2.875rem] after:right-4 after:h-px after:bg-border last:after:hidden sm:after:left-[3.125rem]"
+      >
+        <Link
+          href={href}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-1.5 pl-4 text-[15px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:pl-5 lg:min-h-9"
+        >
+          <PaperPlaneTilt size={18} aria-hidden className="shrink-0 text-accent-500" />
+          <span className="min-w-0 flex-1 truncate">
+            <span className="font-semibold">{nome}</span>
+            {situacaoDaAgenda || retorno ? (
+              <span className="text-muted-foreground">{` · ${situacaoDaAgenda ?? retorno}`}</span>
+            ) : null}
+          </span>
+          <span className="sr-only" data-testid="radar-assignee">
+            {dono}
+          </span>
+        </Link>
+        {lead.agenda?.appointment_id ? (
+          <Link
+            className="inline-flex min-h-11 shrink-0 items-center text-[13px] font-medium text-accent-700 hover:underline lg:min-h-9"
+            href={`/app/agenda?compromisso=${lead.agenda.appointment_id}`}
+          >
+            {t("Ver compromisso")}
+          </Link>
+        ) : null}
+      </li>
+    );
+  }
+
+  // SEM PRÓXIMO PASSO. O título do cartão já diz que falta o passo, então a
+  // linha não repete o aviso: nome, o que é, o selo, quanto tempo parado, o dono
+  // e "Assumir". O separador começa depois do avatar e vai até a borda, por
+  // baixo das ações também. No celular "parado há" e o dono entram na segunda
+  // linha, e só "Assumir" desce para baixo do texto: ao lado, o título do
+  // negócio ficava espremido numa tela de 390px.
   return (
     <li
       data-testid="radar-item"
       data-risk={lead.risk}
-      className="group/linha flex items-center gap-2 pr-3 transition-colors duration-fast hover:bg-surface-elevated/60 max-md:flex-wrap sm:pr-4"
+      className="group/linha relative flex items-center gap-2 pr-3 transition-colors duration-fast hover:bg-surface-elevated/60 max-md:flex-wrap sm:pr-4 after:absolute after:bottom-0 after:left-[4.25rem] after:right-0 after:h-px after:bg-border last:after:hidden sm:after:left-[4.5rem]"
     >
       <Link
         href={href}
-        className="flex min-w-0 flex-1 items-center gap-3 pl-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:pl-5"
+        className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:pl-5"
       >
-        {compacta ? (
-          <PaperPlaneTilt size={18} aria-hidden className="shrink-0 text-accent-500" />
-        ) : (
-          <AvatarDoContato nome={nome} canal={lead.channel} />
-        )}
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border py-3 group-last/linha:border-b-0">
-          <div className="min-w-0 flex-1 basis-40">
-            <p className="truncate text-[15px] font-semibold leading-snug">{nome}</p>
-            <p className="truncate text-[13px] leading-snug text-muted-foreground">
-              {lead.contact_name ? lead.title : null}
-              {lead.contact_name && lead.stage_name ? " · " : null}
-              {lead.stage_name}
+        <AvatarDoContato nome={nome} canal={lead.channel} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-semibold leading-snug">{nome}</p>
+          <p className="truncate text-[13px] leading-snug text-muted-foreground">
+            {subtitulo}
+            <span className="md:hidden">
+              {subtitulo ? " · " : ""}
+              {coldFor(lead.hours_since_activity, t)}
+              {canClaim ? "" : ` · ${dono}`}
+            </span>
+          </p>
+          {situacaoDaAgenda ? (
+            <p className="truncate text-[13px] leading-snug text-info-fg">{situacaoDaAgenda}</p>
+          ) : retorno ? (
+            <p className="inline-flex items-center gap-1 text-[13px] leading-snug text-info-fg">
+              <PaperPlaneTilt size={13} aria-hidden />
+              {retorno}
             </p>
-            {lead.agenda?.appointment_id ? (
-              <p className="mt-0.5 text-[13px] text-info-fg">
-                {t(
-                  lead.agenda.motivo === "presenca_vencida"
-                    ? "Presença não confirmada · revise o compromisso"
-                    : lead.agenda.motivo === "presenca_pendente"
-                      ? "Confirme a presença · cobrança aguardando"
-                      : "Compromisso agendado · cobrança aguardando",
-                )}
-              </p>
-            ) : lead.in_flight && lead.next_followup_at ? (
-              <p className="mt-0.5 inline-flex items-center gap-1 text-[13px] text-info-fg">
-                {compacta ? null : <PaperPlaneTilt size={13} aria-hidden />}
-                {t("Assistente retorna")} {followupWhen(lead.next_followup_at, t)}
-              </p>
-            ) : compacta ? null : (
-              <p className="mt-0.5 inline-flex items-center gap-1 text-[13px] text-warning-fg">
-                <Warning size={13} aria-hidden />
-                {t("Sem próximo passo agendado")}
-              </p>
-            )}
-          </div>
-          {compacta ? null : (
-            <Badge variant={meta.variant} className="shrink-0">
-              {t(meta.label)}
-            </Badge>
-          )}
-          <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">{coldFor(lead.hours_since_activity, t)}</span>
-          <span className="w-24 shrink-0 truncate text-[13px]" data-testid="radar-assignee">
-            {dono}
-          </span>
+          ) : null}
         </div>
+        <Badge variant={meta.variant} className="shrink-0 whitespace-nowrap">
+          {t(meta.label)}
+        </Badge>
+        <span className="w-28 shrink-0 text-[13px] tabular-nums text-muted-foreground max-md:hidden">
+          {coldFor(lead.hours_since_activity, t)}
+        </span>
+        <span className="w-24 shrink-0 truncate text-[13px] max-md:hidden" data-testid="radar-assignee">
+          {dono}
+        </span>
       </Link>
-      {/* No celular a faixa de ações desce para baixo do texto: ao lado, o título
-          do negócio ficava com 109px numa tela de 390 e truncava. Sem "Assumir"
-          nem "Ver compromisso" o único conteúdo é a seta, que some no celular:
-          a faixa ficaria vazia e ainda somaria o `pb-3`, então ela some junto. */}
+      {/* No celular, sem "Assumir" nem compromisso, a faixa não tem nada visível
+          (a seta some ali) e some junto, em vez de somar espaço vazio. */}
       <div
         className={`flex shrink-0 items-center gap-2 self-center ${
           lead.agenda?.appointment_id || canClaim
@@ -478,7 +521,7 @@ function RadarRow({ lead, nomeDoDono, compacta = false }: { lead: AtRiskLead; no
       >
         {lead.agenda?.appointment_id ? (
           <Link
-            className="text-[13px] font-medium text-accent underline-offset-2 hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
+            className="inline-flex min-h-11 items-center text-[13px] font-medium text-accent-700 underline-offset-2 hover:underline lg:min-h-9"
             href={`/app/agenda?compromisso=${lead.agenda.appointment_id}`}
           >
             {t("Ver compromisso")}

@@ -71,7 +71,7 @@ export function ItemDaLinhaDoTempo({
   className?: string;
 }) {
   const pilula = cn(
-    "flex min-h-9 min-w-0 flex-1 items-center gap-3 rounded-full bg-surface-elevated px-3.5 text-[15px] leading-snug",
+    "flex min-h-8 min-w-0 flex-1 items-center gap-3 rounded-full bg-neutral-50 px-3.5 text-[15px] leading-snug",
     feito ? "text-muted-foreground" : "text-foreground",
     href &&
       "transition-colors duration-fast hover:bg-neutral-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-lg:min-h-11",

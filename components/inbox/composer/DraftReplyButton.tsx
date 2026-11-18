@@ -19,11 +19,13 @@ export function DraftReplyButton({ conversationId, onDraft, disabled, rotulado =
 
   if (rotulado) {
     return (
+      // Base E: a pílula azul clara do desenho, com ícone e texto azuis em
+      // negrito. Não é o botão principal da tela; é o gesto da IA.
       <Button
         type="button"
         size="sm"
-        variant="outline"
-        className="shrink-0"
+        variant="ghost"
+        className="shrink-0 bg-accent-soft font-semibold text-accent hover:bg-accent-soft hover:brightness-95"
         aria-busy={mutation.isPending}
         disabled={disabled || mutation.isPending}
         onClick={() => {

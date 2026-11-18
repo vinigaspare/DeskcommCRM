@@ -28,7 +28,7 @@ import { format } from "date-fns";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import type { AvisoDaTela, CodigoDoEstadoDoAviso } from "@/lib/escalacao/estado-do-aviso";
-import { ArrowSquareOut, Info, Warning, WarningOctagon } from "@/lib/ui/icons";
+import { Info, Warning, WarningOctagon } from "@/lib/ui/icons";
 
 const TITULO_DO_ESTADO = {
   sem_conexao: "Você ainda não conectou nenhum número",
@@ -37,8 +37,8 @@ const TITULO_DO_ESTADO = {
   conexao_removida: "A conexão que enviava os avisos foi removida",
   conexao_fora_do_ar: "A conexão escolhida está fora do ar",
   conexao_atende_clientes: "Este é o mesmo número que fala com seus clientes",
-  casos_desligados: "Nenhum assistente está autorizado a abrir casos",
-  agente_assistido: "Seus assistentes só sugerem respostas",
+  casos_desligados: "Nenhum agente está autorizado a abrir casos",
+  agente_assistido: "Seus agentes só sugerem respostas",
   atendimento_externo: "O atendimento desta conta é conduzido por outro sistema",
   aquecimento: "Este número ainda está em aquecimento",
   descarte_acontecendo: "As respostas para este número são ignoradas de propósito",
@@ -54,13 +54,13 @@ const CORPO_DO_ESTADO = {
   conexao_removida:
     "Como a conexão não existe mais, o aviso foi desligado sozinho. Escolha outra conexão abaixo e ligue de novo.",
   conexao_fora_do_ar:
-    "Os avisos ficam esperando até 24 horas e, se a conexão não voltar, viram alerta na Central.",
+    "Os avisos ficam esperando até 24 horas e, se a conexão não voltar, viram alerta em Alertas.",
   conexao_atende_clientes:
     "Os avisos vão contar no mesmo limite diário desse número. Funciona — mas um número só para avisos é mais seguro.",
   casos_desligados:
-    "Enquanto ninguém puder abrir um caso, nenhum aviso vai sair. Ligue a opção de abrir casos na configuração do assistente.",
+    "Enquanto ninguém puder abrir um caso, nenhum aviso vai sair. Ligue a opção de abrir casos na configuração do agente.",
   agente_assistido:
-    "Um assistente em modo assistido não abre caso sozinho: ele escreve a sugestão e espera alguém. Nenhum aviso vai sair por ele.",
+    "Um agente em modo assistido não abre caso sozinho: ele escreve a sugestão e espera alguém. Nenhum aviso vai sair por ele.",
   atendimento_externo:
     "Quem conduz as conversas desta conta é um sistema de fora, e ele não abre casos aqui.",
   aquecimento:
@@ -89,22 +89,28 @@ const ROTULO_DO_LINK: Partial<Record<CodigoDoEstadoDoAviso, string>> = {
   sem_conexao: "Ir para Conexões",
   so_canal_oficial: "Ir para Conexões",
   conexao_fora_do_ar: "Ir para Conexões",
-  casos_desligados: "Ir para os assistentes",
-  agente_assistido: "Ir para os assistentes",
+  casos_desligados: "Ir para os agentes",
+  agente_assistido: "Ir para os agentes",
 };
 
 function numero(valor: unknown): number | null {
   return typeof valor === "number" && Number.isFinite(valor) ? valor : null;
 }
 
-export function AlertasDoAviso({ avisos }: { avisos: AvisoDaTela[] }) {
+export function AlertasDoAviso({
+  avisos,
+  testid = "alertas-do-aviso",
+}: {
+  avisos: AvisoDaTela[];
+  testid?: string;
+}) {
   const t = useT();
   const locale = useLocaleDeData();
 
   if (avisos.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-3" data-testid="alertas-do-aviso">
+    <div className="flex flex-col gap-3" data-testid={testid}>
       {avisos.map((aviso) => {
         const href = LINK_DO_ESTADO[aviso.codigo];
         const rotulo = ROTULO_DO_LINK[aviso.codigo];
@@ -115,15 +121,19 @@ export function AlertasDoAviso({ avisos }: { avisos: AvisoDaTela[] }) {
             ? Info
             : Warning;
         return (
+          // Um estilo só para todos os alertas (cartão branco), e a gravidade no
+          // ícone: as caixas rosa cheias ao lado de cartões brancos eram dois
+          // padrões na mesma pilha e tomavam a tela do celular.
           <div
             key={aviso.codigo}
             data-testid={`alerta-${aviso.codigo}`}
             data-bloqueia={aviso.bloqueia ? "sim" : "nao"}
-            className={`flex items-start gap-3 rounded-xl p-4 ${
-              aviso.bloqueia ? "bg-error-bg" : "bg-surface shadow-sm"
-            }`}
+            className="flex items-start gap-3 rounded-xl bg-surface p-4 shadow-sm"
           >
-            <Icone className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" weight="duotone" />
+            <Icone
+              className={`mt-0.5 h-5 w-5 shrink-0 ${aviso.bloqueia ? "text-error-fg" : "text-muted-foreground"}`}
+              weight="duotone"
+            />
             <div className="space-y-1">
               <p className="text-[15px] leading-snug font-semibold">
                 {t(comandos ? DESCARTE_COM_COMANDOS.titulo : TITULO_DO_ESTADO[aviso.codigo])}
@@ -164,8 +174,8 @@ export function AlertasDoAviso({ avisos }: { avisos: AvisoDaTela[] }) {
                   href={href}
                   className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline max-md:min-h-11"
                 >
+                  {/* Sem o ícone de link externo: é uma tela do próprio sistema. */}
                   {t(rotulo)}
-                  <ArrowSquareOut className="h-3 w-3" />
                 </Link>
               ) : null}
             </div>

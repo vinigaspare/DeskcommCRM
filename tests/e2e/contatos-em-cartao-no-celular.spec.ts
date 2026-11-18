@@ -107,14 +107,12 @@ test.describe("contatos em cartão no celular", () => {
       expect(r.right, "cartão passa da borda direita").toBeLessThanOrEqual(375);
     }
 
-    // 3. Alvos de toque: o nome leva à ficha; as ações são quadrados de 44 px.
+    // 3. Alvos de toque: o nome leva à ficha; o menu das ações é um quadrado
+    //    de 44 px. Base E (revisão de 18/11/2026): conversa, editar e excluir
+    //    moram no menu "…" da linha, e não mais em três ícones.
     const nomeDaAna = linhaDaAna.getByRole("link", { name: ANA });
     expect((await medir(nomeDaAna)).height).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
-    for (const rotulo of [
-      `Iniciar conversa com ${ANA} em Conversas`,
-      `Editar contato ${ANA}`,
-      `Excluir contato ${ANA}`,
-    ]) {
+    for (const rotulo of [`Ações do contato ${ANA}`]) {
       const r = await medir(linhaDaAna.getByRole("button", { name: rotulo }));
       expect(r.height, rotulo).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
       expect(r.width, rotulo).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
@@ -161,9 +159,9 @@ test.describe("contatos em cartão no celular", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator("thead")).toBeVisible();
     await expect(todos).toBeHidden();
-    // Os botões de ação voltam ao tamanho de sempre no computador (36 px do size=icon).
-    const editarNoComputador = await medir(linhaDaAna.getByRole("button", { name: `Editar contato ${ANA}` }));
-    expect(editarNoComputador.height).toBe(36);
+    // O menu da linha volta ao tamanho de mesa no computador (32 px do `md:h-8`).
+    const menuNoComputador = await medir(linhaDaAna.getByRole("button", { name: `Ações do contato ${ANA}` }));
+    expect(menuNoComputador.height).toBe(32);
     await page.screenshot({ path: path.join(EVIDENCIA, "03-computador-tabela.png") });
 
     await page.setViewportSize({ width: 390, height: 844 });

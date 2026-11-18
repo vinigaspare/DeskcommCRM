@@ -895,11 +895,13 @@ export function ExtensionsManager({
   const mutationsReady = mutationBlockedReason === undefined;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4" data-testid="extensions-manager">
+    <main className="flex w-full flex-col gap-4" data-testid="extensions-manager">
       {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
       <h2 className="sr-only">{t("Extensões")}</h2>
       {topo}
-      <p className="max-w-3xl px-1 text-[13px] leading-snug text-muted-foreground">
+      {/* Revisão visual de 18/11/2026: a explicação mora num cartão, não solta no fundo cinza. */}
+      <p className="flex items-start gap-3 rounded-xl bg-surface p-4 text-[15px] leading-snug text-muted-foreground shadow-sm sm:p-5">
+        <Info size={18} aria-hidden className="mt-0.5 shrink-0 text-accent-500" />
         {t(
           "Adicione guias ao CRM sem entregar dados ou executar código de terceiros. Antes de abrir Tarefas, o acesso e a ativação são conferidos novamente.",
         )}

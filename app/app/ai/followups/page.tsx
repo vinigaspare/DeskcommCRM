@@ -42,9 +42,16 @@ export default async function FollowupFlowsPage() {
     <div className="flex flex-col gap-3">
       <h2 className="sr-only">{t("Follow-ups")}</h2>
       <Tabs defaultValue="fluxos" className="flex flex-1 flex-col">
-        <TabsList className="self-start">
-          <TabsTrigger value="fluxos">{t("Fluxos")}</TabsTrigger>
-          <TabsTrigger value="fila">{t("Fila")}</TabsTrigger>
+        {/* No celular o controle ocupa a largura, cada opção com a metade
+            (desenho). "Modelos e fluxos" diz o que a aba tem: os modelos prontos
+            no topo e os fluxos da empresa embaixo. */}
+        <TabsList className="self-start max-md:flex max-md:w-full max-md:self-stretch">
+          <TabsTrigger value="fluxos" className="max-md:flex-1">
+            {t("Modelos e fluxos")}
+          </TabsTrigger>
+          <TabsTrigger value="fila" className="max-md:flex-1">
+            {t("Fila")}
+          </TabsTrigger>
         </TabsList>
         {/* `forceMount`: os botões de criar e importar moram no cabeçalho da
             casca e nascem dentro desta aba. Montada sempre, eles continuam lá

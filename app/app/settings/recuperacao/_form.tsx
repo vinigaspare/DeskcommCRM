@@ -271,7 +271,7 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
       </NoCabecalho>
 
       <Card className="p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-center justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">
             <Label htmlFor="recuperacao-ligada" className="ds-titulo-de-cartao">
               {t("Recuperar negócios perdidos")}
@@ -438,7 +438,22 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
                     </div>
                   ) : (
                     <>
-                      <p className="line-clamp-3 min-h-[3.75rem] text-sm break-words text-foreground">{p.texto}</p>
+                      {/* O resumo mostra o texto com o motivo já no lugar (ou sem o
+                          trecho, quando vazio), pela mesma função da mensagem de
+                          verdade. Só {nome} fica à vista: a variável crua
+                          "{motivo_do_momento}" lia como defeito (revisão visual
+                          de 18/11/2026). */}
+                      <p className="line-clamp-3 min-h-[3.75rem] text-sm break-words text-foreground">
+                        {textoDoPasso(
+                          {
+                            dia: Number(p.dia) || 1,
+                            canal: p.canal,
+                            texto: p.texto,
+                            ...(p.motivo_do_momento.trim() ? { motivo_do_momento: p.motivo_do_momento.trim() } : {}),
+                          },
+                          "{nome}",
+                        )}
+                      </p>
                       <div className="mt-auto flex justify-center">
                         <Button
                           type="button"

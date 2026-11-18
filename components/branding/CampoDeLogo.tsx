@@ -135,6 +135,7 @@ export function CampoDeLogo({
   const t = useT();
   const router = useRouter();
   const entrada = useRef<HTMLInputElement>(null);
+  const entradaEscura = useRef<HTMLInputElement>(null);
   const [enviando, setEnviando] = useState(false);
   /**
    * Marcador de HIDRATAÇÃO, lido pelo e2e antes de `setInputFiles`.
@@ -348,8 +349,15 @@ export function CampoDeLogo({
               const arquivo = e.target.files?.[0];
               if (arquivo) void enviar(arquivo);
             }}
-            className="max-w-xs text-sm file:mr-3 file:cursor-pointer file:rounded-sm file:border file:border-border file:bg-surface-elevated file:px-3 file:py-1.5 file:text-sm"
+            // O seletor do navegador ("Choose File / No file chosen", em inglês)
+            // fica escondido; quem abre é o botão ao lado (revisão visual de
+            // 18/11/2026). O campo continua no DOM, com o rótulo, para leitor de
+            // tela e para as specs que escolhem o arquivo por ele.
+            className="sr-only"
           />
+          <Button type="button" variant="outline" onClick={() => entrada.current?.click()} disabled={enviando}>
+            {logoGravado ? t("Trocar") : t("Escolher imagem")}
+          </Button>
           {logoGravado ? (
             <Button
               type="button"
@@ -373,6 +381,7 @@ export function CampoDeLogo({
         <Label htmlFor={`logo-escuro-${escopo}`}>{t("Logo para o tema escuro (opcional)")}</Label>
         <div className="flex flex-wrap items-center gap-3">
           <input
+            ref={entradaEscura}
             id={`logo-escuro-${escopo}`}
             type="file"
             accept="image/png,image/jpeg"
@@ -382,8 +391,11 @@ export function CampoDeLogo({
               if (arquivo) void enviar(arquivo, "escuro");
               e.target.value = "";
             }}
-            className="max-w-xs text-sm file:mr-3 file:cursor-pointer file:rounded-sm file:border file:border-border file:bg-surface-elevated file:px-3 file:py-1.5 file:text-sm"
+            className="sr-only"
           />
+          <Button type="button" variant="outline" onClick={() => entradaEscura.current?.click()} disabled={enviando}>
+            {logoEscuroGravado ? t("Trocar") : t("Escolher imagem")}
+          </Button>
           {logoEscuroGravado ? (
             <Button
               type="button"

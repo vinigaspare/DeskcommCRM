@@ -44,7 +44,7 @@ export default async function ConfiguracaoGuiadaPage() {
     : "";
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/* O título visível é da casca (a aba "Configuração guiada"). */}
       <h2 className="sr-only">{t("Configuração guiada")}</h2>
 

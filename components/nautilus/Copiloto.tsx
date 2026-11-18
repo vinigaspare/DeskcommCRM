@@ -50,8 +50,12 @@ function BlocoDoCopiloto({ conversationId }: { conversationId: string }) {
     : null;
   return (
     <section data-testid="copiloto" aria-labelledby="copiloto-titulo" className="space-y-2">
-      <h3 id="copiloto-titulo" className="flex items-center gap-1.5 text-xs font-semibold text-text">
-        <Sparkle size={14} aria-hidden className="text-[var(--color-ia,var(--color-accent))]" />
+      {/* Como o desenho: título de 20px em negrito, com o brilho num quadrado
+          azul claro (revisão visual de 18/11/2026). */}
+      <h3 id="copiloto-titulo" className="flex items-center gap-2 text-[20px] font-bold leading-tight tracking-tight text-text">
+        <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-accent-soft">
+          <Sparkle size={18} className="text-accent-500" />
+        </span>
         {t("Copiloto")}
       </h3>
       {isLoading ? (
@@ -59,7 +63,7 @@ function BlocoDoCopiloto({ conversationId }: { conversationId: string }) {
       ) : isError ? (
         <p className="text-xs text-muted-foreground">{t("Não foi possível carregar o Copiloto.")}</p>
       ) : vazio ? (
-        <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
+        <p className="rounded-lg bg-surface-elevated p-3 text-[13px] text-muted-foreground">
           {t("A IA ainda não anotou nada nesta conversa.")}
         </p>
       ) : (

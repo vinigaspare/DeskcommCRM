@@ -127,7 +127,10 @@ html:root[data-theme="light"] {
   --color-success-bg: rgba(26, 127, 55, 0.14);
   --color-success-fg: #176b2c;
   --color-warning: #b25000;
-  --color-warning-bg: rgba(178, 80, 0, 0.14);
+  /* Fundo do selo âmbar no amarelo claro do desenho ("5 há mais de 1 hora"),
+     não no pêssego que o tom cheio dava. Sobre branco vira #fff0cc; o texto
+     #8a4b00 em cima passa de 5:1. Revisão visual de 18/11/2026. */
+  --color-warning-bg: rgba(255, 179, 0, 0.2);
   --color-warning-fg: #8a4b00;
   --color-error: #d70015;
   --color-error-bg: rgba(215, 0, 21, 0.1);

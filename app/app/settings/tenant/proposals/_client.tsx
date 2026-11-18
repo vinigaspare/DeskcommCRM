@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { apiClient } from "@/lib/api/client";
 import type { ApiSuccess } from "@/lib/api/wrappers";
 import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 import { FORMA_DO_AJUSTE } from "@/lib/nautilus/esqueletos-de-ajuste";
+import { CaretRight } from "@/lib/ui/icons";
 import { MolduraDePropostas } from "./_moldura";
 
 interface Config { enabled: boolean; default_valid_days: number; default_conditions: string | null; avisar_no_whatsapp?: boolean }
@@ -52,10 +54,10 @@ export function ProposalsSettingsClient() {
     }
   }
 
-  if (!cfg) return <EsqueletoDeAjuste className="mx-auto w-full max-w-3xl" blocos={FORMA_DO_AJUSTE["/app/settings/tenant/proposals"]} />;
+  if (!cfg) return <EsqueletoDeAjuste className="w-full" blocos={FORMA_DO_AJUSTE["/app/settings/tenant/proposals"]} />;
 
   return (
-    <MolduraDePropostas atual="propostas" mostrarModelos={enabledSalvo}>
+    <MolduraDePropostas atual="propostas">
       {/* Um salvar só para a tela inteira: vai no cabeçalho da casca. */}
       <NoCabecalho>
         <Button onClick={salvar} disabled={salvando}>
@@ -84,6 +86,17 @@ export function ProposalsSettingsClient() {
             onCheckedChange={(v) => setCfg({ ...cfg, avisar_no_whatsapp: v })}
           />
         </div>
+        {/* A porta dos modelos, numa linha do cartão (a fileira de cima saiu na
+            revisão visual de 18/11/2026). Segue o valor SALVO (issue #1889). */}
+        {enabledSalvo ? (
+          <Link
+            href="/app/settings/tenant/proposals/modelos"
+            className="-mx-2 flex min-h-11 items-center justify-between gap-4 rounded-lg border-t border-border px-2 py-3 text-[15px] font-medium text-foreground transition-colors duration-fast hover:bg-surface-elevated/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {t("Modelos de proposta")}
+            <CaretRight size={16} aria-hidden className="shrink-0 text-neutral-400" />
+          </Link>
+        ) : null}
       </Card>
 
       <Card className="flex flex-col gap-4 p-4 sm:p-5">

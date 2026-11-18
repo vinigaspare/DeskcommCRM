@@ -50,14 +50,16 @@ export function MolduraDeConexoes({
       <div className={cn("flex flex-wrap items-center gap-2", detalheAberto && "max-lg:hidden")}>
         <p className="flex min-w-0 flex-1 basis-72 items-center gap-2 rounded-2xl bg-info-bg px-4 py-2 text-[13px] leading-snug text-info-fg sm:rounded-full">
           <Info size={18} aria-hidden className="shrink-0" />
-          {t("Novos canais começam em modo de teste, sem respostas automáticas até você autorizar números ou liberar o público.")}
+          {t("Canal novo começa em modo de teste: a IA só responde números autorizados até você liberar ao público.")}
         </p>
         {/* A altura fica reservada: as ações só nascem quando a lista de canais
             chega, e no celular a linha delas empurrava a tela inteira. */}
         {acoes ? <div className="flex min-h-11 flex-wrap items-center gap-2 lg:min-h-8">{acoes}</div> : null}
       </div>
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:items-start">
+      {/* As duas colunas fecham na mesma altura no computador: o detalhe
+          estica até o fim da lista, sem fundo cinza vazio embaixo dele. */}
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:items-stretch">
         <nav aria-label={t("Canais")} className={cn("min-w-0", detalheAberto && "max-lg:hidden")}>
           {lista}
         </nav>
@@ -69,7 +71,7 @@ export function MolduraDeConexoes({
             <CaretLeft size={16} aria-hidden />
             {t("Conexões")}
           </Link>
-          <Card data-testid="detalhe-do-canal" className="min-w-0 p-4 sm:p-5">
+          <Card data-testid="detalhe-do-canal" className="min-w-0 p-4 sm:p-5 lg:flex-1">
             {children}
           </Card>
         </div>
@@ -140,8 +142,14 @@ export function MenuDeConectar({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant={noCabecalho ? "primary" : "outline"}
-          className={noCabecalho ? undefined : "w-full"}
+          variant={noCabecalho ? "primary" : "ghost"}
+          // O do pé da lista é o mesmo convite, em azul de destaque e sem
+          // preenchimento: o principal da tela é o do cabeçalho.
+          className={
+            noCabecalho
+              ? undefined
+              : "w-full border border-accent-500 font-semibold text-accent hover:bg-accent-soft"
+          }
           aria-label={t("Conectar canal")}
           data-testid={noCabecalho ? "conectar-canal" : "conectar-canal-na-lista"}
         >

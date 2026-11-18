@@ -75,7 +75,7 @@ export function AssistenteExterno({
             <Button
               type="button"
               variant="secondary"
-              className="shrink-0"
+              className="shrink-0 self-start sm:self-auto"
               aria-label={t("Copiar endereço")}
               onClick={() => void copyToClipboard(endereco)}
             >
@@ -86,6 +86,8 @@ export function AssistenteExterno({
           <p className="text-xs text-muted-foreground">
             {t("O mesmo endereço para os dois tokens. É o token que decide o que o assistente pode fazer.")}
           </p>
+          {/* Dito uma vez, aqui, em vez de repetido no pé de cada cartão (revisão visual de 18/11/2026). */}
+          <p className="text-xs text-muted-foreground">{t("O token vale por 90 dias. Revogado, para de funcionar na hora.")}</p>
         </CardContent>
       </Card>
 
@@ -225,7 +227,8 @@ function Cartao({
             </p>
           ) : null}
         </div>
-        <Button type="submit" disabled={criar.isPending}>
+        {/* Um principal por tela: o "Criar token" de quem implanta é secundário. */}
+        <Button type="submit" variant={tipo === "uso" ? "primary" : "outline"} disabled={criar.isPending}>
           {criar.isPending ? t("Criando…") : t("Criar token")}
         </Button>
       </form>
@@ -265,7 +268,6 @@ function Cartao({
           </ul>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">{t("O token vale por 90 dias. Revogado, para de funcionar na hora.")}</p>
     </Card>
   );
 }

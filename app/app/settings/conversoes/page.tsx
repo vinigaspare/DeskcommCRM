@@ -37,6 +37,7 @@ import { redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
 import { cn } from "@/lib/utils";
+import { Info } from "@/lib/ui/icons";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -277,7 +278,7 @@ export default async function ConversoesPage({
   )}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/* O nome da tela já está na aba da casca; este título é só para leitor de tela. */}
       <h2 className="sr-only">{t("Conversões")}</h2>
 
@@ -305,7 +306,9 @@ export default async function ConversoesPage({
       </nav>
 
       {aba === "configuracao" ? (
-        <p className="max-w-3xl px-1 text-[13px] leading-snug text-muted-foreground">
+        // Revisão visual de 18/11/2026: texto não fica solto no fundo cinza.
+        <p className="flex items-start gap-3 rounded-xl bg-surface p-4 text-[15px] leading-snug text-muted-foreground shadow-sm sm:p-5">
+          <Info size={18} aria-hidden className="mt-0.5 shrink-0 text-accent-500" />
           {t(
             "Quando um negócio que veio de anúncio é marcado como ganho, o valor da venda volta para a plataforma que trouxe o cliente. É esse retorno que ensina o anúncio a procurar mais gente parecida com quem comprou.",
           )}

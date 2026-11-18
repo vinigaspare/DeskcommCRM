@@ -23,6 +23,7 @@ import type { ReactNode } from "react";
 import { AvatarDoContato } from "@/components/nautilus/AvatarDoContato";
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
+import { SeletorCompacto } from "@/components/analise/SeletorCompacto";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { BarraDeProgresso } from "@/components/ui/progresso";
@@ -180,6 +181,8 @@ export default async function PainelDoGestorPage({
   const cartoes: {
     id: string;
     rotulo: string;
+    /** O rótulo do celular, onde cabem três cartões por linha. */
+    curto: string;
     valor: string;
     detalhe?: string;
     alerta?: boolean;
@@ -191,6 +194,7 @@ export default async function PainelDoGestorPage({
     {
       id: "marcadas",
       rotulo: t("Agendas marcadas"),
+      curto: t("Marcadas"),
       valor: String(agenda?.marcadas.total ?? 0),
       detalhe: agenda
         ? [
@@ -205,6 +209,7 @@ export default async function PainelDoGestorPage({
     {
       id: "a-acontecer",
       rotulo: t("Agendas a acontecer"),
+      curto: t("A acontecer"),
       valor: String(agenda?.aAcontecer ?? 0),
       detalhe: periodo === "30dias" ? t("Nos próximos 30 dias") : periodo === "semana" ? t("Até domingo") : t("Até o fim do dia"),
       href: "/app/agenda",
@@ -213,6 +218,7 @@ export default async function PainelDoGestorPage({
     {
       id: "realizadas",
       rotulo: t("Agendas realizadas"),
+      curto: t("Realizadas"),
       valor: String(agenda?.realizadas ?? 0),
       detalhe:
         agenda?.comparecimento != null
@@ -224,6 +230,7 @@ export default async function PainelDoGestorPage({
     {
       id: "faltas",
       rotulo: t("Faltas"),
+      curto: t("Faltas"),
       valor: String(agenda?.faltas ?? 0),
       detalhe: t("Quem não veio no horário marcado"),
       alerta: (agenda?.faltas ?? 0) > 0,
@@ -233,6 +240,7 @@ export default async function PainelDoGestorPage({
     {
       id: "sem-registro",
       rotulo: t("Sem registro"),
+      curto: t("Sem registro"),
       valor: String(agenda?.semRegistro ?? 0),
       detalhe: t("Já passaram e ninguém marcou se a pessoa veio"),
       alerta: (agenda?.semRegistro ?? 0) > 0,
@@ -242,6 +250,7 @@ export default async function PainelDoGestorPage({
     {
       id: "negocios-novos",
       rotulo: t("Negócios novos"),
+      curto: t("Novos"),
       valor: String(d.negociosNovos.dados ?? 0),
       href: "/app/kanban",
       falhou: d.negociosNovos.falhou,
@@ -249,6 +258,7 @@ export default async function PainelDoGestorPage({
     {
       id: "vendas",
       rotulo: t("Vendas"),
+      curto: t("Vendas"),
       valor: String(vendas?.total ?? 0),
       detalhe: valorDasVendas || t("Sem valor registrado"),
       href: "/app/kanban",
@@ -257,6 +267,7 @@ export default async function PainelDoGestorPage({
     {
       id: "esperando",
       rotulo: t("Esperando resposta agora"),
+      curto: t("Esperando"),
       valor: String(esperando?.total ?? 0),
       detalhe: esperando?.desde ? t("A mais antiga, {tempo}").replace("{tempo}", ha(esperando.desde)) : t("Ninguém esperando"),
       alerta: (esperando?.total ?? 0) > 0,
@@ -295,12 +306,16 @@ export default async function PainelDoGestorPage({
         <nav aria-label={t("Período")} className="max-lg:hidden" data-periodo={periodo}>
           {periodos(false)}
         </nav>
+        {/* Abaixo de `lg` o período é um seletor só, ao lado do título: numa
+            linha própria ele empurrava os números para baixo da dobra. */}
+        <div className="lg:hidden" data-periodo={periodo}>
+          <SeletorCompacto
+            rotulo={t("Período")}
+            valor={periodo}
+            opcoes={PERIODOS_DO_PAINEL.map((x) => ({ id: x, rotulo: rotuloDoPeriodo[x], href: link({ periodo: x }) }))}
+          />
+        </div>
       </NoCabecalho>
-      {/* Abaixo de `lg` o período fica na tela, numa linha só dele: no cabeçalho
-          ele disputaria a largura com o título e as seis abas de Resultados. */}
-      <nav aria-label={t("Período")} className="lg:hidden" data-periodo={periodo}>
-        {periodos(true)}
-      </nav>
 
       <MetaDasAgendas
         meta={d.metaDeAgendas.dados}
@@ -310,7 +325,29 @@ export default async function PainelDoGestorPage({
         t={t}
       />
 
-      <section className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label={t("Números do período")} data-numeros="">
+      {/* Celular: três números por linha, rótulo curto em cinza e número médio,
+          como no desenho. A frase de apoio fica no computador. */}
+      <section className="grid grid-cols-3 gap-2.5 md:hidden" aria-label={t("Números do período")} data-numeros-curtos="">
+        {cartoes.map((c) => (
+          <Link
+            key={c.id}
+            href={c.href}
+            className="flex min-h-11 min-w-0 flex-col gap-1 rounded-xl bg-surface p-3 shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {c.emSelo && !c.falhou ? (
+              <Badge variant="warning" className="self-start">
+                {c.curto}
+              </Badge>
+            ) : (
+              <span className="truncate text-[13px] leading-snug text-muted-foreground">{c.curto}</span>
+            )}
+            <span className="ds-numero-medio truncate text-foreground">{c.falhou ? "—" : c.valor}</span>
+            {c.falhou ? <span className="sr-only">{naoCarregouTexto}</span> : null}
+          </Link>
+        ))}
+      </section>
+
+      <section className="grid grid-cols-2 gap-4 max-md:hidden xl:grid-cols-4" aria-label={t("Números do período")} data-numeros="">
         {cartoes.map((c) => (
           <CartaoDeNumero
             key={c.id}
@@ -588,8 +625,11 @@ function MetaDasAgendas({
     );
   }
   if (meta.porDia === null || meta.alvo === null) {
+    // Sem meta não há barra: a faixa fica fina, do tamanho da frase, em vez de
+    // reservar a altura do estado com meta e deixar metade vazia. Este estado não
+    // muda com o período, então não há salto ao trocar.
     return (
-      <Card role="region" className={caixa} aria-label={t("Meta de agendas")} data-meta-de-agendas="sem-meta">
+      <Card role="region" className="px-4 py-3 sm:px-5" aria-label={t("Meta de agendas")} data-meta-de-agendas="sem-meta">
         <p className="text-sm text-muted-foreground">
           {t("A empresa ainda não tem meta de agendas por dia.")}{" "}
           <Link href="/app/settings/metas" className="font-medium text-accent hover:underline">

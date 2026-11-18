@@ -58,7 +58,9 @@ export function AgentsList({ initialData, canWrite }: Props) {
     const q = query.trim().toLowerCase();
     return agents.filter((a) => {
       const s = deriveAgentStatus(a);
-      if (!showArchived && s === "archived") return false;
+      // Filtrar por "Arquivado" já é pedir os arquivados: sem isso a situação
+      // devolvia lista vazia até a pessoa marcar a caixa também.
+      if (!showArchived && status !== "archived" && s === "archived") return false;
       if (status !== "all" && s !== status) return false;
       if (q && !a.name.toLowerCase().includes(q)) return false;
       return true;
@@ -138,8 +140,10 @@ export function AgentsList({ initialData, canWrite }: Props) {
           {/* Computador: uma tabela num cartão só. */}
           <Card className="hidden p-2 md:block" data-testid="agentes-tabela">
             <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
+              {/* Cabeçalho numa faixa cinza arredondada dentro do cartão, texto
+                  em cor de corpo, como no desenho. */}
+              <TableHeader className="[&_tr]:border-0 [&_th]:text-[15px] [&_th]:text-foreground [&_th:first-child]:rounded-l-lg [&_th:last-child]:rounded-r-lg">
+                <TableRow className="bg-surface-elevated hover:bg-surface-elevated">
                   <TableHead>{t("Agente")}</TableHead>
                   <TableHead>{t("Situação")}</TableHead>
                   <TableHead>{t("Tipo")}</TableHead>

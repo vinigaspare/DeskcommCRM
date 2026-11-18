@@ -13,7 +13,7 @@ import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-cl
 import { EmptyState } from "@/components/empty/EmptyState";
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { IndicadorDePassos } from "@/components/nautilus/IndicadorDePassos";
-import { Gear, MagnifyingGlass, Plus } from "@/lib/ui/icons";
+import { Gear, MagnifyingGlass, Plus, Warning } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { apiClient } from "@/lib/api/client";
 import { useT } from "@/hooks/i18n/useT";
@@ -731,11 +731,15 @@ export function ProspectingClient() {
         </div>
       </div>
       {(error || query.error) && (
-        <div role="alert" className={CAIXA_DE_ERRO}>
-          {error ??
-            (query.error instanceof Error
-              ? query.error.message
-              : t("Falha ao carregar a prospecção."))}
+        <div role="alert" className={cn(CAIXA_DE_ERRO, "flex items-start gap-2")}>
+          {/* O triângulo, como a faixa de aviso das telas irmãs. */}
+          <Warning size={18} aria-hidden className="mt-0.5 shrink-0" />
+          <span>
+            {error ??
+              (query.error instanceof Error
+                ? query.error.message
+                : t("Falha ao carregar a prospecção."))}
+          </span>
         </div>
       )}
       {notice && (
@@ -1253,7 +1257,9 @@ export function ProspectingClient() {
                 subcopy={t(
                   "Escolha um segmento e uma região. Depois da pesquisa, defina como a IA deve abordar e o que precisa confirmar para qualificar.",
                 )}
-                primary={{ label: t("Nova busca"), onClick: novaBusca }}
+                // Secundário: "Nova busca" já é o botão principal, no cabeçalho, e
+                // a tela tem um principal só (DESIGN.md 5.1, regra 6).
+                secondary={{ label: t("Nova busca"), onClick: novaBusca }}
               />
             </Card>
           )}
