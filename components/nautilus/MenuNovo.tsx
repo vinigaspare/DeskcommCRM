@@ -41,6 +41,7 @@ import {
   abaDaPagina,
   abasVisiveis,
   grupoDaPagina,
+  telaNoMais,
   type GrupoNovo,
   type IdDoGrupoNovo,
 } from "@/lib/nautilus/menu-novo";
@@ -119,15 +120,15 @@ function ItemDoTrilho({ grupo, ativo }: { grupo: GrupoNovo; ativo: boolean }) {
         // Estreito (até `xl`): ícone com o nome embaixo. Largo: ícone e rótulo
         // de 15px na mesma linha, em pílula.
         "relative flex w-full flex-col items-center gap-1 rounded-lg px-0.5 pb-1.5 pt-2 text-[11px] leading-tight",
-        "xl:h-11 xl:flex-row xl:gap-3 xl:rounded-full xl:px-3.5 xl:py-0 xl:text-[15px]",
+        "xl:h-11 xl:flex-row xl:gap-3 xl:rounded-full xl:px-3.5 xl:py-0 xl:text-[17px]",
         "transition-[color,background-color,scale] duration-fast ease-out active:scale-[0.98]",
         "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
         ativo
-          ? "bg-accent font-semibold text-accent-foreground shadow-xs"
+          ? "ds-pilula-ativa bg-accent font-semibold text-accent-foreground"
           : "text-foreground hover:bg-surface-elevated",
       )}
     >
-      <Icone size={22} aria-hidden className="shrink-0" />
+      <Icone size={24} aria-hidden className="shrink-0" />
       <span className="w-full truncate text-center xl:w-auto xl:text-left">{t(grupo.label)}</span>
       <ContadorDoGrupo grupo={grupo} />
     </Link>
@@ -170,7 +171,7 @@ export function MarcaNoTrilho() {
   if (!logo && !logoEscuro) {
     return (
       <div
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-accent text-sm font-bold text-accent-foreground"
+        className="ds-pilula-ativa grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-[15px] font-bold text-accent-foreground"
         title={nome}
         aria-hidden
       >
@@ -201,9 +202,9 @@ export function MarcaNoTrilho() {
 function MarcaENome() {
   const nome = useNomeDaMarca();
   return (
-    <div className="mb-2 flex items-center justify-center gap-3 xl:justify-start xl:px-1.5 xl:pb-1 xl:pt-1.5">
+    <div className="mb-2 flex items-center justify-center gap-3 xl:mb-5 xl:justify-start xl:px-1.5 xl:pb-1 xl:pt-1.5">
       <MarcaNoTrilho />
-      <span className="hidden min-w-0 truncate text-base font-semibold tracking-tight text-foreground xl:block">{nome}</span>
+      <span className="hidden min-w-0 truncate text-[19px] font-bold tracking-tight text-foreground xl:block">{nome}</span>
     </div>
   );
 }
@@ -281,7 +282,9 @@ export function TrilhoNovo() {
     // (tests/unit/barra-lateral-nao-flutua.test.ts).
     <nav
       aria-label={t("Menu principal")}
-      className="sticky top-[var(--faixas-de-cima,0px)] flex h-[calc(100dvh-var(--faixas-de-cima,0px))] w-[calc(var(--menu-estreito)+var(--space-3))] shrink-0 flex-col py-3 pl-3 xl:w-[calc(var(--menu-largo)+var(--space-3))]"
+      // Respiro de 24px da borda da janela no computador largo, o do desenho
+      // (era 12px e o menu parecia colado na quina).
+      className="sticky top-[var(--faixas-de-cima,0px)] flex h-[calc(100dvh-var(--faixas-de-cima,0px))] w-[calc(var(--menu-estreito)+var(--space-3))] shrink-0 flex-col py-3 pl-3 xl:w-[calc(var(--menu-largo)+var(--space-6))] xl:py-6 xl:pl-6"
     >
       <div className="ds-vidro flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto rounded-2xl p-2 xl:p-3">
         <MarcaENome />
@@ -363,6 +366,8 @@ export function CabecalhoDoGrupo() {
   const temAbas = grupo.itens.length >= 2 || !!grupo.hub;
   const aba = abaDaPagina(pathname, grupo);
   const noHub = grupo.hub ? pathname === grupo.hub.href : false;
+  // A tela aberta que mora em "Mais": quem acende é o "Mais", e a trilha diz qual.
+  const noMais = telaNoMais(grupo, aba);
   const abas = temAbas
     ? [
         ...abasVisiveis(grupo, aba).map((d: NavDestination) => ({
@@ -371,7 +376,9 @@ export function CabecalhoDoGrupo() {
           ativa: aba === d.href,
           contador: contadorDaTela(d),
         })),
-        ...(grupo.hub ? [{ href: grupo.hub.href, rotulo: t(grupo.hub.label), ativa: noHub }] : []),
+        ...(grupo.hub
+          ? [{ href: grupo.hub.href, rotulo: t(grupo.hub.label), ativa: noHub || !!noMais, abreMais: !grupo.semAbas }]
+          : []),
       ]
     : [];
   return (
@@ -383,6 +390,7 @@ export function CabecalhoDoGrupo() {
       abas={abas}
       conexoes={conexoes}
       rotuloDasAbas={`${t("Telas de")} ${t(grupo.label)}`}
+      trilha={noMais && grupo.hub ? { de: t(grupo.hub.label), href: grupo.hub.href, tela: t(noMais.label) } : undefined}
       marcador={abas.length > 0 ? "com-abas" : "so-titulo"}
     />
   );
@@ -447,7 +455,7 @@ export function BarraInferiorNova() {
         </li>
         {abas.slice(METADE_DA_BARRA).map(item)}
         <li className="flex min-w-0 flex-1">
-          <GavetaDeNavegacao />
+          <GavetaDeNavegacao ativo={!!aqui && !GRUPOS_NA_BARRA_DO_CELULAR.includes(aqui.id)} />
         </li>
       </ul>
     </nav>

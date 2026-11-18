@@ -64,18 +64,18 @@ describe("rotuloDoContato", () => {
     // `Contato 543134@lid` aparecer no card do kanban.
     expect(
       rotuloDoContato({ display_name: "Contato 543134@lid", name: null, phone_number: "+5531988887777" }),
-    ).toBe("+5531988887777");
+    ).toBe("(31) 98888-7777");
   });
 
   it("o TELEFONE vale mais que 'Sem nome' — e duas telas o ignoravam", () => {
     expect(rotuloDoContato({ display_name: null, name: null, phone_number: "+5531988887777" })).toBe(
-      "+5531988887777",
+      "(31) 98888-7777",
     );
   });
 
   it("celular BR sem o nono aparece COM o 9", () => {
     expect(rotuloDoContato({ display_name: null, name: null, phone_number: "+553284793302" })).toBe(
-      "+5532984793302",
+      "(32) 98479-3302",
     );
   });
 

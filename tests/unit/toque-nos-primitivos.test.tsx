@@ -9,11 +9,13 @@
  * alcança dezenas de telas de uma vez.
  *
  * As contas, para quem for mexer:
- *  - `Switch`: `h-5` com `border-2` dá caixa de padding de 16 px, e é nela que o
- *    `::before` absoluto se ancora. `-inset-3.5` soma 14 px de cada lado: 44 px.
- *    `-inset-3` daria 40. `pointer-coarse:my-3` põe 12 px em cima e embaixo:
- *    passo de 44 px entre interruptores empilhados, e as áreas encostam sem se
- *    sobrepor (sem a margem, numa pilha a cada 28 px, o de baixo ganha o toque).
+ *  - `Switch`: `h-[26px]` com `border-2` dá caixa de padding de 22 px, e é nela
+ *    que o `::before` absoluto se ancora. `-inset-[11px]` soma 11 px de cada lado:
+ *    44 px. `pointer-coarse:my-[9px]` põe 9 px em cima e embaixo: passo de 44 px
+ *    entre interruptores empilhados, e as áreas encostam sem se sobrepor (sem a
+ *    margem, numa pilha apertada, o de baixo ganha o toque). Até 18/11/2026 o
+ *    interruptor tinha 20 px (`h-5`, `-inset-3.5`, `my-3`); cresceu para o
+ *    tamanho do desenho e as contas acompanharam.
  *  - itens de menu e de seleção: `py-1.5` em volta de `text-sm` dá 32 px;
  *    `pointer-coarse:min-h-11` leva a 44 só com ponteiro grosso.
  *  - `TabsList`: `h-9` com `overflow-x-auto` (que força `overflow-y` a rolar)
@@ -60,15 +62,15 @@ describe("primitivos com alvo de dedo", () => {
       expect.arrayContaining([
         "relative",
         "pointer-coarse:before:absolute",
-        "pointer-coarse:before:-inset-3.5",
+        "pointer-coarse:before:-inset-[11px]",
         "pointer-coarse:before:content-['']",
         // Passo de 44 px entre interruptores empilhados: sem a margem, o
         // `::before` do vizinho de baixo cobre a borda deste e ganha o toque.
-        "pointer-coarse:my-3",
+        "pointer-coarse:my-[9px]",
       ]),
     );
-    // O desenho continua o mesmo: 20 px de altura.
-    expect(c).toContain("h-5");
+    // O desenho da base E: 26 px de altura.
+    expect(c).toContain("h-[26px]");
   });
 
   it("todo item de menu cresce para 44 px com o dedo", () => {

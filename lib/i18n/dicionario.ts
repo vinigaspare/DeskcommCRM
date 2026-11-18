@@ -15243,6 +15243,10 @@ export const DICIONARIO: Traducoes = {
   // app/app/settings/conversoes/page.tsx (a explicação do link) e
   // app/app/contacts/_client.tsx (o filtro de origem que passou a ter "Site").
   "Site (landing page)": { es: "Sitio (landing page)" },
+  // components/contacts/SeloDaOrigem.tsx: origens que apareciam cruas na lista.
+  "Facebook": { es: "Facebook" },
+  "Messenger": { es: "Messenger" },
+  "Indicação": { es: "Recomendación" },
   "Quem chegou pelo site": { es: "Quién llegó por el sitio" },
   "Quando a pessoa vê a campanha numa página sua e toca num botão que abre o WhatsApp, o link desse botão pode levar a origem junto. O código abaixo vai no texto da mensagem, e a conversa entra no CRM já com a origem do site.": {
     es: "Cuando una persona ve la campaña en una página tuya y toca un botón que abre WhatsApp, el enlace del botón puede incluir el origen. El código de abajo va en el texto del mensaje, y la conversación entra al CRM ya con el origen del sitio.",

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { NAV_DESTINATIONS } from "@/lib/navigation/registry";
 
-import { GRUPOS_NOVOS, MAXIMO_DE_ABAS, TELAS_DA_INTERFACE_NOVA, abaDaPagina, abasVisiveis, grupoDaPagina, montarMenuNovo } from "./menu-novo";
+import { GRUPOS_NOVOS, MAXIMO_DE_ABAS, TELAS_DA_INTERFACE_NOVA, abaDaPagina, abasVisiveis, grupoDaPagina, montarMenuNovo, telaNoMais } from "./menu-novo";
 
 describe("menu da interface nova", () => {
   const menu = montarMenuNovo(NAV_DESTINATIONS);
@@ -55,13 +55,15 @@ describe("menu da interface nova", () => {
     expect(semCasa).toEqual([]);
   });
 
-  it("limita as abas e sempre mostra a tela aberta", () => {
+  it("limita as abas, e a tela aberta que ficou de fora acende o Mais em vez de ganhar aba", () => {
     const ia = menu.find((g) => g.id === "ia")!;
     expect(abasVisiveis(ia, "/app/ai/agents")).toHaveLength(ia.maximoDeAbas);
+    expect(telaNoMais(ia, "/app/ai/agents")).toBeNull();
     const ultima = ia.itens.at(-1)!.href;
     const abas = abasVisiveis(ia, ultima);
-    expect(abas).toHaveLength(ia.maximoDeAbas + 1);
-    expect(abas.at(-1)!.href).toBe(ultima);
+    expect(abas).toHaveLength(ia.maximoDeAbas);
+    expect(abas.map((d) => d.href)).not.toContain(ultima);
+    expect(telaNoMais(ia, ultima)?.href).toBe(ultima);
     const ajustes = menu.find((g) => g.id === "ajustes")!;
     expect(abasVisiveis(ajustes, "/app/settings/marca").map((d) => d.href)).toEqual(["/app/settings/marca"]);
     expect(abasVisiveis(ajustes, null)).toEqual([]);

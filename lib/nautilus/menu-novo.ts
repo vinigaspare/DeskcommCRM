@@ -292,14 +292,31 @@ export const APELIDOS_DA_ABA: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
- * As abas que o grupo mostra: as primeiras `MAXIMO_DE_ABAS`, mais a tela aberta
- * se ela ficou de fora. Em Ajustes, só a tela aberta (o índice é o hub).
+ * As abas que o grupo mostra: as primeiras `MAXIMO_DE_ABAS`. Em Ajustes, só a
+ * tela aberta (o índice é o hub).
+ *
+ * A tela aberta que ficou de fora NÃO ganha aba temporária: ela mora em "Mais",
+ * e quem acende é o "Mais", com a trilha "Mais › tela" (`telaNoMais`). Era assim
+ * no desenho aprovado; a aba temporária empurrava o trilho e às vezes mostrava o
+ * nome antigo da tela (revisão visual de 18/11/2026).
  */
 export function abasVisiveis(grupo: GrupoNovo, aba: string | null): NavDestination[] {
   if (grupo.semAbas) return grupo.itens.filter((d) => d.href === aba);
   // Quem mora dentro de outra tela não ganha aba.
   const comAba = grupo.itens.filter((d) => !(d.href in grupo.dentro));
+  // Sem "Mais" para onde ir, a tela aberta continua aparecendo como aba.
   const primeiras = comAba.slice(0, grupo.maximoDeAbas);
   const aberta = aba ? comAba.find((d) => d.href === aba) : undefined;
-  return aberta && !primeiras.includes(aberta) ? [...primeiras, aberta] : primeiras;
+  if (!grupo.hub && aberta && !primeiras.includes(aberta)) return [...primeiras, aberta];
+  return primeiras;
+}
+
+/**
+ * A tela aberta quando ela mora em "Mais" (ficou fora das abas visíveis), para a
+ * casca acender o "Mais" e escrever a trilha. `null` quando a tela tem aba.
+ */
+export function telaNoMais(grupo: GrupoNovo, aba: string | null): NavDestination | null {
+  if (!grupo.hub || grupo.semAbas || !aba) return null;
+  if (abasVisiveis(grupo, aba).some((d) => d.href === aba)) return null;
+  return grupo.itens.find((d) => d.href === aba) ?? null;
 }

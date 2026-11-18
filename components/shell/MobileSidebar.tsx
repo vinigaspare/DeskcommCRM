@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
 import { DotsThree } from "@/lib/ui/icons";
 import { MenuNovoNaGaveta } from "@/components/nautilus/menu-novo-base";
@@ -28,7 +29,7 @@ import { MenuNovoNaGaveta } from "@/components/nautilus/menu-novo-base";
  * (Ele varre o texto cru, comentário inclusive — é por isso que esta prosa fala
  * "botão" em vez de escrever a tag.)
  */
-export function GavetaDeNavegacao() {
+export function GavetaDeNavegacao({ ativo = false }: { ativo?: boolean } = {}) {
   const t = useT();
   const [open, setOpen] = useState(false);
 
@@ -41,10 +42,19 @@ export function GavetaDeNavegacao() {
           // Como aba: ocupa a vaga inteira na pílula do rodapé, ícone em cima e
           // rótulo embaixo, igual às outras quatro. O nome acessível é o rótulo
           // visível "Mais".
-          className="flex h-auto min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-0 py-0 text-muted-foreground hover:bg-transparent hover:text-muted-foreground lg:h-auto"
+          // `aria-current` e as cores de ativo quando a tela aberta é de um grupo
+          // que não tem vaga na barra (Divulgar, IA, Resultados, Ajustes): sem
+          // isto nenhum item da barra acendia nessas telas. `[&_svg]:size-[22px]`
+          // devolve ao ícone o tamanho dos outros quatro (o botão força 16px), e
+          // era isso que desalinhava o rótulo "Mais".
+          aria-current={ativo ? "page" : undefined}
+          className={cn(
+            "flex h-auto min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-0 py-0 hover:bg-transparent lg:h-auto [&_svg]:size-[22px]",
+            ativo ? "bg-accent-soft font-semibold text-accent-700 hover:bg-accent-soft" : "text-muted-foreground hover:text-muted-foreground",
+          )}
         >
-          <DotsThree size={22} weight="bold" aria-hidden />
-          <span className="w-full truncate text-center text-[11px] font-normal leading-tight">{t("Mais")}</span>
+          <DotsThree size={22} weight="bold" aria-hidden className={ativo ? "text-accent-500" : undefined} />
+          <span className={cn("w-full truncate text-center text-[11px] leading-tight", ativo ? "font-semibold" : "font-normal")}>{t("Mais")}</span>
         </Button>
       </SheetTrigger>
       <SheetContent

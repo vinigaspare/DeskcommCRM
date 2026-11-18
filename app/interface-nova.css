@@ -66,7 +66,9 @@ html:root {
   /* Tipo (DESIGN.md 4.8). Tamanho, linha, letras e peso de cada papel. */
   --tipo-titulo-de-tela: 34px;
   --tipo-saudacao: 22px;
-  --tipo-titulo-de-cartao: 20px;
+  /* 24px e 700: o tamanho dos desenhos aprovados das abas (revisão visual de
+     18/11/2026, 54 das 55 telas). Era 20px e 600, medido só no desenho do Início. */
+  --tipo-titulo-de-cartao: 24px;
   --tipo-corpo: 15px;
   --tipo-secundario: 13px;
   --tipo-rotulo: 12px;
@@ -74,7 +76,7 @@ html:root {
   --tipo-numero-medio: 28px;
 
   /* Casca: largura da barra lateral aberta e do trilho estreito. */
-  --menu-largo: 220px;
+  --menu-largo: 228px;
   --menu-estreito: 84px;
 }
 
@@ -287,14 +289,27 @@ html:root .ds-vidro {
 html:root .ds-vidro[data-vidro="forte"] {
   background-color: var(--vidro-fundo-forte);
 }
-/* O trilho do controle segmentado: vidro cinza, sem borda e sem sombra. O
-   branco de 72% sumiria sobre o cartão branco (vidro claro sobre claro não
-   entra); o cinza translúcido aparece no cartão e no fundo da página, e a opção
-   ativa, em branco sólido, se destaca nos dois. */
+/* O trilho do controle segmentado. Sobre o fundo da página é vidro branco com
+   fio de luz e sombra curta, como no desenho da base E (abas da área, período).
+   Dentro de cartão o branco de 72% sumiria (vidro claro sobre claro não entra),
+   então ali ele volta ao cinza translúcido, sem borda e sem sombra. A opção
+   ativa é azulada (`opcaoSegmentada`) e se destaca nos dois. */
 html:root .ds-trilho {
-  background-color: var(--color-neutro-bg);
+  background-color: var(--vidro-fundo);
   -webkit-backdrop-filter: var(--vidro-desfoque);
   backdrop-filter: var(--vidro-desfoque);
+  border: 1px solid var(--vidro-borda);
+  box-shadow: var(--shadow-xs);
+}
+html:root .bg-surface .ds-trilho {
+  background-color: var(--color-neutro-bg);
+  border-color: transparent;
+  box-shadow: none;
+}
+html:root [role="dialog"] .ds-trilho {
+  background-color: var(--color-neutro-bg);
+  border-color: transparent;
+  box-shadow: none;
 }
 /* Fileira de abas que não é trilho: os filtros da caixa de entrada são pílulas
    soltas dentro do cartão da lista (Etapa 3). */
@@ -303,6 +318,38 @@ html:root .ds-trilho[data-sem-trilho] {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+/* A pílula azul do item ativo do menu e o quadrado da marca: no desenho elas
+   brilham, com uma sombra difusa na própria cor. A cor sai do destaque, então
+   acompanha a marca da empresa. */
+html:root .ds-pilula-ativa {
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--color-accent-500) 70%, transparent);
+}
+
+/* O botão secundário (`variant="outline"`): pílula branca com sombra curta sobre
+   o fundo da página, e o cinza `surface-elevated` dentro de cartão, onde o
+   branco sumiria. Sem contorno nos dois (DESIGN.md 9). */
+html:root .ds-botao-secundario {
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+}
+html:root .ds-botao-secundario:hover {
+  background-color: var(--color-surface-elevated);
+}
+html:root .bg-surface .ds-botao-secundario {
+  background-color: var(--color-surface-elevated);
+  box-shadow: none;
+}
+html:root [role="dialog"] .ds-botao-secundario {
+  background-color: var(--color-surface-elevated);
+  box-shadow: none;
+}
+html:root .bg-surface .ds-botao-secundario:hover {
+  background-color: var(--color-neutral-200);
+}
+html:root [role="dialog"] .ds-botao-secundario:hover {
+  background-color: var(--color-neutral-200);
+}
+
 /* Quedas obrigatórias: sem desfoque o vidro de 72% deixaria o texto de baixo
    atravessar. Nos dois casos o material vira superfície sólida. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -333,9 +380,9 @@ html:root .ds-saudacao {
 }
 html:root .ds-titulo-de-cartao {
   font-size: var(--tipo-titulo-de-cartao);
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-weight: 700;
 }
 /* Número de dado: peso leve só a partir de 24px, sempre com algarismo tabular. */
 html:root .ds-numero-grande {

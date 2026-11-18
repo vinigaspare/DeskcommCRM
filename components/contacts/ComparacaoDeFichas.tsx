@@ -16,7 +16,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneParaLer } from "@/lib/channels/phone-variants";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { normalizarLink, TIPOS_DE_LINK } from "@/lib/leads/links-de-contato";
 import { ORIGEM_AGENDA_DO_CELULAR } from "@/lib/leads/origem-do-contato";
@@ -103,7 +103,7 @@ function linhasDaComparacao(
 ): Linha[] {
   const porFicha = (f: FichaParaComparar): Record<string, Item[]> => {
     const telefone = unicos([
-      f.phone_number ? phoneForDisplay(f.phone_number) : null,
+      f.phone_number ? telefoneParaLer(f.phone_number) : null,
       ...f.prospeccao.telefones,
     ]);
     const email = unicos([f.email, ...f.prospeccao.emails]);

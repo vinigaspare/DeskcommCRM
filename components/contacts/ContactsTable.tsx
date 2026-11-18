@@ -43,7 +43,7 @@ import type { ContactOrderBy } from "@/lib/schemas/contacts";
 import type { Contact } from "@/lib/types/contacts";
 import type { ColunaDosContatos } from "@/lib/visoes-salvas/regras";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneParaLer } from "@/lib/channels/phone-variants";
 import { useConversaNovaComEscolhaDeCanal } from "@/components/channels/SeletorDeCanalParaConversa";
 import { EditContactDialog } from "@/components/contacts/EditContactDialog";
 
@@ -74,8 +74,10 @@ interface Props {
 }
 
 /** A caixa de seleção da base E: quadrado arredondado, azul quando marcada. */
+// Canto fixo de 6px: o `rounded-md` da base E vale 12px, e numa caixa de 20px
+// ele virava círculo, que o desenho não tem (revisão visual de 18/11/2026).
 const CAIXA =
-  "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground bg-surface text-accent-foreground transition-colors duration-fast hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500 aria-checked:border-accent aria-checked:bg-accent";
+  "flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border border-muted-foreground bg-surface text-accent-foreground transition-colors duration-fast hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500 aria-checked:border-accent aria-checked:bg-accent";
 
 /** Clique que caiu num controle da linha (nome, botão, caixa) não abre o resumo. */
 function caiuNumControle(alvo: EventTarget | null): boolean {
@@ -381,7 +383,7 @@ export function ContactsTable({
               <TableCell
                 className={`whitespace-nowrap tabular-nums text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-[15px] ${recuoSobONome}`}
               >
-                {c.phone_number ? phoneForDisplay(c.phone_number) : "—"}
+                {c.phone_number ? telefoneParaLer(c.phone_number) : "—"}
               </TableCell>
             )}
             {mostra("etiquetas") && (

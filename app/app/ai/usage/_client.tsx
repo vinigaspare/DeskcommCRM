@@ -133,7 +133,7 @@ export function UsageDashboardClient({ agents, initial }: Props) {
           rotulo={t("Passaram para uma pessoa")}
           icone={UsersThree}
           carregando={carregando}
-          valor={totais ? `${(totais.handoff_rate * 100).toFixed(2)}%` : ""}
+          valor={totais ? `${numero(totais.handoff_rate * 100, 1)}%` : ""}
           apoio={t("quanto mais alto, mais a IA precisou de ajuda")}
         />
         {/*

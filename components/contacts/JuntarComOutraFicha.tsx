@@ -24,7 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneParaLer } from "@/lib/channels/phone-variants";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { useContactList } from "@/hooks/contacts/useContactList";
 import { useMergeContacts } from "@/hooks/contacts/useMergeContacts";
@@ -85,7 +85,7 @@ function ResultadosDaBusca({
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium">{rotuloDoContato(c, t)}</span>
             <span className="block truncate text-xs text-muted-foreground">
-              {c.phone_number ? phoneForDisplay(c.phone_number) : (c.email ?? "—")}
+              {c.phone_number ? telefoneParaLer(c.phone_number) : (c.email ?? "—")}
             </span>
           </span>
           <Button size="sm" variant="outline" onClick={() => onComparar(c)}>
