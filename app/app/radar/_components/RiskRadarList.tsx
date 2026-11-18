@@ -32,7 +32,7 @@ import { useAtRiskLeads, type AtRiskData, type AtRiskLead } from "@/hooks/leads/
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 import { tagDeIdioma } from "@/lib/i18n/datas";
 import type { RiskBucket } from "@/lib/leads/risk-radar";
-import { CaretRight, CheckCircle, ClockCountdown, CurrencyDollar, Kanban, PaperPlaneTilt, Warning } from "@/lib/ui/icons";
+import { CaretRight, CheckCircle, ClockCountdown, Coins, Kanban, PaperPlaneTilt, Warning } from "@/lib/ui/icons";
 
 const RISK_META: Record<
   Exclude<RiskBucket, "em_dia">,
@@ -264,7 +264,7 @@ function PainelDoRadar({ data }: { data: AtRiskData }) {
         />
         <CartaoDeNumero
           rotulo={t("Valor em risco")}
-          icone={CurrencyDollar}
+          icone={Coins}
           valor={valorEmRisco}
           selo={
             <Badge variant="neutral" className="whitespace-nowrap">

@@ -50,7 +50,7 @@ export function CartaoDeNumero({
   const corpo = (
     <>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[15px] font-medium leading-snug text-foreground">{rotulo}</p>
+        <p className="text-[15px] font-semibold leading-snug text-foreground">{rotulo}</p>
         {Icone ? <Icone size={20} aria-hidden className="shrink-0 text-muted-foreground" /> : null}
       </div>
       {falhou ? (

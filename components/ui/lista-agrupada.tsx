@@ -90,7 +90,7 @@ export function LinhaDaLista({
     <>
       {inicio ? <span className="flex shrink-0 items-center">{inicio}</span> : null}
       {/* O separador mora nesta caixa, então começa depois do `inicio`. */}
-      <span className="flex min-w-0 flex-1 items-center gap-3 border-b border-border py-3 pr-4 group-last/linha:border-b-0">
+      <span className="flex min-w-0 flex-1 items-center gap-3 border-b border-border py-2.5 pr-4 group-last/linha:border-b-0">
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-semibold leading-snug text-foreground">{titulo}</span>
           {descricao ? (
@@ -103,7 +103,7 @@ export function LinhaDaLista({
     </>
   );
   const classe = cn(
-    "flex min-h-14 w-full items-center gap-3 pl-4 text-left",
+    "flex min-h-12 w-full items-center gap-3 pl-4 text-left",
     navega &&
       "transition-colors duration-fast hover:bg-surface-elevated/60 active:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     selecionada && "bg-accent-50",

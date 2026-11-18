@@ -45,7 +45,7 @@ import {
   CalendarBlank,
   CalendarCheck,
   ChatsCircle,
-  CurrencyDollar,
+  Coins,
   Gauge,
   Kanban,
   ListChecks,
@@ -265,7 +265,7 @@ export default async function InicioPage({
         {blocos.has("meta") && (
           <CartaoDeNumero
             rotulo={t("Vendido no mês")}
-            icone={CurrencyDollar}
+            icone={Coins}
             valor={dinheiro(d.vendido.centavos)}
             falhou={d.vendido.falhou ? naoCarregou : undefined}
             href={d.vendido.alvo !== null ? "/app/metrics" : "/app/settings/metas"}

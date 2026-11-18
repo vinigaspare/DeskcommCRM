@@ -170,6 +170,8 @@ export {
   ArrowLeft,
   Circle,
   CurrencyDollar,
+  // Revisão visual de 18/11/2026: o cartão de dinheiro do desenho usa moedas, não "$".
+  Coins,
   ChatText,
   Package,
   // Nautilus: componentes base do passo 1.4 do pós-virada.
