@@ -126,7 +126,8 @@ export function TeamInvitesClient({ canManage }: Props) {
           <EmptyState
             icon={EnvelopeSimple}
             headline={t("Nenhum convite enviado.")}
-            primary={canManage ? { label: t("Convidar membros"), href: "/app/team/invite" } : undefined}
+            // Secundário: o principal da tela é o "Convidar" do cabeçalho (um por tela).
+            secondary={canManage ? { label: t("Convidar membros"), href: "/app/team/invite" } : undefined}
           />
         }
       >

@@ -95,11 +95,9 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
           carregando={lista.isLoading}
           linhasNoEsqueleto={4}
           vazio={
-            <EmptyState
-              icon={FileText}
-              headline={t("Nenhum artigo ainda.")}
-              primary={{ label: t("Novo artigo"), onClick: abrirNovo }}
-            />
+            // Sem botão aqui: o "Novo artigo" do cabeçalho é o principal da tela
+            // (um principal por tela, DESIGN.md 5.1).
+            <EmptyState icon={FileText} headline={t("Nenhum artigo ainda.")} />
           }
         >
           {artigos.map((a) => (
@@ -222,10 +220,7 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
           <EmptyState
             icon={FileText}
             headline={t("Escolha um artigo na lista ou crie um novo.")}
-            subcopy={t(
-              "Artigos que o cliente lê sozinho na página pública da empresa. O que está publicado também entra na base de conhecimento da IA, pela fonte Central de ajuda: marque essa fonte nos materiais do agente para ele consultar.",
-            )}
-            primary={{ label: t("Novo artigo"), onClick: abrirNovo }}
+            subcopy={t("Aparece na página pública e entra na base de conhecimento da IA. Rascunho não sai em lugar nenhum.")}
           />
         </Card>
       )}
