@@ -1,0 +1,136 @@
+
+== prospeccao carga 1: CLS 0.000 em 1 salto(s)
+   novo 577 ms +36px em y=70: button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Configurar busca"
+   novo 577 ms +36px em y=70: button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Nova busca"
+   novo 935 ms +18px em y=853: p[] .w-full text-center text-[13px] leading-snug text-muted-foreground "Só você online agora"
+   novo 1186 ms +26px em y=153: div[] .inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text- "Falta a chave da Apify"
+   novo 1186 ms +136px em y=204: div[] .rounded-xl bg-surface text-text shadow-sm p-5 "Chave da ApifyA chave fica cifrada no se"
+   novo 1186 ms +363px em y=356: div[] .rounded-xl bg-surface text-text shadow-sm p-5 "Voz e vocabulárioA voz assina as mensage"
+   novo 1186 ms +782px em y=735: div[] .grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)] "1. Encontrar empresasBuscar no Google Ma"
+
+== prospeccao carga 2: CLS 0.000 em 1 salto(s)
+   novo 677 ms +36px em y=70: button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Configurar busca"
+   novo 677 ms +36px em y=70: button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Nova busca"
+   novo 993 ms +18px em y=853: p[] .w-full text-center text-[13px] leading-snug text-muted-foreground "Só você online agora"
+   novo 1289 ms +26px em y=153: div[] .inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text- "Falta a chave da Apify"
+   novo 1289 ms +136px em y=204: div[] .rounded-xl bg-surface text-text shadow-sm p-5 "Chave da ApifyA chave fica cifrada no se"
+   novo 1289 ms +363px em y=356: div[] .rounded-xl bg-surface text-text shadow-sm p-5 "Voz e vocabulárioA voz assina as mensage"
+   novo 1289 ms +782px em y=735: div[] .grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)] "1. Encontrar empresasBuscar no Google Ma"
+
+== prospeccao carga 3: CLS 0.000 em 1 salto(s)
+   novo 498 ms +36px em y=70: button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Configurar busca"
+   novo 498 ms +36px em y=70: button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Nova busca"
+   novo 759 ms +18px em y=853: p[] .w-full text-center text-[13px] leading-snug text-muted-foreground "Só você online agora"
+   novo 1107 ms +26px em y=153: div[] .inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text- "Falta a chave da Apify"
+   novo 1107 ms +136px em y=204: div[] .rounded-xl bg-surface text-text shadow-sm p-5 "Chave da ApifyA chave fica cifrada no se"
+   novo 1107 ms +363px em y=356: div[] .rounded-xl bg-surface text-text shadow-sm p-5 "Voz e vocabulárioA voz assina as mensage"
+   novo 1107 ms +782px em y=735: div[] .grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)] "1. Encontrar empresasBuscar no Google Ma"
+
+== prospeccao carga 4: CLS 0.000 em 1 salto(s)
+   novo 512 ms +36px em y=70: button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Configurar busca"
+   novo 512 ms +36px em y=70: button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Nova busca"
+   novo 808 ms +18px em y=853: p[] .w-full text-center text-[13px] leading-snug text-muted-foreground "Só você online agora"
+   novo 1122 ms +26px em y=153: div[] .inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text- "Falta a chave da Apify"
+   novo 1122 ms +136px em y=204: div[] .rounded-xl bg-surface text-text shadow-sm p-5 "Chave da ApifyA chave fica cifrada no se"
+   novo 1122 ms +363px em y=356: div[] .rounded-xl bg-surface text-text shadow-sm p-5 "Voz e vocabulárioA voz assina as mensage"
+   novo 1122 ms +782px em y=735: div[] .grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)] "1. Encontrar empresasBuscar no Google Ma"
+
+== agenda-cel carga 1: CLS 0.049 em 1 salto(s) [visao-dia servidor=dia]
+   novo 947 ms +165px em y=669: div[motivo-da-grade] .rounded-xl bg-surface px-4 py-3 text-[13px] leading-snug text-text-mut "Os horários de atendimento ainda não for"
+  0.0486 aos 949 ms
+     div[grade-da-agenda] .flex flex-col overflow-hidden rounded-xl bg-surface shadow-sm min-h-0  "07:0008:0009:0010:0011:0012:0013:0014:00"
+       de 0,649,390,196 para 0,826,390,18
+
+== agenda-cel carga 2: CLS 0.049 em 1 salto(s) [visao-dia servidor=dia]
+   novo 818 ms +165px em y=669: div[motivo-da-grade] .rounded-xl bg-surface px-4 py-3 text-[13px] leading-snug text-text-mut "Os horários de atendimento ainda não for"
+  0.0486 aos 820 ms
+     div[grade-da-agenda] .flex flex-col overflow-hidden rounded-xl bg-surface shadow-sm min-h-0  "07:0008:0009:0010:0011:0012:0013:0014:00"
+       de 0,649,390,196 para 0,826,390,18
+
+== agenda-cel carga 3: CLS 0.049 em 1 salto(s) [visao-dia servidor=dia]
+   novo 1007 ms +165px em y=669: div[motivo-da-grade] .rounded-xl bg-surface px-4 py-3 text-[13px] leading-snug text-text-mut "Os horários de atendimento ainda não for"
+  0.0486 aos 1008 ms
+     div[grade-da-agenda] .flex flex-col overflow-hidden rounded-xl bg-surface shadow-sm min-h-0  "07:0008:0009:0010:0011:0012:0013:0014:00"
+       de 0,649,390,196 para 0,826,390,18
+
+== agenda-cel carga 4: CLS 0.049 em 1 salto(s) [visao-dia servidor=dia]
+   novo 1024 ms +165px em y=669: div[motivo-da-grade] .rounded-xl bg-surface px-4 py-3 text-[13px] leading-snug text-text-mut "Os horários de atendimento ainda não for"
+  0.0486 aos 1031 ms
+     div[grade-da-agenda] .flex flex-col overflow-hidden rounded-xl bg-surface shadow-sm min-h-0  "07:0008:0009:0010:0011:0012:0013:0014:00"
+       de 0,649,390,196 para 0,826,390,18
+
+== agenda-estreita-no-computador carga 1: CLS 0.052 em 2 salto(s) [visao-dia servidor=semana]
+   novo 459 ms +60px em y=499: div[lista-do-dia] .rounded-xl bg-surface text-text shadow-sm overflow-hidden md:hidden "Horários do diaNada marcado neste dia."
+   novo 915 ms +165px em y=663: div[motivo-da-grade] .rounded-xl bg-surface px-4 py-3 text-[13px] leading-snug text-text-mut "Os horários de atendimento ainda não for"
+   novo 1015 ms +66px em y=499: ul[] .divide-y divide-border/60 "15:00Rafael CostaRafael Costa · Clareame"
+   novo 1015 ms +150px em y=1451: ul[] .divide-y divide-border/60 "Rafael CostaAgendamento · com LucasL18 d"
+  0.05 aos 925 ms
+     div[grade-da-agenda] .flex flex-col overflow-hidden rounded-xl bg-surface shadow-sm min-h-0  "07:0008:0009:0010:0011:0012:0013:0014:00"
+       de 0,643,390,202 para 0,820,390,24
+
+== agenda-estreita-no-computador carga 2: CLS 0.070 em 1 salto(s) [visao-dia servidor=semana]
+   novo 673 ms +60px em y=499: div[lista-do-dia] .rounded-xl bg-surface text-text shadow-sm overflow-hidden md:hidden "Horários do diaNada marcado neste dia."
+   novo 1414 ms +165px em y=669: div[motivo-da-grade] .rounded-xl bg-surface px-4 py-3 text-[13px] leading-snug text-text-mut "Os horários de atendimento ainda não for"
+   novo 1424 ms +66px em y=499: ul[] .divide-y divide-border/60 "15:00Rafael CostaRafael Costa · Clareame"
+   novo 1424 ms +150px em y=1451: ul[] .divide-y divide-border/60 "Rafael CostaAgendamento · com LucasL18 d"
+  0.0703 aos 1427 ms
+     div[] .flex flex-col gap-3 min-h-0 max-lg:h-[32rem] lg:h-[calc(100dvh-var(--f "Horários livres deAtendimentoAvaliaçãoCl"
+       de 0,571,390,273 para 0,577,390,267
+
+== agenda-estreita-no-computador carga 3: CLS 0.052 em 2 salto(s) [visao-dia servidor=semana]
+   novo 498 ms +60px em y=499: div[lista-do-dia] .rounded-xl bg-surface text-text shadow-sm overflow-hidden md:hidden "Horários do diaNada marcado neste dia."
+   novo 992 ms +165px em y=663: div[motivo-da-grade] .rounded-xl bg-surface px-4 py-3 text-[13px] leading-snug text-text-mut "Os horários de atendimento ainda não for"
+   novo 1083 ms +66px em y=499: ul[] .divide-y divide-border/60 "15:00Rafael CostaRafael Costa · Clareame"
+   novo 1083 ms +150px em y=1451: ul[] .divide-y divide-border/60 "Rafael CostaAgendamento · com LucasL18 d"
+  0.05 aos 994 ms
+     div[grade-da-agenda] .flex flex-col overflow-hidden rounded-xl bg-surface shadow-sm min-h-0  "07:0008:0009:0010:0011:0012:0013:0014:00"
+       de 0,643,390,202 para 0,820,390,24
+
+== agenda-estreita-no-computador carga 4: CLS 0.052 em 2 salto(s) [visao-dia servidor=semana]
+   novo 471 ms +60px em y=499: div[lista-do-dia] .rounded-xl bg-surface text-text shadow-sm overflow-hidden md:hidden "Horários do diaNada marcado neste dia."
+   novo 1029 ms +165px em y=663: div[motivo-da-grade] .rounded-xl bg-surface px-4 py-3 text-[13px] leading-snug text-text-mut "Os horários de atendimento ainda não for"
+   novo 1042 ms +66px em y=499: ul[] .divide-y divide-border/60 "15:00Rafael CostaRafael Costa · Clareame"
+   novo 1042 ms +150px em y=1451: ul[] .divide-y divide-border/60 "Rafael CostaAgendamento · com LucasL18 d"
+  0.05 aos 1031 ms
+     div[grade-da-agenda] .flex flex-col overflow-hidden rounded-xl bg-surface shadow-sm min-h-0  "07:0008:0009:0010:0011:0012:0013:0014:00"
+       de 0,643,390,202 para 0,820,390,24
+
+== agenda-computador carga 1: CLS 0.029 em 2 salto(s) [visao-semana servidor=semana]
+   novo 657 ms +36px em y=70: button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap font-m "Hoje"
+   novo 657 ms +44px em y=66: div[alternador-de-visao] .ds-trilho inline-flex max-w-full items-center gap-0.5 overflow-x-auto  "DiaSemanaMês"
+   novo 657 ms +36px em y=70: button[novo-agendamento] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Marcar horário"
+   novo 665 ms +18px em y=853: p[] .w-full text-center text-[13px] leading-snug text-muted-foreground "Só você online agora"
+   novo 942 ms +100px em y=419: div[motivo-da-grade] .rounded-xl bg-surface px-4 py-3 text-[13px] leading-snug text-text-mut "Os horários de atendimento ainda não for"
+  0.0262 aos 946 ms
+     div[grade-da-agenda] .flex flex-col overflow-hidden rounded-xl bg-surface shadow-sm min-h-0  "07:0008:0009:0010:0011:0012:0013:0014:00"
+       de 232,399,872,501 para 232,511,872,389
+
+== agenda-computador carga 2: CLS 0.029 em 2 salto(s) [visao-semana servidor=semana]
+   novo 654 ms +36px em y=70: button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap font-m "Hoje"
+   novo 654 ms +44px em y=66: div[alternador-de-visao] .ds-trilho inline-flex max-w-full items-center gap-0.5 overflow-x-auto  "DiaSemanaMês"
+   novo 654 ms +36px em y=70: button[novo-agendamento] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Marcar horário"
+   novo 698 ms +18px em y=853: p[] .w-full text-center text-[13px] leading-snug text-muted-foreground "Só você online agora"
+   novo 907 ms +100px em y=419: div[motivo-da-grade] .rounded-xl bg-surface px-4 py-3 text-[13px] leading-snug text-text-mut "Os horários de atendimento ainda não for"
+  0.0262 aos 910 ms
+     div[grade-da-agenda] .flex flex-col overflow-hidden rounded-xl bg-surface shadow-sm min-h-0  "07:0008:0009:0010:0011:0012:0013:0014:00"
+       de 232,399,872,501 para 232,511,872,389
+
+== agenda-computador carga 3: CLS 0.029 em 2 salto(s) [visao-semana servidor=semana]
+   novo 709 ms +36px em y=70: button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap font-m "Hoje"
+   novo 709 ms +44px em y=66: div[alternador-de-visao] .ds-trilho inline-flex max-w-full items-center gap-0.5 overflow-x-auto  "DiaSemanaMês"
+   novo 709 ms +36px em y=70: button[novo-agendamento] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Marcar horário"
+   novo 715 ms +18px em y=853: p[] .w-full text-center text-[13px] leading-snug text-muted-foreground "Só você online agora"
+   novo 945 ms +100px em y=419: div[motivo-da-grade] .rounded-xl bg-surface px-4 py-3 text-[13px] leading-snug text-text-mut "Os horários de atendimento ainda não for"
+  0.0262 aos 948 ms
+     div[grade-da-agenda] .flex flex-col overflow-hidden rounded-xl bg-surface shadow-sm min-h-0  "07:0008:0009:0010:0011:0012:0013:0014:00"
+       de 232,399,872,501 para 232,511,872,389
+
+== agenda-computador carga 4: CLS 0.029 em 2 salto(s) [visao-semana servidor=semana]
+   novo 783 ms +36px em y=70: button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap font-m "Hoje"
+   novo 783 ms +44px em y=66: div[alternador-de-visao] .ds-trilho inline-flex max-w-full items-center gap-0.5 overflow-x-auto  "DiaSemanaMês"
+   novo 783 ms +36px em y=70: button[novo-agendamento] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Marcar horário"
+   novo 927 ms +18px em y=853: p[] .w-full text-center text-[13px] leading-snug text-muted-foreground "Só você online agora"
+   novo 1200 ms +100px em y=419: div[motivo-da-grade] .rounded-xl bg-surface px-4 py-3 text-[13px] leading-snug text-text-mut "Os horários de atendimento ainda não for"
+  0.0262 aos 1202 ms
+     div[grade-da-agenda] .flex flex-col overflow-hidden rounded-xl bg-surface shadow-sm min-h-0  "07:0008:0009:0010:0011:0012:0013:0014:00"
+       de 232,399,872,501 para 232,511,872,389

@@ -1,0 +1,86 @@
+
+== prospeccao carga 1: CLS 0.246 em 1 salto(s)
+  0.2462 aos 1919 ms
+     div[] .grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)] "1. Encontrar empresasBuscar no Google Ma"
+       de 232,184,1208,716 para 232,715,1208,185
+     button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Buscar empresas"
+       de 273,803,326,42 para 0,0,0,0
+     label[] .inline-block text-sm font-medium leading-none peer-disabled:cursor-not "Até quantas empresas"
+       de 276,493,147,17 para 0,0,0,0
+     label[] .inline-block text-sm font-medium leading-none peer-disabled:cursor-not "Teto da busca (US$)"
+       de 442,493,135,17 para 0,0,0,0
+     label[] .inline-block text-sm font-medium leading-none peer-disabled:cursor-not "Cidade ou região"
+       de 276,409,112,17 para 0,0,0,0
+
+== prospeccao carga 2: CLS 0.246 em 1 salto(s)
+  0.2462 aos 698 ms
+     div[] .grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)] "1. Encontrar empresasBuscar no Google Ma"
+       de 232,184,1208,716 para 232,715,1208,185
+     button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Buscar empresas"
+       de 273,803,326,42 para 0,0,0,0
+     label[] .inline-block text-sm font-medium leading-none peer-disabled:cursor-not "Até quantas empresas"
+       de 276,493,147,17 para 0,0,0,0
+     label[] .inline-block text-sm font-medium leading-none peer-disabled:cursor-not "Teto da busca (US$)"
+       de 442,493,135,17 para 0,0,0,0
+     label[] .inline-block text-sm font-medium leading-none peer-disabled:cursor-not "Cidade ou região"
+       de 276,409,112,17 para 0,0,0,0
+
+== prospeccao carga 3: CLS 0.246 em 1 salto(s)
+  0.2462 aos 647 ms
+     div[] .grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)] "1. Encontrar empresasBuscar no Google Ma"
+       de 232,184,1208,716 para 232,715,1208,185
+     button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Buscar empresas"
+       de 273,803,326,42 para 0,0,0,0
+     label[] .inline-block text-sm font-medium leading-none peer-disabled:cursor-not "Até quantas empresas"
+       de 276,493,147,17 para 0,0,0,0
+     label[] .inline-block text-sm font-medium leading-none peer-disabled:cursor-not "Teto da busca (US$)"
+       de 442,493,135,17 para 0,0,0,0
+     label[] .inline-block text-sm font-medium leading-none peer-disabled:cursor-not "Cidade ou região"
+       de 276,409,112,17 para 0,0,0,0
+
+== prospeccao carga 4: CLS 0.246 em 1 salto(s)
+  0.2462 aos 958 ms
+     div[] .grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)] "1. Encontrar empresasBuscar no Google Ma"
+       de 232,184,1208,716 para 232,715,1208,185
+     button[] .inline-flex items-center justify-center gap-2 whitespace-nowrap rounde "Buscar empresas"
+       de 273,803,326,42 para 0,0,0,0
+     label[] .inline-block text-sm font-medium leading-none peer-disabled:cursor-not "Até quantas empresas"
+       de 276,493,147,17 para 0,0,0,0
+     label[] .inline-block text-sm font-medium leading-none peer-disabled:cursor-not "Teto da busca (US$)"
+       de 442,493,135,17 para 0,0,0,0
+     label[] .inline-block text-sm font-medium leading-none peer-disabled:cursor-not "Cidade ou região"
+       de 276,409,112,17 para 0,0,0,0
+
+== agenda-cel carga 1: CLS 0.132 em 1 salto(s)
+  0.1324 aos 1688 ms
+     div[] .grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] "Horários do dia15:00Rafael CostaRafael C"
+       de 0,455,390,389 para 0,495,390,349
+     div[] .ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 "HojeDiaSemanaMês"
+       de 103,407,271,52 para 103,447,271,52
+
+== agenda-cel carga 2: CLS 0.131 em 2 salto(s)
+  0.1289 aos 1018 ms
+     div[] .grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] "Horários do diaNada marcado neste dia.Ho"
+       de 0,455,390,389 para 0,495,390,349
+     div[] .ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 "HojeDiaSemanaMês"
+       de 103,407,271,52 para 103,447,271,52
+
+== agenda-cel carga 3: CLS 0.072 em 3 salto(s)
+  0.0237 aos 963 ms
+     div[] .grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] "Horários do diaNada marcado neste dia.Ho"
+       de 0,455,390,389 para 0,495,390,349
+     div[] .ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 "HojeDiaSemanaMês"
+       de 103,407,271,52 para 103,447,271,52
+  0.0461 aos 1097 ms
+     div[grade-da-agenda] .flex flex-col overflow-hidden rounded-xl bg-surface shadow-sm min-h-0  "07:0008:0009:0010:0011:0012:0013:0014:00"
+       de 0,659,390,186 para 0,836,390,8
+
+== agenda-cel carga 4: CLS 0.083 em 2 salto(s)
+  0.056 aos 1055 ms
+     div[grade-da-agenda] .flex flex-col overflow-hidden rounded-xl bg-surface shadow-sm min-h-0  "07:0008:0009:0010:0011:0012:0013:0014:00"
+       de 0,619,390,226 para 0,796,390,48
+  0.0273 aos 1072 ms
+     div[] .grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] "Horários do dia15:00Rafael CostaRafael C"
+       de 0,455,390,389 para 0,495,390,349
+     div[] .ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 "HojeDiaSemanaMês"
+       de 103,407,271,52 para 103,447,271,52

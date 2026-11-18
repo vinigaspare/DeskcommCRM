@@ -648,6 +648,14 @@ export function ProspectingClient() {
     if (excluiu) setConfirmandoExclusao(false);
   }
   const carregando = !data && !query.error;
+  // Até a primeira resposta a tela não sabe se a chave de busca existe, e é isso
+  // que decide se os cartões de configuração entram ACIMA do formulário. Desenhar
+  // o formulário antes fazia a tela pular uns 530px quando a resposta dizia "falta
+  // a chave" (CLS 0,246 medido no ar). Então a grade só nasce depois da primeira
+  // resposta; antes dela fica o esqueleto. Vale só para a PRIMEIRA carga: trocar a
+  // ordenação refaz a consulta e não pode desmontar o formulário que já está em uso.
+  const [primeiraCargaFeita, setPrimeiraCargaFeita] = useState(false);
+  if (!primeiraCargaFeita && !carregando) setPrimeiraCargaFeita(true);
   // A régua de passos acompanha a campanha aberta: sem campanha (ou com a busca
   // ainda rodando) é hora de encontrar; no rascunho, de preparar; depois, de acompanhar.
   const passoExiste: Record<PassoDaProspeccao, boolean> = {
@@ -869,7 +877,43 @@ export function ProspectingClient() {
         </Card>
         </>
       )}
-      <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
+      {!primeiraCargaFeita ? (
+        // `key` diferente do da grade de verdade: sem ela o React reaproveita o
+        // MESMO elemento para os dois, e ele "anda" quando os cartões de
+        // configuração entram acima (medido: o salto continuava inteiro).
+        <div
+          key="carregando"
+          aria-hidden
+          data-testid="prospeccao-carregando"
+          className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]"
+        >
+          <div className="flex min-w-0 flex-col gap-4">
+            <Card className="min-h-96 space-y-4 p-5">
+              <span className="ds-esqueleto block h-5 w-3/5 rounded-full" />
+              <span className="ds-esqueleto block h-9 rounded-full" />
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="ds-esqueleto block h-11 rounded-lg" />
+              ))}
+            </Card>
+            {[0, 1].map((i) => (
+              <div key={i} className="space-y-2 rounded-xl bg-surface p-4 shadow-sm">
+                <span className="ds-esqueleto block h-3.5 w-3/5 rounded-full" />
+                <span className="ds-esqueleto block h-3 w-4/5 rounded-full" />
+              </div>
+            ))}
+          </div>
+          <Card className="min-h-80 space-y-4 p-5">
+            <span className="ds-esqueleto block h-5 w-2/5 rounded-full" />
+            <span className="ds-esqueleto block h-3 w-1/4 rounded-full" />
+            <div className="grid grid-cols-3 gap-4 pt-2">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <span key={i} className="ds-esqueleto block h-12 rounded-lg" />
+              ))}
+            </div>
+          </Card>
+        </div>
+      ) : (
+      <div key="grade" className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
         <aside className="flex min-w-0 flex-col gap-4">
           <Card id={ANCORA_DO_PASSO.encontrar} className="scroll-mt-4 p-5">
             <h2 className="ds-titulo-de-cartao">{t("1. Encontrar empresas")}</h2>
@@ -2132,6 +2176,7 @@ export function ProspectingClient() {
           )}
         </div>
       </div>
+      )}
     </main>
   );
 }

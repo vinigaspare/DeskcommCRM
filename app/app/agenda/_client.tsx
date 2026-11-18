@@ -48,7 +48,7 @@ import {
   useRegistrarDesfecho,
   useRemarcarAgendamento,
 } from "@/hooks/agenda/useRemarcarAgendamento";
-import { usePessoasDaAgenda } from "@/hooks/agenda/usePessoasDaAgenda";
+import { usePessoasDaAgenda, type MembroDto } from "@/hooks/agenda/usePessoasDaAgenda";
 import { CaretLeft, CaretRight, Plus } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
@@ -126,7 +126,21 @@ export function AgendaClient({
   tiposIniciais,
   agendamentosIniciais,
   podeMarcar,
+  pessoasIniciais,
+  abreNoDia = false,
 }: {
+  /**
+   * Dica do SERVIDOR de que quem pediu a tela é um celular (`pareceCelular`).
+   * Com ela a tela já nasce na visão de dia, em vez de nascer na semana e trocar
+   * depois de montar: com a rede lenta a troca aparece e empurra a tela (0,042
+   * medido). É dica, não medida: quem decide é a largura, no efeito abaixo.
+   */
+  abreNoDia?: boolean;
+  /**
+   * A lista de pessoas que o SERVIDOR já buscou, quando o papel de quem abriu a
+   * tela permite lê-la. Ausente, o hook busca sozinho, como antes.
+   */
+  pessoasIniciais?: MembroDto[];
   tituloDaAgenda?: string | null;
   /**
    * O fuso RESOLVIDO da organização (`fusoUtilizavel(activeOrg.timezone)`,
@@ -306,7 +320,7 @@ export function AgendaClient({
     [busca, caminho],
   );
   const endereco = enderecoEditado ?? tipo?.localDetalhes ?? "";
-  const [visao, setVisao] = React.useState<VisaoDaAgenda>("semana");
+  const [visao, setVisao] = React.useState<VisaoDaAgenda>(abreNoDia ? "dia" : "semana");
   /**
    * No CELULAR a agenda abre no DIA, não na semana.
    *
@@ -316,16 +330,20 @@ export function AgendaClient({
    * em avançar pularia a semana inteira, sem alcançar os outros seis. Abrindo no
    * dia, o passo é 1 e cada toque anda um dia.
    *
-   * Em `useEffect`, e não no estado inicial, porque `window` não existe no
-   * servidor: decidir a visão na primeira renderização faria o HTML do servidor
-   * discordar do cliente. Roda uma vez, na montagem, então não desfaz escolha
-   * de quem trocou a visão depois.
+   * O estado inicial vem da dica do servidor (`abreNoDia`), igual nos dois lados
+   * da hidratação. A LARGURA só existe no cliente, então é o `useEffect` que
+   * confere a dica e corrige quando ela errou (janela estreita no computador,
+   * celular deitado). Roda uma vez, na montagem, então não desfaz escolha de quem
+   * trocou a visão depois.
    */
   React.useEffect(() => {
+    const estreita = window.matchMedia("(max-width: 767px)").matches;
     // O aviso da regra é justo em geral; aqui trocar a visão É o ponto do efeito.
     // A largura só existe no cliente, e decidir antes divergiria da hidratação.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (window.matchMedia("(max-width: 767px)").matches) setVisao("dia");
+    if (estreita !== abreNoDia) setVisao(estreita ? "dia" : "semana");
+    // Só na montagem: a dica não muda depois, e reagir a ela desfaria a escolha da pessoa.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [isolada, setIsolada] = React.useState<string | null>(null);
   /**
@@ -359,7 +377,7 @@ export function AgendaClient({
   // É por isso que a frase foi reescrita em vez de apagada: quem lê o código
   // para entender o 403 do Atendente precisa saber que ele JÁ não existe, e um
   // comentário que afirma o contrário é o defeito de novo.
-  const { data: pessoas = [] } = usePessoasDaAgenda();
+  const { data: pessoas = [] } = usePessoasDaAgenda(pessoasIniciais);
 
   // A JANELA ACOMPANHA O MÊS QUE O PAINEL MOSTRA.
   //
