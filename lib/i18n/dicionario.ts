@@ -10940,6 +10940,8 @@ export const DICIONARIO: Traducoes = {
   "Não troque um par que já existe: trocar desliga os avisos de todo aparelho já inscrito.": { es: "No cambies un par que ya existe: cambiarlo apaga los avisos de todo dispositivo ya suscrito." },
   ". Email ainda não está disponível.": { es: ". El email todavía no está disponible." },
   "sem responsável — definir quem atende": { es: "sin responsable — definir quién atiende" },
+  "Sem responsável: definir quem atende": { es: "Sin responsable: definir quién atiende" },
+  "Sem responsável: não aparece para marcar": { es: "Sin responsable: no aparece al agendar una cita" },
   "Campos do negócio neste funil": { es: "Campos del negocio en este embudo" },
   "Aparecem no dossiê do negócio. No follow-up, você escolhe em qual campo gravar a resposta.": { es: "Aparecen en el expediente del negocio. En el seguimiento, eliges en qué campo guardar la respuesta." },
   "Rótulo (Endereço)": { es: "Etiqueta (Dirección)" },

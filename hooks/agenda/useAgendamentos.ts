@@ -26,6 +26,8 @@ interface AgendamentoListado {
   donoId: string | null;
   contatoId: string | null;
   contatoNome: string | null;
+  /** O tipo de que o compromisso nasceu; `null` em bloqueio do Google. Opcional: servidor mais velho não manda. */
+  tipo?: { slug: string; nome: string } | null;
 }
 
 export interface RecorteDaGrade {
@@ -99,6 +101,11 @@ export function useAgendamentos(recorte: RecorteDaGrade | null) {
           // Campo novo é optional e a rota pode ainda não mandá-lo — `?? undefined`
           // mantém o wire tolerante a servidor mais velho que o cliente.
           quemSeraAtendido: a.contatoNome ?? undefined,
+          // O NOME DO TIPO, que a rota já entrega (`tipo.nome`) e a grade não
+          // lia: o bloco repetia o nome da pessoa na segunda linha, porque o
+          // `titulo` costuma ser o próprio cliente. Desenho da base E: hora e
+          // nome em cima, o tipo embaixo.
+          tipo: a.tipo?.nome || undefined,
         }));
       } catch (err) {
         showApiError(err);

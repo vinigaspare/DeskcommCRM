@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
 
-import { fundoDaTrilha, corDaTrilha } from "./paleta";
+import { fundoDaTrilha } from "./paleta";
 import type { Pessoa } from "./tipos";
 
 /**
@@ -28,12 +28,14 @@ export function LegendaDaAgenda({ pessoas, className }: { pessoas: Pessoa[]; cla
           <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
             {pessoas.map((p) => (
               <li key={p.id} className="flex min-w-0 items-center gap-2 text-sm text-foreground">
+                {/* Amostra quadrada com o mesmo fundo do bloco da grade (base E),
+                    agora que o bloco não tem mais a faixa lateral. */}
                 <span
                   aria-hidden
-                  className="h-4 w-4 shrink-0 rounded-[5px] border-l-[3px]"
+                  className="h-4 w-4 shrink-0 rounded-[5px]"
                   style={{
-                    background: fundoDaTrilha(p.trilha, 24),
-                    borderLeftColor: corDaTrilha(p.trilha),
+                    background: fundoDaTrilha(p.trilha, 22),
+                    boxShadow: `inset 0 0 0 1px ${fundoDaTrilha(p.trilha, 40)}`,
                   }}
                 />
                 <span className="truncate" title={p.nome}>
