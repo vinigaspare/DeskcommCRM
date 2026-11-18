@@ -70,7 +70,7 @@ describe("o Mais da área", () => {
 
   it("no cartão de Clientes o nome da tela é o título dele, que as jornadas procuram", () => {
     clientes();
-    expect(screen.getByRole("heading", { level: 3, name: "Prospecção", exact: true })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Prospecção" })).toBeInTheDocument();
   });
 
   it("fala espanhol quando a página entrega o idioma", () => {
