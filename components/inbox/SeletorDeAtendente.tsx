@@ -20,6 +20,8 @@ import {
 export function SeletorDeAtendente(props: {
   value: string | undefined;
   onChange: (atendente: string | undefined) => void;
+  /** A figura do gatilho, quando quem desenha é o painel "Filtros" da caixa. */
+  className?: string;
 }) {
   // Sem o provedor de consultas (telas montadas isoladas) não há de onde ler a
   // equipe: o seletor simplesmente não aparece, em vez de derrubar a tela.
@@ -30,9 +32,11 @@ export function SeletorDeAtendente(props: {
 function SeletorComEquipe({
   value,
   onChange,
+  className,
 }: {
   value: string | undefined;
   onChange: (atendente: string | undefined) => void;
+  className?: string;
 }) {
   const t = useT();
   const { data } = useAssignableMembers(true);
@@ -46,6 +50,7 @@ function SeletorComEquipe({
         className={cn(
           "ds-alvo-44 h-8 w-auto shrink-0 gap-1 rounded-full border-transparent bg-surface-elevated px-3 text-[13px] shadow-none",
           value != null && "border-accent bg-accent-soft text-accent",
+          className,
         )}
         aria-label={t("Filtrar por atendente")}
       >

@@ -973,8 +973,10 @@ export function InboxLayout({
         ref={listaRef}
         className={cn(
           // Base E: cada coluna é um cartão branco sobre o fundo cinza, com
-          // 12px de respiro entre elas (6px de cada lado da divisória).
-          "h-full min-h-0 flex-col overflow-hidden rounded-xl bg-card shadow-sm md:mr-1.5 md:flex",
+          // 12px de respiro entre elas (6px de cada lado da divisória). No
+          // celular só as conversas vão no cartão: a busca, a fila e os chips
+          // ficam sobre o fundo, como no desenho (lote 3 da revisão visual).
+          "h-full min-h-0 flex-col md:mr-1.5 md:flex md:overflow-hidden md:rounded-xl md:bg-card md:shadow-sm",
           colunas.lista,
         )}
       >
@@ -983,31 +985,30 @@ export function InboxLayout({
           value={filterValue}
           onChange={setFilterValue}
           setores={setores}
-          // Nautilus: as visões salvas de quem está logado e o modo de seleção,
-          // em ícone ao lado da busca.
+          // Nautilus: as visões salvas moram no botão "Filtros" (lote 3 da
+          // revisão visual), e o modo de seleção fica em ícone ao lado da busca.
+          visoes={
+            <VisoesSalvas
+              tela="inbox"
+              filtrosAtuais={() => filtrosDaInboxParaSalvar(filterValue)}
+              aoAplicar={(f) => setFilterValue(filtrosDaInboxSalvos(f))}
+            />
+          }
           acoes={
-            <>
-              <VisoesSalvas
-                tela="inbox"
-                compacto
-                filtrosAtuais={() => filtrosDaInboxParaSalvar(filterValue)}
-                aoAplicar={(f) => setFilterValue(filtrosDaInboxSalvos(f))}
-              />
-              {podeSelecionar && (
-                <Button
-                  type="button"
-                  size="icon"
-                  variant={emSelecao ? "primary" : "secondary"}
-                  aria-pressed={emSelecao}
-                  aria-label={t("Selecionar conversas")}
-                  title={t("Selecionar conversas")}
-                  onClick={() => (emSelecao ? sairDaSelecao() : setModoDeSelecaoLigado(true))}
-                  className="shrink-0"
-                >
-                  <ListChecks aria-hidden />
-                </Button>
-              )}
-            </>
+            podeSelecionar ? (
+              <Button
+                type="button"
+                size="icon"
+                variant={emSelecao ? "primary" : "secondary"}
+                aria-pressed={emSelecao}
+                aria-label={t("Selecionar conversas")}
+                title={t("Selecionar conversas")}
+                onClick={() => (emSelecao ? sairDaSelecao() : setModoDeSelecaoLigado(true))}
+                className="shrink-0"
+              >
+                <ListChecks aria-hidden />
+              </Button>
+            ) : undefined
           }
         />
         {podeAgirEmLote && (
@@ -1023,7 +1024,7 @@ export function InboxLayout({
             onLimpar={selecao.limpar}
           />
         )}
-        <div className="min-h-0 flex-1 overflow-hidden">
+        <div className="min-h-0 flex-1 overflow-hidden max-md:rounded-xl max-md:bg-card max-md:shadow-sm">
           <ConversationList
             setores={setores}
             listQuery={listQ}

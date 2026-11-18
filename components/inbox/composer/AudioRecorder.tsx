@@ -139,16 +139,20 @@ export function AudioRecorder({ conversationId, disabled }: Props) {
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
   if (!recording) {
+    // Base E, lote 3: o microfone é ícone cinza dentro da pílula do campo, como
+    // no desenho. O azul cheio fica para o enviar, que aparece com texto: o
+    // microfone azul disputava com o botão principal da tela (regra 12).
     return (
       <Button
         type="button"
         size="icon"
-        className="shrink-0"
+        variant="ghost"
+        className="shrink-0 text-muted-foreground hover:text-foreground"
         aria-label={t("Gravar áudio")}
         onClick={start}
         disabled={disabled}
       >
-        <Microphone size={16} weight="fill" aria-hidden />
+        <Microphone size={18} weight="regular" aria-hidden />
       </Button>
     );
   }

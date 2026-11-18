@@ -218,7 +218,15 @@ test.describe("filtro por marcador, pela tela", () => {
 
     // 3. O seletor oferece a UNIÃO dos dois vocabulários.
     const seletor = page.getByRole("button", { name: "Filtrar por tag" });
-    await seletor.click();
+    // O seletor mora no painel "Filtros" (lote 3 da revisão visual da base E):
+    // abre o painel quando ele está fechado, e então o menu de etiquetas.
+    const abrirSeletor = async () => {
+      if (!(await seletor.isVisible())) {
+        await page.getByRole("button", { name: /^Filtros/ }).click();
+      }
+      await seletor.click();
+    };
+    await abrirSeletor();
     await expect(page.getByRole("menuitemcheckbox", { name: tagDaConversa, exact: true })).toBeVisible({
       timeout: 30_000,
     });
@@ -277,7 +285,7 @@ test.describe("filtro por marcador, pela tela", () => {
     // 5. O marcador da CONVERSA acha a outra — e só ela.
     // Com várias etiquetas o padrão é E na MESMA caixa: marcar a da conversa
     // sem desmarcar a do contato zeraria a lista. Troca-se, como antes.
-    await seletor.click();
+    await abrirSeletor();
     await page.getByRole("menuitemcheckbox", { name: tagDoContato, exact: true }).click();
     await page.getByRole("menuitemcheckbox", { name: tagDaConversa, exact: true }).click();
     await page.keyboard.press("Escape");
@@ -389,7 +397,15 @@ test.describe("filtro por marcador, pela tela", () => {
 
     // 3. O seletor oferece a UNIÃO dos dois vocabulários.
     const seletor = page.getByRole("button", { name: "Filtrar por tag" });
-    await seletor.click();
+    // O seletor mora no painel "Filtros" (lote 3 da revisão visual da base E):
+    // abre o painel quando ele está fechado, e então o menu de etiquetas.
+    const abrirSeletor = async () => {
+      if (!(await seletor.isVisible())) {
+        await page.getByRole("button", { name: /^Filtros/ }).click();
+      }
+      await seletor.click();
+    };
+    await abrirSeletor();
     await expect(page.getByRole("menuitemcheckbox", { name: tagDaConversa, exact: true })).toBeVisible({
       timeout: 30_000,
     });
@@ -453,7 +469,7 @@ test.describe("filtro por marcador, pela tela", () => {
     // 5. O marcador da CONVERSA acha a outra — e só ela.
     // Com várias etiquetas o padrão é E na MESMA caixa: marcar a da conversa
     // sem desmarcar a do contato zeraria a lista. Troca-se, como antes.
-    await seletor.click();
+    await abrirSeletor();
     await page.getByRole("menuitemcheckbox", { name: tagDoContato, exact: true }).click();
     await page.getByRole("menuitemcheckbox", { name: tagDaConversa, exact: true }).click();
     await page.keyboard.press("Escape");

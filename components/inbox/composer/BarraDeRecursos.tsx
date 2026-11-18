@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
+import { cn } from "@/lib/utils";
 import { recursosDaBarra, type Recurso } from "@/lib/inbox/recursos";
 import { secoesDeRespostas, type GrupoDeRespostas } from "@/lib/templates/grupos";
 import {
@@ -80,6 +81,8 @@ interface Props {
    * existe para esta empresa, e a barra é a de hoje, byte a byte.
    */
   grupos?: GrupoDeRespostas[] | null;
+  /** Onde a barra mora: o compositor a põe na linha do "Sugerir resposta". */
+  className?: string;
 }
 
 /**
@@ -105,6 +108,15 @@ function rotuloDoBotao(leitura: LeituraDeRespostaRapida, titulo: string): string
   return icones.length ? `${icones.join("")} ${titulo}` : titulo;
 }
 
+/**
+ * Base E, lote 3 da revisão visual: os atalhos do desenho ("Tabela de preços",
+ * "Endereço da clínica") são pílulas cinzas cheias, sem contorno, numa linha só
+ * ao lado do "Sugerir resposta". A linha rola para o lado quando não cabe, em
+ * vez de quebrar e empurrar o campo para baixo.
+ */
+const BARRA =
+  "mb-1.5 flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none]";
+
 export function BarraDeRecursos({
   recursos,
   onEscolher,
@@ -113,6 +125,7 @@ export function BarraDeRecursos({
   usuarioId = null,
   storage,
   grupos = null,
+  className,
 }: Props) {
   const t = useT();
   const guarda = storage === undefined ? armazenamentoDoNavegador() : storage;
@@ -150,7 +163,7 @@ export function BarraDeRecursos({
           type="button"
           aria-expanded={false}
           onClick={alternar}
-          className="rounded-full border border-dashed border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted"
+          className="ds-alvo-44 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent-soft"
         >
           {t("mais")} ({restantes})
         </button>
@@ -160,7 +173,7 @@ export function BarraDeRecursos({
           type="button"
           aria-expanded
           onClick={alternar}
-          className="rounded-full border border-dashed border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted"
+          className="ds-alvo-44 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent-soft"
         >
           {t("menos")}
         </button>
@@ -174,7 +187,7 @@ export function BarraDeRecursos({
         data-testid="barra-de-recursos"
         role="toolbar"
         aria-label={t("Respostas rápidas")}
-        className="mb-1.5 flex flex-wrap items-center gap-1"
+        className={cn(BARRA, className)}
       >
         {secoes
           .filter((secao) => secao.respostas.length > 0)
@@ -182,7 +195,7 @@ export function BarraDeRecursos({
             <span
               key={secao.grupo?.id ?? "sem-grupo"}
               data-secao-de-recursos={secao.grupo?.id ?? "sem-grupo"}
-              className="inline-flex flex-wrap items-center gap-1"
+              className="inline-flex shrink-0 items-center gap-1.5"
             >
               <span className="px-1 text-[11px] font-medium text-muted-foreground">
                 {secao.grupo ? secao.grupo.name : t("Sem grupo")}
@@ -208,7 +221,7 @@ export function BarraDeRecursos({
       data-testid="barra-de-recursos"
       role="toolbar"
       aria-label={t("Respostas rápidas")}
-      className="mb-1.5 flex flex-wrap items-center gap-1"
+      className={cn(BARRA, className)}
     >
       {visiveis.map((recurso) => (
         <BotaoDeRecurso
@@ -257,7 +270,7 @@ function BotaoDeRecurso({
       data-recurso-tipo={leitura.ok ? leitura.tipo : "invalida"}
       onClick={() => onEscolher(recurso)}
       title={motivos.length ? motivos.join(" — ") : t("Prepara no compositor — você revisa e envia")}
-      className="rounded-full border border-border bg-muted/60 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
+      className="ds-alvo-44 shrink-0 whitespace-nowrap rounded-full bg-surface-elevated px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-neutral-200 disabled:opacity-50"
     >
       {rotuloDoBotao(leitura, recurso.title)}
     </button>

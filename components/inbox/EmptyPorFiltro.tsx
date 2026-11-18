@@ -5,7 +5,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { Funnel } from "@/lib/ui/icons";
 
 interface Props {
-  /** Os filtros auxiliares ligados, já em português — ex.: ["Não lidos", "Etiqueta"]. */
+  /** Os filtros auxiliares ligados, já em português — ex.: ["Não lidas", "Etiqueta"]. */
   filtros: string[];
   /** Desliga os auxiliares. Ausente quem renderiza não oferece o botão. */
   onLimpar?: () => void;

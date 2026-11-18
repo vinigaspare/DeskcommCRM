@@ -20,7 +20,7 @@
  * sua válvula.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { InboxFilters, type InboxFiltersValue } from "@/components/inbox/InboxFilters";
@@ -85,6 +85,12 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+/** O painel "Filtros" guarda o seletor de etiqueta (lote 3 da revisão visual). */
+function abrirFiltros() {
+  const botao = screen.queryByRole("button", { name: /^Filtros/ });
+  if (botao) fireEvent.click(botao);
+}
+
 async function abreOMenu() {
   // `delay: null` porque o padrão do user-event espera de verdade entre os
   // eventos de ponteiro, e sob a suíte inteira em paralelo essa espera estoura
@@ -92,6 +98,8 @@ async function abreOMenu() {
   // vermelho que não ensina nada.
   const user = userEvent.setup({ delay: null });
   const tela = render(<InboxFilters value={VALUE} onChange={() => {}} />);
+  // O seletor de etiqueta mora no painel "Filtros" (lote 3 da revisão visual).
+  await user.click(screen.getByRole("button", { name: /^Filtros/ }));
   await user.click(screen.getByRole("button", { name: GATILHO }));
   expect(screen.getByRole("menuitemcheckbox", { name: /vip/ })).toBeInTheDocument();
   expect(screen.getByRole("menuitemcheckbox", { name: /retorno/ })).toBeInTheDocument();
@@ -139,6 +147,7 @@ describe("não-regressão: o que a condicional protegia", () => {
     tagsRef.current = [];
     tagsDoContatoRef.current = [];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
+    abrirFiltros();
     expect(gatilho()).not.toBeInTheDocument();
   });
 
@@ -146,6 +155,7 @@ describe("não-regressão: o que a condicional protegia", () => {
     tagsRef.current = undefined;
     tagsDoContatoRef.current = undefined;
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
+    abrirFiltros();
     expect(gatilho()).not.toBeInTheDocument();
   });
 
@@ -153,6 +163,7 @@ describe("não-regressão: o que a condicional protegia", () => {
     tagsRef.current = ["retorno"];
     tagsDoContatoRef.current = [];
     render(<InboxFilters value={{ ...VALUE, tag: "apagada" }} onChange={() => {}} />);
+    abrirFiltros();
     expect(gatilho()).toBeInTheDocument();
   });
 
@@ -166,6 +177,7 @@ describe("não-regressão: o que a condicional protegia", () => {
     render(
       <InboxFilters value={{ ...VALUE, tag: ["retorno", "apagada"] }} onChange={() => {}} />,
     );
+    abrirFiltros();
     expect(gatilho()).toBeInTheDocument();
   });
 });
@@ -179,6 +191,8 @@ describe("o modo E/OU marca só o modo ativo (#1274)", () => {
     render(
       <InboxFilters value={{ ...VALUE, tag: ["vip", "retorno"], tagMode }} onChange={() => {}} />,
     );
+    // O seletor de etiqueta mora no painel "Filtros" (lote 3 da revisão visual).
+    await user.click(screen.getByRole("button", { name: /^Filtros/ }));
     await user.click(screen.getByRole("button", { name: GATILHO }));
     return {
       e: screen.getByRole("menuitemradio", { name: "Todas (E)" }),

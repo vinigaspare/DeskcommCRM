@@ -6,7 +6,7 @@
  * Os oito consertos deste PR têm teste de unidade e de invariante, e nenhum deles
  * alcança o que o operador vive: o defeito principal era a tela AFIRMAR um estado
  * que o servidor não tinha. Medido numa instalação real, com duas conversas
- * existindo e "Não lidos" ligado, a tela dizia:
+ * existindo e "Não lidas" ligado, a tela dizia:
  *
  *     "Sem conversas por aqui — quando chegarem mensagens, elas aparecem aqui"
  *
@@ -120,7 +120,7 @@ test('"Limpar filtros" devolve a lista e MANTÉM a aba', async ({ page }) => {
   ).toHaveCount(0);
 });
 
-test('"Não lidos" VAI ao servidor — o defeito era filtrar a página carregada', async ({
+test('"Não lidas" VAI ao servidor — o defeito era filtrar a página carregada', async ({
   page,
 }) => {
   const comUnread: string[] = [];
@@ -128,7 +128,7 @@ test('"Não lidos" VAI ao servidor — o defeito era filtrar a página carregada
     if (r.url().includes("unread=true")) comUnread.push(r.url());
   });
 
-  await page.getByRole("button", { name: /Não lidos/i }).click();
+  await page.getByRole("button", { name: /Não lidas/i }).click();
 
   await expect
     .poll(() => comUnread.length, { timeout: 5_000 })
@@ -177,7 +177,7 @@ test('a aba "Fechadas" mostra número', async ({ page }) => {
   await expect(page.getByRole("tab", { name: /Fechadas/i })).toHaveText(/\d/);
 });
 
-test("número e Não lidos sobrevivem à recarga e permanecem na sua organização", async ({ page }) => {
+test("número e Não lidas sobrevivem à recarga e permanecem na sua organização", async ({ page }) => {
   // +2 TTLs do cache curto (#3696): os vínculos novos chegarem, e a limpeza.
   test.setTimeout(240_000);
   const { randomUUID } = await import("node:crypto");
@@ -202,8 +202,16 @@ test("número e Não lidos sobrevivem à recarga e permanecem na sua organizaç�
     await expect(seletor).toBeEnabled();
     await expect.poll(async () => (await page.context().cookies()).find((cookie) => cookie.name === "active_org")?.value).toBe(id);
   };
-  const numero = page.getByRole("combobox", { name: "Filtrar por número de WhatsApp" });
-  const naoLidos = page.getByRole("button", { name: "Não lidos", exact: true });
+  const seletorDeNumero = page.getByRole("combobox", { name: "Filtrar por número de WhatsApp" });
+  // O seletor de número mora no painel "Filtros" (lote 3 da revisão visual da
+  // base E): abre o painel quando ele está fechado, e devolve o seletor.
+  const numero = async () => {
+    if (!(await seletorDeNumero.isVisible())) {
+      await page.getByRole("button", { name: /^Filtros/ }).click();
+    }
+    return seletorDeNumero;
+  };
+  const naoLidos = page.getByRole("button", { name: "Não lidas", exact: true });
   try {
     const canais: { org: string; id: string; nome: string }[] = [];
     for (const letra of ["A", "B"]) {
@@ -238,37 +246,37 @@ test("número e Não lidos sobrevivem à recarga e permanecem na sua organizaç�
       await page.keyboard.press("Escape");
     });
     await trocar(canais[0]!.org);
-    await numero.click();
+    await (await numero()).click();
     await page.getByRole("option", { name: canais[0]!.nome, exact: true }).click();
     await naoLidos.click();
     await expect(naoLidos).toHaveAttribute("aria-pressed", "true");
     await page.reload();
-    await expect(numero).toHaveText(canais[0]!.nome);
+    await expect(await numero()).toHaveText(canais[0]!.nome);
     await expect(naoLidos).toHaveAttribute("aria-pressed", "true");
 
     await trocar(canais[1]!.org);
-    await expect(numero).toHaveText("Todos os números");
+    await expect(await numero()).toHaveText("Todos os números");
     await expect(naoLidos).toHaveAttribute("aria-pressed", "false");
-    await numero.click();
+    await (await numero()).click();
     await page.getByRole("option", { name: canais[1]!.nome, exact: true }).click();
     await trocar(canais[0]!.org);
-    await expect(numero).toHaveText(canais[0]!.nome);
+    await expect(await numero()).toHaveText(canais[0]!.nome);
     await expect(naoLidos).toHaveAttribute("aria-pressed", "true");
     await trocar(canais[1]!.org);
-    await expect(numero).toHaveText(canais[1]!.nome);
+    await expect(await numero()).toHaveText(canais[1]!.nome);
     await expect(naoLidos).toHaveAttribute("aria-pressed", "false");
 
     const removido = await db.from("channel_sessions").delete().eq("organization_id", canais[1]!.org).eq("id", canais[1]!.id);
     expect(removido.error).toBeNull();
     await page.reload();
-    await expect(numero).toHaveText("Número removido");
+    await expect(await numero()).toHaveText("Número removido");
     mkdirSync("evidence/antigos-core-3402", { recursive: true });
     await page.screenshot({ path: "evidence/antigos-core-3402/numero-removido.png" });
     await page.getByRole("button", { name: "Limpar filtros", exact: true }).click();
     await page.reload();
-    await expect(numero).toHaveText("Todos os números");
+    await expect(await numero()).toHaveText("Todos os números");
     await trocar(canais[0]!.org);
-    await expect(numero).toHaveText(canais[0]!.nome);
+    await expect(await numero()).toHaveText(canais[0]!.nome);
     await expect(naoLidos).toHaveAttribute("aria-pressed", "true");
     await page.screenshot({ path: "evidence/antigos-core-3402/filtros-restaurados.png" });
 
@@ -281,9 +289,9 @@ test("número e Não lidos sobrevivem à recarga e permanecem na sua organizaç�
     await expect(naoLidos).toHaveAttribute("aria-pressed", "false");
     await naoLidos.click();
     await expect(naoLidos).toHaveAttribute("aria-pressed", "true");
-    await numero.click();
+    await (await numero()).click();
     await page.getByRole("option", { name: canais[0]!.nome, exact: true }).click();
-    await expect(numero).toHaveText(canais[0]!.nome);
+    await expect(await numero()).toHaveText(canais[0]!.nome);
   } finally {
     const limpezas = await Promise.allSettled(orgs.map((id) => db.from("organizations").delete().eq("id", id)));
     expect(limpezas.every((r) => r.status === "fulfilled" && r.value.error === null), "limpeza das organizações da própria spec").toBe(true);
