@@ -1,7 +1,7 @@
 "use client";
 import { useT } from "@/hooks/i18n/useT";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CaretDown, CaretLeft, CaretRight, Funnel, MagnifyingGlass } from "@/lib/ui/icons";
+import { CaretLeft, CaretRight, Funnel, MagnifyingGlass } from "@/lib/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -415,7 +415,7 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
   // curta, como o botão secundário (DESIGN.md 25).
   const classeDoChip = (ligado: boolean) =>
     cn(
-      "ds-alvo-44 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors",
+      "ds-alvo-44 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors",
       "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
       ligado
         ? "bg-accent text-accent-foreground"
@@ -620,7 +620,7 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
 
         {/* A linha de chips do desenho: os filtros de um toque ("Não lidas" e
             "Grupos") e o botão "Filtros", que guarda o resto. */}
-        <div className="flex items-center gap-2 overflow-x-auto py-0.5 [scrollbar-width:none] md:-mx-3 md:px-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] md:-mx-3 md:px-3">
           {/* Botão pressionável em vez de Switch: o Switch com rótulo pedia uma
               linha inteira só para si numa coluna de 272px. "Não lidas", no
               feminino: o que se filtra são conversas. */}
@@ -660,7 +660,6 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
                       {filtrosLigados}
                     </span>
                   )}
-                  <CaretDown size={12} aria-hidden />
                 </button>
               </PopoverTrigger>
               <PopoverContent align="start" aria-label={t("Filtros")} className="w-72 space-y-2 p-3">

@@ -131,7 +131,7 @@ export function MaisDaArea({
       <div className="relative">
         <MagnifyingGlass
           size={18}
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute left-4 top-1/2 z-[1] -translate-y-1/2 text-muted-foreground"
           aria-hidden
         />
         <input

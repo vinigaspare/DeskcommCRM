@@ -36,7 +36,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { AvatarDoContato } from "@/components/nautilus/AvatarDoContato";
-import { SeloDaOrigem } from "@/components/contacts/SeloDaOrigem";
+import { SeloDaOrigem, nomeDaOrigem } from "@/components/contacts/SeloDaOrigem";
 import { useConversasDoCliente } from "@/components/contacts/dados-da-ficha";
 import { useConversaNovaComEscolhaDeCanal } from "@/components/channels/SeletorDeCanalParaConversa";
 import { ordenarConversas } from "@/lib/nautilus/ficha";
@@ -67,7 +67,7 @@ import { UltimasComprasDoContato } from "@/components/contacts/UltimasCompras";
 import { CorpoDaFicha } from "@/components/nautilus/FichaUnica";
 import { AcaoRedonda, TITULO_DE_SECAO_DA_FICHA } from "@/components/nautilus/PecasDaFicha";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
-import { ORIGEM_AGENDA_DO_CELULAR, origemDoContato } from "@/lib/leads/origem-do-contato";
+import { origemDoContato } from "@/lib/leads/origem-do-contato";
 import { telefoneParaLer } from "@/lib/channels/phone-variants";
 import { DialButton } from "@/components/voice/DialButton";
 import type { Contact } from "@/lib/types/contacts";
@@ -482,7 +482,7 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
           <div className={LINHA}>
             <dt className={ROTULO}>{t("Origem")}</dt>
             <dd className={VALOR}>
-              {origem.origem === ORIGEM_AGENDA_DO_CELULAR ? t("Agenda do celular") : origem.origem}
+              {nomeDaOrigem(origem.origem, t)}
             </dd>
           </div>
           <NivelDaOrigem rotulo={t("Campanha")} valor={origem.campanha} />
