@@ -13,12 +13,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 
 vi.mock("@/lib/api/client", () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), del: vi.fn() },
 }));
 vi.mock("@/hooks/inbox/useAssignableMembers", () => ({
   useAssignableMembers: () => ({ data: [] }),
+}));
+// Base E: "Novo plano" mora no cabeçalho da casca (revisão de 18/11/2026).
+// Fora da casca o portal não desenha nada; aqui ele desenha no lugar.
+vi.mock("@/components/nautilus/CabecalhoDaTela", () => ({
+  NoCabecalho: ({ children }: { children: ReactNode }) => children,
 }));
 
 import { apiClient } from "@/lib/api/client";

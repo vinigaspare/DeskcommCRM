@@ -7,7 +7,9 @@ import { useState } from "react";
 import { format } from "date-fns";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CaretLeft, ChatCircle, DotsThree, LockOpen, PencilSimple, ShieldCheck } from "@/lib/ui/icons";
+import { CaretLeft, ChatCircle, DotsThree, LockOpen, PencilSimple, Plus, ShieldCheck } from "@/lib/ui/icons";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { NewContactDialog } from "@/components/contacts/NewContactDialog";
 import { Card } from "@/components/ui/card";
 import { FichasDoModulo } from "@/components/modulos/FichasDoModulo";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
@@ -91,7 +93,9 @@ function NivelDaOrigem({ rotulo, valor }: { rotulo: string; valor: string | null
  * lado, com um fio entre as linhas. Na coluna estreita o valor quebra em vez de
  * cortar: nome, e-mail e endereço são o que a tela existe para mostrar.
  */
-const LINHA = "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-0.5 py-2.5";
+// 9rem e `py-1.5` (revisão de 18/11/2026): com 7,5rem "Data de nascimento"
+// quebrava em duas linhas, e a linha media 50px contra 34px no desenho.
+const LINHA = "grid grid-cols-[9rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-0.5 py-1.5";
 const ROTULO = "text-[13px] leading-snug text-muted-foreground";
 const VALOR = "min-w-0 break-words text-[15px] leading-snug text-foreground";
 
@@ -204,6 +208,9 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
   // antes dos early returns pelo mesmo motivo dos hooks acima.
   const podeJuntar = roleAtLeast(activeOrg?.role, "manager");
   const [juntarOpen, setJuntarOpen] = useState(false);
+  // Base E: "Adicionar contato" segue no cabeçalho também na ficha, como no
+  // desenho aprovado (revisão de 18/11/2026); o lado direito ficava vazio.
+  const [novoOpen, setNovoOpen] = useState(false);
   // Desfazer o descadastro é o override da regra W-02 — só admin, e auditado.
   // O hook fica ANTES dos early returns: chamá-lo depois mudaria a ordem dos
   // hooks entre renderizações e o React reprova.
@@ -346,7 +353,7 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
             </div>
           )}
           <div className={LINHA}>
-            <dt className={ROTULO}>Email</dt>
+            <dt className={ROTULO}>{t("E-mail")}</dt>
             <dd className={VALOR}>{contact.email ?? "—"}</dd>
           </div>
           {/*
@@ -359,9 +366,13 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
             <div className={LINHA}>
               <dt className={ROTULO}>{t("Telefone")}</dt>
               <dd className={VALOR}>
-                {contact.phone_number ? telefoneParaLer(contact.phone_number) : "—"}
+                {/* O número e o tipo não quebram no meio: com `break-words` na
+                    coluna estreita, "Celular" saía partido em "Celul" e "ar". */}
+                <span className="whitespace-nowrap">
+                  {contact.phone_number ? telefoneParaLer(contact.phone_number) : "—"}
+                </span>
                 {contact.phone_number && textoDoTipoDoTelefone(contact.phone_type, t) && (
-                  <span className="ml-2 text-xs text-muted-foreground">
+                  <span className="ml-2 inline-block whitespace-nowrap text-xs text-muted-foreground">
                     {textoDoTipoDoTelefone(contact.phone_type, t)}
                   </span>
                 )}
@@ -538,6 +549,18 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
 
   return (
     <div className="space-y-4">
+      <NoCabecalho>
+        <Button
+          onClick={() => setNovoOpen(true)}
+          aria-label={t("Adicionar contato")}
+          className="max-md:w-11 max-md:px-0"
+        >
+          <Plus size={16} weight="bold" aria-hidden />
+          <span className="max-md:hidden">{t("Adicionar contato")}</span>
+        </Button>
+      </NoCabecalho>
+      {/* Montado só quando aberto: a ficha não paga as consultas do formulário. */}
+      {novoOpen ? <NewContactDialog open onOpenChange={setNovoOpen} /> : null}
       <VoltarParaContatos rotulo={t("Contatos")} />
 
       {contact.is_anonymized && (

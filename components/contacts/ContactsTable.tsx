@@ -12,7 +12,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, formatRelative, isToday, isYesterday } from "date-fns";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api/client";
-import { CaretDown, CaretUp, ChatCircle, Check, PencilSimple, Trash } from "@/lib/ui/icons";
+import { CaretDown, CaretUp, ChatCircle, Check, DotsThree, PencilSimple, Trash } from "@/lib/ui/icons";
 import {
   Table,
   TableBody,
@@ -27,6 +27,13 @@ import { SeloDaOrigem } from "@/components/contacts/SeloDaOrigem";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -128,7 +135,7 @@ function SortableHead({
       <button
         type="button"
         onClick={() => onSort(column)}
-        className="inline-flex items-center gap-1 font-medium hover:text-foreground"
+        className="inline-flex items-center gap-1 whitespace-nowrap font-medium hover:text-foreground"
       >
         {label}
         <span className="inline-flex flex-col -space-y-1" aria-hidden>
@@ -145,6 +152,51 @@ function SortableHead({
         </span>
       </button>
     </TableHead>
+  );
+}
+
+/**
+ * Os selos que dizem que o contato está FORA do comum (anonimizado, bloqueado,
+ * pessoal, cliente). "Ativo" é o comum e só aparece na coluna Status, quando
+ * ela está à vista: num selo por linha ele não dizia nada.
+ */
+function SelosDoContato({
+  c,
+  clientesLigado,
+  comAtivo,
+}: {
+  c: Contact;
+  clientesLigado: boolean;
+  comAtivo: boolean;
+}) {
+  const t = useT();
+  return (
+    <>
+      {c.is_anonymized && <Badge variant="destructive">{t("Anonimizado")}</Badge>}
+      {c.is_blocked && <Badge variant="warning">{t("Bloqueado")}</Badge>}
+      {/*
+        Selo "Pessoal" lido da COLUNA, nunca da etiqueta (critério 5):
+        mesma regra do aviso acima — etiqueta se edita, coluna não.
+        "Ativo" some junto: pessoal está fora da operação, então
+        chamar de ativo mentiria na mesma linha em que o selo conta.
+      */}
+      {c.is_personal && <Badge variant="secondary">{t("Pessoal")}</Badge>}
+      {/*
+        Lê a COLUNA, nunca a tag, e só com a regra ligada: a tag
+        `cliente` é removível à mão e pelo PATCH (que substitui `tags`
+        por inteiro), e um selo que some porque alguém editou
+        etiquetas mentiria sobre um fato. Desligada, a coluna está
+        congelada e o selo mentiria do outro lado.
+      */}
+      {clientesLigado && c.first_service_at && <Badge variant="secondary">{t("Cliente")}</Badge>}
+      {/* No celular o "Ativo" não entra no cartão: é o comum, e o desenho
+          aprovado não o mostra. */}
+      {comAtivo && !c.is_anonymized && !c.is_blocked && !c.is_personal && (
+        <Badge variant="success" className="max-md:hidden">
+          {t("Ativo")}
+        </Badge>
+      )}
+    </>
   );
 }
 
@@ -308,7 +360,7 @@ export function ContactsTable({
             />
           )}
           {mostra("status") && <TableHead>{t("Status")}</TableHead>}
-          <TableHead className="w-[88px]">
+          <TableHead className="w-[52px]">
             <span className="sr-only">{t("Ações")}</span>
           </TableHead>
         </TableRow>
@@ -328,12 +380,18 @@ export function ContactsTable({
                 : undefined
             }
             className={cn(
-              "max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3.5 max-md:gap-y-1 max-md:rounded-xl max-md:border-0 max-md:bg-surface max-md:px-4 max-md:py-3 max-md:shadow-sm max-md:data-[state=selected]:bg-accent-50",
+              // No celular cada linha é um cartão de três linhas: caixa, avatar,
+              // nome e menu; telefone; etiquetas e origem. A ordem é por
+              // `order`, porque o menu vem por último no DOM (é a última coluna
+              // da tabela) e no cartão ele fica na linha do nome. Era um cartão
+              // de cinco linhas, com a data, o "Ativo" e três ícones embaixo
+              // (revisão de 18/11/2026: o dobro da altura do desenho).
+              "max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3.5 max-md:gap-y-0.5 max-md:rounded-xl max-md:border-0 max-md:bg-surface max-md:px-4 max-md:py-2.5 max-md:shadow-sm max-md:data-[state=selected]:bg-accent-50",
               onAbrirPrevia && "cursor-pointer",
             )}
           >
             {onAlternarSelecao && (
-              <TableCell className="max-md:p-0">
+              <TableCell className="max-md:order-1 max-md:p-0">
                 <button
                   type="button"
                   role="checkbox"
@@ -347,7 +405,7 @@ export function ContactsTable({
                 </button>
               </TableCell>
             )}
-            <TableCell className="font-semibold text-foreground max-md:min-w-0 max-md:flex-1 max-md:p-0 max-md:wrap-anywhere">
+            <TableCell className="font-bold text-foreground max-md:order-2 max-md:min-w-0 max-md:flex-1 max-md:p-0 max-md:wrap-anywhere">
               <div className="flex min-w-0 items-center gap-3">
                 {/* A lista não recebe a foto nem o canal do contato: o avatar
                     mostra as iniciais, sem selo. Com o resumo ligado, ele é a
@@ -372,6 +430,13 @@ export function ContactsTable({
                 >
                   {displayName(c)}
                 </Link>
+                {/* Sem a coluna Status, o que é exceção (bloqueado, pessoal…)
+                    vem ao lado do nome, para não sumir junto com a coluna. */}
+                {!mostra("status") && (
+                  <span className="flex shrink-0 flex-wrap gap-1 font-normal">
+                    <SelosDoContato c={c} clientesLigado={clientesLigado} comAtivo={false} />
+                  </span>
+                )}
               </div>
             </TableCell>
             {mostra("email") && (
@@ -381,7 +446,7 @@ export function ContactsTable({
             )}
             {mostra("telefone") && (
               <TableCell
-                className={`whitespace-nowrap tabular-nums text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-[15px] ${recuoSobONome}`}
+                className={`whitespace-nowrap tabular-nums text-muted-foreground max-md:order-4 max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-[15px] ${recuoSobONome}`}
               >
                 {c.phone_number ? telefoneParaLer(c.phone_number) : "—"}
               </TableCell>
@@ -390,7 +455,7 @@ export function ContactsTable({
               // No celular as etiquetas vão embaixo do telefone, com a origem
               // na mesma linha (a coluna da origem só existe no computador).
               <TableCell
-                className={cn("max-md:min-w-0 max-md:basis-full max-md:py-0 max-md:pr-0", recuoSobONome)}
+                className={cn("max-md:order-5 max-md:min-w-0 max-md:basis-full max-md:py-0 max-md:pr-0", recuoSobONome)}
               >
                 <div className="flex flex-wrap gap-1">
                   {c.tags.length === 0
@@ -407,9 +472,9 @@ export function ContactsTable({
             </TableCell>
             {mostra("ultima_atividade") && (
               <TableCell
-                // No celular a data abre a última linha do cartão, sem recuo:
-                // ali ela divide a largura com os selos e as três ações.
-                className="whitespace-nowrap text-muted-foreground text-sm max-md:py-0 max-md:pl-0 max-md:pr-0 max-md:text-xs"
+                // No celular a data sai do cartão: o desenho não a mostra, e a
+                // ordem da lista já é pela última atividade.
+                className="whitespace-nowrap text-muted-foreground text-sm max-md:hidden"
               >
                 {c.last_activity_at
                   ? formatUltimaAtividade(c.last_activity_at, localeDaData)
@@ -417,86 +482,69 @@ export function ContactsTable({
               </TableCell>
             )}
             {mostra("status") && (
-            <TableCell className="max-md:min-w-0 max-md:flex-1 max-md:p-0">
+            <TableCell className={cn("max-md:order-6 max-md:basis-full max-md:p-0", recuoSobONome)}>
               <div className="flex flex-wrap gap-1">
-                {c.is_anonymized && <Badge variant="destructive">{t("Anonimizado")}</Badge>}
-                {c.is_blocked && <Badge variant="warning">{t("Bloqueado")}</Badge>}
-                {/*
-                  Selo "Pessoal" lido da COLUNA, nunca da etiqueta (critério 5):
-                  mesma regra do aviso acima — etiqueta se edita, coluna não.
-                  "Ativo" some junto: pessoal está fora da operação, então
-                  chamar de ativo mentiria na mesma linha em que o selo conta.
-                */}
-                {c.is_personal && <Badge variant="secondary">{t("Pessoal")}</Badge>}
-                {/*
-                  Lê a COLUNA, nunca a tag, e só com a regra ligada: a tag
-                  `cliente` é removível à mão e pelo PATCH (que substitui `tags`
-                  por inteiro), e um selo que some porque alguém editou
-                  etiquetas mentiria sobre um fato. Desligada, a coluna está
-                  congelada e o selo mentiria do outro lado.
-                */}
-                {clientesLigado && c.first_service_at && (
-                  <Badge variant="secondary">{t("Cliente")}</Badge>
-                )}
-                {!c.is_anonymized && !c.is_blocked && !c.is_personal && (
-                  <Badge variant="success">{t("Ativo")}</Badge>
-                )}
+                <SelosDoContato c={c} clientesLigado={clientesLigado} comAtivo />
               </div>
             </TableCell>
             )}
-            <TableCell className="max-md:ml-auto max-md:p-0">
-              <div className="flex items-center justify-end gap-0.5">
-                {c.conversa ? (
-                  <Button variant="ghost" size="icon" className="md:h-8 md:w-8" asChild>
-                    <Link
-                      href={`/app/inbox?id=${c.conversa.id}`}
-                      title={t("Abrir conversa")}
-                      aria-label={`${t("Abrir conversa com")} ${displayName(c, t)} ${t("em Conversas")}`}
-                    >
-                      <ChatCircle size={16} weight="regular" aria-hidden />
-                      {c.conversa.unread > 0 && (
-                        <span className="sr-only">{c.conversa.unread} {t("sem ler")}</span>
-                      )}
-                    </Link>
-                  </Button>
-                ) : c.phone_number ? (
+            <TableCell className="max-md:order-3 max-md:ml-auto max-md:p-0">
+              {/* As ações da linha num menu só (revisão de 18/11/2026). Eram três
+                  ícones (conversa, lápis, lixeira) que o desenho não tem e que, no
+                  celular, espremiam o nome. As três seguem aqui, com o nome do
+                  contato no botão para quem lê a tela pela audição. */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="md:h-8 md:w-8"
-                    title={t("Iniciar conversa no Inbox")}
-                    aria-label={`${t("Iniciar conversa com")} ${displayName(c, t)} ${t("em Conversas")}`}
-                    disabled={abrindo}
-                    onClick={() => void iniciarConversa(c)}
+                    className="text-muted-foreground md:h-8 md:w-8"
+                    title={t("Ações do contato")}
+                    aria-label={`${t("Ações do contato")} ${displayName(c, t)}`}
+                    data-testid={`acoes-do-contato-${c.id}`}
                   >
-                    <ChatCircle size={16} weight="regular" aria-hidden />
+                    <DotsThree size={18} weight="bold" aria-hidden />
                   </Button>
-                ) : null}
-                {/* Issue #2715 — atalho de edição na linha: o MESMO diálogo da ficha (EditContactDialog), sem formulário novo. A lista já é invalidada pelo useUpdateContact (["contacts"]).
-                    Anonimizado não ganha lápis, como na ficha: o servidor recusa com lgpd_anonymization_irreversible. */}
-                {!c.is_anonymized && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="md:h-8 md:w-8"
-                    title={t("Editar contato")}
-                    aria-label={`${t("Editar contato")} ${displayName(c, t)}`}
-                    onClick={() => setContatoEmEdicao(c)}
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {c.conversa ? (
+                    <DropdownMenuItem asChild>
+                      <Link href={`/app/inbox?id=${c.conversa.id}`}>
+                        <ChatCircle size={16} aria-hidden className="mr-2" />
+                        {t("Abrir conversa")}
+                        {c.conversa.unread > 0 ? (
+                          <span className="ml-auto pl-3 text-xs tabular-nums text-muted-foreground">
+                            {c.conversa.unread} {t("sem ler")}
+                          </span>
+                        ) : null}
+                      </Link>
+                    </DropdownMenuItem>
+                  ) : c.phone_number ? (
+                    <DropdownMenuItem disabled={abrindo} onClick={() => void iniciarConversa(c)}>
+                      <ChatCircle size={16} aria-hidden className="mr-2" />
+                      {t("Iniciar conversa")}
+                    </DropdownMenuItem>
+                  ) : null}
+                  {/* Issue #2715 — editar pela linha: o MESMO diálogo da ficha
+                      (EditContactDialog), sem formulário novo. Anonimizado não
+                      edita, como na ficha: o servidor recusa com
+                      lgpd_anonymization_irreversible. */}
+                  {!c.is_anonymized && (
+                    <DropdownMenuItem onClick={() => setContatoEmEdicao(c)}>
+                      <PencilSimple size={16} aria-hidden className="mr-2" />
+                      {t("Editar contato")}
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="text-error-fg focus:text-error-fg"
+                    onClick={() => setAlvo(c)}
                   >
-                    <PencilSimple size={16} weight="regular" aria-hidden />
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-muted-foreground hover:text-error-fg md:h-8 md:w-8"
-                  title={t("Excluir contato")}
-                  aria-label={`${t("Excluir contato")} ${displayName(c, t)}`}
-                  onClick={() => setAlvo(c)}
-                >
-                  <Trash size={16} weight="regular" aria-hidden />
-                </Button>
-              </div>
+                    <Trash size={16} aria-hidden className="mr-2" />
+                    {t("Excluir contato")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </TableCell>
           </TableRow>
         ))}

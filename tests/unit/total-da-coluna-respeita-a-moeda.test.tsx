@@ -24,6 +24,11 @@
 // lead" foi reescrito como "lead sem valor não entra no total": a asserção dele
 // continua valendo, a regra que o nome travava deixou de existir.
 //
+// Base E (revisão de 18/11/2026): soma redonda sai sem ",00", como o cartão
+// logo abaixo ("R$ 1.250") e o desenho aprovado ("R$ 38.400"). Soma com
+// centavos de verdade continua com eles ("R$ 249,90"). Os casos de duas moedas
+// mudaram só nesse ponto; a regra de moeda que eles prendem é a mesma.
+//
 // Os quatro primeiros casos (uma moeda só) ficaram como estavam, de propósito:
 // são a prova de que, com uma moeda, a tela não muda nada.
 
@@ -140,8 +145,8 @@ describe("total da coluna do funil", () => {
       lead({ id: "l4", currency: "USD", value_cents: 10000 }),
     ]);
 
-    const total = screen.getByText((texto) => semNbsp(texto).includes("100.00"));
-    expect(semNbsp(total.textContent ?? "")).toBe("$100.00");
+    const total = screen.getByText((texto) => semNbsp(texto).includes("100"));
+    expect(semNbsp(total.textContent ?? "")).toBe("$100");
     // Sem valor não é "R$ 0,00": a moeda do lead vazio não aparece na faixa.
     expect(document.body.textContent).not.toContain("R$");
     expect(document.body.textContent).not.toContain(" + ");
@@ -154,9 +159,9 @@ describe("total da coluna do funil", () => {
       lead({ id: "d2", currency: "EUR", value_cents: 500_000 }),
     ]);
 
-    const total = screen.getByText((texto) => semNbsp(texto).includes("5.000,00"));
+    const total = screen.getByText((texto) => semNbsp(texto).includes("5.000"));
     // `pt-PT` não agrupa 4 dígitos (o `money.test` já prende "1497,00 €").
-    expect(semNbsp(total.textContent ?? "")).toBe("R$ 5.000,00 + 5000,00 €");
+    expect(semNbsp(total.textContent ?? "")).toBe("R$ 5.000 + 5000 €");
     expect(semNbsp(document.body.textContent ?? "")).not.toMatch(/10[. ]000/);
   });
 
@@ -167,8 +172,8 @@ describe("total da coluna do funil", () => {
       lead({ id: "o3", currency: "EUR", value_cents: 200_000 }),
     ]);
 
-    const total = screen.getByText((texto) => semNbsp(texto).includes("1.000,00"));
-    expect(semNbsp(total.textContent ?? "")).toBe("5000,00 € + R$ 1.000,00");
+    const total = screen.getByText((texto) => semNbsp(texto).includes("R$ 1.000"));
+    expect(semNbsp(total.textContent ?? "")).toBe("5000 € + R$ 1.000");
   });
 
   it("conta negócios, não soma valores: a moeda com mais negócios vem primeiro mesmo valendo menos", () => {
@@ -182,8 +187,8 @@ describe("total da coluna do funil", () => {
       lead({ id: "c4", currency: "BRL", value_cents: 10_000 }),
     ]);
 
-    const total = screen.getByText((texto) => semNbsp(texto).includes("300,00"));
-    expect(semNbsp(total.textContent ?? "")).toBe("R$ 300,00 + 9000,00 €");
+    const total = screen.getByText((texto) => semNbsp(texto).includes("R$ 300"));
+    expect(semNbsp(total.textContent ?? "")).toBe("R$ 300 + 9000 €");
   });
 
   it("empate no número de negócios cai em ordem alfabética do código", () => {
@@ -194,8 +199,8 @@ describe("total da coluna do funil", () => {
       lead({ id: "e2", currency: "BRL", value_cents: 10_000 }),
     ]);
 
-    const total = screen.getByText((texto) => semNbsp(texto).includes("100,00"));
-    expect(semNbsp(total.textContent ?? "")).toBe("R$ 100,00 + $200.00");
+    const total = screen.getByText((texto) => semNbsp(texto).includes("R$ 100"));
+    expect(semNbsp(total.textContent ?? "")).toBe("R$ 100 + $200");
   });
 
   it("⭐ peso e dólar escrevem '$': cada total leva o código da moeda", () => {
@@ -205,8 +210,8 @@ describe("total da coluna do funil", () => {
       lead({ id: "m2", currency: "USD", value_cents: 10_000 }),
     ]);
 
-    const total = screen.getByText((texto) => semNbsp(texto).includes("1,500.00"));
-    expect(semNbsp(total.textContent ?? "")).toBe("$1,500.00 MXN + $100.00 USD");
+    const total = screen.getByText((texto) => semNbsp(texto).includes("1,500"));
+    expect(semNbsp(total.textContent ?? "")).toBe("$1,500 MXN + $100 USD");
   });
 
   it("⭐ o ponderado com duas moedas separa igual, na mesma ordem do total", () => {
@@ -225,9 +230,9 @@ describe("total da coluna do funil", () => {
     );
 
     const ponderado = screen.getByText((texto) => semNbsp(texto).includes("ponderado"));
-    expect(semNbsp(ponderado.textContent ?? "")).toBe("· ponderado 150,00 € + R$ 4.500,00");
+    expect(semNbsp(ponderado.textContent ?? "")).toBe("· ponderado 150 € + R$ 4.500");
     expect(semNbsp(ponderado.parentElement?.textContent ?? "")).toBe(
-      "300,00 € + R$ 9.000,00· ponderado 150,00 € + R$ 4.500,00",
+      "300 € + R$ 9.000· ponderado 150 € + R$ 4.500",
     );
   });
 

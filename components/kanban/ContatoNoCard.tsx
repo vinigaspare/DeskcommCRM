@@ -1,6 +1,7 @@
 "use client";
 
 import { ListaDeLinks } from "@/components/contacts/ListaDeLinks";
+import { telefoneParaLer } from "@/lib/channels/phone-variants";
 import { useT } from "@/hooks/i18n/useT";
 import type { Lead } from "@/lib/types/leads";
 import { EnvelopeSimple, Phone } from "@/lib/ui/icons";
@@ -42,7 +43,8 @@ export function ContatoNoCard({ lead }: Props) {
             <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
               <Phone size={12} aria-hidden />
               <span className="sr-only">{t("Telefone")}: </span>
-              {telefone}
+              {/* Base E: "(11) 98765-4321", como o desenho, e não o E.164 cru. */}
+              {telefoneParaLer(telefone)}
             </span>
           )}
           {email && (

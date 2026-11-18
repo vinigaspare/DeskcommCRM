@@ -172,14 +172,16 @@ test.describe("Minhas tarefas no celular — o que o lembrete abre", () => {
     expect(alcance.desenho, "o desenho da caixa continua pequeno").toBeLessThan(24);
     expect(alcance.acertos, "a 20px do centro, o toque ainda cai na caixa").toEqual([true, true, true, true]);
 
-    const lapis = minha.getByRole("button", { name: "Editar a tarefa" });
+    // Base E (revisão de 18/11/2026): editar e apagar moram no menu "…" da
+    // linha; o lápis e a lixeira de 44px espremiam o título no celular.
+    const lapis = minha.getByRole("button", { name: "Ações da tarefa" });
     const medidaDoLapis = await lapis.evaluate((el) => {
       const r = el.getBoundingClientRect();
-      return { w: r.width, h: r.height, opacidade: Number(getComputedStyle(el.parentElement!).opacity) };
+      return { w: r.width, h: r.height, opacidade: Number(getComputedStyle(el).opacity) };
     });
     expect(medidaDoLapis.w).toBeGreaterThanOrEqual(44);
     expect(medidaDoLapis.h).toBeGreaterThanOrEqual(44);
-    expect(medidaDoLapis.opacidade, "sem hover, o lápis precisa estar à vista").toBeGreaterThan(0.9);
+    expect(medidaDoLapis.opacidade, "sem hover, o menu precisa estar à vista").toBeGreaterThan(0.9);
 
     const sobra = await page.evaluate(
       () => document.body.scrollWidth - document.documentElement.clientWidth,

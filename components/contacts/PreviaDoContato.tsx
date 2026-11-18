@@ -38,10 +38,15 @@ import { ordenarNegocios, type NegocioDaFicha } from "@/lib/nautilus/ficha";
 import type { Contact } from "@/lib/types/contacts";
 import { ArrowSquareOut, ChatCircle, Clock } from "@/lib/ui/icons";
 
-/** Um bloco do resumo: contorno fino, porque a gaveta já é a superfície branca. */
+/**
+ * Um bloco do resumo. A gaveta já é a superfície branca, então o bloco é cinza
+ * claro, sem contorno (DESIGN.md 6, regra 4: nada de cartão contornado dentro
+ * de cartão; revisão de 18/11/2026). Por dentro, o hover das linhas sobe para o
+ * branco, que é o que se destaca sobre o cinza.
+ */
 function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-border p-4">
+    <section className="rounded-xl bg-surface-elevated p-4 [&_a:hover]:bg-surface">
       <h3 className="ds-titulo-de-cartao text-foreground">{titulo}</h3>
       <div className="mt-2">{children}</div>
     </section>
@@ -134,7 +139,10 @@ function Corpo({ contato }: { contato: Contact }) {
       </div>
 
       <Tabs defaultValue="resumo">
-        <TabsList className="max-w-full overflow-x-auto">
+        {/* `justify-start`: com as quatro abas passando da largura da folha no
+            celular, o `justify-center` da peça empurrava a primeira para fora
+            da borda esquerda, onde a rolagem não alcança. */}
+        <TabsList className="max-w-full justify-start overflow-x-auto">
           <TabsTrigger value="resumo">{t("Resumo")}</TabsTrigger>
           <TabsTrigger value="linha">{t("Linha do tempo")}</TabsTrigger>
           <TabsTrigger value="negocios">{t("Negócios")}</TabsTrigger>

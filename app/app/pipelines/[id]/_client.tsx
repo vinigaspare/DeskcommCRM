@@ -40,7 +40,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
-import { CalendarBlank, Funnel, Gear, Kanban, List, Plus } from "@/lib/ui/icons";
+import { CalendarBlank, ChartLineUp, Funnel, Gear, Kanban, List, Plus, Warning } from "@/lib/ui/icons";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { resumoDoFunil } from "@/lib/nautilus/funil";
 import { formatSomaPorMoeda, formatValorDoNegocio, MOEDA_PADRAO, somaPorMoeda } from "@/lib/money";
 import type { LeadFilters } from "@/lib/kanban/filters";
 import {
@@ -275,11 +277,20 @@ export function PipelinePageClient({
       ? {
           quantos: filteredLeads.length,
           soma: [...totaisDaTela.values()].some((cents) => cents > 0)
-            ? formatSomaPorMoeda(totaisDaTela, formatValorDoNegocio)
+            ? // Soma redonda sem ",00", como o total de cada coluna.
+              formatSomaPorMoeda(totaisDaTela, (cents, moeda) =>
+                formatValorDoNegocio(cents, moeda, { semCentavos: cents % 100 === 0 }),
+              )
             : null,
         }
       : null;
   const quantosFiltros = filtrosLigados(filters);
+  // Se há negócio parado, o resumo da faixa vem com o triângulo de atenção: é
+  // o que a faixa bege de largura inteira dizia antes de virar este botão.
+  const temParado = useMemo(
+    () => (data ? resumoDoFunil(data.leads, data.stages, new Date()).parados > 0 : false),
+    [data],
+  );
 
   return (
     <div
@@ -439,21 +450,61 @@ export function PipelinePageClient({
           {t("Filtros")}
           {quantosFiltros > 0 ? <span className="tabular-nums text-accent">{quantosFiltros}</span> : null}
         </Button>
-        {/* O resumo tem lugar reservado (`min-h`) enquanto o quadro carrega,
-            para a faixa não pular quando o número chega. No celular quem diz
-            a contagem e a soma é o cabeçalho da própria etapa. */}
-        <p
-          className="ml-auto min-h-5 text-sm tabular-nums text-muted-foreground max-sm:hidden"
-          data-testid="resumo-da-faixa"
-          aria-live="polite"
+        {/*
+          OS FILTROS NA MESMA FAIXA (revisão de 18/11/2026). Eram uma segunda
+          faixa inteira embaixo desta; o desenho aprovado tem uma só: visões,
+          busca, filtros e "Visões" seguidos. No celular continuam recolhidos
+          atrás do botão "Filtros" e ocupam a linha inteira quando abertos.
+        */}
+        <div
+          id="filtros-do-funil"
+          className={cn("min-w-0 max-sm:w-full sm:flex-1", !filtrosAbertos && "max-sm:hidden")}
         >
-          {resumo ? (
-            <>
-              {resumo.quantos} {resumo.quantos === 1 ? t("negócio") : t("negócios")}
-              {resumo.soma ? ` · ${resumo.soma}` : ""}
-            </>
+          {/* No celular o resumo do funil mora dentro dos filtros: em cima do
+              quadro ele empurrava o primeiro cartão para fora da tela. */}
+          {data && visao === "quadro" ? (
+            <div className="mb-2 sm:hidden">
+              <ResumoDoFunil stages={data.stages} leads={data.leads} />
+            </div>
           ) : null}
-        </p>
+          <FilterBar
+            filters={filters}
+            onChange={setFilters}
+            leads={data?.leads ?? []}
+            settings={data?.pipeline.settings}
+          />
+        </div>
+        {/* O RESUMO DA TELA: quantos negócios e quanto somam. Abre o resumo do
+            funil (acúmulo na primeira etapa, sem valor, parados), que era uma
+            faixa de largura inteira em cima do quadro e empurrava o quadro para
+            baixo; o desenho aprovado não tem faixa. O lugar é reservado
+            (`min-h`) enquanto o quadro carrega, para a faixa não pular. */}
+        <div className="min-h-5 shrink-0 max-sm:hidden" aria-live="polite">
+          {resumo ? (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="tabular-nums"
+                  data-testid="resumo-da-faixa"
+                >
+                  {temParado ? (
+                    <Warning aria-hidden className="text-warning-fg" />
+                  ) : (
+                    <ChartLineUp aria-hidden className="text-muted-foreground" />
+                  )}
+                  {resumo.quantos} {resumo.quantos === 1 ? t("negócio") : t("negócios")}
+                  {resumo.soma ? ` · ${resumo.soma}` : ""}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-80 p-2">
+                {data ? <ResumoDoFunil stages={data.stages} leads={data.leads} /> : null}
+              </PopoverContent>
+            </Popover>
+          ) : null}
+        </div>
       </div>
       {etapasIniciais.length > 0 && (
         <NewLeadDialog
@@ -478,14 +529,6 @@ export function PipelinePageClient({
           settings={data?.pipeline.settings ?? funilInicial.settings}
         />
       )}
-      <div id="filtros-do-funil" className={cn("shrink-0", !filtrosAbertos && "max-sm:hidden")}>
-        <FilterBar
-          filters={filters}
-          onChange={setFilters}
-          leads={data?.leads ?? []}
-          settings={data?.pipeline.settings}
-        />
-      </div>
       {visao === "lista" ? (
         /**
          * ⭐ A LISTA NÃO ESPERA O QUADRO (#3172, item 4 do CR) — e é por isso
@@ -535,9 +578,6 @@ export function PipelinePageClient({
           leads={filteredLeads}
         />
       ) : (
-        <>
-        {/* Nautilus (Etapa 7): o resumo do funil inteiro em cima do quadro. */}
-        <ResumoDoFunil stages={data.stages} leads={data.leads} />
         <KanbanBoard
           pipelineId={pipelineId}
           stages={data.stages}
@@ -550,7 +590,6 @@ export function PipelinePageClient({
           podeRenomearEtapa={ROLE_RANK[role] >= ROLE_RANK.manager}
           onAdicionarNaEtapa={abrirNovo}
         />
-        </>
       )}
       <BulkActionBar
         selectedIds={selectedIds}

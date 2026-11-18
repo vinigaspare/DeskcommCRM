@@ -5,6 +5,12 @@ import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useUser } from "@/hooks/auth/AuthProvider";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
@@ -17,7 +23,7 @@ import {
   type PrioridadeDaTarefa,
   type Tarefa,
 } from "@/lib/tarefas/tipos";
-import { Check, Kanban, PencilSimple, Trash, UserCircle } from "@/lib/ui/icons";
+import { Check, DotsThree, Kanban, PencilSimple, Trash, UserCircle } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -124,9 +130,12 @@ function Linha({
   }
 
   const prazo = textoDoPrazo();
+  // Vermelho só na faixa "Atrasadas": a tarefa de hoje cuja hora já passou
+  // continua em "Hoje", e ali o desenho aprovado mostra a hora em cinza
+  // (revisão de 18/11/2026). Pintar a hora também repetia o aviso da faixa.
   const classeDoPrazo = cn(
     "shrink-0 rounded-full px-2.5 py-1 text-[13px] font-medium leading-none tabular-nums",
-    atrasada ? "bg-error-bg text-error-fg" : "bg-surface-elevated text-foreground",
+    atrasada && faixa === "atrasada" ? "bg-error-bg text-error-fg" : "bg-surface-elevated text-foreground",
   );
 
   return (
@@ -166,7 +175,7 @@ function Linha({
         <div className="min-w-0">
           <p
             className={cn(
-              "text-[15px] font-semibold leading-snug text-foreground",
+              tela ? "text-base font-bold leading-snug text-foreground" : "text-[15px] font-semibold leading-snug text-foreground",
               encerrada && "font-medium text-muted-foreground line-through",
             )}
           >
@@ -214,7 +223,48 @@ function Linha({
           lápis e da lixeira de 44px não sobraria largura para o título. */}
       {tela ? <span className={cn(classeDoPrazo, "hidden @3xl:inline-flex")}>{prazo}</span> : null}
 
-      {podeEditar ? (
+      {podeEditar && tela ? (
+        // Na tela de Tarefas, editar e apagar moram num menu "…" (revisão de
+        // 18/11/2026): o lápis e a lixeira de 44px tomavam 40% do cartão no
+        // celular e quebravam o título em duas linhas; o desenho não tem os dois.
+        // Apagar segue pedindo o segundo toque, agora dentro do menu.
+        <DropdownMenu onOpenChange={(aberto) => !aberto && setConfirmando(false)}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0 text-muted-foreground transition-opacity focus-visible:opacity-100 data-[state=open]:opacity-100 md:h-8 md:w-8 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+              aria-label={t("Ações da tarefa")}
+            >
+              <DotsThree size={18} weight="bold" aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => aoEditar(tarefa)}>
+              <PencilSimple size={16} aria-hidden className="mr-2" />
+              {t("Editar a tarefa")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={ocupada}
+              className="text-error-fg focus:text-error-fg"
+              onSelect={(e) => {
+                if (!confirmando) {
+                  // O primeiro toque só arma: o menu fica aberto e o item
+                  // passa a dizer "Confirmar".
+                  e.preventDefault();
+                  setConfirmando(true);
+                  return;
+                }
+                void comBloqueio(() => aoApagar(tarefa));
+              }}
+            >
+              <Trash size={16} aria-hidden className="mr-2" />
+              {confirmando ? t("Confirmar") : t("Apagar a tarefa")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+      {podeEditar && !tela ? (
         // Escondidas até o hover SÓ onde existe hover: no toque elas ficavam
         // invisíveis. Mesma regra de `components/kanban/KanbanCardActions.tsx`.
         <div className="flex shrink-0 items-center gap-1 transition-opacity focus-within:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100">
@@ -321,6 +371,9 @@ export function ListaDeTarefas({
                 "inline-flex items-center gap-2 rounded-full px-3 py-1 text-[15px] font-semibold leading-snug",
                 grupo.faixa === "atrasada" ? "bg-error-bg text-error-fg" : "bg-surface-elevated text-foreground",
                 !tela && "ml-3 text-[13px]",
+                // Estreita, o nome da faixa é texto e não pílula, como o desenho
+                // do celular ("Atrasadas 2" em vermelho, "Hoje 4" em preto).
+                tela && "@max-3xl:bg-transparent @max-3xl:px-1",
               )}
             >
               {rotuloDaFaixa[grupo.faixa]}
