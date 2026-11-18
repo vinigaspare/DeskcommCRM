@@ -282,8 +282,9 @@ export function ConversationHeader({
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-1.5">
           <ChannelLogo channel={conversation.channel_sessions} size={20} />
-          <h2 className="min-w-0 truncate text-base font-semibold" title={displayName}>{displayName}</h2>
-          <Badge variant="outline" className="h-4 shrink-0 px-1.5 text-[10px]">
+          <h2 className="min-w-0 truncate text-lg font-bold" title={displayName}>{displayName}</h2>
+          {/* Selo da seção 4.4: pílula preenchida, 12px. Era contorno de 10px. */}
+          <Badge variant="secondary" className="h-5 shrink-0 px-2 text-xs font-medium">
             {t(STATUS_LABEL[status] ?? status)}
           </Badge>
           {/* Ao lado do estado, não escondido num painel: a pergunta "dá para
@@ -310,8 +311,10 @@ export function ConversationHeader({
               estava — o badge é acréscimo, não substituição. */}
           {rotuloCanal && (
             <Badge
-              variant="outline"
-              className="h-4 min-w-0 max-w-[9rem] truncate px-1.5 text-[10px]"
+              variant="secondary"
+              // No celular o nome divide a linha com os selos e era cortado
+              // ("Juliana Pr…"); o canal continua na lista e na Ficha.
+              className="h-5 min-w-0 max-w-[12rem] truncate px-2 text-xs font-medium max-md:hidden"
               title={`${t("Entrou por")} ${rotuloCanal}`}
               data-testid="canal-da-conversa"
             >
@@ -656,7 +659,7 @@ export function ConversationHeader({
             a mesma cara de uma conversa normal. O testid é contrato:
             `escalacao-ciclo.spec.ts` o clica. */}
         {motivo !== null && (
-          <Badge variant="outline" className="h-4 w-fit max-w-full truncate px-1.5 text-[10px]"
+          <Badge variant="secondary" className="h-5 w-fit max-w-full truncate px-2 text-xs font-medium"
             title={t(ROTULO_DO_MOTIVO[motivo])} data-testid="badge-atendimento-humano">
             {t(ROTULO_DO_MOTIVO[motivo])}
           </Badge>

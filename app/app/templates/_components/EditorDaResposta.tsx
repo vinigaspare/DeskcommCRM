@@ -64,26 +64,31 @@ export function EditorDaResposta({ template, canShare, grupos, aoVoltar, aoExclu
 
   return (
     <section data-testid="editor-da-resposta" aria-labelledby="editor-da-resposta-titulo" className="flex flex-col gap-4">
+      {/* Base E, revisão de 18/11/2026: a volta é um botão redondo ao lado do
+          título, e não uma trilha acima dele (a seção 8 não quer rótulo acima
+          do título); o título é de cartão, porque o grande da tela é o
+          "Conversas" do cabeçalho. A explicação fica no computador: no celular
+          ela empurrava o primeiro campo para a metade da tela. */}
       <div className="flex flex-col gap-1">
-        <button
-          type="button"
-          onClick={aoVoltar}
-          aria-label={t("Voltar para as respostas rápidas")}
-          className="-ml-1 inline-flex min-h-11 items-center gap-1 self-start rounded-full pl-1 pr-3 text-[15px] font-medium text-accent-700 transition-colors duration-fast hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:min-h-9"
-        >
-          <CaretLeft aria-hidden className="size-4" />
-          {t("Respostas rápidas")}
-        </button>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <button
+            type="button"
+            onClick={aoVoltar}
+            aria-label={t("Voltar para as respostas rápidas")}
+            title={t("Voltar para as respostas rápidas")}
+            className="-ml-1 grid size-11 shrink-0 place-items-center rounded-full text-accent-700 transition-colors duration-fast hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:size-9"
+          >
+            <CaretLeft aria-hidden className="size-5" />
+          </button>
           <h2
             id="editor-da-resposta-titulo"
-            className="min-w-0 max-w-full truncate text-[28px] font-bold leading-tight tracking-[-0.015em] text-foreground"
+            className="ds-titulo-de-cartao min-w-0 max-w-full truncate text-foreground"
           >
             {f.title.trim() || (f.isEdit ? t("Editar resposta rápida") : t("Nova resposta rápida"))}
           </h2>
           <Badge variant={daEquipe ? "default" : "neutral"}>{t(daEquipe ? "Equipe" : "Pessoal")}</Badge>
         </div>
-        <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
+        <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground max-md:hidden">
           {t("Respostas rápidas: o texto cai no campo de escrever da conversa; a imagem e o áudio entram na fila de anexos, com prévia, e você revisa antes de enviar.")}
         </p>
       </div>

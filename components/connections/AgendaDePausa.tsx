@@ -54,6 +54,7 @@ import { instanteDe } from "@/lib/agenda/fuso";
 import { nomeDoCanal } from "@/lib/channels/estado";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import { CalendarBlank } from "@/lib/ui/icons";
 
 /** O operador escolhe pelo NOME da conexão — o id é só o valor que desce à API. */
 type CanalDaLista = { id: string; display_name?: string | null; phone_number?: string | null };
@@ -171,6 +172,7 @@ export function AgendaDePausa({ canais }: { canais: CanalDaLista[] }) {
     <Dialog open={aberto} onOpenChange={setAberto}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
+          <CalendarBlank aria-hidden />
           {t("Agendar pausa")}
         </Button>
       </DialogTrigger>

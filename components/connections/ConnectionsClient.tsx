@@ -414,8 +414,8 @@ export function ConnectionsClient({
             )}
           </p>
           <details className="mt-2">
-            <summary className="cursor-pointer font-medium underline underline-offset-2">
-              {t("Detalhes para quem instalou o sistema")}
+            <summary className="cursor-pointer list-none font-medium [&::-webkit-details-marker]:hidden">
+              {t("Detalhes para quem instalou o sistema")} ›
             </summary>
             <p className="mt-1">
               {t("Faltam o endereço e a chave do serviço nas variáveis de ambiente:")} <code>WAHA_API_BASE_URL</code>{" "}

@@ -92,17 +92,18 @@ export function CabecalhoDoDetalhe({
   children?: ReactNode;
 }) {
   return (
+    // Base E, revisão de 18/11/2026: o ícone do canal solto e grande, sem o
+    // quadrado cinza, e o nome maior que um título de cartão comum (é o
+    // título do detalhe inteiro), como no desenho.
     <header className="flex flex-wrap items-start gap-x-4 gap-y-3">
-      <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-surface-elevated">
-        <IconeDoCanal icone={icone} size={26} />
-      </span>
+      <IconeDoCanal icone={icone} size={44} className="mt-0.5" />
       <div className="min-w-0 flex-1 basis-56">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="ds-titulo-de-cartao min-w-0 break-words text-foreground">{titulo}</h2>
+          <h2 className="ds-titulo-de-cartao min-w-0 break-words text-foreground lg:text-[28px]">{titulo}</h2>
           {selos}
         </div>
         {subtitulo || meta ? (
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] leading-snug text-muted-foreground">
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[15px] leading-snug text-muted-foreground">
             {subtitulo ? <span className="tabular-nums">{subtitulo}</span> : null}
             {meta}
           </p>

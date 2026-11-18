@@ -282,7 +282,10 @@ export function ChatThread({
       <div ref={scrollerRef} role="region" aria-label={t("Mensagens da conversa")} tabIndex={0}
         onScroll={scroll.onScroll} onWheel={scroll.onWheel} onTouchMove={scroll.onTouchMove}
         onPointerDown={scroll.onPointerDown} onKeyDown={scroll.onKeyDown}
-        className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain py-2">
+        // Base E: as mensagens correm sobre o cinza da página, entre o
+        // cabeçalho e o campo, e o balão recebido (branco) se separa pela
+        // sombra, sem contorno.
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-background py-2">
         <div ref={contentRef}>
         {q.hasNextPage && (
           <div className="flex justify-center py-2">
@@ -300,7 +303,7 @@ export function ChatThread({
         {groups.map((g) => (
           <div key={g.key} className="space-y-1">
             <div className="sticky top-0 z-10 flex justify-center py-1">
-              <span className="rounded-full bg-background/80 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground backdrop-blur">
+              <span className="rounded-full bg-surface/90 px-2.5 py-0.5 text-xs font-medium text-muted-foreground shadow-xs">
                 {dayLabel(g.date, t, localeDaData)}
               </span>
             </div>

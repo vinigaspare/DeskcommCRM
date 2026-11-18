@@ -48,7 +48,7 @@ import { EncaminharDialog } from "./EncaminharDialog";
 import { useEncaminharMensagem } from "@/hooks/inbox/useEncaminharMensagem";
 import { OpenConversationProvider } from "@/hooks/notifications/OpenConversationContext";
 // ADR-05: ícone de feature sai do mapa canônico, nunca do pacote direto.
-import { CaretLeft, ChatCircle, IdentificationCard, MagnifyingGlass, X } from "@/lib/ui/icons";
+import { CaretLeft, ChatCircle, IdentificationCard, ListChecks, MagnifyingGlass, X } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -600,6 +600,17 @@ export function InboxLayout({
     (user.is_platform_admin && !user.support) || roleAtLeast(activeOrg?.role, "agent");
   const selecao = useSelecaoEmLote();
   const lote = useBulkConversations();
+  // O MODO DE SELEÇÃO (revisão visual de 18/11/2026): a caixa de marcação e o
+  // brilho de "exemplo para a IA" saíram de toda linha, como no desenho, e
+  // voltam ao entrar no modo pelo botão ao lado da busca. Com conversa marcada
+  // o modo não se desliga sozinho: a barra do lote continua com o que marcar.
+  const [modoDeSelecaoLigado, setModoDeSelecaoLigado] = useState(false);
+  const emSelecao = modoDeSelecaoLigado || selecao.quantidade > 0;
+  const podeSelecionar = podeAgirEmLote || podeMarcarExemplo;
+  const sairDaSelecao = useCallback(() => {
+    setModoDeSelecaoLigado(false);
+    selecao.limpar();
+  }, [selecao]);
 
   const rodarLote = useCallback(
     (action: AcaoEmLote, toUserId?: string, reason?: string) => {
@@ -972,13 +983,31 @@ export function InboxLayout({
           value={filterValue}
           onChange={setFilterValue}
           setores={setores}
-          // Nautilus: as visões salvas de quem está logado, no fim da linha de chips.
+          // Nautilus: as visões salvas de quem está logado e o modo de seleção,
+          // em ícone ao lado da busca.
           acoes={
-            <VisoesSalvas
-              tela="inbox"
-              filtrosAtuais={() => filtrosDaInboxParaSalvar(filterValue)}
-              aoAplicar={(f) => setFilterValue(filtrosDaInboxSalvos(f))}
-            />
+            <>
+              <VisoesSalvas
+                tela="inbox"
+                compacto
+                filtrosAtuais={() => filtrosDaInboxParaSalvar(filterValue)}
+                aoAplicar={(f) => setFilterValue(filtrosDaInboxSalvos(f))}
+              />
+              {podeSelecionar && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant={emSelecao ? "primary" : "secondary"}
+                  aria-pressed={emSelecao}
+                  aria-label={t("Selecionar conversas")}
+                  title={t("Selecionar conversas")}
+                  onClick={() => (emSelecao ? sairDaSelecao() : setModoDeSelecaoLigado(true))}
+                  className="shrink-0"
+                >
+                  <ListChecks aria-hidden />
+                </Button>
+              )}
+            </>
           }
         />
         {podeAgirEmLote && (
@@ -1005,6 +1034,8 @@ export function InboxLayout({
             onLimparFiltros={limparFiltrosAuxiliares}
             selecionados={selecao.selecionados}
             onAlternarSelecao={podeAgirEmLote ? selecao.alternar : undefined}
+            modoDeSelecao={emSelecao}
+            onSairDaSelecao={sairDaSelecao}
             onSelecionarTodosVisiveis={
               podeAgirEmLote
                 ? () =>

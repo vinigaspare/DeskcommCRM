@@ -23,7 +23,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
-import { Tag, Receipt, Users, ArrowRight, CaretDoubleLeft, CaretDoubleRight } from "@/lib/ui/icons";
+import { Tag, Receipt, Users, ArrowRight, ArrowSquareOut, CalendarBlank, CaretDoubleLeft, CaretDoubleRight } from "@/lib/ui/icons";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { apiClient } from "@/lib/api/client";
 import { toast } from "sonner";
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
@@ -759,6 +760,14 @@ function BotaoDeRecolherDoPainel({
   );
 }
 
+/** As iniciais do cartão do contato: primeira e última palavra do nome. */
+function iniciaisDoNome(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return "?";
+  if (partes.length === 1) return (partes[0] ?? "").slice(0, 2).toUpperCase();
+  return ((partes[0]?.[0] ?? "") + (partes[partes.length - 1]?.[0] ?? "")).toUpperCase();
+}
+
 export function CRMSidePanel({
   conversation,
   recolhido = false,
@@ -1036,53 +1045,83 @@ export function CRMSidePanel({
         <h3 className="text-xs font-semibold text-text">
           {t("Contato")}
         </h3>
-        <Card className="mt-2 space-y-2 p-3 text-sm">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="font-medium">{displayName}</div>
-            {/*
-              O TIPO DO CONTATO (issue 3005, fatia 1): lido da COLUNA
-              (`contacts.contact_type`, migration 0763), nunca da etiqueta
-              `fornecedor` — mesma régua do selo "Pessoal" da ficha: remover a
-              tag não pode apagar o que o banco diz. Só o fornecedor ganha selo
-              porque cliente é o padrão; um selo em toda conversa não informa nada.
-            */}
-            {contact?.contact_type === "fornecedor" && (
-              <Badge variant="secondary">{t("Fornecedor")}</Badge>
-            )}
+        {/* Base E, revisão de 18/11/2026: o cartão do desenho. Foto (ou
+            iniciais), nome em negrito, telefone embaixo e as três ações em
+            colunas, com ícone em cima e rótulo embaixo. Os rótulos e os papéis
+            (link, botão, link) são os de antes. */}
+        <Card className="mt-2 p-4 text-sm">
+          <div className="flex items-center gap-3">
+            <Avatar className="h-14 w-14 shrink-0">
+              {contact?.avatar_storage_path && !contact?.is_anonymized ? (
+                <AvatarImage src={`/api/v1/contacts/${contact.id}/avatar`} alt="" className="object-cover" />
+              ) : null}
+              <AvatarFallback className="bg-accent-soft text-lg font-semibold text-accent">
+                {iniciaisDoNome(displayName)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="min-w-0 truncate text-lg font-bold leading-tight text-text">{displayName}</div>
+                {/*
+                  O TIPO DO CONTATO (issue 3005, fatia 1): lido da COLUNA
+                  (`contacts.contact_type`, migration 0763), nunca da etiqueta
+                  `fornecedor`: remover a tag não pode apagar o que o banco diz.
+                  Só o fornecedor ganha selo porque cliente é o padrão.
+                */}
+                {contact?.contact_type === "fornecedor" && (
+                  <Badge variant="secondary">{t("Fornecedor")}</Badge>
+                )}
+              </div>
+              {contact?.phone_number && (
+                <div className="mt-0.5 text-[15px] tabular-nums text-muted-foreground">
+                  {telefoneParaLer(contact.phone_number)}
+                </div>
+              )}
+            </div>
           </div>
-          {contact?.phone_number && (
-            <div className="text-xs text-muted-foreground">{telefoneParaLer(contact.phone_number)}</div>
-          )}
           {/*
-            OS ATALHOS DO CARD (#3487), logo abaixo do telefone — que é o dado
+            OS ATALHOS DO CARD (#3487), logo abaixo do telefone, que é o dado
             que eles usam. `tel:` aqui é o caso (a) da issue: um clique disca no
-            softphone do PABX, em vez de copiar o número e colar. Sem atalho
-            configurado no funil, nada aparece; o espaçamento da `Card` não muda.
+            softphone do PABX. Sem atalho configurado no funil, nada aparece.
           */}
-          <AtalhosDoNegocio
-            atalhos={negocioAtivo?.atalhos}
-            lead={negocioAtivo}
-            contactId={contactId}
-          />
-          <div className="flex flex-wrap gap-2 pt-1">
-            {contactId&&conversation?<Link className="underline" href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}>{t("Marcar compromisso")}</Link>:null}
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-11 px-2 text-xs lg:h-7"
+          <div className="mt-2">
+            <AtalhosDoNegocio
+              atalhos={negocioAtivo?.atalhos}
+              lead={negocioAtivo}
+              contactId={contactId}
+            />
+          </div>
+          <div className="mt-3 grid grid-cols-3 divide-x divide-border border-t border-border pt-3">
+            {contactId && conversation ? (
+              <Link
+                className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-md px-1 text-center text-[13px] text-text hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}
+              >
+                <CalendarBlank size={22} weight="regular" className="text-text-muted" aria-hidden />
+                {t("Marcar compromisso")}
+              </Link>
+            ) : (
+              <span aria-hidden />
+            )}
+            <button
+              type="button"
+              className="flex min-h-11 flex-col items-center justify-center gap-1 px-1 text-center text-[13px] text-text hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-50"
               disabled={readonly || !contactId || (leadDialogOpen && defaultPipeline.isLoading)}
               onClick={() => setLeadDialogOpen(true)}
             >
-              <Users size={12} className="mr-1" weight="regular" aria-hidden />
+              <Users size={22} weight="regular" className="text-text-muted" aria-hidden />
               {leadDialogOpen && defaultPipeline.isLoading ? t("Carregando…") : t("Novo negócio")}
-            </Button>
-            {contactId && (
-              <Button asChild size="sm" variant="ghost" className="h-11 px-2 text-xs lg:h-7">
-                <Link href={`/app/contacts/${contactId}`}>
-                  {t("Ver contato")}
-                  <ArrowRight size={12} className="ml-1" weight="regular" aria-hidden />
-                </Link>
-              </Button>
+            </button>
+            {contactId ? (
+              <Link
+                href={`/app/contacts/${contactId}`}
+                className="flex min-h-11 flex-col items-center justify-center gap-1 px-1 text-center text-[13px] text-text hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <ArrowSquareOut size={22} weight="regular" className="text-text-muted" aria-hidden />
+                {t("Ver contato")}
+              </Link>
+            ) : (
+              <span aria-hidden />
             )}
           </div>
         </Card>
@@ -1100,17 +1139,17 @@ export function CRMSidePanel({
     "tags-do-contato": (
       <section data-testid="inbox-tags-do-contato" className="space-y-2">
         {tags.length > 0 && (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {tags.map((tag) => (
-              <ChipDeEtiqueta key={tag} tag={tag} className="h-4 px-1.5 text-[10px]" />
+              <ChipDeEtiqueta key={tag} tag={tag} className="h-7 px-3 text-sm" />
             ))}
           </div>
         )}
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
-            variant="outline"
-            className="h-11 px-2 text-xs lg:h-7"
+            variant="ghost"
+            className="h-11 px-2 text-[13px] text-accent lg:h-8"
             disabled={readonly || !contactId}
             aria-pressed={tagEditorOpen}
             onClick={() => setTagEditorOpen((v) => !v)}
