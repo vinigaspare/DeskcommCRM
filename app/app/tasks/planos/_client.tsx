@@ -220,7 +220,7 @@ export function PlanosDeTarefa({
           aria-label={t("Novo plano")}
           className="max-md:w-11 max-md:px-0"
         >
-          <Plus aria-hidden />
+          <Plus weight="bold" aria-hidden />
           <span className="max-md:hidden">{t("Novo plano")}</span>
         </Button>
       </NoCabecalho>

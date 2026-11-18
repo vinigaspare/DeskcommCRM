@@ -224,7 +224,7 @@ export function CompaniesListClient() {
           aria-label={t("Nova empresa")}
           className="max-md:w-11 max-md:px-0"
         >
-          <Plus /> <span className="max-md:sr-only">{t("Nova empresa")}</span>
+          <Plus weight="bold" /> <span className="max-md:sr-only">{t("Nova empresa")}</span>
         </Button>
       </NoCabecalho>
 

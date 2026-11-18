@@ -26,10 +26,12 @@
  * daqui (`ALTURA_DO_CABECALHO`) são as mesmas de lá, e
  * `tests/unit/altura-desconta-as-abas-do-grupo.test.ts` reprova quando divergem.
  */
+import type { Icon as IconeDaPhosphor } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { forwardRef, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { Button, type ButtonProps } from "@/components/ui/button";
 import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/controle-segmentado";
 import { CaretDown, CaretRight } from "@/lib/ui/icons";
 import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
@@ -88,6 +90,54 @@ export function NoCabecalho({ children }: { children: ReactNode }) {
   const slot = useSyncExternalStore(inscreverNoSlot, lerSlot, semSlot);
   return slot ? createPortal(children, slot) : null;
 }
+
+/**
+ * O botão principal que a tela põe no cabeçalho com `NoCabecalho`: um por tela.
+ *
+ * No computador é a pílula azul com o ícone e o nome. No celular vira o círculo
+ * azul de 44px só com o ícone, em traço grosso (peso `bold`), porque o traço
+ * fino some no azul (revisão visual de 18/11/2026, lote 3: cada tela desenhava
+ * o seu, de um jeito). O nome acessível é o mesmo nas duas larguras.
+ *
+ * O resto das ações da tela não entra no cabeçalho do celular: vai para dentro
+ * da tela (um "…" ao lado da busca, um link no cartão), sem perder função.
+ *
+ * Com `href` é um link; sem, um botão. Encaixa em gatilho (`DialogTrigger
+ * asChild`): repassa a referência e os atributos.
+ */
+export const BotaoDoCabecalho = forwardRef<
+  HTMLButtonElement,
+  Omit<ButtonProps, "children" | "asChild"> & {
+    icone: IconeDaPhosphor;
+    /** O nome do botão: aparece no computador e é o nome acessível no celular. */
+    rotulo: string;
+    /** O que se lê no computador, quando diferente do nome ("Convidar"). */
+    rotuloVisivel?: string;
+    href?: string;
+  }
+>(function BotaoDoCabecalho({ icone: Icone, rotulo, rotuloVisivel, href, className, onClick, ...props }, ref) {
+  const classe = cn("shrink-0 max-md:w-11 max-md:px-0 max-md:[&_svg]:size-5", className);
+  const conteudo = (
+    <>
+      <Icone weight="bold" aria-hidden />
+      <span className="max-md:sr-only">{rotuloVisivel ?? rotulo}</span>
+    </>
+  );
+  if (href) {
+    return (
+      <Button asChild className={classe} {...props}>
+        <Link href={href} prefetch={false} aria-label={rotulo}>
+          {conteudo}
+        </Link>
+      </Button>
+    );
+  }
+  return (
+    <Button ref={ref} aria-label={rotulo} className={classe} onClick={onClick} {...props}>
+      {conteudo}
+    </Button>
+  );
+});
 
 export function CabecalhoDaTela({
   titulo,

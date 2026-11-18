@@ -67,7 +67,7 @@ export function RoutersClient({ initialState, channelSessions }: Props) {
             className="max-md:w-11 max-md:px-0"
             data-testid="roteadores-novo"
           >
-            <Plus aria-hidden />
+            <Plus weight="bold" aria-hidden />
             <span className="max-md:sr-only">{t("Novo roteador")}</span>
           </Button>
         </NoCabecalho>

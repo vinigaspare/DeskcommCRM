@@ -105,7 +105,7 @@ export function TarefasClient({
       {podeEditar ? (
         <NoCabecalho>
           <Button type="button" onClick={() => abrirNova()} className="max-md:w-11 max-md:px-0">
-            <Plus aria-hidden /> <span className="max-md:sr-only">{t("Criar tarefa")}</span>
+            <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Criar tarefa")}</span>
           </Button>
         </NoCabecalho>
       ) : null}

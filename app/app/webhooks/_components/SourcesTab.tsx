@@ -36,7 +36,7 @@ export function SourcesTab() {
   const botaoPrincipal = (
     <NoCabecalho>
       <Button type="button" onClick={() => setCreateOpen(true)} className="max-md:w-11 max-md:px-0">
-        <Plus aria-hidden /> <span className="max-md:sr-only">{t("Nova fonte")}</span>
+        <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Nova fonte")}</span>
       </Button>
     </NoCabecalho>
   );

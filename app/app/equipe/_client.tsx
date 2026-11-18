@@ -329,7 +329,7 @@ export function ChatDaEquipeClient() {
           className="max-md:w-11 max-md:px-0"
           onClick={() => setCriando(true)}
         >
-          <Plus aria-hidden />
+          <Plus weight="bold" aria-hidden />
           <span className="max-md:hidden">{t("Novo canal")}</span>
         </Button>
       </NoCabecalho>

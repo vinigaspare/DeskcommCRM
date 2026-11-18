@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { useT } from "@/hooks/i18n/useT";
 import { EmptyState } from "@/components/empty/EmptyState";
-import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { BotaoDoCabecalho, NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 import { CaretRight, Key, Plus } from "@/lib/ui/icons";
 
@@ -166,10 +166,7 @@ export function ApiTokensClient() {
   return (
     <>
       <NoCabecalho>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus aria-hidden />
-          {t("Criar token")}
-        </Button>
+        <BotaoDoCabecalho icone={Plus} rotulo={t("Criar token")} onClick={() => setCreateOpen(true)} />
       </NoCabecalho>
 
       {isLoading ? (

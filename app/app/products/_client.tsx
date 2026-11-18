@@ -6,12 +6,18 @@ import { toast } from "sonner";
 
 import { EmptyState } from "@/components/empty/EmptyState";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
-import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { BotaoDoCabecalho, NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { useT } from "@/hooks/i18n/useT";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ControleSegmentado } from "@/components/ui/controle-segmentado";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { apiClient } from "@/lib/api/client";
@@ -23,6 +29,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CaretRight,
+  DotsThree,
   DownloadSimple,
   MagnifyingGlass,
   Package,
@@ -384,33 +391,31 @@ export function ProdutosClient({
       <h2 className="sr-only">{textos.titulo}</h2>
 
       {podeEditar ? (
-        // Os dois botões da tela moram no cabeçalho da casca. No celular ficam
-        // só com o ícone, ao lado do título; o nome acessível é o de sempre.
+        // Os dois botões da tela moram no cabeçalho da casca. No celular fica só
+        // o "+" (o desenho tem um botão só ali): importar e baixar o modelo vão
+        // para o "…" ao lado da busca, logo abaixo.
         <NoCabecalho>
           <Button
-            variant="secondary"
+            variant="outline"
             disabled={importando}
             onClick={() => arquivoRef.current?.click()}
-            aria-label={t("Importar planilha")}
-            className="max-md:w-11 max-md:px-0"
+            className="max-md:hidden"
             data-testid="importar-planilha"
           >
-            <UploadSimple aria-hidden />
-            <span className="max-md:sr-only">{importando ? t("Importando…") : t("Importar planilha")}</span>
+            <DownloadSimple aria-hidden />
+            <span>{importando ? t("Importando…") : t("Importar planilha")}</span>
           </Button>
-          <Button
+          <BotaoDoCabecalho
+            icone={Plus}
+            rotulo={t("Novo produto")}
             onClick={() => setCriando(true)}
-            aria-label={t("Novo produto")}
-            className="max-md:w-11 max-md:px-0"
             data-testid="novo-produto"
-          >
-            <Plus aria-hidden /> <span className="max-md:sr-only">{t("Novo produto")}</span>
-          </Button>
+          />
         </NoCabecalho>
       ) : null}
 
-      <div className="flex flex-col gap-3 md:flex-row md:items-center">
-        <div className="relative md:w-80 md:shrink-0">
+      <div className="flex items-center gap-2 md:gap-3">
+        <div className="relative min-w-0 flex-1 md:w-80 md:flex-none md:shrink-0">
           <MagnifyingGlass
             aria-hidden
             className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-neutral-500"
@@ -447,12 +452,43 @@ export function ProdutosClient({
             <a
               href="/api/v1/products/import"
               download="modelo-catalogo.csv"
-              className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-accent hover:underline md:ml-auto md:self-auto lg:min-h-9"
+              className="hidden min-h-11 items-center gap-1.5 text-sm font-medium text-accent hover:underline md:ml-auto md:inline-flex lg:min-h-9"
               data-testid="modelo-planilha"
             >
               <DownloadSimple aria-hidden className="size-4 shrink-0" />
               {t("Baixar planilha modelo")}
             </a>
+            {/* No celular o cabeçalho leva só o "+": importar e baixar o modelo
+                moram aqui, no "…" ao lado da busca (revisão visual, lote 3). */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("Mais ações")}
+                  className="shrink-0 md:hidden"
+                  data-testid="mais-acoes-produtos"
+                >
+                  <DotsThree weight="bold" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem
+                  className="min-h-11"
+                  disabled={importando}
+                  onSelect={() => arquivoRef.current?.click()}
+                >
+                  <UploadSimple aria-hidden />
+                  {importando ? t("Importando…") : t("Importar planilha")}
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="min-h-11">
+                  <a href="/api/v1/products/import" download="modelo-catalogo.csv">
+                    <DownloadSimple aria-hidden />
+                    {t("Baixar planilha modelo")}
+                  </a>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
         ) : null}
       </div>
