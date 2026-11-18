@@ -55,7 +55,7 @@ export interface IdiomaRegistrado {
 export const REGISTRO_DE_IDIOMAS = [
   {
     codigo: "pt-BR",
-    nomeNativo: "Português (BR)",
+    nomeNativo: "Português (Brasil)",
     rotuloCurto: "PT",
     tagBcp47: "pt-BR",
     subtagsDoNavegador: ["pt"],

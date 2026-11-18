@@ -105,10 +105,10 @@ describe("a regeneração dos códigos não mostra o código do erro", () => {
   }
 
   it.each([
-    ["es", "mfa_not_enrolled", "Habilita MFA antes de generar códigos."],
+    ["es", "mfa_not_enrolled", "Activa la verificación en dos pasos antes de generar códigos."],
     ["es", "unauthenticated", "Tu sesión expiró. Entra de nuevo."],
     ["es", "duplicate key value violates unique constraint", "No pude guardar ese cambio ahora."],
-    ["pt-BR", "mfa_not_enrolled", "Habilite MFA antes de gerar códigos."],
+    ["pt-BR", "mfa_not_enrolled", "Ative a verificação em duas etapas antes de gerar códigos."],
     ["pt-BR", "unauthenticated", "Sua sessão expirou. Entre de novo."],
   ] as const)("%s, %s", async (idioma, error, esperado) => {
     expect(await regenera(idioma, error)).toBe(esperado);

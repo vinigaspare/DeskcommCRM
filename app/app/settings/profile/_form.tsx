@@ -29,7 +29,8 @@ import { FUSOS_OFERECIDOS, cidadeDoFuso } from "@/lib/tempo/fusos";
 // a tela mostrava o código cru do fuso).
 
 /** O nome que a tela mostra para o idioma, quando o do registro é abreviado. */
-export const NOME_DO_IDIOMA_NA_TELA: Readonly<Record<string, string>> = { "pt-BR": "Português (Brasil)" };
+/** O nome do idioma na tela: o nome nativo do registro (o lote 2 tirou o "(BR)" de lá). */
+export const NOME_DO_IDIOMA_NA_TELA: Readonly<Record<string, string>> = {};
 
 /** Liga o botão do cabeçalho ao formulário, que fica em outro ponto da árvore. */
 const ID_DO_FORMULARIO = "form-do-perfil";

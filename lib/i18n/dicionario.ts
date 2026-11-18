@@ -19538,7 +19538,6 @@ export const DICIONARIO: Traducoes = {
   "Os avisos são para quem atende": { es: "Los avisos son para quien atiende" },
   "Os avisos são pedidos da IA para as pessoas que atendem. Se precisar deles, peça a quem administra para revisar seu acesso.": { es: "Los avisos son pedidos de la IA a las personas que atienden. Si los necesitas, pide a quien administra que revise tu acceso." },
   "Quando a IA precisar de você, o aviso aparece aqui.": { es: "Cuando la IA te necesite, el aviso aparecerá aquí." },
-  "Aguardando": { es: "Esperando" },
   "Decididas": { es: "Decididas" },
   "Nenhuma sugestão esperando você": { es: "Ninguna sugerencia te está esperando" },
   "Quando a IA sugerir um próximo passo, ele aparece aqui e sai daqui assim que você decidir.": { es: "Cuando la IA sugiera un próximo paso, aparecerá aquí y saldrá en cuanto decidas." },
