@@ -5067,3 +5067,19 @@ Falhas que ficaram, nenhuma de interface:
 - `encerramento-atendimento.spec.ts:339` e `agenda-presenca-recuperacao.spec.ts:725`: regra de backend, sem tela. Sem diagnóstico fechado. O relógio da máquina virtual anda 25 a 50 ms à frente do Mac (medido), o que explica `roteamento-por-canal.spec.ts:105` na passada em que ela falhou.
 
 Não rodado: a parte 4 (`vps-fresh-onboarding`, que pede WAHA e Redis de verdade) e as cinco specs de `FORA_DO_CI`. Não provado: nenhuma destas rodadas substitui o CI; o Node e o relógio da bancada são diferentes dos dele.
+
+## Base E: pendências fechadas antes da virada (17/11/2026)
+
+Mesma bancada local da rodada anterior, remontada. Sem migration.
+
+- [P0] Instalação fresca (`vps-fresh-onboarding`, a parte 4 do CI): banco só com o `baseline.sql` e o dono criado por `scripts/bootstrap-owner.ts`, WAHA CORE sem número pareado, Redis com a ponte HTTP, e-mail e Nuvemshop no dublê, sem chave de IA. 13 de 13 casos aprovados.
+- [P1] Painel `/admin`, visto em tela pela primeira vez: 21 telas como dono da instalação, no computador (1366) e no celular (390). Prints e medidas em `evidence/base-e-admin/` (`medidas.json`). Um `<h1>` por tela, nenhuma estoura a largura, nenhum erro de JavaScript. Achado e consertado: contraste abaixo de 4,5:1 no texto de apoio das faixas "Modo plataforma" e "Sem SMTP" (em todas as telas) e no vazio da caixa de entrada do admin; os três tinham transparência por cima da cor. Depois do conserto, 40 de 42 sem achado. As duas restantes são `/admin/cobranca` nos dois tamanhos, que responde 404 com a cobrança desligada na bancada.
+- Falhas de horário da rodada anterior, agora com causa:
+  - `comercial-no-celular` (Faturamento): o preparo da spec deixava a data do lançamento por conta do banco (UTC). A rota do produto exige a data, então o defeito era só do preparo. A spec passou a mandar o dia do navegador e passa à noite.
+  - `agenda-presenca-recuperacao:725`: o envio de texto fixo respeita a janela de disparo do canal (`lib/followup/janela-de-disparo.ts`), então fora da janela ele adia em vez de enviar. A spec passou às 18h25 e falha à noite. O produto está certo; a spec só vale dentro da janela.
+  - `painel-do-gestor` e `encerramento-atendimento:72`: passam sozinhas e passaram na parte 8 inteira às 22h47. A falha das 22h10 não se repetiu; sem causa fechada.
+- `meta-lead-submitted-causal`: a spec passa a ler o histórico dentro do `<main>`. A cópia do servidor volta à caixa escondida a cada carga, e contar até sobrar uma não bastou.
+
+Seguem falhando na bancada: `encerramento-atendimento:339` quando roda depois das outras specs da parte 8 (passa sozinha; dependência de ordem no backend, sem diagnóstico) e `agenda-google-sync:359` (Node 26). `ia-no-celular:278` e `atender-pelo-celular:560` falharam uma vez cada numa medida de toque logo depois de rolar a tela e passaram nas outras rodadas.
+
+Não provado: as cinco specs de `FORA_DO_CI` (pedem chave real de terceiro); o vidro em aparelho de verdade; a revisão pela skill `web-design-guidelines`.

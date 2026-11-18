@@ -157,8 +157,15 @@ test.describe("vendas e dinheiro no celular", () => {
       aberta_em: new Date(Date.now() - 30 * 24 * 3_600_000).toISOString(),
     });
     ids.conta = await insere("financial_accounts", { organization_id: c.org_id, name: `Caixa ${MARCA}` });
-    // Sem `entry_date`: o padrão é o dia de hoje, dentro do período que a tela abre.
+    // `entry_date` explícito, no dia do NAVEGADOR: a tela abre o período até
+    // "hoje" pelo relógio de quem olha, e o padrão da coluna é o dia do banco,
+    // em UTC. Depois das 21h de Brasília os dois discordam, e o lançamento
+    // semeado caía fora do período (medido em 17/11/2026, às 21h18). A rota do
+    // produto exige a data, então isto só valia para este preparo.
+    const agora = new Date();
+    const diaLocal = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
     ids.lancamento = await insere("financial_entries", {
+      entry_date: diaLocal,
       organization_id: c.org_id,
       account_id: ids.conta,
       direction: "out",

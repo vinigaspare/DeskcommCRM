@@ -12,7 +12,7 @@ export default async function AdminInboxIndexPage() {
     <Card className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground">
       <ChatCircle size={40} weight="duotone" className="opacity-40" aria-hidden />
       <p className="text-sm font-medium">{traduzir("Selecione uma conversa para visualizar", idioma)}</p>
-      <p className="max-w-xs text-xs opacity-70">
+      <p className="max-w-xs text-xs">
         {traduzir(
           "Modo somente-leitura. Use “Impersonate” para responder como atendente do tenant.",
           idioma,

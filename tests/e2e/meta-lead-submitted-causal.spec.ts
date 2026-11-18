@@ -737,11 +737,12 @@ test.describe("LeadSubmitted causal pelo webhook WAHA", () => {
     // revelação, o histórico é lido com a cópia do servidor ainda na caixa.
     await page.waitForURL(/aba=historico/);
     await esperarARevelacao(page);
-    const historico = page.getByTestId("historico-de-cliques-ctwa");
-    // A troca de aba pode recarregar o documento DEPOIS de a URL mudar, e aí a
-    // espera de cima passa no documento velho. Contar até sobrar UMA cópia é a
-    // espera que vale nos dois casos, sem escolher às cegas com `.first()`.
-    await expect(historico).toHaveCount(1, { timeout: 15_000 });
+    // A tela pode voltar a carregar depois da troca de aba, e a cada carga
+    // a cópia do servidor fica um instante numa caixa escondida FORA do
+    // `<main>` (ver `helpers/test.ts`). Contar até sobrar uma não bastou: a
+    // caixa voltou depois da contagem (rodada de 17/11/2026). O histórico que o
+    // usuário vê é o do `<main>`, e é esse que a spec lê.
+    const historico = page.getByRole("main").getByTestId("historico-de-cliques-ctwa");
     await expect(historico).toBeVisible();
     const linha = historico.locator("li").filter({ hasText: eventId });
     await expect(linha).toHaveCount(1);
