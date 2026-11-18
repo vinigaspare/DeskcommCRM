@@ -19,6 +19,7 @@ import { definirMetaMensal } from "@/app/actions/settings/definirMetaMensal";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { SeletorDeMes } from "@/components/settings/SeletorDeMes";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 
@@ -26,8 +27,7 @@ import { useT } from "@/hooks/i18n/useT";
  * O número da meta em tamanho de dado (base E): é o que a pessoa veio digitar.
  * Exportado para a meta de agendas usar o mesmo desenho.
  */
-export const CLASSE_DO_NUMERO_DA_META =
-  "h-16 text-[32px] font-light leading-none tabular-nums md:text-[32px] lg:h-16";
+export const CLASSE_DO_NUMERO_DA_META = "ds-numero-grande h-20 lg:h-20";
 
 const ERRO_EM_PORTUGUES: Record<string, string> = {
   validation_failed: "Confira os campos: o mês e a quantidade precisam estar preenchidos.",
@@ -77,20 +77,16 @@ export function FormularioDaMeta({
         <h2 className="ds-titulo-de-cartao">{t("Meta de vendas")}</h2>
         <p className="text-[13px] leading-snug text-muted-foreground">
           {t(
-            "Quanto a empresa quer vender neste mês. O Desempenho passa a mostrar o quanto já foi feito contra esse número — o realizado, o percentual e o quanto falta.",
+            "Quanto a empresa quer vender no mês. O Desempenho mostra o realizado, o percentual e o quanto falta.",
           )}
         </p>
       </div>
       <form onSubmit={salvar} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Label htmlFor="periodo">{t("Mês")}</Label>
-          <Input
-            id="periodo"
-            type="month"
-            value={periodo}
-            onChange={(e) => setPeriodo(e.target.value)}
-            className="sm:w-56"
-          />
+          {/* Pílula no idioma da tela, no lugar do campo de mês do navegador
+              (que aparecia em inglês). O valor continua "AAAA-MM". */}
+          <SeletorDeMes id="periodo" value={periodo} onChange={setPeriodo} className="self-start sm:w-64" />
           <p className="text-xs text-muted-foreground">
             {t("A meta vale para o mês escolhido, do dia 1º ao último.")}
           </p>
@@ -111,7 +107,7 @@ export function FormularioDaMeta({
           <p className="text-xs text-muted-foreground">
             {alvoAtual === null
               ? t("Ainda não há meta para este mês.")
-              : t("Salvar de novo corrige a meta deste mês — nada é duplicado.")}
+              : t("Salvar de novo corrige a meta deste mês, sem duplicar.")}
           </p>
         </div>
 
@@ -123,7 +119,7 @@ export function FormularioDaMeta({
       </form>
       <p className="border-t border-border pt-3 text-xs text-muted-foreground">
         {t(
-          "Nesta primeira versão a meta é da EMPRESA inteira, para a quantidade de vendas ganhas: o que conta é o negócio fechado como ganho dentro do mês. Meta por vendedor, por período maior e por funil ficam para as próximas fatias.",
+          "Nesta primeira versão a meta é da empresa inteira, para a quantidade de vendas ganhas: o que conta é o negócio fechado como ganho dentro do mês. Meta por vendedor, por período maior e por funil ficam para as próximas fatias.",
         )}
       </p>
     </Card>

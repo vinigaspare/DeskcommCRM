@@ -15,7 +15,6 @@ import { ZonaDePerigoDaOrganizacao } from "./_danger-zone";
 import { InboxDaEmpresaForm } from "./_inbox";
 import { TenantForm } from "./_form";
 import { InterfaceDaEmpresaForm } from "./_interface";
-import { TelasIrmas } from "./_irmas";
 import { camposDoNegocioDosFunis } from "@/lib/leads/compras-do-contato";
 
 export const dynamic = "force-dynamic";
@@ -90,9 +89,8 @@ export default async function TenantSettingsPage() {
   return (
     // Base E: o nome da tela é da casca. A coluna não tem respiro de fora, e o
     // título antigo fica para leitor de tela (specs procuram por ele).
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <h2 className="sr-only">{traduzir("Organização", idioma)}</h2>
-      <TelasIrmas atual="organizacao" />
       {row && (
         <TenantForm
           titulo={traduzir("Dados da empresa", idioma)}

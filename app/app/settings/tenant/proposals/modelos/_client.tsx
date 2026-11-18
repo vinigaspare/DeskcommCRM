@@ -147,7 +147,7 @@ export function ModelosDeProposta() {
   if (!modelos) {
     return (
       <EsqueletoDeAjuste
-        className="mx-auto w-full max-w-3xl"
+        className="w-full"
         blocos={FORMA_DO_AJUSTE["/app/settings/tenant/proposals/modelos"]}
       />
     );

@@ -13,6 +13,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { SeletorNativo } from "@/components/settings/SeletorNativo";
 import { Input } from "@/components/ui/input";
 import { useMoedaDaOrgAtiva } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
@@ -25,7 +26,6 @@ import {
   CLASSE_DA_LINHA,
   CLASSE_DA_LISTA,
   CLASSE_DO_BOTAO_DE_REMOVER,
-  CLASSE_DO_SELETOR,
   CLASSE_DOS_CAMPOS,
   SecaoVazia,
 } from "./_pecas";
@@ -108,19 +108,19 @@ export function Recorrencias({
             onChange={(e) => setNome(e.target.value)}
           />
 
-          <select
+          <SeletorNativo
             aria-label={t("Entrada ou saída")}
-            className={CLASSE_DO_SELETOR}
+            className="sm:w-auto sm:min-w-44"
             value={direcao}
             onChange={(e) => setDirecao(e.target.value as "in" | "out")}
           >
             <option value="out">{t("Saída")}</option>
             <option value="in">{t("Entrada")}</option>
-          </select>
+          </SeletorNativo>
 
-          <select
+          <SeletorNativo
             aria-label={t("Conta")}
-            className={CLASSE_DO_SELETOR}
+            className="sm:w-auto sm:min-w-44"
             value={contaId}
             onChange={(e) => setContaId(e.target.value)}
           >
@@ -130,7 +130,7 @@ export function Recorrencias({
                 {c.name}
               </option>
             ))}
-          </select>
+          </SeletorNativo>
 
           <Input
             aria-label={t("Valor")}
@@ -152,6 +152,9 @@ export function Recorrencias({
           </label>
 
           <Button
+
+            variant="outline"
+
             disabled={!pode}
             onClick={() => {
               const corpo = {
@@ -203,6 +206,7 @@ export function Recorrencias({
                   <Button
                     variant="ghost"
                     size="sm"
+                    className="text-accent-700"
                     onClick={() => {
                       // Preenche o MESMO formulário da criação com o
                       // lançamento escolhido; o Salvar manda o PATCH (#2641).

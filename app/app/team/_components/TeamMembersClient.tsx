@@ -49,10 +49,17 @@ import {
 import { ROLES, type Role } from "@/lib/schemas/team";
 import { rotuloDoPapel } from "@/lib/auth/types";
 import { DotsThree, Plus, UsersThree } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 
 interface Props {
   currentUserId: string;
   canManage: boolean;
+  /**
+   * O modo que a página já escolheu na fila de abas dela. Com ele o controle
+   * "Pessoas | Permissões" daqui some: era o segundo seletor empilhado sob o da
+   * casca (revisão visual de 18/11/2026). Sem ele, o controle continua.
+   */
+  modoFixo?: Modo;
 }
 
 /** O jeito de ver a equipe: cartões de pessoa (padrão) ou a tabela de permissões. */
@@ -68,7 +75,7 @@ function EsqueletoDaEquipe({ rotulo }: { rotulo: string }) {
     <div aria-busy className="flex flex-col gap-4" data-testid="equipe-carregando">
       <span className="sr-only">{rotulo}</span>
       <span className="ds-esqueleto block h-[52px] w-56 rounded-full lg:h-11" />
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 3 }, (_, i) => (
           <li key={i} className={CARTAO}>
             <span className="flex items-center gap-3">
@@ -90,7 +97,7 @@ function EsqueletoDaEquipe({ rotulo }: { rotulo: string }) {
 /** A caixa do cartão de pessoa, a mesma no esqueleto e no convite tracejado. */
 const CARTAO = "flex min-h-[172px] flex-col gap-3 rounded-xl bg-surface p-4 shadow-sm";
 
-export function TeamMembersClient({ currentUserId, canManage }: Props) {
+export function TeamMembersClient({ currentUserId, canManage, modoFixo }: Props) {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
   const { data, isLoading, isError, refetch, isFetching } = useTeamMembers();
@@ -98,7 +105,8 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
   const revoke = useRevokeMember();
   const reativar = useReactivateMember();
 
-  const [modo, setModo] = useState<Modo>("pessoas");
+  const [modoEscolhido, setModo] = useState<Modo>("pessoas");
+  const modo = modoFixo ?? modoEscolhido;
   const [interfaceMember, setInterfaceMember] = useState<TeamMember | null>(null);
   const [revokeDialog, setRevokeDialog] = useState<TeamMember | null>(null);
 
@@ -169,16 +177,21 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
 
   const interfaceDe = (m: TeamMember) =>
     canManage ? (
+      // O botão diz o que é: a interface da pessoa. Só "Completa" lia como um
+      // segundo seletor sem nome ao lado do papel.
       <Button
         variant="outline"
         size="sm"
         aria-label={`${t("Interface de")} ${m.full_name ?? m.email ?? m.user_id}`}
         onClick={() => setInterfaceMember(m)}
       >
+        <span className="font-normal text-muted-foreground">{t("Interface")}</span>
         {rotuloDaInterface(m)}
       </Button>
     ) : (
-      <span className="text-sm">{rotuloDaInterface(m)}</span>
+      <span className="text-sm">
+        <span className="text-muted-foreground">{t("Interface")}</span> {rotuloDaInterface(m)}
+      </span>
     );
 
   /*
@@ -193,17 +206,21 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
         {t("Revogado")}
       </Badge>
     ) : m.accepted_at ? (
-      <Badge variant="default" className="whitespace-nowrap">
+      // Estado bom em verde, como os selos da base E (o azul era fora da família).
+      <Badge variant="success" className="whitespace-nowrap">
         {t("Aceito")}
       </Badge>
     ) : (
-      <Badge variant="outline" className="whitespace-nowrap">
+      <Badge variant="warning" className="whitespace-nowrap">
         {t("Pendente")}
       </Badge>
     );
 
+  // Sem segundos, e sem traço solto quando a pessoa ainda não entrou.
   const ultimaAtividade = (m: TeamMember) =>
-    m.last_sign_in_at ? new Date(m.last_sign_in_at).toLocaleString(tagDoIdioma) : "—";
+    m.last_sign_in_at
+      ? new Date(m.last_sign_in_at).toLocaleString(tagDoIdioma, { dateStyle: "short", timeStyle: "short" })
+      : t("ainda não entrou");
 
   const acoes = (m: TeamMember) =>
     m.user_id !== currentUserId ? (
@@ -238,45 +255,52 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
         </DropdownMenuContent>
       </DropdownMenu>
     ) : (
-      <span className="text-xs text-muted-foreground">{t("você")}</span>
+      <Badge variant="neutral" className="whitespace-nowrap">
+        {t("você")}
+      </Badge>
     );
 
   return (
     <>
-      <ControleSegmentado<Modo>
-        rotulo={t("Modo de ver a equipe")}
-        className="self-start max-md:flex max-md:self-stretch max-md:[&>button]:flex-1 max-md:[&>button]:justify-center"
-        valor={modo}
-        onMudar={setModo}
-        opcoes={[
-          { id: "pessoas", rotulo: t("Pessoas") },
-          { id: "permissoes", rotulo: t("Permissões") },
-        ]}
-      />
+      {modoFixo ? null : (
+        <ControleSegmentado<Modo>
+          rotulo={t("Modo de ver a equipe")}
+          className="self-start max-md:flex max-md:self-stretch max-md:[&>button]:flex-1 max-md:[&>button]:justify-center"
+          valor={modo}
+          onMudar={setModo}
+          opcoes={[
+            { id: "pessoas", rotulo: t("Pessoas") },
+            { id: "permissoes", rotulo: t("Permissões") },
+          ]}
+        />
+      )}
 
       {modo === "pessoas" ? (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="equipe-em-cartoes">
+        // Revisão visual de 18/11/2026: no computador o cartão é vertical e
+        // centrado (foto grande, nome em negrito, selos embaixo), quatro por
+        // linha no largo; no celular continua baixo, com a foto ao lado.
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="equipe-em-cartoes">
           {members.map((m) => (
-            <li key={m.user_id} data-testid="cartao-da-pessoa" className={CARTAO}>
-              <div className="flex items-center gap-3">
-                <AvatarDoContato nome={nomeDe(m)} className="size-12" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[15px] font-semibold leading-snug">{nomeDe(m)}</div>
+            <li key={m.user_id} data-testid="cartao-da-pessoa" className={cn(CARTAO, "relative sm:items-center sm:text-center")}>
+              <div className="flex min-w-0 items-center gap-3 self-stretch pr-12 sm:flex-col sm:gap-2 sm:px-8">
+                <AvatarDoContato nome={nomeDe(m)} className="size-12 sm:size-20 sm:[&>span]:text-2xl" />
+                <div className="min-w-0 flex-1 sm:w-full">
+                  <div className="truncate text-[17px] font-bold leading-snug sm:text-[19px]">{nomeDe(m)}</div>
                   {m.email ? (
                     <div className="truncate text-[13px] leading-snug text-muted-foreground">
                       {m.email}
                     </div>
                   ) : null}
                 </div>
-                {canManage ? <div className="shrink-0">{acoes(m)}</div> : null}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              {canManage ? <div className="absolute right-2 top-2">{acoes(m)}</div> : null}
+              <div className="flex flex-wrap items-center gap-2 sm:justify-center">
                 {papel(m)}
                 {interfaceDe(m)}
                 {situacao(m)}
               </div>
-              <p className="mt-auto text-xs text-muted-foreground">
-                {t("Última atividade")} {ultimaAtividade(m)}
+              <p className="mt-auto text-[13px] text-muted-foreground">
+                {t("Última atividade")}: {ultimaAtividade(m)}
               </p>
             </li>
           ))}
@@ -285,9 +309,9 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
               <Link
                 href="/app/team/invite"
                 data-testid="cartao-convidar"
-                className="flex min-h-[172px] flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong p-4 text-sm font-medium text-accent transition-colors duration-fast hover:bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex min-h-[172px] flex-1 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-accent-200 p-4 text-[17px] font-semibold text-accent-700 transition-colors duration-fast hover:bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Plus size={24} aria-hidden className="text-accent-500" />
+                <Plus size={40} aria-hidden className="text-accent-500" />
                 {t("Convidar pessoa")}
               </Link>
             </li>

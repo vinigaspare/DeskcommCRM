@@ -4,7 +4,7 @@ import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { SEM_PREFERENCIA_DE_IDIOMA } from "@/lib/schemas/settings";
 import { CampoDaFoto } from "./_foto";
 import { ProfileForm } from "./_form";
-import { FileiraDeIrmas } from "./_irmas";
+import { ResumoDoPerfil } from "./_resumo";
 import { TelefoneDoPerfil } from "./_telefone";
 
 export const dynamic = "force-dynamic";
@@ -30,26 +30,27 @@ export default async function ProfilePage() {
   //                    a troca de idioma da empresa passaria por cima dela.
   const idioma = user.idioma;
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/* O título visível é da casca (a aba "Perfil"); este fica para leitor de tela. */}
       <h2 className="sr-only">{traduzir("Perfil", idioma)}</h2>
-      <FileiraDeIrmas
-        rotulo={traduzir("Perfil e segurança", idioma)}
-        atual="/app/settings/profile"
-        telas={[
-          { href: "/app/settings/profile", rotulo: traduzir("Perfil", idioma) },
-          { href: "/app/settings/security", rotulo: traduzir("Segurança", idioma) },
-        ]}
-      />
-      <CampoDaFoto nome={meta.full_name ?? user.email} fotoInicial={meta.avatar_url} />
-      <ProfileForm
+      {/* No celular, a lista de leitura do desenho; o formulário abre ao tocar. */}
+      <ResumoDoPerfil
+        nome={meta.full_name}
         email={user.email}
-        initialFullName={meta.full_name}
-        initialAvatarUrl={meta.avatar_url}
-        initialLocale={user.locale ? normalizarIdioma(user.locale) : SEM_PREFERENCIA_DE_IDIOMA}
-        initialTimezone={meta.timezone ?? "America/Sao_Paulo"}
-      />
-      <TelefoneDoPerfil />
+        foto={meta.avatar_url}
+        idioma={user.locale ? normalizarIdioma(user.locale) : SEM_PREFERENCIA_DE_IDIOMA}
+        fuso={meta.timezone ?? "America/Sao_Paulo"}
+      >
+        <CampoDaFoto nome={meta.full_name ?? user.email} fotoInicial={meta.avatar_url} />
+        <ProfileForm
+          email={user.email}
+          initialFullName={meta.full_name}
+          initialAvatarUrl={meta.avatar_url}
+          initialLocale={user.locale ? normalizarIdioma(user.locale) : SEM_PREFERENCIA_DE_IDIOMA}
+          initialTimezone={meta.timezone ?? "America/Sao_Paulo"}
+        />
+        <TelefoneDoPerfil />
+      </ResumoDoPerfil>
     </div>
   );
 }

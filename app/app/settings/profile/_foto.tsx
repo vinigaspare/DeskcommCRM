@@ -54,18 +54,24 @@ export function CampoDaFoto({
   }
 
   return (
+    // Revisão visual de 18/11/2026: "Foto" como rótulo à esquerda, a foto
+    // grande e dois secundários. O principal da tela é o "Salvar" do
+    // cabeçalho; enviar a foto deixou de competir com ele.
     <Card className="p-4 sm:p-5">
-      <div className="flex items-center gap-4 sm:gap-5">
-        <FotoDaPessoa nome={nome} url={foto} className="h-16 w-16 text-base sm:h-20 sm:w-20 sm:text-lg" />
+      <div className="grid items-center gap-4 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:gap-6">
+        <h3 className="ds-titulo-de-cartao self-start">{t("Foto")}</h3>
+        <FotoDaPessoa
+          nome={nome}
+          url={foto}
+          // A inicial cresce com o círculo (o fundo da peça fixa 11px).
+          className="h-24 w-24 sm:h-40 sm:w-40 [&>span]:text-[32px] sm:[&>span]:text-[48px]"
+        />
         <div className="min-w-0 space-y-2">
-          <h3 className="ds-titulo-de-cartao">{t("Foto")}</h3>
-          <p className="text-[13px] leading-snug text-muted-foreground">
-            {t("JPG ou PNG, até 2 MB. Aparece para a sua equipe.")}
-          </p>
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              size="sm"
+              variant="outline"
+              className="text-accent-700"
               carregando={ocupado}
               onClick={() => entrada.current?.click()}
             >
@@ -74,8 +80,7 @@ export function CampoDaFoto({
             {foto && (
               <Button
                 type="button"
-                size="sm"
-                variant="secondary"
+                variant="outline"
                 disabled={ocupado}
                 onClick={() => void pedir("DELETE")}
               >
@@ -83,6 +88,9 @@ export function CampoDaFoto({
               </Button>
             )}
           </div>
+          <p className="text-[13px] leading-snug text-muted-foreground">
+            {t("JPG ou PNG, até 2 MB. Aparece para a sua equipe.")}
+          </p>
           <input
             ref={entrada}
             type="file"

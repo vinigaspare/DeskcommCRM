@@ -97,23 +97,28 @@ export function ExtensionFilterBar({
 }) {
   const t = useT();
   return (
-    <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+    // Revisão visual de 18/11/2026: busca e filtro em pílula, lado a lado também
+    // no celular (empilhados em largura total comiam a primeira tela).
+    <div className="grid grid-cols-[minmax(0,1fr)_9.5rem] gap-2 sm:grid-cols-[minmax(0,1fr)_14rem] sm:gap-3">
       <div className="relative">
         <MagnifyingGlass
           aria-hidden
           size={17}
-          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground"
         />
         <Input
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder={t("Buscar por nome ou descrição")}
           aria-label={t("Buscar extensões")}
-          className="pl-9"
+          className="h-11 rounded-full border-transparent bg-surface pl-10 shadow-xs"
         />
       </div>
       <Select value={category} onValueChange={(value) => onCategoryChange(value as CategoryFilter)}>
-        <SelectTrigger aria-label={t("Filtrar por categoria")}>
+        <SelectTrigger
+          aria-label={t("Filtrar por categoria")}
+          className="h-11 rounded-full border-transparent bg-surface px-4 shadow-xs"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

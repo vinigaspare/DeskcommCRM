@@ -365,7 +365,12 @@ export function PainelDeTags({
                       <span className="text-muted-foreground">0</span>
                     )}
                   </td>
-                  <td className="flex flex-wrap gap-2 p-3 md:px-4 max-md:basis-full max-md:pt-0">
+                  {/* Revisão visual de 18/11/2026: no computador as quatro ações
+                      cabem numa linha (a linha dobrava de altura); no celular
+                      dividem a largura em quatro partes iguais, sem passar da
+                      borda. Seguem botões à vista: as specs e a pessoa os
+                      acham pelo nome. */}
+                  <td className="grid grid-cols-4 gap-1.5 p-3 md:flex md:flex-nowrap md:justify-end md:gap-1 md:px-4 max-md:basis-full max-md:pt-0 max-md:[&>button]:px-1 md:[&>button]:bg-transparent md:[&>button]:text-accent-700 md:[&>button]:hover:bg-surface-elevated">
                     <Button size="sm" variant="secondary" onClick={() => abrir(linha, "definir_cor")}>
                       {t("Cor")}
                     </Button>

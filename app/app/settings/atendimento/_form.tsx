@@ -55,14 +55,14 @@ export const MODO_COPY: Record<RoutingMode, { titulo: string; corpo: string }> =
     titulo: "Rodízio automático entre os atendentes",
     corpo:
       "Cliente 1 vai para o atendente A, cliente 2 para o B, e ao acabar a lista volta ao " +
-      "primeiro. Quem recebe é sempre quem está há mais tempo sem receber — entre os que " +
+      "primeiro. Quem recebe é sempre quem está há mais tempo sem receber, entre os que " +
       "estão disponíveis e dentro do horário. Ninguém escolhe, então não há fila furada.",
   },
   load: {
     titulo: "Vai para quem tem menos conversas na mão",
     corpo:
-      "Cada cliente novo cai com quem está com MENOR número de conversas em aberto. Em caso " +
-      "de empate vale o rodízio — quem está há mais tempo sem receber leva. Entre os que estão " +
+      "Cada cliente novo cai com quem está com o menor número de conversas em aberto. Em caso " +
+      "de empate vale o rodízio: quem está há mais tempo sem receber leva. Entre os que estão " +
       "disponíveis e dentro do horário, como nos outros modos. É o modo para time grande, " +
       "onde deixar uma pessoa com tudo e outra parada custa caro.",
   },
@@ -82,7 +82,7 @@ const VISIBILIDADE_COPY: Record<VisibilityMode, { titulo: string; corpo: string 
   own: {
     titulo: "Só os seus",
     corpo:
-      "O atendente vê apenas o que foi direcionado a ele — nem a fila. Combine com o " +
+      "O atendente vê apenas o que foi direcionado a ele, nem a fila. Combine com o " +
       "rodízio: sem alguém distribuindo, ninguém recebe nada e as telas ficam vazias.",
   },
 };
@@ -109,11 +109,11 @@ function Escolha({
     <label
       data-testid={`opcao-${nome}-${valor}`}
       data-marcada={marcado ? "sim" : "nao"}
+      // Linha da lista dentro do cartão, com separador (revisão visual de
+      // 18/11/2026): a caixa com contorno era cartão dentro de cartão.
       className={cn(
-        "flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors duration-fast",
-        marcado
-          ? "border-accent-500 bg-accent-50"
-          : "border-border hover:bg-surface-elevated/60",
+        "-mx-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-lg px-2 py-3 transition-colors duration-fast",
+        marcado ? "bg-accent-50" : "hover:bg-surface-elevated/60",
       )}
     >
       <input
@@ -127,8 +127,8 @@ function Escolha({
         aria-label={titulo}
       />
       <span className="space-y-1">
-        <span className="block text-sm font-medium">{titulo}</span>
-        <span className="block text-xs text-muted-foreground">{corpo}</span>
+        <span className={cn("block text-[15px] font-medium", marcado && "text-accent-700")}>{titulo}</span>
+        <span className="block text-[13px] leading-snug text-muted-foreground">{corpo}</span>
       </span>
     </label>
   );
@@ -178,7 +178,7 @@ export function AtendimentoForm({
           {t("Vale para conversa que chega sem dono.")}
         </CabecalhoDoCartao>
         <CaminhoDoClienteNovo modo={form.mode} membros={membros} />
-        <div className="space-y-2">
+        <div className="divide-y divide-border">
           {ROUTING_MODES.map((m) => (
             <Escolha
               key={m}
@@ -246,7 +246,7 @@ export function AtendimentoForm({
             {t("Gerente e administrador continuam vendo a operação inteira.")}
           </p>
         </div>
-        <div className="space-y-2">
+        <div className="divide-y divide-border">
           {VISIBILITY_MODES.map((v) => (
             <Escolha
               key={v}
@@ -268,7 +268,7 @@ export function AtendimentoForm({
           >
             {t("Com")} <strong>&ldquo;{t("só os seus")}&rdquo;</strong>{" "}
             {t(
-              "e distribuição manual, ninguém enxerga a fila para pegar — e nenhum cliente é atendido. Ligue o rodízio para que alguém receba.",
+              "e distribuição manual, ninguém enxerga a fila para pegar, e nenhum cliente é atendido. Ligue o rodízio para que alguém receba.",
             )}
           </p>
         ) : null}

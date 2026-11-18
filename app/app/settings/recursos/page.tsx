@@ -15,7 +15,7 @@
  */
 import { redirect } from "next/navigation";
 
-import { FileiraDeTelas } from "@/components/recursos-opcionais/FileiraDeTelas";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK, type Role } from "@/lib/auth/types";
@@ -74,15 +74,15 @@ export default async function RecursosOpcionaisPage() {
 
   const linha = (r: RecursoOpcional) => {
     const estado = estadoDoRecurso(r, fontes);
-    const rotulo = semModulo(r)
-      ? traduzir("Desligado por quem administra o servidor", idioma)
-      : traduzir(ROTULO_DO_ESTADO[estado], idioma);
+    // Selo curto, como no desenho; o porquê fica no `title` do selo.
+    const rotulo = semModulo(r) ? traduzir("Desligado", idioma) : traduzir(ROTULO_DO_ESTADO[estado], idioma);
     return (
       <LinhaDeRecurso
         key={r.id}
         recurso={r}
         estado={estado}
         rotuloDoEstado={rotulo}
+        detalheDoEstado={semModulo(r) ? traduzir("Desligado por quem administra o servidor", idioma) : undefined}
         ajustar={!semModulo(r) && r.href && podeAbrir(r) ? r.href : null}
         idioma={idioma}
       />
@@ -90,30 +90,26 @@ export default async function RecursosOpcionaisPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
       <h2 className="sr-only">{traduzir("Recursos opcionais", idioma)}</h2>
-      <FileiraDeTelas
-        rotulo={traduzir("Recursos e extensões", idioma)}
-        telas={[
-          { href: "/app/settings/recursos", rotulo: traduzir("Recursos opcionais", idioma), atual: true },
-          // Extensões abre para qualquer pessoa da empresa: a irmã sempre aparece.
-          { href: "/app/extensions", rotulo: traduzir("Extensões", idioma), atual: false },
-        ]}
-      />
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card aria-labelledby="recursos-modulos" role="region">
-          <CardHeader>
-            <h3 id="recursos-modulos" className="ds-titulo-de-cartao">
-              {traduzir("Módulos desta instalação", idioma)}
-            </h3>
-            <CardDescription>
-              {traduzir(
-                "Quem administra o servidor decide se eles existem aqui. Desligado, peça a essa pessoa.",
-                idioma,
-              )}
-            </CardDescription>
+          {/* O desenho põe, ao lado do título, um selo curto no lugar da frase de duas linhas. */}
+          <CardHeader className="border-b border-border">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 id="recursos-modulos" className="ds-titulo-de-cartao">
+                {traduzir("Módulos desta instalação", idioma)}
+              </h3>
+              <Badge
+                variant="neutral"
+                className="whitespace-nowrap"
+                title={traduzir("Quem administra o servidor decide se eles existem aqui. Desligado, peça a essa pessoa.", idioma)}
+              >
+                {traduzir("quem cuida do servidor liga", idioma)}
+              </Badge>
+            </div>
           </CardHeader>
           <CardContent>
             <ul>
@@ -127,10 +123,17 @@ export default async function RecursosOpcionaisPage() {
                     estado={estado}
                     rotuloDoEstado={
                       estado === "ligado"
+                        ? traduzir("Disponível", idioma)
+                        : estado === "desligado"
+                          ? traduzir("Desligado", idioma)
+                          : traduzir(ROTULO_DO_ESTADO[estado], idioma)
+                    }
+                    detalheDoEstado={
+                      estado === "ligado"
                         ? traduzir("Disponível nesta instalação", idioma)
                         : estado === "desligado"
                           ? traduzir("Desligado por quem administra o servidor", idioma)
-                          : traduzir(ROTULO_DO_ESTADO[estado], idioma)
+                          : undefined
                     }
                     ajustar={
                       estado === "ligado" && porta && (dono || ROLE_RANK[activeOrg.role] >= ROLE_RANK[porta.minRole ?? "viewer"])
@@ -145,11 +148,18 @@ export default async function RecursosOpcionaisPage() {
           </CardContent>
         </Card>
 
-        <Card aria-labelledby="recursos-empresa" role="region">
+        {/* No celular a empresa vem primeiro: é o que ela pode mudar (desenho aprovado). */}
+        <Card aria-labelledby="recursos-empresa" role="region" className="max-lg:order-first">
           <CardHeader>
             <h3 id="recursos-empresa" className="ds-titulo-de-cartao">
               {traduzir("Da sua empresa", idioma)}
             </h3>
+            <CardDescription>
+              {traduzir(
+                "Tudo o que se liga e desliga, num lugar só. Cada recurso continua sendo ligado na tela dele: o botão Ajustar leva até lá.",
+                idioma,
+              )}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <ul>{ligadosPrimeiro(daEmpresa).map(linha)}</ul>
@@ -170,13 +180,6 @@ export default async function RecursosOpcionaisPage() {
           </CardContent>
         </Card>
       </div>
-
-      <p className="px-1 text-[13px] leading-snug text-muted-foreground">
-        {traduzir(
-          "Tudo o que se liga e desliga, num lugar só. Cada recurso continua sendo ligado na tela dele: o botão Ajustar leva até lá.",
-          idioma,
-        )}
-      </p>
     </div>
   );
 }

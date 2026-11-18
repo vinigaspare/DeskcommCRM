@@ -182,12 +182,15 @@ export function ApiTokensClient() {
           </Button>
         </Card>
       ) : tokens.length === 0 ? (
-        <Card>
+        // Um principal por tela (revisão visual de 18/11/2026): o "Criar token" azul
+        // é o do cabeçalho; aqui a mesma ação aparece como secundária. `text-balance`
+        // evita a última palavra sozinha na linha.
+        <Card className="[&_p]:text-balance">
           <EmptyState
             icon={Key}
             headline="Nenhum token criado ainda."
             subcopy="Crie um token para outro sistema conversar com o seu CRM."
-            primary={{ label: t("Criar token"), onClick: () => setCreateOpen(true) }}
+            secondary={{ label: t("Criar token"), onClick: () => setCreateOpen(true) }}
           />
         </Card>
       ) : (

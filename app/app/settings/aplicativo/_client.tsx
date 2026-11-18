@@ -65,7 +65,7 @@ function Passos({ children }: { children: ReactNode }) {
 }
 function Passo({ children }: { children: ReactNode }) {
   return (
-    <li className="flex items-start gap-3 [counter-increment:passo] before:grid before:size-7 before:shrink-0 before:place-items-center before:rounded-full before:bg-accent-soft before:text-[13px] before:font-semibold before:text-accent-700 before:tabular-nums before:content-[counter(passo)]">
+    <li className="flex items-start gap-3 [counter-increment:passo] before:grid before:size-7 before:shrink-0 before:place-items-center before:rounded-full before:bg-accent before:text-[13px] before:font-semibold before:text-accent-foreground before:tabular-nums before:content-[counter(passo)]">
       <span className="min-w-0 pt-0.5">{children}</span>
     </li>
   );
@@ -213,11 +213,16 @@ export function AplicativoNoCelular() {
       );
     case "outro":
       return (
+        // No computador, os três passos do desenho (revisão visual de
+        // 18/11/2026); antes era uma frase só, num cartão estreito.
         <Caixa estado={estado} titulo={t("Instalar o app")}>
-          <p>
-            {t(
-              "Abra este endereço no celular. No computador, Chrome e Edge instalam pelo ícone na barra de endereço.",
-            )}
+          <Passos>
+            <Passo>{t("Abra este endereço no navegador do celular.")}</Passo>
+            <Passo>{t("Toque em Compartilhar ou no menu do navegador e escolha Adicionar à Tela de Início.")}</Passo>
+            <Passo>{t("Abra pelo ícone novo, entre de novo com seu e-mail e senha e ligue os avisos em Notificações.")}</Passo>
+          </Passos>
+          <p className={APOIO}>
+            {t("No computador, Chrome e Edge instalam pelo ícone na barra de endereço.")}
           </p>
         </Caixa>
       );

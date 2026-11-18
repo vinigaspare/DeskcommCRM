@@ -16,7 +16,7 @@
  * O que cada papel vê vem de `destinosDaInterface`, a mesma régua de sempre.
  */
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore, type ReactNode } from "react";
 
@@ -39,6 +39,7 @@ import {
   GRUPOS_NA_BARRA_DO_CELULAR,
   GRUPOS_NO_TRILHO,
   abaDaPagina,
+  abasDosAjustes,
   abasVisiveis,
   grupoDaPagina,
   telaNoMais,
@@ -347,6 +348,7 @@ export function CabecalhoDoGrupo() {
   const idioma = useIdioma();
   const { user, activeOrg } = useAuth();
   const pathname = usePathname();
+  const busca = useSearchParams();
   const menu = useMenuNovo();
   const minuto = useSyncExternalStore(aCadaMeioMinuto, minutoDeAgora, minutoDeAgora);
   const grupo = grupoDaPagina(pathname, menu);
@@ -368,7 +370,12 @@ export function CabecalhoDoGrupo() {
   const noHub = grupo.hub ? pathname === grupo.hub.href : false;
   // A tela aberta que mora em "Mais": quem acende é o "Mais", e a trilha diz qual.
   const noMais = telaNoMais(grupo, aba);
-  const abas = temAbas
+  // Ajustes: as seções do índice no lugar das telas, e a trilha "Conta › Perfil"
+  // abaixo do título (revisão visual de 18/11/2026).
+  const ajustes = grupo.id === "ajustes" ? abasDosAjustes(grupo, pathname, busca?.get("secao")) : null;
+  const abas = ajustes
+    ? ajustes.abas.map((a) => ({ href: a.href, rotulo: t(a.label), ativa: a.ativa }))
+    : temAbas
     ? [
         ...abasVisiveis(grupo, aba).map((d: NavDestination) => ({
           href: d.href,
@@ -390,7 +397,13 @@ export function CabecalhoDoGrupo() {
       abas={abas}
       conexoes={conexoes}
       rotuloDasAbas={`${t("Telas de")} ${t(grupo.label)}`}
-      trilha={noMais && grupo.hub ? { de: t(grupo.hub.label), href: grupo.hub.href, tela: t(noMais.label) } : undefined}
+      trilha={
+        ajustes
+          ? ajustes.trilha && { de: t(ajustes.trilha.de), href: ajustes.trilha.href, tela: t(ajustes.trilha.tela) }
+          : noMais && grupo.hub
+            ? { de: t(grupo.hub.label), href: grupo.hub.href, tela: t(noMais.label) }
+            : undefined
+      }
       marcador={abas.length > 0 ? "com-abas" : "so-titulo"}
     />
   );

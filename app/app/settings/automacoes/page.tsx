@@ -57,7 +57,7 @@ export default async function AutomacoesSettingsPage() {
   return (
     // Base E: o nome da tela é da casca, e a coluna não tem respiro de fora. O
     // título antigo fica para leitor de tela (specs procuram por ele).
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <h2 className="sr-only">{traduzir("Automações", idioma)}</h2>
 
       {error ? (

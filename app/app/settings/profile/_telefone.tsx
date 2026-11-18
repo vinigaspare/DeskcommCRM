@@ -8,12 +8,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import { Check } from "@/lib/ui/icons";
 
 interface Linha {
   ramal: string;
@@ -59,10 +61,20 @@ export function TelefoneDoPerfil() {
 
   return (
     <Card id="telefone" className="flex scroll-mt-6 flex-col gap-4 p-4 sm:p-5" data-testid="telefone-do-perfil">
+      {/* Revisão visual de 18/11/2026: o estado da linha vai em selo ao lado do
+          título, e a explicação cabe numa frase. */}
       <div className="flex flex-col gap-1">
-        <h3 className="ds-titulo-de-cartao">{t("Telefone para ligar pelo CRM")}</h3>
-        <p className="text-[13px] leading-snug text-muted-foreground">
-          {t("As ligações saem pela API4COM, com o seu usuário de lá. Você atende no Webphone da API4COM, a extensão do Chrome, e cada ligação fica registrada na ficha do negócio.")}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h3 className="ds-titulo-de-cartao">{t("Telefone para ligar pelo CRM")}</h3>
+          {linha && !trocando && linha.situacao === "ativa" ? (
+            <Badge variant="success" className="text-[13px]">
+              <Check size={14} weight="bold" aria-hidden />
+              {t("Conectado ao ramal {ramal}").replace("{ramal}", linha.ramal)}
+            </Badge>
+          ) : null}
+        </div>
+        <p className="text-[15px] leading-snug text-muted-foreground">
+          {t("As ligações saem pela API4COM e ficam na ficha do negócio.")}
         </p>
       </div>
 
@@ -80,11 +92,11 @@ export function TelefoneDoPerfil() {
               {t("A API4COM recusou o seu token. Cole um token novo para voltar a ligar.")}
             </p>
           ) : (
-            <p>
+            <p className="text-muted-foreground">
               {linha.titular
                 ? t("Conectado ao ramal {ramal}, de {titular}.").replace("{ramal}", linha.ramal).replace("{titular}", linha.titular)
                 : t("Conectado ao ramal {ramal}.").replace("{ramal}", linha.ramal)}{" "}
-              <span className="text-muted-foreground">{t("Token terminado em {fim}.").replace("{fim}", linha.token_last4)}</span>
+              {t("Token terminado em {fim}.").replace("{fim}", linha.token_last4)}
             </p>
           )}
           {linha.situacao === "ativa" && !linha.avisos_em_tempo_real && (
@@ -97,11 +109,11 @@ export function TelefoneDoPerfil() {
           </p>
           <div className="mt-1 flex flex-wrap gap-2">
             {linha.situacao === "ativa" && (
-              <Button type="button" variant="outline" size="sm" onClick={() => setTrocando(true)}>
+              <Button type="button" variant="outline" className="text-accent-700" onClick={() => setTrocando(true)}>
                 {t("Trocar token")}
               </Button>
             )}
-            <Button type="button" variant="secondary" size="sm" onClick={() => desconectar.mutate()} disabled={desconectar.isPending}>
+            <Button type="button" variant="outline" onClick={() => desconectar.mutate()} disabled={desconectar.isPending}>
               {t("Desconectar")}
             </Button>
           </div>

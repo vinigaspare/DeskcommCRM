@@ -60,31 +60,37 @@ export function CaminhoDoClienteNovo({
       data-modo={modo}
       className="flex flex-wrap items-center gap-x-2 gap-y-3"
     >
+      {/* A seta vai junto do passo que ela aponta: quando a fila quebra no
+          celular, ela desce com ele em vez de ficar pendurada no fim da linha. */}
       <li className={PILULA}>
         <ChatCircle size={18} aria-hidden className="text-accent-500" />
         {t("Cliente novo")}
       </li>
-      <li aria-hidden className="flex">
+      <li className="flex items-center gap-2">
         <Seta />
-      </li>
-      <li className={PILULA}>
-        <IconeDoModo size={18} aria-hidden className="text-accent-500" />
-        {t(ROTULO_DO_MODO[modo])}
-      </li>
-      <li aria-hidden className="flex">
-        <Seta />
+        <span className={PILULA}>
+          <IconeDoModo size={18} aria-hidden className="text-accent-500" />
+          {t(ROTULO_DO_MODO[modo])}
+        </span>
       </li>
       {modo === "manual" ? (
-        <li className={PILULA}>{t("Quem assumir primeiro")}</li>
+        <li className="flex items-center gap-2">
+          <Seta />
+          <span className={PILULA}>{t("Quem assumir primeiro")}</span>
+        </li>
       ) : membros.length === 0 ? (
-        <li className="text-sm text-muted-foreground">
-          {t("Nenhum atendente ativo na equipe.")}{" "}
-          <Link href="/app/team" className="font-medium text-accent underline underline-offset-4">
-            {t("Abrir a equipe")}
-          </Link>
+        <li className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Seta />
+          <span className="min-w-0">
+            {t("Nenhum atendente ativo na equipe.")}{" "}
+            <Link href="/app/team" className="font-medium text-accent underline underline-offset-4">
+              {t("Abrir a equipe")}
+            </Link>
+          </span>
         </li>
       ) : (
-        <li>
+        <li className="flex items-center gap-2">
+          <Seta />
           <ul className="flex flex-wrap items-start gap-3" aria-label={t("Quem pode receber")}>
             {visiveis.map((m) => (
               <li key={m.id} className="flex w-14 flex-col items-center gap-1 text-center">

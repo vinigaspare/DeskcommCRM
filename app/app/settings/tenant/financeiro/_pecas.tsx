@@ -1,26 +1,25 @@
 "use client";
 /**
  * As peças que as cinco seções do Financeiro repetem (base E, Etapa 9): o cartão
- * da seção, a linha da lista e a classe dos seletores.
+ * da seção, a linha da lista e o vazio.
  *
  * Os seletores continuam sendo o `<select>` do navegador de propósito: a tela e
  * os testes leem as opções pelo nome (`option`), e trocar a peça mudaria o
- * comportamento do teclado e do celular. Aqui muda só o desenho.
+ * comportamento do teclado e do celular. Desde a revisão visual de 18/11/2026
+ * eles usam `SeletorNativo` (components/settings), que só troca a pele: a seta
+ * do sistema saiu.
  */
 import type { ReactNode } from "react";
 
 import { Card } from "@/components/ui/card";
+import { Tray } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
-/** O seletor do navegador com o mesmo desenho do campo de texto da fundação. */
-export const CLASSE_DO_SELETOR =
-  "h-10 min-h-11 max-w-full rounded-md border border-border-strong bg-surface px-3 text-base text-text lg:min-h-0 md:text-[15px] " +
-  "transition-[border-color,box-shadow] duration-fast ease-out hover:border-neutral-400 " +
-  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
-
-/** A fileira de campos de criação e edição de uma seção. */
-export const CLASSE_DOS_CAMPOS =
-  "flex flex-col gap-2 rounded-lg bg-surface-elevated p-3 sm:flex-row sm:flex-wrap sm:items-end";
+/**
+ * A fileira de campos de criação e edição de uma seção. Sem caixa cinza em
+ * volta: era um bloco dentro do cartão (DESIGN.md 6, regra 4).
+ */
+export const CLASSE_DOS_CAMPOS = "flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end";
 
 /** A lista de itens: linhas com separador fino, sem caixa em volta de cada uma. */
 export const CLASSE_DA_LISTA = "flex flex-col";
@@ -62,11 +61,15 @@ export function CartaoDeSecao({
   );
 }
 
-/** O que a seção mostra sem item nenhum: a frase que diz o que falta. */
+/**
+ * O que a seção mostra sem item nenhum: ícone de linha e a frase que diz o que
+ * falta. A ação que resolve é o campo de adicionar logo acima (DESIGN.md 9).
+ */
 export function SecaoVazia({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <p className={cn("rounded-lg bg-surface-elevated p-3 text-sm text-text-muted", className)}>
-      {children}
+    <p className={cn("flex items-center gap-3 py-3 text-[15px] text-text-muted", className)}>
+      <Tray size={20} aria-hidden className="shrink-0 text-neutral-400" />
+      <span>{children}</span>
     </p>
   );
 }

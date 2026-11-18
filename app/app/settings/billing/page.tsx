@@ -11,7 +11,6 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { TelasIrmas } from "../tenant/_irmas";
 
 export const dynamic = "force-dynamic";
 
@@ -40,10 +39,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   return (
     // Base E: o nome da tela é da casca. O título fica para leitor de tela, com o
     // mesmo nome do item de menu (catalogo.ts), ligada ou não.
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <h2 className="sr-only">{traduzir("Plano e cobrança", idioma)}</h2>
       {/* Quem chega aqui é admin, e o Financeiro abre para qualquer papel. */}
-      <TelasIrmas atual="cobranca" />
       {painel ? (
         <>
           <PainelDaAssinatura dados={painel} idioma={idioma} />
@@ -70,10 +68,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           )}
         </>
       ) : (
-        <Card className="max-w-3xl p-4 sm:p-5">
-          <h2 className="ds-titulo-de-cartao">{traduzir("Em breve — Fase 2", idioma)}</h2>
+        <Card className="p-4 sm:p-5">
+          {/* Sem travessão e sem "Billing" no texto (revisão visual de 18/11/2026). */}
+          <h2 className="ds-titulo-de-cartao">{traduzir("Seu plano", idioma)}</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            {traduzir("Billing entra na Fase 2 do roadmap.", idioma)}{" "}
+            {traduzir("A cobrança pela tela ainda não está ligada nesta instalação.", idioma)}{" "}
             {suporte ? (
               <>
                 {traduzir("Para questões de pagamento, contate", idioma)}{" "}

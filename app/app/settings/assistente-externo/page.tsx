@@ -14,7 +14,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { FileiraDeTelas } from "@/components/recursos-opcionais/FileiraDeTelas";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { env } from "@/lib/env";
@@ -35,17 +34,9 @@ export default async function AssistenteExternoPage() {
   const ehAdmin = ROLE_RANK[org.role] >= ROLE_RANK.admin;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
       <h2 className="sr-only">{t("Assistente externo (MCP)")}</h2>
-      <FileiraDeTelas
-        rotulo={t("API e assistente externo")}
-        telas={[
-          // A tela de API é só de quem administra a empresa: os outros não veem o link.
-          ...(ehAdmin ? [{ href: "/app/settings/api-tokens", rotulo: t("API"), atual: false }] : []),
-          { href: "/app/settings/assistente-externo", rotulo: t("Assistente externo"), atual: true },
-        ]}
-      />
       <AssistenteExterno
         endereco={endereco}
         ehAdmin={ehAdmin}
