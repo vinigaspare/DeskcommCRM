@@ -68,6 +68,11 @@ describe("o Mais da área", () => {
     expect(screen.getByRole("link", { name: /Produtos/ })).toBeTruthy();
   });
 
+  it("no cartão de Clientes o nome da tela é o título dele, que as jornadas procuram", () => {
+    clientes();
+    expect(screen.getByRole("heading", { level: 3, name: "Prospecção", exact: true })).toBeInTheDocument();
+  });
+
   it("fala espanhol quando a página entrega o idioma", () => {
     clientes("es");
     expect(screen.getByRole("searchbox", { name: "Buscar en Clientes" })).toBeInTheDocument();

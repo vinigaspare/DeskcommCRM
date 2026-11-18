@@ -58,6 +58,7 @@ export function MaisDaArea({
   const [busca, setBusca] = useState("");
   const buscando = busca.trim() !== "";
   const visiveis = useMemo(() => filtrarNoMais(secoes, busca), [secoes, busca]);
+  const Titulo = emCartoes ? "h3" : "span";
 
   const lista = (secao: SecaoDoMais) => (
     <ul
@@ -94,7 +95,9 @@ export function MaisDaArea({
               )}
             >
               <span className="min-w-0 flex-1">
-                <span
+                {/* No cartão o nome é o título dele (`h3`), como era antes da
+                    base E: é por ele que as jornadas acham a porta. */}
+                <Titulo
                   className={cn(
                     "block truncate text-[17px] font-semibold leading-snug text-foreground md:text-[20px] md:font-bold md:tracking-[-0.01em]",
                     // No cartão o nome quebra a linha em vez de cortar.
@@ -102,7 +105,7 @@ export function MaisDaArea({
                   )}
                 >
                   {item.titulo}
-                </span>
+                </Titulo>
                 {/* No celular a linha leva só o nome, como no desenho. */}
                 <span className="hidden text-[15px] leading-snug text-muted-foreground md:line-clamp-2">
                   {item.descricao}
