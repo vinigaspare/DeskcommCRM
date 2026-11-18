@@ -19301,6 +19301,13 @@ export const DICIONARIO: Traducoes = {
   "Próxima tarefa": { es: "Próxima tarea" },
   "Última conversa": { es: "Última conversación" },
   "Nesta etapa": { es: "En esta etapa" },
+  // Revisão visual, lote 3 (18/11/2026): a ficha do contato.
+  "parado há {n} dias": { es: "detenido hace {n} días" },
+  "nesta etapa há 1 dia": { es: "en esta etapa hace 1 día" },
+  "nesta etapa há {n} dias": { es: "en esta etapa hace {n} días" },
+  "nesta etapa há {n} h": { es: "en esta etapa hace {n} h" },
+  "nesta etapa há menos de 1 h": { es: "en esta etapa hace menos de 1 h" },
+  Menos: { es: "Menos" },
   // Nautilus, base E (Etapa 5): Divulgar.
   "Quem respondeu": { es: "Quién respondió" },
   "Não foi possível carregar quem respondeu.": { es: "No fue posible cargar quién respondió." },
