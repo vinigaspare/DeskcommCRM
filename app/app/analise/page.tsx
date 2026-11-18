@@ -35,6 +35,7 @@ export default async function AnaliseHubPage() {
   return (
     <NavHub
       semTitulo
+      mais={{ area: traduzir("Resultados", idioma) }}
       emLista
       group="analise"
       isPlatformAdmin={user.is_platform_admin && !user.support}
