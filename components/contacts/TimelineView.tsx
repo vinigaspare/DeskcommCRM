@@ -3,7 +3,7 @@
 import type { Locale } from "date-fns";
 
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { format, isToday, isYesterday } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
 import { ChatCircle, Users, Storefront, Robot, Gear } from "@/lib/ui/icons";
@@ -17,6 +17,11 @@ import { activityLabel, actorName, actorShape } from "@/lib/leads/activity-vocab
 interface Props {
   contactId: string;
   types?: string[];
+  /**
+   * O estado vazio de quem chama (a ficha do contato desenha o da base E, com
+   * ícone). Sem ele fica a frase de sempre.
+   */
+  vazio?: ReactNode;
 }
 
 const ICON_MAP: Record<string, PhosphorIcon> = {
@@ -65,7 +70,7 @@ function summarizePayload(p: Record<string, unknown>): string {
   return "";
 }
 
-export function TimelineView({ contactId, types }: Props) {
+export function TimelineView({ contactId, types, vazio }: Props) {
   const localeDaData = useLocaleDeData();
   const t = useT();
   const q = useTimeline(contactId, types);
@@ -110,6 +115,7 @@ export function TimelineView({ contactId, types }: Props) {
   }
 
   if (grouped.length === 0) {
+    if (vazio) return <>{vazio}</>;
     return (
       <p className="py-6 text-center text-[15px] text-muted-foreground">
         {t("Nenhuma atividade registrada ainda.")}

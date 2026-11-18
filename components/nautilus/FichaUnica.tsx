@@ -7,8 +7,12 @@
  * cartões no computador largo. À esquerda o que está em andamento (negócios,
  * conversas, a origem toque por toque e as tarefas abertas), no meio a linha do
  * tempo, à direita os dados cadastrais. No notebook são duas colunas (a linha do
- * tempo desce para baixo da primeira) e no celular, uma: a linha do tempo fica
- * por último, porque é longa e enterraria os dados.
+ * tempo desce para baixo da primeira).
+ *
+ * No celular (desenho aprovado, revisão de 18/11/2026) não há os quatro números
+ * e a ordem é a do desenho: Negócios, Linha do tempo e Dados, depois o resto.
+ * Abaixo de `lg` a primeira coluna vira `contents` e cada seção ganha o seu
+ * `order` na grade única.
  *
  * Cada seção lê da rota que já existe, então nada aqui decide o que a pessoa
  * pode ver: a RLS decide.
@@ -27,42 +31,42 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { useTasks } from "@/hooks/tasks/useTasks";
 import { rotuloDoCanalDaConversa } from "@/lib/channels/estado";
-import { formatCents } from "@/lib/money";
+import { TITULO_DE_SECAO_DA_FICHA } from "@/components/nautilus/PecasDaFicha";
+import { formatValorDoNegocio } from "@/lib/money";
 import {
   atendimentoDaConversa,
   esperandoResposta,
   ordenarConversas,
   ordenarNegocios,
   resumoDaFicha,
+  tempoNaEtapa,
+  textoDoTempoNaEtapa,
 } from "@/lib/nautilus/ficha";
-import { CaretRight, Clock } from "@/lib/ui/icons";
+import { CaretRight, ChatCircle, Clock, ClockCounterClockwise, Kanban, ListChecks } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
+// O contador ao lado do título saiu (revisão de 18/11/2026): o desenho não o tem,
+// e a própria lista diz quantos são.
 function SecaoDaFicha({
   id,
   titulo,
-  total,
   acao,
+  className,
   children,
 }: {
   id: string;
   titulo: string;
-  total?: number;
   acao?: ReactNode;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <Card className="p-4 sm:p-5" data-secao-da-ficha={id}>
+    <Card className={cn("p-4 sm:p-5", className)} data-secao-da-ficha={id}>
       <div className="mb-3 flex items-center gap-2">
         {/* `h3`: o nome do contato é o `h2` da tela, e o título da área é o `h1` da casca. */}
-        <h3 id={`${id}-titulo`} className="ds-titulo-de-cartao text-foreground">
+        <h3 id={`${id}-titulo`} className={TITULO_DE_SECAO_DA_FICHA}>
           {titulo}
         </h3>
-        {total !== undefined && total > 0 && (
-          <span className="rounded-full bg-neutro-bg px-2 py-0.5 text-xs font-medium tabular-nums text-neutro-fg">
-            {total}
-          </span>
-        )}
         {acao && <div className="ml-auto">{acao}</div>}
       </div>
       {children}
@@ -70,8 +74,17 @@ function SecaoDaFicha({
   );
 }
 
-function Vazio({ children }: { children: ReactNode }) {
-  return <p className="text-[15px] leading-snug text-muted-foreground">{children}</p>;
+/** Estado vazio da base E (DESIGN.md 9): ícone de linha, uma frase e, quando há, a ação que resolve. */
+function Vazio({ icone, children, acao }: { icone: ReactNode; children: ReactNode; acao?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-2 py-3 text-center">
+      <span className="text-muted-foreground [&_svg]:size-7" aria-hidden>
+        {icone}
+      </span>
+      <p className="text-[15px] leading-snug text-muted-foreground">{children}</p>
+      {acao}
+    </div>
+  );
 }
 
 function Falhou() {
@@ -89,28 +102,33 @@ function Carregando() {
   );
 }
 
-/** Um número do topo da ficha: rótulo pequeno e o valor em peso leve. */
+/**
+ * Um número do topo da ficha: rótulo pequeno e o valor em peso leve, nada mais
+ * (o desenho aprovado tem ~74px de altura). A linha de apoio que existia aqui
+ * saiu na revisão de 18/11/2026: a data exata vai no `title`, e o valor dos
+ * negócios já está no cartão Negócios logo abaixo.
+ */
 function Quadro({
   rotulo,
   valor,
-  detalhe,
+  dica,
   carregando = false,
 }: {
   rotulo: string;
   valor: string;
-  detalhe?: string | null;
+  dica?: string | null;
   carregando?: boolean;
 }) {
   return (
-    <Card className="min-w-0 px-4 py-3.5 sm:px-5">
+    <Card className="min-w-0 px-4 py-3 sm:px-5">
       <p className="text-[13px] leading-snug text-muted-foreground">{rotulo}</p>
       {carregando ? (
-        <div className="ds-esqueleto mt-1.5 h-[31px] w-20 rounded-md" aria-hidden />
+        <div className="ds-esqueleto mt-1 h-[31px] w-20 rounded-md" aria-hidden />
       ) : (
-        <p className="ds-numero-medio mt-1.5 truncate text-foreground">{valor}</p>
+        <p className="ds-numero-medio mt-1 truncate text-foreground" title={dica ?? undefined}>
+          {valor}
+        </p>
       )}
-      {/* A linha de apoio tem altura reservada: ela chega depois do número. */}
-      <p className="mt-0.5 h-4 truncate text-xs text-muted-foreground">{carregando ? "" : (detalhe ?? "")}</p>
     </Card>
   );
 }
@@ -122,10 +140,13 @@ export function CorpoDaFicha({
   contactId,
   naBaseDesde,
   lateral,
+  acaoSemConversa,
 }: {
   contactId: string;
   naBaseDesde: string;
   lateral: ReactNode;
+  /** A ação do estado vazio de Conversas (começar uma), quando a ficha pode oferecê-la. */
+  acaoSemConversa?: ReactNode;
 }) {
   const t = useT();
   const locale = useLocaleDeData();
@@ -142,10 +163,14 @@ export function CorpoDaFicha({
   });
   const quando = (iso: string) => format(new Date(iso), "dd/MM/yyyy HH:mm", { locale });
   const faz = (iso: string) => formatDistanceToNow(new Date(iso), { addSuffix: true, locale });
+  // O nome do funil só aparece quando o cliente tem negócio em mais de um: com
+  // um funil só, ele repetiria em toda linha o que todo mundo já sabe.
+  const variosFunis = new Set(listaDeNegocios.map((n) => n.funil)).size > 1;
 
   return (
     <div className="space-y-4" data-ficha-unica="">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {/* No celular o desenho não tem os quatro números: vai direto ao Negócio. */}
+      <div className="hidden gap-3 md:grid md:grid-cols-2 lg:grid-cols-4">
         <Quadro
           rotulo={t("Na base desde")}
           valor={format(new Date(naBaseDesde), "dd/MM/yyyy", { locale })}
@@ -153,7 +178,7 @@ export function CorpoDaFicha({
         <Quadro
           rotulo={t("Negócios abertos")}
           valor={String(resumo.negociosAbertos)}
-          detalhe={resumo.valorAberto.length > 0 ? resumo.valorAberto.join(" + ") : null}
+          dica={resumo.valorAberto.length > 0 ? resumo.valorAberto.join(" + ") : null}
           carregando={negocios.isLoading}
         />
         <Quadro
@@ -164,61 +189,76 @@ export function CorpoDaFicha({
         <Quadro
           rotulo={t("Última mensagem")}
           valor={resumo.ultimaMensagemEm ? faz(resumo.ultimaMensagemEm) : "—"}
-          detalhe={resumo.ultimaMensagemEm ? quando(resumo.ultimaMensagemEm) : null}
+          dica={resumo.ultimaMensagemEm ? quando(resumo.ultimaMensagemEm) : null}
           carregando={conversas.isLoading}
         />
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] xl:grid-cols-[minmax(0,19rem)_minmax(0,1fr)_minmax(0,21rem)]">
-        <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
-          <SecaoDaFicha id="negocios" titulo={t("Negócios")} total={listaDeNegocios.length}>
+        {/* Abaixo de `lg` esta coluna vira `contents`: cada seção entra na grade
+            única com o seu `order` (Negócios 1, Linha do tempo 2, Dados 3, o resto depois). */}
+        <div className="min-w-0 max-lg:contents lg:col-start-1 lg:row-start-1 lg:space-y-4">
+          <SecaoDaFicha id="negocios" titulo={t("Negócios")} className="max-lg:order-1">
             {negocios.isLoading ? (
               <Carregando />
             ) : negocios.isError ? (
               <Falhou />
             ) : listaDeNegocios.length === 0 ? (
-              <Vazio>{t("Nenhum negócio com este cliente.")}</Vazio>
+              <Vazio icone={<Kanban />}>{t("Nenhum negócio com este cliente.")}</Vazio>
             ) : (
               <ul className="-mx-3 space-y-1">
-                {listaDeNegocios.map((n) => (
-                  <li key={n.id}>
-                    <Link href={`/app/leads/${n.id}`} className={cn(ALVO, "flex-wrap gap-y-1")}>
-                      <span className="min-w-0 flex-1 basis-full">
-                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px]">
+                {listaDeNegocios.map((n) => {
+                  const tempo = tempoNaEtapa(n);
+                  return (
+                    <li key={n.id}>
+                      <Link href={`/app/leads/${n.id}`} className={cn(ALVO, "flex-col items-stretch gap-1.5")}>
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base">
                           <span className="break-words">{n.title}</span>
                           {n.etapa && <Badge variant="secondary">{n.etapa}</Badge>}
                           {n.status === "won" && <Badge variant="success">{t("Ganho")}</Badge>}
                           {n.status === "lost" && <Badge variant="secondary">{t("Perdido")}</Badge>}
                           {n.relacionado && <Badge variant="outline">{t("Outro número")}</Badge>}
+                          {variosFunis && n.funil && <span className="text-xs text-muted-foreground">{n.funil}</span>}
                         </span>
-                        {n.funil && <span className="block text-xs text-muted-foreground">{n.funil}</span>}
-                      </span>
-                      <span className="shrink-0 text-[17px] font-semibold tabular-nums">
-                        {n.value_cents ? formatCents(n.value_cents, n.currency ?? "BRL") : t("Sem valor")}
-                      </span>
-                      {/* Há quanto tempo o negócio aberto está na etapa. É a data
-                          da última troca de etapa, sem julgar se está parado: a
-                          régua de risco é do Radar. */}
-                      {n.status === "open" && n.stage_changed_at && (
-                        <Badge variant="secondary" className="ml-auto shrink-0">
-                          <Clock size={12} aria-hidden />
-                          {t("Nesta etapa")} {faz(n.stage_changed_at)}
-                        </Badge>
-                      )}
-                    </Link>
-                  </li>
-                ))}
+                        <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                          {/* O valor em negrito grande, sem ",00" quando é redondo
+                              (a mesma régua do quadro do funil). */}
+                          {n.value_cents ? (
+                            <span className="text-2xl font-bold tabular-nums tracking-[-0.01em] text-foreground">
+                              {formatValorDoNegocio(n.value_cents, n.currency ?? "BRL", {
+                                semCentavos: n.value_cents % 100 === 0,
+                              })}
+                            </span>
+                          ) : (
+                            <span className="text-[15px] text-muted-foreground">{t("Sem valor")}</span>
+                          )}
+                          {/* Há quanto tempo o negócio aberto está na etapa. Em
+                              âmbar só quando está PARADO pela régua do Início
+                              (`tempoNaEtapa`); antes disso, selo neutro. */}
+                          {tempo && (
+                            <Badge variant={tempo.parado ? "warning" : "secondary"} className="shrink-0">
+                              <Clock size={12} aria-hidden />
+                              {textoDoTempoNaEtapa(tempo, t)}
+                            </Badge>
+                          )}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </SecaoDaFicha>
 
-          <SecaoDaFicha id="conversas" titulo={t("Conversas")} total={listaDeConversas.length}>
+          <SecaoDaFicha id="conversas" titulo={t("Conversas")} className="max-lg:order-4">
             {conversas.isLoading ? (
               <Carregando />
             ) : conversas.isError ? (
               <Falhou />
             ) : listaDeConversas.length === 0 ? (
-              <Vazio>{t("Nenhuma conversa com este cliente ainda.")}</Vazio>
+              <Vazio icone={<ChatCircle />} acao={acaoSemConversa}>
+                {t("Nenhuma conversa com este cliente ainda.")}
+              </Vazio>
             ) : (
               <ul className="-mx-3 space-y-1">
                 {listaDeConversas.map((c) => {
@@ -267,7 +307,7 @@ export function CorpoDaFicha({
           <SecaoDaFicha
             id="tarefas"
             titulo={t("Tarefas abertas")}
-            total={tarefas.tarefas.length}
+            className="max-lg:order-5"
             acao={
               <Link href="/app/tasks" className="text-sm font-medium text-accent hover:underline">
                 {t("Ver todas")}
@@ -279,7 +319,7 @@ export function CorpoDaFicha({
             ) : tarefas.falhou ? (
               <Falhou />
             ) : tarefas.tarefas.length === 0 ? (
-              <Vazio>{t("Nenhuma tarefa aberta para este cliente.")}</Vazio>
+              <Vazio icone={<ListChecks />}>{t("Nenhuma tarefa aberta para este cliente.")}</Vazio>
             ) : (
               <ul className="divide-y divide-border">
                 {tarefas.tarefas.map((tarefa) => (
@@ -295,21 +335,24 @@ export function CorpoDaFicha({
             )}
           </SecaoDaFicha>
 
-          <SecaoDaFicha id="origem" titulo={t("Origem")}>
+          <SecaoDaFicha id="origem" titulo={t("Origem")} className="max-lg:order-6">
             <OrigemDaFicha contactId={contactId} />
           </SecaoDaFicha>
         </div>
 
         <aside
-          className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1"
+          className="min-w-0 space-y-4 max-lg:order-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1"
           aria-label={t("Dados do cliente")}
         >
           {lateral}
         </aside>
 
-        <div className="min-w-0 lg:col-start-1 lg:row-start-2 xl:col-start-2 xl:row-start-1">
+        <div className="min-w-0 max-lg:order-2 lg:col-start-1 lg:row-start-2 xl:col-start-2 xl:row-start-1">
           <SecaoDaFicha id="linha-do-tempo" titulo={t("Linha do tempo")}>
-            <TimelineView contactId={contactId} />
+            <TimelineView
+              contactId={contactId}
+              vazio={<Vazio icone={<ClockCounterClockwise />}>{t("Nenhuma atividade registrada ainda.")}</Vazio>}
+            />
           </SecaoDaFicha>
         </div>
       </div>
