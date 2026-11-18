@@ -457,9 +457,9 @@ export function BarraInferiorNova() {
       data-barra-inferior
       style={{ bottom: BARRA_INFERIOR.distancia }}
       // A caixa encosta no fundo e não recebe toque: quem recebe é a pílula. O
-      // `pt-4` é a parte do "+" que passa da pílula; o `pb` é o afastamento da
+      // `pt-2` é a parte do "+" que passa da pílula; o `pb` é o afastamento da
       // borda, ou a área segura do iPhone quando ela for maior.
-      className="pointer-events-none fixed inset-x-0 z-40 px-2.5 pb-[max(var(--space-3),env(safe-area-inset-bottom,0px))] pt-4 md:hidden"
+      className="pointer-events-none fixed inset-x-0 z-40 px-2.5 pb-[max(var(--space-3),env(safe-area-inset-bottom,0px))] pt-2 md:hidden"
     >
       <ul className="ds-vidro pointer-events-auto mx-auto flex max-w-md items-center rounded-full p-1">
         {abas.slice(0, METADE_DA_BARRA).map(item)}

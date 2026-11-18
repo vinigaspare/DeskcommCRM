@@ -43,14 +43,15 @@ export function BotaoCriar({ flutuante = false }: { flutuante?: boolean }) {
     <DropdownMenu>
       {/* O botão fica literal dentro de cada gatilho, e não numa variável: é
           por ali que `tests/unit/controle-decorativo.test.ts` vê quem lhe dá o
-          comportamento. O flutuante mede 56px e sobe 16px acima da pílula da
-          barra, a parte que a caixa da barra reserva com `pt-4`
-          (`BarraInferiorNova`). */}
+          comportamento. O flutuante mede 44px, o toque mínimo, perto dos ~42px
+          do desenho aprovado (eram 56px, um terço maior: revisão visual de
+          18/11/2026, lote 3), e passa uns 6px acima da pílula da barra, a parte
+          que a caixa da barra reserva com `pt-2` (`BarraInferiorNova`). */}
       {flutuante ? (
         <DropdownMenuTrigger asChild>
           <Button
             size="icon"
-            className="-mt-4 h-14 w-14 rounded-full shadow-lg lg:h-14 lg:w-14 [&_svg]:size-6"
+            className="-mt-6 h-11 w-11 rounded-full shadow-lg lg:h-11 lg:w-11 [&_svg]:size-5"
             aria-label={t("Criar")}
           >
             <Plus weight="bold" aria-hidden />
