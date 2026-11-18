@@ -1884,6 +1884,10 @@ export const DICIONARIO: Traducoes = {
 
   // ─── Kanban ───
   "Apenas atrasados": { es: "Solo atrasados" },
+  // Revisão visual, lote 3: os nomes do desenho na faixa do funil.
+  Dona: { es: "Responsable" },
+  "Sem dona": { es: "Sin responsable" },
+  "Só atrasados": { es: "Solo atrasados" },
   "Sem responsável": { es: "Sin responsable" },
   "Editar campos": { es: "Editar campos" },
   "Linha do tempo": { es: "Línea de tiempo" },
