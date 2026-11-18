@@ -1,6 +1,6 @@
 # Revisão visual: Ajustes, primeira metade
 
-Material: `public/telas/ajustes/img/<grupo>-codigo/` (desenho aprovado `ativo-*`, print do código `codigo-*`). Para a segunda tela de cada par (`codigo-desk2`), o desenho de referência é a tela 2 da variação aprovada, em `public/telas/ajustes/img/<grupo>/<padrão>-desk2.jpg` (todos: F; perfil, notificações, organização, metas, tags, canais: 1; financeiro: 3, como diz o comparador `financeiro-codigo`). Medidas em pixels das imagens (1672 de largura no computador, 941 no celular). Dado de demonstração ignorado (nomes, fotos, contadores, quantidade de linhas, pé do menu com "Ana, Lucas e Bia").
+Material: `public/telas/ajustes/img/<grupo>-codigo/` (desenho aprovado `ativo-*`, print do código `codigo-*`). Para a segunda tela de cada par (`codigo-desk2`), o desenho de referência é a tela 2 da variação aprovada, em public/telas/ajustes/img/<grupo>/<padrão>-desk2.jpg (no site de conferência) (todos: F; perfil, notificações, organização, metas, tags, canais: 1; financeiro: 3, como diz o comparador `financeiro-codigo`). Medidas em pixels das imagens (1672 de largura no computador, 941 no celular). Dado de demonstração ignorado (nomes, fotos, contadores, quantidade de linhas, pé do menu com "Ana, Lucas e Bia").
 
 Os itens de casca aparecem uma vez, em `todos-codigo`, e valem para as oito telas.
 
@@ -36,7 +36,7 @@ Casca
 - [celular] [tela] [média] O desenho põe a busca logo abaixo do título; o código coloca antes o segmentado de uma opção (~120px de altura) e, ao lado do título, um botão redondo de ~104px só com ícone e contorno cinza para a guiada. A primeira lista começa ~80px mais abaixo mesmo sem o cartão "Falta configurar". Provável arquivo: `components/nautilus/IndiceDeAjustes.tsx`, `components/nautilus/CabecalhoDaTela.tsx`. Decidido de propósito no DESIGN.md? em parte (seção 8 manda o segmentado para a segunda linha no celular; o botão de ícone com contorno, não).
 - [celular] [componente] [baixa] O desenho termina o separador das linhas antes da borda direita do cartão; o código o leva até a borda. Provável arquivo: `components/nautilus/IndiceDeAjustes.tsx`. Decidido de propósito no DESIGN.md? não.
 
-Configuração guiada (referência: `todos/F-desk2.jpg`)
+Configuração guiada (referência: todos/F-desk2.jpg (no site de conferência))
 
 - [computador] [tela] [alta] O desenho mostra, à direita, o formulário do passo atual (campos, "Pular" e "Concluir") e, acima dele, a régua de 10 círculos (feitos em azul com visto, atual vazio); o código mostra um cartão "Próximo passo" com título, uma frase e o botão "Abrir a tela deste passo", sem régua. Provável arquivo: `app/app/settings/configuracao-guiada/page.tsx`. Decidido de propósito no DESIGN.md? não (só no comparador).
 - [computador] [tela] [baixa] O desenho mostra "‹ Todos os ajustes" e o subtítulo "Configuração guiada" acima das colunas; o código não tem esse subtítulo e usa o segmentado. Provável arquivo: `app/app/settings/configuracao-guiada/page.tsx`. Decidido de propósito no DESIGN.md? sim (seção 22, padrão das telas de ajuste).
@@ -60,7 +60,7 @@ Perfil
 - [celular] [tela] [alta] O desenho mostra avatar grande centrado, nome e e-mail embaixo e uma lista agrupada só de leitura (Nome, Idioma, Fuso, Telefone do CRM com selo "Ramal") com o valor à direita; o código repete o formulário do computador, com campos empilhados. Provável arquivo: `app/app/settings/profile/_form.tsx`, `_foto.tsx`. Decidido de propósito no DESIGN.md? não.
 - [celular] [tela] [baixa] O desenho põe "Salvar" como botão largo no fim do conteúdo; o código o põe em pílula ao lado do título. Provável arquivo: `app/app/settings/profile/page.tsx`. Decidido de propósito no DESIGN.md? sim (seção 22, padrão: botão principal no cabeçalho).
 
-Segurança (referência: `perfil/1-desk2.jpg`)
+Segurança (referência: perfil/1-desk2.jpg (no site de conferência))
 
 - [computador] [tela] [alta] O desenho tem o cartão "Sessões abertas" (aparelho, quando, "Sair" e "Sair de todos os outros"); o código não tem. Provável arquivo: `app/app/settings/security/_client.tsx`. Decidido de propósito no DESIGN.md? sim (seção 22, lista final).
 - [computador] [tela] [média] O desenho mostra "8 de 10 ainda não usados" e o botão secundário "Gerar novos"; o código mostra explicação, o botão desligado "Regenerar códigos de recuperação" e a frase "Habilite MFA antes de gerar códigos.", com a sigla em inglês. Provável arquivo: `app/app/settings/security/_client.tsx`. Decidido de propósito no DESIGN.md? não.
@@ -82,7 +82,7 @@ Notificações
 - [computador] [componente] [média] "Trocar som" é botão branco com contorno cinza, variante que a base E não tem. Provável arquivo: `app/app/settings/notifications/_sons.tsx`. Decidido de propósito no DESIGN.md? não (seção 9, Botão).
 - [celular] [tela] [alta] O desenho mostra uma lista agrupada com um interruptor por aviso e a seção "No celular bloqueado" com uma marca; o código mostra os dois segmentados e o aviso do Push ocupando todo o resto da tela, sem nenhum interruptor visível. Provável arquivo: `app/app/settings/notifications/_client.tsx`. Decidido de propósito no DESIGN.md? não.
 
-App no celular (referência: `notificacoes/1-desk2.jpg`)
+App no celular (referência: notificacoes/1-desk2.jpg (no site de conferência))
 
 - [ambos] [tela] [alta] O desenho mostra um cartão largo "Instalar o app" com QR à esquerda e três passos numerados em círculos azuis à direita, mais um cartão "Seu celular vai receber os avisos mesmo com o site fechado" com o ícone da marca; o código mostra um cartão estreito com título e uma frase no computador e três parágrafos no celular. Provável arquivo: `app/app/settings/aplicativo/_client.tsx`. Decidido de propósito no DESIGN.md? sim para o QR (seção 22, lista final); os passos numerados e o cartão de confirmação, não.
 - [computador] [tela] [média] A fileira pula entre as irmãs: em Notificações começa em x≈352, em App no celular em x≈508, e o cartão de App no celular tem ~940px contra ~1325px no desenho. Provável arquivo: `app/app/settings/aplicativo/page.tsx` (`max-w-3xl`) contra `notifications/page.tsx` (`max-w-5xl`). Decidido de propósito no DESIGN.md? não.
@@ -101,7 +101,7 @@ Organização
 - [celular] [tela] [alta] O desenho mostra uma lista agrupada só de leitura (Nome, Razão social, CNPJ, Fuso, Moeda, Mídia, com o valor à direita) e o botão "Apagar dados de atendimento" em pílula vermelha clara; o código mostra os dois segmentados e o formulário com campos empilhados. Provável arquivo: `app/app/settings/tenant/_form.tsx`. Decidido de propósito no DESIGN.md? não.
 - [celular] [tela] [baixa] A razão social é cortada dentro do campo ("Clínica Sorriso Odontologia (demonstraçã"). Provável arquivo: `app/app/settings/tenant/_form.tsx`. Decidido de propósito no DESIGN.md? não.
 
-Marca (referência: `organizacao/1-desk2.jpg`)
+Marca (referência: organizacao/1-desk2.jpg (no site de conferência))
 
 - [computador] [componente] [alta] O desenho mostra o quadrado do logo e um botão "Trocar"; o código mostra o seletor de arquivo do navegador, "Choose File / No file chosen" em inglês, duas vezes (logo e logo do tema escuro). Provável arquivo: `components/branding/CampoDeLogo.tsx` (linhas ~341 e ~377). Decidido de propósito no DESIGN.md? não.
 - [ambos] [tela] [média] O desenho mostra amostra, hex e uma fileira de 10 tons com o atual marcado; o código mostra amostra e campo de hex, sem a fileira de tons, e repete o par para o tema escuro. Provável arquivo: `app/app/settings/marca/` (confira com grep "Cor da sua marca"). Decidido de propósito no DESIGN.md? não.
@@ -125,7 +125,7 @@ Financeiro
 - [celular] [tela] [alta] O desenho mostra "2 de 4 · Como o paciente paga?", duas opções com marca e "Continuar" largo; o código mostra os dois segmentados, a régua e o formulário de conta com campo, seletor e botão empilhados. Provável arquivo: `app/app/settings/tenant/financeiro/_client.tsx`. Decidido de propósito no DESIGN.md? sim (seção 22, item 7).
 - [celular] [componente] [média] A régua de pílulas é cortada seca na borda do conteúdo (o "3" aparece pela metade em x≈903), sem esmaecer nem sinal de rolagem. Provável arquivo: `app/app/settings/tenant/financeiro/_client.tsx`. Decidido de propósito no DESIGN.md? não.
 
-Plano e cobrança (referência: `financeiro/3-desk2.jpg`)
+Plano e cobrança (referência: financeiro/3-desk2.jpg (no site de conferência))
 
 - [computador] [tela] [média] O desenho mostra "Fatura de novembro", valor grande em peso leve com selo "Paga", a linha do plano, data e cartão, e os botões "Baixar PDF" e "Nota fiscal"; o código mostra "Seu plano" e uma frase, porque a demonstração não tem plano. Provável arquivo: `app/app/settings/billing/page.tsx`. Decidido de propósito no DESIGN.md? sim (seção 22, item 4).
 - [computador] [componente] [média] O título "Seu plano" tem ~17px, menor que os títulos de cartão das outras telas (~24px), e o cartão ocupa só a metade esquerda (x≈352 a 1056). Provável arquivo: `app/app/settings/billing/page.tsx`. Decidido de propósito no DESIGN.md? não.
@@ -142,7 +142,7 @@ Metas
 - [ambos] [dado] [baixa] O desenho tem uma linha curta de "onde aparece" sob o campo; o código tem explicação de três linhas sob o título, dicas com travessão e uma nota com "EMPRESA" em maiúsculas. Provável arquivo: `app/app/settings/metas/_form.tsx`. Decidido de propósito no DESIGN.md? não (seção 4.8: rótulo em caixa normal).
 - [celular] [tela] [média] O desenho mostra dois cartões curtos (rótulo e número) e "Salvar" largo; o código mostra os dois segmentados e um cartão longo com explicação, mês nativo e campo. Provável arquivo: `app/app/settings/metas/_form.tsx`. Decidido de propósito no DESIGN.md? não.
 
-Recuperação (referência: `metas/1-desk2.jpg`)
+Recuperação (referência: metas/1-desk2.jpg (no site de conferência))
 
 - [computador] [tela] [média] O desenho mostra quatro cartões numa linha, ligados por traço com ponto azul, como linha do tempo; o código mostra grade de quatro colunas que continua em outras linhas (Dia 150, 180, 195, 210), sem ligação entre os cartões. Provável arquivo: `app/app/settings/recuperacao/_form.tsx`. Decidido de propósito no DESIGN.md? não.
 - [ambos] [dado] [média] A prévia de cada passo mostra a variável crua "{motivo_do_momento}", com sublinhados; o desenho mostra só "{nome}". Provável arquivo: `app/app/settings/recuperacao/_form.tsx`. Decidido de propósito no DESIGN.md? não.
@@ -164,7 +164,7 @@ Tags
 - [computador] [tela] [baixa] O desenho tem "Regras da IA" numa linha; o código tem "Regras de agente" quebrado em duas linhas e uma coluna "Ações" com título. Provável arquivo: `app/app/settings/tags/_painel.tsx`. Decidido de propósito no DESIGN.md? não.
 - [celular] [tela] [alta] O desenho mostra uma lista de cartões com a etiqueta colorida, o número e a seta; o código espreme a tabela do computador (Etiqueta, Contatos, Ações), com o selo desalinhado do nome e as ações cortadas. Provável arquivo: `app/app/settings/tags/_painel.tsx`. Decidido de propósito no DESIGN.md? não.
 
-Central de ajuda (referência: `tags/1-desk2.jpg`; a demonstração não tem artigo)
+Central de ajuda (referência: tags/1-desk2.jpg (no site de conferência); a demonstração não tem artigo)
 
 - [ambos] [tela] [média] O desenho tem um "Novo artigo" no cabeçalho; o código mostra três botões principais "Novo artigo" na mesma tela (cabeçalho, vazio da lista e vazio do editor), e no celular o do cabeçalho vira um círculo azul só com "+" ao lado de outro "Novo artigo". Provável arquivo: `app/app/settings/central-de-ajuda/_client.tsx`. Decidido de propósito no DESIGN.md? não (regra 12 da seção 6).
 - [computador] [tela] [baixa] O desenho põe "Ver a página pública" no canto de cima do cartão do editor; o código o põe solto abaixo da lista, com ícone de link externo. Provável arquivo: `app/app/settings/central-de-ajuda/_client.tsx`. Decidido de propósito no DESIGN.md? não.
@@ -183,7 +183,7 @@ E-mail (a demonstração não tem caixa conectada)
 - [ambos] [dado] [baixa] O texto usa "Inbox" e o endereço cru "myaccount.google.com/apppasswords" no meio da frase. Provável arquivo: `app/app/settings/email/_client.tsx`. Decidido de propósito no DESIGN.md? não.
 - [celular] [tela] [média] O desenho mostra o seletor "Canais" e a lista de canais (ícone, contato e visto verde); o código mostra só o formulário de e-mail. Provável arquivo: `app/app/settings/email/_client.tsx`. Decidido de propósito no DESIGN.md? não (só no comparador).
 
-Instagram (referência: `canais/1-desk2.jpg`; a demonstração não tem conta)
+Instagram (referência: canais/1-desk2.jpg (no site de conferência); a demonstração não tem conta)
 
 - [computador] [tela] [média] O código mostra um cartão centrado de ~940px com ícone em quadrado cinza, título, dois parágrafos centralizados de três linhas e "Conectar Instagram"; o desenho estende os cartões por toda a área e alinha o texto à esquerda. Provável arquivo: `app/app/settings/instagram/_client.tsx` (`max-w-3xl`, `max-w-xl`). Decidido de propósito no DESIGN.md? não.
 
