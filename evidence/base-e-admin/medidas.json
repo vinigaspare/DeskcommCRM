@@ -1,0 +1,548 @@
+[
+ {
+  "modo": "desk",
+  "tela": "dashboard",
+  "status": 200,
+  "url": "/admin/dashboard",
+  "h1": [
+   "Painel"
+  ],
+  "estouro": 0,
+  "titulo": "Dashboard — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "tenants",
+  "status": 200,
+  "url": "/admin/tenants",
+  "h1": [
+   "Empresas"
+  ],
+  "estouro": 0,
+  "titulo": "Tenants — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "tenants/new",
+  "status": 200,
+  "url": "/admin/tenants/new",
+  "h1": [
+   "Nova organização"
+  ],
+  "estouro": 0,
+  "titulo": "Novo Tenant — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "users",
+  "status": 200,
+  "url": "/admin/users",
+  "h1": [
+   "Usuários"
+  ],
+  "estouro": 0,
+  "titulo": "Usuários — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "platform-admins",
+  "status": 200,
+  "url": "/admin/platform-admins",
+  "h1": [
+   "Administradores"
+  ],
+  "estouro": 0,
+  "titulo": "Platform Admins — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "audit",
+  "status": 200,
+  "url": "/admin/audit",
+  "h1": [
+   "Histórico de ações"
+  ],
+  "estouro": 0,
+  "titulo": "Audit Log — Admin · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "usage",
+  "status": 200,
+  "url": "/admin/usage",
+  "h1": [
+   "Uso & Custo"
+  ],
+  "estouro": 0,
+  "titulo": "Uso & Custo — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "cobranca",
+  "status": 404,
+  "url": "/admin/cobranca",
+  "h1": [
+   "404 — Página não encontrada"
+  ],
+  "estouro": 0,
+  "titulo": "Cobrança — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "configuracao",
+  "status": 200,
+  "url": "/admin/configuracao",
+  "h1": [
+   "Configuração da instalação"
+  ],
+  "estouro": 0,
+  "titulo": "Configuração da instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "sistema",
+  "status": 200,
+  "url": "/admin/sistema",
+  "h1": [
+   "Recursos opcionais"
+  ],
+  "estouro": 0,
+  "titulo": "Recursos opcionais · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "modulos",
+  "status": 200,
+  "url": "/admin/modulos",
+  "h1": [
+   "Módulos da instalação"
+  ],
+  "estouro": 0,
+  "titulo": "Módulos da instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "marca",
+  "status": 200,
+  "url": "/admin/marca",
+  "h1": [
+   "Marca"
+  ],
+  "estouro": 0,
+  "titulo": "Marca da instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "email",
+  "status": 200,
+  "url": "/admin/email",
+  "h1": [
+   "Servidor de e-mail desta instalação"
+  ],
+  "estouro": 0,
+  "titulo": "Servidor de e-mail da instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "google",
+  "status": 200,
+  "url": "/admin/google",
+  "h1": [
+   "Google Agenda desta instalação"
+  ],
+  "estouro": 0,
+  "titulo": "Google Agenda da instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "meta",
+  "status": 200,
+  "url": "/admin/meta",
+  "h1": [
+   "API Oficial da Meta desta instalação"
+  ],
+  "estouro": 0,
+  "titulo": "API Oficial da Meta da instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "extensoes",
+  "status": 200,
+  "url": "/admin/extensoes",
+  "h1": [
+   "Extensões da instalação"
+  ],
+  "estouro": 0,
+  "titulo": "Extensões da instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "destinos-internos",
+  "status": 200,
+  "url": "/admin/destinos-internos",
+  "h1": [
+   "Destinos internos"
+  ],
+  "estouro": 0,
+  "titulo": "Destinos internos · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "incidents",
+  "status": 200,
+  "url": "/admin/incidents",
+  "h1": [
+   "Incidentes"
+  ],
+  "estouro": 0,
+  "titulo": "Incidentes — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "lgpd",
+  "status": 200,
+  "url": "/admin/lgpd",
+  "h1": [
+   "LGPD de todas as empresas"
+  ],
+  "estouro": 0,
+  "titulo": "LGPD — Admin · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "inbox",
+  "status": 200,
+  "url": "/admin/inbox",
+  "h1": [
+   "Conversas"
+  ],
+  "estouro": 0,
+  "titulo": "DeskcommCRM — atendimento e vendas por WhatsApp com agentes de IA",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "desk",
+  "tela": "cadastro",
+  "status": 200,
+  "url": "/admin/cadastro",
+  "h1": [
+   "Cadastro"
+  ],
+  "estouro": 0,
+  "titulo": "Cadastro na instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "dashboard",
+  "status": 200,
+  "url": "/admin/dashboard",
+  "h1": [
+   "Painel"
+  ],
+  "estouro": 0,
+  "titulo": "Dashboard — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "tenants",
+  "status": 200,
+  "url": "/admin/tenants",
+  "h1": [
+   "Empresas"
+  ],
+  "estouro": 0,
+  "titulo": "Tenants — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "tenants/new",
+  "status": 200,
+  "url": "/admin/tenants/new",
+  "h1": [
+   "Nova organização"
+  ],
+  "estouro": 0,
+  "titulo": "Novo Tenant — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "users",
+  "status": 200,
+  "url": "/admin/users",
+  "h1": [
+   "Usuários"
+  ],
+  "estouro": 0,
+  "titulo": "Usuários — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "platform-admins",
+  "status": 200,
+  "url": "/admin/platform-admins",
+  "h1": [
+   "Administradores"
+  ],
+  "estouro": 0,
+  "titulo": "Platform Admins — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "audit",
+  "status": 200,
+  "url": "/admin/audit",
+  "h1": [
+   "Histórico de ações"
+  ],
+  "estouro": 0,
+  "titulo": "Audit Log — Admin · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "usage",
+  "status": 200,
+  "url": "/admin/usage",
+  "h1": [
+   "Uso & Custo"
+  ],
+  "estouro": 0,
+  "titulo": "Uso & Custo — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "cobranca",
+  "status": 404,
+  "url": "/admin/cobranca",
+  "h1": [
+   "404 — Página não encontrada"
+  ],
+  "estouro": 0,
+  "titulo": "Cobrança — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "configuracao",
+  "status": 200,
+  "url": "/admin/configuracao",
+  "h1": [
+   "Configuração da instalação"
+  ],
+  "estouro": 0,
+  "titulo": "Configuração da instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "sistema",
+  "status": 200,
+  "url": "/admin/sistema",
+  "h1": [
+   "Recursos opcionais"
+  ],
+  "estouro": 0,
+  "titulo": "Recursos opcionais · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "modulos",
+  "status": 200,
+  "url": "/admin/modulos",
+  "h1": [
+   "Módulos da instalação"
+  ],
+  "estouro": 0,
+  "titulo": "Módulos da instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "marca",
+  "status": 200,
+  "url": "/admin/marca",
+  "h1": [
+   "Marca"
+  ],
+  "estouro": 0,
+  "titulo": "Marca da instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "email",
+  "status": 200,
+  "url": "/admin/email",
+  "h1": [
+   "Servidor de e-mail desta instalação"
+  ],
+  "estouro": 0,
+  "titulo": "Servidor de e-mail da instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "google",
+  "status": 200,
+  "url": "/admin/google",
+  "h1": [
+   "Google Agenda desta instalação"
+  ],
+  "estouro": 0,
+  "titulo": "Google Agenda da instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "meta",
+  "status": 200,
+  "url": "/admin/meta",
+  "h1": [
+   "API Oficial da Meta desta instalação"
+  ],
+  "estouro": 0,
+  "titulo": "API Oficial da Meta da instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "extensoes",
+  "status": 200,
+  "url": "/admin/extensoes",
+  "h1": [
+   "Extensões da instalação"
+  ],
+  "estouro": 0,
+  "titulo": "Extensões da instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "destinos-internos",
+  "status": 200,
+  "url": "/admin/destinos-internos",
+  "h1": [
+   "Destinos internos"
+  ],
+  "estouro": 0,
+  "titulo": "Destinos internos · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "incidents",
+  "status": 200,
+  "url": "/admin/incidents",
+  "h1": [
+   "Incidentes"
+  ],
+  "estouro": 0,
+  "titulo": "Incidentes — Admin Plataforma · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "lgpd",
+  "status": 200,
+  "url": "/admin/lgpd",
+  "h1": [
+   "LGPD de todas as empresas"
+  ],
+  "estouro": 0,
+  "titulo": "LGPD — Admin · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "inbox",
+  "status": 200,
+  "url": "/admin/inbox",
+  "h1": [
+   "Conversas"
+  ],
+  "estouro": 0,
+  "titulo": "DeskcommCRM — atendimento e vendas por WhatsApp com agentes de IA",
+  "graves": [],
+  "erros": []
+ },
+ {
+  "modo": "cel",
+  "tela": "cadastro",
+  "status": 200,
+  "url": "/admin/cadastro",
+  "h1": [
+   "Cadastro"
+  ],
+  "estouro": 0,
+  "titulo": "Cadastro na instalação · DeskcommCRM",
+  "graves": [],
+  "erros": []
+ }
+]
