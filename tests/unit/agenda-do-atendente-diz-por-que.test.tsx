@@ -220,11 +220,26 @@ describe("(c) o Atendente lê a lista de pessoas da agenda", () => {
 
   it("a rota da lista usa o papel mínimo e seleciona só o que a barra usa", () => {
     const rota = fonte("app/api/v1/agenda/pessoas/route.ts");
+    // A consulta saiu da rota para `lib/agenda/pessoas-da-agenda.ts`, que a
+    // página da Agenda também chama: o papel se confere na rota, o que se lê do
+    // banco se confere onde a leitura mora.
+    const consulta = fonte("lib/agenda/pessoas-da-agenda.ts");
 
     expect(rota).toContain("requireRole(PAPEL_MINIMO_DA_LISTA");
-    expect(rota).toContain('.select("user_id, role")');
-    expect(rota).not.toContain("selectedEmail");
-    expect(rota).not.toContain('select("user_id, role, email');
+    expect(rota).toContain("listarPessoasDaAgenda(authz.org.orgId");
+    expect(consulta).toContain('.select("user_id, role")');
+    expect(consulta).toContain('.eq("organization_id", organizationId)');
+    for (const fonteLida of [rota, consulta]) {
+      expect(fonteLida).not.toContain("selectedEmail");
+      expect(fonteLida).not.toContain('select("user_id, role, email');
+    }
+  });
+
+  it("a página só entrega a lista junto com a tela a quem a rota também entregaria", () => {
+    const pagina = fonte("app/app/agenda/page.tsx");
+
+    expect(pagina).toContain("ROLE_RANK[activeOrg.role] >= ROLE_RANK[PAPEL_MINIMO_DA_LISTA]");
+    expect(pagina).toContain("listarPessoasDaAgenda(activeOrg.orgId");
   });
 
   it("a agenda pede a lista mínima, e não a rota da equipe", () => {

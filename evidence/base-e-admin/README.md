@@ -1,0 +1,46 @@
+# Painel `/admin` na base E: prints da conferência
+
+Uma imagem por tela do painel de quem administra a instalação, no computador (1366 px, prefixo `desk-`) e no celular (390 px, prefixo `cel-`). As medidas de cada tela estão em `medidas.json`; o relato está em `docs/testing/user-journey-map.md`, na seção "Base E: pendências fechadas antes da virada".
+
+- `evidence/base-e-admin/cel-audit.png`
+- `evidence/base-e-admin/cel-cadastro.png`
+- `evidence/base-e-admin/cel-cobranca.png`
+- `evidence/base-e-admin/cel-configuracao.png`
+- `evidence/base-e-admin/cel-dashboard.png`
+- `evidence/base-e-admin/cel-destinos-internos.png`
+- `evidence/base-e-admin/cel-email.png`
+- `evidence/base-e-admin/cel-extensoes.png`
+- `evidence/base-e-admin/cel-google.png`
+- `evidence/base-e-admin/cel-inbox.png`
+- `evidence/base-e-admin/cel-incidents.png`
+- `evidence/base-e-admin/cel-lgpd.png`
+- `evidence/base-e-admin/cel-marca.png`
+- `evidence/base-e-admin/cel-meta.png`
+- `evidence/base-e-admin/cel-modulos.png`
+- `evidence/base-e-admin/cel-platform-admins.png`
+- `evidence/base-e-admin/cel-sistema.png`
+- `evidence/base-e-admin/cel-tenants-new.png`
+- `evidence/base-e-admin/cel-tenants.png`
+- `evidence/base-e-admin/cel-usage.png`
+- `evidence/base-e-admin/cel-users.png`
+- `evidence/base-e-admin/desk-audit.png`
+- `evidence/base-e-admin/desk-cadastro.png`
+- `evidence/base-e-admin/desk-cobranca.png`
+- `evidence/base-e-admin/desk-configuracao.png`
+- `evidence/base-e-admin/desk-dashboard.png`
+- `evidence/base-e-admin/desk-destinos-internos.png`
+- `evidence/base-e-admin/desk-email.png`
+- `evidence/base-e-admin/desk-extensoes.png`
+- `evidence/base-e-admin/desk-google.png`
+- `evidence/base-e-admin/desk-inbox.png`
+- `evidence/base-e-admin/desk-incidents.png`
+- `evidence/base-e-admin/desk-lgpd.png`
+- `evidence/base-e-admin/desk-marca.png`
+- `evidence/base-e-admin/desk-meta.png`
+- `evidence/base-e-admin/desk-modulos.png`
+- `evidence/base-e-admin/desk-platform-admins.png`
+- `evidence/base-e-admin/desk-sistema.png`
+- `evidence/base-e-admin/desk-tenants-new.png`
+- `evidence/base-e-admin/desk-tenants.png`
+- `evidence/base-e-admin/desk-usage.png`
+- `evidence/base-e-admin/desk-users.png`

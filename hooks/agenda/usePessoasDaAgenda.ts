@@ -16,7 +16,7 @@ import { rotuloDoResponsavel } from "@/lib/agenda/identidade-do-responsavel";
 
 import type { Pessoa } from "@/components/agenda/tipos";
 
-interface MembroDto {
+export interface MembroDto {
   user_id: string;
   role: string;
   full_name: string | null;
@@ -35,27 +35,38 @@ interface MembroDto {
  * Quem foi revogado sai da lista: o filtro por pessoa é para quem atende hoje, e
  * uma agenda com ex-funcionário na barra confunde sem informar.
  */
-export function usePessoasDaAgenda() {
+/** Da lista crua da rota para o que a tela desenha: sem revogados, com a trilha de cor. */
+function pessoasDaLista(lista: MembroDto[]): Pessoa[] {
+  const ativos = lista.filter((m) => !m.revoked_at);
+  // As trilhas saem da EQUIPE inteira de uma vez, não pessoa a pessoa: é a
+  // única forma de garantir que duas pessoas não caiam na mesma cor. O
+  // hash sozinho dá estabilidade e não dá distinção — medido, duas caíram
+  // na trilha 7 nesta organização.
+  const trilhas = trilhasDaEquipe(ativos.map((m) => m.user_id));
+  return ativos.map((m) => ({
+    id: m.user_id,
+    // Só o rótulo mínimo resolvido no servidor; ID e trilha continuam os mesmos.
+    nome: rotuloDoResponsavel(m.user_id, m.display_label, m.full_name,
+      (texto) => traduzir(texto, idiomaAtual())),
+    trilha: trilhas.get(m.user_id) ?? 1,
+  }));
+}
+
+/**
+ * `iniciais` é a lista que a página já buscou no servidor. Com ela o filtro de
+ * pessoas nasce junto com a tela; sem ela ele chegava depois e empurrava a faixa
+ * de navegação no celular. A consulta continua valendo: ela confere e atualiza.
+ */
+export function usePessoasDaAgenda(iniciais?: MembroDto[]) {
   return useQuery({
     queryKey: ["agenda", "pessoas"],
+    initialData: iniciais ? () => pessoasDaLista(iniciais) : undefined,
     queryFn: async (): Promise<Pessoa[]> => {
       try {
         const r = await apiClient.get<{ data: MembroDto[] }>(ROTA_DA_LISTA_DE_PESSOAS);
         const lista =
           (r as unknown as { data?: MembroDto[] }).data ?? (r as unknown as MembroDto[]);
-        const ativos = (lista ?? []).filter((m) => !m.revoked_at);
-        // As trilhas saem da EQUIPE inteira de uma vez, não pessoa a pessoa: é a
-        // única forma de garantir que duas pessoas não caiam na mesma cor. O
-        // hash sozinho dá estabilidade e não dá distinção — medido, duas caíram
-        // na trilha 7 nesta organização.
-        const trilhas = trilhasDaEquipe(ativos.map((m) => m.user_id));
-        return ativos.map((m) => ({
-          id: m.user_id,
-          // Só o rótulo mínimo resolvido no servidor; ID e trilha continuam os mesmos.
-          nome: rotuloDoResponsavel(m.user_id, m.display_label, m.full_name,
-            (texto) => traduzir(texto, idiomaAtual())),
-          trilha: trilhas.get(m.user_id) ?? 1,
-        }));
+        return pessoasDaLista(lista ?? []);
       } catch (err) {
         // O 403 desta lista chegava como "Você não tem permissão para esta
         // ação", sem dizer QUAL permissão nem que a grade continuava lá — era o

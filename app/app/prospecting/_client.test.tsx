@@ -715,3 +715,33 @@ describe("base E: a moldura da prospecção", () => {
     expect(await screen.findByText("Chave da Apify conectada")).toBeVisible();
   });
 });
+
+describe("Primeira carga: a tela não pula quando falta a chave de busca", () => {
+  it("segura o formulário até a primeira resposta e o desenha JUNTO com os cartões de configuração", async () => {
+    let responder: (v: unknown) => void = () => undefined;
+    api.get.mockImplementation(() => new Promise((ok) => (responder = ok)));
+    openPage();
+    // Antes da resposta ninguém sabe se a chave existe: o formulário não pode
+    // estar na tela, senão ele é empurrado quando os cartões entram acima.
+    expect(screen.getByTestId("prospeccao-carregando")).toBeInTheDocument();
+    expect(screen.queryByText("1. Encontrar empresas")).toBeNull();
+
+    responder({ data: { ...fixture(), configured: false } });
+    expect(await screen.findByText("Falta a chave da Apify")).toBeVisible();
+    expect(screen.getByLabelText("Chave da Apify")).toBeVisible();
+    expect(screen.getByText("1. Encontrar empresas")).toBeVisible();
+    expect(screen.queryByTestId("prospeccao-carregando")).toBeNull();
+  });
+
+  it("trocar a ordenação não desmonta o formulário que já está em uso", async () => {
+    openPage();
+    await screen.findByText("Chave da Apify conectada");
+    // A segunda consulta fica pendurada: é o intervalo em que `data` some.
+    api.get.mockImplementation(() => new Promise(() => undefined));
+    const chamadas = api.get.mock.calls.length;
+    fireEvent.change(await screen.findByLabelText("Ordenar"), { target: { value: "score" } });
+    await waitFor(() => expect(api.get.mock.calls.length).toBeGreaterThan(chamadas));
+    expect(screen.getByText("1. Encontrar empresas")).toBeVisible();
+    expect(screen.queryByTestId("prospeccao-carregando")).toBeNull();
+  });
+});

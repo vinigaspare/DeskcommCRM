@@ -21,6 +21,9 @@ import { createClient } from "@/lib/supabase/server";
 
 import type { Agendamento as AgendamentoDaTela } from "@/components/agenda/tipos";
 
+import { PAPEL_MINIMO_DA_LISTA } from "@/lib/agenda/lista-de-pessoas";
+import { listarPessoasDaAgenda } from "@/lib/agenda/pessoas-da-agenda";
+import { pareceCelular } from "@/lib/http/parece-celular";
 import { AgendaClient } from "./_client";
 
 export const dynamic = "force-dynamic";
@@ -127,6 +130,17 @@ export default async function AgendaPage() {
   // organizações via seis tipos onde há três — e clicar no da outra org dava
   // "Tipo de agendamento não encontrado", porque a rota que marca ESCAPA a org
   // certa e não achava o tipo que esta tela ofereceu.
+  // A lista de pessoas sai JUNTO com a tela (só para o papel que pode lê-la, o
+  // mesmo piso da rota). Buscada depois, pelo navegador, ela fazia o filtro de
+  // pessoas entrar atrasado e empurrar a faixa de navegação no celular. Falhar
+  // aqui não derruba a página: sem a lista, o cliente busca sozinho.
+  const pessoasPrometidas =
+    ROLE_RANK[activeOrg.role] >= ROLE_RANK[PAPEL_MINIMO_DA_LISTA]
+      ? listarPessoasDaAgenda(activeOrg.orgId, user.idioma)
+          .then((lista) => (lista.ok ? lista.pessoas : undefined))
+          .catch(() => undefined)
+      : Promise.resolve(undefined);
+
   const [{ data: tipos }, { data: linhas }, { data: apresentacao }] = await Promise.all([
     supabase
       .from("calendar_event_types")
@@ -267,6 +281,8 @@ export default async function AgendaPage() {
       // uma pessoa chamada "Você" para a jornada de OUTRA pessoa — ver o painel
       // em `_client.tsx`.
       usuarioId={user.id}
+      pessoasIniciais={await pessoasPrometidas}
+      abreNoDia={pareceCelular(cabecalhos)}
       googleConfigurado={googleConfigurado}
       contaConectada={conexoes?.map((c) => c.account_email).join(", ") || null}
       enderecoDeRetorno={enderecoDeRetorno(origemLocal ?? undefined)}

@@ -5083,3 +5083,39 @@ Mesma bancada local da rodada anterior, remontada. Sem migration.
 Seguem falhando na bancada: `encerramento-atendimento:339` quando roda depois das outras specs da parte 8 (passa sozinha; dependência de ordem no backend, sem diagnóstico) e `agenda-google-sync:359` (Node 26). `ia-no-celular:278` e `atender-pelo-celular:560` falharam uma vez cada numa medida de toque logo depois de rolar a tela e passaram nas outras rodadas.
 
 Não provado: as cinco specs de `FORA_DO_CI` (pedem chave real de terceiro); o vidro em aparelho de verdade; a revisão pela skill `web-design-guidelines`.
+
+## Base E: salto de tela na Prospecção e na Agenda (18/11/2026)
+
+A auditoria no ar, depois da virada, reprovou duas telas por salto ao carregar
+(CLS acima de 0,1): Prospecção no computador (0,246) e Agenda no celular (0,131).
+No Mac as duas passavam; a diferença é o estado da empresa de teste (sem chave de
+busca, sem horários configurados) somado à rede de verdade.
+
+**Como foi medido.** `evidence/base-e-salto-de-tela/sonda.mjs` entra como a Marina,
+só navega, e para cada carga lista o que se mexeu (de onde para onde) e que
+elemento novo entrou. O antes no ar está em `antes-no-ar.txt`; o depois, no local,
+em `depois-local.txt`.
+
+| Tela | Antes | Depois | Causa |
+|---|---|---|---|
+| Prospecção, computador, empresa sem chave | 0,246 | 0,000 | os cartões de configuração entravam ACIMA do formulário depois da primeira resposta |
+| Agenda, celular | 0,131 | 0,049 | o filtro de pessoas chegava depois e quebrava a faixa de navegação em mais uma linha |
+| Agenda, computador | 0,038 | 0,029 | a legenda de pessoas crescia depois |
+
+**Achados no caminho.**
+
+- A primeira correção da Prospecção não valeu, e só a medida mostrou: o esqueleto e
+  a grade de verdade eram dois `div` no mesmo lugar da árvore, o React reaproveitava
+  o MESMO elemento, e ele continuava contando como salto. Resolveu com `key` própria
+  em cada um.
+- Na Agenda a primeira hipótese (a troca de semana para dia no celular) explicava
+  só uma parte, e só com a rede lenta (0,042 numa carga de 1,7 s). O grosso era o
+  filtro de pessoas.
+
+**O que NÃO foi resolvido.** O aviso "Os horários de atendimento ainda não foram
+configurados" continua chegando depois da grade e a empurra (177 px no celular,
+0,049). Ele depende da consulta de horários livres, que não dá para adiantar no
+servidor sem mexer no cálculo de disponibilidade. Fica abaixo do teto, mas é a
+primeira impressão de uma instalação nova. O depois foi medido no local com a
+resposta da Prospecção simulada (a rota local responde 500 sem o banco direto);
+falta repetir no ar depois da subida.
