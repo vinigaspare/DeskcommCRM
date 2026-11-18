@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function KanbanLoading() {
   return (
     <div
-      className="flex h-[calc(100dvh-var(--faixas-de-cima,0px)-3.5rem-var(--abas-do-grupo,0px)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] min-h-[28rem] flex-col gap-3"
+      className="flex h-[calc(100dvh-var(--faixas-de-cima,0px)-3.5rem-var(--abas-do-grupo,0px)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] min-h-[27rem] flex-col gap-3"
       aria-busy
     >
       <div className="flex shrink-0 flex-wrap items-center gap-2">

@@ -349,7 +349,7 @@ test.describe("navegação agrupada", () => {
         fullPage: true,
       });
 
-      await gaveta(page).getByRole("link", { name: "Funis", exact: true }).click();
+      await gaveta(page).getByRole("link", { name: "Funil", exact: true }).click();
       await page.waitForURL(/\/app\/(kanban|pipelines)/);
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expectSemOverflowHorizontal(page, "casca mobile após navegar pela gaveta");
@@ -411,7 +411,10 @@ test.describe("navegação agrupada", () => {
     await grupoNoTrilho(page, "Conversas").click();
     await page.waitForURL(/\/app\/inbox/);
     const abas = abasDoGrupo(page, "Conversas");
-    await expect(abas.getByRole("link", { name: "Conversas", exact: true })).toBeVisible();
+    // A aba leva o contador da fila no nome acessível ("Conversas 3 conversas
+    // esperando uma pessoa") sempre que há conversa esperando: o nome exato só
+    // casava com a fila vazia. Mesma régua de `grupoNoTrilho`.
+    await expect(abas.getByRole("link", { name: /^Conversas(\s|$)/ })).toBeVisible();
     await expect(abas.getByRole("link", { name: "Conexões", exact: true })).toHaveCount(0);
   });
 

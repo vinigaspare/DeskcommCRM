@@ -550,7 +550,15 @@ export function InboxFilters({ value, onChange, setores, acoes }: Props) {
                       "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                       etiquetas.length > 0 && "border-accent bg-accent-soft text-accent",
                     )}
-                    aria-label={t("Filtrar por tag")}
+                    // O nome acessível leva junto o texto que está à vista
+                    // ("Todas as tags" ou a etiqueta escolhida): quem comanda
+                    // por voz fala o que lê, e o axe reprova o botão cujo nome
+                    // não contém o próprio texto (label-content-name-mismatch).
+                    aria-label={`${t("Filtrar por tag")}: ${
+                      etiquetas.length > 0
+                        ? `${etiquetas[0]}${etiquetas.length > 1 ? ` +${etiquetas.length - 1}` : ""}`
+                        : t("Todas as tags")
+                    }`}
                   >
                     {etiquetas.length > 0 ? (
                       <span className="inline-flex items-center gap-1">

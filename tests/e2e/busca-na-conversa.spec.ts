@@ -124,7 +124,15 @@ interface BolhaMedida {
 }
 
 /** Mede cada bolha pelo estilo COMPUTADO — o que o navegador pinta. */
-function medirBolhas(page: Page): Promise<BolhaMedida[]> {
+async function medirBolhas(page: Page): Promise<BolhaMedida[]> {
+  // A bancada roda com movimento reduzido, e a regra global dá a TODO elemento
+  // uma transição de 0,01 ms. O anel entra por classe, então no mesmo quadro
+  // da troca o `box-shadow` computado ainda é o de partida (medido no trace: a
+  // classe `ring-2` já estava no DOM e o estilo lido era o anterior). Dois
+  // quadros deixam a transição terminar; a medida continua sendo o que se pinta.
+  await page.evaluate(
+    () => new Promise<void>((pronto) => requestAnimationFrame(() => requestAnimationFrame(() => pronto()))),
+  );
   return bolhas(page).evaluateAll((els) =>
     els.map((el) => {
       const cs = getComputedStyle(el);

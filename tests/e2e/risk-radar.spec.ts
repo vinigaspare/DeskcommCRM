@@ -82,6 +82,9 @@ test("o atendente assume a demanda direto do Radar e vira o responsável", async
   await item.getByTestId("radar-claim").click();
 
   // Após assumir, o radar recarrega: a demanda passa a ter atendente e o botão some.
-  await expect(radarItem(page).getByTestId("radar-assignee")).toHaveText("Com atendente");
+  // Base E (DESIGN.md seção 15): a coluna do dono mostra o primeiro nome de quem
+  // assumiu, e não mais o genérico "Com atendente". Quem assume aqui é o manager
+  // do seed, "E2E Manager".
+  await expect(radarItem(page).getByTestId("radar-assignee")).toHaveText("E2E");
   await expect(radarItem(page).getByTestId("radar-claim")).toHaveCount(0);
 });

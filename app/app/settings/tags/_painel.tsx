@@ -314,11 +314,15 @@ export function PainelDeTags({
         {/* O Card corta o que passa da borda, e no celular a tabela passava:
             Renomear, Juntar e Excluir sumiam sem barra de rolagem. Abaixo de
             `md` saem as três colunas de contagem; o invólucro rola se ainda
-            assim não couber, em vez de cortar. */}
+            assim não couber, em vez de cortar.
+            Base E: os botões em pílula ficaram mais largos e a coluna de ações
+            voltou a passar da borda a 390px (medido no E2E: «Renomear» ia até
+            413). No celular cada etiqueta vira um bloco: nome e contagem na
+            primeira linha, ações na de baixo, na largura inteira. */}
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <caption className="sr-only">{t("Etiquetas da organização e onde são usadas")}</caption>
-            <thead className="text-left text-[13px] text-muted-foreground">
+            <thead className="text-left text-[13px] text-muted-foreground max-md:sr-only">
               <tr>
                 <th className="p-3 font-medium md:px-4">{t("Etiqueta")}</th>
                 <th className="p-3 font-medium md:px-4">{t("Contatos")}</th>
@@ -330,8 +334,8 @@ export function PainelDeTags({
             </thead>
             <tbody>
               {tags.map((linha) => (
-                <tr key={linha.tag} className="border-t border-border/60">
-                  <td className="p-3 md:px-4">
+                <tr key={linha.tag} className="border-t border-border/60 max-md:flex max-md:flex-wrap max-md:items-center">
+                  <td className="p-3 md:px-4 max-md:min-w-0 max-md:flex-1">
                     {/* A cor do SERVIDOR, não a do cache do chip: esta lista acabou
                         de ler o vocabulário, e mostrar o que a outra leitura
                         devolveu seria a tela discordando de si mesma por alguns
@@ -347,7 +351,11 @@ export function PainelDeTags({
                       </Badge>
                     )}
                   </td>
-                  <td className="p-3 tabular-nums md:px-4">{linha.uso_em_contatos}</td>
+                  <td className="p-3 tabular-nums md:px-4 max-md:shrink-0">
+                    {/* Sem o cabeçalho da coluna à vista, o número leva o nome dele. */}
+                    <span className="text-[13px] text-muted-foreground md:hidden">{t("Contatos")}: </span>
+                    {linha.uso_em_contatos}
+                  </td>
                   <td className="p-3 tabular-nums md:px-4 max-md:hidden">{linha.uso_em_leads}</td>
                   <td className="p-3 tabular-nums md:px-4 max-md:hidden">{linha.uso_em_conversas}</td>
                   <td className="p-3 tabular-nums md:px-4 max-md:hidden">
@@ -357,7 +365,7 @@ export function PainelDeTags({
                       <span className="text-muted-foreground">0</span>
                     )}
                   </td>
-                  <td className="flex flex-wrap gap-2 p-3 md:px-4">
+                  <td className="flex flex-wrap gap-2 p-3 md:px-4 max-md:basis-full max-md:pt-0">
                     <Button size="sm" variant="secondary" onClick={() => abrir(linha, "definir_cor")}>
                       {t("Cor")}
                     </Button>

@@ -130,7 +130,11 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     // Área oculta autorizada continua disponível diretamente (Radar sai do grupo
     // Início na simplificada, mas o papel ainda alcança a tela).
     await member.goto("/app/radar");
-    await expect(member.getByRole("heading", { name: /Radar/ }).first()).toBeVisible();
+    // Base E: o `<h1>` é da casca e o Radar não escreve o próprio nome em
+    // título. O que prova que a tela abriu é o conteúdo dela (os números, ou o
+    // vazio) no endereço certo, e não a página de acesso negado.
+    await expect(member).toHaveURL(/\/app\/radar$/);
+    await expect(member.getByTestId("radar-counts").or(member.getByTestId("radar-empty")).first()).toBeVisible();
     await member.goto("/app/settings/profile");
     await customize(page, emails[1]!, "Produtos");
     await expect(grupoNoTrilho(member, "Conversas")).toHaveCount(0);

@@ -465,6 +465,11 @@ test("resposta rápida usa a reserva sem nome e preserva o nome preenchido no en
     const recibo = (await criada.json()) as { data: { id: string; organization_id: string } };
     expect(recibo.data.organization_id).toBe(cc.org_id);
     const templateId = recibo.data.id;
+    // Base E (Etapa 3): salvar fecha o editor com window.history.back(), que é
+    // assíncrono. Navegar antes de a biblioteca voltar deixa essa volta no
+    // histórico cancelar o goto (net::ERR_ABORTED). Espera a volta terminar.
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/\/app\/templates$/);
     const escolher = async (esperado: string) => {
       await page.goto(`/app/inbox?id=${conversa}`);
       const campo = page.getByRole("textbox", { name: "Mensagem", exact: true });

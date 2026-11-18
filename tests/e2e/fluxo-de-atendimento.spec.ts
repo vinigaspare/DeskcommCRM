@@ -115,6 +115,10 @@ async function configurarPergunta(
   await painel.locator("#collect-key").fill(campo.chave);
   await painel.locator("#collect-type").click();
   await page.getByRole("option", { name: campo.tipo }).click();
+  // A lista do seletor sai com animação, e enquanto ela não sai da árvore o
+  // Radix mantém `pointer-events: none` no body: nada na tela recebe clique.
+  // Esperar a lista sumir é o que o usuário faz antes de clicar em outro lugar.
+  await expect(page.getByRole("listbox")).toHaveCount(0);
   if (campo.opcoes !== undefined) await painel.locator("#collect-options").fill(campo.opcoes);
 }
 

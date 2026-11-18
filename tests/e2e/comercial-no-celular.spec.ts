@@ -280,7 +280,10 @@ test.describe("vendas e dinheiro no celular", () => {
     const item = page.getByTestId("radar-item").filter({ hasText: radar.radar.at_risk_title });
     await expect(item).toBeVisible({ timeout: 30_000 });
     await dentroDaTela(item.getByTestId("radar-claim"), "Assumir");
-    const titulo = item.getByText(radar.radar.at_risk_title, { exact: true });
+    // Base E: a linha abre pelo nome do cliente, e o título do negócio divide a
+    // segunda linha com a etapa ("título · etapa"). O texto exato deixou de
+    // existir sozinho; a medida continua sendo a largura da linha que o carrega.
+    const titulo = item.getByText(radar.radar.at_risk_title);
     expect((await medir(titulo)).width, "o título do item espremido pelos botões").toBeGreaterThanOrEqual(150);
     const semPasso = page.getByTestId("radar-sem-passo-link").first();
     await expect(semPasso).toBeVisible();

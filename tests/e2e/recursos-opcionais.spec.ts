@@ -84,7 +84,9 @@ test("admin da empresa acha os recursos opcionais e o Ajustar leva à tela certa
 
   await linha.getByRole("link", { name: /Ajustar/ }).click();
   await expect(page).toHaveURL(/\/app\/settings\/atendimento$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Distribuição de atendimento" })).toBeVisible();
+  // Base E: o `<h1>` é da casca ("Ajustes"); a página guarda o nome dela num
+  // título só para leitor de tela.
+  await expect(page.getByRole("heading", { name: "Distribuição de atendimento", exact: true })).toBeAttached();
 });
 
 test("dono do servidor vê a porta Recursos opcionais e os três blocos no Admin", async ({ page }) => {
