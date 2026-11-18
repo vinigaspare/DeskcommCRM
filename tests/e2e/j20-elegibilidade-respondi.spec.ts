@@ -26,10 +26,13 @@
  *   E2E_PORT=3001 pnpm exec playwright test tests/e2e/j20-elegibilidade-respondi.spec.ts
  */
 import { execFileSync } from "node:child_process";
+import { createHmac, randomBytes } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { expect, test, type Page } from "./helpers/test";
+
+import { HEADER_ASSINATURA_DE_ENTRADA } from "@/lib/webhooks/assinatura";
 
 const APP_URL = `http://localhost:${process.env.E2E_PORT ?? "3001"}`;
 const CREDS_PATH = path.join(process.cwd(), ".e2e-creds.json");
@@ -46,6 +49,7 @@ interface Creds {
     channel_session_id: string;
     waha_path_token: string;
     credential_id: string;
+    webhook_source_id: string;
     webhook_source_token: string;
   };
 }
@@ -142,6 +146,8 @@ test.describe("J20.6 — a submissão do Respondi autoriza a IA", () => {
     let agentId = "";
     let respContactId = "";
     let ctrlContactId = "";
+    const sourceId = creds.elegibilidade!.webhook_source_id;
+    let fonteAssinada = false;
 
     try {
       await login(page, creds.users.manager!.email);
@@ -153,9 +159,26 @@ test.describe("J20.6 — a submissão do Respondi autoriza a IA", () => {
       // ---------------------------------------------------------------------
       // (1) A submissão do Respondi entra pela URL da fonte de captação.
       // ---------------------------------------------------------------------
+      // A forma Respondi do corpo, sozinha, não autoriza mais a IA: a rota só
+      // carimba o contato quando o envio prova a origem (`envioAssinado`). Por
+      // isso a fonte ganha um segredo pelo caminho do produto (o mesmo PATCH do
+      // botão "Gerar segredo", que cifra no servidor) e o envio vai assinado
+      // como um integrador faria: HMAC SHA256 em hex dos bytes exatos do corpo.
       const token = creds.elegibilidade!.webhook_source_token;
+      const segredo = randomBytes(32).toString("hex");
+      const liga = await page.request.patch(`${APP_URL}/api/v1/webhook-sources/${sourceId}`, {
+        data: { secret: segredo },
+      });
+      expect(liga.status(), await liga.text()).toBe(200);
+      fonteAssinada = true;
+      // Corpo em texto: o que se assina tem de ser byte a byte o que se envia.
+      const corpo = JSON.stringify(respondiPayload(respPhone, respondentId));
       const sub = await page.request.post(`${APP_URL}/api/v1/webhooks/in/${token}`, {
-        data: respondiPayload(respPhone, respondentId),
+        headers: {
+          "content-type": "application/json",
+          [HEADER_ASSINATURA_DE_ENTRADA]: createHmac("sha256", segredo).update(corpo).digest("hex"),
+        },
+        data: corpo,
       });
       expect(sub.status(), await sub.text()).toBe(200);
 
@@ -249,6 +272,15 @@ test.describe("J20.6 — a submissão do Respondi autoriza a IA", () => {
       fs.mkdirSync(EVIDENCIA, { recursive: true });
       await page.screenshot({ path: path.join(EVIDENCIA, "06-inbox-respondi-vs-controle.png"), fullPage: true });
     } finally {
+      // A fonte é do seed e é reaproveitada entre rodadas: devolve sem segredo,
+      // como o seed a criou, para o valor desta rodada não sobrar no banco.
+      if (fonteAssinada) {
+        try {
+          await page.request.patch(`${APP_URL}/api/v1/webhook-sources/${sourceId}`, { data: { secret: null } });
+        } catch (e) {
+          console.error("[cleanup] remover a assinatura da fonte falhou:", e);
+        }
+      }
       for (const id of [respContactId, ctrlContactId]) {
         if (id) {
           try {

@@ -446,7 +446,11 @@ test.describe("atender pelo celular", () => {
           rolou: window.scrollY,
           baseDasFaixas: el.parentElement!.getBoundingClientRect().bottom,
           topoDaBarra: barra.top,
-          barraPorCima: !!alvo && cabecalho.contains(alvo),
+          // Base E: a barra de cima é transparente ao toque fora dos botões
+          // (`pointer-events-none`), então o ponto do meio dela devolve a tela
+          // de baixo, e não um filho da barra. O que o caso prende é que a
+          // FAIXA não esteja nesse ponto.
+          barraPorCima: !!alvo && !el.parentElement!.contains(alvo),
         };
       });
       expect(topo.rolou, "o espaçador não fez a página rolar — o caso não mediu nada").toBeGreaterThan(100);

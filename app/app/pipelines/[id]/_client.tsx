@@ -290,7 +290,10 @@ export function PipelinePageClient({
       // Com a altura da área visível (100dvh menos a barra do topo, h-14, e o
       // padding do <main>), quem rola é o quadro: a barra horizontal fica sempre
       // no pé da tela e o cabeçalho de cada etapa fica preso em cima. O piso de
-      // 28rem é para tela baixa demais, onde a página volta a rolar.
+      // 27rem é para tela baixa demais, onde a página volta a rolar. Era 28rem
+      // com as abas de 48px; o cabeçalho da área da base E mede 64px, e o piso
+      // desceu os mesmos 16px para a janela de 600px de altura seguir cabendo
+      // (600 - 56 - 64 - 24 - 24 = 432px = 27rem).
       //
       // ⚠️ A PARCELA DE BAIXO VEM DO CONTRATO, e era um `3rem` literal.
       //
@@ -305,7 +308,7 @@ export function PipelinePageClient({
       // `components/inbox/InboxLayout.tsx`, e é o que o gate
       // `tests/unit/altura-fixa-le-a-reserva-do-rodape.test.ts` cobra: altura
       // fixa não desconta número próprio, lê a reserva.
-      className="flex h-[calc(100dvh-var(--faixas-de-cima,0px)-3.5rem-var(--abas-do-grupo,0px)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] min-h-[28rem] flex-col gap-3"
+      className="flex h-[calc(100dvh-var(--faixas-de-cima,0px)-3.5rem-var(--abas-do-grupo,0px)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] min-h-[27rem] flex-col gap-3"
       // OBSERVÁVEL de propósito, e é a razão de existir desta linha: "a
       // assinatura morreu" e "nada aconteceu" produzem o MESMO silêncio na
       // tela, e sem este valor nem o produto nem o teste conseguem separar as

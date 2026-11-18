@@ -292,9 +292,16 @@ test.describe("Relatório de atividades — o período, pela tela", () => {
       .getByRole("navigation", { name: "Menu principal" })
       .getByRole("link", { name: "Resultados", exact: true })
       .click();
-    const item = page
+    // Base E (Etapa 8, DESIGN.md): Resultados mostra cinco abas e o "Mais".
+    // Atividades é a sexta tela do grupo, então a porta dela é a aba "Mais",
+    // que abre o inventário do grupo (/app/analise). A prova segue a mesma: a
+    // porta existe dentro de Resultados e é alcançada só com cliques.
+    await page
       .getByRole("navigation", { name: "Telas de Resultados" })
-      .getByRole("link", { name: "Atividades", exact: true });
+      .getByRole("link", { name: "Mais", exact: true })
+      .click();
+    await page.waitForURL(/\/app\/analise/, { timeout: 30_000 });
+    const item = page.locator('a[href="/app/activities"]').filter({ hasText: "Atividades" });
     await expect(item, "tela sem porta é tela que só existe para quem digita a URL").toBeVisible({
       timeout: 30_000,
     });

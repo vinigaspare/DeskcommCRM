@@ -86,7 +86,15 @@ test("o retorno marcado pelo agente aparece no Radar e na linha do tempo", async
   await expect(linha).toBeVisible();
   // "Em voo" é a afirmação de que a demanda NÃO está morrendo: alguém prometeu
   // voltar. Sem o retorno, este mesmo negócio apareceria como crítico.
-  await expect(linha).toContainText(/voo/i);
+  // Base E (DESIGN.md seção 15): quem está em voo saiu da lista de parados e
+  // ganhou cartão próprio, "Em voo". A linha não repete mais o selo: quem diz
+  // "em voo" é o cartão em que ela mora, e a linha diz quando o retorno sai.
+  await expect(linha).toHaveAttribute("data-risk", "em_voo");
+  const cartaoEmVoo = page.getByRole("region", { name: "Em voo", exact: true });
+  await expect(
+    cartaoEmVoo.locator('[data-testid="radar-item"]', { hasText: creds.retorno.lead_title }),
+  ).toBeVisible();
+  await expect(linha).toContainText("Assistente retorna");
   await captura(page, "w2-retorno-no-radar.png");
 
   // A timeline do NEGÓCIO — o acontecimento tem de ser legível por quem opera,

@@ -5043,3 +5043,27 @@ Medido:
 Passada de regras (seção 4 do plano): 153 arquivos, só troca de classe. Caixa interna com borda dura virou bloco suave, aviso de estado perdeu a borda, `transition-all` saiu do código, rótulo em maiúsculas espaçadas voltou à caixa normal.
 
 Não provado: o E2E (o Actions do repositório recusa rodadas por cobrança desde 14/11/2026); o painel `/admin` (nenhuma auditoria alcança); o vidro em aparelho de verdade (o teste desacelera o processador, não a placa de vídeo); a revisão pela skill `web-design-guidelines`.
+
+## Base E: E2E completo numa bancada local (17/11/2026)
+
+O Actions do repositório recusa rodadas por cobrança desde 14/11/2026, então a suíte Playwright rodou neste Mac: máquina virtual própria (Colima, perfil `e2e`), Supabase local com o `baseline.sql`, build de produção na porta 3001, um trabalhador, uma parte por vez e banco zerado a cada parte, como o CI. Nada tocou o banco de teste remoto nem o crm-teste. Sem migration.
+
+Placar da última rodada de cada parte (1, 2, 3, 5, 6, 7 e 8): 593 aprovados, 5 falhas. A primeira passada, antes dos consertos, tinha dado 475 aprovados e 37 falhas nas partes 1, 2, 3, 5, 6 e 7.
+
+Defeitos achados e consertados no produto:
+
+- [P1] Equipe no celular (390 px): o cartão de pessoa passava da largura da tela com nome ou e-mail comprido. A grade ganhou `grid-cols-1`.
+- [P1] Etiquetas no celular: «Renomear», «Juntar» e «Excluir» saíam pela direita (medido: borda em 413 px). Cada etiqueta virou um bloco, com as ações na linha de baixo.
+- [P1] Quadro do funil em janela de 600 px de altura: a página rolava 16 px além do quadro. O piso de altura do quadro desceu de 28rem para 27rem.
+- [P2] Caixa de entrada: o botão do filtro de etiqueta tinha `aria-label` sem o texto à vista (axe `label-content-name-mismatch`). Anterior à Base E; só aparece em empresa com etiquetas.
+
+Specs ajustadas (o produto estava certo): o título da tela passou para a casca; a lista de funis fica atrás de "Gerenciar funis"; a linha do Radar abre pelo nome do cliente e os "em voo" ganharam cartão próprio; a sexta tela de Resultados fica em "Mais"; a barra de cima é transparente ao toque; cartão com canto de 22 px desloca o ponto de pega do arraste. `tests/e2e/helpers/test.ts` passou a esperar a revelação do carregamento em etapas também nas páginas que a spec abre à mão (`browser.newContext`, `browser.newPage`): sete falhas por "resolved to 2 elements" tinham essa causa. Três specs estavam velhas por causa dos lotes de segurança de 09 a 14/11 (mídia só pelo servidor, envio assinado do Respondi, caminho de mídia do WAHA).
+
+Falhas que ficaram, nenhuma de interface:
+
+- `agenda-google-sync.spec.ts:359`: a bancada roda Node 26 e o produto pede 22. A rota de repetição faz `new Request(request, …)` sobre o objeto que o Next entrega, e isso lança no Node 24 em diante. Vale como aviso: o `package.json` aceita `>=22`.
+- `comercial-no-celular.spec.ts:210`, passo do Faturamento: o lançamento nasce com a data de hoje do banco (UTC) e a tela abre no dia da empresa. Rodou depois das 21h de Brasília, já dia 18 em UTC.
+- `painel-do-gestor.spec.ts:80` e `encerramento-atendimento.spec.ts:72`: passaram às 21h20 e falharam às 22h10 com o mesmo código. Causa provável: virada do dia; não confirmado.
+- `encerramento-atendimento.spec.ts:339` e `agenda-presenca-recuperacao.spec.ts:725`: regra de backend, sem tela. Sem diagnóstico fechado. O relógio da máquina virtual anda 25 a 50 ms à frente do Mac (medido), o que explica `roteamento-por-canal.spec.ts:105` na passada em que ela falhou.
+
+Não rodado: a parte 4 (`vps-fresh-onboarding`, que pede WAHA e Redis de verdade) e as cinco specs de `FORA_DO_CI`. Não provado: nenhuma destas rodadas substitui o CI; o Node e o relógio da bancada são diferentes dos dele.

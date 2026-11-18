@@ -76,6 +76,15 @@ const ehRegra = (metodo: string) => (r: Request) =>
  * defeito: a linha tem centenas de px e o canvas, 0.
  */
 async function medirOCanvas(page: Page, estado: string) {
+  // A bancada roda com movimento reduzido, e a regra global dá a TODO elemento
+  // uma transição de 0,01 ms. A caixa nasce `visibility: hidden` e só vira
+  // `visible` depois de medida pelo React Flow: enquanto o quadro seguinte não
+  // sai, essa transição ainda vale o valor de partida e `elementFromPoint`
+  // atravessa a caixa (medido no trace: caixa visível no DOM 3 ms antes, clique
+  // caindo no fundo). Dois quadros deixam o estilo assentar; a medida é a mesma.
+  await page.evaluate(
+    () => new Promise<void>((pronto) => requestAnimationFrame(() => requestAnimationFrame(() => pronto()))),
+  );
   const medida = await page.getByTestId("designer-canvas").evaluate((el) => {
     const container = el as HTMLElement;
     const caixa = document.querySelector<HTMLElement>('[data-testid="caixa-gatilho"]');

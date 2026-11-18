@@ -122,24 +122,40 @@ test.describe("a verificação em duas etapas é escolha, não imposição", () 
     // junto para a leitura legada continuar verdadeira.
     await page.locator("#mfa-papel-minimo").selectOption("admin");
     await page.getByRole("button", { name: /^salvar$/i }).click();
-    await page.waitForLoadState("networkidle");
 
     // A escrita é por service role com a organização resolvida da sessão: a
     // única policy de escrita em `organizations` é a de platform admin, então
     // pelo client de sessão o UPDATE casaria ZERO linhas e devolveria sucesso —
     // a tela diria "salvo" sobre nada.
-    const { data: org } = await svc
-      .from("organizations")
-      .select("settings")
-      .eq("id", orgId)
-      .maybeSingle();
-    const settings = org?.settings as {
-      security?: { mfa_required?: boolean; mfa_required_min_role?: string };
-    } | null;
-    expect(settings?.security?.mfa_required).toBe(true);
-    expect(settings?.security?.mfa_required_min_role).toBe("admin");
+    //
+    // A espera é pelo dado gravado, não por `networkidle`: salvar recarrega a
+    // tela já com a exigência valendo, e por trás do bloqueador a casca repete
+    // pedidos que voltam 403. Nessa tela a espera por rede ociosa não terminou
+    // em 90 s, com o bloqueador certo já pintado (visto no trace e no print).
+    const seguranca = async () => {
+      const { data: org } = await svc
+        .from("organizations")
+        .select("settings")
+        .eq("id", orgId)
+        .maybeSingle();
+      const settings = org?.settings as {
+        security?: { mfa_required?: boolean; mfa_required_min_role?: string };
+      } | null;
+      return {
+        mfa_required: settings?.security?.mfa_required,
+        mfa_required_min_role: settings?.security?.mfa_required_min_role,
+      };
+    };
+    await expect
+      .poll(seguranca, { timeout: 15_000 })
+      .toEqual({ mfa_required: true, mfa_required_min_role: "admin" });
 
-    // E agora o bloqueador aparece — o mesmo que não aparecia no primeiro caso.
+    // Salvar recarrega a tela sozinho. Navegar por cima dessa recarga aborta a
+    // navegação do teste (`net::ERR_ABORTED`), então primeiro a recarga assenta:
+    // o bloqueador já aparece na própria tela de Segurança.
+    await expect(page.locator("body")).toContainText(BLOQUEADOR, { timeout: 30_000 });
+
+    // E o bloqueador aparece também em outra tela, a mesma que abria no primeiro caso.
     await page.goto("/app/inbox");
     await expect(page.locator("body")).toContainText(BLOQUEADOR);
   });

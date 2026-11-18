@@ -188,8 +188,13 @@ test.describe("G4-02 — inbox com escopo", () => {
       };
       await conferirA();
 
+      // A troca do caminho é PREPARO: o que este caso mede é a rota de mídia
+      // recusando um caminho de outra organização que já esteja gravado na
+      // linha. O banco hoje só deixa o servidor mexer na mídia da mensagem (a
+      // sessão do atendente recebe 42501), então o preparo vai pela chave de
+      // serviço, que é quem grava esse campo no produto.
       const trocarCaminho = async (caminho: string) => {
-        const alteracao = await sessao.from("messages")
+        const alteracao = await db.from("messages")
           .update({ media_storage_path: caminho })
           .eq("id", mensagem)
           .eq("organization_id", creds.org_id)

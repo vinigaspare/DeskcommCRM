@@ -25,7 +25,7 @@ import { collectExportData } from "@/lib/lgpd/export-collector";
 
 import { credenciaisSupabaseDeTeste, destinoEhLocal } from "../../scripts/lib/env-de-teste";
 import { lerCreds, loginComoAdmin } from "./helpers/login-admin";
-import { expect, test, type APIRequestContext } from "./helpers/test";
+import { esperarARevelacao, expect, test, type APIRequestContext } from "./helpers/test";
 
 const GRAPH_BASE = "http://127.0.0.1:3995";
 const DATASET_ID = `qa-dataset-${randomUUID()}`;
@@ -732,7 +732,16 @@ test.describe("LeadSubmitted causal pelo webhook WAHA", () => {
     const chave = page.getByRole("switch", { name: "Enviar LeadSubmitted por clique CTWA à Meta" });
     await expect(chave).toBeChecked();
     await page.getByRole("link", { name: "Histórico de envios", exact: true }).click();
+    // O link recarrega o documento (medido: `performance.now()` volta a zero), e
+    // carga por clique não passa pelo embrulho de `goto`. Sem esperar a
+    // revelação, o histórico é lido com a cópia do servidor ainda na caixa.
+    await page.waitForURL(/aba=historico/);
+    await esperarARevelacao(page);
     const historico = page.getByTestId("historico-de-cliques-ctwa");
+    // A troca de aba pode recarregar o documento DEPOIS de a URL mudar, e aí a
+    // espera de cima passa no documento velho. Contar até sobrar UMA cópia é a
+    // espera que vale nos dois casos, sem escolher às cegas com `.first()`.
+    await expect(historico).toHaveCount(1, { timeout: 15_000 });
     await expect(historico).toBeVisible();
     const linha = historico.locator("li").filter({ hasText: eventId });
     await expect(linha).toHaveCount(1);

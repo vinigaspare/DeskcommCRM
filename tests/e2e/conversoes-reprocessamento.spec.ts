@@ -154,10 +154,14 @@ test("eventos da Meta: sem conexão direta, a Meta só vale quando a venda sai p
   const etapa = `Orçamento enviado ${stage.slice(0, 8)}`;
   // Nautilus: as regras saíram da Configuração e viraram a aba "Eventos para as
   // plataformas", que sempre abre. Quem diz se a Meta tem saída é o cartão dela.
+  // Base E: o cartão passou de `rounded-lg` para `rounded-xl`. O `hasNot` do
+  // TikTok garante que o achado é o cartão da Meta, e não um bloco em volta que
+  // também seja `rounded-xl` e contenha os três.
   const cartaoDaMeta = page
-    .locator("div.rounded-lg")
+    .locator("div.rounded-xl")
     .filter({ has: page.getByText("Meta", { exact: true }) })
     .filter({ has: page.getByRole("button", { name: "Enviar um teste", exact: true }) })
+    .filter({ hasNot: page.getByText("TikTok", { exact: true }) })
     .first();
   try {
     const { error: p } = await admin.from("crm_pipelines").insert({

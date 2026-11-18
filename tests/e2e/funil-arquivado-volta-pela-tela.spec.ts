@@ -117,10 +117,15 @@ async function irParaFunis(page: Page): Promise<void> {
   // vivo só, o seletor dá lugar a um link direto; sem nenhum, `/app/kanban` já
   // mostra a lista.
   await page.waitForURL(/\/app\/(kanban|pipelines)/);
-  if (/\/app\/pipelines\//.test(page.url())) {
-    const seletor = page.getByTestId("trocar-funil");
-    const link = page.getByTestId("gerenciar-funis");
-    await expect(seletor.or(link)).toBeVisible({ timeout: 30_000 });
+  // `/app/kanban` é parada de passagem: com funil vivo o servidor redireciona
+  // para o quadro. Ler a URL logo depois do clique pegava a parada, pulava o
+  // seletor e esperava a lista numa tela que ainda ia virar quadro. Quem decide
+  // o caminho é o que apareceu na tela, não o endereço do meio do caminho.
+  const seletor = page.getByTestId("trocar-funil");
+  const link = page.getByTestId("gerenciar-funis");
+  const lista = page.getByRole("heading", { name: "Funis" });
+  await expect(seletor.or(link).or(lista).first()).toBeVisible({ timeout: 30_000 });
+  if (!(await lista.isVisible())) {
     if (await seletor.isVisible()) {
       await seletor.click();
       await page.getByTestId("trocar-funil-gerenciar").click();

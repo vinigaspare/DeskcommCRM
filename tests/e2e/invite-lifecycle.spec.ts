@@ -525,29 +525,22 @@ test.describe("ciclo de vida do convite (ponta a ponta + adversarial)", () => {
       )
       .toBe(true);
     await ip.goto(new URL(linkAntes).pathname);
-    await ip.getByRole("button", { name: /Aceitar convite/i }).click();
 
-    // ⚠️ ALERTA, não HEADING — e a diferença não é de estilo, é de QUEM recusa.
-    //
-    // O heading "Convite inválido ou expirado" é do SERVIDOR, e sai só quando
-    // `verifyInviteToken` devolve `null`: token adulterado ou vencido. Aqui o
-    // token está íntegro e dentro das 24h — o que o invalidou foi a LINHA
-    // (`team_invites.revoked_at`), e essa recusa acontece na server action, já
-    // com a página desenhada. Ela chega pelo `<p role="alert">` do
-    // `AcceptInviteForm`.
-    //
-    // Pedir o heading fazia o caso não poder passar nunca. Ele não chegou a
-    // reprovar antes porque, na execução anterior, o caso 13 falhou e este foi
-    // PULADO — a primeira vez que ele rodou de verdade foi a segunda.
-    // `p[role="alert"]`, e não `getByRole("alert")`: o Next injeta o PRÓPRIO
-    // anunciador de rota — `<div role="alert" aria-live="assertive"
-    // id="__next-route-announcer__">`, vazio — em toda página, e um
-    // `getByRole("alert")` casa os dois e reprova por strict mode. Medido no
-    // CI; o nosso é o `<p>` do `AcceptInviteForm`.
+    // QUEM recusa mudou em 12/11/2026 (b0dc550a4): a página passou a ler a
+    // linha do convite (`lerConviteAberto`) antes de desenhar o formulário, e
+    // linha revogada devolve `null`. O token segue íntegro e dentro das 24h,
+    // mas a recusa agora chega no carregamento, pelo heading do servidor, e o
+    // botão de aceite nem é oferecido. Antes ela vinha da server action, pelo
+    // `<p role="alert">` do `AcceptInviteForm`, e este caso clicava num botão
+    // que não existe mais para convite revogado.
     await expect(
-      ip.locator('p[role="alert"]'),
-      "a tela não disse nada ao convidado: o aceite foi recusado em silêncio",
-    ).toContainText(/revogado|vencido|não foi possível/i);
+      ip.getByRole("heading", { name: "Convite inválido ou expirado" }),
+      "a tela não disse nada ao convidado: o convite revogado não foi recusado",
+    ).toBeVisible();
+    await expect(
+      ip.getByRole("button", { name: /Aceitar convite/i }),
+      "convite revogado não pode oferecer o botão de aceite",
+    ).toHaveCount(0);
 
     // E o outro lado, que é o que o caso existe para provar: NÃO entrou.
     // Sem isto, um alerta visível junto com um aceite bem-sucedido passaria.
