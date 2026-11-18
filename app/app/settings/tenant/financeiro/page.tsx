@@ -6,7 +6,6 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { TelasIrmas } from "../_irmas";
 import { CatalogoFinanceiro } from "./_client";
 
 export const dynamic = "force-dynamic";
@@ -32,8 +31,6 @@ export default async function Page() {
   // Agenda, e não um 500 por `org.role` de null.
   if (!org) redirect("/app");
   const podeEditar = ROLE_RANK[org.role] >= ROLE_RANK.manager;
-  // A MESMA régua de `settings/billing/page.tsx`: admin, sem atalho de plataforma.
-  const podeAbrirCobranca = ROLE_RANK[org.role] >= ROLE_RANK.admin;
   // Server Component não tem `useT`: a tradução vem do idioma do usuário, como
   // na tela irmã de Agenda. Texto solto aqui reprova o gate de espanhol — e com
   // razão, porque é texto que a pessoa lê.
@@ -41,10 +38,8 @@ export default async function Page() {
 
   return (
     // Base E: o nome da tela é da casca; o título antigo fica para leitor de tela.
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <h2 className="sr-only">{t("Financeiro")}</h2>
-      {/* Plano e cobrança é só de admin: a rota de lá manda o resto para o 403. */}
-      <TelasIrmas atual="financeiro" esconder={podeAbrirCobranca ? [] : ["cobranca"]} />
       <CatalogoFinanceiro
         podeEditar={podeEditar}
         comissaoDisponivel={await moduloLigado(createAdminClient(), "financeiro")}

@@ -18851,6 +18851,11 @@ export const DICIONARIO: Traducoes = {
   "Pessoas e acesso": { es: "Personas y acceso" },
   // Nautilus: Configurações e primeiro acesso na interface nova.
   "Procure um ajuste: WhatsApp, senha, equipe, marca…": { es: "Busca un ajuste: WhatsApp, contraseña, equipo, marca…" },
+  // Revisão visual de 18/11/2026, lote 2 (aba Ajustes).
+  "Procurar um ajuste: WhatsApp, senha, equipe, marca…": { es: "Buscar un ajuste: WhatsApp, contraseña, equipo, marca…" },
+  "Procurar um ajuste": { es: "Buscar un ajuste" },
+  "Falta configurar": { es: "Falta configurar" },
+  "{feitos} de {total}": { es: "{feitos} de {total}" },
   "Procurar nos ajustes": { es: "Buscar en los ajustes" },
   "Nenhum ajuste com esse nome.": { es: "Ningún ajuste con ese nombre." },
   "Primeiros passos": { es: "Primeros pasos" },

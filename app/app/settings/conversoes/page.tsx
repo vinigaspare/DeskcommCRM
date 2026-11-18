@@ -277,7 +277,7 @@ export default async function ConversoesPage({
   )}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/* O nome da tela já está na aba da casca; este título é só para leitor de tela. */}
       <h2 className="sr-only">{t("Conversões")}</h2>
 

@@ -63,7 +63,7 @@ export function ChatDoSiteClient() {
   if (canal.isLoading) return <EsqueletoDeAjuste semCabecalho blocos={FORMA_DO_AJUSTE["/app/settings/chat-do-site"]} />;
   if (!canal.data) {
     return (
-      <Card className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3 p-6 text-center sm:p-8">
+      <Card className="flex w-full flex-col items-center gap-3 p-6 text-center sm:p-8">
         <span className="flex size-12 items-center justify-center rounded-lg bg-surface-elevated text-muted-foreground">
           <ChatCircle size={24} aria-hidden />
         </span>
@@ -91,7 +91,7 @@ export function ChatDoSiteClient() {
   const podeSalvar = !!form && !salvar.isPending && !!form.titulo.trim() && !!form.boasVindas.trim();
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/* Um salvar só (a aparência): mora no cabeçalho da casca enquanto o passo dele está aberto. */}
       {passo === "aparencia" && form ? (
         <NoCabecalho>

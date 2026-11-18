@@ -43,7 +43,6 @@ import { ChannelRoutingForm } from "./_channels-form";
 import { AtendimentoForm } from "./_form";
 import { TelefoneDeFichaVazia } from "./_telefoneDeFichaVazia";
 import { traduzir } from "@/lib/i18n/dicionario";
-import { IrmasDaEquipe } from "../../team/_irmas";
 
 export const dynamic = "force-dynamic";
 
@@ -95,10 +94,9 @@ export default async function AtendimentoSettingsPage() {
   return (
     // Base E: o nome da tela é da casca, e a coluna não tem respiro de fora. O
     // título antigo fica para leitor de tela (specs procuram por ele).
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <h2 className="sr-only">{traduzir("Distribuição de atendimento", idioma)}</h2>
       {/* Equipe abre para qualquer pessoa da empresa: a irmã aparece sempre. */}
-      <IrmasDaEquipe atual="distribuicao" />
 
       <AtendimentoForm
         initial={{ ...routing, visibility_mode: settings.visibility_mode ?? DEFAULT_VISIBILITY_MODE }}

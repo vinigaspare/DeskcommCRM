@@ -38,7 +38,6 @@ import { perfilDoPais } from "@/lib/legal/perfil-do-pais";
 import { createClient } from "@/lib/supabase/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 
-import { TelasIrmas } from "../tenant/_irmas";
 import { FormularioDaMarcaDaOrganizacao } from "./_form";
 
 export const metadata = { title: "Marca" };
@@ -74,9 +73,8 @@ export default async function MarcaDaOrganizacaoPage() {
 
   return (
     // Base E: o nome da tela é da casca; o título antigo fica para leitor de tela.
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <h2 className="sr-only">{traduzir("Marca", idioma)}</h2>
-      <TelasIrmas atual="marca" />
 
       <FormularioDaMarcaDaOrganizacao
         gravada={{

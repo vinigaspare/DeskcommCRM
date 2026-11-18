@@ -4,7 +4,6 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BotaoConvidar } from "./_components/BotaoConvidar";
-import { IrmasDaEquipe } from "./_irmas";
 import { TeamMembersClient } from "./_components/TeamMembersClient";
 import { TeamInvitesClient } from "./_components/TeamInvitesClient";
 import { AttendantsClient } from "./_components/AttendantsClient";
@@ -52,17 +51,12 @@ export default async function TeamPage({
   const isAdmin = !!activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
   const isManager = !!activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
-  // A irmã "Distribuição" só aparece para quem a rota de lá deixa entrar: a
-  // MESMA régua de `app/app/settings/atendimento/page.tsx`.
-  const podeDistribuicao = (user.is_platform_admin && !user.support) || isManager;
-
   return (
     // Base E: o nome da tela é da casca, e a coluna não tem respiro de fora. O
     // título antigo fica para leitor de tela (specs procuram por ele).
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <h2 className="sr-only">{t("Equipe")}</h2>
       {isAdmin ? <BotaoConvidar /> : null}
-      <IrmasDaEquipe atual="equipe" esconder={podeDistribuicao ? [] : ["distribuicao"]} />
 
       <Tabs defaultValue={abaInicial} className="flex flex-1 flex-col">
         <TabsList>

@@ -2,7 +2,6 @@ import { requireAuth } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { Card } from "@/components/ui/card";
 import { vapidPronto } from "@/lib/notifications/vapid";
-import { FileiraDeIrmas } from "../profile/_irmas";
 import { NotificationPrefsClient } from "./_client";
 import { PushProntoNesteEndereco } from "./_push-neste-endereco";
 import { TaskReminderPrefs } from "./_tarefas";
@@ -54,24 +53,9 @@ export default async function NotificationsPage() {
   const pushPronto = vapidPronto();
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/* O título visível é da casca (a aba "Notificações"); este fica para leitor de tela. */}
       <h2 className="sr-only">{t("Notificações")}</h2>
-      {/* A porta para o app no celular é a irmã da fileira: mesmo destino e
-          mesmo `data-testid` do link que ficava solto no cabeçalho antigo. */}
-      <FileiraDeIrmas
-        rotulo={t("Notificações e app no celular")}
-        atual="/app/settings/notifications"
-        telas={[
-          { href: "/app/settings/notifications", rotulo: t("Notificações") },
-          {
-            href: "/app/settings/aplicativo",
-            rotulo: t("App no celular"),
-            testId: "link-app-no-celular",
-          },
-        ]}
-      />
-
       {/* No computador, os avisos à esquerda e os sons numa coluna estreita à
           direita. No celular, tudo numa coluna só. */}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">

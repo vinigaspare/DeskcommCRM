@@ -23,7 +23,7 @@ export default async function LgpdRequestDetailPage({
   if (!isAllowed) redirect("/app");
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col">
+    <div className="flex w-full flex-col">
       <LgpdRequestDetail id={id} />
     </div>
   );

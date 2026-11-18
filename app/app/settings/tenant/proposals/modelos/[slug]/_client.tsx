@@ -90,7 +90,7 @@ export function EditorDeModelo({ slug }: { slug: string }) {
   if (!modelo) {
     return (
       <EsqueletoDeAjuste
-        className="mx-auto w-full max-w-5xl"
+        className="w-full"
         blocos={FORMA_DO_AJUSTE["/app/settings/tenant/proposals/modelos/[slug]"]}
       />
     );
@@ -138,7 +138,7 @@ export function EditorDeModelo({ slug }: { slug: string }) {
   }
 
   return (
-    <MolduraDePropostas atual="modelos" largura="larga">
+    <MolduraDePropostas atual="modelos">
       {/* Um salvar só para o modelo inteiro: vai no cabeçalho da casca. Modelo da plataforma só se lê. */}
       {!somenteLeitura ? (
         <NoCabecalho>

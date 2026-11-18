@@ -15,7 +15,6 @@
  */
 import { redirect } from "next/navigation";
 
-import { FileiraDeTelas } from "@/components/recursos-opcionais/FileiraDeTelas";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK, type Role } from "@/lib/auth/types";
@@ -90,17 +89,9 @@ export default async function RecursosOpcionaisPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
       <h2 className="sr-only">{traduzir("Recursos opcionais", idioma)}</h2>
-      <FileiraDeTelas
-        rotulo={traduzir("Recursos e extensões", idioma)}
-        telas={[
-          { href: "/app/settings/recursos", rotulo: traduzir("Recursos opcionais", idioma), atual: true },
-          // Extensões abre para qualquer pessoa da empresa: a irmã sempre aparece.
-          { href: "/app/extensions", rotulo: traduzir("Extensões", idioma), atual: false },
-        ]}
-      />
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card aria-labelledby="recursos-modulos" role="region">

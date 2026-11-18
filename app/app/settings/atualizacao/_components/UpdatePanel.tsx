@@ -1121,7 +1121,7 @@ function Layout({
 }) {
   const t = useT();
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/*
         O nome da tela já está na aba da casca. O título do ESTADO ("Versão 1.2.0
         disponível") continua visível, como título do cartão; sem estado, fica só

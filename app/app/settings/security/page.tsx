@@ -7,7 +7,6 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin";
 import { empresaExigeMfa, politicaDaEmpresa, type PapelMinimoDeMfa } from "@/lib/auth/politica-mfa";
 import { listarDispositivosConfiaveis } from "@/lib/auth/dispositivo-confiavel";
-import { FileiraDeIrmas } from "../profile/_irmas";
 import { SecurityClient } from "./_client";
 import { traduzir } from "@/lib/i18n/dicionario";
 
@@ -76,17 +75,9 @@ export default async function SecurityPage() {
   const idioma = user.idioma;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/* O título visível é da casca (a aba "Segurança"); este fica para leitor de tela. */}
       <h2 className="sr-only">{traduzir("Segurança", idioma)}</h2>
-      <FileiraDeIrmas
-        rotulo={traduzir("Perfil e segurança", idioma)}
-        atual="/app/settings/security"
-        telas={[
-          { href: "/app/settings/profile", rotulo: traduzir("Perfil", idioma) },
-          { href: "/app/settings/security", rotulo: traduzir("Segurança", idioma) },
-        ]}
-      />
 
       <SecurityClient
         mfaEnrolled={enrolled}

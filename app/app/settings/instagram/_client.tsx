@@ -103,7 +103,7 @@ export function CanalDoInstagramClient() {
   const caiu = conta?.status === "FAILED";
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {conta ? (
         <Card className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5" data-testid="instagram-conectado">
           <div className="flex min-w-0 flex-1 items-center gap-3">

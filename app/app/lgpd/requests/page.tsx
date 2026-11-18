@@ -22,7 +22,7 @@ export default async function LgpdRequestsPage() {
   const t = (texto: string) => traduzir(texto, idioma);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {/* O título visível é da casca (a aba da tela); o nome e a explicação ficam para leitor de tela. */}
       <h2 className="sr-only">{t("Solicitações LGPD")}</h2>
       <p className="sr-only">{t("Anonimizações e solicitações de dados de titulares. Apenas admins.")}</p>

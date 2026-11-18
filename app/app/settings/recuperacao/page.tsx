@@ -13,11 +13,10 @@
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
-import { ROLE_RANK, escreveComoPlatformAdmin } from "@/lib/auth/types";
+import { ROLE_RANK } from "@/lib/auth/types";
 import { Card } from "@/components/ui/card";
 import { traduzir } from "@/lib/i18n/dicionario";
 
-import { TelasIrmas } from "../tenant/_irmas";
 import { FormularioDaRecuperacao } from "./_form";
 
 export const metadata = { title: "Recuperação de negócios perdidos" };
@@ -32,16 +31,11 @@ export default async function RecuperacaoPage() {
   }
 
   const t = (texto: string) => traduzir(texto, user.idioma);
-  // A MESMA régua de `settings/metas/page.tsx`: gerente, ou o dono da instalação
-  // com escrita plena fora do modo suporte. Sem ela a irmã não aparece na fileira.
-  const podeAbrirMetas =
-    (escreveComoPlatformAdmin(user) && !user.support) || ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (
     // Base E: o nome da tela é da casca; o título antigo fica para leitor de tela.
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <h2 className="sr-only">{t("Recuperação de negócios perdidos")}</h2>
-      <TelasIrmas atual="recuperacao" esconder={podeAbrirMetas ? [] : ["metas"]} />
 
       <FormularioDaRecuperacao />
 

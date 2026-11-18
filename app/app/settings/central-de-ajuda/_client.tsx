@@ -80,7 +80,7 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
   const abrirNovo = () => setAberto({ ...VAZIO });
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl items-start gap-4 md:grid-cols-[20rem_minmax(0,1fr)]">
+    <div className="grid w-full items-start gap-4 md:grid-cols-[20rem_minmax(0,1fr)]">
       {/* O botão principal mora no cabeçalho da casca; no celular fica só o ícone. */}
       <NoCabecalho>
         <Button type="button" onClick={abrirNovo} aria-label={t("Novo artigo")} className="max-md:w-11 max-md:px-0">

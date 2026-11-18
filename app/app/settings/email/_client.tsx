@@ -120,7 +120,7 @@ export function CanalDeEmailClient() {
   const mostrarFormulario = !caixa || trocando;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       {caixa ? (
         <Card className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5" data-testid="caixa-conectada">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-500">

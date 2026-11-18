@@ -21,7 +21,7 @@ export default async function TeamInvitePage() {
   return (
     // Base E: o nome da tela é da casca, e a coluna não tem respiro de fora. O
     // título antigo fica para leitor de tela.
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <h2 className="sr-only">{t("Convidar membros")}</h2>
       <Button asChild variant="ghost" size="sm" className="self-start">
         <Link href="/app/team">{t("Voltar para a equipe")}</Link>

@@ -4,10 +4,12 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { IndiceDeAjustes } from "@/components/nautilus/IndiceDeAjustes";
+import { IndiceDosAjustes } from "@/components/settings/IndiceDosAjustes";
 import { NAV_DESTINATIONS } from "@/lib/navigation/registry";
 import { destinosDaInterface } from "@/lib/navigation/interface";
+import { carregarConfiguracaoGuiada } from "@/lib/nautilus/configuracao-guiada";
 import { agruparAjustes } from "@/lib/nautilus/indice-de-ajustes";
+import { secaoDoEndereco } from "@/lib/nautilus/menu-novo";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Configurações" };
@@ -29,7 +31,7 @@ export const metadata: Metadata = { title: "Configurações" };
  * oficial" por nome — a pergunta passa a ter um lugar só, que é o que a ponte
  * tentava ensinar apontando para outro.
  */
-export default async function SettingsHubPage() {
+export default async function SettingsHubPage({ searchParams }: { searchParams: Promise<{ secao?: string }> }) {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   const idioma = user.idioma;
@@ -45,11 +47,33 @@ export default async function SettingsHubPage() {
     const visiveis = NAV_DESTINATIONS.filter(
       (d) => podeVer.has(d.href) && (d.group === "organizacao" || d.href === "/app/connections"),
     ).map((d) => d.href);
+    const secao = secaoDoEndereco((await searchParams).secao);
+    // O anel e o "Falta configurar" vêm da mesma lista da configuração guiada,
+    // e só para quem pode abri-la. Leitura que falha não vira pendência falsa:
+    // o cartão some.
+    const guiada = visiveis.includes("/app/settings/configuracao-guiada")
+      ? await carregarConfiguracaoGuiada(createAdminClient(), activeOrg.orgId)
+      : null;
+    const progresso = guiada
+      ? {
+          feitos: guiada.feitos,
+          total: guiada.total,
+          pendentes: guiada.itens
+            .filter((i) => !i.feito)
+            .sort((a, b) => Number(b.essencial) - Number(a.essencial))
+            .slice(0, 2)
+            .map((i) => ({ id: i.id, titulo: i.titulo, detalhe: i.detalhe, onde: i.onde })),
+        }
+      : null;
+    // O valor atual de cada linha, só o que esta página já conhece.
+    const valores: Record<string, string> = {};
+    if (user.full_name) valores["/app/settings/profile"] = user.full_name;
+    if (activeOrg.name && activeOrg.name !== "—") valores["/app/settings/tenant"] = activeOrg.name;
     return (
       // Base E (Etapa 9): o título "Ajustes" é da casca; o índice começa na busca.
       <div className="flex h-full flex-col gap-6">
         <h2 className="sr-only">{traduzir("Configurações", idioma)}</h2>
-        <IndiceDeAjustes grupos={agruparAjustes(visiveis)} />
+        <IndiceDosAjustes grupos={agruparAjustes(visiveis)} secao={secao} valores={valores} progresso={progresso} />
       </div>
     );
   }
