@@ -19324,6 +19324,7 @@ export const DICIONARIO: Traducoes = {
   "Voltar para Agentes": { es: "Volver a Agentes" },
   "Chaves": { es: "Claves" },
   "Chaves e modelos": { es: "Claves y modelos" },
+  "Sugestões da IA": { es: "Sugerencias de la IA" },
   "A conta de IA é sua. A chave fica guardada cifrada e não aparece de novo depois de salva.": { es: "La cuenta de IA es tuya. La clave queda guardada cifrada y no vuelve a aparecer después de guardarla." },
   "Modelos disponíveis": { es: "Modelos disponibles" },
   "Telas de acompanhar a IA": { es: "Pantallas para seguir la IA" },

@@ -121,7 +121,13 @@ export const GRUPOS_NOVOS: readonly DefinicaoDoGrupoNovo[] = [
     ],
     // Base E (Etapa 6): cinco abas e o "Mais". Revisão e memória moram em
     // Conhecimento, alertas em Casos e execuções em Acompanhar.
-    rotulos: { "/app/ai/knowledge/sources": "Conhecimento" },
+    // Os nomes do desenho na trilha "Mais › tela" (o catálogo guarda os antigos).
+    rotulos: {
+      "/app/ai/knowledge/sources": "Conhecimento",
+      "/app/ai/proposals": "Sugestões da IA",
+      "/app/ai/credentials": "Chaves e modelos",
+      "/app/ai/providers": "Chaves e modelos",
+    },
     dentro: {
       "/app/ai/knowledge/revisao": "/app/ai/knowledge/sources",
       "/app/ai/memory": "/app/ai/knowledge/sources",
