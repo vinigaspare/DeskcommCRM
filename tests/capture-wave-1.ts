@@ -179,7 +179,10 @@ async function main(): Promise<void> {
   // ---- Cenário 2: filtro lista agentes junto dos humanos --------------------
   // Roda ANTES de qualquer atribuição nova: assim "filtrar por Lia devolve só o
   // Rogério" é uma afirmação sobre o seed, não sobre o que o teste acabou de criar.
-  const ownerFilter = page.getByRole("button", { name: /^Responsável:/ });
+  // O filtro se chama "Dona" desde a revisão visual (lote 3); fora da linha,
+  // mora no painel "Filtros".
+  const ownerFilter = page.getByRole("button", { name: /^Dona:/ });
+  if (!(await ownerFilter.isVisible())) await page.getByTestId("abrir-filtros").click();
   await ownerFilter.click();
   const menuItens = await page.getByRole("menuitem").allTextContents();
   const temHumano = menuItens.some((t) => /E2E (Admin|Manager|Agent)/.test(t));
@@ -245,8 +248,8 @@ async function main(): Promise<void> {
   await shotPage(page, "wave-1-cenario-2-filtrado-por-agente.png");
 
   // volta o filtro para Todos
-  await page.getByRole("button", { name: /^Responsável:/ }).click();
-  await page.getByRole("menuitem", { name: "Todos" }).click();
+  await page.getByRole("button", { name: /^Dona:/ }).click();
+  await page.getByRole("menuitem", { name: "Todas" }).click();
   await page.waitForTimeout(800);
 
   // ---- Cenário 1b: atribuir a um agente pela UI ----------------------------

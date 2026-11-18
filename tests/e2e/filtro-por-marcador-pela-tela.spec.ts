@@ -513,7 +513,11 @@ test.describe("filtro por marcador, pela tela", () => {
     await abreQuadro(page, funil, cardMarcado);
     await expect(page.getByRole("group", { name: `Lead: ${cardNeutro}` })).toBeVisible();
 
-    await page.getByRole("button", { name: "Tag: todas" }).click();
+    // "Etiqueta" no quadro (era "Tag: todas"). A faixa do funil é uma linha só:
+    // o filtro que não cabe na largura da janela mora no painel "Filtros".
+    const etiqueta = page.getByRole("button", { name: "Etiqueta", exact: true });
+    if (!(await etiqueta.isVisible())) await page.getByTestId("abrir-filtros").click();
+    await etiqueta.click();
     await expect(page.getByRole("menuitemcheckbox", { name: tagDoContato, exact: true })).toBeVisible({
       timeout: 30_000,
     });

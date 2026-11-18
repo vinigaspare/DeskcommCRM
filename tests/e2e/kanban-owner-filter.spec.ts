@@ -63,9 +63,13 @@ test("filtro por responsável reflete na URL e esconde leads com dono", async ({
   // A badge de ausência de dono está presente em ao menos um card.
   await expect(page.getByText("Sem responsável").first()).toBeVisible();
 
-  // Abre o filtro de responsável e escolhe "Sem responsável".
-  await page.getByRole("button", { name: /^Responsável:/ }).click();
-  await page.getByRole("menuitem", { name: "Sem responsável" }).click();
+  // Abre o filtro de dona (era "Responsável") e escolhe "Sem dona". A faixa do
+  // funil é uma linha só: o filtro que não cabe na largura da janela mora no
+  // painel "Filtros".
+  const dona = page.getByRole("button", { name: /^Dona:/ });
+  if (!(await dona.isVisible())) await page.getByTestId("abrir-filtros").click();
+  await dona.click();
+  await page.getByRole("menuitem", { name: "Sem dona" }).click();
 
   await expect(page).toHaveURL(/owner=unassigned/);
   await expect(unowned).toBeVisible();
