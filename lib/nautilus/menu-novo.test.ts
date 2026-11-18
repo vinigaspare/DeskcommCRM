@@ -124,12 +124,11 @@ describe("menu da interface nova", () => {
       const equipe = abasDosAjustes(ajustes, "/app/team", null);
       expect(ativa(equipe)).toBe("Equipe");
       expect(equipe.trilha).toBeUndefined();
-      // A configuração guiada é o caminho por todos os ajustes.
-      expect(abasDosAjustes(ajustes, "/app/settings/configuracao-guiada", null).trilha).toEqual({
-        de: "Todos os ajustes",
-        href: "/app/settings",
-        tela: "Configuração guiada",
-      });
+      // A configuração guiada é o caminho por todos os ajustes: acende "Todos",
+      // e a volta "‹ Todos os ajustes" é da própria tela, não da casca.
+      const guiada = abasDosAjustes(ajustes, "/app/settings/configuracao-guiada", null);
+      expect(ativa(guiada)).toBe("Todos");
+      expect(guiada.trilha).toBeUndefined();
     });
 
     it("toda tela de Ajustes tem seção, e a seção só aparece para quem tem tela nela", () => {
