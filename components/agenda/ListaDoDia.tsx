@@ -8,6 +8,7 @@ import { diaLocalISO, partesNoFuso } from "@/lib/agenda/fuso";
 import { cn } from "@/lib/utils";
 
 import { AvatarDaPessoa } from "./AvatarDaPessoa";
+import { segundaLinha } from "./segunda-linha";
 import type { Agendamento, Pessoa } from "./tipos";
 
 function hora(instante: string, fuso: string): string {
@@ -74,11 +75,12 @@ export function ListaDoDia({
                   <span className="block truncate text-[15px] font-semibold text-foreground">
                     {a.quemSeraAtendido ?? a.titulo}
                   </span>
+                  {/* Embaixo, o tipo (base E), sem repetir o nome de cima. */}
                   <span className="block truncate text-[13px] text-muted-foreground">
-                    {a.quemSeraAtendido ? a.titulo : null}
+                    {segundaLinha(a)}
                     {a.situacao === "pending" ? (
                       <span className="text-warning-fg">
-                        {a.quemSeraAtendido ? " · " : ""}
+                        {segundaLinha(a) ? " · " : ""}
                         {t("Aguardando confirmação")}
                       </span>
                     ) : null}

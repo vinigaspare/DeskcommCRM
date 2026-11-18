@@ -45,7 +45,6 @@ import {
   CalendarBlank,
   CalendarCheck,
   ChatsCircle,
-  Check,
   CurrencyDollar,
   Gauge,
   Kanban,
@@ -170,27 +169,30 @@ export default async function InicioPage({
   const naoCarregou = t("Não foi possível carregar agora.");
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
+    // `md:-mt-3`: o primeiro cartão fica mais perto da linha do título, como no
+    // desenho; o respiro da casca sozinho o afastava demais.
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 md:-mt-3">
       <NoCabecalho>
         {/* Nautilus 6.8: a porta do Painel do gestor, só para quem o abre. */}
+        {/* No celular a porta não cabe ao lado do título e do período, e o
+            painel continua a um toque, em Mais › Resultados › Painel. */}
         {ROLE_RANK[org.role] >= ROLE_RANK.manager && (
           <Link
             href="/app/painel"
-            className="inline-flex h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-accent transition-colors duration-fast hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:w-11 max-md:justify-center max-md:px-0 lg:h-9"
+            className="inline-flex h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-accent transition-colors duration-fast hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:hidden lg:h-9"
             data-atalho-painel=""
           >
             <Gauge size={18} aria-hidden />
-            <span className="max-md:sr-only">{t("Painel do gestor")}</span>
+            <span>{t("Painel do gestor")}</span>
           </Link>
         )}
-        <nav aria-label={t("Período")} className="max-md:hidden">
+        {/* Base E: o período fica na linha do título também no celular, como no
+            desenho. Numa linha só dele, esticado, o cabeçalho gastava a primeira
+            tela inteira antes do primeiro cartão. */}
+        <nav aria-label={t("Período")}>
           <PeriodoDoInicio atual={periodo} t={t} />
         </nav>
       </NoCabecalho>
-      {/* No celular o período fica na tela, numa linha só dele: no cabeçalho não cabe ao lado do título. */}
-      <nav aria-label={t("Período")} className="md:hidden">
-        <PeriodoDoInicio atual={periodo} t={t} cheio />
-      </nav>
 
       {primeiroAcesso && <PrimeirosPassos feitos={primeiroAcesso} t={t} />}
 
@@ -206,7 +208,7 @@ export default async function InicioPage({
       </ResumoDoDia>
 
       {/* O quarto cartão é mais largo, como no desenho: leva o valor em dinheiro e o anel. */}
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-[1fr_1fr_1fr_1.25fr]">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-[1fr_1fr_1fr_1.25fr]">
         {veContatos && (
           <CartaoDeNumero
             rotulo={t(NOVOS_NO_PERIODO[periodo])}
@@ -219,6 +221,7 @@ export default async function InicioPage({
                 <Badge
                   variant={subiu >= 0 ? "success" : "warning"}
                   title={t(COMPARADO_COM[periodo])}
+                  className="whitespace-nowrap"
                 >
                   {subiu > 0 ? "+" : ""}
                   {subiu}%<span className="sr-only"> {t(COMPARADO_COM[periodo])}</span>
@@ -236,7 +239,7 @@ export default async function InicioPage({
             href="/app/inbox"
             selo={
               d.esperando.haMaisDeUmaHora > 0 ? (
-                <Badge variant="warning">
+                <Badge variant="warning" className="whitespace-nowrap">
                   {t("{n} há mais de 1 hora").replace("{n}", String(d.esperando.haMaisDeUmaHora))}
                 </Badge>
               ) : undefined
@@ -252,7 +255,7 @@ export default async function InicioPage({
             href="/app/agenda"
             selo={
               d.agenda.aConfirmar > 0 ? (
-                <Badge variant="neutral">
+                <Badge variant="neutral" className="whitespace-nowrap">
                   {t("{n} a confirmar hoje").replace("{n}", String(d.agenda.aConfirmar))}
                 </Badge>
               ) : undefined
@@ -273,8 +276,12 @@ export default async function InicioPage({
                     .replace("{alvo}", String(d.vendido.alvo))
                 : t("Ainda sem meta do mês. Toque para definir.")
             }
+            // No celular o cartão tem metade da tela: o anel ao lado do valor
+            // empurrava "R$ 21.300" por cima dele. Ali a meta fica na linha de
+            // apoio ("9 de 12 vendas da meta").
             aoLado={
               pctDaMeta !== null ? (
+                <span className="max-sm:hidden">
                 <AnelDeProgresso
                   valor={d.vendido.ganhas}
                   tamanho={64}
@@ -285,16 +292,21 @@ export default async function InicioPage({
                 >
                   {pctDaMeta}%
                 </AnelDeProgresso>
+                </span>
               ) : undefined
             }
           />
         )}
       </div>
 
+      {/* Abaixo de `lg` as duas colunas se desfazem (`contents`) e a ordem é a
+          do desenho do celular: quem espera, a agenda de hoje, a atividade ao
+          vivo, as tarefas e o funil. */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4 max-lg:contents">
           {blocos.has("conversas") && (
             <Cartao
+              ordem="max-lg:order-1"
               id="esperando"
               titulo={t("Esperando resposta")}
               acao={
@@ -331,12 +343,15 @@ export default async function InicioPage({
               )}
             </Cartao>
           )}
-          <AtividadeAoVivo />
+          <div className="min-w-0 max-lg:order-3">
+            <AtividadeAoVivo />
+          </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4 max-lg:contents">
           {blocos.has("agenda") && (
             <Cartao
+              ordem="max-lg:order-2"
               id="agenda-de-hoje"
               titulo={t("Agenda de hoje")}
               acao={{
@@ -356,7 +371,9 @@ export default async function InicioPage({
                       key={a.id}
                       hora={hora(a.inicio)}
                       href="/app/agenda"
-                      feito={a.status === "completed" || new Date(a.inicio) < agora}
+                      // Base E: os pontos ficam azuis o dia inteiro; cinza só
+                      // o que foi registrado como realizado.
+                      feito={a.status === "completed"}
                     >
                       {a.titulo}
                     </ItemDaLinhaDoTempo>
@@ -368,6 +385,7 @@ export default async function InicioPage({
 
           {blocos.has("tarefas") && d.tarefas.total > 0 && (
             <Cartao
+              ordem="max-lg:order-4"
               id="tarefas-de-hoje"
               titulo={t("Tarefas de hoje")}
               acao={{ href: "/app/tasks", rotulo: t("Ver tarefas") }}
@@ -395,6 +413,7 @@ export default async function InicioPage({
 
           {blocos.has("parados") && (
             <Cartao
+              ordem="max-lg:order-5"
               id="funil"
               titulo={d.funil.nome ? `${t("Funil")}: ${d.funil.nome}` : t("Funil")}
               acao={{ href: "/app/kanban", rotulo: t("Abrir funil") }}
@@ -412,11 +431,12 @@ export default async function InicioPage({
                       className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.5rem] items-center gap-3 text-[15px]"
                     >
                       <span className="truncate">{e.nome}</span>
+                      {/* Base E: barras mais grossas e todas no azul de destaque. */}
                       <BarraDeProgresso
                         valor={e.total}
                         maximo={maiorEtapa}
                         rotulo={e.nome}
-                        tom={e.ganho ? "sucesso" : "destaque"}
+                        className="h-4"
                       />
                       <span className="text-right tabular-nums">{e.total}</span>
                     </li>
@@ -431,28 +451,20 @@ export default async function InicioPage({
   );
 }
 
-/** O controle Hoje, Semana e Mês: três links que trocam `?periodo=`. */
-function PeriodoDoInicio({
-  atual,
-  t,
-  cheio = false,
-}: {
-  atual: PeriodoDoInicio;
-  t: (s: string) => string;
-  cheio?: boolean;
-}) {
+/**
+ * O controle Hoje, Semana e Mês: três links que trocam `?periodo=`. No celular
+ * ele cabe ao lado do título, então a pílula fica mais baixa e mais estreita e o
+ * toque continua com 44px (`ds-alvo-44`).
+ */
+function PeriodoDoInicio({ atual, t }: { atual: PeriodoDoInicio; t: (s: string) => string }) {
   return (
-    <div className={cheio ? `${trilhoSegmentado} flex w-full` : trilhoSegmentado}>
+    <div className={trilhoSegmentado}>
       {PERIODOS_DO_INICIO.map((p) => (
         <Link
           key={p}
           href={p === "hoje" ? "/app/inicio" : `/app/inicio?periodo=${p}`}
           aria-current={p === atual ? "true" : undefined}
-          className={
-            cheio
-              ? `${opcaoSegmentada(p === atual)} flex-1 justify-center`
-              : opcaoSegmentada(p === atual)
-          }
+          className={`${opcaoSegmentada(p === atual)} ds-alvo-44 max-md:min-h-9 max-md:px-3`}
         >
           {t(ROTULO_DO_PERIODO[p])}
         </Link>
@@ -467,6 +479,7 @@ function Cartao({
   titulo,
   acao,
   comRespiro = false,
+  ordem,
   children,
 }: {
   id: string;
@@ -474,10 +487,12 @@ function Cartao({
   acao?: { href: string; rotulo: string };
   /** O conteúdo não é lista de linhas: ganha o respiro do cartão. */
   comRespiro?: boolean;
+  /** A posição do cartão no celular, quando as colunas se desfazem. */
+  ordem?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-xl bg-surface shadow-sm" aria-labelledby={id}>
+    <section className={`min-w-0 rounded-xl bg-surface shadow-sm ${ordem ?? ""}`} aria-labelledby={id}>
       <div className="flex items-baseline justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
         <h2 id={id} className="ds-titulo-de-cartao min-w-0 truncate text-foreground">
           {titulo}
@@ -485,10 +500,10 @@ function Cartao({
         {acao && (
           <Link
             href={acao.href}
-            className="-my-2 inline-flex min-h-11 shrink-0 items-center gap-1 text-[15px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+            // Base E: o atalho da cabeça do cartão é texto azul, sem seta.
+            className="-my-2 inline-flex min-h-11 shrink-0 items-center text-[15px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
           >
             {acao.rotulo}
-            <ArrowRight size={14} aria-hidden />
           </Link>
         )}
       </div>
@@ -528,6 +543,12 @@ const TEXTO_DO_PASSO: Record<PassoDoPrimeiroAcesso, { titulo: string; detalhe: s
  * Os quatro primeiros passos, numa faixa só: o Início é de quem trabalha, e a
  * lista de configuração não pode empurrar o dia para baixo. Some sozinha quando
  * os quatro estão feitos (quem decide é `carregarPrimeiroAcesso`).
+ *
+ * Base E: uma linha. No computador o título, a conta, a barra, os passos que
+ * faltam e a porta da configuração cabem lado a lado; no celular os passos rolam
+ * para o lado até a borda da tela, como as ações do resumo. Os feitos saem da
+ * faixa (a conta e a barra já dizem quantos são) e continuam na configuração
+ * completa.
  */
 function PrimeirosPassos({
   feitos,
@@ -538,53 +559,47 @@ function PrimeirosPassos({
 }) {
   const total = PASSOS_DO_PRIMEIRO_ACESSO.length;
   const prontos = PASSOS_DO_PRIMEIRO_ACESSO.filter((p) => feitos[p]).length;
+  const faltam = PASSOS_DO_PRIMEIRO_ACESSO.filter((p) => !feitos[p]);
   return (
     <section
-      className="min-w-0 rounded-xl bg-surface p-4 shadow-sm sm:p-5"
+      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-surface px-4 py-2.5 shadow-sm sm:px-5 lg:flex-nowrap"
       aria-labelledby="primeiros-passos"
       data-primeiros-passos=""
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 id="primeiros-passos" className="text-[15px] font-semibold">
-          {t("Primeiros passos")}
-        </h2>
-        <span className="text-[13px] text-muted-foreground tabular-nums">
-          {t("{feitos} de {total} feitos")
-            .replace("{feitos}", String(prontos))
-            .replace("{total}", String(total))}
-        </span>
-        <BarraDeProgresso
-          valor={prontos}
-          maximo={total}
-          rotulo={t("Primeiros passos")}
-          className="h-1.5 min-w-24 flex-1"
-        />
-        {/* Nautilus 6.7: os quatro passos são o começo; a lista inteira mora lá. */}
-        <Link
-          href="/app/settings/configuracao-guiada"
-          className="-my-2 inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
-        >
-          {t("Ver a configuração completa")}
-          <ArrowRight size={14} aria-hidden />
-        </Link>
-      </div>
-      <ol className="mt-3 flex [scrollbar-width:none] gap-2 overflow-x-auto pb-0.5">
-        {PASSOS_DO_PRIMEIRO_ACESSO.map((p) => {
+      <h2 id="primeiros-passos" className="shrink-0 text-[15px] font-semibold">
+        {t("Primeiros passos")}
+      </h2>
+      <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
+        {t("{feitos} de {total} feitos")
+          .replace("{feitos}", String(prontos))
+          .replace("{total}", String(total))}
+      </span>
+      <BarraDeProgresso
+        valor={prontos}
+        maximo={total}
+        rotulo={t("Primeiros passos")}
+        className="h-1.5 w-16 shrink-0"
+      />
+      {/* Nautilus 6.7: os quatro passos são o começo; a lista inteira mora lá. */}
+      <Link
+        href="/app/settings/configuracao-guiada"
+        className="-my-2 ml-auto inline-flex min-h-11 shrink-0 items-center gap-1 text-[13px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:order-last"
+      >
+        {t("Ver a configuração completa")}
+        <ArrowRight size={14} aria-hidden />
+      </Link>
+      <ol className="-mx-4 flex min-w-0 basis-full [scrollbar-width:none] gap-2 overflow-x-auto px-4 sm:-mx-5 sm:px-5 lg:mx-0 lg:basis-auto lg:flex-1 lg:px-0">
+        {faltam.map((p) => {
           const texto = TEXTO_DO_PASSO[p];
           return (
-            <li key={p} data-passo={p} data-feito={feitos[p] ? "" : undefined} className="shrink-0">
+            <li key={p} data-passo={p} className="shrink-0">
               <Link
                 href={ONDE_FAZER[p]}
-                title={feitos[p] ? undefined : t(texto.detalhe)}
-                className={
-                  feitos[p]
-                    ? "inline-flex min-h-11 items-center gap-2 rounded-full bg-neutro-bg px-3.5 text-sm text-muted-foreground line-through transition-colors duration-fast hover:bg-neutral-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-9"
-                    : "inline-flex min-h-11 items-center gap-2 rounded-full bg-accent-soft px-3.5 text-sm font-medium text-accent transition-colors duration-fast hover:bg-accent-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-9"
-                }
+                title={t(texto.detalhe)}
+                className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-accent-soft px-3.5 text-sm font-medium text-accent-700 transition-colors duration-fast hover:bg-accent-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-9"
               >
-                {feitos[p] ? <Check size={14} weight="bold" aria-hidden /> : null}
                 {t(texto.titulo)}
-                <span className="sr-only">{feitos[p] ? t("Feito") : t("A fazer")}</span>
+                <span className="sr-only">{t("A fazer")}</span>
               </Link>
             </li>
           );

@@ -31,7 +31,9 @@ import { dataDeParede } from "@/lib/agenda/fuso";
  */
 const ABAS = [
   { id: "proximos", rotulo: "Próximos" },
-  { id: "aguardando", rotulo: "Aguardando confirmação" },
+  // "A confirmar", o mesmo nome do número no topo da Agenda: "Aguardando
+  // confirmação" não cabia na coluna e saía cortado em "Aguardando confirma".
+  { id: "aguardando", rotulo: "A confirmar" },
   { id: "passados", rotulo: "Passados" },
   { id: "cancelados", rotulo: "Cancelados" },
 ] as const;
@@ -161,12 +163,13 @@ export function HistoricoDaAgenda({
     >
       <div className="shrink-0 p-4 pb-3 sm:p-5 sm:pb-3">
         <h3 className="ds-titulo-de-cartao text-foreground">{t("Horários marcados")}</h3>
-        {/* Controle segmentado da fundação. O trilho rola para o lado quando as
-            quatro divisões não cabem na coluna. */}
+        {/* Controle segmentado da fundação, em duas linhas de duas: na coluna
+            estreita as quatro divisões não cabiam numa linha, o trilho rolava e
+            a segunda saía cortada na borda do cartão. */}
         <div
           role="tablist"
           aria-label={t("Filtrar o histórico")}
-          className={cn(trilhoSegmentado, "mt-3")}
+          className={cn(trilhoSegmentado, "mt-3 grid w-full grid-cols-2 rounded-3xl")}
         >
           {ABAS.map((a) => {
             const n = grupos[a.id].length;
@@ -178,7 +181,7 @@ export function HistoricoDaAgenda({
                 data-testid={`aba-${a.id}`}
                 aria-selected={aba === a.id}
                 onClick={() => setAba(a.id)}
-                className={opcaoSegmentada(aba === a.id)}
+                className={cn(opcaoSegmentada(aba === a.id), "min-w-0 justify-center px-2")}
               >
                 <span>{t(a.rotulo)}</span>
                 {/* O contador vem SEMPRE, inclusive zero: "Cancelados 0" responde a

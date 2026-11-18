@@ -726,6 +726,19 @@ export function TiposDeAgendamentoClient({
         </NoCabecalho>
       ) : null}
 
+      {/* A frase que explica a tela é texto da página, logo abaixo do
+          cabeçalho (base E), e não a primeira linha do cartão da lista. */}
+      <p
+        className={cn(
+          "max-w-3xl text-[15px] leading-normal text-muted-foreground",
+          painelAberto && "max-lg:hidden",
+        )}
+      >
+        {t(
+          "O que se pode marcar, quanto dura e quem atende. É isto que a tela de marcar e o agente de IA oferecem ao cliente.",
+        )}
+      </p>
+
       <div
         className={cn(
           "grid items-start gap-4",
@@ -734,11 +747,6 @@ export function TiposDeAgendamentoClient({
       >
         {/* No celular a lista e o que está aberto são telas separadas. */}
         <Card className={cn("min-w-0 overflow-hidden", painelAberto && "max-lg:hidden")}>
-          <p className="px-4 pb-2 pt-4 text-[13px] leading-snug text-muted-foreground">
-            {t(
-              "O que se pode marcar, quanto dura e quem atende. É isto que a tela de marcar e o agente de IA oferecem ao cliente.",
-            )}
-          </p>
           <ul className="flex flex-col" data-testid="lista-de-tipos">
             {/*
               TRÊS ESTADOS, NÃO DOIS. "A consulta falhou" nunca pode ser desenhada
@@ -794,7 +802,7 @@ export function TiposDeAgendamentoClient({
                   key={tipo.id}
                   data-testid={`tipo-${tipo.id}`}
                   className={cn(
-                    "relative flex items-start gap-3 border-t border-border px-4 py-3",
+                    "relative flex items-start gap-3 border-t border-border px-4 py-3 first:border-t-0",
                     selecionado && "bg-accent-50",
                     podeEditar && !selecionado && "hover:bg-surface-elevated/60",
                   )}
@@ -805,7 +813,7 @@ export function TiposDeAgendamentoClient({
                       {/* Sem t(): é o nome que quem opera digitou no campo, não
                           rótulo do sistema — traduzir trocaria "Retorno" por
                           "Seguimiento" (chave existente, de outro contexto). */}
-                      <span className="min-w-0 break-words text-[15px] font-semibold leading-snug text-foreground">
+                      <span className="min-w-0 break-words text-[17px] font-bold leading-snug text-foreground">
                         {tipo.name}
                       </span>
                       {!tipo.is_active && !tipo.service_enabled ? (
@@ -813,13 +821,52 @@ export function TiposDeAgendamentoClient({
                           {t("desativado")}
                         </Badge>
                       ) : null}
+                      {!tipo.default_owner_user_id && !tipo.service_enabled ? (
+                        // O aviso existe porque o sintoma é MUDO: sem dono, a tela de
+                        // marcar simplesmente não mostra horário, sem dizer por quê.
+                        // E ele É A PORTA quando há como resolver: abre o tipo, onde
+                        // está o seletor de quem atende. Base E: selo âmbar ao lado
+                        // do nome, numa palavra, em vez de uma linha sublinhada.
+                        //
+                        // Mesmo `data-testid` nos dois ramos: ele é contrato de quem
+                        // lê a tela.
+                        podeEditar ? (
+                          <button
+                            type="button"
+                            data-testid={`sem-dono-${tipo.id}`}
+                            title={t("Sem responsável: definir quem atende")}
+                            aria-label={t("Sem responsável: definir quem atende")}
+                            onClick={() => {
+                              setEditandoId(tipo.id);
+                              setCriando(false);
+                              setServicoId(null);
+                            }}
+                            className="ds-alvo-44 relative z-10 inline-flex items-center whitespace-nowrap rounded-full bg-warning-bg px-2 py-0.5 text-[12px] font-medium text-warning-fg transition-colors duration-fast hover:bg-warning-bg/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {t("Sem responsável")}
+                          </button>
+                        ) : (
+                          <span
+                            data-testid={`sem-dono-${tipo.id}`}
+                            title={t("Sem responsável: não aparece para marcar")}
+                            className="inline-flex items-center whitespace-nowrap rounded-full bg-warning-bg px-2 py-0.5 text-[12px] font-medium text-warning-fg"
+                          >
+                            {t("Sem responsável")}
+                          </span>
+                        )
+                      ) : null}
                     </div>
-                    <p className="text-[13px] leading-snug text-muted-foreground">
-                      <span className="tabular-nums">{tipo.duration_minutes} min</span>
-                      {" · "}
-                      {t(rotuloDe(LOCAIS, tipo.location_kind))}
-                      {" · "}
-                      {t(rotuloDe(CATEGORIAS, tipo.category))}
+                    {/* Duração e modo em selos cinza, como no desenho. */}
+                    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] font-medium leading-snug text-neutro-fg">
+                      <span className="rounded-full bg-neutro-bg px-2 py-0.5 tabular-nums">
+                        {tipo.duration_minutes} min
+                      </span>
+                      <span className="rounded-full bg-neutro-bg px-2 py-0.5">
+                        {t(rotuloDe(LOCAIS, tipo.location_kind))}
+                      </span>
+                      <span className="rounded-full bg-neutro-bg px-2 py-0.5">
+                        {t(rotuloDe(CATEGORIAS, tipo.category))}
+                      </span>
                     </p>
                     {tipo.service_enabled && (
                       <p className="text-[13px] leading-snug text-muted-foreground">
@@ -834,36 +881,6 @@ export function TiposDeAgendamentoClient({
                       <p className="text-[13px] leading-snug text-muted-foreground">
                         {t("Rascunho: novas reservas estão desativadas.")}
                       </p>
-                    ) : null}
-                    {!tipo.default_owner_user_id && !tipo.service_enabled ? (
-                      // O aviso existe porque o sintoma é MUDO: sem dono, a tela de
-                      // marcar simplesmente não mostra horário, sem dizer por quê.
-                      // E ele É A PORTA quando há como resolver: abre o tipo, onde
-                      // está o seletor de quem atende.
-                      //
-                      // Mesmo `data-testid` nos dois ramos: ele é contrato de quem
-                      // lê a tela.
-                      podeEditar ? (
-                        <button
-                          type="button"
-                          data-testid={`sem-dono-${tipo.id}`}
-                          onClick={() => {
-                            setEditandoId(tipo.id);
-                            setCriando(false);
-                            setServicoId(null);
-                          }}
-                          className="relative z-10 block min-h-11 text-left text-[13px] font-medium text-warning-fg underline underline-offset-2 lg:min-h-0"
-                        >
-                          {t("sem responsável — definir quem atende")}
-                        </button>
-                      ) : (
-                        <span
-                          data-testid={`sem-dono-${tipo.id}`}
-                          className="block text-[13px] font-medium text-warning-fg"
-                        >
-                          {t("sem responsável — não aparece para marcar")}
-                        </span>
-                      )
                     ) : null}
                     {tipo.reminder_enabled ? (
                       // O estado tem de aparecer SEM abrir o formulário: um aviso que

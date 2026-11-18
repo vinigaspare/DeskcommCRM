@@ -113,9 +113,16 @@ export function AvisoDeAgendamento() {
   }
 
   return (
-    <div className={GRADE}>
-      <FormularioDoAviso key={estado.config?.atualizado_em ?? "sem-configuracao"} estado={estado} />
-      <EntregasDoAviso estado={estado} />
+    <div className="flex min-w-0 flex-col gap-4">
+      {/* A frase que explica a tela é texto da página, abaixo do cabeçalho
+          (base E), e não a primeira linha do cartão do formulário. */}
+      <p className="max-w-3xl text-[15px] leading-normal text-muted-foreground">
+        {t("Receba no WhatsApp cada horário marcado, remarcado ou cancelado, e às 7h o resumo do dia.")}
+      </p>
+      <div className={GRADE}>
+        <FormularioDoAviso key={estado.config?.atualizado_em ?? "sem-configuracao"} estado={estado} />
+        <EntregasDoAviso estado={estado} />
+      </div>
     </div>
   );
 }
@@ -192,11 +199,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
         </Button>
       </NoCabecalho>
 
-      <p className="pb-4 text-[15px] leading-snug text-muted-foreground">
-        {t("Receba no WhatsApp cada horário marcado, remarcado ou cancelado, e às 7h o resumo do dia.")}
-      </p>
-
-      <div className="flex items-start justify-between gap-4 border-t border-border py-4">
+      <div className="flex items-start justify-between gap-4 pb-4">
         <div className="min-w-0 space-y-1">
           <Label htmlFor="usa-numero-do-caso" className="text-[15px] font-medium text-foreground">
             {t("Usar o mesmo número do aviso de caso")}

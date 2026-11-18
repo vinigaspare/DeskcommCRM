@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
 
 import { corDaTrilha, fundoDaTrilha } from "./paleta";
+import { segundaLinha } from "./segunda-linha";
 import type { Agendamento, Pessoa, VisaoDaAgenda } from "./tipos";
 
 /**
@@ -50,6 +51,8 @@ const ALTURA_DA_HORA = 48;
 /** A janela que a grade desenha. Fora dela, rola. */
 const PRIMEIRA_HORA = 7;
 const ULTIMA_HORA = 21;
+/** Onde a rolagem da grade começa quando nada do período é mais cedo (base E). */
+const HORA_DE_ABRIR = 8;
 
 const HORAS = Array.from(
   { length: ULTIMA_HORA - PRIMEIRA_HORA + 1 },
@@ -459,7 +462,10 @@ function BlocoDeAgendamento({
         doGoogle ? `, ${t("ocupado na agenda do Google")}` : ""
       }`}
       className={cn(
-        "absolute flex flex-col items-start overflow-hidden rounded-lg py-0.5 pl-2.5 pr-1.5 text-left",
+        // Base E: retângulo de canto pequeno (`rounded-sm`, 8px) com fundo na
+        // cor de quem atende. O `rounded-lg` de 16px num bloco de 24px de altura
+        // virava pílula.
+        "absolute flex flex-col items-start overflow-hidden rounded-sm px-2 py-0.5 text-left",
         "border transition-[border-color,box-shadow] duration-fast ease-out",
         "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
         aguardando ? "border-dashed border-warning" : doGoogle ? "border-border/60" : "border-transparent",
@@ -501,27 +507,26 @@ function BlocoDeAgendamento({
             // é neutra de propósito — a agenda de fora não pertence a ninguém da
             // equipe, então não recebe trilha.
             "repeating-linear-gradient(135deg, var(--color-surface-elevated) 0 6px, var(--color-surface) 6px 12px)"
-          : fundoDaTrilha(trilha, 16),
+          : fundoDaTrilha(trilha, 22),
         opacity: doGoogle ? 0.75 : undefined,
       }}
     >
-      <span
-        aria-hidden
-        data-testid={`faixa-${agendamento.id}`}
-        className="absolute inset-y-0 left-0 w-[3px]"
-        style={{ backgroundColor: doGoogle ? "var(--color-border-strong)" : corDaTrilha(trilha) }}
-      />
+      {/* A faixa lateral saiu do desenho (base E: o bloco é só o fundo na cor
+          de quem atende). O elemento fica, invisível, porque é a identidade do
+          card para quem o procura por id (`faixa-<id>` nas specs). */}
+      <span aria-hidden data-testid={`faixa-${agendamento.id}`} className="hidden" />
       {/* Hora e nome em destaque, o tipo embaixo (base E). O nome é de quem
           será atendido; sem ele (ocupação do Google, compromisso sem cliente)
           o destaque é o título. Título e nome são dado do operador e saem como
-          foram escritos. */}
-      <span className="max-w-full truncate text-[12px] leading-4 text-text">
+          foram escritos. A segunda linha é o TIPO; sem tipo, o título, e só
+          quando ele não repete o nome da primeira linha. */}
+      <span className="max-w-full truncate text-[12px] font-semibold leading-4 text-text">
         <span className="tabular-nums">{rotuloHora(comeca, fuso)}</span>{" "}
-        <span className="font-semibold">{agendamento.quemSeraAtendido ?? agendamento.titulo}</span>
+        {agendamento.quemSeraAtendido ?? agendamento.titulo}
       </span>
-      {duracao >= 45 && agendamento.quemSeraAtendido && (
+      {duracao >= 45 && segundaLinha(agendamento) && (
         <span className="max-w-full truncate text-[11px] leading-4 text-text-muted">
-          {agendamento.titulo}
+          {segundaLinha(agendamento)}
         </span>
       )}
     </button>
@@ -665,8 +670,10 @@ function ColunaDeDia({
       className={cn(
         "relative min-w-0 flex-1 border-l border-border/60",
         soNoDesktop && "max-md:hidden",
-        destacado && "bg-surface-elevated/40",
       )}
+      // Base E: hoje se marca só pela pílula azul do cabeçalho do dia, sem
+      // pintar a coluna inteira. O atributo fica para quem mede.
+      data-destacado={destacado || undefined}
     >
       <div
         className={cn(
@@ -918,6 +925,27 @@ export function GradeDaAgenda({
     deslocamentoNoCard: number;
     moveu: boolean;
   } | null>(null);
+
+  /**
+   * A GRADE ABRE NAS 08:00 (base E). Ela desenha das 07:00 às 21:00 e o
+   * desenho mostra o dia de trabalho, das 08:00 às 18:00, na primeira tela. Por
+   * isso a rolagem começa na hora mais cedo entre as 08:00 e o primeiro
+   * compromisso do período: quem tem horário às 07:00 continua vendo. Só ao
+   * abrir e ao trocar de visão ou de período, nunca a cada dado que chega, para
+   * não arrancar a grade da mão de quem está rolando.
+   */
+  const chaveDaJanela = `${visao}:${chaveDoDia(ancora)}`;
+  const primeiraHoraVista = React.useMemo(() => {
+    const horas = agendamentos.map((a) => partesNoFuso(new Date(a.comeca), fuso).hora);
+    return Math.max(PRIMEIRA_HORA, Math.min(HORA_DE_ABRIR, ...horas));
+  }, [agendamentos, fuso]);
+  const janelaRolada = React.useRef<string | null>(null);
+  React.useLayoutEffect(() => {
+    const grade = gradeRef.current;
+    if (!grade || janelaRolada.current === chaveDaJanela) return;
+    janelaRolada.current = chaveDaJanela;
+    grade.scrollTop = (primeiraHoraVista - PRIMEIRA_HORA) * ALTURA_DA_HORA;
+  }, [chaveDaJanela, primeiraHoraVista]);
 
   const limites = { primeiro: PRIMEIRA_HORA * 60, ultimo: (ULTIMA_HORA + 1) * 60 };
 

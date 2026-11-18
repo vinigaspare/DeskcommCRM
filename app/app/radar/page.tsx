@@ -22,7 +22,10 @@ export default async function RadarPage() {
   // cabeçalho da casca. Aqui fica a frase que explica a tela e a lista.
   return (
     <div className="mx-auto flex h-full w-full max-w-[1400px] flex-col gap-4">
-      <p className="max-w-4xl text-[15px] leading-normal text-muted-foreground">
+      {/* Colada ao título no computador, como no desenho (o respiro da casca
+          a afastava); no celular o desenho não tem a frase, e ela empurrava o
+          primeiro cartão para a segunda tela. */}
+      <p className="max-w-4xl text-[15px] leading-normal text-muted-foreground max-md:hidden md:-mt-4">
         {t(
           "Quem esfriou e precisa de você. Com retorno marcado, está em voo; sem próximo passo, é risco de perder o cliente.",
         )}

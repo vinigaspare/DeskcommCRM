@@ -68,16 +68,23 @@ export function AtividadeAoVivo() {
             const daIa = a.atorForma === "ring";
             // Três autores, três ícones: a IA, gente da equipe e o próprio sistema (regra, relógio).
             const Icone = daIa ? Sparkle : a.atorForma === "dashed" ? Gear : UsersThree;
+            // O que o sistema fez sozinho já leva a engrenagem: o prefixo
+            // "Sistema:" repetia o ícone em toda linha (base E).
+            const doSistema = a.atorForma === "dashed";
             const texto = (
               <>
-                <span className="font-medium">{a.atorNome}</span>
-                {": "}
+                {doSistema ? null : (
+                  <>
+                    <span className="font-medium">{a.atorNome}</span>
+                    {": "}
+                  </>
+                )}
                 {t(a.rotulo)}
                 {a.negocioTitulo ? ` · ${a.negocioTitulo}` : a.contatoNome ? ` · ${a.contatoNome}` : ""}
               </>
             );
             return (
-              <li key={a.id} className="flex min-h-11 items-center gap-3 border-b border-border py-2 text-[15px] last:border-b-0">
+              <li key={a.id} className="flex min-h-11 items-center gap-3 border-b border-border py-1.5 text-[15px] last:border-b-0 lg:min-h-9">
                 <Icone size={18} aria-hidden className={daIa ? "shrink-0 text-accent-500" : "shrink-0 text-muted-foreground"} />
                 {a.negocioId ? (
                   <Link href={`/app/leads/${a.negocioId}`} className="min-w-0 flex-1 truncate hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
