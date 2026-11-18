@@ -709,7 +709,9 @@ export function ProspectingClient() {
       </NoCabecalho>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 max-w-xl flex-1 basis-72">
+          {/* A régua baixa do desenho: divide a linha com o selo da chave. */}
           <IndicadorDePassos<PassoDaProspeccao>
+            compacto
             rotulo={t("Passos da prospecção")}
             passos={[
               { id: "encontrar", rotulo: t("Encontrar") },
