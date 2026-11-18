@@ -22,7 +22,7 @@
  * do menu durante a oscilação, e não há como desmarcá-la.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { InboxFilters, type InboxFiltersValue } from "@/components/inbox/InboxFilters";
@@ -61,6 +61,15 @@ const GATILHO = /^Filtrar por tag/;
 const gatilho = () => screen.queryByLabelText(GATILHO);
 const base: InboxFiltersValue = { tab: "unassigned", search: "", onlyUnread: false };
 
+/**
+ * O seletor mora no painel "Filtros" (lote 3 da revisão visual): o caso abre o
+ * painel logo depois de montar. O painel continua aberto pelos `rerender`, e é
+ * isso que deixa medir que o seletor não some debaixo dele.
+ */
+function abrirFiltros() {
+  fireEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
+}
+
 beforeEach(() => {
   // Radix em jsdom: captura de ponteiro e rolagem até o item não existem aqui.
   Element.prototype.hasPointerCapture = vi.fn(() => false);
@@ -80,11 +89,13 @@ afterEach(cleanup);
 describe("seletor de etiqueta x vocabulário voltando a undefined (dublês que respeitam orgId)", () => {
   it("com org resolvida, o seletor está na tela", () => {
     render(<InboxFilters value={base} onChange={() => {}} />);
+    abrirFiltros();
     expect(gatilho()).not.toBeNull();
   });
 
   it("vocabulário indefinido (org nula no dublê): o seletor permanece", () => {
     const { rerender } = render(<InboxFilters value={base} onChange={() => {}} />);
+    abrirFiltros();
     expect(gatilho()).not.toBeNull();
 
     activeOrgRef.current = null;
@@ -100,6 +111,7 @@ describe("seletor de etiqueta x vocabulário voltando a undefined (dublês que r
     // `undefined`, quem o mantém conhecido é o `ultimoVocabulario`.
     const comFiltro: InboxFiltersValue = { ...base, tag: "apagada" };
     const { rerender } = render(<InboxFilters value={comFiltro} onChange={() => {}} />);
+    abrirFiltros();
 
     activeOrgRef.current = null;
     rerender(<InboxFilters value={{ ...comFiltro }} onChange={() => {}} />);

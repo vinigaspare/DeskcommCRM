@@ -180,11 +180,23 @@ describe("InboxFilters render — 3 visões + escopo", () => {
   });
 });
 
+/**
+ * Os seletores de número, setor, etiqueta e atendente moram no painel
+ * "Filtros" (lote 3 da revisão visual da base E): o caso abre o painel antes de
+ * procurar. Sem o botão (nada para filtrar ali), não há o que abrir, e os casos
+ * de AUSÊNCIA continuam medindo a tela inteira.
+ */
+function abrirFiltros() {
+  const botao = screen.queryByRole("button", { name: /^Filtros/ });
+  if (botao) fireEvent.click(botao);
+}
+
 describe("InboxFilters — seletor de número e o filtro órfão", () => {
   it("um número só: não há o que alternar, o seletor não aparece", () => {
     setOrg("manager", "all");
     canaisRef.current = [canal()];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
+    abrirFiltros();
     expect(screen.queryByLabelText(SELETOR)).not.toBeInTheDocument();
   });
 
@@ -192,6 +204,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     setOrg("manager", "all");
     canaisRef.current = [canal(), canal({ id: "canal-2", display_name: "Suporte" })];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
+    abrirFiltros();
     expect(screen.getByLabelText(SELETOR)).toBeInTheDocument();
   });
 
@@ -207,6 +220,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     render(
       <InboxFilters value={{ ...VALUE, channel_session_id: "canal-excluido" }} onChange={() => {}} />,
     );
+    abrirFiltros();
     const seletor = screen.getByLabelText(SELETOR);
     expect(seletor).toBeInTheDocument();
     expect(seletor).toHaveTextContent("Número removido");
@@ -226,6 +240,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     render(
       <InboxFilters value={{ ...VALUE, tag: "etiqueta-orfa" }} onChange={() => {}} />,
     );
+    abrirFiltros();
     // ⚠️ `getByLabelText` continua valendo (#1274): o seletor deixou de ser um
     // `Select` (que era `role="combobox"`) e virou um botão de menu, mas o RÓTULO
     // ACESSÍVEL é o mesmo — e é por ele que se procura o controle, e por ele que
@@ -245,6 +260,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     setOrg("manager", "all");
     tagsDoContatoRef.current = ["vip"];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
+    abrirFiltros();
     expect(screen.getByLabelText(/^Filtrar por tag/)).toBeInTheDocument();
   });
 
@@ -252,6 +268,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     setOrg("manager", "all");
     tagsRef.current = ["reclamacao"];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
+    abrirFiltros();
     expect(screen.getByLabelText(/^Filtrar por tag/)).toBeInTheDocument();
   });
 
@@ -261,6 +278,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     setOrg("manager", "all");
     tagsRef.current = [];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
+    abrirFiltros();
     expect(screen.queryByLabelText(/^Filtrar por tag/)).not.toBeInTheDocument();
   });
 
@@ -268,6 +286,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     setOrg("manager", "all");
     canaisRef.current = [canal(), canal({ id: "canal-2", display_name: "Suporte" })];
     render(<InboxFilters value={{ ...VALUE, channel_session_id: "canal-2" }} onChange={() => {}} />);
+    abrirFiltros();
     const seletor = screen.getByLabelText(SELETOR);
     expect(seletor).toHaveTextContent("Suporte");
     expect(seletor).not.toHaveTextContent("Número removido");
@@ -285,6 +304,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     render(
       <InboxFilters value={{ ...VALUE, channel_session_id: "canal-1" }} onChange={() => {}} />,
     );
+    abrirFiltros();
     expect(screen.queryByText("Número removido")).not.toBeInTheDocument();
   });
 });

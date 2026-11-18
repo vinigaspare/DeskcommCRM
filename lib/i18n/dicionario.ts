@@ -1720,6 +1720,7 @@ export const DICIONARIO: Traducoes = {
   "Todas (E)": { es: "Todas (Y)" },
   "Qualquer uma (OU)": { es: "Cualquiera (O)" },
   "Não lidos": { es: "No leídos" },
+  "Não lidas": { es: "No leídas" },
   Grupo: { es: "Grupo" },
   Fila: { es: "Cola" },
   Minhas: { es: "Mías" },

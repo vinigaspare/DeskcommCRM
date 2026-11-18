@@ -1,9 +1,10 @@
 "use client";
 import { useT } from "@/hooks/i18n/useT";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CaretLeft, CaretRight, MagnifyingGlass } from "@/lib/ui/icons";
+import { CaretDown, CaretLeft, CaretRight, Funnel, MagnifyingGlass } from "@/lib/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import {
   Select,
@@ -120,14 +121,20 @@ interface Props {
   /** Os setores da empresa. Sem nenhum, o seletor nem aparece. */
   setores?: readonly SetorDaOrg[];
   /**
-   * Base E: o que a tela põe no fim da linha de chips (as visões salvas). Sem
-   * isto cada controle ganhava uma linha própria, e no celular a lista começava
+   * Base E: o que a tela põe ao lado da busca (o modo de seleção). Sem isto
+   * cada controle ganhava uma linha própria, e no celular a lista começava
    * depois da dobra.
    */
   acoes?: ReactNode;
+  /**
+   * As visões salvas, no pé do botão "Filtros": salvar a combinação de
+   * filtros com nome é parte de filtrar, e fora dele o gatilho ocupava um
+   * lugar ao lado da busca, que no desenho vai sozinha.
+   */
+  visoes?: ReactNode;
 }
 
-export function InboxFilters({ value, onChange, setores, acoes }: Props) {
+export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props) {
   const t = useT();
   const [searchInput, setSearchInput] = useState(value.search);
   const tabsListRef = useRef<HTMLDivElement>(null);
@@ -402,25 +409,71 @@ export function InboxFilters({ value, onChange, setores, acoes }: Props) {
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  // Os dois chips de apertar: mesma figura nos dois, só o estado muda.
+  // Os chips de apertar: mesma figura em todos, só o estado muda. No celular a
+  // linha mora sobre o fundo da página, fora do cartão da lista, e o cinza
+  // `surface-elevated` some ali: o chip desligado vira branco com sombra
+  // curta, como o botão secundário (DESIGN.md 25).
   const classeDoChip = (ligado: boolean) =>
     cn(
-      "ds-alvo-44 h-8 shrink-0 rounded-full px-3 text-[13px] font-medium transition-colors",
+      "ds-alvo-44 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors",
       "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
       ligado
         ? "bg-accent text-accent-foreground"
-        : "bg-surface-elevated text-foreground hover:bg-neutral-200",
+        : "bg-surface-elevated text-foreground hover:bg-neutral-200 max-md:bg-surface max-md:shadow-xs",
     );
+  // Os seletores do painel "Filtros": um por linha, na largura do painel, e o
+  // ligado em azul claro, para o filtro aplicado se reconhecer de relance.
+  const classeDoSeletor = (ligado: boolean) =>
+    cn(
+      "ds-alvo-44 h-9 w-full justify-between gap-1 rounded-full border-transparent bg-surface-elevated px-3 text-sm shadow-none",
+      ligado && "border-accent bg-accent-soft text-accent",
+    );
+  /**
+   * O BOTÃO "FILTROS" (base E, lote 3 da revisão visual).
+   *
+   * O desenho tem duas linhas de filtro acima das conversas: a fila e três
+   * chips. Os seletores que só existem para alguns (número com dois ou mais
+   * canais, setor, etiqueta, atendente para gerente) e as visões salvas
+   * moravam na linha de chips e ao lado da busca; a linha rolava para o lado e
+   * cortava o último ("Todas as tags" pela metade). Agora eles moram num
+   * painel, e o botão diz quantos estão ligados: filtro aplicado nunca fica sem
+   * sinal na tela, que é a regra dos seletores lá em cima (o número removido,
+   * a etiqueta apagada).
+   *
+   * O painel não fecha ao escolher: quem liga etiqueta e atendente faz as duas
+   * coisas de uma vez. Os menus de dentro (Select, DropdownMenu) são camadas
+   * do Radix acima do painel, e clicar neles não o fecha.
+   */
+  const filtrosLigados = [
+    value.channel_session_id != null,
+    value.sector_id != null,
+    etiquetas.length > 0,
+    podeFiltrarPorAtendente && value.assigned_to != null,
+  ].filter(Boolean).length;
+  const temSeletorNoPainel =
+    showChannelSwitch || mostrarSeletorDeSetor || mostrarSeletorDeTag || mostrarSeletorDeAtendente;
+  const temPainel = temSeletorNoPainel || visoes != null;
+  // Faixa da fila no celular: controle segmentado de vidro que rola para o
+  // lado. O esmaecimento na ponta diz que há mais opções; as setas ficam só no
+  // computador, onde a rolagem é reserva para zoom alto (#2745).
+  const esmaecimento =
+    moreTabs.left && moreTabs.right
+      ? "max-md:[mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%_-_2rem),transparent)]"
+      : moreTabs.right
+        ? "max-md:[mask-image:linear-gradient(to_right,black_calc(100%_-_2rem),transparent)]"
+        : moreTabs.left
+          ? "max-md:[mask-image:linear-gradient(to_right,transparent,black_2rem)]"
+          : undefined;
 
   return (
     <div>
-      <div className="space-y-2 px-3 pt-3 pb-2">
-        {/* Base E, revisão de 18/11/2026: o desenho tem a busca, a faixa da fila
-            e uma linha de chips. A busca divide a linha só com os botões de
-            ícone (visões salvas, seleção em lote), e todo filtro auxiliar mora
-            na linha de chips, que rola para o lado quando não cabe. Antes eram
-            seis linhas e a primeira conversa começava depois da metade da
-            coluna. */}
+      {/* No celular o bloco fica sobre o fundo da página, alinhado ao cartão
+          da lista, como no desenho: busca, fila e chips por cima, as conversas
+          no cartão (ver a coluna da lista em `InboxLayout`). */}
+      <div className="space-y-2 px-3 pt-3 pb-2 max-md:space-y-3 max-md:px-0 max-md:pt-0 max-md:pb-3">
+        {/* Base E: a busca vai quase sozinha na linha, só com o modo de
+            seleção ao lado. Os filtros raros e as visões salvas moram no botão
+            "Filtros", no fim da linha de chips. */}
         <div className="flex items-center gap-1.5">
           <div className="relative min-w-0 flex-1">
             <MagnifyingGlass
@@ -440,7 +493,7 @@ export function InboxFilters({ value, onChange, setores, acoes }: Props) {
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={t("Buscar conversa")}
-              className="h-9 rounded-full border-transparent bg-surface-elevated pl-9 shadow-none focus-visible:border-border focus-visible:bg-background"
+              className="h-9 rounded-full border-transparent bg-surface-elevated pl-9 shadow-none focus-visible:border-border focus-visible:bg-background max-md:h-11 max-md:bg-surface max-md:shadow-xs"
               aria-label={t("Buscar conversas")}
             />
           </div>
@@ -470,7 +523,13 @@ export function InboxFilters({ value, onChange, setores, acoes }: Props) {
 
             Só o LAYOUT mudou: `value.tab`, `onChange`, `visibleInboxTabs` e
             `countFor` estão byte a byte como estavam — a aba continua o mesmo
-            filtro com o mesmo rótulo, e "Automático" continua "Automático". */}
+            filtro com o mesmo rótulo, e "Automático" continua "Automático".
+
+            NO CELULAR (base E, lote 3): a mesma faixa vira o controle
+            segmentado de vidro do desenho, com a opção ativa em branco. As seis
+            continuam lá, numa linha que rola para o lado e abre centrada na
+            ativa. O trilho de vidro só aparece abaixo do `md`: a regra do
+            `data-sem-trilho` em `app/interface-nova.css` começa no `md`. */}
         <Tabs
           value={value.tab}
           onValueChange={(v) => onChange(comAba(value, v as InboxTab))}
@@ -481,7 +540,7 @@ export function InboxFilters({ value, onChange, setores, acoes }: Props) {
                 type="button"
                 onClick={() => moveTab(-1)}
                 aria-label={t("Aba anterior")}
-                className="flex w-4 shrink-0 items-center justify-center text-text-muted hover:text-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex w-4 shrink-0 items-center justify-center text-text-muted hover:text-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-md:hidden"
               >
                 <CaretLeft size={13} aria-hidden />
               </button>
@@ -492,7 +551,11 @@ export function InboxFilters({ value, onChange, setores, acoes }: Props) {
               ref={tabsListRef}
               onScroll={updateMoreTabs}
               data-sem-trilho=""
-              className="h-auto min-w-0 flex-1 flex-wrap justify-between gap-x-1 gap-y-2 rounded-none bg-transparent p-0 px-1 shadow-none [scrollbar-width:none] max-lg:gap-y-0 max-lg:pb-0 max-md:flex-nowrap max-md:justify-start max-md:gap-x-4 max-md:overflow-x-auto"
+              className={cn(
+                "h-auto min-w-0 flex-1 flex-wrap justify-between gap-x-1 gap-y-2 rounded-none bg-transparent p-0 px-1 shadow-none [scrollbar-width:none] max-lg:gap-y-0 max-lg:pb-0",
+                "max-md:flex-nowrap max-md:justify-start max-md:gap-x-0.5 max-md:overflow-x-auto max-md:rounded-full max-md:p-1",
+                esmaecimento,
+              )}
             >
               {tabs.map((tab) => {
                 const meta = INBOX_TABS.find((t) => t.value === tab)!;
@@ -504,16 +567,26 @@ export function InboxFilters({ value, onChange, setores, acoes }: Props) {
                     // A aba é filtro da lista, não tem painel próprio (`TabsContent`): sem isto
                     // o Radix aponta `aria-controls` para um id que não existe (achado do axe).
                     aria-controls={undefined}
-                    // Base E: a aba ativa é uma pílula azul clara. A pílula é um
-                    // pseudo-elemento atrás do texto, 4px para fora de cada lado
-                    // e com altura própria: a largura de cada aba continua a
-                    // medida no #2745 (as seis cabem em duas linhas na coluna de
-                    // 272px) e a pílula não cresce com os 44px de toque do celular.
-                    className="group/aba relative isolate shrink-0 gap-1 rounded-none border-0 bg-transparent px-0 py-0.5 text-xs font-medium text-text-muted shadow-none before:absolute before:-inset-x-1 before:top-1/2 before:-z-10 before:h-6 before:-translate-y-1/2 before:rounded-full data-[state=active]:bg-transparent data-[state=active]:text-accent data-[state=active]:shadow-none data-[state=active]:before:bg-accent-soft"
+                    // Base E, computador: a aba ativa é uma pílula azul clara. A
+                    // pílula é um pseudo-elemento atrás do texto, 4px para fora
+                    // de cada lado e com altura própria: a largura de cada aba
+                    // continua a medida no #2745 (as seis cabem em duas linhas
+                    // na coluna de 272px, DESIGN.md 16.6) e a pílula não cresce
+                    // com os 44px de toque.
+                    // Celular: a opção do controle segmentado, branca com sombra
+                    // curta quando ativa (o `TabsTrigger` de base), em 15px.
+                    className={cn(
+                      "group/aba relative isolate shrink-0 gap-1 border-0 max-md:grow max-md:px-3.5 max-md:text-[15px] max-md:text-foreground",
+                      "md:rounded-none md:bg-transparent md:px-0 md:py-0.5 md:text-xs md:font-medium md:text-text-muted md:shadow-none",
+                      "md:before:absolute md:before:-inset-x-1 md:before:top-1/2 md:before:-z-10 md:before:h-6 md:before:-translate-y-1/2 md:before:rounded-full",
+                      "md:data-[state=active]:bg-transparent md:data-[state=active]:text-accent md:data-[state=active]:shadow-none md:data-[state=active]:before:bg-accent-soft",
+                    )}
                   >
                     {t(meta.label)}
+                    {/* O contador na cor do rótulo, como no desenho: o cinza mais
+                        claro de antes fazia o número parecer desligado. */}
                     {typeof count === "number" && (
-                      <span className="text-[11px] tabular-nums text-text-subtle group-data-[state=active]/aba:text-accent">{count}</span>
+                      <span className="tabular-nums md:text-[11px]">{count}</span>
                     )}
                     {/* Nautilus (Etapa 15): enquanto os contadores não chegam, o lugar de dois
                         dígitos fica reservado; no celular as abas quebravam linha quando o
@@ -522,7 +595,7 @@ export function InboxFilters({ value, onChange, setores, acoes }: Props) {
                         linha e a lista subia (CLS 0,126). O zero aparece, como nas abas
                         da Agenda, e a altura não depende de haver conversa. */}
                     {typeof count !== "number" && (
-                      <span className="invisible text-[11px] tabular-nums" aria-hidden>
+                      <span className="invisible tabular-nums md:text-[11px]" aria-hidden>
                         00
                       </span>
                     )}
@@ -535,7 +608,7 @@ export function InboxFilters({ value, onChange, setores, acoes }: Props) {
                 type="button"
                 onClick={() => moveTab(1)}
                 aria-label={t("Próxima aba")}
-                className="flex w-4 shrink-0 items-center justify-center text-text-muted hover:text-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex w-4 shrink-0 items-center justify-center text-text-muted hover:text-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-md:hidden"
               >
                 <CaretRight size={13} aria-hidden />
               </button>
@@ -545,21 +618,19 @@ export function InboxFilters({ value, onChange, setores, acoes }: Props) {
           </div>
         </Tabs>
 
-        {/* A linha de chips: "Não lidos" e "Grupos" na frente (são os filtros
-            de um toque) e, depois deles, os seletores que existem para quem os
-            tem (número, setor, etiqueta, atendente). Uma linha só, que rola
-            para o lado: cada seletor ganhava meia linha e cortava o rótulo
-            ("Todos os aten⌄"). */}
-        <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 py-0.5 [scrollbar-width:none]">
+        {/* A linha de chips do desenho: os filtros de um toque ("Não lidas" e
+            "Grupos") e o botão "Filtros", que guarda o resto. */}
+        <div className="flex items-center gap-2 overflow-x-auto py-0.5 [scrollbar-width:none] md:-mx-3 md:px-3">
           {/* Botão pressionável em vez de Switch: o Switch com rótulo pedia uma
-              linha inteira só para si numa coluna de 272px. */}
+              linha inteira só para si numa coluna de 272px. "Não lidas", no
+              feminino: o que se filtra são conversas. */}
           <button
             type="button"
             aria-pressed={value.onlyUnread}
             onClick={() => onChange({ ...value, onlyUnread: !value.onlyUnread })}
             className={classeDoChip(value.onlyUnread)}
           >
-            {t("Não lidos")}
+            {t("Não lidas")}
           </button>
           {/* MESMO PADRÃO do botão acima. "Grupos" manda `is_group=true` na
               listagem — sem ele a aba mostra tudo, individual e grupo
@@ -572,211 +643,235 @@ export function InboxFilters({ value, onChange, setores, acoes }: Props) {
           >
             {t("Grupos")}
           </button>
-          {showChannelSwitch && (
-            <Select
-              value={value.channel_session_id ?? "all"}
-              onValueChange={(v) =>
-                onChange({ ...value, channel_session_id: v === "all" ? undefined : v })
-              }
-            >
-              <SelectTrigger
-                className={cn(
-                  "ds-alvo-44 h-8 w-auto shrink-0 gap-1 rounded-full border-transparent bg-surface-elevated px-3 text-[13px] shadow-none",
-                  value.channel_session_id != null && "border-accent bg-accent-soft text-accent",
-                )}
-                aria-label={t("Filtrar por número de WhatsApp")}
-              >
-                <SelectValue placeholder={t("Todos os números")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("Todos os números")}</SelectItem>
-                {filtroForaDaLista && value.channel_session_id != null && (
-                  <SelectItem value={value.channel_session_id}>{t("Número removido")}</SelectItem>
-                )}
-                {channels?.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {channelLabel(c)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-
-          {mostrarSeletorDeSetor && (
-            <Select
-              value={value.sector_id ?? "all"}
-              onValueChange={(v) => onChange({ ...value, sector_id: v === "all" ? undefined : v })}
-            >
-              <SelectTrigger
-                className={cn(
-                  "ds-alvo-44 h-8 w-auto shrink-0 gap-1 rounded-full border-transparent bg-surface-elevated px-3 text-[13px] shadow-none",
-                  value.sector_id != null && "border-accent bg-accent-soft text-accent",
-                )}
-                aria-label={t("Filtrar por setor")}
-              >
-                <SelectValue placeholder={t("Todos os setores")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("Todos os setores")}</SelectItem>
-                {setores?.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-
-          {mostrarSeletorDeTag && (
-            <DropdownMenu onOpenChange={(aberto) => {
-              if (!aberto) setBuscaDeEtiqueta("");
-            }}>
-              {/*
-                ⚠️ POR QUE ISTO DEIXOU DE SER UM `Select` (#1274).
-                O `Select` do Radix é de escolha ÚNICA e — o que mata a
-                multi-seleção — FECHA o menu a cada item escolhido. Para uma
-                etiqueta só isso era certo; para duas, o operador teria de
-                reabrir o menu entre a primeira e a segunda, e o custo do
-                segundo clique é o que faz a feature parecer idiota. O
-                `DropdownMenuCheckboxItem` marca e NÃO fecha, que é a
-                diferença entre um filtro de duas etiquetas e um formulário.
-
-                O gatilho continua com `aria-label="Filtrar por tag"` e a MESMA
-                aparência de cápsula, porque quem procura este controle no
-                Inbox (e o teste `inbox-filtro-de-tag-nao-desmonta`, que
-                vigia a desmontagem) não pode ver o filtro mudar de figura.
-              */}
-              <DropdownMenuTrigger asChild>
+          {temPainel && (
+            <Popover>
+              <PopoverTrigger asChild>
                 <button
                   type="button"
                   className={cn(
-                    "ds-alvo-44 h-8 max-w-48 shrink-0 truncate rounded-full border border-transparent bg-surface-elevated px-3 text-left text-[13px] shadow-none",
-                    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                    etiquetas.length > 0 && "border-accent bg-accent-soft text-accent",
+                    classeDoChip(false),
+                    filtrosLigados > 0 && "bg-accent-soft text-accent hover:bg-accent-soft max-md:bg-accent-soft max-md:shadow-none",
                   )}
-                  // O nome acessível leva junto o texto que está à vista
-                  // ("Todas as tags" ou a etiqueta escolhida): quem comanda
-                  // por voz fala o que lê, e o axe reprova o botão cujo nome
-                  // não contém o próprio texto (label-content-name-mismatch).
-                  aria-label={`${t("Filtrar por tag")}: ${
-                    etiquetas.length > 0
-                      ? `${etiquetas[0]}${etiquetas.length > 1 ? ` +${etiquetas.length - 1}` : ""}`
-                      : t("Todas as tags")
-                  }`}
                 >
-                  {etiquetas.length > 0 ? (
-                    <span className="inline-flex items-center gap-1">
-                      {/* O CHIP da primeira etiqueta + o resto resumido: a coluna
-                          é de 280 px e três chips não cabem. A cor continua sendo
-                          a mesma que a lista mostra ao lado — mesma razão do
-                          `border-accent`, que é o que faz o filtro ativo se
-                          reconhecer de relance. */}
-                      <ChipDeEtiqueta tag={etiquetas[0]!} className="h-5 px-1.5 text-[11px]" />
-                      {etiquetas.length > 1 && (
-                        <span className="tabular-nums text-[11px]">+{etiquetas.length - 1}</span>
-                      )}
+                  <Funnel size={14} aria-hidden />
+                  {t("Filtros")}
+                  {filtrosLigados > 0 && (
+                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-none tabular-nums text-accent-foreground">
+                      {filtrosLigados}
                     </span>
-                  ) : (
-                    t("Todas as tags")
                   )}
+                  <CaretDown size={12} aria-hidden />
                 </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-64">
-                <DropdownMenuLabel>{t("Todas as tags")}</DropdownMenuLabel>
-                {/*
-                  A BUSCA (#2498): filtra o vocabulário que já está aqui dentro,
-                  sem tocar em `value` — ver o comentário junto de
-                  `opcoesVisiveis`. Ela fica ACIMA dos itens de propósito: o
-                  "Todas as tags" (que limpa o filtro) e o E/OU continuam
-                  alcançáveis mesmo com a lista toda filtrada, que é quando mais
-                  se precisa deles.
-                */}
-                <div className="px-2 pb-1">
-                  <Input
-                    value={buscaDeEtiqueta}
-                    onChange={(e) => setBuscaDeEtiqueta(e.target.value)}
-                    onKeyDown={(e) => {
-                      // O typeahead do Radix lê QUALQUER tecla imprimível que
-                      // suba do conteúdo e salta o foco para o item que começa
-                      // com ela — dentro de um campo de texto isso rouba a
-                      // segunda letra. `stopPropagation` só nas caracteres:
-                      // Escape continua subindo e fecha o menu.
-                      if (e.key.length === 1) e.stopPropagation();
-                    }}
-                    placeholder={t("Buscar etiqueta")}
-                    aria-label={t("Buscar etiqueta")}
-                    className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs shadow-none focus-visible:border-border"
-                  />
-                </div>
-                <DropdownMenuItem
-                  onClick={() => onChange({ ...value, tag: undefined, tagMode: undefined })}
-                >
-                  {t("Todas as tags")}
-                </DropdownMenuItem>
-                {/*
-                  O E/OU só aparece havendo DUAS etiquetas. Com uma só o parâmetro
-                  não muda o resultado, e um botão que não muda nada é um
-                  controle morto — a mesma razão pela qual o seletor some quando
-                  a organização não tem vocabulário.
-                */}
-                {etiquetas.length > 1 && (
-                  <>
-                    <DropdownMenuSeparator />
-                    {/* Rádio, e não item comum: marca o modo ATIVO (e só ele) e
-                        expõe `aria-checked` a quem usa leitor de tela. */}
-                    <DropdownMenuRadioGroup
-                      value={value.tagMode === "ou" ? "ou" : "e"}
-                      onValueChange={(modo) =>
-                        onChange({ ...value, tagMode: modo === "ou" ? "ou" : undefined })
-                      }
-                    >
-                      <DropdownMenuRadioItem value="e">{t("Todas (E)")}</DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="ou">
-                        {t("Qualquer uma (OU)")}
-                      </DropdownMenuRadioItem>
-                    </DropdownMenuRadioGroup>
-                  </>
-                )}
-                <DropdownMenuSeparator />
-                {/* As órfãs entram na lista: sem elas o gatilho mostraria o
-                    resumo de um filtro cujas opções não estão mais lá, e o
-                    operador não teria como tirá-las. */}
-                {opcoesVisiveis.map((tag) => (
-                  <DropdownMenuCheckboxItem
-                    key={tag}
-                    checked={etiquetas.includes(tag)}
-                    onCheckedChange={() => alternaEtiqueta(tag)}
-                    onSelect={(e) => e.preventDefault()}
+              </PopoverTrigger>
+              <PopoverContent align="start" aria-label={t("Filtros")} className="w-72 space-y-2 p-3">
+                {showChannelSwitch && (
+                  <Select
+                    value={value.channel_session_id ?? "all"}
+                    onValueChange={(v) =>
+                      onChange({ ...value, channel_session_id: v === "all" ? undefined : v })
+                    }
                   >
-                    {/* Ponto, não chip: a opção é uma linha de 280 px que já
-                        divide espaço com o filtro de número. O nome continua
-                        sendo o que se lê; a cor só acelera o reconhecimento
-                        de quem já conhece o vocabulário da operação. */}
-                    <span className="inline-flex items-center gap-2">
-                      <PontoDaEtiqueta tag={tag} />
-                      {tag}
-                    </span>
-                  </DropdownMenuCheckboxItem>
-                ))}
-                {/* Dizer que NADA casou é diferente de uma lista vazia: sem
-                    esta linha o operador lê um menu em branco e acha que o
-                    seletor quebrou. Só existe quando há busca — sem termo,
-                    lista vazia é o caso "organização sem etiqueta", que o
-                    seletor nem deveria estar desenhando. */}
-                {termoDaEtiqueta !== "" && opcoesVisiveis.length === 0 && (
-                  <p className="px-2 py-1.5 text-xs text-text-subtle">
-                    {t("Nenhuma etiqueta com esse texto")}
-                  </p>
+                    <SelectTrigger
+                      className={classeDoSeletor(value.channel_session_id != null)}
+                      aria-label={t("Filtrar por número de WhatsApp")}
+                    >
+                      <SelectValue placeholder={t("Todos os números")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t("Todos os números")}</SelectItem>
+                      {filtroForaDaLista && value.channel_session_id != null && (
+                        <SelectItem value={value.channel_session_id}>{t("Número removido")}</SelectItem>
+                      )}
+                      {channels?.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {channelLabel(c)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
 
-          {mostrarSeletorDeAtendente && (
-            <SeletorDeAtendente
-              value={value.assigned_to}
-              onChange={(atendente) => onChange({ ...value, assigned_to: atendente })}
-            />
+                {mostrarSeletorDeSetor && (
+                  <Select
+                    value={value.sector_id ?? "all"}
+                    onValueChange={(v) => onChange({ ...value, sector_id: v === "all" ? undefined : v })}
+                  >
+                    <SelectTrigger
+                      className={classeDoSeletor(value.sector_id != null)}
+                      aria-label={t("Filtrar por setor")}
+                    >
+                      <SelectValue placeholder={t("Todos os setores")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t("Todos os setores")}</SelectItem>
+                      {setores?.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+
+                {mostrarSeletorDeTag && (
+                  <DropdownMenu onOpenChange={(aberto) => {
+                    if (!aberto) setBuscaDeEtiqueta("");
+                  }}>
+                    {/*
+                      ⚠️ POR QUE ISTO DEIXOU DE SER UM `Select` (#1274).
+                      O `Select` do Radix é de escolha ÚNICA e — o que mata a
+                      multi-seleção — FECHA o menu a cada item escolhido. Para uma
+                      etiqueta só isso era certo; para duas, o operador teria de
+                      reabrir o menu entre a primeira e a segunda, e o custo do
+                      segundo clique é o que faz a feature parecer idiota. O
+                      `DropdownMenuCheckboxItem` marca e NÃO fecha, que é a
+                      diferença entre um filtro de duas etiquetas e um formulário.
+
+                      O gatilho continua com `aria-label="Filtrar por tag"` e a MESMA
+                      aparência de cápsula, porque quem procura este controle no
+                      Inbox (e o teste `inbox-filtro-de-tag-nao-desmonta`, que
+                      vigia a desmontagem) não pode ver o filtro mudar de figura.
+                    */}
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className={cn(
+                          classeDoSeletor(etiquetas.length > 0),
+                          "flex items-center truncate border text-left",
+                          "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                        )}
+                        // O nome acessível leva junto o texto que está à vista
+                        // ("Todas as tags" ou a etiqueta escolhida): quem comanda
+                        // por voz fala o que lê, e o axe reprova o botão cujo nome
+                        // não contém o próprio texto (label-content-name-mismatch).
+                        aria-label={`${t("Filtrar por tag")}: ${
+                          etiquetas.length > 0
+                            ? `${etiquetas[0]}${etiquetas.length > 1 ? ` +${etiquetas.length - 1}` : ""}`
+                            : t("Todas as tags")
+                        }`}
+                      >
+                        {etiquetas.length > 0 ? (
+                          <span className="inline-flex items-center gap-1">
+                            {/* O CHIP da primeira etiqueta + o resto resumido: a coluna
+                                é de 280 px e três chips não cabem. A cor continua sendo
+                                a mesma que a lista mostra ao lado — mesma razão do
+                                `border-accent`, que é o que faz o filtro ativo se
+                                reconhecer de relance. */}
+                            <ChipDeEtiqueta tag={etiquetas[0]!} className="h-5 px-1.5 text-[11px]" />
+                            {etiquetas.length > 1 && (
+                              <span className="tabular-nums text-[11px]">+{etiquetas.length - 1}</span>
+                            )}
+                          </span>
+                        ) : (
+                          t("Todas as tags")
+                        )}
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-64">
+                      <DropdownMenuLabel>{t("Todas as tags")}</DropdownMenuLabel>
+                      {/*
+                        A BUSCA (#2498): filtra o vocabulário que já está aqui dentro,
+                        sem tocar em `value` — ver o comentário junto de
+                        `opcoesVisiveis`. Ela fica ACIMA dos itens de propósito: o
+                        "Todas as tags" (que limpa o filtro) e o E/OU continuam
+                        alcançáveis mesmo com a lista toda filtrada, que é quando mais
+                        se precisa deles.
+                      */}
+                      <div className="px-2 pb-1">
+                        <Input
+                          value={buscaDeEtiqueta}
+                          onChange={(e) => setBuscaDeEtiqueta(e.target.value)}
+                          onKeyDown={(e) => {
+                            // O typeahead do Radix lê QUALQUER tecla imprimível que
+                            // suba do conteúdo e salta o foco para o item que começa
+                            // com ela — dentro de um campo de texto isso rouba a
+                            // segunda letra. `stopPropagation` só nas caracteres:
+                            // Escape continua subindo e fecha o menu.
+                            if (e.key.length === 1) e.stopPropagation();
+                          }}
+                          placeholder={t("Buscar etiqueta")}
+                          aria-label={t("Buscar etiqueta")}
+                          className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs shadow-none focus-visible:border-border"
+                        />
+                      </div>
+                      <DropdownMenuItem
+                        onClick={() => onChange({ ...value, tag: undefined, tagMode: undefined })}
+                      >
+                        {t("Todas as tags")}
+                      </DropdownMenuItem>
+                      {/*
+                        O E/OU só aparece havendo DUAS etiquetas. Com uma só o parâmetro
+                        não muda o resultado, e um botão que não muda nada é um
+                        controle morto — a mesma razão pela qual o seletor some quando
+                        a organização não tem vocabulário.
+                      */}
+                      {etiquetas.length > 1 && (
+                        <>
+                          <DropdownMenuSeparator />
+                          {/* Rádio, e não item comum: marca o modo ATIVO (e só ele) e
+                              expõe `aria-checked` a quem usa leitor de tela. */}
+                          <DropdownMenuRadioGroup
+                            value={value.tagMode === "ou" ? "ou" : "e"}
+                            onValueChange={(modo) =>
+                              onChange({ ...value, tagMode: modo === "ou" ? "ou" : undefined })
+                            }
+                          >
+                            <DropdownMenuRadioItem value="e">{t("Todas (E)")}</DropdownMenuRadioItem>
+                            <DropdownMenuRadioItem value="ou">
+                              {t("Qualquer uma (OU)")}
+                            </DropdownMenuRadioItem>
+                          </DropdownMenuRadioGroup>
+                        </>
+                      )}
+                      <DropdownMenuSeparator />
+                      {/* As órfãs entram na lista: sem elas o gatilho mostraria o
+                          resumo de um filtro cujas opções não estão mais lá, e o
+                          operador não teria como tirá-las. */}
+                      {opcoesVisiveis.map((tag) => (
+                        <DropdownMenuCheckboxItem
+                          key={tag}
+                          checked={etiquetas.includes(tag)}
+                          onCheckedChange={() => alternaEtiqueta(tag)}
+                          onSelect={(e) => e.preventDefault()}
+                        >
+                          {/* Ponto, não chip: a opção é uma linha de 280 px que já
+                              divide espaço com o filtro de número. O nome continua
+                              sendo o que se lê; a cor só acelera o reconhecimento
+                              de quem já conhece o vocabulário da operação. */}
+                          <span className="inline-flex items-center gap-2">
+                            <PontoDaEtiqueta tag={tag} />
+                            {tag}
+                          </span>
+                        </DropdownMenuCheckboxItem>
+                      ))}
+                      {/* Dizer que NADA casou é diferente de uma lista vazia: sem
+                          esta linha o operador lê um menu em branco e acha que o
+                          seletor quebrou. Só existe quando há busca — sem termo,
+                          lista vazia é o caso "organização sem etiqueta", que o
+                          seletor nem deveria estar desenhando. */}
+                      {termoDaEtiqueta !== "" && opcoesVisiveis.length === 0 && (
+                        <p className="px-2 py-1.5 text-xs text-text-subtle">
+                          {t("Nenhuma etiqueta com esse texto")}
+                        </p>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+
+                {mostrarSeletorDeAtendente && (
+                  <SeletorDeAtendente
+                    className={classeDoSeletor(value.assigned_to != null)}
+                    value={value.assigned_to}
+                    onChange={(atendente) => onChange({ ...value, assigned_to: atendente })}
+                  />
+                )}
+                {visoes ? (
+                  <div className={cn(temSeletorNoPainel && "border-t border-border pt-2")}>
+                    {visoes}
+                  </div>
+                ) : null}
+              </PopoverContent>
+            </Popover>
           )}
         </div>
       </div>

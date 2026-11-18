@@ -96,6 +96,8 @@ afterEach(cleanup);
 /** Abre o menu de etiqueta e devolve o campo de busca dentro dele. */
 async function campoDeBuscaAberto(value: InboxFiltersValue = VALUE) {
   const ctx = abrirMenu(value);
+  // O seletor de etiqueta mora no painel "Filtros" (lote 3 da revisão visual).
+  await ctx.user.click(screen.getByRole("button", { name: /^Filtros/ }));
   await ctx.user.click(screen.getByRole("button", { name: GATILHO }));
   const campo = screen.getByPlaceholderText(BUSCA) as HTMLInputElement;
   return { ...ctx, campo };

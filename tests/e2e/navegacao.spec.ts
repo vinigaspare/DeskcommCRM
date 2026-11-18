@@ -445,6 +445,9 @@ test.describe("navegação agrupada", () => {
     );
     await page.goto("/app/inbox");
     await page.getByRole("tab", { name: /^Todas/ }).click();
+    // O seletor de atendente mora no painel "Filtros" (lote 3 da revisão
+    // visual da base E), e a equipe só é pedida quando ele abre.
+    await page.getByRole("button", { name: /^Filtros/ }).click();
     await expect(page.getByLabel("Filtrar por atendente")).toBeVisible();
     const resposta = await equipeRecebida;
     expect(resposta.ok()).toBe(true);
