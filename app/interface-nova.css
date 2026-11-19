@@ -314,24 +314,32 @@ html:root [role="dialog"] .ds-trilho {
   border-color: transparent;
   box-shadow: none;
 }
-/* Fileira de abas que não é trilho: os filtros da caixa de entrada são pílulas
-   soltas dentro do cartão da lista (Etapa 3). Só do `md` para cima: no celular
-   a mesma fileira fica sobre o fundo da página e vira o controle segmentado de
-   vidro do desenho (lote 3 da revisão visual). */
+/* Trilho que mora num cartão que não é `.bg-surface`: a fila da caixa de
+   entrada fica no cartão da lista (`md:bg-card`) do `md` para cima e, no
+   celular, sobre o fundo da página. Do `md` para cima ele vira o cinza de
+   dentro de cartão; abaixo segue o vidro branco (lote 4 da revisão visual). */
 @media (min-width: 48rem) {
-  html:root .ds-trilho[data-sem-trilho] {
-    background-color: transparent;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  html:root .ds-trilho[data-trilho-no-cartao] {
+    background-color: var(--color-neutro-bg);
     border-color: transparent;
     box-shadow: none;
   }
 }
-/* A pílula azul do item ativo do menu e o quadrado da marca: no desenho elas
-   brilham, com uma sombra difusa na própria cor. A cor sai do destaque, então
-   acompanha a marca da empresa. */
+/* O brilho azul da casca: a pílula do item ativo do menu, o quadrado da marca,
+   o "+ Criar" do topo e o "+" redondo da barra do celular (lote 4 da revisão
+   visual). No desenho os quatro brilham, com uma sombra difusa na própria cor.
+   A cor sai do destaque, então acompanha a marca da empresa. É a exceção à
+   sombra neutra: só a casca brilha, o botão principal das telas não.
+
+   O anel de foco do `Button` é `box-shadow` (`focus-visible:ring-2`), e esta
+   regra fica fora das camadas do Tailwind, então ganharia dele. Por isso o
+   brilho vai DEPOIS das variáveis do anel, em vez de no lugar delas: quem
+   navega por teclado continua vendo onde está. */
 html:root .ds-pilula-ativa {
-  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--color-accent-500) 70%, transparent);
+  box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000),
+    0 6px 16px -6px color-mix(in srgb, var(--color-accent-500) 70%, transparent);
 }
 
 /* O botão secundário (`variant="outline"`): pílula branca com sombra curta sobre

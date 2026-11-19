@@ -308,7 +308,6 @@ describe("CERCA — quem escreve vínculo, papel ou estado de org invalida", () 
     "lib/tenants/dados-cadastrais.ts",
     "app/actions/onboarding/_shared.ts",
     // Metadata da pessoa (idioma, nome, e-mail) — o `getUser` também está no cache.
-    "app/actions/settings/trocarIdioma.ts",
     "app/actions/settings/updateProfile.ts",
     "app/api/v1/admin/tenants/[id]/members/[userId]/email/route.ts",
     // Entradas: o vínculo gravado FORA do app (seed, worker, SQL) não invalida
@@ -396,7 +395,8 @@ describe("CERCA — quem escreve vínculo, papel ou estado de org invalida", () 
     percorrer(path.join(RAIZ, "lib"));
 
     // Controle: a sonda enxerga quem troca o idioma (senão o vazio não prova nada).
-    expect(vistos).toEqual(expect.arrayContaining(["app/actions/settings/trocarIdioma.ts"]));
+    // Desde o lote 4 da revisão visual quem troca é o Perfil (o seletor do topo saiu).
+    expect(vistos).toEqual(expect.arrayContaining(["app/actions/settings/updateProfile.ts"]));
     expect(problematicos).toEqual([]);
   });
 

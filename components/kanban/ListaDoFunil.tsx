@@ -72,7 +72,7 @@ const SEM_FILTRO: LeadFilters = {};
  * ⚠️ A BARRA DE FILTROS CHEGA AQUI PELA CONSULTA, NUNCA EM MEMÓRIA. Filtrar
  * uma página já lida faria a lista mentir com convicção ("nenhum negócio com
  * esta etiqueta"). Responsável e Status vão para a rota (fatia 2, primeira
- * parte); busca, etiqueta, atrasados, motivo e categoria ainda não — e,
+ * parte); busca, etiqueta, parados, atrasados, motivo e categoria ainda não — e,
  * enquanto um deles estiver ativo, a faixa de aviso diz isso. Antes desta
  * parte a barra aparecia com a Lista aberta e não fazia nada: trocar de
  * responsável mostrava os mesmos negócios, e quem usava concluía que o filtro
@@ -109,6 +109,7 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
     ({
       busca: t("Busca"),
       etiqueta: t("Etiqueta"),
+      parados: t("Só parados"),
       atrasados: t("Só atrasados"),
       motivo: t("Motivo"),
       categoria: t("Categoria"),

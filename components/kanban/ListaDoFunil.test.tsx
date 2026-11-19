@@ -74,10 +74,10 @@ describe("a Lista e a barra de filtros", () => {
   });
 
   it("filtro que a Lista ainda NÃO aplica é dito na tela, com o nome da barra", () => {
-    montar({ owner: ANA, search: "pizzaria", tag: ["vip"], overdueOnly: true });
+    montar({ owner: ANA, search: "pizzaria", tag: ["vip"], stalledOnly: true, overdueOnly: true });
 
     const aviso = screen.getByTestId("lista-filtros-fora");
-    expect(aviso.textContent).toContain("Busca, Etiqueta, Só atrasados");
+    expect(aviso.textContent).toContain("Busca, Etiqueta, Só parados, Só atrasados");
     // O que ela aplica não entra no aviso — senão o aviso mentiria ao contrário.
     expect(aviso.textContent).not.toContain("Dona");
   });

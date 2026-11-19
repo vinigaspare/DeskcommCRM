@@ -76,8 +76,21 @@ const VAO = 8;
 /**
  * A ordem da faixa é a ordem de prioridade. Quem não cabe na linha sai pelo
  * FIM e vai para o painel "Filtros", na mesma ordem.
+ *
+ * "Só atrasados" não disputa a linha (lote 4): o desenho põe "Só parados" na
+ * faixa, e o filtro de previsão vencida mora sempre no painel, depois dos
+ * filtros que não couberam e antes do resumo.
  */
-type IdDoItem = "busca" | "dona" | "etiqueta" | "atrasados" | "status" | "motivo" | "categoria" | "resumo";
+type IdDoItem =
+  | "busca"
+  | "dona"
+  | "etiqueta"
+  | "parados"
+  | "status"
+  | "motivo"
+  | "categoria"
+  | "atrasados"
+  | "resumo";
 
 const STATUS_OPTIONS: Array<{ value: NonNullable<LeadFilters["status"]>; label: string }> = [
   { value: "all", label: "Todos" },
@@ -92,6 +105,7 @@ function filtrosLigados(f: LeadFilters): number {
     f.search,
     f.owner && f.owner !== "any",
     marcadoresDoFiltro(f.tag).length > 0,
+    f.stalledOnly,
     f.overdueOnly,
     f.lostReason,
     f.lostCategory,
@@ -104,6 +118,8 @@ function filtrosLigados(f: LeadFilters): number {
  *
  * O desenho aprovado tem uma faixa só: visões, busca, "Dona", "Etiqueta", "Só
  * parados" e "Visões". A faixa do código quebrava em três linhas no computador.
+ * "Só parados" usa a régua do Início (`estaParado`); "Só atrasados" (previsão
+ * de fechamento vencida) fica sempre no painel.
  * Agora os filtros entram na linha enquanto couberem, na ordem de prioridade
  * (`IdDoItem`); o que não cabe sai pelo fim e mora no painel "Filtros", que
  * abre no botão ao lado. Nenhum filtro some: ou está na linha, ou no painel.
@@ -275,7 +291,7 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
     "busca",
     "dona",
     "etiqueta",
-    "atrasados",
+    "parados",
     "status",
     ...(mostraPerda ? (["motivo"] as const) : []),
     ...(mostraPerda && categoriasPerdidas.length > 0 ? (["categoria"] as const) : []),
@@ -318,10 +334,14 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
     return () => observador.disconnect();
   }, [medir]);
   const naLinha = quantosCabem ?? itens.length;
-  const noPainel = itens.slice(naLinha);
-  // Antes da primeira medida o botão já existe: no celular tudo mora no painel,
-  // e o botão chegar depois empurraria a linha do seletor.
-  const temPainel = quantosCabem === null || noPainel.length > 0 || quantosLigados > 0;
+  // O painel: os filtros que não couberam, "Só atrasados" (que mora sempre
+  // aqui) e, por último, o resumo, quando ele também não coube.
+  const sobraram = itens.slice(naLinha);
+  const noPainel: IdDoItem[] = [
+    ...sobraram.filter((id) => id !== "resumo"),
+    "atrasados",
+    ...sobraram.filter((id) => id === "resumo"),
+  ];
 
   // ─── Cada filtro, na linha ou no painel ────────────────────────────────
   // O gatilho de cada menu de filtro: o rótulo com a seta junto (na linha) ou
@@ -446,10 +466,28 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
             </DropdownMenuContent>
           </DropdownMenu>
         );
-      case "atrasados":
+      case "parados":
         // Liga e desliga, como pílula: o desenho não tem caixa de seleção aqui.
-        // O filtro é o de sempre (aberto com previsão de fechamento vencida); o
-        // rótulo encurtou de "Apenas atrasados" para caber na faixa.
+        // Parado é a régua do Início e da ficha (`estaParado`, `DIAS_PARA_PARADO`).
+        return (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-pressed={!!filters.stalledOnly}
+            onClick={() => onChange({ ...filters, stalledOnly: !filters.stalledOnly })}
+            className={cn(
+              painel ? cn(LINHA, "justify-start") : CHIP,
+              filters.stalledOnly && "bg-accent-soft text-accent-700 hover:bg-accent-soft",
+            )}
+            data-testid="filtro-parados"
+          >
+            {t("Só parados")}
+          </Button>
+        );
+      case "atrasados":
+        // O filtro de sempre (aberto com previsão de fechamento vencida), só no
+        // painel desde o lote 4. O rótulo encurtou de "Apenas atrasados" no lote 3.
         return (
           <Button
             type="button"
@@ -580,51 +618,50 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
         })}
       </div>
 
-      {temPainel ? (
-        <Popover open={painelAberto} onOpenChange={setPainelAberto}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className={cn(CHIP, "relative shrink-0 max-sm:w-11 max-sm:px-0")}
-              aria-label={quantosLigados > 0 ? `${t("Filtros")} (${quantosLigados})` : t("Filtros")}
-              data-testid="abrir-filtros"
-            >
-              <SlidersHorizontal aria-hidden />
-              <span className="max-sm:sr-only">{t("Filtros")}</span>
-              {quantosLigados > 0 ? (
-                <span className="tabular-nums text-accent-700 max-sm:absolute max-sm:right-1.5 max-sm:top-1 max-sm:text-xs">
-                  {quantosLigados}
-                </span>
-              ) : null}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            className="w-[min(20rem,calc(100vw-2rem))] space-y-2 p-3"
-            aria-label={t("Filtros")}
-            data-testid="painel-de-filtros"
+      {/* O botão existe sempre: "Só atrasados" mora no painel. */}
+      <Popover open={painelAberto} onOpenChange={setPainelAberto}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className={cn(CHIP, "relative shrink-0 max-sm:w-11 max-sm:px-0")}
+            aria-label={quantosLigados > 0 ? `${t("Filtros")} (${quantosLigados})` : t("Filtros")}
+            data-testid="abrir-filtros"
           >
-            {noPainel.map((id) => (
-              <div key={id}>{desenhar(id, true)}</div>
-            ))}
+            <SlidersHorizontal aria-hidden />
+            <span className="max-sm:sr-only">{t("Filtros")}</span>
             {quantosLigados > 0 ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full"
-                onClick={() => {
-                  setSearchInput("");
-                  onChange({ status: "all" });
-                }}
-              >
-                {t("Limpar filtros")}
-              </Button>
+              <span className="tabular-nums text-accent-700 max-sm:absolute max-sm:right-1.5 max-sm:top-1 max-sm:text-xs">
+                {quantosLigados}
+              </span>
             ) : null}
-          </PopoverContent>
-        </Popover>
-      ) : null}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="w-[min(20rem,calc(100vw-2rem))] space-y-2 p-3"
+          aria-label={t("Filtros")}
+          data-testid="painel-de-filtros"
+        >
+          {noPainel.map((id) => (
+            <div key={id}>{desenhar(id, true)}</div>
+          ))}
+          {quantosLigados > 0 ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full"
+              onClick={() => {
+                setSearchInput("");
+                onChange({ status: "all" });
+              }}
+            >
+              {t("Limpar filtros")}
+            </Button>
+          ) : null}
+        </PopoverContent>
+      </Popover>
 
       {/* Nautilus: as visões salvas de quem está logado. Guardam a mesma string
           dos links do funil e voltam pelo mesmo `filtersFromParams`. No celular

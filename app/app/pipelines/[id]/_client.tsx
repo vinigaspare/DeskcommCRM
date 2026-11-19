@@ -90,6 +90,108 @@ const OPCAO_GERENCIAR = "__gerenciar__";
  */
 const SELETOR_NA_FAIXA = "max-sm:basis-[calc(100%-3.25rem)] sm:w-auto sm:max-w-56";
 
+/**
+ * ONDE O SELETOR APARECE (lote 4 da revisão visual). O desenho o põe no
+ * cabeçalho, ao lado de "Novo negócio", como pílula de vidro "Funil: Pacientes".
+ * Ele só cabe ali quando as abas de Clientes não precisam rolar, e a conta é
+ * esta, em px de CSS: menu largo 252 (228 + 24 de margem) + cabeçalho 48 de
+ * respiro + título 121 + vãos 32 + abas 503 + seletor até 224 (`max-w-56`) + 8
+ * + "Novo negócio" 152 = 1340. A 1280 (`xl`) faltam até 60 px e as abas rolam;
+ * 1400 deixa folga para a fonte de fora da Apple, um pouco mais larga.
+ *
+ * Abaixo disso o seletor fica no começo da faixa do quadro, como antes. É o
+ * mesmo componente desenhado nos dois lugares; o CSS mostra um ou outro, e o
+ * estado (o funil aberto) é da URL, não de quem desenha.
+ */
+const SO_NO_CABECALHO = "hidden min-[1400px]:contents";
+const SO_NA_FAIXA = "contents min-[1400px]:hidden";
+
+/**
+ * O seletor de funil. Com vários funis, lista os vivos e, no fim, "Gerenciar
+ * funis" (a lista onde se cria, renomeia e arquiva). Trocar zera a query
+ * string: filtro de um funil aplicado no outro é resultado fantasma. Com um
+ * funil só não há o que trocar, e o que fica é o caminho para a lista.
+ *
+ * "Funil:" na frente no cabeçalho (como o desenho) e no celular, onde ele é uma
+ * linha sozinho; na faixa do computador ele fica logo abaixo da aba "Funil" e o
+ * prefixo seria repetição.
+ */
+function SeletorDeFunil({
+  onde,
+  pipelineId,
+  nomeAtual,
+  funis,
+}: {
+  onde: "cabecalho" | "faixa";
+  pipelineId: string;
+  nomeAtual: string;
+  funis: Array<{ id: string; name: string }>;
+}) {
+  const t = useT();
+  const router = useRouter();
+  const noCabecalho = onde === "cabecalho";
+  // No cabeçalho a pílula tem a altura do botão principal ao lado (40px).
+  const forma = noCabecalho ? "h-10 w-auto max-w-56 shrink-0" : cn("h-11 lg:h-9", SELETOR_NA_FAIXA);
+  const prefixo = (
+    <span aria-hidden className={cn("shrink-0 font-normal text-muted-foreground", !noCabecalho && "sm:hidden")}>
+      {t("Funil")}:
+    </span>
+  );
+  if (funis.length <= 1) {
+    return (
+      <Link
+        href={GERENCIAR_FUNIS}
+        prefetch={false}
+        data-testid="gerenciar-funis"
+        data-onde={onde}
+        className={cn(
+          "ds-vidro inline-flex min-w-0 items-center gap-2 rounded-full px-4 text-[15px] font-medium text-foreground [--vidro-sombra:var(--shadow-xs)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+          forma,
+        )}
+      >
+        {prefixo}
+        <span className="min-w-0 flex-1 truncate">{nomeAtual}</span>
+        <Gear size={16} aria-hidden className="shrink-0 text-muted-foreground" />
+        <span className="sr-only">{t("Gerenciar funis")}</span>
+      </Link>
+    );
+  }
+  return (
+    <Select
+      value={funis.some((f) => f.id === pipelineId) ? pipelineId : undefined}
+      onValueChange={(id) => {
+        if (id === OPCAO_GERENCIAR) router.push(GERENCIAR_FUNIS);
+        else if (id !== pipelineId) router.push(`/app/pipelines/${id}`);
+      }}
+    >
+      <SelectTrigger
+        aria-label={`${t("Trocar de funil")}: ${nomeAtual}`}
+        data-testid="trocar-funil"
+        data-onde={onde}
+        className={cn(
+          "ds-vidro min-w-0 justify-start gap-2 rounded-full px-4 text-[15px] font-medium [--vidro-sombra:var(--shadow-xs)] focus:ring-2 focus:ring-ring [&>span]:truncate",
+          forma,
+        )}
+      >
+        {prefixo}
+        <SelectValue placeholder={nomeAtual} />
+        <span aria-hidden className={cn("flex-1", noCabecalho ? "hidden" : "sm:hidden")} />
+      </SelectTrigger>
+      <SelectContent>
+        {funis.map((f) => (
+          <SelectItem key={f.id} value={f.id} data-testid={`trocar-funil-opcao-${f.id}`}>
+            {f.name}
+          </SelectItem>
+        ))}
+        <SelectSeparator />
+        <SelectItem value={OPCAO_GERENCIAR} data-testid="trocar-funil-gerenciar">
+          {t("Gerenciar funis")}
+        </SelectItem>
+      </SelectContent>
+    </Select>
+  );
+}
+
 /** As três visões, na ordem do controle. */
 const VISOES = [
   { id: "quadro", icone: Kanban },
@@ -242,8 +344,6 @@ export function PipelinePageClient({
     [data?.leads],
   );
   const nomeAtual = data?.pipeline.name ?? initialName;
-  // Um funil só = nada para trocar: o seletor seria ruído permanente.
-  const podeTrocar = funis.length > 1;
   /**
    * O RESUMO DA FAIXA: quantos negócios a tela está mostrando e quanto somam.
    * Sai da MESMA lista filtrada que o quadro desenha, e a soma é por moeda,
@@ -334,8 +434,12 @@ export function PipelinePageClient({
           direto na Lista (#3172, item 4 do CR) não há quadro, e um botão
           apagado ao lado de uma lista que abriu seria dizer que a aba não
           funciona. As etapas vêm da leitura leve. No celular fica só o ícone;
-          o nome continua valendo para leitor de tela. */}
+          o nome continua valendo para leitor de tela.
+          O seletor de funil entra antes dele em tela larga (`SO_NO_CABECALHO`). */}
       <NoCabecalho>
+        <div className={SO_NO_CABECALHO} data-testid="seletor-no-cabecalho">
+          <SeletorDeFunil onde="cabecalho" pipelineId={pipelineId} nomeAtual={nomeAtual} funis={funis} />
+        </div>
         <Button
           onClick={() => abrirNovo(null)}
           disabled={etapasIniciais.length === 0}
@@ -358,65 +462,12 @@ export function PipelinePageClient({
       */}
       <div className="flex shrink-0 flex-wrap items-center gap-2" data-testid="faixa-do-funil">
         {/*
-          O SELETOR DE FUNIL. Com vários funis, lista os vivos e, no fim,
-          "Gerenciar funis" (a lista onde se cria, renomeia e arquiva). Trocar
-          zera a query string: filtro de um funil aplicado no outro é resultado
-          fantasma. Com um funil só não há o que trocar, e o que fica é o
-          caminho para a lista. "Funil:" na frente só no celular, onde o seletor
-          é uma linha sozinho; no computador ele fica logo abaixo da aba "Funil".
+          O SELETOR DE FUNIL, abaixo de 1400px. Em tela larga ele mora no
+          cabeçalho (`SO_NO_CABECALHO`, acima), como no desenho.
         */}
-        {podeTrocar ? (
-          <Select
-            value={funis.some((f) => f.id === pipelineId) ? pipelineId : undefined}
-            onValueChange={(id) => {
-              if (id === OPCAO_GERENCIAR) router.push(GERENCIAR_FUNIS);
-              else if (id !== pipelineId) router.push(`/app/pipelines/${id}`);
-            }}
-          >
-            <SelectTrigger
-              aria-label={`${t("Trocar de funil")}: ${nomeAtual}`}
-              data-testid="trocar-funil"
-              className={cn(
-                "ds-vidro h-11 min-w-0 justify-start gap-2 rounded-full px-4 text-[15px] font-medium [--vidro-sombra:var(--shadow-xs)] focus:ring-2 focus:ring-ring lg:h-9 [&>span]:truncate",
-                SELETOR_NA_FAIXA,
-              )}
-            >
-              <span aria-hidden className="shrink-0 font-normal text-muted-foreground sm:hidden">
-                {t("Funil")}:
-              </span>
-              <SelectValue placeholder={nomeAtual} />
-              <span aria-hidden className="flex-1 sm:hidden" />
-            </SelectTrigger>
-            <SelectContent>
-              {funis.map((f) => (
-                <SelectItem key={f.id} value={f.id} data-testid={`trocar-funil-opcao-${f.id}`}>
-                  {f.name}
-                </SelectItem>
-              ))}
-              <SelectSeparator />
-              <SelectItem value={OPCAO_GERENCIAR} data-testid="trocar-funil-gerenciar">
-                {t("Gerenciar funis")}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        ) : (
-          <Link
-            href={GERENCIAR_FUNIS}
-            prefetch={false}
-            data-testid="gerenciar-funis"
-            className={cn(
-              "ds-vidro inline-flex h-11 min-w-0 items-center gap-2 rounded-full px-4 text-[15px] font-medium text-foreground [--vidro-sombra:var(--shadow-xs)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:h-9",
-              SELETOR_NA_FAIXA,
-            )}
-          >
-            <span aria-hidden className="shrink-0 font-normal text-muted-foreground sm:hidden">
-              {t("Funil")}:
-            </span>
-            <span className="min-w-0 flex-1 truncate">{nomeAtual}</span>
-            <Gear size={16} aria-hidden className="shrink-0 text-muted-foreground" />
-            <span className="sr-only">{t("Gerenciar funis")}</span>
-          </Link>
-        )}
+        <div className={SO_NA_FAIXA} data-testid="seletor-na-faixa">
+          <SeletorDeFunil onde="faixa" pipelineId={pipelineId} nomeAtual={nomeAtual} funis={funis} />
+        </div>
         {/*
           AS VISÕES DO FUNIL (#2770, #3172). As três olham o MESMO funil e não
           discordam sobre quem está nele. A troca passa por `mudarVisao` e não

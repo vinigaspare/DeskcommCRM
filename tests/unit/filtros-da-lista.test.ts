@@ -52,11 +52,12 @@ describe("filtrosForaDaLista", () => {
         owner: ANA,
         search: "  ",
         tag: [],
+        stalledOnly: true,
         overdueOnly: true,
         lostReason: "Preço",
         lostCategory: "Comercial",
       }),
-    ).toEqual(["atrasados", "motivo", "categoria"]);
+    ).toEqual(["parados", "atrasados", "motivo", "categoria"]);
     expect(filtrosForaDaLista({ search: "pizza", tag: "vip" })).toEqual(["busca", "etiqueta"]);
     expect(filtrosForaDaLista({ owner: ANA, status: "open" })).toEqual([]);
   });

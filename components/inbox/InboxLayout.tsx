@@ -929,8 +929,8 @@ export function InboxLayout({
         // listas em vez de uma classe com valor em variável: o Tailwind precisa
         // do literal para gerar o CSS.
         painelRecolhido
-          ? "xl:grid-cols-[272px_1fr_2.75rem] 2xl:grid-cols-[300px_1fr_2.75rem]"
-          : "xl:grid-cols-[272px_1fr_296px] 2xl:grid-cols-[300px_1fr_320px]",
+          ? "xl:grid-cols-[320px_1fr_2.75rem] 2xl:grid-cols-[320px_1fr_2.75rem]"
+          : "xl:grid-cols-[320px_1fr_296px] 2xl:grid-cols-[320px_1fr_320px]",
       )}
       style={estiloDaGrade}
       /*

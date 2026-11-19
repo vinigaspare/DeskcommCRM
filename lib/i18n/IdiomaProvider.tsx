@@ -105,7 +105,8 @@ export function useIdioma(): Idioma {
 /**
  * Pinta a interface no idioma novo AGORA, sem esperar o servidor.
  *
- * Quem chama é o seletor do topo, junto com a gravação. Se a gravação falhar,
+ * Quem chamava era o seletor do topo, que saiu no lote 4 da revisão visual (o
+ * Perfil recarrega a página ao trocar). Se a gravação falhar,
  * o `useEffect` acima devolve o valor do servidor no próximo render — a tela
  * não fica mentindo que salvou.
  */

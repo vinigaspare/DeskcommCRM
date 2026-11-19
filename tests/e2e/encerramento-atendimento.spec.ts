@@ -307,7 +307,7 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
     await page.screenshot({ path: `${evidence}/task4-caso-obsoleto-aviso.png`, fullPage: true });
     await abrirConversa(page, conversation);
     await expect(page.getByTestId("inbox-memoria")).toContainText("Histórico encerrado", PRAZO_DA_RECARGA);
-    // Pela tela: o idioma viaja no cache curto da autorização (#3696), e quem invalida é o `trocarIdioma`.
+    // Pela tela: o idioma viaja no cache curto da autorização (#3696), e quem invalida é o `updateProfile` (o Perfil).
     await trocarIdiomaPelaTela(page, "es");
     await expect(page.getByTestId("inbox-memoria")).toContainText("Historial cerrado — sin tareas pendientes", PRAZO_DA_RECARGA);
     await expect(page.getByTestId("inbox-memoria")).toContainText("Resuelto");

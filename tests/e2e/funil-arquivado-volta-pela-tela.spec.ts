@@ -121,8 +121,10 @@ async function irParaFunis(page: Page): Promise<void> {
   // para o quadro. Ler a URL logo depois do clique pegava a parada, pulava o
   // seletor e esperava a lista numa tela que ainda ia virar quadro. Quem decide
   // o caminho é o que apareceu na tela, não o endereço do meio do caminho.
-  const seletor = page.getByTestId("trocar-funil");
-  const link = page.getByTestId("gerenciar-funis");
+  // Lote 4: o seletor é desenhado no cabeçalho (a partir de 1400px) e no
+  // começo da faixa (abaixo disso); o CSS mostra um só. Vale o visível.
+  const seletor = page.getByTestId("trocar-funil").filter({ visible: true });
+  const link = page.getByTestId("gerenciar-funis").filter({ visible: true });
   const lista = page.getByRole("heading", { name: "Funis" });
   await expect(seletor.or(link).or(lista).first()).toBeVisible({ timeout: 30_000 });
   if (!(await lista.isVisible())) {

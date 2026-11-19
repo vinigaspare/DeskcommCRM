@@ -1,42 +1,31 @@
 /**
- * CATRACA — as 6 abas da Inbox não podem voltar a ser cortadas na coluna (#2745).
+ * CATRACA — a fila da Inbox numa linha, e nenhuma aba perdida (#2745, lote 4).
  *
- * ## O defeito, medido
+ * ## A história
  *
- * A faixa de abas do Inbox é `overflow-x-auto` com gatilhos `shrink-0` e
- * `whitespace-nowrap`: rótulo não encolhe, então quando as seis não cabem na
- * coluna a faixa ROLA — e quem está na ponta direita fica atrás da seta. Em
- * browser real, com o CSS do produto compilado e a fonte verdadeira, medido
- * contra a largura da coluna (`tests/sonda-abas-inbox-1280.test.tsx`):
+ * Em #2745 as SEIS abas não cabiam na coluna de 272px (padrão da faixa `xl`,
+ * janela de 1280px; a coluna arrasta de 240 a 520, `LIMITES_LISTA` em
+ * `lib/inbox/larguras-do-inbox.ts`): a faixa rolava 191px e "Fechadas" e
+ * "Arquivadas" ficavam atrás da seta. O conserto de então foi quebrar a faixa
+ * em duas linhas (`flex-wrap`), e a seção 16.6 do DESIGN.md gravou isso.
  *
- *   coluna 272px (padrão da faixa `xl`, janela de 1280) → rolava 191px
- *   coluna 380px → rolava  83px  ("Fechadas" cortada)
- *   coluna 450px → rolava  13px  ("Arquivadas" atrás da seta)
+ * No lote 4 da revisão visual o dono revogou a 16.6: a fila cabe numa linha,
+ * como no desenho aprovado. A linha leva QUATRO abas, na ordem do desenho
+ * (Fila, Minhas, Automático, Todas), no controle segmentado de vidro; o
+ * passado (Fechadas, Arquivadas) foi para "Mostrar", no painel "Filtros". Com
+ * "Automático" e os contadores as quatro pedem uns 450px de coluna (conta no
+ * comentário da faixa, em `InboxFilters.tsx`): na de 272px a faixa ROLA de
+ * propósito e abre centrada na ativa.
  *
- * 272px é o padrão do Inbox em 1280px de janela (`LIMITES_LISTA` e
- * `largurasPadrao`, em `lib/inbox/larguras-do-inbox.ts`: a coluna da lista é
- * arrastável entre 240 e 520). Ou seja: na resolução comum, três das seis
- * abas só existiam para quem rolava a faixa no escuro.
+ * ## O que esta catraca trava
  *
- * ## Por que este teste é o que é (e o que ele NÃO é)
- *
- * Este teste olha CLASSE, não pixel — e isso é limitação declarada, não
- * descuido: largura de rótulo e quebra de flex são cálculo de layout, e o
- * jsdom não tem engine de layout. Medir largura aqui devolveria zero em tudo
- * e passaria feliz: verde por ausência de motor, o pior falso verde que
- * existe. A medição de verdade é a sonda acima, que roda em Chromium e afere
- * as seis larguras da faixa de arraste.
- *
- * Esta catraca existe porque aquela sonda NÃO roda no CI (precisa de browser e
- * compila o Tailwind inteiro), e a regressão específica — alguém tirar
- * `flex-wrap` da faixa "para voltar ao visual de uma linha só" — é textual e
- * barata de pegar. O segundo bloco vigia o outro lado do mesmo defeito: a
- * saída fácil seria encurtar rótulo ou tirar aba, e "Automático" é contrato
- * (comentário em `InboxFilters.tsx`) — a largura não se paga mudando o
- * significado do filtro.
+ * Classe e estrutura, não pixel: o jsdom não tem motor de layout. Ela pega as
+ * regressões textuais baratas: a faixa voltar a quebrar em duas linhas, uma
+ * aba do passado voltar para a linha, ou uma aba sumir de vez (a saída fácil
+ * para "não cabe" é encurtar rótulo ou tirar aba, e "Automático" é contrato).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 import {
   InboxFilters,
@@ -59,8 +48,7 @@ vi.mock("@/hooks/inbox/useConversationTags", () => ({
 vi.mock("@/hooks/contacts/useContactTagVocabulary", () => ({
   useContactTagVocabulary: () => ({ data: [] }),
 }));
-// Contagens de 2 dígitos, como numa instalação viva: elas ALARGAM a aba, e é
-// com elas que o corte foi medido.
+// Contagens de 2 dígitos, como numa instalação viva: elas ALARGAM a aba.
 vi.mock("@/hooks/inbox/useConversationCounts", () => ({
   useConversationCounts: () => ({
     data: { fila: 47, automatico: 12, mine: 8, all: 130, closed: 25, archived: 9 },
@@ -77,71 +65,76 @@ function faixa(): HTMLElement {
   return list;
 }
 
-describe("faixa da Inbox — quebra em vez de esconder aba (#2745)", () => {
-  it("a faixa tem `flex-wrap` — sem ele ela ROLA e a ponta direita fica atrás da seta", () => {
+function abrirFiltros() {
+  fireEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
+  return screen.getByRole("dialog", { name: "Filtros" });
+}
+
+describe("faixa da Inbox — uma linha só, nenhuma aba perdida (lote 4)", () => {
+  it("a faixa é UMA linha que rola: sem `flex-wrap`, com `overflow-x-auto`", () => {
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
-    // A regressão que esta catraca existe para pegar: `flex-wrap` removido
-    // devolve o corte medido — 191px de rolagem na coluna de 272px, com
-    // "Fechadas" cortada e "Arquivadas" escondida.
-    expect(
-      faixa().className.split(/\s+/),
-      "`flex-wrap` sumiu da faixa: as abas voltam a rolar para fora da coluna em 1280px (#2745)",
-    ).toContain("flex-wrap");
+    const classes = faixa().className.split(/\s+/);
+    expect(classes, "a faixa voltou a quebrar em duas linhas (DESIGN.md 16.6 revogada)").not.toContain(
+      "flex-wrap",
+    );
+    expect(classes).toContain("flex-nowrap");
+    expect(classes, "sem rolagem a ponta direita some sem aviso").toContain("overflow-x-auto");
   });
 
-  it("`gap-x-1` acompanha — é o que deixa 272px em 2 linhas em vez de 3", () => {
+  it("a faixa é o trilho do controle segmentado, cinza dentro do cartão no computador", () => {
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
-    // Sem a folga de 4px, a coluna de 272px (o PADRÃO em 1280) quebra em 3
-    // linhas / 106px; com ela, 2 linhas / 68px. Medido na sonda.
-    expect(
-      faixa().className.split(/\s+/),
-      "`gap-x-1` sumiu: a faixa padrão em 1280px ganha uma terceira linha de abas (#2745)",
-    ).toContain("gap-x-1");
+    expect(faixa().className).toContain("ds-trilho");
+    expect(faixa()).toHaveAttribute("data-trilho-no-cartao");
   });
 
-  it("as SEIS abas estão na faixa, com os rótulos inteiros", () => {
+  it("a linha tem as QUATRO do desenho, na ordem, com os rótulos inteiros", () => {
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
-    // Guarda de vacuidade do caso acima e defesa do outro lado do defeito:
-    // a saída fácil para \"não cabe\" é encurtar rótulo ou tirar aba, e aí a
-    // catraca de classe continua verde com a tela errada.
-    const abas = screen.getAllByRole("tab");
-    expect(abas).toHaveLength(6);
-    for (const rotulo of ["Automático", "Fila", "Minhas", "Todas", "Fechadas", "Arquivadas"]) {
-      expect(
-        screen.getByRole("tab", { name: new RegExp(rotulo) }),
-        `a aba "${rotulo}" não está na faixa`,
-      ).toBeInTheDocument();
-    }
+    expect(within(faixa()).getAllByRole("tab").map((a) => a.textContent?.replace(/\s+/g, ""))).toEqual([
+      "Fila47",
+      "Minhas8",
+      "IA12",
+      "Todas130",
+    ]);
   });
 
-  it("quebrar a linha não muda o FILTRO: clicar em Arquivadas manda tab=archived", () => {
+  it("Fechadas e Arquivadas não sumiram: moram em \"Mostrar\", no painel, com contador", () => {
+    render(<InboxFilters value={VALUE} onChange={() => {}} />);
+    expect(screen.queryByRole("tab", { name: /Fechadas|Arquivadas/ })).not.toBeInTheDocument();
+    const painel = abrirFiltros();
+    // O seletor mostra a aba da linha em que a pessoa está (aqui, IA).
+    const mostrar = within(painel).getByRole("combobox", { name: "Mostrar" });
+    expect(mostrar).toHaveTextContent("IA");
+  });
+
+  it("escolher o passado não muda o FILTRO: com tab=archived o selo diz onde se está", () => {
     const onChange = vi.fn();
-    render(<InboxFilters value={VALUE} onChange={onChange} />);
-    // A quebra é de layout; o valor continua o MESMO contrato de antes.
-    // O Radix `TabsTrigger` aciona no `mousedown`, não no `click`.
-    fireEvent.mouseDown(screen.getByRole("tab", { name: /Arquivadas/ }));
-    expect(onChange).toHaveBeenCalledWith({ ...VALUE, tab: "archived" });
+    render(<InboxFilters value={{ ...VALUE, tab: "archived" }} onChange={onChange} />);
+    // Nenhuma aba da linha fica ativa…
+    expect(within(faixa()).queryByRole("tab", { selected: true })).not.toBeInTheDocument();
+    // …e o selo diz qual lista é, com o contador, e volta para a linha.
+    const selo = screen.getByRole("button", { name: /^Arquivadas 9: Voltar para Fila/ });
+    // "Filtros" conta o passado como um filtro ligado.
+    expect(screen.getByRole("button", { name: /^Filtros/ })).toHaveTextContent("1");
+    fireEvent.click(selo);
+    expect(onChange).toHaveBeenCalledWith({ ...VALUE, tab: "unassigned" });
   });
 
-  it("a ordem e os valores das abas não mudaram (#2498)", () => {
-    render(<InboxFilters value={VALUE} onChange={() => {}} />);
-    // `visibleInboxTabs` é a fonte da ORDEM do trabalho; a largura não se paga
-    // reordenando nem renomeando.
+  it("sair do passado volta para a aba da linha em que a pessoa estava", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<InboxFilters value={{ ...VALUE, tab: "mine" }} onChange={onChange} />);
+    rerender(<InboxFilters value={{ ...VALUE, tab: "closed" }} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Fechadas 25: Voltar para Minhas/ }));
+    expect(onChange).toHaveBeenCalledWith({ ...VALUE, tab: "mine" });
+  });
+
+  it("as permissões e os valores das seis seguem iguais", () => {
     expect(visibleInboxTabs("manager", "all")).toEqual([
-      "ai",
       "unassigned",
       "mine",
+      "ai",
       "all",
       "closed",
       "archived",
-    ]);
-    expect(screen.getAllByRole("tab").map((a) => a.textContent?.replace(/\s+/g, ""))).toEqual([
-      "Automático12",
-      "Fila47",
-      "Minhas8",
-      "Todas130",
-      "Fechadas25",
-      "Arquivadas9",
     ]);
   });
 });

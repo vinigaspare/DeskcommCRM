@@ -213,6 +213,43 @@ describe("troca rápida de funil", () => {
     }
   });
 
+  it("na casca, o seletor é desenhado no cabeçalho (tela larga) e na faixa (abaixo dela), um de cada vez", () => {
+    // Lote 4: o desenho põe "Funil: Pacientes" ao lado de "Novo negócio". O
+    // mesmo componente entra nos dois lugares, e o CSS mostra um só: no
+    // cabeçalho a partir de 1400px, na faixa abaixo disso. O jsdom não aplica
+    // as classes, então o que se mede é o lugar e a classe de cada um.
+    const lugar = document.createElement("div");
+    lugar.setAttribute("data-cabecalho-direita", "");
+    document.body.appendChild(lugar);
+    try {
+      render(
+        <PipelinePageClient
+          pipelineId="p-1"
+          initialName="Vendas"
+          role="admin"
+          funis={FUNIS}
+          funilInicial={FUNIL_LEVE}
+          etapasIniciais={ETAPAS}
+        />,
+      );
+      const noCabecalho = screen.getByTestId("seletor-no-cabecalho");
+      const naFaixa = screen.getByTestId("seletor-na-faixa");
+      expect(lugar.contains(noCabecalho)).toBe(true);
+      expect(screen.getByTestId("faixa-do-funil").contains(naFaixa)).toBe(true);
+      // O seletor vem antes do botão principal, como no desenho.
+      const botao = screen.getByRole("button", { name: "Novo negócio" });
+      expect(noCabecalho.compareDocumentPosition(botao) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(noCabecalho.className.split(" ")).toEqual(["hidden", "min-[1400px]:contents"]);
+      expect(naFaixa.className.split(" ")).toEqual(["contents", "min-[1400px]:hidden"]);
+      // No cabeçalho o prefixo "Funil:" aparece em toda largura, como no desenho.
+      const gatilho = noCabecalho.querySelector('[data-testid="trocar-funil"]');
+      expect(gatilho?.textContent).toContain("Funil:");
+      expect(gatilho?.getAttribute("data-onde")).toBe("cabecalho");
+    } finally {
+      lugar.remove();
+    }
+  });
+
   it("com vários funis, o título vira seletor com os funis vivos", async () => {
     render(
       <PipelinePageClient

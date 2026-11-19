@@ -1,5 +1,6 @@
 import type { Lead } from "@/lib/types/leads";
 import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
+import { estaParado } from "@/lib/nautilus/funil";
 import { cardTemMarcador, cardTemTodasNaMesmaCaixa } from "@/lib/kanban/marcadores-do-card";
 import {
   type ModoDeEtiqueta,
@@ -62,7 +63,17 @@ export interface LeadFilters {
    * "fora do intervalo", ele não sabe nem qual é a pergunta.
    */
   valueCurrency?: string | null;
+  /** Aberto com a previsão de fechamento vencida ("Só atrasados"). */
   overdueOnly?: boolean;
+  /**
+   * Aberto sem trocar de etapa nem ter atividade há `DIAS_PARA_PARADO` dias
+   * ("Só parados"). A régua é a do Início, do resumo do funil e da ficha
+   * (`estaParado` em `lib/nautilus/funil.ts`): o negócio que o filtro mostra é
+   * o mesmo que o Início conta em "parados" e que a ficha pinta de âmbar.
+   * "Atrasado" é outra pergunta (a data prometida passou), e por isso são dois
+   * filtros.
+   */
+  stalledOnly?: boolean;
   /** O `lost_reason` exato do card — filtro de perda (issue #1537). */
   lostReason?: string;
   /** A categoria do motivo de perda (issue #1537), resolvida no funil. */
@@ -90,7 +101,8 @@ export function primeiroMarcador(tag: LeadFilters["tag"]): string | undefined {
 
 /**
  * Serializa/deserializa os filtros do board em query params (deep-linkável).
- * Só os controles expostos na FilterBar: owner, status, tag, busca, atrasados.
+ * Só os controles expostos na FilterBar: owner, status, tag, busca, atrasados,
+ * parados.
  *
  * ⚠️ `getAll` no `tag` (#1274): a repetição na URL (`?tag=vip&tag=orçamento`) é o
  * que faz o link do funil com duas etiquetas sobreviver a um F5 e a um link
@@ -124,6 +136,7 @@ export function filtersFromParams(
     ...(modoDeEtiqueta(modo) ? { tagMode: modoDeEtiqueta(modo) } : {}),
     search: search ?? undefined,
     overdueOnly: sp.get("overdue") === "1" || undefined,
+    stalledOnly: sp.get("parados") === "1" || undefined,
     lostReason: sp.get("motivo") ?? undefined,
     lostCategory: sp.get("categoria") ?? undefined,
   };
@@ -139,6 +152,7 @@ export function filtersToParams(f: LeadFilters): string {
   if (f.tagMode === "ou") p.set("modo", "ou");
   if (f.search?.trim()) p.set("q", f.search.trim());
   if (f.overdueOnly) p.set("overdue", "1");
+  if (f.stalledOnly) p.set("parados", "1");
   if (f.lostReason) p.set("motivo", f.lostReason);
   if (f.lostCategory) p.set("categoria", f.lostCategory);
   return p.toString();
@@ -152,6 +166,8 @@ export function filtersToParams(f: LeadFilters): string {
  */
 export interface ContextoDosFiltros {
   categoriaDo?: (motivo: string) => string | undefined;
+  /** O instante de "agora" para a régua de parado. Ausente, é o relógio. */
+  agora?: Date;
 }
 
 export function applyFilters(
@@ -164,6 +180,7 @@ export function applyFilters(
   // marcava como vencido o negócio que fecha HOJE (`expected_close_date >= today`
   // deixava de excluí-lo). A mesma conta que o resto do produto usa.
   const today = diaDeHojeLocal();
+  const agora = contexto?.agora ?? new Date();
   const search = f.search?.trim().toLowerCase() ?? "";
   // "(11) 99999-8888" tem de achar o "+5511999998888" gravado: busca feita só de
   // dígitos e pontuação de telefone compara por dígitos. Texto com letra não
@@ -247,6 +264,9 @@ export function applyFilters(
       if (l.status !== "open") return false;
       if (!l.expected_close_date || l.expected_close_date >= today) return false;
     }
+    // A MESMA função do Início, do resumo do funil e da ficha: régua escrita uma
+    // vez só, para as telas nunca discordarem sobre quem está parado.
+    if (f.stalledOnly && !estaParado(l, agora)) return false;
     return true;
   });
 }

@@ -1,5 +1,13 @@
 /**
- * A ORDEM DAS ABAS DO INBOX — só a ordem muda (#2498).
+ * A ORDEM DAS ABAS DO INBOX — só a ordem muda (#2498, e de novo no lote 4).
+ *
+ * ─── Lote 4 da revisão visual da base E ────────────────────────────────────
+ *
+ * O dono revogou a seção 16.6 do DESIGN.md: a fila cabe numa linha, como no
+ * desenho aprovado, na ordem do desenho (Fila, Minhas, Automático, Todas), e o
+ * passado (Fechadas, Arquivadas) saiu da linha para "Mostrar", no painel
+ * "Filtros". A ordem de #2498 (Automático primeiro) deu lugar à do desenho.
+ * Os controles abaixo continuam os mesmos: só a ordem e o lugar mudaram.
  *
  * ─── O defeito ─────────────────────────────────────────────────────────────
  *
@@ -67,17 +75,10 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("as seis abas, na ordem pedida pela #2498", () => {
-  it("Automático, Fila, Minhas, Todas, Fechadas, Arquivadas — nessa ordem", () => {
+describe("as abas na ordem do desenho (lote 4)", () => {
+  it("a linha: Fila, Minhas, IA, Todas — nessa ordem", () => {
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
-    expect(abasRenderizadas()).toEqual([
-      "Automático",
-      "Fila",
-      "Minhas",
-      "Todas",
-      "Fechadas",
-      "Arquivadas",
-    ]);
+    expect(abasRenderizadas()).toEqual(["Fila", "Minhas", "IA", "Todas"]);
   });
 
   it("os VALUES e os rótulos são os MESMOS de antes, só reordenados", () => {
@@ -91,9 +92,9 @@ describe("as seis abas, na ordem pedida pela #2498", () => {
       ([, value, label]) => `${value}=${label}`,
     );
     expect(pares).toEqual([
-      "ai=Automático",
       "unassigned=Fila",
       "mine=Minhas",
+      "ai=IA",
       "all=Todas",
       "closed=Fechadas",
       "archived=Arquivadas",
@@ -102,21 +103,26 @@ describe("as seis abas, na ordem pedida pela #2498", () => {
 
   it("cada aba continua com o SEU contador (nada trocou de chave)", () => {
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
-    expect(screen.getByRole("tab", { name: /^Automático/ })).toHaveTextContent("7");
+    expect(screen.getByRole("tab", { name: /^IA/ })).toHaveTextContent("7");
     expect(screen.getByRole("tab", { name: /^Fila/ })).toHaveTextContent("3");
     expect(screen.getByRole("tab", { name: /^Minhas/ })).toHaveTextContent("2");
     expect(screen.getByRole("tab", { name: /^Todas/ })).toHaveTextContent("5");
-    expect(screen.getByRole("tab", { name: /^Fechadas/ })).toHaveTextContent("4");
-    expect(screen.getByRole("tab", { name: /^Arquivadas/ })).toHaveTextContent("1");
+  });
+
+  it("o passado leva o SEU contador no selo (Fechadas 4, Arquivadas 1)", () => {
+    const { rerender } = render(<InboxFilters value={{ ...VALUE, tab: "closed" }} onChange={() => {}} />);
+    expect(screen.getByRole("button", { name: /^Fechadas 4:/ })).toBeInTheDocument();
+    rerender(<InboxFilters value={{ ...VALUE, tab: "archived" }} onChange={() => {}} />);
+    expect(screen.getByRole("button", { name: /^Arquivadas 1:/ })).toBeInTheDocument();
   });
 });
 
 describe("só a ordem muda — as permissões continuam quem eram", () => {
   it("manager vê as seis, com 'Todas' no meio", () => {
     expect(visibleInboxTabs("manager", "all")).toEqual([
-      "ai",
       "unassigned",
       "mine",
+      "ai",
       "all",
       "closed",
       "archived",
@@ -127,9 +133,9 @@ describe("só a ordem muda — as permissões continuam quem eram", () => {
     // A regra de visão é filtrar, não reordenar: quem perde 'all' perde só ela,
     // e a ordem que sobra é a mesma que todo mundo vê.
     expect(visibleInboxTabs("agent", "own")).toEqual([
-      "ai",
       "unassigned",
       "mine",
+      "ai",
       "closed",
       "archived",
     ]);
@@ -137,9 +143,9 @@ describe("só a ordem muda — as permissões continuam quem eram", () => {
 
   it("agent com visibility 'all' tem as seis, 'Todas' na posição dela", () => {
     expect(visibleInboxTabs("agent", "all")).toEqual([
-      "ai",
       "unassigned",
       "mine",
+      "ai",
       "all",
       "closed",
       "archived",
@@ -147,10 +153,12 @@ describe("só a ordem muda — as permissões continuam quem eram", () => {
   });
 
   it("a aba ativa continua podendo ser QUALQUER uma das seis", () => {
-    // A faixa é navegável por seta (`moveTab` anda pelo array): uma ordem nova
-    // que embaralhasse os índices devolveria o operador à vizinha errada.
-    render(<InboxFilters value={{ ...VALUE, tab: "closed" }} onChange={() => {}} />);
-    const ativa = screen.getByRole("tab", { selected: true });
-    expect(ativa.textContent ?? "").toMatch(/^Fechadas/);
+    // Uma da linha fica ativa na linha; uma do passado aparece no selo, e a
+    // linha fica sem ativa.
+    const { rerender } = render(<InboxFilters value={{ ...VALUE, tab: "all" }} onChange={() => {}} />);
+    expect(screen.getByRole("tab", { selected: true }).textContent ?? "").toMatch(/^Todas/);
+    rerender(<InboxFilters value={{ ...VALUE, tab: "closed" }} onChange={() => {}} />);
+    expect(screen.queryByRole("tab", { selected: true })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Fechadas/ })).toBeInTheDocument();
   });
 });

@@ -174,7 +174,15 @@ test('a aba "Fechadas" mostra número', async ({ page }) => {
   expect(fechada.ok(), await fechada.text()).toBe(true);
 
   await page.reload();
-  await expect(page.getByRole("tab", { name: /Fechadas/i })).toHaveText(/\d/);
+  // Fechadas saiu da linha de abas (lote 4 da revisão visual da base E): mora
+  // em "Mostrar", no painel "Filtros", e leva o contador ali. Escolhida, o selo
+  // na linha de chips repete o nome e o número.
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  await page.getByRole("combobox", { name: "Mostrar" }).click();
+  const opcao = page.getByRole("option", { name: /Fechadas/i });
+  await expect(opcao).toHaveText(/\d/);
+  await opcao.click();
+  await expect(page.getByRole("button", { name: /^Fechadas \d+: Voltar para/ })).toBeVisible();
 });
 
 test("número e Não lidas sobrevivem à recarga e permanecem na sua organização", async ({ page }) => {

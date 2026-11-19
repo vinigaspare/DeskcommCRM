@@ -316,7 +316,7 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
   beforeEach(() => {
     window.localStorage.clear();
     larguraGrade = 1040;
-    janelaEm(1440); // faixa xl: padrão 272 (lista) / 296 (ficha)
+    janelaEm(1440); // faixa xl: padrão 320 (lista) / 296 (ficha)
     window.HTMLElement.prototype.setPointerCapture = vi.fn();
     window.HTMLElement.prototype.releasePointerCapture = vi.fn();
     window.HTMLElement.prototype.hasPointerCapture = vi.fn(() => false);
@@ -336,7 +336,7 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
     const lista = await alca(0);
     const ficha = await alca(1);
     expect(lista).toHaveAttribute("aria-orientation", "vertical");
-    expect(lista).toHaveAttribute("aria-valuenow", "272");
+    expect(lista).toHaveAttribute("aria-valuenow", "320");
     expect(lista).toHaveAttribute("aria-valuemin", "240");
     expect(lista).toHaveAttribute("aria-valuemax", "520");
     expect(lista).toHaveAttribute("tabindex", "0");
@@ -350,19 +350,21 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
   it("a seta move a divisória, atualiza o valor e grava na faixa certa", async () => {
     montar();
     const lista = await alca(0);
-    fireEvent.keyDown(lista, { key: "ArrowRight" });
-    expect(lista).toHaveAttribute("aria-valuenow", String(272 + PASSO_TECLADO));
-    fireEvent.keyDown(lista, { key: "ArrowRight" });
-    expect(lista).toHaveAttribute("aria-valuenow", String(272 + 2 * PASSO_TECLADO));
+    // Para a esquerda: desde o lote 4 a lista de 320px já está perto do piso da
+    // conversa nesta janela, e a seta para a direita andaria só 4px.
+    fireEvent.keyDown(lista, { key: "ArrowLeft" });
+    expect(lista).toHaveAttribute("aria-valuenow", String(320 - PASSO_TECLADO));
+    fireEvent.keyDown(lista, { key: "ArrowLeft" });
+    expect(lista).toHaveAttribute("aria-valuenow", String(320 - 2 * PASSO_TECLADO));
     // A tecla que não ajusta largura não muda nada.
     fireEvent.keyDown(lista, { key: "Enter" });
-    expect(lista).toHaveAttribute("aria-valuenow", String(272 + 2 * PASSO_TECLADO));
+    expect(lista).toHaveAttribute("aria-valuenow", String(320 - 2 * PASSO_TECLADO));
 
     expect(JSON.parse(window.localStorage.getItem(CHAVE_XL) ?? "null")).toEqual({
-      lista: 272 + 2 * PASSO_TECLADO,
+      lista: 320 - 2 * PASSO_TECLADO,
       ficha: 296,
     });
-    expect(grade().style.gridTemplateColumns).toBe("304px minmax(0,1fr) 296px");
+    expect(grade().style.gridTemplateColumns).toBe("288px minmax(0,1fr) 296px");
   });
 
   it("arrastar prende no limite e no piso da conversa, e persiste no pointerup", async () => {
@@ -421,7 +423,7 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
     expect(window.localStorage.getItem(CHAVE_XL)).not.toBeNull();
 
     fireEvent.doubleClick(lista);
-    expect(lista).toHaveAttribute("aria-valuenow", "272");
+    expect(lista).toHaveAttribute("aria-valuenow", "320");
     expect(window.localStorage.getItem(CHAVE_XL)).toBeNull();
     expect(grade().style.gridTemplateColumns).toBe("");
   });
@@ -514,10 +516,10 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
       montar();
       expect(await screen.findByText("Selecione uma conversa")).toBeInTheDocument();
       const lista = await alca(0);
-      fireEvent.keyDown(lista, { key: "ArrowRight" });
-      expect(lista).toHaveAttribute("aria-valuenow", String(272 + PASSO_TECLADO));
+      fireEvent.keyDown(lista, { key: "ArrowLeft" });
+      expect(lista).toHaveAttribute("aria-valuenow", String(320 - PASSO_TECLADO));
       fireEvent.doubleClick(lista);
-      expect(lista).toHaveAttribute("aria-valuenow", "272");
+      expect(lista).toHaveAttribute("aria-valuenow", "320");
     } finally {
       if (original) Object.defineProperty(window, "localStorage", original);
     }

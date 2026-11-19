@@ -1730,6 +1730,9 @@ export const DICIONARIO: Traducoes = {
   // pasta do histórico. Sem entrada própria, a aba "Arquivadas" apareceria
   // traduzida como "Cerradas" para um operador hispanofalante.
   Arquivadas: { es: "Archivadas" },
+  // Fechadas e Arquivadas saíram da linha de abas e moram em "Mostrar", no
+  // painel "Filtros" da caixa (lote 4 da revisão visual).
+  Mostrar: { es: "Mostrar" },
   IA: { es: "IA" },
   "Sem mensagens": { es: "Sin mensajes" },
 
@@ -1889,6 +1892,9 @@ export const DICIONARIO: Traducoes = {
   Dona: { es: "Responsable" },
   "Sem dona": { es: "Sin responsable" },
   "Só atrasados": { es: "Solo atrasados" },
+  // Lote 4: o filtro de parado, pela régua do Início (`DIAS_PARA_PARADO`).
+  "Conversas que a IA está atendendo": { es: "Conversaciones que la IA está atendiendo" },
+  "Só parados": { es: "Solo estancados" },
   "Sem responsável": { es: "Sin responsable" },
   "Editar campos": { es: "Editar campos" },
   "Linha do tempo": { es: "Línea de tiempo" },
