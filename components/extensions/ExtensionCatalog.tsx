@@ -97,9 +97,10 @@ export function ExtensionFilterBar({
 }) {
   const t = useT();
   return (
-    // Revisão visual de 18/11/2026: busca e filtro em pílula, lado a lado também
-    // no celular (empilhados em largura total comiam a primeira tela).
-    <div className="grid grid-cols-[minmax(0,1fr)_9.5rem] gap-2 sm:grid-cols-[minmax(0,1fr)_14rem] sm:gap-3">
+    // Revisão visual de 18/11/2026: busca e filtro em pílula. Revisão de
+    // 19/11/2026: no celular, empilhados de novo; lado a lado em 390px a busca
+    // cortava o exemplo e o filtro de 152px mostrava "Todas as catego".
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_14rem] sm:gap-3">
       <div className="relative">
         <MagnifyingGlass
           aria-hidden

@@ -907,7 +907,7 @@ export function ExtensionsManager({
       <p className="flex items-start gap-3 rounded-xl bg-surface p-4 text-[15px] leading-snug text-muted-foreground shadow-sm sm:p-5 lg:text-sm">
         <Info size={18} aria-hidden className="mt-0.5 shrink-0 text-accent-500" />
         {t(
-          "Adicione guias ao CRM sem entregar dados ou executar código de terceiros. Antes de abrir Tarefas, o acesso e a ativação são conferidos novamente.",
+          "Adicione guias ao CRM sem entregar dados ou executar código de terceiros. Antes de abrir uma guia, o acesso e a ativação são conferidos novamente.",
         )}
       </p>
 

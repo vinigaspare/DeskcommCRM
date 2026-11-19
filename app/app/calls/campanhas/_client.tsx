@@ -35,7 +35,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { CaretLeft, Megaphone, Plus } from "@/lib/ui/icons";
+import { PhoneOutgoing, Plus } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
@@ -295,6 +295,8 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
     Boolean(inicio) === Boolean(fim) &&
     !criando;
 
+  const semNenhumaCampanha = !carregandoALista && !falhouALista && campanhas.length === 0 && !nova;
+
   const encerrados = detalhe
     ? (detalhe.relatorio.porSituacao.concluido ?? 0) +
       (detalhe.relatorio.porSituacao.esgotado ?? 0) +
@@ -311,26 +313,32 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
         </Button>
       </NoCabecalho>
 
-      <div>
-        <Link
-          href="/app/calls"
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent hover:underline lg:min-h-0"
-        >
-          <CaretLeft size={14} aria-hidden />
-          {t("Ver as chamadas")}
-        </Link>
-      </div>
+      {/* Sem o "‹ Ver as chamadas" que ficava aqui (revisão de 19/11/2026): o
+          caminho "Mais › Campanhas de ligação" do cabeçalho já é a volta, e os
+          dois links empilhados apontavam para pais diferentes. */}
 
       <header className="min-w-0">
-        <h2 className="ds-titulo-de-cartao text-foreground">{t("Campanhas de ligação")}</h2>
-        <p className="mt-1 max-w-3xl text-[15px] leading-snug text-muted-foreground lg:text-sm">
+        {/* No celular o caminho do cabeçalho já diz o nome da tela: o h2 fica
+            só para o leitor de tela (o "‹ Ver as chamadas" já saiu). */}
+        <h2 className="ds-titulo-de-cartao text-foreground max-md:sr-only">
+          {t("Campanhas de ligação")}
+        </h2>
+        <p className="mt-1 max-w-3xl text-[15px] leading-snug text-muted-foreground max-md:mt-0 lg:text-sm">
           {t(
             "A IA liga para os negócios escolhidos, algumas ligações ao mesmo tempo, no horário de ligação da empresa. Quem não atende recebe outra tentativa depois do intervalo.",
           )}
         </p>
       </header>
 
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+      {/* Sem campanha nenhuma e sem formulário aberto, a grade vira uma coluna
+          só: o vazio ocupava um cartão de 352px na coluna da esquerda, com o
+          resto da tela em branco e nenhum botão (revisão de 19/11/2026). */}
+      <div
+        className={cn(
+          "grid min-w-0 items-start gap-4",
+          !semNenhumaCampanha && "lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]",
+        )}
+      >
         {falhouALista ? (
           <Card role="alert" className="p-5 text-center">
             <p className="text-[15px] font-semibold text-foreground lg:text-sm">
@@ -354,9 +362,14 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
             carregando={carregandoALista}
             vazio={
               <EmptyState
-                icon={Megaphone}
+                icon={PhoneOutgoing}
                 headline="Nenhuma campanha ainda."
                 subcopy="Crie a primeira: escolha quem a IA vai ligar e o motivo da ligação."
+                // Secundário: o principal ("Nova campanha") está no cabeçalho.
+                // Com o formulário aberto ao lado, o botão seria repetido.
+                secondary={
+                  nova ? undefined : { label: t("Criar campanha"), onClick: () => setNova(true) }
+                }
               />
             }
           >

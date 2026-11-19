@@ -62,7 +62,7 @@ function ChartCard({
 function EmptyChart() {
   const t = useT();
   return (
-    <div className="flex h-[200px] items-center justify-center text-[15px] text-muted-foreground lg:text-sm">
+    <div className="flex h-[200px] items-center justify-center text-[15px] text-muted-foreground lg:text-[13px]">
       {t("Sem dados no período")}
     </div>
   );

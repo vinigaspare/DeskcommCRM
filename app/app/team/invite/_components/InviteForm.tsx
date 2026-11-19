@@ -1,4 +1,5 @@
 "use client";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { InterfaceEditor } from "@/components/team/InterfaceEditor";
 import {
   INTERFACE_COMPLETA,
@@ -32,6 +33,9 @@ interface ResultState {
 
 /** O cartão da base E, igual nos dois lados da tela. */
 const CARTAO = "rounded-xl bg-surface p-4 shadow-sm sm:p-5";
+
+/** O botão de enviar mora no cabeçalho e aponta para este formulário pelo `form`. */
+const ID_DO_FORMULARIO = "formulario-de-convite";
 
 export function InviteForm() {
   const t = useT();
@@ -72,30 +76,48 @@ export function InviteForm() {
     } catch (err) {
       // showApiError já mostrou o toast. O limite do plano FICA na tela: a frase
       // (já no idioma de quem clicou) é a saída — remover alguém ou pedir a troca.
-      if (err instanceof ApiError && err.code === "plan_limit_reached") setLimiteDoPlano(err.message);
+      if (err instanceof ApiError && err.code === "plan_limit_reached")
+        setLimiteDoPlano(err.message);
     }
   };
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
-      <form onSubmit={onSubmit} className={`${CARTAO} space-y-4`}>
+      {/* DESIGN §22: a tela tem um único envio, então ele vai para o cabeçalho
+          (como Perfil e Marca). No pé do cartão ele ficava abaixo da dobra a
+          900px (revisão de 19/11/2026). Mesmo handler, mesma regra de desligar. */}
+      <NoCabecalho>
+        <Button
+          type="submit"
+          form={ID_DO_FORMULARIO}
+          disabled={
+            invite.isPending ||
+            !interfaceSettingsSchema.safeParse(settings).success ||
+            !interfaceTemDestino(settings, role)
+          }
+        >
+          {invite.isPending ? t("Enviando…") : t("Enviar convites")}
+        </Button>
+      </NoCabecalho>
+      <form id={ID_DO_FORMULARIO} onSubmit={onSubmit} className={`${CARTAO} space-y-4`}>
         <div>
           <h3 className="ds-titulo-de-cartao">{t("Quem você quer convidar")}</h3>
-          <p className="text-[13px] leading-snug text-muted-foreground">
-            {t("Cole até 20 emails (um por linha) e escolha a role compartilhada.")}
+          <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
+            {t("Cole até 20 e-mails (um por linha) e escolha o papel de todos.")}
           </p>
         </div>
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="emails">Emails</Label>
           <Textarea
             id="emails"
             value={emailsRaw}
             onChange={(e) => setEmailsRaw(e.target.value)}
-            rows={8}
+            // 4 linhas: com 8 a caixa tinha 234px no celular para um exemplo de duas.
+            rows={4}
             placeholder={"alice@empresa.com\nbob@empresa.com"}
           />
         </div>
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="role">{t("Papel")}</Label>
           <Select value={role} onValueChange={(v) => setRole(v as Role)}>
             <SelectTrigger id="role">
@@ -116,18 +138,12 @@ export function InviteForm() {
           role={role}
           disabled={invite.isPending}
         />
-        <Button
-          type="submit"
-          disabled={
-            invite.isPending ||
-            !interfaceSettingsSchema.safeParse(settings).success ||
-            !interfaceTemDestino(settings, role)
-          }
-        >
-          {invite.isPending ? t("Enviando…") : t("Enviar convites")}
-        </Button>
         {limiteDoPlano && (
-          <p role="alert" data-testid="convite-limite-do-plano" className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg">
+          <p
+            role="alert"
+            data-testid="convite-limite-do-plano"
+            className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg"
+          >
             {limiteDoPlano}
           </p>
         )}
@@ -168,7 +184,9 @@ export function InviteForm() {
                   {result.failed.map((f) => (
                     <li key={f.email}>
                       <span className="font-medium">{f.email}</span>{" "}
-                      <span className="text-muted-foreground">— {t(descreverMotivoDaFalha(f.reason))}</span>
+                      <span className="text-muted-foreground">
+                        — {t(descreverMotivoDaFalha(f.reason))}
+                      </span>
                     </li>
                   ))}
                 </ul>

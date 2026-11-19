@@ -14,7 +14,7 @@
  * nasce dos baldes da janela, não dos dias com ganho, justamente para o vale
  * não sumir do gráfico. Aqui só se apresenta.
  */
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -59,17 +59,35 @@ export function SeriePanel({ className }: { className?: string }) {
   const t = useT();
   const tagDoIdioma = useTagDeIdioma();
   const [granularidade, setGranularidade] = useState<Granularidade>("dia");
+  const [tabelaAberta, setTabelaAberta] = useState(false);
+  const idDaTabela = useId();
   const { data, isLoading, isError } = useSerieTemporal(granularidade);
 
   // O controle de granularidade fica no cartão em todos os estados: trocar de
   // "Dia" para "Mês" não pode fazer o cabeçalho sumir e voltar.
-  const cabecalho = (total: number | null) => (
+  //
+  // "Ver tabela" mora no cabeçalho, ao lado do total: numa linha só dele, embaixo
+  // do gráfico, ele somava 44px a um cartão que já era o dobro da meta ao lado.
+  const cabecalho = (total: number | null, comTabela = false) => (
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
       <div className="min-w-0">
         <h3 className="ds-titulo-de-cartao text-foreground">{t("Ganhos por período")}</h3>
         {total === null ? null : (
-          <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground tabular-nums">
-            {t("Ganhos")} · {total}
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[13px] leading-snug text-muted-foreground tabular-nums">
+            <span>
+              {t("Ganhos")} · {total}
+            </span>
+            {comTabela ? (
+              <button
+                type="button"
+                aria-expanded={tabelaAberta}
+                aria-controls={idDaTabela}
+                onClick={() => setTabelaAberta((v) => !v)}
+                className="min-h-11 cursor-pointer font-medium text-accent hover:underline lg:min-h-0"
+              >
+                {tabelaAberta ? t("Esconder tabela") : t("Ver tabela")}
+              </button>
+            ) : null}
           </p>
         )}
       </div>
@@ -88,13 +106,12 @@ export function SeriePanel({ className }: { className?: string }) {
   );
 
   if (isLoading) {
-    // O esqueleto tem a altura do gráfico (h-64) e da linha "Ver tabela".
+    // O esqueleto tem a altura do gráfico (h-64; h-48 no computador).
     return (
       <Card className={className} aria-busy="true" aria-label={t("Ganhos por período")}>
         <div className="flex flex-col gap-4 p-4 sm:p-5">
           {cabecalho(null)}
-          <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-11 w-28 lg:h-9" />
+          <Skeleton className="h-64 w-full lg:h-48" />
         </div>
       </Card>
     );
@@ -114,20 +131,26 @@ export function SeriePanel({ className }: { className?: string }) {
   const serie = data.data;
   const baldes = serie.baldes;
   const formatar = (n: number) => n.toLocaleString(tagDoIdioma);
+  const semGanhos = baldes.length === 0 || baldes.every((b) => b.ganhos === 0);
+  // Um rótulo a cada N baldes, sempre o mesmo passo: com "preserveStartEnd" o
+  // recharts alternava de 3 em 3 e de 2 em 2 dias, e os últimos se amontoavam.
+  const passoDoEixo = Math.max(0, Math.ceil(baldes.length / 8) - 1);
 
   return (
     <Card className={className}>
       <div className="flex flex-col gap-4 p-4 sm:p-5">
-        {cabecalho(serie.total)}
+        {cabecalho(serie.total, !semGanhos)}
         {/* Nautilus (Etapa 10): sem nenhum ganho, um aviso no lugar da linha reta
             no zero; e a tabela, que no "Dia" tem 31 linhas, fica recolhida. */}
-        {baldes.length === 0 || baldes.every((b) => b.ganhos === 0) ? (
+        {semGanhos ? (
           <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
             {t("Sem ganhos no período.")}
           </p>
         ) : (
           <>
-            <div data-testid="ganhos-no-tempo" className="h-64 w-full">
+            {/* 192px no computador: com 256px o cartão media o dobro da meta ao
+                lado e deixava um buraco de 213px embaixo dela. */}
+            <div data-testid="ganhos-no-tempo" className="h-64 w-full lg:h-48">
               <ResponsiveContainer width="100%" height="100%">
                 {/* Como no desenho: linha reta entre os pontos com área azul clara
                     embaixo e grade só na horizontal. A curva suavizada inventava
@@ -140,11 +163,10 @@ export function SeriePanel({ className }: { className?: string }) {
                     tick={{ fontSize: 12 }}
                     tickLine={false}
                     axisLine={false}
-                    interval="preserveStartEnd"
-                    minTickGap={16}
+                    interval={passoDoEixo}
                   />
                   <YAxis
-                    tick={{ fontSize: 11 }}
+                    tick={{ fontSize: 12 }}
                     tickLine={false}
                     axisLine={false}
                     allowDecimals={false}
@@ -200,13 +222,12 @@ export function SeriePanel({ className }: { className?: string }) {
                   </TableBody>
                 </Table>
               );
+              // A tabela fica no DOM recolhida (`hidden`), como ficava dentro do
+              // `<details>`: o botão do cabeçalho só a mostra.
               return (
-                <details className="group">
-                  <summary className="min-h-11 cursor-pointer list-none py-2 text-sm font-medium text-accent hover:underline">
-                    {t("Ver tabela")}
-                  </summary>
+                <div id={idDaTabela} hidden={!tabelaAberta}>
                   {tabela}
-                </details>
+                </div>
               );
             })()}
             {serie.truncado && (

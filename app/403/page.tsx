@@ -14,9 +14,7 @@ export default async function ForbiddenPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const idioma = normalizarIdioma(
-    (user?.user_metadata?.locale as string | undefined) ?? null,
-  );
+  const idioma = normalizarIdioma((user?.user_metadata?.locale as string | undefined) ?? null);
 
   return (
     <IdiomaProvider locale={idioma}>
@@ -31,7 +29,7 @@ export default async function ForbiddenPage() {
               <Link href="/">{traduzir("Voltar", idioma)}</Link>
             </Button>
             <Button asChild>
-              <Link href="/app/inbox">{traduzir("Voltar pra Inbox", idioma)}</Link>
+              <Link href="/app/inbox">{traduzir("Voltar para Conversas", idioma)}</Link>
             </Button>
           </div>
         </Card>

@@ -11,7 +11,7 @@
  * computador as três aparecem juntas; ao abrir um caso, o quadro vira a lista
  * estreita da esquerda e o caso ocupa o resto.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { formatDistanceToNowStrict } from "date-fns";
@@ -25,7 +25,7 @@ import { useCases, type CaseListItem } from "@/hooks/ai/useCases";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { STATUS_BADGE_VARIANT, STATUS_LABEL, tipoDeCasoLabel } from "@/lib/ai/case-copy";
-import { CaretLeft, Clock, Robot, WhatsappLogo } from "@/lib/ui/icons";
+import { CaretLeft, CheckCircle, Clock, Robot, WhatsappLogo } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { CaseDetail } from "./CaseDetail";
 
@@ -39,11 +39,34 @@ const TITULO_DA_COLUNA = {
   concluidos: "Concluídos",
 } as const;
 
+/**
+ * O nome curto da aba no celular: com os nomes inteiros a terceira aba
+ * ("Concluídos") ficava fora da tela e nada dizia que ela existia. O nome
+ * inteiro segue sendo o nome acessível da aba (ver `TabsTrigger` abaixo).
+ */
+const ROTULO_CURTO_DA_COLUNA = {
+  voce: "Com você",
+  cliente: "Com o cliente",
+  concluidos: "Concluídos",
+} as const;
+
 const VAZIO_DA_COLUNA = {
   voce: "Nenhum caso esperando você.",
   cliente: "Nenhum caso esperando o cliente.",
-  concluidos: "Nenhum caso concluído",
+  concluidos: "Nenhum caso concluído.",
 } as const;
+
+/** O ícone do vazio de cada coluna: as três desenhadas do mesmo jeito. */
+const ICONE_DO_VAZIO = {
+  voce: Robot,
+  cliente: Clock,
+  concluidos: CheckCircle,
+} as const;
+
+function IconeDoVazio({ coluna }: { coluna: Coluna }) {
+  const Icone = ICONE_DO_VAZIO[coluna];
+  return <Icone size={20} aria-hidden className="text-muted-foreground" />;
+}
 
 /** A faixa de cor no alto de cada coluna: atenção, andamento e feito. */
 const FAIXA_DA_COLUNA: Record<Coluna, string> = {
@@ -108,6 +131,8 @@ export function CaseList({
   };
   const semCasoNenhum = !carregando && COLUNAS.every((c) => porColuna[c].length === 0);
   const comCasoAberto = selectedId !== null;
+  /** Liga cada aba do celular à coluna que ela mostra (`aria-controls`). */
+  const idDasColunas = useId();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -148,8 +173,24 @@ export function CaseList({
             >
               <TabsList className="justify-start">
                 {COLUNAS.map((c) => (
-                  <TabsTrigger key={c} value={c}>
-                    {t(TITULO_DA_COLUNA[c])}
+                  // `aria-controls` aponta para a coluna de verdade: sem painel do
+                  // Radix na tela, o valor dele apontava para um id que não existe
+                  // (o `aria-valid-attr-value` do axe). As props de quem chama
+                  // vêm depois das do Radix e vencem.
+                  <TabsTrigger
+                    key={c}
+                    value={c}
+                    id={`${idDasColunas}-aba-${c}`}
+                    aria-controls={`${idDasColunas}-coluna-${c}`}
+                  >
+                    {ROTULO_CURTO_DA_COLUNA[c] === TITULO_DA_COLUNA[c] ? (
+                      t(TITULO_DA_COLUNA[c])
+                    ) : (
+                      <>
+                        <span aria-hidden>{t(ROTULO_CURTO_DA_COLUNA[c])}</span>
+                        <span className="sr-only">{t(TITULO_DA_COLUNA[c])}</span>
+                      </>
+                    )}
                     {carregando ? null : (
                       <span className="ml-1.5 tabular-nums">{porColuna[c].length}</span>
                     )}
@@ -164,17 +205,25 @@ export function CaseList({
                 comCasoAberto
                   ? "md:shrink-0"
                   : "flex-1 md:grid md:grid-cols-3 md:grid-rows-[minmax(0,1fr)]",
+                // Sem caso nenhum, as colunas têm a altura do que dizem: na
+                // altura da tela eram 670px de cinza vazio.
+                !comCasoAberto && semCasoNenhum && "md:items-start",
               )}
             >
               {COLUNAS.map((c) => (
                 <section
                   key={c}
                   data-coluna={c}
+                  id={`${idDasColunas}-coluna-${c}`}
+                  // O painel da aba do celular. No computador as abas somem e as
+                  // três colunas ficam à vista, cada uma com o próprio nome.
+                  role="tabpanel"
                   aria-label={t(TITULO_DA_COLUNA[c])}
                   className={cn(
                     "min-h-0 flex-col md:flex md:overflow-hidden md:rounded-xl md:bg-neutro-bg",
                     c === coluna ? "flex max-md:flex-1" : "hidden",
                     comCasoAberto && "md:shrink-0",
+                    semCasoNenhum && "md:min-h-48",
                   )}
                 >
                   <span
@@ -195,21 +244,25 @@ export function CaseList({
                       <li className="ds-esqueleto h-[132px] rounded-xl" />
                     </ul>
                   ) : porColuna[c].length === 0 ? (
-                    semCasoNenhum && c === "voce" ? (
-                      <div className="flex flex-col items-center gap-1 px-4 py-6 text-center">
-                        <Robot size={22} aria-hidden className="text-muted-foreground" />
-                        <p className="text-[15px] font-semibold text-foreground lg:text-sm">
-                          {t("Nenhum caso aberto")}
+                    // O mesmo bloco curto nas três colunas: ícone e uma linha.
+                    // A primeira, com tudo vazio, ainda diz o que é um caso.
+                    <div className="flex flex-col items-center gap-1 px-4 py-6 text-center">
+                      <IconeDoVazio coluna={c} />
+                      {semCasoNenhum && c === "voce" ? (
+                        <>
+                          <p className="text-sm font-semibold text-foreground lg:text-[13px]">
+                            {t("Nenhum caso aberto")}
+                          </p>
+                          <p className="text-sm text-muted-foreground lg:text-[13px]">
+                            {t("Quando a IA precisar de você, aparece aqui.")}
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-sm text-muted-foreground lg:text-[13px]">
+                          {t(VAZIO_DA_COLUNA[c])}
                         </p>
-                        <p className="text-sm text-muted-foreground">
-                          {t("Quando a IA precisar de você, aparece aqui.")}
-                        </p>
-                      </div>
-                    ) : (
-                      <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-                        {t(VAZIO_DA_COLUNA[c])}
-                      </p>
-                    )
+                      )}
+                    </div>
                   ) : (
                     <ul
                       className={cn(

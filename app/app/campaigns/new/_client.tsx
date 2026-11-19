@@ -283,7 +283,9 @@ export function NovaCampanha() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] space-y-4" data-testid="nova-campanha">
+    // Alinhado à esquerda como as outras telas de Divulgar: com `mx-auto`, o
+    // título, os passos e o cartão começavam 28px para dentro do título da página.
+    <div className="w-full max-w-[1100px] space-y-4" data-testid="nova-campanha">
       {/* A volta e o nome do formulário numa linha só: com o link azul numa linha
           e o título noutra, a tela tinha dois títulos empilhados sob "Divulgar". */}
       <header>
@@ -317,19 +319,29 @@ export function NovaCampanha() {
           />
         </div>
         <fieldset className="space-y-2">
+          {/* Caixas de 20px e linhas de 44px no celular (36px no computador): as
+              nativas de 13px eram alvo pequeno demais para o dedo. Os campos de
+              escolha usam 16px no celular, senão o iPhone dá zoom ao tocar. */}
           <legend className="text-sm font-medium">{t("Enviar por")}</legend>
           <div className="flex gap-4">
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex min-h-11 items-center gap-2 text-sm lg:min-h-9">
               <input
                 type="radio"
+                className="size-5 shrink-0 accent-[var(--color-accent-500)]"
                 name="tipo"
                 checked={!ehEmail}
                 onChange={() => setTipo("whatsapp")}
               />
               {t("WhatsApp")}
             </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="radio" name="tipo" checked={ehEmail} onChange={() => setTipo("email")} />
+            <label className="flex min-h-11 items-center gap-2 text-sm lg:min-h-9">
+              <input
+                type="radio"
+                className="size-5 shrink-0 accent-[var(--color-accent-500)]"
+                name="tipo"
+                checked={ehEmail}
+                onChange={() => setTipo("email")}
+              />
               {t("E-mail")}
             </label>
           </div>
@@ -340,7 +352,7 @@ export function NovaCampanha() {
               <Label htmlFor="dominio">{t("Domínio de envio")}</Label>
               <select
                 id="dominio"
-                className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
+                className="h-11 w-full rounded-md border border-border bg-surface px-3 text-base lg:h-9 lg:text-sm"
                 value={dominioId}
                 onChange={(e) => setDominioId(e.target.value)}
               >
@@ -397,7 +409,7 @@ export function NovaCampanha() {
               <Label htmlFor="canal">{t("Enviar pelo número")}</Label>
               <select
                 id="canal"
-                className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
+                className="h-11 w-full rounded-md border border-border bg-surface px-3 text-base lg:h-9 lg:text-sm"
                 value={canal}
                 onChange={(e) => {
                   setCanal(e.target.value);
@@ -414,7 +426,14 @@ export function NovaCampanha() {
               </select>
               {canais.data?.length === 0 && (
                 <p className="text-sm text-warning-fg">
-                  {t("Nenhum número conectado. Conecte um em Conexões antes de criar a campanha.")}
+                  {t("Nenhum número conectado. Conecte um em Conexões antes de criar a campanha.")}{" "}
+                  {/* O aviso leva a saída junto: sem link, a pessoa tinha de achar Conexões no menu. */}
+                  <Link
+                    href="/app/connections"
+                    className="font-medium underline underline-offset-2"
+                  >
+                    {t("Ir para Conexões")}
+                  </Link>
                 </p>
               )}
             </div>
@@ -439,9 +458,13 @@ export function NovaCampanha() {
                 {(canais.data ?? [])
                   .filter((c) => c.id !== canal)
                   .map((c) => (
-                    <label key={c.id} className="flex items-center gap-2 text-sm">
+                    <label
+                      key={c.id}
+                      className="flex min-h-11 items-center gap-2 text-sm lg:min-h-9"
+                    >
                       <input
                         type="checkbox"
+                        className="size-5 shrink-0 accent-[var(--color-accent-500)]"
                         checked={extras.includes(c.id)}
                         onChange={(e) =>
                           setExtras((atual) =>
@@ -470,9 +493,10 @@ export function NovaCampanha() {
               "Quem recebe pode perguntar por que recebeu, e a resposta precisa existir antes do envio.",
             )}
           </p>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex min-h-11 items-center gap-2 text-sm lg:min-h-9">
             <input
               type="radio"
+              className="size-5 shrink-0 accent-[var(--color-accent-500)]"
               name="base-legal"
               value="consent"
               checked={baseLegal === "consent"}
@@ -480,9 +504,10 @@ export function NovaCampanha() {
             />
             {t("Consentimento: estas pessoas pediram para receber")}
           </label>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex min-h-11 items-center gap-2 text-sm lg:min-h-9">
             <input
               type="radio"
+              className="size-5 shrink-0 accent-[var(--color-accent-500)]"
               name="base-legal"
               value="legitimate_interest"
               checked={baseLegal === "legitimate_interest"}
@@ -544,7 +569,7 @@ export function NovaCampanha() {
             <Label htmlFor="pub-funil">{t("Com negócio no funil")}</Label>
             <select
               id="pub-funil"
-              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
+              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-base lg:h-9 lg:text-sm"
               value={funilDoPublico}
               onChange={(e) => {
                 setFunilDoPublico(e.target.value);
@@ -563,7 +588,7 @@ export function NovaCampanha() {
             <Label htmlFor="pub-etapa">{t("Na etapa")}</Label>
             <select
               id="pub-etapa"
-              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
+              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-base lg:h-9 lg:text-sm"
               value={etapaDoPublico}
               onChange={(e) => setEtapaDoPublico(e.target.value)}
               disabled={!funilDoPublico}
@@ -727,7 +752,7 @@ export function NovaCampanha() {
                   <Label htmlFor="funil">{t("Vira card no funil")}</Label>
                   <select
                     id="funil"
-                    className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
+                    className="h-11 w-full rounded-md border border-border bg-surface px-3 text-base lg:h-9 lg:text-sm"
                     value={funil}
                     onChange={(e) => {
                       setFunil(e.target.value);
@@ -746,7 +771,7 @@ export function NovaCampanha() {
                   <Label htmlFor="etapa">{t("Na etapa")}</Label>
                   <select
                     id="etapa"
-                    className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
+                    className="h-11 w-full rounded-md border border-border bg-surface px-3 text-base lg:h-9 lg:text-sm"
                     value={etapa}
                     onChange={(e) => setEtapa(e.target.value)}
                     disabled={!funil}
@@ -766,7 +791,7 @@ export function NovaCampanha() {
                 <Label htmlFor="agente">{t("Quem atende a resposta")}</Label>
                 <select
                   id="agente"
-                  className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
+                  className="h-11 w-full rounded-md border border-border bg-surface px-3 text-base lg:h-9 lg:text-sm"
                   value={agente}
                   onChange={(e) => setAgente(e.target.value)}
                 >

@@ -68,9 +68,11 @@ export function WebhooksClient({ abaInicial }: { abaInicial?: AbaDosWebhooks }) 
       {/* Uma fila só, que rola para o lado no celular quando não cabe
           (DESIGN.md 8). Antes ela quebrava em duas linhas num bloco cinza alto. */}
       <TabsList ref={fila} className="h-auto [scrollbar-width:none] flex-nowrap justify-start">
+        {/* "Fluxos", não "Automações": a aba de cima da casca já se chama
+            Automações, e no celular as duas apareciam ativas, uma sobre a outra. */}
         <TabsTrigger value="rules" className={aba}>
           <TreeStructure size={20} aria-hidden className={icone} />
-          {t("Automações")}
+          {t("Fluxos")}
         </TabsTrigger>
         <TabsTrigger value="sources" className={aba}>
           <DownloadSimple size={20} aria-hidden className={icone} />

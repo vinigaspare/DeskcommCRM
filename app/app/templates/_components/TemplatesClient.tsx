@@ -419,14 +419,18 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
         )}
         {/* Só `manager+` cria grupo: é estrutura da organização, e a policy
             `message_template_groups_write` cobra o mesmo (migration 0808). */}
-        {canShare && (
+        {/* Sem resposta nenhuma, o "Novo grupo" ocupava uma linha só dele entre
+            o cabeçalho e o vazio: grupo vem depois da primeira resposta. O
+            `lg:-mr-3` alinha o texto à borda do "Nova resposta" do cabeçalho
+            (o fantasma tem 12px de respiro dentro). */}
+        {canShare && !semRespostas && (
           // Base E: ação de apoio, em texto azul sem pílula. O botão principal
           // da tela é o "Nova resposta" do cabeçalho.
           <Button
             type="button"
             variant="ghost"
             onClick={() => setGrupoEmEdicao({ id: null, nome: "" })}
-            className="shrink-0 self-start text-accent lg:ml-auto lg:self-auto"
+            className="shrink-0 self-start text-accent lg:-mr-3 lg:ml-auto lg:self-auto"
           >
             <Plus /> {t("Novo grupo")}
           </Button>
@@ -448,7 +452,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
         <div className="rounded-xl bg-surface shadow-sm">
           <EmptyState
             icon={ChatCircle}
-            headline={t("Nenhuma resposta rápida ainda.")}
+            headline={t("Nenhuma resposta rápida ainda")}
             subcopy={t("Salve as mensagens que você mais envia e responda com um toque.")}
             // Secundário: o principal da tela já é o "Nova resposta" do
             // cabeçalho, e dois azuis cheios disputavam (regra 12 da seção 6).

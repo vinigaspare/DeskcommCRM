@@ -48,7 +48,7 @@ export function EmptyState({ icon: Icon, headline, subcopy, primary, secondary }
   // não têm entrada, então nenhuma variante piora.
   const t = useT();
   return (
-    <div className="flex flex-col items-center justify-center py-10 text-center">
+    <div className="flex flex-col items-center justify-center px-5 py-10 text-center">
       {/* Base E (DESIGN.md 9): ícone de linha, uma frase e a ação que resolve. */}
       <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-surface-elevated text-muted-foreground">
         <Icon size={20} weight="regular" aria-hidden />

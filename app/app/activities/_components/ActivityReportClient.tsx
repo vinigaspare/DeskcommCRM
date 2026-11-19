@@ -6,6 +6,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/empty";
 import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { BarraDeProgresso } from "@/components/ui/progresso";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,7 +20,6 @@ import type {
   LinhaDoDia,
 } from "@/lib/reports/atividades";
 import { ClockCounterClockwise, Gear, Sparkle, Users } from "@/lib/ui/icons";
-import { cn } from "@/lib/utils";
 
 import { AvatarDoAtor, ErroDoRelatorio, SeletorDePeriodo } from "./pecas";
 
@@ -28,10 +28,13 @@ import { AvatarDoAtor, ErroDoRelatorio, SeletorDePeriodo } from "./pecas";
  * automático), a série por dia, quem fez, o que foi feito e a linha do tempo
  * agrupada por dia. Nada aqui recalcula: total, fatias e série vêm da rota.
  *
- * A altura mínima dos três cartões é a mesma no carregamento e com dados, para
- * a tela não pular quando o número chega.
+ * Os cartões têm a altura do conteúdo. O esqueleto, no computador, desenha as
+ * mesmas peças do `CartaoDeNumero` (rótulo e número), para a tela não pular
+ * quando o número chega.
  */
-const ALTURA_DO_CARTAO = "min-h-[134px] sm:min-h-[150px]";
+
+/** Quantos acontecimentos a linha do tempo mostra de cada vez. */
+const PASSO_DA_LINHA_DO_TEMPO = 20;
 
 /** A chave do dia no fuso de quem olha: é ela que separa os grupos da lista. */
 function chaveDoDia(iso: string): string {
@@ -75,7 +78,9 @@ function SerieDiaria({ dias }: { dias: LinhaDoDia[] }) {
           <div
             // Dia sem nada não desenha barra: o traço de 2px na base parecia uma
             // barra pequena. O número escrito embaixo continua dizendo zero.
-            className="w-full max-w-24 rounded-md bg-accent-500"
+            // Barra fina e clara (40px no máximo): com 96px de azul cheio cada dia
+            // virava um bloco, e a série pesava mais que os números de cima.
+            className="w-full max-w-10 rounded-md bg-accent-300"
             style={{
               height: `${d.quantidade > 0 ? Math.max(4, (d.quantidade / teto) * 96) : 0}px`,
             }}
@@ -83,11 +88,19 @@ function SerieDiaria({ dias }: { dias: LinhaDoDia[] }) {
             data-dia={d.data}
             data-quantidade={d.quantidade}
           />
-          <span className="text-[10px] text-muted-foreground tabular-nums">{d.rotulo}</span>
-          {/* O número do dia, escrito. Com mouse ele mora no `title` da barra
-              (passar o cursor mostra); no dedo não há hover, e a altura da
-              barra sozinha não diz quanto foi. */}
-          <span className="text-[10px] tabular-nums [@media(hover:hover)]:sr-only">
+          <span className="text-xs text-muted-foreground tabular-nums">{d.rotulo}</span>
+          {/* O número do dia, escrito. No dedo não há hover, e a altura da
+              barra sozinha não diz quanto foi: ele aparece embaixo do dia. Com
+              mouse, este fica só para o leitor de tela e o número visível é o
+              de cima da barra (logo abaixo, `order-first`). */}
+          <span className="text-xs tabular-nums [@media(hover:hover)]:sr-only">{d.quantidade}</span>
+          {/* Com mouse, o número fica em cima da barra, à vista: antes ele só
+              existia no `title`, e o gráfico não tinha número nenhum. Escondido
+              do leitor de tela, que já lê o de baixo. */}
+          <span
+            aria-hidden
+            className="order-first hidden text-xs text-muted-foreground tabular-nums [@media(hover:hover)]:block"
+          >
             {d.quantidade}
           </span>
         </div>
@@ -103,14 +116,14 @@ function Carregando() {
       <div className="grid grid-cols-3 gap-2.5 md:gap-3">
         {Array.from({ length: 3 }, (_, i) => (
           // No celular, a altura do cartão compacto (três numa linha); do `md`
-          // para cima, a do `CartaoDeNumero`.
+          // para cima, as peças do `CartaoDeNumero`: rótulo e número.
           <div
             key={i}
-            className="min-h-[99px] rounded-xl bg-surface p-3 shadow-sm md:min-h-[150px] md:p-5"
+            className="min-h-[99px] rounded-xl bg-surface p-3 shadow-sm md:min-h-0 md:p-5"
           >
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="mt-3 h-10 w-20" />
-            <Skeleton className="mt-3 h-5 w-12 rounded-full" />
+            <Skeleton className="h-4 w-24 md:h-5" />
+            <Skeleton className="mt-3 h-10 w-20 md:mt-2" />
+            <Skeleton className="mt-3 h-5 w-12 rounded-full md:hidden" />
           </div>
         ))}
       </div>
@@ -128,10 +141,18 @@ export function ActivityReportClient() {
   const t = useT();
   const tagDoIdioma = useTagDeIdioma();
   const [dias, setDias] = useState<number>(7);
+  // A linha do tempo abre com 20 acontecimentos e cresce de 20 em 20: com os
+  // 335 de uma semana movimentada a página passava de 30.000px no celular.
+  // Trocar o período volta para os 20 primeiros.
+  const [naLinhaDoTempo, setNaLinhaDoTempo] = useState(PASSO_DA_LINHA_DO_TEMPO);
+  const mudarPeriodo = (d: number) => {
+    setDias(d);
+    setNaLinhaDoTempo(PASSO_DA_LINHA_DO_TEMPO);
+  };
   const { data, isLoading, isError, isFetching, refetch } = useActivityReport(dias);
 
   const relatorio = data?.data;
-  const seletor = <SeletorDePeriodo dias={dias} aoMudar={setDias} carregando={isFetching} />;
+  const seletor = <SeletorDePeriodo dias={dias} aoMudar={mudarPeriodo} carregando={isFetching} />;
 
   if (isLoading) {
     return (
@@ -208,7 +229,10 @@ export function ActivityReportClient() {
             </div>
           </Card>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          {/* `grid-cols-1` explícito: sem coluna declarada, a trilha automática
+              tomava a largura mínima do nome truncado e os dois cartões passavam
+              20px da borda do celular. */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card className="p-4 sm:p-5">
               <h3 className="ds-titulo-de-cartao text-foreground">{t("Quem fez")}</h3>
               <div className="mt-3 flex flex-col" data-testid="ranking-de-atores">
@@ -244,7 +268,7 @@ export function ActivityReportClient() {
               {t("Linha do tempo da operação")}
             </h3>
             <div className="mt-3 flex flex-col gap-4" data-testid="lista-de-atividades">
-              {agruparPorDia(atividades).map((grupo) => (
+              {agruparPorDia(atividades.slice(0, naLinhaDoTempo)).map((grupo) => (
                 <section key={grupo.chave} className="flex flex-col">
                   <h4 className="text-[13px] font-semibold text-muted-foreground first-letter:uppercase">
                     {diaLegivel(grupo.itens[0]!.quando, tagDoIdioma)}
@@ -299,6 +323,17 @@ export function ActivityReportClient() {
                 </section>
               ))}
             </div>
+            {atividades.length > naLinhaDoTempo ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-3"
+                data-testid="ver-mais-atividades"
+                onClick={() => setNaLinhaDoTempo((n) => n + PASSO_DA_LINHA_DO_TEMPO)}
+              >
+                {t("Ver mais")}
+              </Button>
+            ) : null}
             {truncado && (
               // O corte é DITO. Sem esta frase, um período movimentado
               // pareceria calmo — a lista terminaria e ninguém saberia que
@@ -338,11 +373,15 @@ function CartaoDeOrigem({
         icone={Icone}
         valor={String(valor)}
         aoLado={
-          <Badge variant={forma === "ring" ? "success" : "neutral"} className="whitespace-nowrap">
+          // Neutro para os três: em verde só o dos agentes, o mesmo 0% saía em
+          // duas cores e parecia um resultado melhor que o outro.
+          <Badge variant="neutral" className="whitespace-nowrap">
             {fatia}%
           </Badge>
         }
-        className={cn(ALTURA_DO_CARTAO, "max-md:hidden")}
+        // Sem altura mínima: com 150px forçados o conteúdo acabava 65px antes
+        // do fim do cartão.
+        className="max-md:hidden"
       />
       {/* Celular: os três numa linha, rótulo cinza e número médio. */}
       <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-surface p-3 shadow-sm md:hidden">
@@ -368,7 +407,9 @@ function LinhaComBarra({
   return (
     <div className="flex min-h-12 items-center gap-3 border-b border-border py-2 last:border-b-0">
       {forma && <AvatarDoAtor forma={forma} nome={nome} />}
-      <span className="w-2/5 min-w-0 truncate text-[15px] text-foreground lg:text-sm" title={nome}>
+      {/* Metade da linha para o nome: com 2/5 ele cortava ("Sugestão de retomada
+          vence…") enquanto a barra ficava com a maior parte. */}
+      <span className="w-1/2 min-w-0 truncate text-[15px] text-foreground lg:text-sm" title={nome}>
         {nome}
       </span>
       <BarraDeProgresso valor={fatia} rotulo={nome} className="h-2 min-w-0 flex-1" />

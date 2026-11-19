@@ -15,11 +15,7 @@ interface ReactivationSlotProps {
 }
 
 /** "em 3h", "em 2 dias" — quanto RESTA, que é o que decide se a pessoa age agora. */
-function quantoFalta(
-  iso: string,
-  t: (texto: string) => string,
-  agora = Date.now(),
-): string {
+function quantoFalta(iso: string, t: (texto: string) => string, agora = Date.now()): string {
   const ms = new Date(iso).getTime() - agora;
   if (ms <= 0) return t("vencendo");
   const h = ms / 3_600_000;
@@ -58,23 +54,35 @@ export function ReactivationSlot({
 
   return (
     <>
+      {/* Revisão de 19/11/2026: o rótulo era "Retomar contato?", que repetia o
+          botão ao lado e, cortado, escondia o prazo ("Retomar cont… · Retomar").
+          Agora diz o ESTADO ("Sem resposta") e o prazo fica num irmão que não
+          encolhe: quem cede largura é o rótulo, nunca o prazo (ver o ⚠️ acima). */}
       <span
-        className="min-w-0 flex-1 truncate text-warning-fg"
+        // Lote 5: o rótulo não encolhe mais. Quando a linha não comporta rótulo
+        // e botões (cartão de 212px no computador), os botões descem para a
+        // linha de baixo, alinhados à direita: "Sem r…" não dizia nada.
+        className="flex shrink-0 items-baseline gap-1 whitespace-nowrap text-warning-fg"
         title={t("Este negócio parou de responder")}
       >
-        {t("Retomar contato?")}{" "}
-        <span className="text-text-muted" title={`${t("A sugestão vence em")} ${resta}`}>
+        <span>{t("Sem resposta")}</span>
+        <span
+          className="shrink-0 text-text-muted tabular-nums"
+          title={`${t("A sugestão vence em")} ${resta}`}
+        >
           · {resta}
         </span>
       </span>
-      <span className="flex shrink-0 items-center gap-1">
+      {/* No celular os dois botões têm 44px de altura: com 19px o dedo
+          acertava o cartão e abria o dossiê (revisão de 19/11/2026). */}
+      <span className="ml-auto flex shrink-0 items-center gap-1">
         <button
           type="button"
           disabled={decidir.isPending}
           onClick={(e) => decide(e, "accept")}
           aria-label={t("Retomar contato com este negócio")}
           className={cn(
-            "rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors",
+            "rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-colors max-md:min-h-11 max-md:px-3 max-md:text-xs",
             "bg-warning-fg/10 text-warning-fg hover:bg-warning-fg/20",
             "disabled:opacity-50",
           )}
@@ -90,8 +98,8 @@ export function ReactivationSlot({
           // de negócio esquecido.
           aria-label={t("Encerrar: não retomar este negócio")}
           className={cn(
-            "rounded-md px-1.5 py-0.5 text-[11px] transition-colors",
-            "text-text-muted hover:bg-surface-muted hover:text-text",
+            "rounded-md px-1.5 py-0.5 text-[11px] transition-colors max-md:min-h-11 max-md:px-3 max-md:text-xs",
+            "hover:bg-surface-muted text-text-muted hover:text-text",
             "disabled:opacity-50",
           )}
         >

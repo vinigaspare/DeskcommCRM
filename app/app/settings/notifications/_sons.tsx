@@ -93,7 +93,10 @@ export function SonsDosAvisos() {
     <Card className="p-4 sm:p-5" data-testid="sons-dos-avisos">
       <h2 className="ds-titulo-de-cartao">{t("Sons dos avisos")}</h2>
       <p className="mt-1 mb-1 text-[13px] leading-snug text-muted-foreground">
-        {t("Tocam com o site aberto quando o aviso chega na Central. MP3, OGG ou WAV de até 1 MB.")}
+        {/* Espaço que não quebra entre o número e a unidade ("1" sozinho no fim da linha). */}
+        {t(
+          "Tocam com o site aberto quando o aviso chega na Central. MP3, OGG ou WAV de até 1 MB.",
+        ).replace("1 MB", "1\u00a0MB")}
       </p>
       <ul className="divide-y divide-border">
         {TIPOS_DE_SOM.map((tipo) => (
@@ -115,7 +118,7 @@ export function SonsDosAvisos() {
                   {urls?.[tipo] ? t("Som personalizado") : t("Som do sistema")}
                 </span>
               </p>
-              <p className="text-[13px] leading-snug text-muted-foreground">
+              <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
                 {t(ROTULO[tipo].quando)}
               </p>
             </div>

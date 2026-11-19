@@ -6,9 +6,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useT } from "@/hooks/i18n/useT";
+import { copyToClipboard } from "@/lib/clipboard";
 import { ensureNotifyServiceWorker } from "@/lib/notifications/service_worker";
 import { estadoDoApp, type AmbienteDoAparelho } from "@/lib/pwa/estado-da-instalacao";
 import { pedirInstalacao, usePedidoDeInstalacao } from "@/lib/pwa/pedido-de-instalacao";
+import { Check, Copy } from "@/lib/ui/icons";
 
 type Aparelho = Omit<AmbienteDoAparelho, "temPedido">;
 
@@ -72,6 +74,43 @@ function Passo({ children }: { children: ReactNode }) {
     <li className="flex items-start gap-3 [counter-increment:passo] before:grid before:size-7 before:shrink-0 before:place-items-center before:rounded-full before:bg-accent before:text-[13px] before:font-semibold before:text-accent-foreground before:tabular-nums before:content-[counter(passo)]">
       <span className="min-w-0 pt-0.5">{children}</span>
     </li>
+  );
+}
+
+/**
+ * O endereço que o passo 1 manda abrir no celular, com o botão de copiar.
+ *
+ * O passo dizia "Abra este endereço" sem mostrar endereço nenhum (revisão de
+ * 19/11/2026). Só renderiza depois de montar (o pai mostra o esqueleto antes),
+ * então `window.location` existe.
+ */
+function EnderecoDoApp() {
+  const t = useT();
+  const [copiado, setCopiado] = useState(false);
+  const endereco = window.location.origin;
+  return (
+    <span className="mt-2 flex flex-wrap items-center gap-2">
+      <code
+        className="min-w-0 rounded-md bg-surface-elevated px-3 py-1.5 font-mono text-sm break-all"
+        data-endereco-do-app=""
+      >
+        {endereco}
+      </code>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        aria-label={t("Copiar endereço")}
+        onClick={() =>
+          void copyToClipboard(endereco).then((ok) => {
+            if (ok) setCopiado(true);
+          })
+        }
+      >
+        {copiado ? <Check aria-hidden /> : <Copy aria-hidden />}
+        {copiado ? t("Copiado") : t("Copiar")}
+      </Button>
+    </span>
   );
 }
 
@@ -229,7 +268,10 @@ export function AplicativoNoCelular() {
         // 18/11/2026); antes era uma frase só, num cartão estreito.
         <Caixa estado={estado} titulo={t("Instalar o app")}>
           <Passos>
-            <Passo>{t("Abra este endereço no navegador do celular.")}</Passo>
+            <Passo>
+              {t("Abra este endereço no navegador do celular.")}
+              <EnderecoDoApp />
+            </Passo>
             <Passo>
               {t(
                 "Toque em Compartilhar ou no menu do navegador e escolha Adicionar à Tela de Início.",

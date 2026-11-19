@@ -192,7 +192,9 @@ export function ListaLateralDeCampanhas({
                         ? `${c.snapshot_eligible} ${t("contatos na lista")}`
                         : t("lista ainda não preparada")}
                       {c.snapshot_excluded > 0 ? ` · ${c.snapshot_excluded} ${t("fora")}` : ""}
-                      {` · ${quando(c, t, idioma)}`}
+                      {" · "}
+                      {/* A data e a hora não se separam: "14:34" sozinho na linha de baixo não diz de quê. */}
+                      <span className="whitespace-nowrap">{quando(c, t, idioma)}</span>
                     </span>
                   </Link>
                 </li>

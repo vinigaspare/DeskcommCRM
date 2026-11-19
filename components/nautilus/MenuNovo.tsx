@@ -120,7 +120,7 @@ function ItemDoTrilho({ grupo, ativo }: { grupo: GrupoNovo; ativo: boolean }) {
       className={cn(
         // Estreito (até `xl`): ícone com o nome embaixo. Largo: ícone e rótulo
         // de 15px na mesma linha, em pílula.
-        "relative flex w-full flex-col items-center gap-1 rounded-lg px-0.5 pt-2 pb-1.5 text-[11px] leading-tight",
+        "relative flex w-full flex-col items-center gap-1 rounded-lg px-0.5 pt-2 pb-1.5 text-xs leading-tight",
         "xl:h-9 xl:flex-row xl:gap-2.5 xl:rounded-full xl:px-3 xl:py-0 xl:text-[14px]",
         "transition-[color,background-color,scale] duration-fast ease-out active:scale-[0.98]",
         "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
@@ -444,12 +444,24 @@ export function CabecalhoDoGrupo() {
               tela: t(ajustes.trilha.tela),
             }
           : noMais && grupo.hub
-            ? { de: t(grupo.hub.label), href: grupo.hub.href, tela: t(noMais.label) }
+            ? { de: t(grupo.hub.label), href: grupo.hub.href, tela: t(telaDaTrilha(grupo, pathname, noMais).label) }
             : undefined
       }
       marcador={abas.length > 0 ? "com-abas" : "so-titulo"}
     />
   );
+}
+
+/**
+ * O nome que a trilha "Mais › tela" mostra. A aba acesa pode ser a "casa" de
+ * outra tela (`dentro`: o Histórico mora em Atividades), e a trilha dizia
+ * "Mais › Atividades" com o Histórico aberto. A trilha nomeia a tela aberta:
+ * o destino do grupo que mais se parece com o endereço, senão a aba.
+ */
+function telaDaTrilha(grupo: GrupoNovo, pathname: string, aba: NavDestination): NavDestination {
+  const candidatos = grupo.itens.filter((d) => pathname === d.href || pathname.startsWith(`${d.href}/`));
+  candidatos.sort((x, y) => y.href.length - x.href.length);
+  return candidatos[0] ?? aba;
 }
 
 /** A ordem da barra do celular: dois grupos, o "+", dois grupos e "Mais". */
@@ -494,7 +506,7 @@ export function BarraInferiorNova() {
             weight={ativo ? "fill" : "regular"}
             className={ativo ? "text-accent-500" : undefined}
           />
-          <span className="w-full truncate text-center text-[11px] leading-tight">
+          <span className="w-full truncate text-center text-xs leading-tight">
             {t(g.label)}
           </span>
           <ContadorDoGrupo grupo={g} />

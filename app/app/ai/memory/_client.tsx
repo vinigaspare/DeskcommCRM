@@ -202,18 +202,23 @@ export function OrgMemoryClient({ initialState }: Props) {
           // Mais baixo que antes (era 220px) e crescendo com o texto
           // (`field-sizing-content`): a altura fixa empurrava "Aprendizados"
           // para fora da primeira tela com o documento ainda vazio.
-          className="field-sizing-content min-h-28 text-[15px] leading-relaxed lg:text-sm"
+          className="field-sizing-content min-h-28 text-base leading-relaxed lg:text-sm"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground tabular-nums">
             {content.length} {t("caracteres")}
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            {!canPublish && (
+            {!canPublish ? (
               <span className="text-xs text-muted-foreground">
                 {t("Somente admins podem publicar uma nova versão.")}
               </span>
-            )}
+            ) : content.trim().length === 0 ? (
+              // O botão desligado diz por quê: sem texto não há o que publicar.
+              <span className="text-xs text-muted-foreground">
+                {t("Escreva o documento para publicar.")}
+              </span>
+            ) : null}
             <Button onClick={handlePublish} disabled={!canSubmitPublish || publish.isPending}>
               {publish.isPending ? t("Publicando…") : t("Publicar versão")}
             </Button>
@@ -321,7 +326,9 @@ export function OrgMemoryClient({ initialState }: Props) {
               subcopy={t(
                 "Ensine algo que os agentes devem lembrar em toda conversa. O sistema também sugere aprendizados a partir do atendimento.",
               )}
-              primary={{ label: t("Criar o primeiro aprendizado"), onClick: abrirFormulario }}
+              // Secundário (DESIGN.md §6, regra 12): "Novo aprendizado" já é o
+              // principal do cabeçalho, e "Publicar versão" está logo acima.
+              secondary={{ label: t("Criar o primeiro aprendizado"), onClick: abrirFormulario }}
             />
           )
         ) : (

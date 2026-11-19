@@ -69,7 +69,7 @@ import { AlertasDoAviso } from "./AlertasDoAviso";
 import { EntregasDoAviso } from "./EntregasDoAviso";
 
 /** Rótulo de campo do formulário em corpo forte, como no desenho. */
-const ROTULO_DO_CAMPO = "text-[15px] font-semibold lg:text-sm";
+const ROTULO_DO_CAMPO = "text-[15px] font-medium lg:text-sm";
 
 /**
  * O número no campo: "+55 (11) 99999-8888" quando é um celular do Brasil
@@ -360,7 +360,8 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
         ) : null}
       </div>
 
-      <div className="flex items-start gap-3 rounded-xl bg-surface-elevated p-3">
+      {/* Separado por um fio, sem caixa cinza dentro do cartão branco. */}
+      <div className="flex items-start gap-3 border-t border-border pt-4">
         <Switch
           id="resposta-whatsapp-habilitada"
           checked={rascunho.respostaWhatsappHabilitada}
@@ -394,7 +395,8 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
         />
       </div>
 
-      <div className="flex items-start gap-3 rounded-xl bg-surface-elevated p-3">
+      {/* Separado por um fio, sem caixa cinza dentro do cartão branco. */}
+      <div className="flex items-start gap-3 border-t border-border pt-4">
         <Switch
           id="ligado"
           checked={rascunho.ligado}
@@ -413,6 +415,16 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
           </p>
         </div>
       </div>
+
+      {/* O "Salvar" mora no cabeçalho, longe daqui: desligado, ele diz por quê
+          perto do que falta preencher. */}
+      {!podeSalvar && !salvar.isPending ? (
+        <p className="-mt-2 text-xs text-muted-foreground" data-testid="por-que-nao-salva">
+          {rascunho.canal === ""
+            ? t("Escolha um número conectado para salvar.")
+            : t("Preencha o número que recebe os avisos para salvar.")}
+        </p>
+      ) : null}
 
       {confirmarContato ? (
         <div

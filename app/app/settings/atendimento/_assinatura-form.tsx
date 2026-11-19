@@ -61,7 +61,7 @@ export function AssinaturaForm({ initial }: { initial: AssinaturaConfig }) {
       <Card className="space-y-4 p-4 sm:p-5">
         <div>
           <h3 className="ds-titulo-de-cartao">{t("Quem fala aparece na mensagem?")}</h3>
-          <p className="text-[13px] leading-snug text-muted-foreground">
+          <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
             {t(
               "Ligado, a mensagem que vai ao cliente ganha o nome de quem fala em negrito, na linha de cima. O histórico do CRM guarda o texto como foi escrito. Campanhas, lembretes e integrações por token não assinam.",
             )}
@@ -88,7 +88,9 @@ export function AssinaturaForm({ initial }: { initial: AssinaturaConfig }) {
             disabled={isPending}
             onChange={(e) => setForm((f) => ({ ...f, nome_ia: e.target.value }))}
           />
-          <p className="text-xs text-muted-foreground">{t("Sem asteriscos nem quebra de linha.")}</p>
+          <p className="text-xs text-muted-foreground">
+            {t("Sem asteriscos nem quebra de linha.")}
+          </p>
         </div>
         <LinhaDeChave
           id="assinatura-por_agente"
@@ -101,13 +103,19 @@ export function AssinaturaForm({ initial }: { initial: AssinaturaConfig }) {
           desligada={isPending || !form.ia}
           aoMudar={(por_agente) => setForm((f) => ({ ...f, por_agente }))}
         />
+        {/* O salvar mora dentro do cartão que ele grava, à direita, atrás de um
+            fio (DESIGN §22; revisão de 19/11/2026). Solto entre os cartões ele
+            parecia pertencer ao título da seção seguinte. `flex-row-reverse`
+            põe o aviso à esquerda do botão sem mudar a ordem do Tab. */}
+        <div className="flex flex-row-reverse flex-wrap items-center gap-3 border-t border-border pt-4">
+          <Button type="submit" disabled={isPending || !sujo}>
+            {isPending ? t("Salvando…") : t("Salvar assinatura")}
+          </Button>
+          {sujo ? (
+            <span className="text-xs text-muted-foreground">{t("Há mudanças não salvas.")}</span>
+          ) : null}
+        </div>
       </Card>
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={isPending || !sujo}>
-          {isPending ? t("Salvando…") : t("Salvar assinatura")}
-        </Button>
-        {sujo ? <span className="text-xs text-muted-foreground">{t("Há mudanças não salvas.")}</span> : null}
-      </div>
     </form>
   );
 }

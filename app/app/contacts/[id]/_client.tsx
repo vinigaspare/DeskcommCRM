@@ -661,16 +661,18 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
             <AvatarDoContato
               nome={displayName}
               canal={conversaRecente?.channel ?? null}
-              className="size-20 md:size-24 [&>span:first-child]:text-xl [&>span:nth-child(2)]:size-7 [&>span:nth-child(2)>svg]:size-4"
+              className="size-16 md:size-24 [&>span:first-child]:text-xl [&>span:nth-child(2)]:size-7 [&>span:nth-child(2)>svg]:size-4"
             />
             <div className="min-w-0">
               {/* Sem truncar: nome é dado que a tela existe pra mostrar, e cortar
                   com reticências sem um jeito de ver o resto violaria o princípio
                   de nunca esconder informação crítica. Deixa quebrar linha.
                   `h2`: o `h1` da página é o título da área, na casca. */}
-              {/* 28px no celular (desenho aprovado); no computador o título de tela. */}
+              {/* 22px no celular, com o avatar de 64px: em 24px/80px o topo da
+                  ficha ocupava 62% da primeira tela (revisão de 19/11/2026). No
+                  computador, o título de tela. */}
               <h2
-                className="text-[24px] leading-[1.1] font-bold tracking-[-0.022em] break-words text-foreground md:text-[length:var(--tipo-titulo-de-tela)]"
+                className="text-[22px] leading-[1.1] font-bold tracking-[-0.022em] break-words text-foreground md:text-[length:var(--tipo-titulo-de-tela)]"
                 data-nome-do-contato=""
               >
                 {displayName}

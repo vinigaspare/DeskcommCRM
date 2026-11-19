@@ -59,7 +59,7 @@ export function InterruptorAiDecide({
       <div className="space-y-1">
         <h3 className="ds-titulo-de-cartao">{t("A IA decide")}</h3>
         {descricao ? (
-          <p className="text-[13px] leading-snug text-muted-foreground">{descricao}</p>
+          <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">{descricao}</p>
         ) : null}
       </div>
       <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
@@ -67,7 +67,7 @@ export function InterruptorAiDecide({
           <Label htmlFor="ai_decide_empresa" className="cursor-pointer leading-snug">
             {t("A IA pode decidir entre as opções de uma regra")}
           </Label>
-          <p className="text-xs text-muted-foreground">
+          <p className="max-w-3xl text-xs text-muted-foreground">
             {t(
               "Com o interruptor desligado, nenhuma regra consulta o modelo: o passo a IA decide é pulado e o motivo aparece na aba Atividade. As regras sem esse passo continuam rodando igual. O padrão é ligado, para não quebrar regra já gravada.",
             )}

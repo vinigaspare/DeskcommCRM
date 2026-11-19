@@ -51,7 +51,12 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
 
   const salvar = useMutation({
     mutationFn: (r: Rascunho) => {
-      const corpo = { titulo: r.titulo, categoria: r.categoria || "Geral", corpo: r.corpo, publicado: r.publicado };
+      const corpo = {
+        titulo: r.titulo,
+        categoria: r.categoria || "Geral",
+        corpo: r.corpo,
+        publicado: r.publicado,
+      };
       return r.id
         ? apiClient.patch<{ data: Artigo }>(`/api/v1/central-de-ajuda/artigos/${r.id}`, corpo)
         : apiClient.post<{ data: Artigo }>("/api/v1/central-de-ajuda/artigos", corpo);
@@ -60,8 +65,16 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
     onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: CHAVE });
       const a = res.data;
-      setAberto({ id: a.id, titulo: a.titulo, categoria: a.categoria, corpo: a.corpo, publicado: a.publicado });
-      toast.success(a.publicado ? t("Artigo publicado. A IA passa a usar em instantes.") : t("Rascunho salvo."));
+      setAberto({
+        id: a.id,
+        titulo: a.titulo,
+        categoria: a.categoria,
+        corpo: a.corpo,
+        publicado: a.publicado,
+      });
+      toast.success(
+        a.publicado ? t("Artigo publicado. A IA passa a usar em instantes.") : t("Rascunho salvo."),
+      );
     },
   });
   const apagar = useMutation({
@@ -83,8 +96,14 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
     <div className="grid w-full items-start gap-4 md:grid-cols-[20rem_minmax(0,1fr)]">
       {/* O botão principal mora no cabeçalho da casca; no celular fica só o ícone. */}
       <NoCabecalho>
-        <Button type="button" onClick={abrirNovo} aria-label={t("Novo artigo")} className="max-md:w-11 max-md:px-0">
-          <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Novo artigo")}</span>
+        <Button
+          type="button"
+          onClick={abrirNovo}
+          aria-label={t("Novo artigo")}
+          className="max-md:w-11 max-md:px-0"
+        >
+          <Plus weight="bold" aria-hidden />{" "}
+          <span className="max-md:sr-only">{t("Novo artigo")}</span>
         </Button>
       </NoCabecalho>
 
@@ -113,7 +132,13 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
               }
               selecionada={aberto?.id === a.id}
               onClick={() =>
-                setAberto({ id: a.id, titulo: a.titulo, categoria: a.categoria, corpo: a.corpo, publicado: a.publicado })
+                setAberto({
+                  id: a.id,
+                  titulo: a.titulo,
+                  categoria: a.categoria,
+                  corpo: a.corpo,
+                  publicado: a.publicado,
+                })
               }
             />
           ))}
@@ -123,7 +148,7 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
             href={enderecoPublico}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-11 items-center gap-1.5 self-start px-1 text-sm font-medium text-accent underline-offset-2 hover:underline lg:min-h-0"
+            className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-accent underline-offset-2 hover:underline lg:min-h-0"
           >
             {t("Ver a página pública")} <ArrowSquareOut size={14} aria-hidden />
           </a>
@@ -133,7 +158,13 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
       {aberto ? (
         <Card className="flex min-w-0 flex-col gap-4 p-4 sm:p-5" data-testid="editor-de-artigo">
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="ghost" size="sm" className="md:hidden" onClick={() => setAberto(null)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="md:hidden"
+              onClick={() => setAberto(null)}
+            >
               <CaretLeft aria-hidden /> {t("Artigos")}
             </Button>
             {artigoAberto?.publicado ? (
@@ -183,8 +214,10 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
           <div className="flex items-start justify-between gap-4 rounded-lg bg-surface-elevated p-3">
             <div className="min-w-0 space-y-1">
               <Label htmlFor="artigo-publicado">{t("Publicado")}</Label>
-              <p className="text-[13px] leading-snug text-muted-foreground">
-                {t("Aparece na página pública e entra na base de conhecimento da IA. Rascunho não sai em lugar nenhum.")}
+              <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
+                {t(
+                  "Aparece na página pública e entra na base de conhecimento da IA. Rascunho não sai em lugar nenhum.",
+                )}
               </p>
             </div>
             <Switch
@@ -208,7 +241,9 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
                 variant="ghost"
                 className="ml-auto text-destructive"
                 disabled={apagar.isPending}
-                onClick={() => (confirmandoApagar ? apagar.mutate(aberto.id!) : setConfirmandoApagar(true))}
+                onClick={() =>
+                  confirmandoApagar ? apagar.mutate(aberto.id!) : setConfirmandoApagar(true)
+                }
               >
                 {confirmandoApagar ? t("Confirmar: apagar o artigo") : t("Apagar")}
               </Button>
@@ -220,7 +255,9 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
           <EmptyState
             icon={FileText}
             headline={t("Escolha um artigo na lista ou crie um novo.")}
-            subcopy={t("Aparece na página pública e entra na base de conhecimento da IA. Rascunho não sai em lugar nenhum.")}
+            subcopy={t(
+              "Aparece na página pública e entra na base de conhecimento da IA. Rascunho não sai em lugar nenhum.",
+            )}
           />
         </Card>
       )}

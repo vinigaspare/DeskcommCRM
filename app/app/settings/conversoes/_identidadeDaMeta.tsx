@@ -43,7 +43,8 @@ const ERRO: Record<string, string> = {
     "Conecte a conta da Meta desta empresa em Configurações › Conversões antes de ligar uma página do Facebook.",
   sem_acesso_a_pagina:
     "A conta da Meta conectada nesta empresa não administra esta página do Facebook. Confira o ID da página ou conecte a conta que a administra.",
-  meta_nao_respondeu: "Não consegui confirmar a página com a Meta agora. Tente de novo em instantes.",
+  meta_nao_respondeu:
+    "Não consegui confirmar a página com a Meta agora. Tente de novo em instantes.",
 };
 
 export function IdentidadeDaConversao({
@@ -84,7 +85,7 @@ export function IdentidadeDaConversao({
           <h3 className="ds-titulo-de-cartao text-foreground">
             {t("Página e conta do WhatsApp Business das vendas de clique-para-WhatsApp")}
           </h3>
-          <p className="max-w-2xl text-xs text-muted-foreground">
+          <p className="max-w-3xl text-xs text-muted-foreground">
             {t(
               "Quando a venda vem de anúncio clique-para-WhatsApp, a Meta exige o ID da Página ou o ID da conta do WhatsApp Business junto do evento. Sem nenhum dos dois, ela recusa a venda e o motivo aparece na lista de pendências. Preencha o que estiver vinculado ao seu conjunto de dados.",
             )}

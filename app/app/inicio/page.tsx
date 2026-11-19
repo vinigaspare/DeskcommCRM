@@ -72,6 +72,13 @@ const AGENDADOS_NO_PERIODO: Record<PeriodoDoInicio, string> = {
   semana: "Agendados na semana",
   mes: "Agendados no mês",
 };
+// O resumo conta os contatos novos do período escolhido, então o título segue o
+// período. A agenda e o "a confirmar hoje" ficam no dia: os dados deles são de hoje.
+const RESUMO_DO_PERIODO: Record<PeriodoDoInicio, string> = {
+  hoje: "Resumo do dia",
+  semana: "Resumo da semana",
+  mes: "Resumo do mês",
+};
 const COMPARADO_COM: Record<PeriodoDoInicio, string> = {
   hoje: "contra ontem a esta hora",
   semana: "contra a semana passada",
@@ -197,7 +204,7 @@ export default async function InicioPage({
       {primeiroAcesso && <PrimeirosPassos feitos={primeiroAcesso} t={t} />}
 
       <ResumoDoDia
-        titulo={t("Resumo do dia")}
+        titulo={t(RESUMO_DO_PERIODO[periodo])}
         acoes={resumo.acoes.map((a) => ({
           rotulo: a.rotulo,
           href: a.href,
@@ -599,7 +606,7 @@ function PrimeirosPassos({
               <Link
                 href={ONDE_FAZER[p]}
                 title={t(texto.detalhe)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent-soft px-3.5 text-sm font-medium whitespace-nowrap text-accent-700 transition-colors duration-fast hover:bg-accent-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-9"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent-soft px-3.5 text-sm font-medium whitespace-nowrap text-accent-700 transition-colors duration-fast hover:bg-accent-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-9 lg:bg-neutro-bg lg:text-foreground lg:hover:bg-neutral-200"
               >
                 {t(texto.titulo)}
                 <span className="sr-only">{t("A fazer")}</span>

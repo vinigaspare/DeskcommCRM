@@ -767,7 +767,9 @@ export function AgentForm(props: Props) {
             <h2
               className={cn(
                 "max-w-full min-w-0 truncate leading-tight tracking-[-0.015em] text-foreground",
-                assistente ? "text-[26px] font-semibold" : "text-[24px] font-bold",
+                // Na criação o título fica abaixo do "IA" da área: menor, para
+                // não disputar com ele.
+                assistente ? "text-[20px] font-bold" : "text-[24px] font-bold",
               )}
             >
               {isEdit ? props.agent.name : t("Novo agente")}
@@ -846,6 +848,9 @@ export function AgentForm(props: Props) {
             liberado={passoLiberado}
             onIr={irParaPasso}
             rotulo={t("Passos para montar o agente")}
+            // A régua acaba onde acabam os cartões do formulário (max-w-3xl),
+            // com fios curtos para caber sem esticar.
+            className="max-w-3xl xl:[&>li>span]:w-10"
           />
           <p className="text-xs text-muted-foreground">
             {t("Testar e ligar acontecem na página do agente, logo depois de criar.")}
@@ -1295,7 +1300,8 @@ export function AgentForm(props: Props) {
                * corta em silêncio faz o autor publicar o que não escreveu.
                */
               spellCheck={false}
-              className="font-mono text-xs"
+              // 16px no celular: abaixo disso o iPhone dá zoom ao tocar no campo.
+              className="font-mono text-base lg:text-xs"
               aria-invalid={!!erroNaTela("system_prompt")}
             />
             {erroNaTela("system_prompt") ? (

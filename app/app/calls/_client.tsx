@@ -51,8 +51,8 @@ import {
   CaretLeft,
   CheckCircle,
   Clock,
-  Megaphone,
   Phone,
+  PhoneOutgoing,
   Plus,
   Sparkle,
   UserCircle,
@@ -583,7 +583,12 @@ export function CallsClient() {
       <h2 className="sr-only">{t("Chamadas")}</h2>
       {noCabecalho}
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      {/* No celular os números vêm ANTES da lista (revisão de 19/11/2026):
+          os dois são `order-first`, e entre iguais vale a ordem do código. Com
+          a lista vazia em cima, o cartão de 395px empurrava os quatro números
+          para fora da primeira tela, e eles pulavam 185px quando o esqueleto
+          virava o vazio. */}
+      <div className="grid grid-cols-2 gap-3 max-md:order-first xl:grid-cols-4">
         <CartaoDeNumero
           rotulo={t("Ligações na semana")}
           icone={Phone}
@@ -627,12 +632,15 @@ export function CallsClient() {
       {/* O gráfico mais estreito que as campanhas, como no desenho aprovado
           (revisão de 18/11/2026): era meio a meio. */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <Card className="p-5">
+        {/* `flex flex-col` + `flex-1` no gráfico: a altura da linha vem do
+            cartão das campanhas ao lado, e o gráfico de 160px fixos deixava
+            meio cartão vazio embaixo (revisão de 19/11/2026). 160px é o piso. */}
+        <Card className="flex flex-col p-5">
           <h3 className="ds-titulo-de-cartao text-foreground">{t("Ligações por dia")}</h3>
           {isLoading ? (
-            <Skeleton className="mt-4 h-40 w-full rounded-lg" />
+            <Skeleton className="mt-4 min-h-40 w-full flex-1 rounded-lg" />
           ) : (
-            <ol className="mt-4 grid h-40 grid-cols-7 items-end gap-2 sm:gap-3">
+            <ol className="mt-4 grid min-h-40 flex-1 grid-cols-7 items-end gap-2 sm:gap-3">
               {resumo.porDia.map(({ dia, total }) => (
                 <li
                   key={dia.getTime()}
@@ -685,8 +693,9 @@ export function CallsClient() {
                 // Estado vazio inteiro (ícone, frase e a ação que resolve), como
                 // o "Nenhuma chamada ainda" logo abaixo. Secundário: o botão
                 // principal da tela é "Nova ligação", no cabeçalho.
+                // Telefone que sai, não o megafone (que é o ícone de Divulgar).
                 <EmptyState
-                  icon={Megaphone}
+                  icon={PhoneOutgoing}
                   headline="Nenhuma campanha ainda."
                   secondary={{ label: t("Criar campanha"), href: "/app/calls/campanhas" }}
                 />
@@ -715,10 +724,9 @@ export function CallsClient() {
         </Card>
       </div>
 
-      {/* No celular a lista vem primeiro, logo abaixo das abas: é ela que o
-          desenho aprovado do celular mostra. Os números e o gráfico seguem
-          embaixo (revisão de 18/11/2026: a lista só aparecia depois de rolar
-          mais de uma tela). */}
+      {/* No celular a lista sobe para logo abaixo dos números, antes do
+          gráfico (revisão de 18/11/2026: ela só aparecia depois de rolar mais
+          de uma tela). Desde 19/11 os números ficam acima dela. */}
       <Card className="p-5 max-md:order-first">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="ds-titulo-de-cartao text-foreground">{t("Últimas ligações")}</h3>

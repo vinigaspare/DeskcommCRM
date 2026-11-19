@@ -26,10 +26,7 @@ import { signOutEverywhere } from "@/app/actions/settings/signOutEverywhere";
 import { esquecerDispositivosConfiaveis } from "@/app/actions/settings/esquecerDispositivosConfiaveis";
 import type { DispositivoConfiavel } from "@/lib/auth/dispositivo-confiavel";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
-import {
-  definirExigenciaDeMfa,
-  desativarMfaDaConta,
-} from "@/app/actions/auth/politicaDeMfa";
+import { definirExigenciaDeMfa, desativarMfaDaConta } from "@/app/actions/auth/politicaDeMfa";
 import { ROTULO_DO_PAPEL } from "@/lib/auth/types";
 import type { PapelMinimoDeMfa } from "@/lib/auth/politica-mfa";
 import { PainelDeChamadaDeVoz } from "@/components/voice/PainelDeChamadaDeVoz";
@@ -141,7 +138,10 @@ export function SecurityClient({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h2 className="ds-titulo-de-cartao">{t("Verificação em duas etapas")}</h2>
-              <Badge variant={mfaEnrolled ? "success" : "warning"} className="shrink-0 whitespace-nowrap text-[13px]">
+              <Badge
+                variant={mfaEnrolled ? "success" : "warning"}
+                className="shrink-0 text-[13px] whitespace-nowrap"
+              >
                 {mfaEnrolled ? <Check aria-hidden className="size-3.5" /> : null}
                 {mfaEnrolled ? t("Ativada") : t("Desativada")}
               </Badge>
@@ -154,7 +154,7 @@ export function SecurityClient({
           </div>
 
           {mfaEnrolled ? (
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               {obrigatorio ? (
                 <p className={EXPLICACAO}>
                   {t(
@@ -164,7 +164,7 @@ export function SecurityClient({
               ) : (
                 <Button
                   variant="secondary"
-                  size="sm"
+                  className="self-start"
                   disabled={mexendo}
                   onClick={() => setConfirmDesligarMfa(true)}
                 >
@@ -173,7 +173,7 @@ export function SecurityClient({
               )}
             </div>
           ) : (
-            <Button size="sm" onClick={() => setAtivando(true)}>
+            <Button className="self-start" onClick={() => setAtivando(true)}>
               {t("Ativar")}
             </Button>
           )}
@@ -223,6 +223,19 @@ export function SecurityClient({
             )}
           </p>
 
+          {/* As regras antes dos campos (revisão de 19/11/2026): depois do
+              "Salvar", no celular, elas eram lidas só depois do botão. */}
+          <p className={EXPLICACAO}>
+            {t(
+              "O nível escolhido alcança esse papel e todos os acima dele. Quem já tem segundo fator continua provando a cada entrada, qualquer que seja esta escolha.",
+            )}
+          </p>
+          <p className={EXPLICACAO}>
+            {t(
+              "A carência vai de 0 a 30 dias: durante o prazo ninguém é bloqueado, e depois dele a tela trava até o cadastro. O prazo começa na mudança da regra ou na entrada da pessoa na empresa, o que for mais tarde.",
+            )}
+          </p>
+
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <label className="flex flex-1 flex-col gap-1.5 text-sm font-medium">
               {t("Nível mínimo")}
@@ -258,21 +271,11 @@ export function SecurityClient({
               />
             </label>
 
-            <Button size="sm" disabled={!mudou || mexendo} onClick={salvarPolitica}>
+            {/* Tamanho padrão: 36px, a altura do campo ao lado (era 32px). */}
+            <Button disabled={!mudou || mexendo} onClick={salvarPolitica}>
               {mexendo ? t("Salvando…") : t("Salvar")}
             </Button>
           </div>
-
-          <p className={EXPLICACAO}>
-            {t(
-              "O nível escolhido alcança esse papel e todos os acima dele. Quem já tem segundo fator continua provando a cada entrada, qualquer que seja esta escolha.",
-            )}
-          </p>
-          <p className={EXPLICACAO}>
-            {t(
-              "A carência vai de 0 a 30 dias: durante o prazo ninguém é bloqueado, e depois dele a tela trava até o cadastro. O prazo começa na mudança da regra ou na entrada da pessoa na empresa, o que for mais tarde.",
-            )}
-          </p>
         </Card>
       ) : null}
 
@@ -285,7 +288,9 @@ export function SecurityClient({
         <Card className={CARTAO}>
           <h2 className="ds-titulo-de-cartao">{t("Dispositivos confiáveis")}</h2>
           <p className={EXPLICACAO}>
-            {t("Navegadores onde você marcou “Confiar neste dispositivo”. Neles o login não pede o código por 30 dias.")}
+            {t(
+              "Navegadores onde você marcou “Confiar neste dispositivo”. Neles o login não pede o código por 30 dias.",
+            )}
           </p>
           {dispositivos.length === 0 ? (
             <p className={EXPLICACAO}>{t("Nenhum dispositivo confiável.")}</p>
@@ -300,7 +305,8 @@ export function SecurityClient({
                     titulo={d.user_agent ?? t("Navegador desconhecido")}
                     descricao={
                       <>
-                        {t("Confiável até")} {new Date(d.expires_at).toLocaleDateString(tagDeIdioma)}
+                        {t("Confiável até")}{" "}
+                        {new Date(d.expires_at).toLocaleDateString(tagDeIdioma)}
                       </>
                     }
                   />
@@ -313,7 +319,8 @@ export function SecurityClient({
                 onClick={() =>
                   startEsquecer(async () => {
                     const r = await esquecerDispositivosConfiaveis();
-                    if (r.ok) toast.success(t("Os dispositivos voltam a pedir o código no próximo login."));
+                    if (r.ok)
+                      toast.success(t("Os dispositivos voltam a pedir o código no próximo login."));
                   })
                 }
               >
@@ -327,13 +334,11 @@ export function SecurityClient({
       <Card className={CARTAO}>
         <h2 className="ds-titulo-de-cartao">{t("Sessões ativas")}</h2>
         <p className={EXPLICACAO}>
-          {t("A lista de sessões chega em breve. Por enquanto, saia de todos os dispositivos de uma vez.")}
+          {t(
+            "A lista de sessões chega em breve. Por enquanto, saia de todos os dispositivos de uma vez.",
+          )}
         </p>
-        <Button
-          variant="secondary"
-          disabled={isSigningOut}
-          onClick={() => setConfirmSignOut(true)}
-        >
+        <Button variant="secondary" disabled={isSigningOut} onClick={() => setConfirmSignOut(true)}>
           {isSigningOut ? t("Saindo…") : t("Sair de todos os dispositivos")}
         </Button>
       </Card>
@@ -348,9 +353,7 @@ export function SecurityClient({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleRegenerate}>
-              {t("Confirmar")}
-            </AlertDialogAction>
+            <AlertDialogAction onClick={handleRegenerate}>{t("Confirmar")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -365,9 +368,7 @@ export function SecurityClient({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleSignOutAll}>
-              {t("Confirmar")}
-            </AlertDialogAction>
+            <AlertDialogAction onClick={handleSignOutAll}>{t("Confirmar")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -5,7 +5,7 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import type { Locale } from "date-fns";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
-import { CaretRight, Check, Robot, Sparkle } from "@/lib/ui/icons";
+import { Check, Robot, Sparkle } from "@/lib/ui/icons";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -329,7 +329,7 @@ export function ConversationListItem({
         aria-current={isSelected ? "true" : undefined}
       >
         <div className="relative shrink-0">
-          <Avatar className="h-12 w-12">
+          <Avatar className="h-12 w-12 lg:h-10 lg:w-10">
             {/* Só monta a <img> quando existe arquivo: sem isso o browser pediria
               a rota para TODO contato da lista e levaria 404 em cada um sem
               foto — que é a maioria. O AvatarFallback do Radix já cobre o caso
@@ -382,7 +382,7 @@ export function ConversationListItem({
                   // Base E, revisão de 18/11/2026: o nome é o que se lê primeiro,
                   // em negrito e maior que a prévia, lida ou não. Quem não leu se
                   // reconhece pelo contador azul e pela prévia em preto.
-                  "truncate text-base font-bold text-text lg:text-[15px]",
+                  "truncate text-base font-bold text-text lg:text-sm",
                   c?.is_anonymized && "font-normal text-text-muted italic",
                 )}
               >
@@ -417,7 +417,7 @@ export function ConversationListItem({
           <div className="mt-0.5 flex items-center justify-between gap-2">
             <p
               className={cn(
-                "min-w-0 truncate text-sm lg:text-[15px]",
+                "min-w-0 truncate text-sm lg:text-[13px]",
                 // Na aberta, `text-text`: `text-muted` sobre o `accent-soft` do
                 // escuro dá 4,2:1, abaixo do AA (medido em selecionada-legivel-no-escuro.test).
                 unread > 0 || isSelected ? "text-text" : "text-text-muted",
@@ -504,9 +504,8 @@ export function ConversationListItem({
             </div>
           )}
         </div>
-        {/* No celular a linha leva a outra tela, e a lista que navega tem a seta
-          à direita (DESIGN.md, seção 9). No computador a conversa abre ao lado. */}
-        <CaretRight size={18} className="shrink-0 text-text-subtle md:hidden" aria-hidden />
+        {/* Sem a seta do celular (revisão de 390px, 19/11/2026): a linha inteira
+          já é o toque, e os 26px dela cortavam a prévia da mensagem. */}
       </button>
       {/*
         O CONTROLE DE "EXEMPLO PARA A IA" (#3006) fica FORA do botão da linha,

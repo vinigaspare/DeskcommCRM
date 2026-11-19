@@ -38,9 +38,15 @@ import {
 /** Fixture com números distintos por campo — troca de campo não passa batida. */
 const RAW: AtritoRaw = {
   escopo: {
-    demandas: 40, de: "2026-07-01T00:00:00Z", ate: "2026-08-01T00:00:00Z",
-    abandono_horas: 72, repeticao_min: 0.7, espera_horas: 4,
-    demandas_com_caso: 25, demandas_abertas: 18, denominador: "demandas",
+    demandas: 40,
+    de: "2026-07-01T00:00:00Z",
+    ate: "2026-08-01T00:00:00Z",
+    abandono_horas: 72,
+    repeticao_min: 0.7,
+    espera_horas: 4,
+    demandas_com_caso: 25,
+    demandas_abertas: 18,
+    denominador: "demandas",
   },
   cliente: {
     turnos_p50: 7,
@@ -124,9 +130,7 @@ describe("regra 3.3 — nenhuma eficiência é publicada sozinha", () => {
     const chaves = conversao?.danos.map((d) => d.chave) ?? [];
     expect(chaves).toContain("insistencia_max");
     // E a média não pode ser publicada SEM o máximo ao lado.
-    expect(chaves.indexOf("insistencia_max")).toBeGreaterThan(
-      chaves.indexOf("insistencia_media"),
-    );
+    expect(chaves.indexOf("insistencia_max")).toBeGreaterThan(chaves.indexOf("insistencia_media"));
   });
 
   it("p50 e p90 iguais são explicados como base pequena, não como fila homogênea", () => {
@@ -170,7 +174,9 @@ describe("abandono e a régua (Fase 2)", () => {
   });
 
   it("org onde o sistema nunca falou não reporta '0% de abandono'", () => {
-    expect(taxaDeAbandono({ ...RAW.cliente, abandonos: 0, conversas_com_fala_nossa: 0 })).toBeNull();
+    expect(
+      taxaDeAbandono({ ...RAW.cliente, abandonos: 0, conversas_com_fala_nossa: 0 }),
+    ).toBeNull();
   });
 
   it("a RÉGUA aparece no rótulo — número sem régua não compara", () => {
@@ -283,8 +289,12 @@ describe("repetição e espera (Fase 3)", () => {
   });
 
   it("org sem pergunta respondida não reporta '0% de repergunta'", () => {
-    expect(taxaDeRepergunta({ ...RAW.cliente, reperguntas: 0, perguntas_com_resposta: 0 })).toBeNull();
-    expect(taxaDeEsperaCalada({ ...RAW.cliente, esperas_caladas: 0, esperas_medidas: 0 })).toBeNull();
+    expect(
+      taxaDeRepergunta({ ...RAW.cliente, reperguntas: 0, perguntas_com_resposta: 0 }),
+    ).toBeNull();
+    expect(
+      taxaDeEsperaCalada({ ...RAW.cliente, esperas_caladas: 0, esperas_medidas: 0 }),
+    ).toBeNull();
   });
 });
 
@@ -343,7 +353,15 @@ describe("cálculos derivados", () => {
 
 describe("formatação", () => {
   it("razão vira percentual", () => {
-    expect(formatarMedida({ chave: "x", rotulo: "x", valor: 0.25, unidade: "razao" })).toBe("25.0%");
+    expect(formatarMedida({ chave: "x", rotulo: "x", valor: 0.25, unidade: "razao" })).toBe(
+      "25,0%",
+    );
+  });
+
+  it("decimal no idioma da sessão: vírgula em português, ponto em inglês", () => {
+    const zero = { chave: "x", rotulo: "x", valor: 0, unidade: "razao" } as const;
+    expect(formatarMedida(zero)).toBe("0,0%");
+    expect(formatarMedida(zero, "en-US")).toBe("0.0%");
   });
 
   it("contagem é inteira", () => {
@@ -351,7 +369,7 @@ describe("formatação", () => {
   });
 
   it("média mantém uma casa — 2.5 retornos não é 3", () => {
-    expect(formatarMedida({ chave: "x", rotulo: "x", valor: 2.5, unidade: "media" })).toBe("2.5");
+    expect(formatarMedida({ chave: "x", rotulo: "x", valor: 2.5, unidade: "media" })).toBe("2,5");
   });
 
   it.each([

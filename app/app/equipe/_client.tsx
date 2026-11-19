@@ -405,7 +405,7 @@ export function ChatDaEquipeClient() {
               )}
               <div className="min-w-0 flex-1">
                 <h2
-                  className="truncate text-[15px] leading-tight font-bold text-foreground md:text-xl md:tracking-[-0.01em]"
+                  className="truncate text-[15px] leading-tight font-bold text-foreground md:text-lg md:tracking-[-0.01em]"
                   data-testid="titulo-da-conversa"
                 >
                   {titulo}
@@ -520,15 +520,19 @@ export function ChatDaEquipeClient() {
                   </Button>
                 </div>
               )}
+              {/* No meio da área da conversa, e não preso no alto com a tela
+                  vazia embaixo. */}
               {!pagina.isLoading && !erroNaConversa && mensagens.length === 0 && (
-                <EmptyState
-                  icon={ChatCircle}
-                  headline={
-                    direta
-                      ? t("Nada por aqui ainda. Comece a conversa.")
-                      : t("Nada por aqui ainda. Escreva a primeira mensagem do canal.")
-                  }
-                />
+                <div className="flex min-h-full items-center justify-center">
+                  <EmptyState
+                    icon={ChatCircle}
+                    headline={
+                      direta
+                        ? t("Nada por aqui ainda. Comece a conversa.")
+                        : t("Nada por aqui ainda. Escreva a primeira mensagem do canal.")
+                    }
+                  />
+                </div>
               )}
               {mensagens.map((m) => (
                 <MensagemDoChat
@@ -579,7 +583,7 @@ export function ChatDaEquipeClient() {
         >
           <header className={CABECA}>
             <VidroDoCabecalho />
-            <h2 className="min-w-0 flex-1 truncate text-[15px] leading-tight font-semibold text-foreground max-md:pl-3 md:text-xl md:tracking-[-0.01em]">
+            <h2 className="min-w-0 flex-1 truncate text-[15px] leading-tight font-semibold text-foreground max-md:pl-3 md:text-lg md:tracking-[-0.01em]">
               {t("Conversa em fio")}
             </h2>
             <Button

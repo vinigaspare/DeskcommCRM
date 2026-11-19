@@ -243,7 +243,7 @@ export function AtendimentoForm({
       <Card className={CARTAO_DE_AJUSTE}>
         <div className="space-y-1">
           <h3 className="ds-titulo-de-cartao">{t("O que cada atendente enxerga")}</h3>
-          <p className="text-[13px] leading-snug text-muted-foreground">
+          <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
             {t("Restringe apenas quem tem o papel")} <strong>{t("Atendente")}</strong>.{" "}
             {t("Gerente e administrador continuam vendo a operação inteira.")}
           </p>
@@ -368,7 +368,7 @@ export function AtendimentoForm({
           testid="fica-com-quem-atendeu"
           titulo={t("A conversa fica com quem atendeu")}
           corpo={t(
-            "Responder pelo Inbox numa conversa sem dono passa a assumi-la, e a IA fica calada até alguém devolver. Quando o cliente escreve numa conversa encerrada, ela volta direto para o último atendente, sem passar pela distribuição, se ele ainda faz parte da equipe.",
+            "Responder por Conversas numa conversa sem dono passa a assumi-la, e a IA fica calada até alguém devolver. Quando o cliente escreve numa conversa encerrada, ela volta direto para o último atendente, sem passar pela distribuição, se ele ainda faz parte da equipe.",
           )}
           ligada={form.conversation_stays_with_attendant}
           desligada={isPending}
@@ -376,16 +376,19 @@ export function AtendimentoForm({
             setForm((f) => ({ ...f, conversation_stays_with_attendant: ligada }))
           }
         />
+        {/* O salvar mora dentro do cartão que ele grava, à direita, atrás de um
+            fio (DESIGN §22; revisão de 19/11/2026). Solto entre os cartões ele
+            parecia pertencer ao título da seção seguinte. `flex-row-reverse`
+            põe o aviso à esquerda do botão sem mudar a ordem do Tab. */}
+        <div className="flex flex-row-reverse flex-wrap items-center gap-3 border-t border-border pt-4">
+          <Button type="submit" disabled={isPending || !sujo}>
+            {isPending ? t("Salvando…") : t("Salvar")}
+          </Button>
+          {sujo ? (
+            <span className="text-xs text-muted-foreground">{t("Há mudanças não salvas.")}</span>
+          ) : null}
+        </div>
       </Card>
-
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={isPending || !sujo}>
-          {isPending ? t("Salvando…") : t("Salvar")}
-        </Button>
-        {sujo ? (
-          <span className="text-xs text-muted-foreground">{t("Há mudanças não salvas.")}</span>
-        ) : null}
-      </div>
     </form>
   );
 }

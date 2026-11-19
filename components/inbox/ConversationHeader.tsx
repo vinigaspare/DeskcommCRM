@@ -268,7 +268,7 @@ export function ConversationHeader({
     // fileira que rola na horizontal — a mesma régua de não esconder ação, sem
     // pagar em altura. `py-2` pelo mesmo motivo: cada pixel de altura ali é
     // tirado da conversa.
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-background px-3 py-2 md:gap-3 md:bg-card md:px-4 md:py-3">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-background px-3 py-2 md:gap-3 md:bg-card md:px-4 md:py-2.5">
       {/* FAIXA DA CARTEIRA (#2591, regra 2): "este cliente pertence à carteira de
           A". `w-full` a põe numa linha própria acima da identidade, sem disputar
           espaço com a barra de ações — a faixa só existe quando o dono é OUTRA
@@ -282,7 +282,7 @@ export function ConversationHeader({
           nome={displayName}
           contatoId={c?.id}
           temFoto={Boolean(c?.avatar_storage_path) && !c?.is_anonymized}
-          className="size-11 max-md:size-10"
+          className="size-10"
         />
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-1.5">
@@ -301,26 +301,55 @@ export function ConversationHeader({
               provider={conversation.channel_sessions?.provider ?? null}
               lastInboundAt={conversation.last_inbound_at}
             />
+          </div>
+
+          {/* QUEM ESTÁ NO COMANDO, com nome e por GEOMETRIA — disco cheio para
+            pessoa, anel vazado para o automático. É o mesmo componente do card do
+            funil e do dossiê: um terceiro jeito de dizer "quem manda", por cor ou
+            por texto, faria a mesma pergunta ter três respostas diferentes na
+            mesma tela. Cor não sobrevive ao daltonismo nem ao teste do metro. */}
+          {/* Dono, telefone e canal numa linha só (revisão de escala de 19/11):
+            em três linhas o cabeçalho comia 180px antes da primeira mensagem. */}
+          <div className="mt-1 flex min-w-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2" data-testid="comando-da-conversa">
+              {comando.quem === "humano" ? (
+                <OwnerBadge ownerKind="user" ownerName={comando.nome ?? t("Atendente")} />
+              ) : comando.quem === "automatico" ? (
+                <OwnerBadge ownerKind="ai" ownerName={t("Automático")} />
+              ) : (
+                // `ninguem`, `aguardando` e `encerrada` sem dono caem aqui: o disco
+                // TRACEJADO do OwnerBadge, que é como o funil já desenha "ninguém".
+                <OwnerBadge ownerKind={null} ownerName={null} />
+              )}
+            </div>
+            {phone && (
+              // No celular o telefone sai: cada linha do cabeçalho é altura tirada
+              // do fio, e o número continua na Ficha.
+              <p className="flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground tabular-nums max-md:hidden">
+                <Phone size={11} weight="regular" aria-hidden /> {phone}
+              </p>
+            )}
             {/* #2383: O CANAL DESTA CONVERSA, NO CABEÇALHO — a acepção que faltava
-              da issue: a lista já dizia por onde a conversa entrou, a conversa
-              ABERTA não dizia. O logo ao lado nomeia o provedor, não o número:
-              com "Peças" e "Vendas" conectados, ele é idêntico nos dois casos.
+                da issue: a lista já dizia por onde a conversa entrou, a conversa
+                ABERTA não dizia. O logo ao lado nomeia o provedor, não o número:
+                com "Peças" e "Vendas" conectados, ele é idêntico nos dois casos.
 
-              O TEXTO é o mesmo da lista e da tela `/app/connections`
-              (`rotuloDoCanalDaConversa` → `nomeDoCanal`): uma segunda cadeia de
-              regras aqui seria como as leituras de "quem manda" divergiram —
-              três telas, um fato, uma fonte.
+                O TEXTO é o mesmo da lista e da tela `/app/connections`
+                (`rotuloDoCanalDaConversa` → `nomeDoCanal`): uma segunda cadeia de
+                regras aqui seria como as leituras de "quem manda" divergiram —
+                três telas, um fato, uma fonte.
 
-              `max-w` + `truncate` respondem ao critério de aceite "layout
-              utilizável com nomes de canal maiores": o badge encolhe e o `title`
-              devolve o texto inteiro. Sem canal (grupo, conversa sem sessão,
-              não-WA) não há rótulo nenhum e esta barra fica exatamente como
-              estava — o badge é acréscimo, não substituição. */}
+                `max-w` + `truncate` respondem ao critério de aceite "layout
+                utilizável com nomes de canal maiores": o badge encolhe e o `title`
+                devolve o texto inteiro. Sem canal (grupo, conversa sem sessão,
+                não-WA) não há rótulo nenhum e esta barra fica exatamente como
+                estava — o badge é acréscimo, não substituição. */}
             {rotuloCanal && (
               <Badge
                 variant="secondary"
-                // No celular o nome divide a linha com os selos e era cortado
-                // ("Juliana Pr…"); o canal continua na lista e na Ficha.
+                // No celular o canal continua na lista e na Ficha. No computador
+                // ele mora na linha de baixo, ao lado do telefone: na linha do
+                // nome ele cortava o nome ("Juliana Pra…") e se cortava junto.
                 className="h-5 max-w-[12rem] min-w-0 shrink-[6] truncate px-2 text-xs font-medium max-md:hidden"
                 title={`${t("Entrou por")} ${rotuloCanal}`}
                 data-testid="canal-da-conversa"
@@ -329,30 +358,6 @@ export function ConversationHeader({
               </Badge>
             )}
           </div>
-
-          {/* QUEM ESTÁ NO COMANDO, com nome e por GEOMETRIA — disco cheio para
-            pessoa, anel vazado para o automático. É o mesmo componente do card do
-            funil e do dossiê: um terceiro jeito de dizer "quem manda", por cor ou
-            por texto, faria a mesma pergunta ter três respostas diferentes na
-            mesma tela. Cor não sobrevive ao daltonismo nem ao teste do metro. */}
-          <div className="mt-1 flex items-center gap-2" data-testid="comando-da-conversa">
-            {comando.quem === "humano" ? (
-              <OwnerBadge ownerKind="user" ownerName={comando.nome ?? t("Atendente")} />
-            ) : comando.quem === "automatico" ? (
-              <OwnerBadge ownerKind="ai" ownerName={t("Automático")} />
-            ) : (
-              // `ninguem`, `aguardando` e `encerrada` sem dono caem aqui: o disco
-              // TRACEJADO do OwnerBadge, que é como o funil já desenha "ninguém".
-              <OwnerBadge ownerKind={null} ownerName={null} />
-            )}
-          </div>
-          {phone && (
-            // No celular o telefone sai: cada linha do cabeçalho é altura tirada
-            // do fio, e o número continua na Ficha.
-            <p className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground max-md:hidden">
-              <Phone size={11} weight="regular" aria-hidden /> {phone}
-            </p>
-          )}
         </div>
       </div>
 

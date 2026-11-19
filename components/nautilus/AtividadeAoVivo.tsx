@@ -56,7 +56,8 @@ export function AtividadeAoVivo() {
         </h2>
         <Link
           href="/app/activities"
-          className="shrink-0 text-[13px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+          // No celular o alvo tem 44px de altura sem crescer o cabeçalho.
+          className="shrink-0 text-[13px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:-my-3 max-md:inline-flex max-md:min-h-11 max-md:items-center"
         >
           {t("Ver tudo")}
         </Link>
@@ -103,7 +104,7 @@ export function AtividadeAoVivo() {
             return (
               <li
                 key={a.id}
-                className="flex min-h-11 items-center gap-3 border-b border-border py-1.5 text-[15px] last:border-b-0 lg:min-h-9 lg:text-sm"
+                className="flex min-h-11 items-center gap-3 border-b border-border py-1.5 text-[15px] last:border-b-0 max-md:py-0 lg:min-h-9 lg:text-sm"
               >
                 <Icone
                   size={18}
@@ -113,12 +114,17 @@ export function AtividadeAoVivo() {
                 {a.negocioId ? (
                   <Link
                     href={`/app/leads/${a.negocioId}`}
-                    className="min-w-0 flex-1 truncate hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                    // No celular a linha quebra em duas em vez de cortar: o corte
+                    // caía no nome do negócio, o único pedaço que diferencia uma
+                    // linha da outra. O respiro vertical faz do link o alvo inteiro.
+                    className="min-w-0 flex-1 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:line-clamp-2 max-md:py-[11px] md:truncate"
                   >
                     {texto}
                   </Link>
                 ) : (
-                  <span className="min-w-0 flex-1 truncate">{texto}</span>
+                  <span className="min-w-0 flex-1 max-md:line-clamp-2 max-md:py-[11px] md:truncate">
+                    {texto}
+                  </span>
                 )}
                 <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
                   {haQuanto(a.quando, dataUpdatedAt, t)}

@@ -57,6 +57,7 @@ import { TEXTO_DA_EXCLUSAO } from "@/lib/campanhas/tipos";
 
 import { quando } from "../_components/ListaLateralDeCampanhas";
 import { ModeloDaCampanhaNoDetalhe } from "../_components/ModeloDaCampanhaNoDetalhe";
+import { TextoComVariaveis } from "../_components/TextoComVariaveis";
 import { MolduraDeCampanhas } from "../_components/MolduraDeCampanhas";
 import {
   VelocidadeDaCampanha,
@@ -160,19 +161,22 @@ export function PainelDaCampanha({ id }: { id: string }) {
     <div className="space-y-4" data-testid="campanha-aberta">
       {voltar}
 
-      <Card className="p-5 sm:p-6">
+      {/* `p-5` como os cartões "Mensagem" e "Quem está na lista" logo abaixo:
+          com `p-6`, o texto deste começava 4px à direita do deles. */}
+      <Card className="p-5">
         <header className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
           <div className="min-w-0">
-            {/* O nome é o título da campanha aberta: maior que o título de cartão
-                no computador, como no desenho. O selo foi para a direita, ao lado
-                dos botões. */}
-            <h2 className="min-w-0 text-[20px] leading-tight font-bold tracking-[-0.015em] break-words text-foreground lg:text-[24px]">
+            {/* O nome é o título da campanha aberta: um degrau acima do título de
+                cartão (20px, não os 24px de antes, que gritavam dentro do cartão).
+                O selo foi para a direita, ao lado dos botões. */}
+            <h2 className="min-w-0 text-[20px] leading-tight font-bold tracking-[-0.015em] break-words text-foreground">
               {c.name}
             </h2>
             <p className="mt-1 text-[15px] leading-snug text-muted-foreground lg:text-sm">
               {ehEmail ? t("E-mail") : t("WhatsApp")}
               {numero ? ` · ${channelLabel(numero, t)}` : ""}
-              {` · ${quando(c, t, idioma)}`}
+              {" · "}
+              <span className="whitespace-nowrap">{quando(c, t, idioma)}</span>
             </p>
             {c.failure_code && (
               <p className="mt-1 text-sm text-warning-fg" data-testid="motivo-da-pausa">
@@ -365,12 +369,13 @@ export function PainelDaCampanha({ id }: { id: string }) {
           ) : c.message_mode === "template" ? (
             <ModeloDaCampanhaNoDetalhe campanha={c} />
           ) : (
-            // A mensagem como foi escrita, com as variáveis: o balão de quem envia.
+            // A mensagem como foi escrita, com as variáveis em pastilha legível
+            // ("Primeiro nome" em vez de `{{primeiro_nome}}`): o balão de quem envia.
             <p
               className="w-fit max-w-full rounded-2xl rounded-br-sm bg-success-bg px-4 py-3 text-[15px] leading-snug break-words whitespace-pre-wrap text-foreground lg:text-sm"
               data-testid="mensagem-da-campanha"
             >
-              {c.message_body}
+              <TextoComVariaveis texto={c.message_body ?? ""} />
             </p>
           )}
           <p className="text-xs text-muted-foreground">

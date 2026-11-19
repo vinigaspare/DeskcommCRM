@@ -33,6 +33,7 @@ import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 import { tagDeIdioma } from "@/lib/i18n/datas";
 import type { RiskBucket } from "@/lib/leads/risk-radar";
 import {
+  CalendarBlank,
   CaretRight,
   CheckCircle,
   ClockCountdown,
@@ -319,7 +320,11 @@ function PainelDoRadar({ data }: { data: AtRiskData }) {
           valor={String(data.counts.em_risco)}
           selo={
             <Badge variant="warning" className="whitespace-nowrap">
-              {t("além do prazo da etapa")}
+              {/* No celular o selo inteiro encostava na borda do cartão (0px de
+                  respiro em 390px): ali ele diz só "além do prazo", e o rótulo
+                  "Em risco" acima já situa a etapa. */}
+              <span className="md:hidden">{t("além do prazo")}</span>
+              <span className="max-md:hidden">{t("além do prazo da etapa")}</span>
             </Badge>
           }
         />
@@ -555,7 +560,7 @@ function RadarRow({
       <li
         data-testid="radar-item"
         data-risk={lead.risk}
-        className="group/linha relative flex items-center gap-2 pr-3 transition-colors duration-fast after:absolute after:right-4 after:bottom-0 after:left-[2.875rem] after:h-px after:bg-border last:after:hidden hover:bg-surface-elevated/60 sm:pr-4 sm:after:left-[3.125rem]"
+        className="group/linha relative flex items-center gap-2 pr-3 transition-colors duration-fast after:absolute after:right-4 after:bottom-0 after:left-[2.875rem] after:h-px after:bg-border last:after:hidden hover:bg-surface-elevated/60 sm:pr-4 sm:after:left-[3.125rem] lg:pr-2.5"
       >
         <Link
           href={href}
@@ -572,12 +577,17 @@ function RadarRow({
             {dono}
           </span>
         </Link>
+        {/* No computador o atalho para a agenda vira só o ícone, com o nome para
+            o leitor de tela e a dica no hover: quatro "Ver compromisso" iguais,
+            empilhados, espremiam o motivo de cada linha. No celular segue o texto. */}
         {lead.agenda?.appointment_id ? (
           <Link
-            className="inline-flex min-h-11 shrink-0 items-center text-[13px] font-medium text-accent-700 hover:underline lg:min-h-9"
+            className="inline-flex min-h-11 shrink-0 items-center text-[13px] font-medium text-accent-700 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:size-9 lg:min-h-9 lg:justify-center lg:rounded-full lg:text-muted-foreground lg:hover:bg-neutral-200 lg:hover:text-accent-700 lg:hover:no-underline"
             href={`/app/agenda?compromisso=${lead.agenda.appointment_id}`}
+            title={t("Ver compromisso")}
           >
-            {t("Ver compromisso")}
+            <CalendarBlank size={16} aria-hidden className="max-lg:hidden" />
+            <span className="lg:sr-only">{t("Ver compromisso")}</span>
           </Link>
         ) : null}
       </li>
@@ -603,7 +613,7 @@ function RadarRow({
         <AvatarDoContato nome={nome} canal={lead.channel} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] leading-snug font-semibold lg:text-sm">{nome}</p>
-          <p className="truncate text-[13px] leading-snug text-muted-foreground">
+          <p className="text-[13px] leading-snug text-muted-foreground max-md:line-clamp-2 md:truncate">
             {subtitulo}
             <span className="md:hidden">
               {subtitulo ? " · " : ""}

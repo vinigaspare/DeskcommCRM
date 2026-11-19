@@ -5,7 +5,7 @@ import { useT } from "@/hooks/i18n/useT";
 import type { InfiniteData, UseInfiniteQueryResult } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Check } from "@/lib/ui/icons";
+import { ChatCircle, Check } from "@/lib/ui/icons";
 import { useChannelSessions } from "@/hooks/channels/useChannelSessions";
 
 import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
@@ -13,7 +13,7 @@ import { useMarcarComoExemplo } from "@/hooks/inbox/useMarcarComoExemplo";
 
 import { ConversationListItem } from "./ConversationListItem";
 import type { SetorDaOrg } from "@/hooks/inbox/useSetoresDaOrg";
-import { EmptyInbox } from "@/components/empty";
+import { EmptyInbox, EmptyState } from "@/components/empty";
 import { EmptyPorFiltro } from "./EmptyPorFiltro";
 import { filtrosAuxiliaresAtivos } from "@/lib/inbox/filtros-ativos";
 import type {
@@ -62,6 +62,15 @@ interface Props {
    * controle: o leitor veria um botão que só devolve 403.
    */
   podeMarcarExemplo?: boolean;
+  /**
+   * Leva para a aba Todas. Com ele, a Fila vazia diz que ninguém espera e
+   * oferece o caminho, em vez de "Sem conversas por aqui", que lia como caixa
+   * vazia enquanto Todas tinha conversa. Sem ele (papel que não vê Todas), fica
+   * o vazio de sempre.
+   */
+  onVerTodas?: () => void;
+  /** Quantas conversas a aba Todas tem. Só com mais de zero a Fila vazia oferece o caminho. */
+  totalDeTodas?: number;
 }
 
 export function ConversationList({
@@ -78,6 +87,8 @@ export function ConversationList({
   onSairDaSelecao,
   podeMarcarExemplo = false,
   setores,
+  onVerTodas,
+  totalDeTodas,
 }: Props) {
   const t = useT();
   // Só mostra POR ONDE a conversa entrou quando há mais de um número. Com um
@@ -98,7 +109,10 @@ export function ConversationList({
   // Uma leitura por lista, compartilhada por todas as linhas (react-query dedupa
   // com o cabeçalho, que faz a mesma pergunta).
   const automaticoDaOrg = useAutomaticoAtivo();
-  const nomesDosSetores = useMemo(() => new Map((setores ?? []).map((s) => [s.id, s.name])), [setores]);
+  const nomesDosSetores = useMemo(
+    () => new Map((setores ?? []).map((s) => [s.id, s.name])),
+    [setores],
+  );
 
   /**
    * O "exemplo para a IA" (#3006) mora AQUI, uma vez por lista — e não em cada
@@ -151,8 +165,7 @@ export function ConversationList({
    * já é robô, e repetir o ícone em cada uma vira ruído. Nas outras abas a
    * lista é mista (ou pode ser), então o ícone segue dizendo algo.
    */
-  const mostrarAutomatico =
-    !(filters.comando?.length === 1 && filters.comando[0] === "automatico");
+  const mostrarAutomatico = !(filters.comando?.length === 1 && filters.comando[0] === "automatico");
 
   useEffect(() => {
     if (onVisibleChange) onVisibleChange(items.map((i) => i.id));
@@ -195,12 +208,7 @@ export function ConversationList({
     return (
       <div className="p-4 text-center text-sm text-muted-foreground">
         <p>{t("Erro ao carregar conversas.")}</p>
-        <Button
-          size="sm"
-          variant="outline"
-          className="mt-2"
-          onClick={() => q.refetch()}
-        >
+        <Button size="sm" variant="outline" className="mt-2" onClick={() => q.refetch()}>
           Tentar novamente
         </Button>
       </div>
@@ -214,7 +222,16 @@ export function ConversationList({
   if (items.length === 0 && filtrosAtivos.length === 0) {
     return (
       <div className="flex h-full items-center justify-center p-6">
-        <EmptyInbox />
+        {isQueue && onVerTodas && (totalDeTodas ?? 0) > 0 ? (
+          <EmptyState
+            icon={ChatCircle}
+            headline="Ninguém esperando na fila"
+            subcopy="As outras conversas estão em Todas."
+            secondary={{ label: `${t("Ver todas")} (${totalDeTodas})`, onClick: onVerTodas }}
+          />
+        ) : (
+          <EmptyInbox />
+        )}
       </div>
     );
   }
@@ -236,7 +253,9 @@ export function ConversationList({
             filtros" e acha o botão quebrado (issue #2103). */}
         {items.length === 0 && filters.is_group && (
           <p className="px-6 pb-6 text-center text-xs text-text-subtle">
-            {t("Só entram na inbox os grupos ligados em Conexões › Grupos, e cada um aparece aqui a partir da primeira mensagem recebida depois de ligar (o histórico anterior não entra).")}
+            {t(
+              "Só entram na inbox os grupos ligados em Conexões › Grupos, e cada um aparece aqui a partir da primeira mensagem recebida depois de ligar (o histórico anterior não entra).",
+            )}
           </p>
         )}
         {/* Cabeça da seleção em lote (#2484, F1): marca de uma vez tudo o que
@@ -247,16 +266,12 @@ export function ConversationList({
             <button
               type="button"
               role="checkbox"
-              aria-checked={
-                selecionados
-                  ? items.every((c) => selecionados.has(c.id))
-                  : false
-              }
+              aria-checked={selecionados ? items.every((c) => selecionados.has(c.id)) : false}
               aria-label={t("Selecionar todas as conversas visíveis")}
               title={t("Selecionar todas")}
               data-testid="selecionar-todas-visiveis"
               onClick={onSelecionarTodosVisiveis}
-              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-muted-foreground bg-background transition-colors hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-muted-foreground bg-background transition-colors hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
             >
               {selecionados && items.every((c) => selecionados.has(c.id)) && (
                 <Check size={12} weight="bold" aria-hidden />
@@ -267,7 +282,7 @@ export function ConversationList({
               <button
                 type="button"
                 onClick={onSairDaSelecao}
-                className="ds-alvo-44 ml-auto rounded-full px-2 py-1 text-[13px] font-semibold text-accent hover:bg-accent-soft focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                className="ds-alvo-44 ml-auto rounded-full px-2 py-1 text-[13px] font-semibold text-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
               >
                 {t("Concluir")}
               </button>

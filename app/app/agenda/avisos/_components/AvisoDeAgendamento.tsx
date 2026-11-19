@@ -209,18 +209,26 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
 
   return (
     <Card className="flex min-w-0 flex-col p-4 sm:p-5">
-      {/* O botão principal mora no cabeçalho da casca; no celular, só o ícone. */}
+      {/* O botão principal mora no cabeçalho da casca. No celular ele mantém o
+          nome: é a única ação da tela, e só o ícone (um círculo azul-claro de
+          "✓", desligado) não dizia o que fazia. */}
       <NoCabecalho>
-        <Button
-          onClick={() => void enviar(false)}
-          disabled={!podeSalvar}
-          aria-label={t("Salvar")}
-          className="max-md:w-11 max-md:px-0"
-          data-testid="salvar-aviso-de-agendamento"
+        {/* Desligado sem motivo era meio botão apagado e nenhuma pista. Botão
+            desligado não recebe o ponteiro, então a dica mora no invólucro. */}
+        <span
+          className="inline-flex"
+          title={destinoOk ? undefined : t("Escolha a conexão e um número completo para salvar.")}
         >
-          <Check aria-hidden className="md:hidden" />
-          <span className="max-md:sr-only">{salvar.isPending ? t("Salvando…") : t("Salvar")}</span>
-        </Button>
+          <Button
+            onClick={() => void enviar(false)}
+            disabled={!podeSalvar}
+            aria-label={t("Salvar")}
+            data-testid="salvar-aviso-de-agendamento"
+          >
+            <Check aria-hidden className="md:hidden" />
+            <span>{salvar.isPending ? t("Salvando…") : t("Salvar")}</span>
+          </Button>
+        </span>
       </NoCabecalho>
 
       <div className="flex items-start justify-between gap-4 pb-4">
@@ -333,6 +341,17 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
         />
       </div>
 
+      {/* Por que "Salvar" está desligado, à vista: o `title` do botão não
+          aparece no dedo. */}
+      {destinoOk ? null : (
+        <p
+          className="border-t border-border pt-4 text-[13px] leading-snug text-muted-foreground"
+          data-testid="por-que-nao-salva"
+        >
+          {t("Escolha a conexão e um número completo para salvar.")}
+        </p>
+      )}
+
       {/* O silêncio da noite é regra fixa do sistema: aqui ele só é contado. */}
       <p className="border-t border-border py-4 text-[13px] leading-snug text-muted-foreground">
         {t(
@@ -372,6 +391,13 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
           <PaperPlaneTilt aria-hidden />
           {testar.isPending ? t("Enviando…") : t("Enviar teste")}
         </Button>
+        {/* A nota vem logo abaixo do botão que ela explica; a linha de
+            situação, vazia até o teste sair, ia antes e afastava os dois. */}
+        <p className="text-[13px] leading-snug text-muted-foreground">
+          {t(
+            "O teste manda uma mensagem de verdade e conta no limite diário desse número. Salve antes de testar.",
+          )}
+        </p>
         {/* Altura reservada: a confirmação chega depois e não pode empurrar o cartão. */}
         <p
           className="flex min-h-5 items-center gap-1 text-[13px] text-muted-foreground"
@@ -383,11 +409,6 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
               {t("Enviado para")} {testar.data.destinoMascarado}
             </>
           ) : null}
-        </p>
-        <p className="text-[13px] leading-snug text-muted-foreground">
-          {t(
-            "O teste manda uma mensagem de verdade e conta no limite diário desse número. Salve antes de testar.",
-          )}
         </p>
       </div>
     </Card>

@@ -64,9 +64,11 @@ export function PassoEmChip<T extends string>({
         aria-label={rotulo}
         className={cn(
           // 16px: campo com menos que isso faz o iPhone dar zoom ao focar.
-          "min-h-11 max-w-full cursor-pointer appearance-none truncate rounded-full bg-neutro-bg py-2 pr-9 pl-4",
+          // Branco com sombra curta sobre o fundo cinza (lote 5): cinza sobre cinza
+          // lia como controle desligado.
+          "min-h-11 max-w-full cursor-pointer appearance-none truncate rounded-full bg-surface py-2 pr-9 pl-4 shadow-xs",
           "text-base font-semibold text-neutro-fg tabular-nums",
-          "transition-colors duration-fast hover:bg-trilho",
+          "transition-colors duration-fast hover:bg-surface-elevated",
           "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
         )}
       >

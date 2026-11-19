@@ -128,7 +128,9 @@ export default async function AcompanharIaPage() {
                 valor={Math.min(orcamento.pct, 100)}
                 rotulo={t("Gasto de IA no mês")}
                 tom={tomDoGasto}
-                className="h-1.5 w-44 max-w-full"
+                // Mais larga onde o cartão tem folga: a largura inteira pediria
+                // o bloco do número crescer, e ele é do CartaoDeNumero.
+                className="h-1.5 w-44 max-w-full xl:w-60"
               />
             )
           }

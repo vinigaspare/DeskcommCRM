@@ -32,7 +32,9 @@ interface Props {
  */
 export function InboxDaEmpresaForm({ initial }: Props) {
   const t = useT();
-  const [ligado, setLigado] = useState(() => lerInterface(initial).settings.bloquearAteAssumir === true);
+  const [ligado, setLigado] = useState(
+    () => lerInterface(initial).settings.bloquearAteAssumir === true,
+  );
   const [isPending, startTransition] = useTransition();
 
   function salvar() {
@@ -51,7 +53,7 @@ export function InboxDaEmpresaForm({ initial }: Props) {
     <Card className="space-y-4 p-4 sm:p-5">
       <div className="space-y-1">
         <h2 className="ds-titulo-de-cartao">{t("Conversas")}</h2>
-        <p className="text-[13px] leading-snug text-muted-foreground">
+        <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
           {t(
             "Regras de atendimento que valem para esta empresa inteira. Não mudam permissões: papel e acesso continuam decidindo o que cada pessoa alcança.",
           )}
@@ -59,7 +61,9 @@ export function InboxDaEmpresaForm({ initial }: Props) {
       </div>
       {/* Liga e desliga com o texto à esquerda. O estado e a chamada são os mesmos
           da caixa de marcar que havia aqui: nada é gravado até o botão. */}
-      <div className="flex items-start justify-between gap-4 rounded-lg bg-surface-elevated p-3">
+      {/* Sem a caixa cinza dentro do cartão: o interruptor ficava 12px para
+          dentro do da "Limpeza automática" logo acima (revisão de 19/11/2026). */}
+      <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
         <div className="min-w-0 space-y-1">
           <Label htmlFor="bloquear-ate-assumir">
             {t("Bloquear a caixa de mensagem até o atendente assumir a conversa")}

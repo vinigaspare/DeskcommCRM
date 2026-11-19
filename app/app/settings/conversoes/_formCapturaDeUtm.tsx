@@ -174,8 +174,8 @@ export function FormularioDeCapturaDeUtm({
           </p>
         </div>
 
-        <div className="flex items-center justify-between rounded-lg bg-surface-elevated p-4">
-          <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-4 rounded-lg bg-surface-elevated p-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
             <Label htmlFor={`${plataforma}_captura_habilitada`}>
               {t("Endereço de captura ligado")}
             </Label>
@@ -214,7 +214,9 @@ export function FormularioDeCapturaDeUtm({
           </Button>
         </div>
 
-        <div className="flex items-center gap-3">
+        {/* No celular o aviso desce para baixo do botão: ao lado, eram 7 linhas
+            numa coluna de 90px (revisão de 19/11/2026). */}
+        <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
           <Button type="submit" disabled={isPending || !podeSalvar}>
             {isPending ? t("Salvando…") : t("Salvar endereço de captura")}
           </Button>

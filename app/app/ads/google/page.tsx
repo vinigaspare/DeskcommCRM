@@ -13,7 +13,6 @@
  */
 import { redirect } from "next/navigation";
 
-import { Card } from "@/components/ui/card";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -22,7 +21,7 @@ import { lerEstadoDaConexaoGoogle } from "@/lib/plataformas-de-anuncio/google/es
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { FileiraDeAnuncios } from "../_fileira";
-import { SemContaDeAnuncios } from "../_vazios";
+import { InstalacaoSemGoogleAds, SemContaDeAnuncios } from "../_vazios";
 import { GoogleAdsClient } from "./_components/GoogleAdsClient";
 
 export const metadata = { title: "Google Ads" };
@@ -37,7 +36,8 @@ export default async function GoogleAdsPage() {
   }
 
   const t = (texto: string) => traduzir(texto, user.idioma);
-  const podeConectar = (user.is_platform_admin && !user.support) || ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
+  const podeConectar =
+    (user.is_platform_admin && !user.support) || ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
 
   // Ler campanha exige o developer token, que a conversão pelo Data Manager
   // dispensa: por isso a pergunta é feita para a API do Google Ads.
@@ -54,15 +54,7 @@ export default async function GoogleAdsPage() {
 
       {faltaNaInstalacao.length > 0 ? (
         // Falta do servidor, sem ação para quem está na tela: diz o que falta pelo nome.
-        <Card className="p-4 text-sm sm:p-5">
-          <p className="font-medium">{t("Esta instalação ainda não lê o Google Ads.")}</p>
-          <p className="mt-1 text-muted-foreground">
-            {t(
-              "Quem mantém o servidor precisa preencher as credenciais do Google Ads no arquivo de configuração e reiniciar o sistema. Falta:",
-            )}{" "}
-            <span className="break-all font-mono text-xs">{faltaNaInstalacao.join(", ")}</span>
-          </p>
-        </Card>
+        <InstalacaoSemGoogleAds faltando={faltaNaInstalacao} />
       ) : conectada ? (
         <GoogleAdsClient />
       ) : (

@@ -67,7 +67,7 @@ export function AssistenteExterno({
         <CardContent className="flex flex-col gap-2">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <code
-              className="min-w-0 flex-1 rounded-lg bg-surface-elevated px-3 py-2.5 text-sm break-all"
+              className="min-w-0 flex-1 rounded-lg bg-surface-elevated px-3 py-2.5 text-sm break-all lg:py-2"
               data-endereco-do-mcp=""
             >
               {endereco}
@@ -180,7 +180,7 @@ function Cartao({
       role="region"
     >
       <h3 className="ds-titulo-de-cartao">{titulo}</h3>
-      <p className="text-[13px] leading-snug text-muted-foreground">{explicacao}</p>
+      <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">{explicacao}</p>
 
       {novo ? (
         <div className="flex flex-col gap-2 rounded-lg bg-warning-bg p-3" data-segredo-novo="">

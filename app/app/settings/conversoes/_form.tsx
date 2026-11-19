@@ -100,7 +100,10 @@ export function FormularioDeConversoes({
   return (
     <Card className="p-4 sm:p-5">
       <form onSubmit={salvar} className="flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
+        {/* O cartão abria direto no rótulo do primeiro campo, e nada dizia que era
+            a Meta; os de baixo se chamam "Google Ads" e "TikTok" (19/11/2026). */}
+        <h3 className="ds-titulo-de-cartao">{t("Meta (API de Conversões)")}</h3>
+        <div className="flex max-w-xl flex-col gap-2">
           <Label htmlFor="dataset_id">{t("Identificador do destino de conversões")}</Label>
           <Input
             id="dataset_id"
@@ -110,11 +113,13 @@ export function FormularioDeConversoes({
             placeholder="123456789012345"
           />
           <p className="text-xs text-muted-foreground">
-            {t("Só números. Você encontra no gerenciador de anúncios, na fonte de dados que recebe as conversões.")}
+            {t(
+              "Só números. Você encontra no gerenciador de anúncios, na fonte de dados que recebe as conversões.",
+            )}
           </p>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex max-w-xl flex-col gap-2">
           <Label htmlFor="access_token">{t("Token de acesso")}</Label>
           <Input
             id="access_token"
@@ -133,7 +138,7 @@ export function FormularioDeConversoes({
           </p>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex max-w-xl flex-col gap-2">
           <Label htmlFor="test_event_code">{t("Código de teste (opcional)")}</Label>
           <Input
             id="test_event_code"
@@ -142,7 +147,9 @@ export function FormularioDeConversoes({
             placeholder="TEST12345"
           />
           <p className="text-xs text-muted-foreground">
-            {t("Enquanto preenchido, as vendas vão marcadas como teste e não contam para a otimização. Apague quando terminar de conferir.")}
+            {t(
+              "Enquanto preenchido, as vendas vão marcadas como teste e não contam para a otimização. Apague quando terminar de conferir.",
+            )}
           </p>
         </div>
 
@@ -156,7 +163,8 @@ export function FormularioDeConversoes({
           <Switch id="enabled" checked={habilitada} onCheckedChange={setHabilitada} />
         </div>
 
-        <div className="flex items-center gap-3">
+        {/* Salvar do cartão à direita, atrás de um fio (DESIGN §22). */}
+        <div className="flex flex-row-reverse flex-wrap items-center gap-3 border-t border-border pt-4">
           <Button type="submit" disabled={isPending || !podeSalvar}>
             {isPending ? t("Salvando…") : t("Salvar conexão")}
           </Button>

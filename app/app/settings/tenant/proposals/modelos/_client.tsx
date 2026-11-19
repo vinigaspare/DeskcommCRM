@@ -190,7 +190,7 @@ export function ModelosDeProposta() {
         <h3 className="ds-titulo-de-cartao">
           {t("Criar a partir da proposta que a empresa já usa")}
         </h3>
-        <p className="text-[13px] leading-snug text-muted-foreground">
+        <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
           {t(
             "Envie um PDF, .md ou .txt de até 5 MB. A IA divide em seções, troca por campos o que muda de um cliente e de um projeto para outro, e você revisa antes de salvar.",
           )}

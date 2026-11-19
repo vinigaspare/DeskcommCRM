@@ -47,7 +47,8 @@ export default async function AvisoDeCasoPage() {
   const idioma = user.idioma;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+    // max-w-7xl, como as telas irmãs: em 6xl o bloco ficava 2px para dentro.
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
       {/* O título "IA" é da casca. O nome da tela fica para leitor de tela, e a
           frase diz para que ela serve. */}
       <h2 className="sr-only">{traduzir("Aviso no WhatsApp", idioma)}</h2>

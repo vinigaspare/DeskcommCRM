@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { useFormularioAbertoNoCelular } from "@/components/settings/ResumoNoCelular";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,11 +18,7 @@ import {
 import { updateProfile } from "@/app/actions/settings/updateProfile";
 import { useT } from "@/hooks/i18n/useT";
 import { IDIOMAS_VISIVEIS } from "@/lib/i18n/registro";
-import {
-  profileSchema,
-  SEM_PREFERENCIA_DE_IDIOMA,
-  type Locale,
-} from "@/lib/schemas/settings";
+import { profileSchema, SEM_PREFERENCIA_DE_IDIOMA, type Locale } from "@/lib/schemas/settings";
 import { FUSOS_OFERECIDOS, cidadeDoFuso } from "@/lib/tempo/fusos";
 
 // A mesma lista de toda tela de fuso (ver `lib/tempo/fusos.ts`), com o nome da
@@ -44,13 +41,9 @@ interface Props {
   initialTimezone: string;
 }
 
-export function ProfileForm({
-  email,
-  initialFullName,
-  initialLocale,
-  initialTimezone,
-}: Props) {
+export function ProfileForm({ email, initialFullName, initialLocale, initialTimezone }: Props) {
   const t = useT();
+  const formularioAberto = useFormularioAbertoNoCelular();
   const [fullName, setFullName] = useState(initialFullName ?? "");
   const [locale, setLocale] = useState<Locale | typeof SEM_PREFERENCIA_DE_IDIOMA>(initialLocale);
   const [timezone, setTimezone] = useState(initialTimezone);
@@ -91,14 +84,21 @@ export function ProfileForm({
       {/* O único salvar da tela mora no cabeçalho da casca. Fica fora do
           <form> na árvore, então se liga a ele pelo atributo `form`. */}
       <NoCabecalho>
-        <Button type="submit" form={ID_DO_FORMULARIO} carregando={isPending}>
+        {/* No celular, só com o formulário aberto: com a lista de leitura na
+            tela o botão salvava campos que a pessoa não via (19/11/2026). */}
+        <Button
+          type="submit"
+          form={ID_DO_FORMULARIO}
+          carregando={isPending}
+          className={formularioAberto ? undefined : "max-md:hidden"}
+        >
           {isPending ? t("Salvando…") : t("Salvar")}
         </Button>
       </NoCabecalho>
       <Card className="space-y-4 p-4 sm:p-5">
         <h3 className="ds-titulo-de-cartao">{t("Seus dados")}</h3>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="full_name">{t("Nome")}</Label>
             <Input
               id="full_name"
@@ -107,12 +107,12 @@ export function ProfileForm({
               maxLength={120}
             />
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="email">{t("E-mail")}</Label>
             <Input id="email" value={email} disabled />
             <p className="text-[13px] text-muted-foreground">{t("Trocar e-mail em breve")}</p>
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="locale">{t("Idioma")}</Label>
             <Select value={locale} onValueChange={(v) => setLocale(v as Locale)}>
               <SelectTrigger id="locale">
@@ -134,7 +134,7 @@ export function ProfileForm({
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="timezone">{t("Fuso horário")}</Label>
             <Select value={timezone} onValueChange={setTimezone}>
               <SelectTrigger id="timezone">

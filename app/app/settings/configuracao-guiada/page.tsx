@@ -97,7 +97,7 @@ export default async function ConfiguracaoGuiadaPage() {
               <h3 id="progresso-da-configuracao" className="sr-only">
                 {prontos}
               </h3>
-              <p className="text-[13px] leading-snug text-muted-foreground">
+              <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
                 {t(
                   "O que a empresa precisa ter para começar. Cada item fica marcado sozinho quando está pronto.",
                 )}
@@ -121,7 +121,7 @@ export default async function ConfiguracaoGuiadaPage() {
                       href={i.onde}
                       prefetch={false}
                       aria-current={agora ? "step" : undefined}
-                      className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-fast hover:bg-surface-elevated/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset"
+                      className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-fast hover:bg-surface-elevated/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset lg:min-h-9 lg:py-1.5"
                     >
                       <span
                         className={
@@ -182,7 +182,7 @@ export default async function ConfiguracaoGuiadaPage() {
                 </span>
               ))}
             </div>
-            <Card className="flex flex-col gap-3 p-5" data-proximo-passo="">
+            <Card className="flex flex-col gap-3 p-4 sm:p-5" data-proximo-passo="">
               {proximo ? (
                 <>
                   <p className="text-[13px] font-medium text-muted-foreground">

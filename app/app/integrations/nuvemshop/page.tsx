@@ -71,7 +71,9 @@ export default async function NuvemshopIntegrationPage() {
           conectada ? `${t("Loja")} #${integration.store_metadata?.store_id ?? "—"}` : undefined
         }
         selos={
-          !configured ? null : conectada ? (
+          !configured ? (
+            <Badge variant="neutral">{t("Não configurado")}</Badge>
+          ) : conectada ? (
             <>
               <Badge variant="success">{t("Conectado")}</Badge>
               {/* Fora do estado saudável o selo cru é o que quem dá suporte pede. */}
@@ -97,15 +99,17 @@ export default async function NuvemshopIntegrationPage() {
         // Falta de configuração dita sem jargão, como a do WhatsApp por QR em
         // Conexões: o nome das variáveis e o endereço do portal da Nuvemshop
         // ficam recolhidos, para quem instalou o sistema.
-        <div className="flex flex-col gap-2">
-          <h3 className="ds-titulo-de-cartao">{t("Integração não configurada")}</h3>
-          <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
+        // A mesma caixa amarela do WhatsApp por QR (`ConnectionsClient`): o
+        // mesmo estado, "não ligado nesta instalação", desenhado de um jeito só.
+        <div className="rounded-lg bg-warning-bg p-4 text-sm text-warning-fg">
+          <h3 className="font-medium">{t("Integração não configurada")}</h3>
+          <p className="mt-1">
             {t(
               "A Nuvemshop ainda não está ligada nesta instalação. Quem instalou o sistema precisa cadastrar o aplicativo da loja e guardar as credenciais dele.",
             )}
           </p>
-          <details className="text-[13px] leading-snug text-muted-foreground">
-            <summary className="cursor-pointer list-none font-medium text-accent-700 [&::-webkit-details-marker]:hidden">
+          <details className="mt-2">
+            <summary className="cursor-pointer list-none font-medium max-md:inline-flex max-md:min-h-11 max-md:items-center [&::-webkit-details-marker]:hidden">
               {t("Detalhes para quem instalou o sistema")} ›
             </summary>
             <p className="mt-2">

@@ -394,7 +394,12 @@ export function ContactsTable({
                 // da tabela) e no cartão ele fica na linha do nome. Era um cartão
                 // de cinco linhas, com a data, o "Ativo" e três ícones embaixo
                 // (revisão de 18/11/2026: o dobro da altura do desenho).
-                "max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3.5 max-md:gap-y-0.5 max-md:rounded-xl max-md:border-0 max-md:bg-surface max-md:px-4 max-md:py-2.5 max-md:shadow-sm max-md:data-[state=selected]:bg-accent-50",
+                //
+                // Revisão de 19/11/2026: o cartão INTEIRO é o link da ficha (o
+                // `after:` do nome cobre o cartão, `max-md:relative` o contém) e
+                // a linha do nome deixou de reservar 44px só para o texto. Caixa,
+                // avatar e menu ficam por cima (`z-10`) e seguem com 44px.
+                "max-md:relative max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3.5 max-md:gap-y-0.5 max-md:rounded-xl max-md:border-0 max-md:bg-surface max-md:px-4 max-md:py-2.5 max-md:shadow-sm max-md:data-[state=selected]:bg-accent-50",
                 onAbrirPrevia && "cursor-pointer",
               )}
             >
@@ -409,7 +414,7 @@ export function ContactsTable({
                     onClick={() => onAlternarSelecao(c.id)}
                     className={cn(
                       CAIXA,
-                      "relative pointer-coarse:before:absolute pointer-coarse:before:-inset-3",
+                      "relative z-20 pointer-coarse:before:absolute pointer-coarse:before:-inset-3",
                     )}
                   >
                     {selecionados?.has(c.id) && <Check size={12} weight="bold" aria-hidden />}
@@ -426,7 +431,7 @@ export function ContactsTable({
                       type="button"
                       aria-label={`${t("Ver resumo de")} ${displayName(c, t)}`}
                       onClick={() => onAbrirPrevia(c)}
-                      className="grid shrink-0 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:outline-hidden max-md:size-11"
+                      className="grid shrink-0 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:outline-hidden max-md:relative max-md:z-10 max-md:size-11"
                     >
                       <AvatarDoContato nome={displayName(c, t)} className="size-8" />
                     </button>
@@ -437,7 +442,7 @@ export function ContactsTable({
                   )}
                   <Link
                     href={`/app/contacts/${c.id}`}
-                    className="min-w-0 hover:underline max-md:flex max-md:min-h-11 max-md:items-center max-md:text-[15px]"
+                    className="min-w-0 hover:underline max-md:text-[15px] max-md:after:absolute max-md:after:inset-0 max-md:after:rounded-xl"
                   >
                     {displayName(c)}
                   </Link>
@@ -516,7 +521,7 @@ export function ContactsTable({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="text-muted-foreground md:h-8 md:w-8 lg:h-8 lg:w-8"
+                      className="text-muted-foreground max-md:relative max-md:z-10 md:h-8 md:w-8 lg:h-8 lg:w-8"
                       title={t("Ações do contato")}
                       aria-label={`${t("Ações do contato")} ${displayName(c, t)}`}
                       data-testid={`acoes-do-contato-${c.id}`}

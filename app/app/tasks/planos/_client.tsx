@@ -18,7 +18,6 @@
  * decide o momento — misturar os dois ensinaria o operador a aplicar plano na
  * mão e a confiar na marca de idempotência só metade das vezes.
  */
-import Link from "next/link";
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,7 +42,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import { randomId } from "@/lib/random-id";
-import { CaretLeft, ListChecks, Plus } from "@/lib/ui/icons";
+import { ListChecks, Plus } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { LIMITES_DO_PLANO } from "@/lib/tarefas/limites-do-plano";
 import type { PassoDePlano, PlanoDeTarefas } from "@/lib/tarefas/plano";
@@ -197,22 +196,19 @@ export function PlanosDeTarefa({
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
-      <div>
-        <Link
-          href="/app/tasks"
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent hover:underline lg:min-h-0"
-        >
-          <CaretLeft size={14} aria-hidden />
-          {t("Tarefas")}
-        </Link>
-      </div>
-
+      {/* Sem o "‹ Tarefas" que ficava aqui (revisão de 19/11/2026): o caminho
+          "Mais › Planos de tarefa" do cabeçalho já é a volta, e dois links de
+          volta empilhados apontavam para pais diferentes. */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="ds-titulo-de-cartao text-foreground">{t("Planos de tarefa")}</h2>
-          <p className="mt-1 max-w-2xl text-[15px] leading-snug text-muted-foreground lg:text-sm">
+          {/* No celular o caminho "Clientes › Planos de tarefa" do cabeçalho já
+              diz o nome da tela: o h2 fica só para o leitor de tela. */}
+          <h2 className="ds-titulo-de-cartao text-foreground max-md:sr-only">
+            {t("Planos de tarefa")}
+          </h2>
+          <p className="mt-1 max-w-2xl text-[15px] leading-snug text-muted-foreground max-md:mt-0 lg:text-sm">
             {t(
-              "Monte a sequência uma vez; a ação Aplicar um plano de tarefas aplica o plano ao negócio.",
+              "Monte a sequência uma vez e aplique ao negócio pela ação “Aplicar um plano de tarefas ao negócio” das automações.",
             )}
           </p>
         </div>
@@ -268,7 +264,9 @@ export function PlanosDeTarefa({
           <EmptyState
             icon={ListChecks}
             headline="Nenhum plano cadastrado ainda."
-            primary={{ label: t("Criar o primeiro plano"), onClick: abrirNovo }}
+            // Secundário: o principal ("Novo plano") já está no cabeçalho, e
+            // dois botões azuis numa tela vazia disputavam o mesmo clique.
+            secondary={{ label: t("Criar o primeiro plano"), onClick: abrirNovo }}
           />
         </Card>
       ) : null}

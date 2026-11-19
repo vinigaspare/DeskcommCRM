@@ -73,12 +73,13 @@ export function ChatDoSiteClient() {
           <ChatCircle size={24} aria-hidden />
         </span>
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-          <h3 className="ds-titulo-de-cartao text-foreground">
-            {t("O chat do site ainda não foi criado nesta empresa.")}
-          </h3>
+          {/* Título é nome, sem ponto; a situação vai na primeira frase
+              (revisão de 19/11/2026). */}
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Chat do site")}</h3>
           <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
+            {t("O chat do site ainda não foi criado nesta empresa.")}{" "}
             {t(
-              "Uma janela de conversa no site da empresa. O visitante deixa nome e WhatsApp, escreve, e a conversa chega na Inbox como as do WhatsApp, para a equipe ou o agente responder.",
+              "Uma janela de conversa no site da empresa. O visitante deixa nome e WhatsApp, escreve, e a conversa chega em Conversas como as do WhatsApp, para a equipe ou o agente responder.",
             )}
           </p>
           <Button
@@ -222,7 +223,7 @@ export function ChatDoSiteClient() {
             {chip}
             <div className="space-y-1">
               <h3 className="ds-titulo-de-cartao text-foreground">{t("Testar o chat")}</h3>
-              <p className="text-[13px] leading-snug text-muted-foreground">
+              <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
                 {t(
                   "Abra a página de teste para ver a janela como o visitante vê e mandar uma mensagem.",
                 )}
@@ -237,7 +238,7 @@ export function ChatDoSiteClient() {
           <Card className="space-y-3 p-4 sm:p-5">
             <div className="space-y-1">
               <h3 className="ds-titulo-de-cartao text-foreground">{t("IA no chat do site")}</h3>
-              <p className="text-[13px] leading-snug text-muted-foreground">
+              <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
                 {t(
                   "Como todo canal novo, o chat do site nasce com a IA fechada: ela só responde os números de teste. Para o agente atender aqui, abra a IA abaixo e escolha este canal na configuração do agente.",
                 )}

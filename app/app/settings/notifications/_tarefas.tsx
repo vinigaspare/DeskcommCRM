@@ -16,6 +16,7 @@
  */
 import { useEffect, useState } from "react";
 
+import { SeletorNativo } from "@/components/settings/SeletorNativo";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -82,9 +83,9 @@ export function TaskReminderPrefs() {
   return (
     <Card className="p-4 sm:p-5">
       <h2 className="ds-titulo-de-cartao">{t("Lembretes de tarefa")}</h2>
-      <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+      <p className="mt-1 max-w-3xl text-[13px] leading-snug text-muted-foreground">
         {t(
-          "O aviso fica na Central do responsável quando o prazo chega perto ou vence, mesmo que ninguém esteja com o site aberto. Se ele ligou o Push e esta instalação tem as chaves do Push (veja o aviso no topo da página), o aviso chega também no aparelho dele.",
+          "O aviso fica na Central do responsável quando o prazo chega perto ou vence, mesmo que ninguém esteja com o site aberto. Se ele ligou o Push e esta instalação tem as chaves do Push (veja o aviso logo abaixo), o aviso chega também no aparelho dele.",
         )}
       </p>
 
@@ -109,9 +110,9 @@ export function TaskReminderPrefs() {
           >
             {t("Antecedência do aviso")}
           </Label>
-          <select
+          <SeletorNativo
             id="lembrete-antecedencia"
-            className="h-9 rounded-lg border border-input bg-background px-3 text-sm max-md:min-h-11"
+            className="w-full sm:w-44"
             value={pref.antecedencia_min}
             disabled={salvando}
             onChange={(e) => {
@@ -128,7 +129,7 @@ export function TaskReminderPrefs() {
                 {t(a.rotulo)}
               </option>
             ))}
-          </select>
+          </SeletorNativo>
         </div>
       ) : null}
 

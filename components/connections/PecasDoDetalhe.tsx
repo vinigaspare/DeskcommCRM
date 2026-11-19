@@ -107,13 +107,20 @@ export function CabecalhoDoDetalhe({
     // Base E, revisão de 18/11/2026: o ícone do canal solto e grande, sem o
     // quadrado cinza, e o nome maior que um título de cartão comum (é o
     // título do detalhe inteiro), como no desenho.
-    <header className="flex flex-wrap items-start gap-x-4 gap-y-3">
-      <IconeDoCanal icone={icone} size={44} className="mt-0.5" />
+    // No computador o ícone desce para 36px e, sem linha de baixo, fica
+    // centrado no título: alinhado pelo topo, o título sentava na metade de cima
+    // dele. O `lg:text-[24px]` do título saiu: a regra de `ds-titulo-de-cartao`
+    // vence qualquer utilitário, e a classe não fazia nada.
+    <header
+      className={cn(
+        "flex flex-wrap items-start gap-x-4 gap-y-3",
+        !subtitulo && !meta && "lg:items-center",
+      )}
+    >
+      <IconeDoCanal icone={icone} size={44} className="mt-0.5 lg:mt-0 lg:size-9" />
       <div className="min-w-0 flex-1 basis-56">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="ds-titulo-de-cartao min-w-0 break-words text-foreground lg:text-[24px]">
-            {titulo}
-          </h2>
+          <h2 className="ds-titulo-de-cartao min-w-0 break-words text-foreground">{titulo}</h2>
           {selos}
         </div>
         {subtitulo || meta ? (

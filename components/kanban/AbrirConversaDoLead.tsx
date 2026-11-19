@@ -74,9 +74,7 @@ export function AbrirConversaDoLead({ contactId, phone, variante = "card" }: Pro
   // Sem telefone nenhum a rota não tem o que abrir — e a spec da #1993 pede
   // que o clique NÃO vá ao servidor nesse caso, e que o motivo apareça.
   const podeAbrir = telefone.length > 0;
-  const semTelefone = t(
-    "Sem telefone no contato: cadastre um telefone para abrir a conversa.",
-  );
+  const semTelefone = t("Sem telefone no contato: cadastre um telefone para abrir a conversa.");
 
   if (!temAlvo) return null;
 
@@ -123,15 +121,9 @@ export function AbrirConversaDoLead({ contactId, phone, variante = "card" }: Pro
         <ChatCircle size={16} weight="regular" className="shrink-0 text-text-muted" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-medium text-text">
-            {abrindo
-              ? t("Abrindo…")
-              : podeAbrir
-                ? t("Abrir conversa")
-                : t("Abrir conversa")}
+            {abrindo ? t("Abrindo…") : podeAbrir ? t("Abrir conversa") : t("Abrir conversa")}
           </span>
-          {!podeAbrir && (
-            <span className="block text-[11px] text-text-muted">{semTelefone}</span>
-          )}
+          {!podeAbrir && <span className="block text-[11px] text-text-muted">{semTelefone}</span>}
         </span>
         {podeAbrir && !abrindo && (
           <ArrowRight
@@ -159,7 +151,9 @@ export function AbrirConversaDoLead({ contactId, phone, variante = "card" }: Pro
       aria-busy={abrindo}
       title={podeAbrir ? t("Abrir conversa") : semTelefone}
       className={cn(
-        "group/conversa mt-1 flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-[11px]",
+        // Mesma linha da prévia (`ConversaSlot`): `-mx-1` põe o ícone na
+        // margem do telefone logo abaixo, e a letra é a dele (12px).
+        "group/conversa -mx-1 mt-1 flex w-[calc(100%+0.5rem)] items-center gap-1 rounded-md px-1 py-0.5 text-left text-xs",
         "transition-colors",
         podeAbrir
           ? "text-text-muted hover:bg-muted hover:text-foreground"

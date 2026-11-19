@@ -35,10 +35,10 @@ const ICONE_DO_MODO: Record<RoutingMode, Icone> = {
 const MAXIMO_DE_PESSOAS = 5;
 
 const PILULA =
-  "inline-flex min-h-11 items-center gap-2 rounded-full bg-surface-elevated px-3.5 text-sm font-medium whitespace-nowrap";
+  "inline-flex min-h-11 items-center gap-2 rounded-full lg:min-h-8 bg-surface-elevated px-3.5 text-sm font-medium whitespace-nowrap";
 
 function Seta() {
-  return <ArrowRight size={16} aria-hidden className="shrink-0 text-accent-500" />;
+  return <ArrowRight size={16} aria-hidden className="shrink-0 text-accent-500 max-sm:rotate-90" />;
 }
 
 export function CaminhoDoClienteNovo({
@@ -58,7 +58,9 @@ export function CaminhoDoClienteNovo({
       aria-label={t("Caminho do cliente novo")}
       data-testid="caminho-do-cliente-novo"
       data-modo={modo}
-      className="flex flex-wrap items-center gap-x-2 gap-y-3"
+      // No celular, um passo por linha com a seta para baixo: em fila, a quebra
+      // deixava uma seta abrindo a segunda linha sozinha (revisão de 19/11/2026).
+      className="flex flex-wrap items-center gap-x-2 gap-y-3 max-sm:flex-col max-sm:items-start"
     >
       {/* A seta vai junto do passo que ela aponta: quando a fila quebra no
           celular, ela desce com ele em vez de ficar pendurada no fim da linha. */}

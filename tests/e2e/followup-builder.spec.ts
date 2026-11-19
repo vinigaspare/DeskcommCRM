@@ -143,7 +143,10 @@ test.describe("followup flows — lista + criação (Task 6.1)", () => {
     await expect(criar).not.toBeVisible();
 
     const original = page.locator("li", { hasText: flowName });
-    await original.getByTestId("duplicate-followup-flow").click();
+    // Lote 5: Duplicar, Exportar e Excluir moram no menu "…" da linha. O menu
+    // abre num portal, fora do <li>: o item se acha na página.
+    await original.getByTestId("menu-do-fluxo").click();
+    await page.getByTestId("duplicate-followup-flow").click();
 
     const copia = page.locator("li", { hasText: `${flowName} (cópia)` });
     await expect(copia).toBeVisible();

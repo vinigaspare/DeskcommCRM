@@ -23,8 +23,10 @@ const TELAS: readonly { id: TelaDoAcompanhar; href: string }[] = [
   { id: "execucoes", href: "/app/ai/runs" },
   { id: "roteamento", href: "/app/ai/runs?tab=roteamento" },
 ];
+// "Resumo", e não "Acompanhar": a aba do cabeçalho logo acima já se chama
+// Acompanhar, e duas pílulas azuis com o mesmo nome empilhadas confundiam.
 const ROTULO_DA_TELA = {
-  acompanhar: "Acompanhar",
+  acompanhar: "Resumo",
   execucoes: "Execuções",
   roteamento: "Roteamento",
 } as const;

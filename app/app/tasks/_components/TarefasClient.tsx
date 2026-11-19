@@ -148,10 +148,16 @@ export function TarefasClient({
             className={CLASSE_DO_FILTRO}
             data-testid="tarefas-filtro-responsavel"
           >
+            {/* "Responsável: Todas", como "Dona: todas" no funil: sozinho, "Todos"
+                não dizia o que filtrava. O nome acessível segue no aria-label. */}
+            <span className="text-muted-foreground" aria-hidden>
+              {t("Responsável")}:
+            </span>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="todos">{t("Todos")}</SelectItem>
+            {/* "Todas", no feminino de "Minhas": as duas falam das tarefas. */}
+            <SelectItem value="todos">{t("Todas")}</SelectItem>
             <SelectItem value="eu">{t("Minhas")}</SelectItem>
             {(membros ?? [])
               .filter((m) => m.user_id !== usuario.id)
@@ -193,7 +199,9 @@ export function TarefasClient({
 
         <Link
           href="/app/tasks/planos"
-          className="ml-auto inline-flex min-h-11 items-center rounded-full px-2 text-sm font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-9"
+          // `-mr-2`: a folga do foco fica para fora, e a letra termina na mesma
+          // borda direita do "Criar tarefa" de cima.
+          className="-mr-2 ml-auto inline-flex min-h-11 items-center rounded-full px-2 text-sm font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-9"
         >
           {t("Planos de tarefa")}
         </Link>
@@ -269,7 +277,7 @@ export function TarefasClient({
         prazoSugerido={prazoSugerido}
         // Filtrando por alguém, a tarefa nova nasce DESSA pessoa: a lista que
         // está na tela filtra por ela, e uma tarefa sem responsável sumiria logo
-        // depois de salva. Com "Todos" ou "Sem responsável", nasce sem dono.
+        // depois de salva. Com "Todas" ou "Sem responsável", nasce sem dono.
         responsavelPadrao={
           responsavel === "eu"
             ? usuario.id

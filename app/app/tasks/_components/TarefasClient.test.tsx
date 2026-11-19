@@ -83,7 +83,7 @@ describe("TarefasClient — seletor Responsável", () => {
     await waitFor(() => expect(fetchEspiao).toHaveBeenCalled());
 
     await userEvent.click(screen.getByRole("combobox", { name: "Responsável" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Todos" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Todas" }));
 
     await waitFor(() => expect(urls().at(-1)).not.toContain("assigned_to"));
     expect(urls().at(-1)).toContain("aberto=true");
@@ -134,7 +134,6 @@ describe("TarefasClient — o calendário não prende o celular", () => {
   });
 });
 
-
 describe("TarefasClient — o desenho da base E", () => {
   it("a tela não escreve <h1> (o título é da casca) e nomeia a região", async () => {
     const { container } = renderTela(false);
@@ -156,6 +155,8 @@ describe("TarefasClient — o desenho da base E", () => {
     renderTela(false);
     await waitFor(() => expect(fetchEspiao).toHaveBeenCalled());
 
-    expect(screen.getByRole("link", { name: "Planos de tarefa" }).getAttribute("href")).toBe("/app/tasks/planos");
+    expect(screen.getByRole("link", { name: "Planos de tarefa" }).getAttribute("href")).toBe(
+      "/app/tasks/planos",
+    );
   });
 });

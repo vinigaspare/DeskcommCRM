@@ -283,14 +283,22 @@ export function coolingLabel(
   return t("Sem resposta");
 }
 
-/** "3d" / "5h" / "agora" — o tempo parado no estágio, no rodapé do card. */
+/**
+ * "3 dias" / "1 dia" / "5 h" / "agora" — o tempo parado no estágio, no rodapé
+ * do card. Era "3d": a unidade de uma letra não dizia o que o número contava
+ * (revisão visual de 19/11/2026). O rodapé passou a caber numa linha só, e a
+ * palavra inteira cabe nela.
+ */
 export function stageAgeLabel(
   hoursInStage: number | null,
   t: (texto: string) => string = (texto) => texto,
 ): string {
   if (hoursInStage == null) return "";
   const hours = Math.floor(hoursInStage);
-  if (hours >= 24) return `${Math.floor(hours / 24)}d`;
-  if (hours >= 1) return `${hours}h`;
+  if (hours >= 24) {
+    const dias = Math.floor(hours / 24);
+    return `${dias} ${dias === 1 ? t("dia") : t("dias")}`;
+  }
+  if (hours >= 1) return `${hours} h`;
   return t("agora");
 }

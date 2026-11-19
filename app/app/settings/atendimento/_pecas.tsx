@@ -20,7 +20,7 @@ export function CabecalhoDoCartao({ titulo, children }: { titulo: string; childr
     <div className="space-y-1">
       <h3 className="ds-titulo-de-cartao">{titulo}</h3>
       {children ? (
-        <p className="text-[13px] leading-snug text-muted-foreground">{children}</p>
+        <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">{children}</p>
       ) : null}
     </div>
   );
@@ -57,7 +57,7 @@ export function LinhaDeChave({
         <Label htmlFor={id} className="block cursor-pointer text-sm leading-snug font-medium">
           {titulo}
         </Label>
-        {corpo ? <p className="text-xs text-muted-foreground">{corpo}</p> : null}
+        {corpo ? <p className="max-w-3xl text-xs text-muted-foreground">{corpo}</p> : null}
       </div>
       <Switch
         id={id}

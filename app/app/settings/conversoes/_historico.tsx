@@ -95,14 +95,17 @@ export function HistoricoDeEnvios({
 
   return (
     <section className="flex flex-col gap-4" data-testid="historico-de-envios">
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-xl bg-surface p-4 shadow-sm">
+      <form
+        method="get"
+        className="flex flex-wrap items-end gap-3 rounded-xl bg-surface p-4 shadow-sm"
+      >
         <input type="hidden" name="aba" value="historico" />
         <label className="flex flex-col gap-1 text-xs">
           {t("Período")}
           <select
             name="periodo"
             defaultValue={filtros.periodo}
-            className="rounded-md border bg-background p-2 text-sm"
+            className="min-h-11 rounded-md border bg-background p-2 text-base lg:min-h-0 lg:text-sm"
           >
             {PERIODOS.map((p) => (
               <option key={p} value={p}>
@@ -116,7 +119,7 @@ export function HistoricoDeEnvios({
           <select
             name="situacao"
             defaultValue={filtros.situacao}
-            className="rounded-md border bg-background p-2 text-sm"
+            className="min-h-11 rounded-md border bg-background p-2 text-base lg:min-h-0 lg:text-sm"
           >
             {(Object.keys(ROTULO_DA_SITUACAO) as Situacao[]).map((s) => (
               <option key={s} value={s}>
@@ -130,7 +133,7 @@ export function HistoricoDeEnvios({
           <select
             name="evento"
             defaultValue={filtros.evento}
-            className="rounded-md border bg-background p-2 text-sm"
+            className="min-h-11 rounded-md border bg-background p-2 text-base lg:min-h-0 lg:text-sm"
           >
             <option value="">{t("Todos os eventos")}</option>
             {eventos.map((e) => (
@@ -145,7 +148,7 @@ export function HistoricoDeEnvios({
           <select
             name="plataforma"
             defaultValue={filtros.plataforma}
-            className="rounded-md border bg-background p-2 text-sm"
+            className="min-h-11 rounded-md border bg-background p-2 text-base lg:min-h-0 lg:text-sm"
           >
             <option value="">{t("Todas")}</option>
             <option value="google_ads">Google Ads</option>
@@ -158,7 +161,7 @@ export function HistoricoDeEnvios({
             name="busca"
             defaultValue={filtros.busca}
             placeholder={t("Nome do negócio")}
-            className="rounded-md border bg-background p-2 text-sm"
+            className="min-h-11 rounded-md border bg-background p-2 text-base lg:min-h-0 lg:text-sm"
           />
         </label>
         <button

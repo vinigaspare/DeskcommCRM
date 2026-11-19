@@ -53,7 +53,8 @@ export default async function RecursosOpcionaisPage() {
   const fontes = await fontesDaEmpresa(createAdminClient(), activeOrg.orgId);
   const podeAbrir = (r: RecursoOpcional): boolean =>
     dono ||
-    (r.quemDecide !== "dono_do_servidor" && ROLE_RANK[activeOrg.role] >= ROLE_RANK[PAPEL_QUE_DECIDE[r.quemDecide]]);
+    (r.quemDecide !== "dono_do_servidor" &&
+      ROLE_RANK[activeOrg.role] >= ROLE_RANK[PAPEL_QUE_DECIDE[r.quemDecide]]);
 
   const modulos = MODULOS_DA_EMPRESA;
   const daEmpresa = RECURSOS_OPCIONAIS.filter((r) => r.nivel === "organizacao");
@@ -75,14 +76,18 @@ export default async function RecursosOpcionaisPage() {
   const linha = (r: RecursoOpcional) => {
     const estado = estadoDoRecurso(r, fontes);
     // Selo curto, como no desenho; o porquê fica no `title` do selo.
-    const rotulo = semModulo(r) ? traduzir("Desligado", idioma) : traduzir(ROTULO_DO_ESTADO[estado], idioma);
+    const rotulo = semModulo(r)
+      ? traduzir("Desligado", idioma)
+      : traduzir(ROTULO_DO_ESTADO[estado], idioma);
     return (
       <LinhaDeRecurso
         key={r.id}
         recurso={r}
         estado={estado}
         rotuloDoEstado={rotulo}
-        detalheDoEstado={semModulo(r) ? traduzir("Desligado por quem administra o servidor", idioma) : undefined}
+        detalheDoEstado={
+          semModulo(r) ? traduzir("Desligado por quem administra o servidor", idioma) : undefined
+        }
         ajustar={!semModulo(r) && r.href && podeAbrir(r) ? r.href : null}
         idioma={idioma}
       />
@@ -94,8 +99,11 @@ export default async function RecursosOpcionaisPage() {
       {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
       <h2 className="sr-only">{traduzir("Recursos opcionais", idioma)}</h2>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Card aria-labelledby="recursos-modulos" role="region">
+      {/* Uma coluna de cartões, cada lista em duas colunas no largo. Lado a lado,
+          "Módulos" acabava em y=755 e "Da sua empresa" ia até y=1991: 1.240px
+          de cinza vazio embaixo de um deles (revisão de 19/11/2026). */}
+      <div className="flex flex-col gap-4">
+        <Card aria-labelledby="recursos-modulos" role="region" className="order-2">
           {/* O desenho põe, ao lado do título, um selo curto no lugar da frase de duas linhas. */}
           <CardHeader className="border-b border-border">
             <div className="flex flex-wrap items-center gap-2">
@@ -105,14 +113,17 @@ export default async function RecursosOpcionaisPage() {
               <Badge
                 variant="neutral"
                 className="whitespace-nowrap"
-                title={traduzir("Quem administra o servidor decide se eles existem aqui. Desligado, peça a essa pessoa.", idioma)}
+                title={traduzir(
+                  "Quem administra o servidor decide se eles existem aqui. Desligado, peça a essa pessoa.",
+                  idioma,
+                )}
               >
                 {traduzir("quem cuida do servidor liga", idioma)}
               </Badge>
             </div>
           </CardHeader>
           <CardContent>
-            <ul>
+            <ul className="lg:grid lg:grid-cols-2 lg:gap-x-8">
               {ligadosPrimeiro(modulos).map((r) => {
                 const estado = estadoDoRecurso(r, fontes);
                 const porta = r.modulo ? portaDoModuloNaEmpresa(r.modulo) : null;
@@ -136,7 +147,9 @@ export default async function RecursosOpcionaisPage() {
                           : undefined
                     }
                     ajustar={
-                      estado === "ligado" && porta && (dono || ROLE_RANK[activeOrg.role] >= ROLE_RANK[porta.minRole ?? "viewer"])
+                      estado === "ligado" &&
+                      porta &&
+                      (dono || ROLE_RANK[activeOrg.role] >= ROLE_RANK[porta.minRole ?? "viewer"])
                         ? porta.href
                         : null
                     }
@@ -148,8 +161,8 @@ export default async function RecursosOpcionaisPage() {
           </CardContent>
         </Card>
 
-        {/* No celular a empresa vem primeiro: é o que ela pode mudar (desenho aprovado). */}
-        <Card aria-labelledby="recursos-empresa" role="region" className="max-lg:order-first">
+        {/* A empresa vem primeiro: é o que ela pode mudar (desenho aprovado). */}
+        <Card aria-labelledby="recursos-empresa" role="region" className="order-1">
           <CardHeader>
             <h3 id="recursos-empresa" className="ds-titulo-de-cartao">
               {traduzir("Da sua empresa", idioma)}
@@ -162,11 +175,13 @@ export default async function RecursosOpcionaisPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ul>{ligadosPrimeiro(daEmpresa).map(linha)}</ul>
+            <ul className="lg:grid lg:grid-cols-2 lg:gap-x-8">
+              {ligadosPrimeiro(daEmpresa).map(linha)}
+            </ul>
           </CardContent>
         </Card>
 
-        <Card aria-labelledby="recursos-agente" role="region" className="lg:col-span-2">
+        <Card aria-labelledby="recursos-agente" role="region" className="order-3">
           <CardHeader>
             <h3 id="recursos-agente" className="ds-titulo-de-cartao">
               {traduzir("Em cada agente", idioma)}
@@ -176,7 +191,9 @@ export default async function RecursosOpcionaisPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ul className="lg:grid lg:grid-cols-2 lg:gap-x-8">{ligadosPrimeiro(deCadaAgente).map(linha)}</ul>
+            <ul className="lg:grid lg:grid-cols-2 lg:gap-x-8">
+              {ligadosPrimeiro(deCadaAgente).map(linha)}
+            </ul>
           </CardContent>
         </Card>
       </div>

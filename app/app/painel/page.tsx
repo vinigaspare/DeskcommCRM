@@ -94,8 +94,8 @@ export default async function PainelDoGestorPage({
   const user = await requireAuth();
   const org = await resolveActiveOrg(user);
   if (!org) redirect("/app");
-  if (!(user.is_platform_admin && !user.support) && ROLE_RANK[org.role] < ROLE_RANK.manager)
-    redirect("/403");
+  const adminDaPlataforma = user.is_platform_admin && !user.support;
+  if (!adminDaPlataforma && ROLE_RANK[org.role] < ROLE_RANK.manager) redirect("/403");
 
   const p = await searchParams;
   const periodo = lerPeriodo(p.periodo);
@@ -388,15 +388,15 @@ export default async function PainelDoGestorPage({
             href={c.href}
             className="flex min-h-11 min-w-0 flex-col gap-1 rounded-xl bg-surface p-3 shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
           >
-            {c.emSelo && !c.falhou ? (
-              <Badge variant="warning" className="self-start">
-                {c.curto}
-              </Badge>
-            ) : (
-              <span className="truncate text-[13px] leading-snug text-muted-foreground">
-                {c.curto}
-              </span>
-            )}
+            {/* Mesmo rótulo dos outros sete, com um ponto âmbar quando há
+                alguém esperando: em selo, a linha era mais alta e o número
+                descia (o tratamento do "A confirmar" da Agenda). */}
+            <span className="flex min-w-0 items-center gap-1.5 text-[13px] leading-snug text-muted-foreground">
+              {c.emSelo && !c.falhou ? (
+                <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
+              ) : null}
+              <span className="truncate">{c.curto}</span>
+            </span>
             <span className="ds-numero-medio truncate text-foreground">
               {c.falhou ? "—" : c.valor}
             </span>
@@ -417,15 +417,14 @@ export default async function PainelDoGestorPage({
             valor={c.valor}
             href={c.href}
             falhou={c.falhou ? naoCarregouTexto : undefined}
-            apoio={
-              c.detalhe && !c.emSelo ? (
-                <span className={c.alerta ? "text-warning-fg" : undefined}>{c.detalhe}</span>
-              ) : undefined
-            }
+            // Todo aviso âmbar sai em selo, o mesmo desenho do "a mais antiga":
+            // "Sem registro" e "Faltas" diziam o mesmo tipo de alerta em texto
+            // âmbar solto, ao lado de um cartão que o dizia em selo.
+            apoio={c.detalhe && !c.emSelo && !c.alerta ? c.detalhe : undefined}
             selo={
-              c.detalhe && c.emSelo ? (
+              c.detalhe && (c.emSelo || c.alerta) ? (
                 // Só não quebra onde o cartão é largo: no celular o selo passaria da borda.
-                <Badge variant="warning" className="xl:whitespace-nowrap">
+                <Badge variant="warning" className={c.emSelo ? "xl:whitespace-nowrap" : undefined}>
                   {c.detalhe}
                 </Badge>
               ) : undefined
@@ -446,7 +445,8 @@ export default async function PainelDoGestorPage({
           aria-label={`${t("Equipe")} · ${rotuloDoPeriodo[periodo]}`}
           data-equipe-em-cartoes=""
         >
-          <h2 className="ds-titulo-de-cartao px-1 text-foreground">
+          {/* Sem `px-1`, na borda dos cartões; `mb-1` deixa 16px até eles. */}
+          <h2 className="ds-titulo-de-cartao mb-1 text-foreground">
             {t("Equipe")} · {rotuloDoPeriodo[periodo]}
           </h2>
           {/* Celular: uma lista só, uma linha por pessoa, como no desenho. */}
@@ -1041,7 +1041,7 @@ function Num({
     <TableCell
       numerico
       data-rotulo={rotulo}
-      className={`max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]${alerta ? "text-warning-fg" : ""}`}
+      className={`max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]${alerta ? " text-warning-fg" : ""}`}
     >
       {children}
     </TableCell>

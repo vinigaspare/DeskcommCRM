@@ -98,9 +98,10 @@ export function PainelDeChamadaDeVoz() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ enabled: ligar, riscoAceito: ligar ? aceitou : undefined }),
       });
-      const json = (await res.json().catch(() => null)) as
-        | { error?: { message?: string }; data?: { aparelhoDesconectado?: boolean } }
-        | null;
+      const json = (await res.json().catch(() => null)) as {
+        error?: { message?: string };
+        data?: { aparelhoDesconectado?: boolean };
+      } | null;
       if (!res.ok) {
         toast.error(json?.error?.message ?? t("Não foi possível salvar."));
         return;
@@ -127,8 +128,8 @@ export function PainelDeChamadaDeVoz() {
 
   if (ilegivel) {
     return (
-      <Card className="space-y-2 p-6">
-        <h2 className="text-sm font-semibold">{t("Chamada de voz pelo WhatsApp")}</h2>
+      <Card className="space-y-2 p-4 sm:p-5">
+        <h2 className="ds-titulo-de-cartao">{t("Chamada de voz pelo WhatsApp")}</h2>
         <p className="text-sm text-muted-foreground">
           {t(
             "Não consegui verificar se a chamada de voz está ligada nesta empresa. Recarregue a página; se continuar, avise quem cuida da instalação.",
@@ -144,9 +145,9 @@ export function PainelDeChamadaDeVoz() {
     // `data-testid` para o e2e conseguir ISOLAR este painel e medir o texto
     // dele — a tela de Segurança tem outros cartões, e uma varredura de
     // qualidade que pegasse a página inteira acusaria o vizinho.
-    <Card className="space-y-4 p-6" data-testid="painel-voz">
+    <Card className="space-y-4 p-4 sm:p-5" data-testid="painel-voz">
       <div className="space-y-1">
-        <h2 className="text-sm font-semibold">{t("Chamada de voz pelo WhatsApp")}</h2>
+        <h2 className="ds-titulo-de-cartao">{t("Chamada de voz pelo WhatsApp")}</h2>
         <p className="text-sm text-muted-foreground">
           {estado.ligada
             ? t("Ligada. Sua equipe pode ligar e receber chamadas pelo número conectado.")
@@ -193,12 +194,7 @@ export function PainelDeChamadaDeVoz() {
               {t("Risco aceito em")} {new Date(estado.riscoAceitoEm).toLocaleString(tagDeIdioma)}
             </p>
           ) : null}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={salvando}
-            onClick={() => void mudar(false)}
-          >
+          <Button variant="outline" size="sm" disabled={salvando} onClick={() => void mudar(false)}>
             {salvando ? t("Desligando…") : t("Desligar e desconectar o aparelho")}
           </Button>
         </div>
@@ -213,9 +209,7 @@ export function PainelDeChamadaDeVoz() {
               onChange={(e) => setAceitou(e.target.checked)}
             />
             <span>
-              {t(
-                "Eu li o aviso acima e aceito o risco de o WhatsApp bloquear esta conta.",
-              )}
+              {t("Eu li o aviso acima e aceito o risco de o WhatsApp bloquear esta conta.")}
             </span>
           </label>
           <Button

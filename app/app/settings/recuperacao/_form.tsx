@@ -19,7 +19,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
@@ -149,11 +155,21 @@ export function FormularioDaRecuperacao() {
 
   if (q.isError) {
     return (
-      <Card role="alert" className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <Card
+        role="alert"
+        className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+      >
         <p className="text-sm text-error-fg">
-          {t("Não consegui ler a configuração agora. Recarregue a página; se continuar, avise quem cuida da instalação.")}
+          {t(
+            "Não consegui ler a configuração agora. Recarregue a página; se continuar, avise quem cuida da instalação.",
+          )}
         </p>
-        <Button type="button" variant="outline" className="shrink-0" onClick={() => void q.refetch()}>
+        <Button
+          type="button"
+          variant="outline"
+          className="shrink-0"
+          onClick={() => void q.refetch()}
+        >
           {t("Tentar de novo")}
         </Button>
       </Card>
@@ -164,7 +180,11 @@ export function FormularioDaRecuperacao() {
     return (
       <EsqueletoDeAjuste
         semCabecalho
-        blocos={[{ tipo: "formulario", campos: 1 }, { tipo: "cartoes", quantos: 4 }, { tipo: "formulario", campos: 4 }]}
+        blocos={[
+          { tipo: "formulario", campos: 1 },
+          { tipo: "cartoes", quantos: 4 },
+          { tipo: "formulario", campos: 4 },
+        ]}
       />
     );
   }
@@ -191,7 +211,10 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
 
   const mudar = (patch: Partial<FormNaTela>) => setForm((f) => ({ ...f, ...patch }));
   const mudarPasso = (chave: number, patch: Partial<PassoNaTela>) =>
-    setForm((f) => ({ ...f, passos: f.passos.map((p) => (p.chave === chave ? { ...p, ...patch } : p)) }));
+    setForm((f) => ({
+      ...f,
+      passos: f.passos.map((p) => (p.chave === chave ? { ...p, ...patch } : p)),
+    }));
 
   function adicionarPasso() {
     const base = form.passos[form.passos.length - 1];
@@ -276,7 +299,7 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
             <Label htmlFor="recuperacao-ligada" className="ds-titulo-de-cartao">
               {t("Recuperar negócios perdidos")}
             </Label>
-            <p className="text-[13px] leading-snug text-muted-foreground">
+            <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
               {t(
                 "Desligada, nenhum passo sai. Ligada, vale para os negócios perdidos a partir de agora, cada um com a sua própria contagem de dias.",
               )}
@@ -298,10 +321,18 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
               {t("Passos")}
             </h2>
             <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
-              {t("O dia conta a partir da perda. Use {nome} para o primeiro nome do cliente e {motivo_do_momento} para o motivo do passo, como uma promoção ou novidade.")}
+              {t(
+                "O dia conta a partir da perda. Use {nome} para o primeiro nome do cliente e {motivo_do_momento} para o motivo do passo, como uma promoção ou novidade.",
+              )}
             </p>
           </div>
-          <Button type="button" variant="outline" size="sm" disabled={isPending} onClick={restaurarPadrao}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isPending}
+            onClick={restaurarPadrao}
+          >
             {t("Restaurar o padrão")}
           </Button>
         </div>
@@ -316,7 +347,9 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
                 dia: Number(p.dia) || 1,
                 canal: p.canal,
                 texto: p.texto,
-                ...(p.motivo_do_momento.trim() ? { motivo_do_momento: p.motivo_do_momento.trim() } : {}),
+                ...(p.motivo_do_momento.trim()
+                  ? { motivo_do_momento: p.motivo_do_momento.trim() }
+                  : {}),
               },
               NOME_DE_EXEMPLO,
             );
@@ -338,7 +371,12 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
                       </Badge>
                     </div>
                     {aberto ? (
-                      <Button type="button" variant="secondary" size="sm" onClick={() => setEditando(null)}>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setEditando(null)}
+                      >
                         {t("Concluir")}
                       </Button>
                     ) : null}
@@ -366,7 +404,9 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
                             <Select
                               value={p.canal}
                               disabled={isPending}
-                              onValueChange={(v) => mudarPasso(p.chave, { canal: v as CanalDaRecuperacao })}
+                              onValueChange={(v) =>
+                                mudarPasso(p.chave, { canal: v as CanalDaRecuperacao })
+                              }
                             >
                               <SelectTrigger id={`passo-canal-${p.chave}`}>
                                 <SelectValue />
@@ -393,17 +433,23 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
                           />
                         </div>
                         <div className="space-y-1">
-                          <Label htmlFor={`passo-motivo-${p.chave}`}>{t("Motivo do momento (opcional)")}</Label>
+                          <Label htmlFor={`passo-motivo-${p.chave}`}>
+                            {t("Motivo do momento (opcional)")}
+                          </Label>
                           <Input
                             id={`passo-motivo-${p.chave}`}
                             maxLength={300}
                             value={p.motivo_do_momento}
                             disabled={isPending}
                             placeholder={t("Ex.: Estamos com 15% de desconto neste mês.")}
-                            onChange={(e) => mudarPasso(p.chave, { motivo_do_momento: e.target.value })}
+                            onChange={(e) =>
+                              mudarPasso(p.chave, { motivo_do_momento: e.target.value })
+                            }
                           />
                           <p className="text-xs text-muted-foreground">
-                            {t("Entra no lugar de {motivo_do_momento}. Vazio, o trecho some do texto.")}
+                            {t(
+                              "Entra no lugar de {motivo_do_momento}. Vazio, o trecho some do texto.",
+                            )}
                           </p>
                         </div>
                       </div>
@@ -412,11 +458,13 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
                           (`textoDoPasso`), com um nome de exemplo no lugar de {nome}. */}
                       <div className="flex min-w-0 flex-col gap-2" data-previa-do-passo="">
                         <span className="text-sm font-medium text-foreground">{t("Prévia")}</span>
-                        <p className="rounded-lg bg-surface-elevated p-3 text-sm whitespace-pre-wrap break-words text-foreground">
+                        <p className="rounded-lg bg-surface-elevated p-3 text-sm break-words whitespace-pre-wrap text-foreground">
                           {previa || t("Escreva o texto para ver a prévia.")}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {t("O nome Maria é só um exemplo: cada cliente recebe com o próprio nome.")}
+                          {t(
+                            "O nome Maria é só um exemplo: cada cliente recebe com o próprio nome.",
+                          )}
                         </p>
                         <div className="mt-auto flex justify-end">
                           <Button
@@ -449,7 +497,9 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
                             dia: Number(p.dia) || 1,
                             canal: p.canal,
                             texto: p.texto,
-                            ...(p.motivo_do_momento.trim() ? { motivo_do_momento: p.motivo_do_momento.trim() } : {}),
+                            ...(p.motivo_do_momento.trim()
+                              ? { motivo_do_momento: p.motivo_do_momento.trim() }
+                              : {}),
                           },
                           "{nome}",
                         )}
@@ -477,7 +527,13 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
         </ol>
 
         <div>
-          <Button type="button" variant="outline" size="sm" disabled={isPending || !podeAdicionar} onClick={adicionarPasso}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isPending || !podeAdicionar}
+            onClick={adicionarPasso}
+          >
             <Plus size={16} aria-hidden />
             {t("Adicionar passo")}
           </Button>
@@ -487,14 +543,21 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
       <Card className="space-y-4 p-4 sm:p-5">
         <div className="space-y-1">
           <h2 className="ds-titulo-de-cartao">{t("Remetente do e-mail")}</h2>
-          <p className="text-[13px] leading-snug text-muted-foreground">
-            {t("É por e-mail que a recuperação fala com quem nunca conversou com a empresa pelo WhatsApp.")}
+          <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
+            {t(
+              "É por e-mail que a recuperação fala com quem nunca conversou com a empresa pelo WhatsApp.",
+            )}
           </p>
         </div>
 
         {dominios.length === 0 ? (
-          <p className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg" data-testid="recuperacao-sem-dominio">
-            {t("A empresa ainda não tem domínio de e-mail verificado, então nenhum e-mail da recuperação sai.")}{" "}
+          <p
+            className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg"
+            data-testid="recuperacao-sem-dominio"
+          >
+            {t(
+              "A empresa ainda não tem domínio de e-mail verificado, então nenhum e-mail da recuperação sai.",
+            )}{" "}
             <Link href="/app/campaigns/settings" className="underline underline-offset-2">
               {t("Verificar um domínio em Campanhas, Configuração")}
             </Link>
@@ -503,7 +566,11 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="recuperacao-dominio">{t("Domínio")}</Label>
-              <Select value={form.dominio_id} disabled={isPending} onValueChange={(v) => mudar({ dominio_id: v })}>
+              <Select
+                value={form.dominio_id}
+                disabled={isPending}
+                onValueChange={(v) => mudar({ dominio_id: v })}
+              >
                 <SelectTrigger id="recuperacao-dominio">
                   <SelectValue />
                 </SelectTrigger>
@@ -528,7 +595,9 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
                   disabled={isPending || !dominioEscolhido}
                   onChange={(e) => mudar({ remetente: e.target.value })}
                 />
-                <span className="shrink-0 text-sm text-muted-foreground">@{dominioEscolhido?.dominio ?? "…"}</span>
+                <span className="shrink-0 text-sm text-muted-foreground">
+                  @{dominioEscolhido?.dominio ?? "…"}
+                </span>
               </div>
             </div>
             <div className="space-y-1">
@@ -556,16 +625,25 @@ function EditorDaRecuperacao({ dados }: { dados: RespostaDaRecuperacao }) {
 
         {temPassoPorEmail && !dominioEscolhido ? (
           <p className="text-xs text-warning-fg">
-            {t("Há passo por e-mail, mas nenhum domínio escolhido. Esses passos não saem até um remetente ser escolhido aqui.")}
+            {t(
+              "Há passo por e-mail, mas nenhum domínio escolhido. Esses passos não saem até um remetente ser escolhido aqui.",
+            )}
           </p>
         ) : null}
       </Card>
 
-      {/* A linha de estado tem altura reservada: aparecer não empurra a tela. */}
-      <div className="flex min-h-5 flex-wrap items-center gap-3" aria-live="polite">
-        {sujo ? <span className="text-xs text-muted-foreground">{t("Há mudanças não salvas.")}</span> : null}
-        {sujo && problema ? <span className="text-xs text-error-fg">{t(PROBLEMAS[problema])}</span> : null}
-      </div>
+      {/* A linha de estado só existe quando há o que dizer (revisão de
+          19/11/2026): a altura reservada, somada aos dois vãos, abria um buraco
+          de 52px entre os cartões em toda visita, para um recado que só aparece
+          depois de mexer. */}
+      {sujo ? (
+        <div className="flex flex-wrap items-center gap-3" aria-live="polite">
+          <span className="text-xs text-muted-foreground">{t("Há mudanças não salvas.")}</span>
+          {problema ? (
+            <span className="text-xs text-error-fg">{t(PROBLEMAS[problema])}</span>
+          ) : null}
+        </div>
+      ) : null}
     </form>
   );
 }

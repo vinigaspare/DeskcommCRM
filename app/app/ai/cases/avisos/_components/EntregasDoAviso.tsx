@@ -165,7 +165,7 @@ function LacoDeRetorno({ laco }: { laco: LacoDoAviso }) {
           />
         </div>
       )}
-      <p className="mt-2 text-[11px] text-muted-foreground">
+      <p className="mt-2 text-xs text-muted-foreground">
         {t(
           "Tempo típico entre a IA travar e alguém da equipe agir, nos últimos 30 dias. Os dois grupos contam a partir do mesmo momento.",
         )}
@@ -189,10 +189,8 @@ function Medida({
   return (
     <div className="rounded-xl bg-surface-elevated p-3">
       <p className="text-xs text-muted-foreground">{titulo}</p>
-      <p className="ds-numero-medio">
-        {minutos === null ? "—" : `${minutos} min`}
-      </p>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="ds-numero-medio">{minutos === null ? "—" : `${minutos} min`}</p>
+      <p className="text-xs text-muted-foreground">
         {respondidos}/{casos} {t("casos já tiveram uma ação da equipe")}
       </p>
     </div>

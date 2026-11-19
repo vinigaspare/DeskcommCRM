@@ -43,10 +43,7 @@ import {
   payloadDeUso,
   type TemplateContact,
 } from "@/lib/inbox/template-vars";
-import {
-  type AvisoDeRascunho,
-  type MotivoDeRecusa,
-} from "@/lib/inbox/rascunho-sugerido";
+import { type AvisoDeRascunho, type MotivoDeRecusa } from "@/lib/inbox/rascunho-sugerido";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
@@ -484,15 +481,17 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             // `embutirMencoes` pareia ocorrência e escolha por ordem.
             const restaurado = restaurar(taRef.current?.value ?? "");
             setMencoes((atual) =>
-              podarMencoes(restaurado, [...mencoesEnviadas, ...atual.filter((m) => !mencoesEnviadas.includes(m))]),
+              podarMencoes(restaurado, [
+                ...mencoesEnviadas,
+                ...atual.filter((m) => !mencoesEnviadas.includes(m)),
+              ]),
             );
           },
           // Só depois de gravar, e só as escolhas DESTA nota — a lista pode já
           // ter a menção da PRÓXIMA, escolhida enquanto esta ainda estava no ar
           // (`mencoesEnviadas`): zerar tudo apagava a escolha dela, e a nota
           // seguinte sairia como texto puro (com homônimos, avisando os dois).
-          onSuccess: () =>
-            setMencoes((atual) => atual.filter((m) => !mencoesEnviadas.includes(m))),
+          onSuccess: () => setMencoes((atual) => atual.filter((m) => !mencoesEnviadas.includes(m))),
         },
       );
       return;
@@ -640,7 +639,9 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     // precisa editar antes de mandar.
     if (motivoDoCuringaLiteral(template.body, contato)) {
       toast.warning(
-        t("Contato sem nome no CRM: {{nome}}/{{primeiro_nome}} ficaram literais no texto. Edite antes de enviar."),
+        t(
+          "Contato sem nome no CRM: {{nome}}/{{primeiro_nome}} ficaram literais no texto. Edite antes de enviar.",
+        ),
       );
     }
 
@@ -1006,7 +1007,9 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             className="mb-1.5 flex items-start gap-2 rounded-md border-l-2 border-warning bg-warning-bg px-2 py-1.5 text-xs text-warning-fg"
           >
             <p className="min-w-0 flex-1">
-              {t("Contato sem nome no CRM: {{nome}}/{{primeiro_nome}} ficaram literais no texto. Edite antes de enviar.")}
+              {t(
+                "Contato sem nome no CRM: {{nome}}/{{primeiro_nome}} ficaram literais no texto. Edite antes de enviar.",
+              )}
             </p>
           </div>
         )}
@@ -1065,7 +1068,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               anexo própria. */}
           {mode === "reply" && (
             <BarraDeRecursos
-              className="mb-0 order-last basis-full @xl:order-none @xl:basis-auto @xl:flex-1"
+              className="order-last mb-0 basis-full @xl:order-none @xl:flex-1 @xl:basis-auto"
               recursos={templates.data ?? []}
               grupos={grupos.data ?? []}
               disabled={respostaBarrada || rascunhoNoCampo}
@@ -1080,15 +1083,18 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               usuarioId={usuarioId}
             />
           )}
-          <div className="ml-auto flex shrink-0 gap-1">
+          {/* No computador os dois modos moram num trilho cinza, como todo
+              controle segmentado do produto (revisão de escala de 19/11): soltos,
+              "Responder" parecia um botão e "Nota interna" um texto. */}
+          <div className="ml-auto flex shrink-0 gap-1 lg:gap-0.5 lg:rounded-full lg:bg-neutro-bg lg:p-0.5">
             <button
               type="button"
               onClick={() => setMode("reply")}
               aria-pressed={mode === "reply"}
               className={cn(
-                "min-h-11 rounded-full px-3 py-1 text-[13px] font-medium transition-colors lg:min-h-8",
+                "min-h-11 rounded-full px-3 py-1 text-[13px] font-medium transition-colors lg:min-h-[30px]",
                 mode === "reply"
-                  ? "bg-surface-elevated text-text"
+                  ? "bg-surface-elevated text-text lg:bg-accent-50 lg:font-semibold lg:text-accent-700 lg:shadow-xs"
                   : "text-muted-foreground hover:bg-muted",
               )}
             >
@@ -1099,9 +1105,9 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               onClick={() => setMode("note")}
               aria-pressed={mode === "note"}
               className={cn(
-                "min-h-11 rounded-full px-3 py-1 text-[13px] font-medium transition-colors lg:min-h-8",
+                "min-h-11 rounded-full px-3 py-1 text-[13px] font-medium transition-colors lg:min-h-[30px]",
                 mode === "note"
-                  ? "bg-warning-bg text-warning-fg"
+                  ? "bg-warning-bg text-warning-fg lg:font-semibold lg:shadow-xs"
                   : "text-muted-foreground hover:bg-muted",
               )}
             >
@@ -1145,7 +1151,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             de anexar, o emoji, o texto e, na ponta, o microfone ou o enviar,
             como no desenho. Antes o "+" e o emoji ficavam soltos à esquerda
             do campo. O anel de foco passa a ser da pílula inteira. */}
-        <div className="flex items-end gap-1 rounded-[22px] border border-border bg-card p-1 focus-within:ring-1 focus-within:ring-ring">
+        <div className="flex items-end gap-1 rounded-[22px] border border-border bg-card p-1 focus-within:ring-1 focus-within:ring-ring lg:gap-0.5 lg:p-0.5">
           {/* O clipe (antes "+") existe nos DOIS modos desde a F3 da #1863: em "Nota interna"
               ele abre o mesmo menu, com as DUAS primeiras opções — foto/vídeo e
               documento — porque a nota passou a aceitar anexo. A terceira

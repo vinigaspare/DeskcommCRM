@@ -121,6 +121,10 @@ function Linha({
     const hora = prazo.toLocaleTimeString(tag, { hour: "2-digit", minute: "2-digit" });
     if (atrasada) {
       const dias = diasDeAtraso(tarefa.due_date);
+      // Dentro da faixa "Atrasadas" o título do grupo já diz o estado: a linha
+      // diz só há quanto tempo ("há 5 dias"), sem repetir "atrasada" sete vezes.
+      if (faixa === "atrasada" && dias === 1) return t("há 1 dia");
+      if (faixa === "atrasada" && dias > 1) return t("há {n} dias").replace("{n}", String(dias));
       if (dias === 1) return t("atrasada 1 dia");
       if (dias > 1) return t("atrasada {n} dias").replace("{n}", String(dias));
       return hora;
@@ -138,11 +142,15 @@ function Linha({
   // Vermelho só na faixa "Atrasadas": a tarefa de hoje cuja hora já passou
   // continua em "Hoje", e ali o desenho aprovado mostra a hora em cinza
   // (revisão de 18/11/2026). Pintar a hora também repetia o aviso da faixa.
+  //
+  // Revisão de 19/11/2026: na faixa "Atrasadas" o prazo é TEXTO vermelho, sem
+  // pílula. A faixa já tem o selo vermelho com a contagem; uma pílula vermelha
+  // por linha fazia oito manchas da mesma cor dizendo a mesma coisa.
   const classeDoPrazo = cn(
-    "shrink-0 rounded-full px-2.5 py-1 text-[13px] font-medium leading-none tabular-nums",
+    "shrink-0 text-[13px] font-medium leading-none tabular-nums",
     atrasada && faixa === "atrasada"
-      ? "bg-error-bg text-error-fg"
-      : "bg-surface-elevated text-foreground",
+      ? "text-error-fg"
+      : "rounded-full bg-surface-elevated px-2.5 py-1 text-foreground",
   );
 
   return (
@@ -184,7 +192,9 @@ function Linha({
           <p
             className={cn(
               tela
-                ? "text-base leading-snug font-bold text-foreground"
+                ? // No computador, 14px seminegrito como o nome na lista de
+                  // Contatos; 16px negrito era corpo de texto em título de linha.
+                  "text-base leading-snug font-bold text-foreground lg:text-sm lg:font-semibold"
                 : "text-[15px] leading-snug font-semibold text-foreground lg:text-sm",
               encerrada && "font-medium text-muted-foreground line-through",
             )}
@@ -216,7 +226,9 @@ function Linha({
             {mostrarNegocio && tarefa.lead ? (
               <Link
                 href={`/app/leads/${tarefa.lead.id}`}
-                className="flex max-w-[16rem] min-w-0 items-center gap-1.5 text-accent hover:underline @3xl:max-w-none"
+                // `ds-alvo-44`: o link tinha 20px de altura no celular; a área
+                // de toque cresce a 44px sem mudar o desenho.
+                className="ds-alvo-44 flex max-w-[16rem] min-w-0 items-center gap-1.5 text-accent hover:underline @3xl:max-w-none"
                 title={tarefa.lead.title}
               >
                 <Kanban size={14} aria-hidden className="shrink-0" />

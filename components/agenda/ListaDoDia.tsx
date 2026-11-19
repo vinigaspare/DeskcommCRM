@@ -75,8 +75,9 @@ export function ListaDoDia({
                   <span className="block truncate text-[15px] font-semibold text-foreground lg:text-sm">
                     {a.quemSeraAtendido ?? a.titulo}
                   </span>
-                  {/* Embaixo, o tipo (base E), sem repetir o nome de cima. */}
-                  <span className="block truncate text-[13px] text-muted-foreground">
+                  {/* Embaixo, o tipo (base E), sem repetir o nome de cima. Até duas
+                      linhas: em uma, "Aguardando confirmação" cortava no celular. */}
+                  <span className="line-clamp-2 block text-[13px] text-muted-foreground">
                     {segundaLinha(a)}
                     {a.situacao === "pending" ? (
                       <span className="text-warning-fg">

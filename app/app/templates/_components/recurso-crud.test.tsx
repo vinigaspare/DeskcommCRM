@@ -149,7 +149,11 @@ vi.mock("@hello-pangea/dnd", () => ({
     children,
   }: {
     children: (p: Record<string, unknown>, s: Record<string, unknown>) => ReactNode;
-  }) => children({ innerRef: () => {}, draggableProps: {}, dragHandleProps: {} }, { isDragging: false }),
+  }) =>
+    children(
+      { innerRef: () => {}, draggableProps: {}, dragHandleProps: {} },
+      { isDragging: false },
+    ),
 }));
 
 import { GET as GET_DA_LISTA } from "@/app/api/v1/message-templates/route";
@@ -228,7 +232,9 @@ function banco() {
         ? JSON.stringify(atual) === valor
         : atual === valor;
     const casam = (base: Linha[]) =>
-      base.filter((l) => filtros.every(([coluna, valor]) => igual(l[coluna as keyof Linha], valor)));
+      base.filter((l) =>
+        filtros.every(([coluna, valor]) => igual(l[coluna as keyof Linha], valor)),
+      );
 
     const executar = (): Array<Record<string, unknown>> => {
       if (apagar) {
@@ -349,8 +355,7 @@ function montarBarra(recursos: Recurso[]) {
 const abrirNovo = () =>
   fireEvent.click(screen.getByRole("button", { name: /nova resposta rápida/i }));
 
-const enviarFormulario = () =>
-  fireEvent.submit(screen.getByLabelText("Título").closest("form")!);
+const enviarFormulario = () => fireEvent.submit(screen.getByLabelText("Título").closest("form")!);
 
 // Base E (Etapa 3): o botão "Nova resposta" mora no cabeçalho da CASCA, onde
 // entra por `NoCabecalho`. Fora da casca ele não desenha nada, então o teste
@@ -378,7 +383,9 @@ beforeEach(() => {
 describe("criar o recurso pela tela (#2833)", () => {
   it("(1) recurso de TEXTO: nasce na lista e o botão com o TÍTULO aparece na barra do Inbox", async () => {
     montarTela();
-    await waitFor(() => expect(screen.getByText("Nenhuma resposta rápida ainda.")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText("Nenhuma resposta rápida ainda")).toBeInTheDocument(),
+    );
 
     abrirNovo();
     fireEvent.change(screen.getByLabelText("Título"), { target: { value: "BOAS VINDAS" } });
@@ -414,7 +421,9 @@ describe("criar o recurso pela tela (#2833)", () => {
 
   it("(2) recurso de ÁUDIO: linha sem texto + mídia de áudio, e NADA é enviado", async () => {
     montarTela();
-    await waitFor(() => expect(screen.getByText("Nenhuma resposta rápida ainda.")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText("Nenhuma resposta rápida ainda")).toBeInTheDocument(),
+    );
 
     abrirNovo();
     // Sem seletor de modo desde a #3009: o áudio é uma seção do formulário.
@@ -505,12 +514,16 @@ describe("excluir pelo editor (base E, Etapa 3)", () => {
     // Abrir a confirmação não apaga nada.
     expect(h.disco.some((pedido) => pedido.startsWith("DELETE"))).toBe(false);
 
-    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Excluir" }));
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Excluir" }),
+    );
 
     await waitFor(() => expect(h.linhas).toHaveLength(0));
     expect(h.disco).toContain("DELETE /api/v1/message-templates/a");
     await waitFor(() => expect(screen.queryByTestId("editor-da-resposta")).toBeNull());
-    await waitFor(() => expect(screen.getByText("Nenhuma resposta rápida ainda.")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText("Nenhuma resposta rápida ainda")).toBeInTheDocument(),
+    );
   });
 });
 
@@ -525,7 +538,7 @@ describe("recurso de OUTRA organização (#2833: isolamento)", () => {
     ];
     montarTela();
     await waitFor(() =>
-      expect(screen.getByText("Nenhuma resposta rápida ainda.")).toBeInTheDocument(),
+      expect(screen.getByText("Nenhuma resposta rápida ainda")).toBeInTheDocument(),
     );
     expect(screen.queryByText("Compartilhada da outra org")).toBeNull();
 
@@ -563,7 +576,10 @@ describe("recurso de OUTRA organização (#2833: isolamento)", () => {
       }),
     ];
 
-    const resposta = await DELETE(pedido("DELETE", "/api/v1/message-templates/alheia"), parametros("alheia"));
+    const resposta = await DELETE(
+      pedido("DELETE", "/api/v1/message-templates/alheia"),
+      parametros("alheia"),
+    );
 
     expect(resposta.status).toBe(404);
     expect(((await resposta.json()) as { error: { code: string } }).error.code).toBe("not_found");

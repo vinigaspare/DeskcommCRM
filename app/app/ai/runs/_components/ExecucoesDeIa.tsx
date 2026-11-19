@@ -23,8 +23,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ControleSegmentado } from "@/components/ui/controle-segmentado";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
 import { useT } from "@/hooks/i18n/useT";
+import { cn } from "@/lib/utils";
 import { PROVEDOR_DO_JEV } from "@/lib/ai/decisao/credencial";
 import { CaretDown, CaretRight, Check, CheckCircle, ListChecks, Warning } from "@/lib/ui/icons";
 
@@ -228,32 +236,34 @@ export function ExecucoesDeIa() {
       aria-busy={!pronto && !erro ? true : undefined}
     >
       <h2 className="sr-only">{t("Execuções de IA")}</h2>
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+      {/* Uma fileira só no computador: as telas de Acompanhar à esquerda e os
+          filtros à direita. A frase vai embaixo, alinhada com o que descreve
+          (à direita ela ficava a 600px dele). No celular a ordem segue a
+          antiga: telas, frase e filtros. */}
+      <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:gap-x-3">
         <FileiraDoAcompanhar atual="execucoes" t={t} />
-        <p className="max-w-2xl text-[13px] leading-snug text-muted-foreground">
+        <p className="order-last max-w-2xl text-[13px] leading-snug text-muted-foreground md:basis-full">
           {t(
             "Tudo que a IA fez por aqui. Quando algo falha, a tela diz o que aconteceu e o que fazer.",
           )}
         </p>
-      </div>
-
-      {erro ? (
-        <Card className="p-4 sm:p-5">
-          <h3 className="ds-titulo-de-cartao text-foreground">
-            {t("Não consegui carregar as execuções")}
-          </h3>
-          <p className="mt-2 text-sm text-muted-foreground">{erro}</p>
-          <Button className="mt-4" variant="outline" onClick={() => void carregar()}>
-            {t("Tentar de novo")}
-          </Button>
-        </Card>
-      ) : !execucoes || !resumo ? (
-        <EsqueletoDeExecucoes />
-      ) : (
-        <>
-          <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        {erro ? null : !execucoes || !resumo ? (
+          // O lugar dos filtros guardado enquanto carrega: a fileira não cresce depois.
+          <span
+            aria-hidden
+            className="ds-esqueleto block h-11 w-48 rounded-full md:ml-auto md:w-96 lg:h-9"
+          />
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 md:ml-auto">
             <div className="flex flex-wrap items-center gap-2">
-              <div role="group" aria-label={t("Filtrar execuções")} className={trilhoSegmentado}>
+              {/* No celular os dois trilhos viram duas pílulas de escolha numa
+                  linha ("Mostrar: Todas", "Agrupar: Por tipo"), como os filtros
+                  de Uso: empilhados, empurravam a lista para o meio da tela. */}
+              <div
+                role="group"
+                aria-label={t("Filtrar execuções")}
+                className={cn(trilhoSegmentado, "max-md:hidden")}
+              >
                 <button
                   type="button"
                   aria-pressed={!soErros}
@@ -272,6 +282,23 @@ export function ExecucoesDeIa() {
                   {t("Só as falhas")}
                 </button>
               </div>
+              <Select
+                value={soErros ? "falhas" : "todas"}
+                onValueChange={(v) => setSoErros(v === "falhas")}
+              >
+                <SelectTrigger
+                  aria-label={t("Filtrar execuções")}
+                  className={cn(PILULA, "md:hidden")}
+                >
+                  <SelectValue>
+                    {t("Mostrar")}: {soErros ? t("Só as falhas") : t("Todas")}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todas">{t("Todas")}</SelectItem>
+                  <SelectItem value="falhas">{t("Só as falhas")}</SelectItem>
+                </SelectContent>
+              </Select>
               {/* Só onde o Jev existe: numa instalação sem ele, o filtro seria ruído. */}
               {(soOJev || execucoes.some((e) => e.provider === PROVEDOR_DO_JEV)) && (
                 <Button
@@ -287,10 +314,19 @@ export function ExecucoesDeIa() {
                 </Button>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[13px] text-muted-foreground max-sm:sr-only">
-                {t("Agrupar")}
-              </span>
+            <Select value={agrupar} onValueChange={(v) => setAgrupar(v as "sem" | "tipo")}>
+              <SelectTrigger aria-label={t("Agrupar")} className={cn(PILULA, "md:hidden")}>
+                <SelectValue>
+                  {t("Agrupar")}: {agrupar === "tipo" ? t("Por tipo") : t("Sem grupo")}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="sem">{t("Sem grupo")}</SelectItem>
+                <SelectItem value="tipo">{t("Por tipo")}</SelectItem>
+              </SelectContent>
+            </Select>
+            <div className="flex items-center gap-2 max-md:hidden">
+              <span className="text-[13px] text-muted-foreground">{t("Agrupar")}</span>
               <ControleSegmentado
                 rotulo={t("Agrupar")}
                 valor={agrupar}
@@ -302,7 +338,23 @@ export function ExecucoesDeIa() {
               />
             </div>
           </div>
+        )}
+      </div>
 
+      {erro ? (
+        <Card className="p-4 sm:p-5">
+          <h3 className="ds-titulo-de-cartao text-foreground">
+            {t("Não consegui carregar as execuções")}
+          </h3>
+          <p className="mt-2 text-sm text-muted-foreground">{erro}</p>
+          <Button className="mt-4" variant="outline" onClick={() => void carregar()}>
+            {t("Tentar de novo")}
+          </Button>
+        </Card>
+      ) : !execucoes || !resumo ? (
+        <EsqueletoDeExecucoes />
+      ) : (
+        <>
           {/* O resumo responde "está tudo bem?" antes da lista. Sem execução
               nenhuma não há o que resumir: "nas últimas 0 execuções" era ruído. */}
           {resumo.total === 0 ? null : resumo.erros === 0 ? (
@@ -434,13 +486,13 @@ export function ExecucoesDeIa() {
 }
 
 /** O esqueleto ocupa o lugar dos filtros, do resumo e das primeiras linhas. */
+/** A pílula de escolha do celular, a mesma dos filtros de Uso ("Agente: todos"). */
+const PILULA =
+  "h-11 w-auto max-w-full gap-2 rounded-full border-0 bg-surface px-4 text-sm shadow-xs";
+
 function EsqueletoDeExecucoes() {
   return (
     <div className="flex flex-col gap-4" aria-hidden>
-      <div className="flex items-center justify-between gap-2">
-        <span className="ds-esqueleto block h-11 w-48 rounded-full lg:h-9" />
-        <span className="ds-esqueleto block h-11 w-44 rounded-full max-md:hidden lg:h-9" />
-      </div>
       <span className="ds-esqueleto block h-12 w-full rounded-xl" />
       <ul className="overflow-hidden rounded-xl bg-surface shadow-sm">
         {Array.from({ length: 8 }, (_, i) => (

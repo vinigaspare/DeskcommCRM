@@ -639,6 +639,21 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
     }
   };
 
+  const visoesSalvas = (
+    <VisoesSalvas
+      tela="funil"
+      filtrosAtuais={() => ({ qs: filtersToParams(filters) })}
+      aoAplicar={(f) => {
+        const aplicados = filtersFromParams(
+          new URLSearchParams(typeof f.qs === "string" ? f.qs : ""),
+        );
+        buscaDaVisao.current = aplicados.search ?? "";
+        setSearchInput(aplicados.search ?? "");
+        onChange(aplicados);
+      }}
+    />
+  );
+
   return (
     <div className="contents">
       {/*
@@ -702,6 +717,7 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
           {noPainel.map((id) => (
             <div key={id}>{desenhar(id, true)}</div>
           ))}
+          <div className="sm:hidden">{visoesSalvas}</div>
           {quantosLigados > 0 ? (
             <Button
               variant="ghost"
@@ -719,33 +735,13 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
       </Popover>
 
       {/* Nautilus: as visões salvas de quem está logado. Guardam a mesma string
-          dos links do funil e voltam pelo mesmo `filtersFromParams`. No celular
-          o botão vira ícone e desce para a linha das visões do quadro
-          (`order-last`, como elas); são duas instâncias porque a troca é por
-          largura, e só a visível conta para o leitor de tela. */}
-      {(["computador", "celular"] as const).map((onde) => (
-        <div
-          key={onde}
-          className={cn(
-            "shrink-0",
-            onde === "computador" ? "max-sm:hidden" : "order-last sm:hidden",
-          )}
-        >
-          <VisoesSalvas
-            tela="funil"
-            compacto={onde === "celular"}
-            filtrosAtuais={() => ({ qs: filtersToParams(filters) })}
-            aoAplicar={(f) => {
-              const aplicados = filtersFromParams(
-                new URLSearchParams(typeof f.qs === "string" ? f.qs : ""),
-              );
-              buscaDaVisao.current = aplicados.search ?? "";
-              setSearchInput(aplicados.search ?? "");
-              onChange(aplicados);
-            }}
-          />
-        </div>
-      ))}
+          dos links do funil e voltam pelo mesmo `filtersFromParams`. No
+          computador ficam na faixa; no celular moram no painel "Filtros"
+          (acima). Revisão de 19/11/2026: no celular o botão descia para uma
+          linha de 44px só dele, entre o seletor de funil e as etapas. São duas
+          instâncias porque a troca é por largura, e só a visível conta para o
+          leitor de tela. */}
+      <div className="shrink-0 max-sm:hidden">{visoesSalvas}</div>
     </div>
   );
 }

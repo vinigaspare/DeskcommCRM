@@ -46,7 +46,11 @@ import { TagsInternasForm } from "./_tags-internas-form";
 export const metadata = { title: "Tags" };
 export const dynamic = "force-dynamic";
 
-export default async function TagsPage({ searchParams }: { searchParams: Promise<{ page?: string; busca?: string }> }) {
+export default async function TagsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; busca?: string }>;
+}) {
   const query = tagsPageQuerySchema.safeParse(await searchParams);
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
@@ -70,16 +74,21 @@ export default async function TagsPage({ searchParams }: { searchParams: Promise
   // organização vem da RLS e do `p_org` da sessão. Ler com o admin client aqui
   // mostraria o vocabulário de qualquer tenant se alguém trocasse o id.
   const supabase = await createClient();
-  const { data, error } = query.success ? await supabase.rpc("fn_vocabulario_de_tags_pagina", {
-    p_org: activeOrg.orgId, p_busca: query.data.busca,
-    p_offset: (query.data.page - 1) * 100, p_limit: 100,
-  }) : { data: null, error: { message: "invalid_query" } };
+  const { data, error } = query.success
+    ? await supabase.rpc("fn_vocabulario_de_tags_pagina", {
+        p_org: activeOrg.orgId,
+        p_busca: query.data.busca,
+        p_offset: (query.data.page - 1) * 100,
+        p_limit: 100,
+      })
+    : { data: null, error: { message: "invalid_query" } };
   const result = tagsPageResultSchema.safeParse(data);
   const pageNumber = query.success ? query.data.page : 1;
   const search = query.success ? query.data.busca : "";
   const total = result.success ? result.data.total : 0;
   const pageCount = Math.max(1, Math.ceil(total / 100));
-  const pageUrl = (page: number) => "/app/settings/tags?" + new URLSearchParams({ page: String(page), busca: search });
+  const pageUrl = (page: number) =>
+    "/app/settings/tags?" + new URLSearchParams({ page: String(page), busca: search });
 
   // A lista de contato interno (#2353) lê o `settings` da própria organização
   // pela SESSÃO: a policy `orgs_select` isola a linha, e o admin client aqui
@@ -105,14 +114,24 @@ export default async function TagsPage({ searchParams }: { searchParams: Promise
         <div className="relative min-w-0 flex-1 md:max-w-sm">
           <MagnifyingGlass
             aria-hidden
-            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
           />
-          <Input name="busca" aria-label={t("Buscar etiquetas")} placeholder={t("Buscar etiquetas")}
-            defaultValue={search} maxLength={60} className="pl-10" />
+          <Input
+            name="busca"
+            aria-label={t("Buscar etiquetas")}
+            placeholder={t("Buscar etiquetas")}
+            defaultValue={search}
+            maxLength={60}
+            className="pl-10"
+          />
         </div>
-        <Button type="submit" variant="secondary">{t("Buscar")}</Button>
+        <Button type="submit" variant="secondary">
+          {t("Buscar")}
+        </Button>
         {!error && result.success ? (
-          <span className="text-sm whitespace-nowrap text-muted-foreground">
+          // No celular a contagem desce para a linha dela: colada à direita, ela
+          // espremia a busca até cortar o "Buscar etiquetas" (19/11/2026).
+          <span className="text-sm whitespace-nowrap text-muted-foreground max-sm:basis-full">
             {total} {total === 1 ? t("Etiqueta") : t("etiquetas")}
           </span>
         ) : null}
@@ -125,12 +144,34 @@ export default async function TagsPage({ searchParams }: { searchParams: Promise
         </Card>
       ) : (
         <>
-          <PainelDeTags key={pageNumber+":"+search} tags={result.data.items as LinhaDeVocabulario[]} idioma={idioma} paginado busca={search} />
+          <PainelDeTags
+            key={pageNumber + ":" + search}
+            tags={result.data.items as LinhaDeVocabulario[]}
+            idioma={idioma}
+            paginado
+            busca={search}
+          />
           {pageCount > 1 ? (
             <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-              <span>{t("Página")} {pageNumber} / {pageCount}</span>
-              {pageNumber > 1 && <Link className="font-medium text-accent underline underline-offset-2" href={pageUrl(pageNumber-1)}>{t("Anterior")}</Link>}
-              {pageNumber < pageCount && <Link className="font-medium text-accent underline underline-offset-2" href={pageUrl(pageNumber+1)}>{t("Próxima")}</Link>}
+              <span>
+                {t("Página")} {pageNumber} / {pageCount}
+              </span>
+              {pageNumber > 1 && (
+                <Link
+                  className="font-medium text-accent underline underline-offset-2"
+                  href={pageUrl(pageNumber - 1)}
+                >
+                  {t("Anterior")}
+                </Link>
+              )}
+              {pageNumber < pageCount && (
+                <Link
+                  className="font-medium text-accent underline underline-offset-2"
+                  href={pageUrl(pageNumber + 1)}
+                >
+                  {t("Próxima")}
+                </Link>
+              )}
             </div>
           ) : null}
         </>

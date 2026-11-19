@@ -48,7 +48,14 @@ import {
 } from "@/app/app/webhooks/_components/labels";
 import { ROTULO_DA_ORIGEM } from "@/app/app/webhooks/_components/ConfigDoGatilhoDoInstagram";
 
-import { VISUAL_DAS_CONDICOES, VISUAL_DO_GATILHO, visualDaAcao } from "./visual";
+import { TextoComVariaveis } from "@/app/app/campaigns/_components/TextoComVariaveis";
+
+import {
+  VISUAL_DAS_CONDICOES,
+  VISUAL_DO_GATILHO,
+  fraseDoGatilhoSemQuando,
+  visualDaAcao,
+} from "./visual";
 
 /**
  * O que o canvas põe em cada caixa: os dados da regra mais o que é só de tela —
@@ -147,7 +154,14 @@ function DescricaoDaAcao({ tipo, config }: { tipo: string; config: Record<string
       return <DescricaoDoPlano config={config} />;
     case "send_whatsapp_message": {
       const texto = cfg(config, "template").trim();
-      return <>{texto ? `“${texto}”` : t("Escreva a mensagem")}</>;
+      // As variáveis saem legíveis ("Primeiro nome"), não como o código digitado.
+      return texto ? (
+        <>
+          “<TextoComVariaveis texto={texto} className="bg-surface-elevated" />”
+        </>
+      ) : (
+        <>{t("Escreva a mensagem")}</>
+      );
     }
     // O e-mail de saída não tinha caso: o cartão caía no `tipo` cru e dizia « send_email » em todo idioma.
     case "send_email": {
@@ -202,8 +216,13 @@ function DescricaoDaAcao({ tipo, config }: { tipo: string; config: Record<string
     case "create_task": {
       const titulo = cfg(config, "titulo").trim() || t("Sem título");
       const dias = typeof config.vence_em_dias === "number" ? config.vence_em_dias : 0;
+      // O título da tarefa pode trazer variável ("Remarcar com {{contact.name}}"):
+      // sai em pastilha legível, como na mensagem.
       return (
-        <>{`${titulo} · ${dias ? `${t("vence em")} ${dias} ${dias === 1 ? t("dia") : t("dias")}` : t("vence hoje")}`}</>
+        <>
+          <TextoComVariaveis texto={titulo} className="bg-surface-elevated" />
+          {` · ${dias ? `${t("vence em")} ${dias} ${dias === 1 ? t("dia") : t("dias")}` : t("vence hoje")}`}
+        </>
       );
     }
   }
@@ -243,7 +262,8 @@ function DescricaoDoGatilho({ dados }: { dados: Extract<DadosDaCaixa, { kind: "g
   const { data: funis } = usePipelines();
   const evento = dados.evento as TriggerEvent | "";
   if (!evento) return <>{t("Escolha o que dispara a automação")}</>;
-  const rotulo = t(TRIGGER_LABELS[evento] ?? evento);
+  // A frase do evento é o TÍTULO da caixa (`tituloDoGatilho`); aqui sobra o
+  // detalhe. Repeti-la embaixo fazia a caixa dizer "Quando" três vezes.
   let detalhe = "";
   if (evento === "lead.created") {
     const fonte = fontes?.data?.find((f) => f.id === dados.tela.fonte);
@@ -283,7 +303,28 @@ function DescricaoDoGatilho({ dados }: { dados: Extract<DadosDaCaixa, { kind: "g
     const lista = palavrasDoTexto(palavras);
     detalhe = lista.length ? `${onde} · “${lista.join(", ")}”` : onde;
   }
-  return <>{detalhe ? `${rotulo} · ${detalhe}` : rotulo}</>;
+  return detalhe ? <>{detalhe}</> : null;
+}
+
+/** O título da caixa do gatilho: a frase do evento, sem o "Quando" que o rótulo de cima já diz. */
+function tituloDoGatilho(evento: string, t: (texto: string) => string): string {
+  if (!evento) return t("Gatilho");
+  return fraseDoGatilhoSemQuando(t(TRIGGER_LABELS[evento as TriggerEvent] ?? evento));
+}
+
+/** O gatilho tem descrição só quando há detalhe (fonte, campo, botão...) ou falta escolher o evento. */
+function gatilhoTemDetalhe(dados: Extract<DadosDaCaixa, { kind: "gatilho" }>): boolean {
+  const evento = dados.evento;
+  if (!evento) return true;
+  return (
+    evento === "lead.created" ||
+    evento === GATILHO_DE_DATA_DO_FUNIL ||
+    evento === GATILHO_SILENCIO ||
+    evento === GATILHO_ETAPA_PARADA ||
+    evento === GATILHO_DE_BOTAO ||
+    evento === GATILHO_DE_COMENTARIO ||
+    evento === GATILHO_DE_DM
+  );
 }
 
 function DescricaoDasCondicoes({
@@ -347,7 +388,7 @@ export function CaixaDaAutomacao({ id, data, selected }: NodeProps<NoDaAutomacao
   const Icone = visual.icon;
   const titulo =
     data.kind === "gatilho"
-      ? t("Gatilho")
+      ? tituloDoGatilho(data.evento, t)
       : data.kind === "condicoes"
         ? t("Condições")
         : data.acao.type === "ai_decide"
@@ -393,21 +434,23 @@ export function CaixaDaAutomacao({ id, data, selected }: NodeProps<NoDaAutomacao
           <p className="line-clamp-2 text-[15px] leading-snug font-semibold break-words text-text lg:text-sm">
             {titulo}
           </p>
-          <p className="mt-0.5 line-clamp-3 text-[13px] leading-snug break-words text-text-muted">
-            {data.kind === "gatilho" ? (
-              <DescricaoDoGatilho dados={data} />
-            ) : data.kind === "condicoes" ? (
-              <DescricaoDasCondicoes dados={data} evento={data.eventoDaRegra ?? ""} />
-            ) : data.acao.type === "ai_decide" ? (
-              t("Hoje este passo só se edita pela API")
-            ) : data.acao.type === PASSO_ESPERAR ? (
-              `${t("Por")} ${t(textoDaEspera(data.acao.config))}`
-            ) : data.acao.type === PASSO_SE ? (
-              <DescricaoDoSe config={data.acao.config} evento={data.eventoDaRegra ?? ""} />
-            ) : (
-              <DescricaoDaAcao tipo={data.acao.type} config={data.acao.config} />
-            )}
-          </p>
+          {data.kind === "gatilho" && !gatilhoTemDetalhe(data) ? null : (
+            <p className="mt-0.5 line-clamp-3 text-[13px] leading-snug break-words text-text-muted">
+              {data.kind === "gatilho" ? (
+                <DescricaoDoGatilho dados={data} />
+              ) : data.kind === "condicoes" ? (
+                <DescricaoDasCondicoes dados={data} evento={data.eventoDaRegra ?? ""} />
+              ) : data.acao.type === "ai_decide" ? (
+                t("Hoje este passo só se edita pela API")
+              ) : data.acao.type === PASSO_ESPERAR ? (
+                `${t("Por")} ${t(textoDaEspera(data.acao.config))}`
+              ) : data.acao.type === PASSO_SE ? (
+                <DescricaoDoSe config={data.acao.config} evento={data.eventoDaRegra ?? ""} />
+              ) : (
+                <DescricaoDaAcao tipo={data.acao.type} config={data.acao.config} />
+              )}
+            </p>
+          )}
         </div>
       </div>
       {data.kind === "condicoes" && (

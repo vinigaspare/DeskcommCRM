@@ -40,11 +40,22 @@ export function FaixaDeDias({
   const trilhoRef = React.useRef<HTMLDivElement>(null);
 
   // O dia aberto fica à vista: no sábado a pílula estaria fora da tela.
+  //
+  // A rolagem para no COMEÇO de uma pílula, nunca no meio dela: centrar o dia
+  // aberto deixava uma lasca de 12px da pílula anterior na borda esquerda, que
+  // parecia defeito de desenho. As posições são medidas pela caixa na tela (e
+  // não por `offsetLeft`, que conta a partir de outro ancestral).
   React.useEffect(() => {
     const trilho = trilhoRef.current;
     const alvo = trilho?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (!trilho || !alvo || trilho.scrollWidth <= trilho.clientWidth) return;
-    trilho.scrollLeft = Math.max(0, alvo.offsetLeft - (trilho.clientWidth - alvo.offsetWidth) / 2);
+    const origem = trilho.getBoundingClientRect().left - trilho.scrollLeft;
+    const inicioDe = (el: Element) => el.getBoundingClientRect().left - origem;
+    const alvoInicio = inicioDe(alvo);
+    const centrado = alvoInicio - (trilho.clientWidth - alvo.offsetWidth) / 2;
+    const comecos = Array.from(trilho.children).map(inicioDe);
+    const encaixe = comecos.filter((x) => x <= Math.max(0, centrado)).pop() ?? 0;
+    trilho.scrollLeft = Math.max(0, encaixe);
   }, [escolhido]);
 
   const seta =
@@ -64,7 +75,7 @@ export function FaixaDeDias({
         ref={trilhoRef}
         role="group"
         aria-label={t("Dia")}
-        className="flex min-w-0 flex-1 [scrollbar-width:none] gap-2 overflow-x-auto py-1"
+        className="flex min-w-0 flex-1 snap-x snap-proximity [scrollbar-width:none] gap-2 overflow-x-auto py-1"
       >
         {dias.map((d) => {
           const chave = format(d, "yyyy-MM-dd");
@@ -81,7 +92,7 @@ export function FaixaDeDias({
               aria-pressed={ativo}
               onClick={() => onEscolher(d)}
               className={cn(
-                "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-4 text-[15px] tabular-nums lg:text-sm",
+                "inline-flex min-h-11 shrink-0 snap-start items-center gap-1 rounded-full px-4 text-[15px] tabular-nums lg:text-sm",
                 "transition-[background-color,color,scale] duration-fast ease-out active:scale-[0.98]",
                 "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
                 ativo

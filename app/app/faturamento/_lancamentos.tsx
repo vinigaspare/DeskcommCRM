@@ -201,10 +201,13 @@ export function ListaDeLancamentos({
           {t("Nenhum lançamento neste filtro.")}
         </p>
       ) : (
-        <div className="flex flex-col gap-1 px-2 pb-2 sm:px-3 sm:pb-3">
+        // Uma borda esquerda só: o título do cartão, o dia e o texto das linhas
+        // começam todos a 20px da borda (8px aqui + 12px de cada um). Antes o dia
+        // era uma pílula cinza a 12px, o texto dela a 24px e o título a 20px.
+        <div className="flex flex-col gap-1 px-2 pb-2 sm:px-3 sm:pb-3 md:px-2">
           {dias.map(([dia, linhas]) => (
             <section key={dia} aria-label={nomeDoDia(dia, tag)}>
-              <h3 className="rounded-lg bg-surface-elevated px-3 py-1.5 text-[13px] font-semibold text-muted-foreground first-letter:uppercase">
+              <h3 className="px-3 pt-3 pb-1 text-xs font-semibold text-muted-foreground first-letter:uppercase">
                 {nomeDoDia(dia, tag)}
               </h3>
               <table className="w-full text-[15px] max-md:block lg:text-sm">
@@ -218,9 +221,7 @@ export function ListaDeLancamentos({
                           (DESIGN.md 6, regra 7), depois do selo. Antes o valor
                           ficava no meio da linha. */}
                       <td className="py-3 max-md:order-first max-md:basis-full max-md:py-1 md:w-full md:px-3">
-                        <span className="font-semibold text-foreground">
-                          {l.description ?? "—"}
-                        </span>
+                        <span className="font-medium text-foreground">{l.description ?? "—"}</span>
                         {l.origin !== "manual" ? (
                           <span className="ml-2 text-[13px] text-muted-foreground">
                             {t("de comanda")}
@@ -232,7 +233,7 @@ export function ListaDeLancamentos({
                           variant={l.status === "paid" ? "success" : "warning"}
                           className="whitespace-nowrap"
                         >
-                          {l.status === "paid" ? t("pago") : t("pendente")}
+                          {l.status === "paid" ? t("Pago") : t("Pendente")}
                         </Badge>
                       </td>
                       <td

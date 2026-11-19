@@ -178,8 +178,10 @@ export function KanbanCard({
             // Base E: cartão branco, canto de 12px, sombra curta e sem borda.
             // Base E, lote 5: canto de 18px (abaixo dos 22px da coluna que o
             // contém); a sombra sobe um degrau no hover sem deslocar nada.
+            // Respiro de 16px (era 14px): abaixo disso o telefone e o rodapé
+            // encostavam na borda do cartão.
             "group relative overflow-hidden rounded-[18px] bg-surface",
-            "p-3.5 shadow-sm transition-shadow duration-fast ease-out",
+            "p-4 shadow-sm transition-shadow duration-fast ease-out",
             "hover:shadow-md",
             snapshot.isDragging && "rotate-1 shadow-lg ring-1 ring-accent/40",
             isSelected && "ring-2 ring-accent",
@@ -215,13 +217,25 @@ export function KanbanCard({
               {card.tags.slice(0, MAXIMO_DE_ETIQUETAS).map((tag) => (
                 <span
                   key={tag}
-                  className="max-w-[45%] truncate rounded-full bg-neutro-bg px-2 py-0.5 text-[11px] leading-4 font-medium text-neutro-fg"
+                  // O teto de 45% é para DUAS etiquetas dividirem a linha.
+                  // Etiqueta sozinha cortava "Tratamento …" com metade da
+                  // linha vazia ao lado.
+                  // No toque a etiqueta é TEXTO, sem pílula: pílula de 18px lê
+                  // como botão que o dedo não acerta, e tocar o cartão já abre
+                  // o negócio (revisão no celular de 19/11/2026). Do segundo
+                  // em diante, um "·" separa.
+                  className={cn(
+                    "truncate rounded-full bg-neutro-bg px-2 py-0.5 text-xs leading-4 font-medium text-neutro-fg",
+                    "pointer-coarse:rounded-none pointer-coarse:bg-transparent pointer-coarse:px-0 pointer-coarse:text-text-muted",
+                    "pointer-coarse:not-first:before:mr-1.5 pointer-coarse:not-first:before:content-['·']",
+                    card.tags.length === 1 ? "max-w-full" : "max-w-[45%]",
+                  )}
                 >
                   {tag}
                 </span>
               ))}
               {card.tags.length > MAXIMO_DE_ETIQUETAS && (
-                <span className="shrink-0 text-[11px] text-text-muted tabular-nums">
+                <span className="shrink-0 text-xs text-text-muted tabular-nums">
                   +{card.tags.length - MAXIMO_DE_ETIQUETAS}
                 </span>
               )}
@@ -346,36 +360,51 @@ export function KanbanCard({
               `card-valor` é o observável do teste: o MESMO elemento carrega o
               valor único e a mensalidade, para nenhuma tela de teste achar que
               "os dois aparecem" olhando dois lugares diferentes. */}
-              {campos.valor ? (
-                <p
-                  data-testid="card-valor"
-                  className={cn(
-                    "mt-0.5 flex min-h-7 items-baseline gap-1 leading-7 tabular-nums",
-                    value || recorrente
-                      ? "text-base font-bold tracking-tight text-text"
-                      : "text-xs font-medium text-text-muted",
-                  )}
-                  title={recorrente ? `${value ?? ""} + ${recorrente}`.trim() : undefined}
-                >
-                  {(value || recorrente) && (
-                    <span className="truncate">{value ?? t("Sem valor único")}</span>
-                  )}
-                  {recorrente && (
-                    <span className="shrink-0 text-xs font-medium text-text-muted">
-                      {value ? "+ " : ""}
-                      {recorrente}
-                    </span>
-                  )}
-                  {!value && !recorrente && t("Sem valor")}
-                </p>
-              ) : null}
+              {/* Lote 5, conferência pela tela: o tempo na etapa mora na linha do
+                  valor, à direita. No rodapé ele disputava a linha com dono,
+                  origem e tarefas, e a origem era espremida até "Ind", "G". */}
+              <div className="flex items-baseline justify-between gap-2">
+                {campos.valor ? (
+                  <p
+                    data-testid="card-valor"
+                    className={cn(
+                      "mt-0.5 flex min-h-7 items-baseline gap-1 leading-7 tabular-nums",
+                      value || recorrente
+                        ? "text-base font-bold tracking-tight text-text"
+                        : "text-xs font-medium text-text-muted",
+                    )}
+                    title={recorrente ? `${value ?? ""} + ${recorrente}`.trim() : undefined}
+                  >
+                    {(value || recorrente) && (
+                      <span className="truncate">{value ?? t("Sem valor único")}</span>
+                    )}
+                    {recorrente && (
+                      <span className="shrink-0 text-xs font-medium text-text-muted">
+                        {value ? "+ " : ""}
+                        {recorrente}
+                      </span>
+                    )}
+                    {!value && !recorrente && t("Sem valor")}
+                  </p>
+                ) : null}
+                {campos.diasNaEtapa && state.showStageAge && age ? (
+                  <span
+                    className="ml-auto shrink-0 text-xs whitespace-nowrap text-text-muted tabular-nums"
+                    data-testid="card-dias-na-etapa"
+                  >
+                    {age}
+                  </span>
+                ) : null}
+              </div>
             </div>
           </div>
 
           {/* ③ a linha do agente — um slot, três estados, nunca três blocos.
               `empty:hidden`: sem nada a dizer (negócio aberto e quieto) a faixa
               some, em vez de deixar um vão de 24px no meio do cartão. */}
-          <div className="mt-1.5 flex h-6 items-center gap-2 text-xs empty:hidden">
+          {/* `max-md:h-auto`: no celular os botões da retomada têm 44px
+              (`ReactivationSlot`), e a faixa cresce com eles. */}
+          <div className="mt-1.5 flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 text-xs empty:hidden">
             {state.slot.type === "awaiting" && (
               // A proposta do agente é a ÚNICA linha do card com ação: é o
               // ponto onde a decisão do humano entra. Sem os botões aqui, o
@@ -459,7 +488,12 @@ export function KanbanCard({
 
           {/* ④ dono (+ selo de tarefas) · ⑤ tempo no estágio */}
           {/* Base E, lote 5: a origem entra em selo ao lado do dono, como no
-              desenho; cada peça obedece aos "Campos do cartão". */}
+              desenho; cada peça obedece aos "Campos do cartão".
+              Revisão de 19/11/2026: o rodapé é UMA linha. Ele quebrava, e com
+              nome de dono comprido o tempo na etapa ia sozinho para uma linha
+              nova: 22px a mais por cartão, em metade do quadro, para mostrar
+              "2 dias". O dono vira só o disco (o nome fica no `title`), e quem
+              cede largura é a origem, que trunca. */}
           <div className="mt-2 flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">
             <div className="contents">
               {campos.dona ? (
@@ -467,21 +501,17 @@ export function KanbanCard({
                   ownerKind={card.owner.kind}
                   ownerName={card.owner.name}
                   agentVersion={card.owner.agentVersion}
+                  soDisco
                 />
               ) : null}
               {campos.origem && lead.contact_source ? (
                 <SeloDaOrigem
                   origem={lead.contact_source}
-                  className="h-5 min-w-0 shrink px-2 text-[11px]"
+                  className="h-5 max-w-[9rem] min-w-0 px-2 text-xs"
                 />
               ) : null}
               <TarefasNoCard tarefas={lead.tarefas} />
             </div>
-            <span className="ml-auto shrink-0 text-[11px] whitespace-nowrap text-text-muted tabular-nums">
-              {/* Nautilus: a coluna já diz a etapa; o rodapé diz só há quanto
-                  tempo o negócio está nela, sem disputar espaço com o nome do dono. */}
-              {campos.diasNaEtapa && state.showStageAge && age ? age : null}
-            </span>
           </div>
         </div>
       )}

@@ -185,7 +185,7 @@ export function RulesTab() {
                 >
                   {/* Ícone de linha azul, grande e sem fundo, como no desenho. */}
                   <Icone size={32} aria-hidden className="shrink-0 text-accent-600" />
-                  <span className="min-w-0 text-[15px] leading-snug font-bold text-text lg:text-sm">
+                  <span className="min-w-0 text-[15px] leading-snug font-bold text-text lg:text-sm lg:font-semibold">
                     {t(m.nome)}
                   </span>
                 </Link>

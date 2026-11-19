@@ -15,9 +15,7 @@ import { FlowArrow, Plus, Sparkle, UploadSimple } from "@/lib/ui/icons";
 import { useFollowupFlows, type FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
 import type { FollowupFlowSurface } from "@/lib/followup/api-schemas";
 import { MODELOS_DE_FOLLOWUP } from "@/lib/followup/modelos";
-import { DeleteFollowupFlowButton } from "./DeleteFollowupFlowButton";
-import { DuplicateFollowupFlowButton } from "./DuplicateFollowupFlowButton";
-import { ExportFollowupFlowButton } from "./ExportFollowupFlowButton";
+import { FlowRowMenu } from "./FlowRowMenu";
 import { FlowStatusBadge } from "./FlowStatusBadge";
 import { ImportFlowDialog } from "./ImportFlowDialog";
 import { ModelosDialog } from "./ModelosDialog";
@@ -157,7 +155,8 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
               onClick={() => setModelosOpen(true)}
               variant="ghost"
               size="sm"
-              className="text-accent-700"
+              // -mr-3 desconta o respiro do botão: o texto termina na borda dos cartões.
+              className="-mr-3 text-accent-700"
             >
               <Sparkle aria-hidden /> {t("Começar de um modelo")}
             </Button>
@@ -177,13 +176,20 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
                 className="flex min-h-14 flex-row flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-surface px-4 py-3 text-left shadow-sm transition-[box-shadow,scale] duration-fast hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden active:scale-[0.99] sm:min-h-28 sm:flex-col sm:flex-nowrap sm:items-start sm:gap-2 sm:p-4"
               >
                 <Sparkle size={22} aria-hidden className="text-accent-500" />
-                <span className="text-[15px] leading-snug font-semibold text-foreground lg:text-sm">
+                {/* No celular o nome ocupa o resto da linha ao lado do ícone, e o
+                    "Já instalado" desce para baixo do nome: sem isto o nome comprido
+                    caía para baixo do ícone e só aquele cartão mudava de forma. */}
+                <span className="text-[15px] leading-snug font-semibold text-foreground max-sm:min-w-0 max-sm:flex-1 lg:text-sm">
                   {modelo.nome}
                 </span>
                 {flows.some((f) => f.name === modelo.nome) && (
-                  <Badge variant="success" className="whitespace-nowrap">
-                    {t("Já instalado")}
-                  </Badge>
+                  <>
+                    {/* A quebra de linha do celular, para o selo não disputar a linha do nome. */}
+                    <span aria-hidden className="hidden max-sm:block max-sm:basis-full" />
+                    <Badge variant="success" className="whitespace-nowrap max-sm:ml-[34px]">
+                      {t("Já instalado")}
+                    </Badge>
+                  </>
                 )}
               </button>
             ))}
@@ -236,15 +242,10 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
                   </span>
                 </Link>
                 {canWrite && (
-                  <div className="flex flex-wrap gap-2 xl:shrink-0">
+                  // Uma ação à vista e o resto no "…", como a linha de Agentes.
+                  <div className="flex items-center gap-1 xl:shrink-0">
                     <RenameFollowupFlowButton flowId={flow.id} flowName={flow.name} />
-                    <DuplicateFollowupFlowButton flowId={flow.id} />
-                    <ExportFollowupFlowButton flowId={flow.id} />
-                    <DeleteFollowupFlowButton
-                      flowId={flow.id}
-                      flowName={flow.name}
-                      listHref={baseHref}
-                    />
+                    <FlowRowMenu flowId={flow.id} flowName={flow.name} />
                   </div>
                 )}
               </Card>

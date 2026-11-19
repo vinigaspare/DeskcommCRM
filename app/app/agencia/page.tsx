@@ -40,6 +40,14 @@ export default async function AgenciaPage() {
       {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
       <h2 className="sr-only">{t("Agência")}</h2>
 
+      {/* A explicação vem antes do estado: é o que a tela é. Embaixo do cartão,
+          e com `px-1`, ela ficava 4px fora da borda dele e parecia rodapé. */}
+      <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
+        {t(
+          "As empresas dos seus clientes num lugar só. Cada empresa nova nasce copiando um modelo: funis, agentes, automações, respostas rápidas, etiquetas e tipos de agenda.",
+        )}
+      </p>
+
       {agencia.ok ? (
         <PainelDaAgencia
           agenciaId={agencia.agenciaId}
@@ -63,12 +71,6 @@ export default async function AgenciaPage() {
           </p>
         </Card>
       )}
-
-      <p className="max-w-3xl px-1 text-[13px] leading-snug text-muted-foreground">
-        {t(
-          "As empresas dos seus clientes num lugar só. Cada empresa nova nasce copiando um modelo: funis, agentes, automações, respostas rápidas, etiquetas e tipos de agenda.",
-        )}
-      </p>
     </div>
   );
 }

@@ -82,12 +82,12 @@ export function ClientePelaVenda({
           <Label htmlFor="cliente_pela_venda">
             {t("Quem já comprou volta pelo funil de clientes")}
           </Label>
-          <p className="max-w-2xl text-xs text-muted-foreground">
+          <p className="max-w-3xl text-xs text-muted-foreground">
             {t(
-              "Quando o contato já tem um negócio GANHO e nenhum aberto, a conversa nova dele nasce no funil marcado como de clientes, em vez do funil de entrada — que existe para medir quem é novo. Sem funil de clientes marcado, nada muda de destino: o negócio nasce no funil padrão, mas a linha do tempo passa a dizer que é recompra, com a data, o funil e o valor da venda anterior. Só negócio ganho conta; negócio perdido não. Vem desligada.",
+              "Quando o contato já tem um negócio ganho e nenhum aberto, a conversa nova dele nasce no funil marcado como de clientes, em vez do funil de entrada — que existe para medir quem é novo. Sem funil de clientes marcado, nada muda de destino: o negócio nasce no funil padrão, mas a linha do tempo passa a dizer que é recompra, com a data, o funil e o valor da venda anterior. Só negócio ganho conta; negócio perdido não. Vem desligada.",
             )}
           </p>
-          <p className="max-w-2xl text-xs" data-testid="cliente-pela-venda-estado">
+          <p className="max-w-3xl text-xs" data-testid="cliente-pela-venda-estado">
             {valor
               ? t("Ligado: quem já comprou não cai mais no funil de captação.")
               : t("Desligado: o funil continua decidido só pelo agendamento, como antes.")}
@@ -111,9 +111,9 @@ export function ClientePelaVenda({
 
       <div className="mt-6 flex flex-col gap-1 border-t pt-4">
         <Label htmlFor="pos_venda_dias">{t("Janela de pós-venda (dias)")}</Label>
-        <p className="max-w-2xl text-xs text-muted-foreground">
+        <p className="max-w-3xl text-xs text-muted-foreground">
           {t(
-            "Dentro desta janela, a conversa de quem acabou de comprar não abre negócio nenhum — é o \"chegou certinho?\" dos primeiros dias. Zero desliga a janela e o negócio nasce sempre. Nada do que já existe é apagado ou fechado: a janela só decide se um card NOVO nasce.",
+            'Dentro desta janela, a conversa de quem acabou de comprar não abre negócio nenhum — é o "chegou certinho?" dos primeiros dias. Zero desliga a janela e o negócio nasce sempre. Nada do que já existe é apagado ou fechado: a janela só decide se um negócio novo nasce.',
           )}
         </p>
         <div className="mt-2 flex items-end gap-2">
@@ -127,7 +127,6 @@ export function ClientePelaVenda({
           />
           <Button
             type="button"
-            size="sm"
             disabled={isPending || !podeMudar || janelaInvalida || Number(janela) === janelaGravada}
             onClick={() => salvar(valor, Number(janela))}
           >
@@ -141,12 +140,10 @@ export function ClientePelaVenda({
             ? t("Sem janela: todo retorno de quem já comprou abre negócio.")
             : !valor
               ? t("Janela guardada, mas sem efeito: ela só vale com a opção acima ligada.")
-            : `${t("Janela ativa: compras dos últimos")} ${janelaGravada} ${t("dias não abrem negócio novo.")}`}
+              : `${t("Janela ativa: compras dos últimos")} ${janelaGravada} ${t("dias não abrem negócio novo.")}`}
         </p>
         {janelaInvalida && (
-          <p className="text-xs text-destructive">
-            {t("Use um número inteiro entre 0 e 365.")}
-          </p>
+          <p className="text-xs text-destructive">{t("Use um número inteiro entre 0 e 365.")}</p>
         )}
       </div>
     </Card>

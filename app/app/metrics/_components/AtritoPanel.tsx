@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +30,7 @@ function MedidaLinha({ m }: { m: Medida }) {
   // resto do produto: o texto fixo casa no dicionário, e o que traz número
   // interpolado degrada para português sem quebrar nada.
   const t = useT();
+  const idioma = useTagDeIdioma();
   return (
     <li className="flex items-baseline justify-between gap-4 py-2.5">
       <div className="min-w-0">
@@ -38,7 +40,7 @@ function MedidaLinha({ m }: { m: Medida }) {
         ) : null}
       </div>
       <span className="shrink-0 text-[15px] font-semibold text-foreground tabular-nums lg:text-sm">
-        {formatarMedida(m)}
+        {formatarMedida(m, idioma)}
       </span>
     </li>
   );
@@ -52,13 +54,14 @@ function MedidaLinha({ m }: { m: Medida }) {
  */
 function ParCard({ par }: { par: Par }) {
   const t = useT();
+  const idioma = useTagDeIdioma();
   return (
     <Card className="flex flex-col p-4 sm:p-5">
       <h3 className="text-[13px] font-semibold text-muted-foreground">{t(par.titulo)}</h3>
       {/* Eficiência — o que o sistema é empurrado a maximizar. */}
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
         <span className="ds-numero-grande whitespace-nowrap text-foreground">
-          {formatarMedida(par.eficiencia)}
+          {formatarMedida(par.eficiencia, idioma)}
         </span>
         <span className="text-[15px] leading-snug text-foreground lg:text-sm">
           {t(par.eficiencia.rotulo)}
@@ -114,27 +117,32 @@ function ReguaAbandono({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+    // No celular a frase fica numa linha e, embaixo, o campo com "horas sem
+    // resposta.": o campo de 44px no meio do texto de 13px partia a frase e
+    // desalinhava as linhas. O campo tem 16px no celular, senão o iPhone dá zoom.
+    <div className="flex flex-col gap-2 text-[13px] text-muted-foreground md:flex-row md:flex-wrap md:items-center">
       <span>{t("Contar como perdida no silêncio após")}</span>
-      <Input
-        className="h-7 w-20 text-xs"
-        value={valor}
-        inputMode="numeric"
-        aria-label={t("Horas de silêncio até considerar a conversa perdida")}
-        onChange={(e) => setValor(e.target.value)}
-      />
-      <span>{t("horas sem resposta.")}</span>
-      {sujo ? (
-        <Button
-          size="sm"
-          variant="outline"
-          className="md:h-7"
-          disabled={!valido || salvar.isPending}
-          onClick={() => salvar.mutate(n)}
-        >
-          {salvar.isPending ? t("Salvando…") : t("Salvar")}
-        </Button>
-      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          className="h-11 w-24 text-base md:h-7 md:w-20 md:text-xs"
+          value={valor}
+          inputMode="numeric"
+          aria-label={t("Horas de silêncio até considerar a conversa perdida")}
+          onChange={(e) => setValor(e.target.value)}
+        />
+        <span>{t("horas sem resposta.")}</span>
+        {sujo ? (
+          <Button
+            size="sm"
+            variant="outline"
+            className="md:h-7"
+            disabled={!valido || salvar.isPending}
+            onClick={() => salvar.mutate(n)}
+          >
+            {salvar.isPending ? t("Salvando…") : t("Salvar")}
+          </Button>
+        ) : null}
+      </div>
       {sujo && !valido ? (
         <span className="text-destructive">{t("Use um número inteiro entre 1 e 2160.")}</span>
       ) : null}

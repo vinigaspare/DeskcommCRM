@@ -223,11 +223,11 @@ export function PainelDeProvedores() {
           <NoCabecalho>
             <Button
               onClick={() => setAdicionando(true)}
-              aria-label={t("Adicionar credencial")}
+              aria-label={t("Adicionar chave")}
               className="max-md:w-11 max-md:px-0"
             >
               <Plus weight="bold" aria-hidden />
-              <span className="max-md:hidden">{t("Adicionar credencial")}</span>
+              <span className="max-md:hidden">{t("Adicionar chave")}</span>
             </Button>
           </NoCabecalho>
           <AddCredentialDialog
@@ -489,7 +489,10 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
       </div>
 
       {especialistas.length > 0 && (
-        <p className="mt-3 text-xs text-muted-foreground" data-testid="padrao-especialistas">
+        <p
+          className="mt-3 max-w-2xl text-xs text-muted-foreground"
+          data-testid="padrao-especialistas"
+        >
           {especialistas.length}{" "}
           {t(
             "pontos precisam de um modelo especialista (embedding ou áudio) e não seguem este padrão — configure cada um abaixo:",

@@ -69,7 +69,7 @@ export default async function MetaAdsSettingsPage() {
             {conexao.conectada ? t("Conectada") : t("Não conectada")}
           </Badge>
         </div>
-        <p className="text-[13px] leading-snug text-muted-foreground">
+        <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
           {t(
             "Conecte um token de acesso para o sistema ler o desempenho das suas campanhas e mostrá-lo em Análise › Meta Ads. É uma conexão só de leitura: nada é criado, pausado ou alterado na sua conta de anúncios.",
           )}

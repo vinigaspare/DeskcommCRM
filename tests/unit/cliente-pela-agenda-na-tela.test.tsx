@@ -31,9 +31,16 @@ vi.mock("@/hooks/auth/AuthProvider", () => ({
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/hooks/contacts/useContact", () => ({
-  useContact: () => ({ isLoading: false, isError: false, data: { data: CONTATO }, refetch: vi.fn() }),
+  useContact: () => ({
+    isLoading: false,
+    isError: false,
+    data: { data: CONTATO },
+    refetch: vi.fn(),
+  }),
 }));
-vi.mock("@/hooks/pipelines/useDefaultPipeline", () => ({ useDefaultPipeline: () => ({ data: null }) }));
+vi.mock("@/hooks/pipelines/useDefaultPipeline", () => ({
+  useDefaultPipeline: () => ({ data: null }),
+}));
 vi.mock("@/components/contacts/TimelineView", () => ({ TimelineView: () => null }));
 vi.mock("@/components/contacts/EditContactDialog", () => ({ EditContactDialog: () => null }));
 vi.mock("@/components/contacts/AnonymizeDialog", () => ({ AnonymizeDialog: () => null }));
@@ -99,19 +106,36 @@ beforeEach(() => {
 
 describe("selo 'Cliente' na lista de contatos", () => {
   it("desligada: contato com data congelada NÃO ganha selo", () => {
-    render(comQuery(<ContactsTable contacts={[CONTATO]} orderBy="last_activity_at" orderDir="desc" onSort={() => {}} />));
+    render(
+      comQuery(
+        <ContactsTable
+          contacts={[CONTATO]}
+          orderBy="last_activity_at"
+          orderDir="desc"
+          onSort={() => {}}
+        />,
+      ),
+    );
     expect(screen.queryByText("Cliente")).toBeNull();
   });
 
   it("ligada: o mesmo contato ganha selo", () => {
     ligada = true;
-    render(comQuery(<ContactsTable contacts={[CONTATO]} orderBy="last_activity_at" orderDir="desc" onSort={() => {}} />));
+    render(
+      comQuery(
+        <ContactsTable
+          contacts={[CONTATO]}
+          orderBy="last_activity_at"
+          orderDir="desc"
+          onSort={() => {}}
+        />,
+      ),
+    );
     expect(screen.getByText("Cliente")).toBeInTheDocument();
   });
 });
 
 describe("'Cliente desde' na ficha do contato", () => {
-
   it("desligada: a linha não aparece", () => {
     render(comQuery(<ContactDetailClient contactId="c-1" />));
     // O controle de vacuidade prende o ELEMENTO, não o texto: a ficha mostra o
@@ -152,7 +176,6 @@ describe("nome do perfil do WhatsApp na ficha do contato", () => {
 });
 
 describe("opção fixa 'cliente' no filtro de etiquetas", () => {
-
   const botaoDeTag = () => screen.getByRole("button", { name: /^Tag:/ });
 
   it("desligada: sem etiquetas carregadas, o filtro fica sem opção (desabilitado)", () => {
@@ -168,10 +191,25 @@ describe("opção fixa 'cliente' no filtro de etiquetas", () => {
 });
 
 describe("funil de clientes na tela de Funis", () => {
-
   const FUNIS = [
-    { id: "f1", name: "Entrada", slug: "entrada", description: null, position: 1, is_default: true, is_client_pipeline: false },
-    { id: "f2", name: "Clientes", slug: "clientes", description: null, position: 2, is_default: false, is_client_pipeline: true },
+    {
+      id: "f1",
+      name: "Entrada",
+      slug: "entrada",
+      description: null,
+      position: 1,
+      is_default: true,
+      is_client_pipeline: false,
+    },
+    {
+      id: "f2",
+      name: "Clientes",
+      slug: "clientes",
+      description: null,
+      position: 2,
+      is_default: false,
+      is_client_pipeline: true,
+    },
   ];
 
   it("desligada: sem botão, sem selo 'Clientes', e o rodapé aponta onde ligar", () => {
@@ -181,9 +219,12 @@ describe("funil de clientes na tela de Funis", () => {
     // "Clientes" é também o NOME do funil f2: o selo é o SEGUNDO texto igual.
     expect(screen.getAllByText("Clientes")).toHaveLength(1);
     expect(screen.getByTestId("funis-rodape-clientes")).toHaveTextContent(
-      "Para separar quem já é cliente, ligue “Clientes pela agenda” em Configurações › Tipos de agendamento.",
+      "Para separar quem já é cliente, ligue “Clientes pela agenda” em Ajustes › Tipos de agendamento.",
     );
-    expect(screen.getByTestId("funis-rodape-ligar")).toHaveAttribute("href", "/app/settings/tenant/agenda");
+    expect(screen.getByTestId("funis-rodape-ligar")).toHaveAttribute(
+      "href",
+      "/app/settings/tenant/agenda",
+    );
   });
 
   it("ligada: botão em cada funil, selo no marcado, e o rodapé do roteamento", () => {

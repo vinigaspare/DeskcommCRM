@@ -40,7 +40,7 @@ export function CsatForm({ initial }: { initial: ConfigCsat }) {
       <Card className="space-y-4 p-4 sm:p-5">
         <div>
           <h3 className="ds-titulo-de-cartao">{t("Pesquisa de satisfação")}</h3>
-          <p className="text-[13px] leading-snug text-muted-foreground">
+          <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
             {t(
               "Ligada, quando um atendente encerra a conversa o cliente recebe a pergunta e responde com uma nota de 1 a 5. A nota não reabre a conversa e aparece em Desempenho. Cada cliente recebe no máximo uma pesquisa por dia.",
             )}
@@ -58,7 +58,8 @@ export function CsatForm({ initial }: { initial: ConfigCsat }) {
           <Label htmlFor="csat-pergunta">{t("Pergunta")}</Label>
           <Textarea
             id="csat-pergunta"
-            rows={3}
+            // 4 linhas: com 3, o celular cortava a última linha do próprio texto padrão.
+            rows={4}
             maxLength={1000}
             value={form.pergunta}
             disabled={isPending}
@@ -76,13 +77,22 @@ export function CsatForm({ initial }: { initial: ConfigCsat }) {
             onChange={(e) => setForm((f) => ({ ...f, agradecimento: e.target.value }))}
           />
         </div>
+        {/* O salvar mora dentro do cartão que ele grava, à direita, atrás de um
+            fio (DESIGN §22; revisão de 19/11/2026). Solto entre os cartões ele
+            parecia pertencer ao título da seção seguinte. `flex-row-reverse`
+            põe o aviso à esquerda do botão sem mudar a ordem do Tab. */}
+        <div className="flex flex-row-reverse flex-wrap items-center gap-3 border-t border-border pt-4">
+          <Button
+            type="submit"
+            disabled={isPending || !sujo || !form.pergunta.trim() || !form.agradecimento.trim()}
+          >
+            {isPending ? t("Salvando…") : t("Salvar pesquisa")}
+          </Button>
+          {sujo ? (
+            <span className="text-xs text-muted-foreground">{t("Há mudanças não salvas.")}</span>
+          ) : null}
+        </div>
       </Card>
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={isPending || !sujo || !form.pergunta.trim() || !form.agradecimento.trim()}>
-          {isPending ? t("Salvando…") : t("Salvar pesquisa")}
-        </Button>
-        {sujo ? <span className="text-xs text-muted-foreground">{t("Há mudanças não salvas.")}</span> : null}
-      </div>
     </form>
   );
 }

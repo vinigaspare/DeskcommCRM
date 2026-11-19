@@ -469,12 +469,18 @@ export function ContactsListClient() {
             <Button
               variant={soPessoais ? "default" : "outline"}
               size="sm"
-              className={soPessoais ? "shrink-0" : chip}
+              // Ligado, a mesma altura do chip (só sem o fundo claro): a
+              // classe solta deixava o botão em 32px ao lado dos outros em 36px.
+              className={
+                soPessoais ? "h-11 shrink-0 gap-1.5 px-3.5 text-sm shadow-xs lg:h-9" : chip
+              }
               data-testid="filtro-pessoais"
               aria-pressed={soPessoais}
               onClick={() => setSoPessoais((v) => !v)}
             >
-              {t("Pessoais")}
+              {/* "Só pessoais", e não "Pessoais": o chip é um FILTRO que liga e
+                  desliga, e o nome sozinho lia como uma categoria. */}
+              {t("Só pessoais")}
             </Button>
           )}
 
@@ -613,7 +619,13 @@ export function ContactsListClient() {
                 variant="ghost"
                 // Texto, e não botão cheio de largura inteira: é um atalho, e o
                 // desenho aprovado não tem a faixa. O alvo segue com 44px.
-                className="min-h-11 self-start px-1 text-accent-700 md:hidden"
+                // `-my-2.5` (revisão de 19/11/2026): o alvo de 44px somado ao
+                // vão da coluna deixava ~40px vazios acima e abaixo da frase. A
+                // margem negativa devolve esse ar sem encolher o alvo. Esconder
+                // até a primeira caixa marcada, como a revisão pediu, apagaria a
+                // porta que `contatos-em-cartao-no-celular.spec.ts` (passo 4) usa
+                // sem nada marcado.
+                className="-my-2.5 min-h-11 self-start px-1 text-accent-700 md:hidden"
                 onClick={() => selecao.selecionarTodos(allContacts.map((c) => c.id))}
               >
                 {t("Selecionar todos os contatos visíveis")}

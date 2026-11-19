@@ -22,10 +22,17 @@ import { EsqueletoDeAjuste } from "@/components/nautilus/EsqueletoDeAjuste";
 
 const TIPOS: TipoDePasso[] = ["mensagem", "nota", "etiqueta", "etapa", "transferir", "encerrar"];
 const CAMPO_NATIVO =
-  "h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus:ring-1 focus:ring-ring focus:outline-hidden";
+  "h-11 w-full rounded-md border border-input bg-background px-2 text-base lg:h-9 lg:text-sm focus:ring-1 focus:ring-ring focus:outline-hidden";
 
 /** O passo como o formulário o guarda: campos ainda vazios são permitidos. */
-type Rascunho = { tipo: TipoDePasso; texto?: string; etiqueta?: string; pipeline_id?: string; stage_id?: string; user_id?: string };
+type Rascunho = {
+  tipo: TipoDePasso;
+  texto?: string;
+  etiqueta?: string;
+  pipeline_id?: string;
+  stage_id?: string;
+  user_id?: string;
+};
 
 function passoVazio(tipo: TipoDePasso): Rascunho {
   return { tipo };
@@ -65,13 +72,15 @@ export function MacrosForm() {
       <Card className="space-y-4 p-4 sm:p-5">
         <div>
           <h3 className="ds-titulo-de-cartao">{t("Macros das conversas")}</h3>
-          <p className="text-[13px] leading-snug text-muted-foreground">
+          <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
             {t(
               "Uma macro faz vários passos num clique, no botão Macros da conversa: mandar mensagem, nota interna, etiqueta, mover o negócio de etapa, transferir e encerrar. Encerrar roda sempre por último. Na mensagem, {{primeiro_nome}} vira o nome do cliente.",
             )}
           </p>
         </div>
-        {isLoading ? <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 2 }]} /> : null}
+        {isLoading ? (
+          <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 2 }]} />
+        ) : null}
         {macros.map((m, i) => (
           <div key={m.id} className="space-y-3 rounded-lg bg-surface-elevated p-3">
             <div className="flex items-center gap-2">
@@ -96,8 +105,12 @@ export function MacrosForm() {
               <EditorDoPasso
                 key={k}
                 passo={p}
-                onChange={(novo) => mudar(i, (x) => ({ ...x, passos: x.passos.map((q, l) => (l === k ? novo : q)) }))}
-                onRemover={() => mudar(i, (x) => ({ ...x, passos: x.passos.filter((_, l) => l !== k) }))}
+                onChange={(novo) =>
+                  mudar(i, (x) => ({ ...x, passos: x.passos.map((q, l) => (l === k ? novo : q)) }))
+                }
+                onRemover={() =>
+                  mudar(i, (x) => ({ ...x, passos: x.passos.filter((_, l) => l !== k) }))
+                }
               />
             ))}
             {m.passos.length < MAX_PASSOS && (
@@ -111,7 +124,9 @@ export function MacrosForm() {
                 }}
               >
                 <option value="">{t("+ Acrescentar passo")}</option>
-                {TIPOS.filter((tipo) => tipo !== "encerrar" || !m.passos.some((p) => p.tipo === "encerrar")).map((tipo) => (
+                {TIPOS.filter(
+                  (tipo) => tipo !== "encerrar" || !m.passos.some((p) => p.tipo === "encerrar"),
+                ).map((tipo) => (
                   <option key={tipo} value={tipo}>
                     {t(ROTULO_DO_PASSO[tipo])}
                   </option>
@@ -127,19 +142,30 @@ export function MacrosForm() {
         >
           {t("Nova macro")}
         </Button>
-      </Card>
-      <div className="flex items-center gap-3">
-        <Button type="button" onClick={gravar} disabled={salvar.isPending || !sujo || !valida.success}>
-          {salvar.isPending ? t("Salvando…") : t("Salvar macros")}
-        </Button>
-        {sujo && !valida.success ? (
-          <span className="text-xs text-muted-foreground">
-            {t("Toda macro precisa de nome e de pelo menos um passo completo.")}
-          </span>
-        ) : sujo ? (
-          <span className="text-xs text-muted-foreground">{t("Há mudanças não salvas.")}</span>
+        {/* O salvar mora dentro do cartão que ele grava, à direita, atrás de um
+            fio (DESIGN §22; revisão de 19/11/2026). Solto entre os cartões ele
+            parecia pertencer ao título da seção seguinte. `flex-row-reverse`
+            põe o aviso à esquerda do botão sem mudar a ordem do Tab. */}
+        {/* Sem macro e sem mudança o botão nunca destrava: não aparece. */}
+        {macros.length > 0 || sujo ? (
+          <div className="flex flex-row-reverse flex-wrap items-center gap-3 border-t border-border pt-4">
+            <Button
+              type="button"
+              onClick={gravar}
+              disabled={salvar.isPending || !sujo || !valida.success}
+            >
+              {salvar.isPending ? t("Salvando…") : t("Salvar macros")}
+            </Button>
+            {sujo && !valida.success ? (
+              <span className="text-xs text-muted-foreground">
+                {t("Toda macro precisa de nome e de pelo menos um passo completo.")}
+              </span>
+            ) : sujo ? (
+              <span className="text-xs text-muted-foreground">{t("Há mudanças não salvas.")}</span>
+            ) : null}
+          </div>
         ) : null}
-      </div>
+      </Card>
     </div>
   );
 }
@@ -179,7 +205,13 @@ function EditorDoPasso({
         {passo.tipo === "etapa" && <EscolhaDeEtapa passo={passo} onChange={onChange} />}
         {passo.tipo === "transferir" && <EscolhaDeAtendente passo={passo} onChange={onChange} />}
       </div>
-      <Button type="button" size="icon" variant="ghost" aria-label={t("Tirar passo")} onClick={onRemover}>
+      <Button
+        type="button"
+        size="icon"
+        variant="ghost"
+        aria-label={t("Tirar passo")}
+        onClick={onRemover}
+      >
         <Trash size={14} aria-hidden />
       </Button>
     </div>
@@ -196,7 +228,9 @@ function EscolhaDeEtapa({ passo, onChange }: { passo: Rascunho; onChange: (p: Ra
         className={CAMPO_NATIVO}
         aria-label={t("Funil")}
         value={passo.pipeline_id ?? ""}
-        onChange={(e) => onChange({ ...passo, pipeline_id: e.target.value || undefined, stage_id: undefined })}
+        onChange={(e) =>
+          onChange({ ...passo, pipeline_id: e.target.value || undefined, stage_id: undefined })
+        }
       >
         <option value="">{t("Funil")}</option>
         {(funis.data ?? []).map((f) => (
@@ -226,7 +260,13 @@ function EscolhaDeEtapa({ passo, onChange }: { passo: Rascunho; onChange: (p: Ra
   );
 }
 
-function EscolhaDeAtendente({ passo, onChange }: { passo: Rascunho; onChange: (p: Rascunho) => void }) {
+function EscolhaDeAtendente({
+  passo,
+  onChange,
+}: {
+  passo: Rascunho;
+  onChange: (p: Rascunho) => void;
+}) {
   const t = useT();
   const time = useTeamMembers();
   return (
@@ -247,4 +287,3 @@ function EscolhaDeAtendente({ passo, onChange }: { passo: Rascunho; onChange: (p
     </select>
   );
 }
-

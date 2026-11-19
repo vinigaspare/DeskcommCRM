@@ -5,6 +5,7 @@ import { CaretLeft, CaretRight, Funnel, MagnifyingGlass, X } from "@/lib/ui/icon
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
   Select,
@@ -28,10 +29,7 @@ import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
 import { PontoDaEtiqueta } from "@/components/tags/PontoDaEtiqueta";
 import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSessions";
 import type { SetorDaOrg } from "@/hooks/inbox/useSetoresDaOrg";
-import {
-  type ModoDeEtiqueta,
-  marcadoresEscolhidos,
-} from "@/lib/inbox/marcador-da-conversa";
+import { type ModoDeEtiqueta, marcadoresEscolhidos } from "@/lib/inbox/marcador-da-conversa";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useContactTagVocabulary } from "@/hooks/contacts/useContactTagVocabulary";
 import { useConversationTagVocabulary } from "@/hooks/inbox/useConversationTags";
@@ -169,8 +167,10 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
       const selected = list.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
       if (selected) {
         const selectedCenter =
-          selected.getBoundingClientRect().left - list.getBoundingClientRect().left +
-          list.scrollLeft + selected.offsetWidth / 2;
+          selected.getBoundingClientRect().left -
+          list.getBoundingClientRect().left +
+          list.scrollLeft +
+          selected.offsetWidth / 2;
         const maxScroll = Math.max(0, list.scrollWidth - list.clientWidth);
         list.scrollLeft = Math.max(0, Math.min(maxScroll, selectedCenter - list.clientWidth / 2));
       }
@@ -371,10 +371,7 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
   // reabrir o menu entre a primeira e a segunda, e o `DropdownMenuCheckboxItem`
   // é o item que NÃO fecha (o `Select` de hoje fecha). A regra é do componente,
   // e por isso o gatilho é um botão com `aria-expanded` em vez de um `Select`.
-  const opcoesDoSeletor = [
-    ...vocabularioDoSeletor,
-    ...etiquetasForaDoVocabulario,
-  ];
+  const opcoesDoSeletor = [...vocabularioDoSeletor, ...etiquetasForaDoVocabulario];
   /**
    * A BUSCA DENTRO DO SELETOR (#2498) — e ela é de propósito SEM consulta.
    *
@@ -487,6 +484,9 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
     etiquetas.length > 0,
     podeFiltrarPorAtendente && value.assigned_to != null,
   ].filter(Boolean).length;
+  // No celular "Não lidas" e "Grupos" moram dentro do painel (ver a linha de
+  // chips), e o selo do botão conta os dois junto com os demais.
+  const ligadosNoCelular = filtrosLigados + (value.onlyUnread ? 1 : 0) + (value.onlyGroups ? 1 : 0);
   // A faixa da fila rola para o lado quando as quatro não cabem (a coluna de
   // 272px é o caso comum no computador). O esmaecimento na ponta diz que há
   // mais opções; no computador as setas ficam ao lado, para quem usa mouse.
@@ -504,16 +504,20 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
       {/* No celular o bloco fica sobre o fundo da página, alinhado ao cartão
           da lista, como no desenho: busca, fila e chips por cima, as conversas
           no cartão (ver a coluna da lista em `InboxLayout`). */}
-      <div className="space-y-2 px-3 pt-3 pb-2 max-md:space-y-3 max-md:px-0 max-md:pt-0 max-md:pb-3">
+      {/* No celular o bloco vira grade de duas linhas (revisão de 390px,
+          19/11/2026): a busca divide a primeira com o botão "Filtros" e a
+          fila fica na segunda. Eram cinco andares de controle antes da
+          primeira conversa; a linha de chips sumiu dali. */}
+      <div className="space-y-3 px-4 pt-4 pb-2 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:space-y-0 max-md:gap-x-1.5 max-md:gap-y-3 max-md:px-0 max-md:pt-0 max-md:pb-3">
         {/* Base E: a busca vai quase sozinha na linha, só com o modo de
             seleção ao lado. Os filtros raros e as visões salvas moram no botão
             "Filtros", no fim da linha de chips. */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 max-md:col-start-1 max-md:row-start-1">
           <div className="relative min-w-0 flex-1">
             <MagnifyingGlass
               size={15}
               weight="regular"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-subtle"
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle"
               aria-hidden
             />
             {/* A busca alcança apenas `conversations.last_message_preview`, a
@@ -557,6 +561,7 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
         <Tabs
           value={value.tab}
           onValueChange={(v) => onChange(comAba(value, v as InboxTab))}
+          className="max-md:col-span-2 max-md:row-start-2"
         >
           <div className="flex items-center">
             {moreTabs.left ? (
@@ -564,7 +569,7 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
                 type="button"
                 onClick={() => moveTab(-1)}
                 aria-label={t("Aba anterior")}
-                className="mr-1 flex w-4 shrink-0 items-center justify-center text-text-muted hover:text-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-md:hidden"
+                className="mr-1 flex w-4 shrink-0 items-center justify-center text-text-muted hover:text-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:hidden"
               >
                 <CaretLeft size={13} aria-hidden />
               </button>
@@ -576,7 +581,7 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
               onScroll={updateMoreTabs}
               data-trilho-no-cartao=""
               className={cn(
-                "h-auto min-w-0 flex-1 flex-nowrap justify-start gap-x-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none]",
+                "h-auto min-w-0 flex-1 [scrollbar-width:none] flex-nowrap justify-start gap-x-0.5 overflow-x-auto rounded-full p-1",
                 esmaecimento,
               )}
             >
@@ -594,7 +599,7 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
                     // A opção do controle segmentado: branca com sombra curta
                     // quando ativa (o `TabsTrigger` de base), em 15px, com o
                     // contador no mesmo tamanho do rótulo, como no desenho.
-                    className="shrink-0 grow gap-1 border-0 px-3.5 text-[15px] text-foreground md:px-2 md:text-[14px]"
+                    className="shrink-0 grow gap-1 border-0 px-3.5 text-[15px] text-foreground md:px-1.5 md:text-[14px]"
                   >
                     {t(meta.label)}
                     {/* O contador na cor do rótulo, como no desenho: o cinza mais
@@ -620,7 +625,7 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
                 type="button"
                 onClick={() => moveTab(1)}
                 aria-label={t("Próxima aba")}
-                className="ml-1 flex w-4 shrink-0 items-center justify-center text-text-muted hover:text-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-md:hidden"
+                className="ml-1 flex w-4 shrink-0 items-center justify-center text-text-muted hover:text-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:hidden"
               >
                 <CaretRight size={13} aria-hidden />
               </button>
@@ -632,7 +637,7 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
 
         {/* A linha de chips do desenho: os filtros de um toque ("Não lidas" e
             "Grupos") e o botão "Filtros", que guarda o resto. */}
-        <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] md:-mx-3 md:px-3">
+        <div className="flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto py-0.5 max-md:col-start-2 max-md:row-start-1 md:-mx-3 md:px-3">
           {/* O SELO DO PASSADO. Com "Mostrar: Fechadas" (ou Arquivadas) a linha
               de abas fica sem nenhuma ativa, e sem este selo a pessoa não saberia
               que lista está vendo. Ele diz qual é, com o contador, e um toque
@@ -661,7 +666,7 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
             type="button"
             aria-pressed={value.onlyUnread}
             onClick={() => onChange({ ...value, onlyUnread: !value.onlyUnread })}
-            className={classeDoChip(value.onlyUnread)}
+            className={cn(classeDoChip(value.onlyUnread), "max-md:hidden")}
           >
             {t("Não lidas")}
           </button>
@@ -672,7 +677,7 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
             type="button"
             aria-pressed={value.onlyGroups ?? false}
             onClick={() => onChange({ ...value, onlyGroups: !value.onlyGroups })}
-            className={classeDoChip(value.onlyGroups ?? false)}
+            className={cn(classeDoChip(value.onlyGroups ?? false), "max-md:hidden")}
           >
             {t("Grupos")}
           </button>
@@ -683,19 +688,47 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
                 type="button"
                 className={cn(
                   classeDoChip(false),
-                  filtrosLigados > 0 && "bg-accent-soft text-accent hover:bg-accent-soft max-md:bg-accent-soft max-md:shadow-none",
+                  // No celular o botão divide a linha com a busca, na altura dela.
+                  "max-md:h-11 max-md:px-3.5",
+                  filtrosLigados > 0 && "md:bg-accent-soft md:text-accent md:hover:bg-accent-soft",
+                  ligadosNoCelular > 0 &&
+                    "max-md:bg-accent-soft max-md:text-accent max-md:shadow-none",
                 )}
               >
                 <Funnel size={14} aria-hidden />
                 {t("Filtros")}
                 {filtrosLigados > 0 && (
-                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-none tabular-nums text-accent-foreground">
+                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] leading-none font-semibold text-accent-foreground tabular-nums max-md:hidden">
                     {filtrosLigados}
+                  </span>
+                )}
+                {ligadosNoCelular > 0 && (
+                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-xs leading-none font-semibold text-accent-foreground tabular-nums md:hidden">
+                    {ligadosNoCelular}
                   </span>
                 )}
               </button>
             </PopoverTrigger>
             <PopoverContent align="start" aria-label={t("Filtros")} className="w-72 space-y-2 p-3">
+              {/* No celular os dois filtros de um toque moram aqui, como
+                  interruptores: a linha de chips custava um andar inteiro acima
+                  da lista. No computador eles seguem na linha de chips. */}
+              <div className="divide-y divide-border border-b border-border pb-1 md:hidden">
+                <label className="flex min-h-11 items-center justify-between gap-3 text-[15px]">
+                  {t("Não lidas")}
+                  <Switch
+                    checked={value.onlyUnread}
+                    onCheckedChange={(ligado) => onChange({ ...value, onlyUnread: ligado })}
+                  />
+                </label>
+                <label className="flex min-h-11 items-center justify-between gap-3 text-[15px]">
+                  {t("Grupos")}
+                  <Switch
+                    checked={value.onlyGroups ?? false}
+                    onCheckedChange={(ligado) => onChange({ ...value, onlyGroups: ligado })}
+                  />
+                </label>
+              </div>
               {/* "Mostrar": a aba da linha em que a pessoa está (ou a última,
                   se ela está no passado), Fechadas ou Arquivadas. É a mesma aba
                   de sempre (`?filter=closed`), escolhida aqui porque fora da
@@ -747,7 +780,9 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
                   <SelectContent>
                     <SelectItem value="all">{t("Todos os números")}</SelectItem>
                     {filtroForaDaLista && value.channel_session_id != null && (
-                      <SelectItem value={value.channel_session_id}>{t("Número removido")}</SelectItem>
+                      <SelectItem value={value.channel_session_id}>
+                        {t("Número removido")}
+                      </SelectItem>
                     )}
                     {channels?.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
@@ -761,7 +796,9 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
               {mostrarSeletorDeSetor && (
                 <Select
                   value={value.sector_id ?? "all"}
-                  onValueChange={(v) => onChange({ ...value, sector_id: v === "all" ? undefined : v })}
+                  onValueChange={(v) =>
+                    onChange({ ...value, sector_id: v === "all" ? undefined : v })
+                  }
                 >
                   <SelectTrigger
                     className={classeDoSeletor(value.sector_id != null)}
@@ -781,9 +818,11 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
               )}
 
               {mostrarSeletorDeTag && (
-                <DropdownMenu onOpenChange={(aberto) => {
-                  if (!aberto) setBuscaDeEtiqueta("");
-                }}>
+                <DropdownMenu
+                  onOpenChange={(aberto) => {
+                    if (!aberto) setBuscaDeEtiqueta("");
+                  }}
+                >
                   {/*
                     ⚠️ POR QUE ISTO DEIXOU DE SER UM `Select` (#1274).
                     O `Select` do Radix é de escolha ÚNICA e — o que mata a
@@ -805,7 +844,7 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
                       className={cn(
                         classeDoSeletor(etiquetas.length > 0),
                         "flex items-center truncate border text-left",
-                        "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden",
                       )}
                       // O nome acessível leva junto o texto que está à vista
                       // ("Todas as tags" ou a etiqueta escolhida): quem comanda
@@ -826,7 +865,9 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
                               reconhecer de relance. */}
                           <ChipDeEtiqueta tag={etiquetas[0]!} className="h-5 px-1.5 text-[11px]" />
                           {etiquetas.length > 1 && (
-                            <span className="tabular-nums text-[11px]">+{etiquetas.length - 1}</span>
+                            <span className="text-[11px] tabular-nums">
+                              +{etiquetas.length - 1}
+                            </span>
                           )}
                         </span>
                       ) : (
@@ -932,11 +973,7 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
                   onChange={(atendente) => onChange({ ...value, assigned_to: atendente })}
                 />
               )}
-              {visoes ? (
-                <div className="border-t border-border pt-2">
-                  {visoes}
-                </div>
-              ) : null}
+              {visoes ? <div className="border-t border-border pt-2">{visoes}</div> : null}
             </PopoverContent>
           </Popover>
         </div>

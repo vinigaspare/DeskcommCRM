@@ -14,7 +14,7 @@ import { MODO_COPY } from "./_form";
 
 /** O campo nativo de escolha, na forma da base E. Nativo porque os testes trocam o valor direto. */
 const CAMPO =
-  "h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-50 lg:h-9";
+  "h-11 w-full rounded-lg border border-border bg-surface px-3 text-base lg:text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-50 lg:h-9";
 
 export function ChannelRoutingForm({ initial }: { initial: ChannelRoutingSettings }) {
   const t = useT();
@@ -93,7 +93,7 @@ export function ChannelRoutingForm({ initial }: { initial: ChannelRoutingSetting
         <h3 id="channel-routing-title" className="ds-titulo-de-cartao">
           {t("Responsáveis por número")}
         </h3>
-        <p className="text-[13px] leading-snug text-muted-foreground">
+        <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
           {t(
             "A capacidade e o horário de cada pessoa valem para todos os números. A distribuição automática respeita os responsáveis de cada canal.",
           )}
@@ -250,9 +250,13 @@ export function ChannelRoutingForm({ initial }: { initial: ChannelRoutingSetting
           </div>
         </fieldset>
       ))}
-      <p role="status" aria-live="polite" className="min-h-5 text-sm">
-        {feedback}
-      </p>
+      {/* Só existe com recado: vazio, o `min-h-5` mais os dois vãos abriam um
+          buraco de 52px entre os cartões (revisão de 19/11/2026). */}
+      {feedback ? (
+        <p role="status" aria-live="polite" className="text-sm">
+          {feedback}
+        </p>
+      ) : null}
     </section>
   );
 }

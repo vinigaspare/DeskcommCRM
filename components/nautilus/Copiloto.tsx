@@ -54,14 +54,19 @@ function BlocoDoCopiloto({ conversationId }: { conversationId: string }) {
     : null;
   return (
     <section data-testid="copiloto" aria-labelledby="copiloto-titulo" className="space-y-2">
-      {/* Como o desenho: título de 20px em negrito, com o brilho num quadrado
-          azul claro (revisão visual de 18/11/2026). */}
+      {/* Como o desenho no celular: título em negrito, com o brilho num quadrado
+          azul claro (revisão visual de 18/11/2026). No computador o título tem a
+          mesma régua do "Contato" logo abaixo (12px, seminegrito) e o brilho
+          fica solto ao lado: dois módulos do mesmo nível, desenhados igual. */}
       <h3
         id="copiloto-titulo"
-        className="flex items-center gap-2 text-[17px] leading-tight font-bold tracking-tight text-text"
+        className="flex items-center gap-2 text-[17px] leading-tight font-bold tracking-tight text-text lg:gap-1.5 lg:text-xs lg:font-semibold lg:tracking-normal"
       >
-        <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-accent-soft">
-          <Sparkle size={18} className="text-accent-500" />
+        <span
+          aria-hidden
+          className="grid size-8 place-items-center rounded-lg bg-accent-soft lg:size-auto lg:bg-transparent"
+        >
+          <Sparkle size={18} className="text-accent-500 lg:size-3.5" />
         </span>
         {t("Copiloto")}
       </h3>
@@ -90,7 +95,7 @@ function BlocoDoCopiloto({ conversationId }: { conversationId: string }) {
             </div>
           )}
           {quando && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t("Anotado pelo agente de IA em")} {quando}
             </p>
           )}

@@ -121,8 +121,7 @@ const cartao = (id: string) => screen.getByTestId(`funil-${id}`);
  * A LINHA do funil: `Link` do nome → coluna do nome → linha.
  * (`_client.tsx`: `<div linha><div nome><Link data-testid="abrir-…">`.)
  */
-const linha = (id: string) =>
-  screen.getByTestId(`abrir-${id}`).parentElement!.parentElement!;
+const linha = (id: string) => screen.getByTestId(`abrir-${id}`).parentElement!.parentElement!;
 
 /** A COLUNA do nome: o pai do `Link` do nome. */
 const colunaDoNome = (id: string) => screen.getByTestId(`abrir-${id}`).parentElement!;
@@ -153,7 +152,10 @@ describe("linha do funil — o nome não some e os botões não vazam (#3127)", 
       // Nenhuma largura mínima explícita: nem o `min-w-0` que CAUSAVA o
       // colapso, nem um piso fixo como `min-w-40`, menor que nome + selos.
       // Sem override, o min-width volta a ser automático (o conteúdo).
-      expect(coluna.filter((c) => /(^|:)min-w-/.test(c)), `coluna do nome do ${id}`).toEqual([]);
+      expect(
+        coluna.filter((c) => /(^|:)min-w-/.test(c)),
+        `coluna do nome do ${id}`,
+      ).toEqual([]);
       // A coluna ainda cresce para ocupar o que sobra.
       expect(coluna).toContain("flex-1");
     }
@@ -208,7 +210,7 @@ describe("linha do funil — o nome não some e os botões não vazam (#3127)", 
     }
   });
 
-  it("a ordem é nome → slug → ações: o grupo fica à direita, quebra para baixo", () => {
+  it("a ordem é nome → ações: o grupo fica à direita, quebra para baixo", () => {
     abrir();
     const filhos = Array.from(linha(SIMPLES.id).children);
     const nome = colunaDoNome(SIMPLES.id);
@@ -216,11 +218,10 @@ describe("linha do funil — o nome não some e os botões não vazam (#3127)", 
     // A coluna do nome vem ANTES do grupo de ações no DOM — é o que faz o grupo
     // ser o ÚLTIMO item da linha e, ao quebrar, descer em vez de cobrir o nome.
     expect(filhos.indexOf(nome)).toBeLessThan(filhos.indexOf(grupo));
-    // O slug fica entre os dois.
-    const slug = filhos.find((f) => f.textContent?.startsWith("/comercial"));
-    expect(slug).toBeTruthy();
-    expect(filhos.indexOf(nome)).toBeLessThan(filhos.indexOf(slug!));
-    expect(filhos.indexOf(slug!)).toBeLessThan(filhos.indexOf(grupo));
+    // Revisão visual de 19/11/2026: o slug saiu da linha (era texto técnico
+    // solto ao lado de "Renomear") e mora no `title` do nome.
+    expect(filhos.some((f) => f.textContent?.startsWith("/comercial"))).toBe(false);
+    expect(screen.getByTestId(`abrir-${SIMPLES.id}`)).toHaveAttribute("title", "/comercial");
   });
 
   it("CONTROLE: sem permissão de gerenciar não há botão nenhum para vazar", () => {

@@ -119,7 +119,16 @@ export const BotaoDoCabecalho = forwardRef<
   { icone: Icone, rotulo, rotuloVisivel, href, className, onClick, ...props },
   ref,
 ) {
-  const classe = cn("shrink-0 max-md:w-11 max-md:px-0 max-md:[&_svg]:size-5", className);
+  // Lote 5 (revisão no celular): no celular o botão da tela vira círculo
+  // branco. Azul cheio, ele repetia o "+" da barra de baixo, outro círculo azul
+  // com outra ação; o azul cheio no celular fica só com o "+" de criar.
+  const classe = cn(
+    "shrink-0 max-md:w-11 max-md:px-0 max-md:[&_svg]:size-5",
+    !props.variant || props.variant === "default"
+      ? "max-md:bg-surface max-md:text-accent-700 max-md:shadow-sm max-md:hover:bg-surface-elevated"
+      : null,
+    className,
+  );
   const conteudo = (
     <>
       <Icone weight="bold" aria-hidden />
@@ -194,7 +203,11 @@ export function CabecalhoDaTela({
     const trilho = trilhoRef.current;
     const alvo = trilho?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!trilho || !alvo || trilho.scrollWidth <= trilho.clientWidth) return;
-    trilho.scrollLeft = Math.max(0, alvo.offsetLeft - (trilho.clientWidth - alvo.offsetWidth) / 2);
+    // Lote 5: a rolagem para no começo de uma aba INTEIRA (a anterior à aberta,
+    // ou a própria se for a primeira). Centralizar deixava meia palavra na borda
+    // esquerda ("tatos", "unil"), que lia como tela quebrada.
+    const anterior = alvo.previousElementSibling as HTMLElement | null;
+    trilho.scrollLeft = Math.max(0, (anterior ?? alvo).offsetLeft - 4);
   }, [ativa]);
   return (
     <header

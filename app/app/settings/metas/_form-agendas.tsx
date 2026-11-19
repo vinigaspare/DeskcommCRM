@@ -28,7 +28,13 @@ const ERRO: Record<string, string> = {
   erro_ao_gravar: "Não consegui gravar a meta agora. Tente de novo em instantes.",
 };
 
-export function FormularioDaMetaDeAgendas({ mes, alvoAtual }: { mes: string; alvoAtual: number | null }) {
+export function FormularioDaMetaDeAgendas({
+  mes,
+  alvoAtual,
+}: {
+  mes: string;
+  alvoAtual: number | null;
+}) {
   const t = useT();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -44,7 +50,11 @@ export function FormularioDaMetaDeAgendas({ mes, alvoAtual }: { mes: string; alv
     }
     setErro(null);
     startTransition(async () => {
-      const r = await definirMetaMensal({ periodo: mes, indicador: "agendas_por_dia_util", alvo: numero });
+      const r = await definirMetaMensal({
+        periodo: mes,
+        indicador: "agendas_por_dia_util",
+        alvo: numero,
+      });
       if (r.ok) {
         toast.success(t("Meta salva."));
         router.refresh();
@@ -60,7 +70,7 @@ export function FormularioDaMetaDeAgendas({ mes, alvoAtual }: { mes: string; alv
         <h2 id="meta-de-agendas" className="ds-titulo-de-cartao">
           {t("Meta de agendas por dia")}
         </h2>
-        <p className="text-[13px] leading-snug text-muted-foreground">
+        <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
           {t(
             "Quantas agendas a equipe e a IA devem marcar por dia útil. O Painel do gestor mostra o que foi marcado contra esse número, no dia, na semana e em 30 dias.",
           )}
@@ -79,6 +89,7 @@ export function FormularioDaMetaDeAgendas({ mes, alvoAtual }: { mes: string; alv
             aria-invalid={erro ? true : undefined}
             aria-describedby="alvo-agendas-ajuda"
             className={CLASSE_DO_NUMERO_DA_META}
+            placeholder="0"
             onChange={(e) => {
               setAlvo(e.target.value);
               setErro(null);

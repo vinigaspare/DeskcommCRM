@@ -179,7 +179,7 @@ export function CanalDoInstagramClient() {
             <h3 className="ds-titulo-de-cartao text-foreground">{t("Conectar o Instagram")}</h3>
             <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
               {t(
-                "Conecte a conta profissional do Instagram da empresa. As mensagens do Direct viram conversa na Inbox, e a resposta sai pela Inbox enquanto a janela de 24 horas da pessoa estiver aberta.",
+                "Conecte a conta profissional do Instagram da empresa. As mensagens do Direct entram em Conversas, e a resposta sai por lá enquanto a janela de 24 horas da pessoa estiver aberta.",
               )}
             </p>
             <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
@@ -206,7 +206,7 @@ export function CanalDoInstagramClient() {
         <Card className="space-y-3 p-4 sm:p-5">
           <div className="space-y-1">
             <h3 className="ds-titulo-de-cartao text-foreground">{t("IA no Instagram")}</h3>
-            <p className="text-[13px] leading-snug text-muted-foreground">
+            <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
               {t(
                 "Como todo canal novo, o Instagram nasce com a IA fechada. Para testar, ponha o @ de quem vai testar em Configurar acesso da IA e escolha este canal na configuração do agente. Fora da lista, a IA não responde ninguém.",
               )}
@@ -215,7 +215,9 @@ export function CanalDoInstagramClient() {
           <ChannelAiAccess channelId={conta.id} phoneTesting={false} handleTesting />
           <p className="flex items-start gap-2 rounded-lg bg-surface-elevated p-3 text-[13px] leading-snug text-muted-foreground">
             <Info size={16} aria-hidden className="mt-0.5 shrink-0" />
-            {t("A resposta sai pela Inbox enquanto a janela de 24 horas da pessoa estiver aberta.")}
+            {t(
+              "A resposta sai por Conversas enquanto a janela de 24 horas da pessoa estiver aberta.",
+            )}
           </p>
         </Card>
       ) : null}
@@ -226,7 +228,7 @@ export function CanalDoInstagramClient() {
             <h3 className="ds-titulo-de-cartao text-foreground">
               {t("Para o administrador da plataforma")}
             </h3>
-            <p className="text-[13px] leading-snug text-muted-foreground">
+            <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
               {t(
                 "No painel da Meta, app Nautilus CRM, em Configuração da API com login do Instagram: cole a URL e o código abaixo em Configurar webhooks, e a URL de retorno nas URIs de redirecionamento do login.",
               )}

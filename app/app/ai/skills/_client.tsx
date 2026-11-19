@@ -34,6 +34,17 @@ interface Props {
   initialState: SkillsState;
 }
 
+/**
+ * O nome de mostrar de uma skill: "objecao-preco" vira "Objecao preco". O
+ * catálogo só guarda o identificador (sem título no frontmatter), e o
+ * identificador cru parecia código no cartão. O identificador segue sendo o
+ * que se procura e o que o agente usa.
+ */
+function nomeDeMostrar(nome: string): string {
+  const legivel = nome.replace(/[-_]+/g, " ").trim();
+  return legivel.charAt(0).toLocaleUpperCase() + legivel.slice(1);
+}
+
 function formatDate(iso: string, idioma: string): string {
   return new Date(iso).toLocaleString(idioma, {
     day: "2-digit",
@@ -184,7 +195,14 @@ export function SkillsClient({ initialState }: Props) {
                       <PuzzlePiece className="size-6" aria-hidden />
                     </span>
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="text-[15px] font-bold break-words lg:text-sm">{skill.name}</p>
+                      <p className="text-[15px] font-bold break-words lg:text-sm">
+                        {nomeDeMostrar(skill.name)}
+                      </p>
+                      {/* O identificador fica à vista, menor: é por ele que se
+                          acha a skill no editor e no arquivo .zip. */}
+                      <p className="font-mono text-xs break-all text-muted-foreground">
+                        {skill.name}
+                      </p>
                       {skill.description && (
                         <p className="break-words text-muted-foreground">{skill.description}</p>
                       )}
@@ -334,7 +352,9 @@ export function SkillsClient({ initialState }: Props) {
             )}
           />
         ) : (
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          // Três colunas no máximo: em quatro, dois itens ficavam espremidos em
+          // 270px com a descrição quebrando em oito linhas e metade vazia.
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {catalog.map((skill) => (
               <li
                 key={skill.name}
@@ -346,13 +366,18 @@ export function SkillsClient({ initialState }: Props) {
                   <PuzzlePiece className="size-6" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1 space-y-1">
-                  <p className="font-semibold break-words">{skill.name}</p>
+                  <p className="font-semibold break-words" title={skill.name}>
+                    {nomeDeMostrar(skill.name)}
+                  </p>
                   {skill.description && (
                     <p className="break-words text-muted-foreground">{skill.description}</p>
                   )}
                 </div>
                 {canManage && (
+                  // Secundário: um azul cheio por cartão gritava mais que a ação da
+                  // tela ("Enviar skill", no cabeçalho).
                   <Button
+                    variant="secondary"
                     disabled={install.isPending && pendingName === skill.name}
                     onClick={() => handleInstall(skill.name)}
                     className="w-full"

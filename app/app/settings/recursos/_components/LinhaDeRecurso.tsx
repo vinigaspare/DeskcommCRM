@@ -67,7 +67,10 @@ export function LinhaDeRecurso({
           {traduzir(recurso.nome, idioma)}
         </p>
         <p
-          className="truncate text-[13px] leading-snug text-muted-foreground"
+          // Duas linhas em vez de uma com reticências: a tela existe para
+          // explicar cada recurso (revisão de 19/11/2026). O texto inteiro
+          // continua no `title`.
+          className="line-clamp-2 text-[13px] leading-snug text-muted-foreground"
           title={comoLigar ? `${oQueFaz} ${comoLigar}` : oQueFaz}
         >
           {comoLigar ?? oQueFaz}
@@ -81,6 +84,20 @@ export function LinhaDeRecurso({
         {rotuloDoEstado}
         {detalheDoEstado ? <span className="sr-only">{`: ${detalheDoEstado}`}</span> : null}
       </Badge>
+      {/* Sem tela para ajustar, a linha guarda o lugar do botão (invisível, só
+          a partir de `sm`): assim o selo fica na mesma coluna em toda linha. */}
+      {!ajustar ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-hidden
+          tabIndex={-1}
+          className="invisible shrink-0 max-sm:hidden"
+        >
+          {traduzir("Ajustar", idioma)}
+        </Button>
+      ) : null}
       {ajustar && (
         <Button asChild size="sm" variant="outline" className="shrink-0">
           <Link

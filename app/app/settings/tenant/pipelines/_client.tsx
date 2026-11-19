@@ -30,7 +30,11 @@ import {
   exportarOpcoesCsv,
   importarOpcoesCsv,
 } from "@/lib/leads/campos-pesquisaveis";
-import { atalhosDoFunil, motivoDaRecusaDoModelo, type AtalhoDoCard } from "@/lib/leads/atalhos-do-card";
+import {
+  atalhosDoFunil,
+  motivoDaRecusaDoModelo,
+  type AtalhoDoCard,
+} from "@/lib/leads/atalhos-do-card";
 import { modoDeReabertura } from "@/lib/leads/reabertura";
 import { CATEGORIAS_DE_PERDA } from "@/lib/schemas/leads";
 import { rotuloDoTipo } from "@/lib/schemas/rotulos-do-campo";
@@ -285,7 +289,6 @@ function readCategorias(settings: Record<string, unknown> | null): Record<string
   return saida;
 }
 
-
 function readWonReasons(settings: Record<string, unknown> | null): string[] {
   const r = (settings as { won_reasons?: unknown } | null)?.won_reasons;
   return Array.isArray(r) ? r.filter((v): v is string => typeof v === "string") : [];
@@ -326,12 +329,23 @@ export function PipelinesClient({
     // (que é este caso) não há quadro para onde ir, e a rota mostra a lista com
     // o botão de criar. Por isso o link segue sem `?gerenciar=1`.
     return (
-      <Card className="p-6 text-sm leading-relaxed text-muted-foreground" data-testid="sem-funil-configuracao">
-        {t("Você ainda não tem nenhum funil. Enquanto for assim, o agente atende normalmente, mas não tem para onde levar o card de ninguém — não há etapas para onde mover.")}{" "}
-        <Link href="/app/kanban" className="font-medium text-foreground underline underline-offset-2" data-testid="link-criar-funil">
+      <Card
+        className="p-4 text-sm leading-relaxed text-muted-foreground sm:p-5"
+        data-testid="sem-funil-configuracao"
+      >
+        {t(
+          "Você ainda não tem nenhum funil. Enquanto for assim, o agente atende normalmente, mas não tem para onde levar o card de ninguém — não há etapas para onde mover.",
+        )}{" "}
+        <Link
+          href="/app/kanban"
+          className="font-medium text-foreground underline underline-offset-2"
+          data-testid="link-criar-funil"
+        >
           {t("Crie o primeiro na tela Funis")}
         </Link>
-        {t(": ele já nasce com etapas, e depois aparece aqui para você escolher a etapa de cada passo.")}
+        {t(
+          ": ele já nasce com etapas, e depois aparece aqui para você escolher a etapa de cada passo.",
+        )}
       </Card>
     );
   }
@@ -387,10 +401,11 @@ function CardDoFunil({
   // apagaria em silêncio o que foi editado e ainda não salvo.
   const [editorMontado, setEditorMontado] = useState(false);
   return (
-    <Card className="space-y-6 p-4 sm:p-6">
+    <Card className="space-y-6 p-4 sm:p-5">
       <header className="flex flex-wrap items-baseline gap-x-2">
         <h2 className="ds-titulo-de-cartao">{pipeline.name}</h2>
-        <p className="text-xs text-muted-foreground">/{pipeline.slug}</p>
+        {/* O slug ("/pacientes") saiu da tela: é endereço interno, não nome
+            que a pessoa reconhece (revisão de 19/11/2026). */}
       </header>
       {/* As ETAPAS vêm primeiro, e a ordem é a do raciocínio de quem
           configura: primeiro o quadro existe do jeito da sua operação,
@@ -419,9 +434,7 @@ function CardDoFunil({
               aria-hidden
               className={editorAberto ? "mr-1 rotate-180" : "mr-1"}
             />
-            {editorAberto
-              ? t("Recolher")
-              : t("Editar vocabulário e campos deste funil")}
+            {editorAberto ? t("Recolher") : t("Editar vocabulário e campos deste funil")}
           </Button>
           {editorMontado && (
             <div hidden={!editorAberto} data-testid={`area-do-editor-${pipeline.id}`}>
@@ -654,7 +667,7 @@ export function OpcoesDaLista({
             <div className="flex items-start gap-2">
               <textarea
                 aria-label={`${t("Importar opções (CSV)")} ${indice + 1}`}
-                className="min-h-16 w-full rounded-md border border-border bg-transparent p-2 text-xs"
+                className="min-h-16 w-full rounded-md border border-border bg-transparent p-2 text-base lg:text-xs"
                 placeholder={t("value,label,apelidos — uma opção por linha")}
                 value={csv}
                 onChange={(e) => aoMudarCsv(e.target.value)}
@@ -711,7 +724,9 @@ function PipelineEditor({
   const [won, setWon] = useState(v.won ?? "Ganho");
   const [lost, setLost] = useState(v.lost ?? "Perdido");
   const [reasonsText, setReasonsText] = useState(readLostReasons(pipeline.settings).join(", "));
-  const [wonReasonsText, setWonReasonsText] = useState(readWonReasons(pipeline.settings).join(", "));
+  const [wonReasonsText, setWonReasonsText] = useState(
+    readWonReasons(pipeline.settings).join(", "),
+  );
   const [categorias, setCategorias] = useState<Record<string, string>>(() =>
     readCategorias(pipeline.settings),
   );
@@ -911,7 +926,6 @@ function PipelineEditor({
     });
   }
 
-
   const motivosDaCaixa = reasonsText
     .split(",")
     .map((s) => s.trim())
@@ -929,7 +943,8 @@ function PipelineEditor({
   // qualquer forma, e o seletor diz isso mostrando o item padrão.
   const entradaLigada = entradaAtiva && entradaEtapaId !== null;
   const etapaDeclarada = entradaInicial.stage_id;
-  const declaradaVale = etapaDeclarada !== null && etapasDeEntrada.some((e) => e.id === etapaDeclarada);
+  const declaradaVale =
+    etapaDeclarada !== null && etapasDeEntrada.some((e) => e.id === etapaDeclarada);
   const escolhaPerdida = entradaInicial.ativa && !declaradaVale;
   const etapaForaDaLista = etapaDeclarada !== null && !declaradaVale;
   const nomeDaEtapaPerdida = etapaForaDaLista
@@ -1061,66 +1076,66 @@ function PipelineEditor({
           `pipelines[0]` sem padrão, e o servidor ali devolve
           `sem_funil_de_entrada`. */}
       {(pipeline.is_default === true || pipeline.is_client_pipeline === true) && (
-      <div className="space-y-1">
-        <Label className="text-xs">{t("Novas conversas entram em…")}</Label>
-        <Select
-          value={entradaLigada && entradaEtapaId ? entradaEtapaId : ENTRADA_DO_INBOX_PADRAO}
-          onValueChange={(valor) => {
-            if (valor === ENTRADA_DO_INBOX_PADRAO) {
-              // DESLIGAR NÃO ESQUECE A ETAPA: o identificador fica no estado (e
-              // vai no patch), então religar é um clique — não uma escolha nova.
-              setEntradaAtiva(false);
-              return;
-            }
-            setEntradaAtiva(true);
-            setEntradaEtapaId(valor);
-          }}
-        >
-          <SelectTrigger
-            aria-label={t("Etapa de entrada das conversas novas")}
-            className="h-8 w-72 text-xs"
+        <div className="space-y-1">
+          <Label className="text-xs">{t("Novas conversas entram em…")}</Label>
+          <Select
+            value={entradaLigada && entradaEtapaId ? entradaEtapaId : ENTRADA_DO_INBOX_PADRAO}
+            onValueChange={(valor) => {
+              if (valor === ENTRADA_DO_INBOX_PADRAO) {
+                // DESLIGAR NÃO ESQUECE A ETAPA: o identificador fica no estado (e
+                // vai no patch), então religar é um clique — não uma escolha nova.
+                setEntradaAtiva(false);
+                return;
+              }
+              setEntradaAtiva(true);
+              setEntradaEtapaId(valor);
+            }}
           >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ENTRADA_DO_INBOX_PADRAO}>
-              {t("Primeira etapa do funil (padrão)")}
-            </SelectItem>
-            {/* A etapa declarada que DEIXOU DE VALER continua na lista, marcada.
+            <SelectTrigger
+              aria-label={t("Etapa de entrada das conversas novas")}
+              className="h-8 w-72 text-xs"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ENTRADA_DO_INBOX_PADRAO}>
+                {t("Primeira etapa do funil (padrão)")}
+              </SelectItem>
+              {/* A etapa declarada que DEIXOU DE VALER continua na lista, marcada.
                 Tirá-la da tela apagaria a escolha por baixo de quem a fez — e o
                 admin não teria como ver onde ela apontava. Ela some no dia em
                 que outra etapa é escolhida. */}
-            {etapaForaDaLista && (
-              <SelectItem value={etapaDeclarada!}>{nomeDaEtapaPerdida}</SelectItem>
+              {etapaForaDaLista && (
+                <SelectItem value={etapaDeclarada!}>{nomeDaEtapaPerdida}</SelectItem>
+              )}
+              {etapasDeEntrada.map((e) => (
+                <SelectItem key={e.id} value={e.id}>
+                  {e.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">
+            {t(
+              "A conversa nova do Inbox vira card nesta etapa. Sem escolha, ela nasce na primeira etapa do funil — o comportamento de sempre.",
             )}
-            {etapasDeEntrada.map((e) => (
-              <SelectItem key={e.id} value={e.id}>
-                {e.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-muted-foreground">
-          {t(
-            "A conversa nova do Inbox vira card nesta etapa. Sem escolha, ela nasce na primeira etapa do funil — o comportamento de sempre.",
-          )}
-        </p>
-        {/* O AVISO VISÍVEL QUANDO FALHA: a etapa gravada deixou de valer e as
+          </p>
+          {/* O AVISO VISÍVEL QUANDO FALHA: a etapa gravada deixou de valer e as
             conversas estão caindo na primeira etapa. O fallback do servidor
             já decide isso (e loga `logger.warn`); o que faltava era quem
             configurou FICAR SABENDO. */}
-        {escolhaPerdida && (
-          <p role="alert" className="text-xs font-medium text-warning">
-            {etapaDeclarada === null
-              ? t(
-                  "Nenhuma etapa escolhida: as conversas novas estão entrando na primeira etapa do funil.",
-                )
-              : t(
-                  "A etapa escolhida não está mais disponível (arquivada, apagada ou fechada): as conversas novas estão entrando na primeira etapa do funil. Escolha outra para voltar a decidir.",
-                )}
-          </p>
-        )}
-      </div>
+          {escolhaPerdida && (
+            <p role="alert" className="text-xs font-medium text-warning">
+              {etapaDeclarada === null
+                ? t(
+                    "Nenhuma etapa escolhida: as conversas novas estão entrando na primeira etapa do funil.",
+                  )
+                : t(
+                    "A etapa escolhida não está mais disponível (arquivada, apagada ou fechada): as conversas novas estão entrando na primeira etapa do funil. Escolha outra para voltar a decidir.",
+                  )}
+            </p>
+          )}
+        </div>
       )}
 
       {/* ─── O RECORTE DE ENCERRADOS ANTIGOS (#2995) ──────────────────────
@@ -1193,10 +1208,12 @@ function PipelineEditor({
           `pipelineConfigPatchSchema`) e de novo ao renderizar no card. */}
       <EditorDeAtalhos valor={atalhos} onChange={setAtalhos} />
 
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         <Label className="text-xs">{t("Campos do negócio neste funil")}</Label>
         <p className="text-xs text-muted-foreground">
-          {t("Aparecem no dossiê do negócio. No follow-up, você escolhe em qual campo gravar a resposta.")}
+          {t(
+            "Aparecem no dossiê do negócio. No follow-up, você escolhe em qual campo gravar a resposta.",
+          )}
         </p>
         {/* `lg:` e não `md:` (#3099): com a barra lateral aberta, a 768px sobram ~380px
             para a linha, e a coluna de 13rem deixava Chave e Rótulo com 46px. Abaixo de
@@ -1204,7 +1221,10 @@ function PipelineEditor({
             dentro seguem o MESMO corte: um `md:col-span-4` sozinho cria quatro colunas
             implícitas e devolve a linha espremida, mesmo sem o template. */}
         {fields.map((f, i) => (
-          <div key={`${f.key}-${i}`} className="grid gap-2 rounded-lg bg-surface-elevated p-2 lg:grid-cols-[1fr_1fr_13rem_auto]">
+          <div
+            key={`${f.key}-${i}`}
+            className="grid gap-2 rounded-lg bg-surface-elevated p-2 lg:grid-cols-[1fr_1fr_13rem_auto]"
+          >
             <Input
               aria-label={`${t("Chave do campo")} ${i + 1}`}
               placeholder={t("chave (endereco)")}
@@ -1355,7 +1375,11 @@ function PipelineEditor({
                       const next = [...fields];
                       next[i] = {
                         ...f,
-                        obrigatorio_em: comGatilho(f.obrigatorio_em, "ao_ganhar", ev.target.checked),
+                        obrigatorio_em: comGatilho(
+                          f.obrigatorio_em,
+                          "ao_ganhar",
+                          ev.target.checked,
+                        ),
                       };
                       setFields(next);
                     }}
@@ -1371,7 +1395,11 @@ function PipelineEditor({
                       const next = [...fields];
                       next[i] = {
                         ...f,
-                        obrigatorio_em: comGatilho(f.obrigatorio_em, "ao_perder", ev.target.checked),
+                        obrigatorio_em: comGatilho(
+                          f.obrigatorio_em,
+                          "ao_perder",
+                          ev.target.checked,
+                        ),
                       };
                       setFields(next);
                     }}
@@ -1465,9 +1493,7 @@ function PipelineEditor({
                           setFields(next);
                         }}
                       >
-                        <SelectTrigger
-                          aria-label={`${t("Valor da condição")} ${f.label || i + 1}`}
-                        >
+                        <SelectTrigger aria-label={`${t("Valor da condição")} ${f.label || i + 1}`}>
                           <SelectValue placeholder={t("Valor da condição")} />
                         </SelectTrigger>
                         <SelectContent>

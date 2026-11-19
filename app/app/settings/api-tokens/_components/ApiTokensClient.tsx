@@ -240,7 +240,7 @@ export function ApiTokensClient() {
         </Card>
       )}
 
-      <p className="px-1 text-[13px] leading-snug text-muted-foreground">
+      <p className="text-[13px] leading-snug text-muted-foreground">
         {t("O token aparece uma vez só, na criação.")}
       </p>
 
@@ -251,7 +251,7 @@ export function ApiTokensClient() {
             <DialogDescription>{t("O plaintext será mostrado apenas uma vez.")}</DialogDescription>
           </DialogHeader>
           <form onSubmit={onCreate} className="space-y-4">
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               <Label htmlFor="t-name">{t("Nome")}</Label>
               <Input
                 id="t-name"
@@ -263,7 +263,7 @@ export function ApiTokensClient() {
                 required
               />
             </div>
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               <Label>{t("Escopos")}</Label>
               <div className="flex flex-wrap gap-2">
                 {SCOPES.map((s) => (
@@ -283,7 +283,7 @@ export function ApiTokensClient() {
                 ))}
               </div>
             </div>
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               <Label htmlFor="t-exp">{t("Expira em (dias) — opcional")}</Label>
               <Input
                 id="t-exp"

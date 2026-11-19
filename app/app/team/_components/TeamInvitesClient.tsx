@@ -114,7 +114,7 @@ export function TeamInvitesClient({ canManage }: Props) {
     <section className={CARTAO}>
       <div>
         <h2 className="ds-titulo-de-cartao">{t("Convites")}</h2>
-        <p className="text-[13px] leading-snug text-muted-foreground">
+        <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
           {t("Convites enviados e seu status. Um convite aceito vira membro na lista acima.")}
         </p>
       </div>
@@ -126,10 +126,9 @@ export function TeamInvitesClient({ canManage }: Props) {
           <EmptyState
             icon={EnvelopeSimple}
             headline={t("Nenhum convite enviado.")}
-            // Secundário: o principal da tela é o "Convidar" do cabeçalho (um por tela).
-            secondary={
-              canManage ? { label: t("Convidar membros"), href: "/app/team/invite" } : undefined
-            }
+            // Sem botão aqui (revisão de 19/11/2026): a tela já tem o "Convidar"
+            // do cabeçalho e o cartão tracejado "Convidar pessoa" na equipe;
+            // um terceiro convite na mesma tela só competia com eles.
           />
         }
       >

@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { EvolutionGaps } from "@/components/ai/EvolutionGaps";
 import { EvolutionTimeline } from "@/components/ai/EvolutionTimeline";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -158,7 +159,7 @@ function Bloco({
 }) {
   return (
     <section
-      className={`flex min-w-0 flex-col gap-3 ${emColunas ? "xl:row-span-2 xl:grid xl:grid-rows-subgrid xl:gap-0" : ""} ${className ?? ""}`}
+      className={`flex min-w-0 flex-col gap-3 ${emColunas ? "xl:row-span-2 xl:grid xl:grid-rows-subgrid xl:gap-y-3" : ""} ${className ?? ""}`}
       data-testid={testId}
     >
       <div>
@@ -182,6 +183,7 @@ function Numero({
   valor,
   significa,
   extra,
+  comprido = false,
 }: {
   rotulo: string;
   /** Sem valor, o cartão mostra que está carregando. */
@@ -190,6 +192,11 @@ function Numero({
   significa: string;
   /** O que vem embaixo da frase: as barrinhas por dia ou o vazio que ensina. */
   extra?: React.ReactNode;
+  /**
+   * O valor que chega é dinheiro ("US$ 2,86"): o `CartaoDeNumero` desenha um
+   * degrau menor (`data-comprido`), e o esqueleto já nasce nessa altura.
+   */
+  comprido?: boolean;
 }) {
   if (valor !== undefined) {
     return <CartaoDeNumero rotulo={rotulo} valor={valor} apoio={significa} selo={extra} />;
@@ -198,7 +205,9 @@ function Numero({
     <div className="block min-w-0 rounded-xl bg-surface p-4 shadow-sm sm:p-5" aria-busy>
       <p className="text-[15px] leading-snug font-medium text-foreground lg:text-sm">{rotulo}</p>
       <div className="mt-2">
-        <Skeleton className="h-10 w-20 md:h-11" />
+        {/* A altura do número que chega (`ds-numero-grande`, altura de linha 1):
+            40px no celular, 36px do tablet para cima; dinheiro desce um degrau. */}
+        <Skeleton className={comprido ? "h-[31px] w-24 md:h-8" : "h-10 w-20 md:h-9"} />
         <p className="mt-1.5 text-[13px] leading-snug text-muted-foreground">{significa}</p>
         {extra ? <div className="mt-2 flex flex-wrap gap-1.5">{extra}</div> : null}
       </div>
@@ -228,7 +237,7 @@ function Vazio({
             <Link
               key={a.href}
               href={a.href}
-              className="text-sm font-medium text-accent underline underline-offset-4 max-md:inline-flex max-md:min-h-11 max-md:items-center"
+              className="text-sm font-medium text-accent underline-offset-4 hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
             >
               {a.label}
             </Link>
@@ -360,7 +369,7 @@ function Ranking({
 const PILULA_DE_DATA =
   "flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface pr-2 pl-4 text-[13px] font-medium text-muted-foreground shadow-xs focus-within:ring-2 focus-within:ring-ring md:flex-none";
 const DATA_NA_PILULA =
-  "h-11 min-w-0 flex-1 border-0 bg-transparent px-0 text-base text-foreground shadow-none focus-visible:ring-0 md:text-[15px] lg:h-9";
+  "h-11 min-w-0 flex-1 border-0 bg-transparent px-0 text-base text-foreground shadow-none focus-visible:ring-0 md:text-sm lg:h-9";
 
 /**
  * O resumo do celular, como no desenho: uma frase por coluna, com os números
@@ -368,26 +377,35 @@ const DATA_NA_PILULA =
  * como está nos cartões abaixo, sem somar um com o outro. Os cartões continuam
  * embaixo, com o que cada número quer dizer.
  */
-function ResumoNoCelular({ payload }: { payload: EvolutionPayload }) {
+function ResumoNoCelular({ payload }: { payload: EvolutionPayload | undefined }) {
   const t = useT();
   const soma = (s: Serie) => s.reduce((a, p) => a + p.value, 0);
-  const n = (v: number) => (
-    <strong className="font-bold text-accent-700 tabular-nums">{num(v)}</strong>
-  );
-  const { learned, activity, outcome } = payload;
-  const regras = learned.memory_entries;
-  const melhorias = learned.proposals_applied;
-  const habilidades = learned.skills_installed;
-  const usos = soma(activity.series.skill_activations);
-  const consultas = soma(activity.series.knowledge_searches);
-  const ganhos = outcome.won;
+  // Carregando, as frases já estão no lugar com o número em esqueleto: antes o
+  // resumo só nascia com o dado e empurrava a tela inteira para baixo (o salto
+  // de tela medido no celular).
+  const n = (v: number) =>
+    payload ? (
+      <strong className="font-bold text-accent-700 tabular-nums">{num(v)}</strong>
+    ) : (
+      <span
+        aria-hidden
+        className="ds-esqueleto inline-block h-[0.8em] w-[1ch] rounded-sm align-baseline"
+      />
+    );
+  const regras = payload?.learned.memory_entries ?? 0;
+  const melhorias = payload?.learned.proposals_applied ?? 0;
+  const habilidades = payload?.learned.skills_installed ?? 0;
+  const usos = payload ? soma(payload.activity.series.skill_activations) : 0;
+  const consultas = payload ? soma(payload.activity.series.knowledge_searches) : 0;
+  const ganhos = payload?.outcome.won ?? 0;
   const frase =
-    "rounded-xl bg-surface p-4 text-[22px] font-bold leading-tight tracking-[-0.015em] text-foreground shadow-sm";
+    "rounded-xl bg-surface p-4 text-lg font-bold leading-tight tracking-[-0.015em] text-foreground shadow-sm";
   return (
     <section
       className="flex flex-col gap-2.5 md:hidden"
       aria-label={t("Resumo do período")}
-      data-testid="evolution-resumo"
+      aria-busy={!payload || undefined}
+      data-testid={payload ? "evolution-resumo" : undefined}
     >
       <p className={frase}>
         {t("Aprendeu")} {n(regras)} {regras === 1 ? t("regra") : t("regras")}, {n(melhorias)}{" "}
@@ -401,13 +419,80 @@ function ResumoNoCelular({ payload }: { payload: EvolutionPayload }) {
       <p className={frase}>
         {t("Fechou")} {n(ganhos)} {ganhos === 1 ? t("negócio sozinho") : t("negócios sozinho")}
       </p>
-      <p className="rounded-xl bg-surface px-4 py-3 text-center text-[17px] text-muted-foreground shadow-sm">
+      <p className="rounded-xl bg-surface px-4 py-3 text-center text-base text-muted-foreground shadow-sm">
         {t("Custo")}{" "}
-        <strong className="font-bold text-accent-700 tabular-nums">
-          {usd.format(outcome.cost_cents / 100)}
-        </strong>
+        {payload ? (
+          <strong className="font-bold text-accent-700 tabular-nums">
+            {usd.format(payload.outcome.cost_cents / 100)}
+          </strong>
+        ) : (
+          <span
+            aria-hidden
+            className="ds-esqueleto inline-block h-[0.8em] w-[4.5ch] rounded-sm align-baseline"
+          />
+        )}
       </p>
     </section>
+  );
+}
+
+/**
+ * O período em duas pílulas com o rótulo dentro, como o do Faturamento. A
+ * explicação vai para o leitor de tela: em bloco visível ela empurrava os
+ * números para baixo. `prefixo` separa os ids das duas cópias (cabeçalho no
+ * computador, alto da tela no celular), que nunca aparecem juntas.
+ */
+function Periodo({
+  prefixo,
+  className,
+  from,
+  to,
+  onFrom,
+  onTo,
+}: {
+  prefixo: string;
+  className?: string;
+  from: string;
+  to: string;
+  onFrom: (v: string) => void;
+  onTo: (v: string) => void;
+}) {
+  const t = useT();
+  return (
+    <form
+      aria-label={t("Período analisado")}
+      aria-describedby={`${prefixo}-periodo-explica`}
+      className={`flex flex-wrap items-center gap-2 ${className ?? ""}`}
+      onSubmit={(e) => e.preventDefault()}
+    >
+      <p id={`${prefixo}-periodo-explica`} className="sr-only">
+        {t(
+          "Todos os números desta página são só deste intervalo. Mude as datas para comparar um mês com o outro.",
+        )}
+      </p>
+      <label htmlFor={`${prefixo}-de`} className={PILULA_DE_DATA}>
+        {t("De")}
+        <Input
+          id={`${prefixo}-de`}
+          type="date"
+          className={DATA_NA_PILULA}
+          value={from}
+          max={to}
+          onChange={(e) => onFrom(e.target.value)}
+        />
+      </label>
+      <label htmlFor={`${prefixo}-ate`} className={PILULA_DE_DATA}>
+        {t("Até")}
+        <Input
+          id={`${prefixo}-ate`}
+          type="date"
+          className={DATA_NA_PILULA}
+          value={to}
+          min={from}
+          onChange={(e) => onTo(e.target.value)}
+        />
+      </label>
+    </form>
   );
 }
 
@@ -419,43 +504,28 @@ export function EvolutionClient({ defaultRange }: { defaultRange: { from: string
 
   return (
     <div className="flex flex-col gap-6">
-      {/* O período numa linha só, em duas pílulas com o rótulo dentro, como o
-          período do Faturamento. A explicação vai para o leitor de tela: em
-          bloco visível ela empurrava os números para baixo. */}
-      <form
-        aria-label={t("Período analisado")}
-        aria-describedby="evolution-periodo-explica"
-        className="flex flex-wrap items-center gap-2 md:justify-end"
-        onSubmit={(e) => e.preventDefault()}
-      >
-        <p id="evolution-periodo-explica" className="sr-only">
-          {t(
-            "Todos os números desta página são só deste intervalo. Mude as datas para comparar um mês com o outro.",
-          )}
-        </p>
-        <label htmlFor="evolution-de" className={PILULA_DE_DATA}>
-          {t("De")}
-          <Input
-            id="evolution-de"
-            type="date"
-            className={DATA_NA_PILULA}
-            value={from}
-            max={to}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-        </label>
-        <label htmlFor="evolution-ate" className={PILULA_DE_DATA}>
-          {t("Até")}
-          <Input
-            id="evolution-ate"
-            type="date"
-            className={DATA_NA_PILULA}
-            value={to}
-            min={from}
-            onChange={(e) => setTo(e.target.value)}
-          />
-        </label>
-      </form>
+      {/* No computador o período mora no cabeçalho, à direita das abas, como o
+          "+ Lançamento" do Faturamento: numa linha só dele, alinhado à direita,
+          ele empurrava os números 52px para baixo. No celular o cabeçalho só
+          leva o botão principal, e o período segue aqui, no alto da tela. */}
+      <NoCabecalho>
+        <Periodo
+          prefixo="evolution-cabecalho"
+          className="max-md:hidden"
+          from={from}
+          to={to}
+          onFrom={setFrom}
+          onTo={setTo}
+        />
+      </NoCabecalho>
+      <Periodo
+        prefixo="evolution"
+        className="md:hidden"
+        from={from}
+        to={to}
+        onFrom={setFrom}
+        onTo={setTo}
+      />
 
       {q.error ? (
         <Card className="p-5 text-sm" data-testid="evolution-erro">
@@ -495,7 +565,7 @@ function Conteudo({ payload }: { payload: EvolutionPayload | undefined }) {
       aria-busy={!payload || undefined}
       data-testid={payload ? "evolution-conteudo" : "evolution-carregando"}
     >
-      {payload ? <ResumoNoCelular payload={payload} /> : null}
+      <ResumoNoCelular payload={payload} />
 
       {/* `gap-y-3` na tela larga: é o vão entre o título da coluna e os cartões,
           que agora são linhas da mesma grade (ver `emColunas`). */}
@@ -506,7 +576,9 @@ function Conteudo({ payload }: { payload: EvolutionPayload | undefined }) {
           titulo={t("O que aprendeu")}
           descricao={t("Tudo o que entrou na cabeça dele neste período, e de onde veio.")}
         >
-          <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
+          {/* `content-start`: os cartões ficam na altura do que dizem, em vez de
+              esticar até a coluna mais alta das três. */}
+          <div className="grid content-start gap-3 sm:grid-cols-3 xl:grid-cols-1">
             <Numero
               rotulo={t("Regras que você ensinou")}
               valor={valor(learned?.memory_entries)}
@@ -539,7 +611,7 @@ function Conteudo({ payload }: { payload: EvolutionPayload | undefined }) {
             "O trabalho do dia a dia: quantas vezes ele usou cada recurso que você deu a ele.",
           )}
         >
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+          <div className="grid content-start gap-3 sm:grid-cols-2 xl:grid-cols-1">
             <NumeroDeSerie
               rotulo={t("Habilidades usadas")}
               significa={t(
@@ -610,7 +682,7 @@ function Conteudo({ payload }: { payload: EvolutionPayload | undefined }) {
           titulo={t("O que mudou")}
           descricao={outcome ? descricaoResultado(outcome, t) : t(DESCRICAO_RESULTADO)}
         >
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+          <div className="grid content-start gap-3 sm:grid-cols-2 xl:grid-cols-1">
             <Numero
               rotulo={t("Negócios fechados pelo agente")}
               valor={valor(outcome?.won)}
@@ -640,6 +712,7 @@ function Conteudo({ payload }: { payload: EvolutionPayload | undefined }) {
         <Numero
           rotulo={t("Custo da IA no período")}
           valor={outcome ? usd.format(outcome.cost_cents / 100) : undefined}
+          comprido
           significa={t("O que você pagou aos provedores de IA para tudo isto acontecer.")}
         />
       </div>

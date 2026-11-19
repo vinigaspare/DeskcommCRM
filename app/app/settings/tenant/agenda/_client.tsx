@@ -96,11 +96,11 @@ const rotuloDe = (lista: ReadonlyArray<{ valor: string; rotulo: string }>, valor
  * em `<select>` de verdade.
  */
 const CAMPO_ALTO =
-  "min-h-11 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-base text-text outline-hidden transition-[border-color,box-shadow] hover:border-neutral-400 focus-visible:border-accent-500 focus-visible:ring-2 focus-visible:ring-ring/35 disabled:cursor-not-allowed disabled:opacity-55 md:text-[15px]";
-const CAMPO = cn(CAMPO_ALTO, "lg:h-10 lg:min-h-0");
+  "min-h-11 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-base text-text outline-hidden transition-[border-color,box-shadow] hover:border-neutral-400 focus-visible:border-accent-500 focus-visible:ring-2 focus-visible:ring-ring/35 disabled:cursor-not-allowed disabled:opacity-55 md:text-[15px] lg:min-h-9 lg:text-sm";
+const CAMPO = cn(CAMPO_ALTO, "lg:h-9 lg:min-h-0");
 const ROTULO = "flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-muted-foreground";
 const SUMARIO =
-  "flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 text-[15px] font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5 [&::-webkit-details-marker]:hidden lg:text-sm";
+  "flex min-h-14 cursor-pointer list-none items-center lg:min-h-12 justify-between gap-3 rounded-xl px-4 text-[15px] font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5 [&::-webkit-details-marker]:hidden lg:text-sm";
 const SETA_DO_SUMARIO =
   "size-4 shrink-0 text-neutral-400 transition-transform duration-fast group-open:rotate-90";
 
@@ -739,7 +739,7 @@ export function TiposDeAgendamentoClient({
       <div
         className={cn(
           "grid items-start gap-4",
-          duasColunas && "lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]",
+          duasColunas && "lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]",
         )}
       >
         {/* No celular a lista e o que está aberto são telas separadas. */}
@@ -868,7 +868,7 @@ export function TiposDeAgendamentoClient({
                       </span>
                     </p>
                     {tipo.service_enabled && (
-                      <p className="text-[13px] leading-snug text-muted-foreground">
+                      <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
                         {tipo.booking_mode === "collective_limited"
                           ? `${t("Coletivo com capacidade")} · ${tipo.service_capacity}`
                           : tipo.booking_mode === "collective_unlimited"
@@ -877,7 +877,7 @@ export function TiposDeAgendamentoClient({
                       </p>
                     )}
                     {!tipo.is_active && tipo.service_enabled ? (
-                      <p className="text-[13px] leading-snug text-muted-foreground">
+                      <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
                         {t("Rascunho: novas reservas estão desativadas.")}
                       </p>
                     ) : null}

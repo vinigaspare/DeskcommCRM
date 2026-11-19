@@ -45,7 +45,7 @@ export function LeadSubmittedCausal({ ligado, idioma }: { ligado: boolean; idiom
           <Label htmlFor="meta_lead_birth">
             {t("Enviar LeadSubmitted por clique CTWA à Meta")}
           </Label>
-          <p className="max-w-2xl text-xs text-muted-foreground">
+          <p className="max-w-3xl text-xs text-muted-foreground">
             {t(
               "Quando alguém clicar em um anúncio Click-to-WhatsApp e efetivamente enviar uma mensagem, o sistema poderá registrar um LeadSubmitted na Meta. Apenas abrir a conversa não gera conversão.",
             )}

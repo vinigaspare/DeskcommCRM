@@ -162,7 +162,7 @@ export const NAV_CATALOG = [
     href: "/app/prospecting",
     label: "Prospecção",
     description: "Busque empresas e conduza abordagens graduais com IA.",
-    icon: "Funnel",
+    icon: "MagnifyingGlass",
     group: "crm",
     minRole: "admin",
     section: "O dia a dia da venda",
@@ -367,7 +367,7 @@ export const NAV_CATALOG = [
     href: "/app/calls/campanhas",
     label: "Campanhas de ligação",
     description: "A IA liga para uma lista de negócios: validar número, qualificar ou retomar.",
-    icon: "Phone",
+    icon: "PhoneOutgoing",
     group: "crm",
     section: "O dia a dia da venda",
     minRole: "manager",
@@ -482,6 +482,9 @@ export const NAV_CATALOG = [
     section: "Sua empresa",
     minRole: "manager",
     capacidade: "propostas",
+    // Lote 5: o módulo também, como a vizinha "Propostas". Sem ele o índice de
+    // Ajustes oferecia esta porta com o módulo desligado, e ela dava 404.
+    modulo: "propostas",
     // SEM `sidebar`, como a tela-mãe de Propostas: chega-se por Configurações.
   },
   {
@@ -1157,7 +1160,7 @@ export const NAV_CATALOG = [
     // quem monta a regra. Nada aqui apaga conversa ou muda dinheiro — o
     // alcance da operação é ao lado do de "Distribuição de atendimento".
     href: "/app/settings/tags",
-    label: "Tags",
+    label: "Etiquetas",
     description:
       "O vocabulário de etiquetas da empresa: onde cada uma é usada e como renomear, juntar ou excluir.",
     icon: "Tag",

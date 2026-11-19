@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { GoogleLogo, LinkIcon } from "@/lib/ui/icons";
 
@@ -53,51 +54,93 @@ export function CartaoDaConexaoGoogle({
   // que falta na instalação fica atrás de "Ver detalhes": é recado para quem
   // instalou, não para quem abre a Agenda todo dia.
   if (!configurado) {
+    // O que falta, dito uma vez e mostrado em dois lugares: na faixa (computador)
+    // e no painel que o ponto do cabeçalho abre (celular).
+    const detalhes = (
+      <div className="space-y-2 text-xs leading-4 text-text-muted">
+        {linkDeConfiguracao ? (
+          <>
+            <p>
+              {t(
+                "Falta cadastrar o aplicativo do Google desta instalação. Leva um minuto e você faz por aqui mesmo.",
+              )}
+            </p>
+            <a
+              href={linkDeConfiguracao}
+              data-testid="ir-configurar-google"
+              className="hover:text-accent-strong inline-block font-medium text-accent underline underline-offset-2"
+            >
+              {t("Cadastrar as credenciais do Google")}
+            </a>
+          </>
+        ) : (
+          <p>
+            {t(
+              "Quem instalou o sistema precisa cadastrar o aplicativo do Google. Até lá, a agenda funciona normalmente, só não troca compromissos com o Google.",
+            )}
+          </p>
+        )}
+        {enderecoDeRetorno && linkDeConfiguracao ? (
+          <p>
+            {t("Endereço de retorno para registrar no console do Google:")}{" "}
+            <code
+              data-testid="endereco-de-retorno"
+              className="font-mono text-[11px] break-all text-text select-all"
+            >
+              {enderecoDeRetorno}
+            </code>
+          </p>
+        ) : null}
+      </div>
+    );
     return (
-      <details
-        data-testid="google-nao-configurado"
-        className="group rounded-xl bg-surface px-4 py-3 shadow-sm"
-      >
-        <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-text-muted [&::-webkit-details-marker]:hidden">
-          <GoogleLogo size={16} weight="bold" className="shrink-0" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">
-            <span className="sm:hidden">{t("Agenda do Google indisponível")}</span>
-            <span className="hidden sm:inline">{t("A agenda do Google ainda não está disponível nesta instalação.")}</span>
-          </span>
-          {/* Sem sublinhado (base E): texto de ação no azul, como os outros. */}
-          <span className="shrink-0 text-[13px] font-medium text-accent-700">
-            <span className="group-open:hidden sm:hidden">{t("Detalhes")}</span>
-            <span className="hidden sm:inline sm:group-open:hidden">{t("Ver detalhes")}</span>
-            <span className="hidden group-open:inline">{t("Fechar detalhes")}</span>
-          </span>
-        </summary>
-        <div className="mt-2 space-y-2 text-xs leading-4 text-text-muted">
-          {linkDeConfiguracao ? (
-            <>
-              <p>{t("Falta cadastrar o aplicativo do Google desta instalação. Leva um minuto e você faz por aqui mesmo.")}</p>
-              <a
-                href={linkDeConfiguracao}
-                data-testid="ir-configurar-google"
-                className="inline-block font-medium text-accent underline underline-offset-2 hover:text-accent-strong"
+      <>
+        {/* Celular: a faixa vira um ponto cinza no cabeçalho, como as conexões
+            das outras telas. Era a segunda de cinco fileiras de controle antes do
+            primeiro horário; o recado (para quem instalou) fica a um toque. */}
+        <NoCabecalho>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                data-testid="google-nao-configurado-no-cabecalho"
+                aria-label={t("Agenda do Google indisponível")}
+                className="ds-vidro inline-flex size-11 shrink-0 items-center justify-center gap-1 rounded-full text-text-muted [--vidro-sombra:var(--shadow-xs)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden md:hidden"
               >
-                {t("Cadastrar as credenciais do Google")}
-              </a>
-            </>
-          ) : (
-            <p>
-              {t("Quem instalou o sistema precisa cadastrar o aplicativo do Google. Até lá, a agenda funciona normalmente, só não troca compromissos com o Google.")}
-            </p>
-          )}
-          {enderecoDeRetorno && linkDeConfiguracao ? (
-            <p>
-              {t("Endereço de retorno para registrar no console do Google:")}{" "}
-              <code data-testid="endereco-de-retorno" className="select-all break-all font-mono text-[11px] text-text">
-                {enderecoDeRetorno}
-              </code>
-            </p>
-          ) : null}
-        </div>
-      </details>
+                <GoogleLogo size={16} weight="bold" aria-hidden />
+                <span aria-hidden className="size-2 shrink-0 rounded-full bg-neutral-400" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] rounded-xl">
+              <p className="mb-2 text-sm font-medium text-foreground">
+                {t("Agenda do Google indisponível")}
+              </p>
+              {detalhes}
+            </PopoverContent>
+          </Popover>
+        </NoCabecalho>
+        <details
+          data-testid="google-nao-configurado"
+          className="group rounded-xl bg-surface px-4 py-3 shadow-sm max-md:hidden"
+        >
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-text-muted [&::-webkit-details-marker]:hidden">
+            <GoogleLogo size={16} weight="bold" className="shrink-0" aria-hidden />
+            <span className="min-w-0 flex-1 truncate">
+              <span className="sm:hidden">{t("Agenda do Google indisponível")}</span>
+              <span className="hidden sm:inline">
+                {t("A agenda do Google ainda não está disponível nesta instalação.")}
+              </span>
+            </span>
+            {/* Sem sublinhado (base E): texto de ação no azul, como os outros. */}
+            <span className="shrink-0 text-[13px] font-medium text-accent-700">
+              <span className="group-open:hidden sm:hidden">{t("Detalhes")}</span>
+              <span className="hidden sm:inline sm:group-open:hidden">{t("Ver detalhes")}</span>
+              <span className="hidden group-open:inline">{t("Fechar detalhes")}</span>
+            </span>
+          </summary>
+          <div className="mt-2">{detalhes}</div>
+        </details>
+      </>
     );
   }
 
@@ -112,7 +155,7 @@ export function CartaoDaConexaoGoogle({
           <button
             type="button"
             data-testid="google-conectado"
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-success-bg px-3 text-[13px] font-medium text-success-fg transition-opacity duration-fast ease-out hover:opacity-85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:h-9"
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-success-bg px-3 text-[13px] font-medium whitespace-nowrap text-success-fg transition-opacity duration-fast ease-out hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:h-9"
           >
             <LinkIcon size={16} weight="bold" aria-hidden />
             <span>{t("Google Agenda conectada")}</span>
@@ -120,10 +163,15 @@ export function CartaoDaConexaoGoogle({
         </PopoverTrigger>
         <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] rounded-xl">
           <div className="flex items-start gap-2">
-            <GoogleLogo size={16} weight="bold" className="mt-0.5 shrink-0 text-text-muted" aria-hidden />
+            <GoogleLogo
+              size={16}
+              weight="bold"
+              className="mt-0.5 shrink-0 text-text-muted"
+              aria-hidden
+            />
             <p className="min-w-0 flex-1 text-sm">
               <span className="block text-[13px] text-text-muted">{t("Agenda conectada:")}</span>
-              <span className="block break-all font-medium">{contaConectada}</span>
+              <span className="block font-medium break-all">{contaConectada}</span>
             </p>
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -165,10 +213,18 @@ export function CartaoDaConexaoGoogle({
       <p className="min-w-0 flex-1 truncate text-sm text-text-muted">
         <span className="sm:hidden">{t("Agenda do Google")}</span>
         <span className="hidden sm:inline">
-          {t("Conecte a agenda do Google para ver aqui o que já está marcado lá e mandar para lá o que for marcado aqui.")}
+          {t(
+            "Conecte a agenda do Google para ver aqui o que já está marcado lá e mandar para lá o que for marcado aqui.",
+          )}
         </span>
       </p>
-      <Button variant="outline" size="sm" data-testid="conectar-google" className="shrink-0" asChild>
+      <Button
+        variant="outline"
+        size="sm"
+        data-testid="conectar-google"
+        className="shrink-0"
+        asChild
+      >
         <a href="/api/v1/agenda/google/connect">{t("Conectar Google")}</a>
       </Button>
     </div>

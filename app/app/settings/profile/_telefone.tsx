@@ -77,7 +77,7 @@ export function TelefoneDoPerfil() {
             </Badge>
           ) : null}
         </div>
-        <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
+        <p className="text-[15px] leading-snug text-muted-foreground lg:text-[13px]">
           {t("As ligações saem pela API4COM e ficam na ficha do negócio.")}
         </p>
       </div>
@@ -167,7 +167,7 @@ export function TelefoneDoPerfil() {
               </li>
             </ol>
           )}
-          <div className="grid gap-1.5">
+          <div className="grid max-w-md gap-1.5">
             <Label htmlFor="token-api4com">{t("Token da API4COM")}</Label>
             <Input
               id="token-api4com"
@@ -178,6 +178,11 @@ export function TelefoneDoPerfil() {
               onChange={(ev) => setToken(ev.target.value)}
             />
           </div>
+          {/* O "Conectar" fica travado até haver token; sem esta linha ele
+              parecia quebrado (revisão de 19/11/2026). */}
+          {token.trim().length < 20 && !conectar.isPending ? (
+            <p className="text-xs text-muted-foreground">{t("Cole o token para conectar.")}</p>
+          ) : null}
           {conectar.isError && (
             <p role="alert" className="text-sm text-destructive">
               {conectar.error instanceof Error
@@ -186,15 +191,11 @@ export function TelefoneDoPerfil() {
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button
-              type="submit"
-              size="sm"
-              disabled={conectar.isPending || token.trim().length < 20}
-            >
+            <Button type="submit" disabled={conectar.isPending || token.trim().length < 20}>
               {conectar.isPending ? t("Conectando…") : t("Conectar")}
             </Button>
             {trocando && (
-              <Button type="button" variant="ghost" size="sm" onClick={() => setTrocando(false)}>
+              <Button type="button" variant="ghost" onClick={() => setTrocando(false)}>
                 {t("Cancelar")}
               </Button>
             )}

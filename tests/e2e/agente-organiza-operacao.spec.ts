@@ -280,7 +280,7 @@ test.describe("o agente organiza a operação e a tela conta quem foi", () => {
       await expect(page.getByText(/Automação ligada\./i)).toBeVisible({ timeout: 15_000 });
 
       await page.goto(`${APP_URL}/app/webhooks`);
-      await page.getByRole("tab", { name: "Automações" }).click();
+      await page.getByRole("tab", { name: "Fluxos" }).click();
       const tituloDaRegra = page.getByText(REGRA, { exact: true }).first();
       await expect(tituloDaRegra).toBeVisible({ timeout: 15_000 });
       const cardDaRegra = cardDe(tituloDaRegra);

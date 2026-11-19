@@ -1129,7 +1129,7 @@ export function CRMSidePanel({
 
   if (!conversation) {
     return (
-      <aside className="relative flex h-full items-center justify-center rounded-xl bg-card p-4 text-center text-xs text-muted-foreground shadow-sm">
+      <aside className="relative flex h-full items-center justify-center rounded-xl bg-card p-6 text-center text-[13px] leading-snug text-muted-foreground shadow-sm">
         {onAlternarRecolhido && (
           <div className="absolute top-2 right-2">
             <BotaoDeRecolherDoPainel recolhido={false} onAlternar={onAlternarRecolhido} />
@@ -1164,7 +1164,7 @@ export function CRMSidePanel({
             (link, botão, link) são os de antes. */}
         <Card className="mt-2 p-4 text-sm">
           <div className="flex items-center gap-3">
-            <Avatar className="h-14 w-14 shrink-0">
+            <Avatar className="h-14 w-14 shrink-0 lg:h-10 lg:w-10">
               {contact?.avatar_storage_path && !contact?.is_anonymized ? (
                 <AvatarImage
                   src={`/api/v1/contacts/${contact.id}/avatar`}
@@ -1172,13 +1172,13 @@ export function CRMSidePanel({
                   className="object-cover"
                 />
               ) : null}
-              <AvatarFallback className="bg-accent-soft text-lg font-semibold text-accent">
+              <AvatarFallback className="bg-accent-soft text-lg font-semibold text-accent lg:text-sm">
                 {iniciaisDoNome(displayName)}
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="min-w-0 truncate text-lg leading-tight font-bold text-text">
+                <div className="min-w-0 truncate text-lg leading-tight font-bold text-text lg:text-[15px]">
                   {displayName}
                 </div>
                 {/*
@@ -1192,7 +1192,7 @@ export function CRMSidePanel({
                 )}
               </div>
               {contact?.phone_number && (
-                <div className="mt-0.5 text-[15px] text-muted-foreground tabular-nums lg:text-sm">
+                <div className="mt-0.5 text-[15px] text-muted-foreground tabular-nums lg:text-[13px]">
                   {telefoneParaLer(contact.phone_number)}
                 </div>
               )}
@@ -1213,7 +1213,7 @@ export function CRMSidePanel({
           <div className="mt-3 grid grid-cols-3 divide-x divide-border border-t border-border pt-3">
             {contactId && conversation ? (
               <Link
-                className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-md px-1 text-center text-[13px] text-text hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
+                className="flex min-h-11 flex-col items-center justify-start gap-1 px-1 text-center text-[13px] leading-tight text-text hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden lg:text-xs"
                 href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}
               >
                 <CalendarBlank size={22} weight="regular" className="text-text-muted" aria-hidden />
@@ -1224,7 +1224,7 @@ export function CRMSidePanel({
             )}
             <button
               type="button"
-              className="flex min-h-11 flex-col items-center justify-center gap-1 px-1 text-center text-[13px] text-text hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+              className="flex min-h-11 flex-col items-center justify-start gap-1 px-1 text-center text-[13px] leading-tight text-text hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 lg:text-xs"
               disabled={readonly || !contactId || (leadDialogOpen && defaultPipeline.isLoading)}
               onClick={() => setLeadDialogOpen(true)}
             >
@@ -1234,7 +1234,7 @@ export function CRMSidePanel({
             {contactId ? (
               <Link
                 href={`/app/contacts/${contactId}`}
-                className="flex min-h-11 flex-col items-center justify-center gap-1 px-1 text-center text-[13px] text-text hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
+                className="flex min-h-11 flex-col items-center justify-start gap-1 px-1 text-center text-[13px] leading-tight text-text hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden lg:text-xs"
               >
                 <ArrowSquareOut
                   size={22}
@@ -1480,13 +1480,10 @@ export function CRMSidePanel({
           <p className="mt-1 text-xs text-muted-foreground">
             {t("Fatos duráveis registrados nas notas. Pendências pertencem à demanda vigente.")}
           </p>
-          {!sectionsLoading &&
-            fatos.map((f) => (
-              <details key={f.id} className="mt-2 text-xs">
-                <summary className="wrap-anywhere">{f.headline}</summary>
-                <p className="mt-1 wrap-anywhere whitespace-pre-wrap">{f.body}</p>
-              </details>
-            ))}
+          {/* Uma linha só, de propósito: `inbox-texto-longo-nao-empurra-a-coluna`
+              confere o summary e o parágrafo do fato na mesma linha. */}
+          {/* prettier-ignore */}
+          {!sectionsLoading && fatos.map((f) => <details key={f.id} className="mt-2 text-xs"><summary className="wrap-anywhere">{f.headline}</summary><p className="mt-1 whitespace-pre-wrap wrap-anywhere">{f.body}</p></details>)}
           {!sectionsLoading && fatos.length === 0 && (
             <p className="mt-2 text-xs text-muted-foreground">
               {t("Nenhum fato durável registrado.")}

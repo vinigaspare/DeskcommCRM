@@ -85,7 +85,16 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
   const filtroDeAtendente = (classeDoGatilho: string) => (
     <Select value={owner} onValueChange={setOwner}>
       <SelectTrigger className={classeDoGatilho} aria-label={t("Atendente")}>
-        <SelectValue placeholder={t("Todos os atendentes")} />
+        {/* No celular, "Equipe" no lugar de "Todos os atendentes", que cortava
+            em "Todos os atende…" na pílula estreita do cabeçalho. */}
+        <SelectValue placeholder={t("Todos os atendentes")}>
+          {owner === ALL ? (
+            <>
+              <span className="md:hidden">{t("Equipe")}</span>
+              <span className="max-md:hidden">{t("Todos os atendentes")}</span>
+            </>
+          ) : undefined}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={ALL}>{t("Todos os atendentes")}</SelectItem>

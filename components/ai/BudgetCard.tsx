@@ -239,7 +239,7 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
           {/* Sem `data-comprido`: o cartão tem a largura inteira, e o valor em
               dólar fica no tamanho dos outros números grandes, como no desenho. */}
           <span className="ds-numero-grande whitespace-nowrap text-foreground">{valor}</span>
-          <span className="text-[15px] text-muted-foreground lg:text-sm">
+          <span className="text-[15px] text-muted-foreground lg:text-[13px]">
             {limit > 0 ? (
               <>
                 {t("gastos de")} {fmtCents(limit)}

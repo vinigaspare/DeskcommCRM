@@ -155,10 +155,14 @@ export function IndiceDosAjustes({
                 <Icone size={20} weight="regular" />
               </span>
             }
-            titulo={<span className="text-[15px] font-bold lg:text-sm">{t(d.label)}</span>}
+            titulo={
+              <span className="text-[15px] font-bold lg:text-sm lg:font-semibold">
+                {t(d.label)}
+              </span>
+            }
             fim={
               valor ? (
-                <span className="max-w-[45vw] truncate text-[15px] md:max-w-64 lg:text-sm">
+                <span className="max-w-[45vw] truncate text-[15px] md:max-w-64 lg:text-sm lg:text-muted-foreground">
                   {valor}
                 </span>
               ) : undefined
@@ -206,9 +210,12 @@ export function IndiceDosAjustes({
         </NoCabecalho>
       ) : null}
       <div className="relative mx-auto w-full max-w-3xl">
+        {/* `z-[1]`: o campo usa `ds-vidro` (backdrop-filter), que abre contexto de
+            empilhamento e vem depois no DOM. Sem isto a lupa ficava pintada
+            DEBAIXO do vidro e sumia (revisão de 19/11/2026). */}
         <MagnifyingGlass
           size={18}
-          className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-4 z-[1] -translate-y-1/2 text-muted-foreground"
           aria-hidden
         />
         <input
@@ -221,13 +228,13 @@ export function IndiceDosAjustes({
               : t("Procurar um ajuste")
           }
           aria-label={t("Procurar nos ajustes")}
-          className="ds-vidro h-12 w-full rounded-full pr-4 pl-11 text-[15px] text-foreground [--vidro-sombra:var(--shadow-xs)] placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden md:h-14 md:text-[15px]"
+          className="ds-vidro h-12 w-full rounded-full pr-4 pl-11 text-base text-foreground [--vidro-sombra:var(--shadow-xs)] placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden md:h-11 lg:h-10 lg:text-sm"
         />
       </div>
 
       {pendentes.length > 0 ? (
         <section
-          className="rounded-xl bg-surface p-4 shadow-sm md:px-5"
+          className="rounded-xl bg-surface p-4 shadow-sm sm:p-5"
           aria-labelledby="falta-configurar"
           data-falta-configurar=""
         >
@@ -266,6 +273,23 @@ export function IndiceDosAjustes({
               </li>
             ))}
           </ul>
+          {/* O selo conta TODAS as pendências e a lista mostra só as primeiras;
+              sem este link "Falta configurar 5" ao lado de dois itens lia como
+              conta errada (revisão de 19/11/2026). */}
+          {progresso!.total - progresso!.feitos > pendentes.length ? (
+            <div className="mt-1 border-t border-border pt-3 md:mt-2">
+              <Link
+                href={GUIADA}
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-accent-700 hover:underline lg:min-h-0"
+              >
+                {t("Ver as {n} pendências").replace(
+                  "{n}",
+                  String(progresso!.total - progresso!.feitos),
+                )}
+                <CaretRight size={12} aria-hidden />
+              </Link>
+            </div>
+          ) : null}
         </section>
       ) : null}
 
@@ -281,7 +305,7 @@ export function IndiceDosAjustes({
                 className="mb-6 break-inside-avoid space-y-2"
                 data-grupo-de-ajustes={g.id}
               >
-                <h2 className="px-1 text-[15px] font-semibold text-muted-foreground lg:text-sm">
+                <h2 className="px-1 text-[15px] font-semibold text-muted-foreground lg:text-[13px]">
                   {t(TITULO_DO_GRUPO[g.id])}
                 </h2>
                 {lista(g)}
@@ -295,7 +319,7 @@ export function IndiceDosAjustes({
               open={buscando || undefined}
               data-grupo-de-ajustes={g.id}
             >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-1 text-[15px] font-semibold text-muted-foreground lg:text-sm">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-1 text-[15px] font-semibold text-muted-foreground lg:min-h-9 lg:text-[13px]">
                 <CaretRight
                   size={12}
                   className="transition-transform group-open:rotate-90"

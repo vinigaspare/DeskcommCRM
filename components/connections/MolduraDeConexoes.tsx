@@ -15,7 +15,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { BotaoDoCabecalho, NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -149,24 +149,34 @@ export function MenuDeConectar({
   const router = useRouter();
   const menu = (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant={noCabecalho ? "primary" : "ghost"}
-          // O do pé da lista é o mesmo convite, em azul de destaque e sem
-          // preenchimento: o principal da tela é o do cabeçalho.
-          className={
-            noCabecalho
-              ? undefined
-              : "w-full border border-accent-500 font-semibold text-accent hover:bg-accent-soft"
-          }
-          aria-label={t("Conectar canal")}
-          data-testid={noCabecalho ? "conectar-canal" : "conectar-canal-na-lista"}
-        >
-          <Plus aria-hidden />
-          {/* No celular o botão do cabeçalho fica ao lado do título: só o ícone. */}
-          <span className={noCabecalho ? "max-md:sr-only" : undefined}>{t("Conectar canal")}</span>
-        </Button>
-      </DropdownMenuTrigger>
+      {/* Um gatilho por variante: a cerca `controle-decorativo` reconhece o
+          botão de menu pelo `<…Trigger asChild>` logo acima dele. */}
+      {noCabecalho ? (
+        <DropdownMenuTrigger asChild>
+          {/* O botão de cabeçalho de toda tela (`BotaoDoCabecalho`): no celular,
+              o círculo de 44px só com o ícone, como nas outras telas; aqui era
+              um botão próprio de 48px. */}
+          <BotaoDoCabecalho
+            icone={Plus}
+            rotulo={t("Conectar canal")}
+            data-testid="conectar-canal"
+          />
+        </DropdownMenuTrigger>
+      ) : (
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            // O do pé da lista é o mesmo convite, em azul de destaque e sem
+            // preenchimento: o principal da tela é o do cabeçalho.
+            className="w-full border border-accent-500 font-semibold text-accent hover:bg-accent-soft"
+            aria-label={t("Conectar canal")}
+            data-testid="conectar-canal-na-lista"
+          >
+            <Plus aria-hidden />
+            <span>{t("Conectar canal")}</span>
+          </Button>
+        </DropdownMenuTrigger>
+      )}
       <DropdownMenuContent align={noCabecalho ? "end" : "start"} className="min-w-56">
         {opcoes.map((opcao) => (
           <DropdownMenuItem

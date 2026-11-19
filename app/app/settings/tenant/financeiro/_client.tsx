@@ -152,12 +152,26 @@ export function CatalogoFinanceiro({
   // o dado já chegou para desenhar a lista, e nada novo é pedido ao servidor.
   const partes = [
     { id: "financeiro-contas", rotulo: t("Contas"), feita: (contas.data?.length ?? 0) > 0 },
-    { id: "financeiro-formas", rotulo: t("Formas de pagamento"), feita: (formas.data?.length ?? 0) > 0 },
+    {
+      id: "financeiro-formas",
+      rotulo: t("Formas de pagamento"),
+      feita: (formas.data?.length ?? 0) > 0,
+    },
     { id: "financeiro-plano", rotulo: t("Plano de contas"), feita: (planos.data?.length ?? 0) > 0 },
     ...(comissaoDisponivel
-      ? [{ id: "financeiro-comissao", rotulo: t("Comissão"), feita: (regras.data?.length ?? 0) > 0 }]
+      ? [
+          {
+            id: "financeiro-comissao",
+            rotulo: t("Comissão"),
+            feita: (regras.data?.length ?? 0) > 0,
+          },
+        ]
       : []),
-    { id: "financeiro-todo-mes", rotulo: t("Todo mês"), feita: (recorrencias.data?.length ?? 0) > 0 },
+    {
+      id: "financeiro-todo-mes",
+      rotulo: t("Todo mês"),
+      feita: (recorrencias.data?.length ?? 0) > 0,
+    },
   ];
 
   return (
@@ -170,16 +184,16 @@ export function CatalogoFinanceiro({
       <nav aria-label={t("Partes do financeiro")}>
         {/* No celular a régua quebra em linhas: rolando para o lado, a última parte
             ficava cortada seca na borda (revisão visual de 18/11/2026). */}
-        <ol className="flex flex-wrap gap-2 pb-1 md:flex-nowrap md:overflow-x-auto md:[scrollbar-width:none]">
+        <ol className="flex flex-wrap gap-2 pb-1 md:[scrollbar-width:none] md:flex-nowrap md:overflow-x-auto">
           {partes.map((parte, i) => (
             <li key={parte.id} className="shrink-0">
               <a
                 href={`#${parte.id}`}
                 data-parte-feita={parte.feita ? "" : undefined}
                 className={cn(
-                  "inline-flex min-h-11 items-center gap-2 rounded-full bg-surface py-1 pr-4 pl-2 text-sm font-medium text-foreground shadow-xs",
+                  "inline-flex min-h-11 items-center gap-2 rounded-full bg-surface py-1 pr-4 pl-2 text-sm font-medium text-foreground shadow-xs lg:min-h-9",
                   "transition-colors duration-fast hover:bg-surface-elevated",
-                  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
                 )}
               >
                 <span
@@ -498,13 +512,23 @@ function Lista<T extends { id: string }>({
           {podeEditar ? (
             <span className="flex shrink-0 items-center gap-1">
               {aoEditar ? (
-                <Button variant="ghost" size="sm" className="text-accent-700" onClick={() => aoEditar(i)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-accent-700"
+                  onClick={() => aoEditar(i)}
+                >
                   {t("Editar")}
                 </Button>
               ) : null}
               {/* "Remover" seria mentira: a linha continua, inativa, porque
                   lançamento antigo aponta para ela. */}
-              <Button variant="ghost" size="sm" className="text-error-fg" onClick={() => aoRemover(i.id)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-error-fg"
+                onClick={() => aoRemover(i.id)}
+              >
                 {t("Desativar")}
               </Button>
             </span>

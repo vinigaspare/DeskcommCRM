@@ -64,7 +64,7 @@ export function ResumoDoDia({
       <div className="flex min-w-0 items-start gap-3 max-sm:rounded-xl max-sm:bg-surface max-sm:p-4 max-sm:shadow-sm sm:flex-1 sm:gap-4">
         <span
           aria-hidden
-          className="grid shrink-0 place-items-center text-accent-500 max-sm:pt-0.5 sm:size-11 sm:rounded-lg sm:bg-accent-soft"
+          className="grid shrink-0 place-items-center text-accent-500 max-sm:pt-0.5 sm:size-10 sm:rounded-lg sm:bg-accent-soft"
         >
           <Sparkle size={22} weight="fill" className="sm:hidden" />
           <Sparkle size={22} className="max-sm:hidden" />
@@ -84,7 +84,7 @@ export function ResumoDoDia({
       {acoes.length > 0 ? (
         <ul
           className={cn(
-            "-mx-4 mt-3 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:mt-2.5 sm:flex-wrap sm:px-0 sm:py-0 sm:pl-[60px]",
+            "-mx-4 mt-3 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:mt-2.5 sm:flex-wrap sm:px-0 sm:py-0 sm:pl-14",
             emFaixa && "lg:mt-0 lg:shrink-0 lg:flex-nowrap lg:pl-0",
           )}
         >

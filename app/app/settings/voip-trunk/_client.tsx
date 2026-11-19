@@ -150,16 +150,22 @@ retry_interval=60`
               técnico (Asterisk, o arquivo da VPS) fica recolhido para quem cuida
               do servidor, sem sumir. */}
           <CardTitle className="ds-titulo-de-cartao">{t("Provedor de telefonia")}</CardTitle>
-          <p className="text-[13px] leading-snug text-muted-foreground">
+          <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
             {t("Os dados de acesso que o seu provedor de telefonia passou.")}
           </p>
           <details className="group text-[13px] leading-snug text-muted-foreground">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-medium [&::-webkit-details-marker]:hidden lg:min-h-0">
-              <CaretRight size={12} aria-hidden className="transition-transform duration-fast group-open:rotate-90" />
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-medium lg:min-h-0 [&::-webkit-details-marker]:hidden">
+              <CaretRight
+                size={12}
+                aria-hidden
+                className="transition-transform duration-fast group-open:rotate-90"
+              />
               {t("Para quem cuida do servidor")}
             </summary>
             <p className="mt-1">
-              {t("Credenciais de registro do seu provedor SIP (Asterisk/AudioSocket). Depois de salvar, aplique o bloco abaixo em")}{" "}
+              {t(
+                "Credenciais de registro do seu provedor SIP (Asterisk/AudioSocket). Depois de salvar, aplique o bloco abaixo em",
+              )}{" "}
               <code>asterisk/pjsip.conf</code> {t("na VPS. A aplicação ainda é manual.")}
             </p>
           </details>
@@ -238,7 +244,11 @@ retry_interval=60`
           </div>
           {/* Fica no cartão, e não no cabeçalho da casca: a tela tem três salvar, um por assunto. */}
           {canWrite && (
-            <Button onClick={() => mutation.mutate()} disabled={mutation.isPending} className="self-end">
+            <Button
+              onClick={() => mutation.mutate()}
+              disabled={mutation.isPending}
+              className="self-end"
+            >
               {mutation.isPending ? t("Salvando...") : t("Salvar")}
             </Button>
           )}
@@ -248,7 +258,9 @@ retry_interval=60`
       {blocoParaColar && (
         <Card className="min-w-0">
           <CardHeader>
-            <CardTitle className="ds-titulo-de-cartao">{t("Cole em asterisk/pjsip.conf")}</CardTitle>
+            <CardTitle className="ds-titulo-de-cartao">
+              {t("Cole em asterisk/pjsip.conf")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="flex min-w-0 flex-col gap-3">
             <p className="text-sm text-muted-foreground">
@@ -256,7 +268,9 @@ retry_interval=60`
                 "Só aparece agora, logo após salvar: a senha não é guardada em claro, então este bloco completo não pode ser reconstruído depois.",
               )}
             </p>
-            <pre className="max-w-full overflow-x-auto rounded-lg bg-surface-elevated p-3 text-xs">{blocoParaColar}</pre>
+            <pre className="max-w-full overflow-x-auto rounded-lg bg-surface-elevated p-3 text-xs">
+              {blocoParaColar}
+            </pre>
             {/*
               Sempre `copyToClipboard`, nunca a API do navegador direto: ela só
               existe em contexto seguro, e o self-host servido por http://IP não

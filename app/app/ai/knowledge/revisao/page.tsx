@@ -7,6 +7,7 @@ import { tagDeIdioma } from "@/lib/i18n/datas";
 import { LIMITE_DE_TRECHOS_PENDENTES, listarPendentes } from "@/lib/ai/rag/revisao";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card } from "@/components/ui/card";
+import { CaretDown } from "@/lib/ui/icons";
 import { FileiraDoConhecimento } from "../_fileira";
 import { RevisaoClient, type TrechoNaTela } from "./_client";
 
@@ -53,8 +54,14 @@ export default async function RevisaoPage() {
     leitura = null;
   }
 
+  const explicacao = t(
+    "Cada trecho abaixo veio de uma conversa marcada como exemplo para a IA, já com os dados pessoais que o sistema reconhece trocados por marcadores. O agente só usa o trecho depois que alguém aprova. Se ainda aparecer um nome, um sobrenome ou qualquer coisa que identifique o cliente, descarte.",
+  );
+
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-4">
+    // A largura das abas irmãs (Materiais e Memória): em max-w-3xl a tela
+    // pulava ao trocar de aba. Só o texto longo fica na medida de leitura.
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
       <FileiraDoConhecimento atual="revisao" t={t} />
 
       <section className="space-y-1.5" aria-labelledby="revisao-titulo">
@@ -62,11 +69,20 @@ export default async function RevisaoPage() {
         <h2 id="revisao-titulo" className="ds-titulo-de-cartao">
           {t("Revisar o que o agente aprende com conversas")}
         </h2>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            "Cada trecho abaixo veio de uma conversa marcada como exemplo para a IA, já com os dados pessoais que o sistema reconhece trocados por marcadores. O agente só usa o trecho depois que alguém aprova. Se ainda aparecer um nome, um sobrenome ou qualquer coisa que identifique o cliente, descarte.",
-          )}
-        </p>
+        {/* No celular a explicação (seis linhas antes do primeiro trecho) fica
+            recolhida em "Como funciona"; no computador ela cabe aberta. Só uma
+            das duas é desenhada em cada largura. */}
+        <p className="max-w-3xl text-sm text-muted-foreground max-md:hidden">{explicacao}</p>
+        <details className="group md:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-medium text-accent-700 [&::-webkit-details-marker]:hidden">
+            {t("Como funciona")}
+            <CaretDown
+              aria-hidden
+              className="size-4 transition-transform duration-fast group-open:rotate-180"
+            />
+          </summary>
+          <p className="text-sm text-muted-foreground">{explicacao}</p>
+        </details>
       </section>
 
       {leitura ? (

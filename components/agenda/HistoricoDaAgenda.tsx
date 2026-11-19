@@ -190,8 +190,10 @@ export function HistoricoDaAgenda({
                 <span
                   data-testid={`contador-${a.id}`}
                   className={cn(
-                    "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold leading-none tabular-nums",
-                    aba === a.id ? "bg-accent text-accent-foreground" : "bg-neutro-bg text-text-muted",
+                    "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs leading-none font-semibold tabular-nums",
+                    // Na aba ativa o contador é claro: cheio, era mais um azul
+                    // sólido na mesma vista do menu, do "Criar" e de "hoje".
+                    aba === a.id ? "bg-surface text-accent-700" : "bg-neutro-bg text-text-muted",
                   )}
                 >
                   {n}
@@ -256,9 +258,11 @@ export function HistoricoDaAgenda({
                     {pessoa && <AvatarDaPessoa pessoa={pessoa} tamanho="sm" />}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[15px]">
-                    <span className="text-[13px] tabular-nums text-foreground">
+                    <span className="text-[13px] text-foreground tabular-nums">
                       <span className="inline-block first-letter:uppercase">
-                        {format(dataDeParede(comeca, fuso), t("d 'de' MMM"), { locale: localeDaData })}
+                        {format(dataDeParede(comeca, fuso), t("d 'de' MMM"), {
+                          locale: localeDaData,
+                        })}
                       </span>
                       <span className="text-text-muted">
                         {" · "}
@@ -272,8 +276,8 @@ export function HistoricoDaAgenda({
                     </Badge>
                   </div>
                   {temAcoes && (
-                  <div className="flex flex-wrap items-center gap-1 pl-[15px]">
-                    {/*
+                    <div className="flex flex-wrap items-center gap-1 pl-[15px]">
+                      {/*
                       Ação por aba, e a lista de CADA aba tem razão própria.
                       A primeira versão disto oferecia ação só em "próximos" e
                       "aguardando", com o argumento de que remarcar o que já
@@ -281,60 +285,60 @@ export function HistoricoDaAgenda({
                       e eu o generalizei para todas — errado: o passado tem as
                       duas ações mais importantes do histórico.
                     */}
-                    {aba === "aguardando" && (
-                      // PRIMEIRO na ordem, e é deliberado: confirmar é o que se
-                      // faz com a maioria dos pedidos, e o que a pessoa procura
-                      // ao abrir esta aba. Remarcar e cancelar são a exceção.
-                      <Button
-                        variant="default"
-                        size="sm"
-                        data-testid={`confirmar-${a.id}`}
-                        disabled={!onConfirmar}
-                        onClick={() => onConfirmar?.(a.id)}
-                      >
-                        {t("Confirmar")}
-                      </Button>
-                    )}
-                    {(aba === "proximos" || aba === "aguardando") && (
-                      <>
+                      {aba === "aguardando" && (
+                        // PRIMEIRO na ordem, e é deliberado: confirmar é o que se
+                        // faz com a maioria dos pedidos, e o que a pessoa procura
+                        // ao abrir esta aba. Remarcar e cancelar são a exceção.
                         <Button
-                          variant="ghost"
+                          variant="default"
                           size="sm"
-                          data-testid={`remarcar-${a.id}`}
-                          disabled={!onRemarcar}
-                          title={
-                            onRemarcar
-                              ? undefined
-                              : t("Disponível quando a agenda estiver conectada")
-                          }
-                          onClick={() => onRemarcar?.(a.id)}
+                          data-testid={`confirmar-${a.id}`}
+                          disabled={!onConfirmar}
+                          onClick={() => onConfirmar?.(a.id)}
                         >
-                          {t("Remarcar")}
+                          {t("Confirmar")}
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          data-testid={`cancelar-${a.id}`}
-                          disabled={!onCancelar}
-                          title={
-                            onCancelar
-                              ? undefined
-                              : t("Disponível quando a agenda estiver conectada")
-                          }
-                          onClick={() => onCancelar?.(a.id)}
-                        >
-                          {t("Cancelar")}
-                        </Button>
-                      </>
-                    )}
-                    {aba === "passados" &&
-                      a.situacao !== "completed" &&
-                      a.situacao !== "no_show" && (
-                        // Decisão 17. Só enquanto o desfecho NÃO foi registrado:
-                        // oferecer "Realizado" num que já está realizado seria
-                        // pedir de novo o que a pessoa já respondeu.
+                      )}
+                      {(aba === "proximos" || aba === "aguardando") && (
                         <>
-                          {/*
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            data-testid={`remarcar-${a.id}`}
+                            disabled={!onRemarcar}
+                            title={
+                              onRemarcar
+                                ? undefined
+                                : t("Disponível quando a agenda estiver conectada")
+                            }
+                            onClick={() => onRemarcar?.(a.id)}
+                          >
+                            {t("Remarcar")}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            data-testid={`cancelar-${a.id}`}
+                            disabled={!onCancelar}
+                            title={
+                              onCancelar
+                                ? undefined
+                                : t("Disponível quando a agenda estiver conectada")
+                            }
+                            onClick={() => onCancelar?.(a.id)}
+                          >
+                            {t("Cancelar")}
+                          </Button>
+                        </>
+                      )}
+                      {aba === "passados" &&
+                        a.situacao !== "completed" &&
+                        a.situacao !== "no_show" && (
+                          // Decisão 17. Só enquanto o desfecho NÃO foi registrado:
+                          // oferecer "Realizado" num que já está realizado seria
+                          // pedir de novo o que a pessoa já respondeu.
+                          <>
+                            {/*
                           SEM `title` DE DESCULPA. Os dois diziam "Disponível
                           quando a agenda estiver conectada" — falso, e pior que
                           o silêncio: o PATCH de status não toca o Google. Quem
@@ -346,27 +350,27 @@ export function HistoricoDaAgenda({
                           Se um dia o botão puder ficar cinza de novo, o motivo
                           tem de ser verdadeiro.
                         */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            data-testid={`realizado-${a.id}`}
-                            disabled={!onRealizado}
-                            onClick={() => onRealizado?.(a.id)}
-                          >
-                            {t("Realizado")}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            data-testid={`faltou-${a.id}`}
-                            disabled={!onFaltou}
-                            onClick={() => onFaltou?.(a.id)}
-                          >
-                            {t("Faltou")}
-                          </Button>
-                        </>
-                      )}
-                  </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              data-testid={`realizado-${a.id}`}
+                              disabled={!onRealizado}
+                              onClick={() => onRealizado?.(a.id)}
+                            >
+                              {t("Realizado")}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              data-testid={`faltou-${a.id}`}
+                              disabled={!onFaltou}
+                              onClick={() => onFaltou?.(a.id)}
+                            >
+                              {t("Faltou")}
+                            </Button>
+                          </>
+                        )}
+                    </div>
                   )}
                 </li>
               );

@@ -98,7 +98,7 @@ const labels: Record<string, string> = {
   qualified: "Qualificado",
 };
 const selectClass =
-  "h-11 w-full rounded-md border border-border-strong bg-surface px-3 text-sm lg:h-10";
+  "h-11 w-full rounded-md border border-border-strong bg-surface px-3 text-sm lg:h-9";
 /** O tom do selo de cada estado (base E): verde anda, âmbar espera, vermelho pede revisão. */
 type TomDoSelo = "neutral" | "success" | "warning" | "error" | "info";
 const TOM_DO_ESTADO: Record<string, TomDoSelo> = {
@@ -742,12 +742,23 @@ export function ProspectingClient() {
         <div role="alert" className={cn(CAIXA_DE_ERRO, "flex items-start gap-2")}>
           {/* O triângulo, como a faixa de aviso das telas irmãs. */}
           <Warning size={18} aria-hidden className="mt-0.5 shrink-0" />
-          <span>
+          <span className="min-w-0 flex-1">
             {error ??
               (query.error instanceof Error
                 ? query.error.message
                 : t("Falha ao carregar a prospecção."))}
           </span>
+          {/* A saída do erro: quase sempre é a chave da busca. Sem botão, a
+              faixa dizia "verifique a configuração" e não levava a ela. */}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={() => setSettings(true)}
+          >
+            <Gear aria-hidden /> <span>{t("Configurar busca")}</span>
+          </Button>
         </div>
       )}
       {notice && (
@@ -937,17 +948,22 @@ export function ProspectingClient() {
                 aria-label={t("Como trazer as empresas")}
                 className={cn(trilhoSegmentado, "mt-3 flex w-full")}
               >
+                {/* Rótulo curto à vista ("Google Maps", "Minha planilha"): o
+                    longo era cortado na borda do cartão de 360px. O nome
+                    inteiro segue no aria-label e contém o visível. */}
                 {(
                   [
-                    ["maps", t("Buscar no Google Maps")],
-                    ["csv", t("Usar minha planilha")],
+                    ["maps", t("Google Maps"), t("Buscar no Google Maps")],
+                    ["csv", t("Minha planilha"), t("Usar minha planilha")],
                   ] as const
-                ).map(([id, rotulo]) => (
+                ).map(([id, rotulo, nomeInteiro]) => (
                   <button
                     key={id}
                     type="button"
                     role="tab"
                     id={`prospecting-aba-${id}`}
+                    aria-label={nomeInteiro}
+                    title={nomeInteiro}
                     aria-selected={aba === id}
                     aria-controls={`prospecting-painel-${id}`}
                     onClick={() => setAba(id)}
@@ -1057,31 +1073,33 @@ export function ProspectingClient() {
                     />
                   </div>
                 </div>
-                <label className="flex items-start gap-2 text-sm">
+                {/* Caixas e opções em 20px, e cada rótulo com 44px de altura no celular:
+                    a caixa nativa tinha 13px (revisão de 19/11/2026). */}
+                <label className="flex items-start gap-2 text-sm max-md:min-h-11 max-md:py-3">
                   <input
                     type="checkbox"
                     checked={enrich}
                     onChange={(e) => setEnrich(e.target.checked)}
-                    className="mt-1"
+                    className="mt-0 size-5 shrink-0 accent-accent-500"
                   />
                   {t("Enriquecer com e-mails comerciais e redes encontradas no site")}
                 </label>
-                <label className="flex items-start gap-2 text-sm">
+                <label className="flex items-start gap-2 text-sm max-md:min-h-11 max-md:py-3">
                   <input
                     type="checkbox"
                     checked={avaliarSite}
                     onChange={(e) => setAvaliarSite(e.target.checked)}
-                    className="mt-1"
+                    className="mt-0 size-5 shrink-0 accent-accent-500"
                   />
                   {t("Avaliar o site de cada empresa automaticamente")}
                 </label>
-                <label className="flex items-start gap-2 text-sm">
+                <label className="flex items-start gap-2 text-sm max-md:min-h-11 max-md:py-3">
                   <input
                     type="checkbox"
                     checked={avaliarSite && gerarPrevia}
                     disabled={!avaliarSite}
                     onChange={(e) => setGerarPrevia(e.target.checked)}
-                    className="mt-1"
+                    className="mt-0 size-5 shrink-0 accent-accent-500"
                   />
                   {t("Gerar a prévia da mensagem automaticamente (consome crédito de IA)")}
                 </label>
@@ -1093,6 +1111,21 @@ export function ProspectingClient() {
                 <Button className="w-full" type="submit" disabled={busy || !data?.configured}>
                   {busy ? t("Aguarde…") : t("Buscar empresas")}
                 </Button>
+                {/* Botão desligado diz por quê. O selo "Falta a chave da Apify"
+                    só aparece quando a configuração carregou; se ela falhou,
+                    nada explicava o botão cinza. */}
+                {!busy && !carregando && !data?.configured ? (
+                  <p className="-mt-2 text-[13px] leading-snug text-muted-foreground">
+                    {t("Conecte a chave da Apify em")}{" "}
+                    <button
+                      type="button"
+                      onClick={() => setSettings(true)}
+                      className="font-medium text-accent underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                    >
+                      {t("Configurar busca")}
+                    </button>
+                  </p>
+                ) : null}
               </form>
               {aba === "csv" && (
                 <form
@@ -1158,22 +1191,22 @@ export function ProspectingClient() {
                       className="mt-1"
                     />
                   </div>
-                  <label className="flex items-start gap-2 text-sm">
+                  <label className="flex items-start gap-2 text-sm max-md:min-h-11 max-md:py-3">
                     <input
                       type="checkbox"
                       checked={avaliarSiteLista}
                       onChange={(e) => setAvaliarSiteLista(e.target.checked)}
-                      className="mt-1"
+                      className="mt-0 size-5 shrink-0 accent-accent-500"
                     />
                     {t("Avaliar o site de cada empresa automaticamente")}
                   </label>
-                  <label className="flex items-start gap-2 text-sm">
+                  <label className="flex items-start gap-2 text-sm max-md:min-h-11 max-md:py-3">
                     <input
                       type="checkbox"
                       checked={avaliarSiteLista && gerarPreviaLista}
                       disabled={!avaliarSiteLista}
                       onChange={(e) => setGerarPreviaLista(e.target.checked)}
-                      className="mt-1"
+                      className="mt-0 size-5 shrink-0 accent-accent-500"
                     />
                     {t("Gerar a prévia da mensagem automaticamente (consome crédito de IA)")}
                   </label>
@@ -1288,9 +1321,9 @@ export function ProspectingClient() {
                   subcopy={t(
                     "Escolha um segmento e uma região. Depois da pesquisa, defina como a IA deve abordar e o que precisa confirmar para qualificar.",
                   )}
-                  // Secundário: "Nova busca" já é o botão principal, no cabeçalho, e
-                  // a tela tem um principal só (DESIGN.md 5.1, regra 6).
-                  secondary={{ label: t("Nova busca"), onClick: novaBusca }}
+                  // Sem botão (revisão de 19/11/2026): "Nova busca" já é o principal
+                  // do cabeçalho, e o formulário de busca está aberto à esquerda.
+                  // A terceira porta para o mesmo lugar só repetia.
                 />
               </Card>
             )}
@@ -1722,10 +1755,13 @@ export function ProspectingClient() {
                                       ["automacao_n8n", t("Automações e integrações (N8N)")],
                                     ] as const
                                   ).map(([valor, rotulo]) => (
-                                    <label key={valor} className="flex items-start gap-2 text-sm">
+                                    <label
+                                      key={valor}
+                                      className="flex items-start gap-2 text-sm max-md:min-h-11 max-md:py-3"
+                                    >
                                       <input
                                         type="checkbox"
-                                        className="mt-1"
+                                        className="mt-0 size-5 shrink-0 accent-accent-500"
                                         checked={(config.ofertas ?? ["site"]).includes(valor)}
                                         disabled={busy}
                                         onChange={() => {
@@ -1780,13 +1816,13 @@ export function ProspectingClient() {
                               <legend className="text-sm font-medium">
                                 {t("Quando a empresa entra no funil")}
                               </legend>
-                              <label className="flex items-start gap-2 text-sm">
+                              <label className="flex items-start gap-2 text-sm max-md:min-h-11 max-md:py-3">
                                 <input
                                   type="radio"
                                   name="prospecting-funnel-entry"
                                   checked={(config.funnel_entry ?? "on_start") === "on_send"}
                                   onChange={() => update("funnel_entry", "on_send")}
-                                  className="mt-1"
+                                  className="mt-0 size-5 shrink-0 accent-accent-500"
                                 />
                                 <span>
                                   {t("Só quando for abordada (recomendado)")}
@@ -1795,13 +1831,13 @@ export function ProspectingClient() {
                                   </span>
                                 </span>
                               </label>
-                              <label className="flex items-start gap-2 text-sm">
+                              <label className="flex items-start gap-2 text-sm max-md:min-h-11 max-md:py-3">
                                 <input
                                   type="radio"
                                   name="prospecting-funnel-entry"
                                   checked={(config.funnel_entry ?? "on_start") === "on_start"}
                                   onChange={() => update("funnel_entry", "on_start")}
-                                  className="mt-1"
+                                  className="mt-0 size-5 shrink-0 accent-accent-500"
                                 />
                                 <span>
                                   {t("Todas ao iniciar")}
@@ -1817,7 +1853,7 @@ export function ProspectingClient() {
                               <legend className="text-sm font-medium">
                                 {t("Quando oferecer a opção de parar de receber")}
                               </legend>
-                              <label className="flex items-start gap-2 text-sm">
+                              <label className="flex items-start gap-2 text-sm max-md:min-h-11 max-md:py-3">
                                 <input
                                   type="radio"
                                   name="prospecting-exit-offer"
@@ -1825,7 +1861,7 @@ export function ProspectingClient() {
                                     (config.exit_offer ?? "first_message") === "first_message"
                                   }
                                   onChange={() => update("exit_offer", "first_message")}
-                                  className="mt-1"
+                                  className="mt-0 size-5 shrink-0 accent-accent-500"
                                 />
                                 <span>
                                   {t("Na primeira mensagem (recomendado)")}
@@ -1836,7 +1872,7 @@ export function ProspectingClient() {
                                   </span>
                                 </span>
                               </label>
-                              <label className="flex items-start gap-2 text-sm">
+                              <label className="flex items-start gap-2 text-sm max-md:min-h-11 max-md:py-3">
                                 <input
                                   type="radio"
                                   name="prospecting-exit-offer"
@@ -1844,7 +1880,7 @@ export function ProspectingClient() {
                                     (config.exit_offer ?? "first_message") === "second_message"
                                   }
                                   onChange={() => update("exit_offer", "second_message")}
-                                  className="mt-1"
+                                  className="mt-0 size-5 shrink-0 accent-accent-500"
                                 />
                                 <span>
                                   {t("Atrasar para a 2ª mensagem")}
@@ -2090,10 +2126,12 @@ export function ProspectingClient() {
                           <tr>
                             {canSelect && (
                               <th className="px-4 py-3 font-medium">
-                                <label className="flex items-center gap-2">
+                                {/* `ds-alvo-44`: a caixa nativa tinha 13px no
+                                    celular; a área de toque cresce a 44px. */}
+                                <label className="ds-alvo-44 flex items-center gap-2">
                                   <input
                                     type="checkbox"
-                                    className="size-4 accent-accent"
+                                    className="size-5 shrink-0 accent-accent-500"
                                     checked={allSelected}
                                     disabled={busy || elegiveis.length === 0}
                                     onChange={() =>
@@ -2121,14 +2159,18 @@ export function ProspectingClient() {
                               {canSelect && (
                                 <td className="p-4 align-top">
                                   {marcavel(c) && (
-                                    <input
-                                      type="checkbox"
-                                      className="size-4 accent-accent"
-                                      checked={c.selected !== false}
-                                      disabled={busy}
-                                      onChange={() => setSelection([c.id], c.selected === false)}
-                                      aria-label={t("Marcar empresa para abordagem")}
-                                    />
+                                    // A caixa nativa não desenha `::after`: o
+                                    // rótulo em volta é que leva a área de 44px.
+                                    <label className="ds-alvo-44 inline-flex">
+                                      <input
+                                        type="checkbox"
+                                        className="size-5 shrink-0 accent-accent-500"
+                                        checked={c.selected !== false}
+                                        disabled={busy}
+                                        onChange={() => setSelection([c.id], c.selected === false)}
+                                        aria-label={t("Marcar empresa para abordagem")}
+                                      />
+                                    </label>
                                   )}
                                 </td>
                               )}

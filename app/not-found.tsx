@@ -13,9 +13,7 @@ export default async function NotFound() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const idioma = normalizarIdioma(
-    (user?.user_metadata?.locale as string | undefined) ?? null,
-  );
+  const idioma = normalizarIdioma((user?.user_metadata?.locale as string | undefined) ?? null);
 
   return (
     <main className="flex min-h-screen items-center justify-center p-8">
@@ -24,14 +22,14 @@ export default async function NotFound() {
           {traduzir("404 — Página não encontrada", idioma)}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {traduzir("Verifique o link ou volte pra inbox.", idioma)}
+          {traduzir("Verifique o link ou volte para Conversas.", idioma)}
         </p>
         <div className="mt-6 flex justify-center gap-2">
           <Button asChild variant="outline">
             <Link href="/">{traduzir("Voltar", idioma)}</Link>
           </Button>
           <Button asChild>
-            <Link href="/app/inbox">{traduzir("Voltar pra Inbox", idioma)}</Link>
+            <Link href="/app/inbox">{traduzir("Voltar para Conversas", idioma)}</Link>
           </Button>
         </div>
       </Card>

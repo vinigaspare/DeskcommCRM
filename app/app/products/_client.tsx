@@ -48,6 +48,22 @@ import { EdicaoDoProduto } from "./_edicao";
  * ("R$ 249,90"). Só tira o par de zeros que fecha o número: moeda sem casa
  * decimal ("Gs. 250.000") não tem o que tirar e sai como estava.
  */
+/**
+ * Celular (abaixo de `md`), lido do navegador. No servidor e na primeira
+ * pintura é `false`: o texto do computador, que é o mais completo.
+ */
+const CONSULTA_DO_CELULAR = "(max-width: 767.98px)";
+// Sem `matchMedia` (jsdom, navegador antigo) vale o texto do computador.
+function inscreverNoCelular(aviso: () => void): () => void {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const mq = window.matchMedia(CONSULTA_DO_CELULAR);
+  mq.addEventListener("change", aviso);
+  return () => mq.removeEventListener("change", aviso);
+}
+function ehCelular(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia(CONSULTA_DO_CELULAR).matches;
+}
+
 function precoDaLista(cents: number, moeda: string): string {
   const texto = formatCents(cents, moeda);
   return cents % 100 === 0 ? texto.replace(/[.,]00(?=\D*$)/, "") : texto;
@@ -292,6 +308,7 @@ export function ProdutosClient({
   const router = useRouter();
   const [busca, setBusca] = React.useState(buscaInicial);
   const [carregando, iniciarNavegacao] = React.useTransition();
+  const celular = React.useSyncExternalStore(inscreverNoCelular, ehCelular, () => false);
 
   // A URL pode mudar sem passar pela caixa: Voltar/Avançar do navegador, ou um
   // link. A página não remonta quando só as searchParams mudam, então a caixa
@@ -435,7 +452,9 @@ export function ProdutosClient({
             type="search"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder={t("Buscar por nome, código ou marca")}
+            // No celular o texto inteiro era cortado em "…ou mar": lá o campo
+            // diz só "Buscar produto", e o nome acessível segue completo.
+            placeholder={celular ? t("Buscar produto") : t("Buscar por nome, código ou marca")}
             aria-label={t("Buscar por nome, código ou marca")}
             // Pílula sem contorno, como a busca de Contatos e o desenho.
             className="rounded-full border-transparent bg-surface pl-10 shadow-xs"
@@ -504,8 +523,10 @@ export function ProdutosClient({
         ) : null}
       </div>
 
-      {/* O aviso de para que serve o catálogo: é o subtítulo que a tela já tinha. */}
-      <p className="flex items-start gap-2.5 rounded-xl bg-accent-soft px-4 py-3 text-[15px] leading-snug text-accent-700 lg:text-sm">
+      {/* O aviso de para que serve o catálogo: é o subtítulo que a tela já tinha.
+          Neutro desde a revisão de 19/11/2026: a faixa azul de largura inteira
+          disputava com a lista, que é o que a tela existe para mostrar. */}
+      <p className="flex items-start gap-2.5 rounded-xl bg-surface px-4 py-3 text-[15px] leading-snug text-muted-foreground lg:text-sm">
         <Sparkle aria-hidden className="mt-0.5 size-[18px] shrink-0" />
         {textos.subtitulo}
       </p>
@@ -605,7 +626,9 @@ export function ProdutosClient({
                     onClick={() => setAberto({ id: p.id, parte: "fotos" })}
                     aria-expanded={noPainel && aberto?.parte === "fotos"}
                     data-testid={`abrir-fotos-${p.codigo}`}
-                    className="relative z-10 grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-700 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                    // 40px no computador (44px no toque). Fundo neutro: sete
+                    // ladrilhos azuis repetiam a cor de ação em toda linha.
+                    className="relative z-10 grid size-11 shrink-0 place-items-center rounded-lg bg-neutro-bg text-neutro-fg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:size-10"
                   >
                     {miniatura}
                     <span className="sr-only">
@@ -613,7 +636,7 @@ export function ProdutosClient({
                     </span>
                   </button>
                 ) : (
-                  <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-700">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-neutro-bg text-neutro-fg lg:size-10">
                     {miniatura}
                   </span>
                 )}
@@ -627,7 +650,11 @@ export function ProdutosClient({
                         18/11/2026). O cinza continua marcando o desligado. */}
                     <p
                       className={cn(
-                        "truncate text-base leading-snug font-bold md:text-xl",
+                        // 15px seminegrito numa linha de lista; 20px era
+                        // tamanho de título (revisão de 19/11/2026).
+                        // No celular o nome quebra em até duas linhas: cortado,
+                        // "Tratamento de c…" não dizia qual tratamento era.
+                        "truncate text-base leading-snug font-bold max-md:line-clamp-2 max-md:whitespace-normal md:text-[15px] md:font-semibold",
                         p.ativo ? "text-foreground" : "text-muted-foreground",
                       )}
                     >
@@ -656,7 +683,7 @@ export function ProdutosClient({
 
                 <span
                   data-preco=""
-                  className="shrink-0 text-lg font-light text-foreground tabular-nums md:text-xl"
+                  className="shrink-0 text-lg font-light text-foreground tabular-nums md:text-[15px] md:font-medium"
                 >
                   {precoDaLista(p.preco_cents, p.moeda)}
                 </span>

@@ -2,7 +2,7 @@
 
 import { useT } from "@/hooks/i18n/useT";
 import type { ResumoDasTarefas } from "@/lib/tarefas/tipos";
-import { ListChecks, Warning } from "@/lib/ui/icons";
+import { ListChecks } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,18 +33,21 @@ export function TarefasNoCard({ tarefas }: { tarefas?: ResumoDasTarefas }) {
       aria-label={descricao}
       title={descricao}
       className={cn(
-        "flex shrink-0 items-center gap-0.5 text-[11px] tabular-nums",
+        "flex shrink-0 items-center gap-0.5 text-xs whitespace-nowrap tabular-nums",
         tarefas.atrasadas > 0 ? "font-semibold text-destructive" : "text-text-muted",
       )}
     >
-      <ListChecks size={12} aria-hidden />
-      {tarefas.abertas}
+      <ListChecks size={13} aria-hidden />
+      {/* Com atraso, o cartão diz só o atraso, por extenso ("1 atrasada"); o
+          total de abertas fica no `title`. Os dois juntos ("1 · 1 atrasada")
+          tomavam a largura do rodapé e espremiam a origem (lote 5). */}
       {tarefas.atrasadas > 0 ? (
-        <>
-          <Warning size={12} aria-hidden className="ml-1" />
-          {tarefas.atrasadas}
-        </>
-      ) : null}
+        <span>
+          {tarefas.atrasadas} {tarefas.atrasadas === 1 ? t("atrasada") : t("atrasadas")}
+        </span>
+      ) : (
+        tarefas.abertas
+      )}
     </span>
   );
 }

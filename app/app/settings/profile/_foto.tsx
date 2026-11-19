@@ -54,19 +54,21 @@ export function CampoDaFoto({
   }
 
   return (
-    // Revisão visual de 18/11/2026: "Foto" como rótulo à esquerda, a foto
-    // grande e dois secundários. O principal da tela é o "Salvar" do
-    // cabeçalho; enviar a foto deixou de competir com ele.
-    <Card className="p-4 sm:p-5">
-      <div className="grid items-center gap-4 sm:grid-cols-[8rem_auto_minmax(0,1fr)] sm:gap-6">
-        <h3 className="ds-titulo-de-cartao self-start">{t("Foto")}</h3>
+    // Revisão visual de 18/11/2026: a foto e dois secundários. O principal da
+    // tela é o "Salvar" do cabeçalho; enviar a foto deixou de competir com ele.
+    // Revisão de 19/11/2026: título em cima, como "Seus dados" e "Telefone"
+    // logo abaixo, e a foto de 160px caiu para 80px (o cartão tinha 200px
+    // de altura para um botão).
+    <Card className="space-y-3 p-4 sm:p-5">
+      <h3 className="ds-titulo-de-cartao">{t("Foto")}</h3>
+      <div className="flex items-center gap-4">
         <FotoDaPessoa
           nome={nome}
           url={foto}
           // A inicial cresce com o círculo (o fundo da peça fixa 11px).
-          className="h-24 w-24 sm:h-40 sm:w-40 [&>span]:text-[32px] sm:[&>span]:text-[48px]"
+          className="h-20 w-20 shrink-0 [&>span]:text-[28px]"
         />
-        <div className="min-w-0 space-y-2">
+        <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
@@ -88,7 +90,7 @@ export function CampoDaFoto({
               </Button>
             )}
           </div>
-          <p className="text-[13px] leading-snug text-muted-foreground">
+          <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
             {t("JPG ou PNG, até 2 MB. Aparece para a sua equipe.")}
           </p>
           <input

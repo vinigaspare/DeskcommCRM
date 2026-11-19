@@ -59,10 +59,10 @@ export function ResumoDoPerfil({
           <FotoDaPessoa
             nome={nome ?? email}
             url={foto}
-            className="mb-2 h-32 w-32 [&>span]:text-[40px]"
+            className="mb-2 h-20 w-20 [&>span]:text-[28px]"
           />
           {nome ? (
-            <p className="text-[20px] leading-tight font-bold text-foreground">{nome}</p>
+            <p className="text-[17px] leading-tight font-bold text-foreground">{nome}</p>
           ) : null}
           <p className="max-w-full truncate text-[15px] text-muted-foreground lg:text-sm">
             {email}

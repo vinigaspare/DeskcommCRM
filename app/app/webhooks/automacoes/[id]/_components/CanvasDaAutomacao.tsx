@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,6 +16,7 @@ import {
   type Connection,
   type Edge,
   type EdgeMouseHandler,
+  type FitViewOptions,
   type NodeMouseHandler,
   type NodeTypes,
 } from "@xyflow/react";
@@ -24,7 +25,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -163,11 +164,34 @@ interface Props {
   modelo?: ModeloDeAutomacao | null;
 }
 
+/**
+ * Abaixo de `lg` o "Adicionar caixa" flutua no canto de baixo do quadro, então
+ * o ajuste da vista deixa 72px livres embaixo para ele não cobrir a última
+ * caixa. No computador o botão não existe e a folga é a de sempre.
+ */
+const LARGURA_DO_CELULAR = "(max-width: 1023.98px)";
+const FOLGA_NO_COMPUTADOR: NonNullable<FitViewOptions["padding"]> = 0.2;
+const FOLGA_NO_CELULAR: NonNullable<FitViewOptions["padding"]> = {
+  x: 0.2,
+  top: 0.1,
+  bottom: "72px",
+};
+function ouvirLarguraDoCelular(avisar: () => void): () => void {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const consulta = window.matchMedia(LARGURA_DO_CELULAR);
+  consulta.addEventListener("change", avisar);
+  return () => consulta.removeEventListener("change", avisar);
+}
+const eCelular = (): boolean =>
+  typeof window.matchMedia === "function" && window.matchMedia(LARGURA_DO_CELULAR).matches;
+
 export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
   const t = useT();
   const router = useRouter();
   const qc = useQueryClient();
   const { fitView, screenToFlowPosition } = useReactFlow();
+  const celular = useSyncExternalStore(ouvirLarguraDoCelular, eCelular, () => false);
+  const folgaDoAjuste = celular ? FOLGA_NO_CELULAR : FOLGA_NO_COMPUTADOR;
   const regraGravada = useMemo(
     () => regraGravadaDe(regra) ?? modelo?.regra ?? null,
     [regra, modelo],
@@ -310,9 +334,12 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
         nos.map((n) => [n.id, n.measured?.height ?? 0] as const).filter(([, h]) => h > 0),
       );
       aplicar(organizar(base, alturas));
-      window.setTimeout(() => void fitView({ padding: 0.2, duration: 200, maxZoom: 1 }), 0);
+      window.setTimeout(
+        () => void fitView({ padding: folgaDoAjuste, duration: 200, maxZoom: 1 }),
+        0,
+      );
     },
-    [nos, aplicar, fitView],
+    [nos, aplicar, fitView, folgaDoAjuste],
   );
 
   // Nautilus (Etapa 8): a caixa é mais alta que a estimativa do arranjo; assim
@@ -606,21 +633,33 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
           ele cortava sem reticências em 256px), e na segunda o aviso de não
           salvo e os botões, com Organizar e Excluir só no ícone. O selo de
           situação fica só no computador: no celular o botão "Criar automação" e
-          o interruptor "Ligada/Pausada" já dizem o mesmo. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl bg-surface px-3 py-2 shadow-sm">
-        <div className="flex min-w-0 items-center gap-2 max-lg:basis-full">
+          o interruptor "Ligada/Pausada" já dizem o mesmo. No computador o nome
+          cresce até 448px: preso em 256px, ele cortava com 300px vazios ao lado. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl bg-surface px-3 py-2 shadow-sm lg:px-4">
+        <div className="flex min-w-0 items-center gap-2 max-lg:basis-full lg:flex-1">
           <Button type="button" variant="ghost" size="icon" asChild>
             <Link href={VOLTAR} aria-label={t("Voltar para as automações")}>
               <CaretLeft size={16} aria-hidden />
             </Link>
           </Button>
-          <Input
+          {/* O nome é uma caixa de texto de DUAS linhas no celular: numa linha
+              só ele cortava ("Faltou ao horário, chama para re…"). No computador
+              volta a ter uma linha, com 36px. Enter não quebra linha: o nome é
+              uma frase só, e Enter só sai do campo. */}
+          <Textarea
             value={nome}
-            onChange={(e) => setNome(e.target.value)}
+            onChange={(e) => setNome(e.target.value.replace(/\r?\n/g, " "))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                e.currentTarget.blur();
+              }
+            }}
+            rows={2}
             placeholder={t("Boas-vindas a contato novo")}
             maxLength={120}
             aria-label={t("Nome da automação")}
-            className="min-w-0 flex-1 border-transparent bg-transparent text-[15px] font-semibold text-ellipsis shadow-none hover:bg-surface-elevated focus-visible:bg-surface lg:h-9 lg:w-64 lg:flex-none lg:text-sm"
+            className="min-h-0 min-w-0 flex-1 resize-none border-transparent bg-transparent px-3 py-1.5 text-base leading-snug font-semibold shadow-none hover:bg-surface-elevated focus-visible:bg-surface lg:h-9 lg:max-w-md lg:flex-1 lg:overflow-hidden lg:py-2 lg:text-sm lg:whitespace-nowrap"
           />
           <Badge
             variant={regra && ativo ? "success" : "neutral"}
@@ -750,7 +789,9 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
             defaultEdgeOptions={{ type: "smoothstep" }}
             connectionLineType={ConnectionLineType.SmoothStep}
             fitView
-            fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
+            // No celular, 72px livres embaixo: o "Adicionar caixa" flutua no canto
+            // de baixo e cobria a última caixa ("vence em 1 dia").
+            fitViewOptions={{ padding: folgaDoAjuste, maxZoom: 1 }}
             // A marca da biblioteca no canto ficava, no celular, por cima da barra
             // de baixo; a licença MIT permite esconder.
             proOptions={{ hideAttribution: true }}

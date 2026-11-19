@@ -123,7 +123,7 @@ test.describe("J6.8 — anti-SSRF do outbound call_webhook (real, ponta a ponta)
       await page.keyboard.press("Escape");
 
       // --- automação: gatilho lead novo → ação "Avisar outro sistema (webhook)" ---
-      await page.getByRole("tab", { name: "Automações" }).click();
+      await page.getByRole("tab", { name: "Fluxos" }).click();
       // Passo 2.2 do pós-virada: "Criar automação" abre os modelos; o editor em
       // lista vem por "Prefiro montar em lista".
       await page.getByRole("button", { name: /Nova automação|Criar automação/ }).first().click();

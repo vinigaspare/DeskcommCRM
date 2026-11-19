@@ -218,7 +218,11 @@ export function StageColumn({
         data-cabecalho-da-etapa
       >
         <div className="pb-2 sm:rounded-t-xl sm:bg-surface/55">
-          <div className="group/etapa flex items-center gap-2 px-1 pt-2 sm:px-3 sm:pt-3">
+          {/* Revisão de 19/11/2026: `sm:px-2`, a mesma margem da área dos
+              cartões (`sm:p-2`). Com `sm:px-3` o nome, o total e o cartão
+              começavam em três x diferentes. `relative` ancora a caixa de
+              seleção, que flutua no canto (ver abaixo). */}
+          <div className="group/etapa relative flex items-center gap-2 px-1 pt-2 sm:px-2 sm:pt-3">
             {podeRenomear && onRenomear ? (
               // `key` pelo nome: remonta (e descarta o rascunho) quando o nome
               // GRAVADO muda — mesmo contrato de `NomeDaEtapa` em Configurações,
@@ -235,7 +239,18 @@ export function StageColumn({
               </h2>
             )}
             {/* A contagem é um número solto, como no desenho (era pílula). */}
-            <span className="shrink-0 rounded-full bg-neutro-bg px-2 py-0.5 text-xs font-semibold text-neutro-fg tabular-nums max-sm:hidden">
+            {/* A contagem vai até a borda direita da coluna, alinhada aos
+                cartões. Só quando a caixa de seleção aparece (hover, foco,
+                toque ou seleção parcial) ela abre 24px para a caixa, que
+                flutua por cima desse espaço. */}
+            <span
+              className={cn(
+                "shrink-0 rounded-full bg-neutro-bg px-2 py-0.5 text-xs font-semibold text-neutro-fg tabular-nums transition-[margin] duration-fast ease-out max-sm:hidden",
+                selecionadosAqui > 0
+                  ? "mr-6"
+                  : "group-focus-within/etapa:mr-6 group-hover/etapa:mr-6 pointer-coarse:mr-6",
+              )}
+            >
               {selecionadosAqui > 0 ? `${selecionadosAqui}/${leads.length}` : leads.length}
             </span>
             {/* "Selecionar a etapa inteira" é o gesto que faz a ação em lote valer a
@@ -263,6 +278,9 @@ export function StageColumn({
               }
               className={cn(
                 "h-4 w-4 shrink-0 cursor-pointer accent-accent transition-opacity",
+                // No computador a caixa flutua no canto e não reserva largura
+                // na linha; no celular a contagem some e ela segue no fluxo.
+                "sm:absolute sm:top-4 sm:right-2",
                 "focus:opacity-100 disabled:cursor-default",
                 // `pointer-coarse:opacity-100` pelo mesmo motivo da caixa do
                 // card (ver `components/kanban/KanbanCard.tsx`): no toque o
@@ -279,7 +297,7 @@ export function StageColumn({
           {/* No celular a linha diz "64 negócios · R$ 38.400", como o desenho:
               a faixa de etapas em cima já tem o nome. A contagem fica num irmão
               do total, e não dentro dele, para o total seguir sendo um texto só. */}
-          <div className="flex items-baseline gap-1 px-1 pt-0.5 text-sm text-text-muted tabular-nums sm:px-3 sm:pt-0.5 sm:text-[13px]">
+          <div className="flex items-baseline gap-1 px-1 pt-0.5 text-sm text-text-muted tabular-nums sm:px-2 sm:pt-0.5 sm:text-[13px]">
             <span className="shrink-0 sm:hidden">
               {selecionadosAqui > 0 ? `${selecionadosAqui}/${leads.length}` : quantosTexto}
               {temTotal ? " ·" : ""}
@@ -304,7 +322,9 @@ export function StageColumn({
             ref={provided.innerRef}
             {...provided.droppableProps}
             className={cn(
-              "flex flex-1 flex-col gap-2.5 px-0 py-2 transition-colors sm:p-2",
+              // 12px entre cartões: com 10px e cartão sem borda, a coluna
+              // lia como uma faixa só (revisão de 19/11/2026).
+              "flex flex-1 flex-col gap-3 px-0 py-2 transition-colors sm:p-2",
               snapshot.isDraggingOver && "bg-accent/5",
             )}
           >
@@ -409,7 +429,9 @@ function NomeDaEtapaNoQuadro({
           e.currentTarget.blur();
         }
       }}
-      className="min-w-0 flex-1 truncate rounded-md bg-transparent px-1 py-0.5 text-base font-bold tracking-tight text-text outline-hidden hover:bg-surface focus:bg-surface sm:text-[15px]"
+      // `-mx-1 px-1`: o fundo do hover ganha folga sem recuar a letra, que
+      // começa na mesma margem do total e dos cartões.
+      className="-mx-1 min-w-0 flex-1 truncate rounded-md bg-transparent px-1 py-0.5 text-base font-bold tracking-tight text-text outline-hidden hover:bg-surface focus:bg-surface sm:text-[15px]"
     />
   );
 }
