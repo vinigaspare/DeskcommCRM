@@ -86,6 +86,12 @@ const TELAS = ["/app/inbox", "/app/kanban", "/app/contacts", "/app/metrics", "/a
  */
 const DADO_DO_TENANT = new Set([
   "Entregue", // crm_stages.name, do seed de e2e
+  // crm_stages.name das etapas que `ETAPAS_INICIAIS` (lib/pipelines/pipeline-editing.ts)
+  // grava num funil criado à mão. O cartão "Funil" de /app/metrics as escreve como
+  // a organização as tem (E2E local de 19/11/2026); renomear é em Ajustes › Funis.
+  "Novo",
+  "Em andamento",
+  "Ganho",
 ]);
 
 const CHAVES_QUE_MUDAM = new Set(

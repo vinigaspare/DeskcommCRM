@@ -74,8 +74,11 @@ test("F0/F1 — o painel abre agrupado, explica os pontos e diz a origem", async
   // tela passou a dizer 24 (a verdade) e a spec reprovou o produto por estar
   // certo. Afirmação de estado envelhece; a mesma lista que a tela conta é a
   // que este teste conta, então elas não podem divergir.
+  //
+  // A tela diz "pontos" desde a revisão de linguagem da IA ("Vale em 21 dos 35
+  // pontos"); a palavra mudou, a conta continua a do registro.
   await expect(page.locator('[data-testid="painel-de-provedores"]')).toContainText(
-    `${PONTOS_DE_IA.length} lugares`,
+    `${PONTOS_DE_IA.length} pontos`,
   );
 
   for (const papel of ["atender", "entender", "proteger", "lembrar", "perceber", "melhorar"]) {

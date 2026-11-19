@@ -87,11 +87,16 @@ test("CONTROLE: com dois caracteres a busca VAI ao servidor", async ({ page }) =
     .toBeGreaterThan(0);
 });
 
-test("o placeholder promete o que a busca faz — a ÚLTIMA mensagem", async ({ page }) => {
-  await expect(page.getByLabel(CAMPO_DE_BUSCA)).toHaveAttribute(
-    "placeholder",
-    /última mensagem/i,
-  );
+test("o placeholder não promete o que a busca não faz — o histórico", async ({ page }) => {
+  // A busca alcança nome, telefone e a ÚLTIMA mensagem, nunca o histórico. O
+  // texto longo que dizia isso ("Buscar por nome, telefone ou última
+  // mensagem…") era cortado pela coluna da caixa, e a revisão visual de
+  // 18/11/2026 o trocou pelo curto "Buscar conversa" (ver o comentário em
+  // `components/inbox/InboxFilters.tsx`). O que segue cobrado é a mentira que
+  // importa: prometer o histórico inteiro.
+  const campo = page.getByLabel(CAMPO_DE_BUSCA);
+  await expect(campo).toHaveAttribute("placeholder", /^Buscar conversa/);
+  await expect(campo).not.toHaveAttribute("placeholder", /histórico|todas as mensagens|qualquer mensagem/i);
 });
 
 test("lista vazia por filtro NÃO se passa por caixa vazia, e mantém a saída", async ({

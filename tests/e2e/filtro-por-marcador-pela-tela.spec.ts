@@ -552,9 +552,13 @@ test.describe("filtro por marcador, pela tela", () => {
 
     // E pelo marcador da conversa: o mesmo card, e o neutro continua fora.
     // Com um marcador escolhido, o botão do seletor passa a se chamar
-    // "Tag: <marcador>". E o segundo marcador SOMA (E na mesma caixa), então
+    // "Etiqueta: <marcador>" (era "Tag: <marcador>" antes da revisão visual de
+    // 18/11/2026). E o segundo marcador SOMA (E na mesma caixa), então
     // desmarca-se o do contato antes, para trocar em vez de misturar caixas.
-    await page.getByRole("button", { name: `Tag: ${tagDoContato}`, exact: true }).click();
+    // Como o "Etiqueta" do começo, ele pode morar no painel "Filtros".
+    const etiquetaEscolhida = page.getByRole("button", { name: `Etiqueta: ${tagDoContato}`, exact: true });
+    if (!(await etiquetaEscolhida.isVisible())) await page.getByTestId("abrir-filtros").click();
+    await etiquetaEscolhida.click();
     await page.getByRole("menuitemcheckbox", { name: tagDoContato, exact: true }).click();
     await page.getByRole("menuitemcheckbox", { name: soNaConversa, exact: true }).click();
     await page.keyboard.press("Escape");

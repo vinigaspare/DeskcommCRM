@@ -369,19 +369,24 @@ test.describe("kit visual da Agenda", () => {
     await expect(doGoogle).toBeVisible({ timeout: ESPERA });
     await expect(doGoogle).toBeDisabled();
 
-    // E a faixa DELE é neutra: ocupação de fora não pertence a ninguém da
-    // equipe, então não recebe trilha. Comparado contra a faixa de um
+    // E o fundo DELE é neutro: ocupação de fora não pertence a ninguém da
+    // equipe, então não recebe trilha. Comparado contra o fundo de um
     // agendamento NOSSO — "existe uma cor" passaria com qualquer valor.
-    const idDoGoogle = await doGoogle.getAttribute("data-testid");
-    const corDeFora = await page
-      .getByTestId(`faixa-${idDoGoogle!.replace("agendamento-", "")}`)
-      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    //
+    // A cor mora no FUNDO do bloco desde a base E: a faixa lateral saiu do
+    // desenho e o `faixa-<id>` ficou só como identidade, invisível e sem cor
+    // (as duas "faixas" davam transparente e a comparação perdeu o sentido).
+    const fundo = (el: Element) => {
+      const s = getComputedStyle(el);
+      return `${s.backgroundImage} | ${s.backgroundColor}`;
+    };
+    const fundoDeFora = await doGoogle.evaluate(fundo);
     const nosso = page.locator('[data-testid^="agendamento-"][data-origem="ui"]').first();
-    const idNosso = await nosso.getAttribute("data-testid");
-    const corNossa = await page
-      .getByTestId(`faixa-${idNosso!.replace("agendamento-", "")}`)
-      .evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(corDeFora).not.toBe(corNossa);
+    const fundoNosso = await nosso.evaluate(fundo);
+    expect(fundoDeFora, "a ocupação de fora é hachurada, não pintada de trilha").toContain(
+      "repeating-linear-gradient",
+    );
+    expect(fundoDeFora).not.toBe(fundoNosso);
     const neutra = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue("--color-border-strong").trim(),
     );

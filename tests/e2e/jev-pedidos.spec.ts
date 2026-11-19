@@ -444,8 +444,14 @@ test.describe("Jev — os pedidos do cliente, pela tela", () => {
       await expect(async () => {
         await page.goto("/app/ai/runs?provider=typesafe");
         await expect(page.getByTestId("execucoes-de-ia")).toBeVisible({ timeout: 15_000 });
+        // Agrupada por tipo desde a revisão visual de 18/11/2026: o nome da
+        // chamada é o cabeçalho do grupo, e a execução mora dentro dele.
         await expect(
-          page.locator('[data-testid^="execucao-"]', { hasText: "Perceber pedidos do cliente" }).first(),
+          page
+            .getByTestId("execucoes-por-tipo")
+            .locator('li[data-testid^="grupo-"]', { hasText: "Perceber pedidos do cliente" })
+            .locator('[data-testid^="execucao-"]')
+            .first(),
         ).toBeVisible({ timeout: 5_000 });
       }).toPass({ timeout: 45_000, intervals: [1_000, 2_000, 3_000] });
       await expect(page.getByText("jev_pedidos", { exact: true })).toHaveCount(0);

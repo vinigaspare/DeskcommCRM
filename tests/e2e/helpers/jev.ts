@@ -210,10 +210,16 @@ export async function esperarMedicaoEmExecucoes(page: Page, modelo: RegExp): Pro
   await expect(async () => {
     await page.goto("/app/ai/runs?provider=typesafe");
     await expect(page.getByTestId("execucoes-de-ia")).toBeVisible({ timeout: 15_000 });
-    const linha = page.locator('[data-testid^="execucao-"]', { hasText: "Jev (TypeSafe AI)" }).first();
+    // A tela abre AGRUPADA por tipo (revisão visual de 18/11/2026): o nome da
+    // chamada mora no cabeçalho do grupo, e a linha lá dentro diz o modelo.
+    // Achar a linha DENTRO do grupo "Medir o clima da conversa" prova as duas
+    // coisas que a asserção antiga provava com a linha sozinha.
+    const grupo = page
+      .getByTestId("execucoes-por-tipo")
+      .locator('li[data-testid^="grupo-"]', { hasText: "Medir o clima da conversa" });
+    const linha = grupo.locator('[data-testid^="execucao-"]', { hasText: "Jev (TypeSafe AI)" }).first();
     await expect(linha).toBeVisible({ timeout: 5_000 });
     await expect(linha).toContainText(modelo);
-    await expect(linha).toContainText("Medir o clima da conversa");
     await expect(linha).not.toContainText("falhou");
   }).toPass({ timeout: 45_000, intervals: [1_000, 2_000, 3_000] });
   // O filtro chegou pela URL e a tela diz que está filtrando.

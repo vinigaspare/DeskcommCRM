@@ -249,7 +249,10 @@ test.describe("Olhar o consumo de IA", () => {
     await page.goto("/app/ai/usage");
     await expect(page.getByRole("heading", { name: /uso de ia/i })).toBeVisible();
 
-    // Uma janela no passado onde não houve uso nenhum.
+    // Uma janela no passado onde não houve uso nenhum. As datas moram no
+    // botão "Período" desde os filtros compactos da revisão visual de
+    // 18/11/2026; abre-se o botão como a pessoa abriria.
+    await page.getByRole("button", { name: /^Período:/ }).click();
     const de = page.locator('input[type="date"]').first();
     const ate = page.locator('input[type="date"]').nth(1);
     await de.fill("2020-01-01");

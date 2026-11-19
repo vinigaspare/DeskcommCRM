@@ -246,13 +246,20 @@ test.describe("vendas e dinheiro no celular", () => {
     }
     await foto("01-conexoes-detalhe");
 
-    // 2. Webhooks: as quatro abas na tela, nenhuma rolando escondida.
+    // 2. Webhooks: as quatro abas ao alcance do dedo.
+    //
+    // A fila é UMA linha que rola para o lado no celular (DESIGN.md 8, revisão
+    // visual de 18/11/2026); antes ela quebrava em duas num bloco cinza alto, e
+    // este passo cobrava "nenhuma rolando". O que continua cobrado é o que a
+    // pessoa sente: cada aba chega inteira à tela quando ela rola até ela, e a
+    // página em volta não rola para o lado.
     await page.goto("/app/webhooks");
     const fila = page.getByRole("tablist").first();
     await expect(fila.getByRole("tab")).toHaveCount(4, { timeout: 30_000 });
-    expect(await fila.evaluate((el) => el.scrollWidth - el.clientWidth), "a fila de abas rola por dentro").toBeLessThanOrEqual(1);
+    await semRolagemNoMain(page, "Webhooks");
     for (const aba of await fila.getByRole("tab").all()) {
       const nome = (await aba.textContent()) ?? "aba";
+      await aba.scrollIntoViewIfNeeded();
       await dentroDaTela(aba, nome);
       // A borda de cima recebe o toque: a fila não recorta a aba de 44px.
       //
