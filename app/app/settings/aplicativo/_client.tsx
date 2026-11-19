@@ -26,7 +26,8 @@ async function lerAparelho(): Promise<Aparelho> {
   return {
     seguro,
     swOk: registro !== null,
-    standalone: window.matchMedia("(display-mode: standalone)").matches || extras.standalone === true,
+    standalone:
+      window.matchMedia("(display-mode: standalone)").matches || extras.standalone === true,
     ua: navigator.userAgent,
     plataforma: navigator.platform,
     toques: navigator.maxTouchPoints,
@@ -47,7 +48,10 @@ function Caixa({
   children: ReactNode;
 }) {
   return (
-    <Card data-testid={`app-${estado}`} className="flex flex-col gap-3 p-4 text-[15px] leading-snug sm:p-5">
+    <Card
+      data-testid={`app-${estado}`}
+      className="flex flex-col gap-3 p-4 text-[15px] leading-snug sm:p-5 lg:text-sm"
+    >
       {titulo ? <h3 className="ds-titulo-de-cartao">{titulo}</h3> : null}
       {children}
     </Card>
@@ -130,7 +134,9 @@ export function AplicativoNoCelular() {
     case "sem-sw":
       return (
         <Caixa estado={estado}>
-          <p className={SITUACAO}>{t("Este navegador não conseguiu preparar o app neste endereço.")}</p>
+          <p className={SITUACAO}>
+            {t("Este navegador não conseguiu preparar o app neste endereço.")}
+          </p>
           <p className={APOIO}>
             {t("Se o sistema acabou de ser atualizado, espere um pouco e recarregue a página.")}
           </p>
@@ -173,10 +179,16 @@ export function AplicativoNoCelular() {
                 : t("Toque em Compartilhar, no menu ou na barra de endereço do navegador.")}
             </Passo>
             <Passo>{t("Escolha Adicionar à Tela de Início.")}</Passo>
-            <Passo>{t("Abra pelo ícone novo, entre de novo com seu e-mail e senha e ligue os avisos em Notificações.")}</Passo>
+            <Passo>
+              {t(
+                "Abra pelo ícone novo, entre de novo com seu e-mail e senha e ligue os avisos em Notificações.",
+              )}
+            </Passo>
           </Passos>
           <p className={APOIO}>
-            {t("No iPhone, os avisos só funcionam no app aberto pela tela de início, com iOS 16.4 ou mais novo.")}
+            {t(
+              "No iPhone, os avisos só funcionam no app aberto pela tela de início, com iOS 16.4 ou mais novo.",
+            )}
           </p>
           {estado === "iphone" && (
             <p className={APOIO}>
@@ -218,8 +230,16 @@ export function AplicativoNoCelular() {
         <Caixa estado={estado} titulo={t("Instalar o app")}>
           <Passos>
             <Passo>{t("Abra este endereço no navegador do celular.")}</Passo>
-            <Passo>{t("Toque em Compartilhar ou no menu do navegador e escolha Adicionar à Tela de Início.")}</Passo>
-            <Passo>{t("Abra pelo ícone novo, entre de novo com seu e-mail e senha e ligue os avisos em Notificações.")}</Passo>
+            <Passo>
+              {t(
+                "Toque em Compartilhar ou no menu do navegador e escolha Adicionar à Tela de Início.",
+              )}
+            </Passo>
+            <Passo>
+              {t(
+                "Abra pelo ícone novo, entre de novo com seu e-mail e senha e ligue os avisos em Notificações.",
+              )}
+            </Passo>
           </Passos>
           <p className={APOIO}>
             {t("No computador, Chrome e Edge instalam pelo ícone na barra de endereço.")}

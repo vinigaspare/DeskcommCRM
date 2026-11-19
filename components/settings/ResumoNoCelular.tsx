@@ -52,10 +52,10 @@ export function ResumoNoCelular({
               <LinhaDaLista
                 key={l.rotulo}
                 onClick={() => setEditando(true)}
-                titulo={<span className="text-[17px] font-bold">{l.rotulo}</span>}
+                titulo={<span className="text-[15px] font-bold lg:text-sm">{l.rotulo}</span>}
                 fim={
                   l.valor !== undefined && l.valor !== null && l.valor !== "" ? (
-                    <span className="max-w-[50vw] truncate text-[15px]">{l.valor}</span>
+                    <span className="max-w-[50vw] truncate text-[15px] lg:text-sm">{l.valor}</span>
                   ) : undefined
                 }
               />
@@ -67,7 +67,7 @@ export function ResumoNoCelular({
           type="button"
           onClick={() => setEditando(false)}
           aria-controls={id}
-          className="inline-flex min-h-11 items-center gap-1 self-start rounded-full text-[15px] font-medium text-accent-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+          className="inline-flex min-h-11 items-center gap-1 self-start rounded-full text-[15px] font-medium text-accent-700 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden md:hidden lg:text-sm"
         >
           <CaretLeft size={16} aria-hidden />
           {t("Voltar ao resumo")}

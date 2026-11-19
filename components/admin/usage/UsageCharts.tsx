@@ -34,7 +34,7 @@ function formatNumber(n: number): string {
 function EmptyChart() {
   const t = useT();
   return (
-    <div className="flex h-[200px] items-center justify-center text-[15px] text-muted-foreground">
+    <div className="flex h-[200px] items-center justify-center text-[15px] text-muted-foreground lg:text-sm">
       {t("Sem dados no período")}
     </div>
   );
@@ -69,10 +69,7 @@ export function UsageCharts({ series }: UsageChartsProps) {
           <EmptyChart />
         ) : (
           <ResponsiveContainer width="100%" height={200}>
-            <AreaChart
-              data={series.messages}
-              margin={{ top: 4, right: 8, bottom: 0, left: 0 }}
-            >
+            <AreaChart data={series.messages} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id="colorMsg" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="var(--color-accent)" stopOpacity={0.25} />
@@ -123,10 +120,7 @@ export function UsageCharts({ series }: UsageChartsProps) {
           <EmptyChart />
         ) : (
           <ResponsiveContainer width="100%" height={200}>
-            <AreaChart
-              data={series.ai_cost}
-              margin={{ top: 4, right: 8, bottom: 0, left: 0 }}
-            >
+            <AreaChart data={series.ai_cost} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id="colorCost" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="var(--color-success)" stopOpacity={0.25} />
@@ -146,9 +140,7 @@ export function UsageCharts({ series }: UsageChartsProps) {
                 tick={{ fontSize: 11 }}
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={(v: number) =>
-                  formatCurrency(v)
-                }
+                tickFormatter={(v: number) => formatCurrency(v)}
                 width={70}
               />
               <Tooltip
@@ -180,10 +172,7 @@ export function UsageCharts({ series }: UsageChartsProps) {
             <EmptyChart />
           ) : (
             <ResponsiveContainer width="100%" height={200}>
-              <AreaChart
-                data={series.ai_tokens}
-                margin={{ top: 4, right: 8, bottom: 0, left: 0 }}
-              >
+              <AreaChart data={series.ai_tokens} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
                 <defs>
                   <linearGradient id="colorTokens" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="var(--color-info)" stopOpacity={0.25} />

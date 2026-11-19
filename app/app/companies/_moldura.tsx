@@ -94,7 +94,7 @@ export function BuscaDoCadastro({
         onChange={(e) => aoMudar(e.target.value)}
         autoComplete="new-password"
         className={cn(
-          "h-11 w-full rounded-full bg-surface pr-4 pl-10 text-sm shadow-sm",
+          "h-11 w-full rounded-full bg-surface pr-4 pl-10 text-sm shadow-sm lg:h-9",
           "placeholder:text-muted-foreground",
           "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
         )}

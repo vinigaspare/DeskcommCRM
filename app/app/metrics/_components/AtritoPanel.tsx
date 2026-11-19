@@ -32,10 +32,14 @@ function MedidaLinha({ m }: { m: Medida }) {
   return (
     <li className="flex items-baseline justify-between gap-4 py-2.5">
       <div className="min-w-0">
-        <p className="text-[15px] leading-snug text-foreground">{t(m.rotulo)}</p>
-        {m.nota ? <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{t(m.nota)}</p> : null}
+        <p className="text-[15px] leading-snug text-foreground lg:text-sm">{t(m.rotulo)}</p>
+        {m.nota ? (
+          <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{t(m.nota)}</p>
+        ) : null}
       </div>
-      <span className="shrink-0 text-[15px] font-semibold tabular-nums text-foreground">{formatarMedida(m)}</span>
+      <span className="shrink-0 text-[15px] font-semibold text-foreground tabular-nums lg:text-sm">
+        {formatarMedida(m)}
+      </span>
     </li>
   );
 }
@@ -53,11 +57,17 @@ function ParCard({ par }: { par: Par }) {
       <h3 className="text-[13px] font-semibold text-muted-foreground">{t(par.titulo)}</h3>
       {/* Eficiência — o que o sistema é empurrado a maximizar. */}
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-        <span className="ds-numero-grande whitespace-nowrap text-foreground">{formatarMedida(par.eficiencia)}</span>
-        <span className="text-[15px] leading-snug text-foreground">{t(par.eficiencia.rotulo)}</span>
+        <span className="ds-numero-grande whitespace-nowrap text-foreground">
+          {formatarMedida(par.eficiencia)}
+        </span>
+        <span className="text-[15px] leading-snug text-foreground lg:text-sm">
+          {t(par.eficiencia.rotulo)}
+        </span>
       </div>
       {par.eficiencia.nota ? (
-        <p className="mt-1.5 text-[13px] leading-snug text-muted-foreground">{t(par.eficiencia.nota)}</p>
+        <p className="mt-1.5 text-[13px] leading-snug text-muted-foreground">
+          {t(par.eficiencia.nota)}
+        </p>
       ) : null}
 
       {/* O custo disso. Mesmo cartão, sempre. */}
@@ -77,7 +87,15 @@ function ParCard({ par }: { par: Par }) {
  * com o número). Só manager+ edita — redefinir o que conta como perda é decisão
  * de quem responde pelo resultado, não de quem opera.
  */
-function ReguaAbandono({ horas, padrao, podeEditar }: { horas: number; padrao: number; podeEditar: boolean }) {
+function ReguaAbandono({
+  horas,
+  padrao,
+  podeEditar,
+}: {
+  horas: number;
+  padrao: number;
+  podeEditar: boolean;
+}) {
   const t = useT();
   const [valor, setValor] = useState(String(horas));
   const salvar = useSalvarReguaAbandono();
@@ -138,7 +156,12 @@ export function AtritoPanel({ podeEditarRegua }: { podeEditarRegua: boolean }) {
     // O esqueleto ocupa o lugar do painel (cabeçalho e os quatro cartões, na
     // mesma grade), para o que vem abaixo não pular quando ele chega.
     return (
-      <div className="flex flex-col gap-4" role="status" aria-busy="true" aria-label={t("Carregando o índice de atrito…")}>
+      <div
+        className="flex flex-col gap-4"
+        role="status"
+        aria-busy="true"
+        aria-label={t("Carregando o índice de atrito…")}
+      >
         <Skeleton className="h-28 w-full rounded-xl" />
         <div className="grid gap-4 md:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
@@ -168,7 +191,7 @@ export function AtritoPanel({ podeEditarRegua }: { podeEditarRegua: boolean }) {
     <section className="flex flex-col gap-4">
       <Card className="p-4 sm:p-5">
         <h2 className="ds-titulo-de-cartao text-foreground">{t("Atrito")}</h2>
-        <p className="mt-1 text-[15px] leading-snug text-muted-foreground">
+        <p className="mt-1 text-[15px] leading-snug text-muted-foreground lg:text-sm">
           {t("O que o resultado custou para os dois lados.")}{" "}
           {escopo.demandas === 0 ? (
             <>{t("Nenhuma demanda encerrada no período. Os números abaixo ainda não têm base.")}</>
@@ -205,7 +228,9 @@ export function AtritoPanel({ podeEditarRegua }: { podeEditarRegua: boolean }) {
           não está na tela é ruído, e ruído compete com o que importava. */}
       {temMedidaAusente ? (
         <p className="text-[13px] leading-snug text-muted-foreground">
-          {t('"—" significa que não houve dado suficiente para medir, e não que o valor seja zero.')}
+          {t(
+            '"—" significa que não houve dado suficiente para medir, e não que o valor seja zero.',
+          )}
         </p>
       ) : null}
     </section>

@@ -26,6 +26,7 @@ import { KanbanBoard } from "@/components/kanban/KanbanBoard";
 import { CalendarioDoFunil } from "@/components/kanban/CalendarioDoFunil";
 import { ListaDoFunil } from "@/components/kanban/ListaDoFunil";
 import { FilterBar } from "@/components/kanban/FilterBar";
+import { CamposDoCartao } from "@/components/kanban/CamposDoCartao";
 import { BulkActionBar } from "@/components/kanban/BulkActionBar";
 import { NewLeadDialog } from "@/components/kanban/NewLeadDialog";
 import { Button } from "@/components/ui/button";
@@ -133,7 +134,10 @@ function SeletorDeFunil({
   // No cabeçalho a pílula tem a altura do botão principal ao lado (40px).
   const forma = noCabecalho ? "h-10 w-auto max-w-56 shrink-0" : cn("h-11 lg:h-9", SELETOR_NA_FAIXA);
   const prefixo = (
-    <span aria-hidden className={cn("shrink-0 font-normal text-muted-foreground", !noCabecalho && "sm:hidden")}>
+    <span
+      aria-hidden
+      className={cn("shrink-0 font-normal text-muted-foreground", !noCabecalho && "sm:hidden")}
+    >
       {t("Funil")}:
     </span>
   );
@@ -145,7 +149,7 @@ function SeletorDeFunil({
         data-testid="gerenciar-funis"
         data-onde={onde}
         className={cn(
-          "ds-vidro inline-flex min-w-0 items-center gap-2 rounded-full px-4 text-[15px] font-medium text-foreground [--vidro-sombra:var(--shadow-xs)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+          "ds-vidro inline-flex min-w-0 items-center gap-2 rounded-full px-4 text-[15px] font-medium text-foreground [--vidro-sombra:var(--shadow-xs)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:text-sm",
           forma,
         )}
       >
@@ -169,7 +173,7 @@ function SeletorDeFunil({
         data-testid="trocar-funil"
         data-onde={onde}
         className={cn(
-          "ds-vidro min-w-0 justify-start gap-2 rounded-full px-4 text-[15px] font-medium [--vidro-sombra:var(--shadow-xs)] focus:ring-2 focus:ring-ring [&>span]:truncate",
+          "ds-vidro min-w-0 justify-start gap-2 rounded-full px-4 text-[15px] font-medium [--vidro-sombra:var(--shadow-xs)] focus:ring-2 focus:ring-ring lg:text-sm [&>span]:truncate",
           forma,
         )}
       >
@@ -438,7 +442,12 @@ export function PipelinePageClient({
           O seletor de funil entra antes dele em tela larga (`SO_NO_CABECALHO`). */}
       <NoCabecalho>
         <div className={SO_NO_CABECALHO} data-testid="seletor-no-cabecalho">
-          <SeletorDeFunil onde="cabecalho" pipelineId={pipelineId} nomeAtual={nomeAtual} funis={funis} />
+          <SeletorDeFunil
+            onde="cabecalho"
+            pipelineId={pipelineId}
+            nomeAtual={nomeAtual}
+            funis={funis}
+          />
         </div>
         <Button
           onClick={() => abrirNovo(null)}
@@ -466,7 +475,12 @@ export function PipelinePageClient({
           cabeçalho (`SO_NO_CABECALHO`, acima), como no desenho.
         */}
         <div className={SO_NA_FAIXA} data-testid="seletor-na-faixa">
-          <SeletorDeFunil onde="faixa" pipelineId={pipelineId} nomeAtual={nomeAtual} funis={funis} />
+          <SeletorDeFunil
+            onde="faixa"
+            pipelineId={pipelineId}
+            nomeAtual={nomeAtual}
+            funis={funis}
+          />
         </div>
         {/*
           AS VISÕES DO FUNIL (#2770, #3172). As três olham o MESMO funil e não
@@ -475,7 +489,11 @@ export function PipelinePageClient({
           que faz a aba ser alcançável sem passar pelo quadro. No celular vão
           para a segunda linha (`order-last`).
         */}
-        <div role="group" aria-label={t("Visão do funil")} className={cn(trilhoSegmentado, "shrink-0 max-sm:order-last")}>
+        <div
+          role="group"
+          aria-label={t("Visão do funil")}
+          className={cn(trilhoSegmentado, "shrink-0 max-sm:order-last")}
+        >
           {VISOES.map((v) => {
             const Icone = v.icone;
             return (
@@ -515,6 +533,11 @@ export function PipelinePageClient({
               : null
           }
         />
+        {/* Base E, lote 5: o painel "Campos do cartão" do desenho. Só no
+            quadro: a Lista e o Calendário não desenham cartão. */}
+        {visao === "quadro" ? (
+          <CamposDoCartao pipelineId={pipelineId} className="max-sm:order-last" />
+        ) : null}
       </div>
       {etapasIniciais.length > 0 && (
         <NewLeadDialog

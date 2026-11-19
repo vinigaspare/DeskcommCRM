@@ -24,7 +24,7 @@ export const CLASSE_DOS_CAMPOS = "flex flex-col gap-2 sm:flex-row sm:flex-wrap s
 /** A lista de itens: linhas com separador fino, sem caixa em volta de cada uma. */
 export const CLASSE_DA_LISTA = "flex flex-col";
 export const CLASSE_DA_LINHA =
-  "flex min-h-14 items-center justify-between gap-3 border-b border-border py-1 text-[15px] last:border-b-0";
+  "flex min-h-14 items-center justify-between gap-3 border-b border-border py-1 text-[15px] last:border-b-0 lg:text-sm";
 
 /** O "x" de remover: 44 px de alvo no celular, 36 no computador. */
 export const CLASSE_DO_BOTAO_DE_REMOVER =
@@ -67,7 +67,12 @@ export function CartaoDeSecao({
  */
 export function SecaoVazia({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <p className={cn("flex items-center gap-3 py-3 text-[15px] text-text-muted", className)}>
+    <p
+      className={cn(
+        "flex items-center gap-3 py-3 text-[15px] text-text-muted lg:text-sm",
+        className,
+      )}
+    >
       <Tray size={20} aria-hidden className="shrink-0 text-neutral-400" />
       <span>{children}</span>
     </p>

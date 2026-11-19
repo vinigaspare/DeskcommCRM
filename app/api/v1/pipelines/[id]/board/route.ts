@@ -26,13 +26,13 @@ import {
 } from "@/lib/leads/next-action";
 import type { LeadCandidate } from "@/lib/leads/active-lead";
 import { anexarDadosDoContato, type LinhaDoContatoNoQuadro } from "@/lib/kanban/dados-do-contato";
-import {
-  anexarAnexosAosNegocios,
-  type LinhaDoAnexoNoQuadro,
-} from "@/lib/kanban/anexos-no-card";
+import { anexarAnexosAosNegocios, type LinhaDoAnexoNoQuadro } from "@/lib/kanban/anexos-no-card";
 import { camposDeArquivoDoNegocio } from "@/lib/leads/campos-do-funil";
 import { diasDeRecorte, recortaEncerradosAntigos } from "@/lib/kanban/recorte-de-encerrados";
-import { anexarTarefasAosNegocios, type LinhaDaTarefaNoQuadro } from "@/lib/kanban/tarefas-no-quadro";
+import {
+  anexarTarefasAosNegocios,
+  type LinhaDaTarefaNoQuadro,
+} from "@/lib/kanban/tarefas-no-quadro";
 import { buscaEmLotes } from "@/lib/supabase/em-lotes";
 import { createClient } from "@/lib/supabase/server";
 import { idsDeContatosPessoais } from "@/app/api/v1/conversations/_handler";
@@ -86,9 +86,7 @@ async function withOwnerAgents(
     published_version_id: string | null;
   }>;
 
-  const publishedIds = agentRows
-    .map((a) => a.published_version_id)
-    .filter((v): v is string => !!v);
+  const publishedIds = agentRows.map((a) => a.published_version_id).filter((v): v is string => !!v);
   const versionById = new Map<string, number>();
   if (publishedIds.length > 0) {
     const { data: versions, error: versionsErr } = await supabase
@@ -161,9 +159,7 @@ async function avisaAmbiguas(
         .eq("status", "open")
         .in("ref_id", lote),
   );
-  const abertos = new Set(
-    ((jaAbertos ?? []) as Array<{ ref_id: string }>).map((r) => r.ref_id),
-  );
+  const abertos = new Set(((jaAbertos ?? []) as Array<{ ref_id: string }>).map((r) => r.ref_id));
 
   const novos = ambiguas
     .filter((a) => !abertos.has(a.contact_id))
@@ -279,7 +275,9 @@ async function withConversas(
   const { data, error } = await buscaEmLotes(contactIds, (lote) =>
     supabase
       .from("conversations")
-      .select("id, contact_id, last_message_preview, last_message_at, unread_count_for_assignee, tags")
+      .select(
+        "id, contact_id, channel, last_message_preview, last_message_at, unread_count_for_assignee, tags",
+      )
       .eq("organization_id", organizationId)
       .in("contact_id", lote)
       .order("last_message_at", { ascending: false, nullsFirst: false }),
@@ -291,6 +289,7 @@ async function withConversas(
   for (const row of (data ?? []) as Array<{
     id: string;
     contact_id: string;
+    channel: string | null;
     last_message_preview: string | null;
     last_message_at: string | null;
     unread_count_for_assignee: number | null;
@@ -309,6 +308,7 @@ async function withConversas(
       preview: row.last_message_preview,
       last_message_at: row.last_message_at,
       unread: row.unread_count_for_assignee ?? 0,
+      channel: row.channel,
     });
   }
 
@@ -361,13 +361,17 @@ async function withMarcadoresDoContato(
   const { data, error } = await buscaEmLotes(contactIds, (lote) =>
     supabase
       .from("contacts")
-      .select("id, tags, phone_number, email, custom_fields, is_anonymized")
+      .select(
+        "id, tags, phone_number, email, custom_fields, is_anonymized, name, display_name, avatar_storage_path, source",
+      )
       .eq("organization_id", organizationId)
       .in("id", lote),
   );
   if (error) return { leads: leadsDoQuadro, error: error.message };
 
-  const linhas = (data ?? []) as Array<{ id: string; tags: string[] | null } & LinhaDoContatoNoQuadro>;
+  const linhas = (data ?? []) as Array<
+    { id: string; tags: string[] | null } & LinhaDoContatoNoQuadro
+  >;
   const leads = anexarDadosDoContato(leadsDoQuadro, linhas);
 
   const porContato = new Map<string, string[]>();
@@ -392,9 +396,7 @@ async function withNextActions(
   leads: Lead[],
   defaultPipelineId: string | null,
 ): Promise<{ leads: Lead[]; error: string | null }> {
-  const contactIds = [
-    ...new Set(leads.map((l) => l.contact_id).filter((c): c is string => !!c)),
-  ];
+  const contactIds = [...new Set(leads.map((l) => l.contact_id).filter((c): c is string => !!c))];
   if (contactIds.length === 0) return { leads, error: null };
 
   const [{ data: estados, error: estadosErr }, { data: candidatos, error: candErr }] =
@@ -567,16 +569,14 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   if (pipelineErr) return fail("internal_error", pipelineErr.message, 500, { requestId });
   if (stagesErr) return fail("internal_error", stagesErr.message, 500, { requestId });
   if (leadsErr) return fail("internal_error", leadsErr.message, 500, { requestId });
-  if (!pipeline) return fail("resource_not_found", t("Pipeline não encontrado."), 404, { requestId });
+  if (!pipeline)
+    return fail("resource_not_found", t("Pipeline não encontrado."), 404, { requestId });
 
   // Contato pessoal some do board mas a linha continua no banco (spec 21, etapa
   // 8, decisão 2 — critério 4): o card não é listado e volta ao desmarcar, com
   // o histórico intacto. Filtro em memória sobre a lista já lida: o board não
   // pagina, então nada se perde por filtrar depois de ler. NUNCA `delete`.
-  const pessoais = await idsDeContatosPessoais(
-    supabase,
-    (pipeline as Pipeline).organization_id,
-  );
+  const pessoais = await idsDeContatosPessoais(supabase, (pipeline as Pipeline).organization_id);
   const leadsVisiveis =
     pessoais.length > 0
       ? ((leads ?? []) as Lead[]).filter(

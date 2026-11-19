@@ -203,7 +203,7 @@ export function EvolutionGaps({
     return (
       <Card className="flex items-start gap-3 p-4 sm:p-5" data-testid="gaps-vazio">
         <CheckCircle size={22} className="mt-0.5 shrink-0 text-success-fg" aria-hidden />
-        <p className="text-[15px] leading-relaxed text-foreground">
+        <p className="text-[15px] leading-relaxed text-foreground lg:text-sm">
           {boaNoticia(buscas, decisoes, gaps.pipelines_evaluated)}
         </p>
       </Card>
@@ -221,7 +221,9 @@ export function EvolutionGaps({
         >
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <Warning size={22} className="mt-0.5 shrink-0 text-warning-fg" aria-hidden />
-            <p className="min-w-0 text-[15px] leading-relaxed text-foreground">{l.texto}</p>
+            <p className="min-w-0 text-[15px] leading-relaxed text-foreground lg:text-sm">
+              {l.texto}
+            </p>
           </div>
           {l.href && (
             <Button asChild className="shrink-0 max-md:ml-[34px] max-md:self-start">

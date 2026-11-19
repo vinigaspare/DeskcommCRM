@@ -64,7 +64,7 @@ export function FaixaDeDias({
         ref={trilhoRef}
         role="group"
         aria-label={t("Dia")}
-        className="flex min-w-0 flex-1 gap-2 overflow-x-auto py-1 [scrollbar-width:none]"
+        className="flex min-w-0 flex-1 [scrollbar-width:none] gap-2 overflow-x-auto py-1"
       >
         {dias.map((d) => {
           const chave = format(d, "yyyy-MM-dd");
@@ -81,12 +81,15 @@ export function FaixaDeDias({
               aria-pressed={ativo}
               onClick={() => onEscolher(d)}
               className={cn(
-                "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-4 text-[15px] tabular-nums",
+                "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-4 text-[15px] tabular-nums lg:text-sm",
                 "transition-[background-color,color,scale] duration-fast ease-out active:scale-[0.98]",
-                "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
                 ativo
                   ? "ds-pilula-ativa bg-accent font-semibold text-accent-foreground"
-                  : cn("bg-surface text-foreground shadow-xs", chave === hoje && "font-semibold text-accent-700"),
+                  : cn(
+                      "bg-surface text-foreground shadow-xs",
+                      chave === hoje && "font-semibold text-accent-700",
+                    ),
               )}
             >
               <span>{format(d, "EEE", { locale: localeDaData }).replace(".", "").slice(0, 3)}</span>

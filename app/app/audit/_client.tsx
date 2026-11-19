@@ -39,9 +39,13 @@ function detalheLegivel(v: unknown, max = 120): string | null {
   if (v == null) return null;
   let s: string;
   if (typeof v === "object" && !Array.isArray(v)) {
-    const pares = Object.entries(v as Record<string, unknown>).filter(([, x]) => x !== null && x !== undefined && x !== "");
+    const pares = Object.entries(v as Record<string, unknown>).filter(
+      ([, x]) => x !== null && x !== undefined && x !== "",
+    );
     if (pares.length === 0) return null;
-    s = pares.map(([k, x]) => `${k}: ${typeof x === "object" ? JSON.stringify(x) : String(x)}`).join(" · ");
+    s = pares
+      .map(([k, x]) => `${k}: ${typeof x === "object" ? JSON.stringify(x) : String(x)}`)
+      .join(" · ");
   } else {
     s = typeof v === "string" ? v : JSON.stringify(v);
   }
@@ -59,7 +63,12 @@ function chaveDoDia(iso: string): string {
 function diaLegivel(iso: string, idioma: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(idioma, { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+  return d.toLocaleDateString(idioma, {
+    weekday: "long",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 }
 
 function horaLegivel(iso: string, idioma: string): string {
@@ -86,7 +95,8 @@ type TipoDeQuem = "suporte" | "pessoa" | "integracao" | "sistema";
 export function quemFez(r: AuditEntry): { tipo: TipoDeQuem; codigo: string | null } {
   if (r.acting_as_platform_admin) return { tipo: "suporte", codigo: "platform_admin" };
   if (r.actor_user_id) return { tipo: "pessoa", codigo: r.actor_user_id.slice(0, 8) };
-  if (r.actor_api_token_id) return { tipo: "integracao", codigo: `token:${r.actor_api_token_id.slice(0, 8)}` };
+  if (r.actor_api_token_id)
+    return { tipo: "integracao", codigo: `token:${r.actor_api_token_id.slice(0, 8)}` };
   return { tipo: "sistema", codigo: "system" };
 }
 
@@ -96,7 +106,12 @@ const ROTULO_DE_QUEM = {
   integracao: "Integração",
   sistema: "Sistema",
 } as const;
-const ICONE_DE_QUEM = { suporte: ShieldCheck, pessoa: UserCircle, integracao: Key, sistema: Gear } as const;
+const ICONE_DE_QUEM = {
+  suporte: ShieldCheck,
+  pessoa: UserCircle,
+  integracao: Key,
+  sistema: Gear,
+} as const;
 
 function LinhaDoHistorico({ r }: { r: AuditEntry }) {
   const t = useT();
@@ -116,7 +131,9 @@ function LinhaDoHistorico({ r }: { r: AuditEntry }) {
         aria-hidden
         className={cn(
           "grid size-10 shrink-0 place-items-center rounded-full",
-          quem.tipo === "pessoa" ? "bg-accent-soft text-accent-700" : "bg-surface-elevated text-muted-foreground",
+          quem.tipo === "pessoa"
+            ? "bg-accent-soft text-accent-700"
+            : "bg-surface-elevated text-muted-foreground",
         )}
       >
         <Icone size={20} aria-hidden />
@@ -124,12 +141,15 @@ function LinhaDoHistorico({ r }: { r: AuditEntry }) {
       <div className="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] md:gap-4">
         <div className="min-w-0">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="truncate text-[15px] font-semibold leading-snug text-foreground">
+            <p className="truncate text-[15px] leading-snug font-semibold text-foreground lg:text-sm">
               {t(ROTULO_DE_QUEM[quem.tipo])}
             </p>
             {/* No celular a hora sobe para a linha de quem fez: a coluna da
                 direita tiraria largura do código da ação. */}
-            <time dateTime={r.created_at} className="shrink-0 text-[13px] tabular-nums text-muted-foreground md:hidden">
+            <time
+              dateTime={r.created_at}
+              className="shrink-0 text-[13px] text-muted-foreground tabular-nums md:hidden"
+            >
               {hora}
             </time>
           </div>
@@ -138,7 +158,10 @@ function LinhaDoHistorico({ r }: { r: AuditEntry }) {
         <div className="min-w-0 max-md:mt-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             {/* O selo da ação: o código que a rota gravou, sem tradução. */}
-            <Badge variant="neutral" className="block max-w-full truncate whitespace-nowrap font-mono">
+            <Badge
+              variant="neutral"
+              className="block max-w-full truncate font-mono whitespace-nowrap"
+            >
               {r.action}
             </Badge>
             <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">
@@ -147,11 +170,16 @@ function LinhaDoHistorico({ r }: { r: AuditEntry }) {
             </span>
           </div>
           {detalhe ? (
-            <p className="mt-1 text-[13px] leading-snug text-muted-foreground max-md:wrap-anywhere md:truncate">{detalhe}</p>
+            <p className="mt-1 text-[13px] leading-snug text-muted-foreground max-md:wrap-anywhere md:truncate">
+              {detalhe}
+            </p>
           ) : null}
         </div>
       </div>
-      <time dateTime={r.created_at} className="shrink-0 pt-0.5 text-[13px] tabular-nums text-muted-foreground max-md:hidden">
+      <time
+        dateTime={r.created_at}
+        className="shrink-0 pt-0.5 text-[13px] text-muted-foreground tabular-nums max-md:hidden"
+      >
         {hora}
       </time>
     </li>
@@ -197,7 +225,11 @@ export function AuditClient() {
         </Button>
       </NoCabecalho>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" role="group" aria-label={t("Filtros do histórico")}>
+      <div
+        className="grid grid-cols-2 gap-3 md:grid-cols-4"
+        role="group"
+        aria-label={t("Filtros do histórico")}
+      >
         <div className="col-span-2 space-y-1 md:col-span-1">
           <label htmlFor="audit-acao" className="block text-xs text-muted-foreground">
             {t("Ação contém")}
@@ -251,7 +283,11 @@ export function AuditClient() {
       {q.isLoading ? (
         <ListaAgrupada carregando linhasNoEsqueleto={8} data-testid="historico-carregando" />
       ) : q.isError ? (
-        <Card className="flex flex-col items-start gap-3 p-5" role="alert" data-testid="historico-erro">
+        <Card
+          className="flex flex-col items-start gap-3 p-5"
+          role="alert"
+          data-testid="historico-erro"
+        >
           <p className="text-sm text-destructive">{t("Não foi possível carregar o histórico.")}</p>
           <Button type="button" variant="outline" onClick={() => void q.refetch()}>
             {t("Tentar de novo")}

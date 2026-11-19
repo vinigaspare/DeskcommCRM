@@ -953,3 +953,45 @@ O dono pediu para resolver as escolhas que o lote 3 deixou abertas. O critério 
 - **Fila da caixa numa linha:** quatro abas, Fila, Minhas, IA e Todas, no controle segmentado de vidro com a ativa em branco, também no computador; dentro do cartão da lista o trilho é cinza (`data-trilho-no-cartao`). O texto vai a 14px no computador. A aba "Automático" passou a dizer "IA", como no desenho (o `title` diz "Conversas que a IA está atendendo"); o estado continua "Automático" no cabeçalho da conversa. A coluna da lista começa com 320px nas faixas `xl` e `2xl` (antes 272 e 300). Fechadas e Arquivadas moram em "Mostrar", no painel "Filtros", com contador; escolhidas, contam como filtro ligado, deixam a linha sem aba ativa e ganham um selo na linha de chips que volta para a última aba usada.
 - **"PT" fora do topo:** o idioma pessoal se troca em Configurações › Perfil, que recarrega a página ao salvar idioma novo. As telas públicas não tinham o seletor.
 - **Brilho azul, só na casca:** exceção à sombra neutra. A pílula ativa do menu, o quadrado da marca, o "+ Criar" do topo e o "+" da barra do celular levam `ds-pilula-ativa` (`0 6px 16px -6px`, destaque 500 a 70%, cor que acompanha a marca). O botão principal das telas segue com a sombra neutra. A regra soma o brilho ao anel de foco, sem apagá-lo.
+
+## 29. Lote 5: escala com respiro e o cartão do funil pela pessoa (19/11/2026)
+
+O dono olhou as telas no ar e disse que estava "tudo muito grande, sem respiro, parece que fica sufocada as infos na tela". A causa medida: os desenhos aprovados são quadros de 1366 px ampliados para 1672 px, e as revisões 25 a 28 copiaram o tamanho do quadro ampliado. Na tela de verdade de 1366 px o menu tinha itens de 17px com 44px de altura, o título 34px, os botões 15px com 40px e o cartão do funil 224px de largura com nome de 16px e valor de 20px. Esta seção revoga os tamanhos da 4.8 e da 25 onde discordam. O desenho continua valendo para arranjo, cor e peça; o tamanho passa a ser este.
+
+### 29.1 A escala (computador, a partir de 1024px)
+
+| Papel | Antes | Agora |
+| --- | --- | --- |
+| Título de tela (`--tipo-titulo-de-tela`) | 34px | 28px |
+| Saudação | 22px | 18px |
+| Título de cartão | 24px | 18px |
+| Corpo (`--tipo-corpo`, e o corpo herdado do `body`) | 15px (16px herdado) | 14px |
+| Número grande / médio | 44px / 28px | 36px / 24px |
+| Item do menu largo | 17px, 44px de altura, ícone 24 | 14px, 36px, ícone 19 |
+| Largura do menu largo (`--menu-largo`) | 228px | 212px |
+| Botão padrão e campo de texto | 15px, 40px | 14px, 36px |
+| Opção do controle segmentado | 15px, 36px | 14px, 32px |
+| Busca do topo | 44px | 36px |
+
+No celular nada muda: 16px de corpo e 44px de alvo de toque seguem valendo (o iPhone dá zoom em campo com menos de 16px).
+
+Regra de bolso para texto fixado à mão (`text-[Npx]`) nas telas de dentro do app: 17 vira 15, 19 e 20 viram 17, 24 vira 20, 28 vira 24, e `text-2xl` vira `text-xl`. Campo e pílula de 44px (`h-11`) ganham `lg:h-9`. Onboarding e telas públicas ficaram fora desta passada.
+
+Como medir em vez de olhar: `evidence/base-e-moderno/inventario.mjs <caminho>` lista todo texto visível acima de 15px e todo controle acima de 36px; `medir.mjs` dá tamanho, peso e caixa das peças da casca. Os prints da conferência saem com `deviceScaleFactor` de 1,22 (para casar com os desenhos de 1672px): no print tudo parece 22% maior do que na tela.
+
+### 29.2 O cartão do funil
+
+- Abre pela pessoa: avatar de 40px (foto, senão iniciais) com o selo do canal da conversa mais recente, o nome do contato em 15px seminegrito e, embaixo, o título do negócio em 13px cinza. Negócio sem contato, ou com contato anonimizado, segue com o título na frente. O quadro passou a receber `contact_name` (`nomeDoContato`), `contact_has_avatar`, `contact_source` e `conversa.channel` (`lib/kanban/dados-do-contato.ts`, rota do quadro), sem consulta nova.
+- Valor em 16px negrito. Coluna de 256px (`sm:w-64`), título da etapa em 15px, contagem em selo neutro e soma em 13px cinza.
+- Caixa de seleção e menu "…" flutuam no canto (`absolute`), fora da linha do nome; no toque o espaço deles fica reservado (`pointer-coarse:pr-*`).
+- Selos de situação: "Sem resposta há N dias" em âmbar, "Ganho" em verde e "IA atendendo" no azul suave, só quando nada que pede decisão ocupa a faixa.
+- Origem do contato em selo (`SeloDaOrigem`) ao lado do responsável. O rodapé quebra linha em vez de cortar.
+- **Campos do cartão:** o painel do desenho, ao lado de "Visões" (só no Quadro). Chaves para valor, responsável, etiquetas, origem, canal, telefone e e-mail, última mensagem e dias na etapa. A escolha é de quem olha, no navegador, por funil (`lib/kanban/campos-do-cartao.ts`, `hooks/kanban/useCamposDoCartao.ts`). O padrão mostra tudo o que o cartão já mostrava: o desenho desliga telefone, última mensagem e dias na etapa, mas tirar isso de quem já usa seria remover recurso distribuído.
+
+### 29.3 Movimento
+
+Os painéis (popover e menu suspenso) passam a nascer de 97% do tamanho além do deslocamento de 8px, com a origem no gatilho (`ds-painel-entra`). Fonte: `emilkowalski/skills` (emil-design-eng). O resto do movimento já seguia a régua.
+
+### 29.4 De onde vieram as regras
+
+Pesquisa no GitHub em 19/11/2026: `anthropics/skills` (frontend-design), `nextlevelbuilder/ui-ux-pro-max-skill`, `Leonxlnx/taste-skill`, `emilkowalski/skills` e `vercel-labs/web-interface-guidelines`. As skills foram lidas como referência e não instaladas. O `pbakaus/impeccable` ficou de fora por decisão do dono. Onde elas discordam deste documento (fonte do sistema, peso 700 nos títulos, sombra no lugar de borda no cartão, vidro na casca), vale este documento.

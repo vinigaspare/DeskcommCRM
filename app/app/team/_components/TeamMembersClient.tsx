@@ -134,7 +134,9 @@ export function TeamMembersClient({ currentUserId, canManage, modoFixo }: Props)
           icon={UsersThree}
           headline={t("Nenhum membro ativo.")}
           // Secundário: o principal da tela é o "Convidar" do cabeçalho (um por tela).
-          secondary={canManage ? { label: t("Convidar membros"), href: "/app/team/invite" } : undefined}
+          secondary={
+            canManage ? { label: t("Convidar membros"), href: "/app/team/invite" } : undefined
+          }
         />
       </div>
     );
@@ -191,7 +193,8 @@ export function TeamMembersClient({ currentUserId, canManage, modoFixo }: Props)
       </Button>
     ) : (
       <span className="text-sm">
-        <span className="text-muted-foreground">{t("Interface")}</span> <span>{rotuloDaInterface(m)}</span>
+        <span className="text-muted-foreground">{t("Interface")}</span>{" "}
+        <span>{rotuloDaInterface(m)}</span>
       </span>
     );
 
@@ -220,7 +223,10 @@ export function TeamMembersClient({ currentUserId, canManage, modoFixo }: Props)
   // Sem segundos, e sem traço solto quando a pessoa ainda não entrou.
   const ultimaAtividade = (m: TeamMember) =>
     m.last_sign_in_at
-      ? new Date(m.last_sign_in_at).toLocaleString(tagDoIdioma, { dateStyle: "short", timeStyle: "short" })
+      ? new Date(m.last_sign_in_at).toLocaleString(tagDoIdioma, {
+          dateStyle: "short",
+          timeStyle: "short",
+        })
       : t("ainda não entrou");
 
   const acoes = (m: TeamMember) =>
@@ -280,13 +286,25 @@ export function TeamMembersClient({ currentUserId, canManage, modoFixo }: Props)
         // Revisão visual de 18/11/2026: no computador o cartão é vertical e
         // centrado (foto grande, nome em negrito, selos embaixo), quatro por
         // linha no largo; no celular continua baixo, com a foto ao lado.
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="equipe-em-cartoes">
+        <ul
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          data-testid="equipe-em-cartoes"
+        >
           {members.map((m) => (
-            <li key={m.user_id} data-testid="cartao-da-pessoa" className={cn(CARTAO, "relative sm:items-center sm:text-center")}>
+            <li
+              key={m.user_id}
+              data-testid="cartao-da-pessoa"
+              className={cn(CARTAO, "relative sm:items-center sm:text-center")}
+            >
               <div className="flex min-w-0 items-center gap-3 self-stretch pr-12 sm:flex-col sm:gap-2 sm:px-8">
-                <AvatarDoContato nome={nomeDe(m)} className="size-12 sm:size-20 sm:[&>span]:text-2xl" />
+                <AvatarDoContato
+                  nome={nomeDe(m)}
+                  className="size-12 sm:size-20 sm:[&>span]:text-xl"
+                />
                 <div className="min-w-0 flex-1 sm:w-full">
-                  <div className="truncate text-[17px] font-bold leading-snug sm:text-[19px]">{nomeDe(m)}</div>
+                  <div className="truncate text-[15px] leading-snug font-bold sm:text-[17px]">
+                    {nomeDe(m)}
+                  </div>
                   {m.email ? (
                     <div className="truncate text-[13px] leading-snug text-muted-foreground">
                       {m.email}
@@ -294,7 +312,7 @@ export function TeamMembersClient({ currentUserId, canManage, modoFixo }: Props)
                   ) : null}
                 </div>
               </div>
-              {canManage ? <div className="absolute right-2 top-2">{acoes(m)}</div> : null}
+              {canManage ? <div className="absolute top-2 right-2">{acoes(m)}</div> : null}
               <div className="flex flex-wrap items-center gap-2 sm:justify-center">
                 {papel(m)}
                 {interfaceDe(m)}
@@ -310,7 +328,7 @@ export function TeamMembersClient({ currentUserId, canManage, modoFixo }: Props)
               <Link
                 href="/app/team/invite"
                 data-testid="cartao-convidar"
-                className="flex min-h-[172px] flex-1 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-accent-200 p-4 text-[17px] font-semibold text-accent-700 transition-colors duration-fast hover:bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex min-h-[172px] flex-1 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-accent-200 p-4 text-[15px] font-semibold text-accent-700 transition-colors duration-fast hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:text-sm"
               >
                 <Plus size={40} aria-hidden className="text-accent-500" />
                 {t("Convidar pessoa")}
@@ -319,7 +337,10 @@ export function TeamMembersClient({ currentUserId, canManage, modoFixo }: Props)
           ) : null}
         </ul>
       ) : (
-        <div className="overflow-hidden rounded-xl bg-surface shadow-sm" data-testid="equipe-em-tabela">
+        <div
+          className="overflow-hidden rounded-xl bg-surface shadow-sm"
+          data-testid="equipe-em-tabela"
+        >
           <Table className="max-md:block">
             <TableHeader className="max-md:hidden">
               <TableRow>

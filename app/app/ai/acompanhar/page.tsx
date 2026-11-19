@@ -16,7 +16,11 @@ import { getBudgetStatus } from "@/lib/ai/budget/check";
 import { FRASE_DO_MOTIVO } from "@/lib/escalacao/passagem";
 import { tagDeIdioma } from "@/lib/i18n/datas";
 import { traduzir } from "@/lib/i18n/dicionario";
-import { DIAS_DO_ACOMPANHAR, carregarAcompanhar, ehMotivoConhecido } from "@/lib/nautilus/acompanhar-ia";
+import {
+  DIAS_DO_ACOMPANHAR,
+  carregarAcompanhar,
+  ehMotivoConhecido,
+} from "@/lib/nautilus/acompanhar-ia";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
@@ -63,13 +67,25 @@ export default async function AcompanharIaPage() {
     : null;
 
   const quando = (iso: string) =>
-    new Date(iso).toLocaleString(tag, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: fuso });
+    new Date(iso).toLocaleString(tag, {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: fuso,
+    });
   // O orçamento é centavo de DÓLAR (o que o provedor cobra), escrito no idioma de quem lê.
-  const dolar = (cents: number) => new Intl.NumberFormat(tag, { style: "currency", currency: "USD" }).format((cents ?? 0) / 100);
+  const dolar = (cents: number) =>
+    new Intl.NumberFormat(tag, { style: "currency", currency: "USD" }).format((cents ?? 0) / 100);
   const semTeto = !orcamento.monthly_limit_cents;
   const periodo = t("Últimos {n} dias").replace("{n}", String(DIAS_DO_ACOMPANHAR));
 
-  const tomDoGasto = orcamento.pct >= 100 ? "erro" : orcamento.pct >= orcamento.alarm_threshold_pct ? "alerta" : "destaque";
+  const tomDoGasto =
+    orcamento.pct >= 100
+      ? "erro"
+      : orcamento.pct >= orcamento.alarm_threshold_pct
+        ? "alerta"
+        : "destaque";
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-4" data-acompanhar-ia="">
@@ -169,7 +185,7 @@ export default async function AcompanharIaPage() {
               <h2 id="nota-das-conversas-titulo" className="ds-titulo-de-cartao text-foreground">
                 {t("Nota das conversas")}
               </h2>
-              <p className="text-[15px] leading-snug text-muted-foreground">
+              <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
                 {notas[1].media === null
                   ? t("Nenhuma conversa com nota nestes dias.")
                   : t("Nota média {nota} em {n} conversas")
@@ -182,18 +198,30 @@ export default async function AcompanharIaPage() {
             </div>
           </div>
           {notas[1].conversas.length > 0 ? (
-            <ListaAgrupada semCartao aria-labelledby="nota-das-conversas-titulo" className="border-t border-border pb-1">
+            <ListaAgrupada
+              semCartao
+              aria-labelledby="nota-das-conversas-titulo"
+              className="border-t border-border pb-1"
+            >
               {notas[1].conversas.map((c) => (
                 <LinhaDaLista
                   key={c.conversaId}
                   href={`/app/inbox?id=${c.conversaId}`}
                   inicio={<AvatarDoContato nome={c.contato} />}
                   titulo={c.contato}
-                  descricao={[c.pontoForte, c.pontoFraco ? `${t("A melhorar")}: ${c.pontoFraco}` : null].filter(Boolean).join(" ")}
+                  descricao={[
+                    c.pontoForte,
+                    c.pontoFraco ? `${t("A melhorar")}: ${c.pontoFraco}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                   fim={
                     <>
                       <span className="max-sm:hidden">{quando(c.avaliadaEm)}</span>
-                      <Badge variant={c.nota >= 7 ? "success" : c.nota >= 5 ? "warning" : "error"} className="whitespace-nowrap">
+                      <Badge
+                        variant={c.nota >= 7 ? "success" : c.nota >= 5 ? "warning" : "error"}
+                        className="whitespace-nowrap"
+                      >
                         {t("Nota {nota}").replace("{nota}", String(c.nota))}
                       </Badge>
                     </>
@@ -232,7 +260,7 @@ function Lista({
         </h2>
         <Link
           href={rodape.href}
-          className="-my-2 inline-flex min-h-11 shrink-0 items-center text-[15px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+          className="-my-2 inline-flex min-h-11 shrink-0 items-center text-[15px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:text-sm"
         >
           {rodape.rotulo}
         </Link>

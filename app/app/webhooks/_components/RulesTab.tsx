@@ -87,7 +87,9 @@ export function RulesTab() {
 
   const toggleActive = (rule: AutomationRuleRow, checked: boolean) => {
     qc.setQueryData<{ data: AutomationRuleRow[] }>(RULES_QUERY_KEY, (old) =>
-      old ? { data: old.data.map((r) => (r.id === rule.id ? { ...r, is_active: checked } : r)) } : old,
+      old
+        ? { data: old.data.map((r) => (r.id === rule.id ? { ...r, is_active: checked } : r)) }
+        : old,
     );
     update.mutate(
       { id: rule.id, is_active: checked },
@@ -124,7 +126,8 @@ export function RulesTab() {
   const botaoPrincipal = (
     <NoCabecalho>
       <Button type="button" onClick={novaAutomacao} className="max-md:w-11 max-md:px-0">
-        <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Nova automação")}</span>
+        <Plus weight="bold" aria-hidden />{" "}
+        <span className="max-md:sr-only">{t("Nova automação")}</span>
       </Button>
     </NoCabecalho>
   );
@@ -178,11 +181,13 @@ export function RulesTab() {
                   href={`/app/webhooks/automacoes/nova?modelo=${m.id}`}
                   title={t(m.descricao)}
                   data-modelo-na-tela={m.id}
-                  className="flex h-full min-h-[72px] items-center gap-3 rounded-xl bg-surface p-4 shadow-sm transition-shadow duration-fast ease-out hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex h-full min-h-[72px] items-center gap-3 rounded-xl bg-surface p-4 shadow-sm transition-shadow duration-fast ease-out hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
                 >
                   {/* Ícone de linha azul, grande e sem fundo, como no desenho. */}
                   <Icone size={32} aria-hidden className="shrink-0 text-accent-600" />
-                  <span className="min-w-0 text-[17px] font-bold leading-snug text-text">{t(m.nome)}</span>
+                  <span className="min-w-0 text-[15px] leading-snug font-bold text-text lg:text-sm">
+                    {t(m.nome)}
+                  </span>
                 </Link>
               </li>
             );
@@ -216,8 +221,10 @@ export function RulesTab() {
                   data-automacao={r.id}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="min-w-0 break-words text-[17px] font-semibold leading-snug text-text">{r.name}</h3>
-                    <div className="relative z-10 -mr-2 -mt-2 flex shrink-0 items-center">
+                    <h3 className="min-w-0 text-[15px] leading-snug font-semibold break-words text-text lg:text-sm">
+                      {r.name}
+                    </h3>
+                    <div className="relative z-10 -mt-2 -mr-2 flex shrink-0 items-center">
                       <Button
                         type="button"
                         variant="ghost"
@@ -239,7 +246,9 @@ export function RulesTab() {
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground">{triggerLabel(r.trigger_event, t)}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {triggerLabel(r.trigger_event, t)}
+                    </p>
                     <p className="text-sm font-medium text-text">
                       {r.actions.length} {r.actions.length === 1 ? t("ação") : t("ações")}
                     </p>
@@ -255,8 +264,15 @@ export function RulesTab() {
                     <SeloDeAutoria kind={r.last_change_actor_kind} em={r.last_change_at} />
                   </div>
                   <div className="mt-auto flex items-center justify-between gap-2">
-                    <Badge variant={r.is_active ? "success" : "neutral"} className="gap-1 whitespace-nowrap">
-                      {r.is_active ? <Check size={12} aria-hidden /> : <Pause size={12} aria-hidden />}
+                    <Badge
+                      variant={r.is_active ? "success" : "neutral"}
+                      className="gap-1 whitespace-nowrap"
+                    >
+                      {r.is_active ? (
+                        <Check size={12} aria-hidden />
+                      ) : (
+                        <Pause size={12} aria-hidden />
+                      )}
                       {r.is_active ? t("Ativa") : t("Pausada")}
                     </Badge>
                     <Switch
@@ -272,7 +288,7 @@ export function RulesTab() {
                   <Link
                     href={`/app/webhooks/automacoes/${r.id}`}
                     aria-label={t("Abrir no designer")}
-                    className="absolute inset-0 rounded-xl focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="absolute inset-0 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
                   />
                 </Card>
               </li>

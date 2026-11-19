@@ -30,7 +30,8 @@ const ROTULO: Record<TipoDeSom, { titulo: string; quando: string }> = {
   },
   pessoa: {
     titulo: "Precisa de uma pessoa",
-    quando: "Quando o assistente passa a conversa para alguém da equipe, ou fica sem saldo no provedor de IA.",
+    quando:
+      "Quando o assistente passa a conversa para alguém da equipe, ou fica sem saldo no provedor de IA.",
   },
 };
 
@@ -45,7 +46,9 @@ export function SonsDosAvisos() {
   const { data: urls } = useQuery({
     queryKey: ["settings-sons"],
     queryFn: () =>
-      apiClient.get<{ data: Record<TipoDeSom, string | null> }>("/api/v1/settings/sons").then((r) => r.data),
+      apiClient
+        .get<{ data: Record<TipoDeSom, string | null> }>("/api/v1/settings/sons")
+        .then((r) => r.data),
   });
 
   function ouvir(tipo: TipoDeSom) {
@@ -62,7 +65,9 @@ export function SonsDosAvisos() {
       form.append("arquivo", arquivo);
       const res = await fetch("/api/v1/settings/sons", { method: "POST", body: form });
       if (!res.ok) {
-        const corpo = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+        const corpo = (await res.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
         throw new Error(corpo?.error?.message ?? t("Erro ao subir o som."));
       }
       toast.success(t("Som salvo"));
@@ -95,22 +100,36 @@ export function SonsDosAvisos() {
           // Revisão visual de 18/11/2026: nome e estado numa linha curta, "Ouvir"
           // em azul claro e "Trocar som" sem contorno (a base E não tem botão
           // contornado).
-          <li key={tipo} className="flex flex-wrap items-center gap-2 py-3" data-testid={`som-${tipo}`}>
+          <li
+            key={tipo}
+            className="flex flex-wrap items-center gap-2 py-3"
+            data-testid={`som-${tipo}`}
+          >
             <div className="min-w-0 basis-full">
-              <p className="text-[15px] font-semibold leading-snug">
+              <p className="text-[15px] leading-snug font-semibold lg:text-sm">
                 {t(ROTULO[tipo].titulo)}{" "}
-                <span className="font-normal text-muted-foreground" data-testid={`som-${tipo}-estado`}>
+                <span
+                  className="font-normal text-muted-foreground"
+                  data-testid={`som-${tipo}-estado`}
+                >
                   {urls?.[tipo] ? t("Som personalizado") : t("Som do sistema")}
                 </span>
               </p>
-              <p className="text-[13px] leading-snug text-muted-foreground">{t(ROTULO[tipo].quando)}</p>
+              <p className="text-[13px] leading-snug text-muted-foreground">
+                {t(ROTULO[tipo].quando)}
+              </p>
             </div>
-            <Button variant="outline" size="sm" className="text-accent-700" onClick={() => ouvir(tipo)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-accent-700"
+              onClick={() => ouvir(tipo)}
+            >
               <Play aria-hidden weight="fill" />
               {t("Ouvir")}
             </Button>
             {podeTrocar ? (
-              <label className="ds-botao-secundario inline-flex h-11 cursor-pointer items-center rounded-full px-3.5 text-[13px] font-medium transition-colors duration-fast has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-default has-[:disabled]:opacity-50 lg:h-8">
+              <label className="ds-botao-secundario inline-flex h-11 cursor-pointer items-center rounded-full px-3.5 text-[13px] font-medium transition-colors duration-fast has-[:disabled]:cursor-default has-[:disabled]:opacity-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring lg:h-8">
                 {enviando === tipo ? t("Enviando…") : t("Trocar som")}
                 <input
                   type="file"

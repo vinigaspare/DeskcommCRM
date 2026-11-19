@@ -68,7 +68,7 @@ export function SeriePanel({ className }: { className?: string }) {
       <div className="min-w-0">
         <h3 className="ds-titulo-de-cartao text-foreground">{t("Ganhos por período")}</h3>
         {total === null ? null : (
-          <p className="mt-0.5 text-[13px] leading-snug tabular-nums text-muted-foreground">
+          <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground tabular-nums">
             {t("Ganhos")} · {total}
           </p>
         )}
@@ -94,7 +94,7 @@ export function SeriePanel({ className }: { className?: string }) {
         <div className="flex flex-col gap-4 p-4 sm:p-5">
           {cabecalho(null)}
           <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-11 w-28" />
+          <Skeleton className="h-11 w-28 lg:h-9" />
         </div>
       </Card>
     );
@@ -122,7 +122,9 @@ export function SeriePanel({ className }: { className?: string }) {
         {/* Nautilus (Etapa 10): sem nenhum ganho, um aviso no lugar da linha reta
             no zero; e a tabela, que no "Dia" tem 31 linhas, fica recolhida. */}
         {baldes.length === 0 || baldes.every((b) => b.ganhos === 0) ? (
-          <p className="text-[15px] leading-snug text-muted-foreground">{t("Sem ganhos no período.")}</p>
+          <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
+            {t("Sem ganhos no período.")}
+          </p>
         ) : (
           <>
             <div data-testid="ganhos-no-tempo" className="h-64 w-full">
@@ -130,10 +132,7 @@ export function SeriePanel({ className }: { className?: string }) {
                 {/* Como no desenho: linha reta entre os pontos com área azul clara
                     embaixo e grade só na horizontal. A curva suavizada inventava
                     subidas e descidas entre dois dias que não existiram. */}
-                <AreaChart
-                  data={baldes}
-                  margin={{ top: 4, right: 8, bottom: 0, left: 0 }}
-                >
+                <AreaChart data={baldes} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
                   <CartesianGrid vertical={false} className="stroke-border" />
                   <XAxis
                     dataKey="balde"

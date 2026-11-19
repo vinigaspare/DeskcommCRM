@@ -90,18 +90,29 @@ import {
 } from "./PainelDaCaixa";
 
 // Fora do componente: o React Flow remonta os nós se `nodeTypes` muda a cada render.
-const nodeTypes: NodeTypes = { gatilho: CaixaDaAutomacao, condicoes: CaixaDaAutomacao, acao: CaixaDaAutomacao };
+const nodeTypes: NodeTypes = {
+  gatilho: CaixaDaAutomacao,
+  condicoes: CaixaDaAutomacao,
+  acao: CaixaDaAutomacao,
+};
 
 const VOLTAR = "/app/webhooks?aba=automacoes";
 
 function paraNos(desenho: Desenho): NoDaAutomacao[] {
-  return desenho.caixas.map((c) => ({ id: c.id, type: c.type, position: c.position, data: c.data }));
+  return desenho.caixas.map((c) => ({
+    id: c.id,
+    type: c.type,
+    position: c.position,
+    data: c.data,
+  }));
 }
 function paraLigacoes(desenho: Desenho): Edge[] {
   // A saída do "se" é a alça de onde a ligação sai (`sourceHandle`). A ligação
   // comum de um "se" sai da alça "depois".
   const ses = new Set(
-    desenho.caixas.filter((c) => c.data.kind === "acao" && c.data.acao.type === PASSO_SE).map((c) => c.id),
+    desenho.caixas
+      .filter((c) => c.data.kind === "acao" && c.data.acao.type === PASSO_SE)
+      .map((c) => c.id),
   );
   return desenho.ligacoes.map((l) => ({
     id: l.id,
@@ -118,7 +129,10 @@ function passoNovo(tipo: typeof PASSO_ESPERAR | typeof PASSO_SE): AcaoDaRegra {
     ? { type: PASSO_ESPERAR, config: { quantidade: 1, unidade: "dias" } }
     : {
         type: PASSO_SE,
-        config: { combinar: "todas", condicoes: [{ field: "fluxo.cliente_respondeu", op: "eq", value: "sim" }] },
+        config: {
+          combinar: "todas",
+          condicoes: [{ field: "fluxo.cliente_respondeu", op: "eq", value: "sim" }],
+        },
       };
 }
 /** A "versão salva" para o aviso de alterações: nome, dados e ligações — nunca posição. */
@@ -154,7 +168,10 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
   const router = useRouter();
   const qc = useQueryClient();
   const { fitView, screenToFlowPosition } = useReactFlow();
-  const regraGravada = useMemo(() => regraGravadaDe(regra) ?? modelo?.regra ?? null, [regra, modelo]);
+  const regraGravada = useMemo(
+    () => regraGravadaDe(regra) ?? modelo?.regra ?? null,
+    [regra, modelo],
+  );
   // O desenho inicial nasce UMA vez: refetch da lista não pode atropelar edição.
   const inicial = useMemo(
     () => organizar(desenhoDaRegra(regraGravada)),
@@ -165,7 +182,9 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
   const [ligacoes, setLigacoes, onEdgesChange] = useEdgesState<Edge>(paraLigacoes(inicial));
   const [nome, setNome] = useState(regra?.name ?? (modelo ? t(modelo.nome) : ""));
   // O modelo ainda não está gravado: nasce com alterações, para o salvar valer.
-  const [salvo, setSalvo] = useState(() => (modelo && !regra ? "" : retrato(regra?.name ?? "", inicial)));
+  const [salvo, setSalvo] = useState(() =>
+    modelo && !regra ? "" : retrato(regra?.name ?? "", inicial),
+  );
   const [ativo, setAtivo] = useState(regra?.is_active ?? false);
   const [noSelecionado, setNoSelecionado] = useState<string | null>(null);
   const [ligacaoSelecionada, setLigacaoSelecionada] = useState<string | null>(null);
@@ -177,7 +196,16 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
   const salvando = criar.isPending || atualizar.isPending;
 
   const desenho = useMemo(
-    () => desenhoDaTela(nos, ligacoes.map((l) => ({ id: l.id, source: l.source, target: l.target, saida: saidaDaAlca(l.sourceHandle) }))),
+    () =>
+      desenhoDaTela(
+        nos,
+        ligacoes.map((l) => ({
+          id: l.id,
+          source: l.source,
+          target: l.target,
+          saida: saidaDaAlca(l.sourceHandle),
+        })),
+      ),
     [nos, ligacoes],
   );
   const percurso = useMemo(() => percorrer(desenho), [desenho]);
@@ -197,7 +225,11 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
   );
   const tituloDaCaixa = useCallback(
     (c: { data: DadosDaCaixa }) =>
-      c.data.kind === "gatilho" ? t("Gatilho") : c.data.kind === "condicoes" ? t("Condições") : tituloDaAcao(c.data.acao),
+      c.data.kind === "gatilho"
+        ? t("Gatilho")
+        : c.data.kind === "condicoes"
+          ? t("Condições")
+          : tituloDaAcao(c.data.acao),
     [t, tituloDaAcao],
   );
 
@@ -206,21 +238,31 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
     const m = new Map<string, string>();
     for (const c of percurso.fila) {
       if (c.data.kind === "gatilho") m.set(c.id, t("Quando"));
-      else if (c.data.kind === "condicoes") m.set(c.id, c === percurso.condicoes ? t("Se") : t("Fora do lugar"));
+      else if (c.data.kind === "condicoes")
+        m.set(c.id, c === percurso.condicoes ? t("Se") : t("Fora do lugar"));
     }
     // No topo, "Então · Ação n"; dentro de um caminho do "se", a saída e a posição.
     for (const [chave, c] of percurso.porCaminho) {
       const caminho = caminhoDaChave(chave) ?? [];
       const posicao = Number(caminho[caminho.length - 1] ?? 0) + 1;
       const saida = caminho[caminho.length - 2];
-      m.set(c.id, saida === undefined ? `${t("Então")} · ${t("Ação")} ${posicao}` : `${saida === "sim" ? t("Se sim") : t("Se não")} · ${posicao}`);
+      m.set(
+        c.id,
+        saida === undefined
+          ? `${t("Então")} · ${t("Ação")} ${posicao}`
+          : `${saida === "sim" ? t("Se sim") : t("Se não")} · ${posicao}`,
+      );
     }
     for (const c of desenho.caixas) if (!m.has(c.id)) m.set(c.id, t("Fora da automação"));
     return m;
   }, [percurso, desenho, t]);
 
   const nosNaTela = useMemo(
-    () => nos.map((n) => ({ ...n, data: { ...n.data, etapa: etapas.get(n.id), eventoDaRegra: evento } })),
+    () =>
+      nos.map((n) => ({
+        ...n,
+        data: { ...n.data, etapa: etapas.get(n.id), eventoDaRegra: evento },
+      })),
     [nos, etapas, evento],
   );
   const ligacoesNaTela = useMemo(
@@ -252,7 +294,9 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
       setNos((atuais) =>
         novo.caixas.map((c) => {
           const antigo = atuais.find((n) => n.id === c.id);
-          return antigo ? { ...antigo, position: c.position, data: c.data } : { id: c.id, type: c.type, position: c.position, data: c.data };
+          return antigo
+            ? { ...antigo, position: c.position, data: c.data }
+            : { id: c.id, type: c.type, position: c.position, data: c.data };
         }),
       );
       setLigacoes(paraLigacoes(novo));
@@ -262,7 +306,9 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
 
   const reorganizar = useCallback(
     (base: Desenho) => {
-      const alturas = new Map(nos.map((n) => [n.id, n.measured?.height ?? 0] as const).filter(([, h]) => h > 0));
+      const alturas = new Map(
+        nos.map((n) => [n.id, n.measured?.height ?? 0] as const).filter(([, h]) => h > 0),
+      );
       aplicar(organizar(base, alturas));
       window.setTimeout(() => void fitView({ padding: 0.2, duration: 200, maxZoom: 1 }), 0);
     },
@@ -304,17 +350,30 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
         toast.error(t(PROBLEMAS.passosDemais));
         return;
       }
-      const id = tipo === "condicoes" ? ID_DAS_CONDICOES : proximoId(desenho.caixas.map((c) => c.id), "acao");
+      const id =
+        tipo === "condicoes"
+          ? ID_DAS_CONDICOES
+          : proximoId(
+              desenho.caixas.map((c) => c.id),
+              "acao",
+            );
       const nova: CaixaDoDesenho =
         tipo === "condicoes"
-          ? { id, type: "condicoes", position: posicao ?? { x: 0, y: 0 }, data: { kind: "condicoes", linhas: [{ field: "", op: "eq", value: "" }] } }
+          ? {
+              id,
+              type: "condicoes",
+              position: posicao ?? { x: 0, y: 0 },
+              data: { kind: "condicoes", linhas: [{ field: "", op: "eq", value: "" }] },
+            }
           : {
               id,
               type: "acao",
               position: posicao ?? { x: 0, y: 0 },
               data: {
                 kind: "acao",
-                acao: ehPassoDeFluxo(tipo) ? passoNovo(tipo) : (defaultActionConfig(tipo) as unknown as AcaoDaRegra),
+                acao: ehPassoDeFluxo(tipo)
+                  ? passoNovo(tipo)
+                  : (defaultActionConfig(tipo) as unknown as AcaoDaRegra),
               },
             };
       setNoSelecionado(id);
@@ -363,7 +422,9 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
     for (const p of resultado.problemas) {
       if (p.caixa) porCaixa.set(p.caixa, [...(porCaixa.get(p.caixa) ?? []), p]);
     }
-    setNos((atuais) => atuais.map((n) => ({ ...n, data: { ...n.data, problemas: porCaixa.get(n.id) } })));
+    setNos((atuais) =>
+      atuais.map((n) => ({ ...n, data: { ...n.data, problemas: porCaixa.get(n.id) } })),
+    );
     setProblemasGerais(resultado.problemas.filter((p) => p.caixa === null));
     if (!resultado.ok) {
       setNoSelecionado(null);
@@ -383,7 +444,9 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
         // A regra nova entra na lista antes de trocar de endereço: a tela da
         // automação gravada abre direto, sem esperar a lista recarregar.
         qc.setQueryData<{ data: AutomationRuleRow[] }>(["automation-rules"], (velho) =>
-          velho ? { data: [...velho.data.filter((r) => r.id !== criada.data.id), criada.data] } : { data: [criada.data] },
+          velho
+            ? { data: [...velho.data.filter((r) => r.id !== criada.data.id), criada.data] }
+            : { data: [criada.data] },
         );
         router.replace(`/app/webhooks/automacoes/${criada.data.id}`);
       }
@@ -439,10 +502,14 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
    * salvar mandaria `[]`, que vale "todas" — a regra passaria a disparar para
    * todo mundo. O desenho recusa editar e grava o grupo como está.
    */
-  const preservadas = desenho.caixas.some((c) => c.data.kind === "condicoes" && Boolean(c.data.grupoPreservado));
+  const preservadas = desenho.caixas.some(
+    (c) => c.data.kind === "condicoes" && Boolean(c.data.grupoPreservado),
+  );
   const selecionadoGuardaGrupo =
     selecionado?.data.kind === "condicoes" && Boolean(selecionado.data.grupoPreservado);
-  const podeExcluir = Boolean((selecionado && selecionado.data.kind !== "gatilho" && !selecionadoGuardaGrupo) || ligacao);
+  const podeExcluir = Boolean(
+    (selecionado && selecionado.data.kind !== "gatilho" && !selecionadoGuardaGrupo) || ligacao,
+  );
 
   const painel = selecionado ? (
     selecionado.data.kind === "gatilho" ? (
@@ -456,14 +523,27 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
           setNos((atuais) =>
             atuais.map((n) => {
               if (n.id === selecionado.id && n.data.kind === "gatilho") {
-                return { ...n, data: { ...n.data, evento: novo, tela: { ...n.data.tela, fonte: novo === "lead.created" ? n.data.tela.fonte : null } } };
+                return {
+                  ...n,
+                  data: {
+                    ...n.data,
+                    evento: novo,
+                    tela: {
+                      ...n.data.tela,
+                      fonte: novo === "lead.created" ? n.data.tela.fonte : null,
+                    },
+                  },
+                };
               }
               if (n.data.kind === "condicoes") return { ...n, data: { ...n.data, linhas: [] } };
               return n;
             }),
           );
         }}
-        onTela={(tela) => selecionado.data.kind === "gatilho" && mudarDados(selecionado.id, { kind: "gatilho", evento: selecionado.data.evento, tela })}
+        onTela={(tela) =>
+          selecionado.data.kind === "gatilho" &&
+          mudarDados(selecionado.id, { kind: "gatilho", evento: selecionado.data.evento, tela })
+        }
         // Nautilus (9916): as ações como estão no desenho (as dos caminhos do
         // "se" são caixas também), para o gatilho de botão achar os botões dela.
         regraAtual={
@@ -471,7 +551,9 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
             ? {
                 id: regra.id,
                 name: nome || regra.name,
-                actions: desenho.caixas.flatMap((c) => (c.data.kind === "acao" ? [c.data.acao] : [])),
+                actions: desenho.caixas.flatMap((c) =>
+                  c.data.kind === "acao" ? [c.data.acao] : [],
+                ),
               }
             : null
         }
@@ -494,8 +576,12 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
     )
   ) : ligacao ? (
     <PainelDaLigacao
-      origem={tituloDaCaixa(nos.find((n) => n.id === ligacao.source) ?? { data: { kind: "condicoes", linhas: [] } })}
-      destino={tituloDaCaixa(nos.find((n) => n.id === ligacao.target) ?? { data: { kind: "condicoes", linhas: [] } })}
+      origem={tituloDaCaixa(
+        nos.find((n) => n.id === ligacao.source) ?? { data: { kind: "condicoes", linhas: [] } },
+      )}
+      destino={tituloDaCaixa(
+        nos.find((n) => n.id === ligacao.target) ?? { data: { kind: "condicoes", linhas: [] } },
+      )}
       onExcluir={() => setConfirmarExclusao(true)}
     />
   ) : null;
@@ -534,13 +620,20 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
             placeholder={t("Boas-vindas a contato novo")}
             maxLength={120}
             aria-label={t("Nome da automação")}
-            className="min-w-0 flex-1 border-transparent bg-transparent text-[17px] font-semibold text-ellipsis shadow-none hover:bg-surface-elevated focus-visible:bg-surface lg:h-9 lg:w-64 lg:flex-none"
+            className="min-w-0 flex-1 border-transparent bg-transparent text-[15px] font-semibold text-ellipsis shadow-none hover:bg-surface-elevated focus-visible:bg-surface lg:h-9 lg:w-64 lg:flex-none lg:text-sm"
           />
-          <Badge variant={regra && ativo ? "success" : "neutral"} className="whitespace-nowrap max-lg:hidden">
+          <Badge
+            variant={regra && ativo ? "success" : "neutral"}
+            className="whitespace-nowrap max-lg:hidden"
+          >
             {!regra ? t("Ainda não criada") : ativo ? t("Ativa") : t("Pausada")}
           </Badge>
           {sujo ? (
-            <Badge variant="warning" className="whitespace-nowrap max-lg:hidden" data-testid="designer-alteracoes">
+            <Badge
+              variant="warning"
+              className="whitespace-nowrap max-lg:hidden"
+              data-testid="designer-alteracoes"
+            >
               {t("Alterações não salvas")}
             </Badge>
           ) : null}
@@ -573,10 +666,18 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
               data-testid="designer-excluir"
             >
               <Trash size={14} aria-hidden className="lg:mr-1" />
-              <span className="max-lg:hidden">{selecionado ? t("Excluir caixa") : t("Excluir ligação")}</span>
+              <span className="max-lg:hidden">
+                {selecionado ? t("Excluir caixa") : t("Excluir ligação")}
+              </span>
             </Button>
           ) : null}
-          <Button type="button" size="sm" onClick={() => void salvar()} disabled={salvando} data-testid="designer-salvar">
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => void salvar()}
+            disabled={salvando}
+            data-testid="designer-salvar"
+          >
             {salvando ? t("Salvando…") : regra ? t("Salvar alterações") : t("Criar automação")}
           </Button>
           {regra ? (
@@ -594,7 +695,10 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
       </div>
 
       {preservadas ? (
-        <div role="note" className="rounded-xl bg-surface-elevated px-4 py-2 text-xs text-text-muted">
+        <div
+          role="note"
+          className="rounded-xl bg-surface-elevated px-4 py-2 text-xs text-text-muted"
+        >
           {t(
             "Esta automação combina as condições por um grupo (qualquer uma, ou um grupo dentro de outro). Este desenho não edita esse grupo: ele é gravado como está.",
           )}
@@ -674,14 +778,20 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
         <aside
           className={
             painel
-              ? "fixed inset-x-0 bottom-[var(--rodape-ocupado,0px)] z-40 flex max-h-[75vh] flex-col overflow-hidden rounded-t-2xl bg-surface shadow-lg lg:static lg:z-auto lg:h-full lg:w-[22rem] lg:max-h-none lg:shrink-0 lg:rounded-xl lg:shadow-sm xl:w-96"
+              ? "fixed inset-x-0 bottom-[var(--rodape-ocupado,0px)] z-40 flex max-h-[75vh] flex-col overflow-hidden rounded-t-2xl bg-surface shadow-lg lg:static lg:z-auto lg:h-full lg:max-h-none lg:w-[22rem] lg:shrink-0 lg:rounded-xl lg:shadow-sm xl:w-96"
               : "hidden lg:flex lg:h-full lg:w-[22rem] lg:shrink-0 lg:flex-col lg:overflow-hidden lg:rounded-xl lg:bg-surface lg:shadow-sm xl:w-96"
           }
           data-testid="designer-painel"
         >
           {painel ? (
             <div className="flex shrink-0 justify-end p-2 lg:hidden">
-              <Button type="button" variant="ghost" size="icon" onClick={onPaneClick} aria-label={t("Fechar")}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={onPaneClick}
+                aria-label={t("Fechar")}
+              >
                 <X size={16} aria-hidden />
               </Button>
             </div>
@@ -703,10 +813,14 @@ export function CanvasDaAutomacao({ regra, modelo = null }: Props) {
       <AlertDialog open={confirmarExclusao} onOpenChange={setConfirmarExclusao}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{selecionado ? t("Excluir esta caixa?") : t("Excluir esta ligação?")}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {selecionado ? t("Excluir esta caixa?") : t("Excluir esta ligação?")}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {selecionado
-                ? t("A caixa sai do desenho e a fila se fecha: o que vinha antes passa a ligar no que vinha depois. Nada muda na automação até você salvar.")
+                ? t(
+                    "A caixa sai do desenho e a fila se fecha: o que vinha antes passa a ligar no que vinha depois. Nada muda na automação até você salvar.",
+                  )
                 : t("A ligação sai do desenho. Nada muda na automação até você salvar.")}
             </AlertDialogDescription>
           </AlertDialogHeader>

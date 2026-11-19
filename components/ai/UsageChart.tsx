@@ -62,7 +62,7 @@ function ChartCard({
 function EmptyChart() {
   const t = useT();
   return (
-    <div className="flex h-[200px] items-center justify-center text-[15px] text-muted-foreground">
+    <div className="flex h-[200px] items-center justify-center text-[15px] text-muted-foreground lg:text-sm">
       {t("Sem dados no período")}
     </div>
   );
@@ -105,10 +105,7 @@ export function UsageChart({ payload }: Props) {
           <EmptyChart />
         ) : (
           <ResponsiveContainer width="100%" height={200}>
-            <BarChart
-              data={series.cost_cents}
-              margin={{ top: 4, right: 8, bottom: 0, left: 0 }}
-            >
+            <BarChart data={series.cost_cents} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
               <XAxis
                 dataKey="day"
@@ -131,7 +128,12 @@ export function UsageChart({ payload }: Props) {
                 contentStyle={tooltipStyle}
                 cursor={{ fill: "var(--color-trilho)" }}
               />
-              <Bar dataKey="value" fill="var(--color-accent-500)" radius={[6, 6, 6, 6]} maxBarSize={28} />
+              <Bar
+                dataKey="value"
+                fill="var(--color-accent-500)"
+                radius={[6, 6, 6, 6]}
+                maxBarSize={28}
+              />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -142,10 +144,7 @@ export function UsageChart({ payload }: Props) {
           <EmptyChart />
         ) : (
           <ResponsiveContainer width="100%" height={200}>
-            <LineChart
-              data={series.total_tokens}
-              margin={{ top: 4, right: 8, bottom: 0, left: 0 }}
-            >
+            <LineChart data={series.total_tokens} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
               <XAxis
                 dataKey="day"
@@ -184,10 +183,7 @@ export function UsageChart({ payload }: Props) {
           <EmptyChart />
         ) : (
           <ResponsiveContainer width="100%" height={200}>
-            <LineChart
-              data={latencyData}
-              margin={{ top: 4, right: 8, bottom: 0, left: 0 }}
-            >
+            <LineChart data={latencyData} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
               <XAxis
                 dataKey="day"
@@ -246,10 +242,7 @@ export function UsageChart({ payload }: Props) {
           <EmptyChart />
         ) : (
           <ResponsiveContainer width="100%" height={200}>
-            <LineChart
-              data={handoffData}
-              margin={{ top: 4, right: 8, bottom: 0, left: 0 }}
-            >
+            <LineChart data={handoffData} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
               <XAxis
                 dataKey="day"

@@ -32,7 +32,11 @@ const ICON_MAP: Record<string, PhosphorIcon> = {
   system: Gear,
 };
 
-function dayHeader(d: Date, t: (texto: string) => string = (texto) => texto, locale: Locale): string {
+function dayHeader(
+  d: Date,
+  t: (texto: string) => string = (texto) => texto,
+  locale: Locale,
+): string {
   if (isToday(d)) return t("Hoje");
   if (isYesterday(d)) return t("Ontem");
   return format(d, "dd/MM/yyyy", { locale: locale });
@@ -117,7 +121,7 @@ export function TimelineView({ contactId, types, vazio }: Props) {
   if (grouped.length === 0) {
     if (vazio) return <>{vazio}</>;
     return (
-      <p className="py-6 text-center text-[15px] text-muted-foreground">
+      <p className="py-6 text-center text-[15px] text-muted-foreground lg:text-sm">
         {t("Nenhuma atividade registrada ainda.")}
       </p>
     );
@@ -135,7 +139,7 @@ export function TimelineView({ contactId, types, vazio }: Props) {
             {/* Base E: o fio da linha do tempo (o `before` da lista) e, em cada
                 item, a pílula cinza. Não usa `ItemDaLinhaDoTempo` da fundação
                 porque ele tem uma linha só, e aqui o item leva o motivo embaixo. */}
-            <ul className="relative space-y-2 before:absolute before:bottom-6 before:left-[15px] before:top-6 before:w-0.5 before:rounded-full before:bg-border">
+            <ul className="relative space-y-2 before:absolute before:top-6 before:bottom-6 before:left-[15px] before:w-0.5 before:rounded-full before:bg-border">
               {items.map((it) => {
                 const Icon = ICON_MAP[it.source_module] ?? Gear;
                 const label = t(activityLabel(it.type));
@@ -152,10 +156,7 @@ export function TimelineView({ contactId, types, vazio }: Props) {
                 );
                 const time = format(new Date(it.performed_at), "HH:mm", { locale: localeDaData });
                 return (
-                  <li
-                    key={it.id}
-                    className="relative flex items-start gap-3"
-                  >
+                  <li key={it.id} className="relative flex items-start gap-3">
                     {/* Marcador por ator (BRIEFING §5): preenchido = humano,
                         anel = agente, quadrado = sistema. Mesma geometria do
                         OwnerBadge no card — forma, nunca cor. */}
@@ -163,12 +164,14 @@ export function TimelineView({ contactId, types, vazio }: Props) {
                       className={cn(
                         "relative z-[1] mt-2.5 flex h-8 w-8 shrink-0 items-center justify-center bg-surface text-accent",
                         forma === "filled" && "rounded-full bg-accent-soft",
-                        forma === "ring" && "rounded-full border border-accent ring-1 ring-inset ring-accent/40",
+                        forma === "ring" &&
+                          "rounded-full border border-accent ring-1 ring-accent/40 ring-inset",
                         // Sistema, automação ou autor não registrado: o mesmo
                         // tracejado do "Sem responsável" no card. Três formas nas
                         // duas telas — quem distingue "automação" de "não sei
                         // quem" é o texto ao lado, não um quarto desenho.
-                        forma === "dashed" && "rounded-full border border-dashed border-border-strong",
+                        forma === "dashed" &&
+                          "rounded-full border border-dashed border-border-strong",
                       )}
                       aria-hidden
                     >
@@ -176,7 +179,7 @@ export function TimelineView({ contactId, types, vazio }: Props) {
                     </div>
                     <div className="min-w-0 flex-1 rounded-2xl bg-surface-elevated px-3.5 py-2.5">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="min-w-0 text-[15px] font-medium leading-snug">
+                        <span className="min-w-0 text-[15px] leading-snug font-medium lg:text-sm">
                           {label}
                           {quem && (
                             <span className="ml-1.5 text-xs font-normal text-muted-foreground">
@@ -184,7 +187,7 @@ export function TimelineView({ contactId, types, vazio }: Props) {
                             </span>
                           )}
                         </span>
-                        <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-xs font-medium tabular-nums text-neutro-fg">
+                        <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-neutro-fg tabular-nums">
                           {time}
                         </span>
                       </div>

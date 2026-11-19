@@ -136,9 +136,14 @@ function FotosDoProduto({ produto, urls }: { produto: Produto; urls: Record<stri
     try {
       const form = new FormData();
       form.append("file", arquivo);
-      const res = await fetch(`/api/v1/products/${produto.id}/fotos`, { method: "POST", body: form });
+      const res = await fetch(`/api/v1/products/${produto.id}/fotos`, {
+        method: "POST",
+        body: form,
+      });
       if (!res.ok) {
-        const json = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+        const json = (await res.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
         toast.error(json?.error?.message ?? t("Não consegui enviar a foto."));
         return;
       }
@@ -174,7 +179,9 @@ function FotosDoProduto({ produto, urls }: { produto: Produto; urls: Record<stri
   return (
     <div className="flex flex-col gap-3 py-2" data-testid={`fotos-${produto.codigo}`}>
       <p className="text-[13px] leading-snug text-muted-foreground">
-        {t("A primeira foto é a capa. O atendente de IA manda as fotos nesta ordem quando apresenta o produto.")}
+        {t(
+          "A primeira foto é a capa. O atendente de IA manda as fotos nesta ordem quando apresenta o produto.",
+        )}
       </p>
       {fotos.length > 0 ? (
         <ul className="flex flex-wrap gap-3">
@@ -207,7 +214,12 @@ function FotosDoProduto({ produto, urls }: { produto: Produto; urls: Record<stri
                   variant="ghost"
                   size="icon"
                   disabled={ocupado}
-                  onClick={() => void gravarOrdem(fotos.filter((c) => c !== caminho), t("Foto removida"))}
+                  onClick={() =>
+                    void gravarOrdem(
+                      fotos.filter((c) => c !== caminho),
+                      t("Foto removida"),
+                    )
+                  }
                   aria-label={t("Remover a foto")}
                   data-testid="remover-foto"
                 >
@@ -355,8 +367,7 @@ export function ProdutosClient({
       form.append("file", arquivo);
       const res = await fetch("/api/v1/products/import", { method: "POST", body: form });
       const json = (await res.json()) as
-        | { data: ResumoDaImportacao }
-        | { error?: { message?: string } };
+        { data: ResumoDaImportacao } | { error?: { message?: string } };
       if (!res.ok || !("data" in json)) {
         const msg = "error" in json ? json.error?.message : undefined;
         toast.error(msg ?? t("Não consegui ler essa planilha."));
@@ -418,7 +429,7 @@ export function ProdutosClient({
         <div className="relative min-w-0 flex-1 md:w-80 md:flex-none md:shrink-0">
           <MagnifyingGlass
             aria-hidden
-            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-neutral-500"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-neutral-500"
           />
           <Input
             type="search"
@@ -494,13 +505,16 @@ export function ProdutosClient({
       </div>
 
       {/* O aviso de para que serve o catálogo: é o subtítulo que a tela já tinha. */}
-      <p className="flex items-start gap-2.5 rounded-xl bg-accent-soft px-4 py-3 text-[15px] leading-snug text-accent-700">
+      <p className="flex items-start gap-2.5 rounded-xl bg-accent-soft px-4 py-3 text-[15px] leading-snug text-accent-700 lg:text-sm">
         <Sparkle aria-hidden className="mt-0.5 size-[18px] shrink-0" />
         {textos.subtitulo}
       </p>
 
       {resumo ? (
-        <div className="rounded-xl bg-surface p-4 text-sm shadow-sm sm:p-5" data-testid="resumo-importacao">
+        <div
+          className="rounded-xl bg-surface p-4 text-sm shadow-sm sm:p-5"
+          data-testid="resumo-importacao"
+        >
           <p className="ds-titulo-de-cartao text-foreground">
             {resumo.criados} {t("novos")} · {resumo.atualizados} {t("atualizados")} ·{" "}
             {resumo.total_linhas} {t("linhas na planilha")}
@@ -535,7 +549,10 @@ export function ProdutosClient({
 
       {inicial.length === 0 && buscaInicial !== "" ? (
         <div className="rounded-xl bg-surface shadow-sm" data-testid="produtos-busca-vazia">
-          <EmptyState icon={MagnifyingGlass} headline={t("Nenhum produto encontrado para essa busca")} />
+          <EmptyState
+            icon={MagnifyingGlass}
+            headline={t("Nenhum produto encontrado para essa busca")}
+          />
         </div>
       ) : inicial.length === 0 ? (
         <div className="rounded-xl bg-surface shadow-sm" data-testid="produtos-vazio">
@@ -543,7 +560,9 @@ export function ProdutosClient({
             icon={Package}
             headline={textos.vazio}
             subcopy={textos.vazioDica}
-            primary={podeEditar ? { label: t("Novo produto"), onClick: () => setCriando(true) } : undefined}
+            primary={
+              podeEditar ? { label: t("Novo produto"), onClick: () => setCriando(true) } : undefined
+            }
           />
         </div>
       ) : (
@@ -586,7 +605,7 @@ export function ProdutosClient({
                     onClick={() => setAberto({ id: p.id, parte: "fotos" })}
                     aria-expanded={noPainel && aberto?.parte === "fotos"}
                     data-testid={`abrir-fotos-${p.codigo}`}
-                    className="relative z-10 grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="relative z-10 grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-700 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
                   >
                     {miniatura}
                     <span className="sr-only">
@@ -608,7 +627,7 @@ export function ProdutosClient({
                         18/11/2026). O cinza continua marcando o desligado. */}
                     <p
                       className={cn(
-                        "truncate text-base font-bold leading-snug md:text-xl",
+                        "truncate text-base leading-snug font-bold md:text-xl",
                         p.ativo ? "text-foreground" : "text-muted-foreground",
                       )}
                     >
@@ -637,7 +656,7 @@ export function ProdutosClient({
 
                 <span
                   data-preco=""
-                  className="shrink-0 text-lg font-light tabular-nums text-foreground md:text-2xl"
+                  className="shrink-0 text-lg font-light text-foreground tabular-nums md:text-xl"
                 >
                   {precoDaLista(p.preco_cents, p.moeda)}
                 </span>
@@ -647,7 +666,9 @@ export function ProdutosClient({
                     {/* Produto desativado sai da busca do atendente de IA: é
                         isso que o interruptor liga e desliga. */}
                     <span className="relative z-10 hidden items-center gap-3 md:flex">
-                      <span className="text-[13px] text-muted-foreground">{t("IA pode citar")}</span>
+                      <span className="text-[13px] text-muted-foreground">
+                        {t("IA pode citar")}
+                      </span>
                       <Switch
                         checked={p.ativo}
                         onCheckedChange={() => void alternarAtivo(p)}
@@ -664,7 +685,7 @@ export function ProdutosClient({
                       aria-label={`${t("Editar")} ${p.nome}`}
                       aria-expanded={noPainel && aberto?.parte === "dados"}
                       data-testid={`editar-${p.codigo}`}
-                      className="grid size-6 shrink-0 place-items-center rounded-full text-neutral-400 after:absolute after:inset-0 after:rounded-xl focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring md:after:rounded-none"
+                      className="grid size-6 shrink-0 place-items-center rounded-full text-neutral-400 after:absolute after:inset-0 after:rounded-xl focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset md:after:rounded-none"
                     >
                       <CaretRight aria-hidden className="size-4" />
                     </button>
@@ -682,7 +703,10 @@ export function ProdutosClient({
       )}
 
       {total > 0 ? (
-        <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground" data-testid="paginacao-produtos">
+        <div
+          className="flex items-center justify-between gap-3 text-sm text-muted-foreground"
+          data-testid="paginacao-produtos"
+        >
           <span className="tabular-nums" data-testid="contagem-produtos">
             {primeiro}–{ultimo} {t("de")} {total}
           </span>
@@ -720,7 +744,11 @@ export function ProdutosClient({
               <Button variant="ghost" onClick={() => setCriando(false)}>
                 {t("Cancelar")}
               </Button>
-              <Button onClick={() => void salvar()} carregando={salvando} data-testid="salvar-produto">
+              <Button
+                onClick={() => void salvar()}
+                carregando={salvando}
+                data-testid="salvar-produto"
+              >
                 {salvando ? t("Salvando…") : t("Salvar produto")}
               </Button>
             </>
@@ -770,7 +798,8 @@ export function ProdutosClient({
               </label>
               <label className={ROTULO_DO_CAMPO}>
                 <span>
-                  {t("Custo")} <span className="font-normal text-muted-foreground">{t("(opcional)")}</span>
+                  {t("Custo")}{" "}
+                  <span className="font-normal text-muted-foreground">{t("(opcional)")}</span>
                 </span>
                 <Input
                   value={rascunho.custo}
@@ -779,7 +808,9 @@ export function ProdutosClient({
                   inputMode="decimal"
                 />
                 <span className="text-xs font-normal text-muted-foreground">
-                  {t("Serve para o atendente saber até onde pode negociar. Não aparece para o cliente.")}
+                  {t(
+                    "Serve para o atendente saber até onde pode negociar. Não aparece para o cliente.",
+                  )}
                 </span>
               </label>
             </div>

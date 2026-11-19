@@ -27,7 +27,13 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BarraDeProgresso } from "@/components/ui/progresso";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -52,7 +58,11 @@ import { TEXTO_DA_EXCLUSAO } from "@/lib/campanhas/tipos";
 import { quando } from "../_components/ListaLateralDeCampanhas";
 import { ModeloDaCampanhaNoDetalhe } from "../_components/ModeloDaCampanhaNoDetalhe";
 import { MolduraDeCampanhas } from "../_components/MolduraDeCampanhas";
-import { VelocidadeDaCampanha, minutosParaEnviar, type Velocidade } from "../_components/VelocidadeDaCampanha";
+import {
+  VelocidadeDaCampanha,
+  minutosParaEnviar,
+  type Velocidade,
+} from "../_components/VelocidadeDaCampanha";
 
 /** A rota `/app/campaigns/[id]`: a lista à esquerda (no computador) e esta campanha à direita. */
 export function DetalheDaCampanha({ id }: { id: string }) {
@@ -156,8 +166,10 @@ export function PainelDaCampanha({ id }: { id: string }) {
             {/* O nome é o título da campanha aberta: maior que o título de cartão
                 no computador, como no desenho. O selo foi para a direita, ao lado
                 dos botões. */}
-            <h2 className="min-w-0 break-words text-[24px] leading-tight font-bold tracking-[-0.015em] text-foreground lg:text-[28px]">{c.name}</h2>
-            <p className="mt-1 text-[15px] leading-snug text-muted-foreground">
+            <h2 className="min-w-0 text-[20px] leading-tight font-bold tracking-[-0.015em] break-words text-foreground lg:text-[24px]">
+              {c.name}
+            </h2>
+            <p className="mt-1 text-[15px] leading-snug text-muted-foreground lg:text-sm">
               {ehEmail ? t("E-mail") : t("WhatsApp")}
               {numero ? ` · ${channelLabel(numero, t)}` : ""}
               {` · ${quando(c, t, idioma)}`}
@@ -209,18 +221,53 @@ export function PainelDaCampanha({ id }: { id: string }) {
           )}
         >
           <Numero titulo={t("Na lista")} valor={c.snapshot_eligible} base={base} />
-          <Numero titulo={t("Enviadas")} valor={m?.contagem.enviados ?? 0} base={base} carregando={contando} />
-          <Numero titulo={t("Entregues")} valor={m?.contagem.entregues ?? 0} base={base} carregando={contando} />
+          <Numero
+            titulo={t("Enviadas")}
+            valor={m?.contagem.enviados ?? 0}
+            base={base}
+            carregando={contando}
+          />
+          <Numero
+            titulo={t("Entregues")}
+            valor={m?.contagem.entregues ?? 0}
+            base={base}
+            carregando={contando}
+          />
           {ehEmail ? (
             <>
-              <Numero titulo={t("Abertos")} valor={m?.contagem.lidos ?? 0} base={base} carregando={contando} />
-              <Numero titulo={t("Clicaram")} valor={m?.email?.clicados ?? 0} base={base} carregando={contando} />
-              <Numero titulo={t("Devolvidos")} valor={m?.email?.devolvidos ?? 0} base={base} carregando={contando} />
+              <Numero
+                titulo={t("Abertos")}
+                valor={m?.contagem.lidos ?? 0}
+                base={base}
+                carregando={contando}
+              />
+              <Numero
+                titulo={t("Clicaram")}
+                valor={m?.email?.clicados ?? 0}
+                base={base}
+                carregando={contando}
+              />
+              <Numero
+                titulo={t("Devolvidos")}
+                valor={m?.email?.devolvidos ?? 0}
+                base={base}
+                carregando={contando}
+              />
             </>
           ) : (
             <>
-              <Numero titulo={t("Lidas")} valor={m?.contagem.lidos ?? 0} base={base} carregando={contando} />
-              <Numero titulo={t("Responderam")} valor={m?.contagem.responderam ?? 0} base={base} carregando={contando} />
+              <Numero
+                titulo={t("Lidas")}
+                valor={m?.contagem.lidos ?? 0}
+                base={base}
+                carregando={contando}
+              />
+              <Numero
+                titulo={t("Responderam")}
+                valor={m?.contagem.responderam ?? 0}
+                base={base}
+                carregando={contando}
+              />
             </>
           )}
         </div>
@@ -230,13 +277,21 @@ export function PainelDaCampanha({ id }: { id: string }) {
           {m ? (
             <>
               <div className="flex items-baseline justify-between">
-                <h3 className="text-[15px] font-medium text-foreground">{t("Progresso")}</h3>
-                <span className="text-sm tabular-nums text-muted-foreground">{Math.round(m.progresso * 100)}%</span>
+                <h3 className="text-[15px] font-medium text-foreground lg:text-sm">
+                  {t("Progresso")}
+                </h3>
+                <span className="text-sm text-muted-foreground tabular-nums">
+                  {Math.round(m.progresso * 100)}%
+                </span>
               </div>
-              <BarraDeProgresso valor={Math.round(m.progresso * 100)} rotulo={t("Progresso do envio")} className="h-2" />
+              <BarraDeProgresso
+                valor={Math.round(m.progresso * 100)}
+                rotulo={t("Progresso do envio")}
+                className="h-2"
+              />
               <p className="text-sm text-muted-foreground">
-                {m.contagem.pendentes} {t("ainda não enviadas")} · {m.contagem.falharam} {t("falharam")}{" "}
-                · {m.contagem.optOut} {t("pediram para parar")}
+                {m.contagem.pendentes} {t("ainda não enviadas")} · {m.contagem.falharam}{" "}
+                {t("falharam")} · {m.contagem.optOut} {t("pediram para parar")}
               </p>
             </>
           ) : null}
@@ -245,7 +300,7 @@ export function PainelDaCampanha({ id }: { id: string }) {
 
       {confirmando && (
         <Card className="space-y-3 p-5 ring-1 ring-warning">
-          <p className="text-[15px] leading-snug">
+          <p className="text-[15px] leading-snug lg:text-sm">
             {confirmando === "iniciar"
               ? `${t("Começar a enviar para")} ${c.snapshot_eligible} ${c.snapshot_eligible === 1 ? t("pessoa?") : t("pessoas?")} ${
                   c.velocidade === "rapida"
@@ -254,7 +309,9 @@ export function PainelDaCampanha({ id }: { id: string }) {
                         String(minutosParaEnviar(c.snapshot_eligible ?? 0, "rapida")),
                       )
                     : c.canal === "email"
-                      ? t("O e-mail sai em lotes de até 100 por minuto, dentro da janela e dos tetos da campanha.")
+                      ? t(
+                          "O e-mail sai em lotes de até 100 por minuto, dentro da janela e dos tetos da campanha.",
+                        )
                       : t("O envio segue o ritmo do número e pode levar horas.")
                 }`
               : t(
@@ -283,7 +340,10 @@ export function PainelDaCampanha({ id }: { id: string }) {
           ehEmail={c.canal === "email"}
           onCancelar={() => setTestando(false)}
           onEnviar={(contactId, para) => {
-            acao.mutate({ acao: "testar", corpo: { contact_id: contactId, ...(para ? { para } : {}) } });
+            acao.mutate({
+              acao: "testar",
+              corpo: { contact_id: contactId, ...(para ? { para } : {}) },
+            });
             setTestando(false);
           }}
           enviando={acao.isPending}
@@ -297,7 +357,9 @@ export function PainelDaCampanha({ id }: { id: string }) {
         )}
       >
         <Card className="space-y-3 p-5">
-          <h3 className="ds-titulo-de-cartao text-foreground">{ehEmail ? t("E-mail") : t("Mensagem")}</h3>
+          <h3 className="ds-titulo-de-cartao text-foreground">
+            {ehEmail ? t("E-mail") : t("Mensagem")}
+          </h3>
           {ehEmail ? (
             <EmailNoDetalhe campanha={c} />
           ) : c.message_mode === "template" ? (
@@ -305,7 +367,7 @@ export function PainelDaCampanha({ id }: { id: string }) {
           ) : (
             // A mensagem como foi escrita, com as variáveis: o balão de quem envia.
             <p
-              className="w-fit max-w-full whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-success-bg px-4 py-3 text-[15px] leading-snug text-foreground"
+              className="w-fit max-w-full rounded-2xl rounded-br-sm bg-success-bg px-4 py-3 text-[15px] leading-snug break-words whitespace-pre-wrap text-foreground lg:text-sm"
               data-testid="mensagem-da-campanha"
             >
               {c.message_body}
@@ -332,10 +394,13 @@ export function PainelDaCampanha({ id }: { id: string }) {
           <h3 className="ds-titulo-de-cartao text-foreground">{t("Quem está na lista")}</h3>
           {/* Pílula cinza sem contorno no lugar do seletor nativo. "Todos" é o
               filtro vazio; o Radix não aceita valor vazio, daí o "todos". */}
-          <Select value={filtroDeStatus || "todos"} onValueChange={(v) => setFiltroDeStatus(v === "todos" ? "" : v)}>
+          <Select
+            value={filtroDeStatus || "todos"}
+            onValueChange={(v) => setFiltroDeStatus(v === "todos" ? "" : v)}
+          >
             <SelectTrigger
               aria-label={t("Filtrar destinatários")}
-              className="h-11 w-auto gap-2 rounded-full border-0 bg-surface-elevated px-4 text-[15px] lg:h-9"
+              className="h-11 w-auto gap-2 rounded-full border-0 bg-surface-elevated px-4 text-[15px] lg:h-9 lg:text-sm"
             >
               <SelectValue />
             </SelectTrigger>
@@ -440,10 +505,12 @@ function QuemRespondeu({ id }: { id: string }) {
               <li key={d.id}>
                 <Link
                   href={`/app/contacts/${d.contact_id}`}
-                  className="flex min-h-14 items-center gap-3 rounded-lg py-2 transition-colors duration-fast hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-h-14 items-center gap-3 rounded-lg py-2 transition-colors duration-fast hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
                 >
                   <AvatarDoContato nome={nome} canal="whatsapp" />
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-foreground">{nome}</span>
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-foreground lg:text-sm">
+                    {nome}
+                  </span>
                   <Badge variant="success" className="shrink-0 whitespace-nowrap">
                     {t("Respondeu")}
                   </Badge>
@@ -454,7 +521,12 @@ function QuemRespondeu({ id }: { id: string }) {
         </ul>
       )}
       {q.hasNextPage && (
-        <Button variant="outline" size="sm" onClick={() => q.fetchNextPage()} disabled={q.isFetchingNextPage}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => q.fetchNextPage()}
+          disabled={q.isFetchingNextPage}
+        >
           {t("Carregar mais")}
         </Button>
       )}
@@ -493,7 +565,9 @@ function TesteDaCampanha({
       <h3 className="ds-titulo-de-cartao text-foreground">{t("Enviar teste")}</h3>
       <p className="text-sm text-muted-foreground">
         {ehEmail
-          ? t("O teste vai para o e-mail que você digitar, com os dados do contato escolhido. Não entra nos números da campanha.")
+          ? t(
+              "O teste vai para o e-mail que você digitar, com os dados do contato escolhido. Não entra nos números da campanha.",
+            )
           : t(
               "Sai pelo mesmo número e com o mesmo texto do envio real — inclusive o horário da saudação. Não entra nos números da campanha.",
             )}
@@ -599,9 +673,11 @@ function NumerosDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
         )}
       </p>
       <ul className="text-sm">
-        {[campanha.channel_session_id, ...extras].filter((x): x is string => !!x).map((id) => (
-          <li key={id}>• {nome(id)}</li>
-        ))}
+        {[campanha.channel_session_id, ...extras]
+          .filter((x): x is string => !!x)
+          .map((id) => (
+            <li key={id}>• {nome(id)}</li>
+          ))}
       </ul>
     </Card>
   );
@@ -623,7 +699,9 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
   const [tetoHora, setTetoHora] = useState(texto(campanha.teto_horario));
   const [inicio, setInicio] = useState(texto(campanha.janela_inicio_hora));
   const [fim, setFim] = useState(texto(campanha.janela_fim_hora));
-  const [velocidade, setVelocidade] = useState<Velocidade>(campanha.velocidade === "rapida" ? "rapida" : "gradual");
+  const [velocidade, setVelocidade] = useState<Velocidade>(
+    campanha.velocidade === "rapida" ? "rapida" : "gradual",
+  );
   const [emBaloes, setEmBaloes] = useState(campanha.split_messages === true);
   const ehOficial = campanha.message_mode === "template";
   const rapida = ehOficial && velocidade === "rapida";
@@ -639,14 +717,21 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
         <h3 className="ds-titulo-de-cartao text-foreground">{t("Ritmo desta campanha")}</h3>
         <p className="text-sm text-muted-foreground">
           {ehEmail
-            ? t("O e-mail sai em lotes de até 100 por minuto. Em branco, sem teto e a qualquer hora.")
+            ? t(
+                "O e-mail sai em lotes de até 100 por minuto. Em branco, sem teto e a qualquer hora.",
+              )
             : t(
                 "Em branco, vale o ritmo do número (Conexões › Proteção de envio). O que você puser aqui só pode deixar mais devagar.",
               )}
         </p>
       </div>
       {!ehEmail && (
-        <VelocidadeDaCampanha valor={velocidade} onChange={setVelocidade} ehOficial={ehOficial} nome="r-velocidade" />
+        <VelocidadeDaCampanha
+          valor={velocidade}
+          onChange={setVelocidade}
+          ehOficial={ehOficial}
+          nome="r-velocidade"
+        />
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         {!rapida && !ehEmail && (
@@ -784,9 +869,18 @@ function Numero({
     // Número grande em peso leve, fio vertical entre as colunas no computador
     // (onde todas cabem numa linha) e barra mais grossa, como no desenho.
     <div className="flex min-w-0 flex-col xl:border-l xl:border-border xl:pl-5 xl:first:border-l-0 xl:first:pl-0">
-      <p className="order-2 mt-1 truncate text-[17px] leading-snug text-foreground">{titulo}</p>
+      <p className="order-2 mt-1 truncate text-[15px] leading-snug text-foreground lg:text-sm">
+        {titulo}
+      </p>
       <p className="ds-numero-grande order-1 text-foreground" aria-busy={carregando || undefined}>
-        {carregando ? <span className="ds-esqueleto inline-block h-10 w-14 rounded-md align-middle" aria-hidden /> : valor}
+        {carregando ? (
+          <span
+            className="ds-esqueleto inline-block h-10 w-14 rounded-md align-middle"
+            aria-hidden
+          />
+        ) : (
+          valor
+        )}
       </p>
       <BarraDeProgresso
         valor={carregando ? undefined : valor}
@@ -799,7 +893,12 @@ function Numero({
 }
 
 /** As ações que fazem a campanha andar: uma delas é o botão principal do estado. */
-const ACAO_PRINCIPAL: ReadonlySet<AcaoDeCampanha> = new Set(["preparar", "iniciar", "pausar", "retomar"]);
+const ACAO_PRINCIPAL: ReadonlySet<AcaoDeCampanha> = new Set([
+  "preparar",
+  "iniciar",
+  "pausar",
+  "retomar",
+]);
 
 const ROTULO_DA_ACAO: Record<AcaoDeCampanha, string> = {
   preparar: "Preparar lista",
@@ -847,7 +946,10 @@ function EmailNoDetalhe({ campanha }: { campanha: CampanhaDetalhada }) {
     valores: { nome: "Maria Silva" },
     marca: { nome: campanha.email_nome || t("Sua empresa") },
     linkDescadastro: "#",
-    quando: { agora: new Date(), fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Sao_Paulo" },
+    quando: {
+      agora: new Date(),
+      fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Sao_Paulo",
+    },
   });
   return (
     <div className="space-y-2 text-sm">

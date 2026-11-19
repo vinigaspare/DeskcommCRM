@@ -242,15 +242,18 @@ export default async function ConversoesPage({
 
   const saude =
     aba === "saude"
-      ? await lerLivroDaJanela(admin, activeOrg.orgId, 7).then(resumirSaude).catch(() => null)
+      ? await lerLivroDaJanela(admin, activeOrg.orgId, 7)
+          .then(resumirSaude)
+          .catch(() => null)
       : null;
   // A nota da Meta é lida com a credencial de conversões; sem ela, fica de fora.
   const credencialMeta =
     aba === "saude"
       ? await lerCredencial(admin, activeOrg.orgId, "meta_ads", { exigirAcaoDeVenda: false })
       : null;
-  const notaDaMeta =
-    credencialMeta?.ok ? await lerNotaDoCasamento(credencialMeta.credencial) : null;
+  const notaDaMeta = credencialMeta?.ok
+    ? await lerNotaDoCasamento(credencialMeta.credencial)
+    : null;
 
   const links =
     aba === "links" ? await listarLinks(admin, activeOrg.orgId).catch(() => null) : null;
@@ -307,7 +310,7 @@ export default async function ConversoesPage({
 
       {aba === "configuracao" ? (
         // Revisão visual de 18/11/2026: texto não fica solto no fundo cinza.
-        <p className="flex items-start gap-3 rounded-xl bg-surface p-4 text-[15px] leading-snug text-muted-foreground shadow-sm sm:p-5">
+        <p className="flex items-start gap-3 rounded-xl bg-surface p-4 text-[15px] leading-snug text-muted-foreground shadow-sm sm:p-5 lg:text-sm">
           <Info size={18} aria-hidden className="mt-0.5 shrink-0 text-accent-500" />
           {t(
             "Quando um negócio que veio de anúncio é marcado como ganho, o valor da venda volta para a plataforma que trouxe o cliente. É esse retorno que ensina o anúncio a procurar mais gente parecida com quem comprou.",
@@ -326,7 +329,9 @@ export default async function ConversoesPage({
           />
         ) : (
           <p role="alert" className="rounded-xl bg-error-bg p-4 text-sm text-error-fg">
-            {t("Não foi possível ler o histórico de envios. Atualize a página para tentar novamente.")}
+            {t(
+              "Não foi possível ler o histórico de envios. Atualize a página para tentar novamente.",
+            )}
           </p>
         )
       ) : aba === "eventos" ? (
@@ -336,7 +341,10 @@ export default async function ConversoesPage({
             etapas={etapasAbertas}
             metaDireta={estado.conectada}
             plataformas={{
-              meta: { conectada: estado.conectada || vendaPeloCanal, modoDeTeste: Boolean(estado.testEventCode) },
+              meta: {
+                conectada: estado.conectada || vendaPeloCanal,
+                modoDeTeste: Boolean(estado.testEventCode),
+              },
               google: { conectada: estadoGoogle.habilitada && estadoGoogle.temRefreshToken },
               tiktok: {
                 conectada: estadoTiktok.conectada && estadoTiktok.habilitada,
@@ -448,7 +456,9 @@ export default async function ConversoesPage({
             />
           )}
           <p className="rounded-xl bg-surface p-4 text-sm text-text-muted shadow-sm">
-            {t("O que cada etapa, agendamento ou etiqueta manda para a Meta, o Google e o TikTok fica em")}{" "}
+            {t(
+              "O que cada etapa, agendamento ou etiqueta manda para a Meta, o Google e o TikTok fica em",
+            )}{" "}
             <a href="?aba=eventos" className="font-medium text-accent underline underline-offset-2">
               {t("Eventos para as plataformas")}
             </a>
@@ -482,7 +492,9 @@ export default async function ConversoesPage({
           </p>
           <Card className="flex flex-col gap-3 p-4 sm:p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h3 className="ds-titulo-de-cartao text-foreground">{t("Conversões que não foram reportadas")}</h3>
+              <h3 className="ds-titulo-de-cartao text-foreground">
+                {t("Conversões que não foram reportadas")}
+              </h3>
               <span className="text-[13px] text-muted-foreground">
                 {enviadas} {t("conversões aceitas pela plataforma")}
               </span>
@@ -539,7 +551,7 @@ export default async function ConversoesPage({
                               ? "Google Ads"
                               : "—"}
                         </td>
-                        <td className="px-4 py-3 sm:px-5 whitespace-nowrap">
+                        <td className="px-4 py-3 whitespace-nowrap sm:px-5">
                           {p.valorCentavos === null ? "—" : formatCentsBRL(p.valorCentavos)}
                         </td>
                         <td className="px-4 py-3 sm:px-5">
@@ -550,7 +562,7 @@ export default async function ConversoesPage({
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3 sm:px-5 whitespace-nowrap text-muted-foreground">
+                        <td className="px-4 py-3 whitespace-nowrap text-muted-foreground sm:px-5">
                           {new Date(p.tentadoEm).toLocaleString(idioma)}
                         </td>
                         <td className="px-4 py-3 sm:px-5">
@@ -588,7 +600,9 @@ export default async function ConversoesPage({
           ) : null}
           {/* Sem cartão por fora: o formulário de captura aqui dentro já é um cartão. */}
           <section className="flex flex-col gap-3">
-            <h3 className="ds-titulo-de-cartao px-1 text-foreground">{t("Quem chegou pelo site")}</h3>
+            <h3 className="ds-titulo-de-cartao px-1 text-foreground">
+              {t("Quem chegou pelo site")}
+            </h3>
             <p className="max-w-2xl px-1 text-sm text-muted-foreground">
               {t(
                 "Quando a pessoa vê a campanha numa página sua e toca num botão que abre o WhatsApp, o link desse botão pode levar a origem junto. O código abaixo vai no texto da mensagem, e a conversa entra no CRM já com a origem do site.",

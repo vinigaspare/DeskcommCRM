@@ -41,7 +41,10 @@ import {
   type NoDoDossie,
 } from "@/lib/followup/eventos-legiveis";
 import { DESFECHOS, statusCancelavel } from "@/lib/followup/vocabulario";
-import { useFollowupEnrollment, useIntervirNoFollowup } from "@/hooks/followup/useFollowupEnrollment";
+import {
+  useFollowupEnrollment,
+  useIntervirNoFollowup,
+} from "@/hooks/followup/useFollowupEnrollment";
 import { useCancelFollowupEnrollment } from "@/hooks/followup/useFollowupQueue";
 import { useT } from "@/hooks/i18n/useT";
 
@@ -123,7 +126,9 @@ function LinhaDoTempo({
     <>
       {truncado && (
         <p className="pb-2 text-xs text-warning-fg">
-          {t("Mostrando os primeiros passos — este follow-up tem histórico maior que o desta tela.")}
+          {t(
+            "Mostrando os primeiros passos — este follow-up tem histórico maior que o desta tela.",
+          )}
         </p>
       )}
       <ul className="border-l border-border pl-3" data-testid="dossie-timeline">
@@ -139,12 +144,15 @@ function LinhaDoTempo({
                   "mt-1.5 h-2 w-2 shrink-0 rounded-full",
                   lido.autor === "pessoa" && "bg-text",
                   lido.autor === "motor" && "border border-text bg-transparent",
-                  lido.autor === "cliente" && "border border-dashed border-text-muted bg-transparent",
+                  lido.autor === "cliente" &&
+                    "border border-dashed border-text-muted bg-transparent",
                 )}
               />
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-text">{t(lido.titulo)}</p>
-                {lido.detalhe && <p className="mt-0.5 text-xs text-text-muted">{t(lido.detalhe)}</p>}
+                {lido.detalhe && (
+                  <p className="mt-0.5 text-xs text-text-muted">{t(lido.detalhe)}</p>
+                )}
                 <p className="mt-0.5 text-[11px] text-text-muted">
                   {lido.onde}
                   {nome ? ` · ${nome}` : ""} · {absoluta(evento.created_at, localeDaData)}
@@ -169,7 +177,6 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
   const [pulando, setPulando] = useState(false);
   const [cancelando, setCancelando] = useState(false);
 
-
   if (isLoading) {
     // O esqueleto tem a arrumação da tela pronta: cabeçalho e três cartões.
     return (
@@ -177,7 +184,7 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
         <span className="sr-only">{t("Carregando o follow-up…")}</span>
         <Skeleton className="h-36 w-full rounded-xl" />
         <Skeleton className="h-28 w-full rounded-xl" />
-        <Skeleton className="h-11 w-72 max-w-full rounded-full" />
+        <Skeleton className="h-11 w-72 max-w-full rounded-full lg:h-9" />
         <Skeleton className="h-64 w-full rounded-xl" />
       </div>
     );
@@ -188,7 +195,9 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
     return (
       <div className="rounded-xl bg-surface p-5 shadow-sm">
         <p className="text-sm text-warning-fg">
-          {t("Não consegui carregar este follow-up. Recarregue a página; se persistir, ele pode ter sido removido.")}
+          {t(
+            "Não consegui carregar este follow-up. Recarregue a página; se persistir, ele pode ter sido removido.",
+          )}
         </p>
         <Link href="/app/ai/followups" className="mt-3 inline-block text-sm underline">
           {t("Voltar para a fila")}
@@ -221,7 +230,11 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="ds-titulo-de-cartao">{data.contact.name}</h2>
-          <Badge variant={tomDoStatus(data.status)} className="whitespace-nowrap" data-testid="dossie-status">
+          <Badge
+            variant={tomDoStatus(data.status)}
+            className="whitespace-nowrap"
+            data-testid="dossie-status"
+          >
             {rotuloDoStatus(data.status, t)}
           </Badge>
         </div>
@@ -233,7 +246,10 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
         </div>
       </header>
 
-      <section className="rounded-xl bg-surface p-4 shadow-sm sm:p-5" data-testid="dossie-onde-esta">
+      <section
+        className="rounded-xl bg-surface p-4 shadow-sm sm:p-5"
+        data-testid="dossie-onde-esta"
+      >
         <h3 className="ds-titulo-de-cartao mb-2">{t("Onde está agora")}</h3>
         <div className="flex flex-col gap-1">
           <p className="text-sm text-text">
@@ -248,11 +264,15 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
               // O passo saiu do grafo pinado: dizer o id EXPLICITAMENTE é o que
               // permite alguém investigar; esconder deixaria a tela muda.
               <span className="text-text-muted">
-                {t("passo")} {data.current_node_id} — {t("não existe mais na versão publicada deste fluxo")}
+                {t("passo")} {data.current_node_id} —{" "}
+                {t("não existe mais na versão publicada deste fluxo")}
               </span>
             )}
           </p>
-          <p className="flex items-center gap-1.5 text-sm text-text-muted" data-testid="dossie-proximo-passo">
+          <p
+            className="flex items-center gap-1.5 text-sm text-text-muted"
+            data-testid="dossie-proximo-passo"
+          >
             <Clock size={14} aria-hidden />
             {data.next_eval_at
               ? `${t("Volta a andar")} ${relativa(data.next_eval_at, localeDaData)} (${absoluta(data.next_eval_at, localeDaData)})`
@@ -277,8 +297,8 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
           )}
           {data.last_error && (
             <p className="flex items-center gap-1.5 text-sm text-warning-fg">
-              <Warning size={14} aria-hidden /> {t("Falha ao processar a etapa")}: {data.last_error} ({t("nova tentativa automática")}{" "}
-              {data.attempts} {t("de")} {data.max_attempts})
+              <Warning size={14} aria-hidden /> {t("Falha ao processar a etapa")}: {data.last_error}{" "}
+              ({t("nova tentativa automática")} {data.attempts} {t("de")} {data.max_attempts})
             </p>
           )}
           {motorOcupado && (
@@ -398,7 +418,9 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
           <DialogHeader>
             <DialogTitle>{t("Adiar o próximo passo")}</DialogTitle>
             <DialogDescription>
-              {t("O follow-up continua no mesmo passo e volta a andar no horário que você escolher.")}
+              {t(
+                "O follow-up continua no mesmo passo e volta a andar no horário que você escolher.",
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">
@@ -436,7 +458,9 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
           <AlertDialogHeader>
             <AlertDialogTitle>{t("Cancelar este follow-up?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t("O cliente não vai receber mais mensagens deste fluxo. Diferente de pausar, isto não pode ser desfeito.")}
+              {t(
+                "O cliente não vai receber mais mensagens deste fluxo. Diferente de pausar, isto não pode ser desfeito.",
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

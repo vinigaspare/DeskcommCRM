@@ -120,16 +120,16 @@ function ItemDoTrilho({ grupo, ativo }: { grupo: GrupoNovo; ativo: boolean }) {
       className={cn(
         // Estreito (até `xl`): ícone com o nome embaixo. Largo: ícone e rótulo
         // de 15px na mesma linha, em pílula.
-        "relative flex w-full flex-col items-center gap-1 rounded-lg px-0.5 pb-1.5 pt-2 text-[11px] leading-tight",
-        "xl:h-11 xl:flex-row xl:gap-3 xl:rounded-full xl:px-3.5 xl:py-0 xl:text-[17px]",
+        "relative flex w-full flex-col items-center gap-1 rounded-lg px-0.5 pt-2 pb-1.5 text-[11px] leading-tight",
+        "xl:h-9 xl:flex-row xl:gap-2.5 xl:rounded-full xl:px-3 xl:py-0 xl:text-[14px]",
         "transition-[color,background-color,scale] duration-fast ease-out active:scale-[0.98]",
-        "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
         ativo
           ? "ds-pilula-ativa bg-accent font-semibold text-accent-foreground"
           : "text-foreground hover:bg-surface-elevated",
       )}
     >
-      <Icone size={24} aria-hidden className="shrink-0" />
+      <Icone size={22} aria-hidden className="shrink-0 xl:size-[19px]" />
       <span className="w-full truncate text-center xl:w-auto xl:text-left">{t(grupo.label)}</span>
       <ContadorDoGrupo grupo={grupo} />
     </Link>
@@ -137,7 +137,10 @@ function ItemDoTrilho({ grupo, ativo }: { grupo: GrupoNovo; ativo: boolean }) {
 }
 
 function iniciais(nome: string | undefined): string {
-  const partes = (nome ?? "").replace(/[^\p{L}\s]/gu, " ").trim().split(/\s+/);
+  const partes = (nome ?? "")
+    .replace(/[^\p{L}\s]/gu, " ")
+    .trim()
+    .split(/\s+/);
   return ((partes[0]?.[0] ?? "") + (partes[1]?.[0] ?? "")).toUpperCase() || "N";
 }
 
@@ -172,7 +175,7 @@ export function MarcaNoTrilho() {
   if (!logo && !logoEscuro) {
     return (
       <div
-        className="ds-pilula-ativa grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-[15px] font-bold text-accent-foreground"
+        className="ds-pilula-ativa grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-accent text-[13px] font-bold text-accent-foreground"
         title={nome}
         aria-hidden
       >
@@ -185,7 +188,10 @@ export function MarcaNoTrilho() {
     <div
       data-marca-no-trilho
       title={nome}
-      className={cn("grid min-h-10 shrink-0 place-items-center rounded-md", !logoEscuro && "dark:bg-white dark:p-1 dark:shadow-sm")}
+      className={cn(
+        "grid min-h-10 shrink-0 place-items-center rounded-md",
+        !logoEscuro && "dark:bg-white dark:p-1 dark:shadow-sm",
+      )}
     >
       {logo ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -203,9 +209,11 @@ export function MarcaNoTrilho() {
 function MarcaENome() {
   const nome = useNomeDaMarca();
   return (
-    <div className="mb-2 flex items-center justify-center gap-3 xl:mb-5 xl:justify-start xl:px-1.5 xl:pb-1 xl:pt-1.5">
+    <div className="mb-2 flex items-center justify-center gap-3 xl:mb-5 xl:justify-start xl:px-1.5 xl:pt-1.5 xl:pb-1">
       <MarcaNoTrilho />
-      <span className="hidden min-w-0 truncate text-[19px] font-bold tracking-tight text-foreground xl:block">{nome}</span>
+      <span className="hidden min-w-0 truncate text-[15px] font-semibold tracking-tight text-foreground lg:text-sm xl:block">
+        {nome}
+      </span>
     </div>
   );
 }
@@ -228,7 +236,8 @@ function EquipeOnline() {
   const podeVer = papel !== null && papel !== "viewer";
   const { data } = useQuery({
     queryKey: ATTENDANTS_KEY,
-    queryFn: async () => apiClient.get<{ data: AttendantAvailability[] }>("/api/v1/attendants/availability"),
+    queryFn: async () =>
+      apiClient.get<{ data: AttendantAvailability[] }>("/api/v1/attendants/availability"),
     enabled: podeVer,
     staleTime: 15_000,
     refetchInterval: 60_000,
@@ -236,17 +245,21 @@ function EquipeOnline() {
   });
   if (!podeVer) return null;
   const online = (data?.data ?? []).filter((p) => p.present && p.user_id !== user.id);
-  const primeiroNome = (p: AttendantAvailability) => (p.name ?? p.email ?? "").trim().split(/[\s@]+/)[0] ?? "";
+  const primeiroNome = (p: AttendantAvailability) =>
+    (p.name ?? p.email ?? "").trim().split(/[\s@]+/)[0] ?? "";
   const aVista = online.slice(0, MAXIMO_DE_ONLINE);
   const resto = online.length - aVista.length;
-  const nomes = new Intl.ListFormat(tagDeIdioma(idioma), { style: "long", type: "conjunction" }).format([
-    ...aVista.map(primeiroNome),
-    ...(resto > 0 ? [`${t("mais")} ${resto}`] : []),
-  ]);
+  const nomes = new Intl.ListFormat(tagDeIdioma(idioma), {
+    style: "long",
+    type: "conjunction",
+  }).format([...aVista.map(primeiroNome), ...(resto > 0 ? [`${t("mais")} ${resto}`] : [])]);
   return (
     // Altura reservada: o bloco chega depois da primeira pintura, e sem a
     // reserva o item Ajustes pularia para cima quando a lista carrega.
-    <div className="mt-1 hidden min-h-[76px] flex-col items-center justify-end gap-1.5 border-t border-border px-1 pb-1 pt-3 xl:flex" data-equipe-online="">
+    <div
+      className="mt-1 hidden min-h-[76px] flex-col items-center justify-end gap-1.5 border-t border-border px-1 pt-3 pb-1 xl:flex"
+      data-equipe-online=""
+    >
       {online.length > 0 ? (
         <>
           <ul className="flex -space-x-1.5" aria-label={t("Equipe online agora")}>
@@ -255,14 +268,21 @@ function EquipeOnline() {
                 <span className="grid h-9 w-9 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent-700 ring-2 ring-surface">
                   {iniciais(p.name ?? p.email ?? undefined)}
                 </span>
-                <span aria-hidden className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-success ring-2 ring-surface" />
+                <span
+                  aria-hidden
+                  className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full bg-success ring-2 ring-surface"
+                />
               </li>
             ))}
           </ul>
-          <p className="w-full truncate text-center text-[13px] leading-snug text-muted-foreground">{nomes}</p>
+          <p className="w-full truncate text-center text-[13px] leading-snug text-muted-foreground">
+            {nomes}
+          </p>
         </>
       ) : data ? (
-        <p className="w-full text-center text-[13px] leading-snug text-muted-foreground">{t("Só você online agora")}</p>
+        <p className="w-full text-center text-[13px] leading-snug text-muted-foreground">
+          {t("Só você online agora")}
+        </p>
       ) : null}
     </div>
   );
@@ -273,7 +293,9 @@ export function TrilhoNovo() {
   const pathname = usePathname();
   const menu = useMenuNovo();
   const aqui = grupoDaPagina(pathname, menu);
-  const doTrilho = GRUPOS_NO_TRILHO.map((id) => menu.find((g) => g.id === id)).filter((g): g is GrupoNovo => !!g);
+  const doTrilho = GRUPOS_NO_TRILHO.map((id) => menu.find((g) => g.id === id)).filter(
+    (g): g is GrupoNovo => !!g,
+  );
   const ajustes = menu.find((g) => g.id === "ajustes");
   return (
     // O menu PARECE flutuar e OCUPA lugar. Quem gruda e mede a tela é este
@@ -293,7 +315,12 @@ export function TrilhoNovo() {
           <ItemDoTrilho key={g.id} grupo={g} ativo={aqui?.id === g.id} />
         ))}
         <div className="mt-auto" />
-        {ajustes ? <ItemDoTrilho grupo={{ ...ajustes, href: ajustes.hub?.href ?? ajustes.href }} ativo={aqui?.id === "ajustes"} /> : null}
+        {ajustes ? (
+          <ItemDoTrilho
+            grupo={{ ...ajustes, href: ajustes.hub?.href ?? ajustes.href }}
+            ativo={aqui?.id === "ajustes"}
+          />
+        ) : null}
         <EquipeOnline />
       </div>
     </nav>
@@ -356,11 +383,15 @@ export function CabecalhoDoGrupo() {
   // mesma da bolinha de saúde do menu antigo e do seletor do inbox: uma chave
   // de cache só, e fora de Conversas ela nem é pedida.
   const emConversas = grupo?.id === "conversas";
-  const canais = useChannelSessions({ enabled: emConversas, refetchInterval: emConversas ? 30_000 : undefined });
+  const canais = useChannelSessions({
+    enabled: emConversas,
+    refetchInterval: emConversas ? 30_000 : undefined,
+  });
   if (!grupo) return null;
-  const conexoes = emConversas && !canais.isError
-    ? conexoesDoCabecalho(canais.data).map((c) => ({ rotulo: t(c.rotulo), estado: c.estado }))
-    : [];
+  const conexoes =
+    emConversas && !canais.isError
+      ? conexoesDoCabecalho(canais.data).map((c) => ({ rotulo: t(c.rotulo), estado: c.estado }))
+      : [];
   // Saudação e data só na área Início (DESIGN.md 8), acima do título.
   const noInicio = grupo.id === "inicio";
   const agora = new Date(minuto * 60_000);
@@ -372,22 +403,30 @@ export function CabecalhoDoGrupo() {
   const noMais = telaNoMais(grupo, aba);
   // Ajustes: as seções do índice no lugar das telas, e a trilha "Conta › Perfil"
   // abaixo do título (revisão visual de 18/11/2026).
-  const ajustes = grupo.id === "ajustes" ? abasDosAjustes(grupo, pathname, busca?.get("secao")) : null;
+  const ajustes =
+    grupo.id === "ajustes" ? abasDosAjustes(grupo, pathname, busca?.get("secao")) : null;
   const abas = ajustes
     ? ajustes.abas.map((a) => ({ href: a.href, rotulo: t(a.label), ativa: a.ativa }))
     : temAbas
-    ? [
-        ...abasVisiveis(grupo, aba).map((d: NavDestination) => ({
-          href: d.href,
-          rotulo: t(d.label),
-          ativa: aba === d.href,
-          contador: contadorDaTela(d),
-        })),
-        ...(grupo.hub
-          ? [{ href: grupo.hub.href, rotulo: t(grupo.hub.label), ativa: noHub || !!noMais, abreMais: !grupo.semAbas }]
-          : []),
-      ]
-    : [];
+      ? [
+          ...abasVisiveis(grupo, aba).map((d: NavDestination) => ({
+            href: d.href,
+            rotulo: t(d.label),
+            ativa: aba === d.href,
+            contador: contadorDaTela(d),
+          })),
+          ...(grupo.hub
+            ? [
+                {
+                  href: grupo.hub.href,
+                  rotulo: t(grupo.hub.label),
+                  ativa: noHub || !!noMais,
+                  abreMais: !grupo.semAbas,
+                },
+              ]
+            : []),
+        ]
+      : [];
   return (
     <CabecalhoDaTela
       titulo={t(grupo.label)}
@@ -399,7 +438,11 @@ export function CabecalhoDoGrupo() {
       rotuloDasAbas={`${t("Telas de")} ${t(grupo.label)}`}
       trilha={
         ajustes
-          ? ajustes.trilha && { de: t(ajustes.trilha.de), href: ajustes.trilha.href, tela: t(ajustes.trilha.tela) }
+          ? ajustes.trilha && {
+              de: t(ajustes.trilha.de),
+              href: ajustes.trilha.href,
+              tela: t(ajustes.trilha.tela),
+            }
           : noMais && grupo.hub
             ? { de: t(grupo.hub.label), href: grupo.hub.href, tela: t(noMais.label) }
             : undefined
@@ -423,7 +466,9 @@ export function BarraInferiorNova() {
   const ancora = usePecaDoRodape(BARRA_INFERIOR);
   const menu = useMenuNovo();
   const aqui = grupoDaPagina(pathname, menu);
-  const abas = GRUPOS_NA_BARRA_DO_CELULAR.map((id) => menu.find((g) => g.id === id)).filter((g): g is GrupoNovo => !!g);
+  const abas = GRUPOS_NA_BARRA_DO_CELULAR.map((id) => menu.find((g) => g.id === id)).filter(
+    (g): g is GrupoNovo => !!g,
+  );
   if (abas.length === 0) return null;
   const item = (g: GrupoNovo) => {
     const Icone = ICONE_DO_GRUPO[g.id];
@@ -437,14 +482,21 @@ export function BarraInferiorNova() {
           className={cn(
             "relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full",
             "transition-[background-color,color,scale] duration-fast ease-out active:scale-[0.97]",
-            "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
             // Ativo: ícone no grau 500 e rótulo no 700 (o rótulo tem 11px e o
             // 500 daria menos de 4,5:1), sobre o destaque suave.
             ativo ? "bg-accent-soft font-semibold text-accent-700" : "text-muted-foreground",
           )}
         >
-          <Icone size={22} aria-hidden weight={ativo ? "fill" : "regular"} className={ativo ? "text-accent-500" : undefined} />
-          <span className="w-full truncate text-center text-[11px] leading-tight">{t(g.label)}</span>
+          <Icone
+            size={22}
+            aria-hidden
+            weight={ativo ? "fill" : "regular"}
+            className={ativo ? "text-accent-500" : undefined}
+          />
+          <span className="w-full truncate text-center text-[11px] leading-tight">
+            {t(g.label)}
+          </span>
           <ContadorDoGrupo grupo={g} />
         </Link>
       </li>
@@ -459,7 +511,7 @@ export function BarraInferiorNova() {
       // A caixa encosta no fundo e não recebe toque: quem recebe é a pílula. O
       // `pt-2` é a parte do "+" que passa da pílula; o `pb` é o afastamento da
       // borda, ou a área segura do iPhone quando ela for maior.
-      className="pointer-events-none fixed inset-x-0 z-40 px-2.5 pb-[max(var(--space-3),env(safe-area-inset-bottom,0px))] pt-2 md:hidden"
+      className="pointer-events-none fixed inset-x-0 z-40 px-2.5 pt-2 pb-[max(var(--space-3),env(safe-area-inset-bottom,0px))] md:hidden"
     >
       <ul className="ds-vidro pointer-events-auto mx-auto flex max-w-md items-center rounded-full p-1">
         {abas.slice(0, METADE_DA_BARRA).map(item)}

@@ -18,6 +18,10 @@ import { ContatoNoCard } from "./ContatoNoCard";
 import { ArquivosNoCard } from "./ArquivosNoCard";
 import { TarefasNoCard } from "./TarefasNoCard";
 import { MotivoDaPerda } from "./MotivoDaPerda";
+import { AvatarDoContato } from "@/components/nautilus/AvatarDoContato";
+import { SeloDaOrigem } from "@/components/contacts/SeloDaOrigem";
+import { useCamposDoCartao } from "@/hooks/kanban/useCamposDoCartao";
+import { CheckCircle, Clock, Sparkle } from "@/lib/ui/icons";
 
 /** Os dois gestos de seleção que o card sabe relatar. */
 export type GestoDeSelecao = "alterna" | "intervalo";
@@ -110,6 +114,15 @@ export function KanbanCard({
   );
   const state = resolveCardState(card, t);
   const age = stageAgeLabel(card.hoursInStage, t);
+  // Base E, lote 5: o que este cartão mostra é escolha de quem olha o quadro
+  // ("Campos do cartão"). O padrão mostra tudo o que já aparecia antes.
+  const { escolha: campos } = useCamposDoCartao(pipelineId);
+  // O cartão do desenho abre pela PESSOA: foto, nome e, embaixo, o negócio.
+  // Negócio sem contato (criado à mão, webhook) ou anonimizado continua com o
+  // título na frente, como sempre foi.
+  const nomeDoContato = lead.contact_name ?? null;
+  const ganho = lead.status === "won";
+  const iaAtende = card.owner.kind === "ai" && lead.status === "open";
 
   // Clique ABRE o dossiê; ctrl/cmd+clique SELECIONA; shift+clique estende até a
   // âncora. "Clicar abre" é a convenção mais forte, e seleção múltipla é recurso
@@ -132,11 +145,7 @@ export function KanbanCard({
   // O título é o maior e mais natural alvo do card. Quem lê "Segurando Shift,
   // um clique seleciona tudo entre o card anterior e o que você clicou" e clica
   // no card clica no nome dele — e recebia o dossiê.
-  const decidirClique = (e: {
-    shiftKey: boolean;
-    metaKey: boolean;
-    ctrlKey: boolean;
-  }): void => {
+  const decidirClique = (e: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }): void => {
     if (e.shiftKey) {
       onSelect?.(card.id, "intervalo");
       return;
@@ -167,8 +176,10 @@ export function KanbanCard({
           title={card.tags.length > 0 ? `Tags: ${card.tags.join(", ")}` : undefined}
           className={cn(
             // Base E: cartão branco, canto de 12px, sombra curta e sem borda.
-            "group relative overflow-hidden rounded-xl bg-surface",
-            "px-3.5 py-3 shadow-sm transition-shadow duration-fast ease-out",
+            // Base E, lote 5: canto de 18px (abaixo dos 22px da coluna que o
+            // contém); a sombra sobe um degrau no hover sem deslocar nada.
+            "group relative overflow-hidden rounded-[18px] bg-surface",
+            "p-3.5 shadow-sm transition-shadow duration-fast ease-out",
             "hover:shadow-md",
             snapshot.isDragging && "rotate-1 shadow-lg ring-1 ring-accent/40",
             isSelected && "ring-2 ring-accent",
@@ -196,18 +207,21 @@ export function KanbanCard({
               duas; o resto vira contagem (a lista inteira segue no `title` do
               cartão). Some por inteiro quando o negócio não tem etiqueta, como
               a conversa e o contato mais abaixo. */}
-          {card.tags.length > 0 && (
-            <div className="mb-1.5 flex h-6 items-center gap-1.5 overflow-hidden" data-testid="card-etiquetas">
+          {campos.etiquetas && card.tags.length > 0 && (
+            <div
+              className="mb-2 flex h-6 items-center gap-1.5 overflow-hidden pointer-coarse:pr-9"
+              data-testid="card-etiquetas"
+            >
               {card.tags.slice(0, MAXIMO_DE_ETIQUETAS).map((tag) => (
                 <span
                   key={tag}
-                  className="max-w-[45%] truncate rounded-full bg-neutro-bg px-2 py-0.5 text-[11px] font-medium leading-4 text-neutro-fg"
+                  className="max-w-[45%] truncate rounded-full bg-neutro-bg px-2 py-0.5 text-[11px] leading-4 font-medium text-neutro-fg"
                 >
                   {tag}
                 </span>
               ))}
               {card.tags.length > MAXIMO_DE_ETIQUETAS && (
-                <span className="shrink-0 text-[11px] tabular-nums text-text-muted">
+                <span className="shrink-0 text-[11px] text-text-muted tabular-nums">
                   +{card.tags.length - MAXIMO_DE_ETIQUETAS}
                 </span>
               )}
@@ -219,18 +233,32 @@ export function KanbanCard({
               que deixava um vão vazio sob título curto, e começa alinhado às
               etiquetas de cima. A caixa de seleção mudou para a direita, junto
               do menu: invisível, ela ocupava 16px antes do título e o recuava. */}
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 flex-1 items-start gap-1.5">
-              {card.canonicalTag && (
-                <span
-                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
-                  title={card.canonicalTag}
-                  // role="img": um span nu não aceita aria-label (aria-prohibited-attr).
-                  role="img"
-                  aria-label={`${t("Tag")}: ${card.canonicalTag}`}
-                />
-              )}
-              {/* O TÍTULO é o elemento ativável, não o card inteiro.
+          {/* Base E, lote 5 (desenho aprovado do funil): a foto com o selo do
+              canal à esquerda, o NOME da pessoa em negrito e o negócio embaixo,
+              em cinza. Sem contato, o título do negócio segue na frente. */}
+          <div className="flex items-start gap-3">
+            {nomeDoContato ? (
+              <AvatarDoContato
+                nome={nomeDoContato}
+                contatoId={lead.contact_id}
+                temFoto={Boolean(lead.contact_has_avatar)}
+                canal={campos.canal ? (lead.conversa?.channel ?? null) : null}
+                className="mt-0.5 size-10"
+              />
+            ) : null}
+            <div className="min-w-0 flex-1 pointer-coarse:pr-8">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 flex-1 items-start gap-1.5">
+                  {card.canonicalTag && (
+                    <span
+                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                      title={card.canonicalTag}
+                      // role="img": um span nu não aceita aria-label (aria-prohibited-attr).
+                      role="img"
+                      aria-label={`${t("Tag")}: ${card.canonicalTag}`}
+                    />
+                  )}
+                  {/* O TÍTULO é o elemento ativável, não o card inteiro.
                   `role="group"` no card foi decisão da wave 2 (o dnd marca o
                   handle como button, e com o menu de ações dentro isso vira
                   nested-interactive no axe). Voltar o card para `button`
@@ -238,84 +266,111 @@ export function KanbanCard({
                   acessibilidade; deixar só onKeyDown daria uma ação que existe
                   e NÃO É DESCOBERTA por leitor de tela. O título como button
                   atende mouse, teclado e leitor sem desfazer a decisão antiga. */}
-              <h3 className="line-clamp-2 min-w-0 text-base font-bold leading-snug tracking-tight text-text">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    // `stopPropagation` continua: sem ele o handler do card
-                    // rodaria de novo e o gesto seria contado duas vezes (um
-                    // ctrl+clique marcaria e desmarcaria no mesmo instante).
-                    // Por isso a DECISÃO tem de ser tomada aqui também.
-                    e.stopPropagation();
-                    decidirClique(e);
-                  }}
-                  className="text-left hover:underline"
-                >
-                  {card.title}
-                </button>
-              </h3>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              {/* A largura é SEMPRE reservada, só a tinta é condicional: uma
+                  <div className="min-w-0">
+                    {nomeDoContato ? (
+                      <p
+                        className="truncate text-[15px] leading-tight font-semibold tracking-tight text-text"
+                        title={nomeDoContato}
+                        data-testid="card-nome-do-contato"
+                      >
+                        {nomeDoContato}
+                      </p>
+                    ) : null}
+                    <h3
+                      className={cn(
+                        "line-clamp-2 min-w-0",
+                        nomeDoContato
+                          ? "mt-0.5 text-[13px] leading-snug text-text-muted"
+                          : "text-[15px] leading-snug font-semibold tracking-tight text-text",
+                      )}
+                    >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          // `stopPropagation` continua: sem ele o handler do card
+                          // rodaria de novo e o gesto seria contado duas vezes (um
+                          // ctrl+clique marcaria e desmarcaria no mesmo instante).
+                          // Por isso a DECISÃO tem de ser tomada aqui também.
+                          e.stopPropagation();
+                          decidirClique(e);
+                        }}
+                        className="text-left hover:underline"
+                      >
+                        {card.title}
+                      </button>
+                    </h3>
+                  </div>
+                </div>
+                {/* Base E, lote 5: caixa e menu flutuam no canto do cartão, fora
+                    do fluxo. Reservar a largura deles na linha do nome cortava
+                    "Juliana Prado" em "Juliana ..." em todo cartão; como
+                    aparecem por opacidade e nunca empurram nada, o quadro
+                    continua sem tremer com o mouse. */}
+                <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1">
+                  {/* Só a tinta é condicional: uma
                   caixa que aparece no hover EMPURRANDO o menu faria o quadro
                   tremer com o mouse. Some por opacidade, nunca por `hidden`.
                   `focus:opacity-100` no próprio input: uma caixa invisível e
                   tabulável seria armadilha de teclado. */}
-              <input
-                type="checkbox"
-                checked={Boolean(isSelected)}
-                aria-label={`${t("Selecionar")}: ${card.title}`}
-                onClick={(e) => {
-                  // O card inteiro tem onClick (abre o dossiê): sem parar a
-                  // propagação, marcar a caixa abriria o dossiê por cima.
-                  e.stopPropagation();
-                  onSelect?.(card.id, e.shiftKey ? "intervalo" : "alterna");
-                }}
-                onChange={() => {
-                  /* estado vem de `isSelected`; quem decide é o onClick acima */
-                }}
-                className={cn(
-                  "h-4 w-4 shrink-0 cursor-pointer accent-accent transition-opacity",
-                  "focus:opacity-100 focus-visible:outline-2 focus-visible:outline-accent",
-                  isSelected || isSelecting
-                    ? "opacity-100"
-                    : "opacity-0 group-hover:opacity-100",
-                )}
-              />
-              <KanbanCardActions
-                lead={lead}
-                pipelineId={pipelineId}
-                etapas={etapas}
-                onMoverPara={onMoverPara}
-              />
-            </div>
-          </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(isSelected)}
+                    aria-label={`${t("Selecionar")}: ${card.title}`}
+                    onClick={(e) => {
+                      // O card inteiro tem onClick (abre o dossiê): sem parar a
+                      // propagação, marcar a caixa abriria o dossiê por cima.
+                      e.stopPropagation();
+                      onSelect?.(card.id, e.shiftKey ? "intervalo" : "alterna");
+                    }}
+                    onChange={() => {
+                      /* estado vem de `isSelected`; quem decide é o onClick acima */
+                    }}
+                    className={cn(
+                      "h-4 w-4 shrink-0 cursor-pointer accent-accent transition-opacity",
+                      "focus:opacity-100 focus-visible:outline-2 focus-visible:outline-accent",
+                      isSelected || isSelecting
+                        ? "opacity-100"
+                        : "opacity-0 group-hover:opacity-100",
+                    )}
+                  />
+                  <KanbanCardActions
+                    lead={lead}
+                    pipelineId={pipelineId}
+                    etapas={etapas}
+                    onMoverPara={onMoverPara}
+                  />
+                </div>
+              </div>
 
-          {/* ② valor — altura reservada mesmo sem valor, senão o card encolhe.
+              {/* ② valor — altura reservada mesmo sem valor, senão o card encolhe.
               `card-valor` é o observável do teste: o MESMO elemento carrega o
               valor único e a mensalidade, para nenhuma tela de teste achar que
               "os dois aparecem" olhando dois lugares diferentes. */}
-          <p
-            data-testid="card-valor"
-            className={cn(
-              "mt-1 flex min-h-7 items-baseline gap-1 leading-7 tabular-nums",
-              value || recorrente
-                ? "text-xl font-bold tracking-tight text-text"
-                : "text-xs font-medium text-text-muted",
-            )}
-            title={recorrente ? `${value ?? ""} + ${recorrente}`.trim() : undefined}
-          >
-            {(value || recorrente) && (
-              <span className="truncate">{value ?? t("Sem valor único")}</span>
-            )}
-            {recorrente && (
-              <span className="shrink-0 text-xs font-medium text-text-muted">
-                {value ? "+ " : ""}
-                {recorrente}
-              </span>
-            )}
-            {!value && !recorrente && t("Sem valor")}
-          </p>
+              {campos.valor ? (
+                <p
+                  data-testid="card-valor"
+                  className={cn(
+                    "mt-0.5 flex min-h-7 items-baseline gap-1 leading-7 tabular-nums",
+                    value || recorrente
+                      ? "text-base font-bold tracking-tight text-text"
+                      : "text-xs font-medium text-text-muted",
+                  )}
+                  title={recorrente ? `${value ?? ""} + ${recorrente}`.trim() : undefined}
+                >
+                  {(value || recorrente) && (
+                    <span className="truncate">{value ?? t("Sem valor único")}</span>
+                  )}
+                  {recorrente && (
+                    <span className="shrink-0 text-xs font-medium text-text-muted">
+                      {value ? "+ " : ""}
+                      {recorrente}
+                    </span>
+                  )}
+                  {!value && !recorrente && t("Sem valor")}
+                </p>
+              ) : null}
+            </div>
+          </div>
 
           {/* ③ a linha do agente — um slot, três estados, nunca três blocos.
               `empty:hidden`: sem nada a dizer (negócio aberto e quieto) a faixa
@@ -346,7 +401,10 @@ export function KanbanCard({
             {state.slot.type === "cooling" && (
               // -fg é a variante de TEXTO do token (o -warning puro dá 3.7:1 em
               // 12px); a cor cheia fica na borda de estado, que é gráfica.
-              <span className="truncate text-warning-fg">{state.slot.label}</span>
+              <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-warning-bg px-2.5 py-0.5 font-medium text-warning-fg">
+                <Clock size={13} weight="bold" aria-hidden className="shrink-0" />
+                <span className="truncate">{state.slot.label}</span>
+              </span>
             )}
             {state.slot.type === "meter" && (
               <ScoreSlot
@@ -361,20 +419,37 @@ export function KanbanCard({
               // existe e estava vazia. O card não cresce.
               <MotivoDaPerda status={lead.status} motivo={lead.lost_reason} />
             )}
+            {/* Base E, lote 5: os dois estados que o desenho escreve em selo e
+                que a faixa deixava calados. Só quando nada mais ocupa a faixa:
+                proposta, retomada e "sem resposta" pedem decisão e vencem. */}
+            {state.slot.type === "idle" && ganho && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2.5 py-0.5 font-medium text-success-fg">
+                <CheckCircle size={13} weight="bold" aria-hidden />
+                {t("Ganho")}
+              </span>
+            )}
+            {state.slot.type === "idle" && iaAtende && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 font-medium text-accent-700">
+                <Sparkle size={13} weight="fill" aria-hidden />
+                {t("IA atendendo")}
+              </span>
+            )}
           </div>
 
           {/* A última mensagem, com atalho para o inbox. Fica ANTES do rodapé
               de dono/tempo porque é conteúdo do negócio, não metadado do card —
               e some por inteiro quando não há conversa. */}
-          <ConversaSlot
-            conversa={lead.conversa}
-            contactId={lead.contact_id}
-            phone={lead.contact_phone}
-          />
+          {campos.ultimaMensagem ? (
+            <ConversaSlot
+              conversa={lead.conversa}
+              contactId={lead.contact_id}
+              phone={lead.contact_phone}
+            />
+          ) : null}
 
           {/* Telefone, e-mail e links do contato — some por inteiro quando o
               negócio não tem nada disso, como a conversa acima. */}
-          <ContatoNoCard lead={lead} />
+          {campos.telefone ? <ContatoNoCard lead={lead} /> : null}
 
           {/* Os campos `file` do funil (#2829): contagem + o documento clicável.
               Fica junto do contato, entre o conteúdo do negócio e o rodapé de
@@ -383,19 +458,29 @@ export function KanbanCard({
           <ArquivosNoCard lead={lead} />
 
           {/* ④ dono (+ selo de tarefas) · ⑤ tempo no estágio */}
-          <div className="mt-1 flex h-6 items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <OwnerBadge
-                ownerKind={card.owner.kind}
-                ownerName={card.owner.name}
-                agentVersion={card.owner.agentVersion}
-              />
+          {/* Base E, lote 5: a origem entra em selo ao lado do dono, como no
+              desenho; cada peça obedece aos "Campos do cartão". */}
+          <div className="mt-2 flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">
+            <div className="contents">
+              {campos.dona ? (
+                <OwnerBadge
+                  ownerKind={card.owner.kind}
+                  ownerName={card.owner.name}
+                  agentVersion={card.owner.agentVersion}
+                />
+              ) : null}
+              {campos.origem && lead.contact_source ? (
+                <SeloDaOrigem
+                  origem={lead.contact_source}
+                  className="h-5 min-w-0 shrink px-2 text-[11px]"
+                />
+              ) : null}
               <TarefasNoCard tarefas={lead.tarefas} />
             </div>
-            <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-text-muted">
+            <span className="ml-auto shrink-0 text-[11px] whitespace-nowrap text-text-muted tabular-nums">
               {/* Nautilus: a coluna já diz a etapa; o rodapé diz só há quanto
                   tempo o negócio está nela, sem disputar espaço com o nome do dono. */}
-              {state.showStageAge && age ? age : null}
+              {campos.diasNaEtapa && state.showStageAge && age ? age : null}
             </span>
           </div>
         </div>

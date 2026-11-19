@@ -198,7 +198,8 @@ export function PainelDeProvedores() {
         {t("Você ainda não cadastrou a chave da sua IA principal, a que conversa com os clientes.")}{" "}
         {/* Só é verdade quando a instalação tem chave; sem ela, a frase
             contradizia o cartão do Jev logo abaixo. */}
-        {dados.instalacaoTemChave && t("Enquanto isso, o atendimento usa a chave que veio na instalação.")}{" "}
+        {dados.instalacaoTemChave &&
+          t("Enquanto isso, o atendimento usa a chave que veio na instalação.")}{" "}
         <Link className="underline underline-offset-4" href="/app/ai/credentials">
           {t("Cadastrar uma chave")}
         </Link>
@@ -597,7 +598,7 @@ function CartaoDoPonto({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[15px] font-semibold">{t(ponto.rotulo)}</h3>
+            <h3 className="text-[15px] font-semibold lg:text-sm">{t(ponto.rotulo)}</h3>
             {ponto.exige.tools && (
               <Badge variant="info" className="whitespace-nowrap">
                 {t("precisa de ferramentas")}

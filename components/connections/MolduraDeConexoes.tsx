@@ -50,11 +50,15 @@ export function MolduraDeConexoes({
       <div className={cn("flex flex-wrap items-center gap-2", detalheAberto && "max-lg:hidden")}>
         <p className="flex min-w-0 flex-1 basis-72 items-center gap-2 rounded-2xl bg-info-bg px-4 py-2 text-[13px] leading-snug text-info-fg sm:rounded-full">
           <Info size={18} aria-hidden className="shrink-0" />
-          {t("Canal novo começa em modo de teste: a IA só responde números autorizados até você liberar ao público.")}
+          {t(
+            "Canal novo começa em modo de teste: a IA só responde números autorizados até você liberar ao público.",
+          )}
         </p>
         {/* A altura fica reservada: as ações só nascem quando a lista de canais
             chega, e no celular a linha delas empurrava a tela inteira. */}
-        {acoes ? <div className="flex min-h-11 flex-wrap items-center gap-2 lg:min-h-8">{acoes}</div> : null}
+        {acoes ? (
+          <div className="flex min-h-11 flex-wrap items-center gap-2 lg:min-h-8">{acoes}</div>
+        ) : null}
       </div>
 
       {/* As duas colunas fecham na mesma altura no computador: o detalhe
@@ -66,7 +70,7 @@ export function MolduraDeConexoes({
         <div className={cn("flex min-w-0 flex-col gap-3", !detalheAberto && "max-lg:hidden")}>
           <Link
             href="/app/connections"
-            className="ds-vidro inline-flex min-h-11 items-center gap-2 self-start rounded-full px-4 text-[15px] font-medium text-foreground transition-colors duration-fast hover:text-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:hidden"
+            className="ds-vidro inline-flex min-h-11 items-center gap-2 self-start rounded-full px-4 text-[15px] font-medium text-foreground transition-colors duration-fast hover:text-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:hidden lg:text-sm"
           >
             <CaretLeft size={16} aria-hidden />
             {t("Conexões")}
@@ -111,10 +115,15 @@ export function opcoesDeConectar({
   return [
     aoPedirQr
       ? { rotulo: t("WhatsApp por QR"), onEscolher: aoPedirQr, desligada: qrDesligado }
-      : { rotulo: t("WhatsApp por QR"), href: enderecoDeConexoes({ aba: "numeros", detalhe: true }) },
+      : {
+          rotulo: t("WhatsApp por QR"),
+          href: enderecoDeConexoes({ aba: "numeros", detalhe: true }),
+        },
     { rotulo: t("API Oficial (Meta)"), href: enderecoDeConexoes({ aba: "oficial" }) },
     { rotulo: t("Provedor parceiro"), href: enderecoDeConexoes({ aba: "parceiro" }) },
-    ...(graphParceiro ? [{ rotulo: graphParceiro.label, href: enderecoDeConexoes({ aba: "graph" }) }] : []),
+    ...(graphParceiro
+      ? [{ rotulo: graphParceiro.label, href: enderecoDeConexoes({ aba: "graph" }) }]
+      : []),
     { rotulo: t("Redes sociais"), href: enderecoDeConexoes({ aba: "sociais" }) },
     { rotulo: "Instagram", href: "/app/settings/instagram" },
     ...(comLoja ? [{ rotulo: "Nuvemshop", href: ENDERECO_DA_LOJA }] : []),

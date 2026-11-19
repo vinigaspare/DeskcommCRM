@@ -33,7 +33,7 @@ const GRUPO = "max-md:overflow-hidden max-md:rounded-xl max-md:bg-surface max-md
 const TITULO_DO_GRUPO =
   "px-4 pt-4 pb-2 text-xl leading-tight font-semibold tracking-[-0.01em] text-foreground md:px-3 md:pt-3 md:pb-1.5 md:text-lg md:font-bold";
 const LINHA =
-  "flex min-h-14 w-full items-center gap-3 px-4 text-left text-[15px] leading-snug text-foreground transition-colors duration-fast hover:bg-surface-elevated/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset active:bg-surface-elevated disabled:opacity-60 md:min-h-12 md:rounded-lg md:px-3 md:text-[17px]";
+  "flex min-h-14 w-full items-center gap-3 px-4 text-left text-[15px] leading-snug text-foreground transition-colors duration-fast hover:bg-surface-elevated/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset active:bg-surface-elevated disabled:opacity-60 md:min-h-12 md:rounded-lg md:px-3 md:text-[15px]";
 /** O fio entre as linhas só existe no celular, e começa depois do respiro da linha. */
 const ITEM =
   "max-md:mx-4 max-md:border-b max-md:border-border max-md:last:border-b-0 max-md:[&>button]:px-0";
@@ -131,7 +131,7 @@ export function ListaDoChat({
             <Esqueleto />
           ) : erroNosCanais ? (
             <div className="px-4 pb-4 md:px-3">
-              <p className="text-[15px] text-muted-foreground">
+              <p className="text-[15px] text-muted-foreground lg:text-sm">
                 {t("Não foi possível carregar agora.")}
               </p>
               <Button size="sm" variant="secondary" className="mt-3" onClick={onTentarDeNovo}>
@@ -164,7 +164,10 @@ export function ListaDoChat({
                       )}
                     >
                       <span className="min-w-0 flex-1 truncate">
-                        <span className="mr-1.5 text-xl leading-none font-normal text-muted-foreground">#</span> {c.nome}
+                        <span className="mr-1.5 text-xl leading-none font-normal text-muted-foreground">
+                          #
+                        </span>{" "}
+                        {c.nome}
                       </span>
                       {c.mencoes > 0 && !aberto && <Pilula tom="mencoes">@{c.mencoes}</Pilula>}
                       {comNovidade && <Pilula tom="novas">{contagemCurta(c.nao_lidas)}</Pilula>}
@@ -209,11 +212,7 @@ export function ListaDoChat({
                       )}
                     >
                       <span className="relative shrink-0">
-                        <FotoDaPessoa
-                          nome={p.full_name}
-                          url={p.avatar_url}
-                          className="h-11 w-11"
-                        />
+                        <FotoDaPessoa nome={p.full_name} url={p.avatar_url} className="h-11 w-11" />
                         {presenca && (
                           <span
                             aria-hidden

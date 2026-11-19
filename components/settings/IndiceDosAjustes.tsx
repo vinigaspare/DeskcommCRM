@@ -23,7 +23,11 @@ import { Button } from "@/components/ui/button";
 import { LinhaDaLista, ListaAgrupada } from "@/components/ui/lista-agrupada";
 import { AnelDeProgresso } from "@/components/ui/progresso";
 import { useT } from "@/hooks/i18n/useT";
-import { PALAVRAS_DO_AJUSTE, casaComABusca, type GrupoDeAjustes } from "@/lib/nautilus/indice-de-ajustes";
+import {
+  PALAVRAS_DO_AJUSTE,
+  casaComABusca,
+  type GrupoDeAjustes,
+} from "@/lib/nautilus/indice-de-ajustes";
 import { GRUPOS_NOVOS, secaoDoAjuste, type IdDaSecaoDeAjustes } from "@/lib/nautilus/menu-novo";
 import { NAV_DESTINATIONS } from "@/lib/navigation/registry";
 import { CaretRight, ListChecks, MagnifyingGlass, Warning } from "@/lib/ui/icons";
@@ -67,7 +71,9 @@ const COR_DO_ICONE: Readonly<Record<string, string>> = {
 };
 
 function corDoIcone(href: string): string {
-  return COR_DO_ICONE[href] ?? (secaoDoAjuste(href) === "avancado" ? "bg-neutral-500" : "bg-accent-500");
+  return (
+    COR_DO_ICONE[href] ?? (secaoDoAjuste(href) === "avancado" ? "bg-neutral-500" : "bg-accent-500")
+  );
 }
 
 /** A frase de exemplo da busca só cabe no computador; no celular fica o começo. */
@@ -115,7 +121,9 @@ export function IndiceDosAjustes({
             .map((h) => POR_HREF.get(h))
             .filter((d): d is NonNullable<typeof d> => d !== undefined)
             .map((d) => (ROTULOS[d.href] ? { ...d, label: ROTULOS[d.href]! } : d))
-            .filter((d) => casaComABusca(busca, t(d.label), t(d.description), PALAVRAS_DO_AJUSTE[d.href] ?? "")),
+            .filter((d) =>
+              casaComABusca(busca, t(d.label), t(d.description), PALAVRAS_DO_AJUSTE[d.href] ?? ""),
+            ),
         }))
         .filter((g) => g.itens.length > 0),
     [grupos, busca, secao, t],
@@ -137,12 +145,24 @@ export function IndiceDosAjustes({
             key={d.href}
             href={d.href}
             inicio={
-              <span className={cn("grid size-9 place-items-center rounded-[10px] text-white", corDoIcone(d.href))} aria-hidden>
+              <span
+                className={cn(
+                  "grid size-9 place-items-center rounded-[10px] text-white",
+                  corDoIcone(d.href),
+                )}
+                aria-hidden
+              >
                 <Icone size={20} weight="regular" />
               </span>
             }
-            titulo={<span className="text-[17px] font-bold">{t(d.label)}</span>}
-            fim={valor ? <span className="max-w-[45vw] truncate text-[15px] md:max-w-64">{valor}</span> : undefined}
+            titulo={<span className="text-[15px] font-bold lg:text-sm">{t(d.label)}</span>}
+            fim={
+              valor ? (
+                <span className="max-w-[45vw] truncate text-[15px] md:max-w-64 lg:text-sm">
+                  {valor}
+                </span>
+              ) : undefined
+            }
           />
         );
       })}
@@ -154,7 +174,7 @@ export function IndiceDosAjustes({
       {temGuiada ? (
         <NoCabecalho>
           {progresso ? (
-            <span className="hidden items-center gap-2 text-[15px] font-semibold text-foreground md:inline-flex">
+            <span className="hidden items-center gap-2 text-[15px] font-semibold text-foreground md:inline-flex lg:text-sm">
               <AnelDeProgresso
                 valor={progresso.feitos}
                 maximo={progresso.total}
@@ -172,7 +192,12 @@ export function IndiceDosAjustes({
               </span>
             </span>
           ) : null}
-          <Button asChild variant="outline" aria-label={t("Configuração guiada")} className="max-md:w-11 max-md:px-0">
+          <Button
+            asChild
+            variant="outline"
+            aria-label={t("Configuração guiada")}
+            className="max-md:w-11 max-md:px-0"
+          >
             <Link href={GUIADA}>
               <ListChecks size={18} aria-hidden />
               <span className="max-md:hidden">{t("Configuração guiada")}</span>
@@ -183,23 +208,37 @@ export function IndiceDosAjustes({
       <div className="relative mx-auto w-full max-w-3xl">
         <MagnifyingGlass
           size={18}
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground"
           aria-hidden
         />
         <input
           type="search"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder={largo ? t("Procurar um ajuste: WhatsApp, senha, equipe, marca…") : t("Procurar um ajuste")}
+          placeholder={
+            largo
+              ? t("Procurar um ajuste: WhatsApp, senha, equipe, marca…")
+              : t("Procurar um ajuste")
+          }
           aria-label={t("Procurar nos ajustes")}
-          className="ds-vidro h-12 w-full rounded-full pl-11 pr-4 text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [--vidro-sombra:var(--shadow-xs)] md:h-14 md:text-[17px]"
+          className="ds-vidro h-12 w-full rounded-full pr-4 pl-11 text-[15px] text-foreground [--vidro-sombra:var(--shadow-xs)] placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden md:h-14 md:text-[15px]"
         />
       </div>
 
       {pendentes.length > 0 ? (
-        <section className="rounded-xl bg-surface p-4 shadow-sm md:px-5" aria-labelledby="falta-configurar" data-falta-configurar="">
-          <h2 id="falta-configurar" className="flex items-center gap-2 text-[17px] font-bold text-foreground">
-            <span className="grid size-7 place-items-center rounded-md bg-warning-bg text-warning-fg" aria-hidden>
+        <section
+          className="rounded-xl bg-surface p-4 shadow-sm md:px-5"
+          aria-labelledby="falta-configurar"
+          data-falta-configurar=""
+        >
+          <h2
+            id="falta-configurar"
+            className="flex items-center gap-2 text-[15px] font-bold text-foreground lg:text-sm"
+          >
+            <span
+              className="grid size-7 place-items-center rounded-md bg-warning-bg text-warning-fg"
+              aria-hidden
+            >
               <Warning size={16} />
             </span>
             {t("Falta configurar")}
@@ -214,8 +253,12 @@ export function IndiceDosAjustes({
                 className="flex min-w-0 items-center gap-3 border-t border-border py-3 first:border-t-0 md:border-t-0 md:px-5 md:first:pl-0 md:last:pr-0"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-semibold leading-snug text-foreground">{t(p.titulo)}</span>
-                  <span className="block text-[13px] leading-snug text-muted-foreground">{t(p.detalhe)}</span>
+                  <span className="block text-[15px] leading-snug font-semibold text-foreground lg:text-sm">
+                    {t(p.titulo)}
+                  </span>
+                  <span className="block text-[13px] leading-snug text-muted-foreground">
+                    {t(p.detalhe)}
+                  </span>
                 </span>
                 <Button asChild variant="outline" size="sm" className="shrink-0 text-accent-700">
                   <Link href={p.onde}>{t("Abrir")}</Link>
@@ -233,16 +276,31 @@ export function IndiceDosAjustes({
           {/* Duas colunas que enchem de cima para baixo: grupo curto não deixa buraco ao lado de grupo comprido. */}
           <div className="gap-x-6 lg:columns-2">
             {comuns.map((g) => (
-              <section key={g.id} className="mb-6 break-inside-avoid space-y-2" data-grupo-de-ajustes={g.id}>
-                <h2 className="px-1 text-[15px] font-semibold text-muted-foreground">{t(TITULO_DO_GRUPO[g.id])}</h2>
+              <section
+                key={g.id}
+                className="mb-6 break-inside-avoid space-y-2"
+                data-grupo-de-ajustes={g.id}
+              >
+                <h2 className="px-1 text-[15px] font-semibold text-muted-foreground lg:text-sm">
+                  {t(TITULO_DO_GRUPO[g.id])}
+                </h2>
                 {lista(g)}
               </section>
             ))}
           </div>
           {recolhidos.map((g) => (
-            <details key={g.id} className="group space-y-2" open={buscando || undefined} data-grupo-de-ajustes={g.id}>
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-1 text-[15px] font-semibold text-muted-foreground">
-                <CaretRight size={12} className="transition-transform group-open:rotate-90" aria-hidden />
+            <details
+              key={g.id}
+              className="group space-y-2"
+              open={buscando || undefined}
+              data-grupo-de-ajustes={g.id}
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-1 text-[15px] font-semibold text-muted-foreground lg:text-sm">
+                <CaretRight
+                  size={12}
+                  className="transition-transform group-open:rotate-90"
+                  aria-hidden
+                />
                 {t(TITULO_DO_GRUPO[g.id])}
               </summary>
               <div className="lg:max-w-[calc(50%-0.75rem)]">{lista(g)}</div>

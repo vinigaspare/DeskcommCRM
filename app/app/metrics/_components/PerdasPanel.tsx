@@ -65,17 +65,22 @@ function Bloco({
     <div className="flex flex-col gap-3" role="group" aria-label={t(titulo)}>
       <span className="sr-only">{t(coluna)}</span>
       {linhas.length === 0 ? (
-        <p className="text-[15px] leading-snug text-muted-foreground">{t("Nenhuma perda na janela.")}</p>
+        <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
+          {t("Nenhuma perda na janela.")}
+        </p>
       ) : (
         <ul className="flex flex-col gap-3">
           {linhas.map((linha) => {
             const nome = SENTINELAS.has(linha.chave) ? t(linha.chave) : rotulo(linha.chave);
             return (
-              <li key={linha.chave} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto]">
-                <span className="min-w-0 text-[15px] font-medium leading-snug text-foreground max-sm:wrap-anywhere sm:truncate">
+              <li
+                key={linha.chave}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto]"
+              >
+                <span className="min-w-0 text-[15px] leading-snug font-medium text-foreground max-sm:wrap-anywhere sm:truncate lg:text-sm">
                   {nome}
                 </span>
-                <span className="text-right text-[15px] font-semibold tabular-nums text-foreground sm:order-last sm:w-8">
+                <span className="text-right text-[15px] font-semibold text-foreground tabular-nums sm:order-last sm:w-8 lg:text-sm">
                   {linha.quantidade}
                 </span>
                 <BarraDeProgresso
@@ -100,13 +105,22 @@ export function PerdasPanel({ className }: { className?: string }) {
   const { data, isLoading, isError } = usePerdasMetrics();
   if (isLoading)
     // Esqueleto com a altura do cartão (título, controle, linhas e rodapé).
-    return <Skeleton className={`h-[420px] w-full rounded-xl ${className ?? ""}`} role="status" aria-busy="true" aria-label={t("Carregando…")} />;
+    return (
+      <Skeleton
+        className={`h-[420px] w-full rounded-xl ${className ?? ""}`}
+        role="status"
+        aria-busy="true"
+        aria-label={t("Carregando…")}
+      />
+    );
   if (isError || !data)
     return (
       <Card className={className}>
         <div className="p-4 sm:p-5">
           <h3 className="ds-titulo-de-cartao text-foreground">{t("Perdas")}</h3>
-          <p className="mt-2 text-sm text-destructive">{t("Erro ao carregar o relatório de perdas.")}</p>
+          <p className="mt-2 text-sm text-destructive">
+            {t("Erro ao carregar o relatório de perdas.")}
+          </p>
         </div>
       </Card>
     );
@@ -153,7 +167,9 @@ export function PerdasPanel({ className }: { className?: string }) {
         )}
 
         <div className="flex flex-col gap-2 border-t border-border pt-4">
-          <h4 className="text-[13px] font-semibold text-muted-foreground">{t("Valor por moeda")}</h4>
+          <h4 className="text-[13px] font-semibold text-muted-foreground">
+            {t("Valor por moeda")}
+          </h4>
           <Table>
             <TableHeader>
               <TableRow>

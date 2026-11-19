@@ -12,7 +12,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, formatRelative, isToday, isYesterday } from "date-fns";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api/client";
-import { CaretDown, CaretUp, ChatCircle, Check, DotsThree, PencilSimple, Trash } from "@/lib/ui/icons";
+import {
+  CaretDown,
+  CaretUp,
+  ChatCircle,
+  Check,
+  DotsThree,
+  PencilSimple,
+  Trash,
+} from "@/lib/ui/icons";
 import {
   Table,
   TableBody,
@@ -135,7 +143,7 @@ function SortableHead({
       <button
         type="button"
         onClick={() => onSort(column)}
-        className="inline-flex items-center gap-1 whitespace-nowrap font-medium hover:text-foreground"
+        className="inline-flex items-center gap-1 font-medium whitespace-nowrap hover:text-foreground"
       >
         {label}
         <span className="inline-flex flex-col -space-y-1" aria-hidden>
@@ -295,310 +303,327 @@ export function ContactsTable({
 
   return (
     <>
-    <Table className="max-md:block">
-      <TableHeader className="max-md:hidden [&_th]:bg-surface-elevated [&_th:first-child]:rounded-l-full [&_th:last-child]:rounded-r-full [&_tr]:border-0">
-        <TableRow className="hover:bg-transparent">
-          {/*
+      <Table className="max-md:block">
+        <TableHeader className="max-md:hidden [&_th]:bg-surface-elevated [&_th:first-child]:rounded-l-full [&_th:last-child]:rounded-r-full [&_tr]:border-0">
+          <TableRow className="hover:bg-transparent">
+            {/*
             Cabeça da seleção em lote (#2484, F3): marca de uma vez tudo o que
             está na tela. Só existe quando a tabela recebe as props de seleção
             — quem não liga o lote continua com a tabela de sempre.
           */}
-          {onAlternarSelecao && (
-            <TableHead className="w-[44px]">
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={
-                  selecionados ? contacts.every((c) => selecionados.has(c.id)) : false
-                }
-                aria-label={t("Selecionar todos os contatos visíveis")}
-                title={t("Selecionar todas")}
-                data-testid="selecionar-todos-contatos"
-                onClick={onSelecionarTodosVisiveis}
-                className={CAIXA}
-              >
-                {selecionados && contacts.every((c) => selecionados.has(c.id)) && (
-                  <Check size={12} weight="bold" aria-hidden />
-                )}
-              </button>
-            </TableHead>
-          )}
-          <SortableHead
-            label={t("Nome")}
-            column="display_name"
-            orderBy={orderBy}
-            orderDir={orderDir}
-            onSort={onSort}
-          />
-          {mostra("email") && (
-            <SortableHead
-              label={t("Email")}
-              column="email"
-              orderBy={orderBy}
-              orderDir={orderDir}
-              onSort={onSort}
-            />
-          )}
-          {mostra("telefone") && (
-            <SortableHead
-              label={t("Telefone")}
-              column="phone_number"
-              orderBy={orderBy}
-              orderDir={orderDir}
-              onSort={onSort}
-            />
-          )}
-          {mostra("etiquetas") && <TableHead>{t("Tags")}</TableHead>}
-          <TableHead className="hidden lg:table-cell">{t("Origem")}</TableHead>
-          {mostra("ultima_atividade") && (
-            <SortableHead
-              label={t("Última atividade")}
-              column="last_activity_at"
-              orderBy={orderBy}
-              orderDir={orderDir}
-              onSort={onSort}
-            />
-          )}
-          {mostra("status") && <TableHead>{t("Status")}</TableHead>}
-          <TableHead className="w-[52px]">
-            <span className="sr-only">{t("Ações")}</span>
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody className="max-md:block max-md:space-y-2 max-md:p-1">
-        {contacts.map((c) => (
-          <TableRow
-            key={c.id}
-            data-state={
-              selecionados?.has(c.id) || contatoEmPrevia === c.id ? "selected" : undefined
-            }
-            onClick={
-              onAbrirPrevia
-                ? (e) => {
-                    if (!caiuNumControle(e.target)) onAbrirPrevia(c);
-                  }
-                : undefined
-            }
-            className={cn(
-              // No celular cada linha é um cartão de três linhas: caixa, avatar,
-              // nome e menu; telefone; etiquetas e origem. A ordem é por
-              // `order`, porque o menu vem por último no DOM (é a última coluna
-              // da tabela) e no cartão ele fica na linha do nome. Era um cartão
-              // de cinco linhas, com a data, o "Ativo" e três ícones embaixo
-              // (revisão de 18/11/2026: o dobro da altura do desenho).
-              "max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3.5 max-md:gap-y-0.5 max-md:rounded-xl max-md:border-0 max-md:bg-surface max-md:px-4 max-md:py-2.5 max-md:shadow-sm max-md:data-[state=selected]:bg-accent-50",
-              onAbrirPrevia && "cursor-pointer",
-            )}
-          >
             {onAlternarSelecao && (
-              <TableCell className="max-md:order-1 max-md:p-0">
+              <TableHead className="w-[44px]">
                 <button
                   type="button"
                   role="checkbox"
-                  aria-checked={selecionados?.has(c.id) ?? false}
-                  aria-label={`${t("Selecionar contato")} ${displayName(c, t)}`}
-                  data-testid={`selecionar-contato-${c.id}`}
-                  onClick={() => onAlternarSelecao(c.id)}
-                  className={cn(CAIXA, "relative pointer-coarse:before:absolute pointer-coarse:before:-inset-3")}
+                  aria-checked={
+                    selecionados ? contacts.every((c) => selecionados.has(c.id)) : false
+                  }
+                  aria-label={t("Selecionar todos os contatos visíveis")}
+                  title={t("Selecionar todas")}
+                  data-testid="selecionar-todos-contatos"
+                  onClick={onSelecionarTodosVisiveis}
+                  className={CAIXA}
                 >
-                  {selecionados?.has(c.id) && <Check size={12} weight="bold" aria-hidden />}
+                  {selecionados && contacts.every((c) => selecionados.has(c.id)) && (
+                    <Check size={12} weight="bold" aria-hidden />
+                  )}
                 </button>
-              </TableCell>
+              </TableHead>
             )}
-            <TableCell className="font-bold text-foreground max-md:order-2 max-md:min-w-0 max-md:flex-1 max-md:p-0 max-md:wrap-anywhere">
-              <div className="flex min-w-0 items-center gap-3">
-                {/* A lista não recebe a foto nem o canal do contato: o avatar
-                    mostra as iniciais, sem selo. Com o resumo ligado, ele é a
-                    porta do resumo para o teclado e para o dedo. */}
-                {onAbrirPrevia ? (
-                  <button
-                    type="button"
-                    aria-label={`${t("Ver resumo de")} ${displayName(c, t)}`}
-                    onClick={() => onAbrirPrevia(c)}
-                    className="grid shrink-0 place-items-center rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 max-md:size-11"
-                  >
-                    <AvatarDoContato nome={displayName(c, t)} />
-                  </button>
-                ) : (
-                  <span className="grid shrink-0 place-items-center max-md:size-11">
-                    <AvatarDoContato nome={displayName(c, t)} />
-                  </span>
-                )}
-                <Link
-                  href={`/app/contacts/${c.id}`}
-                  className="min-w-0 hover:underline max-md:flex max-md:min-h-11 max-md:items-center max-md:text-[17px]"
-                >
-                  {displayName(c)}
-                </Link>
-                {/* Sem a coluna Status, o que é exceção (bloqueado, pessoal…)
-                    vem ao lado do nome, para não sumir junto com a coluna. */}
-                {!mostra("status") && (
-                  <span className="flex shrink-0 flex-wrap gap-1 font-normal">
-                    <SelosDoContato c={c} clientesLigado={clientesLigado} comAtivo={false} />
-                  </span>
-                )}
-              </div>
-            </TableCell>
+            <SortableHead
+              label={t("Nome")}
+              column="display_name"
+              orderBy={orderBy}
+              orderDir={orderDir}
+              onSort={onSort}
+            />
             {mostra("email") && (
-              <TableCell className="text-muted-foreground max-md:hidden">
-                {c.email ?? "—"}
-              </TableCell>
+              <SortableHead
+                label={t("Email")}
+                column="email"
+                orderBy={orderBy}
+                orderDir={orderDir}
+                onSort={onSort}
+              />
             )}
             {mostra("telefone") && (
-              <TableCell
-                className={`whitespace-nowrap tabular-nums text-muted-foreground max-md:order-4 max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-[15px] ${recuoSobONome}`}
-              >
-                {c.phone_number ? telefoneParaLer(c.phone_number) : "—"}
-              </TableCell>
+              <SortableHead
+                label={t("Telefone")}
+                column="phone_number"
+                orderBy={orderBy}
+                orderDir={orderDir}
+                onSort={onSort}
+              />
             )}
-            {mostra("etiquetas") && (
-              // No celular as etiquetas vão embaixo do telefone, com a origem
-              // na mesma linha (a coluna da origem só existe no computador).
-              <TableCell
-                className={cn("max-md:order-5 max-md:min-w-0 max-md:basis-full max-md:py-0 max-md:pr-0", recuoSobONome)}
-              >
-                <div className="flex flex-wrap gap-1">
-                  {c.tags.length === 0
-                    ? <span className="text-muted-foreground text-xs max-md:hidden">—</span>
-                    : c.tags.map((tag) => (
-                        <ChipDeEtiqueta key={tag} tag={tag} className="max-w-full wrap-anywhere" />
-                      ))}
-                  <SeloDaOrigem origem={c.source} className="md:hidden" />
+            {mostra("etiquetas") && <TableHead>{t("Tags")}</TableHead>}
+            <TableHead className="hidden lg:table-cell">{t("Origem")}</TableHead>
+            {mostra("ultima_atividade") && (
+              <SortableHead
+                label={t("Última atividade")}
+                column="last_activity_at"
+                orderBy={orderBy}
+                orderDir={orderDir}
+                onSort={onSort}
+              />
+            )}
+            {mostra("status") && <TableHead>{t("Status")}</TableHead>}
+            <TableHead className="w-[52px]">
+              <span className="sr-only">{t("Ações")}</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="max-md:block max-md:space-y-2 max-md:p-1">
+          {contacts.map((c) => (
+            <TableRow
+              key={c.id}
+              data-state={
+                selecionados?.has(c.id) || contatoEmPrevia === c.id ? "selected" : undefined
+              }
+              onClick={
+                onAbrirPrevia
+                  ? (e) => {
+                      if (!caiuNumControle(e.target)) onAbrirPrevia(c);
+                    }
+                  : undefined
+              }
+              className={cn(
+                // No celular cada linha é um cartão de três linhas: caixa, avatar,
+                // nome e menu; telefone; etiquetas e origem. A ordem é por
+                // `order`, porque o menu vem por último no DOM (é a última coluna
+                // da tabela) e no cartão ele fica na linha do nome. Era um cartão
+                // de cinco linhas, com a data, o "Ativo" e três ícones embaixo
+                // (revisão de 18/11/2026: o dobro da altura do desenho).
+                "max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3.5 max-md:gap-y-0.5 max-md:rounded-xl max-md:border-0 max-md:bg-surface max-md:px-4 max-md:py-2.5 max-md:shadow-sm max-md:data-[state=selected]:bg-accent-50",
+                onAbrirPrevia && "cursor-pointer",
+              )}
+            >
+              {onAlternarSelecao && (
+                <TableCell className="max-md:order-1 max-md:p-0">
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={selecionados?.has(c.id) ?? false}
+                    aria-label={`${t("Selecionar contato")} ${displayName(c, t)}`}
+                    data-testid={`selecionar-contato-${c.id}`}
+                    onClick={() => onAlternarSelecao(c.id)}
+                    className={cn(
+                      CAIXA,
+                      "relative pointer-coarse:before:absolute pointer-coarse:before:-inset-3",
+                    )}
+                  >
+                    {selecionados?.has(c.id) && <Check size={12} weight="bold" aria-hidden />}
+                  </button>
+                </TableCell>
+              )}
+              <TableCell className="font-bold text-foreground max-md:order-2 max-md:min-w-0 max-md:flex-1 max-md:p-0 max-md:wrap-anywhere">
+                <div className="flex min-w-0 items-center gap-3">
+                  {/* A lista não recebe a foto nem o canal do contato: o avatar
+                    mostra as iniciais, sem selo. Com o resumo ligado, ele é a
+                    porta do resumo para o teclado e para o dedo. */}
+                  {onAbrirPrevia ? (
+                    <button
+                      type="button"
+                      aria-label={`${t("Ver resumo de")} ${displayName(c, t)}`}
+                      onClick={() => onAbrirPrevia(c)}
+                      className="grid shrink-0 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:outline-hidden max-md:size-11"
+                    >
+                      <AvatarDoContato nome={displayName(c, t)} className="size-8" />
+                    </button>
+                  ) : (
+                    <span className="grid shrink-0 place-items-center max-md:size-11">
+                      <AvatarDoContato nome={displayName(c, t)} className="size-8" />
+                    </span>
+                  )}
+                  <Link
+                    href={`/app/contacts/${c.id}`}
+                    className="min-w-0 hover:underline max-md:flex max-md:min-h-11 max-md:items-center max-md:text-[15px]"
+                  >
+                    {displayName(c)}
+                  </Link>
+                  {/* Sem a coluna Status, o que é exceção (bloqueado, pessoal…)
+                    vem ao lado do nome, para não sumir junto com a coluna. */}
+                  {!mostra("status") && (
+                    <span className="flex shrink-0 flex-wrap gap-1 font-normal">
+                      <SelosDoContato c={c} clientesLigado={clientesLigado} comAtivo={false} />
+                    </span>
+                  )}
                 </div>
               </TableCell>
-            )}
-            <TableCell className="hidden lg:table-cell">
-              <SeloDaOrigem origem={c.source} />
-            </TableCell>
-            {mostra("ultima_atividade") && (
-              <TableCell
-                // No celular a data sai do cartão: o desenho não a mostra, e a
-                // ordem da lista já é pela última atividade.
-                className="whitespace-nowrap text-muted-foreground text-sm max-md:hidden"
-              >
-                {c.last_activity_at
-                  ? formatUltimaAtividade(c.last_activity_at, localeDaData)
-                  : "—"}
+              {mostra("email") && (
+                <TableCell className="text-muted-foreground max-md:hidden">
+                  {c.email ?? "—"}
+                </TableCell>
+              )}
+              {mostra("telefone") && (
+                <TableCell
+                  className={`whitespace-nowrap text-muted-foreground tabular-nums max-md:order-4 max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-[15px] ${recuoSobONome}`}
+                >
+                  {c.phone_number ? telefoneParaLer(c.phone_number) : "—"}
+                </TableCell>
+              )}
+              {mostra("etiquetas") && (
+                // No celular as etiquetas vão embaixo do telefone, com a origem
+                // na mesma linha (a coluna da origem só existe no computador).
+                <TableCell
+                  className={cn(
+                    "max-md:order-5 max-md:min-w-0 max-md:basis-full max-md:py-0 max-md:pr-0",
+                    recuoSobONome,
+                  )}
+                >
+                  <div className="flex flex-wrap gap-1">
+                    {c.tags.length === 0 ? (
+                      <span className="text-xs text-muted-foreground max-md:hidden">—</span>
+                    ) : (
+                      c.tags.map((tag) => (
+                        <ChipDeEtiqueta key={tag} tag={tag} className="max-w-full wrap-anywhere" />
+                      ))
+                    )}
+                    <SeloDaOrigem origem={c.source} className="md:hidden" />
+                  </div>
+                </TableCell>
+              )}
+              <TableCell className="hidden lg:table-cell">
+                <SeloDaOrigem origem={c.source} />
               </TableCell>
-            )}
-            {mostra("status") && (
-            <TableCell className={cn("max-md:order-6 max-md:basis-full max-md:p-0", recuoSobONome)}>
-              <div className="flex flex-wrap gap-1">
-                <SelosDoContato c={c} clientesLigado={clientesLigado} comAtivo />
-              </div>
-            </TableCell>
-            )}
-            <TableCell className="max-md:order-3 max-md:ml-auto max-md:p-0">
-              {/* As ações da linha num menu só (revisão de 18/11/2026). Eram três
+              {mostra("ultima_atividade") && (
+                <TableCell
+                  // No celular a data sai do cartão: o desenho não a mostra, e a
+                  // ordem da lista já é pela última atividade.
+                  className="text-sm whitespace-nowrap text-muted-foreground max-md:hidden"
+                >
+                  {c.last_activity_at
+                    ? formatUltimaAtividade(c.last_activity_at, localeDaData)
+                    : "—"}
+                </TableCell>
+              )}
+              {mostra("status") && (
+                <TableCell
+                  className={cn("max-md:order-6 max-md:basis-full max-md:p-0", recuoSobONome)}
+                >
+                  <div className="flex flex-wrap gap-1">
+                    <SelosDoContato c={c} clientesLigado={clientesLigado} comAtivo />
+                  </div>
+                </TableCell>
+              )}
+              <TableCell className="max-md:order-3 max-md:ml-auto max-md:p-0">
+                {/* As ações da linha num menu só (revisão de 18/11/2026). Eram três
                   ícones (conversa, lápis, lixeira) que o desenho não tem e que, no
                   celular, espremiam o nome. As três seguem aqui, com o nome do
                   contato no botão para quem lê a tela pela audição. */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-muted-foreground md:h-8 md:w-8 lg:h-8 lg:w-8"
-                    title={t("Ações do contato")}
-                    aria-label={`${t("Ações do contato")} ${displayName(c, t)}`}
-                    data-testid={`acoes-do-contato-${c.id}`}
-                  >
-                    <DotsThree size={18} weight="bold" aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {c.conversa ? (
-                    <DropdownMenuItem asChild>
-                      <Link href={`/app/inbox?id=${c.conversa.id}`}>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-muted-foreground md:h-8 md:w-8 lg:h-8 lg:w-8"
+                      title={t("Ações do contato")}
+                      aria-label={`${t("Ações do contato")} ${displayName(c, t)}`}
+                      data-testid={`acoes-do-contato-${c.id}`}
+                    >
+                      <DotsThree size={18} weight="bold" aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {c.conversa ? (
+                      <DropdownMenuItem asChild>
+                        <Link href={`/app/inbox?id=${c.conversa.id}`}>
+                          <ChatCircle size={16} aria-hidden className="mr-2" />
+                          {t("Abrir conversa")}
+                          {c.conversa.unread > 0 ? (
+                            <span className="ml-auto pl-3 text-xs text-muted-foreground tabular-nums">
+                              {c.conversa.unread} {t("sem ler")}
+                            </span>
+                          ) : null}
+                        </Link>
+                      </DropdownMenuItem>
+                    ) : c.phone_number ? (
+                      <DropdownMenuItem disabled={abrindo} onClick={() => void iniciarConversa(c)}>
                         <ChatCircle size={16} aria-hidden className="mr-2" />
-                        {t("Abrir conversa")}
-                        {c.conversa.unread > 0 ? (
-                          <span className="ml-auto pl-3 text-xs tabular-nums text-muted-foreground">
-                            {c.conversa.unread} {t("sem ler")}
-                          </span>
-                        ) : null}
-                      </Link>
-                    </DropdownMenuItem>
-                  ) : c.phone_number ? (
-                    <DropdownMenuItem disabled={abrindo} onClick={() => void iniciarConversa(c)}>
-                      <ChatCircle size={16} aria-hidden className="mr-2" />
-                      {t("Iniciar conversa")}
-                    </DropdownMenuItem>
-                  ) : null}
-                  {/* Issue #2715 — editar pela linha: o MESMO diálogo da ficha
+                        {t("Iniciar conversa")}
+                      </DropdownMenuItem>
+                    ) : null}
+                    {/* Issue #2715 — editar pela linha: o MESMO diálogo da ficha
                       (EditContactDialog), sem formulário novo. Anonimizado não
                       edita, como na ficha: o servidor recusa com
                       lgpd_anonymization_irreversible. */}
-                  {!c.is_anonymized && (
-                    <DropdownMenuItem onClick={() => setContatoEmEdicao(c)}>
-                      <PencilSimple size={16} aria-hidden className="mr-2" />
-                      {t("Editar contato")}
+                    {!c.is_anonymized && (
+                      <DropdownMenuItem onClick={() => setContatoEmEdicao(c)}>
+                        <PencilSimple size={16} aria-hidden className="mr-2" />
+                        {t("Editar contato")}
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="text-error-fg focus:text-error-fg"
+                      onClick={() => setAlvo(c)}
+                    >
+                      <Trash size={16} aria-hidden className="mr-2" />
+                      {t("Excluir contato")}
                     </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    className="text-error-fg focus:text-error-fg"
-                    onClick={() => setAlvo(c)}
-                  >
-                    <Trash size={16} aria-hidden className="mr-2" />
-                    {t("Excluir contato")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
 
-    <AlertDialog open={alvo !== null} onOpenChange={(open) => { if (!open) setAlvo(null); }}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("Excluir contato?")}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {alvo
-              ? `${t("Isso remove")} ${displayName(alvo, t)} ${t("e a conversa associada, se houver. Esta ação não pode ser desfeita.")}`
-              : null}
-            {/*
+      <AlertDialog
+        open={alvo !== null}
+        onOpenChange={(open) => {
+          if (!open) setAlvo(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("Excluir contato?")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {alvo
+                ? `${t("Isso remove")} ${displayName(alvo, t)} ${t("e a conversa associada, se houver. Esta ação não pode ser desfeita.")}`
+                : null}
+              {/*
               O aviso ANTES do clique (issue #1925): a recusa já nomeava o
               vínculo, mas só depois que a pessoa tentava. Mesma frase do 409
               (plural e chave vindos do servidor), e o link vai direto para a
               Agenda — é lá que o compromisso é cancelado.
             */}
-            {avisoDeVinculo ? (
-              <span className="mt-2 block text-sm font-medium text-warning-fg">
-                {avisoDeVinculo}{" "}
-                <Link href="/app/agenda" className="underline">
-                  {t("Abrir Agenda")}
-                </Link>
-              </span>
-            ) : null}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={del.isPending}>{t("Cancelar")}</AlertDialogCancel>
-          <Button
-            variant="destructive"
-            onClick={() => void confirmarExclusao()}
-            disabled={del.isPending}
-          >
-            {del.isPending ? t("Excluindo…") : t("Excluir")}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-    {/* Issue #2715 — edição pela linha. Montado só com alvo escolhido, no
+              {avisoDeVinculo ? (
+                <span className="mt-2 block text-sm font-medium text-warning-fg">
+                  {avisoDeVinculo}{" "}
+                  <Link href="/app/agenda" className="underline">
+                    {t("Abrir Agenda")}
+                  </Link>
+                </span>
+              ) : null}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={del.isPending}>{t("Cancelar")}</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              onClick={() => void confirmarExclusao()}
+              disabled={del.isPending}
+            >
+              {del.isPending ? t("Excluindo…") : t("Excluir")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {/* Issue #2715 — edição pela linha. Montado só com alvo escolhido, no
         mesmo molde do AlertDialog de exclusão: fechar zera o state. */}
-    {contatoEmEdicao && (
-      <EditContactDialog
-        contact={contatoEmEdicao}
-        open
-        onOpenChange={(v) => { if (!v) setContatoEmEdicao(null); }}
-        vocabulario={vocabularioDeEtiquetas.data}
-      />
-    )}
-    {/* Issue #2382 — o seletor de canal, quando há mais de um elegível. */}
-    {seletorDeCanal}
+      {contatoEmEdicao && (
+        <EditContactDialog
+          contact={contatoEmEdicao}
+          open
+          onOpenChange={(v) => {
+            if (!v) setContatoEmEdicao(null);
+          }}
+          vocabulario={vocabularioDeEtiquetas.data}
+        />
+      )}
+      {/* Issue #2382 — o seletor de canal, quando há mais de um elegível. */}
+      {seletorDeCanal}
     </>
   );
 }

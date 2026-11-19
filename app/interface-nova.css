@@ -25,8 +25,8 @@ html:root {
      `--font-atkinson` é o nome que o `globals.css` (upstream) lê no `@theme` e
      no `body`: aqui ele passa a carregar a pilha da base E. */
   --font-base-e:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", var(--font-inter), "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, sans-serif;
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", var(--font-inter),
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-atkinson: var(--font-base-e);
 
   /* Raio (DESIGN.md 4.5). Botão, busca, selo e controle segmentado são pílula
@@ -64,19 +64,22 @@ html:root {
   --vidro-desfoque: blur(20px) saturate(180%);
 
   /* Tipo (DESIGN.md 4.8). Tamanho, linha, letras e peso de cada papel. */
-  --tipo-titulo-de-tela: 34px;
-  --tipo-saudacao: 22px;
+  /* Lote 5 (19/11/2026): a escala inteira desceu um degrau a pedido do
+     Vinicius ("tudo muito grande, sem respiro"). Os tamanhos dos desenhos
+     aprovados eram de quadro de 1366 px ampliado; na tela real sufocavam. */
+  --tipo-titulo-de-tela: 28px;
+  --tipo-saudacao: 18px;
   /* 24px e 700: o tamanho dos desenhos aprovados das abas (revisão visual de
      18/11/2026, 54 das 55 telas). Era 20px e 600, medido só no desenho do Início. */
-  --tipo-titulo-de-cartao: 24px;
-  --tipo-corpo: 15px;
+  --tipo-titulo-de-cartao: 18px;
+  --tipo-corpo: 14px;
   --tipo-secundario: 13px;
   --tipo-rotulo: 12px;
-  --tipo-numero-grande: 44px;
-  --tipo-numero-medio: 28px;
+  --tipo-numero-grande: 36px;
+  --tipo-numero-medio: 24px;
 
   /* Casca: largura da barra lateral aberta e do trilho estreito. */
-  --menu-largo: 228px;
+  --menu-largo: 212px;
   --menu-estreito: 84px;
 }
 
@@ -419,7 +422,7 @@ html:root .ds-numero-medio {
 /* Valor comprido (dinheiro): o mesmo desenho, um degrau menor, para caber no
    cartão sem cortar. */
 html:root .ds-numero-grande[data-comprido] {
-  font-size: 34px;
+  font-size: 28px;
   line-height: 1.15;
 }
 @media (max-width: 47.99rem) {
@@ -444,4 +447,15 @@ html:root .ds-anel-valor {
    Peça que monta ao selecionar a primeira linha: só entrada, como `ds-surge`. */
 html:root .ds-barra-em-massa {
   animation: ds-surge var(--duration-base) var(--ease-out) both;
+}
+
+/* ---- Lote 5: o corpo herdado (19/11/2026) ----------------------------------
+   Texto que não declara tamanho herdava os 16px do navegador: "Pacientes" no
+   seletor de funil, rótulos de botão sem tamanho, células soltas. No
+   computador ele passa a herdar o token de corpo (14px). No celular continua
+   16px, o piso que impede o iPhone de dar zoom ao focar um campo. */
+@media (min-width: 64rem) {
+  html:root body {
+    font-size: var(--tipo-corpo);
+  }
 }

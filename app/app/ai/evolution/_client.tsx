@@ -99,7 +99,7 @@ export function taxaDeAjuda(rate: number, t: (texto: string) => string = (texto)
  * que muda é a frase que diz do que ele é feito.
  */
 const DESCRICAO_RESULTADO_SEM_ATIVIDADE =
-  "Não houve atendimento neste período, então os zeros abaixo querem dizer \"nada aconteceu\", e não \"foi mal\". Mude as datas acima para um período com movimento.";
+  'Não houve atendimento neste período, então os zeros abaixo querem dizer "nada aconteceu", e não "foi mal". Mude as datas acima para um período com movimento.';
 
 /**
  * A escolha da descrição olha SÓ `messages_received`, e recebe o `outcome`
@@ -196,7 +196,7 @@ function Numero({
   }
   return (
     <div className="block min-w-0 rounded-xl bg-surface p-4 shadow-sm sm:p-5" aria-busy>
-      <p className="text-[15px] font-medium leading-snug text-foreground">{rotulo}</p>
+      <p className="text-[15px] leading-snug font-medium text-foreground lg:text-sm">{rotulo}</p>
       <div className="mt-2">
         <Skeleton className="h-10 w-20 md:h-11" />
         <p className="mt-1.5 text-[13px] leading-snug text-muted-foreground">{significa}</p>
@@ -250,7 +250,11 @@ function BarrasPorDia({ dados }: { dados: Serie }) {
   // Período comprido não cabe com folga entre as barras: o respiro encolhe.
   const respiro = dados.length <= 14 ? "gap-1.5" : dados.length <= 31 ? "gap-0.5" : "gap-0";
   return (
-    <div aria-hidden className={`flex h-10 w-full min-w-40 items-stretch ${respiro}`} data-testid="barras-por-dia">
+    <div
+      aria-hidden
+      className={`flex h-10 w-full min-w-40 items-stretch ${respiro}`}
+      data-testid="barras-por-dia"
+    >
       {dados.map((p) => (
         <span
           key={p.day}
@@ -319,7 +323,9 @@ function Ranking({
   const maior = linhas[0]?.[1] ?? 0;
   return (
     <Card className="p-4 sm:p-5" aria-busy={!contagem || undefined}>
-      <h4 className="text-[15px] font-semibold leading-snug text-foreground">{titulo}</h4>
+      <h4 className="text-[15px] leading-snug font-semibold text-foreground lg:text-sm">
+        {titulo}
+      </h4>
       <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{significa}</p>
       {!contagem ? (
         <div className="mt-3 flex flex-col gap-3">
@@ -337,7 +343,7 @@ function Ranking({
                 <span className="truncate text-sm text-foreground" title={nome}>
                   {nome}
                 </span>
-                <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
+                <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
                   {num(qtd)}
                 </span>
               </div>
@@ -365,7 +371,9 @@ const DATA_NA_PILULA =
 function ResumoNoCelular({ payload }: { payload: EvolutionPayload }) {
   const t = useT();
   const soma = (s: Serie) => s.reduce((a, p) => a + p.value, 0);
-  const n = (v: number) => <strong className="font-bold text-accent-700 tabular-nums">{num(v)}</strong>;
+  const n = (v: number) => (
+    <strong className="font-bold text-accent-700 tabular-nums">{num(v)}</strong>
+  );
   const { learned, activity, outcome } = payload;
   const regras = learned.memory_entries;
   const melhorias = learned.proposals_applied;
@@ -373,24 +381,31 @@ function ResumoNoCelular({ payload }: { payload: EvolutionPayload }) {
   const usos = soma(activity.series.skill_activations);
   const consultas = soma(activity.series.knowledge_searches);
   const ganhos = outcome.won;
-  const frase = "rounded-xl bg-surface p-4 text-[22px] font-bold leading-tight tracking-[-0.015em] text-foreground shadow-sm";
+  const frase =
+    "rounded-xl bg-surface p-4 text-[22px] font-bold leading-tight tracking-[-0.015em] text-foreground shadow-sm";
   return (
-    <section className="flex flex-col gap-2.5 md:hidden" aria-label={t("Resumo do período")} data-testid="evolution-resumo">
+    <section
+      className="flex flex-col gap-2.5 md:hidden"
+      aria-label={t("Resumo do período")}
+      data-testid="evolution-resumo"
+    >
       <p className={frase}>
         {t("Aprendeu")} {n(regras)} {regras === 1 ? t("regra") : t("regras")}, {n(melhorias)}{" "}
         {melhorias === 1 ? t("melhoria") : t("melhorias")} {t("e")} {n(habilidades)}{" "}
         {habilidades === 1 ? t("habilidade") : t("habilidades")}
       </p>
       <p className={frase}>
-        {t("Fez")} {n(usos)} {usos === 1 ? t("uso de habilidade") : t("usos de habilidade")} {t("e")} {n(consultas)}{" "}
-        {consultas === 1 ? t("consulta") : t("consultas")}
+        {t("Fez")} {n(usos)} {usos === 1 ? t("uso de habilidade") : t("usos de habilidade")}{" "}
+        {t("e")} {n(consultas)} {consultas === 1 ? t("consulta") : t("consultas")}
       </p>
       <p className={frase}>
         {t("Fechou")} {n(ganhos)} {ganhos === 1 ? t("negócio sozinho") : t("negócios sozinho")}
       </p>
-      <p className="rounded-xl bg-surface px-4 py-3 text-center text-[20px] text-muted-foreground shadow-sm">
+      <p className="rounded-xl bg-surface px-4 py-3 text-center text-[17px] text-muted-foreground shadow-sm">
         {t("Custo")}{" "}
-        <strong className="font-bold text-accent-700 tabular-nums">{usd.format(outcome.cost_cents / 100)}</strong>
+        <strong className="font-bold text-accent-700 tabular-nums">
+          {usd.format(outcome.cost_cents / 100)}
+        </strong>
       </p>
     </section>
   );
@@ -414,7 +429,9 @@ export function EvolutionClient({ defaultRange }: { defaultRange: { from: string
         onSubmit={(e) => e.preventDefault()}
       >
         <p id="evolution-periodo-explica" className="sr-only">
-          {t("Todos os números desta página são só deste intervalo. Mude as datas para comparar um mês com o outro.")}
+          {t(
+            "Todos os números desta página são só deste intervalo. Mude as datas para comparar um mês com o outro.",
+          )}
         </p>
         <label htmlFor="evolution-de" className={PILULA_DE_DATA}>
           {t("De")}
@@ -518,7 +535,9 @@ function Conteudo({ payload }: { payload: EvolutionPayload | undefined }) {
           emColunas
           testId="bloco-fez"
           titulo={t("O que fez")}
-          descricao={t("O trabalho do dia a dia: quantas vezes ele usou cada recurso que você deu a ele.")}
+          descricao={t(
+            "O trabalho do dia a dia: quantas vezes ele usou cada recurso que você deu a ele.",
+          )}
         >
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
             <NumeroDeSerie
@@ -627,9 +646,13 @@ function Conteudo({ payload }: { payload: EvolutionPayload | undefined }) {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="p-4 sm:p-5 lg:col-span-2" data-testid="evolution-linha-do-tempo">
-          <h3 className="ds-titulo-de-cartao text-foreground">{t("Linha do tempo do aprendizado")}</h3>
+          <h3 className="ds-titulo-de-cartao text-foreground">
+            {t("Linha do tempo do aprendizado")}
+          </h3>
           <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
-            {t("Cada linha é uma coisa nova que o agente passou a saber, na ordem em que aconteceu.")}
+            {t(
+              "Cada linha é uma coisa nova que o agente passou a saber, na ordem em que aconteceu.",
+            )}
           </p>
           <div className="mt-4">
             {!learned ? (
@@ -661,7 +684,9 @@ function Conteudo({ payload }: { payload: EvolutionPayload | undefined }) {
             contagem={activity?.by_skill}
             vazio={
               <Vazio
-                texto={t("Nenhuma habilidade foi usada neste período, então não há o que ranquear.")}
+                texto={t(
+                  "Nenhuma habilidade foi usada neste período, então não há o que ranquear.",
+                )}
                 acoes={[{ href: "/app/ai/skills", label: t("Ver habilidades disponíveis") }]}
               />
             }

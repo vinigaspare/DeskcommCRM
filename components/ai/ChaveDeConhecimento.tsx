@@ -61,7 +61,11 @@ const ONDE_PEGAR: Record<ProvedorDaChave, { url: string; texto: string; placehol
     texto: "platform.openai.com/api-keys",
     placeholder: "sk-…",
   },
-  openrouter: { url: "https://openrouter.ai/keys", texto: "openrouter.ai/keys", placeholder: "sk-or-…" },
+  openrouter: {
+    url: "https://openrouter.ai/keys",
+    texto: "openrouter.ai/keys",
+    placeholder: "sk-or-…",
+  },
   google: {
     url: "https://aistudio.google.com/apikey",
     texto: "aistudio.google.com/apikey",
@@ -147,20 +151,22 @@ export function ChaveDeConhecimento({ estado, onChaveCadastrada }: Props) {
       >
         <CheckCircle className="mt-0.5 size-5 shrink-0" aria-hidden />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="text-[15px] font-semibold">{t("Pronto para preparar material.")}</p>
+          <p className="text-[15px] font-semibold lg:text-sm">
+            {t("Pronto para preparar material.")}
+          </p>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
             <span>
               {estado.chave_em_uso ? (
                 <>
                   {t("Usando a chave")} <span className="font-medium">{estado.chave_em_uso}</span>.
                 </>
-              ) : (
-                // `explicacao` e `avisos` vêm do servidor, de catálogos fechados
-                // (`EXPLICACAO_DA_ORIGEM` em `lib/ai/embeddings/chave.ts`). Passar
-                // por um route handler não os tira do alcance do dicionário: a
-                // correspondência é por igualdade de string, venha de onde vier.
-                estado.explicacao ? t(estado.explicacao) : null
-              )}
+              ) : // `explicacao` e `avisos` vêm do servidor, de catálogos fechados
+              // (`EXPLICACAO_DA_ORIGEM` em `lib/ai/embeddings/chave.ts`). Passar
+              // por um route handler não os tira do alcance do dicionário: a
+              // correspondência é por igualdade de string, venha de onde vier.
+              estado.explicacao ? (
+                t(estado.explicacao)
+              ) : null}
             </span>
             {estado.avisos.map((a) => (
               <span key={a} className="w-full text-warning-fg">
@@ -306,7 +312,12 @@ export function ChaveDeConhecimento({ estado, onChaveCadastrada }: Props) {
             >
               {enviando ? t("Salvando…") : t("Salvar chave")}
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setAbrindo(false)} disabled={enviando}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setAbrindo(false)}
+              disabled={enviando}
+            >
               {t("Cancelar")}
             </Button>
           </div>
@@ -367,7 +378,9 @@ function TrocaDeProvedor({
       const fila = r.data.fila;
       if (fila && fila.emitidos < fila.total) {
         toast.warning(
-          t("Provedor trocado, mas parte do material não entrou na fila. Use “Preparar tudo de novo”."),
+          t(
+            "Provedor trocado, mas parte do material não entrou na fila. Use “Preparar tudo de novo”.",
+          ),
         );
       } else if (!fila) {
         toast.warning(

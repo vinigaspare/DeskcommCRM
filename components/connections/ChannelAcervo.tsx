@@ -40,11 +40,16 @@ export function ChannelAcervo({ channelId }: { channelId: string }) {
     setBusy(true);
     setErro(false);
     try {
-      const res = await apiClient.patch<{ data: Acervo }>(`/api/v1/channel-sessions/${channelId}/acervo`, { guardar_historico: valor });
+      const res = await apiClient.patch<{ data: Acervo }>(
+        `/api/v1/channel-sessions/${channelId}/acervo`,
+        { guardar_historico: valor },
+      );
       qc.setQueryData(["channel-acervo", channelId], { data: { guardar_historico: valor } });
-      toast.success(res.data.aplicado === false
-        ? t("Opção salva; vale na próxima reconexão do número.")
-        : t("Opção de histórico salva."));
+      toast.success(
+        res.data.aplicado === false
+          ? t("Opção salva; vale na próxima reconexão do número.")
+          : t("Opção de histórico salva."),
+      );
     } catch {
       setErro(true);
       void query.refetch();
@@ -58,22 +63,38 @@ export function ChannelAcervo({ channelId }: { channelId: string }) {
       {/* Base E: o que é à esquerda, a chave à direita, como as outras linhas
           da seção "Proteção". */}
       <div className="flex items-center justify-between gap-4">
-        <Label htmlFor={id} className="cursor-pointer text-[15px] leading-snug font-normal">
+        <Label
+          htmlFor={id}
+          className="cursor-pointer text-[15px] leading-snug font-normal lg:text-sm"
+        >
           {t("Guardar o histórico anterior à vinculação")}
         </Label>
-        <Switch id={id} checked={ligado} disabled={busy || query.isFetching || query.isError} onCheckedChange={(v) => void trocar(v)} />
+        <Switch
+          id={id}
+          checked={ligado}
+          disabled={busy || query.isFetching || query.isError}
+          onCheckedChange={(v) => void trocar(v)}
+        />
       </div>
       {/* Leitura que falhou não é "desligado": mostrar o default aqui afirmaria um estado que ninguém leu. */}
       {query.isError ? (
-        <p role="alert" className="text-[11px] text-destructive">{t("Não foi possível ler esta opção.")}</p>
+        <p role="alert" className="text-[11px] text-destructive">
+          {t("Não foi possível ler esta opção.")}
+        </p>
       ) : (
         <p className="text-[11px] text-muted-foreground">
           {ligado
-            ? t("Acervo ligado: o servidor do canal guarda as conversas deste número. Num número que já estava pareado, guarda daqui em diante; o histórico anterior (cerca de 1 ano) só chega numa vinculação nova. Ocupa disco lá e não é apagado quando o CRM anonimiza um contato.")
+            ? t(
+                "Acervo ligado: o servidor do canal guarda as conversas deste número. Num número que já estava pareado, guarda daqui em diante; o histórico anterior (cerca de 1 ano) só chega numa vinculação nova. Ocupa disco lá e não é apagado quando o CRM anonimiza um contato.",
+              )
             : t("Acervo desligado: só as mensagens novas entram, como sempre.")}
         </p>
       )}
-      <p className="text-[11px] text-muted-foreground">{t("Ligar ou desligar reinicia a conexão por alguns segundos. Desligar num número já pareado pode apagar o que o canal já guardou.")}</p>
+      <p className="text-[11px] text-muted-foreground">
+        {t(
+          "Ligar ou desligar reinicia a conexão por alguns segundos. Desligar num número já pareado pode apagar o que o canal já guardou.",
+        )}
+      </p>
       {erro && (
         <p role="alert" className="text-[11px] text-destructive">
           {t("Não foi possível guardar esta opção.")}

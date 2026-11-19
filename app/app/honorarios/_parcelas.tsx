@@ -81,7 +81,8 @@ export function Parcelas({
 
   const contas = useQuery({
     queryKey: ["financeiro", "catalogo", "contas"],
-    queryFn: async () => (await apiClient.get<{ data: Conta[] }>("/api/v1/financeiro/catalogo/contas")).data,
+    queryFn: async () =>
+      (await apiClient.get<{ data: Conta[] }>("/api/v1/financeiro/catalogo/contas")).data,
     enabled: podeGerenciar,
   });
 
@@ -133,7 +134,7 @@ export function Parcelas({
         <div>
           <h2 className="ds-titulo-de-cartao text-foreground">{t("Parcelas")}</h2>
           {contrato ? (
-            <p className="mt-1 text-[15px] text-muted-foreground">
+            <p className="mt-1 text-[15px] text-muted-foreground lg:text-sm">
               {contrato.modelo} · <span className="tabular-nums">{contrato.valor}</span>
             </p>
           ) : null}
@@ -196,10 +197,15 @@ export function Parcelas({
         </div>
       ) : parcelas.isError ? (
         <div role="alert" className="py-8 text-center">
-          <p className="text-[15px] font-semibold text-foreground">
+          <p className="text-[15px] font-semibold text-foreground lg:text-sm">
             {t("Não foi possível carregar as parcelas.")}
           </p>
-          <Button variant="outline" size="sm" className="mt-3" onClick={() => void parcelas.refetch()}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-3"
+            onClick={() => void parcelas.refetch()}
+          >
             {t("Tentar de novo")}
           </Button>
         </div>
@@ -230,7 +236,7 @@ export function Parcelas({
             <TableBody>
               {lista.map((p) => (
                 <TableRow key={p.id} data-testid={`parcela-${p.id}`}>
-                  <TableCell className="tabular-nums text-muted-foreground">#{p.numero}</TableCell>
+                  <TableCell className="text-muted-foreground tabular-nums">#{p.numero}</TableCell>
                   <TableCell className="whitespace-nowrap">
                     {new Date(p.vencimento).toLocaleDateString(tagDoIdioma)}
                   </TableCell>
@@ -238,7 +244,10 @@ export function Parcelas({
                     {formatCents(p.valor_cents, "BRL")}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={p.status === "pago" ? "success" : "info"} className="whitespace-nowrap">
+                    <Badge
+                      variant={p.status === "pago" ? "success" : "info"}
+                      className="whitespace-nowrap"
+                    >
                       {p.status === "pago" ? t("pago") : t("pendente")}
                     </Badge>
                   </TableCell>
@@ -333,7 +342,12 @@ function FormularioDeParcela({
         />
       </label>
 
-      <Button type="submit" disabled={!pode} className="max-sm:col-span-2" data-testid="criar-parcela">
+      <Button
+        type="submit"
+        disabled={!pode}
+        className="max-sm:col-span-2"
+        data-testid="criar-parcela"
+      >
         {t("Adicionar parcela")}
       </Button>
     </form>

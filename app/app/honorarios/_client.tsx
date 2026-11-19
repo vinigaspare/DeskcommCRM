@@ -79,7 +79,8 @@ export function Honorarios({
 
   const contratos = useQuery({
     queryKey: ["honorarios", "contratos"],
-    queryFn: async () => (await apiClient.get<{ data: Contrato[] }>("/api/v1/honorarios/contratos")).data,
+    queryFn: async () =>
+      (await apiClient.get<{ data: Contrato[] }>("/api/v1/honorarios/contratos")).data,
     retry: false,
   });
 
@@ -100,7 +101,7 @@ export function Honorarios({
     return (
       <div className="flex flex-col gap-4">
         {fileira}
-        <Card className="p-4 text-[15px] text-muted-foreground sm:p-5" role="status">
+        <Card className="p-4 text-[15px] text-muted-foreground sm:p-5 lg:text-sm" role="status">
           {(contratos.error as ApiError).message}
         </Card>
       </div>
@@ -112,10 +113,15 @@ export function Honorarios({
       <div className="flex flex-col gap-4">
         {fileira}
         <Card role="alert" className="px-4 py-8 text-center">
-          <p className="text-[15px] font-semibold text-foreground">
+          <p className="text-[15px] font-semibold text-foreground lg:text-sm">
             {t("Não foi possível carregar os contratos.")}
           </p>
-          <Button variant="outline" size="sm" className="mt-3" onClick={() => void contratos.refetch()}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-3"
+            onClick={() => void contratos.refetch()}
+          >
             {t("Tentar de novo")}
           </Button>
         </Card>
@@ -181,13 +187,16 @@ export function Honorarios({
                           <button
                             type="button"
                             aria-pressed={selecionado === c.id}
-                            className="inline-flex min-h-11 items-center rounded-md font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:min-h-8"
+                            className="inline-flex min-h-11 items-center rounded-md font-semibold text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-8"
                           >
                             {rotuloDoModelo(c.modelo, t)}
                           </button>
                         </TableCell>
                         <TableCell className="tabular-nums">{resumoDoValor(c, t)}</TableCell>
-                        <TableCell numerico className="whitespace-nowrap text-[13px] text-muted-foreground">
+                        <TableCell
+                          numerico
+                          className="text-[13px] whitespace-nowrap text-muted-foreground"
+                        >
                           {new Date(c.created_at).toLocaleDateString(tagDoIdioma)}
                         </TableCell>
                       </TableRow>
@@ -204,7 +213,9 @@ export function Honorarios({
             contratoId={selecionado}
             podeGerenciar={podeGerenciar}
             contrato={
-              aberto ? { modelo: rotuloDoModelo(aberto.modelo, t), valor: resumoDoValor(aberto, t) } : undefined
+              aberto
+                ? { modelo: rotuloDoModelo(aberto.modelo, t), valor: resumoDoValor(aberto, t) }
+                : undefined
             }
           />
         ) : (

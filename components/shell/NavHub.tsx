@@ -111,7 +111,15 @@ export function NavHub({
   // Nautilus: a interface nova pode mandar as seções já reagrupadas (o "Tudo de
   // IA" da Etapa 9); sem elas, as seções vêm do catálogo, como sempre.
   const secoes: Array<{ section: string; items: NavDestination[]; recolhida?: boolean }> =
-    secoesProntas ?? hubSections(group, isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas);
+    secoesProntas ??
+    hubSections(
+      group,
+      isPlatformAdmin,
+      role,
+      interfaceSettings,
+      modulosLigados,
+      capacidadesLigadas,
+    );
 
   return (
     <div className={cn("flex h-full flex-col gap-7", !semTitulo && "p-6")}>
@@ -120,7 +128,9 @@ export function NavHub({
       {semTitulo ? null : (
         <header>
           <h1 className="ds-titulo-de-tela">{traduzir(title, locale)}</h1>
-          {subtitle && <p className="text-sm text-muted-foreground">{traduzir(subtitle, locale)}</p>}
+          {subtitle && (
+            <p className="text-sm text-muted-foreground">{traduzir(subtitle, locale)}</p>
+          )}
         </header>
       )}
 
@@ -143,7 +153,7 @@ export function NavHub({
                 icone: (
                   <span
                     className={cn(
-                      "grid size-10 place-items-center rounded-md md:size-16 md:rounded-lg [&_svg]:size-[22px] md:[&_svg]:size-8",
+                      "grid size-10 place-items-center rounded-md md:size-11 md:rounded-lg [&_svg]:size-[22px]",
                       CLASSES_DA_COR[corNoMais(item.href)],
                     )}
                     aria-hidden
@@ -163,71 +173,93 @@ export function NavHub({
           do tamanho do conteúdo, e a lista passava da borda direita da tela, com
           a descrição cortada e a seta fora da vista (revisão visual de 18/11/2026). */}
       {mais ? null : (
-      <div className={cn(emLista ? "grid grid-cols-[minmax(0,1fr)] items-start gap-x-6 gap-y-7 lg:grid-cols-2" : "contents")}>
-      {secoes.map(({ section, items, recolhida }) => {
-        const grade = emLista ? (
-          <ListaAgrupada>
-            {items.map((item) => {
-              const Icon = item.icon;
-              return (
-                  <LinhaDaLista
-                    key={item.href}
-                    href={item.href}
-                    inicio={
-                      <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent-500" aria-hidden>
-                        <Icon size={20} weight="regular" />
-                      </span>
-                    }
-                    titulo={traduzir(item.label, locale)}
-                    descricao={traduzir(item.description, locale)}
+        <div
+          className={cn(
+            emLista
+              ? "grid grid-cols-[minmax(0,1fr)] items-start gap-x-6 gap-y-7 lg:grid-cols-2"
+              : "contents",
+          )}
+        >
+          {secoes.map(({ section, items, recolhida }) => {
+            const grade = emLista ? (
+              <ListaAgrupada>
+                {items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <LinhaDaLista
+                      key={item.href}
+                      href={item.href}
+                      inicio={
+                        <span
+                          className="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent-500"
+                          aria-hidden
+                        >
+                          <Icon size={20} weight="regular" />
+                        </span>
+                      }
+                      titulo={traduzir(item.label, locale)}
+                      descricao={traduzir(item.description, locale)}
+                    />
+                  );
+                })}
+              </ListaAgrupada>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                {items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link key={item.href} href={item.href} className="block">
+                      <Card className="flex h-full items-center gap-3.5 p-4 transition-shadow hover:shadow-md">
+                        {/* Base E: o ícone em quadro azul claro, como nos cartões do desenho. */}
+                        <span
+                          className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-500"
+                          aria-hidden
+                        >
+                          <Icon size={22} weight="regular" />
+                        </span>
+                        <div className="min-w-0">
+                          <h3 className="text-[15px] leading-tight font-semibold lg:text-sm">
+                            {traduzir(item.label, locale)}
+                          </h3>
+                          <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+                            {traduzir(item.description, locale)}
+                          </p>
+                        </div>
+                      </Card>
+                    </Link>
+                  );
+                })}
+              </div>
+            );
+            return recolhida ? (
+              <details key={section} className="group space-y-3" data-secao-recolhida="">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[13px] font-semibold text-muted-foreground">
+                  <CaretRight
+                    size={12}
+                    className="transition-transform group-open:rotate-90"
+                    aria-hidden
                   />
-              );
-            })}
-          </ListaAgrupada>
-        ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-              {items.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link key={item.href} href={item.href} className="block">
-                    <Card className="flex h-full items-center gap-3.5 p-4 transition-shadow hover:shadow-md">
-                      {/* Base E: o ícone em quadro azul claro, como nos cartões do desenho. */}
-                      <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-500" aria-hidden>
-                        <Icon size={22} weight="regular" />
-                      </span>
-                      <div className="min-w-0">
-                        <h3 className="text-[15px] font-semibold leading-tight">{traduzir(item.label, locale)}</h3>
-                        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
-                          {traduzir(item.description, locale)}
-                        </p>
-                      </div>
-                    </Card>
-                  </Link>
-                );
-              })}
-            </div>
-        );
-        return recolhida ? (
-          <details key={section} className="group space-y-3" data-secao-recolhida="">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[13px] font-semibold text-muted-foreground">
-              <CaretRight size={12} className="transition-transform group-open:rotate-90" aria-hidden />
-              {traduzir(section, locale)}
-            </summary>
-            {grade}
-          </details>
-        ) : (
-          <section key={section} aria-labelledby={`hub-${group}-${slug(section)}`} className="space-y-3">
-            <h2
-              id={`hub-${group}-${slug(section)}`}
-              className="ds-titulo-de-cartao text-foreground"
-            >
-              {traduzir(section, locale)}
-            </h2>
-            {grade}
-          </section>
-        );
-      })}
-      </div>
+                  {traduzir(section, locale)}
+                </summary>
+                {grade}
+              </details>
+            ) : (
+              <section
+                key={section}
+                aria-labelledby={`hub-${group}-${slug(section)}`}
+                className="space-y-3"
+              >
+                <h2
+                  id={`hub-${group}-${slug(section)}`}
+                  className="ds-titulo-de-cartao text-foreground"
+                >
+                  {traduzir(section, locale)}
+                </h2>
+                {grade}
+              </section>
+            );
+          })}
+        </div>
       )}
 
       {group === "crm" && (extensionGuides.length > 0 || extensionsUnavailable) ? (

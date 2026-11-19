@@ -216,7 +216,7 @@ export function EditarCampanha({ id }: { id: string }) {
       {voltar}
       <header>
         <h2 className="ds-titulo-de-cartao text-foreground">{t("Editar campanha")}</h2>
-        <p className="mt-1 text-[15px] leading-snug text-muted-foreground">
+        <p className="mt-1 text-[15px] leading-snug text-muted-foreground lg:text-sm">
           {t("Enquanto é rascunho, tudo muda. Depois de preparada, só o ritmo.")}
         </p>
       </header>
@@ -425,42 +425,51 @@ export function EditarCampanha({ id }: { id: string }) {
 
       {/* A mensagem e, ao lado, como ela chega no celular (só no texto livre:
           o modelo aprovado traz a própria prévia). */}
-      <div className={cn("grid items-start gap-4", !ehOficial && "lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]")}>
-      <Card className="min-w-0 space-y-4 p-5">
-        <h3 className="ds-titulo-de-cartao text-foreground">{t("Mensagem")}</h3>
-        {ehOficial ? (
-          <ModeloDaCampanha
-            channelSessionId={canal}
-            provider={providerDoCanal}
-            valor={modelo}
-            onChange={setModelo}
-          />
-        ) : (
-          <>
-            <Textarea
-              rows={6}
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              aria-label={t("Texto da mensagem")}
-            />
-            <ul className="space-y-1 text-sm text-muted-foreground">
-              {VARIAVEIS_DA_CAMPANHA.map((v) => (
-                <li key={v}>
-                  <button
-                    type="button"
-                    className="rounded-full bg-surface-elevated px-2.5 py-1 font-mono text-xs transition-colors hover:bg-neutral-200"
-                    onClick={() => setTexto((atual) => `${atual}{{${v}}}`)}
-                  >
-                    {`{{${v}}}`}
-                  </button>{" "}
-                  — {t(DESCRICAO_DA_VARIAVEL[v])}
-                </li>
-              ))}
-            </ul>
-            <p className="text-sm text-muted-foreground">{t('Para não depender do dado, ponha um texto de reserva: {{primeiro_nome|"aluno"}}.')}</p>
-          </>
+      <div
+        className={cn(
+          "grid items-start gap-4",
+          !ehOficial && "lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]",
         )}
-      </Card>
+      >
+        <Card className="min-w-0 space-y-4 p-5">
+          <h3 className="ds-titulo-de-cartao text-foreground">{t("Mensagem")}</h3>
+          {ehOficial ? (
+            <ModeloDaCampanha
+              channelSessionId={canal}
+              provider={providerDoCanal}
+              valor={modelo}
+              onChange={setModelo}
+            />
+          ) : (
+            <>
+              <Textarea
+                rows={6}
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+                aria-label={t("Texto da mensagem")}
+              />
+              <ul className="space-y-1 text-sm text-muted-foreground">
+                {VARIAVEIS_DA_CAMPANHA.map((v) => (
+                  <li key={v}>
+                    <button
+                      type="button"
+                      className="rounded-full bg-surface-elevated px-2.5 py-1 font-mono text-xs transition-colors hover:bg-neutral-200"
+                      onClick={() => setTexto((atual) => `${atual}{{${v}}}`)}
+                    >
+                      {`{{${v}}}`}
+                    </button>{" "}
+                    — {t(DESCRICAO_DA_VARIAVEL[v])}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  'Para não depender do dado, ponha um texto de reserva: {{primeiro_nome|"aluno"}}.',
+                )}
+              </p>
+            </>
+          )}
+        </Card>
         {!ehOficial && (
           <Card className="space-y-3 p-5">
             <h3 className="ds-titulo-de-cartao text-foreground">{t("Como chega no celular")}</h3>

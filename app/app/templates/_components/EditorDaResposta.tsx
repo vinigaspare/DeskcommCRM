@@ -55,7 +55,14 @@ interface Props {
  * Quem monta este componente é `TemplatesClient`, e só para quem pode editar a
  * resposta: a régua de permissão continua lá (`canModify`).
  */
-export function EditorDaResposta({ template, canShare, grupos, aoVoltar, aoExcluir, excluindo }: Props) {
+export function EditorDaResposta({
+  template,
+  canShare,
+  grupos,
+  aoVoltar,
+  aoExcluir,
+  excluindo,
+}: Props) {
   const t = useT();
   const f = useFormularioDaResposta({ ativo: true, canShare, template, aoConcluir: aoVoltar });
   // O selo acompanha a chave "Compartilhar com a equipe" enquanto a resposta é
@@ -63,7 +70,11 @@ export function EditorDaResposta({ template, canShare, grupos, aoVoltar, aoExclu
   const daEquipe = template ? template.owner_user_id === null : canShare && f.shared;
 
   return (
-    <section data-testid="editor-da-resposta" aria-labelledby="editor-da-resposta-titulo" className="flex flex-col gap-4">
+    <section
+      data-testid="editor-da-resposta"
+      aria-labelledby="editor-da-resposta-titulo"
+      className="flex flex-col gap-4"
+    >
       {/* Base E, revisão de 18/11/2026: a volta é um botão redondo ao lado do
           título, e não uma trilha acima dele (a seção 8 não quer rótulo acima
           do título); o título é de cartão, porque o grande da tela é o
@@ -76,20 +87,24 @@ export function EditorDaResposta({ template, canShare, grupos, aoVoltar, aoExclu
             onClick={aoVoltar}
             aria-label={t("Voltar para as respostas rápidas")}
             title={t("Voltar para as respostas rápidas")}
-            className="-ml-1 grid size-11 shrink-0 place-items-center rounded-full text-accent-700 transition-colors duration-fast hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:size-9"
+            className="-ml-1 grid size-11 shrink-0 place-items-center rounded-full text-accent-700 transition-colors duration-fast hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:size-9"
           >
             <CaretLeft aria-hidden className="size-5" />
           </button>
           <h2
             id="editor-da-resposta-titulo"
-            className="ds-titulo-de-cartao min-w-0 max-w-full truncate text-foreground"
+            className="ds-titulo-de-cartao max-w-full min-w-0 truncate text-foreground"
           >
             {f.title.trim() || (f.isEdit ? t("Editar resposta rápida") : t("Nova resposta rápida"))}
           </h2>
-          <Badge variant={daEquipe ? "default" : "neutral"}>{t(daEquipe ? "Equipe" : "Pessoal")}</Badge>
+          <Badge variant={daEquipe ? "default" : "neutral"}>
+            {t(daEquipe ? "Equipe" : "Pessoal")}
+          </Badge>
         </div>
         <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground max-md:hidden">
-          {t("Respostas rápidas: o texto cai no campo de escrever da conversa; a imagem e o áudio entram na fila de anexos, com prévia, e você revisa antes de enviar.")}
+          {t(
+            "Respostas rápidas: o texto cai no campo de escrever da conversa; a imagem e o áudio entram na fila de anexos, com prévia, e você revisa antes de enviar.",
+          )}
         </p>
       </div>
 
@@ -141,7 +156,10 @@ export function EditorDaResposta({ template, canShare, grupos, aoVoltar, aoExclu
           </form>
         </Card>
 
-        <Card className="min-w-0 p-4 sm:p-5 lg:sticky lg:top-2" aria-labelledby="previa-da-resposta-titulo">
+        <Card
+          className="min-w-0 p-4 sm:p-5 lg:sticky lg:top-2"
+          aria-labelledby="previa-da-resposta-titulo"
+        >
           <h3 id="previa-da-resposta-titulo" className="ds-titulo-de-cartao text-foreground">
             {t("Como o cliente recebe")}
           </h3>
@@ -170,12 +188,12 @@ function PreviaDaResposta({ f }: { f: FormularioDaResposta }) {
   return (
     <div data-testid="previa-da-resposta" className="mt-3 flex flex-col gap-3">
       {vazia ? (
-        <p className="rounded-lg bg-surface-elevated px-3.5 py-6 text-center text-[15px] leading-snug text-muted-foreground">
+        <p className="rounded-lg bg-surface-elevated px-3.5 py-6 text-center text-[15px] leading-snug text-muted-foreground lg:text-sm">
           {t("Escreva a mensagem ou escolha um arquivo para ver a prévia.")}
         </p>
       ) : (
         <div className="flex justify-end rounded-lg bg-surface-elevated p-3 sm:p-4">
-          <div className="flex min-w-0 max-w-[92%] flex-col gap-2 rounded-2xl rounded-br-sm bg-success-bg p-2.5 text-foreground">
+          <div className="flex max-w-[92%] min-w-0 flex-col gap-2 rounded-2xl rounded-br-sm bg-success-bg p-2.5 text-foreground">
             {imagens.length > 0 && (
               <div className={imagens.length > 1 ? "grid grid-cols-2 gap-1" : "grid gap-1"}>
                 {imagens.map((imagem) => (
@@ -189,7 +207,9 @@ function PreviaDaResposta({ f }: { f: FormularioDaResposta }) {
               </div>
             )}
             {texto !== "" && (
-              <p className="whitespace-pre-wrap break-words px-1 text-[15px] leading-normal">{texto}</p>
+              <p className="px-1 text-[15px] leading-normal break-words whitespace-pre-wrap lg:text-sm">
+                {texto}
+              </p>
             )}
             {f.temAudio && (
               <p className="inline-flex min-w-0 items-center gap-2 self-start rounded-full bg-surface px-3 py-1.5 text-[13px] font-medium text-foreground">
@@ -201,7 +221,8 @@ function PreviaDaResposta({ f }: { f: FormularioDaResposta }) {
         </div>
       )}
       <p className="text-[13px] leading-snug text-muted-foreground">
-        {t("Prévia com o contato de exemplo")} {CONTATO_DE_EXEMPLO}. {t("Na conversa entra o nome de quem recebe.")}
+        {t("Prévia com o contato de exemplo")} {CONTATO_DE_EXEMPLO}.{" "}
+        {t("Na conversa entra o nome de quem recebe.")}
       </p>
     </div>
   );

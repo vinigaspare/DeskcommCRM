@@ -69,7 +69,7 @@ import { AlertasDoAviso } from "./AlertasDoAviso";
 import { EntregasDoAviso } from "./EntregasDoAviso";
 
 /** Rótulo de campo do formulário em corpo forte, como no desenho. */
-const ROTULO_DO_CAMPO = "text-[15px] font-semibold";
+const ROTULO_DO_CAMPO = "text-[15px] font-semibold lg:text-sm";
 
 /**
  * O número no campo: "+55 (11) 99999-8888" quando é um celular do Brasil
@@ -96,7 +96,11 @@ const FRASE_EXTRA_DO_TESTE = {
 } as const;
 
 const RASCUNHO_VAZIO = {
-  canal: "", telefone: "", rotulo: "", ligado: false, respostaWhatsappHabilitada: false,
+  canal: "",
+  telefone: "",
+  rotulo: "",
+  ligado: false,
+  respostaWhatsappHabilitada: false,
 };
 type Rascunho = typeof RASCUNHO_VAZIO;
 
@@ -118,7 +122,10 @@ export function AvisoNoWhatsApp() {
   if (isLoading) {
     return (
       // Os dois cartões na altura do que vai chegar: o formulário e o registro.
-      <div aria-busy className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+      <div
+        aria-busy
+        className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]"
+      >
         <div className="ds-esqueleto h-[620px] rounded-xl" />
         <div className="ds-esqueleto h-[320px] rounded-xl" />
       </div>
@@ -129,7 +136,7 @@ export function AvisoNoWhatsApp() {
     return (
       <Card role="alert" className="flex items-start gap-3 p-4 sm:p-5">
         <WarningOctagon className="mt-0.5 h-5 w-5 shrink-0 text-destructive" weight="duotone" />
-        <p className="text-[15px] leading-snug">
+        <p className="text-[15px] leading-snug lg:text-sm">
           {t(
             "Não foi possível abrir esta tela agora. Atualize a página; se continuar, avise quem instalou o sistema.",
           )}
@@ -151,12 +158,18 @@ export function AvisoNoWhatsApp() {
             RENASCE quando o servidor confirma uma gravação — que é exatamente
             quando o rascunho deve ser descartado. Enquanto ninguém salva, o que a
             pessoa está digitando não é atropelado por nenhuma re-consulta. */}
-        <FormularioDoAviso key={estado.config?.atualizado_em ?? "sem-configuracao"} estado={estado} />
+        <FormularioDoAviso
+          key={estado.config?.atualizado_em ?? "sem-configuracao"}
+          estado={estado}
+        />
 
         {/* Os alertas que só informam vêm DEPOIS do formulário (desenho): antes
             dele, eles tomavam a primeira tela e nenhum campo aparecia no
             celular. */}
-        <AlertasDoAviso avisos={estado.avisos.filter((a) => !a.bloqueia)} testid="alertas-do-aviso-depois" />
+        <AlertasDoAviso
+          avisos={estado.avisos.filter((a) => !a.bloqueia)}
+          testid="alertas-do-aviso-depois"
+        />
 
         {/* F1 da revisão: o aviso sai na ABERTURA do caso e não se repete. Sem esta
             frase, a equipe conclui que o sistema parou de avisar quando o cliente
@@ -335,7 +348,10 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
           {/* A explicação brasileira fica para o Brasil; fora dele, o exemplo do país da organização. */}
           {noBrasil
             ? t("Comece pelo código do país. Um celular do Brasil fica assim: +55, DDD e o número.")
-            : t("Comece pelo código do país, por exemplo {exemplo}.").replace("{exemplo}", () => telefoneExemplo)}
+            : t("Comece pelo código do país, por exemplo {exemplo}.").replace(
+                "{exemplo}",
+                () => telefoneExemplo,
+              )}
         </p>
         {rascunho.telefone !== "" && !telefoneOk ? (
           <p className="text-xs text-destructive" data-testid="telefone-invalido">
@@ -357,7 +373,9 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
             {t("Responder casos por este WhatsApp")}
           </Label>
           <p className="text-xs text-muted-foreground">
-            {t("Permite usar RESPONDER ou PERGUNTAR no número que recebe os avisos. Desligado por padrão.")}
+            {t(
+              "Permite usar RESPONDER ou PERGUNTAR no número que recebe os avisos. Desligado por padrão.",
+            )}
           </p>
         </div>
       </div>
@@ -460,7 +478,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDoAviso }) {
             </p>
             <p className="text-xs text-muted-foreground">
               {t(
-                "Também param de sair, até você cadastrar um número de novo: os avisos da Agenda que usam o mesmo número dos casos e as automações com a ação \"Mensagem para a equipe\".",
+                'Também param de sair, até você cadastrar um número de novo: os avisos da Agenda que usam o mesmo número dos casos e as automações com a ação "Mensagem para a equipe".',
               )}
             </p>
             <div className="flex gap-2">

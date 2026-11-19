@@ -195,7 +195,7 @@ export function StageColumn({
         coluna clara em volta dele era cartão dentro de cartão (DESIGN.md 6,
         regra 4). O painel translúcido volta de `sm` para cima.
       */
-      className="flex min-h-full w-[calc(100vw-2rem)] shrink-0 snap-start flex-col sm:w-60 sm:rounded-xl sm:bg-surface/55"
+      className="flex min-h-full w-[calc(100vw-2rem)] shrink-0 snap-start flex-col sm:w-64 sm:rounded-xl sm:bg-surface/55"
       data-etapa-do-quadro={stage.id}
     >
       {/* Cabeçalho e total PRESOS no alto do quadro enquanto os cards rolam: com
@@ -230,12 +230,12 @@ export function StageColumn({
                 <NomeDaEtapaNoQuadro key={stage.name} nome={stage.name} onConfirmar={onRenomear} />
               </h2>
             ) : (
-              <h2 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight text-text sm:text-xl">
+              <h2 className="min-w-0 flex-1 truncate text-base font-bold tracking-tight text-text sm:text-[15px]">
                 {stage.name}
               </h2>
             )}
             {/* A contagem é um número solto, como no desenho (era pílula). */}
-            <span className="shrink-0 text-base font-medium text-text tabular-nums max-sm:hidden">
+            <span className="shrink-0 rounded-full bg-neutro-bg px-2 py-0.5 text-xs font-semibold text-neutro-fg tabular-nums max-sm:hidden">
               {selecionadosAqui > 0 ? `${selecionadosAqui}/${leads.length}` : leads.length}
             </span>
             {/* "Selecionar a etapa inteira" é o gesto que faz a ação em lote valer a
@@ -279,7 +279,7 @@ export function StageColumn({
           {/* No celular a linha diz "64 negócios · R$ 38.400", como o desenho:
               a faixa de etapas em cima já tem o nome. A contagem fica num irmão
               do total, e não dentro dele, para o total seguir sendo um texto só. */}
-          <div className="flex items-baseline gap-1 px-1 pt-0.5 text-sm text-text-muted tabular-nums sm:px-3 sm:pt-1 sm:text-lg">
+          <div className="flex items-baseline gap-1 px-1 pt-0.5 text-sm text-text-muted tabular-nums sm:px-3 sm:pt-0.5 sm:text-[13px]">
             <span className="shrink-0 sm:hidden">
               {selecionadosAqui > 0 ? `${selecionadosAqui}/${leads.length}` : quantosTexto}
               {temTotal ? " ·" : ""}
@@ -289,8 +289,7 @@ export function StageColumn({
                 {formatSomaPorMoeda(totais, formatarTotal, { primeira })}
                 {ponderados !== null && (
                   <span className="ml-2 text-sm">
-                    · {t("ponderado")}{" "}
-                    {formatSomaPorMoeda(ponderados, formatarTotal, { primeira })}
+                    · {t("ponderado")} {formatSomaPorMoeda(ponderados, formatarTotal, { primeira })}
                   </span>
                 )}
               </div>
@@ -349,7 +348,7 @@ export function StageColumn({
             onClick={() => onAdicionar(stage.id)}
             aria-label={`${t("Adicionar negócio em")} ${stage.name}`}
             data-testid={`adicionar-na-etapa-${stage.id}`}
-            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-surface/70 text-sm font-medium text-accent transition-colors hover:bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:min-h-9"
+            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-surface/70 text-sm font-medium text-accent transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-9"
           >
             <Plus size={16} aria-hidden />
             {t("Adicionar")}
@@ -410,7 +409,7 @@ function NomeDaEtapaNoQuadro({
           e.currentTarget.blur();
         }
       }}
-      className="min-w-0 flex-1 truncate rounded-md bg-transparent px-1 py-0.5 text-lg font-bold tracking-tight text-text outline-hidden hover:bg-surface focus:bg-surface sm:text-xl"
+      className="min-w-0 flex-1 truncate rounded-md bg-transparent px-1 py-0.5 text-base font-bold tracking-tight text-text outline-hidden hover:bg-surface focus:bg-surface sm:text-[15px]"
     />
   );
 }

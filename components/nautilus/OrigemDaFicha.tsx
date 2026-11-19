@@ -23,8 +23,11 @@ export function useToquesDoCliente(contactId: string) {
   return useQuery({
     queryKey: ["ficha", "toques", contactId],
     queryFn: async () =>
-      (await apiClient.get<{ data: { toques: ToqueDaFicha[] } }>(`/api/v1/contacts/${contactId}/toques`)).data
-        .toques,
+      (
+        await apiClient.get<{ data: { toques: ToqueDaFicha[] } }>(
+          `/api/v1/contacts/${contactId}/toques`,
+        )
+      ).data.toques,
   });
 }
 
@@ -83,19 +86,23 @@ export function OrigemDaFicha({ contactId }: { contactId: string }) {
       </div>
     );
   if (toques.isError)
-    return <p className="text-sm text-error-fg">{t("Não foi possível carregar. Atualize a página.")}</p>;
+    return (
+      <p className="text-sm text-error-fg">{t("Não foi possível carregar. Atualize a página.")}</p>
+    );
   const lista = toques.data ?? [];
   if (lista.length === 0)
     return (
-      <p className="text-[15px] leading-snug text-muted-foreground">
-        {t("Nenhuma chegada registrada ainda. Ela aparece quando o cliente chega por anúncio, site, formulário ou cadastro.")}
+      <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
+        {t(
+          "Nenhuma chegada registrada ainda. Ela aparece quando o cliente chega por anúncio, site, formulário ou cadastro.",
+        )}
       </p>
     );
 
   return (
     // O fio que liga os toques é o `before` da lista, como na linha do tempo da fundação.
     <ol
-      className="relative space-y-4 pl-5 before:absolute before:bottom-2 before:left-[4px] before:top-2 before:w-0.5 before:rounded-full before:bg-border"
+      className="relative space-y-4 pl-5 before:absolute before:top-2 before:bottom-2 before:left-[4px] before:w-0.5 before:rounded-full before:bg-border"
       data-origem-da-ficha=""
     >
       {lista.map((toque, i) => {
@@ -106,15 +113,22 @@ export function OrigemDaFicha({ contactId }: { contactId: string }) {
         return (
           <li key={toque.id} className="relative">
             <span
-              className="absolute -left-5 top-1.5 size-2.5 rounded-full bg-accent-500"
+              className="absolute top-1.5 -left-5 size-2.5 rounded-full bg-accent-500"
               aria-hidden
             />
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-[15px] font-medium">{rotuloDoCanal(toque.canal)}</span>
-              {toque.plataforma && <Badge variant="outline">{NOME_DA_PLATAFORMA[toque.plataforma]}</Badge>}
+              <span className="text-[15px] font-medium lg:text-sm">
+                {rotuloDoCanal(toque.canal)}
+              </span>
+              {toque.plataforma && (
+                <Badge variant="outline">{NOME_DA_PLATAFORMA[toque.plataforma]}</Badge>
+              )}
               {primeiro && <Badge variant="secondary">{t("Primeiro toque")}</Badge>}
               {ultimo && !primeiro && <Badge variant="secondary">{t("Último toque")}</Badge>}
-              <time className="ml-auto text-xs tabular-nums text-muted-foreground" dateTime={toque.ocorrido_em}>
+              <time
+                className="ml-auto text-xs text-muted-foreground tabular-nums"
+                dateTime={toque.ocorrido_em}
+              >
                 {format(new Date(toque.ocorrido_em), "dd/MM/yyyy HH:mm", { locale })}
               </time>
             </div>
@@ -132,7 +146,7 @@ export function OrigemDaFicha({ contactId }: { contactId: string }) {
                   <li key={n.id}>
                     <Link
                       href={`/app/leads/${n.id}`}
-                      className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-surface-elevated px-3 text-xs transition-colors duration-fast hover:bg-neutral-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-lg:min-h-11"
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-surface-elevated px-3 text-xs transition-colors duration-fast hover:bg-neutral-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-lg:min-h-11"
                     >
                       <Kanban size={14} aria-hidden />
                       <span>

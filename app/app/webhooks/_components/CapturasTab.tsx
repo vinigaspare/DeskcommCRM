@@ -202,7 +202,7 @@ export function CapturasTab() {
         <Card className="space-y-2 p-4" aria-hidden>
           <Skeleton className="h-8 w-full" />
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <Skeleton key={i} className="h-11 w-full" />
+            <Skeleton key={i} className="h-11 w-full lg:h-9" />
           ))}
         </Card>
       ) : isError ? (
@@ -262,7 +262,11 @@ export function CapturasTab() {
                     // célula — que é justamente o que torna uma tabela legível
                     // sem enxergar. Quem carrega o papel de botão é a primeira
                     // célula, que também é o alvo de teclado.
-                    <TableRow key={row.id} className="cursor-pointer" onClick={() => setAberta(row)}>
+                    <TableRow
+                      key={row.id}
+                      className="cursor-pointer"
+                      onClick={() => setAberta(row)}
+                    >
                       <TableCell className="max-w-[220px] truncate font-medium">
                         <button
                           type="button"
@@ -281,14 +285,17 @@ export function CapturasTab() {
                       <TableCell className="max-w-[160px] truncate text-sm text-muted-foreground">
                         {row.source_name}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                      <TableCell className="text-sm whitespace-nowrap text-muted-foreground">
                         {w.data} <span className="tabular-nums">{w.hora}</span>
                       </TableCell>
                       <TableCell className="max-w-[200px] truncate text-sm text-muted-foreground">
                         {row.origin ?? row.remote_ip ?? "—"}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={DESFECHO_VARIANTE[row.outcome]} className="whitespace-nowrap">
+                        <Badge
+                          variant={DESFECHO_VARIANTE[row.outcome]}
+                          className="whitespace-nowrap"
+                        >
                           {t(DESFECHO_LABEL[row.outcome])}
                         </Badge>
                       </TableCell>

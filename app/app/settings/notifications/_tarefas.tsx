@@ -23,7 +23,10 @@ import { Switch } from "@/components/ui/switch";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
 import { useTelefoneExemplo } from "@/hooks/contacts/useTelefoneExemplo";
-import { carregarTaskReminderPrefs, updateTaskReminderPrefs } from "@/app/actions/settings/updateTaskReminderPrefs";
+import {
+  carregarTaskReminderPrefs,
+  updateTaskReminderPrefs,
+} from "@/app/actions/settings/updateTaskReminderPrefs";
 import {
   ehAntecedenciaValida,
   preferenciaPadraoDeLembrete,
@@ -32,7 +35,7 @@ import {
 
 /** Uma linha de liga e desliga: o texto à esquerda, o interruptor à direita, fio fino em cima. */
 const LINHA = "flex min-h-14 items-center justify-between gap-4 border-t border-border py-2";
-const ROTULO_DA_LINHA = "text-[15px] font-medium leading-snug";
+const ROTULO_DA_LINHA = "text-[15px] font-medium leading-snug lg:text-sm";
 /** O detalhe que só aparece com a linha de cima ligada. */
 const SUBLINHA = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-3";
 
@@ -100,7 +103,10 @@ export function TaskReminderPrefs() {
 
       {pref.task_due ? (
         <div className={SUBLINHA}>
-          <Label htmlFor="lembrete-antecedencia" className="text-sm font-normal text-muted-foreground">
+          <Label
+            htmlFor="lembrete-antecedencia"
+            className="text-sm font-normal text-muted-foreground"
+          >
             {t("Antecedência do aviso")}
           </Label>
           <select
@@ -152,13 +158,22 @@ export function TaskReminderPrefs() {
           id="lembrete-whatsapp"
           checked={pref.whatsapp}
           disabled={salvando}
-          onCheckedChange={(on) => void salvar({ ...pref, whatsapp: on, whatsapp_numero: on ? pref.whatsapp_numero : null })}
+          onCheckedChange={(on) =>
+            void salvar({
+              ...pref,
+              whatsapp: on,
+              whatsapp_numero: on ? pref.whatsapp_numero : null,
+            })
+          }
           data-testid="lembrete-whatsapp"
         />
       </div>
       {pref.whatsapp ? (
         <div className={SUBLINHA}>
-          <Label htmlFor="lembrete-whatsapp-numero" className="text-sm font-normal text-muted-foreground">
+          <Label
+            htmlFor="lembrete-whatsapp-numero"
+            className="text-sm font-normal text-muted-foreground"
+          >
             {t("Número com DDD, só dígitos")}
           </Label>
           <Input

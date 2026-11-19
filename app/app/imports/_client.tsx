@@ -135,10 +135,8 @@ export function ImportsListClient() {
           )}
         >
           <UploadSimple aria-hidden className="size-10 text-accent-500" />
-          <h3 className="ds-titulo-de-cartao">
-            {t("Arraste um arquivo CSV ou XLSX")}
-          </h3>
-          <p className="max-w-md text-[15px] text-muted-foreground">
+          <h3 className="ds-titulo-de-cartao">{t("Arraste um arquivo CSV ou XLSX")}</h3>
+          <p className="max-w-md text-[15px] text-muted-foreground lg:text-sm">
             {t("Com empresa, CNPJ, pessoa, cargo, telefone e e-mail.")}
           </p>
           <input
@@ -186,11 +184,11 @@ export function ImportsListClient() {
       </Card>
 
       <Card className="overflow-hidden">
-        <h3 className="ds-titulo-de-cartao px-5 pb-3 pt-5">{t("Importações")}</h3>
+        <h3 className="ds-titulo-de-cartao px-5 pt-5 pb-3">{t("Importações")}</h3>
         {loading ? (
           <div aria-busy className="space-y-3 px-5 pb-5">
             {[0, 1, 2].map((i) => (
-              <span key={i} className="ds-esqueleto block h-11 w-full rounded-lg" />
+              <span key={i} className="ds-esqueleto block h-11 w-full rounded-lg lg:h-9" />
             ))}
           </div>
         ) : rows.length === 0 ? (

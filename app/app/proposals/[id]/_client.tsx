@@ -125,13 +125,22 @@ function camposRecusados(details: Record<string, unknown> | undefined): string[]
         // de erros do formulário INTEIRO — não é campo, e não vira nome na frase.
         Object.fromEntries(
           Object.entries(details).filter(
-            ([chave, v]) => chave !== "formErrors" && Array.isArray(v) && v.every((m) => typeof m === "string"),
+            ([chave, v]) =>
+              chave !== "formErrors" && Array.isArray(v) && v.every((m) => typeof m === "string"),
           ),
         );
   return Object.keys(mapa).map(campoRecusado);
 }
 
-export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { id: string; podeEditar: boolean; podeRevisar?: boolean }) {
+export function ProposalEditorClient({
+  id,
+  podeEditar,
+  podeRevisar = false,
+}: {
+  id: string;
+  podeEditar: boolean;
+  podeRevisar?: boolean;
+}) {
   const t = useT();
   const [proposta, setProposta] = useState<Proposta | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -207,53 +216,60 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
   // Item manual (sem product_id) nunca participa; produto apagado
   // (preco_catalogo_atual_cents null) também não.
   const itensComDrift = proposta.itens.filter(
-    (it) => it.product_id !== null && it.preco_catalogo_atual_cents !== null && it.preco_catalogo_atual_cents !== undefined && it.preco_catalogo_atual_cents !== it.preco_unitario_cents,
+    (it) =>
+      it.product_id !== null &&
+      it.preco_catalogo_atual_cents !== null &&
+      it.preco_catalogo_atual_cents !== undefined &&
+      it.preco_catalogo_atual_cents !== it.preco_unitario_cents,
   );
 
   function atualizarItem(idx: number, patch: Partial<ProposalItem>) {
-    setProposta((p) =>
-      p && {
-        ...p,
-        itens: p.itens.map((it, i) => (i === idx ? { ...it, ...patch } : it)),
-      },
+    setProposta(
+      (p) =>
+        p && {
+          ...p,
+          itens: p.itens.map((it, i) => (i === idx ? { ...it, ...patch } : it)),
+        },
     );
   }
 
   function adicionarItemManual() {
-    setProposta((p) =>
-      p && {
-        ...p,
-        itens: [
-          ...p.itens,
-          {
-            product_id: null,
-            descricao: "",
-            quantidade: 1,
-            preco_unitario_cents: null,
-            desconto_cents: 0,
-            position: (p.itens.at(-1)?.position ?? 0) + 1000,
-          },
-        ],
-      },
+    setProposta(
+      (p) =>
+        p && {
+          ...p,
+          itens: [
+            ...p.itens,
+            {
+              product_id: null,
+              descricao: "",
+              quantidade: 1,
+              preco_unitario_cents: null,
+              desconto_cents: 0,
+              position: (p.itens.at(-1)?.position ?? 0) + 1000,
+            },
+          ],
+        },
     );
   }
 
   function adicionarItemDoCatalogo(produto: Produto) {
-    setProposta((p) =>
-      p && {
-        ...p,
-        itens: [
-          ...p.itens,
-          {
-            product_id: produto.id,
-            descricao: produto.nome,
-            quantidade: 1,
-            preco_unitario_cents: produto.preco_cents,
-            desconto_cents: 0,
-            position: (p.itens.at(-1)?.position ?? 0) + 1000,
-          },
-        ],
-      },
+    setProposta(
+      (p) =>
+        p && {
+          ...p,
+          itens: [
+            ...p.itens,
+            {
+              product_id: produto.id,
+              descricao: produto.nome,
+              quantidade: 1,
+              preco_unitario_cents: produto.preco_cents,
+              desconto_cents: 0,
+              position: (p.itens.at(-1)?.position ?? 0) + 1000,
+            },
+          ],
+        },
     );
     setMostraBuscaProdutos(false);
     setBuscaProdutos("");
@@ -278,28 +294,28 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
     }
     setSalvando(true);
     try {
-      const res = await apiClient.patch<ApiSuccess<{ id: string; revision: number; total_cents: number }>>(
-        `/api/v1/proposals/${id}`,
-        {
-          revision: proposta.revision,
-          titulo: proposta.titulo,
-          condicoes: proposta.condicoes,
-          valid_until: proposta.valid_until,
-          prazo_dias_uteis: proposta.prazo_dias_uteis,
-          pagamento: proposta.pagamento,
-          itens,
-        },
-      );
+      const res = await apiClient.patch<
+        ApiSuccess<{ id: string; revision: number; total_cents: number }>
+      >(`/api/v1/proposals/${id}`, {
+        revision: proposta.revision,
+        titulo: proposta.titulo,
+        condicoes: proposta.condicoes,
+        valid_until: proposta.valid_until,
+        prazo_dias_uteis: proposta.prazo_dias_uteis,
+        pagamento: proposta.pagamento,
+        itens,
+      });
       // A tabela passa a refletir EXATAMENTE o que foi gravado — a linha
       // descartada some de vez, e `sujo` (que compara com isto) volta a falso.
       ultimaGravacao.current = assinaturaDoRascunho({ ...proposta, itens });
-      setProposta((p) =>
-        p && {
-          ...p,
-          revision: res.data.revision,
-          total_cents: res.data.total_cents,
-          itens,
-        },
+      setProposta(
+        (p) =>
+          p && {
+            ...p,
+            revision: res.data.revision,
+            total_cents: res.data.total_cents,
+            itens,
+          },
       );
       setVersaoDoDocumento((n) => n + 1);
       return true;
@@ -324,14 +340,20 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
     if (e instanceof ApiError) {
       const campos = camposRecusados(e.details);
       if (campos.length > 0) {
-        return t("O servidor recusou estes campos: {campos}.").replace("{campos}", campos.join("; "));
+        return t("O servidor recusou estes campos: {campos}.").replace(
+          "{campos}",
+          campos.join("; "),
+        );
       }
     }
     return t("A proposta mudou desde que você abriu. Recarregue antes de editar.");
   }
 
   async function descartar() {
-    if (!window.confirm(t("Descartar este rascunho? A proposta anterior (se houver) não é afetada."))) return;
+    if (
+      !window.confirm(t("Descartar este rascunho? A proposta anterior (se houver) não é afetada."))
+    )
+      return;
     setSalvando(true);
     setErro(null);
     try {
@@ -358,7 +380,8 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
     // A mesma pergunta do render, respondida NO CLIQUE: o que está na tela é
     // diferente do que está gravado? Ler o `ref` aqui (evento) é permitido —
     // era a leitura durante o render que o `react-hooks` reprovava.
-    const sujo = ultimaGravacao.current !== null && ultimaGravacao.current !== assinaturaDoRascunho(proposta);
+    const sujo =
+      ultimaGravacao.current !== null && ultimaGravacao.current !== assinaturaDoRascunho(proposta);
     if (sujo) {
       const salvou = await salvar();
       if (!salvou) return;
@@ -366,10 +389,9 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
     setSalvando(true);
     setErro(null);
     try {
-      await apiClient.post<ApiSuccess<{ id: string; numero: number; ano: number; message_id: string }>>(
-        `/api/v1/proposals/${id}/send`,
-        {},
-      );
+      await apiClient.post<
+        ApiSuccess<{ id: string; numero: number; ano: number; message_id: string }>
+      >(`/api/v1/proposals/${id}/send`, {});
       const res = await apiClient.get<ApiSuccess<Proposta>>(`/api/v1/proposals/${id}`);
       ultimaGravacao.current = assinaturaDoRascunho(res.data);
       setProposta(res.data);
@@ -426,7 +448,7 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
     <div className="mx-auto w-full max-w-5xl space-y-4">
       <header>
         <input
-          className="text-2xl font-semibold w-full border rounded-md px-2 py-1"
+          className="w-full rounded-md border px-2 py-1 text-xl font-semibold"
           value={proposta.titulo}
           disabled={!editavel}
           onChange={(e) => setProposta((p) => p && { ...p, titulo: e.target.value })}
@@ -473,7 +495,9 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <label htmlFor="prazo-dias-uteis" className="block text-sm font-medium">{t("Prazo (dias úteis)")}</label>
+          <label htmlFor="prazo-dias-uteis" className="block text-sm font-medium">
+            {t("Prazo (dias úteis)")}
+          </label>
           <input
             id="prazo-dias-uteis"
             type="number"
@@ -484,12 +508,21 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
             value={proposta.prazo_dias_uteis ?? ""}
             disabled={!editavel}
             onChange={(e) =>
-              setProposta((p) => p && { ...p, prazo_dias_uteis: e.target.value === "" ? null : Math.round(Number(e.target.value)) || null })
+              setProposta(
+                (p) =>
+                  p && {
+                    ...p,
+                    prazo_dias_uteis:
+                      e.target.value === "" ? null : Math.round(Number(e.target.value)) || null,
+                  },
+              )
             }
           />
         </div>
         <div className="space-y-2">
-          <label htmlFor="forma-de-pagamento" className="block text-sm font-medium">{t("Forma de pagamento")}</label>
+          <label htmlFor="forma-de-pagamento" className="block text-sm font-medium">
+            {t("Forma de pagamento")}
+          </label>
           <input
             id="forma-de-pagamento"
             type="text"
@@ -530,15 +563,18 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
               variant="outline"
               onClick={() => {
                 // Só estado LOCAL — ainda precisa de "Salvar" para persistir.
-                setProposta((p) =>
-                  p && {
-                    ...p,
-                    itens: p.itens.map((it) =>
-                      it.product_id !== null && it.preco_catalogo_atual_cents != null && it.preco_catalogo_atual_cents !== it.preco_unitario_cents
-                        ? { ...it, preco_unitario_cents: it.preco_catalogo_atual_cents }
-                        : it,
-                    ),
-                  },
+                setProposta(
+                  (p) =>
+                    p && {
+                      ...p,
+                      itens: p.itens.map((it) =>
+                        it.product_id !== null &&
+                        it.preco_catalogo_atual_cents != null &&
+                        it.preco_catalogo_atual_cents !== it.preco_unitario_cents
+                          ? { ...it, preco_unitario_cents: it.preco_catalogo_atual_cents }
+                          : it,
+                      ),
+                    },
                 );
               }}
             >
@@ -555,23 +591,34 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
         <table className="w-full text-sm">
           <thead className="bg-muted">
             <tr className="border-b">
-              <th scope="col" className="p-3 text-left">{t("Descrição")}</th>
-              <th scope="col" className="p-3 text-right">{t("Qtd")}</th>
-              <th scope="col" className="p-3 text-right">{t("Preço unit.")}</th>
-              <th scope="col" className="p-3 text-right">{t("Desconto")}</th>
-              <th scope="col" className="p-3 text-right">{t("Subtotal")}</th>
+              <th scope="col" className="p-3 text-left">
+                {t("Descrição")}
+              </th>
+              <th scope="col" className="p-3 text-right">
+                {t("Qtd")}
+              </th>
+              <th scope="col" className="p-3 text-right">
+                {t("Preço unit.")}
+              </th>
+              <th scope="col" className="p-3 text-right">
+                {t("Desconto")}
+              </th>
+              <th scope="col" className="p-3 text-right">
+                {t("Subtotal")}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {proposta.itens.map((it, idx) => {
-              const subtotal = it.preco_unitario_cents === null
-                ? null
-                : Math.round(it.quantidade * it.preco_unitario_cents) - it.desconto_cents;
+              const subtotal =
+                it.preco_unitario_cents === null
+                  ? null
+                  : Math.round(it.quantidade * it.preco_unitario_cents) - it.desconto_cents;
               return (
                 <tr key={it.id ?? idx}>
                   <td className="p-3">
                     <input
-                      className="w-full border rounded-md px-2 py-1 text-sm disabled:bg-muted"
+                      className="w-full rounded-md border px-2 py-1 text-sm disabled:bg-muted"
                       value={it.descricao}
                       disabled={!editavel}
                       onChange={(e) => atualizarItem(idx, { descricao: e.target.value })}
@@ -581,10 +628,12 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
                   <td className="p-3">
                     <input
                       type="number"
-                      className="w-full border rounded-md px-2 py-1 text-sm text-right disabled:bg-muted"
+                      className="w-full rounded-md border px-2 py-1 text-right text-sm disabled:bg-muted"
                       value={it.quantidade}
                       disabled={!editavel}
-                      onChange={(e) => atualizarItem(idx, { quantidade: Number(e.target.value) || 0 })}
+                      onChange={(e) =>
+                        atualizarItem(idx, { quantidade: Number(e.target.value) || 0 })
+                      }
                       min="0"
                       step="1"
                     />
@@ -592,14 +641,15 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
                   <td className="p-3">
                     <input
                       type="number"
-                      className="w-full border rounded-md px-2 py-1 text-sm text-right disabled:bg-muted"
+                      className="w-full rounded-md border px-2 py-1 text-right text-sm disabled:bg-muted"
                       value={it.preco_unitario_cents === null ? "" : it.preco_unitario_cents / 100}
                       placeholder={t("A definir")}
                       disabled={!editavel || it.product_id !== null}
                       onChange={(e) => {
                         const texto = e.target.value;
                         atualizarItem(idx, {
-                          preco_unitario_cents: texto === "" ? null : Math.round(Number(texto) * 100) || 0,
+                          preco_unitario_cents:
+                            texto === "" ? null : Math.round(Number(texto) * 100) || 0,
                         });
                       }}
                       min="0"
@@ -609,18 +659,22 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
                   <td className="p-3">
                     <input
                       type="number"
-                      className="w-full border rounded-md px-2 py-1 text-sm text-right disabled:bg-muted"
+                      className="w-full rounded-md border px-2 py-1 text-right text-sm disabled:bg-muted"
                       value={it.desconto_cents / 100}
                       disabled={!editavel}
                       onChange={(e) =>
-                        atualizarItem(idx, { desconto_cents: Math.round(Number(e.target.value) * 100) || 0 })
+                        atualizarItem(idx, {
+                          desconto_cents: Math.round(Number(e.target.value) * 100) || 0,
+                        })
                       }
                       min="0"
                       step="0.01"
                     />
                   </td>
                   <td className="p-3 text-right font-medium tabular-nums">
-                    {subtotal === null ? t("A definir") : formatCents(Math.max(0, subtotal), proposta.moeda)}
+                    {subtotal === null
+                      ? t("A definir")
+                      : formatCents(Math.max(0, subtotal), proposta.moeda)}
                   </td>
                 </tr>
               );
@@ -668,12 +722,13 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
                 {resultadosProdutos.map((produto) => (
                   <button
                     key={produto.id}
-                    className="block w-full border-b px-3 py-2 text-left text-sm hover:bg-accent last:border-b-0"
+                    className="block w-full border-b px-3 py-2 text-left text-sm last:border-b-0 hover:bg-accent"
                     onClick={() => adicionarItemDoCatalogo(produto)}
                   >
                     <div className="font-medium">{produto.nome}</div>
                     <div className="text-xs text-muted-foreground">
-                      {t("Código")}: {produto.codigo} • {formatCents(produto.preco_cents, produto.moeda)}
+                      {t("Código")}: {produto.codigo} •{" "}
+                      {formatCents(produto.preco_cents, produto.moeda)}
                     </div>
                   </button>
                 ))}
@@ -685,7 +740,9 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
 
       <div className="flex items-center justify-between rounded-xl bg-surface p-4 shadow-sm sm:p-5">
         <div className="ds-titulo-de-cartao text-foreground">{t("Total")}</div>
-        <div className="ds-numero-medio tabular-nums text-foreground">{formatCents(total, proposta.moeda)}</div>
+        <div className="ds-numero-medio text-foreground tabular-nums">
+          {formatCents(total, proposta.moeda)}
+        </div>
       </div>
 
       {proposta.status === "rascunho" && proposta.ultima_falha_envio && (
@@ -702,11 +759,17 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
           escrito ao lado, em vez de devolver 422 depois de a pessoa ter
           preenchido a proposta inteira. */}
       {proposta.status === "rascunho" && !proposta.template_slug && (
-        <p className="text-sm text-warning-fg">{t("Escolha e confirme o modelo da proposta antes de enviar.")}</p>
+        <p className="text-sm text-warning-fg">
+          {t("Escolha e confirme o modelo da proposta antes de enviar.")}
+        </p>
       )}
       {proposta.status === "rascunho" && (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={enviar} disabled={salvando || !proposta.template_slug} className="flex-1">
+          <Button
+            onClick={enviar}
+            disabled={salvando || !proposta.template_slug}
+            className="flex-1"
+          >
             {t("Enviar ao cliente")}
           </Button>
           <Button onClick={descartar} disabled={salvando} variant="outline">
@@ -723,9 +786,7 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
       </div>
       {proposta.status === "enviada" && (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => decidir("aceita")}>
-            {t("Marcar como aceita")}
-          </Button>
+          <Button onClick={() => decidir("aceita")}>{t("Marcar como aceita")}</Button>
           <Button
             variant="outline"
             onClick={() => {
@@ -739,7 +800,10 @@ export function ProposalEditorClient({ id, podeEditar, podeRevisar = false }: { 
             variant="outline"
             onClick={async () => {
               try {
-                const resp = await apiClient.post<ApiSuccess<{ id: string }>>(`/api/v1/proposals/${proposta.id}/revise`, {});
+                const resp = await apiClient.post<ApiSuccess<{ id: string }>>(
+                  `/api/v1/proposals/${proposta.id}/revise`,
+                  {},
+                );
                 window.location.href = `/app/proposals/${resp.data.id}`;
               } catch (erro) {
                 showApiError(erro);

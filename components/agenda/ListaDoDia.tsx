@@ -72,7 +72,7 @@ export function ListaDoDia({
                 </span>
                 <span className="min-w-0 flex-1">
                   {/* Nome e tipo são dado do operador: saem como foram escritos. */}
-                  <span className="block truncate text-[15px] font-semibold text-foreground">
+                  <span className="block truncate text-[15px] font-semibold text-foreground lg:text-sm">
                     {a.quemSeraAtendido ?? a.titulo}
                   </span>
                   {/* Embaixo, o tipo (base E), sem repetir o nome de cima. */}

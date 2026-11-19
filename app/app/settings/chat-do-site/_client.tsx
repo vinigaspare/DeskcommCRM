@@ -46,7 +46,8 @@ export function ChatDoSiteClient() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: CHAVE }),
   });
   const salvar = useMutation({
-    mutationFn: (config: ConfigDoSite) => apiClient.patch<{ data: Canal }>("/api/v1/chat-do-site", config),
+    mutationFn: (config: ConfigDoSite) =>
+      apiClient.patch<{ data: Canal }>("/api/v1/chat-do-site", config),
     onError: showApiError,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: CHAVE });
@@ -60,7 +61,10 @@ export function ChatDoSiteClient() {
     if (canal.data) setForm(canal.data.config);
   }, [canal.data]);
 
-  if (canal.isLoading) return <EsqueletoDeAjuste semCabecalho blocos={FORMA_DO_AJUSTE["/app/settings/chat-do-site"]} />;
+  if (canal.isLoading)
+    return (
+      <EsqueletoDeAjuste semCabecalho blocos={FORMA_DO_AJUSTE["/app/settings/chat-do-site"]} />
+    );
   if (!canal.data) {
     return (
       // Revisão visual de 18/11/2026: alinhado à esquerda na largura do cartão.
@@ -69,15 +73,22 @@ export function ChatDoSiteClient() {
           <ChatCircle size={24} aria-hidden />
         </span>
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-        <h3 className="ds-titulo-de-cartao text-foreground">{t("O chat do site ainda não foi criado nesta empresa.")}</h3>
-        <p className="text-[15px] leading-snug text-muted-foreground">
-          {t(
-            "Uma janela de conversa no site da empresa. O visitante deixa nome e WhatsApp, escreve, e a conversa chega na Inbox como as do WhatsApp, para a equipe ou o agente responder.",
-          )}
-        </p>
-        <Button type="button" onClick={() => criar.mutate()} disabled={criar.isPending} carregando={criar.isPending}>
-          {t("Criar o chat do site")}
-        </Button>
+          <h3 className="ds-titulo-de-cartao text-foreground">
+            {t("O chat do site ainda não foi criado nesta empresa.")}
+          </h3>
+          <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
+            {t(
+              "Uma janela de conversa no site da empresa. O visitante deixa nome e WhatsApp, escreve, e a conversa chega na Inbox como as do WhatsApp, para a equipe ou o agente responder.",
+            )}
+          </p>
+          <Button
+            type="button"
+            onClick={() => criar.mutate()}
+            disabled={criar.isPending}
+            carregando={criar.isPending}
+          >
+            {t("Criar o chat do site")}
+          </Button>
         </div>
       </Card>
     );
@@ -91,7 +102,8 @@ export function ChatDoSiteClient() {
     { id: "colar", rotulo: t("Colar no site") },
     { id: "testar", rotulo: t("Testar") },
   ] as const;
-  const podeSalvar = !!form && !salvar.isPending && !!form.titulo.trim() && !!form.boasVindas.trim();
+  const podeSalvar =
+    !!form && !salvar.isPending && !!form.titulo.trim() && !!form.boasVindas.trim();
   const regua = {
     passos,
     atual: passo,
@@ -174,7 +186,11 @@ export function ChatDoSiteClient() {
             {t("Cole antes do fim do body em todas as páginas onde o chat deve aparecer.")}
           </h3>
           <div className="flex flex-col gap-3 rounded-lg bg-surface-elevated p-3 sm:flex-row sm:items-start sm:p-4">
-            <pre tabIndex={0} className="min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[15px] leading-relaxed text-foreground focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:outline-hidden" data-testid="codigo-do-chat">
+            <pre
+              tabIndex={0}
+              className="min-w-0 flex-1 overflow-x-auto font-mono text-[15px] leading-relaxed break-all whitespace-pre-wrap text-foreground focus-visible:ring-2 focus-visible:ring-accent-soft focus-visible:outline-hidden lg:text-sm"
+              data-testid="codigo-do-chat"
+            >
               {codigo}
             </pre>
             <Button
@@ -207,7 +223,9 @@ export function ChatDoSiteClient() {
             <div className="space-y-1">
               <h3 className="ds-titulo-de-cartao text-foreground">{t("Testar o chat")}</h3>
               <p className="text-[13px] leading-snug text-muted-foreground">
-                {t("Abra a página de teste para ver a janela como o visitante vê e mandar uma mensagem.")}
+                {t(
+                  "Abra a página de teste para ver a janela como o visitante vê e mandar uma mensagem.",
+                )}
               </p>
             </div>
             <Button type="button" variant="secondary" asChild>

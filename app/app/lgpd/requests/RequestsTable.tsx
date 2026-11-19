@@ -144,7 +144,7 @@ export function RequestsTable({
 
       {/* Filtros em pílula (revisão visual de 18/11/2026). No celular a fileira
           rola de lado em vez de empilhar três seletores de largura total. */}
-      <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
+      <div className="-mx-1 flex [scrollbar-width:none] items-center gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible">
         <Select
           value={status ?? ALL}
           onValueChange={(v) => {
@@ -152,7 +152,10 @@ export function RequestsTable({
             setPage(1);
           }}
         >
-          <SelectTrigger aria-label={t("Situação")} className="h-11 w-auto shrink-0 gap-2 rounded-full border-transparent bg-surface px-4 shadow-xs">
+          <SelectTrigger
+            aria-label={t("Situação")}
+            className="h-11 w-auto shrink-0 gap-2 rounded-full border-transparent bg-surface px-4 shadow-xs lg:h-9"
+          >
             <SelectValue placeholder={t("Situação: todas")} />
           </SelectTrigger>
           <SelectContent>
@@ -172,7 +175,10 @@ export function RequestsTable({
             setPage(1);
           }}
         >
-          <SelectTrigger aria-label={t("Tipo")} className="h-11 w-auto shrink-0 gap-2 rounded-full border-transparent bg-surface px-4 shadow-xs">
+          <SelectTrigger
+            aria-label={t("Tipo")}
+            className="h-11 w-auto shrink-0 gap-2 rounded-full border-transparent bg-surface px-4 shadow-xs lg:h-9"
+          >
             <SelectValue placeholder={t("Tipo: todos")} />
           </SelectTrigger>
           <SelectContent>
@@ -190,7 +196,10 @@ export function RequestsTable({
             setPage(1);
           }}
         >
-          <SelectTrigger aria-label={t("Prazo")} className="h-11 w-auto shrink-0 gap-2 rounded-full border-transparent bg-surface px-4 shadow-xs">
+          <SelectTrigger
+            aria-label={t("Prazo")}
+            className="h-11 w-auto shrink-0 gap-2 rounded-full border-transparent bg-surface px-4 shadow-xs lg:h-9"
+          >
             <SelectValue placeholder={t("Prazo: todos")} />
           </SelectTrigger>
           <SelectContent>
@@ -262,7 +271,9 @@ export function RequestsTable({
                     icon={ShieldCheck}
                     headline="Nenhuma solicitação LGPD"
                     subcopy="Solicitações de dados e anonimizações aparecerão aqui."
-                    primary={comFiltro ? { label: t("Limpar filtros"), onClick: limparFiltros } : undefined}
+                    primary={
+                      comFiltro ? { label: t("Limpar filtros"), onClick: limparFiltros } : undefined
+                    }
                   />
                 </TableCell>
               </TableRow>
@@ -284,22 +295,25 @@ export function RequestsTable({
                       {r.id.slice(0, 8)}
                     </TableCell>
                     <TableCell className="max-md:p-0">
-                      <Badge variant="secondary" className="whitespace-nowrap text-xs">
+                      <Badge variant="secondary" className="text-xs whitespace-nowrap">
                         {t(TYPE_LABELS[r.request_type] ?? r.request_type)}
                       </Badge>
                     </TableCell>
                     <TableCell className="max-w-[140px] truncate font-mono text-xs max-md:order-first max-md:max-w-none max-md:basis-full max-md:p-0">
                       {subject}
                     </TableCell>
-                    <TableCell className="whitespace-nowrap text-xs text-muted-foreground max-md:hidden">
+                    <TableCell className="text-xs whitespace-nowrap text-muted-foreground max-md:hidden">
                       {fmtRelative(r.received_at, t)}
                     </TableCell>
                     <TableCell
                       data-rotulo={t("Vence")}
-                      className={`whitespace-nowrap text-xs font-medium max-md:p-0 max-md:before:mr-1.5 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)] ${due.urgent ? "text-error" : "text-muted-foreground"}`}
+                      className={`text-xs font-medium whitespace-nowrap max-md:p-0 max-md:before:mr-1.5 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)] ${due.urgent ? "text-error" : "text-muted-foreground"}`}
                     >
                       {r.due_at ? (
-                        <Badge variant={due.urgent ? "error" : "neutral"} className="whitespace-nowrap text-xs">
+                        <Badge
+                          variant={due.urgent ? "error" : "neutral"}
+                          className="text-xs whitespace-nowrap"
+                        >
                           {due.label}
                         </Badge>
                       ) : (
@@ -307,20 +321,28 @@ export function RequestsTable({
                       )}
                     </TableCell>
                     <TableCell className="max-md:hidden">
-                      <Badge variant={SLA_VARIANT[r.sla_bucket]} className="whitespace-nowrap text-xs">
+                      <Badge
+                        variant={SLA_VARIANT[r.sla_bucket]}
+                        className="text-xs whitespace-nowrap"
+                      >
                         {t(SLA_LABELS[r.sla_bucket])}
                       </Badge>
                     </TableCell>
                     <TableCell className="max-md:p-0">
                       <Badge
                         variant={STATUS_VARIANT[r.status]}
-                        className="whitespace-nowrap text-xs"
+                        className="text-xs whitespace-nowrap"
                       >
                         {t(STATUS_LABELS[r.status] ?? r.status)}
                       </Badge>
                     </TableCell>
                     <TableCell className="max-md:ml-auto max-md:p-0">
-                      <Button asChild size="sm" variant="ghost" className="px-2 text-xs max-md:min-w-11 md:h-7">
+                      <Button
+                        asChild
+                        size="sm"
+                        variant="ghost"
+                        className="px-2 text-xs max-md:min-w-11 md:h-7"
+                      >
                         <Link href={`${baseDoPedido}${r.id}`}>{t("Ver")}</Link>
                       </Button>
                     </TableCell>

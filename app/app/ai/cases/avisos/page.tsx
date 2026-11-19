@@ -51,7 +51,7 @@ export default async function AvisoDeCasoPage() {
       {/* O título "IA" é da casca. O nome da tela fica para leitor de tela, e a
           frase diz para que ela serve. */}
       <h2 className="sr-only">{traduzir("Aviso no WhatsApp", idioma)}</h2>
-      <p className="max-w-2xl text-[15px] leading-snug text-muted-foreground">
+      <p className="max-w-2xl text-[15px] leading-snug text-muted-foreground lg:text-sm">
         {traduzir(
           "Escolha um número da equipe para receber uma mensagem toda vez que a IA travar e precisar de uma pessoa.",
           idioma,

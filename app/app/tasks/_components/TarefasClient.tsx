@@ -49,7 +49,9 @@ export function TarefasClient({
   const usuario = useUser();
   const [modo, setModo] = useState<"lista" | "calendario">("lista");
   const [situacao, setSituacao] = useState<FiltroDeSituacao>("aberto");
-  const [responsavel, setResponsavel] = useState<FiltroDeResponsavel>(minhasDeInicio ? "eu" : "todos");
+  const [responsavel, setResponsavel] = useState<FiltroDeResponsavel>(
+    minhasDeInicio ? "eu" : "todos",
+  );
   // `/team/assignable` exige agent: o viewer tomaria 403 (e um authz.denied no
   // audit) a cada visita. Ele fica com Todos, Minhas e Sem responsável.
   const { data: membros } = useAssignableMembers(podeEditar);
@@ -105,7 +107,8 @@ export function TarefasClient({
       {podeEditar ? (
         <NoCabecalho>
           <Button type="button" onClick={() => abrirNova()} className="max-md:w-11 max-md:px-0">
-            <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Criar tarefa")}</span>
+            <Plus weight="bold" aria-hidden />{" "}
+            <span className="max-md:sr-only">{t("Criar tarefa")}</span>
           </Button>
         </NoCabecalho>
       ) : null}
@@ -140,7 +143,11 @@ export function TarefasClient({
         />
 
         <Select value={responsavel} onValueChange={(v) => setResponsavel(v as FiltroDeResponsavel)}>
-          <SelectTrigger aria-label={t("Responsável")} className={CLASSE_DO_FILTRO} data-testid="tarefas-filtro-responsavel">
+          <SelectTrigger
+            aria-label={t("Responsável")}
+            className={CLASSE_DO_FILTRO}
+            data-testid="tarefas-filtro-responsavel"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -186,7 +193,7 @@ export function TarefasClient({
 
         <Link
           href="/app/tasks/planos"
-          className="ml-auto inline-flex min-h-11 items-center rounded-full px-2 text-sm font-medium text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:min-h-9"
+          className="ml-auto inline-flex min-h-11 items-center rounded-full px-2 text-sm font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-9"
         >
           {t("Planos de tarefa")}
         </Link>
@@ -194,7 +201,9 @@ export function TarefasClient({
 
       {falhou ? (
         <Card role="alert" className="p-6 text-center">
-          <p className="text-[15px] font-semibold text-foreground">{t("Não foi possível carregar as tarefas.")}</p>
+          <p className="text-[15px] font-semibold text-foreground lg:text-sm">
+            {t("Não foi possível carregar as tarefas.")}
+          </p>
           <Button variant="outline" size="sm" className="mt-3" onClick={() => recarregar()}>
             {t("Tentar novamente")}
           </Button>
@@ -231,7 +240,11 @@ export function TarefasClient({
                   headline="Nenhuma tarefa por aqui"
                   subcopy="Enquanto isto estiver vazio, o que foi combinado vive só na memória de alguém."
                   // Rótulo próprio: o "Criar tarefa" é o botão principal, no cabeçalho.
-                  primary={podeEditar ? { label: t("Criar a primeira tarefa"), onClick: () => abrirNova() } : undefined}
+                  primary={
+                    podeEditar
+                      ? { label: t("Criar a primeira tarefa"), onClick: () => abrirNova() }
+                      : undefined
+                  }
                 />
               </Card>
             ) : (

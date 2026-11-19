@@ -82,8 +82,7 @@ function diffPatch(initial: FormState, current: FormState): AgentPatch {
   }
   if (initial.is_active !== current.is_active) patch.is_active = current.is_active;
   if (initial.model !== current.model) patch.model = current.model;
-  if (initial.system_prompt !== current.system_prompt)
-    patch.system_prompt = current.system_prompt;
+  if (initial.system_prompt !== current.system_prompt) patch.system_prompt = current.system_prompt;
   if (JSON.stringify(initial.config) !== JSON.stringify(current.config)) {
     patch.config = current.config;
   }
@@ -177,7 +176,7 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="min-w-0 max-w-full truncate text-[28px] leading-tight font-bold tracking-[-0.015em] text-foreground">
+          <h2 className="max-w-full min-w-0 truncate text-[24px] leading-tight font-bold tracking-[-0.015em] text-foreground">
             {agent.name}
           </h2>
           <p className="text-[13px] text-muted-foreground">
@@ -239,7 +238,8 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
               <Label htmlFor="is_active">{t("Agent ativo")}</Label>
             </div>
             <div className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">
-              <strong>{t("Default:")}</strong> {agent.is_default ? t("Sim") : t("Não")} ({t("read-only — gerenciado pelo backend")}).
+              <strong>{t("Default:")}</strong> {agent.is_default ? t("Sim") : t("Não")} (
+              {t("read-only — gerenciado pelo backend")}).
             </div>
           </Card>
         </TabsContent>
@@ -313,9 +313,7 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
                   min={1}
                   max={50}
                   value={formState.config.context_message_window}
-                  onChange={(e) =>
-                    patchConfig({ context_message_window: Number(e.target.value) })
-                  }
+                  onChange={(e) => patchConfig({ context_message_window: Number(e.target.value) })}
                   disabled={disabled}
                 />
               </div>
@@ -376,7 +374,9 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
                 <Label>{t("Modelo de voz")}</Label>
                 <Select
                   value={formState.config.voice_model}
-                  onValueChange={(v) => patchConfig({ voice_model: v as AgentConfig["voice_model"] })}
+                  onValueChange={(v) =>
+                    patchConfig({ voice_model: v as AgentConfig["voice_model"] })
+                  }
                   disabled={disabled}
                 >
                   <SelectTrigger>
@@ -430,7 +430,9 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
                 )}
               </p>
               <div className="space-y-1">
-                <Label htmlFor="voice-max-minutes">{t("Duração máxima de cada ligação (minutos)")}</Label>
+                <Label htmlFor="voice-max-minutes">
+                  {t("Duração máxima de cada ligação (minutos)")}
+                </Label>
                 <Input
                   id="voice-max-minutes"
                   type="number"

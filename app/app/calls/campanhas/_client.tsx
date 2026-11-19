@@ -306,7 +306,8 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
       {/* O botão principal da tela, no cabeçalho da casca. */}
       <NoCabecalho>
         <Button type="button" onClick={() => setNova(true)} className="max-md:w-11 max-md:px-0">
-          <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Nova campanha")}</span>
+          <Plus weight="bold" aria-hidden />{" "}
+          <span className="max-md:sr-only">{t("Nova campanha")}</span>
         </Button>
       </NoCabecalho>
 
@@ -322,7 +323,7 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
 
       <header className="min-w-0">
         <h2 className="ds-titulo-de-cartao text-foreground">{t("Campanhas de ligação")}</h2>
-        <p className="mt-1 max-w-3xl text-[15px] leading-snug text-muted-foreground">
+        <p className="mt-1 max-w-3xl text-[15px] leading-snug text-muted-foreground lg:text-sm">
           {t(
             "A IA liga para os negócios escolhidos, algumas ligações ao mesmo tempo, no horário de ligação da empresa. Quem não atende recebe outra tentativa depois do intervalo.",
           )}
@@ -332,7 +333,7 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         {falhouALista ? (
           <Card role="alert" className="p-5 text-center">
-            <p className="text-[15px] font-semibold text-foreground">
+            <p className="text-[15px] font-semibold text-foreground lg:text-sm">
               {t("Não foi possível carregar as campanhas.")}
             </p>
             <Button
@@ -618,7 +619,7 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
           // Sem campanha nenhuma, o vazio da lista já diz o que fazer.
           campanhas.length > 0 ? (
             <Card className="p-5 sm:p-6">
-              <p className="text-[15px] leading-snug text-muted-foreground">
+              <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
                 {t("Escolha uma campanha para ver o andamento.")}
               </p>
             </Card>
@@ -642,7 +643,7 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
                 <h3 className="ds-titulo-de-cartao break-words text-foreground">
                   {detalhe.campanha.nome}
                 </h3>
-                <p className="mt-0.5 text-[15px] leading-snug text-muted-foreground">
+                <p className="mt-0.5 text-[15px] leading-snug text-muted-foreground lg:text-sm">
                   {t(ROTULO_DO_MOTIVO[detalhe.campanha.motivo])} ·{" "}
                   {t("{n} ao mesmo tempo").replace("{n}", String(detalhe.campanha.simultaneas))} ·{" "}
                   {t("até {n} tentativas").replace("{n}", String(detalhe.campanha.tentativas_max))}
@@ -736,7 +737,7 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
             )}
 
             {detalhe.contatos.length === 0 ? (
-              <p className="py-6 text-center text-[15px] text-muted-foreground">
+              <p className="py-6 text-center text-[15px] text-muted-foreground lg:text-sm">
                 {t("Nenhum contato nesta campanha.")}
               </p>
             ) : (

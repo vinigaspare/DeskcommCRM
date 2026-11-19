@@ -1,7 +1,16 @@
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { linksParaExibir } from "@/lib/leads/links-de-contato";
 import type { Lead } from "@/lib/types/leads";
 
-type DadosDoContato = Pick<Lead, "contact_phone" | "contact_email" | "contact_links">;
+type DadosDoContato = Pick<
+  Lead,
+  | "contact_phone"
+  | "contact_email"
+  | "contact_links"
+  | "contact_name"
+  | "contact_has_avatar"
+  | "contact_source"
+>;
 
 /** A linha de `contacts` como o quadro a lê — as colunas que esta regra usa. */
 export interface LinhaDoContatoNoQuadro {
@@ -10,10 +19,15 @@ export interface LinhaDoContatoNoQuadro {
   email: string | null;
   custom_fields: Record<string, unknown> | null;
   is_anonymized: boolean | null;
+  /** Opcionais: a leitura antiga (e os testes dela) não as trazia. */
+  name?: string | null;
+  display_name?: string | null;
+  avatar_storage_path?: string | null;
+  source?: string | null;
 }
 
 /**
- * Anexa telefone, e-mail e links do CONTATO aos leads do quadro — o que o card
+ * Anexa nome, foto, telefone, e-mail e links do CONTATO aos leads do quadro — o que o card
  * do funil mostra sem abrir o dossiê.
  *
  * PURA de propósito: recebe as linhas de contato que a etapa dos marcadores já
@@ -35,7 +49,11 @@ export function anexarDadosDoContato(leads: Lead[], contatos: LinhaDoContatoNoQu
   for (const contato of contatos) {
     if (contato.is_anonymized) continue;
     const links = linksParaExibir(contato.custom_fields);
+    const nome = nomeDoContato(contato);
     const dados: DadosDoContato = {
+      ...(nome ? { contact_name: nome } : {}),
+      ...(contato.avatar_storage_path ? { contact_has_avatar: true } : {}),
+      ...(contato.source?.trim() ? { contact_source: contato.source.trim() } : {}),
       ...(contato.phone_number ? { contact_phone: contato.phone_number } : {}),
       ...(contato.email ? { contact_email: contato.email } : {}),
       ...(links.length > 0 ? { contact_links: links } : {}),

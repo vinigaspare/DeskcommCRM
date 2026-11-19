@@ -244,7 +244,7 @@ export function CampoDaMensagem({
           disabled={desabilitado}
           onClick={digitarArroba}
         >
-          <span aria-hidden className="text-[17px] leading-none font-medium">
+          <span aria-hidden className="text-[15px] leading-none font-medium lg:text-sm">
             @
           </span>
         </Button>

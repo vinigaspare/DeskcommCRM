@@ -47,9 +47,7 @@ export function PrevisaoPanel() {
   }
 
   const vazia =
-    data.meses.length === 0 &&
-    data.sem_data.length === 0 &&
-    data.sem_probabilidade.length === 0;
+    data.meses.length === 0 && data.sem_data.length === 0 && data.sem_probabilidade.length === 0;
 
   return (
     <Card>
@@ -64,7 +62,7 @@ export function PrevisaoPanel() {
         </div>
 
         {vazia ? (
-          <p className="text-[15px] leading-snug text-muted-foreground">
+          <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
             {t("Nenhum negócio aberto com valor neste funil.")}
           </p>
         ) : null}
@@ -74,7 +72,7 @@ export function PrevisaoPanel() {
             tabela é crua, com caixa própria, e não a da fundação. */}
         {data.meses.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full text-[15px]">
+            <table className="w-full text-[15px] lg:text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-[13px] text-muted-foreground">
                   <th className="h-10 pr-3 font-medium">{t("Mês")}</th>
@@ -86,13 +84,16 @@ export function PrevisaoPanel() {
               </thead>
               <tbody>
                 {data.meses.map((faixa) => (
-                  <tr key={`${faixa.moeda}-${faixa.mes}`} className="border-b border-border last:border-b-0">
+                  <tr
+                    key={`${faixa.moeda}-${faixa.mes}`}
+                    className="border-b border-border last:border-b-0"
+                  >
                     <td className="py-2.5 pr-3 whitespace-nowrap tabular-nums">{faixa.mes}</td>
                     <td className="px-3 py-2.5">{faixa.moeda}</td>
                     <td className="px-3 py-2.5 text-right font-semibold whitespace-nowrap tabular-nums">
                       {formatValorDoNegocio(faixa.ponderado_cents, faixa.moeda)}
                     </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums text-muted-foreground">
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap text-muted-foreground tabular-nums">
                       {formatValorDoNegocio(faixa.bruto_cents, faixa.moeda)}
                     </td>
                     <td className="py-2.5 pl-3 text-right tabular-nums">{faixa.n}</td>
@@ -104,7 +105,7 @@ export function PrevisaoPanel() {
         )}
 
         {data.sem_data.length > 0 && (
-          <div className="text-[15px] leading-snug">
+          <div className="text-[15px] leading-snug lg:text-sm">
             <p className="text-[13px] font-medium text-muted-foreground">
               {t("Sem data prevista: entram, mas sem mês no cronograma")}
             </p>
@@ -119,7 +120,7 @@ export function PrevisaoPanel() {
         )}
 
         {data.sem_probabilidade.length > 0 && (
-          <div className="text-[15px] leading-snug">
+          <div className="text-[15px] leading-snug lg:text-sm">
             <p className="text-[13px] font-medium text-muted-foreground">
               {t("Sem chance definida na etapa, falta calibrar")}
             </p>

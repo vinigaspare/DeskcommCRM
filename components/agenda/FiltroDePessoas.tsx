@@ -45,7 +45,7 @@ export function FiltroDePessoas({
     >
       {/* No computador os avatares se sobrepõem; no celular viram fichas com o
           primeiro nome, como no desenho da base E, numa fileira que rola. */}
-      <div className="flex min-w-0 gap-2 overflow-x-auto py-1 [scrollbar-width:none] md:gap-0 md:-space-x-2 md:overflow-visible md:py-0">
+      <div className="flex min-w-0 [scrollbar-width:none] gap-2 overflow-x-auto py-1 md:gap-0 md:-space-x-2 md:overflow-visible md:py-0">
         {pessoas.map((p) => {
           const ativo = isolada === null || isolada === p.id;
           return (
@@ -62,7 +62,7 @@ export function FiltroDePessoas({
               onClick={() => onIsolar(isolada === p.id ? null : p.id)}
               className={cn(
                 "shrink-0 rounded-full transition-transform duration-fast ease-out",
-                "max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:gap-2 max-md:bg-surface max-md:py-1 max-md:pl-1 max-md:pr-3.5 max-md:shadow-xs",
+                "max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:gap-2 max-md:bg-surface max-md:py-1 max-md:pr-3.5 max-md:pl-1 max-md:shadow-xs",
                 isolada === p.id && "max-md:bg-accent-50",
                 "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
                 // Sobe 2px em vez de crescer: escala mudaria a sobreposição e
@@ -72,7 +72,7 @@ export function FiltroDePessoas({
             >
               <AvatarDaPessoa pessoa={p} ativo={ativo} />
               {/* Nome de quem a pessoa cadastrou: sai como foi escrito. */}
-              <span aria-hidden className="text-[15px] text-foreground md:hidden">
+              <span aria-hidden className="text-[15px] text-foreground md:hidden lg:text-sm">
                 {p.nome.trim().split(/\s+/)[0]}
               </span>
             </button>

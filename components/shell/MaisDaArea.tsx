@@ -82,7 +82,7 @@ export function MaisDaArea({
             className={cn(
               "flex min-h-14 w-full items-center gap-3 pl-4 text-left md:gap-4",
               "transition-colors duration-fast hover:bg-surface-elevated/60 active:bg-surface-elevated",
-              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset",
               emCartoes && "md:h-full md:rounded-xl md:p-5",
             )}
           >
@@ -99,7 +99,7 @@ export function MaisDaArea({
                     base E: é por ele que as jornadas acham a porta. */}
                 <Titulo
                   className={cn(
-                    "block truncate text-[17px] font-semibold leading-snug text-foreground md:text-[20px] md:font-bold md:tracking-[-0.01em]",
+                    "block truncate text-[15px] leading-snug font-semibold text-foreground md:tracking-[-0.01em] lg:text-[15px]",
                     // No cartão o nome quebra a linha em vez de cortar.
                     emCartoes && "md:whitespace-normal",
                   )}
@@ -107,7 +107,7 @@ export function MaisDaArea({
                   {item.titulo}
                 </Titulo>
                 {/* No celular a linha leva só o nome, como no desenho. */}
-                <span className="hidden text-[15px] leading-snug text-muted-foreground md:line-clamp-2">
+                <span className="hidden text-[13px] leading-snug text-muted-foreground md:line-clamp-2">
                   {item.descricao}
                 </span>
               </span>
@@ -131,7 +131,7 @@ export function MaisDaArea({
       <div className="relative">
         <MagnifyingGlass
           size={18}
-          className="pointer-events-none absolute left-4 top-1/2 z-[1] -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-4 z-[1] -translate-y-1/2 text-muted-foreground"
           aria-hidden
         />
         <input
@@ -140,16 +140,18 @@ export function MaisDaArea({
           onChange={(e) => setBusca(e.target.value)}
           placeholder={rotuloDaBusca}
           aria-label={rotuloDaBusca}
-          className="ds-vidro h-12 w-full rounded-full pl-11 pr-4 text-[16px] text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [--vidro-sombra:var(--shadow-xs)] md:text-[17px]"
+          className="ds-vidro h-12 w-full rounded-full pr-4 pl-11 text-[16px] text-foreground [--vidro-sombra:var(--shadow-xs)] placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden md:text-[15px] lg:h-9 lg:pl-10 lg:text-sm"
         />
       </div>
 
       {visiveis.length === 0 ? (
-        <p className="px-1 text-[15px] text-muted-foreground" role="status">
+        <p className="px-1 text-[15px] text-muted-foreground lg:text-sm" role="status">
           {vazio}
         </p>
       ) : (
-        <div className={cn("flex flex-col gap-6", !emCartoes && "lg:block lg:columns-2 lg:gap-x-6")}>
+        <div
+          className={cn("flex flex-col gap-6", !emCartoes && "lg:block lg:columns-2 lg:gap-x-6")}
+        >
           {visiveis.map((secao) =>
             secao.recolhida ? (
               <details
@@ -158,8 +160,17 @@ export function MaisDaArea({
                 open={buscando || undefined}
                 data-secao-recolhida=""
               >
-                <summary className={cn("flex min-h-11 cursor-pointer list-none items-center gap-2", tituloDaSecao)}>
-                  <CaretRight size={14} className="transition-transform group-open:rotate-90" aria-hidden />
+                <summary
+                  className={cn(
+                    "flex min-h-11 cursor-pointer list-none items-center gap-2",
+                    tituloDaSecao,
+                  )}
+                >
+                  <CaretRight
+                    size={14}
+                    className="transition-transform group-open:rotate-90"
+                    aria-hidden
+                  />
                   {secao.titulo}
                 </summary>
                 {lista(secao)}

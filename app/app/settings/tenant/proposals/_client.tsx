@@ -18,7 +18,12 @@ import { FORMA_DO_AJUSTE } from "@/lib/nautilus/esqueletos-de-ajuste";
 import { CaretRight } from "@/lib/ui/icons";
 import { MolduraDePropostas } from "./_moldura";
 
-interface Config { enabled: boolean; default_valid_days: number; default_conditions: string | null; avisar_no_whatsapp?: boolean }
+interface Config {
+  enabled: boolean;
+  default_valid_days: number;
+  default_conditions: string | null;
+  avisar_no_whatsapp?: boolean;
+}
 
 export function ProposalsSettingsClient() {
   const t = useT();
@@ -54,7 +59,13 @@ export function ProposalsSettingsClient() {
     }
   }
 
-  if (!cfg) return <EsqueletoDeAjuste className="w-full" blocos={FORMA_DO_AJUSTE["/app/settings/tenant/proposals"]} />;
+  if (!cfg)
+    return (
+      <EsqueletoDeAjuste
+        className="w-full"
+        blocos={FORMA_DO_AJUSTE["/app/settings/tenant/proposals"]}
+      />
+    );
 
   return (
     <MolduraDePropostas atual="propostas">
@@ -68,8 +79,14 @@ export function ProposalsSettingsClient() {
       <Card className="flex flex-col p-4 sm:p-5">
         <h3 className="ds-titulo-de-cartao pb-2">{t("Propostas comerciais")}</h3>
         <div className="flex min-h-11 items-center justify-between gap-4 py-3">
-          <Label htmlFor="proposals_enabled">{t("Ligar propostas comerciais para esta organização")}</Label>
-          <Switch id="proposals_enabled" checked={cfg.enabled} onCheckedChange={(v) => setCfg({ ...cfg, enabled: v })} />
+          <Label htmlFor="proposals_enabled">
+            {t("Ligar propostas comerciais para esta organização")}
+          </Label>
+          <Switch
+            id="proposals_enabled"
+            checked={cfg.enabled}
+            onCheckedChange={(v) => setCfg({ ...cfg, enabled: v })}
+          />
         </div>
         <div className="flex items-start justify-between gap-4 border-t border-border py-3">
           <div className="min-w-0 space-y-1">
@@ -77,7 +94,9 @@ export function ProposalsSettingsClient() {
               {t("Avisar no WhatsApp da equipe quando a IA rascunhar uma proposta")}
             </Label>
             <p className="text-xs text-muted-foreground">
-              {t("Usa o número configurado em Aviso no WhatsApp. Sem ele configurado e ligado, nada é enviado.")}
+              {t(
+                "Usa o número configurado em Aviso no WhatsApp. Sem ele configurado e ligado, nada é enviado.",
+              )}
             </p>
           </div>
           <Switch
@@ -91,7 +110,7 @@ export function ProposalsSettingsClient() {
         {enabledSalvo ? (
           <Link
             href="/app/settings/tenant/proposals/modelos"
-            className="-mx-2 flex min-h-11 items-center justify-between gap-4 rounded-lg border-t border-border px-2 py-3 text-[15px] font-medium text-foreground transition-colors duration-fast hover:bg-surface-elevated/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="-mx-2 flex min-h-11 items-center justify-between gap-4 rounded-lg border-t border-border px-2 py-3 text-[15px] font-medium text-foreground transition-colors duration-fast hover:bg-surface-elevated/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:text-sm"
           >
             {t("Modelos de proposta")}
             <CaretRight size={16} aria-hidden className="shrink-0 text-neutral-400" />

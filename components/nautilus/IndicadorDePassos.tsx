@@ -50,19 +50,24 @@ export function PassoEmChip<T extends string>({
 }: PropsDaRegua<T> & { className?: string }) {
   const t = useT();
   const deTotal = (i: number) =>
-    t("{feitos} de {total}").replace("{feitos}", String(i + 1)).replace("{total}", String(passos.length));
+    t("{feitos} de {total}")
+      .replace("{feitos}", String(i + 1))
+      .replace("{total}", String(passos.length));
   return (
-    <span className={cn("relative inline-flex max-w-full self-start", className)} data-passo-em-chip="">
+    <span
+      className={cn("relative inline-flex max-w-full self-start", className)}
+      data-passo-em-chip=""
+    >
       <select
         value={atual}
         onChange={(e) => onIr(e.target.value as T)}
         aria-label={rotulo}
         className={cn(
           // 16px: campo com menos que isso faz o iPhone dar zoom ao focar.
-          "min-h-11 max-w-full cursor-pointer appearance-none truncate rounded-full bg-neutro-bg py-2 pl-4 pr-9",
-          "text-base font-semibold tabular-nums text-neutro-fg",
+          "min-h-11 max-w-full cursor-pointer appearance-none truncate rounded-full bg-neutro-bg py-2 pr-9 pl-4",
+          "text-base font-semibold text-neutro-fg tabular-nums",
           "transition-colors duration-fast hover:bg-trilho",
-          "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+          "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
         )}
       >
         {passos.map((p, i) => (
@@ -75,7 +80,7 @@ export function PassoEmChip<T extends string>({
         size={14}
         weight="bold"
         aria-hidden
-        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-neutro-fg"
+        className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-neutro-fg"
       />
     </span>
   );
@@ -129,11 +134,13 @@ export function IndicadorDePassos<T extends string>({
                 className={cn(
                   "flex min-h-11 min-w-0 items-center rounded-full text-left font-semibold whitespace-nowrap",
                   "transition-colors duration-fast",
-                  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
+                  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-hidden",
                   "disabled:cursor-not-allowed",
-                  compacto ? "gap-2 px-4 text-[15px]" : "gap-3 py-2 pl-2 pr-5 text-[17px] lg:min-h-14",
+                  compacto
+                    ? "gap-2 px-4 text-[15px] lg:min-h-9 lg:px-3.5 lg:text-sm"
+                    : "gap-2.5 py-1.5 pr-4 pl-1.5 text-[15px] lg:min-h-10 lg:text-sm",
                   ativo
-                    ? "bg-accent text-accent-foreground shadow-xs"
+                    ? "bg-accent-50 text-accent-700 shadow-xs"
                     : feito
                       ? // Branca com sombra curta sobre o fundo; cinza claro dentro de cartão.
                         "ds-botao-secundario text-foreground"
@@ -142,7 +149,9 @@ export function IndicadorDePassos<T extends string>({
               >
                 {compacto ? (
                   <>
-                    {feito ? <CheckCircle size={20} aria-hidden className="shrink-0 text-accent-500" /> : null}
+                    {feito ? (
+                      <CheckCircle size={20} aria-hidden className="shrink-0 text-accent-500" />
+                    ) : null}
                     <span className="min-w-0 truncate">
                       <span className="tabular-nums">{i + 1}</span> {passo.rotulo}
                     </span>
@@ -152,7 +161,7 @@ export function IndicadorDePassos<T extends string>({
                     <span
                       aria-hidden={feito || undefined}
                       className={cn(
-                        "grid size-9 shrink-0 place-items-center rounded-full text-[15px] font-semibold tabular-nums",
+                        "grid size-9 shrink-0 place-items-center rounded-full text-[15px] font-semibold tabular-nums lg:size-7 lg:text-[13px]",
                         ativo
                           ? "bg-surface text-accent-700"
                           : feito
@@ -171,7 +180,14 @@ export function IndicadorDePassos<T extends string>({
         })}
       </ol>
       {semChip ? null : (
-        <PassoEmChip passos={passos} atual={atual} liberado={liberado} onIr={onIr} rotulo={rotulo} className="md:hidden" />
+        <PassoEmChip
+          passos={passos}
+          atual={atual}
+          liberado={liberado}
+          onIr={onIr}
+          rotulo={rotulo}
+          className="md:hidden"
+        />
       )}
     </>
   );

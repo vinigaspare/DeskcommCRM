@@ -10,7 +10,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { apiClient } from "@/lib/api/client";
@@ -72,7 +78,10 @@ export function PainelDaAgencia({ agenciaId, agenciaNome, empresas, fuso }: Prop
   const [entrando, startEntrar] = useTransition();
   const [qualEntrando, setQualEntrando] = useState<string | null>(null);
 
-  const modelos = [{ id: agenciaId, nome: `${agenciaNome} (${t("a própria agência")})` }, ...empresas.map((e) => ({ id: e.id, nome: e.nome }))];
+  const modelos = [
+    { id: agenciaId, nome: `${agenciaNome} (${t("a própria agência")})` },
+    ...empresas.map((e) => ({ id: e.id, nome: e.nome })),
+  ];
 
   async function criar(ev: React.FormEvent) {
     ev.preventDefault();
@@ -88,7 +97,11 @@ export function PainelDaAgencia({ agenciaId, agenciaNome, empresas, fuso }: Prop
     try {
       const r = await apiClient.post<{ data: Criada }>(
         "/api/v1/agencia/empresas",
-        { nome: nome.trim(), modelo_id: modelo, ...(email.trim() ? { dono_email: email.trim() } : {}) },
+        {
+          nome: nome.trim(),
+          modelo_id: modelo,
+          ...(email.trim() ? { dono_email: email.trim() } : {}),
+        },
         { timeoutMs: 60_000 },
       );
       setCriada(r.data);
@@ -97,7 +110,9 @@ export function PainelDaAgencia({ agenciaId, agenciaNome, empresas, fuso }: Prop
       toast.success(t("Empresa criada."));
       router.refresh();
     } catch (erro) {
-      setErros({ geral: erro instanceof ApiError ? erro.message : t("Não foi possível criar a empresa.") });
+      setErros({
+        geral: erro instanceof ApiError ? erro.message : t("Não foi possível criar a empresa."),
+      });
     } finally {
       setCriando(false);
     }
@@ -113,7 +128,9 @@ export function PainelDaAgencia({ agenciaId, agenciaNome, empresas, fuso }: Prop
         router.push("/app/inicio");
         router.refresh();
       } catch (erro) {
-        toast.error(erro instanceof ApiError ? erro.message : t("Não foi possível entrar na empresa."));
+        toast.error(
+          erro instanceof ApiError ? erro.message : t("Não foi possível entrar na empresa."),
+        );
         setQualEntrando(null);
       }
     });
@@ -229,11 +246,15 @@ export function PainelDaAgencia({ agenciaId, agenciaNome, empresas, fuso }: Prop
 
       <section aria-labelledby="titulo-empresas">
         <h3 id="titulo-empresas" className="ds-titulo-de-cartao px-1">
-          {t("Empresas da agência")} <span className="text-muted-foreground">({empresas.length})</span>
+          {t("Empresas da agência")}{" "}
+          <span className="text-muted-foreground">({empresas.length})</span>
         </h3>
         {empresas.length === 0 ? (
           <Card className="mt-3">
-            <EmptyState icon={Buildings} headline="Nenhuma empresa ainda. A primeira nasce pelo formulário acima." />
+            <EmptyState
+              icon={Buildings}
+              headline="Nenhuma empresa ainda. A primeira nasce pelo formulário acima."
+            />
           </Card>
         ) : (
           <ul className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -244,7 +265,7 @@ export function PainelDaAgencia({ agenciaId, agenciaNome, empresas, fuso }: Prop
                 data-empresa={e.id}
               >
                 <div className="min-w-0">
-                  <p className="truncate text-[15px] font-semibold" title={e.nome}>
+                  <p className="truncate text-[15px] font-semibold lg:text-sm" title={e.nome}>
                     {e.nome}
                   </p>
                   <p className="text-xs text-muted-foreground">
@@ -264,7 +285,9 @@ export function PainelDaAgencia({ agenciaId, agenciaNome, empresas, fuso }: Prop
                   <dt className="text-muted-foreground">{t("Negócios abertos")}</dt>
                   <dd>{e.negociosAbertos.toLocaleString(tag)}</dd>
                   <dt className="text-muted-foreground">{t("Configuração")}</dt>
-                  <dd>{e.configuracao ? `${e.configuracao.feitos} / ${e.configuracao.total}` : "—"}</dd>
+                  <dd>
+                    {e.configuracao ? `${e.configuracao.feitos} / ${e.configuracao.total}` : "—"}
+                  </dd>
                 </dl>
                 <Button
                   variant="outline"

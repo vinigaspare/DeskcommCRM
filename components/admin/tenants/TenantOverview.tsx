@@ -5,11 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
 import { Warning } from "@/lib/ui/icons";
-import type {
-  TenantOrganization,
-  TenantCounts,
-  TenantIntegrations,
-} from "@/hooks/useTenantDetail";
+import type { TenantOrganization, TenantCounts, TenantIntegrations } from "@/hooks/useTenantDetail";
 import { useT } from "@/hooks/i18n/useT";
 
 // ---------------------------------------------------------------------------
@@ -59,8 +55,12 @@ export const NUVEMSHOP_VARIANT: Record<string, "success" | "warning" | "error" |
 function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-border py-2.5 last:border-0">
-      <span className="text-[15px] text-muted-foreground whitespace-nowrap">{label}</span>
-      <span className="min-w-0 break-words text-right text-[15px] font-medium">{value ?? "—"}</span>
+      <span className="text-[15px] whitespace-nowrap text-muted-foreground lg:text-sm">
+        {label}
+      </span>
+      <span className="min-w-0 text-right text-[15px] font-medium break-words lg:text-sm">
+        {value ?? "—"}
+      </span>
     </div>
   );
 }
@@ -98,7 +98,12 @@ interface TenantOverviewProps {
 // Component
 // ---------------------------------------------------------------------------
 
-export function TenantOverview({ organization, counts, integrations, cobrancaLigada = false }: TenantOverviewProps) {
+export function TenantOverview({
+  organization,
+  counts,
+  integrations,
+  cobrancaLigada = false,
+}: TenantOverviewProps) {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
   const plan = (organization.settings as { plan?: string } | null)?.plan ?? "—";
@@ -117,28 +122,40 @@ export function TenantOverview({ organization, counts, integrations, cobrancaLig
     <div className="space-y-6">
       {/* Info card */}
       <Card className="p-4 sm:p-5">
-        <h2 className="ds-titulo-de-cartao mb-2">
-          {t("Informações")}
-        </h2>
+        <h2 className="ds-titulo-de-cartao mb-2">{t("Informações")}</h2>
         <div>
           {!cobrancaLigada && (
-            <InfoRow label={t("Plano")} value={<Badge variant="neutral" className="capitalize">{plan}</Badge>} />
+            <InfoRow
+              label={t("Plano")}
+              value={
+                <Badge variant="neutral" className="capitalize">
+                  {plan}
+                </Badge>
+              }
+            />
           )}
           <InfoRow label={t("Razão social")} value={organization.legal_name} />
           <InfoRow label="CNPJ" value={organization.cnpj} />
-          <InfoRow label={t("Onboarding concluído")} value={formatDate(organization.onboarded_at, tagDoIdioma)} />
-          <InfoRow label={t("Criado em")} value={formatDate(organization.created_at, tagDoIdioma)} />
+          <InfoRow
+            label={t("Onboarding concluído")}
+            value={formatDate(organization.onboarded_at, tagDoIdioma)}
+          />
+          <InfoRow
+            label={t("Criado em")}
+            value={formatDate(organization.created_at, tagDoIdioma)}
+          />
           {organization.suspended_at && (
-            <InfoRow label={t("Suspenso em")} value={formatDate(organization.suspended_at, tagDoIdioma)} />
+            <InfoRow
+              label={t("Suspenso em")}
+              value={formatDate(organization.suspended_at, tagDoIdioma)}
+            />
           )}
         </div>
       </Card>
 
       {/* Counts row */}
       <div>
-        <h2 className="ds-titulo-de-cartao mb-3">
-          {t("Volumes")}
-        </h2>
+        <h2 className="ds-titulo-de-cartao mb-3">{t("Volumes")}</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-5">
           <StatCard label={t("Usuários")} value={counts.user_count} />
           <StatCard label={t("Conversas")} value={counts.conversations_count} />
@@ -151,15 +168,11 @@ export function TenantOverview({ organization, counts, integrations, cobrancaLig
       {/* Integrations + WAHA */}
       <div className="grid gap-4 sm:grid-cols-2">
         <Card className="p-4 sm:p-5">
-          <h2 className="ds-titulo-de-cartao mb-2">
-            {t("Integrações")}
-          </h2>
+          <h2 className="ds-titulo-de-cartao mb-2">{t("Integrações")}</h2>
           <div>
             <InfoRow
               label="Nuvemshop"
-              value={
-                <Badge variant={nuvemshopVariant}>{nuvemshopLabel}</Badge>
-              }
+              value={<Badge variant={nuvemshopVariant}>{nuvemshopLabel}</Badge>}
             />
             {integrations.nuvemshop_connected_at && (
               <InfoRow
@@ -173,24 +186,32 @@ export function TenantOverview({ organization, counts, integrations, cobrancaLig
 
         {/* LGPD + AI */}
         <Card className="p-4 sm:p-5">
-          <h2 className="ds-titulo-de-cartao mb-2">
-            {t("Compliance & IA")}
-          </h2>
+          <h2 className="ds-titulo-de-cartao mb-2">{t("Compliance & IA")}</h2>
           <div>
             <InfoRow
               label={t("Solicitações LGPD pendentes")}
               value={
                 <span className="flex items-center gap-1.5">
-                  <span className={counts.lgpd_requests_pending > 0 ? "text-warning font-semibold" : ""}>
+                  <span
+                    className={counts.lgpd_requests_pending > 0 ? "font-semibold text-warning" : ""}
+                  >
                     {counts.lgpd_requests_pending}
                   </span>
                   {counts.lgpd_requests_pending > 0 && (
-                    <Warning size={14} weight="fill" className="text-warning" aria-label={t("Pendências LGPD")} />
+                    <Warning
+                      size={14}
+                      weight="fill"
+                      className="text-warning"
+                      aria-label={t("Pendências LGPD")}
+                    />
                   )}
                 </span>
               }
             />
-            <InfoRow label={t("Invocações IA (30d)")} value={counts.ai_invocations_30d.toLocaleString("pt-BR")} />
+            <InfoRow
+              label={t("Invocações IA (30d)")}
+              value={counts.ai_invocations_30d.toLocaleString("pt-BR")}
+            />
           </div>
         </Card>
       </div>

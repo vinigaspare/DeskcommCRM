@@ -47,7 +47,9 @@ const TETO_DE_CLS = 0.1;
 const TETO_DE_DIFERENCA = 0.01;
 
 if (!CONTA.endsWith("@exemplo.test")) {
-  console.error("Só conta de teste (@exemplo.test). Esta ferramenta entra pelo link mágico da chave de serviço.");
+  console.error(
+    "Só conta de teste (@exemplo.test). Esta ferramenta entra pelo link mágico da chave de serviço.",
+  );
   process.exit(2);
 }
 
@@ -55,12 +57,17 @@ const env = Object.fromEntries(
   (existsSync(".env.local") ? readFileSync(".env.local", "utf8") : "")
     .split("\n")
     .filter((l) => /^[A-Z_]+=/.test(l))
-    .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).replace(/^["']|["']$/g, "")]),
+    .map((l) => [
+      l.slice(0, l.indexOf("=")),
+      l.slice(l.indexOf("=") + 1).replace(/^["']|["']$/g, ""),
+    ]),
 );
 const URL_DO_BANCO = process.env.NEXT_PUBLIC_SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL;
 const CHAVE = process.env.SUPABASE_SERVICE_ROLE_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY;
 if (!URL_DO_BANCO || !CHAVE) {
-  console.error("Faltam NEXT_PUBLIC_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY (ambiente ou .env.local).");
+  console.error(
+    "Faltam NEXT_PUBLIC_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY (ambiente ou .env.local).",
+  );
   process.exit(2);
 }
 const banco = createClient(URL_DO_BANCO, CHAVE, { auth: { persistSession: false } });
@@ -76,10 +83,21 @@ async function telasDaEmpresa() {
   const { data: usuarios } = await banco.auth.admin.listUsers({ perPage: 1000 });
   const usuario = usuarios.users.find((u) => u.email === CONTA);
   if (!usuario) throw new Error(`Conta ${CONTA} não existe neste banco.`);
-  const { data: vinculo } = await banco.from("user_organizations").select("organization_id").eq("user_id", usuario.id).limit(1).maybeSingle();
+  const { data: vinculo } = await banco
+    .from("user_organizations")
+    .select("organization_id")
+    .eq("user_id", usuario.id)
+    .limit(1)
+    .maybeSingle();
   const org = vinculo?.organization_id;
   const [{ data: funil }, { data: contato }] = await Promise.all([
-    banco.from("crm_pipelines").select("id").eq("organization_id", org).eq("is_archived", false).limit(1).maybeSingle(),
+    banco
+      .from("crm_pipelines")
+      .select("id")
+      .eq("organization_id", org)
+      .eq("is_archived", false)
+      .limit(1)
+      .maybeSingle(),
     banco.from("contacts").select("id").eq("organization_id", org).limit(1).maybeSingle(),
   ]);
   const operacao = [
@@ -151,7 +169,9 @@ async function telasDaEmpresa() {
     ["ajustes", "/app/settings"],
   ];
   if (SO === "operacao") return operacao;
-  return SO === "ajustes" ? AJUSTES : [...operacao.filter(([nome]) => nome !== "ajustes"), ...AJUSTES];
+  return SO === "ajustes"
+    ? AJUSTES
+    : [...operacao.filter(([nome]) => nome !== "ajustes"), ...AJUSTES];
 }
 
 /**
@@ -215,7 +235,9 @@ async function entrar(navegador, modo) {
   const { data, error } = await banco.auth.admin.generateLink({ type: "magiclink", email: CONTA });
   if (error) throw error;
   const pagina = await contexto.newPage();
-  await pagina.goto(`${BASE}/login/continuar?token_hash=${data.properties.hashed_token}&type=magiclink`);
+  await pagina.goto(
+    `${BASE}/login/continuar?token_hash=${data.properties.hashed_token}&type=magiclink`,
+  );
   await pagina.locator('form[action="/auth/confirm"] button[type=submit]').click();
   await pagina.waitForURL((u) => !/\/login/.test(u.pathname), { timeout: 60_000 });
   await pagina.evaluate((t) => localStorage.setItem("deskcomm-theme", t), m.tema);
@@ -255,7 +277,13 @@ async function diferenca(navegador, antes, depois) {
       const db = ler(ib);
       let diferentes = 0;
       for (let i = 0; i < da.length; i += 4) {
-        if (Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]) > 30) diferentes++;
+        if (
+          Math.abs(da[i] - db[i]) +
+            Math.abs(da[i + 1] - db[i + 1]) +
+            Math.abs(da[i + 2] - db[i + 2]) >
+          30
+        )
+          diferentes++;
       }
       return diferentes / (da.length / 4);
     },
@@ -282,7 +310,8 @@ for (const modo of MODOS) {
     // redireciona dentro de um carregamento o início fica antes da navegação).
     // Não existe no build de produção e não é erro da tela.
     const aoErrar = (e) => {
-      if (/Failed to execute 'measure' on 'Performance'.*negative time stamp/.test(e.message)) return;
+      if (/Failed to execute 'measure' on 'Performance'.*negative time stamp/.test(e.message))
+        return;
       erros.push(e.message);
     };
     pagina.on("pageerror", aoErrar);
@@ -298,40 +327,60 @@ for (const modo of MODOS) {
     }
     await pagina.waitForLoadState("networkidle", { timeout: 40_000 }).catch(() => {});
     await pagina.waitForTimeout(2500);
-    const cls = await pagina.evaluate(() => window.__cls ?? 0);
-    const estouro = await pagina.evaluate(() =>
-      [...document.querySelectorAll("body *")]
-        .filter((e) => {
-          if (e instanceof SVGElement && !(e instanceof SVGSVGElement)) return false;
-          const r = e.getBoundingClientRect();
-          return (
-            r.width > 0 &&
-            r.right > innerWidth + 2 &&
-            getComputedStyle(e).position !== "fixed" &&
-            !e.closest(".overflow-x-auto,.overflow-auto,[data-radix-scroll-area-viewport]")
-          );
-        })
-        .slice(0, 3)
-        .map((e) => `${e.tagName}.${String(e.className).slice(0, 60)}`),
-    );
-    const axe = (await new AxeBuilder({ page: pagina }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations
-      .filter((v) => v.impact === "serious" || v.impact === "critical")
-      .map((v) => ({ regra: v.id, ocorrencias: v.nodes.length, onde: v.nodes[0]?.target.join(" ") }));
-    const print = join(SAIDA, modo, `${nome}.png`);
-    await pagina.screenshot({ path: print });
-    let mudou = null;
-    const antes = COMPARAR ? join(resolve(COMPARAR), modo, `${nome}.png`) : null;
-    if (antes && existsSync(antes)) mudou = await diferenca(navegador, antes, print);
-    const problemas = [
-      ...(estouro.length ? [`estouro lateral: ${estouro.join(", ")}`] : []),
-      ...axe.map((a) => `acessibilidade: ${a.regra} (${a.ocorrencias}) em ${a.onde}`),
-      ...(cls > TETO_DE_CLS ? [`tela pula ao carregar: CLS ${cls.toFixed(3)}`] : []),
-      ...erros.map((e) => `erro na página: ${e.slice(0, 120)}`),
-    ];
-    relatorio.push({ modo, tela: nome, caminho, cls: Number(cls.toFixed(3)), mudou, problemas });
-    const marca = problemas.length ? "REPROVOU" : "ok";
-    const comparacao = mudou === null ? "" : ` · ${(mudou * 100).toFixed(1)}% diferente do antes`;
-    console.info(`${marca.padEnd(8)} ${modo.padEnd(11)} ${nome}${comparacao}${problemas.length ? `\n         ${problemas.join("\n         ")}` : ""}`);
+    // Uma tela que navega sozinha no meio da medida (redirecionamento tardio, ou
+    // o servidor de desenvolvimento recarregando depois de um arquivo salvo)
+    // derrubava a auditoria inteira com "Execution context was destroyed". Agora
+    // a tela entra no relatório como não medida e a rodada segue.
+    try {
+      const cls = await pagina.evaluate(() => window.__cls ?? 0);
+      const estouro = await pagina.evaluate(() =>
+        [...document.querySelectorAll("body *")]
+          .filter((e) => {
+            if (e instanceof SVGElement && !(e instanceof SVGSVGElement)) return false;
+            const r = e.getBoundingClientRect();
+            return (
+              r.width > 0 &&
+              r.right > innerWidth + 2 &&
+              getComputedStyle(e).position !== "fixed" &&
+              !e.closest(".overflow-x-auto,.overflow-auto,[data-radix-scroll-area-viewport]")
+            );
+          })
+          .slice(0, 3)
+          .map((e) => `${e.tagName}.${String(e.className).slice(0, 60)}`),
+      );
+      const axe = (
+        await new AxeBuilder({ page: pagina }).withTags(["wcag2a", "wcag2aa"]).analyze()
+      ).violations
+        .filter((v) => v.impact === "serious" || v.impact === "critical")
+        .map((v) => ({
+          regra: v.id,
+          ocorrencias: v.nodes.length,
+          onde: v.nodes[0]?.target.join(" "),
+        }));
+      const print = join(SAIDA, modo, `${nome}.png`);
+      await pagina.screenshot({ path: print });
+      let mudou = null;
+      const antes = COMPARAR ? join(resolve(COMPARAR), modo, `${nome}.png`) : null;
+      if (antes && existsSync(antes)) mudou = await diferenca(navegador, antes, print);
+      const problemas = [
+        ...(estouro.length ? [`estouro lateral: ${estouro.join(", ")}`] : []),
+        ...axe.map((a) => `acessibilidade: ${a.regra} (${a.ocorrencias}) em ${a.onde}`),
+        ...(cls > TETO_DE_CLS ? [`tela pula ao carregar: CLS ${cls.toFixed(3)}`] : []),
+        ...erros.map((e) => `erro na página: ${e.slice(0, 120)}`),
+      ];
+      relatorio.push({ modo, tela: nome, caminho, cls: Number(cls.toFixed(3)), mudou, problemas });
+      const marca = problemas.length ? "REPROVOU" : "ok";
+      const comparacao = mudou === null ? "" : ` · ${(mudou * 100).toFixed(1)}% diferente do antes`;
+      console.info(
+        `${marca.padEnd(8)} ${modo.padEnd(11)} ${nome}${comparacao}${problemas.length ? `\n         ${problemas.join("\n         ")}` : ""}`,
+      );
+    } catch (erro) {
+      const problema = `não medida: ${String(erro?.message ?? erro)
+        .split("\n")[0]
+        .slice(0, 120)}`;
+      relatorio.push({ modo, tela: nome, caminho, cls: null, mudou: null, problemas: [problema] });
+      console.info(`${"REPROVOU".padEnd(8)} ${modo.padEnd(11)} ${nome}\n         ${problema}`);
+    }
     pagina.off("pageerror", aoErrar);
   }
   await contexto.close();
@@ -342,7 +391,9 @@ const reprovadas = relatorio.filter((r) => r.problemas.length > 0);
 const mudaram = relatorio.filter((r) => r.mudou !== null && r.mudou > TETO_DE_DIFERENCA);
 console.info(
   `\n${relatorio.length} telas, ${reprovadas.length} com problema` +
-    (COMPARAR ? `, ${mudaram.length} mudaram mais de ${TETO_DE_DIFERENCA * 100}% em relação ao antes` : "") +
+    (COMPARAR
+      ? `, ${mudaram.length} mudaram mais de ${TETO_DE_DIFERENCA * 100}% em relação ao antes`
+      : "") +
     `. Prints e relatório em ${SAIDA}`,
 );
 process.exit(reprovadas.length > 0 ? 1 : 0);

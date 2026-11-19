@@ -50,7 +50,8 @@ export function LinhaDeRecurso({
   // recurso faz cabe numa linha (o texto inteiro fica no `title`), e quem decide e
   // o padrão vão para o `title` do nome, em vez de uma terceira linha de 12px.
   const oQueFaz = traduzir(recurso.oQueFaz, idioma);
-  const comoLigar = recurso.comoLigar && estado !== "ligado" ? traduzir(recurso.comoLigar, idioma) : null;
+  const comoLigar =
+    recurso.comoLigar && estado !== "ligado" ? traduzir(recurso.comoLigar, idioma) : null;
   const quemDecide = `${traduzir(ROTULO_DE_QUEM_DECIDE[recurso.quemDecide], idioma)} · ${traduzir(ROTULO_DO_PADRAO[recurso.padrao], idioma)}`;
   return (
     <li
@@ -59,14 +60,24 @@ export function LinhaDeRecurso({
       data-estado={estado}
     >
       <div className="min-w-0 flex-1 basis-56">
-        <p className="text-[15px] leading-snug font-semibold text-foreground" title={quemDecide}>
+        <p
+          className="text-[15px] leading-snug font-semibold text-foreground lg:text-sm"
+          title={quemDecide}
+        >
           {traduzir(recurso.nome, idioma)}
         </p>
-        <p className="truncate text-[13px] leading-snug text-muted-foreground" title={comoLigar ? `${oQueFaz} ${comoLigar}` : oQueFaz}>
+        <p
+          className="truncate text-[13px] leading-snug text-muted-foreground"
+          title={comoLigar ? `${oQueFaz} ${comoLigar}` : oQueFaz}
+        >
           {comoLigar ?? oQueFaz}
         </p>
       </div>
-      <Badge variant={VARIANTE[estado]} className="shrink-0 whitespace-nowrap" title={detalheDoEstado}>
+      <Badge
+        variant={VARIANTE[estado]}
+        className="shrink-0 whitespace-nowrap"
+        title={detalheDoEstado}
+      >
         {rotuloDoEstado}
         {detalheDoEstado ? <span className="sr-only">{`: ${detalheDoEstado}`}</span> : null}
       </Badge>

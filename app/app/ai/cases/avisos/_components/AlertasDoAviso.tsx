@@ -135,7 +135,7 @@ export function AlertasDoAviso({
               weight="duotone"
             />
             <div className="space-y-1">
-              <p className="text-[15px] leading-snug font-semibold">
+              <p className="text-[15px] leading-snug font-semibold lg:text-sm">
                 {t(comandos ? DESCARTE_COM_COMANDOS.titulo : TITULO_DO_ESTADO[aviso.codigo])}
               </p>
               <p className="text-sm text-muted-foreground">

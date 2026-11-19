@@ -148,7 +148,11 @@ interface AdminSidebarProps {
   variant?: "desktop" | "mobile";
 }
 
-export function AdminSidebar({ userEmail, variant = "desktop", modulosLigados = [] }: AdminSidebarProps) {
+export function AdminSidebar({
+  userEmail,
+  variant = "desktop",
+  modulosLigados = [],
+}: AdminSidebarProps) {
   const t = useT();
   const isMobile = variant === "mobile";
   const pathname = usePathname();
@@ -166,7 +170,7 @@ export function AdminSidebar({ userEmail, variant = "desktop", modulosLigados = 
   // sem moldura própria. Item ativo em pílula azul com texto branco.
   const conteudo = (
     <>
-      <div className="flex min-h-12 items-center gap-3 px-1.5 pb-2 pt-1">
+      <div className="flex min-h-12 items-center gap-3 px-1.5 pt-1 pb-2">
         {/* O nome já está escrito ao lado — o símbolo é reforço, não legenda. */}
         {marcaEhADoProduto(marca) && (
           <SimboloDoProduto nome={marca.name} decorativo className="h-9 w-9 shrink-0" />
@@ -175,7 +179,7 @@ export function AdminSidebar({ userEmail, variant = "desktop", modulosLigados = 
           <span className="truncate text-[13px] leading-snug text-muted-foreground">
             {marca.name}
           </span>
-          <span className="truncate text-[15px] font-semibold leading-snug tracking-tight text-foreground">
+          <span className="truncate text-[15px] leading-snug font-semibold tracking-tight text-foreground lg:text-sm">
             {t("Admin Plataforma")}
           </span>
         </div>
@@ -183,13 +187,19 @@ export function AdminSidebar({ userEmail, variant = "desktop", modulosLigados = 
       <nav className="min-h-0 flex-1 overflow-y-auto" aria-label={t("Navegação plataforma")}>
         {SECOES_DO_ADMIN.map((secao) => {
           const itens = NAV_ITEMS.filter(
-            (item) => (!item.modulo || modulosLigados.includes(item.modulo)) && secaoDoItemDoAdmin(item.href) === secao,
+            (item) =>
+              (!item.modulo || modulosLigados.includes(item.modulo)) &&
+              secaoDoItemDoAdmin(item.href) === secao,
           );
           if (itens.length === 0) return null;
           return (
             <div key={secao} className="space-y-0.5 pb-2" data-secao-do-admin={secao}>
-              <p className="px-3.5 pb-1 pt-3 text-[13px] font-medium leading-snug text-muted-foreground">
-                {secao === "Operação" ? t("Operação") : secao === "Pessoas e acesso" ? t("Pessoas e acesso") : t("Instalação")}
+              <p className="px-3.5 pt-3 pb-1 text-[13px] leading-snug font-medium text-muted-foreground">
+                {secao === "Operação"
+                  ? t("Operação")
+                  : secao === "Pessoas e acesso"
+                    ? t("Pessoas e acesso")
+                    : t("Instalação")}
               </p>
               {itens.map((item) => {
                 const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
@@ -200,15 +210,20 @@ export function AdminSidebar({ userEmail, variant = "desktop", modulosLigados = 
                     href={item.href}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex h-11 items-center gap-3 rounded-full px-3.5 text-[15px] leading-tight lg:h-10",
+                      "flex h-11 items-center gap-3 rounded-full px-3.5 text-[15px] leading-tight lg:h-10 lg:text-sm",
                       "transition-[color,background-color,scale] duration-fast ease-out active:scale-[0.98]",
-                      "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                      "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
                       isActive
                         ? "bg-accent font-semibold text-accent-foreground shadow-xs"
                         : "text-foreground hover:bg-surface-elevated",
                     )}
                   >
-                    <Icon size={20} weight={isActive ? "fill" : "regular"} aria-hidden className="shrink-0" />
+                    <Icon
+                      size={20}
+                      weight={isActive ? "fill" : "regular"}
+                      aria-hidden
+                      className="shrink-0"
+                    />
                     <span className="truncate">{t(item.label)}</span>
                   </Link>
                 );
@@ -220,7 +235,7 @@ export function AdminSidebar({ userEmail, variant = "desktop", modulosLigados = 
       <div className="space-y-1 border-t border-border pt-2">
         <Link
           href="/app"
-          className="flex h-11 items-center gap-2 rounded-full px-3.5 text-[13px] text-muted-foreground transition-colors duration-fast hover:bg-surface-elevated hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:h-9"
+          className="flex h-11 items-center gap-2 rounded-full px-3.5 text-[13px] text-muted-foreground transition-colors duration-fast hover:bg-surface-elevated hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:h-9"
         >
           <ArrowRight size={16} aria-hidden />
           <span>{t("Voltar pra app")}</span>

@@ -21,9 +21,16 @@ import { Suspense, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { MolduraDaLoja } from "@/components/connections/MolduraDaLoja";
-import { CabecalhoDoDetalhe, LinhaDoDetalhe, SecaoDoDetalhe } from "@/components/connections/PecasDoDetalhe";
+import {
+  CabecalhoDoDetalhe,
+  LinhaDoDetalhe,
+  SecaoDoDetalhe,
+} from "@/components/connections/PecasDoDetalhe";
 import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
-import { canalGraphParceiroLigado, GRAPH_PARTNER_LABEL } from "@/lib/channels/graph-parceiro/credentials";
+import {
+  canalGraphParceiroLigado,
+  GRAPH_PARTNER_LABEL,
+} from "@/lib/channels/graph-parceiro/credentials";
 import { lerTransporteDeWhatsapp } from "@/lib/channels/transporte";
 import { tagDeIdioma } from "@/lib/i18n/datas";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -41,10 +48,10 @@ export default async function NuvemshopIntegrationPage() {
   const idioma = normalizarIdioma(user?.locale ?? null);
   const t = (texto: string) => traduzir(texto, idioma);
 
-  const integration =
-    activeOrg && configured ? await loadIntegration(activeOrg.orgId) : null;
+  const integration = activeOrg && configured ? await loadIntegration(activeOrg.orgId) : null;
 
-  const isAdmin = activeOrg?.role === "admin" || (user?.is_platform_admin === true && !user.support);
+  const isAdmin =
+    activeOrg?.role === "admin" || (user?.is_platform_admin === true && !user.support);
   const conectada = lojaConectada(integration);
   const saudavel = conectada && integration.status === "healthy";
   const webhooks = integration?.webhook_subscriptions
@@ -60,7 +67,9 @@ export default async function NuvemshopIntegrationPage() {
       <CabecalhoDoDetalhe
         icone="loja"
         titulo="Nuvemshop"
-        subtitulo={conectada ? `${t("Loja")} #${integration.store_metadata?.store_id ?? "—"}` : undefined}
+        subtitulo={
+          conectada ? `${t("Loja")} #${integration.store_metadata?.store_id ?? "—"}` : undefined
+        }
         selos={
           !configured ? null : conectada ? (
             <>
@@ -90,8 +99,10 @@ export default async function NuvemshopIntegrationPage() {
         // ficam recolhidos, para quem instalou o sistema.
         <div className="flex flex-col gap-2">
           <h3 className="ds-titulo-de-cartao">{t("Integração não configurada")}</h3>
-          <p className="text-[15px] leading-snug text-muted-foreground">
-            {t("A Nuvemshop ainda não está ligada nesta instalação. Quem instalou o sistema precisa cadastrar o aplicativo da loja e guardar as credenciais dele.")}
+          <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
+            {t(
+              "A Nuvemshop ainda não está ligada nesta instalação. Quem instalou o sistema precisa cadastrar o aplicativo da loja e guardar as credenciais dele.",
+            )}
           </p>
           <details className="text-[13px] leading-snug text-muted-foreground">
             <summary className="cursor-pointer list-none font-medium text-accent-700 [&::-webkit-details-marker]:hidden">
@@ -102,9 +113,10 @@ export default async function NuvemshopIntegrationPage() {
               <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_APP_ID</code>,{" "}
               <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_CLIENT_ID</code>{" "}
               {t("e")}{" "}
-              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_CLIENT_SECRET</code>{" "}
-              {t("em")}{" "}
-              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">.env.local</code>{" "}
+              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">
+                NUVEMSHOP_CLIENT_SECRET
+              </code>{" "}
+              {t("em")} <code className="rounded-md bg-muted px-1 py-0.5 text-xs">.env.local</code>{" "}
               {t("para ativar a integração.")}
             </p>
             <p className="mt-1">
@@ -140,14 +152,18 @@ export default async function NuvemshopIntegrationPage() {
       ) : (
         <>
           <SecaoDoDetalhe titulo={t("O que sincroniza")}>
-            <LinhaDoDetalhe titulo={t("Sincroniza pedidos, produtos e clientes via OAuth + webhooks.")} />
+            <LinhaDoDetalhe
+              titulo={t("Sincroniza pedidos, produtos e clientes via OAuth + webhooks.")}
+            />
             <LinhaDoDetalhe titulo={t("Escopos:")}>
               <span className="text-[13px] text-muted-foreground">
                 {integration.scopes.length > 0 ? integration.scopes.join(", ") : "—"}
               </span>
             </LinhaDoDetalhe>
             <LinhaDoDetalhe titulo={t("Webhooks registrados:")}>
-              <span className="text-[15px] font-semibold text-foreground tabular-nums">{webhooks} / 8</span>
+              <span className="text-[15px] font-semibold text-foreground tabular-nums lg:text-sm">
+                {webhooks} / 8
+              </span>
             </LinhaDoDetalhe>
           </SecaoDoDetalhe>
           {isAdmin ? (

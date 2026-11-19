@@ -100,7 +100,7 @@ const CAMPO_ALTO =
 const CAMPO = cn(CAMPO_ALTO, "lg:h-10 lg:min-h-0");
 const ROTULO = "flex min-w-0 flex-col gap-1.5 text-[13px] font-medium text-muted-foreground";
 const SUMARIO =
-  "flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 text-[17px] font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5 [&::-webkit-details-marker]:hidden";
+  "flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 text-[15px] font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5 [&::-webkit-details-marker]:hidden lg:text-sm";
 const SETA_DO_SUMARIO =
   "size-4 shrink-0 text-neutral-400 transition-transform duration-fast group-open:rotate-90";
 
@@ -114,7 +114,11 @@ function PontoDoTipo({ tipo, className }: { tipo: TipoRow; className?: string })
   return (
     <span
       aria-hidden
-      className={cn("size-2.5 shrink-0 rounded-full", tipo.is_active ? "bg-accent-500" : "bg-neutral-400", className)}
+      className={cn(
+        "size-2.5 shrink-0 rounded-full",
+        tipo.is_active ? "bg-accent-500" : "bg-neutral-400",
+        className,
+      )}
     />
   );
 }
@@ -222,7 +226,7 @@ function LembreteDoCompromisso({
 
   return (
     <div className="grid gap-4 border-t border-border pt-4">
-      <label className="flex min-h-11 items-center gap-2.5 text-[15px] font-medium text-foreground lg:min-h-0">
+      <label className="flex min-h-11 items-center gap-2.5 text-[15px] font-medium text-foreground lg:min-h-0 lg:text-sm">
         <input
           type="checkbox"
           name="reminder_enabled"
@@ -281,10 +285,7 @@ function LembreteDoCompromisso({
           const min = c.unidade === "dias" ? 1 : c.unidade === "horas" ? 1 : 15;
           const max = c.unidade === "dias" ? 7 : c.unidade === "horas" ? 168 : 10080;
           return (
-            <li
-              key={c.id}
-              className="grid gap-3 rounded-xl bg-surface-elevated p-3"
-            >
+            <li key={c.id} className="grid gap-3 rounded-xl bg-surface-elevated p-3">
               <div className="flex flex-wrap items-end gap-2">
                 <label className="flex min-w-22 flex-col gap-1.5 text-[13px] font-medium text-muted-foreground">
                   {t("Quanto antes")}
@@ -534,135 +535,131 @@ export function TiposDeAgendamentoClient({
         <form
           data-testid={`form-editar-${tipo.id}`}
           className="mt-4 flex flex-col gap-4"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const dados = new FormData(e.currentTarget);
-                  const feito = await comErro(
-                    () =>
-                      apiClient.patch("/api/v1/agenda/tipos", {
-                        id: tipo.id,
-                        name: String(dados.get("name") ?? "").trim(),
-                        category: String(dados.get("category") ?? tipo.category),
-                        duration_minutes: Number(
-                          dados.get("duration_minutes") ?? tipo.duration_minutes,
-                        ),
-                        // `|| null`, e NÃO omitir quando vazio.
-                        //
-                        // A tela oferece `<option value="">{t("Sem responsável")}</option>`
-                        // logo abaixo, e omitir o campo fazia essa escolha não
-                        // chegar ao servidor: depois de definido, o responsável não
-                        // podia mais ser removido. Controle que a tela oferece e o
-                        // código ignora é o pior dos dois — pior que não existir,
-                        // porque quem clica conclui que salvou.
-                        //
-                        // `alterarSchema` aceita `nullish()`, então o nulo é
-                        // contrato, não contorno. O efeito de limpar é a agenda
-                        // daquele tipo parar de oferecer horário e o aviso amarelo
-                        // voltar — que é o laço de retorno correto.
-                        default_owner_user_id:
-                          String(dados.get("default_owner_user_id") ?? "") || null,
-                        // Caixa desmarcada não aparece no `FormData` — daí a
-                        // comparação, e não um `Boolean(...)` do valor ausente.
-                        // Vazio é uma ESCOLHA (voltar a digitar na hora), e
-                        // por isso vira `null` em vez de sumir do corpo: omitir
-                        // deixaria o preço antigo gravado e a tela mentindo.
-                        default_price_cents: (() => {
-                          const bruto = String(dados.get("default_price_cents") ?? "").trim();
-                          if (bruto === "") return null;
-                          // Lido pela régua da moeda da organização (#3367): em
-                          // dólar `1,300` é mil e trezentos, e o preço sugerido
-                          // que a comanda recebe nasce no mesmo centavo.
-                          const cents = parseReaisToCents(bruto, moeda);
-                          return cents === null ? null : cents;
-                        })(),
-                        reminder_enabled: dados.get("reminder_enabled") === "on",
-                        // O campo desabilitado também não aparece, e omitir é o
-                        // certo: desligar o aviso não pode apagar a lista que
-                        // alguém escolheu (ver `LembreteDoCompromisso`).
-                        ...(dados.get("reminder_enabled") === "on"
-                          ? (() => {
-                              const emp = empacotarLembretes(
-                                lerPassosDoFormulario(String(dados.get("reminder_steps") ?? "")),
-                              );
-                              return {
-                                ...(dados.has("reminder_channel_session_id")
-                                  ? {
-                                      reminder_channel_session_id:
-                                        String(dados.get("reminder_channel_session_id") || "") ||
-                                        null,
-                                    }
-                                  : {}),
-                                reminder_minutes_before: emp.principal,
-                                reminder_extra_offsets_minutes: emp.extras,
-                                reminder_body: emp.corpoPrincipal,
-                                reminder_bodies: emp.corposExtras,
-                              };
-                            })()
-                          : {}),
-                      }),
-                    t("Tipo alterado."),
-                  );
-                  if (feito) setEditandoId(null);
-                }}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const dados = new FormData(e.currentTarget);
+            const feito = await comErro(
+              () =>
+                apiClient.patch("/api/v1/agenda/tipos", {
+                  id: tipo.id,
+                  name: String(dados.get("name") ?? "").trim(),
+                  category: String(dados.get("category") ?? tipo.category),
+                  duration_minutes: Number(dados.get("duration_minutes") ?? tipo.duration_minutes),
+                  // `|| null`, e NÃO omitir quando vazio.
+                  //
+                  // A tela oferece `<option value="">{t("Sem responsável")}</option>`
+                  // logo abaixo, e omitir o campo fazia essa escolha não
+                  // chegar ao servidor: depois de definido, o responsável não
+                  // podia mais ser removido. Controle que a tela oferece e o
+                  // código ignora é o pior dos dois — pior que não existir,
+                  // porque quem clica conclui que salvou.
+                  //
+                  // `alterarSchema` aceita `nullish()`, então o nulo é
+                  // contrato, não contorno. O efeito de limpar é a agenda
+                  // daquele tipo parar de oferecer horário e o aviso amarelo
+                  // voltar — que é o laço de retorno correto.
+                  default_owner_user_id: String(dados.get("default_owner_user_id") ?? "") || null,
+                  // Caixa desmarcada não aparece no `FormData` — daí a
+                  // comparação, e não um `Boolean(...)` do valor ausente.
+                  // Vazio é uma ESCOLHA (voltar a digitar na hora), e
+                  // por isso vira `null` em vez de sumir do corpo: omitir
+                  // deixaria o preço antigo gravado e a tela mentindo.
+                  default_price_cents: (() => {
+                    const bruto = String(dados.get("default_price_cents") ?? "").trim();
+                    if (bruto === "") return null;
+                    // Lido pela régua da moeda da organização (#3367): em
+                    // dólar `1,300` é mil e trezentos, e o preço sugerido
+                    // que a comanda recebe nasce no mesmo centavo.
+                    const cents = parseReaisToCents(bruto, moeda);
+                    return cents === null ? null : cents;
+                  })(),
+                  reminder_enabled: dados.get("reminder_enabled") === "on",
+                  // O campo desabilitado também não aparece, e omitir é o
+                  // certo: desligar o aviso não pode apagar a lista que
+                  // alguém escolheu (ver `LembreteDoCompromisso`).
+                  ...(dados.get("reminder_enabled") === "on"
+                    ? (() => {
+                        const emp = empacotarLembretes(
+                          lerPassosDoFormulario(String(dados.get("reminder_steps") ?? "")),
+                        );
+                        return {
+                          ...(dados.has("reminder_channel_session_id")
+                            ? {
+                                reminder_channel_session_id:
+                                  String(dados.get("reminder_channel_session_id") || "") || null,
+                              }
+                            : {}),
+                          reminder_minutes_before: emp.principal,
+                          reminder_extra_offsets_minutes: emp.extras,
+                          reminder_body: emp.corpoPrincipal,
+                          reminder_bodies: emp.corposExtras,
+                        };
+                      })()
+                    : {}),
+                }),
+              t("Tipo alterado."),
+            );
+            if (feito) setEditandoId(null);
+          }}
         >
-                <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-                  <label className={ROTULO}>
-                    {t("Nome")}
-                    <input
-                      name="name"
-                      defaultValue={tipo.name}
-                      data-testid={`editar-nome-${tipo.id}`}
-                      className={CAMPO}
-                    />
-                  </label>
-                  <label className={ROTULO}>
-                    {t("Duração")}
-                    <input
-                      name="duration_minutes"
-                      type="number"
-                      min={5}
-                      max={1440}
-                      defaultValue={tipo.duration_minutes}
-                      data-testid={`editar-duracao-${tipo.id}`}
-                      className={CAMPO}
-                    />
-                  </label>
-                  <label className={ROTULO}>
-                    {t("Quem atende")}
-                    <select
-                      name="default_owner_user_id"
-                      defaultValue={tipo.default_owner_user_id ?? ""}
-                      data-testid={`editar-dono-${tipo.id}`}
-                      className={CAMPO}
-                    >
-                      <option value="">{t("Sem responsável")}</option>
-                      {pessoas.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.nome}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className={ROTULO}>
-                    {t("Preço padrão")}
-                    <input
-                      name="default_price_cents"
-                      type="text"
-                      inputMode="decimal"
-                      placeholder={t("digite na hora")}
-                      defaultValue={
-                        tipo.default_price_cents === null
-                          ? ""
-                          : (tipo.default_price_cents / 100).toFixed(2)
-                      }
-                      data-testid={`editar-preco-${tipo.id}`}
-                      className={CAMPO}
-                    />
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {t("Opcional. Vira o valor sugerido na comanda, e pode ser mudado lá.")}
-                    </span>
-                  </label>
-                </div>
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <label className={ROTULO}>
+              {t("Nome")}
+              <input
+                name="name"
+                defaultValue={tipo.name}
+                data-testid={`editar-nome-${tipo.id}`}
+                className={CAMPO}
+              />
+            </label>
+            <label className={ROTULO}>
+              {t("Duração")}
+              <input
+                name="duration_minutes"
+                type="number"
+                min={5}
+                max={1440}
+                defaultValue={tipo.duration_minutes}
+                data-testid={`editar-duracao-${tipo.id}`}
+                className={CAMPO}
+              />
+            </label>
+            <label className={ROTULO}>
+              {t("Quem atende")}
+              <select
+                name="default_owner_user_id"
+                defaultValue={tipo.default_owner_user_id ?? ""}
+                data-testid={`editar-dono-${tipo.id}`}
+                className={CAMPO}
+              >
+                <option value="">{t("Sem responsável")}</option>
+                {pessoas.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={ROTULO}>
+              {t("Preço padrão")}
+              <input
+                name="default_price_cents"
+                type="text"
+                inputMode="decimal"
+                placeholder={t("digite na hora")}
+                defaultValue={
+                  tipo.default_price_cents === null
+                    ? ""
+                    : (tipo.default_price_cents / 100).toFixed(2)
+                }
+                data-testid={`editar-preco-${tipo.id}`}
+                className={CAMPO}
+              />
+              <span className="text-xs font-normal text-muted-foreground">
+                {t("Opcional. Vira o valor sugerido na comanda, e pode ser mudado lá.")}
+              </span>
+            </label>
+          </div>
           <LembreteDoCompromisso tipo={tipo} canais={canais} erroCanais={erroCanais} />
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
             {tipo.is_active ? (
@@ -730,7 +727,7 @@ export function TiposDeAgendamentoClient({
           cabeçalho (base E), e não a primeira linha do cartão da lista. */}
       <p
         className={cn(
-          "max-w-3xl text-[15px] leading-normal text-muted-foreground",
+          "max-w-3xl text-[15px] leading-normal text-muted-foreground lg:text-sm",
           painelAberto && "max-lg:hidden",
         )}
       >
@@ -770,7 +767,7 @@ export function TiposDeAgendamentoClient({
                     "Isto é uma falha de leitura, não uma lista vazia — pode haver tipos cadastrados que não estão aparecendo. Recarregue a página; se continuar, avise quem cuida da instalação.",
                   )}
                 </p>
-                <p className="mt-1 break-words font-mono text-xs text-muted-foreground">
+                <p className="mt-1 font-mono text-xs break-words text-muted-foreground">
                   {erroDeLeitura}
                 </p>
                 <Button
@@ -790,7 +787,9 @@ export function TiposDeAgendamentoClient({
                   headline={t("Nenhum tipo de agendamento ainda")}
                   subcopy={t("Crie o primeiro para que a Agenda tenha o que oferecer.")}
                   primary={
-                    podeEditar ? { label: t("Criar o primeiro tipo"), onClick: abrirNovo } : undefined
+                    podeEditar
+                      ? { label: t("Criar o primeiro tipo"), onClick: abrirNovo }
+                      : undefined
                   }
                 />
               </li>
@@ -813,7 +812,7 @@ export function TiposDeAgendamentoClient({
                       {/* Sem t(): é o nome que quem opera digitou no campo, não
                           rótulo do sistema — traduzir trocaria "Retorno" por
                           "Seguimiento" (chave existente, de outro contexto). */}
-                      <span className="min-w-0 break-words text-[17px] font-bold leading-snug text-foreground">
+                      <span className="min-w-0 text-[15px] leading-snug font-bold break-words text-foreground lg:text-sm">
                         {tipo.name}
                       </span>
                       {!tipo.is_active && !tipo.service_enabled ? (
@@ -841,7 +840,7 @@ export function TiposDeAgendamentoClient({
                               setCriando(false);
                               setServicoId(null);
                             }}
-                            className="ds-alvo-44 relative z-10 inline-flex items-center whitespace-nowrap rounded-full bg-warning-bg px-2 py-0.5 text-[12px] font-medium text-warning-fg transition-colors duration-fast hover:bg-warning-bg/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                            className="ds-alvo-44 relative z-10 inline-flex items-center rounded-full bg-warning-bg px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-warning-fg transition-colors duration-fast hover:bg-warning-bg/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
                           >
                             {t("Sem responsável")}
                           </button>
@@ -849,7 +848,7 @@ export function TiposDeAgendamentoClient({
                           <span
                             data-testid={`sem-dono-${tipo.id}`}
                             title={t("Sem responsável: não aparece para marcar")}
-                            className="inline-flex items-center whitespace-nowrap rounded-full bg-warning-bg px-2 py-0.5 text-[12px] font-medium text-warning-fg"
+                            className="inline-flex items-center rounded-full bg-warning-bg px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-warning-fg"
                           >
                             {t("Sem responsável")}
                           </span>
@@ -857,7 +856,7 @@ export function TiposDeAgendamentoClient({
                       ) : null}
                     </div>
                     {/* Duração e modo em selos cinza, como no desenho. */}
-                    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] font-medium leading-snug text-neutro-fg">
+                    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] leading-snug font-medium text-neutro-fg">
                       <span className="rounded-full bg-neutro-bg px-2 py-0.5 tabular-nums">
                         {tipo.duration_minutes} min
                       </span>
@@ -891,7 +890,10 @@ export function TiposDeAgendamentoClient({
                         className="block text-[13px] leading-snug text-muted-foreground tabular-nums"
                       >
                         {t("avisa o cliente")}{" "}
-                        {[tipo.reminder_minutes_before, ...(tipo.reminder_extra_offsets_minutes ?? [])]
+                        {[
+                          tipo.reminder_minutes_before,
+                          ...(tipo.reminder_extra_offsets_minutes ?? []),
+                        ]
                           .sort((a, b) => b - a)
                           .join(", ")}{" "}
                         min {t("antes")}
@@ -907,7 +909,7 @@ export function TiposDeAgendamentoClient({
                         type="button"
                         aria-label={`${t("Configurar")} ${tipo.name}`}
                         onClick={() => abrirServico(tipo)}
-                        className="relative z-10 inline-flex size-11 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-surface-elevated hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:size-9"
+                        className="relative z-10 inline-flex size-11 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-surface-elevated hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:size-9"
                       >
                         <Gear aria-hidden className="size-[18px]" />
                       </button>
@@ -919,7 +921,7 @@ export function TiposDeAgendamentoClient({
                         aria-label={editandoId === tipo.id ? t("Fechar") : t("Editar")}
                         aria-expanded={editandoId === tipo.id}
                         onClick={() => alternarEdicao(tipo.id)}
-                        className="inline-flex size-11 items-center justify-center rounded-full text-neutral-400 after:absolute after:inset-0 after:content-[''] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:size-9"
+                        className="inline-flex size-11 items-center justify-center rounded-full text-neutral-400 after:absolute after:inset-0 after:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:size-9"
                       >
                         <CaretRight aria-hidden className="size-4" />
                       </button>
@@ -945,111 +947,115 @@ export function TiposDeAgendamentoClient({
             ) : null}
             {criando ? (
               <Card className="p-4 sm:p-5">
-                <h3 className="ds-titulo-de-cartao text-foreground">{t("Novo tipo de agendamento")}</h3>
+                <h3 className="ds-titulo-de-cartao text-foreground">
+                  {t("Novo tipo de agendamento")}
+                </h3>
                 <form
                   data-testid="form-novo-tipo"
                   className="mt-4 grid gap-4 sm:grid-cols-2"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const feito = await comErro(
-                  () =>
-                    apiClient.post("/api/v1/agenda/tipos", {
-                      name: rascunho.name.trim(),
-                      category: rascunho.category,
-                      duration_minutes: Number(rascunho.duration_minutes),
-                      location_kind: rascunho.location_kind,
-                      ...(serviceDraft ? { service_draft: true } : {}),
-                      ...(rascunho.default_owner_user_id
-                        ? { default_owner_user_id: rascunho.default_owner_user_id }
-                        : {}),
-                    }),
-                  t("Tipo de agendamento criado."),
-                );
-                if (feito) {
-                  setCriando(false);
-                  setRascunho(VAZIO);
-                }
-              }}
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const feito = await comErro(
+                      () =>
+                        apiClient.post("/api/v1/agenda/tipos", {
+                          name: rascunho.name.trim(),
+                          category: rascunho.category,
+                          duration_minutes: Number(rascunho.duration_minutes),
+                          location_kind: rascunho.location_kind,
+                          ...(serviceDraft ? { service_draft: true } : {}),
+                          ...(rascunho.default_owner_user_id
+                            ? { default_owner_user_id: rascunho.default_owner_user_id }
+                            : {}),
+                        }),
+                      t("Tipo de agendamento criado."),
+                    );
+                    if (feito) {
+                      setCriando(false);
+                      setRascunho(VAZIO);
+                    }
+                  }}
                 >
-              <label className={ROTULO}>
-                {t("Nome")}
-                <input
-                  data-testid="novo-tipo-nome"
-                  required
-                  minLength={2}
-                  value={rascunho.name}
-                  onChange={(e) => setRascunho((r) => ({ ...r, name: e.target.value }))}
-                  placeholder={t("Retorno")}
-                  className={CAMPO}
-                />
-              </label>
-              <label className={ROTULO}>
-                {t("Categoria")}
-                <select
-                  data-testid="novo-tipo-categoria"
-                  value={rascunho.category}
-                  onChange={(e) => setRascunho((r) => ({ ...r, category: e.target.value }))}
-                  className={CAMPO}
-                >
-                  {CATEGORIAS.map((c) => (
-                    <option key={c.valor} value={c.valor}>
-                      {t(c.rotulo)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={ROTULO}>
-                {t("Duração (minutos)")}
-                <input
-                  data-testid="novo-tipo-duracao"
-                  type="number"
-                  min={5}
-                  max={1440}
-                  value={rascunho.duration_minutes}
-                  onChange={(e) =>
-                    setRascunho((r) => ({ ...r, duration_minutes: Number(e.target.value) }))
-                  }
-                  className={CAMPO}
-                />
-              </label>
-              <label className={ROTULO}>
-                {t("Onde acontece")}
-                <select
-                  data-testid="novo-tipo-local"
-                  value={rascunho.location_kind}
-                  onChange={(e) => setRascunho((r) => ({ ...r, location_kind: e.target.value }))}
-                  className={CAMPO}
-                >
-                  {LOCAIS.map((l) => (
-                    <option key={l.valor} value={l.valor}>
-                      {t(l.rotulo)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={cn(ROTULO, "sm:col-span-2")}>
-                {/* ⚠️ SEM RESPONSÁVEL NÃO HÁ AGENDA. `lib/agenda/consulta.ts` exige
+                  <label className={ROTULO}>
+                    {t("Nome")}
+                    <input
+                      data-testid="novo-tipo-nome"
+                      required
+                      minLength={2}
+                      value={rascunho.name}
+                      onChange={(e) => setRascunho((r) => ({ ...r, name: e.target.value }))}
+                      placeholder={t("Retorno")}
+                      className={CAMPO}
+                    />
+                  </label>
+                  <label className={ROTULO}>
+                    {t("Categoria")}
+                    <select
+                      data-testid="novo-tipo-categoria"
+                      value={rascunho.category}
+                      onChange={(e) => setRascunho((r) => ({ ...r, category: e.target.value }))}
+                      className={CAMPO}
+                    >
+                      {CATEGORIAS.map((c) => (
+                        <option key={c.valor} value={c.valor}>
+                          {t(c.rotulo)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className={ROTULO}>
+                    {t("Duração (minutos)")}
+                    <input
+                      data-testid="novo-tipo-duracao"
+                      type="number"
+                      min={5}
+                      max={1440}
+                      value={rascunho.duration_minutes}
+                      onChange={(e) =>
+                        setRascunho((r) => ({ ...r, duration_minutes: Number(e.target.value) }))
+                      }
+                      className={CAMPO}
+                    />
+                  </label>
+                  <label className={ROTULO}>
+                    {t("Onde acontece")}
+                    <select
+                      data-testid="novo-tipo-local"
+                      value={rascunho.location_kind}
+                      onChange={(e) =>
+                        setRascunho((r) => ({ ...r, location_kind: e.target.value }))
+                      }
+                      className={CAMPO}
+                    >
+                      {LOCAIS.map((l) => (
+                        <option key={l.valor} value={l.valor}>
+                          {t(l.rotulo)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className={cn(ROTULO, "sm:col-span-2")}>
+                    {/* ⚠️ SEM RESPONSÁVEL NÃO HÁ AGENDA. `lib/agenda/consulta.ts` exige
                     dono para saber de QUEM é a jornada; sem ele a rota devolve
                     `sem_responsavel` e a tela de marcar não oferece horário nenhum.
                     Era exatamente o estado dos três tipos semeados. */}
-                {t("Quem atende (sem isto, não há horário para oferecer)")}
-                <select
-                  data-testid="novo-tipo-dono"
-                  value={rascunho.default_owner_user_id}
-                  onChange={(e) =>
-                    setRascunho((r) => ({ ...r, default_owner_user_id: e.target.value }))
-                  }
-                  className={CAMPO}
-                >
-                  <option value="">{t("Definir depois")}</option>
-                  {pessoas.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nome}
-                    </option>
-                  ))}
-                </select>
-              </label>
-                  <label className="flex min-h-11 items-center gap-2.5 text-[15px] text-foreground sm:col-span-2 lg:min-h-0">
+                    {t("Quem atende (sem isto, não há horário para oferecer)")}
+                    <select
+                      data-testid="novo-tipo-dono"
+                      value={rascunho.default_owner_user_id}
+                      onChange={(e) =>
+                        setRascunho((r) => ({ ...r, default_owner_user_id: e.target.value }))
+                      }
+                      className={CAMPO}
+                    >
+                      <option value="">{t("Definir depois")}</option>
+                      {pessoas.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.nome}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="flex min-h-11 items-center gap-2.5 text-[15px] text-foreground sm:col-span-2 lg:min-h-0 lg:text-sm">
                     <input
                       type="checkbox"
                       checked={serviceDraft}
@@ -1066,10 +1072,20 @@ export function TiposDeAgendamentoClient({
                     </p>
                   )}
                   <div className="flex justify-end gap-2 sm:col-span-2">
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setCriando(false)}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCriando(false)}
+                    >
                       {t("Cancelar")}
                     </Button>
-                    <Button type="submit" size="sm" data-testid="salvar-novo-tipo" disabled={salvando}>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      data-testid="salvar-novo-tipo"
+                      disabled={salvando}
+                    >
                       {salvando ? t("Criando…") : t("Criar tipo")}
                     </Button>
                   </div>
@@ -1092,7 +1108,7 @@ export function TiposDeAgendamentoClient({
             ) : (
               <Card className="hidden min-h-64 flex-col items-center justify-center gap-2 p-6 text-center lg:flex">
                 <CalendarBlank aria-hidden className="size-6 text-muted-foreground" />
-                <p className="max-w-xs text-[15px] leading-snug text-muted-foreground">
+                <p className="max-w-xs text-[15px] leading-snug text-muted-foreground lg:text-sm">
                   {t("Escolha um tipo na lista para ver e mudar.")}
                 </p>
               </Card>
@@ -1118,22 +1134,22 @@ export function TiposDeAgendamentoClient({
           <CaretRight aria-hidden className={SETA_DO_SUMARIO} />
         </summary>
         <div className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">
-        <TituloDaAgenda tituloInicial={tituloDaAgenda} podeEditar={podeEditar}/>
-      <PrazosDePresenca podeEditar={podeEditar}/>
-      <ClientePelaAgenda
-        ligadoInicial={clientePelaAgendaLigado}
-        podeLigar={podeLigarClientePelaAgenda}
-      />
-      {/* A opção da issue #978 fica ao lado das outras regras de comportamento
+          <TituloDaAgenda tituloInicial={tituloDaAgenda} podeEditar={podeEditar} />
+          <PrazosDePresenca podeEditar={podeEditar} />
+          <ClientePelaAgenda
+            ligadoInicial={clientePelaAgendaLigado}
+            podeLigar={podeLigarClientePelaAgenda}
+          />
+          {/* A opção da issue #978 fica ao lado das outras regras de comportamento
           da agenda: é a mesma pergunta ("como a agenda se comporta nesta
           empresa?"), e separá-la noutra tela esconderia de quem configura que
           ela existe. */}
-      <AgendaDosColegas
-        ligadoInicial={colegasPodemMexerNaAgendaLigado}
-        podeMudar={podeMudarAgendaDosColegas}
-      />
-      <MeetComAcessoAberto ligadoInicial={meetAbertoLigado} podeMudar={podeMudarMeetAberto}/>
-      <DiasBloqueados podeEditar={podeEditar}/>
+          <AgendaDosColegas
+            ligadoInicial={colegasPodemMexerNaAgendaLigado}
+            podeMudar={podeMudarAgendaDosColegas}
+          />
+          <MeetComAcessoAberto ligadoInicial={meetAbertoLigado} podeMudar={podeMudarMeetAberto} />
+          <DiasBloqueados podeEditar={podeEditar} />
         </div>
       </details>
     </div>

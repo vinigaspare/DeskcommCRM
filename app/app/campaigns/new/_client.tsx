@@ -42,10 +42,19 @@ import {
   type EscolhaDoModelo,
 } from "../_components/ModeloDaCampanha";
 import { VelocidadeDaCampanha, type Velocidade } from "../_components/VelocidadeDaCampanha";
-import { CONTEUDO_VAZIO, EditorDeEmail, conteudoPronto, type ConteudoDoEmail } from "../_components/EditorDeEmail";
+import {
+  CONTEUDO_VAZIO,
+  EditorDeEmail,
+  conteudoPronto,
+  type ConteudoDoEmail,
+} from "../_components/EditorDeEmail";
 import { useDominiosDeEmail } from "@/hooks/email/useDominiosDeEmail";
 import { useActiveOrg } from "@/hooks/auth/AuthProvider";
-import { IndicadorDosPassos, ModelosDeCampanha, PreviaNoCelular } from "@/components/nautilus/CampanhaEmPassos";
+import {
+  IndicadorDosPassos,
+  ModelosDeCampanha,
+  PreviaNoCelular,
+} from "@/components/nautilus/CampanhaEmPassos";
 import {
   PASSOS_DA_CAMPANHA,
   faltaNoPasso,
@@ -139,7 +148,9 @@ export function NovaCampanha() {
     filtro.etapas.length > 0 ||
     filtro.sem_interacao_ha_dias !== null;
 
-  const remetenteValido = /^[a-z0-9]([a-z0-9._-]{0,62}[a-z0-9])?$/.test(remetente.trim().toLowerCase());
+  const remetenteValido = /^[a-z0-9]([a-z0-9._-]{0,62}[a-z0-9])?$/.test(
+    remetente.trim().toLowerCase(),
+  );
   const podeSalvar =
     nome.trim() !== "" &&
     (ehEmail
@@ -155,7 +166,11 @@ export function NovaCampanha() {
     envio: ehEmail ? dominioId !== "" && remetenteValido : canal !== "",
     criterio: temCriterio,
     baseLegal: baseLegal !== "legitimate_interest" || liaRef.trim() !== "",
-    mensagem: ehEmail ? conteudoPronto(conteudoEmail) : ehOficial ? modeloPronto : texto.trim() !== "",
+    mensagem: ehEmail
+      ? conteudoPronto(conteudoEmail)
+      : ehOficial
+        ? modeloPronto
+        : texto.trim() !== "",
   };
   const textoDaFalta: Record<FaltaDaCampanha, string> = {
     nome: t("Dê um nome à campanha."),
@@ -188,8 +203,12 @@ export function NovaCampanha() {
     ? `${t("E-mail")} · ${remetente.trim().toLowerCase()}@${dominioEscolhido?.dominio ?? ""}`
     : `WhatsApp · ${canalEscolhido ? channelLabel(canalEscolhido, t) : "—"}`;
   const resumoDoPublico = [
-    filtro.com_alguma_tag.length > 0 ? `${t("Com alguma destas etiquetas")}: ${filtro.com_alguma_tag.join(", ")}` : null,
-    filtro.sem_tags.length > 0 ? `${t("Sem nenhuma destas etiquetas")}: ${filtro.sem_tags.join(", ")}` : null,
+    filtro.com_alguma_tag.length > 0
+      ? `${t("Com alguma destas etiquetas")}: ${filtro.com_alguma_tag.join(", ")}`
+      : null,
+    filtro.sem_tags.length > 0
+      ? `${t("Sem nenhuma destas etiquetas")}: ${filtro.sem_tags.join(", ")}`
+      : null,
     filtro.sem_interacao_ha_dias !== null
       ? t("Sem falar com a gente há {n} dias").replace("{n}", String(filtro.sem_interacao_ha_dias))
       : null,
@@ -201,7 +220,11 @@ export function NovaCampanha() {
     intervalo && !rapida ? t("{n} s entre mensagens").replace("{n}", intervalo) : null,
     tetoDiario ? t("até {n} por dia").replace("{n}", tetoDiario) : null,
     tetoHorario ? t("até {n} por hora").replace("{n}", tetoHorario) : null,
-    janelaInicio || janelaFim ? t("das {a}h às {b}h").replace("{a}", janelaInicio || "0").replace("{b}", janelaFim || "24") : null,
+    janelaInicio || janelaFim
+      ? t("das {a}h às {b}h")
+          .replace("{a}", janelaInicio || "0")
+          .replace("{b}", janelaFim || "24")
+      : null,
   ].filter((v): v is string => Boolean(v));
 
   async function salvar() {
@@ -268,13 +291,13 @@ export function NovaCampanha() {
           <Link
             href="/app/campaigns"
             aria-label={t("Campanhas")}
-            className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full text-accent hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:size-9"
+            className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full text-accent hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:size-9"
           >
             <CaretLeft size={18} aria-hidden />
           </Link>
           <h2 className="ds-titulo-de-cartao text-foreground">{t("Nova campanha")}</h2>
         </div>
-        <p className="mt-1 text-[15px] leading-snug text-muted-foreground">
+        <p className="mt-1 text-[15px] leading-snug text-muted-foreground lg:text-sm">
           {t("Isto cria um rascunho. Nada é enviado antes de você preparar a lista e iniciar.")}
         </p>
       </header>
@@ -297,7 +320,12 @@ export function NovaCampanha() {
           <legend className="text-sm font-medium">{t("Enviar por")}</legend>
           <div className="flex gap-4">
             <label className="flex items-center gap-2 text-sm">
-              <input type="radio" name="tipo" checked={!ehEmail} onChange={() => setTipo("whatsapp")} />
+              <input
+                type="radio"
+                name="tipo"
+                checked={!ehEmail}
+                onChange={() => setTipo("whatsapp")}
+              />
               {t("WhatsApp")}
             </label>
             <label className="flex items-center gap-2 text-sm">
@@ -326,7 +354,9 @@ export function NovaCampanha() {
               </select>
               {dominios.data?.length === 0 && (
                 <p className="text-sm text-warning-fg">
-                  {t("Nenhum domínio cadastrado. Adicione em Campanhas › Configuração › E-mail de campanhas.")}
+                  {t(
+                    "Nenhum domínio cadastrado. Adicione em Campanhas › Configuração › E-mail de campanhas.",
+                  )}
                 </p>
               )}
             </div>
@@ -334,11 +364,19 @@ export function NovaCampanha() {
               <div className="space-y-2">
                 <Label htmlFor="remetente">{t("Endereço do remetente")}</Label>
                 <div className="flex items-center gap-1">
-                  <Input id="remetente" value={remetente} onChange={(e) => setRemetente(e.target.value)} />
-                  <span className="shrink-0 text-sm text-muted-foreground">@{dominioEscolhido?.dominio ?? "…"}</span>
+                  <Input
+                    id="remetente"
+                    value={remetente}
+                    onChange={(e) => setRemetente(e.target.value)}
+                  />
+                  <span className="shrink-0 text-sm text-muted-foreground">
+                    @{dominioEscolhido?.dominio ?? "…"}
+                  </span>
                 </div>
                 {!remetenteValido && (
-                  <p className="text-sm text-destructive">{t("Use só letras, números, ponto, hífen ou sublinhado.")}</p>
+                  <p className="text-sm text-destructive">
+                    {t("Use só letras, números, ponto, hífen ou sublinhado.")}
+                  </p>
                 )}
               </div>
               <div className="space-y-2">
@@ -354,74 +392,76 @@ export function NovaCampanha() {
             </div>
           </div>
         ) : (
-        <>
-        <div className="space-y-2">
-          <Label htmlFor="canal">{t("Enviar pelo número")}</Label>
-          <select
-            id="canal"
-            className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
-            value={canal}
-            onChange={(e) => {
-              setCanal(e.target.value);
-              // Cada número tem os próprios modelos: o escolhido no outro não vale aqui.
-              setModelo(null);
-            }}
-          >
-            <option value="">{t("Escolha um número")}</option>
-            {(canais.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {channelLabel(c, t)}
-              </option>
-            ))}
-          </select>
-          {canais.data?.length === 0 && (
-            <p className="text-sm text-warning-fg">
-              {t("Nenhum número conectado. Conecte um em Conexões antes de criar a campanha.")}
-            </p>
-          )}
-        </div>
-
-        {ehOficial && (canais.data ?? []).length > 1 && (
-          <p className="text-sm text-muted-foreground">
-            {t(
-              "Campanha com modelo aprovado sai por um número só: cada número tem os próprios modelos na plataforma.",
-            )}
-          </p>
-        )}
-        {!ehOficial && (canais.data ?? []).length > 1 && (
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">{t("Falar também por estes números")}</legend>
-            <p className="text-sm text-muted-foreground">
-              {t(
-                "A campanha reveza entre os números marcados, escolhendo a cada envio o que tem mais folga no teto do dia. Quem já conversa com você por um deles recebe por esse mesmo, para não chegar de um número desconhecido.",
+          <>
+            <div className="space-y-2">
+              <Label htmlFor="canal">{t("Enviar pelo número")}</Label>
+              <select
+                id="canal"
+                className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
+                value={canal}
+                onChange={(e) => {
+                  setCanal(e.target.value);
+                  // Cada número tem os próprios modelos: o escolhido no outro não vale aqui.
+                  setModelo(null);
+                }}
+              >
+                <option value="">{t("Escolha um número")}</option>
+                {(canais.data ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {channelLabel(c, t)}
+                  </option>
+                ))}
+              </select>
+              {canais.data?.length === 0 && (
+                <p className="text-sm text-warning-fg">
+                  {t("Nenhum número conectado. Conecte um em Conexões antes de criar a campanha.")}
+                </p>
               )}
-            </p>
-            {(canais.data ?? [])
-              .filter((c) => c.id !== canal)
-              .map((c) => (
-                <label key={c.id} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={extras.includes(c.id)}
-                    onChange={(e) =>
-                      setExtras((atual) =>
-                        e.target.checked ? [...atual, c.id] : atual.filter((id) => id !== c.id),
-                      )
-                    }
-                  />
-                  {channelLabel(c, t)}
-                </label>
-              ))}
-            {extras.length > 0 && (
+            </div>
+
+            {ehOficial && (canais.data ?? []).length > 1 && (
               <p className="text-sm text-muted-foreground">
                 {t(
-                  "Atenção: o intervalo e os tetos da CAMPANHA somam todos os números. Para o rodízio aumentar o volume, deixe o ritmo da campanha em branco e cada número usa o dele.",
+                  "Campanha com modelo aprovado sai por um número só: cada número tem os próprios modelos na plataforma.",
                 )}
               </p>
             )}
-          </fieldset>
-        )}
-        </>
+            {!ehOficial && (canais.data ?? []).length > 1 && (
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">
+                  {t("Falar também por estes números")}
+                </legend>
+                <p className="text-sm text-muted-foreground">
+                  {t(
+                    "A campanha reveza entre os números marcados, escolhendo a cada envio o que tem mais folga no teto do dia. Quem já conversa com você por um deles recebe por esse mesmo, para não chegar de um número desconhecido.",
+                  )}
+                </p>
+                {(canais.data ?? [])
+                  .filter((c) => c.id !== canal)
+                  .map((c) => (
+                    <label key={c.id} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={extras.includes(c.id)}
+                        onChange={(e) =>
+                          setExtras((atual) =>
+                            e.target.checked ? [...atual, c.id] : atual.filter((id) => id !== c.id),
+                          )
+                        }
+                      />
+                      {channelLabel(c, t)}
+                    </label>
+                  ))}
+                {extras.length > 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    {t(
+                      "Atenção: o intervalo e os tetos da CAMPANHA somam todos os números. Para o rodízio aumentar o volume, deixe o ritmo da campanha em branco e cada número usa o dele.",
+                    )}
+                  </p>
+                )}
+              </fieldset>
+            )}
+          </>
         )}
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">{t("Base legal do envio")}</legend>
@@ -558,7 +598,11 @@ export function NovaCampanha() {
                 audience_filter: filtro,
                 ...(ehEmail ? { canal: "email" as const } : {}),
                 message_body: ehEmail
-                  ? [conteudoEmail.assunto, conteudoEmail.preCabecalho, conteudoEmail.formato === "html" ? conteudoEmail.html : conteudoEmail.texto].join("\n")
+                  ? [
+                      conteudoEmail.assunto,
+                      conteudoEmail.preCabecalho,
+                      conteudoEmail.formato === "html" ? conteudoEmail.html : conteudoEmail.texto,
+                    ].join("\n")
                   : ehOficial
                     ? ""
                     : texto,
@@ -613,129 +657,134 @@ export function NovaCampanha() {
         )}
       >
         <div className="min-w-0 space-y-4">
-      <Card className="space-y-4 p-5" hidden={!ver("mensagem")} data-passo="mensagem">
-        <h3 className="ds-titulo-de-cartao text-foreground">{ehEmail ? t("E-mail") : t("Mensagem")}</h3>
-        {ehEmail ? (
-          <EditorDeEmail
-            valor={conteudoEmail}
-            onChange={setConteudoEmail}
-            nomeDaEmpresa={nomeRemetente.trim() || orgAtiva?.name || t("Sua empresa")}
-          />
-        ) : ehOficial ? (
-          <ModeloDaCampanha
-            channelSessionId={canal}
-            provider={providerDoCanal}
-            valor={modelo}
-            onChange={setModelo}
-          />
-        ) : (
-          <>
-            <Textarea
-              rows={6}
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              placeholder={t("Escreva como você falaria com uma pessoa só.")}
-              aria-label={t("Texto da mensagem")}
-            />
-            <div className="space-y-1 text-sm text-muted-foreground">
-              <p>{t("Você pode usar:")}</p>
-              <ul className="space-y-1">
-                {VARIAVEIS_DA_CAMPANHA.map((v) => (
-                  <li key={v}>
-                    <button
-                      type="button"
-                      className="rounded-full bg-surface-elevated px-2.5 py-1 font-mono text-xs transition-colors hover:bg-neutral-200"
-                      onClick={() => setTexto((atual) => `${atual}{{${v}}}`)}
-                    >
-                      {`{{${v}}}`}
-                    </button>{" "}
-                    — {t(DESCRICAO_DA_VARIAVEL[v])}
-                  </li>
-                ))}
-              </ul>
-              <p>{t('Para não depender do dado, ponha um texto de reserva: {{primeiro_nome|"aluno"}}.')}</p>
-              <p>
+          <Card className="space-y-4 p-5" hidden={!ver("mensagem")} data-passo="mensagem">
+            <h3 className="ds-titulo-de-cartao text-foreground">
+              {ehEmail ? t("E-mail") : t("Mensagem")}
+            </h3>
+            {ehEmail ? (
+              <EditorDeEmail
+                valor={conteudoEmail}
+                onChange={setConteudoEmail}
+                nomeDaEmpresa={nomeRemetente.trim() || orgAtiva?.name || t("Sua empresa")}
+              />
+            ) : ehOficial ? (
+              <ModeloDaCampanha
+                channelSessionId={canal}
+                provider={providerDoCanal}
+                valor={modelo}
+                onChange={setModelo}
+              />
+            ) : (
+              <>
+                <Textarea
+                  rows={6}
+                  value={texto}
+                  onChange={(e) => setTexto(e.target.value)}
+                  placeholder={t("Escreva como você falaria com uma pessoa só.")}
+                  aria-label={t("Texto da mensagem")}
+                />
+                <div className="space-y-1 text-sm text-muted-foreground">
+                  <p>{t("Você pode usar:")}</p>
+                  <ul className="space-y-1">
+                    {VARIAVEIS_DA_CAMPANHA.map((v) => (
+                      <li key={v}>
+                        <button
+                          type="button"
+                          className="rounded-full bg-surface-elevated px-2.5 py-1 font-mono text-xs transition-colors hover:bg-neutral-200"
+                          onClick={() => setTexto((atual) => `${atual}{{${v}}}`)}
+                        >
+                          {`{{${v}}}`}
+                        </button>{" "}
+                        — {t(DESCRICAO_DA_VARIAVEL[v])}
+                      </li>
+                    ))}
+                  </ul>
+                  <p>
+                    {t(
+                      'Para não depender do dado, ponha um texto de reserva: {{primeiro_nome|"aluno"}}.',
+                    )}
+                  </p>
+                  <p>
+                    {t(
+                      "Quem não tiver o dado que a mensagem usa fica de fora, com o motivo na lista — mensagem com buraco não sai.",
+                    )}
+                  </p>
+                </div>
+              </>
+            )}
+          </Card>
+
+          {!ehEmail && (
+            <Card className="space-y-4 p-5" hidden={!ver("mensagem")} data-passo="mensagem">
+              <h3 className="ds-titulo-de-cartao text-foreground">{t("Quem responder")}</h3>
+              <p className="text-sm text-muted-foreground">
                 {t(
-                  "Quem não tiver o dado que a mensagem usa fica de fora, com o motivo na lista — mensagem com buraco não sai.",
+                  "Em branco, tudo segue como hoje: o card nasce no funil do número e quem atende é o agente publicado nele.",
                 )}
               </p>
-            </div>
-          </>
-        )}
-      </Card>
-
-      {!ehEmail && (
-      <Card className="space-y-4 p-5" hidden={!ver("mensagem")} data-passo="mensagem">
-        <h3 className="ds-titulo-de-cartao text-foreground">{t("Quem responder")}</h3>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            "Em branco, tudo segue como hoje: o card nasce no funil do número e quem atende é o agente publicado nele.",
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="funil">{t("Vira card no funil")}</Label>
+                  <select
+                    id="funil"
+                    className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
+                    value={funil}
+                    onChange={(e) => {
+                      setFunil(e.target.value);
+                      setEtapa("");
+                    }}
+                  >
+                    <option value="">{t("Funil do número (padrão)")}</option>
+                    {(funis.data ?? []).map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="etapa">{t("Na etapa")}</Label>
+                  <select
+                    id="etapa"
+                    className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
+                    value={etapa}
+                    onChange={(e) => setEtapa(e.target.value)}
+                    disabled={!funil}
+                  >
+                    <option value="">{t("Primeira etapa do funil")}</option>
+                    {(etapas.data ?? [])
+                      .filter((e) => !e.is_won && !e.is_lost)
+                      .map((e) => (
+                        <option key={e.id} value={e.id}>
+                          {e.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="agente">{t("Quem atende a resposta")}</Label>
+                <select
+                  id="agente"
+                  className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
+                  value={agente}
+                  onChange={(e) => setAgente(e.target.value)}
+                >
+                  <option value="">{t("Agente publicado no número (padrão)")}</option>
+                  {(agentes.data ?? []).map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-sm text-muted-foreground">
+                  {t(
+                    "Vale só para conversas que nascem desta campanha: quem já falava com você continua com quem o atendia. Quem aborda precisa saber dizer de onde veio o contato — essa resposta tem de estar no material do agente escolhido.",
+                  )}
+                </p>
+              </div>
+            </Card>
           )}
-        </p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="funil">{t("Vira card no funil")}</Label>
-            <select
-              id="funil"
-              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
-              value={funil}
-              onChange={(e) => {
-                setFunil(e.target.value);
-                setEtapa("");
-              }}
-            >
-              <option value="">{t("Funil do número (padrão)")}</option>
-              {(funis.data ?? []).map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="etapa">{t("Na etapa")}</Label>
-            <select
-              id="etapa"
-              className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
-              value={etapa}
-              onChange={(e) => setEtapa(e.target.value)}
-              disabled={!funil}
-            >
-              <option value="">{t("Primeira etapa do funil")}</option>
-              {(etapas.data ?? [])
-                .filter((e) => !e.is_won && !e.is_lost)
-                .map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                  </option>
-                ))}
-            </select>
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="agente">{t("Quem atende a resposta")}</Label>
-          <select
-            id="agente"
-            className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm lg:h-9"
-            value={agente}
-            onChange={(e) => setAgente(e.target.value)}
-          >
-            <option value="">{t("Agente publicado no número (padrão)")}</option>
-            {(agentes.data ?? []).map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-          <p className="text-sm text-muted-foreground">
-            {t(
-              "Vale só para conversas que nascem desta campanha: quem já falava com você continua com quem o atendia. Quem aborda precisa saber dizer de onde veio o contato — essa resposta tem de estar no material do agente escolhido.",
-            )}
-          </p>
-        </div>
-      </Card>
-      )}
-
         </div>
         {passo === "mensagem" && temPrevia && (
           <Card className="space-y-3 p-5" data-passo="mensagem">
@@ -747,10 +796,14 @@ export function NovaCampanha() {
 
       <Card className="space-y-4 p-5" hidden={!ver("ritmo")} data-passo="ritmo">
         <h3 className="ds-titulo-de-cartao text-foreground">{t("Ritmo desta campanha")}</h3>
-        {canal && !ehEmail && <VelocidadeDaCampanha valor={velocidade} onChange={setVelocidade} ehOficial={ehOficial} />}
+        {canal && !ehEmail && (
+          <VelocidadeDaCampanha valor={velocidade} onChange={setVelocidade} ehOficial={ehOficial} />
+        )}
         <p className="text-sm text-muted-foreground">
           {ehEmail
-            ? t("O e-mail sai em lotes de até 100 por minuto. Em branco, sem teto e a qualquer hora.")
+            ? t(
+                "O e-mail sai em lotes de até 100 por minuto. Em branco, sem teto e a qualquer hora.",
+              )
             : t(
                 "Em branco, vale o ritmo do número (Conexões › Proteção de envio). O que você puser aqui só pode deixar mais devagar.",
               )}
@@ -831,7 +884,9 @@ export function NovaCampanha() {
               {previa.data && (
                 <dd className="mt-0.5 text-muted-foreground">
                   {previa.data.elegiveis} {t("podem receber")}
-                  {previa.data.excluidos > 0 ? ` · ${previa.data.excluidos} ${t("ficam de fora")}` : ""}
+                  {previa.data.excluidos > 0
+                    ? ` · ${previa.data.excluidos} ${t("ficam de fora")}`
+                    : ""}
                 </dd>
               )}
             </div>
@@ -840,7 +895,9 @@ export function NovaCampanha() {
               <dd className="mt-0.5">{resumoDoRitmo.join(" · ") || t("O ritmo do número")}</dd>
             </div>
           </dl>
-          {!ehEmail && !ehOficial && <PreviaNoCelular texto={texto} remetente={orgAtiva?.name ?? null} />}
+          {!ehEmail && !ehOficial && (
+            <PreviaNoCelular texto={texto} remetente={orgAtiva?.name ?? null} />
+          )}
           <p className="text-sm text-muted-foreground">
             {t("Isto cria um rascunho. Nada é enviado antes de você preparar a lista e iniciar.")}
           </p>
@@ -858,7 +915,11 @@ export function NovaCampanha() {
       <div className="flex items-center justify-between gap-2">
         <Button
           variant="outline"
-          onClick={() => (indiceDoPasso === 0 ? router.push("/app/campaigns") : irPara(PASSOS_DA_CAMPANHA[indiceDoPasso - 1]!))}
+          onClick={() =>
+            indiceDoPasso === 0
+              ? router.push("/app/campaigns")
+              : irPara(PASSOS_DA_CAMPANHA[indiceDoPasso - 1]!)
+          }
         >
           {indiceDoPasso === 0 ? t("Cancelar") : t("Voltar")}
         </Button>
@@ -867,7 +928,10 @@ export function NovaCampanha() {
             {criar.isPending ? t("Salvando…") : t("Salvar rascunho")}
           </Button>
         ) : (
-          <Button disabled={faltaAqui.length > 0} onClick={() => irPara(PASSOS_DA_CAMPANHA[indiceDoPasso + 1]!)}>
+          <Button
+            disabled={faltaAqui.length > 0}
+            onClick={() => irPara(PASSOS_DA_CAMPANHA[indiceDoPasso + 1]!)}
+          >
             {t("Continuar")}
           </Button>
         )}

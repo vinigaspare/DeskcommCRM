@@ -126,7 +126,12 @@ function Linha({
       return hora;
     }
     if (faixa === "hoje") return hora;
-    return prazo.toLocaleString(tag, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    return prazo.toLocaleString(tag, {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   }
 
   const prazo = textoDoPrazo();
@@ -135,7 +140,9 @@ function Linha({
   // (revisão de 18/11/2026). Pintar a hora também repetia o aviso da faixa.
   const classeDoPrazo = cn(
     "shrink-0 rounded-full px-2.5 py-1 text-[13px] font-medium leading-none tabular-nums",
-    atrasada && faixa === "atrasada" ? "bg-error-bg text-error-fg" : "bg-surface-elevated text-foreground",
+    atrasada && faixa === "atrasada"
+      ? "bg-error-bg text-error-fg"
+      : "bg-surface-elevated text-foreground",
   );
 
   return (
@@ -169,20 +176,25 @@ function Linha({
       <div
         className={cn(
           "min-w-0 flex-1",
-          tela && "@3xl:grid @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)] @3xl:items-center @3xl:gap-4",
+          tela &&
+            "@3xl:grid @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)] @3xl:items-center @3xl:gap-4",
         )}
       >
         <div className="min-w-0">
           <p
             className={cn(
-              tela ? "text-base font-bold leading-snug text-foreground" : "text-[15px] font-semibold leading-snug text-foreground",
+              tela
+                ? "text-base leading-snug font-bold text-foreground"
+                : "text-[15px] leading-snug font-semibold text-foreground lg:text-sm",
               encerrada && "font-medium text-muted-foreground line-through",
             )}
           >
             {tarefa.title}
           </p>
           {tarefa.description ? (
-            <p className="mt-0.5 truncate text-[13px] leading-snug text-muted-foreground">{tarefa.description}</p>
+            <p className="mt-0.5 truncate text-[13px] leading-snug text-muted-foreground">
+              {tarefa.description}
+            </p>
           ) : null}
           {seloDaPrioridade ? (
             <Badge variant={seloDaPrioridade} className="mt-1">
@@ -193,13 +205,18 @@ function Linha({
 
         {/* Estreita, o negócio e a pessoa dividem uma linha embaixo do título;
             larga, cada um ocupa a sua coluna (a caixa some com `contents`). */}
-        <div className={cn("mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[13px]", tela && "@3xl:mt-0 @3xl:contents")}>
+        <div
+          className={cn(
+            "mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[13px]",
+            tela && "@3xl:mt-0 @3xl:contents",
+          )}
+        >
           <span className={cn(classeDoPrazo, tela && "@3xl:hidden")}>{prazo}</span>
-          <div className="min-w-0 max-w-full empty:hidden @3xl:empty:block">
+          <div className="max-w-full min-w-0 empty:hidden @3xl:empty:block">
             {mostrarNegocio && tarefa.lead ? (
               <Link
                 href={`/app/leads/${tarefa.lead.id}`}
-                className="flex min-w-0 max-w-[16rem] items-center gap-1.5 text-accent hover:underline @3xl:max-w-none"
+                className="flex max-w-[16rem] min-w-0 items-center gap-1.5 text-accent hover:underline @3xl:max-w-none"
                 title={tarefa.lead.title}
               >
                 <Kanban size={14} aria-hidden className="shrink-0" />
@@ -207,7 +224,7 @@ function Linha({
               </Link>
             ) : null}
           </div>
-          <div className="min-w-0 max-w-full empty:hidden @3xl:empty:block">
+          <div className="max-w-full min-w-0 empty:hidden @3xl:empty:block">
             {nomeDoResponsavel ? (
               <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
                 <UserCircle size={16} aria-hidden className="shrink-0" />
@@ -347,7 +364,7 @@ export function ListaDeTarefas({
   if (grupos.length === 0) {
     return (
       <div className="rounded-xl bg-surface-elevated/60 px-4 py-8 text-center">
-        <p className="text-[15px] font-semibold">{t("Nenhuma tarefa por aqui")}</p>
+        <p className="text-[15px] font-semibold lg:text-sm">{t("Nenhuma tarefa por aqui")}</p>
         <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
           {t("Enquanto isto estiver vazio, o que foi combinado vive só na memória de alguém.")}
         </p>
@@ -368,8 +385,10 @@ export function ListaDeTarefas({
           <section key={grupo.faixa} className={cn(tela && "@3xl:py-4")}>
             <h3
               className={cn(
-                "inline-flex items-center gap-2 rounded-full px-3 py-1 text-[15px] font-semibold leading-snug",
-                grupo.faixa === "atrasada" ? "bg-error-bg text-error-fg" : "bg-surface-elevated text-foreground",
+                "inline-flex items-center gap-2 rounded-full px-3 py-1 text-[15px] leading-snug font-semibold lg:text-sm",
+                grupo.faixa === "atrasada"
+                  ? "bg-error-bg text-error-fg"
+                  : "bg-surface-elevated text-foreground",
                 !tela && "ml-3 text-[13px]",
                 // Estreita, o nome da faixa é texto e não pílula, como o desenho
                 // do celular ("Atrasadas 2" em vermelho, "Hoje 4" em preto).

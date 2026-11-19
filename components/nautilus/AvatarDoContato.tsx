@@ -11,7 +11,14 @@
  */
 import type { ComponentType } from "react";
 
-import { ChatCircle, EnvelopeSimple, Globe, InstagramLogo, MessengerLogo, WhatsappLogo } from "@/lib/ui/icons";
+import {
+  ChatCircle,
+  EnvelopeSimple,
+  Globe,
+  InstagramLogo,
+  MessengerLogo,
+  WhatsappLogo,
+} from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
 type Icone = ComponentType<{ size?: number; weight?: "fill"; "aria-hidden"?: boolean }>;
@@ -25,8 +32,16 @@ const SELO_DO_CANAL: Record<string, { icone: Icone; fundo: string; nome: string 
 };
 
 export function iniciaisDoNome(nome: string): string {
-  const partes = nome.replace(/[^\p{L}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
-  return ((partes[0]?.[0] ?? "") + (partes.length > 1 ? (partes[partes.length - 1]?.[0] ?? "") : "")).toUpperCase() || "?";
+  const partes = nome
+    .replace(/[^\p{L}\s]/gu, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return (
+    (
+      (partes[0]?.[0] ?? "") + (partes.length > 1 ? (partes[partes.length - 1]?.[0] ?? "") : "")
+    ).toUpperCase() || "?"
+  );
 }
 
 export function AvatarDoContato({
@@ -50,18 +65,29 @@ export function AvatarDoContato({
     <span className={cn("relative inline-flex size-10 shrink-0", className)}>
       {temFoto && contatoId ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={`/api/v1/contacts/${contatoId}/avatar`} alt="" loading="lazy" className="size-full rounded-full object-cover" />
+        <img
+          src={`/api/v1/contacts/${contatoId}/avatar`}
+          alt=""
+          loading="lazy"
+          className="size-full rounded-full object-cover"
+        />
       ) : (
-        <span aria-hidden className="grid size-full place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent-700">
+        <span
+          aria-hidden
+          className="grid size-full place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent-700"
+        >
           {iniciaisDoNome(nome)}
         </span>
       )}
       {selo ? (
         <span
           title={selo.nome}
-          className={cn("absolute -bottom-0.5 -right-0.5 grid size-[18px] place-items-center rounded-full text-white ring-2 ring-surface", selo.fundo)}
+          className={cn(
+            "absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full text-white ring-2 ring-surface",
+            selo.fundo,
+          )}
         >
-          <Selo size={11} weight="fill" aria-hidden />
+          <Selo size={10} weight="fill" aria-hidden />
           <span className="sr-only">{selo.nome}</span>
         </span>
       ) : null}

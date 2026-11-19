@@ -71,7 +71,12 @@ export function ResumoDoDia({
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="ds-titulo-de-cartao text-foreground max-sm:sr-only">{titulo}</h2>
-          <p className={cn("text-[15px] leading-normal text-foreground sm:mt-0.5", emFaixa && "lg:text-[13px] lg:text-muted-foreground")}>
+          <p
+            className={cn(
+              "text-[15px] leading-normal text-foreground sm:mt-0.5 lg:text-sm",
+              emFaixa && "lg:text-[13px] lg:text-muted-foreground",
+            )}
+          >
             {children}
           </p>
         </div>
@@ -79,7 +84,7 @@ export function ResumoDoDia({
       {acoes.length > 0 ? (
         <ul
           className={cn(
-            "-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:mt-2.5 sm:flex-wrap sm:px-0 sm:py-0 sm:pl-[60px]",
+            "-mx-4 mt-3 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:mt-2.5 sm:flex-wrap sm:px-0 sm:py-0 sm:pl-[60px]",
             emFaixa && "lg:mt-0 lg:shrink-0 lg:flex-nowrap lg:pl-0",
           )}
         >
@@ -91,16 +96,20 @@ export function ResumoDoDia({
                   href={a.href}
                   {...a.marcador}
                   className={cn(
-                    "inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm lg:min-h-9",
+                    "inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm whitespace-nowrap lg:min-h-9",
                     "transition-[background-color,scale] duration-fast ease-out active:scale-[0.98]",
-                    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                    "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
                     a.principal
                       ? "bg-accent font-medium text-accent-foreground shadow-xs hover:bg-accent-hover"
                       : "bg-surface text-foreground shadow-sm hover:bg-surface-elevated sm:bg-neutro-bg sm:shadow-none sm:hover:bg-neutral-200",
                   )}
                 >
                   {Icone ? (
-                    <Icone size={16} aria-hidden className={cn("sm:hidden", a.principal ? undefined : "text-accent-500")} />
+                    <Icone
+                      size={16}
+                      aria-hidden
+                      className={cn("sm:hidden", a.principal ? undefined : "text-accent-500")}
+                    />
                   ) : null}
                   {a.rotulo}
                 </Link>

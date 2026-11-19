@@ -49,14 +49,16 @@ export default async function AgenciaPage() {
         />
       ) : (
         <Card className="p-5 text-sm">
-          <p className="text-[15px] font-semibold">
+          <p className="text-[15px] font-semibold lg:text-sm">
             {agencia.motivo === "nao_e_agencia"
               ? t("Esta empresa não é uma agência.")
               : t("Só quem administra a agência vê este painel.")}
           </p>
           <p className="mt-1 text-muted-foreground">
             {agencia.motivo === "nao_e_agencia"
-              ? t("Quem marca uma empresa como agência é o dono da plataforma. Se você trabalha numa agência, peça a ele.")
+              ? t(
+                  "Quem marca uma empresa como agência é o dono da plataforma. Se você trabalha numa agência, peça a ele.",
+                )
               : t("Peça a quem administra a agência para ver as empresas dos clientes.")}
           </p>
         </Card>

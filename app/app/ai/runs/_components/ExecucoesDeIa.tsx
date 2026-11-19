@@ -99,7 +99,9 @@ export function ExecucoesDeIa() {
       }
       if (!res.ok) {
         setErro(
-          json?.error?.message ? t(json.error.message) : `${t("não consegui carregar")} (${res.status})`,
+          json?.error?.message
+            ? t(json.error.message)
+            : `${t("não consegui carregar")} (${res.status})`,
         );
         return;
       }
@@ -119,9 +121,12 @@ export function ExecucoesDeIa() {
 
   const pronto = !erro && !!execucoes && !!resumo;
   const grupos = execucoes && agrupar === "tipo" ? agruparPorTipo(execucoes) : null;
-  const quando = (iso: string) => new Date(iso).toLocaleString(tagDoIdioma, { dateStyle: "short", timeStyle: "short" });
+  const quando = (iso: string) =>
+    new Date(iso).toLocaleString(tagDoIdioma, { dateStyle: "short", timeStyle: "short" });
   const tempo = (ms: number) =>
-    ms >= 1000 ? `${(ms / 1000).toLocaleString(tagDoIdioma, { maximumFractionDigits: 1 })} s` : `${ms} ms`;
+    ms >= 1000
+      ? `${(ms / 1000).toLocaleString(tagDoIdioma, { maximumFractionDigits: 1 })} s`
+      : `${ms} ms`;
 
   const linha = (e: Execucao, semTitulo: boolean) => {
     const falhou = e.status === "erro";
@@ -135,15 +140,22 @@ export function ExecucoesDeIa() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <div className="min-w-0 flex-1 basis-48">
             {semTitulo ? (
-              <p className="truncate text-[15px] font-semibold leading-snug text-foreground">{modelo}</p>
+              <p className="truncate text-[15px] leading-snug font-semibold text-foreground lg:text-sm">
+                {modelo}
+              </p>
             ) : (
               <>
-                <p className="truncate text-[15px] font-semibold leading-snug text-foreground">{t(e.pontoRotulo)}</p>
+                <p className="truncate text-[15px] leading-snug font-semibold text-foreground lg:text-sm">
+                  {t(e.pontoRotulo)}
+                </p>
                 <p className="truncate text-[13px] leading-snug text-muted-foreground">{modelo}</p>
               </>
             )}
           </div>
-          <Badge variant={falhou ? "error" : "success"} className="shrink-0 whitespace-nowrap sm:order-last">
+          <Badge
+            variant={falhou ? "error" : "success"}
+            className="shrink-0 whitespace-nowrap sm:order-last"
+          >
             {falhou ? (
               <>
                 <Warning size={12} aria-hidden />
@@ -156,13 +168,15 @@ export function ExecucoesDeIa() {
               </>
             )}
           </Badge>
-          <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-0.5 text-[13px] tabular-nums text-muted-foreground max-sm:w-full">
+          <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-0.5 text-[13px] text-muted-foreground tabular-nums max-sm:w-full">
             {!falhou && (
               <span className="max-lg:hidden">
                 {e.input_tokens + e.output_tokens} {t("tokens")}
               </span>
             )}
-            {e.latency_ms !== null && <span className="sm:w-16 sm:text-right">{tempo(e.latency_ms)}</span>}
+            {e.latency_ms !== null && (
+              <span className="sm:w-16 sm:text-right">{tempo(e.latency_ms)}</span>
+            )}
             {/* `cost_cents` é centavo de DÓLAR: o mesmo formato da tela de Uso. */}
             {!falhou && e.cost_cents !== null && (
               <span className="sm:w-28 sm:text-right">{usd.format(e.cost_cents / 100)}</span>
@@ -191,7 +205,7 @@ export function ExecucoesDeIa() {
                 <summary className="inline-flex min-h-11 cursor-pointer items-center lg:min-h-8">
                   {t("Mensagem técnica do provedor")}
                 </summary>
-                <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-surface-elevated p-3">
+                <pre className="mt-1 overflow-x-auto rounded-lg bg-surface-elevated p-3 break-words whitespace-pre-wrap">
                   {e.error_message}
                   {e.http_status ? `\n(${t("código")} ${e.http_status})` : ""}
                 </pre>
@@ -217,13 +231,17 @@ export function ExecucoesDeIa() {
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <FileiraDoAcompanhar atual="execucoes" t={t} />
         <p className="max-w-2xl text-[13px] leading-snug text-muted-foreground">
-          {t("Tudo que a IA fez por aqui. Quando algo falha, a tela diz o que aconteceu e o que fazer.")}
+          {t(
+            "Tudo que a IA fez por aqui. Quando algo falha, a tela diz o que aconteceu e o que fazer.",
+          )}
         </p>
       </div>
 
       {erro ? (
         <Card className="p-4 sm:p-5">
-          <h3 className="ds-titulo-de-cartao text-foreground">{t("Não consegui carregar as execuções")}</h3>
+          <h3 className="ds-titulo-de-cartao text-foreground">
+            {t("Não consegui carregar as execuções")}
+          </h3>
           <p className="mt-2 text-sm text-muted-foreground">{erro}</p>
           <Button className="mt-4" variant="outline" onClick={() => void carregar()}>
             {t("Tentar de novo")}
@@ -270,7 +288,9 @@ export function ExecucoesDeIa() {
               )}
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[13px] text-muted-foreground max-sm:sr-only">{t("Agrupar")}</span>
+              <span className="text-[13px] text-muted-foreground max-sm:sr-only">
+                {t("Agrupar")}
+              </span>
               <ControleSegmentado
                 rotulo={t("Agrupar")}
                 valor={agrupar}
@@ -287,18 +307,21 @@ export function ExecucoesDeIa() {
               nenhuma não há o que resumir: "nas últimas 0 execuções" era ruído. */}
           {resumo.total === 0 ? null : resumo.erros === 0 ? (
             <div
-              className="flex items-center gap-2 rounded-xl bg-success-bg px-4 py-3 text-[15px] text-success-fg"
+              className="flex items-center gap-2 rounded-xl bg-success-bg px-4 py-3 text-[15px] text-success-fg lg:text-sm"
               data-testid="resumo"
             >
               <CheckCircle size={20} aria-hidden className="shrink-0" />
               <p>
-                <span className="font-medium">{t("Nenhuma falha")}</span> {t("nas últimas")} {resumo.total}{" "}
-                {t("execuções.")}
+                <span className="font-medium">{t("Nenhuma falha")}</span> {t("nas últimas")}{" "}
+                {resumo.total} {t("execuções.")}
               </p>
             </div>
           ) : (
             <Card className="p-4 sm:p-5" data-testid="resumo">
-              <p className="flex items-center gap-2 text-[15px] font-medium text-destructive" data-testid="tem-falhas">
+              <p
+                className="flex items-center gap-2 text-[15px] font-medium text-destructive lg:text-sm"
+                data-testid="tem-falhas"
+              >
                 <Warning size={20} aria-hidden className="shrink-0" />
                 <span>
                   {resumo.erros} {t("de")} {resumo.total} {t("execuções falharam.")}
@@ -326,17 +349,30 @@ export function ExecucoesDeIa() {
                     ? t("Nenhuma falha registrada.")
                     : soOJev
                       ? t("O Jev ainda não mediu nenhuma mensagem.")
-                      : t("Nenhuma execução ainda. Assim que o agente atender alguém, aparece aqui.")
+                      : t(
+                          "Nenhuma execução ainda. Assim que o agente atender alguém, aparece aqui.",
+                        )
                 }
-                secondary={soErros || soOJev ? undefined : { label: t("Ver os agentes"), href: "/app/ai/agents" }}
+                secondary={
+                  soErros || soOJev
+                    ? undefined
+                    : { label: t("Ver os agentes"), href: "/app/ai/agents" }
+                }
               />
             </Card>
           ) : grupos ? (
-            <ul className="overflow-hidden rounded-xl bg-surface shadow-sm" data-testid="execucoes-por-tipo">
+            <ul
+              className="overflow-hidden rounded-xl bg-surface shadow-sm"
+              data-testid="execucoes-por-tipo"
+            >
               {grupos.map((g) => {
                 const aberto = !fechados.has(g.purpose);
                 return (
-                  <li key={g.purpose} className="border-b border-border last:border-b-0" data-testid={`grupo-${g.purpose}`}>
+                  <li
+                    key={g.purpose}
+                    className="border-b border-border last:border-b-0"
+                    data-testid={`grupo-${g.purpose}`}
+                  >
                     <button
                       type="button"
                       aria-expanded={aberto}
@@ -344,11 +380,19 @@ export function ExecucoesDeIa() {
                       className="flex min-h-14 w-full flex-wrap items-center gap-x-4 gap-y-1 bg-surface-elevated/60 px-4 py-2 text-left transition-colors duration-fast hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset sm:px-5"
                     >
                       {aberto ? (
-                        <CaretDown size={16} aria-hidden className="shrink-0 text-muted-foreground" />
+                        <CaretDown
+                          size={16}
+                          aria-hidden
+                          className="shrink-0 text-muted-foreground"
+                        />
                       ) : (
-                        <CaretRight size={16} aria-hidden className="shrink-0 text-muted-foreground" />
+                        <CaretRight
+                          size={16}
+                          aria-hidden
+                          className="shrink-0 text-muted-foreground"
+                        />
                       )}
-                      <span className="min-w-0 flex-1 basis-40 truncate text-[15px] font-semibold text-foreground">
+                      <span className="min-w-0 flex-1 basis-40 truncate text-[15px] font-semibold text-foreground lg:text-sm">
                         {t(g.rotulo)}
                       </span>
                       <span className="flex shrink-0 items-center gap-4 text-[13px] tabular-nums">
@@ -357,8 +401,16 @@ export function ExecucoesDeIa() {
                             ? t("1 execução")
                             : t("{n} execuções").replace("{n}", String(g.itens.length))}
                         </span>
-                        <span className={g.falhas > 0 ? "font-medium text-destructive" : "font-medium text-success"}>
-                          {g.falhas === 1 ? t("1 falha") : t("{n} falhas").replace("{n}", String(g.falhas))}
+                        <span
+                          className={
+                            g.falhas > 0
+                              ? "font-medium text-destructive"
+                              : "font-medium text-success"
+                          }
+                        >
+                          {g.falhas === 1
+                            ? t("1 falha")
+                            : t("{n} falhas").replace("{n}", String(g.falhas))}
                         </span>
                         <span className="font-semibold text-foreground sm:w-28 sm:text-right">
                           {usd.format(g.custoCents / 100)}
@@ -371,7 +423,9 @@ export function ExecucoesDeIa() {
               })}
             </ul>
           ) : (
-            <ul className="overflow-hidden rounded-xl bg-surface shadow-sm">{execucoes.map((e) => linha(e, false))}</ul>
+            <ul className="overflow-hidden rounded-xl bg-surface shadow-sm">
+              {execucoes.map((e) => linha(e, false))}
+            </ul>
           )}
         </>
       )}
@@ -390,7 +444,10 @@ function EsqueletoDeExecucoes() {
       <span className="ds-esqueleto block h-12 w-full rounded-xl" />
       <ul className="overflow-hidden rounded-xl bg-surface shadow-sm">
         {Array.from({ length: 8 }, (_, i) => (
-          <li key={i} className="flex min-h-[61px] items-center gap-4 border-b border-border px-4 py-3 last:border-b-0 sm:px-5">
+          <li
+            key={i}
+            className="flex min-h-[61px] items-center gap-4 border-b border-border px-4 py-3 last:border-b-0 sm:px-5"
+          >
             <span className="flex-1 space-y-2">
               <span className="ds-esqueleto block h-3.5 w-2/5 rounded-full" />
               <span className="ds-esqueleto block h-3 w-3/5 rounded-full" />

@@ -35,7 +35,9 @@ export function AtividadeAoVivo() {
   const { data, isLoading, isError, dataUpdatedAt } = useQuery({
     queryKey: ["reports", "activities", 1, fuso],
     queryFn: async () =>
-      apiClient.get<{ data: RelatorioComJanela }>(`/api/v1/reports/activities?days=1&tz=${encodeURIComponent(fuso)}`),
+      apiClient.get<{ data: RelatorioComJanela }>(
+        `/api/v1/reports/activities?days=1&tz=${encodeURIComponent(fuso)}`,
+      ),
     staleTime: 30_000,
     refetchInterval: 60_000,
     retry: false,
@@ -43,12 +45,19 @@ export function AtividadeAoVivo() {
   const linhas = (data?.data.atividades ?? []).slice(0, LINHAS_DE_ATIVIDADE);
 
   return (
-    <section aria-labelledby="atividade-ao-vivo" className="min-w-0 rounded-xl bg-surface p-4 shadow-sm sm:p-5" data-atividade-ao-vivo="">
+    <section
+      aria-labelledby="atividade-ao-vivo"
+      className="min-w-0 rounded-xl bg-surface p-4 shadow-sm sm:p-5"
+      data-atividade-ao-vivo=""
+    >
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="atividade-ao-vivo" className="ds-titulo-de-cartao text-foreground">
           {t("Atividade ao vivo")}
         </h2>
-        <Link href="/app/activities" className="shrink-0 text-[13px] font-medium text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+        <Link
+          href="/app/activities"
+          className="shrink-0 text-[13px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+        >
           {t("Ver tudo")}
         </Link>
       </div>
@@ -59,9 +68,13 @@ export function AtividadeAoVivo() {
           ))}
         </ul>
       ) : isError ? (
-        <p className="mt-3 text-[15px] text-muted-foreground">{t("Não foi possível carregar agora.")}</p>
+        <p className="mt-3 text-[15px] text-muted-foreground lg:text-sm">
+          {t("Não foi possível carregar agora.")}
+        </p>
       ) : linhas.length === 0 ? (
-        <p className="mt-3 text-[15px] text-muted-foreground">{t("Nada registrado nas últimas 24 horas.")}</p>
+        <p className="mt-3 text-[15px] text-muted-foreground lg:text-sm">
+          {t("Nada registrado nas últimas 24 horas.")}
+        </p>
       ) : (
         <ul className="mt-2">
           {linhas.map((a) => {
@@ -80,20 +93,36 @@ export function AtividadeAoVivo() {
                   </>
                 )}
                 {t(a.rotulo)}
-                {a.negocioTitulo ? ` · ${a.negocioTitulo}` : a.contatoNome ? ` · ${a.contatoNome}` : ""}
+                {a.negocioTitulo
+                  ? ` · ${a.negocioTitulo}`
+                  : a.contatoNome
+                    ? ` · ${a.contatoNome}`
+                    : ""}
               </>
             );
             return (
-              <li key={a.id} className="flex min-h-11 items-center gap-3 border-b border-border py-1.5 text-[15px] last:border-b-0 lg:min-h-9">
-                <Icone size={18} aria-hidden className={daIa ? "shrink-0 text-accent-500" : "shrink-0 text-muted-foreground"} />
+              <li
+                key={a.id}
+                className="flex min-h-11 items-center gap-3 border-b border-border py-1.5 text-[15px] last:border-b-0 lg:min-h-9 lg:text-sm"
+              >
+                <Icone
+                  size={18}
+                  aria-hidden
+                  className={daIa ? "shrink-0 text-accent-500" : "shrink-0 text-muted-foreground"}
+                />
                 {a.negocioId ? (
-                  <Link href={`/app/leads/${a.negocioId}`} className="min-w-0 flex-1 truncate hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+                  <Link
+                    href={`/app/leads/${a.negocioId}`}
+                    className="min-w-0 flex-1 truncate hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                  >
                     {texto}
                   </Link>
                 ) : (
                   <span className="min-w-0 flex-1 truncate">{texto}</span>
                 )}
-                <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">{haQuanto(a.quando, dataUpdatedAt, t)}</span>
+                <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
+                  {haQuanto(a.quando, dataUpdatedAt, t)}
+                </span>
               </li>
             );
           })}

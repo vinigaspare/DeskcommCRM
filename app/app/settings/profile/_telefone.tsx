@@ -60,7 +60,11 @@ export function TelefoneDoPerfil() {
   const pedirToken = !linha || trocando || linha.situacao === "token_invalido";
 
   return (
-    <Card id="telefone" className="flex scroll-mt-6 flex-col gap-4 p-4 sm:p-5" data-testid="telefone-do-perfil">
+    <Card
+      id="telefone"
+      className="flex scroll-mt-6 flex-col gap-4 p-4 sm:p-5"
+      data-testid="telefone-do-perfil"
+    >
       {/* Revisão visual de 18/11/2026: o estado da linha vai em selo ao lado do
           título, e a explicação cabe numa frase. */}
       <div className="flex flex-col gap-1">
@@ -73,7 +77,7 @@ export function TelefoneDoPerfil() {
             </Badge>
           ) : null}
         </div>
-        <p className="text-[15px] leading-snug text-muted-foreground">
+        <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
           {t("As ligações saem pela API4COM e ficam na ficha do negócio.")}
         </p>
       </div>
@@ -94,26 +98,42 @@ export function TelefoneDoPerfil() {
           ) : (
             <p className="text-muted-foreground">
               {linha.titular
-                ? t("Conectado ao ramal {ramal}, de {titular}.").replace("{ramal}", linha.ramal).replace("{titular}", linha.titular)
+                ? t("Conectado ao ramal {ramal}, de {titular}.")
+                    .replace("{ramal}", linha.ramal)
+                    .replace("{titular}", linha.titular)
                 : t("Conectado ao ramal {ramal}.").replace("{ramal}", linha.ramal)}{" "}
               {t("Token terminado em {fim}.").replace("{fim}", linha.token_last4)}
             </p>
           )}
           {linha.situacao === "ativa" && !linha.avisos_em_tempo_real && (
             <p className="text-muted-foreground">
-              {t("O resultado de cada ligação aparece na ficha cerca de um minuto depois que ela termina.")}
+              {t(
+                "O resultado de cada ligação aparece na ficha cerca de um minuto depois que ela termina.",
+              )}
             </p>
           )}
           <p className="text-muted-foreground">
-            {t("Para ligar, deixe o Webphone aberto no Chrome, com \"Você está online\", e use o botão Eu ligo na ficha do negócio.")}
+            {t(
+              'Para ligar, deixe o Webphone aberto no Chrome, com "Você está online", e use o botão Eu ligo na ficha do negócio.',
+            )}
           </p>
           <div className="mt-1 flex flex-wrap gap-2">
             {linha.situacao === "ativa" && (
-              <Button type="button" variant="outline" className="text-accent-700" onClick={() => setTrocando(true)}>
+              <Button
+                type="button"
+                variant="outline"
+                className="text-accent-700"
+                onClick={() => setTrocando(true)}
+              >
                 {t("Trocar token")}
               </Button>
             )}
-            <Button type="button" variant="outline" onClick={() => desconectar.mutate()} disabled={desconectar.isPending}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => desconectar.mutate()}
+              disabled={desconectar.isPending}
+            >
               {t("Desconectar")}
             </Button>
           </div>
@@ -130,9 +150,21 @@ export function TelefoneDoPerfil() {
         >
           {!linha && (
             <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-              <li>{t("No Portal da API4COM, abra o menu Webphone, instale a extensão no Chrome e entre com o seu usuário.")}</li>
-              <li>{t("Ainda no Portal, em Tokens de acesso, crie um token com a validade Nunca expira.")}</li>
-              <li>{t("Cole o token abaixo. Ele fica guardado cifrado e só serve para as suas ligações.")}</li>
+              <li>
+                {t(
+                  "No Portal da API4COM, abra o menu Webphone, instale a extensão no Chrome e entre com o seu usuário.",
+                )}
+              </li>
+              <li>
+                {t(
+                  "Ainda no Portal, em Tokens de acesso, crie um token com a validade Nunca expira.",
+                )}
+              </li>
+              <li>
+                {t(
+                  "Cole o token abaixo. Ele fica guardado cifrado e só serve para as suas ligações.",
+                )}
+              </li>
             </ol>
           )}
           <div className="grid gap-1.5">
@@ -148,11 +180,17 @@ export function TelefoneDoPerfil() {
           </div>
           {conectar.isError && (
             <p role="alert" className="text-sm text-destructive">
-              {conectar.error instanceof Error ? conectar.error.message : t("Não deu para conectar agora.")}
+              {conectar.error instanceof Error
+                ? conectar.error.message
+                : t("Não deu para conectar agora.")}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" size="sm" disabled={conectar.isPending || token.trim().length < 20}>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={conectar.isPending || token.trim().length < 20}
+            >
               {conectar.isPending ? t("Conectando…") : t("Conectar")}
             </Button>
             {trocando && (

@@ -141,7 +141,7 @@ function CartaoDeResposta({
           aria-label={t("Editar resposta rápida")}
           aria-describedby={idDoTitulo}
           onClick={() => onEditar(template)}
-          className="absolute inset-0 rounded-xl focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute inset-0 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
         />
       )}
       <div className="flex min-w-0 items-center gap-2">
@@ -154,7 +154,10 @@ function CartaoDeResposta({
             <DragHandle />
           </span>
         )}
-        <span id={idDoTitulo} className="min-w-0 flex-1 truncate text-xl font-bold leading-snug text-foreground">
+        <span
+          id={idDoTitulo}
+          className="min-w-0 flex-1 truncate text-xl leading-snug font-bold text-foreground"
+        >
           {template.title}
         </span>
         {template.shortcut?.trim() ? (
@@ -173,7 +176,7 @@ function CartaoDeResposta({
             className="size-16 shrink-0 rounded-lg bg-surface-elevated object-cover"
           />
         )}
-        <p className="line-clamp-3 min-w-0 flex-1 whitespace-pre-line break-words rounded-lg rounded-bl-sm bg-accent-50 px-3.5 py-2.5 text-[15px] leading-snug text-foreground">
+        <p className="line-clamp-3 min-w-0 flex-1 rounded-lg rounded-bl-sm bg-accent-50 px-3.5 py-2.5 text-[15px] leading-snug break-words whitespace-pre-line text-foreground lg:text-sm">
           {descricao}
         </p>
       </div>
@@ -287,7 +290,14 @@ function CartoesDaLista({
  * `DragDropContext`, um `Droppable` ("respostas-rapidas") e os cartões na ordem
  * do servidor, em uma coluna.
  */
-export function ListaPlana({ templates, podeMover, onEditar, onExcluir, aoSoltar, recorte }: PropsDeLista) {
+export function ListaPlana({
+  templates,
+  podeMover,
+  onEditar,
+  onExcluir,
+  aoSoltar,
+  recorte,
+}: PropsDeLista) {
   return (
     <DragDropContext onDragEnd={aoSoltar}>
       <CartoesDaLista
@@ -345,7 +355,8 @@ export function ListaAgrupada({
   const t = useT();
   const secoes = secoesDeRespostas(templates, grupos);
   // Defesa: quem chama já conferiu que há grupo. Sem grupo, a lista de hoje.
-  if (!secoes) return <ListaPlana {...{ templates, podeMover, onEditar, onExcluir, aoSoltar, recorte }} />;
+  if (!secoes)
+    return <ListaPlana {...{ templates, podeMover, onEditar, onExcluir, aoSoltar, recorte }} />;
 
   // A posição do grupo na ordem (primeiro, último) sai da lista INTEIRA, antes
   // de qualquer filtro: é ela que decide se subir e descer fazem sentido.
@@ -356,7 +367,10 @@ export function ListaAgrupada({
       primeiro: posicaoDaSecao === 0,
       ultimo: posicaoDaSecao === secoes.length - 1 || secao.grupo === null,
     }))
-    .filter(({ secao, chave }) => (!soASecao || chave === soASecao) && !(recorte && secao.respostas.length === 0));
+    .filter(
+      ({ secao, chave }) =>
+        (!soASecao || chave === soASecao) && !(recorte && secao.respostas.length === 0),
+    );
 
   return (
     <DragDropContext onDragEnd={aoSoltar}>
@@ -369,7 +383,12 @@ export function ListaAgrupada({
         {visiveis.map(({ secao, chave, primeiro, ultimo }) => {
           const grupo = secao.grupo;
           return (
-            <section key={chave} data-testid="secao-de-respostas" data-secao={chave} className="min-w-0">
+            <section
+              key={chave}
+              data-testid="secao-de-respostas"
+              data-secao={chave}
+              className="min-w-0"
+            >
               <div className="mb-2 flex min-h-11 items-center justify-between gap-2 lg:min-h-9">
                 <h3 className="ds-titulo-de-cartao min-w-0 truncate text-foreground">
                   {grupo ? grupo.name : t("Sem grupo")}

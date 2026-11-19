@@ -51,12 +51,24 @@ const SCOPES: { id: string; label: string }[] = [
   // (`lib/mcp/auth.ts`, `scopesRole` — sem nada aqui o padrão é `agent`).
   // Sem esta linha o escopo existia na rota e ninguém conseguia concedê-lo:
   // todo Bearer de configuração fechava em 403 `forbidden_role`.
-  { id: "role:admin", label: "Tratar o token como administrador: as permissões marcadas agem com poder de administrador (junto de AGIR no CRM, cria agentes de IA e rascunhos e configura, busca e pausa a prospecção)" },
+  {
+    id: "role:admin",
+    label:
+      "Tratar o token como administrador: as permissões marcadas agem com poder de administrador (junto de AGIR no CRM, cria agentes de IA e rascunhos e configura, busca e pausa a prospecção)",
+  },
   // #2052 / PR #2194: configurar o agente é escopo PRÓPRIO, nunca `mcp:*`. Um
   // token já emitido não ganha este poder na atualização: só quem cria um token
   // novo marcando esta caixa. O rótulo diz o poder inteiro de propósito.
-  { id: "config:read", label: "Ler a configuração do agente de IA e dos roteadores de IA (exige papel de administrador)" },
-  { id: "config:write", label: "Editar, testar, PUBLICAR, PAUSAR, DESLIGAR e ARQUIVAR o agente de IA que atende seus clientes, e criar, editar, testar e APAGAR os roteadores de IA que escolhem qual agente responde (exige papel de administrador)" },
+  {
+    id: "config:read",
+    label:
+      "Ler a configuração do agente de IA e dos roteadores de IA (exige papel de administrador)",
+  },
+  {
+    id: "config:write",
+    label:
+      "Editar, testar, PUBLICAR, PAUSAR, DESLIGAR e ARQUIVAR o agente de IA que atende seus clientes, e criar, editar, testar e APAGAR os roteadores de IA que escolhem qual agente responde (exige papel de administrador)",
+  },
   { id: "contacts:read", label: "Ler contatos" },
   { id: "contacts:write", label: "Criar e editar contatos" },
   { id: "leads:read", label: "Ler leads" },
@@ -122,7 +134,9 @@ export function ApiTokensClient() {
       className="flex flex-col gap-2 border-b border-border py-3.5 last:border-b-0 lg:grid lg:grid-cols-[minmax(0,1.1fr)_7rem_minmax(0,2fr)_auto_auto] lg:items-center lg:gap-4"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="min-w-0 truncate text-[15px] font-semibold text-foreground">{tok.name}</span>
+        <span className="min-w-0 truncate text-[15px] font-semibold text-foreground lg:text-sm">
+          {tok.name}
+        </span>
         {tok.tipo === "uso" || tok.tipo === "implantacao" ? (
           <Badge variant="neutral" className="whitespace-nowrap">
             {tok.tipo === "uso" ? t("MCP de uso") : t("MCP de implantação")}
@@ -166,14 +180,20 @@ export function ApiTokensClient() {
   return (
     <>
       <NoCabecalho>
-        <BotaoDoCabecalho icone={Plus} rotulo={t("Criar token")} onClick={() => setCreateOpen(true)} />
+        <BotaoDoCabecalho
+          icone={Plus}
+          rotulo={t("Criar token")}
+          onClick={() => setCreateOpen(true)}
+        />
       </NoCabecalho>
 
       {isLoading ? (
         <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "lista", linhas: 4 }]} />
       ) : isError ? (
         <Card role="alert" className="flex flex-col items-start gap-3 p-5">
-          <p className="text-[15px] text-foreground">{t("Não foi possível carregar os tokens.")}</p>
+          <p className="text-[15px] text-foreground lg:text-sm">
+            {t("Não foi possível carregar os tokens.")}
+          </p>
           <Button variant="outline" size="sm" onClick={() => void refetch()}>
             {t("Tentar de novo")}
           </Button>
@@ -203,7 +223,7 @@ export function ApiTokensClient() {
             )}
             {revogados.length > 0 ? (
               <details className="group rounded-lg bg-surface-elevated" data-tokens="revogados">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 text-[15px] font-semibold text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 text-[15px] font-semibold text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:text-sm [&::-webkit-details-marker]:hidden">
                   {revogados.length === 1
                     ? t("1 token revogado")
                     : `${revogados.length} ${t("tokens revogados")}`}
@@ -228,9 +248,7 @@ export function ApiTokensClient() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("Criar novo token")}</DialogTitle>
-            <DialogDescription>
-              {t("O plaintext será mostrado apenas uma vez.")}
-            </DialogDescription>
+            <DialogDescription>{t("O plaintext será mostrado apenas uma vez.")}</DialogDescription>
           </DialogHeader>
           <form onSubmit={onCreate} className="space-y-4">
             <div className="space-y-2">
@@ -299,7 +317,7 @@ export function ApiTokensClient() {
           </DialogHeader>
           {created ? (
             <div className="space-y-3">
-              <code className="block break-all rounded-md border bg-muted p-3 text-sm">
+              <code className="block rounded-md border bg-muted p-3 text-sm break-all">
                 {created.plaintext}
               </code>
               <Button

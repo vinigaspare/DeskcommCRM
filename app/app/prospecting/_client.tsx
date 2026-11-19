@@ -29,10 +29,7 @@ import { ProspectingAgentBuilder, type CreatedProspectingAgent } from "./_create
 import { AuditoriaDoCandidato, type PreviaDaAbordagem } from "./_auditoria-site";
 import type { ProspectingAgentSetupInput } from "@/lib/prospecting/agent-setup-schema";
 import type { PersonalizacaoProspeccao } from "@/lib/prospecting/personalizar";
-import {
-  pontuarCandidato,
-  type OfertaDaCampanha,
-} from "@/lib/prospecting/estrategia-site";
+import { pontuarCandidato, type OfertaDaCampanha } from "@/lib/prospecting/estrategia-site";
 import { precisaDeRede, siteEfetivo } from "@/lib/prospecting/site-efetivo";
 import { opcoesDoPreparo } from "@/lib/prospecting/opcoes-do-preparo";
 import { previaPorGerar, previaValida } from "@/lib/prospecting/previa";
@@ -205,7 +202,10 @@ function algoPorPreparar(estado: State, agoraIso: string): boolean {
     if (campanha.avalia && precisaDeRede(c.data, agoraIso)) return true;
     return (
       campanha.gera &&
-      previaPorGerar({ data: c.data, status: c.status ?? c.progress, selected: c.selected }, agoraIso)
+      previaPorGerar(
+        { data: c.data, status: c.status ?? c.progress, selected: c.selected },
+        agoraIso,
+      )
     );
   });
 }
@@ -606,8 +606,10 @@ export function ProspectingClient() {
   // O andamento do preparo automático, só sobre as marcadas (a desmarcada não será
   // abordada, então não entra em nenhuma das duas contas). Mesmas funções puras
   // que o servidor e o recarregamento usam.
-  const temAgenteNaCampanha = !!campaign && campanhaGeraPrevia(campaign, data?.previa_padrao === true);
-  const podeGerarPreviaAMao = !!campaign && campanhaPodeGerarPrevia(campaign, data?.previa_padrao === true);
+  const temAgenteNaCampanha =
+    !!campaign && campanhaGeraPrevia(campaign, data?.previa_padrao === true);
+  const podeGerarPreviaAMao =
+    !!campaign && campanhaPodeGerarPrevia(campaign, data?.previa_padrao === true);
   const marcadas = candidates.filter((c) => c.selected !== false);
   const opcoes = opcoesDoPreparo(campaign?.search);
   const sitesVerificados = marcadas.length - pendentesDeSite;
@@ -701,7 +703,7 @@ export function ProspectingClient() {
         <BotaoDoCabecalho type="button" icone={Plus} rotulo={t("Nova busca")} onClick={novaBusca} />
       </NoCabecalho>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0 max-w-xl flex-1 basis-72">
+        <div className="max-w-xl min-w-0 flex-1 basis-72">
           {/* A régua baixa do desenho: divide a linha com o selo da chave. */}
           <IndicadorDePassos<PassoDaProspeccao>
             compacto
@@ -760,131 +762,134 @@ export function ProspectingClient() {
       )}
       {(settings || data?.configured === false) && (
         <>
-        <Card className="p-5">
-          <form
-            className="flex flex-col gap-3 sm:flex-row sm:items-end"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (
-                await perform({ action: "configure", api_key: key }, t("Chave de busca salva."))
-              ) {
-                setKey("");
-                setSettings(false);
-              }
-            }}
-          >
-            <div className="flex-1">
-              <Label htmlFor="prospecting-key">{t("Chave da Apify")}</Label>
-              <Input
-                id="prospecting-key"
-                type="password"
-                autoComplete="off"
-                value={key}
-                onChange={(e) => setKey(e.target.value)}
-                required
-                minLength={10}
-                className="mt-2"
-              />
-              <p className="mt-2 text-xs text-muted-foreground">
-                {t("A chave fica cifrada no servidor. Cada busca tem seu próprio limite de gasto.")}
-              </p>
-            </div>
-            <Button disabled={busy || !key} type="submit">
-              {t("Salvar chave")}
-            </Button>
-          </form>
-        </Card>
-        <Card className="p-5">
-          <h2 className="ds-titulo-de-cartao">{t("Voz e vocabulário")}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("A voz assina as mensagens; o vocabulário traduz o nicho para a dor dele.")}
-          </p>
-          <form
-            key={formRev}
-            className="mt-4 space-y-4"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setBusy(true);
-              setError(null);
-              setNotice(null);
-              try {
-                const fd = new FormData(e.currentTarget);
-                const texto = (name: string) =>
-                  String(fd.get(name) ?? "").trim() || undefined;
-                const vocabulario: Record<string, string> = {};
-                for (const linha of String(fd.get("vocabulario") ?? "").split("\n")) {
-                  const corte = linha.indexOf(":");
-                  if (corte <= 0) continue;
-                  const termo = linha.slice(0, corte).trim();
-                  const valor = linha.slice(corte + 1).trim();
-                  if (termo && valor) vocabulario[termo] = valor;
+          <Card className="p-5">
+            <form
+              className="flex flex-col gap-3 sm:flex-row sm:items-end"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (
+                  await perform({ action: "configure", api_key: key }, t("Chave de busca salva."))
+                ) {
+                  setKey("");
+                  setSettings(false);
                 }
-                await apiClient.patch("/api/v1/settings/prospeccao", {
-                  vendedor_nome: texto("vendedor_nome"),
-                  vendedor_apresentacao: texto("vendedor_apresentacao"),
-                  vendedor_diferencial: texto("vendedor_diferencial"),
-                  vocabulario,
-                });
-                await query.refetch();
-                setFormRev((r) => r + 1);
-                setNotice(t("Personalização salva."));
-              } catch (err) {
-                setError(err instanceof Error ? err.message : t("Não foi possível concluir a operação."));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <div className="grid gap-4 md:grid-cols-3">
-              <div>
-                <Label htmlFor="prospecting-vendedor-nome">{t("Seu nome")}</Label>
+              }}
+            >
+              <div className="flex-1">
+                <Label htmlFor="prospecting-key">{t("Chave da Apify")}</Label>
                 <Input
-                  id="prospecting-vendedor-nome"
-                  name="vendedor_nome"
-                  defaultValue={personalizacaoInicial?.vendedor_nome ?? ""}
-                  maxLength={80}
-                  className="mt-1"
+                  id="prospecting-key"
+                  type="password"
+                  autoComplete="off"
+                  value={key}
+                  onChange={(e) => setKey(e.target.value)}
+                  required
+                  minLength={10}
+                  className="mt-2"
                 />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {t(
+                    "A chave fica cifrada no servidor. Cada busca tem seu próprio limite de gasto.",
+                  )}
+                </p>
+              </div>
+              <Button disabled={busy || !key} type="submit">
+                {t("Salvar chave")}
+              </Button>
+            </form>
+          </Card>
+          <Card className="p-5">
+            <h2 className="ds-titulo-de-cartao">{t("Voz e vocabulário")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("A voz assina as mensagens; o vocabulário traduz o nicho para a dor dele.")}
+            </p>
+            <form
+              key={formRev}
+              className="mt-4 space-y-4"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setBusy(true);
+                setError(null);
+                setNotice(null);
+                try {
+                  const fd = new FormData(e.currentTarget);
+                  const texto = (name: string) => String(fd.get(name) ?? "").trim() || undefined;
+                  const vocabulario: Record<string, string> = {};
+                  for (const linha of String(fd.get("vocabulario") ?? "").split("\n")) {
+                    const corte = linha.indexOf(":");
+                    if (corte <= 0) continue;
+                    const termo = linha.slice(0, corte).trim();
+                    const valor = linha.slice(corte + 1).trim();
+                    if (termo && valor) vocabulario[termo] = valor;
+                  }
+                  await apiClient.patch("/api/v1/settings/prospeccao", {
+                    vendedor_nome: texto("vendedor_nome"),
+                    vendedor_apresentacao: texto("vendedor_apresentacao"),
+                    vendedor_diferencial: texto("vendedor_diferencial"),
+                    vocabulario,
+                  });
+                  await query.refetch();
+                  setFormRev((r) => r + 1);
+                  setNotice(t("Personalização salva."));
+                } catch (err) {
+                  setError(
+                    err instanceof Error ? err.message : t("Não foi possível concluir a operação."),
+                  );
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              <div className="grid gap-4 md:grid-cols-3">
+                <div>
+                  <Label htmlFor="prospecting-vendedor-nome">{t("Seu nome")}</Label>
+                  <Input
+                    id="prospecting-vendedor-nome"
+                    name="vendedor_nome"
+                    defaultValue={personalizacaoInicial?.vendedor_nome ?? ""}
+                    maxLength={80}
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="prospecting-vendedor-apresentacao">{t("O que você faz")}</Label>
+                  <Input
+                    id="prospecting-vendedor-apresentacao"
+                    name="vendedor_apresentacao"
+                    defaultValue={personalizacaoInicial?.vendedor_apresentacao ?? ""}
+                    maxLength={300}
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="prospecting-vendedor-diferencial">{t("Diferencial")}</Label>
+                  <Input
+                    id="prospecting-vendedor-diferencial"
+                    name="vendedor_diferencial"
+                    defaultValue={personalizacaoInicial?.vendedor_diferencial ?? ""}
+                    maxLength={300}
+                    className="mt-1"
+                  />
+                </div>
               </div>
               <div>
-                <Label htmlFor="prospecting-vendedor-apresentacao">{t("O que você faz")}</Label>
-                <Input
-                  id="prospecting-vendedor-apresentacao"
-                  name="vendedor_apresentacao"
-                  defaultValue={personalizacaoInicial?.vendedor_apresentacao ?? ""}
-                  maxLength={300}
+                <Label htmlFor="prospecting-vocabulario">{t("Vocabulário por nicho")}</Label>
+                <Textarea
+                  id="prospecting-vocabulario"
+                  name="vocabulario"
+                  defaultValue={Object.entries(personalizacaoInicial?.vocabulario ?? {})
+                    .map(([termo, valor]) => `${termo}: ${valor}`)
+                    .join("\n")}
+                  rows={3}
                   className="mt-1"
+                  placeholder={t("Um por linha — termo: valor")}
                 />
               </div>
-              <div>
-                <Label htmlFor="prospecting-vendedor-diferencial">{t("Diferencial")}</Label>
-                <Input
-                  id="prospecting-vendedor-diferencial"
-                  name="vendedor_diferencial"
-                  defaultValue={personalizacaoInicial?.vendedor_diferencial ?? ""}
-                  maxLength={300}
-                  className="mt-1"
-                />
-              </div>
-            </div>
-            <div>
-              <Label htmlFor="prospecting-vocabulario">{t("Vocabulário por nicho")}</Label>
-              <Textarea
-                id="prospecting-vocabulario"
-                name="vocabulario"
-                defaultValue={Object.entries(personalizacaoInicial?.vocabulario ?? {})
-                  .map(([termo, valor]) => `${termo}: ${valor}`)
-                  .join("\n")}
-                rows={3}
-                className="mt-1"
-                placeholder={t("Um por linha — termo: valor")}
-              />
-            </div>
-            <Button disabled={busy} type="submit">
-              {t("Salvar personalização")}
-            </Button>
-          </form>
-        </Card>
+              <Button disabled={busy} type="submit">
+                {t("Salvar personalização")}
+              </Button>
+            </form>
+          </Card>
         </>
       )}
       {!primeiraCargaFeita ? (
@@ -902,7 +907,7 @@ export function ProspectingClient() {
               <span className="ds-esqueleto block h-5 w-3/5 rounded-full" />
               <span className="ds-esqueleto block h-9 rounded-full" />
               {[0, 1, 2].map((i) => (
-                <span key={i} className="ds-esqueleto block h-11 rounded-lg" />
+                <span key={i} className="ds-esqueleto block h-11 rounded-lg lg:h-9" />
               ))}
             </Card>
             {[0, 1].map((i) => (
@@ -923,1271 +928,1303 @@ export function ProspectingClient() {
           </Card>
         </div>
       ) : (
-      <div key="grade" className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <aside className="flex min-w-0 flex-col gap-4">
-          <Card id={ANCORA_DO_PASSO.encontrar} className="scroll-mt-4 p-5">
-            <h2 className="ds-titulo-de-cartao">{t("1. Encontrar empresas")}</h2>
-            <div
-              role="tablist"
-              aria-label={t("Como trazer as empresas")}
-              className={cn(trilhoSegmentado, "mt-3 flex w-full")}
-            >
-              {(
-                [
-                  ["maps", t("Buscar no Google Maps")],
-                  ["csv", t("Usar minha planilha")],
-                ] as const
-              ).map(([id, rotulo]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  id={`prospecting-aba-${id}`}
-                  aria-selected={aba === id}
-                  aria-controls={`prospecting-painel-${id}`}
-                  onClick={() => setAba(id)}
-                  className={cn(
-                    opcaoSegmentada(aba === id),
-                    "flex-1 shrink justify-center px-2 text-[13px]",
-                  )}
-                >
-                  {rotulo}
-                </button>
-              ))}
-            </div>
-            <form
-              hidden={aba !== "maps"}
-              id="prospecting-painel-maps"
-              role="tabpanel"
-              aria-labelledby="prospecting-aba-maps"
-              className="mt-4 space-y-4"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const fingerprint = JSON.stringify([niche, location, limit, budget, enrich, avaliarSite, gerarPrevia]);
-                if (searchAttempt.current?.fingerprint !== fingerprint)
-                  searchAttempt.current = { fingerprint, id: randomId() };
-                const success = await perform(
-                  {
-                    action: "search",
-                    request_id: searchAttempt.current.id,
-                    search: {
-                      name: `${niche} · ${location}`.slice(0, 120),
-                      niche,
-                      location,
-                      limit,
-                      budget_usd: budget,
-                      enrich,
-                      avaliar_site: avaliarSite,
-                      gerar_previa: avaliarSite && gerarPrevia,
+        <div key="grade" className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
+          <aside className="flex min-w-0 flex-col gap-4">
+            <Card id={ANCORA_DO_PASSO.encontrar} className="scroll-mt-4 p-5">
+              <h2 className="ds-titulo-de-cartao">{t("1. Encontrar empresas")}</h2>
+              <div
+                role="tablist"
+                aria-label={t("Como trazer as empresas")}
+                className={cn(trilhoSegmentado, "mt-3 flex w-full")}
+              >
+                {(
+                  [
+                    ["maps", t("Buscar no Google Maps")],
+                    ["csv", t("Usar minha planilha")],
+                  ] as const
+                ).map(([id, rotulo]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    id={`prospecting-aba-${id}`}
+                    aria-selected={aba === id}
+                    aria-controls={`prospecting-painel-${id}`}
+                    onClick={() => setAba(id)}
+                    className={cn(
+                      opcaoSegmentada(aba === id),
+                      "flex-1 shrink justify-center px-2 text-[13px]",
+                    )}
+                  >
+                    {rotulo}
+                  </button>
+                ))}
+              </div>
+              <form
+                hidden={aba !== "maps"}
+                id="prospecting-painel-maps"
+                role="tabpanel"
+                aria-labelledby="prospecting-aba-maps"
+                className="mt-4 space-y-4"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const fingerprint = JSON.stringify([
+                    niche,
+                    location,
+                    limit,
+                    budget,
+                    enrich,
+                    avaliarSite,
+                    gerarPrevia,
+                  ]);
+                  if (searchAttempt.current?.fingerprint !== fingerprint)
+                    searchAttempt.current = { fingerprint, id: randomId() };
+                  const success = await perform(
+                    {
+                      action: "search",
+                      request_id: searchAttempt.current.id,
+                      search: {
+                        name: `${niche} · ${location}`.slice(0, 120),
+                        niche,
+                        location,
+                        limit,
+                        budget_usd: budget,
+                        enrich,
+                        avaliar_site: avaliarSite,
+                        gerar_previa: avaliarSite && gerarPrevia,
+                      },
                     },
-                  },
-                  t("Solicitação registrada. Acompanhe o estado da busca nesta tela."),
-                );
-                if (success) {
-                  setSelected(null);
-                  searchAttempt.current = null;
-                }
-              }}
-            >
-              <div>
-                <Label htmlFor="prospecting-niche">{t("Público ou segmento")}</Label>
-                <Input
-                  id="prospecting-niche"
-                  value={niche}
-                  onChange={(e) => setNiche(e.target.value)}
-                  placeholder={t("Ex.: clínicas de estética")}
-                  minLength={2}
-                  maxLength={120}
-                  required
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="prospecting-location">{t("Cidade ou região")}</Label>
-                <Input
-                  id="prospecting-location"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  placeholder={t("Ex.: São Paulo, SP")}
-                  minLength={2}
-                  maxLength={160}
-                  required
-                  className="mt-1"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+                    t("Solicitação registrada. Acompanhe o estado da busca nesta tela."),
+                  );
+                  if (success) {
+                    setSelected(null);
+                    searchAttempt.current = null;
+                  }
+                }}
+              >
                 <div>
-                  <Label htmlFor="prospecting-limit">{t("Até quantas empresas")}</Label>
+                  <Label htmlFor="prospecting-niche">{t("Público ou segmento")}</Label>
                   <Input
-                    id="prospecting-limit"
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={limit}
-                    onChange={(e) => setLimit(Number(e.target.value))}
+                    id="prospecting-niche"
+                    value={niche}
+                    onChange={(e) => setNiche(e.target.value)}
+                    placeholder={t("Ex.: clínicas de estética")}
+                    minLength={2}
+                    maxLength={120}
                     required
                     className="mt-1"
                   />
                 </div>
                 <div>
-                  <Label htmlFor="prospecting-budget">{t("Teto da busca (US$)")}</Label>
+                  <Label htmlFor="prospecting-location">{t("Cidade ou região")}</Label>
                   <Input
-                    id="prospecting-budget"
-                    type="number"
-                    min={0.5}
-                    max={10}
-                    step={0.5}
-                    value={budget}
-                    onChange={(e) => setBudget(Number(e.target.value))}
+                    id="prospecting-location"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder={t("Ex.: São Paulo, SP")}
+                    minLength={2}
+                    maxLength={160}
                     required
                     className="mt-1"
                   />
                 </div>
-              </div>
-              <label className="flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={enrich}
-                  onChange={(e) => setEnrich(e.target.checked)}
-                  className="mt-1"
-                />
-                {t("Enriquecer com e-mails comerciais e redes encontradas no site")}
-              </label>
-              <label className="flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={avaliarSite}
-                  onChange={(e) => setAvaliarSite(e.target.checked)}
-                  className="mt-1"
-                />
-                {t("Avaliar o site de cada empresa automaticamente")}
-              </label>
-              <label className="flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={avaliarSite && gerarPrevia}
-                  disabled={!avaliarSite}
-                  onChange={(e) => setGerarPrevia(e.target.checked)}
-                  className="mt-1"
-                />
-                {t("Gerar a prévia da mensagem automaticamente (consome crédito de IA)")}
-              </label>
-              <p className="text-xs text-muted-foreground">
-                {t(
-                  "A pesquisa usa seu saldo da Apify. A quantidade encontrada pode ser menor que o limite. Nenhuma abordagem começa nesta etapa.",
-                )}
-              </p>
-              <Button className="w-full" type="submit" disabled={busy || !data?.configured}>
-                {busy ? t("Aguarde…") : t("Buscar empresas")}
-              </Button>
-            </form>
-            {aba === "csv" && (
-            <form
-              id="prospecting-painel-csv"
-              role="tabpanel"
-              aria-labelledby="prospecting-aba-csv"
-              className="mt-4 space-y-4"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                await importarPlanilha();
-              }}
-            >
-              <div>
-                <Label htmlFor="prospecting-arquivo">{t("Arquivo da planilha")}</Label>
-                <input
-                  key={arquivoKey}
-                  id="prospecting-arquivo"
-                  type="file"
-                  accept=".csv,.xlsx"
-                  onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
-                  required
-                  className="mt-1 block w-full text-sm"
-                />
-              </div>
-              <div>
-                <Label htmlFor="prospecting-lista-nome">{t("Nome da campanha")}</Label>
-                <Input
-                  id="prospecting-lista-nome"
-                  value={nomeDaLista}
-                  onChange={(e) => setNomeDaLista(e.target.value)}
-                  placeholder={t("Ex.: Lista da feira de março")}
-                  minLength={2}
-                  maxLength={120}
-                  required
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="prospecting-lista-nicho">{t("Público ou segmento")}</Label>
-                <Input
-                  id="prospecting-lista-nicho"
-                  value={nichoDaLista}
-                  onChange={(e) => setNichoDaLista(e.target.value)}
-                  placeholder={t("Ex.: clínicas de estética")}
-                  minLength={2}
-                  maxLength={120}
-                  required
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="prospecting-lista-origem">{t("De onde veio esta lista?")}</Label>
-                <Input
-                  id="prospecting-lista-origem"
-                  value={origemDaLista}
-                  onChange={(e) => setOrigemDaLista(e.target.value)}
-                  placeholder={t("Ex.: clientes da feira X, lista da associação Y")}
-                  minLength={3}
-                  maxLength={500}
-                  required
-                  className="mt-1"
-                />
-              </div>
-              <label className="flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={avaliarSiteLista}
-                  onChange={(e) => setAvaliarSiteLista(e.target.checked)}
-                  className="mt-1"
-                />
-                {t("Avaliar o site de cada empresa automaticamente")}
-              </label>
-              <label className="flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={avaliarSiteLista && gerarPreviaLista}
-                  disabled={!avaliarSiteLista}
-                  onChange={(e) => setGerarPreviaLista(e.target.checked)}
-                  className="mt-1"
-                />
-                {t("Gerar a prévia da mensagem automaticamente (consome crédito de IA)")}
-              </label>
-              <p className="text-xs text-muted-foreground">
-                {t(
-                  "Aceita .csv ou .xlsx (primeira aba), até 500 empresas. Colunas obrigatórias: nome da empresa e telefone. Quem já é contato do CRM não é abordado. Nenhuma abordagem começa nesta etapa.",
-                )}{" "}
-                <button type="button" className="font-medium text-accent underline-offset-4 hover:underline" onClick={baixarModelo}>
-                  {t("Baixar modelo")}
-                </button>
-              </p>
-              {/* Não depende da chave do provedor: a planilha não faz busca paga. */}
-              <Button className="w-full" type="submit" disabled={busy}>
-                {busy ? t("Aguarde…") : t("Importar planilha")}
-              </Button>
-              {resumoDaImportacao && (
-                <p role="status" className="rounded-xl bg-surface-elevated p-3 text-sm">
-                  {resumoDaImportacao}
-                </p>
-              )}
-              {recusadasDaImportacao.length > 0 && (
-                <div className="text-sm">
-                  <p className="font-medium">{t("Linhas recusadas")}</p>
-                  <ul className="mt-1 max-h-48 list-disc space-y-1 overflow-y-auto pl-5 text-xs text-muted-foreground">
-                    {recusadasDaImportacao.map((r) => (
-                      <li key={r.linha}>
-                        {t("Linha")} {r.linha}: {t(r.motivo)}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </form>
-            )}
-          </Card>
-          <section>
-            <h2 className="ds-titulo-de-cartao mb-3 px-1">{t("Suas campanhas")}</h2>
-            <div className="space-y-2">
-              {carregando &&
-                [0, 1, 2].map((i) => (
-                  <div key={i} aria-hidden className="space-y-2 rounded-xl bg-surface p-4 shadow-sm">
-                    <span className="ds-esqueleto block h-3.5 w-3/5 rounded-full" />
-                    <span className="ds-esqueleto block h-3 w-4/5 rounded-full" />
-                  </div>
-                ))}
-              {data && data.campaigns.length === 0 && (
-                <p className="rounded-xl bg-surface p-4 text-sm text-muted-foreground shadow-sm">
-                  {t("Nenhuma campanha ainda. Faça a primeira busca acima.")}
-                </p>
-              )}
-              {data?.campaigns.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => {
-                    setSelected(c.id);
-                    setNotice(null);
-                    // O aviso geral não pertence a uma campanha: trocar de
-                    // campanha limpa o que era da anterior.
-                    setError(null);
-                    // A confirmação de exclusão vale para UMA campanha: ao trocar, ela some.
-                    setConfirmandoExclusao(false);
-                    setMostrarDesmarcadas(false);
-                  }}
-                  aria-current={campaign?.id === c.id ? "true" : undefined}
-                  className={cn(
-                    "min-h-11 w-full rounded-xl px-4 py-3 text-left shadow-sm",
-                    "transition-[background-color,scale] duration-fast ease-out active:scale-[0.99]",
-                    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                    campaign?.id === c.id
-                      ? "bg-accent-soft"
-                      : "bg-surface hover:bg-surface-elevated",
-                  )}
-                >
-                  <span className="block text-[15px] font-semibold tracking-tight">{c.name}</span>
-                  <span className="mt-1 block text-xs text-muted-foreground">
-                    {c.search?.origem === "planilha" && <>{t("Planilha")} · </>}
-                    {t(labels[c.status] ?? c.status)} · {c.result_count} {t("empresas")}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-        </aside>
-        <div className="min-w-0 space-y-5">
-          {carregando && (
-            <Card aria-hidden className="min-h-80 space-y-4 p-5">
-              <span className="ds-esqueleto block h-5 w-2/5 rounded-full" />
-              <span className="ds-esqueleto block h-3 w-1/4 rounded-full" />
-              <div className="grid grid-cols-3 gap-4 pt-2">
-                {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <span key={i} className="ds-esqueleto block h-12 rounded-lg" />
-                ))}
-              </div>
-            </Card>
-          )}
-          {!campaign && !carregando && (
-            <Card className="flex min-h-80 flex-col items-center justify-center px-6">
-              <EmptyState
-                icon={MagnifyingGlass}
-                headline={t("Sua próxima conversa começa aqui")}
-                subcopy={t(
-                  "Escolha um segmento e uma região. Depois da pesquisa, defina como a IA deve abordar e o que precisa confirmar para qualificar.",
-                )}
-                // Secundário: "Nova busca" já é o botão principal, no cabeçalho, e
-                // a tela tem um principal só (DESIGN.md 5.1, regra 6).
-                secondary={{ label: t("Nova busca"), onClick: novaBusca }}
-              />
-            </Card>
-          )}
-          {campaign && (
-            <>
-              <Card className="@container p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <h2 className="ds-titulo-de-cartao">{campaign.name}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {campaign.search?.origem === "planilha"
-                        ? t("Planilha")
-                        : t(labels[campaign.search_status] ?? campaign.search_status)}
-                      {campaign.cost_usd !== null
-                        ? ` · US$ ${Number(campaign.cost_usd).toFixed(2)}`
-                        : ""}
-                    </p>
+                    <Label htmlFor="prospecting-limit">{t("Até quantas empresas")}</Label>
+                    <Input
+                      id="prospecting-limit"
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={limit}
+                      onChange={(e) => setLimit(Number(e.target.value))}
+                      required
+                      className="mt-1"
+                    />
                   </div>
-                  <Badge variant={TOM_DO_ESTADO[campaign.status] ?? "neutral"}>
-                    {t(labels[campaign.status] ?? campaign.status)}
-                  </Badge>
+                  <div>
+                    <Label htmlFor="prospecting-budget">{t("Teto da busca (US$)")}</Label>
+                    <Input
+                      id="prospecting-budget"
+                      type="number"
+                      min={0.5}
+                      max={10}
+                      step={0.5}
+                      value={budget}
+                      onChange={(e) => setBudget(Number(e.target.value))}
+                      required
+                      className="mt-1"
+                    />
+                  </div>
                 </div>
-                {campaign.error && (
-                  <p role="alert" className={cn(CAIXA_DE_ERRO, "mt-4 p-3")}>
-                    {campaign.error}
+                <label className="flex items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={enrich}
+                    onChange={(e) => setEnrich(e.target.checked)}
+                    className="mt-1"
+                  />
+                  {t("Enriquecer com e-mails comerciais e redes encontradas no site")}
+                </label>
+                <label className="flex items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={avaliarSite}
+                    onChange={(e) => setAvaliarSite(e.target.checked)}
+                    className="mt-1"
+                  />
+                  {t("Avaliar o site de cada empresa automaticamente")}
+                </label>
+                <label className="flex items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={avaliarSite && gerarPrevia}
+                    disabled={!avaliarSite}
+                    onChange={(e) => setGerarPrevia(e.target.checked)}
+                    className="mt-1"
+                  />
+                  {t("Gerar a prévia da mensagem automaticamente (consome crédito de IA)")}
+                </label>
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "A pesquisa usa seu saldo da Apify. A quantidade encontrada pode ser menor que o limite. Nenhuma abordagem começa nesta etapa.",
+                  )}
+                </p>
+                <Button className="w-full" type="submit" disabled={busy || !data?.configured}>
+                  {busy ? t("Aguarde…") : t("Buscar empresas")}
+                </Button>
+              </form>
+              {aba === "csv" && (
+                <form
+                  id="prospecting-painel-csv"
+                  role="tabpanel"
+                  aria-labelledby="prospecting-aba-csv"
+                  className="mt-4 space-y-4"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await importarPlanilha();
+                  }}
+                >
+                  <div>
+                    <Label htmlFor="prospecting-arquivo">{t("Arquivo da planilha")}</Label>
+                    <input
+                      key={arquivoKey}
+                      id="prospecting-arquivo"
+                      type="file"
+                      accept=".csv,.xlsx"
+                      onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+                      required
+                      className="mt-1 block w-full text-sm"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="prospecting-lista-nome">{t("Nome da campanha")}</Label>
+                    <Input
+                      id="prospecting-lista-nome"
+                      value={nomeDaLista}
+                      onChange={(e) => setNomeDaLista(e.target.value)}
+                      placeholder={t("Ex.: Lista da feira de março")}
+                      minLength={2}
+                      maxLength={120}
+                      required
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="prospecting-lista-nicho">{t("Público ou segmento")}</Label>
+                    <Input
+                      id="prospecting-lista-nicho"
+                      value={nichoDaLista}
+                      onChange={(e) => setNichoDaLista(e.target.value)}
+                      placeholder={t("Ex.: clínicas de estética")}
+                      minLength={2}
+                      maxLength={120}
+                      required
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="prospecting-lista-origem">
+                      {t("De onde veio esta lista?")}
+                    </Label>
+                    <Input
+                      id="prospecting-lista-origem"
+                      value={origemDaLista}
+                      onChange={(e) => setOrigemDaLista(e.target.value)}
+                      placeholder={t("Ex.: clientes da feira X, lista da associação Y")}
+                      minLength={3}
+                      maxLength={500}
+                      required
+                      className="mt-1"
+                    />
+                  </div>
+                  <label className="flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={avaliarSiteLista}
+                      onChange={(e) => setAvaliarSiteLista(e.target.checked)}
+                      className="mt-1"
+                    />
+                    {t("Avaliar o site de cada empresa automaticamente")}
+                  </label>
+                  <label className="flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={avaliarSiteLista && gerarPreviaLista}
+                      disabled={!avaliarSiteLista}
+                      onChange={(e) => setGerarPreviaLista(e.target.checked)}
+                      className="mt-1"
+                    />
+                    {t("Gerar a prévia da mensagem automaticamente (consome crédito de IA)")}
+                  </label>
+                  <p className="text-xs text-muted-foreground">
+                    {t(
+                      "Aceita .csv ou .xlsx (primeira aba), até 500 empresas. Colunas obrigatórias: nome da empresa e telefone. Quem já é contato do CRM não é abordado. Nenhuma abordagem começa nesta etapa.",
+                    )}{" "}
+                    <button
+                      type="button"
+                      className="font-medium text-accent underline-offset-4 hover:underline"
+                      onClick={baixarModelo}
+                    >
+                      {t("Baixar modelo")}
+                    </button>
+                  </p>
+                  {/* Não depende da chave do provedor: a planilha não faz busca paga. */}
+                  <Button className="w-full" type="submit" disabled={busy}>
+                    {busy ? t("Aguarde…") : t("Importar planilha")}
+                  </Button>
+                  {resumoDaImportacao && (
+                    <p role="status" className="rounded-xl bg-surface-elevated p-3 text-sm">
+                      {resumoDaImportacao}
+                    </p>
+                  )}
+                  {recusadasDaImportacao.length > 0 && (
+                    <div className="text-sm">
+                      <p className="font-medium">{t("Linhas recusadas")}</p>
+                      <ul className="mt-1 max-h-48 list-disc space-y-1 overflow-y-auto pl-5 text-xs text-muted-foreground">
+                        {recusadasDaImportacao.map((r) => (
+                          <li key={r.linha}>
+                            {t("Linha")} {r.linha}: {t(r.motivo)}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </form>
+              )}
+            </Card>
+            <section>
+              <h2 className="ds-titulo-de-cartao mb-3 px-1">{t("Suas campanhas")}</h2>
+              <div className="space-y-2">
+                {carregando &&
+                  [0, 1, 2].map((i) => (
+                    <div
+                      key={i}
+                      aria-hidden
+                      className="space-y-2 rounded-xl bg-surface p-4 shadow-sm"
+                    >
+                      <span className="ds-esqueleto block h-3.5 w-3/5 rounded-full" />
+                      <span className="ds-esqueleto block h-3 w-4/5 rounded-full" />
+                    </div>
+                  ))}
+                {data && data.campaigns.length === 0 && (
+                  <p className="rounded-xl bg-surface p-4 text-sm text-muted-foreground shadow-sm">
+                    {t("Nenhuma campanha ainda. Faça a primeira busca acima.")}
                   </p>
                 )}
-                {/* A grade mede o CARD, não a janela: em 1024px o card divide a tela com a
+                {data?.campaigns.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      setSelected(c.id);
+                      setNotice(null);
+                      // O aviso geral não pertence a uma campanha: trocar de
+                      // campanha limpa o que era da anterior.
+                      setError(null);
+                      // A confirmação de exclusão vale para UMA campanha: ao trocar, ela some.
+                      setConfirmandoExclusao(false);
+                      setMostrarDesmarcadas(false);
+                    }}
+                    aria-current={campaign?.id === c.id ? "true" : undefined}
+                    className={cn(
+                      "min-h-11 w-full rounded-xl px-4 py-3 text-left shadow-sm",
+                      "transition-[background-color,scale] duration-fast ease-out active:scale-[0.99]",
+                      "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
+                      campaign?.id === c.id
+                        ? "bg-accent-soft"
+                        : "bg-surface hover:bg-surface-elevated",
+                    )}
+                  >
+                    <span className="block text-[15px] font-semibold tracking-tight lg:text-sm">
+                      {c.name}
+                    </span>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      {c.search?.origem === "planilha" && <>{t("Planilha")} · </>}
+                      {t(labels[c.status] ?? c.status)} · {c.result_count} {t("empresas")}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </aside>
+          <div className="min-w-0 space-y-5">
+            {carregando && (
+              <Card aria-hidden className="min-h-80 space-y-4 p-5">
+                <span className="ds-esqueleto block h-5 w-2/5 rounded-full" />
+                <span className="ds-esqueleto block h-3 w-1/4 rounded-full" />
+                <div className="grid grid-cols-3 gap-4 pt-2">
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <span key={i} className="ds-esqueleto block h-12 rounded-lg" />
+                  ))}
+                </div>
+              </Card>
+            )}
+            {!campaign && !carregando && (
+              <Card className="flex min-h-80 flex-col items-center justify-center px-6">
+                <EmptyState
+                  icon={MagnifyingGlass}
+                  headline={t("Sua próxima conversa começa aqui")}
+                  subcopy={t(
+                    "Escolha um segmento e uma região. Depois da pesquisa, defina como a IA deve abordar e o que precisa confirmar para qualificar.",
+                  )}
+                  // Secundário: "Nova busca" já é o botão principal, no cabeçalho, e
+                  // a tela tem um principal só (DESIGN.md 5.1, regra 6).
+                  secondary={{ label: t("Nova busca"), onClick: novaBusca }}
+                />
+              </Card>
+            )}
+            {campaign && (
+              <>
+                <Card className="@container p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="ds-titulo-de-cartao">{campaign.name}</h2>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {campaign.search?.origem === "planilha"
+                          ? t("Planilha")
+                          : t(labels[campaign.search_status] ?? campaign.search_status)}
+                        {campaign.cost_usd !== null
+                          ? ` · US$ ${Number(campaign.cost_usd).toFixed(2)}`
+                          : ""}
+                      </p>
+                    </div>
+                    <Badge variant={TOM_DO_ESTADO[campaign.status] ?? "neutral"}>
+                      {t(labels[campaign.status] ?? campaign.status)}
+                    </Badge>
+                  </div>
+                  {campaign.error && (
+                    <p role="alert" className={cn(CAIXA_DE_ERRO, "mt-4 p-3")}>
+                      {campaign.error}
+                    </p>
+                  )}
+                  {/* A grade mede o CARD, não a janela: em 1024px o card divide a tela com a
                     lista de campanhas e colunas demais espremiam o rótulo. São 6 contadores
                     (o score médio é o 6º): 3 colunas ([3,3]) no card comum e 6 só no card
                     bem largo; 5 ou 4 colunas deixariam um contador sozinho na última linha. */}
-                <div className="mt-5 grid grid-cols-3 gap-4 @3xl:grid-cols-6">
-                  {[
-                    [t("Encontrados"), candidates.length],
-                    [t("Na fila"), count(["queued", "sending"])],
-                    [t("Responderam"), count(["replied", "qualified"])],
-                    [t("Pediram para parar"), candidates.filter((c) => c.is_blocked).length],
-                    [t("Qualificados"), count(["qualified"])],
-                    [t("Score médio"), scoreMedio()],
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <p className="ds-numero-medio">{value}</p>
-                      <p className="text-xs text-muted-foreground">{label}</p>
-                    </div>
-                  ))}
-                </div>
-                {campaign.skipped_count > 0 && (
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    {campaign.skipped_count}{" "}
-                    {t("resultados repetidos ou indisponíveis foram desconsiderados.")}
-                  </p>
-                )}
-                {configCompleta && (
-                  <>
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                      <p className="text-sm text-muted-foreground">
-                        {t("Ritmo:")} {configCompleta.daily_limit}{" "}
-                        {t("abordagens em 24 horas, com pelo menos")}{" "}
-                        {configCompleta.interval_minutes} {t("minutos entre elas.")}
-                      </p>
-                      {campaign.status === "running" ? (
-                        <Button
-                          variant="outline"
-                          disabled={busy}
-                          onClick={() =>
-                            perform(
-                              { action: "pause", id: campaign.id },
-                              t("Novas abordagens pausadas."),
-                            )
-                          }
-                        >
-                          {t("Pausar abordagens")}
-                        </Button>
-                      ) : campaign.status === "paused" ? (
-                        <div className="flex flex-wrap gap-2">
+                  <div className="mt-5 grid grid-cols-3 gap-4 @3xl:grid-cols-6">
+                    {[
+                      [t("Encontrados"), candidates.length],
+                      [t("Na fila"), count(["queued", "sending"])],
+                      [t("Responderam"), count(["replied", "qualified"])],
+                      [t("Pediram para parar"), candidates.filter((c) => c.is_blocked).length],
+                      [t("Qualificados"), count(["qualified"])],
+                      [t("Score médio"), scoreMedio()],
+                    ].map(([label, value]) => (
+                      <div key={label}>
+                        <p className="ds-numero-medio">{value}</p>
+                        <p className="text-xs text-muted-foreground">{label}</p>
+                      </div>
+                    ))}
+                  </div>
+                  {campaign.skipped_count > 0 && (
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      {campaign.skipped_count}{" "}
+                      {t("resultados repetidos ou indisponíveis foram desconsiderados.")}
+                    </p>
+                  )}
+                  {configCompleta && (
+                    <>
+                      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                        <p className="text-sm text-muted-foreground">
+                          {t("Ritmo:")} {configCompleta.daily_limit}{" "}
+                          {t("abordagens em 24 horas, com pelo menos")}{" "}
+                          {configCompleta.interval_minutes} {t("minutos entre elas.")}
+                        </p>
+                        {campaign.status === "running" ? (
                           <Button
                             variant="outline"
-                            disabled={busy}
-                            onClick={() => alternarEdicaoDoRitmo(campaign)}
-                          >
-                            {t("Editar ritmo")}
-                          </Button>
-                          <Button
                             disabled={busy}
                             onClick={() =>
                               perform(
-                                { action: "resume", id: campaign.id },
-                                t("Campanha retomada."),
+                                { action: "pause", id: campaign.id },
+                                t("Novas abordagens pausadas."),
                               )
                             }
                           >
-                            {t("Retomar fila")}
+                            {t("Pausar abordagens")}
                           </Button>
-                        </div>
-                      ) : null}
-                    </div>
-                    {campaign.status === "paused" && ritmo?.campaignId === campaign.id && (
-                      <form
-                        className="mt-4 space-y-3 rounded-xl bg-surface-elevated p-4"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void salvarRitmo();
-                        }}
-                      >
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <Label htmlFor="prospecting-pace-daily">
-                              {t("Máximo em 24 horas")}
-                            </Label>
-                            <Input
-                              id="prospecting-pace-daily"
-                              type="number"
-                              min={1}
-                              max={50}
-                              required
-                              value={ritmo.daily_limit}
-                              onChange={(e) =>
-                                setRitmo({ ...ritmo, daily_limit: Number(e.target.value) })
+                        ) : campaign.status === "paused" ? (
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              variant="outline"
+                              disabled={busy}
+                              onClick={() => alternarEdicaoDoRitmo(campaign)}
+                            >
+                              {t("Editar ritmo")}
+                            </Button>
+                            <Button
+                              disabled={busy}
+                              onClick={() =>
+                                perform(
+                                  { action: "resume", id: campaign.id },
+                                  t("Campanha retomada."),
+                                )
                               }
-                              className="mt-1"
-                            />
+                            >
+                              {t("Retomar fila")}
+                            </Button>
                           </div>
-                          <div>
-                            <Label htmlFor="prospecting-pace-spacing">
-                              {t("Intervalo mínimo (minutos)")}
-                            </Label>
-                            <Input
-                              id="prospecting-pace-spacing"
-                              type="number"
-                              min={5}
-                              max={1440}
-                              required
-                              value={ritmo.interval_minutes}
-                              onChange={(e) =>
-                                setRitmo({ ...ritmo, interval_minutes: Number(e.target.value) })
-                              }
-                              className="mt-1"
-                            />
-                          </div>
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {t(
-                            "Só dá para ajustar com a campanha pausada. Ao retomar, o próximo envio já usa o ritmo novo. Limite de 1 a 50 por dia e intervalo de 5 a 1440 minutos.",
-                          )}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          <Button type="submit" disabled={busy || !ritmoValido}>
-                            {t("Salvar ritmo")}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            disabled={busy}
-                            onClick={() => setRitmo(null)}
-                          >
-                            {t("Cancelar")}
-                          </Button>
-                        </div>
-                      </form>
-                    )}
-                  </>
-                )}
-              </Card>
-              {campaign.status === "draft" &&
-                campaign.search_status === "succeeded" &&
-                candidates.length > 0 && (
-                  <Card id={ANCORA_DO_PASSO.preparar} className="scroll-mt-4 p-5">
-                    <h2 className="ds-titulo-de-cartao">{t("2. Preparar a abordagem")}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {t(
-                        "A IA usa o agente escolhido para abrir a conversa e atender as respostas. As proteções do canal continuam valendo.",
-                      )}
-                    </p>
-                    {!configCompleta && (
-                      <div className="mt-4 space-y-4">
-                        <div className="flex flex-wrap gap-2">
-                          <Button
-                            type="button"
-                            variant={!manual ? "secondary" : "outline"}
-                            onClick={() =>
-                              setManualCampaigns((current) => ({
-                                ...current,
-                                [campaign.id]: false,
-                              }))
-                            }
-                          >
-                            {t("Configurar por conversa")}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant={manual ? "secondary" : "outline"}
-                            onClick={() =>
-                              setManualCampaigns((current) => ({ ...current, [campaign.id]: true }))
-                            }
-                          >
-                            {t("Usar agente existente / configurar manualmente")}
-                          </Button>
-                        </div>
-                        {!manual && !config.agent_id && data && (
-                          <ProspectingAgentBuilder
-                            key={campaign.id}
-                            campaign={campaign}
-                            config={config}
-                            channels={data.channels}
-                            stages={data.stages}
-                            onCreated={selectCreatedAgent}
-                          />
-                        )}
-                        {!manual && config.agent_id && (
-                          <section
-                            aria-label={t("Agente selecionado")}
-                            className="space-y-2 rounded-xl bg-surface-elevated p-4 text-sm"
-                          >
-                            <p className="font-semibold">
-                              {agents.find((agent) => agent.id === config.agent_id)?.name ??
-                                t("Agente selecionado")}
-                            </p>
-                            <p className="whitespace-pre-wrap text-muted-foreground">
-                              {config.instruction}
-                            </p>
-                            <div className="flex flex-wrap gap-4">
-                              <Link
-                                className="font-medium text-accent underline-offset-4 hover:underline"
-                                href={`/app/ai/agents/${config.agent_id}`}
-                              >
-                                {t("Configurações avançadas do agente")}
-                              </Link>
-                              <Link
-                                className="font-medium text-accent underline-offset-4 hover:underline"
-                                href={`/app/ai/agents/${config.agent_id}#voice-assistant`}
-                              >
-                                {t("Configurar assistente de voz")}
-                              </Link>
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                              {t(
-                                "Agente pronto. Escolha o ritmo abaixo e inicie quando estiver preparado.",
-                              )}
-                            </p>
-                          </section>
-                        )}
+                        ) : null}
                       </div>
-                    )}
-                    {(manual || config.agent_id) && (
-                      <form
-                        className="mt-5 space-y-4"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void perform(
-                            { action: "start", id: campaign.id, config },
-                            t(
-                              "Campanha iniciada. A primeira abordagem será preparada após um minuto.",
-                            ),
-                          );
-                        }}
-                      >
-                        {configCompleta && (
-                          <p className="text-sm text-muted-foreground">
-                            {t(
-                              "Esta campanha já começou a preparar contatos. Sua configuração foi preservada para retomar com segurança.",
-                            )}
-                          </p>
-                        )}
-                        <fieldset disabled={!!configCompleta} className="space-y-4">
-                          {manual && (
-                            <div className="space-y-4">
-                              <div className="grid gap-4 md:grid-cols-2">
-                                <div>
-                                  <Label htmlFor="prospecting-agent">{t("Agente de IA")}</Label>
-                                  <select
-                                    id="prospecting-agent"
-                                    className={`${selectClass} mt-1`}
-                                    value={config.agent_id}
-                                    onChange={(e) => update("agent_id", e.target.value)}
-                                    required
-                                  >
-                                    <option value="">{t("Escolha um agente publicado")}</option>
-                                    {agents.map((a) => (
-                                      <option key={a.id} value={a.id}>
-                                        {a.name}
-                                      </option>
-                                    ))}
-                                  </select>
-                                  {config.agent_id && (
-                                    <Link
-                                      className="mt-2 block text-xs underline"
-                                      href={`/app/ai/agents/${config.agent_id}`}
-                                    >
-                                      {t("Configurações avançadas do agente")}
-                                    </Link>
-                                  )}
-                                </div>
-                                <div>
-                                  <Label htmlFor="prospecting-channel">
-                                    {t("Conexão de saída")}
-                                  </Label>
-                                  <select
-                                    id="prospecting-channel"
-                                    className={`${selectClass} mt-1`}
-                                    value={config.channel_session_id}
-                                    onChange={(e) => update("channel_session_id", e.target.value)}
-                                    required
-                                  >
-                                    <option value="">{t("Escolha uma conexão ativa")}</option>
-                                    {data?.channels
-                                      .filter((c) => c.status === "WORKING")
-                                      .map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                          {c.display_name ?? c.phone_number ?? c.id}
-                                        </option>
-                                      ))}
-                                  </select>
-                                  <Link className="text-xs underline" href="/app/connections">
-                                    {t("Ver conexões e proteções de envio")}
-                                  </Link>
-                                </div>
-                              </div>
-                              <div>
-                                <Label htmlFor="prospecting-pipeline">{t("Funil")}</Label>
-                                <select
-                                  id="prospecting-pipeline"
-                                  className={`${selectClass} mt-1`}
-                                  value={funil}
-                                  required
-                                  onChange={(e) => {
-                                    setConfig((c) => ({
-                                      ...c,
-                                      pipeline_id: e.target.value,
-                                      stage_id: "",
-                                      qualified_stage_id: "",
-                                    }));
-                                  }}
-                                >
-                                  <option value="">{t("Escolha o funil")}</option>
-                                  {[
-                                    ...new Map(
-                                      data?.stages.map((s) => [s.pipeline_id, s.pipeline_name]),
-                                    ).entries(),
-                                  ].map(([id, name]) => (
-                                    <option key={id} value={id}>
-                                      {name}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-                              <div className="grid gap-4 md:grid-cols-2">
-                                {(
-                                  [
-                                    ["stage_id", "Etapa inicial"],
-                                    ["qualified_stage_id", "Etapa de qualificados"],
-                                  ] as const
-                                ).map(([field, label]) => (
-                                  <div key={field}>
-                                    <Label htmlFor={`prospecting-${field}`}>{t(label)}</Label>
-                                    <select
-                                      id={`prospecting-${field}`}
-                                      className={`${selectClass} mt-1`}
-                                      required
-                                      value={config[field]}
-                                      onChange={(e) => update(field, e.target.value)}
-                                    >
-                                      <option value="">{t("Escolha a etapa")}</option>
-                                      {data?.stages
-                                        .filter((s) => s.pipeline_id === funil)
-                                        .map((s) => (
-                                          <option key={s.id} value={s.id}>
-                                            {s.name}
-                                          </option>
-                                        ))}
-                                    </select>
-                                  </div>
-                                ))}
-                              </div>
-                              <div>
-                                <Label htmlFor="prospecting-instruction">
-                                  {t("O que a IA deve oferecer e como iniciar")}
-                                </Label>
-                                <Textarea
-                                  id="prospecting-instruction"
-                                  value={config.instruction}
-                                  onChange={(e) => update("instruction", e.target.value)}
-                                  required
-                                  minLength={10}
-                                  maxLength={2000}
-                                  className="mt-1"
-                                  placeholder={t(
-                                    "Descreva sua oferta e o objetivo da primeira conversa.",
-                                  )}
-                                />
-                                <p className="mt-1 text-xs text-muted-foreground">
-                                  {t(
-                                    "Este texto se soma ao prompt do agente nas conversas desta campanha. Se você mudar o prompt do agente, confira se os dois ainda dizem a mesma coisa.",
-                                  )}
-                                </p>
-                              </div>
-                              <div>
-                                <Label htmlFor="prospecting-qualification">
-                                  {t("Quando considerar o cliente qualificado")}
-                                </Label>
-                                <Textarea
-                                  id="prospecting-qualification"
-                                  value={config.qualification}
-                                  onChange={(e) => update("qualification", e.target.value)}
-                                  required
-                                  minLength={10}
-                                  maxLength={2000}
-                                  className="mt-1"
-                                  placeholder={t(
-                                    "Ex.: confirmou a necessidade, participa da decisão e deseja conversar sobre a solução.",
-                                  )}
-                                />
-                              </div>
-                              <fieldset className="space-y-2">
-                                <legend className="text-sm font-medium">
-                                  {t("O que esta campanha vende")}
-                                </legend>
-                                <p className="text-xs text-muted-foreground">
-                                  {t(
-                                    "A auditoria do site escolhe o melhor argumento por empresa, nesta ordem.",
-                                  )}
-                                </p>
-                                {(
-                                  [
-                                    ["site", t("Site profissional")],
-                                    ["automacao_crm", t("Automação do atendimento (CRM)")],
-                                    ["automacao_n8n", t("Automações e integrações (N8N)")],
-                                  ] as const
-                                ).map(([valor, rotulo]) => (
-                                  <label key={valor} className="flex items-start gap-2 text-sm">
-                                    <input
-                                      type="checkbox"
-                                      className="mt-1"
-                                      checked={(config.ofertas ?? ["site"]).includes(valor)}
-                                      disabled={busy}
-                                      onChange={() => {
-                                        const atuais = config.ofertas ?? ["site"];
-                                        const ligadas = atuais.includes(valor)
-                                          ? atuais.filter((o) => o !== valor)
-                                          : [...atuais, valor];
-                                        // Pelo menos uma: desmarcar a última não vale.
-                                        if (ligadas.length === 0) return;
-                                        update("ofertas", ligadas);
-                                      }}
-                                    />
-                                    <span>{rotulo}</span>
-                                  </label>
-                                ))}
-                              </fieldset>
-                            </div>
-                          )}
+                      {campaign.status === "paused" && ritmo?.campaignId === campaign.id && (
+                        <form
+                          className="mt-4 space-y-3 rounded-xl bg-surface-elevated p-4"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            void salvarRitmo();
+                          }}
+                        >
                           <div className="grid grid-cols-2 gap-4">
                             <div>
-                              <Label htmlFor="prospecting-daily">{t("Máximo em 24 horas")}</Label>
+                              <Label htmlFor="prospecting-pace-daily">
+                                {t("Máximo em 24 horas")}
+                              </Label>
                               <Input
-                                id="prospecting-daily"
+                                id="prospecting-pace-daily"
                                 type="number"
                                 min={1}
                                 max={50}
                                 required
-                                value={config.daily_limit}
-                                onChange={(e) => update("daily_limit", Number(e.target.value))}
+                                value={ritmo.daily_limit}
+                                onChange={(e) =>
+                                  setRitmo({ ...ritmo, daily_limit: Number(e.target.value) })
+                                }
                                 className="mt-1"
                               />
                             </div>
                             <div>
-                              <Label htmlFor="prospecting-spacing">
+                              <Label htmlFor="prospecting-pace-spacing">
                                 {t("Intervalo mínimo (minutos)")}
                               </Label>
                               <Input
-                                id="prospecting-spacing"
+                                id="prospecting-pace-spacing"
                                 type="number"
                                 min={5}
                                 max={1440}
                                 required
-                                value={config.interval_minutes}
-                                onChange={(e) => update("interval_minutes", Number(e.target.value))}
+                                value={ritmo.interval_minutes}
+                                onChange={(e) =>
+                                  setRitmo({ ...ritmo, interval_minutes: Number(e.target.value) })
+                                }
                                 className="mt-1"
                               />
                             </div>
                           </div>
-                          <fieldset className="space-y-2">
-                            <legend className="text-sm font-medium">
-                              {t("Quando a empresa entra no funil")}
-                            </legend>
-                            <label className="flex items-start gap-2 text-sm">
-                              <input
-                                type="radio"
-                                name="prospecting-funnel-entry"
-                                checked={(config.funnel_entry ?? "on_start") === "on_send"}
-                                onChange={() => update("funnel_entry", "on_send")}
-                                className="mt-1"
-                              />
-                              <span>
-                                {t("Só quando for abordada (recomendado)")}
-                                <span className="block text-xs text-muted-foreground">
-                                  {t("O funil mostra só quem já recebeu a primeira mensagem.")}
-                                </span>
-                              </span>
-                            </label>
-                            <label className="flex items-start gap-2 text-sm">
-                              <input
-                                type="radio"
-                                name="prospecting-funnel-entry"
-                                checked={(config.funnel_entry ?? "on_start") === "on_start"}
-                                onChange={() => update("funnel_entry", "on_start")}
-                                className="mt-1"
-                              />
-                              <span>
-                                {t("Todas ao iniciar")}
-                                <span className="block text-xs text-muted-foreground">
-                                  {t(
-                                    "Contato, negócio e conversa de toda a fila são criados na hora de iniciar.",
-                                  )}
-                                </span>
-                              </span>
-                            </label>
-                          </fieldset>
-                          <fieldset className="space-y-2">
-                            <legend className="text-sm font-medium">
-                              {t("Quando oferecer a opção de parar de receber")}
-                            </legend>
-                            <label className="flex items-start gap-2 text-sm">
-                              <input
-                                type="radio"
-                                name="prospecting-exit-offer"
-                                checked={(config.exit_offer ?? "first_message") === "first_message"}
-                                onChange={() => update("exit_offer", "first_message")}
-                                className="mt-1"
-                              />
-                              <span>
-                                {t("Na primeira mensagem (recomendado)")}
-                                <span className="block text-xs text-muted-foreground">
-                                  {/* A frase é a ENVIADA: idioma da organização, não da interface. */}
-                                  {t("A abertura já diz como parar:")}{" "}
-                                  {rodapeDeSaida(data?.organization_locale)}
-                                </span>
-                              </span>
-                            </label>
-                            <label className="flex items-start gap-2 text-sm">
-                              <input
-                                type="radio"
-                                name="prospecting-exit-offer"
-                                checked={(config.exit_offer ?? "first_message") === "second_message"}
-                                onChange={() => update("exit_offer", "second_message")}
-                                className="mt-1"
-                              />
-                              <span>
-                                {t("Atrasar para a 2ª mensagem")}
-                                <span className="block text-xs text-muted-foreground">
-                                  {t(
-                                    "A abertura só cumprimenta e confirma se é a empresa certa, sem oferta. A instrução para parar vai na mensagem seguinte.",
-                                  )}
-                                </span>
-                              </span>
-                            </label>
-                            {config.exit_offer === "second_message" && (
-                              <p className="mt-1 text-xs text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
+                            {t(
+                              "Só dá para ajustar com a campanha pausada. Ao retomar, o próximo envio já usa o ritmo novo. Limite de 1 a 50 por dia e intervalo de 5 a 1440 minutos.",
+                            )}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <Button type="submit" disabled={busy || !ritmoValido}>
+                              {t("Salvar ritmo")}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              disabled={busy}
+                              onClick={() => setRitmo(null)}
+                            >
+                              {t("Cancelar")}
+                            </Button>
+                          </div>
+                        </form>
+                      )}
+                    </>
+                  )}
+                </Card>
+                {campaign.status === "draft" &&
+                  campaign.search_status === "succeeded" &&
+                  candidates.length > 0 && (
+                    <Card id={ANCORA_DO_PASSO.preparar} className="scroll-mt-4 p-5">
+                      <h2 className="ds-titulo-de-cartao">{t("2. Preparar a abordagem")}</h2>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {t(
+                          "A IA usa o agente escolhido para abrir a conversa e atender as respostas. As proteções do canal continuam valendo.",
+                        )}
+                      </p>
+                      {!configCompleta && (
+                        <div className="mt-4 space-y-4">
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="button"
+                              variant={!manual ? "secondary" : "outline"}
+                              onClick={() =>
+                                setManualCampaigns((current) => ({
+                                  ...current,
+                                  [campaign.id]: false,
+                                }))
+                              }
+                            >
+                              {t("Configurar por conversa")}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={manual ? "secondary" : "outline"}
+                              onClick={() =>
+                                setManualCampaigns((current) => ({
+                                  ...current,
+                                  [campaign.id]: true,
+                                }))
+                              }
+                            >
+                              {t("Usar agente existente / configurar manualmente")}
+                            </Button>
+                          </div>
+                          {!manual && !config.agent_id && data && (
+                            <ProspectingAgentBuilder
+                              key={campaign.id}
+                              campaign={campaign}
+                              config={config}
+                              channels={data.channels}
+                              stages={data.stages}
+                              onCreated={selectCreatedAgent}
+                            />
+                          )}
+                          {!manual && config.agent_id && (
+                            <section
+                              aria-label={t("Agente selecionado")}
+                              className="space-y-2 rounded-xl bg-surface-elevated p-4 text-sm"
+                            >
+                              <p className="font-semibold">
+                                {agents.find((agent) => agent.id === config.agent_id)?.name ??
+                                  t("Agente selecionado")}
+                              </p>
+                              <p className="whitespace-pre-wrap text-muted-foreground">
+                                {config.instruction}
+                              </p>
+                              <div className="flex flex-wrap gap-4">
+                                <Link
+                                  className="font-medium text-accent underline-offset-4 hover:underline"
+                                  href={`/app/ai/agents/${config.agent_id}`}
+                                >
+                                  {t("Configurações avançadas do agente")}
+                                </Link>
+                                <Link
+                                  className="font-medium text-accent underline-offset-4 hover:underline"
+                                  href={`/app/ai/agents/${config.agent_id}#voice-assistant`}
+                                >
+                                  {t("Configurar assistente de voz")}
+                                </Link>
+                              </div>
+                              <p className="text-xs text-muted-foreground">
                                 {t(
-                                  "Exemplo de instrução para os atrasados: na primeira mensagem, só cumprimente e pergunte se é da empresa. Quando a pessoa responder, apresente-se e peça permissão para mostrar o serviço.",
+                                  "Agente pronto. Escolha o ritmo abaixo e inicie quando estiver preparado.",
                                 )}
                               </p>
-                            )}
-                          </fieldset>
-                          <div>
-                            <Label htmlFor="prospecting-basis">
-                              {t("Referência da avaliação de legítimo interesse")}
-                            </Label>
-                            <Input
-                              id="prospecting-basis"
-                              value={config.legal_basis_ref}
-                              onChange={(e) => update("legal_basis_ref", e.target.value)}
-                              minLength={3}
-                              maxLength={500}
-                              required
-                              className="mt-1"
-                            />
-                            <p className="mt-1 text-xs text-muted-foreground">
+                            </section>
+                          )}
+                        </div>
+                      )}
+                      {(manual || config.agent_id) && (
+                        <form
+                          className="mt-5 space-y-4"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            void perform(
+                              { action: "start", id: campaign.id, config },
+                              t(
+                                "Campanha iniciada. A primeira abordagem será preparada após um minuto.",
+                              ),
+                            );
+                          }}
+                        >
+                          {configCompleta && (
+                            <p className="text-sm text-muted-foreground">
                               {t(
-                                "Informe a referência real da avaliação que fundamenta esta prospecção. Isso não registra consentimento dos contatos.",
+                                "Esta campanha já começou a preparar contatos. Sua configuração foi preservada para retomar com segurança.",
                               )}
                             </p>
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            {(config.funnel_entry ?? "on_start") === "on_send"
-                              ? t(
-                                  "Ao iniciar, as empresas com telefone entram na fila. Cada uma entra no funil só quando for abordada. Contatos já existentes são preservados. A fila faz uma primeira abordagem; respostas seguem no Inbox. Uma mensagem já em transmissão pode concluir após a pausa.",
-                                )
-                              : t(
-                                  "Ao iniciar, os contatos novos com telefone entram no funil. Contatos já existentes são preservados. A fila faz uma primeira abordagem; respostas seguem no Inbox. Uma mensagem já em transmissão pode concluir após a pausa.",
-                                )}
-                          </p>
-                        </fieldset>
-                        <Button
-                          type="submit"
-                          disabled={
-                            busy ||
-                            !agents.length ||
-                            !data?.channels.some((c) => c.status === "WORKING")
-                          }
-                        >
-                          {t("Iniciar abordagens com IA")}
-                        </Button>
-                      </form>
-                    )}
-                  </Card>
-                )}
-              {candidates.length > 0 && (
-                <Card id={ANCORA_DO_PASSO.acompanhar} className="scroll-mt-4 overflow-hidden">
-                  <div className="p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <h2 className="ds-titulo-de-cartao">{t("3. Acompanhar resultados")}</h2>
-                        <p className="text-sm text-muted-foreground">
-                          {t(
-                            "Encontrado é diferente de qualificado. A qualificação depende do que for confirmado na conversa.",
                           )}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {opcoes.avaliarSite ? (
-                            <>
-                              {t("Sites verificados:")} {sitesVerificados} {t("de")} {marcadas.length}
-                            </>
-                          ) : (
-                            t("Avaliação automática desligada nesta busca")
-                          )}
-                          {temAgenteNaCampanha && (
-                            <>
-                              {" · "}
-                              {t("Prévias:")} {previasProntas} {t("de")} {marcadas.length}
-                            </>
-                          )}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Label htmlFor="prospecting-ordenar">{t("Ordenar")}</Label>
-                        <select
-                          id="prospecting-ordenar"
-                          className="h-11 rounded-md border border-border-strong bg-surface px-3 text-sm lg:h-9"
-                          value={ordenar}
-                          disabled={busy}
-                          onChange={(e) => setOrdenar(e.target.value as "" | "score")}
-                        >
-                          <option value="">{t("Recentes")}</option>
-                          <option value="score">{t("Score")}</option>
-                        </select>
-                      </div>
-                      {canSelect && (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs text-muted-foreground">
-                            {noRascunho
-                              ? t(
-                                  "Somente as empresas marcadas entram na fila ao iniciar as abordagens.",
-                                )
-                              : t(
-                                  "Com a campanha pausada, marque ou desmarque as empresas que ainda estão na fila. Quem já foi abordado não muda.",
-                                )}
-                          </span>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={busy || elegiveis.length === 0 || allSelected}
-                            onClick={() =>
-                              setSelection(
-                                elegiveis.map((c) => c.id),
-                                true,
-                              )
-                            }
-                          >
-                            {t("Marcar todas")}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={busy || noneSelected}
-                            onClick={() =>
-                              setSelection(
-                                elegiveis.map((c) => c.id),
-                                false,
-                              )
-                            }
-                          >
-                            {t("Desmarcar todas")}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={busy || pendentesDeSite === 0}
-                            onClick={() =>
-                              void perform(
-                                { action: "verificar_sites", id: campaign!.id },
-                                t("Verificação de sites rodou uma rodada."),
-                              )
-                            }
-                          >
-                            {t("Verificar agora")} ({pendentesDeSite})
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={busy}
-                            onClick={() =>
-                              void perform(
-                                { action: "completar_fichas", id: campaign!.id },
-                                (resposta) => {
-                                  const r = (
-                                    resposta as {
-                                      data: { completadas: number; faltam: number };
-                                    }
-                                  ).data;
-                                  const feito = `${t("Fichas completadas:")} ${r.completadas}.`;
-                                  return r.faltam > 0
-                                    ? `${feito} ${t("Clique de novo para continuar.")}`
-                                    : feito;
-                                },
-                              )
-                            }
-                          >
-                            {t("Completar fichas")}
-                          </Button>
-                          {desmarcadas.length > 0 && (
-                            <button
-                              type="button"
-                              className="text-xs underline"
-                              onClick={() => setMostrarDesmarcadas((v) => !v)}
-                            >
-                              {mostrarDesmarcadas
-                                ? t("Esconder desmarcadas")
-                                : `${t("Mostrar desmarcadas")} (${desmarcadas.length})`}
-                            </button>
-                          )}
-                          {descartaveis.length > 0 &&
-                            (confirmandoExclusao ? (
-                              <span className="flex flex-wrap items-center gap-2">
-                                <span className="text-xs text-muted-foreground">
-                                  {t(
-                                    "Excluir tira essas empresas da lista. Em outra busca, elas podem aparecer de novo como novas.",
-                                  )}
+                          <fieldset disabled={!!configCompleta} className="space-y-4">
+                            {manual && (
+                              <div className="space-y-4">
+                                <div className="grid gap-4 md:grid-cols-2">
+                                  <div>
+                                    <Label htmlFor="prospecting-agent">{t("Agente de IA")}</Label>
+                                    <select
+                                      id="prospecting-agent"
+                                      className={`${selectClass} mt-1`}
+                                      value={config.agent_id}
+                                      onChange={(e) => update("agent_id", e.target.value)}
+                                      required
+                                    >
+                                      <option value="">{t("Escolha um agente publicado")}</option>
+                                      {agents.map((a) => (
+                                        <option key={a.id} value={a.id}>
+                                          {a.name}
+                                        </option>
+                                      ))}
+                                    </select>
+                                    {config.agent_id && (
+                                      <Link
+                                        className="mt-2 block text-xs underline"
+                                        href={`/app/ai/agents/${config.agent_id}`}
+                                      >
+                                        {t("Configurações avançadas do agente")}
+                                      </Link>
+                                    )}
+                                  </div>
+                                  <div>
+                                    <Label htmlFor="prospecting-channel">
+                                      {t("Conexão de saída")}
+                                    </Label>
+                                    <select
+                                      id="prospecting-channel"
+                                      className={`${selectClass} mt-1`}
+                                      value={config.channel_session_id}
+                                      onChange={(e) => update("channel_session_id", e.target.value)}
+                                      required
+                                    >
+                                      <option value="">{t("Escolha uma conexão ativa")}</option>
+                                      {data?.channels
+                                        .filter((c) => c.status === "WORKING")
+                                        .map((c) => (
+                                          <option key={c.id} value={c.id}>
+                                            {c.display_name ?? c.phone_number ?? c.id}
+                                          </option>
+                                        ))}
+                                    </select>
+                                    <Link className="text-xs underline" href="/app/connections">
+                                      {t("Ver conexões e proteções de envio")}
+                                    </Link>
+                                  </div>
+                                </div>
+                                <div>
+                                  <Label htmlFor="prospecting-pipeline">{t("Funil")}</Label>
+                                  <select
+                                    id="prospecting-pipeline"
+                                    className={`${selectClass} mt-1`}
+                                    value={funil}
+                                    required
+                                    onChange={(e) => {
+                                      setConfig((c) => ({
+                                        ...c,
+                                        pipeline_id: e.target.value,
+                                        stage_id: "",
+                                        qualified_stage_id: "",
+                                      }));
+                                    }}
+                                  >
+                                    <option value="">{t("Escolha o funil")}</option>
+                                    {[
+                                      ...new Map(
+                                        data?.stages.map((s) => [s.pipeline_id, s.pipeline_name]),
+                                      ).entries(),
+                                    ].map(([id, name]) => (
+                                      <option key={id} value={id}>
+                                        {name}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <div className="grid gap-4 md:grid-cols-2">
+                                  {(
+                                    [
+                                      ["stage_id", "Etapa inicial"],
+                                      ["qualified_stage_id", "Etapa de qualificados"],
+                                    ] as const
+                                  ).map(([field, label]) => (
+                                    <div key={field}>
+                                      <Label htmlFor={`prospecting-${field}`}>{t(label)}</Label>
+                                      <select
+                                        id={`prospecting-${field}`}
+                                        className={`${selectClass} mt-1`}
+                                        required
+                                        value={config[field]}
+                                        onChange={(e) => update(field, e.target.value)}
+                                      >
+                                        <option value="">{t("Escolha a etapa")}</option>
+                                        {data?.stages
+                                          .filter((s) => s.pipeline_id === funil)
+                                          .map((s) => (
+                                            <option key={s.id} value={s.id}>
+                                              {s.name}
+                                            </option>
+                                          ))}
+                                      </select>
+                                    </div>
+                                  ))}
+                                </div>
+                                <div>
+                                  <Label htmlFor="prospecting-instruction">
+                                    {t("O que a IA deve oferecer e como iniciar")}
+                                  </Label>
+                                  <Textarea
+                                    id="prospecting-instruction"
+                                    value={config.instruction}
+                                    onChange={(e) => update("instruction", e.target.value)}
+                                    required
+                                    minLength={10}
+                                    maxLength={2000}
+                                    className="mt-1"
+                                    placeholder={t(
+                                      "Descreva sua oferta e o objetivo da primeira conversa.",
+                                    )}
+                                  />
+                                  <p className="mt-1 text-xs text-muted-foreground">
+                                    {t(
+                                      "Este texto se soma ao prompt do agente nas conversas desta campanha. Se você mudar o prompt do agente, confira se os dois ainda dizem a mesma coisa.",
+                                    )}
+                                  </p>
+                                </div>
+                                <div>
+                                  <Label htmlFor="prospecting-qualification">
+                                    {t("Quando considerar o cliente qualificado")}
+                                  </Label>
+                                  <Textarea
+                                    id="prospecting-qualification"
+                                    value={config.qualification}
+                                    onChange={(e) => update("qualification", e.target.value)}
+                                    required
+                                    minLength={10}
+                                    maxLength={2000}
+                                    className="mt-1"
+                                    placeholder={t(
+                                      "Ex.: confirmou a necessidade, participa da decisão e deseja conversar sobre a solução.",
+                                    )}
+                                  />
+                                </div>
+                                <fieldset className="space-y-2">
+                                  <legend className="text-sm font-medium">
+                                    {t("O que esta campanha vende")}
+                                  </legend>
+                                  <p className="text-xs text-muted-foreground">
+                                    {t(
+                                      "A auditoria do site escolhe o melhor argumento por empresa, nesta ordem.",
+                                    )}
+                                  </p>
+                                  {(
+                                    [
+                                      ["site", t("Site profissional")],
+                                      ["automacao_crm", t("Automação do atendimento (CRM)")],
+                                      ["automacao_n8n", t("Automações e integrações (N8N)")],
+                                    ] as const
+                                  ).map(([valor, rotulo]) => (
+                                    <label key={valor} className="flex items-start gap-2 text-sm">
+                                      <input
+                                        type="checkbox"
+                                        className="mt-1"
+                                        checked={(config.ofertas ?? ["site"]).includes(valor)}
+                                        disabled={busy}
+                                        onChange={() => {
+                                          const atuais = config.ofertas ?? ["site"];
+                                          const ligadas = atuais.includes(valor)
+                                            ? atuais.filter((o) => o !== valor)
+                                            : [...atuais, valor];
+                                          // Pelo menos uma: desmarcar a última não vale.
+                                          if (ligadas.length === 0) return;
+                                          update("ofertas", ligadas);
+                                        }}
+                                      />
+                                      <span>{rotulo}</span>
+                                    </label>
+                                  ))}
+                                </fieldset>
+                              </div>
+                            )}
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <Label htmlFor="prospecting-daily">{t("Máximo em 24 horas")}</Label>
+                                <Input
+                                  id="prospecting-daily"
+                                  type="number"
+                                  min={1}
+                                  max={50}
+                                  required
+                                  value={config.daily_limit}
+                                  onChange={(e) => update("daily_limit", Number(e.target.value))}
+                                  className="mt-1"
+                                />
+                              </div>
+                              <div>
+                                <Label htmlFor="prospecting-spacing">
+                                  {t("Intervalo mínimo (minutos)")}
+                                </Label>
+                                <Input
+                                  id="prospecting-spacing"
+                                  type="number"
+                                  min={5}
+                                  max={1440}
+                                  required
+                                  value={config.interval_minutes}
+                                  onChange={(e) =>
+                                    update("interval_minutes", Number(e.target.value))
+                                  }
+                                  className="mt-1"
+                                />
+                              </div>
+                            </div>
+                            <fieldset className="space-y-2">
+                              <legend className="text-sm font-medium">
+                                {t("Quando a empresa entra no funil")}
+                              </legend>
+                              <label className="flex items-start gap-2 text-sm">
+                                <input
+                                  type="radio"
+                                  name="prospecting-funnel-entry"
+                                  checked={(config.funnel_entry ?? "on_start") === "on_send"}
+                                  onChange={() => update("funnel_entry", "on_send")}
+                                  className="mt-1"
+                                />
+                                <span>
+                                  {t("Só quando for abordada (recomendado)")}
+                                  <span className="block text-xs text-muted-foreground">
+                                    {t("O funil mostra só quem já recebeu a primeira mensagem.")}
+                                  </span>
                                 </span>
-                                <Button
-                                  type="button"
-                                  variant="destructive"
-                                  size="sm"
-                                  disabled={busy}
-                                  onClick={() => void excluirDesmarcadas()}
-                                >
-                                  {t("Confirmar exclusão")}
-                                </Button>
+                              </label>
+                              <label className="flex items-start gap-2 text-sm">
+                                <input
+                                  type="radio"
+                                  name="prospecting-funnel-entry"
+                                  checked={(config.funnel_entry ?? "on_start") === "on_start"}
+                                  onChange={() => update("funnel_entry", "on_start")}
+                                  className="mt-1"
+                                />
+                                <span>
+                                  {t("Todas ao iniciar")}
+                                  <span className="block text-xs text-muted-foreground">
+                                    {t(
+                                      "Contato, negócio e conversa de toda a fila são criados na hora de iniciar.",
+                                    )}
+                                  </span>
+                                </span>
+                              </label>
+                            </fieldset>
+                            <fieldset className="space-y-2">
+                              <legend className="text-sm font-medium">
+                                {t("Quando oferecer a opção de parar de receber")}
+                              </legend>
+                              <label className="flex items-start gap-2 text-sm">
+                                <input
+                                  type="radio"
+                                  name="prospecting-exit-offer"
+                                  checked={
+                                    (config.exit_offer ?? "first_message") === "first_message"
+                                  }
+                                  onChange={() => update("exit_offer", "first_message")}
+                                  className="mt-1"
+                                />
+                                <span>
+                                  {t("Na primeira mensagem (recomendado)")}
+                                  <span className="block text-xs text-muted-foreground">
+                                    {/* A frase é a ENVIADA: idioma da organização, não da interface. */}
+                                    {t("A abertura já diz como parar:")}{" "}
+                                    {rodapeDeSaida(data?.organization_locale)}
+                                  </span>
+                                </span>
+                              </label>
+                              <label className="flex items-start gap-2 text-sm">
+                                <input
+                                  type="radio"
+                                  name="prospecting-exit-offer"
+                                  checked={
+                                    (config.exit_offer ?? "first_message") === "second_message"
+                                  }
+                                  onChange={() => update("exit_offer", "second_message")}
+                                  className="mt-1"
+                                />
+                                <span>
+                                  {t("Atrasar para a 2ª mensagem")}
+                                  <span className="block text-xs text-muted-foreground">
+                                    {t(
+                                      "A abertura só cumprimenta e confirma se é a empresa certa, sem oferta. A instrução para parar vai na mensagem seguinte.",
+                                    )}
+                                  </span>
+                                </span>
+                              </label>
+                              {config.exit_offer === "second_message" && (
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  {t(
+                                    "Exemplo de instrução para os atrasados: na primeira mensagem, só cumprimente e pergunte se é da empresa. Quando a pessoa responder, apresente-se e peça permissão para mostrar o serviço.",
+                                  )}
+                                </p>
+                              )}
+                            </fieldset>
+                            <div>
+                              <Label htmlFor="prospecting-basis">
+                                {t("Referência da avaliação de legítimo interesse")}
+                              </Label>
+                              <Input
+                                id="prospecting-basis"
+                                value={config.legal_basis_ref}
+                                onChange={(e) => update("legal_basis_ref", e.target.value)}
+                                minLength={3}
+                                maxLength={500}
+                                required
+                                className="mt-1"
+                              />
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {t(
+                                  "Informe a referência real da avaliação que fundamenta esta prospecção. Isso não registra consentimento dos contatos.",
+                                )}
+                              </p>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              {(config.funnel_entry ?? "on_start") === "on_send"
+                                ? t(
+                                    "Ao iniciar, as empresas com telefone entram na fila. Cada uma entra no funil só quando for abordada. Contatos já existentes são preservados. A fila faz uma primeira abordagem; respostas seguem no Inbox. Uma mensagem já em transmissão pode concluir após a pausa.",
+                                  )
+                                : t(
+                                    "Ao iniciar, os contatos novos com telefone entram no funil. Contatos já existentes são preservados. A fila faz uma primeira abordagem; respostas seguem no Inbox. Uma mensagem já em transmissão pode concluir após a pausa.",
+                                  )}
+                            </p>
+                          </fieldset>
+                          <Button
+                            type="submit"
+                            disabled={
+                              busy ||
+                              !agents.length ||
+                              !data?.channels.some((c) => c.status === "WORKING")
+                            }
+                          >
+                            {t("Iniciar abordagens com IA")}
+                          </Button>
+                        </form>
+                      )}
+                    </Card>
+                  )}
+                {candidates.length > 0 && (
+                  <Card id={ANCORA_DO_PASSO.acompanhar} className="scroll-mt-4 overflow-hidden">
+                    <div className="p-5">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <h2 className="ds-titulo-de-cartao">{t("3. Acompanhar resultados")}</h2>
+                          <p className="text-sm text-muted-foreground">
+                            {t(
+                              "Encontrado é diferente de qualificado. A qualificação depende do que for confirmado na conversa.",
+                            )}
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {opcoes.avaliarSite ? (
+                              <>
+                                {t("Sites verificados:")} {sitesVerificados} {t("de")}{" "}
+                                {marcadas.length}
+                              </>
+                            ) : (
+                              t("Avaliação automática desligada nesta busca")
+                            )}
+                            {temAgenteNaCampanha && (
+                              <>
+                                {" · "}
+                                {t("Prévias:")} {previasProntas} {t("de")} {marcadas.length}
+                              </>
+                            )}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Label htmlFor="prospecting-ordenar">{t("Ordenar")}</Label>
+                          <select
+                            id="prospecting-ordenar"
+                            className="h-11 rounded-md border border-border-strong bg-surface px-3 text-sm lg:h-9"
+                            value={ordenar}
+                            disabled={busy}
+                            onChange={(e) => setOrdenar(e.target.value as "" | "score")}
+                          >
+                            <option value="">{t("Recentes")}</option>
+                            <option value="score">{t("Score")}</option>
+                          </select>
+                        </div>
+                        {canSelect && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs text-muted-foreground">
+                              {noRascunho
+                                ? t(
+                                    "Somente as empresas marcadas entram na fila ao iniciar as abordagens.",
+                                  )
+                                : t(
+                                    "Com a campanha pausada, marque ou desmarque as empresas que ainda estão na fila. Quem já foi abordado não muda.",
+                                  )}
+                            </span>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={busy || elegiveis.length === 0 || allSelected}
+                              onClick={() =>
+                                setSelection(
+                                  elegiveis.map((c) => c.id),
+                                  true,
+                                )
+                              }
+                            >
+                              {t("Marcar todas")}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={busy || noneSelected}
+                              onClick={() =>
+                                setSelection(
+                                  elegiveis.map((c) => c.id),
+                                  false,
+                                )
+                              }
+                            >
+                              {t("Desmarcar todas")}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={busy || pendentesDeSite === 0}
+                              onClick={() =>
+                                void perform(
+                                  { action: "verificar_sites", id: campaign!.id },
+                                  t("Verificação de sites rodou uma rodada."),
+                                )
+                              }
+                            >
+                              {t("Verificar agora")} ({pendentesDeSite})
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() =>
+                                void perform(
+                                  { action: "completar_fichas", id: campaign!.id },
+                                  (resposta) => {
+                                    const r = (
+                                      resposta as {
+                                        data: { completadas: number; faltam: number };
+                                      }
+                                    ).data;
+                                    const feito = `${t("Fichas completadas:")} ${r.completadas}.`;
+                                    return r.faltam > 0
+                                      ? `${feito} ${t("Clique de novo para continuar.")}`
+                                      : feito;
+                                  },
+                                )
+                              }
+                            >
+                              {t("Completar fichas")}
+                            </Button>
+                            {desmarcadas.length > 0 && (
+                              <button
+                                type="button"
+                                className="text-xs underline"
+                                onClick={() => setMostrarDesmarcadas((v) => !v)}
+                              >
+                                {mostrarDesmarcadas
+                                  ? t("Esconder desmarcadas")
+                                  : `${t("Mostrar desmarcadas")} (${desmarcadas.length})`}
+                              </button>
+                            )}
+                            {descartaveis.length > 0 &&
+                              (confirmandoExclusao ? (
+                                <span className="flex flex-wrap items-center gap-2">
+                                  <span className="text-xs text-muted-foreground">
+                                    {t(
+                                      "Excluir tira essas empresas da lista. Em outra busca, elas podem aparecer de novo como novas.",
+                                    )}
+                                  </span>
+                                  <Button
+                                    type="button"
+                                    variant="destructive"
+                                    size="sm"
+                                    disabled={busy}
+                                    onClick={() => void excluirDesmarcadas()}
+                                  >
+                                    {t("Confirmar exclusão")}
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={busy}
+                                    onClick={() => setConfirmandoExclusao(false)}
+                                  >
+                                    {t("Cancelar")}
+                                  </Button>
+                                </span>
+                              ) : (
                                 <Button
                                   type="button"
                                   variant="outline"
                                   size="sm"
                                   disabled={busy}
-                                  onClick={() => setConfirmandoExclusao(false)}
+                                  onClick={() => setConfirmandoExclusao(true)}
                                 >
-                                  {t("Cancelar")}
+                                  {`${t("Excluir desmarcadas")} (${descartaveis.length})`}
                                 </Button>
+                              ))}
+                            {naFilaPausada && !criaSoNoEnvio && (
+                              <span className="basis-full text-xs text-muted-foreground">
+                                {t(
+                                  "Esta campanha já criou o contato e o negócio dessas empresas ao iniciar. Desmarcar só impede o envio: elas continuam no funil.",
+                                )}
                               </span>
-                            ) : (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={busy}
-                                onClick={() => setConfirmandoExclusao(true)}
-                              >
-                                {`${t("Excluir desmarcadas")} (${descartaveis.length})`}
-                              </Button>
-                            ))}
-                          {naFilaPausada && !criaSoNoEnvio && (
-                            <span className="basis-full text-xs text-muted-foreground">
-                              {t(
-                                "Esta campanha já criou o contato e o negócio dessas empresas ao iniciar. Desmarcar só impede o envio: elas continuam no funil.",
-                              )}
-                            </span>
-                          )}
-                        </div>
-                      )}
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                      <thead className="bg-surface-elevated text-xs text-muted-foreground">
-                        <tr>
-                          {canSelect && (
-                            <th className="px-4 py-3 font-medium">
-                              <label className="flex items-center gap-2">
-                                <input
-                                  type="checkbox"
-                                  className="size-4 accent-accent"
-                                  checked={allSelected}
-                                  disabled={busy || elegiveis.length === 0}
-                                  onChange={() =>
-                                    setSelection(
-                                      elegiveis.map((c) => c.id),
-                                      !allSelected,
-                                    )
-                                  }
-                                  aria-label={t("Alternar seleção de todas as empresas")}
-                                />
-                                <span>{t("Abordar")}</span>
-                              </label>
-                            </th>
-                          )}
-                          <th className="px-4 py-3 font-medium">{t("Empresa")}</th>
-                          <th className="px-4 py-3 font-medium">{t("Informações")}</th>
-                          <th className="px-4 py-3 font-medium">{t("Progresso")}</th>
-                          <th className="px-4 py-3 font-medium">{t("Auditoria")}</th>
-                          <th className="px-4 py-3 font-medium">{t("Conversa")}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {visiveis.map((c) => (
-                          <tr key={c.id} className="border-b border-border last:border-0">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="bg-surface-elevated text-xs text-muted-foreground">
+                          <tr>
                             {canSelect && (
-                              <td className="p-4 align-top">
-                                {marcavel(c) && (
+                              <th className="px-4 py-3 font-medium">
+                                <label className="flex items-center gap-2">
                                   <input
                                     type="checkbox"
                                     className="size-4 accent-accent"
-                                    checked={c.selected !== false}
-                                    disabled={busy}
-                                    onChange={() => setSelection([c.id], c.selected === false)}
-                                    aria-label={t("Marcar empresa para abordagem")}
+                                    checked={allSelected}
+                                    disabled={busy || elegiveis.length === 0}
+                                    onChange={() =>
+                                      setSelection(
+                                        elegiveis.map((c) => c.id),
+                                        !allSelected,
+                                      )
+                                    }
+                                    aria-label={t("Alternar seleção de todas as empresas")}
                                   />
+                                  <span>{t("Abordar")}</span>
+                                </label>
+                              </th>
+                            )}
+                            <th className="px-4 py-3 font-medium">{t("Empresa")}</th>
+                            <th className="px-4 py-3 font-medium">{t("Informações")}</th>
+                            <th className="px-4 py-3 font-medium">{t("Progresso")}</th>
+                            <th className="px-4 py-3 font-medium">{t("Auditoria")}</th>
+                            <th className="px-4 py-3 font-medium">{t("Conversa")}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {visiveis.map((c) => (
+                            <tr key={c.id} className="border-b border-border last:border-0">
+                              {canSelect && (
+                                <td className="p-4 align-top">
+                                  {marcavel(c) && (
+                                    <input
+                                      type="checkbox"
+                                      className="size-4 accent-accent"
+                                      checked={c.selected !== false}
+                                      disabled={busy}
+                                      onChange={() => setSelection([c.id], c.selected === false)}
+                                      aria-label={t("Marcar empresa para abordagem")}
+                                    />
+                                  )}
+                                </td>
+                              )}
+                              <td className="p-4 align-top">
+                                <p className="text-[15px] font-semibold tracking-tight lg:text-sm">
+                                  {c.data.name}
+                                </p>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  {c.data.category}
+                                </p>
+                                <p className="mt-1 text-xs">{c.data.phone ?? t("Sem telefone")}</p>
+                              </td>
+                              <td className="max-w-64 p-4 align-top">
+                                <p className="text-xs text-muted-foreground">{c.data.address}</p>
+                                {safePublicLink(c.data.website) && (
+                                  <a
+                                    className="mt-1 block underline"
+                                    href={safePublicLink(c.data.website)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    {t("Site da empresa")}
+                                  </a>
+                                )}
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  {c.data.rating ?? "—"} ★ · {c.data.reviews ?? 0} {t("avaliações")}
+                                </p>
+                                {c.data.emails.map((email) => (
+                                  <p key={email} className="mt-1 text-xs break-all">
+                                    {email}
+                                  </p>
+                                ))}
+                              </td>
+                              <td className="max-w-64 p-4 align-top">
+                                <Badge variant={TOM_DO_ESTADO[c.progress] ?? "neutral"}>
+                                  {t(labels[c.progress] ?? c.progress)}
+                                </Badge>
+                                {c.error && (
+                                  <p className="mt-2 text-xs text-muted-foreground">{c.error}</p>
+                                )}
+                                {c.message_status && (
+                                  <p className="mt-1 text-xs text-muted-foreground">
+                                    {t("Mensagem:")} {c.message_status}
+                                  </p>
+                                )}
+                                {/* Só quem já recebeu a 1ª mensagem: o worker grava automatic_sends=1 quando ela sai. */}
+                                {campaign?.config?.exit_offer === "second_message" &&
+                                  (c.automatic_sends ?? 0) > 0 && (
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                      {c.exit_offered_at
+                                        ? t("Saída oferecida")
+                                        : t("Saída ainda não oferecida")}
+                                    </p>
+                                  )}
+                              </td>
+                              <td className="max-w-80 p-4 align-top">
+                                <AuditoriaDoCandidato
+                                  candidateId={c.id}
+                                  data={c.data}
+                                  ofertas={ofertasDaCampanha}
+                                  nicho={nichoDaCampanha || c.data.category || ""}
+                                  status={c.status ?? c.progress}
+                                  disabled={busy}
+                                  temAgente={podeGerarPreviaAMao}
+                                  sobrescritaVocabulario={data?.personalizacao?.vocabulario ?? null}
+                                  onReanalisar={reanalisarSite}
+                                  onPrevia={preverAbordagem}
+                                />
+                                <PreviaNaLinha
+                                  candidato={c}
+                                  temAgente={temAgenteNaCampanha}
+                                  previaDesligada={!opcoes.gerarPrevia}
+                                  agoraIso={agora}
+                                />
+                              </td>
+                              <td className="p-4 align-top">
+                                {c.conversation_id && (
+                                  <Link
+                                    className="font-medium text-accent underline-offset-4 hover:underline"
+                                    href={`/app/inbox?id=${c.conversation_id}`}
+                                  >
+                                    {t("Abrir no Inbox")}
+                                  </Link>
                                 )}
                               </td>
-                            )}
-                            <td className="p-4 align-top">
-                              <p className="text-[15px] font-semibold tracking-tight">{c.data.name}</p>
-                              <p className="mt-1 text-xs text-muted-foreground">
-                                {c.data.category}
-                              </p>
-                              <p className="mt-1 text-xs">{c.data.phone ?? t("Sem telefone")}</p>
-                            </td>
-                            <td className="max-w-64 p-4 align-top">
-                              <p className="text-xs text-muted-foreground">{c.data.address}</p>
-                              {safePublicLink(c.data.website) && (
-                                <a
-                                  className="mt-1 block underline"
-                                  href={safePublicLink(c.data.website)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  {t("Site da empresa")}
-                                </a>
-                              )}
-                              <p className="mt-1 text-xs text-muted-foreground">
-                                {c.data.rating ?? "—"} ★ · {c.data.reviews ?? 0} {t("avaliações")}
-                              </p>
-                              {c.data.emails.map((email) => (
-                                <p key={email} className="mt-1 text-xs break-all">
-                                  {email}
-                                </p>
-                              ))}
-                            </td>
-                            <td className="max-w-64 p-4 align-top">
-                              <Badge variant={TOM_DO_ESTADO[c.progress] ?? "neutral"}>
-                                {t(labels[c.progress] ?? c.progress)}
-                              </Badge>
-                              {c.error && (
-                                <p className="mt-2 text-xs text-muted-foreground">{c.error}</p>
-                              )}
-                              {c.message_status && (
-                                <p className="mt-1 text-xs text-muted-foreground">
-                                  {t("Mensagem:")} {c.message_status}
-                                </p>
-                              )}
-                              {/* Só quem já recebeu a 1ª mensagem: o worker grava automatic_sends=1 quando ela sai. */}
-                              {campaign?.config?.exit_offer === "second_message" &&
-                                (c.automatic_sends ?? 0) > 0 && (
-                                <p className="mt-1 text-xs text-muted-foreground">
-                                  {c.exit_offered_at
-                                    ? t("Saída oferecida")
-                                    : t("Saída ainda não oferecida")}
-                                </p>
-                              )}
-                            </td>
-                            <td className="max-w-80 p-4 align-top">
-                              <AuditoriaDoCandidato
-                                candidateId={c.id}
-                                data={c.data}
-                                ofertas={ofertasDaCampanha}
-                                nicho={nichoDaCampanha || c.data.category || ""}
-                                status={c.status ?? c.progress}
-                                disabled={busy}
-                                temAgente={podeGerarPreviaAMao}
-                                sobrescritaVocabulario={data?.personalizacao?.vocabulario ?? null}
-                                onReanalisar={reanalisarSite}
-                                onPrevia={preverAbordagem}
-                              />
-                              <PreviaNaLinha
-                                candidato={c}
-                                temAgente={temAgenteNaCampanha}
-                                previaDesligada={!opcoes.gerarPrevia}
-                                agoraIso={agora}
-                              />
-                            </td>
-                            <td className="p-4 align-top">
-                              {c.conversation_id && (
-                                <Link
-                                  className="font-medium text-accent underline-offset-4 hover:underline"
-                                  href={`/app/inbox?id=${c.conversation_id}`}
-                                >
-                                  {t("Abrir no Inbox")}
-                                </Link>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </Card>
-              )}
-            </>
-          )}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </Card>
+                )}
+              </>
+            )}
+          </div>
         </div>
-      </div>
       )}
     </main>
   );

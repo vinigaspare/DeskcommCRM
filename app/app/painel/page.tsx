@@ -28,7 +28,14 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { BarraDeProgresso } from "@/components/ui/progresso";
 import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { isServiceRoleConfigured } from "@/lib/audit";
@@ -51,7 +58,11 @@ import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { ArrowRight, Sparkle } from "@/lib/ui/icons";
 import { carregarLigacoesDaIa } from "@/lib/voice/ligacao-ia/painel-carregar";
 import type { ResumoDasLigacoesDaIa } from "@/lib/voice/ligacao-ia/painel";
-import { carregarLigacoesDaEquipe, resumirLigacoesDaEquipe, type ResumoDasLigacoesDaEquipe } from "@/lib/voice/ligacoes-da-equipe-painel";
+import {
+  carregarLigacoesDaEquipe,
+  resumirLigacoesDaEquipe,
+  type ResumoDasLigacoesDaEquipe,
+} from "@/lib/voice/ligacoes-da-equipe-painel";
 
 import { PlanilhaDasLigacoesDaIa } from "./_planilha-ligacoes-ia";
 import { VazioDoPainel } from "./_vazio";
@@ -83,7 +94,8 @@ export default async function PainelDoGestorPage({
   const user = await requireAuth();
   const org = await resolveActiveOrg(user);
   if (!org) redirect("/app");
-  if (!(user.is_platform_admin && !user.support) && ROLE_RANK[org.role] < ROLE_RANK.manager) redirect("/403");
+  if (!(user.is_platform_admin && !user.support) && ROLE_RANK[org.role] < ROLE_RANK.manager)
+    redirect("/403");
 
   const p = await searchParams;
   const periodo = lerPeriodo(p.periodo);
@@ -125,16 +137,28 @@ export default async function PainelDoGestorPage({
   let ligacoesDaEquipe: ResumoDasLigacoesDaEquipe | null = null;
   if (isServiceRoleConfigured()) {
     const janela = janelaDoPeriodo(periodo, agora, fuso);
-    ligacoesDaEquipe = await carregarLigacoesDaEquipe(createAdminClient(), { orgId: org.orgId, de: janela.de, ate: janela.ate })
+    ligacoesDaEquipe = await carregarLigacoesDaEquipe(createAdminClient(), {
+      orgId: org.orgId,
+      de: janela.de,
+      ate: janela.ate,
+    })
       .then(async (ligacoes) => {
-        const donos = [...new Set(ligacoes.map((l) => l.dono).filter((d): d is string => d !== null))];
-        return resumirLigacoesDaEquipe(ligacoes, await nomesDaEquipe(donos), t("Pessoa que saiu da equipe"));
+        const donos = [
+          ...new Set(ligacoes.map((l) => l.dono).filter((d): d is string => d !== null)),
+        ];
+        return resumirLigacoesDaEquipe(
+          ligacoes,
+          await nomesDaEquipe(donos),
+          t("Pessoa que saiu da equipe"),
+        );
       })
       .catch(() => null);
   }
 
   const dinheiro = (centavos: number, m = moeda) =>
-    new Intl.NumberFormat(tag, { style: "currency", currency: m, maximumFractionDigits: 0 }).format(centavos / 100);
+    new Intl.NumberFormat(tag, { style: "currency", currency: m, maximumFractionDigits: 0 }).format(
+      centavos / 100,
+    );
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   const ha = (iso: string) => {
     const min = Math.max(1, Math.round((agora.getTime() - new Date(iso).getTime()) / 60_000));
@@ -163,7 +187,11 @@ export default async function PainelDoGestorPage({
           key={x}
           href={link({ periodo: x })}
           aria-current={x === periodo ? "page" : undefined}
-          className={cheio ? `${opcaoSegmentada(x === periodo)} flex-1 justify-center` : opcaoSegmentada(x === periodo)}
+          className={
+            cheio
+              ? `${opcaoSegmentada(x === periodo)} flex-1 justify-center`
+              : opcaoSegmentada(x === periodo)
+          }
         >
           {rotuloDoPeriodo[x]}
         </Link>
@@ -200,7 +228,9 @@ export default async function PainelDoGestorPage({
         ? [
             t("{n} pela equipe").replace("{n}", String(agenda.marcadas.equipe)),
             t("{n} pela IA").replace("{n}", String(agenda.marcadas.ia)),
-            ...(agenda.marcadas.cliente ? [t("{n} pelo cliente").replace("{n}", String(agenda.marcadas.cliente))] : []),
+            ...(agenda.marcadas.cliente
+              ? [t("{n} pelo cliente").replace("{n}", String(agenda.marcadas.cliente))]
+              : []),
           ].join(", ")
         : undefined,
       href: "/app/agenda",
@@ -211,7 +241,12 @@ export default async function PainelDoGestorPage({
       rotulo: t("Agendas a acontecer"),
       curto: t("A acontecer"),
       valor: String(agenda?.aAcontecer ?? 0),
-      detalhe: periodo === "30dias" ? t("Nos próximos 30 dias") : periodo === "semana" ? t("Até domingo") : t("Até o fim do dia"),
+      detalhe:
+        periodo === "30dias"
+          ? t("Nos próximos 30 dias")
+          : periodo === "semana"
+            ? t("Até domingo")
+            : t("Até o fim do dia"),
       href: "/app/agenda",
       falhou: d.agenda.falhou,
     },
@@ -269,7 +304,9 @@ export default async function PainelDoGestorPage({
       rotulo: t("Esperando resposta agora"),
       curto: t("Esperando"),
       valor: String(esperando?.total ?? 0),
-      detalhe: esperando?.desde ? t("A mais antiga, {tempo}").replace("{tempo}", ha(esperando.desde)) : t("Ninguém esperando"),
+      detalhe: esperando?.desde
+        ? t("A mais antiga, {tempo}").replace("{tempo}", ha(esperando.desde))
+        : t("Ninguém esperando"),
       alerta: (esperando?.total ?? 0) > 0,
       emSelo: Boolean(esperando?.desde),
       href: "/app/inbox",
@@ -286,7 +323,11 @@ export default async function PainelDoGestorPage({
   const nomePor = new Map(equipe.filter((l) => l.userId).map((l) => [l.userId as string, l.nome]));
   const agendaDeHoje = hoje
     ? [...hoje.porResponsavel.entries()]
-        .map(([id, c]) => ({ id, nome: id ? nomePor.get(id) || t("Pessoa da equipe") : t("Sem responsável"), c }))
+        .map(([id, c]) => ({
+          id,
+          nome: id ? nomePor.get(id) || t("Pessoa da equipe") : t("Sem responsável"),
+          c,
+        }))
         .sort((a, b) => total(b.c) - total(a.c) || a.nome.localeCompare(b.nome))
     : [];
   const nomeDe = (l: LinhaDaEquipe) => l.nome || t("Pessoa da equipe");
@@ -295,7 +336,12 @@ export default async function PainelDoGestorPage({
     [
       ...(l.conversas === null
         ? []
-        : [(l.conversas === 1 ? t("{n} conversa") : t("{n} conversas")).replace("{n}", String(l.conversas))]),
+        : [
+            (l.conversas === 1 ? t("{n} conversa") : t("{n} conversas")).replace(
+              "{n}",
+              String(l.conversas),
+            ),
+          ]),
       (l.marcou === 1 ? t("{n} agenda") : t("{n} agendas")).replace("{n}", String(l.marcou)),
     ].join(" · ");
 
@@ -312,7 +358,11 @@ export default async function PainelDoGestorPage({
           <SeletorCompacto
             rotulo={t("Período")}
             valor={periodo}
-            opcoes={PERIODOS_DO_PAINEL.map((x) => ({ id: x, rotulo: rotuloDoPeriodo[x], href: link({ periodo: x }) }))}
+            opcoes={PERIODOS_DO_PAINEL.map((x) => ({
+              id: x,
+              rotulo: rotuloDoPeriodo[x],
+              href: link({ periodo: x }),
+            }))}
           />
         </div>
       </NoCabecalho>
@@ -327,27 +377,39 @@ export default async function PainelDoGestorPage({
 
       {/* Celular: três números por linha, rótulo curto em cinza e número médio,
           como no desenho. A frase de apoio fica no computador. */}
-      <section className="grid grid-cols-3 gap-2.5 md:hidden" aria-label={t("Números do período")} data-numeros-curtos="">
+      <section
+        className="grid grid-cols-3 gap-2.5 md:hidden"
+        aria-label={t("Números do período")}
+        data-numeros-curtos=""
+      >
         {cartoes.map((c) => (
           <Link
             key={c.id}
             href={c.href}
-            className="flex min-h-11 min-w-0 flex-col gap-1 rounded-xl bg-surface p-3 shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-h-11 min-w-0 flex-col gap-1 rounded-xl bg-surface p-3 shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
           >
             {c.emSelo && !c.falhou ? (
               <Badge variant="warning" className="self-start">
                 {c.curto}
               </Badge>
             ) : (
-              <span className="truncate text-[13px] leading-snug text-muted-foreground">{c.curto}</span>
+              <span className="truncate text-[13px] leading-snug text-muted-foreground">
+                {c.curto}
+              </span>
             )}
-            <span className="ds-numero-medio truncate text-foreground">{c.falhou ? "—" : c.valor}</span>
+            <span className="ds-numero-medio truncate text-foreground">
+              {c.falhou ? "—" : c.valor}
+            </span>
             {c.falhou ? <span className="sr-only">{naoCarregouTexto}</span> : null}
           </Link>
         ))}
       </section>
 
-      <section className="grid grid-cols-2 gap-4 max-md:hidden xl:grid-cols-4" aria-label={t("Números do período")} data-numeros="">
+      <section
+        className="grid grid-cols-2 gap-4 max-md:hidden xl:grid-cols-4"
+        aria-label={t("Números do período")}
+        data-numeros=""
+      >
         {cartoes.map((c) => (
           <CartaoDeNumero
             key={c.id}
@@ -356,7 +418,9 @@ export default async function PainelDoGestorPage({
             href={c.href}
             falhou={c.falhou ? naoCarregouTexto : undefined}
             apoio={
-              c.detalhe && !c.emSelo ? <span className={c.alerta ? "text-warning-fg" : undefined}>{c.detalhe}</span> : undefined
+              c.detalhe && !c.emSelo ? (
+                <span className={c.alerta ? "text-warning-fg" : undefined}>{c.detalhe}</span>
+              ) : undefined
             }
             selo={
               c.detalhe && c.emSelo ? (
@@ -377,7 +441,11 @@ export default async function PainelDoGestorPage({
       ) : null}
 
       {!d.equipe.falhou && equipe.length > 0 ? (
-        <section className="flex flex-col gap-3" aria-label={`${t("Equipe")} · ${rotuloDoPeriodo[periodo]}`} data-equipe-em-cartoes="">
+        <section
+          className="flex flex-col gap-3"
+          aria-label={`${t("Equipe")} · ${rotuloDoPeriodo[periodo]}`}
+          data-equipe-em-cartoes=""
+        >
           <h2 className="ds-titulo-de-cartao px-1 text-foreground">
             {t("Equipe")} · {rotuloDoPeriodo[periodo]}
           </h2>
@@ -387,8 +455,12 @@ export default async function PainelDoGestorPage({
               {equipe.map((l) => (
                 <li key={l.userId ?? "ia"} className="flex min-h-[64px] items-center gap-3 py-3">
                   <AvatarDaPessoa linha={l} nome={nomeDe(l)} />
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-foreground">{nomeDe(l)}</span>
-                  <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">{resumoDaPessoa(l)}</span>
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-foreground lg:text-sm">
+                    {nomeDe(l)}
+                  </span>
+                  <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
+                    {resumoDaPessoa(l)}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -400,11 +472,15 @@ export default async function PainelDoGestorPage({
                 <Card className="flex h-full flex-col gap-4 p-5">
                   <div className="flex min-w-0 items-center gap-3">
                     <AvatarDaPessoa linha={l} nome={nomeDe(l)} />
-                    <span className="ds-titulo-de-cartao min-w-0 truncate text-foreground">{nomeDe(l)}</span>
+                    <span className="ds-titulo-de-cartao min-w-0 truncate text-foreground">
+                      {nomeDe(l)}
+                    </span>
                   </div>
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
                     <NumeroDaPessoa rotulo={t("Conversas")}>{l.conversas ?? "—"}</NumeroDaPessoa>
-                    <NumeroDaPessoa rotulo={t("1ª resposta")}>{formatarDuracao(l.primeiraRespostaMediana)}</NumeroDaPessoa>
+                    <NumeroDaPessoa rotulo={t("1ª resposta")}>
+                      {formatarDuracao(l.primeiraRespostaMediana)}
+                    </NumeroDaPessoa>
                     <NumeroDaPessoa rotulo={t("Marcou")}>{l.marcou}</NumeroDaPessoa>
                     <NumeroDaPessoa rotulo={t("Ganhos")}>{l.ganhos}</NumeroDaPessoa>
                   </dl>
@@ -416,7 +492,10 @@ export default async function PainelDoGestorPage({
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Secao titulo={t("Funil por etapa")} rodape={{ href: "/app/kanban", rotulo: t("Abrir funil") }}>
+        <Secao
+          titulo={t("Funil por etapa")}
+          rodape={{ href: "/app/kanban", rotulo: t("Abrir funil") }}
+        >
           {!funil ? (
             naoCarregou
           ) : (
@@ -453,7 +532,9 @@ export default async function PainelDoGestorPage({
                           tom={e.perdido ? "erro" : e.ganho ? "sucesso" : "destaque"}
                           className="min-w-0 flex-1"
                         />
-                        <span className="w-10 shrink-0 text-right text-sm tabular-nums">{e.abertos}</span>
+                        <span className="w-10 shrink-0 text-right text-sm tabular-nums">
+                          {e.abertos}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -463,7 +544,10 @@ export default async function PainelDoGestorPage({
           )}
         </Secao>
 
-        <Secao titulo={t("Agenda de hoje da equipe")} rodape={{ href: "/app/agenda", rotulo: t("Abrir agenda") }}>
+        <Secao
+          titulo={t("Agenda de hoje da equipe")}
+          rodape={{ href: "/app/agenda", rotulo: t("Abrir agenda") }}
+        >
           {!hoje ? (
             naoCarregou
           ) : agendaDeHoje.length === 0 ? (
@@ -482,7 +566,9 @@ export default async function PainelDoGestorPage({
               <TableBody className="max-md:block">
                 {agendaDeHoje.map((l) => (
                   <TableRow key={l.id ?? "sem"} className={LINHA}>
-                    <TableCell className="max-w-0 truncate font-medium max-md:col-span-2 max-md:max-w-none max-md:p-0">{l.nome}</TableCell>
+                    <TableCell className="max-w-0 truncate font-medium max-md:col-span-2 max-md:max-w-none max-md:p-0">
+                      {l.nome}
+                    </TableCell>
                     <Num rotulo={t("A acontecer")}>{l.c.aAcontecer}</Num>
                     <Num rotulo={t("Realizadas")}>{l.c.realizadas}</Num>
                     <Num rotulo={t("Faltas")}>{l.c.faltas}</Num>
@@ -504,7 +590,10 @@ export default async function PainelDoGestorPage({
         {d.equipe.falhou ? (
           naoCarregou
         ) : equipe.length === 0 ? (
-          <VazioDoPainel bloco="equipe" titulo={t("Ninguém da equipe teve atividade no período.")} />
+          <VazioDoPainel
+            bloco="equipe"
+            titulo={t("Ninguém da equipe teve atividade no período.")}
+          />
         ) : (
           <Table className={TABELA} data-equipe="">
             <TableHeader className="max-md:hidden">
@@ -532,7 +621,13 @@ export default async function PainelDoGestorPage({
                   <Num rotulo={t("Marcou")}>{l.marcou}</Num>
                   <Num rotulo={t("Realizadas")}>{l.userId ? l.agenda.realizadas : "—"}</Num>
                   <Num rotulo={t("Faltas")}>
-                    {!l.userId ? "—" : l.agenda.faltas > 0 ? <Badge variant="warning">{l.agenda.faltas}</Badge> : l.agenda.faltas}
+                    {!l.userId ? (
+                      "—"
+                    ) : l.agenda.faltas > 0 ? (
+                      <Badge variant="warning">{l.agenda.faltas}</Badge>
+                    ) : (
+                      l.agenda.faltas
+                    )}
                   </Num>
                   <Num rotulo={t("Conversas")}>{l.conversas ?? "—"}</Num>
                   <Num rotulo={t("1ª resposta")}>
@@ -544,7 +639,9 @@ export default async function PainelDoGestorPage({
                       </Badge>
                     )}
                   </Num>
-                  <Num rotulo={t("Ganhos")}>{l.ganhos > 0 ? <Badge variant="success">{l.ganhos}</Badge> : l.ganhos}</Num>
+                  <Num rotulo={t("Ganhos")}>
+                    {l.ganhos > 0 ? <Badge variant="success">{l.ganhos}</Badge> : l.ganhos}
+                  </Num>
                   <Num rotulo={t("Perdidos")}>{l.perdidos ?? "—"}</Num>
                   <Num rotulo={t("Valor ganho")}>{dinheiro(l.valorGanhoCentavos)}</Num>
                 </TableRow>
@@ -560,11 +657,22 @@ export default async function PainelDoGestorPage({
       </Secao>
 
       {ligacoesDaEquipe && ligacoesDaEquipe.total > 0 ? (
-        <LigacoesDaEquipe resumo={ligacoesDaEquipe} titulo={`${t("Ligações da equipe")} · ${rotuloDoPeriodo[periodo]}`} t={t} pct={pct} />
+        <LigacoesDaEquipe
+          resumo={ligacoesDaEquipe}
+          titulo={`${t("Ligações da equipe")} · ${rotuloDoPeriodo[periodo]}`}
+          t={t}
+          pct={pct}
+        />
       ) : null}
 
       {ligacoesDaIa && ligacoesDaIa.total > 0 ? (
-        <LigacoesDaIa resumo={ligacoesDaIa} titulo={`${t("Ligações da IA")} · ${rotuloDoPeriodo[periodo]}`} periodo={periodo} t={t} pct={pct} />
+        <LigacoesDaIa
+          resumo={ligacoesDaIa}
+          titulo={`${t("Ligações da IA")} · ${rotuloDoPeriodo[periodo]}`}
+          periodo={periodo}
+          t={t}
+          pct={pct}
+        />
       ) : null}
     </div>
   );
@@ -578,11 +686,23 @@ const TABELA = "max-md:block";
 const LINHA = "max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-1 max-md:py-3";
 
 /** A pessoa pelas iniciais; a linha da IA (sem `userId`) pelo ícone dela. */
-function AvatarDaPessoa({ linha, nome, pequeno = false }: { linha: LinhaDaEquipe; nome: string; pequeno?: boolean }) {
+function AvatarDaPessoa({
+  linha,
+  nome,
+  pequeno = false,
+}: {
+  linha: LinhaDaEquipe;
+  nome: string;
+  pequeno?: boolean;
+}) {
   const tamanho = pequeno ? "size-8" : "size-10";
-  if (linha.userId) return <AvatarDoContato nome={nome} className={pequeno ? tamanho : undefined} />;
+  if (linha.userId)
+    return <AvatarDoContato nome={nome} className={pequeno ? tamanho : undefined} />;
   return (
-    <span aria-hidden className={`grid ${tamanho} shrink-0 place-items-center rounded-full bg-accent-soft text-accent-700`}>
+    <span
+      aria-hidden
+      className={`grid ${tamanho} shrink-0 place-items-center rounded-full bg-accent-soft text-accent-700`}
+    >
       <Sparkle size={pequeno ? 16 : 20} aria-hidden />
     </span>
   );
@@ -619,7 +739,12 @@ function MetaDasAgendas({
   const caixa = "flex min-h-[92px] flex-col justify-center gap-2 px-4 py-4 sm:px-5";
   if (falhou || !meta) {
     return (
-      <Card role="region" className={caixa} aria-label={t("Meta de agendas")} data-meta-de-agendas="falhou">
+      <Card
+        role="region"
+        className={caixa}
+        aria-label={t("Meta de agendas")}
+        data-meta-de-agendas="falhou"
+      >
         <p className="text-sm text-muted-foreground">{t("Não foi possível carregar agora.")}</p>
       </Card>
     );
@@ -629,7 +754,12 @@ function MetaDasAgendas({
     // reservar a altura do estado com meta e deixar metade vazia. Este estado não
     // muda com o período, então não há salto ao trocar.
     return (
-      <Card role="region" className="px-4 py-3 sm:px-5" aria-label={t("Meta de agendas")} data-meta-de-agendas="sem-meta">
+      <Card
+        role="region"
+        className="px-4 py-3 sm:px-5"
+        aria-label={t("Meta de agendas")}
+        data-meta-de-agendas="sem-meta"
+      >
         <p className="text-sm text-muted-foreground">
           {t("A empresa ainda não tem meta de agendas por dia.")}{" "}
           <Link href="/app/settings/metas" className="font-medium text-accent hover:underline">
@@ -641,12 +771,16 @@ function MetaDasAgendas({
   }
   if (meta.alvo === 0) {
     return (
-      <Card role="region" className={caixa} aria-label={t("Meta de agendas")} data-meta-de-agendas="sem-dia-util">
+      <Card
+        role="region"
+        className={caixa}
+        aria-label={t("Meta de agendas")}
+        data-meta-de-agendas="sem-dia-util"
+      >
         <p className="text-sm text-muted-foreground">
-          {t("Hoje não é dia útil. A meta de {n} agendas por dia conta de segunda a sexta.").replace(
-            "{n}",
-            String(meta.porDia),
-          )}
+          {t(
+            "Hoje não é dia útil. A meta de {n} agendas por dia conta de segunda a sexta.",
+          ).replace("{n}", String(meta.porDia))}
         </p>
       </Card>
     );
@@ -656,12 +790,21 @@ function MetaDasAgendas({
   const conta =
     periodo === "hoje"
       ? t("meta de hoje")
-      : t("{dias} dias úteis × {n} por dia").replace("{dias}", String(meta.diasUteis)).replace("{n}", String(meta.porDia));
+      : t("{dias} dias úteis × {n} por dia")
+          .replace("{dias}", String(meta.diasUteis))
+          .replace("{n}", String(meta.porDia));
   return (
-    <Card role="region" className={caixa} aria-label={t("Meta de agendas")} data-meta-de-agendas="com-meta">
+    <Card
+      role="region"
+      className={caixa}
+      aria-label={t("Meta de agendas")}
+      data-meta-de-agendas="com-meta"
+    >
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-5">
         <div className="flex shrink-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <h2 className="text-[15px] font-semibold text-foreground">{t("Meta de agendas")}</h2>
+          <h2 className="text-[15px] font-semibold text-foreground lg:text-sm">
+            {t("Meta de agendas")}
+          </h2>
           <span className="text-[13px] text-muted-foreground">{conta}</span>
         </div>
         <BarraDeProgresso
@@ -671,7 +814,7 @@ function MetaDasAgendas({
           tom={bateu ? "sucesso" : "destaque"}
           className="md:min-w-0 md:flex-1"
         />
-        <p className="flex shrink-0 items-center gap-2 text-[15px] font-semibold tabular-nums text-foreground">
+        <p className="flex shrink-0 items-center gap-2 text-[15px] font-semibold text-foreground tabular-nums lg:text-sm">
           <span>
             {marcadas}
             <span className="font-normal text-muted-foreground"> / {meta.alvo}</span>
@@ -684,10 +827,9 @@ function MetaDasAgendas({
       <p className="text-[13px] leading-snug text-muted-foreground">
         {bateu
           ? t("Agendas marcadas no período, pela equipe, pela IA e pelo cliente.")
-          : t("Faltam {n} agendas. Contam as marcadas no período, pela equipe, pela IA e pelo cliente.").replace(
-              "{n}",
-              String(meta.alvo - marcadas),
-            )}
+          : t(
+              "Faltam {n} agendas. Contam as marcadas no período, pela equipe, pela IA e pelo cliente.",
+            ).replace("{n}", String(meta.alvo - marcadas))}
       </p>
     </Card>
   );
@@ -734,7 +876,11 @@ function LigacoesDaEquipe({
               <Num rotulo={t("Ligações")}>{p.ligacoes}</Num>
               <Num rotulo={t("Atendidas")}>
                 {p.atendidas}
-                {p.ligacoes > 0 ? <span className="ml-1 text-xs text-muted-foreground">({pct(p.atendidas / p.ligacoes)})</span> : null}
+                {p.ligacoes > 0 ? (
+                  <span className="ml-1 text-xs text-muted-foreground">
+                    ({pct(p.atendidas / p.ligacoes)})
+                  </span>
+                ) : null}
               </Num>
               <Num rotulo={t("Tempo falado")}>{min(p.tempoFaladoS)}</Num>
               <Num rotulo={t("Marcaram horário")}>{p.marcaramHorario}</Num>
@@ -771,27 +917,40 @@ function LigacoesDaIa({
     {
       rotulo: t("Atendidas"),
       valor: String(resumo.atendidas),
-      detalhe: resumo.taxaDeAtendimento === null ? undefined : t("{taxa} de atendimento").replace("{taxa}", pct(resumo.taxaDeAtendimento)),
+      detalhe:
+        resumo.taxaDeAtendimento === null
+          ? undefined
+          : t("{taxa} de atendimento").replace("{taxa}", pct(resumo.taxaDeAtendimento)),
     },
     { rotulo: t("Tempo falado"), valor: `${minutos} min` },
-    { rotulo: t("Nota média da conversa"), valor: resumo.notaMedia === null ? "—" : String(resumo.notaMedia).replace(".", ",") },
+    {
+      rotulo: t("Nota média da conversa"),
+      valor: resumo.notaMedia === null ? "—" : String(resumo.notaMedia).replace(".", ","),
+    },
   ];
   return (
-    <Secao titulo={titulo} rodape={{ href: "/app/calls/campanhas", rotulo: t("Abrir campanhas de ligação") }}>
+    <Secao
+      titulo={titulo}
+      rodape={{ href: "/app/calls/campanhas", rotulo: t("Abrir campanhas de ligação") }}
+    >
       <div className="flex flex-col gap-5" data-ligacoes-ia="">
         <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {numeros.map((n) => (
             <div key={n.rotulo} className="flex min-w-0 flex-col">
               <dt className="text-[13px] text-muted-foreground">{n.rotulo}</dt>
               <dd className="ds-numero-medio mt-1 whitespace-nowrap text-foreground">{n.valor}</dd>
-              {n.detalhe ? <dd className="mt-1 text-[13px] text-muted-foreground">{n.detalhe}</dd> : null}
+              {n.detalhe ? (
+                <dd className="mt-1 text-[13px] text-muted-foreground">{n.detalhe}</dd>
+              ) : null}
             </div>
           ))}
         </dl>
 
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-[15px] font-semibold text-foreground">{t("Por campanha")}</h3>
+            <h3 className="text-[15px] font-semibold text-foreground lg:text-sm">
+              {t("Por campanha")}
+            </h3>
             <PlanilhaDasLigacoesDaIa resumo={resumo} arquivo={`ligacoes-da-ia-${periodo}.csv`} />
           </div>
           <Table className={TABELA} data-por-campanha="">
@@ -810,17 +969,25 @@ function LigacoesDaIa({
             <TableBody className="max-md:block">
               {resumo.porCampanha.map((c) => (
                 <TableRow key={c.id ?? "fora"} className={LINHA} data-campanha={c.id ?? "fora"}>
-                  <TableCell className="font-medium max-md:col-span-2 max-md:p-0">{c.nome}</TableCell>
+                  <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
+                    {c.nome}
+                  </TableCell>
                   <Num rotulo={t("Ligações")}>{c.ligacoes}</Num>
                   <Num rotulo={t("Atendidas")}>
                     {c.atendidas}
-                    {c.ligacoes > 0 ? <span className="ml-1 text-xs text-muted-foreground">({pct(c.atendidas / c.ligacoes)})</span> : null}
+                    {c.ligacoes > 0 ? (
+                      <span className="ml-1 text-xs text-muted-foreground">
+                        ({pct(c.atendidas / c.ligacoes)})
+                      </span>
+                    ) : null}
                   </Num>
                   <Num rotulo={t("Números validados")}>{c.validadas}</Num>
                   <Num rotulo={t("Qualificados")}>{c.qualificadas}</Num>
                   <Num rotulo={t("Confirmaram")}>{c.confirmaram}</Num>
                   <Num rotulo={t("Acordos")}>{c.acordos}</Num>
-                  <Num rotulo={t("Nota média")}>{c.notaMedia === null ? "—" : String(c.notaMedia).replace(".", ",")}</Num>
+                  <Num rotulo={t("Nota média")}>
+                    {c.notaMedia === null ? "—" : String(c.notaMedia).replace(".", ",")}
+                  </Num>
                 </TableRow>
               ))}
             </TableBody>
@@ -829,16 +996,25 @@ function LigacoesDaIa({
 
         {resumo.porFaixa.length > 0 ? (
           <div className="flex flex-col gap-2" data-por-faixa="">
-            <h3 className="text-[15px] font-semibold text-foreground">{t("Atendimento por horário")}</h3>
+            <h3 className="text-[15px] font-semibold text-foreground lg:text-sm">
+              {t("Atendimento por horário")}
+            </h3>
             <ul className="flex flex-col gap-2">
               {resumo.porFaixa.map((f) => {
-                const faixa = t("{de}h às {ate}h").replace("{de}", String(f.inicio)).replace("{ate}", String(f.inicio + 2));
+                const faixa = t("{de}h às {ate}h")
+                  .replace("{de}", String(f.inicio))
+                  .replace("{ate}", String(f.inicio + 2));
                 return (
-                  <li key={f.inicio} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 text-sm">
+                  <li
+                    key={f.inicio}
+                    className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 text-sm"
+                  >
                     <span className="text-muted-foreground">{faixa}</span>
                     <BarraDeProgresso rotulo={faixa} valor={f.atendidas} maximo={f.ligacoes} />
-                    <span className="tabular-nums text-foreground">
-                      {t("{a} de {n} atendidas").replace("{a}", String(f.atendidas)).replace("{n}", String(f.ligacoes))}
+                    <span className="text-foreground tabular-nums">
+                      {t("{a} de {n} atendidas")
+                        .replace("{a}", String(f.atendidas))
+                        .replace("{n}", String(f.ligacoes))}
                     </span>
                   </li>
                 );
@@ -852,19 +1028,35 @@ function LigacoesDaIa({
 }
 
 /** Número que, no celular, vira "Rótulo valor" dentro do bloco da pessoa. */
-function Num({ rotulo, alerta = false, children }: { rotulo: string; alerta?: boolean; children: ReactNode }) {
+function Num({
+  rotulo,
+  alerta = false,
+  children,
+}: {
+  rotulo: string;
+  alerta?: boolean;
+  children: ReactNode;
+}) {
   return (
     <TableCell
       numerico
       data-rotulo={rotulo}
-      className={`max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]${alerta ? " text-warning-fg" : ""}`}
+      className={`max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]${alerta ? "text-warning-fg" : ""}`}
     >
       {children}
     </TableCell>
   );
 }
 
-function Secao({ titulo, rodape, children }: { titulo: string; rodape: { href: string; rotulo: string }; children: ReactNode }) {
+function Secao({
+  titulo,
+  rodape,
+  children,
+}: {
+  titulo: string;
+  rodape: { href: string; rotulo: string };
+  children: ReactNode;
+}) {
   return (
     <Card role="region" className="flex min-w-0 flex-col" aria-label={titulo}>
       <h2 className="ds-titulo-de-cartao px-4 pt-4 text-foreground sm:px-5 sm:pt-5">{titulo}</h2>

@@ -22,7 +22,7 @@ import { TagReportClient } from "./TagReportClient";
  * briga com o histórico — o parâmetro só escolhe por onde a tela ABRIR.
  */
 const ABA =
-  "text-[15px] font-normal text-foreground data-[state=active]:bg-accent-50 data-[state=active]:text-accent-700";
+  "text-[15px] font-normal text-foreground data-[state=active]:bg-accent-50 data-[state=active]:text-accent-700 lg:text-sm";
 
 export function Relatorios({ abaInicial }: { abaInicial: string }) {
   const t = useT();
@@ -31,7 +31,7 @@ export function Relatorios({ abaInicial }: { abaInicial: string }) {
       {/* Ajustada ao conteúdo e à esquerda, com a ativa em azul, como os outros
           controles segmentados da base E. Antes o trilho esticava na largura toda
           com as opções no meio. */}
-      <TabsList className="self-start justify-start">
+      <TabsList className="justify-start self-start">
         <TabsTrigger value="atividades" className={ABA}>
           {t("Atividades")}
         </TabsTrigger>

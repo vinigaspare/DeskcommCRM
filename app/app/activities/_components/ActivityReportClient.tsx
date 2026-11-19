@@ -53,7 +53,9 @@ function horaLegivel(iso: string, idioma: string): string {
 }
 
 /** A lista já vem do mais recente para o mais antigo: agrupa na ordem em que chega. */
-export function agruparPorDia(atividades: LinhaDeAtividade[]): Array<{ chave: string; itens: LinhaDeAtividade[] }> {
+export function agruparPorDia(
+  atividades: LinhaDeAtividade[],
+): Array<{ chave: string; itens: LinhaDeAtividade[] }> {
   const grupos: Array<{ chave: string; itens: LinhaDeAtividade[] }> = [];
   for (const a of atividades) {
     const chave = chaveDoDia(a.quando);
@@ -74,12 +76,14 @@ function SerieDiaria({ dias }: { dias: LinhaDoDia[] }) {
             // Dia sem nada não desenha barra: o traço de 2px na base parecia uma
             // barra pequena. O número escrito embaixo continua dizendo zero.
             className="w-full max-w-24 rounded-md bg-accent-500"
-            style={{ height: `${d.quantidade > 0 ? Math.max(4, (d.quantidade / teto) * 96) : 0}px` }}
+            style={{
+              height: `${d.quantidade > 0 ? Math.max(4, (d.quantidade / teto) * 96) : 0}px`,
+            }}
             title={`${d.rotulo}: ${d.quantidade}`}
             data-dia={d.data}
             data-quantidade={d.quantidade}
           />
-          <span className="text-[10px] tabular-nums text-muted-foreground">{d.rotulo}</span>
+          <span className="text-[10px] text-muted-foreground tabular-nums">{d.rotulo}</span>
           {/* O número do dia, escrito. Com mouse ele mora no `title` da barra
               (passar o cursor mostra); no dedo não há hover, e a altura da
               barra sozinha não diz quanto foi. */}
@@ -100,7 +104,10 @@ function Carregando() {
         {Array.from({ length: 3 }, (_, i) => (
           // No celular, a altura do cartão compacto (três numa linha); do `md`
           // para cima, a do `CartaoDeNumero`.
-          <div key={i} className="min-h-[99px] rounded-xl bg-surface p-3 shadow-sm md:min-h-[150px] md:p-5">
+          <div
+            key={i}
+            className="min-h-[99px] rounded-xl bg-surface p-3 shadow-sm md:min-h-[150px] md:p-5"
+          >
             <Skeleton className="h-4 w-24" />
             <Skeleton className="mt-3 h-10 w-20" />
             <Skeleton className="mt-3 h-5 w-12 rounded-full" />
@@ -233,7 +240,9 @@ export function ActivityReportClient() {
           </div>
 
           <Card className="p-4 sm:p-5">
-            <h3 className="ds-titulo-de-cartao text-foreground">{t("Linha do tempo da operação")}</h3>
+            <h3 className="ds-titulo-de-cartao text-foreground">
+              {t("Linha do tempo da operação")}
+            </h3>
             <div className="mt-3 flex flex-col gap-4" data-testid="lista-de-atividades">
               {agruparPorDia(atividades).map((grupo) => (
                 <section key={grupo.chave} className="flex flex-col">
@@ -249,7 +258,7 @@ export function ActivityReportClient() {
                         <AvatarDoAtor forma={i.atorForma} nome={i.atorNome} className="mt-0.5" />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="text-[15px] font-semibold leading-snug text-foreground">
+                            <span className="text-[15px] leading-snug font-semibold text-foreground lg:text-sm">
                               {i.atorNome}
                             </span>
                             {/* O selo do tipo: o que foi feito, na palavra da rota. */}
@@ -266,7 +275,8 @@ export function ActivityReportClient() {
                                   href={`/app/leads/${i.negocioId}`}
                                   className="text-accent underline underline-offset-2 max-md:inline-flex max-md:min-h-11 max-md:items-center"
                                 >
-                                  {i.negocioTitulo ?? `${vocabulario.deal} ${i.negocioId.slice(0, 8)}`}
+                                  {i.negocioTitulo ??
+                                    `${vocabulario.deal} ${i.negocioId.slice(0, 8)}`}
                                 </Link>
                               )}
                               {i.contatoNome && (
@@ -280,7 +290,7 @@ export function ActivityReportClient() {
                             </span>
                           )}
                         </div>
-                        <span className="shrink-0 pt-0.5 text-[13px] tabular-nums text-muted-foreground">
+                        <span className="shrink-0 pt-0.5 text-[13px] text-muted-foreground tabular-nums">
                           {horaLegivel(i.quando, tagDoIdioma)}
                         </span>
                       </li>
@@ -338,7 +348,7 @@ function CartaoDeOrigem({
       <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-surface p-3 shadow-sm md:hidden">
         <span className="truncate text-[13px] leading-snug text-muted-foreground">{rotulo}</span>
         <span className="ds-numero-medio truncate text-foreground">{valor}</span>
-        <span className="text-[13px] tabular-nums text-muted-foreground">{fatia}%</span>
+        <span className="text-[13px] text-muted-foreground tabular-nums">{fatia}%</span>
       </div>
     </div>
   );
@@ -358,11 +368,11 @@ function LinhaComBarra({
   return (
     <div className="flex min-h-12 items-center gap-3 border-b border-border py-2 last:border-b-0">
       {forma && <AvatarDoAtor forma={forma} nome={nome} />}
-      <span className="w-2/5 min-w-0 truncate text-[15px] text-foreground" title={nome}>
+      <span className="w-2/5 min-w-0 truncate text-[15px] text-foreground lg:text-sm" title={nome}>
         {nome}
       </span>
       <BarraDeProgresso valor={fatia} rotulo={nome} className="h-2 min-w-0 flex-1" />
-      <span className="w-10 shrink-0 text-right text-[15px] tabular-nums text-foreground">
+      <span className="w-10 shrink-0 text-right text-[15px] text-foreground tabular-nums lg:text-sm">
         {quantidade}
       </span>
     </div>

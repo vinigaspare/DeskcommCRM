@@ -1350,24 +1350,33 @@
    Sem o -50% de centralização aqui: quem posiciona estes painéis é o Radix, na
    camada de cima (`[data-radix-popper-content-wrapper]`), então o deslocamento
    deste nó é só o nosso. E `translate` individual, pelo mesmo motivo do modal. */
+/* Base E, lote 5: o painel também nasce de 97% do tamanho, e não só deslocado.
+   Escala junto com o deslocamento é o que faz o menu "sair do botão" em vez de
+   deslizar de lado (emilkowalski/skills, emil-design-eng: nunca de scale(0),
+   sempre de 0,95 a 0,98, com a origem no gatilho, que o Radix já entrega em
+   `--radix-*-transform-origin`). */
 @keyframes ds-painel-entra {
   from {
     opacity: 0;
     translate: var(--ds-painel-de, 0 -8px);
+    scale: 0.97;
   }
   to {
     opacity: 1;
     translate: 0 0;
+    scale: 1;
   }
 }
 @keyframes ds-painel-sai {
   from {
     opacity: 1;
     translate: 0 0;
+    scale: 1;
   }
   to {
     opacity: 0;
     translate: var(--ds-painel-de, 0 -8px);
+    scale: 0.97;
   }
 }
 

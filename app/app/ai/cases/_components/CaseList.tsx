@@ -82,12 +82,14 @@ export function CaseList({
   useEffect(() => {
     if (selectedId !== null) {
       hasOpenedDetail.current = true;
-      if (window.matchMedia?.("(max-width: 767px)").matches) backRef.current?.focus({ preventScroll: true });
+      if (window.matchMedia?.("(max-width: 767px)").matches)
+        backRef.current?.focus({ preventScroll: true });
       return;
     }
     if (!hasOpenedDetail.current) return;
     hasOpenedDetail.current = false;
-    const target = selectedTrigger.current?.isConnected ? selectedTrigger.current
+    const target = selectedTrigger.current?.isConnected
+      ? selectedTrigger.current
       : listRef.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]');
     target?.focus({ preventScroll: true });
   }, [selectedId]);
@@ -100,7 +102,9 @@ export function CaseList({
   const porColuna: Record<Coluna, CaseListItem[]> = {
     voce: casosAbertos.filter((c) => c.status === "awaiting_human"),
     cliente: casosAbertos.filter((c) => c.status === "awaiting_lead"),
-    concluidos: casosFechados.filter((c) => c.status !== "awaiting_human" && c.status !== "awaiting_lead"),
+    concluidos: casosFechados.filter(
+      (c) => c.status !== "awaiting_human" && c.status !== "awaiting_lead",
+    ),
   };
   const semCasoNenhum = !carregando && COLUNAS.every((c) => porColuna[c].length === 0);
   const comCasoAberto = selectedId !== null;
@@ -118,7 +122,9 @@ export function CaseList({
         </NoCabecalho>
       ) : null}
 
-      {heading ? <div className={cn("shrink-0", comCasoAberto && "hidden md:block")}>{heading}</div> : null}
+      {heading ? (
+        <div className={cn("shrink-0", comCasoAberto && "hidden md:block")}>{heading}</div>
+      ) : null}
 
       <div className="flex min-h-0 flex-1 gap-4">
         <div
@@ -135,75 +141,98 @@ export function CaseList({
               sumia com o quadro e a pessoa não via onde o caso ia cair. A frase
               que ensina o que é um caso mora na primeira coluna. */}
           <>
-              <Tabs value={coluna} onValueChange={(v) => setColuna(v as Coluna)} className="shrink-0 md:hidden">
-                <TabsList className="justify-start">
-                  {COLUNAS.map((c) => (
-                    <TabsTrigger key={c} value={c}>
-                      {t(TITULO_DA_COLUNA[c])}
-                      {carregando ? null : <span className="ml-1.5 tabular-nums">{porColuna[c].length}</span>}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
-
-              <div
-                className={cn(
-                  "flex min-h-0 flex-col gap-4",
-                  comCasoAberto ? "md:shrink-0" : "flex-1 md:grid md:grid-cols-3 md:grid-rows-[minmax(0,1fr)]",
-                )}
-              >
+            <Tabs
+              value={coluna}
+              onValueChange={(v) => setColuna(v as Coluna)}
+              className="shrink-0 md:hidden"
+            >
+              <TabsList className="justify-start">
                 {COLUNAS.map((c) => (
-                  <section
-                    key={c}
-                    data-coluna={c}
-                    aria-label={t(TITULO_DA_COLUNA[c])}
-                    className={cn(
-                      "min-h-0 flex-col md:flex md:overflow-hidden md:rounded-xl md:bg-neutro-bg",
-                      c === coluna ? "flex max-md:flex-1" : "hidden",
-                      comCasoAberto && "md:shrink-0",
+                  <TabsTrigger key={c} value={c}>
+                    {t(TITULO_DA_COLUNA[c])}
+                    {carregando ? null : (
+                      <span className="ml-1.5 tabular-nums">{porColuna[c].length}</span>
                     )}
-                  >
-                    <span aria-hidden className={cn("hidden h-1.5 shrink-0 md:block", FAIXA_DA_COLUNA[c])} />
-                    <header className="hidden shrink-0 items-center justify-between gap-2 px-4 pt-3 pb-1 md:flex">
-                      <h3 className="ds-titulo-de-cartao truncate">{t(TITULO_DA_COLUNA[c])}</h3>
-                      {carregando ? null : (
-                        <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-surface px-2 text-xs font-semibold tabular-nums shadow-xs">
-                          {porColuna[c].length}
-                        </span>
-                      )}
-                    </header>
-                    {carregando ? (
-                      <ul aria-busy className="flex flex-col gap-2 md:p-2">
-                        <li className="ds-esqueleto h-[132px] rounded-xl" />
-                        <li className="ds-esqueleto h-[132px] rounded-xl" />
-                      </ul>
-                    ) : porColuna[c].length === 0 ? (
-                      semCasoNenhum && c === "voce" ? (
-                        <div className="flex flex-col items-center gap-1 px-4 py-6 text-center">
-                          <Robot size={22} aria-hidden className="text-muted-foreground" />
-                          <p className="text-[15px] font-semibold text-foreground">{t("Nenhum caso aberto")}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {t("Quando a IA precisar de você, aparece aqui.")}
-                          </p>
-                        </div>
-                      ) : (
-                        <p className="px-4 py-6 text-center text-sm text-muted-foreground">{t(VAZIO_DA_COLUNA[c])}</p>
-                      )
-                    ) : (
-                      <ul className={cn("flex min-h-0 flex-col gap-2 max-md:-mx-1 max-md:px-1 max-md:pb-1 md:p-2", !comCasoAberto && "overflow-y-auto")}>
-                        {porColuna[c].map((item) => (
-                          <CaseRow
-                            key={item.id}
-                            item={item}
-                            selected={item.id === selectedId}
-                            onSelect={(trigger) => { selectedTrigger.current = trigger; setSelectedId(item.id); }}
-                          />
-                        ))}
-                      </ul>
-                    )}
-                  </section>
+                  </TabsTrigger>
                 ))}
-              </div>
+              </TabsList>
+            </Tabs>
+
+            <div
+              className={cn(
+                "flex min-h-0 flex-col gap-4",
+                comCasoAberto
+                  ? "md:shrink-0"
+                  : "flex-1 md:grid md:grid-cols-3 md:grid-rows-[minmax(0,1fr)]",
+              )}
+            >
+              {COLUNAS.map((c) => (
+                <section
+                  key={c}
+                  data-coluna={c}
+                  aria-label={t(TITULO_DA_COLUNA[c])}
+                  className={cn(
+                    "min-h-0 flex-col md:flex md:overflow-hidden md:rounded-xl md:bg-neutro-bg",
+                    c === coluna ? "flex max-md:flex-1" : "hidden",
+                    comCasoAberto && "md:shrink-0",
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn("hidden h-1.5 shrink-0 md:block", FAIXA_DA_COLUNA[c])}
+                  />
+                  <header className="hidden shrink-0 items-center justify-between gap-2 px-4 pt-3 pb-1 md:flex">
+                    <h3 className="ds-titulo-de-cartao truncate">{t(TITULO_DA_COLUNA[c])}</h3>
+                    {carregando ? null : (
+                      <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-surface px-2 text-xs font-semibold tabular-nums shadow-xs">
+                        {porColuna[c].length}
+                      </span>
+                    )}
+                  </header>
+                  {carregando ? (
+                    <ul aria-busy className="flex flex-col gap-2 md:p-2">
+                      <li className="ds-esqueleto h-[132px] rounded-xl" />
+                      <li className="ds-esqueleto h-[132px] rounded-xl" />
+                    </ul>
+                  ) : porColuna[c].length === 0 ? (
+                    semCasoNenhum && c === "voce" ? (
+                      <div className="flex flex-col items-center gap-1 px-4 py-6 text-center">
+                        <Robot size={22} aria-hidden className="text-muted-foreground" />
+                        <p className="text-[15px] font-semibold text-foreground lg:text-sm">
+                          {t("Nenhum caso aberto")}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {t("Quando a IA precisar de você, aparece aqui.")}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="px-4 py-6 text-center text-sm text-muted-foreground">
+                        {t(VAZIO_DA_COLUNA[c])}
+                      </p>
+                    )
+                  ) : (
+                    <ul
+                      className={cn(
+                        "flex min-h-0 flex-col gap-2 max-md:-mx-1 max-md:px-1 max-md:pb-1 md:p-2",
+                        !comCasoAberto && "overflow-y-auto",
+                      )}
+                    >
+                      {porColuna[c].map((item) => (
+                        <CaseRow
+                          key={item.id}
+                          item={item}
+                          selected={item.id === selectedId}
+                          onSelect={(trigger) => {
+                            selectedTrigger.current = trigger;
+                            setSelectedId(item.id);
+                          }}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              ))}
+            </div>
           </>
         </div>
 
@@ -214,7 +243,12 @@ export function CaseList({
           className={cn("min-h-0 min-w-0 flex-1 flex-col gap-3", comCasoAberto ? "flex" : "hidden")}
         >
           {comCasoAberto ? (
-            <Button ref={backRef} variant="ghost" className="h-11 shrink-0 self-start lg:h-9" onClick={() => setSelectedId(null)}>
+            <Button
+              ref={backRef}
+              variant="ghost"
+              className="h-11 shrink-0 self-start lg:h-9"
+              onClick={() => setSelectedId(null)}
+            >
               <CaretLeft size={18} aria-hidden />
               {t("Voltar aos casos")}
             </Button>
@@ -237,7 +271,10 @@ function CaseRow({
 }) {
   const localeDaData = useLocaleDeData();
   const t = useT();
-  const when = formatDistanceToNowStrict(new Date(item.opened_at), { addSuffix: true, locale: localeDaData });
+  const when = formatDistanceToNowStrict(new Date(item.opened_at), {
+    addSuffix: true,
+    locale: localeDaData,
+  });
   const nome = item.contact_name ?? t("Contato sem nome");
   const fechado = item.status !== "awaiting_human" && item.status !== "awaiting_lead";
   return (
@@ -254,13 +291,17 @@ function CaseRow({
           selected && "bg-accent-soft",
         )}
       >
-        <p className="line-clamp-2 text-[15px] leading-snug font-semibold">{item.title}</p>
+        <p className="line-clamp-2 text-[15px] leading-snug font-semibold lg:text-sm">
+          {item.title}
+        </p>
         <div className="flex min-w-0 items-center gap-3">
           <AvatarDoContato nome={nome} />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{nome}</p>
             {/* O assunto é por onde a fila se tria: fica junto do nome. */}
-            <p className="truncate text-xs text-muted-foreground">{t(tipoDeCasoLabel(item.kind))}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {t(tipoDeCasoLabel(item.kind))}
+            </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">

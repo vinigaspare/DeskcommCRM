@@ -107,14 +107,17 @@ function NivelDaOrigem({ rotulo, valor }: { rotulo: string; valor: string | null
 // quebrava em duas linhas, e a linha media 50px contra 34px no desenho.
 const LINHA = "grid grid-cols-[9rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-0.5 py-1.5";
 const ROTULO = "text-[13px] leading-snug text-muted-foreground";
-const VALOR = "min-w-0 break-words text-[15px] leading-snug text-foreground";
+const VALOR = "min-w-0 break-words text-[15px] leading-snug text-foreground lg:text-sm";
 
 /**
  * Rótulos do tipo e do WhatsApp de um telefone (Spec 31, B1). Cada ramo traz o
  * `t("...")` LITERAL: o guardião de espanhol só enxerga texto escrito na tela, e
  * `t(variavel)` escapa dele.
  */
-function textoDoTipoDoTelefone(tipo: string | null | undefined, t: (texto: string) => string): string | null {
+function textoDoTipoDoTelefone(
+  tipo: string | null | undefined,
+  t: (texto: string) => string,
+): string | null {
   if (tipo === "fixo") return t("Fixo");
   if (tipo === "celular") return t("Celular");
   if (tipo === "outro") return t("Outro");
@@ -175,7 +178,9 @@ function BlocoDeTelefones({ contato, t }: { contato: Contact; t: (texto: string)
               )}
               {extra.label && <span className="text-xs text-muted-foreground">{extra.label}</span>}
               {extra.origin === "fusao" && (
-                <span className="text-xs text-muted-foreground">{t("Veio da junção de fichas")}</span>
+                <span className="text-xs text-muted-foreground">
+                  {t("Veio da junção de fichas")}
+                </span>
               )}
             </li>
           ))}
@@ -190,7 +195,7 @@ function VoltarParaContatos({ rotulo }: { rotulo: string }) {
   return (
     <Link
       href="/app/contacts"
-      className="inline-flex min-h-11 items-center gap-1 rounded-full pr-2 text-[15px] font-medium text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:min-h-8"
+      className="inline-flex min-h-11 items-center gap-1 rounded-full pr-2 text-[15px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-8 lg:text-sm"
     >
       <CaretLeft size={14} weight="bold" aria-hidden />
       {rotulo}
@@ -305,7 +310,8 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
   const contact = q.data.data;
   const linksDoContato = linksParaExibir(contact.custom_fields);
   const isAdmin =
-    (user.is_platform_admin && !user.support) || (activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin);
+    (user.is_platform_admin && !user.support) ||
+    (activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin);
   // Gerente e dono marcam/desmarcam pessoal (spec 21, decisão 1, D3) — e este
   // gate fica LADO A LADO com o `isAdmin` do desbloquear, cada um com seu
   // motivo: desfazer descadastro reabre um canal que o cliente fechou (só
@@ -337,7 +343,8 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
   // `Array.isArray`: a leitura é de outra rota, e uma resposta fora do formato
   // não pode derrubar a ficha inteira por causa de um selo no avatar.
   const conversaRecente =
-    ordenarConversas(Array.isArray(conversasDoContato.data) ? conversasDoContato.data : [])[0] ?? null;
+    ordenarConversas(Array.isArray(conversasDoContato.data) ? conversasDoContato.data : [])[0] ??
+    null;
 
   // Quem pode agir sobre o contato pelo topo: ninguém com a ficha anonimizada, e
   // nem o suporte só de leitura.
@@ -431,7 +438,7 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
                   {contact.phone_number ? telefoneParaLer(contact.phone_number) : "—"}
                 </span>
                 {contact.phone_number && textoDoTipoDoTelefone(contact.phone_type, t) && (
-                  <span className="ml-2 inline-block whitespace-nowrap text-xs text-muted-foreground">
+                  <span className="ml-2 inline-block text-xs whitespace-nowrap text-muted-foreground">
                     {textoDoTipoDoTelefone(contact.phone_type, t)}
                   </span>
                 )}
@@ -455,9 +462,7 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
             aniversário de ontem para quem olha.
           */}
           <div className={LINHA}>
-            <dt className={ROTULO}>
-              {t("Data de nascimento")}
-            </dt>
+            <dt className={ROTULO}>{t("Data de nascimento")}</dt>
             <dd className={VALOR}>
               {contact.birthdate ? contact.birthdate.split("-").reverse().join("/") : "—"}
             </dd>
@@ -466,7 +471,15 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
             <div className={LINHA}>
               <dt className={ROTULO}>{t("Endereço")}</dt>
               <dd className={VALOR}>
-                {[contact.street, contact.number, contact.complement, contact.district, contact.city, contact.state, contact.zip_code]
+                {[
+                  contact.street,
+                  contact.number,
+                  contact.complement,
+                  contact.district,
+                  contact.city,
+                  contact.state,
+                  contact.zip_code,
+                ]
                   .filter(Boolean)
                   .join(", ")}
               </dd>
@@ -481,9 +494,7 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
           */}
           <div className={LINHA}>
             <dt className={ROTULO}>{t("Origem")}</dt>
-            <dd className={VALOR}>
-              {nomeDaOrigem(origem.origem, t)}
-            </dd>
+            <dd className={VALOR}>{nomeDaOrigem(origem.origem, t)}</dd>
           </div>
           <NivelDaOrigem rotulo={t("Campanha")} valor={origem.campanha} />
           <NivelDaOrigem rotulo={t("Conjunto")} valor={origem.conjunto} />
@@ -491,9 +502,7 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
           <NivelDaOrigem rotulo={t("Posicionamento")} valor={origem.posicionamento} />
           {origem.semPosicionamentoDeAnuncio && (
             <div className={LINHA}>
-              <dt className={ROTULO}>
-                {t("Posicionamento")}
-              </dt>
+              <dt className={ROTULO}>{t("Posicionamento")}</dt>
               <dd className="min-w-0 text-sm text-muted-foreground">
                 {t("A plataforma não informa o posicionamento de cada clique em anúncio.")}
               </dd>
@@ -523,9 +532,7 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
           */}
           {clientesLigado && contact.first_service_at && (
             <div className={LINHA}>
-              <dt className={ROTULO}>
-                {t("Cliente desde")}
-              </dt>
+              <dt className={ROTULO}>{t("Cliente desde")}</dt>
               <dd className={VALOR}>
                 {format(new Date(contact.first_service_at), "dd/MM/yyyy", {
                   locale: localeDaData,
@@ -535,12 +542,10 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
           )}
           <div className={LINHA}>
             <dt className={ROTULO}>Tags</dt>
-            <dd className="flex min-w-0 flex-wrap gap-1 text-[15px]">
+            <dd className="flex min-w-0 flex-wrap gap-1 text-[15px] lg:text-sm">
               {contact.tags.length === 0
                 ? "—"
-                : contact.tags.map((t) => (
-                    <ChipDeEtiqueta key={t} tag={t} />
-                  ))}
+                : contact.tags.map((t) => <ChipDeEtiqueta key={t} tag={t} />)}
             </dd>
           </div>
         </dl>
@@ -584,7 +589,9 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
   const cartaoLgpd = (
     <Card className="space-y-3 p-4 sm:p-5">
       <div>
-        <h3 className="ds-titulo-de-cartao text-foreground">{t("Direito ao esquecimento (LGPD)")}</h3>
+        <h3 className="ds-titulo-de-cartao text-foreground">
+          {t("Direito ao esquecimento (LGPD)")}
+        </h3>
         <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
           {t(
             "A anonimização é irreversível. Use somente após confirmação formal do titular ou ordem judicial.",
@@ -644,14 +651,17 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
           centralizado, e "Editar" é mais um botão redondo da fileira. Sem
           `bg-surface` (só `md:bg-surface`): é essa classe que acinzenta o botão
           secundário dentro de cartão, e o desenho tem "Editar" branco com sombra. */}
-      <section className="md:rounded-xl md:bg-surface md:px-5 md:py-4 md:shadow-sm" data-topo-da-ficha="">
+      <section
+        className="md:rounded-xl md:bg-surface md:px-5 md:py-4 md:shadow-sm"
+        data-topo-da-ficha=""
+      >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
           <div className="flex min-w-0 flex-1 flex-col items-center gap-3 text-center md:flex-row md:items-center md:gap-5 md:text-left">
             {/* A foto do contato não chega por esta rota: o avatar mostra as iniciais. */}
             <AvatarDoContato
               nome={displayName}
               canal={conversaRecente?.channel ?? null}
-              className="size-20 md:size-24 [&>span:first-child]:text-2xl [&>span:nth-child(2)]:size-7 [&>span:nth-child(2)>svg]:size-4"
+              className="size-20 md:size-24 [&>span:first-child]:text-xl [&>span:nth-child(2)]:size-7 [&>span:nth-child(2)>svg]:size-4"
             />
             <div className="min-w-0">
               {/* Sem truncar: nome é dado que a tela existe pra mostrar, e cortar
@@ -660,13 +670,15 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
                   `h2`: o `h1` da página é o título da área, na casca. */}
               {/* 28px no celular (desenho aprovado); no computador o título de tela. */}
               <h2
-                className="break-words text-[28px] font-bold leading-[1.1] tracking-[-0.022em] text-foreground md:text-[length:var(--tipo-titulo-de-tela)]"
+                className="text-[24px] leading-[1.1] font-bold tracking-[-0.022em] break-words text-foreground md:text-[length:var(--tipo-titulo-de-tela)]"
                 data-nome-do-contato=""
               >
                 {displayName}
               </h2>
-              <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[15px] text-muted-foreground md:justify-start">
-                {contact.phone_number && <span className="tabular-nums">{telefoneParaLer(contact.phone_number)}</span>}
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[15px] text-muted-foreground md:justify-start lg:text-sm">
+                {contact.phone_number && (
+                  <span className="tabular-nums">{telefoneParaLer(contact.phone_number)}</span>
+                )}
                 {contact.email && contact.phone_number && <span aria-hidden>·</span>}
                 {contact.email && <span className="min-w-0 break-all">{contact.email}</span>}
               </div>
@@ -691,7 +703,9 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
                 {/* A marca PERMANENTE (issue 2379): lida da COLUNA, mesma régua do
                     "Bloqueado" e do "Pessoal" — a devolução não a apaga, então o selo
                     continua a verdade mesmo quando a conversa já voltou ao automático. */}
-                {contact.ai_opt_out && <Badge variant="secondary">{t("Sempre atendimento humano")}</Badge>}
+                {contact.ai_opt_out && (
+                  <Badge variant="secondary">{t("Sempre atendimento humano")}</Badge>
+                )}
                 {contact.is_anonymized && <Badge variant="destructive">{t("Anonimizado")}</Badge>}
               </div>
             </div>
@@ -716,12 +730,17 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
                   aria-expanded={maisAcoesAbertas}
                   data-mais-acoes=""
                   title={
-                    maisAcoesAbertas ? t("Deixa à vista só a ação principal.") : t("Mostra as outras ações deste contato.")
+                    maisAcoesAbertas
+                      ? t("Deixa à vista só a ação principal.")
+                      : t("Mostra as outras ações deste contato.")
                   }
                   onClick={() => setMaisAcoesAbertas((v) => !v)}
                 />
               )}
-              <span aria-hidden className="hidden h-12 w-px self-center bg-border md:order-1 md:block" />
+              <span
+                aria-hidden
+                className="hidden h-12 w-px self-center bg-border md:order-1 md:block"
+              />
             </div>
           )}
         </div>
@@ -754,7 +773,9 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
                   <AlertDialogHeader>
                     <AlertDialogTitle>{t("Desbloquear este contato?")}</AlertDialogTitle>
                     <AlertDialogDescription>
-                      {t("Este contato pediu para não receber mais mensagens. Desbloquear volta a permitir campanhas, follow-ups e respostas da IA para ele, e a ação fica registrada na auditoria em seu nome.")}
+                      {t(
+                        "Este contato pediu para não receber mais mensagens. Desbloquear volta a permitir campanhas, follow-ups e respostas da IA para ele, e a ação fica registrada na auditoria em seu nome.",
+                      )}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -785,7 +806,9 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
                   <AlertDialogHeader>
                     <AlertDialogTitle>{t("Marcar este contato como pessoal?")}</AlertDialogTitle>
                     <AlertDialogDescription>
-                      {t("O contato sai da operação: conversas fecham, IA, follow-ups, campanha e envios param. O histórico continua no banco e volta à vista ao desmarcar; follow-ups e campanhas cancelados não voltam.")}
+                      {t(
+                        "O contato sai da operação: conversas fecham, IA, follow-ups, campanha e envios param. O histórico continua no banco e volta à vista ao desmarcar; follow-ups e campanhas cancelados não voltam.",
+                      )}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -833,7 +856,9 @@ export function ContactDetailClient({ contactId, paineisDeModulo = [] }: Props) 
                       {t("Marcar este contato como sempre humano?")}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                      {t("A IA deixa de responder este contato para sempre: a devolução automática e o botão de devolver ao automático passam a recusar, e a marca só sai por aqui. A conversa atual continua com a equipe.")}
+                      {t(
+                        "A IA deixa de responder este contato para sempre: a devolução automática e o botão de devolver ao automático passam a recusar, e a marca só sai por aqui. A conversa atual continua com a equipe.",
+                      )}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

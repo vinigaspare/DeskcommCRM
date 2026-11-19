@@ -68,7 +68,9 @@ export function nomeLegivelDoModelo(bruto: string): string {
   const semProvedor = (bruto.includes(" · ") ? bruto.split(" · ").pop() : bruto) ?? "";
   const id = (semProvedor.includes("/") ? semProvedor.split("/").pop() : semProvedor)?.trim() ?? "";
   if (id === "" || id === "—") return "—";
-  const pedacos = id.split(/[-_\s]+/).filter((p) => p !== "" && !/^\d{8}$/.test(p) && p !== "latest");
+  const pedacos = id
+    .split(/[-_\s]+/)
+    .filter((p) => p !== "" && !/^\d{8}$/.test(p) && p !== "latest");
   const palavras: string[] = [];
   for (const pedaco of pedacos) {
     const anterior = palavras[palavras.length - 1];
@@ -82,7 +84,11 @@ export function nomeLegivelDoModelo(bruto: string): string {
       continue;
     }
     // "o3", "o4" são nomes da OpenAI em minúscula.
-    palavras.push(/^[a-z]/.test(pedaco) && !/^o\d/.test(pedaco) ? pedaco[0]!.toUpperCase() + pedaco.slice(1) : pedaco);
+    palavras.push(
+      /^[a-z]/.test(pedaco) && !/^o\d/.test(pedaco)
+        ? pedaco[0]!.toUpperCase() + pedaco.slice(1)
+        : pedaco,
+    );
   }
   return palavras.length > 0 ? palavras.join(" ") : id;
 }
@@ -166,7 +172,10 @@ export function AgentCard({ agent, canWrite }: Props) {
           <Sparkle size={20} />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[17px] leading-snug font-bold text-foreground" title={agent.name}>
+          <h3
+            className="truncate text-[15px] leading-snug font-bold text-foreground lg:text-sm"
+            title={agent.name}
+          >
             {agent.name}
           </h3>
           <LinhaDoModelo agent={agent} className="truncate text-[13px] text-muted-foreground" />
@@ -195,8 +204,8 @@ export function LinhaDoAgente({ agent, canWrite }: Props) {
 
   return (
     <TableRow data-agente={agent.id}>
-      <TableCell className="max-w-0 w-[38%] py-3.5">
-        <p className="truncate text-[17px] font-bold text-foreground" title={agent.name}>
+      <TableCell className="w-[38%] max-w-0 py-3.5">
+        <p className="truncate text-[15px] font-bold text-foreground lg:text-sm" title={agent.name}>
           {agent.name}
         </p>
         <LinhaDoModelo agent={agent} className="truncate text-[13px] text-muted-foreground" />

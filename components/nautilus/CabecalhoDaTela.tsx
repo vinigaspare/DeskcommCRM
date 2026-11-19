@@ -115,7 +115,10 @@ export const BotaoDoCabecalho = forwardRef<
     rotuloVisivel?: string;
     href?: string;
   }
->(function BotaoDoCabecalho({ icone: Icone, rotulo, rotuloVisivel, href, className, onClick, ...props }, ref) {
+>(function BotaoDoCabecalho(
+  { icone: Icone, rotulo, rotuloVisivel, href, className, onClick, ...props },
+  ref,
+) {
   const classe = cn("shrink-0 max-md:w-11 max-md:px-0 max-md:[&_svg]:size-5", className);
   const conteudo = (
     <>
@@ -197,7 +200,7 @@ export function CabecalhoDaTela({
     <header
       data-cabecalho-da-tela=""
       {...(marcador ? { "data-abas-do-grupo": marcador } : {})}
-      className={cn("relative px-4 sm:px-6", className)}
+      className={cn("relative px-4 sm:px-6", trilha && "md:mb-7", className)}
     >
       {saudacao ? (
         // `suppressHydrationWarning`: a saudação e a data dependem da hora, e o
@@ -208,7 +211,10 @@ export function CabecalhoDaTela({
             {saudacao}
           </p>
           {data ? (
-            <p className="text-[13px] leading-snug text-muted-foreground first-letter:uppercase" suppressHydrationWarning>
+            <p
+              className="text-[13px] leading-snug text-muted-foreground first-letter:uppercase"
+              suppressHydrationWarning
+            >
               {data}
             </p>
           ) : null}
@@ -229,7 +235,7 @@ export function CabecalhoDaTela({
           {trilha ? (
             // No celular a trilha cabe ao lado do título; no computador ela
             // desce para baixo dele, no respiro antes do conteúdo.
-            <span className="ml-2 min-w-0 truncate text-[15px] font-normal tracking-normal text-muted-foreground md:hidden">
+            <span className="ml-2 min-w-0 truncate text-[15px] font-normal tracking-normal text-muted-foreground md:hidden lg:text-sm">
               › {trilha.tela}
             </span>
           ) : null}
@@ -250,7 +256,9 @@ export function CabecalhoDaTela({
                 >
                   {aba.rotulo}
                   {aba.contador}
-                  {aba.abreMais ? <CaretDown size={14} weight="bold" aria-hidden className="-mr-0.5" /> : null}
+                  {aba.abreMais ? (
+                    <CaretDown size={14} weight="bold" aria-hidden className="-mr-0.5" />
+                  ) : null}
                 </Link>
               ))}
             </div>
@@ -262,7 +270,10 @@ export function CabecalhoDaTela({
               key={c.rotulo}
               className="ds-vidro inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-foreground [--vidro-sombra:var(--shadow-xs)] md:px-3"
             >
-              <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", COR_DO_PONTO[c.estado])} />
+              <span
+                aria-hidden
+                className={cn("h-2 w-2 shrink-0 rounded-full", COR_DO_PONTO[c.estado])}
+              />
               <span className="max-md:sr-only">{c.rotulo}</span>
             </span>
           ))}
@@ -277,9 +288,15 @@ export function CabecalhoDaTela({
       {trilha ? (
         <nav
           aria-label={trilha.de}
-          className="absolute left-4 top-full z-[1] hidden items-center gap-1 text-[15px] text-muted-foreground sm:left-6 md:flex"
+          // Lote 5: 13px e com espaço reservado (`md:mb-7` no cabeçalho). Solta
+          // e com 15px, ela encostava no primeiro cartão de sete telas.
+          className="absolute top-full left-4 z-[1] mt-1.5 hidden items-center gap-1 text-[13px] text-muted-foreground sm:left-6 md:flex"
         >
-          <Link href={trilha.href} prefetch={false} className="rounded-md hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+          <Link
+            href={trilha.href}
+            prefetch={false}
+            className="rounded-md hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+          >
             {trilha.de}
           </Link>
           <CaretRight size={12} aria-hidden />

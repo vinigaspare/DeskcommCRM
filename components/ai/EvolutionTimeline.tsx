@@ -69,12 +69,15 @@ export function EvolutionTimeline({
           const tipo = TIPOS[it.kind];
           return (
             <li key={`${it.day}-${it.kind}-${i}`} className="relative flex items-start gap-3">
-              <span aria-hidden className="relative z-[1] mt-2 size-2.5 shrink-0 rounded-full bg-accent-500" />
-              <span className="mt-0.5 shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-[13px] font-semibold tabular-nums text-accent-700">
+              <span
+                aria-hidden
+                className="relative z-[1] mt-2 size-2.5 shrink-0 rounded-full bg-accent-500"
+              />
+              <span className="mt-0.5 shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-[13px] font-semibold text-accent-700 tabular-nums">
                 {dia(it.day, tagDoIdioma)}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="break-words text-[15px] font-semibold leading-snug text-foreground">
+                <p className="text-[15px] leading-snug font-semibold break-words text-foreground lg:text-sm">
                   {titulo(it.title)}
                 </p>
                 <Badge variant={tipo.selo} className="mt-1.5 whitespace-nowrap">

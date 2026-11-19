@@ -106,7 +106,7 @@ export function MensagemDoChat({
         className="h-10 w-10 md:row-span-2 md:mt-0.5"
       />
       <header className="flex min-w-0 items-baseline gap-2 max-md:self-center">
-        <span className="truncate text-[15px] font-semibold text-foreground">
+        <span className="truncate text-[15px] font-semibold text-foreground lg:text-sm">
           {rotuloDoAtendente(mensagem.autor_nome, t)}
         </span>
         <time
@@ -153,7 +153,10 @@ export function MensagemDoChat({
       </header>
       <div className="min-w-0 max-md:col-span-2 max-md:mt-1 md:col-start-2">
         {apagada ? (
-          <p className="text-[15px] text-muted-foreground italic" data-testid="mensagem-apagada">
+          <p
+            className="text-[15px] text-muted-foreground italic lg:text-sm"
+            data-testid="mensagem-apagada"
+          >
             {t("Mensagem apagada")}
           </p>
         ) : editando && onEditar ? (
