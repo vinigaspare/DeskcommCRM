@@ -69,8 +69,20 @@ export function ProfileForm({
     }
     startTransition(async () => {
       const r = await updateProfile(parsed.data);
-      if (r.ok) toast.success(t("Perfil atualizado."));
-      else toast.error(`${t("Erro")}: ${r.error}`);
+      if (!r.ok) {
+        toast.error(`${t("Erro")}: ${r.error}`);
+        return;
+      }
+      // O idioma mudou: recarga inteira, e não `router.refresh()`. O Router
+      // Cache do cliente guarda o layout de `/app` já montado no idioma velho,
+      // e o `refresh` é assíncrono: medido no antigo seletor do topo, a
+      // primeira navegação depois da troca ainda vinha no idioma anterior. Desde
+      // o lote 4 da revisão visual este campo é a porta da troca de idioma.
+      if (locale !== initialLocale) {
+        window.location.reload();
+        return;
+      }
+      toast.success(t("Perfil atualizado."));
     });
   }
 

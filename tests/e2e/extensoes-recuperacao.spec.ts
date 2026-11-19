@@ -13,6 +13,7 @@ import {
   type CatalogoInterrompido,
 } from "./fixtures/catalogo-interrompido";
 import { TEMA_FIXO } from "@/lib/tema-fixo";
+import { trocarIdiomaPelaTela } from "./helpers/idioma";
 
 // Estas jornadas esperam, em quase toda asserção, DUAS idas reais ao servidor: a
 // mutação e a recarga da lista que a tela faz antes de anunciar o resultado. Medido
@@ -162,11 +163,8 @@ test("recupera preparação em HTTP real e mantém tema, idioma e fallback legí
       await capturar(page, testInfo, "recuperacao-dark.png");
     }
 
-    await page.getByTestId("seletor-de-idioma").click();
-    const reloadEs = page.waitForEvent("load");
-    await page.getByTestId("idioma-es").click();
-    await reloadEs;
-    await expect(page.getByTestId("seletor-de-idioma")).toHaveText("ES");
+    // O seletor "PT" saiu do topo no lote 4 da revisão visual: a troca é pelo Perfil.
+    await trocarIdiomaPelaTela(page, "es");
     await expect(page.getByRole("heading", { name: "Extensiones", exact: true })).toBeVisible();
     await page.getByRole("tab", { name: "Catálogo", exact: true }).click();
     await expect(page.getByText("Texto disponible en portugués.").first()).toBeVisible();
@@ -175,11 +173,7 @@ test("recupera preparação em HTTP real e mantém tema, idioma e fallback legí
     ).toBeVisible();
     await capturar(page, testInfo, "recuperacao-es-fallback.png");
 
-    await page.getByTestId("seletor-de-idioma").click();
-    const reloadPt = page.waitForEvent("load");
-    await page.getByTestId("idioma-pt-BR").click();
-    await reloadPt;
-    await expect(page.getByTestId("seletor-de-idioma")).toHaveText("PT");
+    await trocarIdiomaPelaTela(page, "pt-BR");
     await expect(page.getByRole("heading", { name: "Extensões", exact: true })).toBeVisible();
     await page.getByRole("tab", { name: "Catálogo", exact: true }).click();
   });

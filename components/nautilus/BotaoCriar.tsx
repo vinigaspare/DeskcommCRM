@@ -46,12 +46,14 @@ export function BotaoCriar({ flutuante = false }: { flutuante?: boolean }) {
           comportamento. O flutuante mede 44px, o toque mínimo, perto dos ~42px
           do desenho aprovado (eram 56px, um terço maior: revisão visual de
           18/11/2026, lote 3), e passa uns 6px acima da pílula da barra, a parte
-          que a caixa da barra reserva com `pt-2` (`BarraInferiorNova`). */}
+          que a caixa da barra reserva com `pt-2` (`BarraInferiorNova`).
+          Os dois levam o brilho azul da casca (`ds-pilula-ativa`, lote 4):
+          no desenho eles brilham como a pílula ativa do menu. */}
       {flutuante ? (
         <DropdownMenuTrigger asChild>
           <Button
             size="icon"
-            className="-mt-6 h-11 w-11 rounded-full shadow-lg lg:h-11 lg:w-11 [&_svg]:size-5"
+            className="ds-pilula-ativa -mt-6 h-11 w-11 rounded-full lg:h-11 lg:w-11 [&_svg]:size-5"
             aria-label={t("Criar")}
           >
             <Plus weight="bold" aria-hidden />
@@ -59,7 +61,7 @@ export function BotaoCriar({ flutuante = false }: { flutuante?: boolean }) {
         </DropdownMenuTrigger>
       ) : (
         <DropdownMenuTrigger asChild>
-          <Button className="gap-1.5 px-4 shadow-sm" aria-label={t("Criar")}>
+          <Button className="ds-pilula-ativa gap-1.5 px-4" aria-label={t("Criar")}>
             <Plus size={16} weight="bold" aria-hidden />
             <span>{t("Criar")}</span>
           </Button>

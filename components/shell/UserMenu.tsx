@@ -13,7 +13,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { TEMA_FIXO } from "@/lib/tema-fixo";
-import { SeletorDeIdioma } from "@/components/shell/SeletorDeIdioma";
 import { useT } from "@/hooks/i18n/useT";
 import Link from "next/link";
 import { SignOut, ShieldCheck } from "@/lib/ui/icons";
@@ -33,7 +32,10 @@ export function UserMenu() {
 
   return (
     <div className="flex items-center gap-0.5 md:gap-2">
-      <SeletorDeIdioma />
+      {/* Sem o seletor de idioma "PT" (lote 4 da revisão visual, decisão do
+          dono): o desenho não o tem no topo. O idioma de cada pessoa se troca
+          em Ajustes › Perfil (`app/app/settings/profile/_form.tsx`), e o da
+          empresa em Ajustes › Organização. */}
       {/* Base E: o tema é fixo no claro e o botão não aparece (`lib/tema-fixo.ts`).
           Quando o escuro voltar: no celular o tema mora no menu do usuário,
           porque no topo não cabe tudo em 360 px. */}
