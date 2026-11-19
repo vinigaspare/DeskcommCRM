@@ -57,8 +57,16 @@ describe("filtro por atendente — as setas de aba", () => {
 
   it("CONTROLE: seta para uma aba que não é Minhas mantém a escolha", () => {
     const onChange = vi.fn();
-    render(<InboxFilters value={{ ...COM_ATENDENTE, tab: "all" }} onChange={onChange} />);
+    // A linha é Fila, Minhas, Automático, Todas (lote 4): depois de Automático vem Todas.
+    render(<InboxFilters value={{ ...COM_ATENDENTE, tab: "ai" }} onChange={onChange} />);
     fireEvent.click(screen.getByRole("button", { name: "Próxima aba" }));
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ tab: "closed", assigned_to: ATENDENTE }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ tab: "all", assigned_to: ATENDENTE }));
+  });
+
+  it("com o passado escolhido (Fechadas), a próxima é a primeira da linha", () => {
+    const onChange = vi.fn();
+    render(<InboxFilters value={{ ...COM_ATENDENTE, tab: "closed" }} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Próxima aba" }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ tab: "unassigned", assigned_to: ATENDENTE }));
   });
 });

@@ -1,6 +1,18 @@
 /**
- * SONDA — as 6 abas da Inbox alcançáveis e legíveis, medida com
+ * SONDA — as abas da Inbox alcançáveis e legíveis, medida com
  * `getBoundingClientRect` contra a largura da coluna (#2745).
+ *
+ * ## Lote 4 da revisão visual da base E
+ *
+ * A linha passou a ter QUATRO abas (Fila, Minhas, Automático, Todas) numa
+ * linha só, que rola para o lado quando não cabe e abre centrada na ativa; o
+ * passado (Fechadas, Arquivadas) mora em "Mostrar", no painel "Filtros". A
+ * pergunta da sonda mudou junto: não é mais "rolagem zero", é "uma linha só e
+ * a aba ativa inteira à vista". A ativa aqui é a primeira (Fila), porque a
+ * centralização roda no jsdom e o `scrollLeft` não viaja no HTML copiado.
+ * Ela ainda compila só o `globals.css` com a Atkinson: a pilha da base E (SF,
+ * Inter de reserva) e o `interface-nova.css` não entram, então as larguras são
+ * de ordem de grandeza, não do produto.
  *
  * ## Por que browser, e por que este arquivo é uma sonda
  *
@@ -66,7 +78,7 @@ vi.mock("@/hooks/inbox/useConversationCounts", () => ({
   }),
 }));
 
-const VALUE: InboxFiltersValue = { tab: "ai", search: "", onlyUnread: false };
+const VALUE: InboxFiltersValue = { tab: "unassigned", search: "", onlyUnread: false };
 
 /**
  * As larguras da coluna da lista: `LIMITES_LISTA` (240–520) e o padrão da
@@ -114,9 +126,9 @@ function htmlDoInboxFilters(): string {
  */
 const ARMADA = process.env.SONDA_ABAS_INBOX === "1";
 
-describe("sonda — as 6 abas da Inbox medidas em browser", () => {
+describe("sonda — as abas da Inbox medidas em browser", () => {
   it.skipIf(!ARMADA)(
-    "cada aba cabe DENTRO da coluna, em toda largura da faixa xl",
+    "a linha é uma só e a aba ativa fica inteira à vista, em toda largura da faixa xl",
     async () => {
       const css = await compilarCssDoProduto();
       const html = htmlDoInboxFilters();
@@ -177,7 +189,7 @@ describe("sonda — as 6 abas da Inbox medidas em browser", () => {
       }
 
       // `info`, e não `log`: o `no-console` do projeto só deixa warn/error/info.
-      console.info("\n#2745 — medidas das 6 abas (browser real, fonte real)");
+      console.info("\n#2745 / lote 4 — medidas das abas da linha (browser real)");
       for (const r of linhas) {
         const abas = r.abas as Array<{ rotulo: string; largura: number; dentro: boolean }>;
         console.info(
@@ -195,16 +207,12 @@ describe("sonda — as 6 abas da Inbox medidas em browser", () => {
       expect(linhas).toHaveLength(COLUNAS.length);
       for (const r of linhas) {
         const abas = r.abas as Array<{ rotulo: string; dentro: boolean }>;
-        expect(abas, "nenhuma aba foi medida").toHaveLength(6);
+        expect(abas, "nenhuma aba foi medida").toHaveLength(4);
+        expect(r.linhas, `a faixa quebrou em ${r.coluna}px: a linha é uma só (lote 4)`).toBe(1);
         expect(
-          r.rolavel,
-          `a faixa rolava ${r.rolavel}px em coluna de ${r.coluna}px — aba escondida atrás da seta`,
-        ).toBe(0);
-        const perdidas = abas.filter((a) => !a.dentro).map((a) => a.rotulo);
-        expect(
-          perdidas,
-          `abas fora da coluna em ${r.coluna}px (corte medido na issue #2745)`,
-        ).toEqual([]);
+          abas[0]?.dentro,
+          `a aba ativa (Fila) saiu da vista em coluna de ${r.coluna}px`,
+        ).toBe(true);
       }
     },
     180_000,
