@@ -125,8 +125,8 @@ describe("InboxFilters render — 3 visões + escopo", () => {
       Object.defineProperty(list, "clientWidth", { configurable: true, get: () => width });
       Object.defineProperty(list, "scrollWidth", { configurable: true, value: 520 });
       vi.spyOn(list, "getBoundingClientRect").mockReturnValue({ left: 0 } as DOMRect);
-      // A linha é Fila, Minhas, Automático, Todas (lote 4): a do meio centraliza.
-      const automatico = screen.getByRole("tab", { name: /Automático/ });
+      // A linha é Fila, Minhas, IA, Todas (lote 4): a do meio centraliza.
+      const automatico = screen.getByRole("tab", { name: /^IA/ });
       Object.defineProperty(automatico, "offsetWidth", { configurable: true, value: 40 });
       vi.spyOn(automatico, "getBoundingClientRect").mockImplementation(
         () => ({ left: 210 - list.scrollLeft }) as DOMRect,

@@ -76,9 +76,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("as abas na ordem do desenho (lote 4)", () => {
-  it("a linha: Fila, Minhas, Automático, Todas — nessa ordem", () => {
+  it("a linha: Fila, Minhas, IA, Todas — nessa ordem", () => {
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
-    expect(abasRenderizadas()).toEqual(["Fila", "Minhas", "Automático", "Todas"]);
+    expect(abasRenderizadas()).toEqual(["Fila", "Minhas", "IA", "Todas"]);
   });
 
   it("os VALUES e os rótulos são os MESMOS de antes, só reordenados", () => {
@@ -94,7 +94,7 @@ describe("as abas na ordem do desenho (lote 4)", () => {
     expect(pares).toEqual([
       "unassigned=Fila",
       "mine=Minhas",
-      "ai=Automático",
+      "ai=IA",
       "all=Todas",
       "closed=Fechadas",
       "archived=Arquivadas",
@@ -103,7 +103,7 @@ describe("as abas na ordem do desenho (lote 4)", () => {
 
   it("cada aba continua com o SEU contador (nada trocou de chave)", () => {
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
-    expect(screen.getByRole("tab", { name: /^Automático/ })).toHaveTextContent("7");
+    expect(screen.getByRole("tab", { name: /^IA/ })).toHaveTextContent("7");
     expect(screen.getByRole("tab", { name: /^Fila/ })).toHaveTextContent("3");
     expect(screen.getByRole("tab", { name: /^Minhas/ })).toHaveTextContent("2");
     expect(screen.getByRole("tab", { name: /^Todas/ })).toHaveTextContent("5");

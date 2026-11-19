@@ -62,8 +62,8 @@ export const PASSO_TECLADO = 16;
 
 /** Da faixa maior para a menor: `find` devolve a primeira que cabe. */
 export const FAIXAS: readonly Faixa[] = [
-  { id: "2xl", min: 1536, lista: 300, ficha: 320, temFicha: true },
-  { id: "xl", min: 1280, lista: 272, ficha: 296, temFicha: true },
+  { id: "2xl", min: 1536, lista: 320, ficha: 320, temFicha: true },
+  { id: "xl", min: 1280, lista: 320, ficha: 296, temFicha: true },
   { id: "md", min: 768, lista: 300, ficha: 300, temFicha: false },
 ];
 

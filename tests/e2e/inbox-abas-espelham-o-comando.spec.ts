@@ -143,7 +143,7 @@ test.describe("Inbox: as abas perguntam quem manda", () => {
     if (orgId) await limpar(orgId);
   });
 
-  test("Fila mostra só quem espera uma PESSOA; Automático mostra o que o robô conduz", async ({
+  test("Fila mostra só quem espera uma PESSOA; a aba IA mostra o que o robô conduz", async ({
     page,
   }) => {
     await loginComoAdmin(page, lerCreds());
@@ -177,7 +177,7 @@ test.describe("Inbox: as abas perguntam quem manda", () => {
     // ESTA é a asserção que não depende de nada: a aba do automático pede
     // exatamente `comando=automatico` nos dois casos, então a separação aqui vale
     // sempre — e é ela que impede um "conserto" que simplesmente esvazie a Fila.
-    await page.getByRole("tab", { name: /Autom/i }).first().click();
+    await page.getByRole("tab", { name: /^IA/ }).first().click();
     await expect(page.getByText(ROBO).first()).toBeVisible({ timeout: 15_000 });
     await expect(
       page.getByText(ESPERANDO),

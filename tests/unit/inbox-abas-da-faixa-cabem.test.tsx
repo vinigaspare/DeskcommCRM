@@ -92,7 +92,7 @@ describe("faixa da Inbox — uma linha só, nenhuma aba perdida (lote 4)", () =>
     expect(within(faixa()).getAllByRole("tab").map((a) => a.textContent?.replace(/\s+/g, ""))).toEqual([
       "Fila47",
       "Minhas8",
-      "Automático12",
+      "IA12",
       "Todas130",
     ]);
   });
@@ -101,9 +101,9 @@ describe("faixa da Inbox — uma linha só, nenhuma aba perdida (lote 4)", () =>
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
     expect(screen.queryByRole("tab", { name: /Fechadas|Arquivadas/ })).not.toBeInTheDocument();
     const painel = abrirFiltros();
-    // O seletor mostra a aba da linha em que a pessoa está (aqui, Automático).
+    // O seletor mostra a aba da linha em que a pessoa está (aqui, IA).
     const mostrar = within(painel).getByRole("combobox", { name: "Mostrar" });
-    expect(mostrar).toHaveTextContent("Automático");
+    expect(mostrar).toHaveTextContent("IA");
   });
 
   it("escolher o passado não muda o FILTRO: com tab=archived o selo diz onde se está", () => {

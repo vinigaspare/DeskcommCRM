@@ -55,12 +55,11 @@ export type InboxTab = "unassigned" | "mine" | "all" | "closed" | "archived" | "
 const INBOX_TABS: { value: InboxTab; label: string }[] = [
   { value: "unassigned", label: "Fila" },
   { value: "mine", label: "Minhas" },
-  // "Automático", não "IA": a palavra deste ator já é contrato em quatro arquivos
-  // e no dicionário, e `handoff-por-orcamento.test.ts` usa literalmente "Voltar
-  // para a IA" como a sabotagem que deve reprovar. O cabeçalho da conversa
-  // aberta chama o mesmo estado de "Automático" (`OwnerBadge`), na mesma tela:
-  // a aba com "IA", como no desenho, daria dois nomes a uma coisa só.
-  { value: "ai", label: "Automático" },
+  // "IA", como no desenho (lote 4, decisão do dono): com "Automático" as quatro
+  // abas não cabiam numa linha na coluna da lista. O estado continua se
+  // chamando "Automático" no cabeçalho da conversa (`OwnerBadge`), e a aba diz
+  // por extenso no `title` que são as conversas que a IA está atendendo.
+  { value: "ai", label: "IA" },
   { value: "all", label: "Todas" },
   { value: "closed", label: "Fechadas" },
   // "Arquivadas" fica ao lado de "Fechadas" porque as duas são passado — e
@@ -591,10 +590,11 @@ export function InboxFilters({ value, onChange, setores, acoes, visoes }: Props)
                     // A aba é filtro da lista, não tem painel próprio (`TabsContent`): sem isto
                     // o Radix aponta `aria-controls` para um id que não existe (achado do axe).
                     aria-controls={undefined}
+                    title={tab === "ai" ? t("Conversas que a IA está atendendo") : undefined}
                     // A opção do controle segmentado: branca com sombra curta
                     // quando ativa (o `TabsTrigger` de base), em 15px, com o
                     // contador no mesmo tamanho do rótulo, como no desenho.
-                    className="shrink-0 grow gap-1 border-0 px-3.5 text-[15px] text-foreground"
+                    className="shrink-0 grow gap-1 border-0 px-3.5 text-[15px] text-foreground md:px-2 md:text-[14px]"
                   >
                     {t(meta.label)}
                     {/* O contador na cor do rótulo, como no desenho: o cinza mais

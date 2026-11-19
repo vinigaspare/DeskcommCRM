@@ -1893,6 +1893,7 @@ export const DICIONARIO: Traducoes = {
   "Sem dona": { es: "Sin responsable" },
   "Só atrasados": { es: "Solo atrasados" },
   // Lote 4: o filtro de parado, pela régua do Início (`DIAS_PARA_PARADO`).
+  "Conversas que a IA está atendendo": { es: "Conversaciones que la IA está atendiendo" },
   "Só parados": { es: "Solo estancados" },
   "Sem responsável": { es: "Sin responsable" },
   "Editar campos": { es: "Editar campos" },
