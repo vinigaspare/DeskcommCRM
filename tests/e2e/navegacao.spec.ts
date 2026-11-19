@@ -204,8 +204,10 @@ test.describe("navegação agrupada", () => {
     await grupoNoTrilho(page, "Clientes").click();
     await page.waitForURL(/\/app\/pipelines\//);
     await expect(page.locator("[data-testid='faixa-do-funil']")).toBeVisible();
-    const seletor = page.getByTestId("trocar-funil");
-    const link = page.getByTestId("gerenciar-funis");
+    // Lote 4: o seletor é desenhado no cabeçalho (a partir de 1400px) e no
+    // começo da faixa (abaixo disso); o CSS mostra um só. Vale o visível.
+    const seletor = page.getByTestId("trocar-funil").filter({ visible: true });
+    const link = page.getByTestId("gerenciar-funis").filter({ visible: true });
     await expect(seletor.or(link)).toBeVisible();
     if (await seletor.isVisible()) {
       await seletor.click();

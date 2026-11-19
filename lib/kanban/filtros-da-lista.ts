@@ -20,8 +20,8 @@ import { AGENT_OWNER_PREFIX, type LeadFilters, marcadoresDoFiltro } from "@/lib/
  *     como no quadro);
  *   * `status` — `open`, `won` ou `lost`.
  *
- * Busca, etiqueta (três caixas e E/OU), atrasados (o "hoje" de quem olha),
- * motivo e categoria da perda ficam para a próxima parte. Enquanto isso, a tela
+ * Busca, etiqueta (três caixas e E/OU), parados e atrasados (o "agora" e o
+ * "hoje" de quem olha), motivo e categoria da perda ficam para a próxima parte. Enquanto isso, a tela
  * DIZ que eles não valem na Lista (`filtrosForaDaLista`) — uma lista que parece
  * filtrada e não está é a resposta em que o operador acredita.
  */
@@ -55,7 +55,7 @@ export function paramsDosFiltrosDaLista(f: FiltrosDaLista): string {
 }
 
 /** Os filtros da barra que a Lista AINDA não aplica — nomes estáveis, a tela traduz. */
-export type FiltroForaDaLista = "busca" | "etiqueta" | "atrasados" | "motivo" | "categoria";
+export type FiltroForaDaLista = "busca" | "etiqueta" | "parados" | "atrasados" | "motivo" | "categoria";
 
 /**
  * Quais filtros ATIVOS a Lista está ignorando. Lista vazia = o que a tela mostra
@@ -65,6 +65,7 @@ export function filtrosForaDaLista(f: LeadFilters): FiltroForaDaLista[] {
   const fora: FiltroForaDaLista[] = [];
   if (f.search?.trim()) fora.push("busca");
   if (marcadoresDoFiltro(f.tag).length > 0) fora.push("etiqueta");
+  if (f.stalledOnly) fora.push("parados");
   if (f.overdueOnly) fora.push("atrasados");
   if (f.lostReason) fora.push("motivo");
   if (f.lostCategory) fora.push("categoria");
