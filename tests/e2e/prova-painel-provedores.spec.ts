@@ -255,8 +255,12 @@ test("F2 — a tela de execuções abre e responde 'está tudo bem?'", async ({ 
   await page.goto("/app/ai/runs");
   await page.waitForSelector('[data-testid="execucoes-de-ia"]', { timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Execuções de IA" })).toBeVisible();
-  // O resumo vem ANTES da lista — é o que a tela responde primeiro.
-  await expect(page.locator('[data-testid="resumo"]')).toBeVisible();
+  // O resumo vem ANTES da lista — é o que a tela responde primeiro. Num banco
+  // sem execução nenhuma ele não existe (desde a base E, "nas últimas 0
+  // execuções" deixou de ser dito) e a tela responde com a lista vazia.
+  await expect(
+    page.locator('[data-testid="resumo"], [data-testid="lista-vazia"]').first(),
+  ).toBeVisible();
   await expect(page.locator('[data-testid="filtro-erros"]')).toBeVisible();
   await page.screenshot({ path: "evidence/provedores/07-execucoes.png", fullPage: true });
 });

@@ -191,7 +191,7 @@ export function TeamMembersClient({ currentUserId, canManage, modoFixo }: Props)
       </Button>
     ) : (
       <span className="text-sm">
-        <span className="text-muted-foreground">{t("Interface")}</span> {rotuloDaInterface(m)}
+        <span className="text-muted-foreground">{t("Interface")}</span> <span>{rotuloDaInterface(m)}</span>
       </span>
     );
 

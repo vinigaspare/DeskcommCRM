@@ -135,7 +135,7 @@ export function VitrineDaAgenda() {
               alternador saía pela direita, e o `overflow-x: hidden` do
               `globals.css` cortava em silêncio: sem barra de rolagem, sem aviso,
               sem como trocar de visão. */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-3 max-md:w-full">
             <FiltroDePessoas pessoas={PESSOAS} isolada={isolada} onIsolar={setIsolada} />
             <div
               data-testid="alternador-de-visao"
