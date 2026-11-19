@@ -73,7 +73,10 @@ export function FaixaDeDias({
             <button
               key={chave}
               type="button"
-              data-testid={`dia-${chave}`}
+              // `pilula-dia-`, e não `dia-`: o painel de marcar horário já chama
+              // os dias do calendário dele de `dia-<data>`, e com as duas no
+              // celular a mesma busca achava dois botões (E2E de 19/11/2026).
+              data-testid={`pilula-dia-${chave}`}
               data-hoje={chave === hoje || undefined}
               aria-pressed={ativo}
               onClick={() => onEscolher(d)}

@@ -498,7 +498,7 @@ export function ContactsTable({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="text-muted-foreground md:h-8 md:w-8"
+                    className="text-muted-foreground md:h-8 md:w-8 lg:h-8 lg:w-8"
                     title={t("Ações do contato")}
                     aria-label={`${t("Ações do contato")} ${displayName(c, t)}`}
                     data-testid={`acoes-do-contato-${c.id}`}
