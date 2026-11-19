@@ -19,19 +19,18 @@ vi.mock("@/hooks/auth/AuthProvider", () => ({
   useUser: () => user,
   useAuth: () => ({ signOut: vi.fn() }),
 }));
-vi.mock("@/app/actions/settings/trocarIdioma", () => ({ trocarIdioma: vi.fn() }));
 vi.mock("@/components/theme/theme-toggle", () => ({ ThemeToggle: () => null }));
 
 afterEach(cleanup);
 
 describe.each(["pt-BR", "es"])("controles do topo em %s", (locale) => {
-  it("o nome acessível do idioma inclui o código que aparece no botão", () => {
+  // Lote 4 da revisão visual (decisão do dono): o desenho não tem o seletor
+  // "PT" no topo. O idioma da pessoa se troca em Ajustes › Perfil.
+  it("o topo não desenha o seletor de idioma", () => {
     render(<IdiomaProvider locale={locale}><UserMenu /></IdiomaProvider>);
 
-    const seletor = screen.getByTestId("seletor-de-idioma");
-    const textoVisivel = seletor.textContent!.trim();
-    expect(textoVisivel).not.toBe("");
-    expect(seletor).toHaveAccessibleName(expect.stringContaining(textoVisivel));
+    expect(screen.queryByTestId("seletor-de-idioma")).toBeNull();
+    expect(screen.queryByText(/^(PT|ES)$/)).toBeNull();
   });
 
   it.each([

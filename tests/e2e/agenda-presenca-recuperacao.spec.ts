@@ -12,6 +12,7 @@ import { test, expect, type Page, type TestInfo } from "./helpers/test";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { escolherDiaDesenhado, irParaASemanaSeguinte } from "./helpers/agenda-semana-integra";
 import { enviarTextoFixoPendente } from "../../lib/followup/enviar-texto-fixo";
+import { trocarIdiomaPelaTela } from "./helpers/idioma";
 const credentials = credenciaisSupabaseDeTeste();
 const db = createClient(credentials.url, credentials.serviceRole, {
   auth: { persistSession: false },
@@ -466,11 +467,8 @@ test.describe("datas do compromisso seguem idioma e fuso próprios", () => {
     for (const locale of ["pt-BR", "es"] as const) {
       if (locale === "es") {
         await page.keyboard.press("Escape");
-        await page.getByTestId("seletor-de-idioma").click();
-        const reload = page.waitForEvent("load");
-        await page.getByTestId("idioma-es").click();
-        await reload;
-        await expect(page.getByTestId("seletor-de-idioma")).toHaveText("ES");
+        // O seletor "PT" saiu do topo no lote 4 da revisão visual: a troca é pelo Perfil.
+        await trocarIdiomaPelaTela(page, "es");
         await detail(page, id, "Consulta atravessa meia-noite");
         await expect(page.getByTestId("compromisso-horario")).toHaveText(
           "29 ago 2026, 23:30 – 30 ago 2026, 0:30",

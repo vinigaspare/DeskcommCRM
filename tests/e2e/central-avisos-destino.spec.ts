@@ -132,7 +132,7 @@ test("agent abre contexto, volta ainda aberto, resolve e reabre; RLS e menu ocul
     await expect(row(page, `${prefix} própria`).getByRole("link")).toBeVisible();
     for (const suffix of ["sem responsável", "outro atendente", "outra organização"]) await expect(row(page, `${prefix} ${suffix}`).getByRole("link")).toHaveCount(0);
   }
-  // Pela tela: o idioma viaja no cache curto da autorização (#3696), e quem invalida é o `trocarIdioma`.
+  // Pela tela: o idioma viaja no cache curto da autorização (#3696), e quem invalida é o `updateProfile` (o Perfil).
   await trocarIdiomaPelaTela(page, "es");
   await expect(row(page, "Conversa própria").getByRole("link", { name: "Abrir conversación" })).toBeVisible();
   await expect(row(page, "Referência removida")).toContainText("Este contexto no está disponible para ti");

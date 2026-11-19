@@ -50,6 +50,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { test, expect } from "./helpers/test";
+import { trocarIdiomaPelaTela } from "./helpers/idioma";
 
 const RAIZ = path.resolve(__dirname, "../..");
 
@@ -125,14 +126,13 @@ function cartao(page: import("@playwright/test").Page, nome: string) {
   return page.locator("li").filter({ hasText: nome });
 }
 
-/** Mecanismo de troca de idioma das specs irmãs: pela TELA, esperando o reload. */
+/**
+ * Mecanismo de troca de idioma das specs irmãs: pela TELA, esperando o reload.
+ * Desde o lote 4 da revisão visual a troca é pelo Perfil (o seletor do topo saiu).
+ */
 async function trocarParaEspanhol(page: import("@playwright/test").Page): Promise<void> {
   await page.keyboard.press("Escape");
-  await page.getByTestId("seletor-de-idioma").click();
-  const reload = page.waitForEvent("load");
-  await page.getByTestId("idioma-es").click();
-  await reload;
-  await expect(page.getByTestId("seletor-de-idioma")).toHaveText("ES");
+  await trocarIdiomaPelaTela(page, "es");
 }
 
 // Devolve o cenário E o idioma do `manager` mesmo quando o caso reprova no meio:
@@ -198,7 +198,7 @@ test("o painel de Skills avisa da versão nova do catálogo em pt-BR e em es, e 
   // Recarrega do servidor: o ponteiro da organização foi para a cópia forkada da
   // versão ATUAL de plataforma, então o aviso não volta nem no primeiro paint.
   await page.reload();
-  await expect(page.getByTestId("seletor-de-idioma")).toHaveText("ES");
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
   const depoisDeAdotar = cartao(page, skill.nome);
   await expect(depoisDeAdotar, "adotar desinstalou a skill").toBeVisible({ timeout: 20_000 });
   await expect(depoisDeAdotar.getByText(AVISO_ES, { exact: true })).toHaveCount(0);

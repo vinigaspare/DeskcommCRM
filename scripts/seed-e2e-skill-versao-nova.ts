@@ -31,7 +31,7 @@
  *
  * O IDIOMA do `manager` também volta ao começo. A spec troca para espanhol pela
  * tela, e isso grava `user_metadata.locale = "es"` no usuário COMPARTILHADO do
- * `.e2e-creds.json` (`app/actions/settings/trocarIdioma.ts`). Sem devolver, a
+ * `.e2e-creds.json` (`app/actions/settings/updateProfile.ts`, pelo Perfil). Sem devolver, a
  * segunda rodada no mesmo banco abriria a tela em espanhol e reprovaria no aviso
  * em português — e as specs seguintes com o `manager` herdariam o espanhol.
  * Volta para `null`, não para "pt-BR": `null` é a ausência de preferência, como a

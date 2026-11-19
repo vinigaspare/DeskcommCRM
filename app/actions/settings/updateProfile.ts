@@ -84,6 +84,9 @@ export async function updateProfile(input: ProfileInput): Promise<UpdateProfileR
       });
   }
 
-  revalidatePath("/app/settings/profile");
+  // O layout inteiro de `/app` lê `user.idioma`. Desde o lote 4 da revisão
+  // visual o Perfil é a porta da troca de idioma (o seletor "PT" saiu do topo),
+  // então a casca toda precisa vir montada de novo, não só esta tela.
+  revalidatePath("/app", "layout");
   return { ok: true };
 }
