@@ -82,7 +82,10 @@ test("o retorno marcado pelo agente aparece no Radar e na linha do tempo", async
     page.getByRole("navigation", { name: "Telas de Início" }).getByRole("link", { name: "Radar", exact: true }),
   ).toHaveAttribute("aria-current", "page");
 
-  const linha = page.locator('[data-testid="radar-item"]', { hasText: creds.retorno.lead_title });
+  // A linha de "Em voo" é compacta desde a revisão visual de 18/11/2026: diz
+  // QUEM (o contato) e QUANDO o retorno sai, sem o título do negócio. Por isso
+  // ela se acha pelo nome do contato.
+  const linha = page.locator('[data-testid="radar-item"]', { hasText: creds.retorno.contact_name });
   await expect(linha).toBeVisible();
   // "Em voo" é a afirmação de que a demanda NÃO está morrendo: alguém prometeu
   // voltar. Sem o retorno, este mesmo negócio apareceria como crítico.
@@ -92,7 +95,7 @@ test("o retorno marcado pelo agente aparece no Radar e na linha do tempo", async
   await expect(linha).toHaveAttribute("data-risk", "em_voo");
   const cartaoEmVoo = page.getByRole("region", { name: "Em voo", exact: true });
   await expect(
-    cartaoEmVoo.locator('[data-testid="radar-item"]', { hasText: creds.retorno.lead_title }),
+    cartaoEmVoo.locator('[data-testid="radar-item"]', { hasText: creds.retorno.contact_name }),
   ).toBeVisible();
   await expect(linha).toContainText("Assistente retorna");
   await captura(page, "w2-retorno-no-radar.png");

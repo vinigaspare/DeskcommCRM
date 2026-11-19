@@ -305,10 +305,13 @@ test.describe("Quadro do funil — coluna vazia acompanha a rolagem e cabeçalho
         `cabeçalho de ${etapa.nome} sem espessura de borda em cima (${borda.largura})`,
       ).toBeGreaterThanOrEqual(1);
       expect(borda.estilo, `borda de cima de ${etapa.nome} não é sólida`).toBe("solid");
+      // Transparente é ALFA zero, e alfa só existe em `rgba(...)` com quatro
+      // valores. A régua antiga, `rgba?\(…, 0\)`, também casava `rgb(178, 80, 0)`,
+      // o âmbar com azul zero que a etapa ganhou na revisão de 18/11/2026.
       expect(
         borda.cor,
         `borda de cima de ${etapa.nome} transparente (${borda.cor})`,
-      ).not.toMatch(/rgba?\([^)]*,\s*0\s*\)$/);
+      ).not.toMatch(/^rgba\([^,]+,[^,]+,[^,]+,\s*0(\.0+)?\s*\)$|^transparent$/);
 
       // E o topo do cabeçalho está DENTRO da faixa visível do quadro.
       expect(caixa!.y + caixa!.height).toBeLessThanOrEqual(caixaDoQuadro!.y + caixaDoQuadro!.height + 2);

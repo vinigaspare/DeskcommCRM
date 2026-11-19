@@ -1034,9 +1034,14 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
 
             Lote 3: os atalhos (a barra de recursos) entram nesta mesma linha,
             entre o "Sugerir resposta" e os modos, como no desenho, e rolam
-            para o lado quando não cabem. No celular não sobra largura entre os
-            dois, e eles descem para uma linha própria logo abaixo. */}
-        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 md:flex-nowrap">
+            para o lado quando não cabem. Quando a COLUNA da conversa é estreita
+            (celular, ou computador com a lista e o Copiloto abertos), não sobra
+            largura entre os dois, e eles descem para uma linha própria logo
+            abaixo. A régua é a largura da coluna (`@container`), não a da
+            janela: em 1280 px com o Copiloto aberto a coluna tem uns 330 px, e
+            a régua pela janela dava largura zero à barra, que sumia, e cortava
+            o "Nota interna" na borda (E2E local de 19/11/2026). */}
+        <div className="@container mb-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
           {mode === "reply" && !sugestao && (
             <div
               className="shrink-0 max-md:group-data-[teclado-aberto]/conversa:hidden"
@@ -1060,7 +1065,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               anexo própria. */}
           {mode === "reply" && (
             <BarraDeRecursos
-              className="mb-0 max-md:order-last max-md:basis-full md:flex-1"
+              className="mb-0 order-last basis-full @xl:order-none @xl:basis-auto @xl:flex-1"
               recursos={templates.data ?? []}
               grupos={grupos.data ?? []}
               disabled={respostaBarrada || rascunhoNoCampo}

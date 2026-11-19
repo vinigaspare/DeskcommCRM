@@ -41,7 +41,7 @@ export function FiltroDePessoas({
     <div
       data-testid="filtro-de-pessoas"
       data-isolada={isolada ?? "todos"}
-      className={cn("flex items-center gap-2", className)}
+      className={cn("flex min-w-0 items-center gap-2 max-md:w-full", className)}
     >
       {/* No computador os avatares se sobrepõem; no celular viram fichas com o
           primeiro nome, como no desenho da base E, numa fileira que rola. */}

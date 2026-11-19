@@ -163,8 +163,11 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
               </SelectTrigger>
               <SelectContent>
                 {MOEDAS_SERVIDAS.map((moeda) => (
+                  // O código fica ao lado do símbolo: só o símbolo deixava o
+                  // peso mexicano e o dólar com o mesmo "$" na lista (E2E
+                  // local de 19/11/2026).
                   <SelectItem key={moeda} value={moeda}>
-                    {simboloDaMoeda(moeda)}
+                    {moeda} · {simboloDaMoeda(moeda)}
                   </SelectItem>
                 ))}
               </SelectContent>

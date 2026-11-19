@@ -799,7 +799,10 @@ export function AttendantsClient({ canManage, organizationTimezone, setoresLigad
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="md:h-7 md:w-7"
+                            // `shrink-0`: com um resumo de horário comprido, a
+                            // linha espremia o botão até 19 px de largura no
+                            // celular, abaixo do toque de 44 (E2E de 19/11/2026).
+                            className="shrink-0 md:h-7 md:w-7"
                             aria-label={`Editar horário de ${a.name}`}
                             onClick={() => setScheduleFor(a)}
                           >

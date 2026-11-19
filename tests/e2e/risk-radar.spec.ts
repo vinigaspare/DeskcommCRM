@@ -68,7 +68,13 @@ test("o atendente vê no Radar a demanda aberta que esfriou sem próximo passo",
   await expect(item).toBeVisible();
   await expect(item).toHaveAttribute("data-risk", "critico");
   await expect(item.getByText("Crítico")).toBeVisible();
-  await expect(item.getByText(/Sem próximo passo/)).toBeVisible();
+  // Quem diz "sem próximo passo" é o CARTÃO em que a linha mora: a linha
+  // deixou de repetir o aviso na revisão visual de 18/11/2026.
+  await expect(
+    page
+      .getByRole("region", { name: "Sem próximo passo", exact: true })
+      .locator('[data-testid="radar-item"]', { hasText: creds.radar!.at_risk_title }),
+  ).toBeVisible();
 });
 
 test("o atendente assume a demanda direto do Radar e vira o responsável", async ({ page }) => {

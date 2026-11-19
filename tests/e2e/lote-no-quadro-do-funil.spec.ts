@@ -171,9 +171,14 @@ test.describe("Quadro do funil — agir em vários cards de uma vez", () => {
     if (erroFunil) throw new Error(`funil: ${erroFunil.message}`);
     pipelineId = (funil as { id: string }).id;
 
+    // A terceira etapa ("Fim") só existe para o quadro passar da largura em
+    // 768 px: com as colunas de 15rem da revisão de 18/11/2026, duas etapas
+    // cabiam lado a lado e o caso "o quadro cabe na tela" perdia a rolagem
+    // lateral que ele mede. Nenhum card mora nela.
     for (const [nome, posicao] of [
       ["Origem", 1000],
       ["Destino", 2000],
+      ["Fim", 3000],
     ] as [string, number][]) {
       const { data, error } = await admin
         .from("crm_stages")
@@ -188,7 +193,7 @@ test.describe("Quadro do funil — agir em vários cards de uma vez", () => {
         .single();
       if (error) throw new Error(`etapa ${nome}: ${error.message}`);
       if (nome === "Origem") etapaOrigemId = (data as { id: string }).id;
-      else etapaDestinoId = (data as { id: string }).id;
+      else if (nome === "Destino") etapaDestinoId = (data as { id: string }).id;
     }
 
     const linhas = Array.from({ length: QUANTOS }, (_, i) => ({
@@ -350,9 +355,11 @@ test.describe("Quadro do funil — agir em vários cards de uma vez", () => {
     const quantosMarcados = (await marcados(page)).length;
     expect(quantosMarcados).toBe(4);
 
-    // O crachá da etapa: "4/9", e não um número que ninguém conferiu.
+    // O crachá da etapa: "4/9", e não um número que ninguém conferiu. A coluna
+    // escreve a contagem duas vezes, uma para o celular e outra para o
+    // computador, e só uma aparece por vez: vale a que está à vista.
     await expect(
-      colunaOrigem.getByText(`${quantosMarcados}/${QUANTOS}`, { exact: true }),
+      colunaOrigem.getByText(`${quantosMarcados}/${QUANTOS}`, { exact: true }).filter({ visible: true }),
       "a contagem da etapa precisa bater com as caixas realmente marcadas",
     ).toBeVisible();
 
@@ -482,8 +489,8 @@ test.describe("Quadro do funil — agir em vários cards de uma vez", () => {
    * da etapa sumia do alto no caminho (pedido de quem opera, 25/09/2026). Agora
    * quem rola é o quadro, nos dois eixos, e o cabeçalho da etapa fica preso.
    *
-   * 768×600 de propósito: mesmo com o trilho de 76 px, duas etapas de 20rem
-   * não cabem lado a lado, e a etapa de origem tem mais cards do que a
+   * 768×600 de propósito: mesmo com o trilho de 76 px, as três etapas de 15rem
+   * da fixture não cabem lado a lado, e a etapa de origem tem mais cards do que a
    * altura do quadro — as duas rolagens existem, e o teste diz isso antes de
    * medir (senão "a barra está à vista" passaria por não haver barra).
    */

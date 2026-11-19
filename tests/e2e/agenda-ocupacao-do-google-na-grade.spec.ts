@@ -399,7 +399,10 @@ test.describe("a ocupação do Google na grade da agenda", () => {
       "o nosso agendamento perdeu o arraste — a origem contaminou o que era nosso",
     ).toHaveAttribute("data-arrastavel", "true");
     await expect(doGoogle).toHaveAttribute("data-arrastavel", "false");
-    await expect(meu).toContainText(/compromisso nosso qa/i);
+    // O bloco nosso diz o TIPO na segunda linha, não o título (base E, ver
+    // `components/agenda/segunda-linha.ts`): com cliente e tipo, o título
+    // gravado não aparece. O que prova que é o NOSSO, e vivo, é o tipo dele.
+    await expect(meu).toContainText(creds.agenda!.tipo_nome);
 
     await page.screenshot({
       path: path.join(RAIZ, "evidence/agenda-nosso-x-google.png"),

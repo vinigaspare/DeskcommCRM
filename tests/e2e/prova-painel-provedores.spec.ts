@@ -74,8 +74,11 @@ test("F0/F1 — o painel abre agrupado, explica os pontos e diz a origem", async
   // tela passou a dizer 24 (a verdade) e a spec reprovou o produto por estar
   // certo. Afirmação de estado envelhece; a mesma lista que a tela conta é a
   // que este teste conta, então elas não podem divergir.
+  //
+  // A tela diz "pontos" desde a revisão de linguagem da IA ("Vale em 21 dos 35
+  // pontos"); a palavra mudou, a conta continua a do registro.
   await expect(page.locator('[data-testid="painel-de-provedores"]')).toContainText(
-    `${PONTOS_DE_IA.length} lugares`,
+    `${PONTOS_DE_IA.length} pontos`,
   );
 
   for (const papel of ["atender", "entender", "proteger", "lembrar", "perceber", "melhorar"]) {
@@ -252,8 +255,12 @@ test("F2 — a tela de execuções abre e responde 'está tudo bem?'", async ({ 
   await page.goto("/app/ai/runs");
   await page.waitForSelector('[data-testid="execucoes-de-ia"]', { timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Execuções de IA" })).toBeVisible();
-  // O resumo vem ANTES da lista — é o que a tela responde primeiro.
-  await expect(page.locator('[data-testid="resumo"]')).toBeVisible();
+  // O resumo vem ANTES da lista — é o que a tela responde primeiro. Num banco
+  // sem execução nenhuma ele não existe (desde a base E, "nas últimas 0
+  // execuções" deixou de ser dito) e a tela responde com a lista vazia.
+  await expect(
+    page.locator('[data-testid="resumo"], [data-testid="lista-vazia"]').first(),
+  ).toBeVisible();
   await expect(page.locator('[data-testid="filtro-erros"]')).toBeVisible();
   await page.screenshot({ path: "evidence/provedores/07-execucoes.png", fullPage: true });
 });
