@@ -327,11 +327,21 @@ html:root [role="dialog"] .ds-trilho {
     box-shadow: none;
   }
 }
-/* A pílula azul do item ativo do menu e o quadrado da marca: no desenho elas
-   brilham, com uma sombra difusa na própria cor. A cor sai do destaque, então
-   acompanha a marca da empresa. */
+/* O brilho azul da casca: a pílula do item ativo do menu, o quadrado da marca,
+   o "+ Criar" do topo e o "+" redondo da barra do celular (lote 4 da revisão
+   visual). No desenho os quatro brilham, com uma sombra difusa na própria cor.
+   A cor sai do destaque, então acompanha a marca da empresa. É a exceção à
+   sombra neutra: só a casca brilha, o botão principal das telas não.
+
+   O anel de foco do `Button` é `box-shadow` (`focus-visible:ring-2`), e esta
+   regra fica fora das camadas do Tailwind, então ganharia dele. Por isso o
+   brilho vai DEPOIS das variáveis do anel, em vez de no lugar delas: quem
+   navega por teclado continua vendo onde está. */
 html:root .ds-pilula-ativa {
-  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--color-accent-500) 70%, transparent);
+  box-shadow:
+    var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000),
+    0 6px 16px -6px color-mix(in srgb, var(--color-accent-500) 70%, transparent);
 }
 
 /* O botão secundário (`variant="outline"`): pílula branca com sombra curta sobre
