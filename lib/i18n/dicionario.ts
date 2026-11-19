@@ -1730,6 +1730,9 @@ export const DICIONARIO: Traducoes = {
   // pasta do histórico. Sem entrada própria, a aba "Arquivadas" apareceria
   // traduzida como "Cerradas" para um operador hispanofalante.
   Arquivadas: { es: "Archivadas" },
+  // Fechadas e Arquivadas saíram da linha de abas e moram em "Mostrar", no
+  // painel "Filtros" da caixa (lote 4 da revisão visual).
+  Mostrar: { es: "Mostrar" },
   IA: { es: "IA" },
   "Sem mensagens": { es: "Sin mensajes" },
 

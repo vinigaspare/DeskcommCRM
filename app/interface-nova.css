@@ -314,15 +314,13 @@ html:root [role="dialog"] .ds-trilho {
   border-color: transparent;
   box-shadow: none;
 }
-/* Fileira de abas que não é trilho: os filtros da caixa de entrada são pílulas
-   soltas dentro do cartão da lista (Etapa 3). Só do `md` para cima: no celular
-   a mesma fileira fica sobre o fundo da página e vira o controle segmentado de
-   vidro do desenho (lote 3 da revisão visual). */
+/* Trilho que mora num cartão que não é `.bg-surface`: a fila da caixa de
+   entrada fica no cartão da lista (`md:bg-card`) do `md` para cima e, no
+   celular, sobre o fundo da página. Do `md` para cima ele vira o cinza de
+   dentro de cartão; abaixo segue o vidro branco (lote 4 da revisão visual). */
 @media (min-width: 48rem) {
-  html:root .ds-trilho[data-sem-trilho] {
-    background-color: transparent;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  html:root .ds-trilho[data-trilho-no-cartao] {
+    background-color: var(--color-neutro-bg);
     border-color: transparent;
     box-shadow: none;
   }
