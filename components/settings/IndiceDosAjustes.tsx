@@ -253,7 +253,14 @@ export function IndiceDosAjustes({
               {progresso!.total - progresso!.feitos}
             </Badge>
           </h2>
-          <ul className="mt-2 grid md:grid-cols-2 md:divide-x md:divide-border">
+          {/* Uma pendência só ocupa a linha inteira (lote 5, visto na conta da
+              Alfa): em meia coluna, o "Abrir" ficava solto no meio do cartão. */}
+          <ul
+            className={cn(
+              "mt-2 grid",
+              pendentes.length > 1 && "md:grid-cols-2 md:divide-x md:divide-border",
+            )}
+          >
             {pendentes.map((p) => (
               <li
                 key={p.id}

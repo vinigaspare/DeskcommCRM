@@ -182,7 +182,7 @@ export default async function NuvemshopIntegrationPage() {
 
   // Base E: o título "Conversas" e as abas da área vêm do cabeçalho da casca.
   return (
-    <div className="mx-auto flex h-full w-full max-w-[1400px] flex-col gap-4">
+    <div className="mx-auto flex h-full w-full max-w-[1600px] flex-col gap-4">
       <h2 className="sr-only">{t("Conexões")}</h2>
       <Suspense fallback={null}>
         <StatusToast />

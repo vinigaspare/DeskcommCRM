@@ -100,7 +100,7 @@ export function TarefasClient({
   const semTarefas = !falhou && !carregando && tarefas.length === 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4">
       {/* O título da tela e as abas são da casca; este é o nome da região. */}
       <h2 className="sr-only">{t("Tarefas")}</h2>
 

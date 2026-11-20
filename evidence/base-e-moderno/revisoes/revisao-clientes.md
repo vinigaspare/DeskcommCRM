@@ -5,7 +5,7 @@
 - Source: `auditoria-3/desk-claro/*.png` (1440x900, scale 1). Every file in the group exists.
 - **Not reviewable (module off, "404 Página não encontrada"):** empresas, pessoas, importacoes, propostas, comandas.
 - `auditoria-3/relatorio.json` does not exist, so no overflow, axe or CLS data was used. Pixel measurements were taken from the PNGs.
-- Funnel board: `escala2/funil-desk.png` (1366 at 1.224) was captured at 11:52:15, and `components/kanban/KanbanCard.tsx` was saved again at 11:52:52. Because of that, the card measurements come from `desk-claro/quadro.png`, captured at 12:05 at scale 1 after the last edit, and were checked against the 1.22 capture. The origin pill in the 1.22 capture is the older, larger one (22px) and is now 20px/11px in code.
+- Funnel board: the 1.224-scale board screenshot (scratchpad, not versioned) (1366 at 1.224) was captured at 11:52:15, and `components/kanban/KanbanCard.tsx` was saved again at 11:52:52. Because of that, the card measurements come from the board screenshot of the audit run (scratchpad, not versioned), captured at 12:05 at scale 1 after the last edit, and were checked against the 1.22 capture. The origin pill in the 1.22 capture is the older, larger one (22px) and is now 20px/11px in code.
 - Files are relative to the worktree root. Nothing was edited.
 
 ---
@@ -69,7 +69,7 @@
     - Fix: `${n}d` → `${n} dias` (`1 dia`), and `${n}h` → `${n} h`. When a task is overdue, show "1 atrasada" in text instead of the bare ⚠ glyph.
 
 12. **Toolbar controls have three heights.**
-    - Problem: in `quadro.png`, the segmented rail is 42px (y 144–186), search, "Dona" and "Filtros" are 36px, and "Visões" is 32px (y 149–181) with 13px text and a 12px icon.
+    - Problem: in that board screenshot, the segmented rail is 42px (y 144–186), search, "Dona" and "Filtros" are 36px, and "Visões" is 32px (y 149–181) with 13px text and a 12px icon.
     - Source: `components/visoes/VisoesSalvas.tsx:66-68` uses `size="sm"` without the shared `CHIP`. The rail is covered in X1.
     - Fix: give the trigger `className="h-11 shrink-0 gap-1.5 border-transparent px-3.5 text-sm shadow-xs lg:h-9"` (the `CHIP` in `components/kanban/FilterBar.tsx:70`), and remove `size={12}` from the icon.
 
@@ -275,7 +275,7 @@ Not reviewable: the modules are off in this demo company and the routes return 4
 - (opinion) Two blue primaries on every screen: "+ Criar" in the top bar (with glow) and the page primary about 60px below it (`components/nautilus/BotaoCriar.tsx`). Drop the glow, or make "+ Criar" `outline` on desktop.
 - (opinion) Produtos repeats "IA pode citar" on all seven rows (`products/_client.tsx:650`). One column header would do.
 - (opinion) Chamadas shows the "Campanhas de ligação" header button and a card with the same title and its own "Criar campanha" in the same viewport. Keep only the card.
-- (opinion) At 1366 the funnel's fifth column shows as an 8px sliver at the right edge (`escala2/funil-desk.png`), which looks like a rendering glitch. A right-edge fade would read as "more to scroll".
+- (opinion) At 1366 the funnel's fifth column shows as an 8px sliver at the right edge (the 1.224-scale board screenshot (scratchpad, not versioned)), which looks like a rendering glitch. A right-edge fade would read as "more to scroll".
 
 ## Top 10 fixes that most improve breathing room
 

@@ -465,3 +465,13 @@ html:root .ds-barra-em-massa {
     font-size: var(--tipo-corpo);
   }
 }
+
+/* ---- Lote 5: o conteúdo começa onde o título começa (20/11/2026) -------------
+   Telas com largura máxima (`max-w-[1400px]`, `max-w-7xl`) centralizavam o
+   conteúdo com `mx-auto`, enquanto o cabeçalho da tela fica sempre à esquerda.
+   Numa tela larga (medido em 1710px, na conta da Alfa) o título ficava 13px à
+   esquerda dos cartões no Início, e mais ainda nas telas de 1280px. A largura
+   máxima continua; só a centralização do invólucro da página sai. */
+html:root main > .mx-auto {
+  margin-inline-start: 0;
+}

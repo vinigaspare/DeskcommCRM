@@ -546,7 +546,7 @@ export function CallsClient() {
 
   if (aberta) {
     return (
-      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4">
         <h2 className="sr-only">{t("Chamadas")}</h2>
         {noCabecalho}
         <div>
@@ -579,7 +579,7 @@ export function CallsClient() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4">
       <h2 className="sr-only">{t("Chamadas")}</h2>
       {noCabecalho}
 

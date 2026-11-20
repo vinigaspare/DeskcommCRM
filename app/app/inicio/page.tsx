@@ -178,7 +178,7 @@ export default async function InicioPage({
   return (
     // `md:-mt-3`: o primeiro cartão fica mais perto da linha do título, como no
     // desenho; o respiro da casca sozinho o afastava demais.
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 md:-mt-3">
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 md:-mt-3">
       <NoCabecalho>
         {/* Nautilus 6.8: a porta do Painel do gestor, só para quem o abre. */}
         {/* No celular a porta não cabe ao lado do título e do período, e o
@@ -435,9 +435,9 @@ export default async function InicioPage({
                   {d.funil.etapas.map((e) => (
                     <li
                       key={e.id}
-                      className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.5rem] items-center gap-3 text-[15px] lg:text-sm"
+                      className="grid grid-cols-[minmax(0,11rem)_1fr_2.5rem] items-center gap-3 text-[15px] lg:text-sm"
                     >
-                      <span className="truncate">{e.nome}</span>
+                      <span className="truncate" title={e.nome}>{e.nome}</span>
                       {/* Base E: barras mais grossas e todas no azul de destaque. */}
                       <BarraDeProgresso
                         valor={e.total}

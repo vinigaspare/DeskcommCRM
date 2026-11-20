@@ -23,12 +23,7 @@ interface NextActionSlotProps {
  * coluna estreita é a decisão que precisa continuar clicável, e a proposta
  * inteira já está no `title`.
  */
-export function NextActionSlot({
-  label,
-  leadId,
-  approvedSeq,
-  pipelineId,
-}: NextActionSlotProps) {
+export function NextActionSlot({ label, leadId, approvedSeq, pipelineId }: NextActionSlotProps) {
   const t = useT();
   const decidir = useDecidirProximaAcao(pipelineId);
 
@@ -40,10 +35,13 @@ export function NextActionSlot({
 
   return (
     <>
-      <span className="min-w-0 flex-1 truncate text-accent" title={label}>
+      {/* Lote 5, conferência no ar: a proposta não corta mais em "Propõe:
+          Demo…". Ela ocupa até duas linhas, e quando a linha não comporta o
+          texto e os botões, os botões descem, alinhados à direita. */}
+      <span className="line-clamp-2 min-w-0 flex-1 basis-40 text-accent" title={label}>
         {t("Propõe:")} {label}
       </span>
-      <span className="flex shrink-0 items-center gap-1">
+      <span className="ml-auto flex shrink-0 items-center gap-1">
         <button
           type="button"
           disabled={decidir.isPending}
@@ -66,7 +64,7 @@ export function NextActionSlot({
           aria-label={`${t("Ignorar:")} ${label}`}
           className={cn(
             "rounded-md px-1.5 py-0.5 text-[11px] transition-colors",
-            "text-text-muted hover:bg-surface-muted hover:text-text",
+            "hover:bg-surface-muted text-text-muted hover:text-text",
             "disabled:opacity-50",
           )}
         >
