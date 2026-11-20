@@ -32,7 +32,16 @@ import { useAtRiskLeads, type AtRiskData, type AtRiskLead } from "@/hooks/leads/
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 import { tagDeIdioma } from "@/lib/i18n/datas";
 import type { RiskBucket } from "@/lib/leads/risk-radar";
-import { CaretRight, CheckCircle, ClockCountdown, Coins, Kanban, PaperPlaneTilt, Warning } from "@/lib/ui/icons";
+import {
+  CalendarBlank,
+  CaretRight,
+  CheckCircle,
+  ClockCountdown,
+  Coins,
+  Kanban,
+  PaperPlaneTilt,
+  Warning,
+} from "@/lib/ui/icons";
 
 const RISK_META: Record<
   Exclude<RiskBucket, "em_dia">,
@@ -101,17 +110,28 @@ export function RiskRadarList() {
   const vencidas = data?.propostas_vencidas_sem_retomada ?? [];
   const esperandoRevisao = data?.propostas_esperando_revisao ?? [];
 
-  if (!data || (data.total === 0 && semPasso.length === 0 && vencidas.length === 0 && esperandoRevisao.length === 0)) {
+  if (
+    !data ||
+    (data.total === 0 &&
+      semPasso.length === 0 &&
+      vencidas.length === 0 &&
+      esperandoRevisao.length === 0)
+  ) {
     return (
       <div
         className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl bg-surface py-16 text-center shadow-sm"
         data-testid="radar-empty"
       >
-        <span aria-hidden className="mb-2 grid size-12 place-items-center rounded-lg bg-success-bg text-success-fg">
+        <span
+          aria-hidden
+          className="mb-2 grid size-12 place-items-center rounded-lg bg-success-bg text-success-fg"
+        >
           <CheckCircle size={24} />
         </span>
-        <p className="text-[17px] font-semibold tracking-tight">{t("Nenhuma demanda em risco")}</p>
-        <p className="max-w-sm text-[15px] text-muted-foreground">
+        <p className="text-[15px] font-semibold tracking-tight lg:text-sm">
+          {t("Nenhuma demanda em risco")}
+        </p>
+        <p className="max-w-sm text-[15px] text-muted-foreground lg:text-sm">
           {t("Toda demanda aberta teve atividade recente ou já tem um retorno agendado.")}
         </p>
       </div>
@@ -129,7 +149,9 @@ export function RiskRadarList() {
         <ListaParalela
           testid="radar-sem-proximo-passo"
           titulo={`${semPasso.length} ${semPasso.length === 1 ? t("demanda aberta sem próximo passo") : t("demandas abertas sem próximo passo")}`}
-          descricao={t("Ninguém marcou o que acontece a seguir. Cada uma é alguém esperando sem que nada esteja combinado.")}
+          descricao={t(
+            "Ninguém marcou o que acontece a seguir. Cada uma é alguém esperando sem que nada esteja combinado.",
+          )}
         >
           {semPasso.slice(0, 8).map((d) => (
             <LinhaParalela
@@ -155,7 +177,11 @@ export function RiskRadarList() {
             <LinhaParalela
               key={p.proposal_id}
               href={`/app/proposals/${p.proposal_id}`}
-              rotulo={p.numero != null && p.ano != null ? `${String(p.numero).padStart(4, "0")}/${p.ano}` : t("Proposta sem número")}
+              rotulo={
+                p.numero != null && p.ano != null
+                  ? `${String(p.numero).padStart(4, "0")}/${p.ano}`
+                  : t("Proposta sem número")
+              }
               fim={`${t("venceu em")} ${p.valid_until ?? "—"}`}
             />
           ))}
@@ -170,7 +196,12 @@ export function RiskRadarList() {
           descricao={t("Rascunhos que a IA terminou e ninguém revisou. Confira antes de enviar.")}
         >
           {esperandoRevisao.slice(0, 8).map((p) => (
-            <LinhaParalela key={p.proposal_id} href={`/app/proposals/${p.proposal_id}`} rotulo={p.titulo ?? t("Proposta sem título")} fim={p.contact_name ?? "—"} />
+            <LinhaParalela
+              key={p.proposal_id}
+              href={`/app/proposals/${p.proposal_id}`}
+              rotulo={p.titulo ?? t("Proposta sem título")}
+              fim={p.contact_name ?? "—"}
+            />
           ))}
         </ListaParalela>
       ) : null}
@@ -179,29 +210,49 @@ export function RiskRadarList() {
 }
 
 /** As três listas paralelas do Radar têm o mesmo desenho: um cartão com título, uma frase e as linhas. */
-function ListaParalela({ testid, titulo, descricao, children }: { testid: string; titulo: string; descricao: string; children: ReactNode }) {
+function ListaParalela({
+  testid,
+  titulo,
+  descricao,
+  children,
+}: {
+  testid: string;
+  titulo: string;
+  descricao: string;
+  children: ReactNode;
+}) {
   return (
     <section className="rounded-xl bg-surface shadow-sm" data-testid={testid}>
       <div className="px-4 pt-4 sm:px-5 sm:pt-5">
         <p className="ds-titulo-de-cartao">{titulo}</p>
         <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{descricao}</p>
       </div>
-      <ul className="pb-1 pt-1">{children}</ul>
+      <ul className="pt-1 pb-1">{children}</ul>
     </section>
   );
 }
 
-function LinhaParalela({ href, rotulo, fim, testid }: { href: string; rotulo: string; fim: string; testid?: string }) {
+function LinhaParalela({
+  href,
+  rotulo,
+  fim,
+  testid,
+}: {
+  href: string;
+  rotulo: string;
+  fim: string;
+  testid?: string;
+}) {
   return (
     <li className="group/linha">
       <Link
         href={href}
         data-testid={testid}
-        className="flex min-h-11 items-center gap-3 pl-4 text-[15px] transition-colors duration-fast hover:bg-surface-elevated/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:pl-5"
+        className="flex min-h-11 items-center gap-3 pl-4 text-[15px] transition-colors duration-fast hover:bg-surface-elevated/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset sm:pl-5 lg:text-sm"
       >
         <span className="flex min-w-0 flex-1 items-center gap-3 border-b border-border py-2.5 pr-4 group-last/linha:border-b-0 sm:pr-5">
           <span className="min-w-0 flex-1 truncate font-medium">{rotulo}</span>
-          <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">{fim}</span>
+          <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">{fim}</span>
         </span>
       </Link>
     </li>
@@ -224,12 +275,19 @@ function PainelDoRadar({ data }: { data: AtRiskData }) {
   const emVoo = data.items.filter((l) => l.risk === "em_voo");
   const parados = data.items.filter((l) => l.risk !== "em_voo");
   const visiveis = filtro === "todos" ? parados : parados.filter((l) => l.risk === filtro);
-  const semDono = parados.filter((l) => !l.owner_user_id && l.owner_kind !== "ai" && l.assignee_kind === null).length;
+  const semDono = parados.filter(
+    (l) => !l.owner_user_id && l.owner_kind !== "ai" && l.assignee_kind === null,
+  ).length;
 
   const moedas = Object.entries(data.valor_em_risco?.por_moeda ?? {}).sort((a, b) => b[1] - a[1]);
   const dinheiro = (centavos: number, moeda: string) =>
-    new Intl.NumberFormat(tag, { style: "currency", currency: moeda, maximumFractionDigits: 0 }).format(centavos / 100);
-  const valorEmRisco = moedas.length > 0 ? moedas.map(([m, c]) => dinheiro(c, m)).join(" + ") : dinheiro(0, "BRL");
+    new Intl.NumberFormat(tag, {
+      style: "currency",
+      currency: moeda,
+      maximumFractionDigits: 0,
+    }).format(centavos / 100);
+  const valorEmRisco =
+    moedas.length > 0 ? moedas.map(([m, c]) => dinheiro(c, m)).join(" + ") : dinheiro(0, "BRL");
   const negociosComValor = data.valor_em_risco?.negocios ?? 0;
   const etapas = data.parados_por_etapa ?? [];
   const maiorEtapa = Math.max(1, ...etapas.map((e) => e.count));
@@ -238,7 +296,9 @@ function PainelDoRadar({ data }: { data: AtRiskData }) {
     `${data.counts.critico} ${t(data.counts.critico === 1 ? "negócio crítico" : "negócios críticos")} ${t("e")} ${data.counts.em_risco} ${t("em risco")}${
       negociosComValor > 0 ? `, ${t("com")} ${valorEmRisco} ${t("parados")}` : ""
     }.`,
-    semDono > 0 ? `${semDono} ${t(semDono === 1 ? "está sem dono." : "estão sem dono.")}` : t("Todos têm dono."),
+    semDono > 0
+      ? `${semDono} ${t(semDono === 1 ? "está sem dono." : "estão sem dono.")}`
+      : t("Todos têm dono."),
   ];
 
   return (
@@ -248,19 +308,35 @@ function PainelDoRadar({ data }: { data: AtRiskData }) {
           rotulo={t("Crítico")}
           icone={Warning}
           valor={String(data.counts.critico)}
-          selo={<Badge variant="error" className="whitespace-nowrap">{t("muito além do prazo")}</Badge>}
+          selo={
+            <Badge variant="error" className="whitespace-nowrap">
+              {t("muito além do prazo")}
+            </Badge>
+          }
         />
         <CartaoDeNumero
           rotulo={t("Em risco")}
           icone={ClockCountdown}
           valor={String(data.counts.em_risco)}
-          selo={<Badge variant="warning" className="whitespace-nowrap">{t("além do prazo da etapa")}</Badge>}
+          selo={
+            <Badge variant="warning" className="whitespace-nowrap">
+              {/* No celular o selo inteiro encostava na borda do cartão (0px de
+                  respiro em 390px): ali ele diz só "além do prazo", e o rótulo
+                  "Em risco" acima já situa a etapa. */}
+              <span className="md:hidden">{t("além do prazo")}</span>
+              <span className="max-md:hidden">{t("além do prazo da etapa")}</span>
+            </Badge>
+          }
         />
         <CartaoDeNumero
           rotulo={t("Em voo")}
           icone={PaperPlaneTilt}
           valor={String(data.counts.em_voo)}
-          selo={<Badge variant="info" className="whitespace-nowrap">{t("retorno marcado")}</Badge>}
+          selo={
+            <Badge variant="info" className="whitespace-nowrap">
+              {t("retorno marcado")}
+            </Badge>
+          }
         />
         <CartaoDeNumero
           rotulo={t("Valor em risco")}
@@ -274,12 +350,19 @@ function PainelDoRadar({ data }: { data: AtRiskData }) {
         />
       </div>
 
-      <ResumoDoDia emFaixa titulo={t("Resumo do radar")} acoes={[{ rotulo: t("Abrir o funil"), href: "/app/kanban", icone: Kanban }]}>
+      <ResumoDoDia
+        emFaixa
+        titulo={t("Resumo do radar")}
+        acoes={[{ rotulo: t("Abrir o funil"), href: "/app/kanban", icone: Kanban }]}
+      >
         {frases.join(" ")}
       </ResumoDoDia>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-        <section className="min-w-0 rounded-xl bg-surface shadow-sm" aria-labelledby="radar-sem-passo">
+        <section
+          className="min-w-0 rounded-xl bg-surface shadow-sm"
+          aria-labelledby="radar-sem-passo"
+        >
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
             <h2 id="radar-sem-passo" className="ds-titulo-de-cartao">
               {t("Sem próximo passo")}
@@ -299,17 +382,23 @@ function PainelDoRadar({ data }: { data: AtRiskData }) {
             />
           </div>
           {visiveis.length === 0 ? (
-            <p className="px-4 pb-4 pt-3 text-[15px] text-muted-foreground sm:px-5">{t("Nenhum negócio neste filtro.")}</p>
+            <p className="px-4 pt-3 pb-4 text-[15px] text-muted-foreground sm:px-5 lg:text-sm">
+              {t("Nenhum negócio neste filtro.")}
+            </p>
           ) : (
             <>
-              <ul className="pb-1 pt-1">
+              <ul className="pt-1 pb-1">
                 {visiveis.slice(0, aVista).map((lead) => (
                   <RadarRow key={lead.id} lead={lead} nomeDoDono={nomeDe(lead.owner_user_id)} />
                 ))}
               </ul>
               {visiveis.length > aVista ? (
-                <div className="px-4 pb-4 pt-1 sm:px-5">
-                  <Button variant="secondary" size="sm" onClick={() => setAVista((n) => n + LINHAS_POR_VEZ)}>
+                <div className="px-4 pt-1 pb-4 sm:px-5">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setAVista((n) => n + LINHAS_POR_VEZ)}
+                  >
                     {t("Mostrar mais")} ({visiveis.length - aVista})
                   </Button>
                 </div>
@@ -319,21 +408,33 @@ function PainelDoRadar({ data }: { data: AtRiskData }) {
         </section>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <section className="min-w-0 rounded-xl bg-surface shadow-sm" aria-labelledby="radar-em-voo">
+          <section
+            className="min-w-0 rounded-xl bg-surface shadow-sm"
+            aria-labelledby="radar-em-voo"
+          >
             <div className="px-4 pt-4 sm:px-5 sm:pt-5">
               <h2 id="radar-em-voo" className="ds-titulo-de-cartao">
                 {t("Em voo")}
               </h2>
-              <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{t("Já têm retorno ou compromisso marcado.")}</p>
+              <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
+                {t("Já têm retorno ou compromisso marcado.")}
+              </p>
             </div>
             {emVoo.length === 0 ? (
-              <p className="px-4 pb-4 pt-3 text-[15px] text-muted-foreground sm:px-5">
-                {data.counts.em_voo > 0 ? t("Os que estão em voo ficaram fora desta lista.") : t("Ninguém com retorno marcado agora.")}
+              <p className="px-4 pt-3 pb-4 text-[15px] text-muted-foreground sm:px-5 lg:text-sm">
+                {data.counts.em_voo > 0
+                  ? t("Os que estão em voo ficaram fora desta lista.")
+                  : t("Ninguém com retorno marcado agora.")}
               </p>
             ) : (
-              <ul className="pb-1 pt-1">
+              <ul className="pt-1 pb-1">
                 {emVoo.slice(0, LINHAS_DE_INICIO).map((lead) => (
-                  <RadarRow key={lead.id} lead={lead} nomeDoDono={nomeDe(lead.owner_user_id)} compacta />
+                  <RadarRow
+                    key={lead.id}
+                    lead={lead}
+                    nomeDoDono={nomeDe(lead.owner_user_id)}
+                    compacta
+                  />
                 ))}
               </ul>
             )}
@@ -341,21 +442,35 @@ function PainelDoRadar({ data }: { data: AtRiskData }) {
                 traz menos, a tela diz quantos ficaram de fora em vez de discordar dele. */}
             {data.counts.em_voo > Math.min(emVoo.length, LINHAS_DE_INICIO) ? (
               <p className="px-4 pb-4 text-[13px] text-muted-foreground sm:px-5">
-                {t("e mais {n} em voo").replace("{n}", String(data.counts.em_voo - Math.min(emVoo.length, LINHAS_DE_INICIO)))}
+                {t("e mais {n} em voo").replace(
+                  "{n}",
+                  String(data.counts.em_voo - Math.min(emVoo.length, LINHAS_DE_INICIO)),
+                )}
               </p>
             ) : null}
           </section>
 
           {etapas.length > 0 ? (
-            <section className="min-w-0 rounded-xl bg-surface p-4 shadow-sm sm:p-5" aria-labelledby="radar-por-etapa">
+            <section
+              className="min-w-0 rounded-xl bg-surface p-4 shadow-sm sm:p-5"
+              aria-labelledby="radar-por-etapa"
+            >
               <h2 id="radar-por-etapa" className="ds-titulo-de-cartao">
                 {t("Parados por etapa")}
               </h2>
               <ul className="mt-3 flex flex-col gap-2.5">
                 {etapas.map((e) => (
-                  <li key={e.stage_id} className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.5rem] items-center gap-3 text-[15px]">
+                  <li
+                    key={e.stage_id}
+                    className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.5rem] items-center gap-3 text-[15px] lg:text-sm"
+                  >
                     <span className="truncate">{e.stage_name || t("Etapa sem nome")}</span>
-                    <BarraDeProgresso valor={e.count} maximo={maiorEtapa} rotulo={e.stage_name || t("Etapa sem nome")} className="h-3.5" />
+                    <BarraDeProgresso
+                      valor={e.count}
+                      maximo={maiorEtapa}
+                      rotulo={e.stage_name || t("Etapa sem nome")}
+                      className="h-3.5"
+                    />
                     <span className="text-right tabular-nums">{e.count}</span>
                   </li>
                 ))}
@@ -368,7 +483,15 @@ function PainelDoRadar({ data }: { data: AtRiskData }) {
   );
 }
 
-function RadarRow({ lead, nomeDoDono, compacta = false }: { lead: AtRiskLead; nomeDoDono: string | null; compacta?: boolean }) {
+function RadarRow({
+  lead,
+  nomeDoDono,
+  compacta = false,
+}: {
+  lead: AtRiskLead;
+  nomeDoDono: string | null;
+  compacta?: boolean;
+}) {
   const t = useT();
   const meta = RISK_META[lead.risk as Exclude<RiskBucket, "em_dia">] ?? RISK_META.em_risco;
   // #2035 parte 1 + #3062: o item abre A CONVERSA daquele contato (o caso
@@ -411,7 +534,9 @@ function RadarRow({ lead, nomeDoDono, compacta = false }: { lead: AtRiskLead; no
   }
 
   const nome = lead.contact_name ?? lead.title;
-  const subtitulo = [lead.contact_name ? lead.title : null, lead.stage_name].filter(Boolean).join(" · ");
+  const subtitulo = [lead.contact_name ? lead.title : null, lead.stage_name]
+    .filter(Boolean)
+    .join(" · ");
   // A situação do compromisso, quando há um: é o que diz por que está em voo.
   const situacaoDaAgenda = lead.agenda?.appointment_id
     ? t(
@@ -435,11 +560,11 @@ function RadarRow({ lead, nomeDoDono, compacta = false }: { lead: AtRiskLead; no
       <li
         data-testid="radar-item"
         data-risk={lead.risk}
-        className="group/linha relative flex items-center gap-2 pr-3 transition-colors duration-fast hover:bg-surface-elevated/60 sm:pr-4 after:absolute after:bottom-0 after:left-[2.875rem] after:right-4 after:h-px after:bg-border last:after:hidden sm:after:left-[3.125rem]"
+        className="group/linha relative flex items-center gap-2 pr-3 transition-colors duration-fast after:absolute after:right-4 after:bottom-0 after:left-[2.875rem] after:h-px after:bg-border last:after:hidden hover:bg-surface-elevated/60 sm:pr-4 sm:after:left-[3.125rem] lg:pr-2.5"
       >
         <Link
           href={href}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-1.5 pl-4 text-[15px] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:pl-5 lg:min-h-9"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-1.5 pl-4 text-[15px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset sm:pl-5 lg:min-h-9 lg:text-sm"
         >
           <PaperPlaneTilt size={18} aria-hidden className="shrink-0 text-accent-500" />
           <span className="min-w-0 flex-1 truncate">
@@ -452,12 +577,17 @@ function RadarRow({ lead, nomeDoDono, compacta = false }: { lead: AtRiskLead; no
             {dono}
           </span>
         </Link>
+        {/* No computador o atalho para a agenda vira só o ícone, com o nome para
+            o leitor de tela e a dica no hover: quatro "Ver compromisso" iguais,
+            empilhados, espremiam o motivo de cada linha. No celular segue o texto. */}
         {lead.agenda?.appointment_id ? (
           <Link
-            className="inline-flex min-h-11 shrink-0 items-center text-[13px] font-medium text-accent-700 hover:underline lg:min-h-9"
+            className="inline-flex min-h-11 shrink-0 items-center text-[13px] font-medium text-accent-700 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:size-9 lg:min-h-9 lg:justify-center lg:rounded-full lg:text-muted-foreground lg:hover:bg-neutral-200 lg:hover:text-accent-700 lg:hover:no-underline"
             href={`/app/agenda?compromisso=${lead.agenda.appointment_id}`}
+            title={t("Ver compromisso")}
           >
-            {t("Ver compromisso")}
+            <CalendarBlank size={16} aria-hidden className="max-lg:hidden" />
+            <span className="lg:sr-only">{t("Ver compromisso")}</span>
           </Link>
         ) : null}
       </li>
@@ -474,16 +604,16 @@ function RadarRow({ lead, nomeDoDono, compacta = false }: { lead: AtRiskLead; no
     <li
       data-testid="radar-item"
       data-risk={lead.risk}
-      className="group/linha relative flex items-center gap-2 pr-3 transition-colors duration-fast hover:bg-surface-elevated/60 max-md:flex-wrap sm:pr-4 after:absolute after:bottom-0 after:left-[4.25rem] after:right-0 after:h-px after:bg-border last:after:hidden sm:after:left-[4.5rem]"
+      className="group/linha relative flex items-center gap-2 pr-3 transition-colors duration-fast after:absolute after:right-0 after:bottom-0 after:left-[4.25rem] after:h-px after:bg-border last:after:hidden hover:bg-surface-elevated/60 max-md:flex-wrap sm:pr-4 sm:after:left-[4.5rem]"
     >
       <Link
         href={href}
-        className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:pl-5"
+        className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset sm:pl-5"
       >
         <AvatarDoContato nome={nome} canal={lead.channel} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold leading-snug">{nome}</p>
-          <p className="truncate text-[13px] leading-snug text-muted-foreground">
+          <p className="truncate text-[15px] leading-snug font-semibold lg:text-sm">{nome}</p>
+          <p className="text-[13px] leading-snug text-muted-foreground max-md:line-clamp-2 md:truncate">
             {subtitulo}
             <span className="md:hidden">
               {subtitulo ? " · " : ""}
@@ -503,10 +633,13 @@ function RadarRow({ lead, nomeDoDono, compacta = false }: { lead: AtRiskLead; no
         <Badge variant={meta.variant} className="shrink-0 whitespace-nowrap">
           {t(meta.label)}
         </Badge>
-        <span className="w-28 shrink-0 text-[13px] tabular-nums text-muted-foreground max-md:hidden">
+        <span className="w-28 shrink-0 text-[13px] text-muted-foreground tabular-nums max-md:hidden">
           {coldFor(lead.hours_since_activity, t)}
         </span>
-        <span className="w-24 shrink-0 truncate text-[13px] max-md:hidden" data-testid="radar-assignee">
+        <span
+          className="w-24 shrink-0 truncate text-[13px] max-md:hidden"
+          data-testid="radar-assignee"
+        >
           {dono}
         </span>
       </Link>
@@ -528,7 +661,13 @@ function RadarRow({ lead, nomeDoDono, compacta = false }: { lead: AtRiskLead; no
           </Link>
         ) : null}
         {canClaim ? (
-          <Button size="sm" variant="secondary" disabled={claim.isPending} onClick={handleClaim} data-testid="radar-claim">
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={claim.isPending}
+            onClick={handleClaim}
+            data-testid="radar-claim"
+          >
             {t("Assumir")}
           </Button>
         ) : null}

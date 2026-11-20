@@ -109,79 +109,96 @@ export function AlertasDoAviso({
 
   if (avisos.length === 0) return null;
 
+  // Os links de conserto, sem repetir: dois avisos que se resolvem em Conexões
+  // ganham um "Ir para Conexões" só, no pé do cartão.
+  const links: Array<{ href: string; codigo: CodigoDoEstadoDoAviso }> = [];
+  for (const aviso of avisos) {
+    const href = LINK_DO_ESTADO[aviso.codigo];
+    if (href && ROTULO_DO_LINK[aviso.codigo] && !links.some((l) => l.href === href)) {
+      links.push({ href, codigo: aviso.codigo });
+    }
+  }
+
   return (
-    <div className="flex flex-col gap-3" data-testid={testid}>
-      {avisos.map((aviso) => {
-        const href = LINK_DO_ESTADO[aviso.codigo];
-        const rotulo = ROTULO_DO_LINK[aviso.codigo];
-        const comandos = aviso.codigo === "descarte_acontecendo" && aviso.dados?.comandos === 1;
-        const Icone = aviso.bloqueia
-          ? WarningOctagon
-          : aviso.codigo === "aquecimento" || aviso.codigo === "descarte_acontecendo"
-            ? Info
-            : Warning;
-        return (
-          // Um estilo só para todos os alertas (cartão branco), e a gravidade no
-          // ícone: as caixas rosa cheias ao lado de cartões brancos eram dois
-          // padrões na mesma pilha e tomavam a tela do celular.
-          <div
-            key={aviso.codigo}
-            data-testid={`alerta-${aviso.codigo}`}
-            data-bloqueia={aviso.bloqueia ? "sim" : "nao"}
-            className="flex items-start gap-3 rounded-xl bg-surface p-4 shadow-sm"
-          >
-            <Icone
-              className={`mt-0.5 h-5 w-5 shrink-0 ${aviso.bloqueia ? "text-error-fg" : "text-muted-foreground"}`}
-              weight="duotone"
-            />
-            <div className="space-y-1">
-              <p className="text-[15px] leading-snug font-semibold">
-                {t(comandos ? DESCARTE_COM_COMANDOS.titulo : TITULO_DO_ESTADO[aviso.codigo])}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {t(comandos ? DESCARTE_COM_COMANDOS.corpo : CORPO_DO_ESTADO[aviso.codigo])}
-              </p>
-
-              {aviso.codigo === "aquecimento" ? (
-                <p className="text-xs font-medium" data-testid="aquecimento-de-hoje">
-                  {t("Hoje")}: {numero(aviso.dados?.enviadosHoje) ?? 0} /{" "}
-                  {numero(aviso.dados?.teto) ?? 0} {t("mensagens neste número")}
-                  {typeof aviso.dados?.fimEm === "string" ? (
-                    <>
-                      {" · "}
-                      {t("em aquecimento até")}{" "}
-                      {format(new Date(aviso.dados.fimEm), "dd/MM", { locale })}
-                    </>
-                  ) : null}
+    // Um cartão só para todos os avisos do mesmo lugar, cada um numa linha da
+    // lista, e a gravidade no ícone. Dois cartões seguidos empurravam o
+    // formulário para o meio da tela do celular (revisão de 19/11, 390px).
+    <div className="rounded-xl bg-surface p-4 shadow-sm" data-testid={testid}>
+      <ul className="flex flex-col divide-y divide-border">
+        {avisos.map((aviso) => {
+          const comandos = aviso.codigo === "descarte_acontecendo" && aviso.dados?.comandos === 1;
+          const Icone = aviso.bloqueia
+            ? WarningOctagon
+            : aviso.codigo === "aquecimento" || aviso.codigo === "descarte_acontecendo"
+              ? Info
+              : Warning;
+          return (
+            <li
+              key={aviso.codigo}
+              data-testid={`alerta-${aviso.codigo}`}
+              data-bloqueia={aviso.bloqueia ? "sim" : "nao"}
+              className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
+            >
+              <Icone
+                className={`mt-0.5 h-5 w-5 shrink-0 ${aviso.bloqueia ? "text-error-fg" : "text-muted-foreground"}`}
+                weight="duotone"
+              />
+              <div className="space-y-1">
+                <p className="text-[15px] leading-snug font-semibold lg:text-sm">
+                  {t(comandos ? DESCARTE_COM_COMANDOS.titulo : TITULO_DO_ESTADO[aviso.codigo])}
                 </p>
-              ) : null}
-
-              {aviso.codigo === "descarte_acontecendo" ? (
-                <p className="text-xs font-medium" data-testid="descarte-de-hoje">
-                  {numero(aviso.dados?.ignoradas) ?? 0} {t("mensagens já foram ignoradas")}
-                  {typeof aviso.dados?.ultimaEm === "string" ? (
-                    <>
-                      {" · "}
-                      {t("a última em")}{" "}
-                      {format(new Date(aviso.dados.ultimaEm), "dd/MM 'às' HH:mm", { locale })}
-                    </>
-                  ) : null}
+                <p className="text-sm text-muted-foreground">
+                  {t(comandos ? DESCARTE_COM_COMANDOS.corpo : CORPO_DO_ESTADO[aviso.codigo])}
                 </p>
-              ) : null}
 
-              {href && rotulo ? (
-                <Link
-                  href={href}
-                  className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline max-md:min-h-11"
-                >
-                  {/* Sem o ícone de link externo: é uma tela do próprio sistema. */}
-                  {t(rotulo)}
-                </Link>
-              ) : null}
-            </div>
-          </div>
-        );
-      })}
+                {aviso.codigo === "aquecimento" ? (
+                  <p className="text-xs font-medium" data-testid="aquecimento-de-hoje">
+                    {t("Hoje")}: {numero(aviso.dados?.enviadosHoje) ?? 0} /{" "}
+                    {numero(aviso.dados?.teto) ?? 0} {t("mensagens neste número")}
+                    {typeof aviso.dados?.fimEm === "string" ? (
+                      <>
+                        {" · "}
+                        {t("em aquecimento até")}{" "}
+                        {format(new Date(aviso.dados.fimEm), "dd/MM", { locale })}
+                      </>
+                    ) : null}
+                  </p>
+                ) : null}
+
+                {aviso.codigo === "descarte_acontecendo" ? (
+                  <p className="text-xs font-medium" data-testid="descarte-de-hoje">
+                    {numero(aviso.dados?.ignoradas) ?? 0} {t("mensagens já foram ignoradas")}
+                    {typeof aviso.dados?.ultimaEm === "string" ? (
+                      <>
+                        {" · "}
+                        {t("a última em")}{" "}
+                        {format(new Date(aviso.dados.ultimaEm), "dd/MM 'às' HH:mm", { locale })}
+                      </>
+                    ) : null}
+                  </p>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {links.length > 0 ? (
+        <div className="mt-2 flex flex-wrap gap-x-4 pl-8">
+          {links.map((l) => {
+            const rotulo = ROTULO_DO_LINK[l.codigo] ?? "";
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline max-md:min-h-11"
+              >
+                {/* Sem o ícone de link externo: é uma tela do próprio sistema. */}
+                {t(rotulo)}
+              </Link>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }

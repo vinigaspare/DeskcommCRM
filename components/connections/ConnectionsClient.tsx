@@ -163,7 +163,12 @@ function passosDaTrilha(
   modo: string | undefined,
   t: (texto: string) => string,
 ): PassoDaTrilha[] {
-  const rotulos = [t("Conectar"), t("Testar com a equipe"), t("Liberar ao público"), t("Acompanhar")];
+  const rotulos = [
+    t("Conectar"),
+    t("Testar com a equipe"),
+    t("Liberar ao público"),
+    t("Acompanhar"),
+  ];
   const conectado = lerEstadoDoCanal(status).utilizavel;
   // Quantos passos já ficaram para trás, e qual é o de agora (`null` = não deu
   // para saber o modo da IA: a trilha mostra só o que é certo).
@@ -200,7 +205,11 @@ export function ConnectionsClient({
   const [busyId, setBusyId] = useState<string | null>(null);
   const createKey = useRef<string | null>(null);
   const [connectionDetail, setConnectionDetail] = useState<string | null>(null);
-  const routing = useQuery({ queryKey: ["channel-routing-settings"], queryFn: () => apiClient.get<{ data: ChannelRoutingSettings }>("/api/v1/settings/routing/channels") });
+  const routing = useQuery({
+    queryKey: ["channel-routing-settings"],
+    queryFn: () =>
+      apiClient.get<{ data: ChannelRoutingSettings }>("/api/v1/settings/routing/channels"),
+  });
   const [creating, setCreating] = useState(false);
   const [qr, setQr] = useState<{ sessionId: string; title: string } | null>(null);
   const [antiBanId, setAntiBanId] = useState<string | null>(null);
@@ -214,7 +223,9 @@ export function ConnectionsClient({
   // Na moldura o detalhe é de UM número: o escolhido na coluna da esquerda ou,
   // sem escolha, o primeiro da aba. Fora dela, todos.
   const daAba = moldura ? numerosDaAba(sessions, moldura.aba) : list;
-  const escolhido = moldura ? numeroEscolhido({ aba: moldura.aba, canal: moldura.canalId }, sessions) : null;
+  const escolhido = moldura
+    ? numeroEscolhido({ aba: moldura.aba, canal: moldura.canalId }, sessions)
+    : null;
   const mostrados = moldura ? (escolhido ? [escolhido] : []) : list;
   // Os avisos de instalação falam do WhatsApp por QR: não cabem no detalhe do
   // canal oficial nem no do parceiro.
@@ -238,7 +249,7 @@ export function ConnectionsClient({
       const res = await apiClient.post<{ data: ChannelSession }>(
         "/api/v1/channel-sessions",
         {},
-        { idempotencyKey: createKey.current ??= randomId(), timeoutMs: 120_000 },
+        { idempotencyKey: (createKey.current ??= randomId()), timeoutMs: 120_000 },
       );
       invalidate();
       createKey.current = null;
@@ -246,7 +257,10 @@ export function ConnectionsClient({
       aoCriar?.(res.data.id);
     } catch (err) {
       toast.error(errMsg(err, "Não foi possível iniciar a conexão.", t));
-      if (err instanceof ApiError) setConnectionDetail(JSON.stringify({ code: err.code, request_id: err.requestId, ...err.details }, null, 2));
+      if (err instanceof ApiError)
+        setConnectionDetail(
+          JSON.stringify({ code: err.code, request_id: err.requestId, ...err.details }, null, 2),
+        );
       invalidate();
     } finally {
       setCreating(false);
@@ -335,7 +349,15 @@ export function ConnectionsClient({
   // quantos números há, e aparecer depois empurrava a tela inteira no celular
   // (CLS 0,118 na auditoria do passo 1.3 do pós-virada).
   if (isLoading) {
-    return <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "painel", altura: 44 }, { tipo: "lista", linhas: 3 }]} />;
+    return (
+      <EsqueletoDeAjuste
+        semCabecalho
+        blocos={[
+          { tipo: "painel", altura: 44 },
+          { tipo: "lista", linhas: 3 },
+        ]}
+      />
+    );
   }
 
   const botaoDeConectar = (
@@ -391,23 +413,44 @@ export function ConnectionsClient({
           </div>
 
           <p className="text-sm text-muted-foreground">
-            {t("Novos canais começam em modo de teste, sem respostas automáticas até você autorizar números ou liberar o público.")}
+            {t(
+              "Novos canais começam em modo de teste, sem respostas automáticas até você autorizar números ou liberar o público.",
+            )}
           </p>
         </>
       )}
 
-      {connectionDetail && <details className="rounded-lg bg-surface-elevated p-3 text-sm"><summary>{t("Detalhes para suporte")}</summary><pre className="mt-2 whitespace-pre-wrap break-words">{connectionDetail}</pre><Button variant="outline" size="sm" onClick={async () => {
-        if (await copyToClipboard(connectionDetail)) toast.success(t("Copiado!"));
-        else toast.error(t("Não foi possível copiar. Selecione e copie manualmente."));
-      }}>{t("Copiar detalhes")}</Button></details>}
+      {connectionDetail && (
+        <details className="rounded-lg bg-surface-elevated p-3 text-sm">
+          <summary>{t("Detalhes para suporte")}</summary>
+          <pre className="mt-2 break-words whitespace-pre-wrap">{connectionDetail}</pre>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              if (await copyToClipboard(connectionDetail)) toast.success(t("Copiado!"));
+              else toast.error(t("Não foi possível copiar. Selecione e copie manualmente."));
+            }}
+          >
+            {t("Copiar detalhes")}
+          </Button>
+        </details>
+      )}
       {!moldura && (
-        <Link href="/app/settings/atendimento" className="text-sm underline max-md:flex max-md:min-h-11 max-md:items-center">{t("Configurar responsáveis por número")}</Link>
+        <Link
+          href="/app/settings/atendimento"
+          className="text-sm underline max-md:flex max-md:min-h-11 max-md:items-center"
+        >
+          {t("Configurar responsáveis por número")}
+        </Link>
       )}
       {!wahaConfigured && falaDeQr && (
         // Falta de configuração dita sem jargão (passo 1.5 do pós-virada): o
         // nome das variáveis e o comando ficam recolhidos, para quem instalou.
         <div className="rounded-lg bg-warning-bg p-4 text-sm text-warning-fg">
-          <p className="font-medium">{t("O WhatsApp por QR ainda não está ligado nesta instalação.")}</p>
+          <p className="font-medium">
+            {t("O WhatsApp por QR ainda não está ligado nesta instalação.")}
+          </p>
           <p className="mt-1">
             {t(
               "Até ele ser ligado, não dá para conectar, reconectar nem excluir números por QR. Excluir um número também o desconecta do aparelho, e sem o serviço isso não acontece.",
@@ -418,12 +461,15 @@ export function ConnectionsClient({
               {t("Detalhes para quem instalou o sistema")} ›
             </summary>
             <p className="mt-1">
-              {t("Faltam o endereço e a chave do serviço nas variáveis de ambiente:")} <code>WAHA_API_BASE_URL</code>{" "}
-              {t("e")} <code>WAHA_API_KEY</code>.
+              {t("Faltam o endereço e a chave do serviço nas variáveis de ambiente:")}{" "}
+              <code>WAHA_API_BASE_URL</code> {t("e")} <code>WAHA_API_KEY</code>.
             </p>
             <p className="mt-1">
-              {t("Se tudo roda na mesma máquina, suba o serviço com")} <code>docker compose up -d waha</code>.{" "}
-              {t("Se o serviço já está no ar, confira o endereço configurado: subir de novo não resolve um endereço errado.")}
+              {t("Se tudo roda na mesma máquina, suba o serviço com")}{" "}
+              <code>docker compose up -d waha</code>.{" "}
+              {t(
+                "Se o serviço já está no ar, confira o endereço configurado: subir de novo não resolve um endereço errado.",
+              )}
             </p>
           </details>
         </div>
@@ -551,7 +597,11 @@ export function ConnectionsClient({
 /** O vazio e o erro: cartão quando a tela se desenha sozinha, miolo solto na moldura. */
 function Bandeja({ naMoldura, children }: { naMoldura: boolean; children: ReactNode }) {
   const classe = "flex flex-col items-center gap-3 p-8 text-center";
-  return naMoldura ? <div className={classe}>{children}</div> : <Card className={classe}>{children}</Card>;
+  return naMoldura ? (
+    <div className={classe}>{children}</div>
+  ) : (
+    <Card className={classe}>{children}</Card>
+  );
 }
 
 /**
@@ -565,7 +615,13 @@ function Bandeja({ naMoldura, children }: { naMoldura: boolean; children: ReactN
  * desenha é a moldura, com as abas "Conexão" e "Modelos" ao lado, e ele vale
  * para as duas.
  */
-export function CabecalhoDoNumero({ canal: c, children }: { canal: ChannelSession; children?: ReactNode }) {
+export function CabecalhoDoNumero({
+  canal: c,
+  children,
+}: {
+  canal: ChannelSession;
+  children?: ReactNode;
+}) {
   const t = useT();
   const tagDoIdioma = useTagDeIdioma();
   const info = statusInfo(c.status, t);
@@ -629,7 +685,8 @@ function DetalheDoNumero({
   // dividem a resposta, e a trilha não custa uma ida a mais.
   const acesso = useQuery({
     queryKey: ["channel-ai-access", c.id],
-    queryFn: () => apiClient.get<{ data: { mode?: string } }>(`/api/v1/channel-sessions/${c.id}/ai-access`),
+    queryFn: () =>
+      apiClient.get<{ data: { mode?: string } }>(`/api/v1/channel-sessions/${c.id}/ai-access`),
   });
   const modo = acesso.data?.data?.mode;
   // Sem o serviço no ar a rota de exclusão falha fechado (503) para
@@ -643,13 +700,24 @@ function DetalheDoNumero({
     <div className="flex flex-col gap-5">
       {semCabecalho ? null : <CabecalhoDoNumero canal={c} />}
 
-      <TrilhaDoCanal rotulo={t("Passos até o canal atender sozinho")} passos={passosDaTrilha(c.status, modo, t)} />
+      <TrilhaDoCanal
+        rotulo={t("Passos até o canal atender sozinho")}
+        passos={passosDaTrilha(c.status, modo, t)}
+      />
 
       <SecaoDoDetalhe titulo={t("IA neste número")}>
         <ChannelAiAccess channelId={c.id} emLinha />
         <LinhaDoDetalhe
           titulo={t("Responsáveis por este número")}
-          descricao={t(!responsaveis ? "Consulte os responsáveis em Atendimento." : responsaveis.mode === "legacy_unconfigured" ? "Usa todos os atendentes elegíveis da organização." : responsaveis.mode === "restricted_empty" ? "Ninguém configurado — as conversas ficarão na fila." : "Somente as pessoas selecionadas recebem este número.")}
+          descricao={t(
+            !responsaveis
+              ? "Consulte os responsáveis em Atendimento."
+              : responsaveis.mode === "legacy_unconfigured"
+                ? "Usa todos os atendentes elegíveis da organização."
+                : responsaveis.mode === "restricted_empty"
+                  ? "Ninguém configurado — as conversas ficarão na fila."
+                  : "Somente as pessoas selecionadas recebem este número.",
+          )}
         >
           <Link
             href="/app/settings/atendimento"
@@ -665,9 +733,13 @@ function DetalheDoNumero({
             no dia, e quem diz quanto é o painel de proteção de envio. */}
         <LinhaDoDetalhe
           titulo={t("Teto diário de envio")}
-          descricao={t("O aquecimento pode liberar menos que isso no dia. O ajuste fica no botão de proteção, abaixo.")}
+          descricao={t(
+            "O aquecimento pode liberar menos que isso no dia. O ajuste fica no botão de proteção, abaixo.",
+          )}
         >
-          <span className="text-[15px] font-semibold text-foreground tabular-nums">{c.daily_message_limit}</span>
+          <span className="text-[15px] font-semibold text-foreground tabular-nums lg:text-sm">
+            {c.daily_message_limit}
+          </span>
         </LinhaDoDetalhe>
         {vivaNoTransporte && (
           <div className="flex flex-col gap-3 py-3">
@@ -684,7 +756,12 @@ function DetalheDoNumero({
             ar), é uma ação que não existe para esse canal — e o clique
             ainda abriria o diálogo de QR, que ele nunca vai ter. */}
         {vivaNoTransporte && (
-          <Button variant="outline" size="sm" disabled={ocupado || !wahaConfigured} onClick={onReconectar}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={ocupado || !wahaConfigured}
+            onClick={onReconectar}
+          >
             {ocupado ? (
               <CircleNotch size={14} className="animate-spin" aria-hidden />
             ) : (
@@ -717,7 +794,8 @@ function DetalheDoNumero({
           )}
           {pausado ? t("Retomar") : t("Pausar")}
         </Button>
-        {capabilitiesOf((c.provider ?? DEFAULT_CHANNEL_PROVIDER) as ChannelProvider).groups !== "none" && (
+        {capabilitiesOf((c.provider ?? DEFAULT_CHANNEL_PROVIDER) as ChannelProvider).groups !==
+          "none" && (
           <Button variant="outline" size="sm" onClick={onGrupos}>
             <UsersThree size={14} aria-hidden />
             {t("Grupos")}
@@ -787,8 +865,7 @@ export function frasesDoImpacto(
 
   const frases: string[] = [];
   if (noInbox) frases.push(`${t("Continua no inbox:")} ${noInbox}.`);
-  if (semNumero)
-    frases.push(`${t("Fica salvo, mas sem número — para de atender:")} ${semNumero}.`);
+  if (semNumero) frases.push(`${t("Fica salvo, mas sem número — para de atender:")} ${semNumero}.`);
   // Sobra o caso em que só há registro interno (auditoria de envio): nada a
   // listar, mas o canal continua sendo arquivado, e prometer "não tem nada
   // ligado" seria falso.
@@ -987,24 +1064,26 @@ function QrDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            {t(
-              "Escolha QR Code ou código de pareamento e confirme no WhatsApp do celular.",
-            )}
+            {t("Escolha QR Code ou código de pareamento e confirme no WhatsApp do celular.")}
           </DialogDescription>
         </DialogHeader>
         <div className="flex min-h-[16rem] flex-col items-center justify-center gap-3 py-2">
           {status === "SCAN_QR_CODE" ? (
-            <PairingOptions key={sessionId} sessionId={sessionId} qr={
-            // Sem `key={tick}`: trocar só o src reaproveita o mesmo <img>, e o
-            // browser segura o frame anterior até decodificar o novo. Remontar o
-            // elemento a cada refresh é o que causaria o flash branco.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={`/api/v1/channel-sessions/${sessionId}/qr?t=${tick}`}
-              alt={t("QR Code para conectar WhatsApp")}
-              className="h-64 w-64 rounded-md border bg-white p-2"
+            <PairingOptions
+              key={sessionId}
+              sessionId={sessionId}
+              qr={
+                // Sem `key={tick}`: trocar só o src reaproveita o mesmo <img>, e o
+                // browser segura o frame anterior até decodificar o novo. Remontar o
+                // elemento a cada refresh é o que causaria o flash branco.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`/api/v1/channel-sessions/${sessionId}/qr?t=${tick}`}
+                  alt={t("QR Code para conectar WhatsApp")}
+                  className="h-64 w-64 rounded-md border bg-white p-2"
+                />
+              }
             />
-            } />
           ) : status === "WORKING" ? (
             <div className="flex flex-col items-center gap-2 text-sm font-medium text-success-fg">
               <CheckCircle size={28} weight="fill" aria-hidden />

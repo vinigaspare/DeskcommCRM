@@ -29,7 +29,9 @@ import { PropostaDaIa } from "./PropostaDaIa";
 
 function mensagemDoErro(err: unknown, t: (s: string) => string): string {
   const msg = (err as { message?: string } | null)?.message;
-  return msg && msg.length < 200 ? msg : t("Não consegui falar com a IA agora. Tente de novo em instantes.");
+  return msg && msg.length < 200
+    ? msg
+    : t("Não consegui falar com a IA agora. Tente de novo em instantes.");
 }
 
 export function BarraDePedido() {
@@ -42,9 +44,12 @@ export function BarraDePedido() {
   const perguntar = useMutation({
     mutationFn: async (texto: string) =>
       (
-        await apiClient.post<{ data: { resposta: string; proposta?: Proposta | null } }>("/api/v1/assistente/pergunta", {
-          pergunta: texto,
-        })
+        await apiClient.post<{ data: { resposta: string; proposta?: Proposta | null } }>(
+          "/api/v1/assistente/pergunta",
+          {
+            pergunta: texto,
+          },
+        )
       ).data,
   });
 
@@ -66,9 +71,9 @@ export function BarraDePedido() {
   const campo = (id: string) => (
     <form
       onSubmit={enviar}
-      className="ds-vidro flex h-11 w-full items-center gap-2 rounded-full pl-4 pr-1.5 [--vidro-sombra:var(--shadow-xs)] focus-within:ring-2 focus-within:ring-ring"
+      className="ds-vidro flex h-11 w-full items-center gap-2 rounded-full pr-1.5 pl-4 [--vidro-sombra:var(--shadow-xs)] focus-within:ring-2 focus-within:ring-ring lg:h-9"
     >
-      <MagnifyingGlass size={18} aria-hidden className="shrink-0 text-muted-foreground" />
+      <MagnifyingGlass size={16} aria-hidden className="shrink-0 text-muted-foreground" />
       <label htmlFor={id} className="sr-only">
         {t("Peça ou procure")}
       </label>
@@ -80,7 +85,7 @@ export function BarraDePedido() {
         placeholder={t("Peça à IA ou procure…")}
         maxLength={500}
         autoComplete="off"
-        className="h-full min-w-0 flex-1 bg-transparent text-base outline-hidden placeholder:text-muted-foreground md:text-[15px]"
+        className="h-full min-w-0 flex-1 bg-transparent text-base outline-hidden placeholder:text-muted-foreground md:text-[14px]"
       />
       <Button
         type="button"
@@ -98,31 +103,44 @@ export function BarraDePedido() {
     </form>
   );
 
-  const resposta = painelAberto && (perguntar.isPending || perguntar.isSuccess || perguntar.isError) && (
-    <div
-      role="status"
-      aria-live="polite"
-      className="mt-2 rounded-lg bg-surface p-4 text-[15px] shadow-md"
-      data-testid="resposta-da-ia"
-    >
-      <div className="mb-1 flex items-center gap-2">
-        <span className="text-xs font-semibold text-muted-foreground">{t("Resposta da IA, com os dados de agora")}</span>
-        <button type="button" onClick={fechar} className="ml-auto grid h-8 w-8 place-items-center rounded-md hover:bg-surface-elevated" aria-label={t("Fechar resposta")}>
-          <X size={14} aria-hidden />
-        </button>
+  const resposta = painelAberto &&
+    (perguntar.isPending || perguntar.isSuccess || perguntar.isError) && (
+      <div
+        role="status"
+        aria-live="polite"
+        className="mt-2 rounded-lg bg-surface p-4 text-[15px] shadow-md lg:text-sm"
+        data-testid="resposta-da-ia"
+      >
+        <div className="mb-1 flex items-center gap-2">
+          <span className="text-xs font-semibold text-muted-foreground">
+            {t("Resposta da IA, com os dados de agora")}
+          </span>
+          <button
+            type="button"
+            onClick={fechar}
+            className="ml-auto grid h-8 w-8 place-items-center rounded-md hover:bg-surface-elevated"
+            aria-label={t("Fechar resposta")}
+          >
+            <X size={14} aria-hidden />
+          </button>
+        </div>
+        {perguntar.isPending ? (
+          <p className="text-muted-foreground">{t("Pensando...")}</p>
+        ) : perguntar.isError ? (
+          <p className="text-error-fg">{mensagemDoErro(perguntar.error, t)}</p>
+        ) : (
+          <>
+            <p className="break-words whitespace-pre-wrap">{perguntar.data?.resposta}</p>
+            {perguntar.data?.proposta ? (
+              <PropostaDaIa
+                key={JSON.stringify(perguntar.data.proposta)}
+                proposta={perguntar.data.proposta}
+              />
+            ) : null}
+          </>
+        )}
       </div>
-      {perguntar.isPending ? (
-        <p className="text-muted-foreground">{t("Pensando...")}</p>
-      ) : perguntar.isError ? (
-        <p className="text-error-fg">{mensagemDoErro(perguntar.error, t)}</p>
-      ) : (
-        <>
-          <p className="whitespace-pre-wrap break-words">{perguntar.data?.resposta}</p>
-          {perguntar.data?.proposta ? <PropostaDaIa key={JSON.stringify(perguntar.data.proposta)} proposta={perguntar.data.proposta} /> : null}
-        </>
-      )}
-    </div>
-  );
+    );
 
   return (
     <>
@@ -136,7 +154,7 @@ export function BarraDePedido() {
         type="button"
         onClick={() => setPainelAberto((v) => !v)}
         aria-expanded={painelAberto}
-        className="ds-vidro flex h-11 w-full min-w-0 items-center gap-2 rounded-full px-3.5 text-left text-[15px] text-muted-foreground [--vidro-sombra:var(--shadow-xs)] transition-[scale] duration-fast ease-out active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+        className="ds-vidro flex h-11 w-full min-w-0 items-center gap-2 rounded-full px-3.5 text-left text-[15px] text-muted-foreground transition-[scale] duration-fast ease-out [--vidro-sombra:var(--shadow-xs)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden active:scale-[0.98] md:hidden lg:h-9 lg:text-sm"
       >
         <MagnifyingGlass size={18} aria-hidden className="shrink-0" />
         <span className="truncate">{t("Peça à IA ou procure…")}</span>

@@ -4,8 +4,10 @@
  * não tem aba própria, então é esta fileira de links que leva de uma para a
  * outra.
  *
- * Sem `"use client"` e sem hook de propósito: as duas páginas que a desenham
- * são de servidor e passam o `t` delas (`traduzir` com o idioma de quem lê).
+ * Hoje só o Histórico a desenha: em Atividades o link do Histórico entrou no
+ * trilho das abas (`_components/Relatorios.tsx`), para a tela não empilhar dois
+ * trilhos. Sem `"use client"` e sem hook de propósito: a página é de servidor e
+ * passa o `t` dela (`traduzir` com o idioma de quem lê).
  *
  * Papel: Atividades abre para qualquer pessoa da organização; o Histórico só
  * para gerente ou administrador (ou administrador da plataforma fora do

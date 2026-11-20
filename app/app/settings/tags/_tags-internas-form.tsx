@@ -67,20 +67,27 @@ export function TagsInternasForm({ tags, idioma }: { tags: string[]; idioma: Idi
     <Card className="p-4 sm:p-5">
       <form onSubmit={salvar} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h3 className="ds-titulo-de-cartao text-foreground">{t("Etiquetas de contato interno")}</h3>
+          <h3 className="ds-titulo-de-cartao text-foreground">
+            {t("Etiquetas de contato interno")}
+          </h3>
           <p className="max-w-2xl text-[13px] leading-snug text-muted-foreground">
             {t(
-              "Contato marcado com uma destas etiquetas não vira card no funil e não recebe resposta da IA — equipe, sócio, família, fornecedor. A conversa continua normal na Inbox, inclusive para envio manual. Uma etiqueta por linha.",
+              "Contato marcado com uma destas etiquetas não vira card no funil e não recebe resposta da IA — equipe, sócio, família, fornecedor. A conversa continua normal em Conversas, inclusive para envio manual. Uma etiqueta por linha.",
             )}
           </p>
         </div>
 
         {tags.length > 0 ? (
           // As etiquetas que estão valendo agora, como a lista as gravou.
-          <ul className="flex flex-wrap gap-2" aria-label={t("Etiquetas de contato interno salvas")}>
+          <ul
+            className="flex flex-wrap gap-2"
+            aria-label={t("Etiquetas de contato interno salvas")}
+          >
             {tags.map((tag) => (
               <li key={tag}>
-                <Badge variant="neutral" className="whitespace-nowrap">{tag}</Badge>
+                <Badge variant="neutral" className="whitespace-nowrap">
+                  {tag}
+                </Badge>
               </li>
             ))}
           </ul>

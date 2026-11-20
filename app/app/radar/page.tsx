@@ -25,7 +25,7 @@ export default async function RadarPage() {
       {/* Colada ao título no computador, como no desenho (o respiro da casca
           a afastava); no celular o desenho não tem a frase, e ela empurrava o
           primeiro cartão para a segunda tela. */}
-      <p className="max-w-4xl text-[15px] leading-normal text-muted-foreground max-md:hidden md:-mt-4">
+      <p className="max-w-4xl text-[15px] leading-normal text-muted-foreground max-md:hidden md:-mt-4 lg:text-sm">
         {t(
           "Quem esfriou e precisa de você. Com retorno marcado, está em voo; sem próximo passo, é risco de perder o cliente.",
         )}

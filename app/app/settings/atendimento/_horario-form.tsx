@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { ConfigForaDoHorario, IntervaloDoDia } from "@/lib/atendimento/horario/config";
+import { FUSOS_OFERECIDOS, cidadeDoFuso } from "@/lib/tempo/fusos";
 import { LinhaDeChave } from "./_pecas";
 
 const NOMES_DOS_DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -35,6 +36,10 @@ export function HorarioForm({
   const [salvo, setSalvo] = useState(initial);
   const [isPending, startTransition] = useTransition();
   const sujo = JSON.stringify(form) !== JSON.stringify(salvo);
+  const fusoDaLista = FUSOS_OFERECIDOS.find((f) => f.codigo === fuso);
+  const nomeDoFuso = fusoDaLista
+    ? t(fusoDaLista.rotulo).replace(/\s*\(.*\)$/, "")
+    : cidadeDoFuso(fuso);
 
   const horarioTorto = form.dias.some((d) => d !== null && d.inicio >= d.fim);
   const faltaTexto = form.ativo && !form.texto.trim();
@@ -62,7 +67,7 @@ export function HorarioForm({
       <Card className="space-y-4 p-4 sm:p-5">
         <div>
           <h3 className="ds-titulo-de-cartao">{t("Horário de funcionamento")}</h3>
-          <p className="text-[13px] leading-snug text-muted-foreground">
+          <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
             {t(
               "Ligada, quem escreve fora do horário recebe o texto abaixo uma vez a cada período fechado, inclusive de madrugada. Vale para conversas que o agente de IA não atende: onde há agente, ele usa o aviso dele. Grupos, contatos bloqueados, anonimizados e pessoais não recebem, nem quem pediu para sair.",
             )}
@@ -80,13 +85,24 @@ export function HorarioForm({
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">{t("Dias e horários")}</legend>
           <p className="text-xs text-muted-foreground">
-            {t("Fuso da empresa")}: {fuso}. {t("Dia desmarcado fica fechado.")}
+            {/* "São Paulo", não "America/Sao_Paulo" (revisão de 19/11/2026). */}
+            {t("Fuso da empresa")}: {nomeDoFuso}. {t("Dia desmarcado fica fechado.")}
           </p>
           {form.dias.map((dia, indice) => {
             const nome = t(NOMES_DOS_DIAS[indice]!);
             return (
-              <div key={indice} className="flex flex-wrap items-center gap-2" data-testid={`horario-dia-${indice}`}>
-                <label className="flex w-32 cursor-pointer items-center gap-2 text-sm">
+              // No celular o dia ocupa a linha dele e as duas horas vão numa grade
+              // embaixo: em fila, 428px num cartão de 326px quebravam o "fecha
+              // às" sozinho embaixo da caixa (revisão de 19/11/2026). A caixa
+              // ganha a linha inteira como alvo de 44px.
+              <div
+                key={indice}
+                className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 sm:flex sm:flex-wrap sm:gap-2"
+                data-testid={`horario-dia-${indice}`}
+              >
+                <label
+                  className={`flex min-h-11 cursor-pointer items-center gap-2 text-sm sm:min-h-0 sm:w-32 ${dia ? "col-span-3" : "col-span-2"}`}
+                >
                   <input
                     type="checkbox"
                     checked={dia !== null}
@@ -101,7 +117,7 @@ export function HorarioForm({
                   <>
                     <Input
                       type="time"
-                      className="w-32"
+                      className="w-full sm:w-32"
                       aria-label={`${nome}: ${t("abre às")}`}
                       value={dia.inicio}
                       disabled={isPending}
@@ -110,7 +126,7 @@ export function HorarioForm({
                     <span className="text-xs text-muted-foreground">{t("até")}</span>
                     <Input
                       type="time"
-                      className="w-32"
+                      className="w-full sm:w-32"
                       aria-label={`${nome}: ${t("fecha às")}`}
                       value={dia.fim}
                       disabled={isPending}
@@ -118,7 +134,9 @@ export function HorarioForm({
                     />
                   </>
                 ) : (
-                  <span className="text-xs text-muted-foreground">{t("Fechado")}</span>
+                  <span className="justify-self-end text-xs text-muted-foreground">
+                    {t("Fechado")}
+                  </span>
                 )}
               </div>
             );
@@ -138,31 +156,47 @@ export function HorarioForm({
             maxLength={1000}
             value={form.texto}
             disabled={isPending}
-            placeholder={t("Recebemos sua mensagem. Nosso atendimento volta no próximo dia útil, às 8h.")}
+            placeholder={t(
+              "Recebemos sua mensagem. Nosso atendimento volta no próximo dia útil, às 8h.",
+            )}
             onChange={(e) => setForm((f) => ({ ...f, texto: e.target.value }))}
           />
         </div>
 
         {canaisEmTeste ? (
-          <p className="rounded-lg bg-warning-bg p-3 text-xs text-warning-fg" data-testid="horario-aviso-teste">
+          <p
+            className="rounded-lg bg-warning-bg p-3 text-xs text-warning-fg"
+            data-testid="horario-aviso-teste"
+          >
             {t(
               "Há número em modo de teste: nele, só os números de teste recebem mensagens automáticas. Para valer para todos os clientes, tire o número do modo de teste em Conexões.",
             )}
           </p>
         ) : null}
+        {/* O salvar mora dentro do cartão que ele grava, à direita, atrás de um
+            fio (DESIGN §22; revisão de 19/11/2026). Solto entre os cartões ele
+            parecia pertencer ao título da seção seguinte. `flex-row-reverse`
+            põe o aviso à esquerda do botão sem mudar a ordem do Tab. */}
+        <div className="flex flex-row-reverse flex-wrap items-center gap-3 border-t border-border pt-4">
+          <Button
+            type="submit"
+            disabled={isPending || !sujo || horarioTorto || faltaTexto || faltaDia}
+          >
+            {isPending ? t("Salvando…") : t("Salvar horário")}
+          </Button>
+          {faltaTexto ? (
+            <span className="text-xs text-destructive">
+              {t("Escreva o texto da resposta para poder ligar.")}
+            </span>
+          ) : faltaDia ? (
+            <span className="text-xs text-destructive">
+              {t("Abra pelo menos um dia da semana para poder ligar.")}
+            </span>
+          ) : sujo ? (
+            <span className="text-xs text-muted-foreground">{t("Há mudanças não salvas.")}</span>
+          ) : null}
+        </div>
       </Card>
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={isPending || !sujo || horarioTorto || faltaTexto || faltaDia}>
-          {isPending ? t("Salvando…") : t("Salvar horário")}
-        </Button>
-        {faltaTexto ? (
-          <span className="text-xs text-destructive">{t("Escreva o texto da resposta para poder ligar.")}</span>
-        ) : faltaDia ? (
-          <span className="text-xs text-destructive">{t("Abra pelo menos um dia da semana para poder ligar.")}</span>
-        ) : sujo ? (
-          <span className="text-xs text-muted-foreground">{t("Há mudanças não salvas.")}</span>
-        ) : null}
-      </div>
     </form>
   );
 }

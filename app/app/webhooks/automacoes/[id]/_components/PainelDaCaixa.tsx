@@ -5,14 +5,32 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Plus, Trash } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
-import { usePipelineStages, usePipelines, useWebhookSources } from "@/hooks/webhooks/useWebhookSources";
-import { acoesQueFechamLaco, MENSAGEM_DO_LACO_DE_LEAD, TRIGGER_EVENTS } from "@/lib/schemas/webhooks";
+import {
+  usePipelineStages,
+  usePipelines,
+  useWebhookSources,
+} from "@/hooks/webhooks/useWebhookSources";
+import {
+  acoesQueFechamLaco,
+  MENSAGEM_DO_LACO_DE_LEAD,
+  TRIGGER_EVENTS,
+} from "@/lib/schemas/webhooks";
 import { contarCondicoes, OPERADORES_SEM_VALOR } from "@/lib/automation/conditions";
-import { DIAS_MAX, DIAS_MIN, GATILHO_DE_DATA_DO_FUNIL } from "@/lib/automation/gatilho-de-data-do-funil";
+import {
+  DIAS_MAX,
+  DIAS_MIN,
+  GATILHO_DE_DATA_DO_FUNIL,
+} from "@/lib/automation/gatilho-de-data-do-funil";
 import {
   DIRECOES_DO_SILENCIO,
   GATILHO_ETAPA_PARADA,
@@ -54,18 +72,36 @@ import {
   type TriggerEvent,
 } from "@/app/app/webhooks/_components/labels";
 
-
-import { VISUAL_DAS_CONDICOES, VISUAL_DO_GATILHO, visualDaAcao, type VisualDaCaixa } from "./visual";
+import {
+  VISUAL_DAS_CONDICOES,
+  VISUAL_DO_GATILHO,
+  fraseDoGatilhoSemQuando,
+  visualDaAcao,
+  type VisualDaCaixa,
+} from "./visual";
 
 const QUALQUER_FONTE = "__qualquer_fonte__";
 /** O formulário em gaveta vive na aba de automações — o "editar pelo formulário". */
 const VOLTAR = "/app/webhooks?aba=automacoes";
 
-function Cabecalho({ visual, titulo, etapa }: { visual: VisualDaCaixa; titulo: string; etapa?: string }) {
+function Cabecalho({
+  visual,
+  titulo,
+  etapa,
+}: {
+  visual: VisualDaCaixa;
+  titulo: string;
+  etapa?: string;
+}) {
   const Icone = visual.icon;
   return (
     <div className="flex items-start gap-2">
-      <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", visual.chipClassName)}>
+      <span
+        className={cn(
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+          visual.chipClassName,
+        )}
+      >
         <Icone size={18} aria-hidden />
       </span>
       <div className="min-w-0">
@@ -114,7 +150,9 @@ export function PainelDoGatilho({
   const fontes = fontesRes?.data ?? [];
   const evento = dados.evento;
   const tela = dados.tela;
-  const camposDeData = camposDeDataDoNegocio(funis.find((p) => p.id === tela.data.pipeline_id)?.settings ?? null);
+  const camposDeData = camposDeDataDoNegocio(
+    funis.find((p) => p.id === tela.data.pipeline_id)?.settings ?? null,
+  );
   const valorDaFonte = tela.fonte ?? QUALQUER_FONTE;
 
   return (
@@ -136,7 +174,9 @@ export function PainelDoGatilho({
           </SelectContent>
         </Select>
         <p className="text-xs text-text-muted">
-          {t("Trocar o gatilho limpa as condições, como no editor em lista: cada gatilho tem os seus campos.")}
+          {t(
+            "Trocar o gatilho limpa as condições, como no editor em lista: cada gatilho tem os seus campos.",
+          )}
         </p>
       </div>
 
@@ -163,7 +203,9 @@ export function PainelDoGatilho({
             </SelectContent>
           </Select>
           <p className="text-xs text-text-muted">
-            {t("Escolha uma fonte para limitar esta automação a um formulário. Qualquer fonte mantém o comportamento geral.")}
+            {t(
+              "Escolha uma fonte para limitar esta automação a um formulário. Qualquer fonte mantém o comportamento geral.",
+            )}
           </p>
         </div>
       ) : null}
@@ -191,7 +233,9 @@ export function PainelDoGatilho({
             <Label>{t("Funil do campo")}</Label>
             <Select
               value={tela.data.pipeline_id}
-              onValueChange={(v) => onTela({ ...tela, data: { ...tela.data, pipeline_id: v, campo: "" } })}
+              onValueChange={(v) =>
+                onTela({ ...tela, data: { ...tela.data, pipeline_id: v, campo: "" } })
+              }
             >
               <SelectTrigger aria-label={t("Funil do campo")}>
                 <SelectValue placeholder={t("Escolha o funil")} />
@@ -274,7 +318,9 @@ export function PainelDoGatilho({
               <Label>{t("Silêncio de")}</Label>
               <Select
                 value={tela.tempo.direcao}
-                onValueChange={(v) => onTela({ ...tela, tempo: { ...tela.tempo, direcao: v as DirecaoDoSilencio } })}
+                onValueChange={(v) =>
+                  onTela({ ...tela, tempo: { ...tela.tempo, direcao: v as DirecaoDoSilencio } })
+                }
               >
                 <SelectTrigger aria-label={t("Silêncio de")}>
                   <SelectValue placeholder={t("De quem é o silêncio")} />
@@ -299,7 +345,12 @@ export function PainelDoGatilho({
             <input
               type="checkbox"
               checked={tela.tempo.proteger_pela_agenda}
-              onChange={(e) => onTela({ ...tela, tempo: { ...tela.tempo, proteger_pela_agenda: e.target.checked } })}
+              onChange={(e) =>
+                onTela({
+                  ...tela,
+                  tempo: { ...tela.tempo, proteger_pela_agenda: e.target.checked },
+                })
+              }
             />
             {t("Não gerar lembrete quando o cliente tiver compromisso marcado")}
           </label>
@@ -307,7 +358,9 @@ export function PainelDoGatilho({
       ) : null}
 
       {acoesQueFechamLaco(evento, [{ type: "assign_owner" }]).length > 0 ? (
-        <p className="rounded-lg bg-surface-elevated p-3 text-xs text-text-muted">{t(MENSAGEM_DO_LACO_DE_LEAD)}</p>
+        <p className="rounded-lg bg-surface-elevated p-3 text-xs text-text-muted">
+          {t(MENSAGEM_DO_LACO_DE_LEAD)}
+        </p>
       ) : null}
     </div>
   );
@@ -355,9 +408,15 @@ export function PainelDasCondicoes({
           {linhas.map((linha, i) => {
             // O mesmo rótulo do formulário e do cartão — nunca a chave técnica do campo.
             const curado = campos.find((c) => c.value === linha.field);
-            const operador = t(curado?.lista && linha.op === "contains" ? "tem a tag" : OP_LABELS[linha.op]);
+            const operador = t(
+              curado?.lista && linha.op === "contains" ? "tem a tag" : OP_LABELS[linha.op],
+            );
             return (
-              <li key={i} className="rounded-lg bg-surface-elevated px-3 py-2 text-text" data-testid={`condicao-${i}`}>
+              <li
+                key={i}
+                className="rounded-lg bg-surface-elevated px-3 py-2 text-text"
+                data-testid={`condicao-${i}`}
+              >
                 <span className="font-medium">{curado ? t(curado.label) : linha.field}</span>
                 <span className="text-text-muted">
                   {` ${operador} ${OPERADORES_SEM_VALOR.has(linha.op) ? "" : linha.value}`.trimEnd()}
@@ -381,12 +440,21 @@ export function PainelDasCondicoes({
       <Cabecalho visual={VISUAL_DAS_CONDICOES} titulo={t("Condições")} etapa={etapa} />
       <Problemas lista={dados.problemas} />
       <p className="text-sm text-text-muted">
-        {t("Todas as condições precisam valer para as ações rodarem. Se alguma não valer, nada acontece.")}
+        {t(
+          "Todas as condições precisam valer para as ações rodarem. Se alguma não valer, nada acontece.",
+        )}
       </p>
       {!evento ? (
-        <p className="text-sm text-text-muted">{t("Escolha o gatilho primeiro: cada gatilho tem os seus campos.")}</p>
+        <p className="text-sm text-text-muted">
+          {t("Escolha o gatilho primeiro: cada gatilho tem os seus campos.")}
+        </p>
       ) : null}
-      <EditorDeLinhas linhas={linhas} campos={campos} habilitado={Boolean(evento)} onLinhas={onLinhas} />
+      <EditorDeLinhas
+        linhas={linhas}
+        campos={campos}
+        habilitado={Boolean(evento)}
+        onLinhas={onLinhas}
+      />
     </div>
   );
 }
@@ -419,10 +487,15 @@ function EditorDeLinhas({
       {linhas.map((linha, i) => {
         // Linha nova começa na lista; só cai no modo avançado sozinha quando o
         // campo gravado não está na lista curada — a mesma regra do editor em lista.
-        const avancado = linha.avancado ?? (linha.field !== "" && !campos.some((c) => c.value === linha.field));
+        const avancado =
+          linha.avancado ?? (linha.field !== "" && !campos.some((c) => c.value === linha.field));
         const curado = campos.find((c) => c.value === linha.field);
         return (
-          <div key={i} className="space-y-2 rounded-lg bg-surface-elevated p-3" data-testid={`condicao-${i}`}>
+          <div
+            key={i}
+            className="space-y-2 rounded-lg bg-surface-elevated p-3"
+            data-testid={`condicao-${i}`}
+          >
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-text-muted">{`${t("Condição")} ${i + 1}`}</span>
               <Button
@@ -445,7 +518,9 @@ function EditorDeLinhas({
             ) : (
               <Select
                 value={linha.field}
-                onValueChange={(v) => mudar(i, { field: v, op: campos.find((c) => c.value === v)?.op ?? "eq" })}
+                onValueChange={(v) =>
+                  mudar(i, { field: v, op: campos.find((c) => c.value === v)?.op ?? "eq" })
+                }
               >
                 <SelectTrigger aria-label={t("Campo")}>
                   <SelectValue placeholder={t("Campo")} />
@@ -475,7 +550,8 @@ function EditorDeLinhas({
               {/* `esta vazio`/`esta preenchido` perguntam pelo CAMPO, não por um
                   texto: sem valor a pedir, o campo de valor não é desenhado — a
                   mesma decisão do formulário em `RuleEditor` (#2727). */}
-              {OPERADORES_SEM_VALOR.has(linha.op) ? null : curado?.kind === "sim_nao" && !avancado ? (
+              {OPERADORES_SEM_VALOR.has(linha.op) ? null : curado?.kind === "sim_nao" &&
+                !avancado ? (
                 <Select value={linha.value} onValueChange={(v) => mudar(i, { value: v })}>
                   <SelectTrigger className="flex-1" aria-label={t("Valor")}>
                     <SelectValue placeholder={t("Valor")} />
@@ -511,7 +587,9 @@ function EditorDeLinhas({
             <button
               type="button"
               className="text-xs text-text-muted underline underline-offset-4"
-              onClick={() => mudar(i, { avancado: !avancado, ...(avancado && !curado ? { field: "" } : {}) })}
+              onClick={() =>
+                mudar(i, { avancado: !avancado, ...(avancado && !curado ? { field: "" } : {}) })
+              }
             >
               {avancado ? t("usar campo da lista") : t("usar campo avançado")}
             </button>
@@ -528,7 +606,9 @@ function EditorDeLinhas({
         <Plus size={14} aria-hidden /> {t("Adicionar condição")}
       </Button>
       <p className="text-xs text-text-muted">
-        {t("Linhas sem campo, ou sem valor quando o operador pede um, são descartadas ao salvar. No máximo 10.")}
+        {t(
+          "Linhas sem campo, ou sem valor quando o operador pede um, são descartadas ao salvar. No máximo 10.",
+        )}
       </p>
     </>
   );
@@ -555,11 +635,17 @@ export function PainelDaAcao({
     return <PainelDaEspera acao={acao} problemas={problemas} etapa={etapa} onAcao={onAcao} />;
   }
   if (acao.type === PASSO_SE) {
-    return <PainelDoSe acao={acao} problemas={problemas} etapa={etapa} evento={evento} onAcao={onAcao} />;
+    return (
+      <PainelDoSe acao={acao} problemas={problemas} etapa={etapa} evento={evento} onAcao={onAcao} />
+    );
   }
   if (acao.type === "ai_decide") {
     const opcoes = Array.isArray(acao.config.opcoes)
-      ? (acao.config.opcoes as Array<{ id?: unknown; rotulo?: unknown; acao?: { type?: unknown } | null }>)
+      ? (acao.config.opcoes as Array<{
+          id?: unknown;
+          rotulo?: unknown;
+          acao?: { type?: unknown } | null;
+        }>)
       : [];
     return (
       <div className="space-y-4">
@@ -573,7 +659,9 @@ export function PainelDaAcao({
         {typeof acao.config.instrucao === "string" ? (
           <div className="space-y-1">
             <Label>{t("Instrução para a IA")}</Label>
-            <p className="whitespace-pre-wrap break-words text-sm text-text">{acao.config.instrucao}</p>
+            <p className="text-sm break-words whitespace-pre-wrap text-text">
+              {acao.config.instrucao}
+            </p>
           </div>
         ) : null}
         <div className="space-y-1">
@@ -581,7 +669,9 @@ export function PainelDaAcao({
           <ul className="space-y-1 text-sm">
             {opcoes.map((o, i) => (
               <li key={i} className="rounded-lg bg-surface-elevated px-3 py-2">
-                <span className="font-medium text-text">{typeof o.rotulo === "string" ? o.rotulo : "—"}</span>
+                <span className="font-medium text-text">
+                  {typeof o.rotulo === "string" ? o.rotulo : "—"}
+                </span>
                 <span className="text-text-muted">
                   {` → ${typeof o.acao?.type === "string" ? t(ACTION_LABELS[o.acao.type as ActionType] ?? o.acao.type) : "—"}`}
                 </span>
@@ -610,7 +700,9 @@ export function PainelDaAcao({
       {/* Nautilus (9915): a ação do Instagram ligada a um gatilho que não a sustenta. */}
       {travaDoInstagram ? (
         <p role="alert" className="rounded-lg bg-error-bg p-3 text-sm text-error-fg">
-          {travaDoInstagram === MENSAGEM_SO_NO_COMENTARIO ? t(MENSAGEM_SO_NO_COMENTARIO) : t(MENSAGEM_SO_NO_INSTAGRAM)}
+          {travaDoInstagram === MENSAGEM_SO_NO_COMENTARIO
+            ? t(MENSAGEM_SO_NO_COMENTARIO)
+            : t(MENSAGEM_SO_NO_INSTAGRAM)}
         </p>
       ) : null}
       {conhecida ? (
@@ -643,7 +735,8 @@ function PainelDaEspera({
   const t = useT();
   const quantidade = typeof acao.config.quantidade === "number" ? acao.config.quantidade : NaN;
   const unidade = typeof acao.config.unidade === "string" ? acao.config.unidade : "dias";
-  const mudar = (patch: Record<string, unknown>) => onAcao({ type: acao.type, config: { ...acao.config, ...patch } });
+  const mudar = (patch: Record<string, unknown>) =>
+    onAcao({ type: acao.type, config: { ...acao.config, ...patch } });
   return (
     <div className="space-y-4">
       <Cabecalho visual={visualDaAcao(acao.type)} titulo={t("Esperar")} etapa={etapa} />
@@ -659,7 +752,9 @@ function PainelDaEspera({
           min={1}
           className="w-24"
           value={Number.isNaN(quantidade) ? "" : String(quantidade)}
-          onChange={(e) => mudar({ quantidade: e.target.value === "" ? NaN : Number(e.target.value) })}
+          onChange={(e) =>
+            mudar({ quantidade: e.target.value === "" ? NaN : Number(e.target.value) })
+          }
           aria-label={t("Quanto tempo")}
         />
         <Select value={unidade} onValueChange={(v) => mudar({ unidade: v })}>
@@ -696,15 +791,21 @@ function PainelDoSe({
   onAcao: (acao: AcaoDaRegra) => void;
 }) {
   const t = useT();
-  const campos = [...CAMPOS_DO_FLUXO, ...(evento ? (CURATED_FIELDS[evento as TriggerEvent] ?? []) : [])];
-  const linhas = (Array.isArray(acao.config.condicoes) ? (acao.config.condicoes as LinhaDeCondicao[]) : []).map((l) => ({
+  const campos = [
+    ...CAMPOS_DO_FLUXO,
+    ...(evento ? (CURATED_FIELDS[evento as TriggerEvent] ?? []) : []),
+  ];
+  const linhas = (
+    Array.isArray(acao.config.condicoes) ? (acao.config.condicoes as LinhaDeCondicao[]) : []
+  ).map((l) => ({
     field: l.field ?? "",
     op: l.op ?? "eq",
     value: l.value ?? "",
     ...(l.avancado !== undefined ? { avancado: l.avancado } : {}),
   }));
   const combinar = acao.config.combinar === "qualquer" ? "qualquer" : "todas";
-  const mudar = (patch: Record<string, unknown>) => onAcao({ type: acao.type, config: { ...acao.config, ...patch } });
+  const mudar = (patch: Record<string, unknown>) =>
+    onAcao({ type: acao.type, config: { ...acao.config, ...patch } });
   return (
     <div className="space-y-4">
       <Cabecalho visual={visualDaAcao(acao.type)} titulo={t("Se")} etapa={etapa} />
@@ -733,7 +834,10 @@ function PainelDoSe({
         onLinhas={(novas) =>
           mudar({
             // `avancado` é só da tela; o schema o descarta ao salvar.
-            condicoes: novas.map((l) => ({ ...l, value: OPERADORES_SEM_VALOR.has(l.op) ? "" : l.value })),
+            condicoes: novas.map((l) => ({
+              ...l,
+              value: OPERADORES_SEM_VALOR.has(l.op) ? "" : l.value,
+            })),
           })
         }
       />
@@ -743,18 +847,32 @@ function PainelDoSe({
 
 /* ───────────────────────── ligação e resumo ───────────────────────── */
 
-export function PainelDaLigacao({ origem, destino, onExcluir }: { origem: string; destino: string; onExcluir: () => void }) {
+export function PainelDaLigacao({
+  origem,
+  destino,
+  onExcluir,
+}: {
+  origem: string;
+  destino: string;
+  onExcluir: () => void;
+}) {
   const t = useT();
   return (
     <div className="space-y-3">
       <h2 className="ds-titulo-de-cartao text-text">{t("Ligação")}</h2>
-      <p className="text-sm text-text">
-        {`${t("De")} “${origem}” ${t("para")} “${destino}”.`}
-      </p>
+      <p className="text-sm text-text">{`${t("De")} “${origem}” ${t("para")} “${destino}”.`}</p>
       <p className="text-xs text-text-muted">
-        {t("Para trocar o destino, arraste a bolinha de saída até outra caixa. Para tirar, exclua a ligação.")}
+        {t(
+          "Para trocar o destino, arraste a bolinha de saída até outra caixa. Para tirar, exclua a ligação.",
+        )}
       </p>
-      <Button type="button" variant="secondary" size="sm" className="text-destructive" onClick={onExcluir}>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        className="text-destructive"
+        onClick={onExcluir}
+      >
         <Trash size={14} aria-hidden className="mr-1" />
         {t("Excluir ligação")}
       </Button>
@@ -776,15 +894,17 @@ export function ResumoDaAutomacao({
   tituloDaAcao: (acao: AcaoDaRegra) => string;
 }) {
   const t = useT();
-  const caixaDeCondicoes = percurso.condicoes?.data.kind === "condicoes" ? percurso.condicoes.data : null;
+  const caixaDeCondicoes =
+    percurso.condicoes?.data.kind === "condicoes" ? percurso.condicoes.data : null;
   // A contagem tem de espelhar o que salva: `is_empty`/`is_not_empty` não pedem
   // valor (contá-los por `value.trim()` devolvia 0 para uma regra que tem
   // condição), e um grupo preservado conta as folhas dele.
   const condicoes = caixaDeCondicoes
     ? caixaDeCondicoes.grupoPreservado
       ? contarCondicoes(caixaDeCondicoes.grupoPreservado)
-      : caixaDeCondicoes.linhas.filter((l) => l.field.trim() && (OPERADORES_SEM_VALOR.has(l.op) || l.value.trim()))
-          .length
+      : caixaDeCondicoes.linhas.filter(
+          (l) => l.field.trim() && (OPERADORES_SEM_VALOR.has(l.op) || l.value.trim()),
+        ).length
     : 0;
   const emGrupo = Boolean(caixaDeCondicoes?.grupoPreservado);
   // Nautilus (Etapa 8): as ações viram linhas com o ícone da caixa, e o
@@ -797,7 +917,12 @@ export function ResumoDaAutomacao({
       <dl className="space-y-3 text-sm">
         <div>
           <dt className={rotulo}>{t("Quando")}</dt>
-          <dd className="text-text">{evento ? t(TRIGGER_LABELS[evento as TriggerEvent] ?? evento) : t("Escolha o gatilho")}</dd>
+          {/* Sem o "Quando" da frente: o rótulo logo acima já o diz. */}
+          <dd className="text-text">
+            {evento
+              ? fraseDoGatilhoSemQuando(t(TRIGGER_LABELS[evento as TriggerEvent] ?? evento))
+              : t("Escolha o gatilho")}
+          </dd>
         </div>
         <div>
           <dt className={rotulo}>{t("Se")}</dt>
@@ -821,12 +946,19 @@ export function ResumoDaAutomacao({
                   const visual = visualDaAcao(c.data.acao.type);
                   const Icone = visual.icon;
                   return (
-                    <li key={c.id} className="flex items-center gap-2.5 rounded-lg bg-surface-elevated px-3 py-2">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold tabular-nums text-accent-foreground">
+                    <li
+                      key={c.id}
+                      className="flex items-center gap-2.5 rounded-lg bg-surface-elevated px-3 py-2"
+                    >
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground tabular-nums">
                         {i + 1}
                       </span>
-                      <span className="min-w-0 flex-1 text-sm text-text">{tituloDaAcao(c.data.acao)}</span>
-                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${visual.chipClassName}`}>
+                      <span className="min-w-0 flex-1 text-sm text-text">
+                        {tituloDaAcao(c.data.acao)}
+                      </span>
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${visual.chipClassName}`}
+                      >
                         <Icone size={14} aria-hidden />
                       </span>
                     </li>
@@ -837,9 +969,15 @@ export function ResumoDaAutomacao({
           </dd>
         </div>
       </dl>
-      {nova ? <p className="text-xs text-text-muted">{t("A automação nasce pausada. Revise e ligue quando estiver pronta.")}</p> : null}
+      {nova ? (
+        <p className="text-xs text-text-muted">
+          {t("A automação nasce pausada. Revise e ligue quando estiver pronta.")}
+        </p>
+      ) : null}
       <p className="text-xs text-text-muted">
-        {t("Clique numa caixa para configurar. Na paleta, clicar põe a caixa logo depois da selecionada, já ligada.")}
+        {t(
+          "Clique numa caixa para configurar. Na paleta, clicar põe a caixa logo depois da selecionada, já ligada.",
+        )}
       </p>
     </div>
   );

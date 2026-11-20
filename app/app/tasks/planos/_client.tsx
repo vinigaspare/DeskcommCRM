@@ -18,7 +18,6 @@
  * decide o momento — misturar os dois ensinaria o operador a aplicar plano na
  * mão e a confiar na marca de idempotência só metade das vezes.
  */
-import Link from "next/link";
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,7 +42,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import { randomId } from "@/lib/random-id";
-import { CaretLeft, ListChecks, Plus } from "@/lib/ui/icons";
+import { ListChecks, Plus } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { LIMITES_DO_PLANO } from "@/lib/tarefas/limites-do-plano";
 import type { PassoDePlano, PlanoDeTarefas } from "@/lib/tarefas/plano";
@@ -60,12 +59,19 @@ function rotuloDaPrioridade(t: (s: string) => string, p: string): string {
 }
 
 /** "5 tarefas em 15 dias": quantos passos e em quanto tempo o último vence. */
-export function resumoDoPlano(t: (s: string) => string, plano: Pick<PlanoDeTarefas, "passos">): string {
+export function resumoDoPlano(
+  t: (s: string) => string,
+  plano: Pick<PlanoDeTarefas, "passos">,
+): string {
   const n = plano.passos.length;
   const dias = plano.passos.reduce((maior, p) => Math.max(maior, p.vence_em_dias), 0);
   const quantas = n === 1 ? t("1 tarefa") : t("{n} tarefas").replace("{n}", String(n));
   const prazo =
-    dias === 0 ? t("no mesmo dia") : dias === 1 ? t("em 1 dia") : t("em {n} dias").replace("{n}", String(dias));
+    dias === 0
+      ? t("no mesmo dia")
+      : dias === 1
+        ? t("em 1 dia")
+        : t("em {n} dias").replace("{n}", String(dias));
   return `${quantas} ${prazo}`;
 }
 
@@ -106,9 +112,8 @@ export function PlanosDeTarefa({
   const q = useQuery({
     queryKey: CHAVE_DA_CONSULTA,
     queryFn: async () =>
-      (await apiClient.get<{ data: { planos: PlanoDeTarefas[] } }>(
-        "/api/v1/settings/task-plans",
-      )).data,
+      (await apiClient.get<{ data: { planos: PlanoDeTarefas[] } }>("/api/v1/settings/task-plans"))
+        .data,
   });
 
   const salvar = useMutation({
@@ -170,7 +175,9 @@ export function PlanosDeTarefa({
       passos: rascunho.passos.map((p, i) => ({ ...p, ordem: i + 1 })),
     };
     const outraVez = planos.some((p) => p.id === pronto.id);
-    salvar.mutate(outraVez ? planos.map((p) => (p.id === pronto.id ? pronto : p)) : [...planos, pronto]);
+    salvar.mutate(
+      outraVez ? planos.map((p) => (p.id === pronto.id ? pronto : p)) : [...planos, pronto],
+    );
   }
 
   function excluir(plano: PlanoDeTarefas) {
@@ -189,22 +196,19 @@ export function PlanosDeTarefa({
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
-      <div>
-        <Link
-          href="/app/tasks"
-          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent hover:underline lg:min-h-0"
-        >
-          <CaretLeft size={14} aria-hidden />
-          {t("Tarefas")}
-        </Link>
-      </div>
-
+      {/* Sem o "‹ Tarefas" que ficava aqui (revisão de 19/11/2026): o caminho
+          "Mais › Planos de tarefa" do cabeçalho já é a volta, e dois links de
+          volta empilhados apontavam para pais diferentes. */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="ds-titulo-de-cartao text-foreground">{t("Planos de tarefa")}</h2>
-          <p className="mt-1 max-w-2xl text-[15px] leading-snug text-muted-foreground">
+          {/* No celular o caminho "Clientes › Planos de tarefa" do cabeçalho já
+              diz o nome da tela: o h2 fica só para o leitor de tela. */}
+          <h2 className="ds-titulo-de-cartao text-foreground max-md:sr-only">
+            {t("Planos de tarefa")}
+          </h2>
+          <p className="mt-1 max-w-2xl text-[15px] leading-snug text-muted-foreground max-md:mt-0 lg:text-sm">
             {t(
-              "Monte a sequência uma vez; a ação Aplicar um plano de tarefas aplica o plano ao negócio.",
+              "Monte a sequência uma vez e aplique ao negócio pela ação “Aplicar um plano de tarefas ao negócio” das automações.",
             )}
           </p>
         </div>
@@ -243,7 +247,7 @@ export function PlanosDeTarefa({
       ) : null}
 
       {q.isError && !listaLida ? (
-        <Card role="alert" className="space-y-3 p-5 text-[15px] leading-snug">
+        <Card role="alert" className="space-y-3 p-5 text-[15px] leading-snug lg:text-sm">
           <p>
             {t(
               "Não foi possível carregar os planos. Para não apagar os que já existem, criar e salvar ficam desativados até a lista carregar.",
@@ -260,16 +264,26 @@ export function PlanosDeTarefa({
           <EmptyState
             icon={ListChecks}
             headline="Nenhum plano cadastrado ainda."
-            primary={{ label: t("Criar o primeiro plano"), onClick: abrirNovo }}
+            // Secundário: o principal ("Novo plano") já está no cabeçalho, e
+            // dois botões azuis numa tela vazia disputavam o mesmo clique.
+            secondary={{ label: t("Criar o primeiro plano"), onClick: abrirNovo }}
           />
         </Card>
       ) : null}
 
       {listaLida && (planos.length > 0 || rascunho) ? (
-        <div className={cn("grid items-start gap-4", planos.length > 0 && "lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]")}>
+        <div
+          className={cn(
+            "grid items-start gap-4",
+            planos.length > 0 && "lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]",
+          )}
+        >
           {planos.length > 0 ? (
             // No celular o editor ocupa a tela: a lista volta ao cancelar ou salvar.
-            <ul className={cn("space-y-3", rascunho && "max-lg:hidden")} aria-label={t("Planos de tarefa")}>
+            <ul
+              className={cn("space-y-3", rascunho && "max-lg:hidden")}
+              aria-label={t("Planos de tarefa")}
+            >
               {planos.map((plano) => {
                 const selecionado = !rascunho && aberto?.id === plano.id;
                 return (
@@ -283,14 +297,14 @@ export function PlanosDeTarefa({
                         setErro(null);
                       }}
                       className={cn(
-                        "block w-full rounded-xl bg-surface p-4 text-left shadow-sm transition-[box-shadow,scale] duration-fast ease-out hover:shadow-md active:scale-[0.99] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                        "block w-full rounded-xl bg-surface p-4 text-left shadow-sm transition-[box-shadow,scale] duration-fast ease-out hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden active:scale-[0.99]",
                         selecionado && "ring-2 ring-accent-500",
                       )}
                     >
-                      <span className="block truncate text-[17px] font-semibold leading-snug text-foreground">
+                      <span className="block truncate text-[15px] leading-snug font-semibold text-foreground lg:text-sm">
                         {plano.nome}
                       </span>
-                      <span className="mt-1 block text-[15px] leading-snug text-muted-foreground">
+                      <span className="mt-1 block text-[15px] leading-snug text-muted-foreground lg:text-sm">
                         {resumoDoPlano(t, plano)}
                       </span>
                     </button>
@@ -315,7 +329,9 @@ export function PlanosDeTarefa({
             <Card className="p-5 sm:p-6" data-testid="plano-aberto">
               <h3 className="ds-titulo-de-cartao break-words text-foreground">{aberto.nome}</h3>
               {aberto.descricao ? (
-                <p className="mt-1 break-words text-[15px] leading-snug text-muted-foreground">{aberto.descricao}</p>
+                <p className="mt-1 text-[15px] leading-snug break-words text-muted-foreground lg:text-sm">
+                  {aberto.descricao}
+                </p>
               ) : null}
 
               {/* A sequência em linha do tempo: o ponto, o dia em que vence
@@ -325,18 +341,29 @@ export function PlanosDeTarefa({
                   <li key={passo.ordem} className="group/passo relative flex gap-3 pb-5 last:pb-0">
                     <span
                       aria-hidden
-                      className="absolute bottom-0 left-[5px] top-4 w-0.5 rounded-full bg-surface-elevated group-last/passo:hidden"
+                      className="absolute top-4 bottom-0 left-[5px] w-0.5 rounded-full bg-surface-elevated group-last/passo:hidden"
                     />
-                    <span aria-hidden className="relative mt-2 size-3 shrink-0 rounded-full bg-accent-500" />
+                    <span
+                      aria-hidden
+                      className="relative mt-2 size-3 shrink-0 rounded-full bg-accent-500"
+                    />
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
-                      <span className="shrink-0 rounded-full bg-surface-elevated px-3 py-1 text-[13px] font-medium tabular-nums text-foreground">
+                      <span className="shrink-0 rounded-full bg-surface-elevated px-3 py-1 text-[13px] font-medium text-foreground tabular-nums">
                         {t("Dia {n}").replace("{n}", String(passo.vence_em_dias))}
                       </span>
-                      <span className="min-w-0 flex-1 basis-40 break-words text-[15px] font-semibold leading-snug text-foreground">
+                      <span className="min-w-0 flex-1 basis-40 text-[15px] leading-snug font-semibold break-words text-foreground lg:text-sm">
                         {passo.titulo}
                       </span>
                       {passo.prioridade !== "medium" ? (
-                        <Badge variant={passo.prioridade === "low" ? "neutral" : passo.prioridade === "high" ? "warning" : "error"}>
+                        <Badge
+                          variant={
+                            passo.prioridade === "low"
+                              ? "neutral"
+                              : passo.prioridade === "high"
+                                ? "warning"
+                                : "error"
+                          }
+                        >
                           {rotuloDaPrioridade(t, passo.prioridade)}
                         </Badge>
                       ) : null}
@@ -359,7 +386,11 @@ export function PlanosDeTarefa({
                   variant="secondary"
                   onClick={() => {
                     setErro(null);
-                    setRascunho({ ...aberto, descricao: aberto.descricao, passos: aberto.passos.map((p) => ({ ...p })) });
+                    setRascunho({
+                      ...aberto,
+                      descricao: aberto.descricao,
+                      passos: aberto.passos.map((p) => ({ ...p })),
+                    });
                   }}
                 >
                   {t("Editar")}
@@ -424,7 +455,9 @@ function Editor({
       </div>
 
       <div className="space-y-3">
-        <h3 className="text-[15px] font-semibold text-foreground">{t("Passos do plano")}</h3>
+        <h3 className="text-[15px] font-semibold text-foreground lg:text-sm">
+          {t("Passos do plano")}
+        </h3>
         {plano.passos.map((passo, indice) => (
           <div key={indice} className="space-y-2 rounded-lg bg-surface-elevated/60 p-3">
             <div className="flex items-center justify-between gap-2">
@@ -490,7 +523,9 @@ function Editor({
                 <Label>{t("Atribuir a")}</Label>
                 <Select
                   value={
-                    typeof passo.atribuir_a === "object" ? passo.atribuir_a.usuario_id : "dono_do_lead"
+                    typeof passo.atribuir_a === "object"
+                      ? passo.atribuir_a.usuario_id
+                      : "dono_do_lead"
                   }
                   onValueChange={(v) =>
                     mudarPasso(indice, {

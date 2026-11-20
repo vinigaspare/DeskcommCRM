@@ -116,9 +116,10 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
     ids: string[];
   } | null>(null);
   // O diálogo de grupo — criar (id ausente) ou renomear (id presente).
-  const [grupoEmEdicao, setGrupoEmEdicao] = React.useState<{ id: string | null; nome: string } | null>(
-    null,
-  );
+  const [grupoEmEdicao, setGrupoEmEdicao] = React.useState<{
+    id: string | null;
+    nome: string;
+  } | null>(null);
   // Só quem pode editar/apagar pela RLS vê as ações: o dono do pessoal, ou
   // manager+ no compartilhado (owner null). Sem isto, um agent veria botões
   // que o backend rejeita (404/nada apagado).
@@ -169,7 +170,10 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
 
   // Os grupos na ordem da tela, para o filtro: a MESMA ordem das seções.
   const gruposOrdenados = React.useMemo(
-    () => (secoesDeRespostas<MessageTemplate>([], grupos) ?? []).flatMap((secao) => (secao.grupo ? [secao.grupo] : [])),
+    () =>
+      (secoesDeRespostas<MessageTemplate>([], grupos) ?? []).flatMap((secao) =>
+        secao.grupo ? [secao.grupo] : [],
+      ),
     [grupos],
   );
   // O grupo do filtro pode ter sido excluído (aqui ou em outra aba): aí o
@@ -214,8 +218,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
   });
 
   const excluirGrupo = useMutation({
-    mutationFn: async (id: string) =>
-      apiClient.delete(`/api/v1/message-template-groups/${id}`),
+    mutationFn: async (id: string) => apiClient.delete(`/api/v1/message-template-groups/${id}`),
     onError: showApiError,
     onSuccess: () => {
       // As respostas do grupo voltam a "sem grupo" pelo banco (`on delete set
@@ -266,9 +269,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
     const origem = secoes.find((secao) => chaveDaSecao(secao.grupo) === source.droppableId);
     const destino = secoes.find((secao) => chaveDaSecao(secao.grupo) === destination.droppableId);
     if (!origem || !destino) return;
-    const ids = destino.respostas
-      .map((template) => template.id)
-      .filter((id) => id !== draggableId);
+    const ids = destino.respostas.map((template) => template.id).filter((id) => id !== draggableId);
     ids.splice(Math.min(destination.index, ids.length), 0, draggableId);
     setOrdemOtimista({ chave: destination.droppableId, ids });
     const depoisDe = ids[destination.index - 1] ?? null;
@@ -319,10 +320,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
     // para depois do que hoje é o próximo.
     const depoisDe =
       direcao === -1 ? (ordenados[indice - 2]?.id ?? null) : (ordenados[indice + 1]?.id ?? null);
-    moverGrupo.mutate(
-      { id: grupo.id, depoisDe },
-      { onError: showApiError },
-    );
+    moverGrupo.mutate({ id: grupo.id, depoisDe }, { onError: showApiError });
   };
 
   const excluirResposta = (template: MessageTemplate, depois?: () => void) =>
@@ -369,7 +367,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
     return (
       <div className="flex flex-col gap-4" aria-busy>
         {botaoDeNova}
-        <Skeleton className="h-11 w-full max-w-xl rounded-full" />
+        <Skeleton className="h-11 w-full max-w-xl rounded-full lg:h-9" />
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <Skeleton className="h-40 w-full rounded-xl" />
           <Skeleton className="h-40 w-full rounded-xl" />
@@ -392,7 +390,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
             <div className="relative lg:w-72 lg:shrink-0">
               <MagnifyingGlass
                 aria-hidden
-                className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-neutral-500"
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-neutral-500"
               />
               <Input
                 type="search"
@@ -409,7 +407,10 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
               onMudar={setFiltro}
               opcoes={[
                 { id: FILTRO_TODOS, rotulo: t("Todos") },
-                ...gruposOrdenados.map((grupo) => ({ id: chaveDaSecao(grupo), rotulo: grupo.name })),
+                ...gruposOrdenados.map((grupo) => ({
+                  id: chaveDaSecao(grupo),
+                  rotulo: grupo.name,
+                })),
                 { id: FILTRO_SO_MINHAS, rotulo: t("Só minhas") },
               ]}
               className="min-w-0 max-lg:self-start"
@@ -418,22 +419,29 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
         )}
         {/* Só `manager+` cria grupo: é estrutura da organização, e a policy
             `message_template_groups_write` cobra o mesmo (migration 0808). */}
-        {canShare && (
+        {/* Sem resposta nenhuma, o "Novo grupo" ocupava uma linha só dele entre
+            o cabeçalho e o vazio: grupo vem depois da primeira resposta. O
+            `lg:-mr-3` alinha o texto à borda do "Nova resposta" do cabeçalho
+            (o fantasma tem 12px de respiro dentro). */}
+        {canShare && !semRespostas && (
           // Base E: ação de apoio, em texto azul sem pílula. O botão principal
           // da tela é o "Nova resposta" do cabeçalho.
           <Button
             type="button"
             variant="ghost"
             onClick={() => setGrupoEmEdicao({ id: null, nome: "" })}
-            className="shrink-0 self-start text-accent lg:ml-auto lg:self-auto"
+            className="shrink-0 self-start text-accent lg:-mr-3 lg:ml-auto lg:self-auto"
           >
             <Plus /> {t("Novo grupo")}
           </Button>
         )}
       </div>
       {semRespostas && isError ? (
-        <div role="alert" className="flex flex-col items-center gap-3 rounded-xl bg-surface px-4 py-12 text-center shadow-sm">
-          <p className="text-[15px] leading-snug text-foreground">
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-3 rounded-xl bg-surface px-4 py-12 text-center shadow-sm"
+        >
+          <p className="text-[15px] leading-snug text-foreground lg:text-sm">
             {t("Não foi possível carregar as respostas rápidas.")}
           </p>
           <Button type="button" variant="secondary" onClick={() => void refetch()}>
@@ -444,7 +452,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
         <div className="rounded-xl bg-surface shadow-sm">
           <EmptyState
             icon={ChatCircle}
-            headline={t("Nenhuma resposta rápida ainda.")}
+            headline={t("Nenhuma resposta rápida ainda")}
             subcopy={t("Salve as mensagens que você mais envia e responda com um toque.")}
             // Secundário: o principal da tela já é o "Nova resposta" do
             // cabeçalho, e dois azuis cheios disputavam (regra 12 da seção 6).
@@ -486,9 +494,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              {grupoEmEdicao?.id ? t("Renomear grupo") : t("Novo grupo")}
-            </DialogTitle>
+            <DialogTitle>{grupoEmEdicao?.id ? t("Renomear grupo") : t("Novo grupo")}</DialogTitle>
             <DialogDescription>
               {t("Grupos organizam as respostas por etapa da venda. Eles são opcionais.")}
             </DialogDescription>
@@ -504,9 +510,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
                 {
                   onSuccess: () => {
                     setGrupoEmEdicao(null);
-                    toast.success(
-                      grupoEmEdicao?.id ? t("Grupo renomeado.") : t("Grupo criado."),
-                    );
+                    toast.success(grupoEmEdicao?.id ? t("Grupo renomeado.") : t("Grupo criado."));
                   },
                 },
               );
@@ -518,7 +522,9 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
                 id="grupo-nome"
                 value={grupoEmEdicao?.nome ?? ""}
                 onChange={(evento) =>
-                  setGrupoEmEdicao((atual) => (atual ? { ...atual, nome: evento.target.value } : atual))
+                  setGrupoEmEdicao((atual) =>
+                    atual ? { ...atual, nome: evento.target.value } : atual,
+                  )
                 }
                 placeholder={t("Atendimento inicial")}
                 minLength={1}

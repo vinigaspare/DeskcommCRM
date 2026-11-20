@@ -201,7 +201,9 @@ const LARGURA = {
  * antigo, que é exatamente o defeito que estes rótulos existem para consertar.
  */
 export const ROTULO = {
-  nome: "Nome da coluna (clique para renomear)",
+  // Sem "(clique para renomear)": o campo já é um campo de texto, e no toque não
+  // há clique (revisão de 19/11/2026). Um texto só, nos dois layouts.
+  nome: "Nome da coluna",
   chance: "Chance de fechamento (0 a 100)",
   ordem: "Ordem",
   papel: "O que acontece nesta coluna",
@@ -351,10 +353,16 @@ export function StagesSection({
   const editar = useEditarEtapa(pipelineId);
   const arquivar = useArquivarEtapa(pipelineId);
 
-  const [erro, setErro] = useState<
-    { etapaId: string | null; texto: string; sobrePapel?: boolean } | null
-  >(null);
-  const [confirmacao, setConfirmacao] = useState<{ etapaId: string; papel: Papel; texto: string } | null>(null);
+  const [erro, setErro] = useState<{
+    etapaId: string | null;
+    texto: string;
+    sobrePapel?: boolean;
+  } | null>(null);
+  const [confirmacao, setConfirmacao] = useState<{
+    etapaId: string;
+    papel: Papel;
+    texto: string;
+  } | null>(null);
   const [arquivamento, setArquivamento] = useState<Arquivamento | null>(null);
   const [nova, setNova] = useState<string | null>(null);
 
@@ -371,7 +379,13 @@ export function StagesSection({
         {/* Alto de propósito: cada etapa ocupa ~370 px, e um esqueleto baixo
             deixava o mapeamento abaixo dentro da tela, pulando quando as
             etapas chegavam (CLS 0,26 na auditoria do passo 1.3). */}
-        <EsqueletoDeAjuste semCabecalho blocos={[{ tipo: "painel", altura: 40 }, { tipo: "painel", altura: 720 }]} />
+        <EsqueletoDeAjuste
+          semCabecalho
+          blocos={[
+            { tipo: "painel", altura: 40 },
+            { tipo: "painel", altura: 720 },
+          ]}
+        />
       </div>
     );
   }
@@ -461,7 +475,11 @@ export function StagesSection({
   }
 
   return (
-    <div className="space-y-4" id={ancoraDasEtapas(pipelineId)} data-testid={`etapas-${pipelineId}`}>
+    <div
+      className="space-y-4"
+      id={ancoraDasEtapas(pipelineId)}
+      data-testid={`etapas-${pipelineId}`}
+    >
       <div className="space-y-1">
         <h3 className="text-sm font-semibold">{t("Etapas deste funil")}</h3>
         <p className="max-w-3xl text-sm leading-relaxed text-text-muted">
@@ -500,7 +518,10 @@ export function StagesSection({
         <span className={`${LARGURA.arquivar} shrink-0`} />
       </div>
 
-      <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+      {/* No celular sem a borda da lista e sem o recuo lateral da linha: eram
+          três caixas aninhadas (cartão, lista, linha) e sobrava uma coluna de
+          292px para oito controles (revisão de 19/11/2026). */}
+      <ul className="flex flex-col divide-y divide-border rounded-md border border-border max-sm:border-0">
         {etapas.map((etapa, i) => {
           const passo = passos.get(etapa.id) ?? null;
           const taxa = corpoDasTaxas?.taxas.find((linha) => linha.etapa_id === etapa.id) ?? null;
@@ -516,13 +537,11 @@ export function StagesSection({
           return (
             <li
               key={`${etapa.id}:${etapa.name}`}
-              className="flex flex-col gap-3 p-4"
+              className="flex flex-col gap-3 p-4 max-sm:px-0"
               data-testid={`etapa-${etapa.id}`}
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <span className="w-6 shrink-0 text-xs tabular-nums text-text-muted">
-                  {i + 1}.
-                </span>
+                <span className="w-6 shrink-0 text-xs text-text-muted tabular-nums">{i + 1}.</span>
 
                 {/* No empilhado, cada controle carrega o rótulo que no desktop
                     vive no cabeçalho — mesmas constantes, `sm:hidden`. */}
@@ -550,44 +569,6 @@ export function StagesSection({
                     desabilitado={ocupado}
                     aoConfirmar={(valor) => aplicar(etapa.id, { win_probability: valor })}
                   />
-                  {/* Ganho e perda valem 100 e 0 NA REGRA, então não há
-                      calibração a sugerir ali — a contagem também não diria
-                      nada que a própria coluna já não diga. */}
-                  {/* Base E: enquanto a leitura das taxas não chega, a linha guarda a
-                      altura das duas frases. Sem isto a etapa crescia quando o
-                      número chegava e empurrava as de baixo (salto medido na
-                      auditoria: CLS 0,125). */}
-                  {taxas.isLoading && !etapa.is_won && !etapa.is_lost ? (
-                    <div aria-hidden className="ds-esqueleto h-44 rounded-md" data-reserva-da-taxa="" />
-                  ) : null}
-                  {corpoDasTaxas && taxa && !etapa.is_won && !etapa.is_lost ? (
-                    <SugestaoDeTaxa
-                      taxa={taxa}
-                      inicio={corpoDasTaxas.inicio}
-                      fim={corpoDasTaxas.fim}
-                      truncado={corpoDasTaxas.truncado}
-                      desabilitado={ocupado}
-                      aoAceitar={(valor) => aplicar(etapa.id, { win_probability: valor })}
-                    />
-                  ) : null}
-                  {/* #2032 — a etapa ATUAL, ao lado da taxa histórica (#1753),
-                      que é de OUTRA população: aquela mede quem passou na
-                      janela, esta quem está aqui agora. Ganho e perda ficam de
-                      fora porque lá a coluna não segura trabalho em curso — o
-                      tempo dela é tempo desde o desfecho, não espera. */}
-                  {!etapa.is_won && !etapa.is_lost && fraseDeTempo ? (
-                    <p
-                      className="text-xs leading-snug text-text-muted"
-                      data-testid={`tempo-etapa-${etapa.id}`}
-                    >
-                      {fraseDeTempo}
-                      {/* Este bloco não tem período: o corte é na leitura dos
-                          negócios abertos, e a frase diz isso — não a da taxa. */}
-                      {corpoDasTaxas?.tempo_na_etapa?.truncado
-                        ? ` ${t("Amostra limitada: este número cobre só parte dos negócios abertos do funil.")}`
-                        : ""}
-                    </p>
-                  ) : null}
                 </div>
 
                 {/* No empilhado o rótulo vai EM CIMA, como os outros dois: ao
@@ -601,30 +582,30 @@ export function StagesSection({
                     {t(ROTULO.ordem)}
                   </span>
                   <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`${t("Mover")} «${etapa.name}» ${t("uma coluna para trás")}`}
-                    data-testid={`subir-${etapa.id}`}
-                    disabled={i === 0 || ocupado}
-                    onClick={() =>
-                      aplicar(etapa.id, { depois_de: vizinhoAoMover(etapas, i, "subir") })
-                    }
-                  >
-                    <CaretUp size={16} aria-hidden />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`${t("Mover")} «${etapa.name}» ${t("uma coluna para frente")}`}
-                    data-testid={`descer-${etapa.id}`}
-                    disabled={i === etapas.length - 1 || ocupado}
-                    onClick={() =>
-                      aplicar(etapa.id, { depois_de: vizinhoAoMover(etapas, i, "descer") })
-                    }
-                  >
-                    <CaretDown size={16} aria-hidden />
-                  </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`${t("Mover")} «${etapa.name}» ${t("uma coluna para trás")}`}
+                      data-testid={`subir-${etapa.id}`}
+                      disabled={i === 0 || ocupado}
+                      onClick={() =>
+                        aplicar(etapa.id, { depois_de: vizinhoAoMover(etapas, i, "subir") })
+                      }
+                    >
+                      <CaretUp size={16} aria-hidden />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`${t("Mover")} «${etapa.name}» ${t("uma coluna para frente")}`}
+                      data-testid={`descer-${etapa.id}`}
+                      disabled={i === etapas.length - 1 || ocupado}
+                      onClick={() =>
+                        aplicar(etapa.id, { depois_de: vizinhoAoMover(etapas, i, "descer") })
+                      }
+                    >
+                      <CaretDown size={16} aria-hidden />
+                    </Button>
                   </div>
                 </div>
 
@@ -656,18 +637,74 @@ export function StagesSection({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className={`${LARGURA.arquivar} shrink-0`}
+                  className={`${LARGURA.arquivar} shrink-0 self-start sm:self-auto`}
                   data-testid={`arquivar-${etapa.id}`}
                   disabled={ocupado}
                   onClick={() => {
                     setErro(null);
-                    setArquivamento({ etapaId: etapa.id, negocios: null, destino: null, erro: null });
+                    setArquivamento({
+                      etapaId: etapa.id,
+                      negocios: null,
+                      destino: null,
+                      erro: null,
+                    });
                   }}
                 >
                   <Archive size={16} className="mr-1" aria-hidden />
                   {t("Arquivar")}
                 </Button>
               </div>
+
+              {/* A estatística da etapa numa linha inteira, embaixo dos controles
+                  (revisão de 19/11/2026). Dentro da coluna de 124px da chance ela
+                  virava 11 linhas de 12px e cada etapa media ~345px. `sm:pl-9`
+                  alinha com o nome (número de 24px + 12px de vão). */}
+              {!etapa.is_won && !etapa.is_lost ? (
+                <div className="space-y-1 empty:hidden sm:pl-9">
+                  {/* Ganho e perda valem 100 e 0 NA REGRA, então não há
+                      calibração a sugerir ali — a contagem também não diria
+                      nada que a própria coluna já não diga. */}
+                  {/* Base E: enquanto a leitura das taxas não chega, a linha guarda a
+                      altura das duas frases. Sem isto a etapa crescia quando o
+                      número chegava e empurrava as de baixo (salto medido na
+                      auditoria: CLS 0,125). */}
+                  {taxas.isLoading && !etapa.is_won && !etapa.is_lost ? (
+                    <div
+                      aria-hidden
+                      className="ds-esqueleto h-24 rounded-md sm:h-16"
+                      data-reserva-da-taxa=""
+                    />
+                  ) : null}
+                  {corpoDasTaxas && taxa && !etapa.is_won && !etapa.is_lost ? (
+                    <SugestaoDeTaxa
+                      taxa={taxa}
+                      inicio={corpoDasTaxas.inicio}
+                      fim={corpoDasTaxas.fim}
+                      truncado={corpoDasTaxas.truncado}
+                      desabilitado={ocupado}
+                      aoAceitar={(valor) => aplicar(etapa.id, { win_probability: valor })}
+                    />
+                  ) : null}
+                  {/* #2032 — a etapa ATUAL, ao lado da taxa histórica (#1753),
+                      que é de OUTRA população: aquela mede quem passou na
+                      janela, esta quem está aqui agora. Ganho e perda ficam de
+                      fora porque lá a coluna não segura trabalho em curso — o
+                      tempo dela é tempo desde o desfecho, não espera. */}
+                  {!etapa.is_won && !etapa.is_lost && fraseDeTempo ? (
+                    <p
+                      className="text-xs leading-snug text-text-muted"
+                      data-testid={`tempo-etapa-${etapa.id}`}
+                    >
+                      {fraseDeTempo}
+                      {/* Este bloco não tem período: o corte é na leitura dos
+                          negócios abertos, e a frase diz isso — não a da taxa. */}
+                      {corpoDasTaxas?.tempo_na_etapa?.truncado
+                        ? ` ${t("Amostra limitada: este número cobre só parte dos negócios abertos do funil.")}`
+                        : ""}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
 
               {/* #1532: a janela de "esfriando" é configuração da etapa, não
                   coluna do quadro — ela mora aqui, na segunda linha, com
@@ -676,7 +713,7 @@ export function StagesSection({
                   carrega nome, chance, ordem, papel e arquivar. */}
               <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
                 <span className="font-medium">
-                  {t("Janela de esfriando (vazio = 24 h de padrão)")}
+                  {t("Janela de esfriamento (vazio = 24 h de padrão)")}
                 </span>
                 <JanelaDaEtapa
                   key={`janela-${etapa.id}-${etapa.expected_duration_hours ?? "padrao"}`}
@@ -745,7 +782,10 @@ export function StagesSection({
                   data-testid={`arquivar-painel-${etapa.id}`}
                 >
                   {arquivandoAqui.erro ? (
-                    <p className="text-sm leading-relaxed" data-testid={`arquivar-erro-${etapa.id}`}>
+                    <p
+                      className="text-sm leading-relaxed"
+                      data-testid={`arquivar-erro-${etapa.id}`}
+                    >
                       {arquivandoAqui.erro}
                     </p>
                   ) : arquivandoAqui.negocios === null ? (
@@ -759,7 +799,10 @@ export function StagesSection({
                   ) : destinos.length === 0 ? (
                     // Sem destino possível não há pergunta a fazer — e mandar
                     // escolher entre nada seria um beco sem saída.
-                    <p className="text-sm leading-relaxed" data-testid={`arquivar-sem-destino-${etapa.id}`}>
+                    <p
+                      className="text-sm leading-relaxed"
+                      data-testid={`arquivar-sem-destino-${etapa.id}`}
+                    >
                       {contagemDeNegocios(arquivandoAqui.negocios, t)}{" "}
                       {arquivandoAqui.negocios === 1
                         ? t("está nesta etapa e não há outra coluna em aberto para recebê-lo.")
@@ -770,7 +813,10 @@ export function StagesSection({
                     </p>
                   ) : (
                     <>
-                      <p className="text-sm leading-relaxed" data-testid={`arquivar-pergunta-${etapa.id}`}>
+                      <p
+                        className="text-sm leading-relaxed"
+                        data-testid={`arquivar-pergunta-${etapa.id}`}
+                      >
                         {contagemDeNegocios(arquivandoAqui.negocios, t)}{" "}
                         {arquivandoAqui.negocios === 1
                           ? t("está nesta etapa. Para onde ele vai?")
@@ -779,9 +825,7 @@ export function StagesSection({
                       <div className="sm:w-72">
                         <Select
                           value={arquivandoAqui.destino ?? ""}
-                          onValueChange={(v) =>
-                            setArquivamento({ ...arquivandoAqui, destino: v })
-                          }
+                          onValueChange={(v) => setArquivamento({ ...arquivandoAqui, destino: v })}
                         >
                           <SelectTrigger
                             aria-label={`${t("Para onde vão os negócios de")} «${etapa.name}»`}
@@ -820,31 +864,31 @@ export function StagesSection({
                         "Arquivando, ele para de mover o card nesse passo até você escolher outra etapa em",
                       )}{" "}
                       <a className="underline underline-offset-2" href={`#${ancoraMapeamento}`}>
-                        «{t("Para onde o card vai em cada passo")}»
+                        «{t("Para onde o cartão vai em cada passo")}»
                       </a>
                       .
                     </p>
                   )}
 
                   <div className="flex gap-2">
-                    {!arquivandoAqui.erro && !(arquivandoAqui.negocios !== null && destinos.length === 0) && (
-                      <Button
-                        size="sm"
-                        data-testid={`arquivar-confirmar-${etapa.id}`}
-                        // Com negócios na etapa, arquivar sem destino não é
-                        // oferecido: perder o rastro deles não pode ser um
-                        // clique de distância.
-                        disabled={
-                          ocupado ||
-                          (arquivandoAqui.negocios !== null && !arquivandoAqui.destino)
-                        }
-                        onClick={() => pedirArquivamento(etapa, arquivandoAqui.destino)}
-                      >
-                        {arquivandoAqui.negocios === null
-                          ? t("Arquivar")
-                          : t("Mover os negócios e arquivar")}
-                      </Button>
-                    )}
+                    {!arquivandoAqui.erro &&
+                      !(arquivandoAqui.negocios !== null && destinos.length === 0) && (
+                        <Button
+                          size="sm"
+                          data-testid={`arquivar-confirmar-${etapa.id}`}
+                          // Com negócios na etapa, arquivar sem destino não é
+                          // oferecido: perder o rastro deles não pode ser um
+                          // clique de distância.
+                          disabled={
+                            ocupado || (arquivandoAqui.negocios !== null && !arquivandoAqui.destino)
+                          }
+                          onClick={() => pedirArquivamento(etapa, arquivandoAqui.destino)}
+                        >
+                          {arquivandoAqui.negocios === null
+                            ? t("Arquivar")
+                            : t("Mover os negócios e arquivar")}
+                        </Button>
+                      )}
                     <Button size="sm" variant="ghost" onClick={() => setArquivamento(null)}>
                       {arquivandoAqui.erro ? t("Fechar") : t("Cancelar")}
                     </Button>
@@ -986,9 +1030,16 @@ function JanelaDaEtapa({
     const d = brutoDias === "" ? 0 : Number(brutoDias);
     const h = brutoHoras === "" ? 0 : Number(brutoHoras);
     const total = d * 24 + h;
-    if (!Number.isInteger(d) || !Number.isInteger(h) || d < 0 || h < 0 || total < 1 || total > 8760) {
+    if (
+      !Number.isInteger(d) ||
+      !Number.isInteger(h) ||
+      d < 0 ||
+      h < 0 ||
+      total < 1 ||
+      total > 8760
+    ) {
       restaurar();
-      toast.error(t("A janela de esfriando vai de 1 hora a 8760 horas (365 dias)."));
+      toast.error(t("A janela de esfriamento vai de 1 hora a 8760 horas (365 dias)."));
       return;
     }
     if (total === gravada) return;
@@ -1005,9 +1056,9 @@ function JanelaDaEtapa({
     }
   }
 
-  const rotulo = t("Janela de esfriando");
+  const rotulo = t("Janela de esfriamento");
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex items-center gap-2">
       <Input
         ref={diasRef}
         type="number"

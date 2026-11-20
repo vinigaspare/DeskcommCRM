@@ -14,20 +14,10 @@ import {
 } from "@/hooks/team/useAttendants";
 import { useAssignSector, useSectors, type Sector } from "@/hooks/team/useSectors";
 import { estaDePlantao } from "@/lib/routing/eligibility";
-import {
-  ROUTING_MODES,
-  type RoutingConfig,
-  type ScheduleWindow,
-} from "@/lib/schemas/routing";
+import { ROUTING_MODES, type RoutingConfig, type ScheduleWindow } from "@/lib/schemas/routing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -110,7 +100,9 @@ function SectorCell({
     return <span className="text-sm">{atual?.name ?? t("Sem setor")}</span>;
   }
   if (sectors.length === 0) {
-    return <span className="text-xs text-muted-foreground">{t("Cadastre setores na aba Setores")}</span>;
+    return (
+      <span className="text-xs text-muted-foreground">{t("Cadastre setores na aba Setores")}</span>
+    );
   }
   return (
     <Select
@@ -332,7 +324,9 @@ export function ScheduleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("Horário de")} {attendant.name}</DialogTitle>
+          <DialogTitle>
+            {t("Horário de")} {attendant.name}
+          </DialogTitle>
           <DialogDescription>
             {t(
               "Sem janelas, o roteamento aceita conversa a qualquer hora — mas a Agenda não oferece NENHUM horário para marcar. Adicione janelas para publicar seus horários de atendimento.",
@@ -351,7 +345,7 @@ export function ScheduleDialog({
               id="tz"
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
-              className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+              className="h-11 w-full rounded-md border border-input bg-background px-2 text-base lg:h-9 lg:text-sm"
             >
               {FUSOS_OFERECIDOS.map((f) => (
                 <option key={f.codigo} value={f.codigo}>
@@ -361,20 +355,23 @@ export function ScheduleDialog({
             </select>
           </div>
 
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             {windows.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 {t("Nenhuma janela publicada — ninguém consegue marcar com esta pessoa.")}
               </p>
             ) : null}
             {windows.map((w, i) => (
-              <div key={i} data-testid="janela" data-dow={w.dow} className="flex items-center gap-2">
+              <div
+                key={i}
+                data-testid="janela"
+                data-dow={w.dow}
+                className="flex items-center gap-2"
+              >
                 <Select
                   value={String(w.dow)}
                   onValueChange={(v) =>
-                    setWindows((ws) =>
-                      ws.map((x, j) => (j === i ? { ...x, dow: Number(v) } : x)),
-                    )
+                    setWindows((ws) => ws.map((x, j) => (j === i ? { ...x, dow: Number(v) } : x)))
                   }
                 >
                   <SelectTrigger className="w-[90px]" aria-label="Dia da semana">
@@ -424,9 +421,7 @@ export function ScheduleDialog({
             <Button
               variant="outline"
               size="sm"
-              onClick={() =>
-                setWindows((ws) => [...ws, { dow: 1, start: "08:00", end: "18:00" }])
-              }
+              onClick={() => setWindows((ws) => [...ws, { dow: 1, start: "08:00", end: "18:00" }])}
             >
               <Plus size={16} className="mr-1" /> Adicionar janela
             </Button>
@@ -468,7 +463,10 @@ export function ScheduleDialog({
             região que nasce já cheia. */}
         <div role="status">
           {publicado ? (
-            <div data-testid="resumo-publicado" className="space-y-1 rounded-lg bg-surface-elevated p-3">
+            <div
+              data-testid="resumo-publicado"
+              className="space-y-1 rounded-lg bg-surface-elevated p-3"
+            >
               <p className="text-sm font-medium">{t("Publicado")}</p>
               <ul className="text-sm text-muted-foreground">
                 {resumoDaJornada(publicado, t).map((linha) => (
@@ -526,7 +524,9 @@ function RoutingCard({ canManage }: { canManage: boolean }) {
     return (
       <Card>
         <CardContent className="pt-6">
-          <p className="text-sm text-destructive">{t("Erro ao carregar a configuração de roteamento.")}</p>
+          <p className="text-sm text-destructive">
+            {t("Erro ao carregar a configuração de roteamento.")}
+          </p>
         </CardContent>
       </Card>
     );
@@ -658,7 +658,10 @@ export function AttendantsClient({ canManage, organizationTimezone, setoresLigad
       <RoutingCard canManage={canManage} />
 
       <div className="overflow-hidden rounded-xl bg-surface shadow-sm">
-        <div className="border-b border-border px-4 py-3 sm:px-5" data-testid="atendentes-e-horarios">
+        <div
+          className="border-b border-border px-4 py-3 sm:px-5"
+          data-testid="atendentes-e-horarios"
+        >
           <h2 className="ds-titulo-de-cartao">{t("Atendentes e horários de atendimento")}</h2>
           <p className="text-xs text-muted-foreground">
             {/*
@@ -679,7 +682,11 @@ export function AttendantsClient({ canManage, organizationTimezone, setoresLigad
                 {t("Setor")}
               </Label>
               <Select value={filtroSetor} onValueChange={setFiltroSetor}>
-                <SelectTrigger id="filtro-setor" className="h-8 w-[200px]" aria-label={t("Filtrar por setor")}>
+                <SelectTrigger
+                  id="filtro-setor"
+                  className="h-8 w-[200px]"
+                  aria-label={t("Filtrar por setor")}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -706,7 +713,9 @@ export function AttendantsClient({ canManage, organizationTimezone, setoresLigad
           <p className="p-4 text-sm text-destructive">Erro ao carregar atendentes.</p>
         ) : attendants.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">
-            {t("Nenhum atendente na organização. Convide membros com papel de atendente ou superior.")}
+            {t(
+              "Nenhum atendente na organização. Convide membros com papel de atendente ou superior.",
+            )}
           </p>
         ) : (
           <Table className="max-md:block">
@@ -724,7 +733,10 @@ export function AttendantsClient({ canManage, organizationTimezone, setoresLigad
             <TableBody className="max-md:block">
               {visiveis.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={(canManage ? 6 : 5) + (setoresLigado ? 1 : 0)} className="text-sm text-muted-foreground">
+                  <TableCell
+                    colSpan={(canManage ? 6 : 5) + (setoresLigado ? 1 : 0)}
+                    className="text-sm text-muted-foreground"
+                  >
                     {t("Nenhum atendente neste setor.")}
                   </TableCell>
                 </TableRow>
@@ -758,7 +770,10 @@ export function AttendantsClient({ canManage, organizationTimezone, setoresLigad
                         <PresenceBadge attendant={a} />
                       </div>
                     </TableCell>
-                    <TableCell data-rotulo={t("Carga")} className={`max-md:p-0 ${ROTULO_NO_CELULAR}`}>
+                    <TableCell
+                      data-rotulo={t("Carga")}
+                      className={`max-md:p-0 ${ROTULO_NO_CELULAR}`}
+                    >
                       <span className={load >= capacity ? "font-medium text-destructive" : ""}>
                         {load}
                       </span>
@@ -793,7 +808,11 @@ export function AttendantsClient({ canManage, organizationTimezone, setoresLigad
                       <div className="flex items-center gap-2">
                         <span>
                           {summarizeSchedule(windows, t)}
-                          {fusoNoResumo(windows, a.availability?.schedule?.timezone, organizationTimezone)}
+                          {fusoNoResumo(
+                            windows,
+                            a.availability?.schedule?.timezone,
+                            organizationTimezone,
+                          )}
                         </span>
                         {canManage ? (
                           <Button

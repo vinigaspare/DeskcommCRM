@@ -189,7 +189,7 @@ export function CampoDaMensagem({
           referência de posição da lista de menção, que abre logo acima. */}
       <div
         data-caixa-de-escrever=""
-        className="relative flex items-end gap-1 rounded-2xl bg-surface p-1.5 has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-accent-500 max-md:shadow-sm md:border md:border-border-strong"
+        className="relative flex items-end gap-1 rounded-2xl bg-surface p-1.5 has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-accent-500 max-md:shadow-sm md:border md:border-border-strong lg:p-0.5"
       >
         <MentionMenu open={gatilho !== null} opcoes={opcoes} indice={indice} onPick={escolher} />
         {onEnviarComAnexos && (
@@ -244,7 +244,7 @@ export function CampoDaMensagem({
           disabled={desabilitado}
           onClick={digitarArroba}
         >
-          <span aria-hidden className="text-[17px] leading-none font-medium">
+          <span aria-hidden className="text-[15px] leading-none font-medium lg:text-sm">
             @
           </span>
         </Button>

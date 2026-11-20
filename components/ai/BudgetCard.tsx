@@ -90,10 +90,9 @@ function fmtData(iso: string, idioma: string): string {
  */
 function mesCorrente(idioma: string): string {
   const agora = new Date();
-  const nome = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1)).toLocaleDateString(
-    idioma,
-    { month: "long", year: "numeric", timeZone: "UTC" },
-  );
+  const nome = new Date(
+    Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1),
+  ).toLocaleDateString(idioma, { month: "long", year: "numeric", timeZone: "UTC" });
   return nome;
 }
 
@@ -132,7 +131,10 @@ function frameDoEstado(
  * VPS com a chave afrouxada estaria mexendo num controle que o processo ignora —
  * que é o defeito que este trabalho inteiro existe para consertar.
  */
-function avisoDaChave(status: BudgetStatus, t: (texto: string) => string = (texto) => texto): string | null {
+function avisoDaChave(
+  status: BudgetStatus,
+  t: (texto: string) => string = (texto) => texto,
+): string | null {
   if (status.enforcement_env === "off") {
     return t(
       "A proteção de gasto está desligada nesta instalação. O que estiver escolhido aqui não vale até que alguém religue em Recursos opcionais › Comportamento, no Admin.",
@@ -174,7 +176,7 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
         <span className="sr-only">{t("Carregando orçamento...")}</span>
         <span className="ds-esqueleto block h-5 w-56 rounded-full" aria-hidden />
         <span className="ds-esqueleto mt-2 block h-3.5 w-72 max-w-full rounded-full" aria-hidden />
-        <span className="ds-esqueleto mt-4 block h-11 w-40 rounded-md" aria-hidden />
+        <span className="ds-esqueleto mt-4 block h-11 w-40 rounded-md lg:h-9" aria-hidden />
         <span className="ds-esqueleto mt-3 block h-2.5 w-full rounded-full" aria-hidden />
         <span className="ds-esqueleto mt-3 block h-3.5 w-4/5 rounded-full" aria-hidden />
       </Card>
@@ -217,7 +219,11 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
         </div>
       </div>
 
-      {chave && <p className="mt-3 rounded-lg bg-warning-bg px-3 py-2 text-[13px] leading-snug text-warning-fg">{chave}</p>}
+      {chave && (
+        <p className="mt-3 rounded-lg bg-warning-bg px-3 py-2 text-[13px] leading-snug text-warning-fg">
+          {chave}
+        </p>
+      )}
 
       {status.gasto_incompleto && (
         <p
@@ -232,10 +238,8 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
         <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           {/* Sem `data-comprido`: o cartão tem a largura inteira, e o valor em
               dólar fica no tamanho dos outros números grandes, como no desenho. */}
-          <span className="ds-numero-grande whitespace-nowrap text-foreground">
-            {valor}
-          </span>
-          <span className="text-[15px] text-muted-foreground">
+          <span className="ds-numero-grande whitespace-nowrap text-foreground">{valor}</span>
+          <span className="text-[15px] text-muted-foreground lg:text-[13px]">
             {limit > 0 ? (
               <>
                 {t("gastos de")} {fmtCents(limit)}
@@ -250,7 +254,13 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
             className="mt-3"
             valor={pct}
             rotulo={t("Orçamento mensal de IA")}
-            tom={status.pct >= 100 ? "erro" : status.pct >= status.alarm_threshold_pct ? "alerta" : "destaque"}
+            tom={
+              status.pct >= 100
+                ? "erro"
+                : status.pct >= status.alarm_threshold_pct
+                  ? "alerta"
+                  : "destaque"
+            }
           />
         ) : null}
         <p className="mt-2 text-[13px] leading-snug text-muted-foreground">
@@ -311,9 +321,7 @@ function OpcaoDeModo({
         <span className="block text-sm font-medium">{titulo}</span>
         <span className="block text-xs text-muted-foreground">{corpo}</span>
         {disabled && motivoBloqueado && (
-          <span className="block text-xs text-warning-fg">
-            {motivoBloqueado}
-          </span>
+          <span className="block text-xs text-warning-fg">{motivoBloqueado}</span>
         )}
       </span>
     </label>
@@ -324,9 +332,7 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const update = useUpdateBudget();
-  const [limitUsd, setLimitUsd] = useState<string>(
-    (status.monthly_limit_cents / 100).toFixed(2),
-  );
+  const [limitUsd, setLimitUsd] = useState<string>((status.monthly_limit_cents / 100).toFixed(2));
   const [thresholdPct, setThresholdPct] = useState<number>(status.alarm_threshold_pct);
   const [modo, setModo] = useState<Modo>(status.enforcement_mode);
   const [imediato, setImediato] = useState(false);
@@ -348,7 +354,10 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
   // nunca "sem limite".
   const turnosDigitados = Number(turnosPorContato.trim());
   const turnosValidos =
-    turnosPorContato.trim() !== "" && Number.isInteger(turnosDigitados) && turnosDigitados >= 1 && turnosDigitados <= 10000;
+    turnosPorContato.trim() !== "" &&
+    Number.isInteger(turnosDigitados) &&
+    turnosDigitados >= 1 &&
+    turnosDigitados <= 10000;
 
   // Campo vazio é INVÁLIDO, e não zero: `Number("")` é 0, e cair em "sem teto"
   // por um campo apagado seria desarmar a proteção sem ninguém escolher isso.
@@ -423,7 +432,9 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
               onPick={setModo}
               disabled={update.isPending}
               titulo={t("Só acompanhar")}
-              corpo={t("A IA nunca para por gasto. Você vê o número nesta tela e decide o que fazer.")}
+              corpo={t(
+                "A IA nunca para por gasto. Você vê o número nesta tela e decide o que fazer.",
+              )}
             />
             <OpcaoDeModo
               valor="avisar"
@@ -431,7 +442,9 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
               onPick={setModo}
               disabled={update.isPending}
               titulo={`${t("Me avisar ao passar de")} ${limiarEfetivo}% ${t("de")} ${fmtCents(tetoParaCopy)}`}
-              corpo={t("Abrimos um aviso na Central de avisos. A IA continua respondendo normalmente.")}
+              corpo={t(
+                "Abrimos um aviso na Central de avisos. A IA continua respondendo normalmente.",
+              )}
             />
             <OpcaoDeModo
               valor="bloquear"
@@ -525,7 +538,10 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
           {armando && (
             <div className="space-y-1.5 rounded-lg bg-warning-bg p-3">
               <p className="text-xs">
-                {t("A parada começa a valer")} <strong>72 {t("horas")}</strong> {t("depois de salvar. É o tempo de você ver o aviso chegar antes que alguma conversa pare.")}
+                {t("A parada começa a valer")} <strong>72 {t("horas")}</strong>{" "}
+                {t(
+                  "depois de salvar. É o tempo de você ver o aviso chegar antes que alguma conversa pare.",
+                )}
               </p>
               <label className="flex cursor-pointer items-center gap-2 text-xs">
                 <input
@@ -548,7 +564,10 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
             >
               {t("Cancelar")}
             </Button>
-            <Button type="submit" disabled={update.isPending || !centsValidos || tetoInsuficiente || !turnosValidos}>
+            <Button
+              type="submit"
+              disabled={update.isPending || !centsValidos || tetoInsuficiente || !turnosValidos}
+            >
               {update.isPending ? t("Salvando...") : t("Salvar")}
             </Button>
           </DialogFooter>

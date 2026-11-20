@@ -11,11 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requestPasswordReset } from "@/app/actions/auth/requestPasswordReset";
 import { AvisoSemResposta, useEnvioComTeto } from "@/components/auth/teto-da-espera";
-import {
-  AVISO_DE_ERRO,
-  BLOCO_DE_RETORNO,
-  ERRO_DO_CAMPO,
-} from "@/components/auth/MolduraDeAcesso";
+import { AVISO_DE_ERRO, BLOCO_DE_RETORNO, ERRO_DO_CAMPO } from "@/components/auth/MolduraDeAcesso";
 
 export function ForgotPasswordForm() {
   const t = useT();
@@ -34,37 +30,39 @@ export function ForgotPasswordForm() {
 
   const onSubmit = (values: ForgotPasswordInput) => {
     setServerError(null);
-    void enviar(() => requestPasswordReset(values), (res) => {
-      if (res.ok) {
-        setSent(true);
-        return;
-      }
-      if (res.error === "rate_limited") {
-        setServerError(t("Muitas tentativas. Aguarde alguns minutos."));
-      } else if (res.error === "validation_error") {
-        setServerError(t("Email inválido. Confira o campo."));
-      } else if (res.error === "smtp_not_configured") {
-        // #2755 — sem SMTP a instalação não envia e-mail NENHUM: dizer
-        // "tente novamente" mandava quem esqueceu a senha repetir um gesto que
-        // nunca vai funcionar. Dizemos o que é, e quem resolve é o administrador.
-        setServerError(
-          t(
-            "A recuperação de senha não está disponível nesta instalação: sem SMTP configurado não sai e-mail nenhum. Contate o administrador para configurar em /admin/email.",
-          ),
-        );
-      } else {
-        setServerError(t("Não foi possível enviar o e-mail. Tente novamente."));
-      }
-    });
+    void enviar(
+      () => requestPasswordReset(values),
+      (res) => {
+        if (res.ok) {
+          setSent(true);
+          return;
+        }
+        if (res.error === "rate_limited") {
+          setServerError(t("Muitas tentativas. Aguarde alguns minutos."));
+        } else if (res.error === "validation_error") {
+          setServerError(t("Email inválido. Confira o campo."));
+        } else if (res.error === "smtp_not_configured") {
+          // #2755 — sem SMTP a instalação não envia e-mail NENHUM: dizer
+          // "tente novamente" mandava quem esqueceu a senha repetir um gesto que
+          // nunca vai funcionar. Dizemos o que é, e quem resolve é o administrador.
+          setServerError(
+            t(
+              "A recuperação de senha não está disponível nesta instalação: sem SMTP configurado não sai e-mail nenhum. Contate o administrador para configurar em /admin/email.",
+            ),
+          );
+        } else {
+          setServerError(t("Não foi possível enviar o e-mail. Tente novamente."));
+        }
+      },
+    );
   };
 
   if (sent) {
     return (
-      <div
-        className={`space-y-2 ${BLOCO_DE_RETORNO}`}
-        role="status"
-      >
-        <p className="text-[15px] font-semibold text-foreground">{t("Verifique seu e-mail")}</p>
+      <div className={`space-y-2 ${BLOCO_DE_RETORNO}`} role="status">
+        <p className="text-[15px] font-semibold text-foreground lg:text-sm">
+          {t("Verifique seu e-mail")}
+        </p>
         <p className="text-sm text-muted-foreground">
           {t("Se existir uma conta com esse e-mail, enviamos um link para redefinir a senha.")}
         </p>
@@ -84,15 +82,10 @@ export function ForgotPasswordForm() {
           aria-invalid={errors.email ? true : undefined}
           {...register("email")}
         />
-        {errors.email && (
-          <p className={ERRO_DO_CAMPO}>{t(errors.email.message ?? "")}</p>
-        )}
+        {errors.email && <p className={ERRO_DO_CAMPO}>{t(errors.email.message ?? "")}</p>}
       </div>
       {serverError && (
-        <div
-          className={AVISO_DE_ERRO}
-          role="alert"
-        >
+        <div className={AVISO_DE_ERRO} role="alert">
           {serverError}
         </div>
       )}

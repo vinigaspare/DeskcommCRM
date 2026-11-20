@@ -110,7 +110,8 @@ export function ConexoesShell({
   };
   const pedidoAtendido = useCallback(() => setPedidoDeQr(0), []);
   const aoCriarNumero = useCallback(
-    (id: string) => router.replace(enderecoDeConexoes({ aba: "numeros", canal: id }), { scroll: false }),
+    (id: string) =>
+      router.replace(enderecoDeConexoes({ aba: "numeros", canal: id }), { scroll: false }),
     [router],
   );
 
@@ -141,7 +142,11 @@ export function ConexoesShell({
       </TabsList>
     );
     return (
-      <Tabs value={sub} onValueChange={(v) => irPara(estaAba, v as SubDeConexoes)} className="flex flex-col gap-5">
+      <Tabs
+        value={sub}
+        onValueChange={(v) => irPara(estaAba, v as SubDeConexoes)}
+        className="flex flex-col gap-5"
+      >
         {numero ? (
           <CabecalhoDoNumero canal={numero}>{controle}</CabecalhoDoNumero>
         ) : (
@@ -193,7 +198,7 @@ export function ConexoesShell({
       t("API Oficial (Meta)"),
       t("Modelos da Meta"),
       <CanalOficialClient naMoldura comNumero={!!numero} />,
-      <TemplatesClient />,
+      <TemplatesClient aoConectar={() => irPara("oficial", "conexao")} />,
     );
   } else if (aba === "parceiro") {
     // "Provedor parceiro" e não a marca: o rótulo da marca vem do servidor
@@ -225,7 +230,11 @@ export function ConexoesShell({
     // As redes já trazem o próprio título, com o botão de atualizar ao lado.
     detalhe = <RedesSociaisClient />;
   } else if (aba === "voz") {
-    detalhe = simples("voz", t("Chamada de voz"), <CanalVozClient wacallsConfigured={wacallsConfigured} />);
+    detalhe = simples(
+      "voz",
+      t("Chamada de voz"),
+      <CanalVozClient wacallsConfigured={wacallsConfigured} />,
+    );
   } else {
     detalhe = (
       <ConnectionsClient

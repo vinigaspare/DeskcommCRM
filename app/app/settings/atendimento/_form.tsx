@@ -127,7 +127,11 @@ function Escolha({
         aria-label={titulo}
       />
       <span className="space-y-1">
-        <span className={cn("block text-[15px] font-medium", marcado && "text-accent-700")}>{titulo}</span>
+        <span
+          className={cn("block text-[15px] font-medium lg:text-sm", marcado && "text-accent-700")}
+        >
+          {titulo}
+        </span>
         <span className="block text-[13px] leading-snug text-muted-foreground">{corpo}</span>
       </span>
     </label>
@@ -212,9 +216,7 @@ export function AtendimentoForm({
                 value={form.max_retries}
                 disabled={isPending}
                 className="w-24 shrink-0"
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, max_retries: Number(e.target.value) }))
-                }
+                onChange={(e) => setForm((f) => ({ ...f, max_retries: Number(e.target.value) }))}
               />
             </div>
             <div className="flex items-center justify-between gap-4 pt-3">
@@ -241,7 +243,7 @@ export function AtendimentoForm({
       <Card className={CARTAO_DE_AJUSTE}>
         <div className="space-y-1">
           <h3 className="ds-titulo-de-cartao">{t("O que cada atendente enxerga")}</h3>
-          <p className="text-[13px] leading-snug text-muted-foreground">
+          <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
             {t("Restringe apenas quem tem o papel")} <strong>{t("Atendente")}</strong>.{" "}
             {t("Gerente e administrador continuam vendo a operação inteira.")}
           </p>
@@ -296,9 +298,13 @@ export function AtendimentoForm({
         {devolveSozinho ? (
           <div className="flex items-start justify-between gap-4 border-t border-border pt-4">
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="handoff_return_after_minutes">{t("Minutos sem resposta da equipe")}</Label>
+              <Label htmlFor="handoff_return_after_minutes">
+                {t("Minutos sem resposta da equipe")}
+              </Label>
               <p className="text-xs text-muted-foreground">
-                {t("Entre 5 minutos e 24 horas. Sessenta minutos é a ordem de grandeza de um atendimento humano.")}
+                {t(
+                  "Entre 5 minutos e 24 horas. Sessenta minutos é a ordem de grandeza de um atendimento humano.",
+                )}
               </p>
             </div>
             <Input
@@ -318,7 +324,9 @@ export function AtendimentoForm({
       </Card>
 
       <Card className={CARTAO_DE_AJUSTE} data-testid="silencio-apos-resposta-pelo-celular">
-        <CabecalhoDoCartao titulo={t("Quando alguém responde pelo celular, a IA espera quanto tempo?")}>
+        <CabecalhoDoCartao
+          titulo={t("Quando alguém responde pelo celular, a IA espera quanto tempo?")}
+        >
           {t(
             "Quando alguém da equipe responde o cliente direto pelo celular, fora do sistema, o agente de IA fica calado naquela conversa por este tempo. Cada nova resposta pelo celular recomeça a contagem.",
           )}
@@ -360,24 +368,27 @@ export function AtendimentoForm({
           testid="fica-com-quem-atendeu"
           titulo={t("A conversa fica com quem atendeu")}
           corpo={t(
-            "Responder pelo Inbox numa conversa sem dono passa a assumi-la, e a IA fica calada até alguém devolver. Quando o cliente escreve numa conversa encerrada, ela volta direto para o último atendente, sem passar pela distribuição, se ele ainda faz parte da equipe.",
+            "Responder por Conversas numa conversa sem dono passa a assumi-la, e a IA fica calada até alguém devolver. Quando o cliente escreve numa conversa encerrada, ela volta direto para o último atendente, sem passar pela distribuição, se ele ainda faz parte da equipe.",
           )}
           ligada={form.conversation_stays_with_attendant}
           desligada={isPending}
-          aoMudar={(ligada) => setForm((f) => ({ ...f, conversation_stays_with_attendant: ligada }))}
+          aoMudar={(ligada) =>
+            setForm((f) => ({ ...f, conversation_stays_with_attendant: ligada }))
+          }
         />
+        {/* O salvar mora dentro do cartão que ele grava, à direita, atrás de um
+            fio (DESIGN §22; revisão de 19/11/2026). Solto entre os cartões ele
+            parecia pertencer ao título da seção seguinte. `flex-row-reverse`
+            põe o aviso à esquerda do botão sem mudar a ordem do Tab. */}
+        <div className="flex flex-row-reverse flex-wrap items-center gap-3 border-t border-border pt-4">
+          <Button type="submit" disabled={isPending || !sujo}>
+            {isPending ? t("Salvando…") : t("Salvar")}
+          </Button>
+          {sujo ? (
+            <span className="text-xs text-muted-foreground">{t("Há mudanças não salvas.")}</span>
+          ) : null}
+        </div>
       </Card>
-
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={isPending || !sujo}>
-          {isPending ? t("Salvando…") : t("Salvar")}
-        </Button>
-        {sujo ? (
-          <span className="text-xs text-muted-foreground">
-            {t("Há mudanças não salvas.")}
-          </span>
-        ) : null}
-      </div>
     </form>
   );
 }

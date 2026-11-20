@@ -238,12 +238,17 @@ export function ConversationHeader({
    * distribui sem calar, de propósito, senão uma org em round_robin ficaria sem
    * automático nenhum.
    */
-  const podePausar =
-    automaticoAtivo && !encerrada && conversation.assigned_to_user_id !== null;
+  const podePausar = automaticoAtivo && !encerrada && conversation.assigned_to_user_id !== null;
 
-  if (user.support?.access_mode === "support_readonly") return <header className="flex items-center justify-between border-b p-4">
-    <strong>{displayName}</strong><span className="text-sm text-muted-foreground">{STATUS_LABEL[status] ?? status} · Somente leitura</span>
-  </header>;
+  if (user.support?.access_mode === "support_readonly")
+    return (
+      <header className="flex items-center justify-between border-b p-4">
+        <strong>{displayName}</strong>
+        <span className="text-sm text-muted-foreground">
+          {STATUS_LABEL[status] ?? status} · Somente leitura
+        </span>
+      </header>
+    );
   return (
     // `flex-wrap` porque este header travava a LARGURA DA TELA INTEIRA. Ele
     // media 707px de `min-content` — a identidade do contato encolhia bem
@@ -263,7 +268,7 @@ export function ConversationHeader({
     // fileira que rola na horizontal — a mesma régua de não esconder ação, sem
     // pagar em altura. `py-2` pelo mesmo motivo: cada pixel de altura ali é
     // tirado da conversa.
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-background px-3 py-2 md:gap-3 md:bg-card md:px-4 md:py-3">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-background px-3 py-2 md:gap-3 md:bg-card md:px-4 md:py-2.5">
       {/* FAIXA DA CARTEIRA (#2591, regra 2): "este cliente pertence à carteira de
           A". `w-full` a põe numa linha própria acima da identidade, sem disputar
           espaço com a barra de ações — a faixa só existe quando o dono é OUTRA
@@ -273,80 +278,87 @@ export function ConversationHeader({
       )}
       {/* Base E: o rosto de quem escreve abre o cabeçalho, como na lista. */}
       <div className="flex min-w-0 items-center gap-3">
-      <AvatarDoContato
-        nome={displayName}
-        contatoId={c?.id}
-        temFoto={Boolean(c?.avatar_storage_path) && !c?.is_anonymized}
-        className="size-11 max-md:size-10"
-      />
-      <div className="min-w-0">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <ChannelLogo channel={conversation.channel_sessions} size={20} />
-          <h2 className="min-w-0 truncate text-lg font-bold" title={displayName}>{displayName}</h2>
-          {/* Selo da seção 4.4: pílula preenchida, 12px. Era contorno de 10px. */}
-          <Badge variant="secondary" className="h-5 shrink-0 px-2 text-xs font-medium">
-            {t(STATUS_LABEL[status] ?? status)}
-          </Badge>
-          {/* Ao lado do estado, não escondido num painel: a pergunta "dá para
+        <AvatarDoContato
+          nome={displayName}
+          contatoId={c?.id}
+          temFoto={Boolean(c?.avatar_storage_path) && !c?.is_anonymized}
+          className="size-10"
+        />
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <ChannelLogo channel={conversation.channel_sessions} size={20} />
+            <h2 className="min-w-0 truncate text-lg font-bold" title={displayName}>
+              {displayName}
+            </h2>
+            {/* Selo da seção 4.4: pílula preenchida, 12px. Era contorno de 10px. */}
+            <Badge variant="secondary" className="h-5 shrink-0 px-2 text-xs font-medium">
+              {t(STATUS_LABEL[status] ?? status)}
+            </Badge>
+            {/* Ao lado do estado, não escondido num painel: a pergunta "dá para
               escrever agora?" se faz ANTES de digitar, não depois de receber um
               `failed` com um código de cinco dígitos. */}
-          <JanelaSelo
-            provider={conversation.channel_sessions?.provider ?? null}
-            lastInboundAt={conversation.last_inbound_at}
-          />
-          {/* #2383: O CANAL DESTA CONVERSA, NO CABEÇALHO — a acepção que faltava
-              da issue: a lista já dizia por onde a conversa entrou, a conversa
-              ABERTA não dizia. O logo ao lado nomeia o provedor, não o número:
-              com "Peças" e "Vendas" conectados, ele é idêntico nos dois casos.
+            <JanelaSelo
+              provider={conversation.channel_sessions?.provider ?? null}
+              lastInboundAt={conversation.last_inbound_at}
+            />
+          </div>
 
-              O TEXTO é o mesmo da lista e da tela `/app/connections`
-              (`rotuloDoCanalDaConversa` → `nomeDoCanal`): uma segunda cadeia de
-              regras aqui seria como as leituras de "quem manda" divergiram —
-              três telas, um fato, uma fonte.
-
-              `max-w` + `truncate` respondem ao critério de aceite "layout
-              utilizável com nomes de canal maiores": o badge encolhe e o `title`
-              devolve o texto inteiro. Sem canal (grupo, conversa sem sessão,
-              não-WA) não há rótulo nenhum e esta barra fica exatamente como
-              estava — o badge é acréscimo, não substituição. */}
-          {rotuloCanal && (
-            <Badge
-              variant="secondary"
-              // No celular o nome divide a linha com os selos e era cortado
-              // ("Juliana Pr…"); o canal continua na lista e na Ficha.
-              className="h-5 min-w-0 max-w-[12rem] truncate px-2 text-xs font-medium max-md:hidden"
-              title={`${t("Entrou por")} ${rotuloCanal}`}
-              data-testid="canal-da-conversa"
-            >
-              <span className="truncate">{rotuloCanal}</span>
-            </Badge>
-          )}
-        </div>
-
-        {/* QUEM ESTÁ NO COMANDO, com nome e por GEOMETRIA — disco cheio para
+          {/* QUEM ESTÁ NO COMANDO, com nome e por GEOMETRIA — disco cheio para
             pessoa, anel vazado para o automático. É o mesmo componente do card do
             funil e do dossiê: um terceiro jeito de dizer "quem manda", por cor ou
             por texto, faria a mesma pergunta ter três respostas diferentes na
             mesma tela. Cor não sobrevive ao daltonismo nem ao teste do metro. */}
-        <div className="mt-1 flex items-center gap-2" data-testid="comando-da-conversa">
-          {comando.quem === "humano" ? (
-            <OwnerBadge ownerKind="user" ownerName={comando.nome ?? t("Atendente")} />
-          ) : comando.quem === "automatico" ? (
-            <OwnerBadge ownerKind="ai" ownerName={t("Automático")} />
-          ) : (
-            // `ninguem`, `aguardando` e `encerrada` sem dono caem aqui: o disco
-            // TRACEJADO do OwnerBadge, que é como o funil já desenha "ninguém".
-            <OwnerBadge ownerKind={null} ownerName={null} />
-          )}
+          {/* Dono, telefone e canal numa linha só (revisão de escala de 19/11):
+            em três linhas o cabeçalho comia 180px antes da primeira mensagem. */}
+          <div className="mt-1 flex min-w-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2" data-testid="comando-da-conversa">
+              {comando.quem === "humano" ? (
+                <OwnerBadge ownerKind="user" ownerName={comando.nome ?? t("Atendente")} />
+              ) : comando.quem === "automatico" ? (
+                <OwnerBadge ownerKind="ai" ownerName={t("Automático")} />
+              ) : (
+                // `ninguem`, `aguardando` e `encerrada` sem dono caem aqui: o disco
+                // TRACEJADO do OwnerBadge, que é como o funil já desenha "ninguém".
+                <OwnerBadge ownerKind={null} ownerName={null} />
+              )}
+            </div>
+            {phone && (
+              // No celular o telefone sai: cada linha do cabeçalho é altura tirada
+              // do fio, e o número continua na Ficha.
+              <p className="flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground tabular-nums max-md:hidden">
+                <Phone size={11} weight="regular" aria-hidden /> {phone}
+              </p>
+            )}
+            {/* #2383: O CANAL DESTA CONVERSA, NO CABEÇALHO — a acepção que faltava
+                da issue: a lista já dizia por onde a conversa entrou, a conversa
+                ABERTA não dizia. O logo ao lado nomeia o provedor, não o número:
+                com "Peças" e "Vendas" conectados, ele é idêntico nos dois casos.
+
+                O TEXTO é o mesmo da lista e da tela `/app/connections`
+                (`rotuloDoCanalDaConversa` → `nomeDoCanal`): uma segunda cadeia de
+                regras aqui seria como as leituras de "quem manda" divergiram —
+                três telas, um fato, uma fonte.
+
+                `max-w` + `truncate` respondem ao critério de aceite "layout
+                utilizável com nomes de canal maiores": o badge encolhe e o `title`
+                devolve o texto inteiro. Sem canal (grupo, conversa sem sessão,
+                não-WA) não há rótulo nenhum e esta barra fica exatamente como
+                estava — o badge é acréscimo, não substituição. */}
+            {rotuloCanal && (
+              <Badge
+                variant="secondary"
+                // No celular o canal continua na lista e na Ficha. No computador
+                // ele mora na linha de baixo, ao lado do telefone: na linha do
+                // nome ele cortava o nome ("Juliana Pra…") e se cortava junto.
+                className="h-5 max-w-[12rem] min-w-0 shrink-[6] truncate px-2 text-xs font-medium max-md:hidden"
+                title={`${t("Entrou por")} ${rotuloCanal}`}
+                data-testid="canal-da-conversa"
+              >
+                <span className="truncate">{rotuloCanal}</span>
+              </Badge>
+            )}
+          </div>
         </div>
-        {phone && (
-          // No celular o telefone sai: cada linha do cabeçalho é altura tirada
-          // do fio, e o número continua na Ficha.
-          <p className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground max-md:hidden">
-            <Phone size={11} weight="regular" aria-hidden /> {phone}
-          </p>
-        )}
-      </div>
       </div>
 
       {/* `shrink-0` saiu daqui: era ele que impunha o piso de largura. Agora a
@@ -362,37 +374,46 @@ export function ConversationHeader({
           deixa o último botão fora da máscara quando rolado até o fim. Tudo
           `max-md:` — no computador encolher a janela não é teclado. */}
       <div className="flex min-w-0 flex-col items-end gap-1 max-md:w-full max-md:items-stretch max-md:group-data-[teclado-aberto]/conversa:hidden">
-      <div
-        data-acoes-recolhidas={!maisAcoesAbertas ? "" : undefined}
-        className="flex min-w-0 flex-wrap items-center gap-1.5 max-md:flex-nowrap max-md:overflow-x-auto max-md:pb-1 max-md:pr-8 max-md:[&>*]:shrink-0 max-md:[mask-image:linear-gradient(to_right,black_calc(100%_-_2rem),transparent)]">
-        {/* Primeira da barra e sem rótulo escrito: é ferramenta de LEITURA, não
+        <div
+          data-acoes-recolhidas={!maisAcoesAbertas ? "" : undefined}
+          className="flex min-w-0 flex-wrap items-center gap-1.5 max-md:flex-nowrap max-md:overflow-x-auto max-md:[mask-image:linear-gradient(to_right,black_calc(100%_-_2rem),transparent)] max-md:pr-8 max-md:pb-1 max-md:[&>*]:shrink-0"
+        >
+          {/* Primeira da barra e sem rótulo escrito: é ferramenta de LEITURA, não
             ação de atendimento, e não muda de lugar com o estado da conversa.
             Só o ícone porque a barra já quebrou a caixa útil em 1280px uma vez
             (ver o comentário do interruptor abaixo). */}
-        {onBuscar && (
-          <Button
-            data-acao-principal=""
-            ref={botaoBuscaRef}
-            size="sm"
-            variant="ghost"
-            className="w-11 px-0 lg:w-8"
-            onClick={onBuscar}
-            aria-label={t("Buscar nesta conversa")}
-            title={t("Buscar nesta conversa")}
-            aria-expanded={buscaAberta}
-          >
-            <MagnifyingGlass size={16} aria-hidden />
-          </Button>
-        )}
-        {/* A chamada usa o telefone da ficha, mesmo quando o contato chegou por
+          {onBuscar && (
+            <Button
+              data-acao-principal=""
+              ref={botaoBuscaRef}
+              size="sm"
+              variant="ghost"
+              className="w-11 px-0 lg:w-8"
+              onClick={onBuscar}
+              aria-label={t("Buscar nesta conversa")}
+              title={t("Buscar nesta conversa")}
+              aria-expanded={buscaAberta}
+            >
+              <MagnifyingGlass size={16} aria-hidden />
+            </Button>
+          )}
+          {/* A chamada usa o telefone da ficha, mesmo quando o contato chegou por
             outro canal. Grupos não representam uma pessoa para ligar. */}
-        {!conversation.is_group && c?.id && (
-          <DialButton contactId={c.id} hasPhone={!!c.phone_number} />
-        )}
-        {!conversation.is_group && c?.id && activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent && (
-          <ReservarServicoNaConversa key={`${activeOrg.orgId}:${conversation.id}`} contactId={c.id} conversationId={conversation.id} contactName={displayName}/>
-        )}
-        {/* Videochamada (#2440): sem JITSI_SERVER_URL este botão não renderiza,
+          {!conversation.is_group && c?.id && (
+            <DialButton contactId={c.id} hasPhone={!!c.phone_number} />
+          )}
+          {!conversation.is_group &&
+            c?.id &&
+            activeOrg &&
+            ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent && (
+              <ReservarServicoNaConversa
+                key={`${activeOrg.orgId}:${conversation.id}`}
+                contactId={c.id}
+                conversationId={conversation.id}
+                contactName={displayName}
+              />
+            )}
+          {/* Videochamada (#2440): sem JITSI_SERVER_URL este botão não renderiza,
             então ele não ocupa lugar nem na instalação que não oferece a feature.
             A sala é aleatória por chamada (#2441) — não depende de telefone,
             só do link ir pelo chat.
@@ -404,76 +425,82 @@ export function ConversationHeader({
             do composer (lib/inbox/motivo-do-envio-bloqueado.ts); encerrada só
             desabilita, sem texto, como o composer faz. `supportReadonly` fica
             de fora: ele mora no `user`, que este componente não recebe. */}
-        <VideoCallButton
-          conversationId={conversation.id}
-          provider={conversation.channel_sessions?.provider ?? null}
-          lastInboundAt={conversation.last_inbound_at}
-          bloqueio={motivoDoContato(c, t)}
-          encerrada={status === "closed"}
-        />
-        {/* ATENDIMENTO CONJUNTO (#2542): quem participa desta conversa, e a
+          <VideoCallButton
+            conversationId={conversation.id}
+            provider={conversation.channel_sessions?.provider ?? null}
+            lastInboundAt={conversation.last_inbound_at}
+            bloqueio={motivoDoContato(c, t)}
+            encerrada={status === "closed"}
+          />
+          {/* ATENDIMENTO CONJUNTO (#2542): quem participa desta conversa, e a
             porta para convidar mais um. Fica na barra de ações, junto das
             outras ações do cabeçalho, e ANTES de "Assumir" porque ela responde
             à pergunta que a barra faz primeiro: "quem mais está aqui comigo?".
             O componente só desenha o botão para quem a rota aceitaria (dono ou
             gestor+) e não desenha NADA quando não há participante nem permissão
             de convidar — nenhum espaço vazio no cabeçalho de quem só foi ler. */}
-        <ParticipantesDaConversa
-          conversationId={conversation.id}
-          podeConvidar={podeConvidar}
-          atendenteId={user.id}
-        />
-        {isOpen && (
-          <Button
-            size="sm"
-            variant="default"
-            // No celular, a ação que a pessoa veio fazer abre a fileira — sem
-            // rolar para achá-la. Só CSS: a ordem do DOM não muda.
-            className="max-md:order-first"
-            data-acao-principal=""
-            disabled={claim.isPending}
-            // O rótulo NÃO muda (é contrato: `inbox-header-nao-trava` e o
-            // dicionário de espanhol o citam). O que faltava era a consequência
-            // dita: desde a 0173 assumir também para o atendimento automático, e
-            // um botão que muda duas coisas precisa anunciar as duas.
-            title={t("Você passa a responder esta conversa e o atendimento automático para aqui.")}
-            onClick={() =>
-              claim.mutate({
-                conversation_id: conversation.id,
-                expected_assignee: conversation.assigned_to_user_id,
-              })
-            }
-          >
-            {t("Assumir")}
-          </Button>
-        )}
-        {isMineAssigned && (
-          <Button
-            size="sm"
-            variant="outline"
-            className="max-md:order-first"
-            disabled={release.isPending}
-            // GUIA CURTA (#3003): o rótulo diz o GESTO, não a consequência. "Liberar"
-            // não conta para onde a conversa vai — de volta ao automático ou para a
-            // fila (ver `liberarDevolveAoAutomatico`) — e essa é exatamente a
-            // pergunta "o que acontece se eu clicar aqui?".
-            //
-            // A guia vai em `title`, e NÃO em `aria-label`: o `aria-label`
-            // SUBSTITUI o nome acessível, e `getByRole("button", { name: "Liberar" })`
-            // de `inbox-header-nao-trava` e de `ConversationHeader.test` deixaria de
-            // achar o botão. É o mesmo caminho já usado por "Assumir", "Devolver ao
-            // automático" e "Pausar o automático" neste arquivo.
-            title={
-              liberarDevolveAoAutomatico
-                ? t("Solta esta conversa: ela fica sem dono e o atendimento automático volta a responder.")
-                : t("Solta esta conversa: ela fica sem dono e volta para a fila, esperando um atendente.")
-            }
-            onClick={() => release.mutate({ conversation_id: conversation.id })}
-          >
-            {t("Liberar")}
-          </Button>
-        )}
-        {/* O INTERRUPTOR. Um botão, dois rótulos, um slot.
+          <ParticipantesDaConversa
+            conversationId={conversation.id}
+            podeConvidar={podeConvidar}
+            atendenteId={user.id}
+          />
+          {isOpen && (
+            <Button
+              size="sm"
+              variant="default"
+              // No celular, a ação que a pessoa veio fazer abre a fileira — sem
+              // rolar para achá-la. Só CSS: a ordem do DOM não muda.
+              className="max-md:order-first"
+              data-acao-principal=""
+              disabled={claim.isPending}
+              // O rótulo NÃO muda (é contrato: `inbox-header-nao-trava` e o
+              // dicionário de espanhol o citam). O que faltava era a consequência
+              // dita: desde a 0173 assumir também para o atendimento automático, e
+              // um botão que muda duas coisas precisa anunciar as duas.
+              title={t(
+                "Você passa a responder esta conversa e o atendimento automático para aqui.",
+              )}
+              onClick={() =>
+                claim.mutate({
+                  conversation_id: conversation.id,
+                  expected_assignee: conversation.assigned_to_user_id,
+                })
+              }
+            >
+              {t("Assumir")}
+            </Button>
+          )}
+          {isMineAssigned && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="max-md:order-first"
+              disabled={release.isPending}
+              // GUIA CURTA (#3003): o rótulo diz o GESTO, não a consequência. "Liberar"
+              // não conta para onde a conversa vai — de volta ao automático ou para a
+              // fila (ver `liberarDevolveAoAutomatico`) — e essa é exatamente a
+              // pergunta "o que acontece se eu clicar aqui?".
+              //
+              // A guia vai em `title`, e NÃO em `aria-label`: o `aria-label`
+              // SUBSTITUI o nome acessível, e `getByRole("button", { name: "Liberar" })`
+              // de `inbox-header-nao-trava` e de `ConversationHeader.test` deixaria de
+              // achar o botão. É o mesmo caminho já usado por "Assumir", "Devolver ao
+              // automático" e "Pausar o automático" neste arquivo.
+              title={
+                liberarDevolveAoAutomatico
+                  ? t(
+                      "Solta esta conversa: ela fica sem dono e o atendimento automático volta a responder.",
+                    )
+                  : t(
+                      "Solta esta conversa: ela fica sem dono e volta para a fila, esperando um atendente.",
+                    )
+              }
+              onClick={() => release.mutate({ conversation_id: conversation.id })}
+            >
+              {t("Liberar")}
+            </Button>
+          )}
+          {/* O INTERRUPTOR. Um botão, dois rótulos, um slot.
             Fica ANTES de transferir/fechar porque é a ação que a pessoa procura
             quando terminou o que tinha para fazer aqui.
 
@@ -485,87 +512,103 @@ export function ConversationHeader({
 
             O `data-testid` do lado de VOLTA é o mesmo de antes: `escalacao-ciclo`
             o clica, e rótulo/testid visível é contrato. */}
-        {podeDevolver && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={retomar.isPending}
-            data-testid="devolver-ao-automatico"
-            // O ALCANCE DA VOLTA NÃO É SEMPRE O MESMO, e a tela precisa dizer qual é.
-            //
-            // `devolverAtendimentoAoAgente` limpa `contacts.force_human`, que é do
-            // CLIENTE e não desta conversa: quando foi ela que travou, o clique
-            // religa o automático para TODAS as conversas daquela pessoa. Um botão
-            // que às vezes faz mais do que o nome promete precisa dizer quando.
-            title={
-              motivo === "contato_travado"
-                ? t("Religa o atendimento automático para este cliente — vale para todas as conversas dele.")
-                : t("Devolve esta conversa ao atendimento automático.")
-            }
-            onClick={() => retomar.mutate({ conversation_id: conversation.id })}
-          >
-            {retomar.isPending ? t("Devolvendo...") : t("Devolver ao automático")}
-          </Button>
-        )}
-        {podePausar && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={pausar.isPending}
-            data-testid="pausar-o-automatico"
-            // `podePausar` já exige dono != null, então este botão NUNCA aparece
-            // sem dono — prometer "você assume" aqui seria prometer o que a rota
-            // não faz: com dono, ela só cala, nunca rouba a conversa de quem a tem.
-            title={t("O atendimento automático para nesta conversa. O dono não muda.")}
-            onClick={() => pausar.mutate({ conversation_id: conversation.id })}
-          >
-            {pausar.isPending ? t("Pausando...") : t("Pausar o automático")}
-          </Button>
-        )}
-        {!encerrada && (
-          <Button
-            size="sm"
-            variant="outline"
-            // GUIA CURTA (#3003): "Transferir" não diz PARA QUEM. A aba Número do
-            // diálogo é a outra metade da resposta — mas ela aparece quando a org
-            // tem outro número com telefone, inclusive fora do ar (com a opção
-            // desabilitada; `outrosNumerosDoContato`), e ela não move esta
-            // conversa: continua o atendimento do contato por lá.
-            title={t("Passa esta conversa para outro atendente. Se houver outro número conectado, dá para continuar o atendimento por ele.")}
-            onClick={() => setReassignOpen(true)}
-          >
-            {t("Transferir")}
-          </Button>
-        )}
-        {!encerrada && acoesExtras}
-        {!encerrada && (
-          <SnoozeButton
-            conversationId={conversation.id}
-            snoozeUntil={conversation.snooze_until ?? null}
-          />
-        )}
-        {!encerrada && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={close.isPending}
-            // GUIA CURTA (#3003): "Fechar" sozinho não distingue encerrar de
-            // arquivar — que é o clique errado relatado na issue. A guia diz o que
-            // muda e o que continua disponível depois (reabrir).
-            title={t("Encerra o atendimento. Depois você pode reabrir a conversa.")}
-            onClick={() => setConfirmFecharOpen(true)}
-          >
-            {t("Fechar")}
-          </Button>
-        )}
-        {encerrada && <Button size="sm" variant="outline" data-acao-principal="" disabled={reopen.isPending}
-          // GUIA CURTA (#3003): o par de "Fechar" precisa da mesma clareza — o
-          // rótulo não diz que a conversa volta a ser atendida.
-          title={t("Reabre o atendimento desta conversa, que estava encerrada.")}
-          onClick={() => reopen.mutate({ conversation_id: conversation.id, expected_revision: conversation.service_revision })}>
-          {t("Reabrir")}
-        </Button>}
-        {/* ARQUIVAR (#923): tira da frente sem destruir.
+          {podeDevolver && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={retomar.isPending}
+              data-testid="devolver-ao-automatico"
+              // O ALCANCE DA VOLTA NÃO É SEMPRE O MESMO, e a tela precisa dizer qual é.
+              //
+              // `devolverAtendimentoAoAgente` limpa `contacts.force_human`, que é do
+              // CLIENTE e não desta conversa: quando foi ela que travou, o clique
+              // religa o automático para TODAS as conversas daquela pessoa. Um botão
+              // que às vezes faz mais do que o nome promete precisa dizer quando.
+              title={
+                motivo === "contato_travado"
+                  ? t(
+                      "Religa o atendimento automático para este cliente — vale para todas as conversas dele.",
+                    )
+                  : t("Devolve esta conversa ao atendimento automático.")
+              }
+              onClick={() => retomar.mutate({ conversation_id: conversation.id })}
+            >
+              {retomar.isPending ? t("Devolvendo...") : t("Devolver ao automático")}
+            </Button>
+          )}
+          {podePausar && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={pausar.isPending}
+              data-testid="pausar-o-automatico"
+              // `podePausar` já exige dono != null, então este botão NUNCA aparece
+              // sem dono — prometer "você assume" aqui seria prometer o que a rota
+              // não faz: com dono, ela só cala, nunca rouba a conversa de quem a tem.
+              title={t("O atendimento automático para nesta conversa. O dono não muda.")}
+              onClick={() => pausar.mutate({ conversation_id: conversation.id })}
+            >
+              {pausar.isPending ? t("Pausando...") : t("Pausar o automático")}
+            </Button>
+          )}
+          {!encerrada && (
+            <Button
+              size="sm"
+              variant="outline"
+              // GUIA CURTA (#3003): "Transferir" não diz PARA QUEM. A aba Número do
+              // diálogo é a outra metade da resposta — mas ela aparece quando a org
+              // tem outro número com telefone, inclusive fora do ar (com a opção
+              // desabilitada; `outrosNumerosDoContato`), e ela não move esta
+              // conversa: continua o atendimento do contato por lá.
+              title={t(
+                "Passa esta conversa para outro atendente. Se houver outro número conectado, dá para continuar o atendimento por ele.",
+              )}
+              onClick={() => setReassignOpen(true)}
+            >
+              {t("Transferir")}
+            </Button>
+          )}
+          {!encerrada && acoesExtras}
+          {!encerrada && (
+            <SnoozeButton
+              conversationId={conversation.id}
+              snoozeUntil={conversation.snooze_until ?? null}
+            />
+          )}
+          {!encerrada && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={close.isPending}
+              // GUIA CURTA (#3003): "Fechar" sozinho não distingue encerrar de
+              // arquivar — que é o clique errado relatado na issue. A guia diz o que
+              // muda e o que continua disponível depois (reabrir).
+              title={t("Encerra o atendimento. Depois você pode reabrir a conversa.")}
+              onClick={() => setConfirmFecharOpen(true)}
+            >
+              {t("Fechar")}
+            </Button>
+          )}
+          {encerrada && (
+            <Button
+              size="sm"
+              variant="outline"
+              data-acao-principal=""
+              disabled={reopen.isPending}
+              // GUIA CURTA (#3003): o par de "Fechar" precisa da mesma clareza — o
+              // rótulo não diz que a conversa volta a ser atendida.
+              title={t("Reabre o atendimento desta conversa, que estava encerrada.")}
+              onClick={() =>
+                reopen.mutate({
+                  conversation_id: conversation.id,
+                  expected_revision: conversation.service_revision,
+                })
+              }
+            >
+              {t("Reabrir")}
+            </Button>
+          )}
+          {/* ARQUIVAR (#923): tira da frente sem destruir.
             A conversa já arquivada não mostra o botão — arquivar duas vezes não
             é um gesto que exista, e o botão só reapareceria como um clique que
             não muda nada. Fechada E resolvida mostram: são exatamente as que se
@@ -573,50 +616,52 @@ export function ConversationHeader({
             faz a aba "Arquivadas" deixar de ser uma pasta morta.
             A permissão é a mesma de fechar (a rota `/conversations/[id]` é
             `requireSupportWrite`): quem pode encerrar, pode arquivar. */}
-        {status !== "archived" && (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={arquivar.isPending}
-            // GUIA CURTA (#3003): "Arquivar" parece "guardar e pronto", e não é —
-            // numa conversa ainda aberta ele ENCERRA o atendimento (o diálogo de
-            // confirmação diz isso com todas as letras, e a guia diz antes dele).
-            // Ela NÃO some do inbox: sai da Fila e de Minhas, e segue em Todas e
-            // em Arquivadas (`tabToFilter` em InboxLayout).
-            title={t("Guarda a conversa na aba Arquivadas. Se ainda estiver aberta, o atendimento é encerrado.")}
-            onClick={() => setConfirmArquivarOpen(true)}
-          >
-            {arquivar.isPending ? t("Arquivando...") : t("Arquivar")}
-          </Button>
-        )}
-        {/* PESSOAL (spec 21, etapa 15): marcar tira a conversa do inbox na
+          {status !== "archived" && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={arquivar.isPending}
+              // GUIA CURTA (#3003): "Arquivar" parece "guardar e pronto", e não é —
+              // numa conversa ainda aberta ele ENCERRA o atendimento (o diálogo de
+              // confirmação diz isso com todas as letras, e a guia diz antes dele).
+              // Ela NÃO some do inbox: sai da Fila e de Minhas, e segue em Todas e
+              // em Arquivadas (`tabToFilter` em InboxLayout).
+              title={t(
+                "Guarda a conversa na aba Arquivadas. Se ainda estiver aberta, o atendimento é encerrado.",
+              )}
+              onClick={() => setConfirmArquivarOpen(true)}
+            >
+              {arquivar.isPending ? t("Arquivando...") : t("Arquivar")}
+            </Button>
+          )}
+          {/* PESSOAL (spec 21, etapa 15): marcar tira a conversa do inbox na
             hora; desmarcar relista. O `data-testid` é contrato do e2e da
             spec (`contato-pessoal-sai-da-operacao.spec.ts`). */}
-        {podeMarcarPessoal && c?.id && !ehPessoal && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={marcarPessoal.isPending}
-            data-testid="marcar-pessoal"
-            title={t("Tira este contato da operação: a conversa sai do inbox.")}
-            onClick={() => setConfirmPessoalOpen(true)}
-          >
-            {t("Marcar como pessoal")}
-          </Button>
-        )}
-        {podeMarcarPessoal && c?.id && ehPessoal && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={desmarcarPessoal.isPending}
-            data-testid="desmarcar-pessoal"
-            title={t("Devolve este contato à operação: a conversa volta ao inbox.")}
-            onClick={() => desmarcarPessoal.mutate()}
-          >
-            {desmarcarPessoal.isPending ? t("Desmarcando...") : t("Desmarcar pessoal")}
-          </Button>
-        )}
-        {/* `xl:hidden` porque a partir de 1280px o painel lateral de CRM entra
+          {podeMarcarPessoal && c?.id && !ehPessoal && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={marcarPessoal.isPending}
+              data-testid="marcar-pessoal"
+              title={t("Tira este contato da operação: a conversa sai do inbox.")}
+              onClick={() => setConfirmPessoalOpen(true)}
+            >
+              {t("Marcar como pessoal")}
+            </Button>
+          )}
+          {podeMarcarPessoal && c?.id && ehPessoal && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={desmarcarPessoal.isPending}
+              data-testid="desmarcar-pessoal"
+              title={t("Devolve este contato à operação: a conversa volta ao inbox.")}
+              onClick={() => desmarcarPessoal.mutate()}
+            >
+              {desmarcarPessoal.isPending ? t("Desmarcando...") : t("Desmarcar pessoal")}
+            </Button>
+          )}
+          {/* `xl:hidden` porque a partir de 1280px o painel lateral de CRM entra
             na tela — e ele já tem um "Ver contato", para o MESMO contato, a um
             palmo de distância. Duas portas idênticas na mesma tela não são
             redundância inofensiva: são a linha a mais que empurrava a barra de
@@ -627,40 +672,52 @@ export function ConversationHeader({
             Abaixo de 1280 o painel não existe, e aí esta é a única porta para o
             contato — por isso a condição é a mesma do painel, e não um valor
             escolhido à parte. Não é esconder ação; é não repeti-la. */}
-        {c?.id && (
-          <Button asChild size="sm" variant="ghost" className="xl:hidden">
-            <Link
-              href={`/app/contacts/${c.id}`}
-              className="flex items-center gap-1"
-              // GUIA CURTA (#3003): o rótulo promete "contato" e entrega uma
-              // página inteira; a guia diz qual.
-              title={t("Abre a ficha completa deste contato.")}
-            >
-              {t("Ver contato")}
-              <ArrowRight size={12} weight="regular" aria-hidden />
-            </Link>
+          {c?.id && (
+            <Button asChild size="sm" variant="ghost" className="xl:hidden">
+              <Link
+                href={`/app/contacts/${c.id}`}
+                className="flex items-center gap-1"
+                // GUIA CURTA (#3003): o rótulo promete "contato" e entrega uma
+                // página inteira; a guia diz qual.
+                title={t("Abre a ficha completa deste contato.")}
+              >
+                {t("Ver contato")}
+                <ArrowRight size={12} weight="regular" aria-hidden />
+              </Link>
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            data-mais-acoes=""
+            aria-expanded={maisAcoesAbertas}
+            title={
+              maisAcoesAbertas
+                ? t("Deixa à vista só a ação principal.")
+                : t("Mostra as outras ações desta conversa.")
+            }
+            onClick={() => setMaisAcoesAbertas((aberto) => !aberto)}
+          >
+            {maisAcoesAbertas ? t("Menos ações") : t("Mais ações")}
+            {maisAcoesAbertas ? (
+              <CaretUp size={12} aria-hidden />
+            ) : (
+              <CaretDown size={12} aria-hidden />
+            )}
           </Button>
-        )}
-        <Button
-          size="sm"
-          variant="ghost"
-          data-mais-acoes=""
-          aria-expanded={maisAcoesAbertas}
-          title={maisAcoesAbertas ? t("Deixa à vista só a ação principal.") : t("Mostra as outras ações desta conversa.")}
-          onClick={() => setMaisAcoesAbertas((aberto) => !aberto)}
-        >
-          {maisAcoesAbertas ? t("Menos ações") : t("Mais ações")}
-          {maisAcoesAbertas ? <CaretUp size={12} aria-hidden /> : <CaretDown size={12} aria-hidden />}
-        </Button>
-      </div>
+        </div>
         {/* O aviso pertence à operação automática. Abaixo da barra ele não
             alarga a ficha do contato nem muda a posição dos botões.
             Sem esta marca, a conversa em que o robô está calado tem exatamente
             a mesma cara de uma conversa normal. O testid é contrato:
             `escalacao-ciclo.spec.ts` o clica. */}
         {motivo !== null && (
-          <Badge variant="secondary" className="h-5 w-fit max-w-full truncate px-2 text-xs font-medium"
-            title={t(ROTULO_DO_MOTIVO[motivo])} data-testid="badge-atendimento-humano">
+          <Badge
+            variant="secondary"
+            className="h-5 w-fit max-w-full truncate px-2 text-xs font-medium"
+            title={t(ROTULO_DO_MOTIVO[motivo])}
+            data-testid="badge-atendimento-humano"
+          >
             {t(ROTULO_DO_MOTIVO[motivo])}
           </Badge>
         )}

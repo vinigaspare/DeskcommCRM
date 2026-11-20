@@ -15,8 +15,8 @@ export function AlertsBanner({ alerts }: AlertsBannerProps) {
     return (
       <Card>
         <CardContent className="flex items-center gap-3 py-5 sm:py-5">
-          <CheckCircle className="h-5 w-5 text-success shrink-0" />
-          <p className="text-[15px] leading-snug text-muted-foreground">
+          <CheckCircle className="h-5 w-5 shrink-0 text-success" />
+          <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
             {t("Nenhum alerta crítico no momento. Tudo certo!")}
           </p>
         </CardContent>
@@ -31,17 +31,15 @@ export function AlertsBanner({ alerts }: AlertsBannerProps) {
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="ds-titulo-de-cartao flex items-center gap-2">
-          <Warning
-            className={`h-4 w-4 ${hasCritical ? "text-error" : "text-warning"}`}
-          />
+          <Warning className={`h-4 w-4 ${hasCritical ? "text-error" : "text-warning"}`} />
           {t("Alertas ativos")}
-          <span className="ml-auto whitespace-nowrap text-[13px] font-normal tracking-normal text-muted-foreground">
+          <span className="ml-auto text-[13px] font-normal tracking-normal whitespace-nowrap text-muted-foreground">
             {alerts.length} {alerts.length === 1 ? t("alerta") : t("alertas")}
           </span>
         </CardTitle>
       </CardHeader>
       <CardContent className="p-2 pt-0 sm:p-2 sm:pt-0">
-        <div className="max-h-80 overflow-y-auto divide-y divide-border">
+        <div className="max-h-80 divide-y divide-border overflow-y-auto">
           {visible.map((alert) => (
             <AlertItem key={alert.id} alert={alert} />
           ))}

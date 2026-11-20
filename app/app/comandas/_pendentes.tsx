@@ -105,7 +105,7 @@ export function AtendimentosSemComanda({
           const semPreco = p.suggested_price_cents === null;
           return (
             <li key={p.appointment_id} className="border-b border-border last:border-b-0">
-              <label className="flex min-h-11 items-center gap-3 py-2 text-[15px]">
+              <label className="flex min-h-11 items-center gap-3 py-2 text-[15px] lg:text-sm">
                 <input
                   type="checkbox"
                   checked={marcados.has(p.appointment_id)}
@@ -115,15 +115,19 @@ export function AtendimentosSemComanda({
                   className="size-4 shrink-0 rounded-sm border-border accent-accent disabled:opacity-40"
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-foreground">{p.service_name ?? p.title}</span>
+                  <span className="block truncate text-foreground">
+                    {p.service_name ?? p.title}
+                  </span>
                   <span className="block text-[13px] text-muted-foreground">
                     {new Date(p.starts_at).toLocaleDateString()}
                   </span>
                 </span>
                 {semPreco ? (
-                  <span className="shrink-0 text-xs text-error-fg">{t("sem preço no serviço")}</span>
+                  <span className="shrink-0 text-xs text-error-fg">
+                    {t("sem preço no serviço")}
+                  </span>
                 ) : (
-                  <span className="shrink-0 tabular-nums text-foreground">
+                  <span className="shrink-0 text-foreground tabular-nums">
                     {formatCents(p.suggested_price_cents ?? 0, p.currency ?? moeda)}
                   </span>
                 )}
@@ -136,7 +140,9 @@ export function AtendimentosSemComanda({
       {podeLancar && faturaveis.length > 0 ? (
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5" data-testid="forma-do-lote">
-            <span className="text-[13px] font-medium text-foreground">{t("Forma de pagamento")}</span>
+            <span className="text-[13px] font-medium text-foreground">
+              {t("Forma de pagamento")}
+            </span>
             <ControleSegmentado
               rotulo={t("Forma de pagamento")}
               valor={formaId}

@@ -42,7 +42,7 @@ export default async function RecuperacaoPage() {
       {/* As regras que não se editam: o que a recuperação faz e por onde fala. */}
       <Card className="space-y-3 p-4 sm:p-5">
         <h2 className="ds-titulo-de-cartao">{t("Por qual canal cada cliente recebe")}</h2>
-        <p className="text-[13px] leading-snug text-muted-foreground">
+        <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
           {t(
             "Quando um negócio é marcado como perdido, o sistema volta a falar com o cliente nos dias que você escolher, contados a partir da perda. Se o cliente responder, a recuperação daquele negócio para e a conversa segue com a equipe.",
           )}
@@ -58,7 +58,9 @@ export default async function RecuperacaoPage() {
               "Quem nunca conversou recebe por e-mail. Para isso a empresa precisa de um domínio de e-mail verificado em Campanhas, Configuração.",
             )}
           </li>
-          <li>{t("O canal Ligação não manda nada: cria uma tarefa para alguém da equipe ligar.")}</li>
+          <li>
+            {t("O canal Ligação não manda nada: cria uma tarefa para alguém da equipe ligar.")}
+          </li>
           <li>
             {t(
               "Se o cliente pedir para parar, ou se descadastrar do e-mail, a recuperação dele para por completo e não volta sozinha.",

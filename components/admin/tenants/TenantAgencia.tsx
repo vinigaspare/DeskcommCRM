@@ -18,7 +18,13 @@ interface Estado {
  * Nautilus 6.10: o dono da plataforma marca a empresa como agência. Marcada,
  * ela ganha o painel Agência e cria empresas de clientes a partir de um modelo.
  */
-export function TenantAgencia({ organizationId, readOnly }: { organizationId: string; readOnly?: boolean }) {
+export function TenantAgencia({
+  organizationId,
+  readOnly,
+}: {
+  organizationId: string;
+  readOnly?: boolean;
+}) {
   const t = useT();
   const [estado, setEstado] = useState<Estado | null>(null);
   const [gravando, setGravando] = useState(false);
@@ -37,9 +43,14 @@ export function TenantAgencia({ organizationId, readOnly }: { organizationId: st
   async function trocar(valor: boolean) {
     setGravando(true);
     try {
-      const r = await apiClient.put<{ data: Estado }>(`/api/v1/admin/tenants/${organizationId}/agencia`, { e_agencia: valor });
+      const r = await apiClient.put<{ data: Estado }>(
+        `/api/v1/admin/tenants/${organizationId}/agencia`,
+        { e_agencia: valor },
+      );
       setEstado(r.data);
-      toast.success(valor ? t("Empresa marcada como agência.") : t("A empresa deixou de ser agência."));
+      toast.success(
+        valor ? t("Empresa marcada como agência.") : t("A empresa deixou de ser agência."),
+      );
     } catch (erro) {
       toast.error(erro instanceof ApiError ? erro.message : t("Não foi possível gravar."));
     } finally {
@@ -51,10 +62,12 @@ export function TenantAgencia({ organizationId, readOnly }: { organizationId: st
     <Card className="space-y-3 p-4 sm:p-5" data-tenant-agencia>
       <h2 className="ds-titulo-de-cartao">{t("Agência")}</h2>
       <div className="flex items-start justify-between gap-3">
-        <label htmlFor="e-agencia" className="block text-[15px]">
+        <label htmlFor="e-agencia" className="block text-[15px] lg:text-sm">
           {t("Esta empresa é uma agência")}
           <span className="mt-1 block text-[13px] leading-snug text-muted-foreground">
-            {t("Ela passa a criar empresas de clientes a partir de um modelo e vê todas num painel. Desmarcar não apaga as empresas já criadas.")}
+            {t(
+              "Ela passa a criar empresas de clientes a partir de um modelo e vê todas num painel. Desmarcar não apaga as empresas já criadas.",
+            )}
           </span>
         </label>
         <Switch

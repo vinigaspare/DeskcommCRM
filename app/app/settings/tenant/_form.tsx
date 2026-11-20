@@ -22,7 +22,7 @@ import { IDIOMAS_VISIVEIS } from "@/lib/i18n/registro";
 import { MOEDAS_SERVIDAS, simboloDaMoeda, type MoedaServida } from "@/lib/money";
 import { paisesOferecidos, perfilDoPais } from "@/lib/legal/perfil-do-pais";
 import { tenantSchema, type Locale, type TenantInput } from "@/lib/schemas/settings";
-import { FUSOS_OFERECIDOS, cidadeDoFuso } from "@/lib/tempo/fusos";
+import { FUSOS_OFERECIDOS } from "@/lib/tempo/fusos";
 
 interface Props {
   initial: TenantInput;
@@ -40,11 +40,6 @@ interface Props {
    */
   titulo?: string;
 }
-
-// A mesma lista de toda tela de fuso (ver `lib/tempo/fusos.ts`). A tela mostra
-// o nome da cidade, nunca o código cru do fuso (revisão visual de
-// 18/11/2026); o valor gravado continua o código.
-const ROTULO_DO_FUSO = new Map(FUSOS_OFERECIDOS.map((f) => [f.codigo, f.rotulo]));
 
 export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
   const t = useT();
@@ -84,7 +79,7 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
         {titulo ? <h2 className="ds-titulo-de-cartao">{titulo}</h2> : null}
         {/* Uma coluna no celular: duas colunas em 390 px espremiam o seletor de fuso. */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="display_name">{t("Nome de exibição")}</Label>
             <Input
               id="display_name"
@@ -93,7 +88,7 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
               required
             />
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="legal_name">{t(perfil.empresa.rotuloNomeLegal)}</Label>
             <Input
               id="legal_name"
@@ -102,7 +97,7 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
               required
             />
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="cnpj">{t(perfil.empresa.rotuloNumero)}</Label>
             <Input
               id="cnpj"
@@ -110,7 +105,7 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
               onChange={(e) => set("cnpj", e.target.value || null)}
             />
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="dpo_email">{t("E-mail do encarregado (LGPD)")}</Label>
             <Input
               id="dpo_email"
@@ -119,7 +114,7 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
               onChange={(e) => set("dpo_email", e.target.value || null)}
             />
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="timezone">{t("Fuso horário")}</Label>
             <Select value={form.timezone} onValueChange={(v) => set("timezone", v)}>
               <SelectTrigger id="timezone">
@@ -134,12 +129,9 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="locale">{t("Idioma")}</Label>
-            <Select
-              value={form.locale}
-              onValueChange={(v) => set("locale", v as Locale)}
-            >
+            <Select value={form.locale} onValueChange={(v) => set("locale", v as Locale)}>
               <SelectTrigger id="locale">
                 <SelectValue />
               </SelectTrigger>
@@ -152,12 +144,9 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="currency">{t("Moeda")}</Label>
-            <Select
-              value={form.currency}
-              onValueChange={(v) => set("currency", v as MoedaServida)}
-            >
+            <Select value={form.currency} onValueChange={(v) => set("currency", v as MoedaServida)}>
               <SelectTrigger id="currency">
                 <SelectValue />
               </SelectTrigger>
@@ -173,10 +162,12 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
-              {t("Vale para todo preço do catálogo. Produto já cadastrado guarda a moeda com que nasceu.")}
+              {t(
+                "Vale para todo preço do catálogo. Produto já cadastrado guarda a moeda com que nasceu.",
+              )}
             </p>
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="country">{t("País")}</Label>
             <Select
               value={form.country ?? "BR"}
@@ -221,7 +212,7 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
               </p>
             )}
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="media_retention_days">{t("Retenção de mídia (dias)")}</Label>
             <Input
               id="media_retention_days"
@@ -233,18 +224,19 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
             />
           </div>
           {/* Linha do cartão, sem caixa cinza dentro do cartão (DESIGN.md 6, regra 4). */}
-          <div className="flex items-center justify-between gap-4 self-end py-1">
+          <div className="flex items-start justify-between gap-4 sm:pt-6">
             <div className="min-w-0">
               <Label htmlFor="media_retention_enforced">
                 {t("Limpeza automática de mídia antiga")}
               </Label>
               <p className="text-xs text-muted-foreground">
                 {form.media_retention_enforced
-                  ? t("Ligado: apaga a mídia e o anexo de nota interna com mais de {n} dias.").replace(
-                      "{n}",
-                      String(form.media_retention_days),
-                    )
-                  : t("Desligado: a mídia das conversas e os anexos de nota interna não são apagados por idade.")}
+                  ? t(
+                      "Ligado: apaga a mídia e o anexo de nota interna com mais de {n} dias.",
+                    ).replace("{n}", String(form.media_retention_days))
+                  : t(
+                      "Desligado: a mídia das conversas e os anexos de nota interna não são apagados por idade.",
+                    )}
               </p>
             </div>
             <Switch
@@ -252,7 +244,13 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
               checked={form.media_retention_enforced}
               onCheckedChange={(v) => {
                 if (v && !form.media_retention_enforced) {
-                  if (window.confirm(t("Ao ligar, a mídia de mensagem e o anexo de nota interna com mais de {n} dias começarão a ser apagados.").replace("{n}", String(form.media_retention_days)))) {
+                  if (
+                    window.confirm(
+                      t(
+                        "Ao ligar, a mídia de mensagem e o anexo de nota interna com mais de {n} dias começarão a ser apagados.",
+                      ).replace("{n}", String(form.media_retention_days)),
+                    )
+                  ) {
                     set("media_retention_enforced", true);
                   }
                 } else {
@@ -261,8 +259,8 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
               }}
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="privacy_policy_url">{t("URL política de privacidade")}</Label>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="privacy_policy_url">{t("URL da política de privacidade")}</Label>
             <Input
               id="privacy_policy_url"
               type="url"
@@ -284,7 +282,12 @@ export function TenantForm({ initial, onSave, onSaved, titulo }: Props) {
   // Só em Ajustes (quem passa o título): no celular, a lista do iPhone do
   // desenho, que abre o formulário ao tocar. O diálogo do admin segue igual.
   if (!titulo) return formulario;
-  const fuso = ROTULO_DO_FUSO.has(form.timezone) ? cidadeDoFuso(form.timezone) : form.timezone;
+  // A mesma lista de toda tela de fuso (ver `lib/tempo/fusos.ts`): o nome da
+  // cidade, nunca o código cru; o valor gravado continua o código. O rótulo
+  // da lista sem o país ("São Paulo"), como no Perfil: `cidadeDoFuso` tirava o
+  // acento ("Sao Paulo") porque lê o código IANA (revisão de 19/11/2026).
+  const oferecido = FUSOS_OFERECIDOS.find((f) => f.codigo === form.timezone);
+  const fuso = oferecido ? t(oferecido.rotulo).replace(/\s*\(.*\)$/, "") : form.timezone;
   return (
     <ResumoNoCelular
       linhas={[

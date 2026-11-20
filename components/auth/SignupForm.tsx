@@ -97,83 +97,88 @@ export function SignupForm({
           password_confirm: values.password_confirm,
         }
       : values;
-    void enviar(() => signUp(entrada, convite?.token), (res) => {
-      if (res.ok) {
-        /**
-         * ⚠️ O PROVEDOR JÁ DEIXOU A PESSOA ENTRAR — não existe e-mail para ela
-         * esperar. Acontece quando "Confirm email" está desligado no provedor
-         * de auth, que é uma escolha do operador da instalação e não um defeito
-         * dele; o defeito é a tela abaixo, que manda "abra o e-mail e clique no
-         * link" para quem já está autenticado. Sem este desvio a pessoa fica
-         * parada nessa instrução para sempre: logada, sem organização, e sem
-         * motivo nenhum para descobrir sozinha que a saída existe em
-         * `/get-started`. Medido com um cliente real travado — achado de
-         * @KIRAzinx566.
-         *
-         * O destino separa as duas naturezas de cadastro, com o dado que esta
-         * tela já tem em mãos: quem veio de um convite vai ACEITAR o convite
-         * (dar organização própria a essa pessoa é o erro que
-         * `decidirConviteDoSignup` existe para evitar); quem se cadastrou por
-         * conta própria vai à recuperação, que é o caminho auditado e com teto
-         * de tentativas — e não uma segunda porta de provisionamento.
-         */
-        if (res.sessao_ativa) {
-          router.replace(convite ? `/team/accept-invite/${convite.token}` : "/get-started");
+    void enviar(
+      () => signUp(entrada, convite?.token),
+      (res) => {
+        if (res.ok) {
+          /**
+           * ⚠️ O PROVEDOR JÁ DEIXOU A PESSOA ENTRAR — não existe e-mail para ela
+           * esperar. Acontece quando "Confirm email" está desligado no provedor
+           * de auth, que é uma escolha do operador da instalação e não um defeito
+           * dele; o defeito é a tela abaixo, que manda "abra o e-mail e clique no
+           * link" para quem já está autenticado. Sem este desvio a pessoa fica
+           * parada nessa instrução para sempre: logada, sem organização, e sem
+           * motivo nenhum para descobrir sozinha que a saída existe em
+           * `/get-started`. Medido com um cliente real travado — achado de
+           * @KIRAzinx566.
+           *
+           * O destino separa as duas naturezas de cadastro, com o dado que esta
+           * tela já tem em mãos: quem veio de um convite vai ACEITAR o convite
+           * (dar organização própria a essa pessoa é o erro que
+           * `decidirConviteDoSignup` existe para evitar); quem se cadastrou por
+           * conta própria vai à recuperação, que é o caminho auditado e com teto
+           * de tentativas — e não uma segunda porta de provisionamento.
+           */
+          if (res.sessao_ativa) {
+            router.replace(convite ? `/team/accept-invite/${convite.token}` : "/get-started");
+            return;
+          }
+          setSentTo(values.email);
           return;
         }
-        setSentTo(values.email);
-        return;
-      }
-      if (res.error === "rate_limited") {
-        setServerError(t("Muitas tentativas. Aguarde alguns minutos."));
-      } else if (res.error === "validation_error") {
-        // As recusas do plano dizem o que fazer: "confira os campos" não diz.
-        const recusaDoPlano = (res.details?.cobranca_plan_id as string[] | undefined)?.[0];
-        setServerError(
-          t(
-            recusaDoPlano === "plano_indisponivel"
-              ? "Esse plano não está mais disponível. Recarregue a página e escolha outro."
-              : recusaDoPlano === "plano_obrigatorio"
-                ? "Não foi possível carregar os planos agora. Recarregue a página e escolha um plano."
-                : "Dados inválidos. Confira os campos.",
-          ),
-        );
-      } else if (res.error === "conta_ja_existe" && convite) {
-        // Ramo próprio porque o `else` mandava "Tente novamente" — e tentar de
-        // novo nunca funciona quando a conta já existe. Em vez da mensagem,
-        // a SAÍDA: entrar levando o convite pendurado, para cair no aceite e
-        // não na tela inicial (que, para quem foi revogado, é a tela de acesso
-        // revogado, com um botão Sair e mais nada).
-        setContaExistente(true);
-      } else if (res.error === "somente_convite") {
-        // Ramo próprio porque o `else` diria "Tente novamente", e aqui tentar
-        // de novo nunca vai funcionar — é política, não falha transitória.
-        setServerError(
-          t(
-            "Esta instalação aceita cadastro apenas por convite. Se você foi convidado, use o link que chegou no seu e-mail.",
-          ),
-        );
-      } else if (res.error === "email_indisponivel") {
-        // Sem "Tente novamente": o e-mail de confirmação não sai enquanto a
-        // instalação não tiver e-mail configurado, e só quem administra resolve.
-        setServerError(
-          t(
-            convite
-              ? "Não conseguimos enviar o e-mail de confirmação, porque o envio de e-mails desta instalação não está configurado. Tentar de novo não resolve: avise quem convidou você."
-              : "Não conseguimos enviar o e-mail de confirmação, porque o envio de e-mails desta instalação não está configurado. Tentar de novo não resolve: avise quem administra o sistema.",
-          ),
-        );
-      } else {
-        setServerError(t("Não foi possível criar a conta. Tente novamente."));
-      }
-    });
+        if (res.error === "rate_limited") {
+          setServerError(t("Muitas tentativas. Aguarde alguns minutos."));
+        } else if (res.error === "validation_error") {
+          // As recusas do plano dizem o que fazer: "confira os campos" não diz.
+          const recusaDoPlano = (res.details?.cobranca_plan_id as string[] | undefined)?.[0];
+          setServerError(
+            t(
+              recusaDoPlano === "plano_indisponivel"
+                ? "Esse plano não está mais disponível. Recarregue a página e escolha outro."
+                : recusaDoPlano === "plano_obrigatorio"
+                  ? "Não foi possível carregar os planos agora. Recarregue a página e escolha um plano."
+                  : "Dados inválidos. Confira os campos.",
+            ),
+          );
+        } else if (res.error === "conta_ja_existe" && convite) {
+          // Ramo próprio porque o `else` mandava "Tente novamente" — e tentar de
+          // novo nunca funciona quando a conta já existe. Em vez da mensagem,
+          // a SAÍDA: entrar levando o convite pendurado, para cair no aceite e
+          // não na tela inicial (que, para quem foi revogado, é a tela de acesso
+          // revogado, com um botão Sair e mais nada).
+          setContaExistente(true);
+        } else if (res.error === "somente_convite") {
+          // Ramo próprio porque o `else` diria "Tente novamente", e aqui tentar
+          // de novo nunca vai funcionar — é política, não falha transitória.
+          setServerError(
+            t(
+              "Esta instalação aceita cadastro apenas por convite. Se você foi convidado, use o link que chegou no seu e-mail.",
+            ),
+          );
+        } else if (res.error === "email_indisponivel") {
+          // Sem "Tente novamente": o e-mail de confirmação não sai enquanto a
+          // instalação não tiver e-mail configurado, e só quem administra resolve.
+          setServerError(
+            t(
+              convite
+                ? "Não conseguimos enviar o e-mail de confirmação, porque o envio de e-mails desta instalação não está configurado. Tentar de novo não resolve: avise quem convidou você."
+                : "Não conseguimos enviar o e-mail de confirmação, porque o envio de e-mails desta instalação não está configurado. Tentar de novo não resolve: avise quem administra o sistema.",
+            ),
+          );
+        } else {
+          setServerError(t("Não foi possível criar a conta. Tente novamente."));
+        }
+      },
+    );
   };
 
   if (contaExistente && convite) {
     const destino = `/login?next=${encodeURIComponent(`/team/accept-invite/${convite.token}`)}`;
     return (
       <div className={`space-y-4 ${BLOCO_DE_RETORNO}`} role="status">
-        <p className="text-[15px] font-semibold text-foreground">{t("Você já tem uma conta com este e-mail")}</p>
+        <p className="text-[15px] font-semibold text-foreground lg:text-sm">
+          {t("Você já tem uma conta com este e-mail")}
+        </p>
         <p className="text-sm text-muted-foreground">
           {t("Entre com ela para aceitar o convite — não é preciso criar outra.")}
         </p>
@@ -187,7 +192,9 @@ export function SignupForm({
   if (sentTo) {
     return (
       <div className={`space-y-2 ${BLOCO_DE_RETORNO}`} role="status">
-        <p className="text-[15px] font-semibold text-foreground">{t("Confirme seu e-mail")}</p>
+        <p className="text-[15px] font-semibold text-foreground lg:text-sm">
+          {t("Confirme seu e-mail")}
+        </p>
         <p className="text-sm text-muted-foreground">
           {t("Enviamos um link de confirmação para")} <strong>{sentTo}</strong>.{" "}
           {t("Abra o e-mail e clique no link para ativar sua conta.")}
@@ -215,9 +222,7 @@ export function SignupForm({
             aria-invalid={errors.full_name ? true : undefined}
             {...register("full_name")}
           />
-          {errors.full_name && (
-            <p className={ERRO_DO_CAMPO}>{t(errors.full_name.message ?? "")}</p>
-          )}
+          {errors.full_name && <p className={ERRO_DO_CAMPO}>{t(errors.full_name.message ?? "")}</p>}
         </div>
       )}
       {!convite && (
@@ -231,19 +236,27 @@ export function SignupForm({
             aria-invalid={errors.org_name ? true : undefined}
             {...register("org_name")}
           />
-          {errors.org_name && (
-            <p className={ERRO_DO_CAMPO}>{t(errors.org_name.message ?? "")}</p>
-          )}
+          {errors.org_name && <p className={ERRO_DO_CAMPO}>{t(errors.org_name.message ?? "")}</p>}
         </div>
       )}
       {!convite && planos.length > 0 && (
         <div className="space-y-1.5">
           <Label htmlFor="cobranca_plan_id">{t("Plano")}</Label>
-          <select id="cobranca_plan_id" className="h-11 w-full rounded-md border border-border-strong bg-surface px-3.5 text-base text-foreground md:text-[15px] lg:h-10" {...register("cobranca_plan_id")}>
+          <select
+            id="cobranca_plan_id"
+            className="h-11 w-full rounded-md border border-border-strong bg-surface px-3.5 text-base text-foreground md:text-[15px] lg:h-10"
+            {...register("cobranca_plan_id")}
+          >
             {planos.map((plano) => (
               <option key={plano.id} value={plano.id}>
-                {plano.nome} — {new Intl.NumberFormat(undefined, { style: "currency", currency: "BRL" }).format(plano.preco_cents / 100)} / {plano.intervalo === "ano" ? t("ano") : t("mês")}
-                {plano.trial_dias > 0 ? ` · ${plano.trial_dias} ${t("dias de teste")}` : ` · ${t("sem período de teste")}`}
+                {plano.nome} —{" "}
+                {new Intl.NumberFormat(undefined, { style: "currency", currency: "BRL" }).format(
+                  plano.preco_cents / 100,
+                )}{" "}
+                / {plano.intervalo === "ano" ? t("ano") : t("mês")}
+                {plano.trial_dias > 0
+                  ? ` · ${plano.trial_dias} ${t("dias de teste")}`
+                  : ` · ${t("sem período de teste")}`}
               </option>
             ))}
           </select>
@@ -261,9 +274,7 @@ export function SignupForm({
           aria-invalid={errors.email ? true : undefined}
           {...register("email")}
         />
-        {errors.email && (
-          <p className={ERRO_DO_CAMPO}>{t(errors.email.message ?? "")}</p>
-        )}
+        {errors.email && <p className={ERRO_DO_CAMPO}>{t(errors.email.message ?? "")}</p>}
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="password">{t("Senha")}</Label>
@@ -287,9 +298,7 @@ export function SignupForm({
             {showPassword ? <EyeSlash size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
           </button>
         </div>
-        {errors.password && (
-          <p className={ERRO_DO_CAMPO}>{t(errors.password.message ?? "")}</p>
-        )}
+        {errors.password && <p className={ERRO_DO_CAMPO}>{t(errors.password.message ?? "")}</p>}
         <PasswordStrength password={password} />
       </div>
       <div className="space-y-1.5">
@@ -328,10 +337,7 @@ export function SignupForm({
         )}
       </div>
       {serverError && (
-        <div
-          className={AVISO_DE_ERRO}
-          role="alert"
-        >
+        <div className={AVISO_DE_ERRO} role="alert">
           {serverError}
         </div>
       )}

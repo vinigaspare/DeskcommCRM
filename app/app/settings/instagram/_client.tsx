@@ -76,12 +76,19 @@ export function CanalDoInstagramClient() {
     const resultado = p.get("instagram");
     if (!resultado) return;
     const motivo = p.get("motivo");
-    if (resultado === "conectado") toast.success(t("Instagram conectado. As mensagens do Direct aparecem em Conversas."));
+    if (resultado === "conectado")
+      toast.success(t("Instagram conectado. As mensagens do Direct aparecem em Conversas."));
     else if (resultado === "cancelado") toast.info(t("Conexão cancelada no Instagram."));
-    else if (motivo === "conta_em_outra_empresa") toast.error(t("Esta conta do Instagram já está conectada em outra empresa."));
-    else if (motivo === "limite_do_plano") toast.error(t("O plano da empresa não tem vaga para mais um canal."));
+    else if (motivo === "conta_em_outra_empresa")
+      toast.error(t("Esta conta do Instagram já está conectada em outra empresa."));
+    else if (motivo === "limite_do_plano")
+      toast.error(t("O plano da empresa não tem vaga para mais um canal."));
     else if (motivo === "navegador_diferente")
-      toast.error(t("O login do Instagram precisa terminar no mesmo navegador e no mesmo endereço em que começou. Clique em Conectar de novo."));
+      toast.error(
+        t(
+          "O login do Instagram precisa terminar no mesmo navegador e no mesmo endereço em que começou. Clique em Conectar de novo.",
+        ),
+      );
     else toast.error(t("Não deu para conectar o Instagram. Tente de novo."));
     window.history.replaceState(null, "", window.location.pathname);
   }, [t]);
@@ -105,7 +112,10 @@ export function CanalDoInstagramClient() {
   return (
     <div className="flex w-full flex-col gap-4">
       {conta ? (
-        <Card className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5" data-testid="instagram-conectado">
+        <Card
+          className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5"
+          data-testid="instagram-conectado"
+        >
           <div className="flex min-w-0 flex-1 items-center gap-3">
             {conta.foto ? (
               // eslint-disable-next-line @next/next/no-img-element -- foto do CDN da Meta, URL assinada e passageira
@@ -119,9 +129,13 @@ export function CanalDoInstagramClient() {
               <h3 className="ds-titulo-de-cartao break-words text-foreground">
                 {conta.usuario ? `@${conta.usuario}` : t("Conta conectada")}
               </h3>
-              {conta.nome ? <p className="truncate text-[13px] text-muted-foreground">{conta.nome}</p> : null}
+              {conta.nome ? (
+                <p className="truncate text-[13px] text-muted-foreground">{conta.nome}</p>
+              ) : null}
               {caiu ? (
-                <Badge variant="error" className="whitespace-nowrap">{t("acesso derrubado")}</Badge>
+                <Badge variant="error" className="whitespace-nowrap">
+                  {t("acesso derrubado")}
+                </Badge>
               ) : conta.conectadoEm ? (
                 <Badge variant="success" className="whitespace-nowrap">
                   {`${t("Conectada em")} ${new Date(conta.conectadoEm).toLocaleString(tag)}`}
@@ -129,7 +143,9 @@ export function CanalDoInstagramClient() {
               ) : null}
               {caiu ? (
                 <p className="text-[13px] leading-snug text-destructive">
-                  {t("A Meta derrubou o acesso desta conta. Conecte de novo para voltar a receber o Direct.")}
+                  {t(
+                    "A Meta derrubou o acesso desta conta. Conecte de novo para voltar a receber o Direct.",
+                  )}
                 </p>
               ) : null}
               {conta.erro ? (
@@ -160,26 +176,28 @@ export function CanalDoInstagramClient() {
             <InstagramLogo size={24} aria-hidden />
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <h3 className="ds-titulo-de-cartao text-foreground">{t("Conectar o Instagram")}</h3>
-          <p className="text-[15px] leading-snug text-muted-foreground">
-            {t(
-              "Conecte a conta profissional do Instagram da empresa. As mensagens do Direct viram conversa na Inbox, e a resposta sai pela Inbox enquanto a janela de 24 horas da pessoa estiver aberta.",
-            )}
-          </p>
-          <p className="text-[15px] leading-snug text-muted-foreground">
-            {t(
-              "Você vai entrar no Instagram com a conta profissional da empresa e autorizar o acesso ao Direct e aos comentários. A senha fica no Instagram: o CRM recebe só uma chave de acesso, guardada cifrada.",
-            )}
-          </p>
-          {appConfigurado ? (
-            <Button type="button" asChild className="w-fit">
-              <a href="/api/v1/canal-instagram/conectar">{t("Conectar Instagram")}</a>
-            </Button>
-          ) : (
-            <p className="text-[13px] leading-snug text-destructive">
-              {t("O app do Instagram ainda não foi configurado pelo administrador da plataforma.")}
+            <h3 className="ds-titulo-de-cartao text-foreground">{t("Conectar o Instagram")}</h3>
+            <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
+              {t(
+                "Conecte a conta profissional do Instagram da empresa. As mensagens do Direct entram em Conversas, e a resposta sai por lá enquanto a janela de 24 horas da pessoa estiver aberta.",
+              )}
             </p>
-          )}
+            <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
+              {t(
+                "Você vai entrar no Instagram com a conta profissional da empresa e autorizar o acesso ao Direct e aos comentários. A senha fica no Instagram: o CRM recebe só uma chave de acesso, guardada cifrada.",
+              )}
+            </p>
+            {appConfigurado ? (
+              <Button type="button" asChild className="w-fit">
+                <a href="/api/v1/canal-instagram/conectar">{t("Conectar Instagram")}</a>
+              </Button>
+            ) : (
+              <p className="text-[13px] leading-snug text-destructive">
+                {t(
+                  "O app do Instagram ainda não foi configurado pelo administrador da plataforma.",
+                )}
+              </p>
+            )}
           </div>
         </Card>
       )}
@@ -188,7 +206,7 @@ export function CanalDoInstagramClient() {
         <Card className="space-y-3 p-4 sm:p-5">
           <div className="space-y-1">
             <h3 className="ds-titulo-de-cartao text-foreground">{t("IA no Instagram")}</h3>
-            <p className="text-[13px] leading-snug text-muted-foreground">
+            <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
               {t(
                 "Como todo canal novo, o Instagram nasce com a IA fechada. Para testar, ponha o @ de quem vai testar em Configurar acesso da IA e escolha este canal na configuração do agente. Fora da lista, a IA não responde ninguém.",
               )}
@@ -197,7 +215,9 @@ export function CanalDoInstagramClient() {
           <ChannelAiAccess channelId={conta.id} phoneTesting={false} handleTesting />
           <p className="flex items-start gap-2 rounded-lg bg-surface-elevated p-3 text-[13px] leading-snug text-muted-foreground">
             <Info size={16} aria-hidden className="mt-0.5 shrink-0" />
-            {t("A resposta sai pela Inbox enquanto a janela de 24 horas da pessoa estiver aberta.")}
+            {t(
+              "A resposta sai por Conversas enquanto a janela de 24 horas da pessoa estiver aberta.",
+            )}
           </p>
         </Card>
       ) : null}
@@ -205,8 +225,10 @@ export function CanalDoInstagramClient() {
       {plataforma ? (
         <Card className="space-y-3 p-4 sm:p-5">
           <div className="space-y-1">
-            <h3 className="ds-titulo-de-cartao text-foreground">{t("Para o administrador da plataforma")}</h3>
-            <p className="text-[13px] leading-snug text-muted-foreground">
+            <h3 className="ds-titulo-de-cartao text-foreground">
+              {t("Para o administrador da plataforma")}
+            </h3>
+            <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
               {t(
                 "No painel da Meta, app Nautilus CRM, em Configuração da API com login do Instagram: cole a URL e o código abaixo em Configurar webhooks, e a URL de retorno nas URIs de redirecionamento do login.",
               )}
@@ -214,7 +236,10 @@ export function CanalDoInstagramClient() {
           </div>
           <Copiavel rotulo={t("URL de callback do webhook")} valor={plataforma.urlDoWebhook} />
           <Copiavel rotulo={t("Verificar token")} valor={plataforma.tokenDeVerificacao} />
-          <Copiavel rotulo={t("URI de redirecionamento do login")} valor={plataforma.urlDoRetorno} />
+          <Copiavel
+            rotulo={t("URI de redirecionamento do login")}
+            valor={plataforma.urlDoRetorno}
+          />
         </Card>
       ) : null}
     </div>

@@ -469,9 +469,14 @@ export function ExtensionsManager({
     async (error: { code: string; message: string }): Promise<boolean> => {
       if (error.code === "extension_version_changed") {
         toast.warning(
-          t("A extensão mudou em outra sessão. Recarregamos o estado atual; revise antes de repetir."),
+          t(
+            "A extensão mudou em outra sessão. Recarregamos o estado atual; revise antes de repetir.",
+          ),
         );
-      } else if (error.code === "extension_removed" || error.code === "extension_preparation_in_progress") {
+      } else if (
+        error.code === "extension_removed" ||
+        error.code === "extension_preparation_in_progress"
+      ) {
         // A preparação em curso veio de outra sessão: recarregar traz o recibo para a Atividade
         // recente, liga o acompanhamento e acende o bloqueio com o motivo.
         toast.warning(t(error.message));
@@ -558,7 +563,9 @@ export function ExtensionsManager({
       } else if (reinstall) {
         toast.success(t("Extensão reinstalada. Cada organização precisa ativá-la de novo."));
       } else {
-        toast.success(t("Extensão instalada. Agora um administrador da organização pode ativá-la."));
+        toast.success(
+          t("Extensão instalada. Agora um administrador da organização pode ativá-la."),
+        );
       }
     },
     [data?.removed_installations, runMutation, staleInstallation, t],
@@ -572,19 +579,16 @@ export function ExtensionsManager({
         label: `${extension.publisher}/${extension.name}@${extension.version}`,
         targetKey: `${kind}:${extension.id}:${extension.installation_revision}`,
         request: (idempotencyKey) =>
-          requestExtensionApi(
-            `/api/v1/extensions/${encodeURIComponent(extension.id)}/${action}`,
-            {
-              method: "POST",
-              headers: {
-                "content-type": "application/json",
-                "Idempotency-Key": idempotencyKey,
-              },
-              body: JSON.stringify({
-                expected_installation_revision: extension.installation_revision,
-              }),
+          requestExtensionApi(`/api/v1/extensions/${encodeURIComponent(extension.id)}/${action}`, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "Idempotency-Key": idempotencyKey,
             },
-          ),
+            body: JSON.stringify({
+              expected_installation_revision: extension.installation_revision,
+            }),
+          }),
       });
       if (!result.ok) {
         if (!(await staleInstallation(result.error)) && !result.uncertain) {
@@ -900,10 +904,10 @@ export function ExtensionsManager({
       <h2 className="sr-only">{t("Extensões")}</h2>
       {topo}
       {/* Revisão visual de 18/11/2026: a explicação mora num cartão, não solta no fundo cinza. */}
-      <p className="flex items-start gap-3 rounded-xl bg-surface p-4 text-[15px] leading-snug text-muted-foreground shadow-sm sm:p-5">
+      <p className="flex items-start gap-3 rounded-xl bg-surface p-4 text-[15px] leading-snug text-muted-foreground shadow-sm sm:p-5 lg:text-sm">
         <Info size={18} aria-hidden className="mt-0.5 shrink-0 text-accent-500" />
         {t(
-          "Adicione guias ao CRM sem entregar dados ou executar código de terceiros. Antes de abrir Tarefas, o acesso e a ativação são conferidos novamente.",
+          "Adicione guias ao CRM sem entregar dados ou executar código de terceiros. Antes de abrir uma guia, o acesso e a ativação são conferidos novamente.",
         )}
       </p>
 
@@ -1106,7 +1110,8 @@ export function ExtensionsManager({
                         identity={identity}
                         busy={ocupado(target)}
                         preparationInProgress={
-                          !emVoo.includes(target) && preparando(catalog.id, entry.publisher, entry.name)
+                          !emVoo.includes(target) &&
+                          preparando(catalog.id, entry.publisher, entry.name)
                         }
                         onInstall={(expectedRevision) =>
                           void install(catalog.id, entry, expectedRevision)
@@ -1139,13 +1144,13 @@ export function ExtensionsManager({
               installBusy={(operation) =>
                 Boolean(
                   operation.catalog_id &&
-                    operation.publisher &&
-                    operation.name &&
-                    emVoo.some((alvo) =>
-                      alvo.startsWith(
-                        `install:${operation.catalog_id}:${operation.publisher}:${operation.name}:`,
-                      ),
+                  operation.publisher &&
+                  operation.name &&
+                  emVoo.some((alvo) =>
+                    alvo.startsWith(
+                      `install:${operation.catalog_id}:${operation.publisher}:${operation.name}:`,
                     ),
+                  ),
                 )
               }
               operations={data.operations}

@@ -41,7 +41,9 @@ function actionLabel(action: AutomationRuleRunActionResult, t: (texto: string) =
     return `${t("Esperar")}${espera}`;
   }
   if (action.type === "se") {
-    return detail.saida === "sim" ? t("Se: as condições valeram, seguiu pelo sim") : t("Se: as condições não valeram, seguiu pelo não");
+    return detail.saida === "sim"
+      ? t("Se: as condições valeram, seguiu pelo sim")
+      : t("Se: as condições não valeram, seguiu pelo não");
   }
   return t(ACTION_LABELS[action.type as ActionType] ?? action.type);
 }
@@ -59,7 +61,10 @@ function statusBadgeVariant(
   return "warning";
 }
 
-function statusBadgeLabel(status: AutomationRuleRunRow["status"], t: (texto: string) => string): string {
+function statusBadgeLabel(
+  status: AutomationRuleRunRow["status"],
+  t: (texto: string) => string,
+): string {
   if (status === "success") return t("Sucesso");
   if (status === "failed") return t("Falhou");
   // "Aguardando envio", e não "Aguardando horário": desde que o agregador passou
@@ -86,10 +91,12 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
   internal_error: "Não foi possível concluir a ação. Confira o código técnico nos detalhes.",
   no_contact: "Esse lead entrou sem contato vinculado, então não havia para quem escrever.",
   // Nautilus (9922): a ação "Mandar evento para as plataformas".
-  no_lead: "O evento não tinha negócio vinculado, então não havia o que mandar para as plataformas.",
+  no_lead:
+    "O evento não tinha negócio vinculado, então não havia o que mandar para as plataformas.",
   regra_inexistente:
     "A regra de evento escolhida não existe mais, ou não tem o gatilho Uma automação pediu. Abra a automação e escolha outra.",
-  regra_de_evento_desligada: "A regra de evento escolhida está desligada em Conversões, Eventos para as plataformas.",
+  regra_de_evento_desligada:
+    "A regra de evento escolhida está desligada em Conversões, Eventos para as plataformas.",
   // Nautilus 6.6: a ação "A IA liga para o contato" (motivos de `lib/voice/ligacao-ia/pode-ligar.ts`).
   sem_negocio_aberto:
     "O contato não tem negócio aberto, ou tem mais de um em funis diferentes: a IA não liga sem saber de qual negócio é a conversa.",
@@ -104,7 +111,8 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
   recusou_ligacao: "O contato pediu para não receber ligação.",
   contato_sem_telefone: "O contato não tem telefone.",
   limite_do_dia: "A IA já ligou para este contato hoje.",
-  pausa_por_resultado: "Numa ligação recente o contato disse que não tem interesse, ou o número estava errado. A IA espera antes de ligar de novo.",
+  pausa_por_resultado:
+    "Numa ligação recente o contato disse que não tem interesse, ou o número estava errado. A IA espera antes de ligar de novo.",
   numero_excluido: "O número está na lista de exclusão da empresa.",
   sem_prova_de_presenca:
     "O contato nasceu de uma ligação recebida e ainda não confirmou o número (não escreveu nem falou numa ligação atendida). A ação automática espera.",
@@ -136,16 +144,20 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
      fn_automation_rodizio_atribuir e saem literais de lib/automation/actions/assign-owner.ts. */
   ninguem_disponivel:
     "Ninguém da fila do rodízio pode receber agora: todos estão pausados, saíram da equipe ou só visualizam. O lead ficou sem responsável.",
-  fila_vazia: "A fila do rodízio desta automação está vazia. Abra a automação e escolha quem entra no rodízio.",
+  fila_vazia:
+    "A fila do rodízio desta automação está vazia. Abra a automação e escolha quem entra no rodízio.",
   sem_rodizio:
     "A automação foi alterada e não tem mais o rodízio que disparou esta ação. Nada foi atribuído.",
-  lead_nao_encontrado: "O lead deste evento não foi encontrado nesta organização, então ninguém foi atribuído.",
+  lead_nao_encontrado:
+    "O lead deste evento não foi encontrado nesta organização, então ninguém foi atribuído.",
   missing_input:
     "A ação não recebeu o que precisava (o lead do evento ou a pessoa configurada). Abra a automação e revise.",
-  no_tags: "Esta ação não tem nenhuma etiqueta escolhida. Abra a automação e escolha pelo menos uma.",
+  no_tags:
+    "Esta ação não tem nenhuma etiqueta escolhida. Abra a automação e escolha pelo menos uma.",
   no_target: "O evento que disparou a regra não trouxe um lead nem um contato para etiquetar.",
   no_lead_or_contact: "O evento que disparou a regra não trouxe um lead para criar ou mover.",
-  cross_pipeline_move_not_allowed: "Mover um lead para outro funil está desligado nesta organização.",
+  cross_pipeline_move_not_allowed:
+    "Mover um lead para outro funil está desligado nesta organização.",
   /*
    * #2769 — o caso específico do ganho, com frase própria: a porta está aberta
    * (a ação é permitida em `lead.won`), então "mover para outro funil está
@@ -160,7 +172,8 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
     "Outra regra deste mesmo evento já levou o lead para outro funil. Vale a primeira regra; esta não transfere de novo.",
   flow_not_active:
     "O funil escolhido não está ativo, então a inscrição não foi feita. Ative o funil ou escolha outro na automação.",
-  live_enrollment_exists: "O contato já está em um funil ativo — esta ação não inscreve duas vezes.",
+  live_enrollment_exists:
+    "O contato já está em um funil ativo — esta ação não inscreve duas vezes.",
   /* #2647 — o roteiro de ATENDIMENTO alcançado pela MESMA ação. Os dois motivos
      nascem em lib/automation/actions/start-message-flow.ts e chegam pelos
      mesmos dois canais (`detail.reason` e `action.error`). */
@@ -201,10 +214,14 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
     "Esta automação está configurada para rodar no máximo uma vez por contato, e este contato já passou por ela. Nada foi enviado agora e nada será.",
   /* Nautilus — por que uma execução parada numa espera não continuou. Nascem
      em lib/automation/esperas.ts, no fechamento da espera. */
-  regra_desligada: "A automação foi pausada ou apagada durante a espera, então os passos seguintes não rodaram.",
-  empresa_parada: "A empresa estava parada quando a espera terminou, então os passos seguintes não rodaram.",
-  contato_pessoal: "O contato foi marcado como pessoal durante a espera, então os passos seguintes não rodaram.",
-  contato_anonimizado: "O contato foi anonimizado durante a espera, então os passos seguintes não rodaram.",
+  regra_desligada:
+    "A automação foi pausada ou apagada durante a espera, então os passos seguintes não rodaram.",
+  empresa_parada:
+    "A empresa estava parada quando a espera terminou, então os passos seguintes não rodaram.",
+  contato_pessoal:
+    "O contato foi marcado como pessoal durante a espera, então os passos seguintes não rodaram.",
+  contato_anonimizado:
+    "O contato foi anonimizado durante a espera, então os passos seguintes não rodaram.",
   execucao_interrompida:
     "A continuação foi interrompida no meio. Para não mandar nada repetido, os passos seguintes não rodaram de novo.",
   // #1528 — o motor pula atribuir/mover nos gatilhos do trigger (laço).
@@ -254,9 +271,12 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
   ai_decide_interruptor_ilegivel:
     "A ação não rodou: não deu para ler agora o interruptor da IA desta empresa, então o modelo não foi consultado e nada foi executado. As próximas execuções tentam de novo.",
   /* vêm do decider (lib/automation/decider.ts) pelo mesmo `decisao.motivo`. */
-  resposta_vazia: "A IA não devolveu nenhuma escolha entre as opções desta ação. Tente de novo ou corrija a instrução.",
-  sem_json: "A IA respondeu fora do formato esperado e nada foi executado. Tente de novo em alguns minutos.",
-  escolha_ausente: "A IA respondeu sem dizer qual opção escolher, então nada foi executado. Tente de novo ou corrija a instrução.",
+  resposta_vazia:
+    "A IA não devolveu nenhuma escolha entre as opções desta ação. Tente de novo ou corrija a instrução.",
+  sem_json:
+    "A IA respondeu fora do formato esperado e nada foi executado. Tente de novo em alguns minutos.",
+  escolha_ausente:
+    "A IA respondeu sem dizer qual opção escolher, então nada foi executado. Tente de novo ou corrija a instrução.",
   /*
    * Os motivos da ação 'Mensagem para a equipe' (notify_team, #2642): depois do
    * recorte do PR #2834 o aviso sai SÓ pelo WhatsApp do número cadastrado em
@@ -264,13 +284,19 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
    * o e-mail para uma pessoa da equipe é o `send_email`, cujas frases estão no
    * bloco abaixo.
    */
-  sem_numero_de_aviso_cadastrado: "O aviso à equipe não tem número cadastrado. Cadastre-o em Configurações › Avisos.",
-  canal_da_equipe_nao_encontrado: "O número cadastrado para avisar a equipe não está mais entre as conexões desta organização.",
-  canal_sem_chave: "A conexão do número da equipe está sem credencial. Reconecte o número em Conexões.",
-  telefone_da_equipe_invalido: "O telefone cadastrado para avisar a equipe não é válido para este canal. Corrija-o em Configurações › Avisos.",
-  whatsapp_falhou: "O canal do número da equipe recusou a mensagem agora. A automação tenta de novo no próximo disparo.",
+  sem_numero_de_aviso_cadastrado:
+    "O aviso à equipe não tem número cadastrado. Cadastre-o em Configurações › Avisos.",
+  canal_da_equipe_nao_encontrado:
+    "O número cadastrado para avisar a equipe não está mais entre as conexões desta organização.",
+  canal_sem_chave:
+    "A conexão do número da equipe está sem credencial. Reconecte o número em Conexões.",
+  telefone_da_equipe_invalido:
+    "O telefone cadastrado para avisar a equipe não é válido para este canal. Corrija-o em Configurações › Avisos.",
+  whatsapp_falhou:
+    "O canal do número da equipe recusou a mensagem agora. A automação tenta de novo no próximo disparo.",
   whatsapp_enviado: "A equipe foi avisada pelo WhatsApp.",
-  canal_nao_suportado: "A regra guarda um canal que esta ação não envia. Abra a automação e salve de novo com o WhatsApp da equipe.",
+  canal_nao_suportado:
+    "A regra guarda um canal que esta ação não envia. Abra a automação e salve de novo com o WhatsApp da equipe.",
   /* #2726 — a ação `send_email`. Os códigos nascem em
      lib/automation/actions/send-email.ts e chegam aos DOIS canais da tela:
      `detail.reason` nas recusas (pelo `para.motivo`, origem declarada em
@@ -287,7 +313,8 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
     "O negócio não tem responsável com e-mail cadastrado, então não havia endereço para onde enviar. Escolha outro destinatário na automação.",
   dono_fora_da_equipe:
     "O responsável do negócio não faz mais parte da equipe, então o e-mail não foi enviado. Troque o responsável do negócio ou escolha outro destinatário na automação.",
-  sem_membro: "A regra não tem a pessoa da equipe escolhida. Abra a automação e escolha quem deve receber.",
+  sem_membro:
+    "A regra não tem a pessoa da equipe escolhida. Abra a automação e escolha quem deve receber.",
   membro_fora_da_equipe:
     "A pessoa escolhida não faz mais parte da equipe, então o e-mail não foi enviado. Escolha outra pessoa na automação.",
   membro_sem_email: "A pessoa escolhida não tem e-mail cadastrado no acesso dela.",
@@ -316,7 +343,8 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
     "O evento não trouxe um comentário para responder. Esta ação só funciona com o gatilho de comentário no Instagram.",
   instagram_sem_destinatario:
     "Não havia para quem mandar a DM: o evento não trouxe a conta do Instagram de quem comentou ou escreveu.",
-  instagram_token_invalido: "A Meta derrubou o acesso desta conta. Conecte de novo em Configurações › Instagram.",
+  instagram_token_invalido:
+    "A Meta derrubou o acesso desta conta. Conecte de novo em Configurações › Instagram.",
 };
 
 function explicacaoDe(
@@ -371,14 +399,21 @@ function detalheTecnicoDe(action: AutomationRuleRunActionResult): string | null 
 
 function horarioDeRetorno(action: AutomationRuleRunActionResult, idioma: string): string | null {
   // Nautilus: a espera guarda a hora de continuar em `retomar_em`.
-  const retryAt = action.detail?.retry_at ?? (action.type === "esperar" ? action.detail?.retomar_em : undefined);
+  const retryAt =
+    action.detail?.retry_at ?? (action.type === "esperar" ? action.detail?.retomar_em : undefined);
   if (typeof retryAt !== "string") return null;
   const quando = new Date(retryAt);
   if (Number.isNaN(quando.getTime())) return null;
   return quando.toLocaleString(idioma, { dateStyle: "short", timeStyle: "short" });
 }
 
-function ActionLine({ action, run }: { action: AutomationRuleRunActionResult; run: AutomationRuleRunRow }) {
+function ActionLine({
+  action,
+  run,
+}: {
+  action: AutomationRuleRunActionResult;
+  run: AutomationRuleRunRow;
+}) {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
   const resend = useResendAutomationRun();
@@ -400,7 +435,9 @@ function ActionLine({ action, run }: { action: AutomationRuleRunActionResult; ru
   // o mapa de frases logo acima nunca era consultado. Escrever as frases e não
   // ligá-las é o mesmo que não tê-las.
   const esperando = action.type === "esperar" && action.status === "postponed";
-  const explicacao = esperando ? t("A automação está parada aqui e continua sozinha.") : explicacaoDe(action, t);
+  const explicacao = esperando
+    ? t("A automação está parada aqui e continua sozinha.")
+    : explicacaoDe(action, t);
   const detalheTecnico = detalheTecnicoDe(action);
   const retorno = horarioDeRetorno(action, tagDoIdioma);
 
@@ -416,7 +453,7 @@ function ActionLine({ action, run }: { action: AutomationRuleRunActionResult; ru
         // comprido empurre o botão "Reenviar" pra fora da tela.
         <div className="ml-6 flex flex-wrap items-center justify-between gap-2 rounded-sm bg-muted px-2 py-1.5">
           <div className="min-w-0 space-y-0.5">
-            <p className="break-words text-xs text-muted-foreground">
+            <p className="text-xs break-words text-muted-foreground">
               {/* A frase ANTES do código cru. `action.error` já é texto de gente
                   nas falhas de envio (desfechoDoEnvio traduz), mas nas falhas da
                   IA ele é o código (`sem_agente_publicado`) — e é para esses que
@@ -427,7 +464,7 @@ function ActionLine({ action, run }: { action: AutomationRuleRunActionResult; ru
             {detalheTecnico ? (
               // Subordinado à frase, e não no lugar dela: ver a decisão escrita
               // em `detalheTecnicoDe`.
-              <p className="break-words text-[11px] text-muted-foreground">
+              <p className="text-[11px] break-words text-muted-foreground">
                 {t("Detalhe técnico:")} {detalheTecnico}
               </p>
             ) : null}
@@ -453,12 +490,14 @@ function ActionLine({ action, run }: { action: AutomationRuleRunActionResult; ru
         // Pular e adiar também precisam de razão visível: o ícone sozinho fazia
         // "não fiz nada" parecer "fiz e deu certo, só sem alarde".
         <div className="ml-6 rounded-sm bg-muted px-2 py-1.5">
-          <p className="break-words text-xs text-muted-foreground">
+          <p className="text-xs break-words text-muted-foreground">
             {explicacao}
-            {retorno ? ` ${esperando ? t("Continua em") : t("Nova tentativa em")} ${retorno}.` : null}
+            {retorno
+              ? ` ${esperando ? t("Continua em") : t("Nova tentativa em")} ${retorno}.`
+              : null}
           </p>
           {detalheTecnico ? (
-            <p className="break-words text-[11px] text-muted-foreground">
+            <p className="text-[11px] break-words text-muted-foreground">
               {t("Detalhe técnico:")} {detalheTecnico}
             </p>
           ) : null}
@@ -511,14 +550,16 @@ export function ActivityTab() {
             <Card key={run.id} className="border-border">
               <CardHeader className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="truncate text-[15px]">
+                  <CardTitle className="truncate text-[15px] lg:text-sm">
                     {run.automation_rules?.name ?? t("Automação removida")}
                   </CardTitle>
                   <Badge variant={statusBadgeVariant(run.status)} className="whitespace-nowrap">
                     {statusBadgeLabel(run.status, t)}
                   </Badge>
                 </div>
-                <p className="text-xs text-muted-foreground">{relativeCreatedAt(run.created_at, localeDaData)}</p>
+                <p className="text-xs text-muted-foreground">
+                  {relativeCreatedAt(run.created_at, localeDaData)}
+                </p>
               </CardHeader>
               <CardContent className="space-y-2">
                 {run.actions_result.map((action, idx) => (

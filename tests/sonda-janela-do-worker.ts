@@ -51,7 +51,7 @@ async function main(): Promise<void> {
   const card = page.locator(`[${CARD_ATTR}="${leadId}"]`);
   await card.waitFor({ timeout: 15000 });
   const antes = (await card.textContent())?.replace(/\s+/g, " ").trim() ?? "";
-  console.info(`ANTES · o card oferece retomada? ${antes.includes("Retomar contato?") ? "SIM" : "NÃO"}`);
+  console.info(`ANTES · o card oferece retomada? ${antes.includes("Retomar") ? "SIM" : "NÃO"}`);
   console.info(`   faixa: ${antes.match(/(Retomar contato\?[^·]*|Sem resposta[^·]*|Propõe[^·]*)/)?.[0]?.trim() ?? "(sem faixa de ação)"}`);
 
   // ── O WORKER RODA. Ninguém toca na tela. ─────────────────────────────────
@@ -71,12 +71,12 @@ async function main(): Promise<void> {
   for (let i = 0; i < 8; i++) {
     await page.waitForTimeout(10_000);
     const t = (await card.textContent()) ?? "";
-    if (t.includes("Retomar contato?")) { console.info(`   apareceu em ~${(i + 1) * 10}s`); break; }
+    if (t.includes("Retomar")) { console.info(`   apareceu em ~${(i + 1) * 10}s`); break; }
   }
 
   const depois = (await card.textContent())?.replace(/\s+/g, " ").trim() ?? "";
   const board = page.locator("[data-refetch-divergencias]").first();
-  console.info(`DEPOIS · o card oferece retomada? ${depois.includes("Retomar contato?") ? "SIM — sem reload e sem ninguém tocar" : "NÃO ← o ciclo não chegou à tela"}`);
+  console.info(`DEPOIS · o card oferece retomada? ${depois.includes("Retomar") ? "SIM — sem reload e sem ninguém tocar" : "NÃO ← o ciclo não chegou à tela"}`);
   console.info(`   faixa: ${depois.match(/Retomar contato\?[^E]*/)?.[0]?.trim() ?? "(sem proposta)"}`);
   console.info(`   canal=${await board.getAttribute("data-realtime-status")} · divergências=${await board.getAttribute("data-refetch-divergencias")}`);
   await page.screenshot({ path: "evidence/wave7-janela-do-worker.png" });

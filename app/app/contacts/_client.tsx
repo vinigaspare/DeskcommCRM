@@ -131,8 +131,9 @@ export function ContactsListClient() {
   const [limit, setLimit] = useState<number>(25);
   // Nautilus: as colunas escondidas valem para esta pessoa neste navegador e
   // também entram na visão salva.
-  const [colunasOcultas, setColunasOcultas] =
-    useState<ColunaDosContatos[]>(COLUNAS_OCULTAS_DE_FABRICA);
+  const [colunasOcultas, setColunasOcultas] = useState<ColunaDosContatos[]>(
+    COLUNAS_OCULTAS_DE_FABRICA,
+  );
   useEffect(() => setColunasOcultas(colunasGuardadas()), []);
   const mudarColunas = useCallback((proximas: ColunaDosContatos[]) => {
     setColunasOcultas(proximas);
@@ -211,10 +212,7 @@ export function ContactsListClient() {
     [lote, selecao],
   );
 
-  const allContacts = useMemo(
-    () => q.data?.pages.flatMap((p) => p.data) ?? [],
-    [q.data],
-  );
+  const allContacts = useMemo(() => q.data?.pages.flatMap((p) => p.data) ?? [], [q.data]);
 
   const contatoEmPrevia = useMemo<Contact | null>(
     () => (idEmPrevia ? (allContacts.find((c) => c.id === idEmPrevia) ?? null) : null),
@@ -275,7 +273,8 @@ export function ContactsListClient() {
     [search, tags, tagMode, source, soPessoais, orderBy, orderDir],
   );
 
-  const chip = "shrink-0 bg-surface shadow-xs border-transparent";
+  const chip =
+    "h-11 shrink-0 gap-1.5 border-transparent bg-surface px-3.5 text-sm shadow-xs lg:h-9";
 
   return (
     <div className="space-y-4">
@@ -288,55 +287,59 @@ export function ContactsListClient() {
           exemplo do desenho aprovado (revisão de 18/11/2026). No fim da faixa
           de filtros ele passava da borda direita e saía cortado. */}
       <NoCabecalho>
-            {/*
+        {/*
               Trazer e levar a base, num menu só: importar por CSV, sincronizar
               a agenda do celular pareado (#2736), ver duplicados e exportar o
               que a tela está mostrando. Exportar segue o MESMO portão da rota
               (`requireRole("manager")`): quem só lê nem vê o item.
             */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="max-md:w-11 max-md:px-0"
-                  data-testid="contatos-importar-e-exportar"
-                  aria-label={t("Importar e exportar")}
-                >
-                  <DotsThree size={16} weight="bold" aria-hidden className="md:hidden" />
-                  <UploadSimple size={16} aria-hidden className="max-md:hidden" />
-                  <span className="max-md:hidden">{t("Importar e exportar")}</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setImportOpen(true)}>
-                  <UploadSimple size={16} aria-hidden className="mr-2" />
-                  {t("Importar CSV")}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              className="max-md:w-11 max-md:px-0"
+              data-testid="contatos-importar-e-exportar"
+              aria-label={t("Importar e exportar")}
+            >
+              <DotsThree size={16} weight="bold" aria-hidden className="md:hidden" />
+              <UploadSimple size={16} aria-hidden className="max-md:hidden" />
+              <span className="max-md:hidden">{t("Importar e exportar")}</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => setImportOpen(true)}>
+              <UploadSimple size={16} aria-hidden className="mr-2" />
+              {t("Importar CSV")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setSyncOpen(true)}>
+              <ArrowsClockwise size={16} aria-hidden className="mr-2" />
+              {t("Sincronizar agenda")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setDuplicadosOpen(true)}>
+              <UsersThree size={16} aria-hidden className="mr-2" />
+              {t("Ver duplicados")}
+            </DropdownMenuItem>
+            {podeExportar && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => exportar("csv")}>
+                  <DownloadSimple size={16} aria-hidden className="mr-2" />
+                  {t("Exportar CSV")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setSyncOpen(true)}>
-                  <ArrowsClockwise size={16} aria-hidden className="mr-2" />
-                  {t("Sincronizar agenda")}
+                <DropdownMenuItem onClick={() => exportar("vcf")}>
+                  <DownloadSimple size={16} aria-hidden className="mr-2" />
+                  {t("Exportar vCard")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setDuplicadosOpen(true)}>
-                  <UsersThree size={16} aria-hidden className="mr-2" />
-                  {t("Ver duplicados")}
-                </DropdownMenuItem>
-                {podeExportar && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => exportar("csv")}>
-                      <DownloadSimple size={16} aria-hidden className="mr-2" />
-                      {t("Exportar CSV")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => exportar("vcf")}>
-                      <DownloadSimple size={16} aria-hidden className="mr-2" />
-                      {t("Exportar vCard")}
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-        <Button onClick={() => setCreateOpen(true)} aria-label={t("Adicionar contato")} className="max-md:w-11 max-md:px-0">
+        <Button
+          onClick={() => setCreateOpen(true)}
+          aria-label={t("Adicionar contato")}
+          className="max-md:w-11 max-md:px-0"
+        >
           <Plus size={16} weight="bold" aria-hidden />
           <span className="max-md:hidden">{t("Adicionar contato")}</span>
         </Button>
@@ -348,7 +351,7 @@ export function ContactsListClient() {
         <div className="relative w-full lg:w-80">
           <MagnifyingGlass
             size={18}
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           />
           <Input
@@ -356,14 +359,19 @@ export function ContactsListClient() {
             placeholder={t("Buscar por nome, email ou telefone…")}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="h-11 w-full rounded-full border-transparent bg-surface pl-11 shadow-xs"
+            className="h-11 w-full rounded-full border-transparent bg-surface pl-11 shadow-xs lg:h-9"
           />
         </div>
 
         <div className="-mx-1 flex min-w-0 items-center gap-2 overflow-x-auto px-1 py-1 lg:flex-1 lg:flex-nowrap lg:overflow-visible">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className={chip} disabled={tagOptions.length === 0}>
+              <Button
+                variant="outline"
+                size="sm"
+                className={chip}
+                disabled={tagOptions.length === 0}
+              >
                 {/* Base E: o filtro com ícone, como o desenho aprovado. */}
                 {tags[0] ? (
                   <PontoDaEtiqueta tag={tags[0]} className="mr-2" />
@@ -403,7 +411,9 @@ export function ContactsListClient() {
                     onValueChange={(modo) => setTagMode(modo === "ou" ? "ou" : undefined)}
                   >
                     <DropdownMenuRadioItem value="e">{t("Todas (E)")}</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="ou">{t("Qualquer uma (OU)")}</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="ou">
+                      {t("Qualquer uma (OU)")}
+                    </DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
                 </>
               )}
@@ -459,12 +469,18 @@ export function ContactsListClient() {
             <Button
               variant={soPessoais ? "default" : "outline"}
               size="sm"
-              className={soPessoais ? "shrink-0" : chip}
+              // Ligado, a mesma altura do chip (só sem o fundo claro): a
+              // classe solta deixava o botão em 32px ao lado dos outros em 36px.
+              className={
+                soPessoais ? "h-11 shrink-0 gap-1.5 px-3.5 text-sm shadow-xs lg:h-9" : chip
+              }
               data-testid="filtro-pessoais"
               aria-pressed={soPessoais}
               onClick={() => setSoPessoais((v) => !v)}
             >
-              {t("Pessoais")}
+              {/* "Só pessoais", e não "Pessoais": o chip é um FILTRO que liga e
+                  desliga, e o nome sozinho lia como uma categoria. */}
+              {t("Só pessoais")}
             </Button>
           )}
 
@@ -531,7 +547,9 @@ export function ContactsListClient() {
                       mudarColunas(
                         ligada
                           ? colunasOcultas.filter((c) => c !== coluna)
-                          : COLUNAS_DOS_CONTATOS.filter((c) => c === coluna || colunasOcultas.includes(c)),
+                          : COLUNAS_DOS_CONTATOS.filter(
+                              (c) => c === coluna || colunasOcultas.includes(c),
+                            ),
                       )
                     }
                     onSelect={(e) => e.preventDefault()}
@@ -541,16 +559,22 @@ export function ContactsListClient() {
                 ))}
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel>{t("Itens por página")}</DropdownMenuLabel>
-                <DropdownMenuRadioGroup value={String(limit)} onValueChange={(n) => setLimit(Number(n))}>
+                <DropdownMenuRadioGroup
+                  value={String(limit)}
+                  onValueChange={(n) => setLimit(Number(n))}
+                >
                   {PAGE_SIZE_OPTIONS.map((n) => (
-                    <DropdownMenuRadioItem key={n} value={String(n)} onSelect={(e) => e.preventDefault()}>
+                    <DropdownMenuRadioItem
+                      key={n}
+                      value={String(n)}
+                      onSelect={(e) => e.preventDefault()}
+                    >
                       {n} {t("por página")}
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-
           </div>
         </div>
       </div>
@@ -559,7 +583,10 @@ export function ContactsListClient() {
         {q.isLoading ? (
           // O esqueleto tem a altura da primeira página (cabeçalho e linhas),
           // para a tela não pular quando a lista chega.
-          <Card className="space-y-2 p-3 max-md:bg-transparent max-md:p-1 max-md:shadow-none" aria-busy>
+          <Card
+            className="space-y-2 p-3 max-md:bg-transparent max-md:p-1 max-md:shadow-none"
+            aria-busy
+          >
             <Skeleton className="h-10 w-full rounded-full max-md:hidden" />
             {Array.from({ length: 8 }, (_, i) => (
               <Skeleton key={i} className="h-[60px] w-full rounded-xl max-md:h-[132px]" />
@@ -568,19 +595,16 @@ export function ContactsListClient() {
         ) : q.isError ? (
           <Card className="p-6 text-center">
             <p className="text-sm text-error-fg">{t("Erro ao carregar contatos.")}</p>
-            <Button
-              size="sm"
-              variant="outline"
-              className="mt-2"
-              onClick={() => q.refetch()}
-            >
+            <Button size="sm" variant="outline" className="mt-2" onClick={() => q.refetch()}>
               {t("Tentar novamente")}
             </Button>
           </Card>
         ) : allContacts.length === 0 ? (
           <Card className="p-2">
             {filtrandoALista ? (
-              <EmptyContactsFiltered primary={{ label: t("Limpar filtros"), onClick: limparFiltros }} />
+              <EmptyContactsFiltered
+                primary={{ label: t("Limpar filtros"), onClick: limparFiltros }}
+              />
             ) : (
               <EmptyContacts />
             )}
@@ -595,7 +619,13 @@ export function ContactsListClient() {
                 variant="ghost"
                 // Texto, e não botão cheio de largura inteira: é um atalho, e o
                 // desenho aprovado não tem a faixa. O alvo segue com 44px.
-                className="min-h-11 self-start px-1 text-accent-700 md:hidden"
+                // `-my-2.5` (revisão de 19/11/2026): o alvo de 44px somado ao
+                // vão da coluna deixava ~40px vazios acima e abaixo da frase. A
+                // margem negativa devolve esse ar sem encolher o alvo. Esconder
+                // até a primeira caixa marcada, como a revisão pediu, apagaria a
+                // porta que `contatos-em-cartao-no-celular.spec.ts` (passo 4) usa
+                // sem nada marcado.
+                className="-my-2.5 min-h-11 self-start px-1 text-accent-700 md:hidden"
                 onClick={() => selecao.selecionarTodos(allContacts.map((c) => c.id))}
               >
                 {t("Selecionar todos os contatos visíveis")}

@@ -42,16 +42,16 @@ export function ProposalsList({ canDecide }: { canDecide: boolean }) {
           <TabsTrigger value="pending">
             {t("Aguardando")}
             {data ? (
-              <span className="ml-1.5 rounded-full bg-accent-50 px-1.5 text-xs font-semibold tabular-nums text-accent-700">
+              <span className="ml-1.5 rounded-full bg-accent-50 px-1.5 text-xs font-semibold text-accent-700 tabular-nums">
                 {data.pending.length}
               </span>
             ) : null}
           </TabsTrigger>
           <TabsTrigger value="history">{t("Decididas")}</TabsTrigger>
         </TabsList>
-          {/* As abas só filtram a lista de baixo. Os painéis vazios existem para o `aria-controls` de cada aba apontar para um elemento de verdade. */}
-          <TabsContent value="pending" forceMount hidden />
-          <TabsContent value="history" forceMount hidden />
+        {/* As abas só filtram a lista de baixo. Os painéis vazios existem para o `aria-controls` de cada aba apontar para um elemento de verdade. */}
+        <TabsContent value="pending" forceMount hidden />
+        <TabsContent value="history" forceMount hidden />
       </Tabs>
 
       {isLoading ? (
@@ -93,7 +93,9 @@ function Pendentes({
         <EmptyState
           icon={Lightbulb}
           headline={t("Nenhuma sugestão esperando você")}
-          subcopy={t("Quando a IA sugerir um próximo passo, ele aparece aqui e sai daqui assim que você decidir.")}
+          subcopy={t(
+            "Quando a IA sugerir um próximo passo, ele aparece aqui e sai daqui assim que você decidir.",
+          )}
         />
       </Card>
     );
@@ -128,7 +130,9 @@ function Pendentes({
               <Sparkle size={20} aria-hidden className="mt-0.5 shrink-0 text-accent-500" />
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-accent">{t("O que a IA sugere")}</p>
-                <p className="mt-1 text-[15px] leading-snug break-words">{p.next_action}</p>
+                <p className="mt-1 text-[15px] leading-snug break-words lg:text-sm">
+                  {p.next_action}
+                </p>
               </div>
             </div>
 
@@ -169,7 +173,9 @@ function Historico({ itens }: { itens: DecisaoPassada[] }) {
         <EmptyState
           icon={Checks}
           headline={t("Nenhuma decisão registrada ainda")}
-          subcopy={t("Aprovar e ignorar ficam registrados. Quando você decidir a primeira, ela aparece aqui.")}
+          subcopy={t(
+            "Aprovar e ignorar ficam registrados. Quando você decidir a primeira, ela aparece aqui.",
+          )}
         />
       </Card>
     );
@@ -184,15 +190,18 @@ function Historico({ itens }: { itens: DecisaoPassada[] }) {
               {/* IGNORAR NÃO É "NADA ACONTECEU": ganha o mesmo destaque visual de
                   aprovar, porque a wave 4 existe exatamente para que a recusa
                   seja uma decisão registrada e não uma ausência. */}
-              <Badge variant={d.decision === "approve" ? "success" : "neutral"} className="whitespace-nowrap">
+              <Badge
+                variant={d.decision === "approve" ? "success" : "neutral"}
+                className="whitespace-nowrap"
+              >
                 {d.decision === "approve" ? t("Aprovada") : t("Ignorada")}
               </Badge>
-              <span className="text-[15px] font-semibold">{d.lead_title}</span>
+              <span className="text-[15px] font-semibold lg:text-sm">{d.lead_title}</span>
               <span className="text-xs text-muted-foreground">
                 {t("por")} {d.decided_by ?? "—"} · {quando(d.decided_at, localeDaData)}
               </span>
             </div>
-            <p className="text-sm text-muted-foreground break-words">{d.next_action}</p>
+            <p className="text-sm break-words text-muted-foreground">{d.next_action}</p>
           </li>
         ))}
       </ul>

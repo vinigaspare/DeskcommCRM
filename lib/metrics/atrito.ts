@@ -20,9 +20,15 @@
 /** Shape cru devolvido por `fn_atrito_metrics` (migrations 0133 + 0134). */
 export interface AtritoRaw {
   escopo: {
-    demandas: number; de: string; ate: string;
-    abandono_horas: number; repeticao_min: number; espera_horas: number;
-    demandas_com_caso: number; demandas_abertas: number; denominador: string;
+    demandas: number;
+    de: string;
+    ate: string;
+    abandono_horas: number;
+    repeticao_min: number;
+    espera_horas: number;
+    demandas_com_caso: number;
+    demandas_abertas: number;
+    denominador: string;
   };
   cliente: {
     turnos_p50: number | null;
@@ -134,7 +140,10 @@ export function razao(numerador: number, denominador: number): number | null {
  * mensagem que ele não escreveu. Elas aparecem no número próprio, no painel.
  */
 export function taxaDeAutomacao(e: AtritoRaw["empresa"]): number | null {
-  return razao(e.envios_por_ia, e.envios_por_ia + e.envios_humano_no_sistema + e.envios_humano_fora);
+  return razao(
+    e.envios_por_ia,
+    e.envios_por_ia + e.envios_humano_no_sistema + e.envios_humano_fora,
+  );
 }
 
 /**
@@ -334,7 +343,9 @@ export function montarPares(
           nota:
             empresa.espera_humana_p50_s !== null &&
             empresa.espera_humana_p50_s === empresa.espera_humana_p90_s
-              ? t("Igual à mediana: há poucas esperas medidas no período para os dois se separarem.")
+              ? t(
+                  "Igual à mediana: há poucas esperas medidas no período para os dois se separarem.",
+                )
               : t("O p90 mostra quem espera mais, o que a mediana esconde."),
         },
         // O INVARIANTE 4 como número: demanda aberta sem próximo passo é o
@@ -411,16 +422,23 @@ export function montarPares(
   ];
 }
 
-/** Formatação para tela. `null` é "—" — nunca "0". */
-export function formatarMedida(m: Medida): string {
+/**
+ * Formatação para tela. `null` é "—" — nunca "0".
+ *
+ * Razão e média saem no idioma da sessão (`idioma` é a tag do produto, ex.:
+ * `pt-BR`): o `toFixed` dava ponto decimal em inglês ("0.0%") numa tela em
+ * português. Sempre uma casa, como antes ("25,0%", "2,5").
+ */
+export function formatarMedida(m: Medida, idioma = "pt-BR"): string {
   if (m.valor === null || !Number.isFinite(m.valor)) return "—";
+  const umaCasa = { minimumFractionDigits: 1, maximumFractionDigits: 1 } as const;
   switch (m.unidade) {
     case "razao":
-      return `${(m.valor * 100).toFixed(1)}%`;
+      return new Intl.NumberFormat(idioma, { style: "percent", ...umaCasa }).format(m.valor);
     case "segundos":
       return formatarDuracao(m.valor);
     case "media":
-      return m.valor.toFixed(1);
+      return new Intl.NumberFormat(idioma, umaCasa).format(m.valor);
     case "contagem":
       return String(Math.round(m.valor));
   }

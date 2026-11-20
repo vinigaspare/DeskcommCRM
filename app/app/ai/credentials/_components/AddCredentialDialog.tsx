@@ -74,7 +74,12 @@ interface Props {
   aoSalvar?: () => void;
 }
 
-export function AddCredentialDialog({ open, onOpenChange, providerInicial = "anthropic", aoSalvar }: Props) {
+export function AddCredentialDialog({
+  open,
+  onOpenChange,
+  providerInicial = "anthropic",
+  aoSalvar,
+}: Props) {
   const t = useT();
   const router = useRouter();
   const qc = useQueryClient();
@@ -85,9 +90,11 @@ export function AddCredentialDialog({ open, onOpenChange, providerInicial = "ant
   /** O endereço da API compatível com a OpenAI — só o provedor personalizado tem. */
   const [baseUrl, setBaseUrl] = useState("");
   /** O resultado do teste de conectividade que roda ANTES de salvar. */
-  const [conexao, setConexao] = useState<{ ok: boolean; modelos: number; erro: string | null } | null>(
-    null,
-  );
+  const [conexao, setConexao] = useState<{
+    ok: boolean;
+    modelos: number;
+    erro: string | null;
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof FormValues, string>>>({});
   const provedor = PROVEDORES_COM_CHAVE.find((p) => p.id === provider) ?? PROVEDORES_COM_CHAVE[0];
@@ -229,7 +236,7 @@ export function AddCredentialDialog({ open, onOpenChange, providerInicial = "ant
       {/* Gaveta da fundação: entra pela direita no computador e sobe de baixo
           no celular. Os botões ficam no rodapé e enviam o formulário pelo id. */}
       <DrawerContent
-        titulo={t("Adicionar credencial")}
+        titulo={t("Adicionar chave")}
         descricao={t(
           "A chave é guardada cifrada. Depois de salva, só os quatro últimos caracteres aparecem na tela.",
         )}
@@ -265,9 +272,7 @@ export function AddCredentialDialog({ open, onOpenChange, providerInicial = "ant
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">{t(provedor.quandoUsar)}</p>
-            {errors.provider && (
-              <p className="text-xs text-destructive">{errors.provider}</p>
-            )}
+            {errors.provider && <p className="text-xs text-destructive">{errors.provider}</p>}
           </div>
 
           {provider === "custom" && (
@@ -346,11 +351,8 @@ export function AddCredentialDialog({ open, onOpenChange, providerInicial = "ant
             {ehAssinatura && (
               <p className="text-xs text-muted-foreground">{t(MENSAGEM_DA_ASSINATURA)}</p>
             )}
-            {errors.api_key && (
-              <p className="text-xs text-destructive">{errors.api_key}</p>
-            )}
+            {errors.api_key && <p className="text-xs text-destructive">{errors.api_key}</p>}
           </div>
-
         </form>
       </DrawerContent>
     </Drawer>

@@ -53,7 +53,7 @@ async function main(): Promise<void> {
   const vizinho = page.locator(`[${CARD_ATTR}]`).filter({ hasNotText: "Retomada — prova" }).first();
   const alturaSemProposta = (await vizinho.boundingBox())?.height ?? 0;
 
-  console.info(`1. a faixa mostra a proposta? ${texto.includes("Retomar contato?") ? "SIM" : "NÃO"}`);
+  console.info(`1. a faixa mostra a proposta? ${texto.includes("Retomar") ? "SIM" : "NÃO"}`);
   console.info(`2. mostra o PRAZO? ${/· \d+[hdm]/.test(texto) ? "SIM — " + (texto.match(/· \d+[hdm]/)?.[0] ?? "") : "NÃO ← proposta com prazo que esconde o prazo"}`);
   console.info(`3. os dois botões existem? Retomar=${await card.getByRole("button", { name: /Retomar contato com/ }).count()} Encerrar=${await card.getByRole("button", { name: /Encerrar/ }).count()}`);
   console.info(`4. o card cresceu? com=${alturaComProposta}px sem=${alturaSemProposta}px → ${Math.abs(alturaComProposta - alturaSemProposta) <= 2 ? "NÃO (mesma altura)" : "SIM ← quebra o orçamento do card"}`);
@@ -65,7 +65,7 @@ async function main(): Promise<void> {
   const { data: depois } = await admin
     .from("crm_lead_reactivations").select("status").eq("id", p.id).maybeSingle();
   const textoDepois = (await card.textContent())?.replace(/\s+/g, " ").trim() ?? "";
-  console.info(`5. clicar em Retomar → status=${(depois as { status: string }).status} · a faixa ainda oferece? ${textoDepois.includes("Retomar contato?") ? "SIM ← defeito" : "NÃO"}`);
+  console.info(`5. clicar em Retomar → status=${(depois as { status: string }).status} · a faixa ainda oferece? ${textoDepois.includes("Retomar") ? "SIM ← defeito" : "NÃO"}`);
   await page.screenshot({ path: "evidence/wave7-card-reativacao-decidido.png" });
 
   await admin.from("crm_leads").delete().eq("id", leadId);

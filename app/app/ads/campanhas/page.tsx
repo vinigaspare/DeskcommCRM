@@ -10,6 +10,7 @@
  * `manager`, como Meta Ads, a vizinha no menu: custo e retorno são da empresa
  * inteira, sem recorte por pessoa.
  */
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { SeletorCompacto } from "@/components/analise/SeletorCompacto";
@@ -17,7 +18,15 @@ import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
 import { Card } from "@/components/ui/card";
 import { opcaoSegmentada, trilhoSegmentado } from "@/components/ui/segmentado-classes";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import {
@@ -56,8 +65,12 @@ export default async function ResultadoPorCampanhaPage({
   }
   const p = await searchParams;
   const dias = PERIODOS.find((d) => String(d) === p.dias) ?? 30;
-  const modelo: Modelo = (MODELOS as readonly string[]).includes(p.modelo ?? "") ? (p.modelo as Modelo) : "ultimo";
-  const nivel: Nivel = (NIVEIS as readonly string[]).includes(p.nivel ?? "") ? (p.nivel as Nivel) : "campanha";
+  const modelo: Modelo = (MODELOS as readonly string[]).includes(p.modelo ?? "")
+    ? (p.modelo as Modelo)
+    : "ultimo";
+  const nivel: Nivel = (NIVEIS as readonly string[]).includes(p.nivel ?? "")
+    ? (p.nivel as Nivel)
+    : "campanha";
 
   const idioma = user.idioma;
   const t = (texto: string) => traduzir(texto, idioma);
@@ -108,25 +121,33 @@ export default async function ResultadoPorCampanhaPage({
   };
 
   const moeda = leitura?.relatorio.moeda ?? "BRL";
-  const dinheiro = new Intl.NumberFormat(tagDeIdioma(idioma), { style: "currency", currency: moeda });
+  const dinheiro = new Intl.NumberFormat(tagDeIdioma(idioma), {
+    style: "currency",
+    currency: moeda,
+  });
   const reais = (c: number | null) => (c === null ? "—" : dinheiro.format(c / 100));
-  const vezes = (r: number | null) => (r === null ? "—" : `${r.toLocaleString(tagDeIdioma(idioma))}×`);
+  const vezes = (r: number | null) =>
+    r === null ? "—" : `${r.toLocaleString(tagDeIdioma(idioma))}×`;
 
-  const rotuloDoPeriodo = (d: number) => (d === 7 ? t("7 dias") : d === 30 ? t("30 dias") : t("90 dias"));
+  const rotuloDoPeriodo = (d: number) =>
+    d === 7 ? t("7 dias") : d === 30 ? t("30 dias") : t("90 dias");
   const link = (mudar: Record<string, string>) => {
     const q = new URLSearchParams({ dias: String(dias), modelo, nivel, ...mudar });
     return `?${q.toString()}`;
   };
-  const semCusto = (leitura?.avisos ?? []).map((a) =>
-    a.motivo === "sem_conta"
-      ? t("Meta: escolha a conta de anúncios padrão em Configurações para ver o custo.")
-      : a.motivo === "falha"
-        ? `${nomeDaPlataforma[a.plataforma]}: ${t("não deu para ler o custo agora.")}`
-        : null,
-  ).filter((x): x is string => Boolean(x));
+  const semCusto = (leitura?.avisos ?? [])
+    .map((a) =>
+      a.motivo === "sem_conta"
+        ? t("Meta: escolha a conta de anúncios padrão em Configurações para ver o custo.")
+        : a.motivo === "falha"
+          ? `${nomeDaPlataforma[a.plataforma]}: ${t("não deu para ler o custo agora.")}`
+          : null,
+    )
+    .filter((x): x is string => Boolean(x));
   // Nenhuma das duas conectada: o custo some sem explicação se a tela não disser.
-  if ((leitura?.avisos ?? []).filter((a) => a.motivo === "sem_conexao").length === 2)
-    semCusto.push(t("A leitura de anúncios da Meta e do Google não está conectada, então o custo fica em branco."));
+  // O aviso leva a saída junto ("Conectar"), em vez de só constatar.
+  const nenhumaConectada =
+    (leitura?.avisos ?? []).filter((a) => a.motivo === "sem_conexao").length === 2;
 
   const linhas = leitura?.relatorio.linhas ?? [];
   const totais = leitura?.relatorio.totais;
@@ -150,7 +171,12 @@ export default async function ResultadoPorCampanhaPage({
       <NoCabecalho>
         <nav aria-label={t("Período")} className={cn(trilhoSegmentado, "shrink-0 max-lg:hidden")}>
           {PERIODOS.map((d) => (
-            <a key={d} href={link({ dias: String(d) })} aria-current={d === dias ? "page" : undefined} className={opcaoSegmentada(d === dias)}>
+            <a
+              key={d}
+              href={link({ dias: String(d) })}
+              aria-current={d === dias ? "page" : undefined}
+              className={opcaoSegmentada(d === dias)}
+            >
               {rotuloDoPeriodo(d)}
             </a>
           ))}
@@ -159,7 +185,11 @@ export default async function ResultadoPorCampanhaPage({
           <SeletorCompacto
             rotulo={t("Período")}
             valor={String(dias)}
-            opcoes={PERIODOS.map((d) => ({ id: String(d), rotulo: rotuloDoPeriodo(d), href: link({ dias: String(d) }) }))}
+            opcoes={PERIODOS.map((d) => ({
+              id: String(d),
+              rotulo: rotuloDoPeriodo(d),
+              href: link({ dias: String(d) }),
+            }))}
           />
         </div>
       </NoCabecalho>
@@ -171,12 +201,20 @@ export default async function ResultadoPorCampanhaPage({
             rotulo={t("Ver por")}
             prefixo={t("Ver por")}
             valor={nivel}
-            opcoes={NIVEIS.map((n) => ({ id: n, rotulo: rotuloDoNivel[n], href: link({ nivel: n }) }))}
+            opcoes={NIVEIS.map((n) => ({
+              id: n,
+              rotulo: rotuloDoNivel[n],
+              href: link({ nivel: n }),
+            }))}
           />
           <SeletorCompacto
             rotulo={t("Contar pelo")}
             valor={modelo}
-            opcoes={MODELOS.map((m) => ({ id: m, rotulo: rotuloDoModelo[m], href: link({ modelo: m }) }))}
+            opcoes={MODELOS.map((m) => ({
+              id: m,
+              rotulo: rotuloDoModelo[m],
+              href: link({ modelo: m }),
+            }))}
           />
         </div>
       </div>
@@ -188,28 +226,67 @@ export default async function ResultadoPorCampanhaPage({
       ) : (
         <>
           {/* Baixar planilha mora no cabeçalho da casca; no celular, só o ícone. */}
-          <ExportarPlanilha relatorio={leitura.relatorio} arquivo={`resultado-por-${nivel}-${dias}-dias.csv`} />
+          <ExportarPlanilha
+            relatorio={leitura.relatorio}
+            arquivo={`resultado-por-${nivel}-${dias}-dias.csv`}
+          />
 
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <CartaoDeNumero rotulo={t("Negócios novos")} icone={Users} valor={String(totais.leads)} />
-            <CartaoDeNumero rotulo={t("Vendas")} icone={ShoppingCart} valor={String(totais.vendas)} />
-            <CartaoDeNumero rotulo={t("Custo por negócio")} icone={CurrencyDollar} valor={reais(totais.custoPorLeadCentavos)} />
-            <CartaoDeNumero rotulo={t("Retorno")} icone={ChartLineUp} valor={vezes(totais.retorno)} />
+            <CartaoDeNumero
+              rotulo={t("Negócios novos")}
+              icone={Users}
+              valor={String(totais.leads)}
+            />
+            <CartaoDeNumero
+              rotulo={t("Vendas")}
+              icone={ShoppingCart}
+              valor={String(totais.vendas)}
+            />
+            <CartaoDeNumero
+              rotulo={t("Custo por negócio")}
+              icone={CurrencyDollar}
+              valor={reais(totais.custoPorLeadCentavos)}
+            />
+            <CartaoDeNumero
+              rotulo={t("Retorno")}
+              icone={ChartLineUp}
+              valor={vezes(totais.retorno)}
+            />
           </div>
 
-          {semCusto.length > 0 || leitura.relatorio.moedasMisturadas || leitura.cortado ? (
+          {semCusto.length > 0 ||
+          nenhumaConectada ||
+          leitura.relatorio.moedasMisturadas ||
+          leitura.cortado ? (
             <ul className="flex flex-col gap-1 rounded-xl bg-warning-bg p-4 text-sm text-warning-fg">
               {semCusto.map((s) => (
                 <li key={s}>{s}</li>
               ))}
+              {nenhumaConectada ? (
+                <li>
+                  {t(
+                    "A leitura de anúncios da Meta e do Google não está conectada, então o custo fica em branco.",
+                  )}{" "}
+                  <Link href="/app/ads/meta" className="font-medium underline underline-offset-2">
+                    {t("Conectar")}
+                  </Link>
+                </li>
+              ) : null}
               {leitura.relatorio.moedasMisturadas ? (
                 <li>{t("Há vendas em mais de uma moeda: o retorno não é calculado.")}</li>
               ) : null}
-              {leitura.cortado ? <li>{t("O período tem muitos registros e foi cortado em 5.000. Escolha um período menor.")}</li> : null}
+              {leitura.cortado ? (
+                <li>
+                  {t(
+                    "O período tem muitos registros e foi cortado em 5.000. Escolha um período menor.",
+                  )}
+                </li>
+              ) : null}
             </ul>
           ) : null}
 
-          <h3 className="ds-titulo-de-cartao px-1 text-foreground">
+          {/* Sem `px-1`: o título e a nota de rodapé alinham na borda dos cartões. */}
+          <h3 className="ds-titulo-de-cartao text-foreground">
             {rotuloDoNivel[nivel]} · {rotuloDoModelo[modelo]}
           </h3>
 
@@ -228,14 +305,20 @@ export default async function ResultadoPorCampanhaPage({
                     <Card className="flex h-full flex-col gap-3 p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="font-semibold break-words text-foreground">{nomeDaLinha(l)}</p>
+                          <p className="font-semibold break-words text-foreground">
+                            {nomeDaLinha(l)}
+                          </p>
                           {apoioDaLinha(l) ? (
-                            <p className="text-[13px] break-words text-muted-foreground">{apoioDaLinha(l)}</p>
+                            <p className="text-[13px] break-words text-muted-foreground">
+                              {apoioDaLinha(l)}
+                            </p>
                           ) : null}
                         </div>
                         <div className="shrink-0 text-right">
                           <p className="text-xs text-muted-foreground">{t("Custo")}</p>
-                          <p className="font-semibold whitespace-nowrap tabular-nums text-foreground">{reais(l.custoCentavos)}</p>
+                          <p className="font-semibold whitespace-nowrap text-foreground tabular-nums">
+                            {reais(l.custoCentavos)}
+                          </p>
                         </div>
                       </div>
                       <ol
@@ -243,22 +326,34 @@ export default async function ResultadoPorCampanhaPage({
                         className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1 rounded-lg bg-surface-elevated px-2 py-2.5 text-center"
                       >
                         <li>
-                          <span className="ds-numero-medio block tabular-nums text-foreground">{l.leads}</span>
-                          <span className="block text-xs leading-tight text-muted-foreground">{t("Negócios novos")}</span>
+                          <span className="ds-numero-medio block text-foreground tabular-nums">
+                            {l.leads}
+                          </span>
+                          <span className="block text-xs leading-tight text-muted-foreground">
+                            {t("Negócios novos")}
+                          </span>
                         </li>
                         <li aria-hidden>
                           <ArrowRight size={16} className="text-muted-foreground" />
                         </li>
                         <li>
-                          <span className="ds-numero-medio block tabular-nums text-foreground">{l.agendamentos}</span>
-                          <span className="block text-xs leading-tight text-muted-foreground">{t("Agendamentos")}</span>
+                          <span className="ds-numero-medio block text-foreground tabular-nums">
+                            {l.agendamentos}
+                          </span>
+                          <span className="block text-xs leading-tight text-muted-foreground">
+                            {t("Agendamentos")}
+                          </span>
                         </li>
                         <li aria-hidden>
                           <ArrowRight size={16} className="text-muted-foreground" />
                         </li>
                         <li>
-                          <span className="ds-numero-medio block tabular-nums text-foreground">{l.vendas}</span>
-                          <span className="block text-xs leading-tight text-muted-foreground">{t("Vendas")}</span>
+                          <span className="ds-numero-medio block text-foreground tabular-nums">
+                            {l.vendas}
+                          </span>
+                          <span className="block text-xs leading-tight text-muted-foreground">
+                            {t("Vendas")}
+                          </span>
                         </li>
                       </ol>
                       <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
@@ -272,7 +367,9 @@ export default async function ResultadoPorCampanhaPage({
                         ).map(([rotulo, valor]) => (
                           <div key={rotulo} className="min-w-0">
                             <dt className="text-xs text-muted-foreground">{rotulo}</dt>
-                            <dd className="whitespace-nowrap tabular-nums text-foreground">{valor}</dd>
+                            <dd className="whitespace-nowrap text-foreground tabular-nums">
+                              {valor}
+                            </dd>
                           </div>
                         ))}
                       </dl>
@@ -282,7 +379,9 @@ export default async function ResultadoPorCampanhaPage({
               </ul>
 
               {/* De `xl` para cima: a tabela da fundação, com a linha de total que o relatório já traz. */}
-              <Card className="hidden p-2 xl:block">
+              {/* Sem `p-2`: a linha cinza do Total vai de borda a borda do cartão, e a
+                  primeira e a última coluna ganham 20px de respiro. */}
+              <Card className="hidden overflow-hidden p-0 xl:block [&_td:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -301,16 +400,28 @@ export default async function ResultadoPorCampanhaPage({
                     {linhas.map((l) => (
                       <TableRow key={l.chave}>
                         <TableCell className="max-w-72">
-                          <span className="block font-medium break-words text-foreground">{nomeDaLinha(l)}</span>
-                          <span className="block text-xs break-words text-muted-foreground">{apoioDaLinha(l)}</span>
+                          <span className="block font-medium break-words text-foreground">
+                            {nomeDaLinha(l)}
+                          </span>
+                          <span className="block text-xs break-words text-muted-foreground">
+                            {apoioDaLinha(l)}
+                          </span>
                         </TableCell>
                         <TableCell numerico>{l.leads}</TableCell>
                         <TableCell numerico>{l.agendamentos}</TableCell>
                         <TableCell numerico>{l.vendas}</TableCell>
-                        <TableCell numerico className="whitespace-nowrap">{reais(l.valorCentavos)}</TableCell>
-                        <TableCell numerico className="whitespace-nowrap">{reais(l.custoCentavos)}</TableCell>
-                        <TableCell numerico className="whitespace-nowrap">{reais(l.custoPorLeadCentavos)}</TableCell>
-                        <TableCell numerico className="whitespace-nowrap">{reais(l.custoPorVendaCentavos)}</TableCell>
+                        <TableCell numerico className="whitespace-nowrap">
+                          {reais(l.valorCentavos)}
+                        </TableCell>
+                        <TableCell numerico className="whitespace-nowrap">
+                          {reais(l.custoCentavos)}
+                        </TableCell>
+                        <TableCell numerico className="whitespace-nowrap">
+                          {reais(l.custoPorLeadCentavos)}
+                        </TableCell>
+                        <TableCell numerico className="whitespace-nowrap">
+                          {reais(l.custoPorVendaCentavos)}
+                        </TableCell>
                         <TableCell numerico>{vezes(l.retorno)}</TableCell>
                       </TableRow>
                     ))}
@@ -321,10 +432,18 @@ export default async function ResultadoPorCampanhaPage({
                       <TableCell numerico>{totais.leads}</TableCell>
                       <TableCell numerico>{totais.agendamentos}</TableCell>
                       <TableCell numerico>{totais.vendas}</TableCell>
-                      <TableCell numerico className="whitespace-nowrap">{reais(totais.valorCentavos)}</TableCell>
-                      <TableCell numerico className="whitespace-nowrap">{reais(totais.custoCentavos)}</TableCell>
-                      <TableCell numerico className="whitespace-nowrap">{reais(totais.custoPorLeadCentavos)}</TableCell>
-                      <TableCell numerico className="whitespace-nowrap">{reais(totais.custoPorVendaCentavos)}</TableCell>
+                      <TableCell numerico className="whitespace-nowrap">
+                        {reais(totais.valorCentavos)}
+                      </TableCell>
+                      <TableCell numerico className="whitespace-nowrap">
+                        {reais(totais.custoCentavos)}
+                      </TableCell>
+                      <TableCell numerico className="whitespace-nowrap">
+                        {reais(totais.custoPorLeadCentavos)}
+                      </TableCell>
+                      <TableCell numerico className="whitespace-nowrap">
+                        {reais(totais.custoPorVendaCentavos)}
+                      </TableCell>
                       <TableCell numerico>{vezes(totais.retorno)}</TableCell>
                     </TableRow>
                   </TableFooter>
@@ -332,7 +451,7 @@ export default async function ResultadoPorCampanhaPage({
               </Card>
             </>
           )}
-          <p className="px-1 text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t(
               "Custo só aparece por campanha e por origem: é o nível em que a Meta e o Google informam o gasto. TikTok ainda não tem leitura de custo.",
             )}

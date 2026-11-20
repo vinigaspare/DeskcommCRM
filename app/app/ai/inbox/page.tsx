@@ -63,8 +63,10 @@ export default async function AgentInboxPage() {
       {/* O título "IA" é da casca; o nome da tela fica para leitor de tela. */}
       <h2 className="sr-only">{traduzir("Central de avisos", idioma)}</h2>
       <FileiraDeCasos atual="alertas" podeVerCasos={canResolve} />
-      <AgentInboxList canResolve={canResolve} />
-      {lembrete && <LembreteDeCasoParado inicial={lembrete} />}
+      <AgentInboxList
+        canResolve={canResolve}
+        depois={lembrete ? <LembreteDeCasoParado inicial={lembrete} /> : null}
+      />
     </div>
   );
 }

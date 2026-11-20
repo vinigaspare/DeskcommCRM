@@ -136,7 +136,9 @@ export function OrgMemoryClient({ initialState }: Props) {
       { id, status: next },
       {
         onSuccess: () => {
-          toast.success(next === "archived" ? t("Aprendizado arquivado.") : t("Aprendizado reativado."));
+          toast.success(
+            next === "archived" ? t("Aprendizado arquivado.") : t("Aprendizado reativado."),
+          );
         },
         onError: showApiError,
       },
@@ -152,7 +154,9 @@ export function OrgMemoryClient({ initialState }: Props) {
     cartaoDeAprendizados.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
   }
 
-  const visibleEntries = entries.filter((e) => (showArchived ? e.status === "archived" : e.status === "active"));
+  const visibleEntries = entries.filter((e) =>
+    showArchived ? e.status === "archived" : e.status === "active",
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -198,18 +202,23 @@ export function OrgMemoryClient({ initialState }: Props) {
           // Mais baixo que antes (era 220px) e crescendo com o texto
           // (`field-sizing-content`): a altura fixa empurrava "Aprendizados"
           // para fora da primeira tela com o documento ainda vazio.
-          className="min-h-28 field-sizing-content text-[15px] leading-relaxed"
+          className="field-sizing-content min-h-28 text-base leading-relaxed lg:text-sm"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground tabular-nums">
             {content.length} {t("caracteres")}
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            {!canPublish && (
+            {!canPublish ? (
               <span className="text-xs text-muted-foreground">
                 {t("Somente admins podem publicar uma nova versão.")}
               </span>
-            )}
+            ) : content.trim().length === 0 ? (
+              // O botão desligado diz por quê: sem texto não há o que publicar.
+              <span className="text-xs text-muted-foreground">
+                {t("Escreva o documento para publicar.")}
+              </span>
+            ) : null}
             <Button onClick={handlePublish} disabled={!canSubmitPublish || publish.isPending}>
               {publish.isPending ? t("Publicando…") : t("Publicar versão")}
             </Button>
@@ -218,7 +227,9 @@ export function OrgMemoryClient({ initialState }: Props) {
 
         {versions.length > 0 && (
           <div className="border-t border-border pt-3">
-            <p className="mb-1 text-xs font-medium text-muted-foreground">{t("Histórico de versões")}</p>
+            <p className="mb-1 text-xs font-medium text-muted-foreground">
+              {t("Histórico de versões")}
+            </p>
             <ul className="flex flex-col">
               {versions.map((v) => (
                 <li key={v.id}>
@@ -228,7 +239,9 @@ export function OrgMemoryClient({ initialState }: Props) {
                     className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-sm transition-colors duration-fast ease-out hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-9"
                   >
                     <span className="font-medium tabular-nums">v{v.version_number}</span>
-                    <span className="text-xs text-muted-foreground">{formatDate(v.created_at, tagDoIdioma)}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatDate(v.created_at, tagDoIdioma)}
+                    </span>
                     {document?.version_id === v.id && (
                       <Badge variant="success" className="whitespace-nowrap">
                         {t("ativa")}
@@ -313,7 +326,9 @@ export function OrgMemoryClient({ initialState }: Props) {
               subcopy={t(
                 "Ensine algo que os agentes devem lembrar em toda conversa. O sistema também sugere aprendizados a partir do atendimento.",
               )}
-              primary={{ label: t("Criar o primeiro aprendizado"), onClick: abrirFormulario }}
+              // Secundário (DESIGN.md §6, regra 12): "Novo aprendizado" já é o
+              // principal do cabeçalho, e "Publicar versão" está logo acima.
+              secondary={{ label: t("Criar o primeiro aprendizado"), onClick: abrirFormulario }}
             />
           )
         ) : (
@@ -325,10 +340,15 @@ export function OrgMemoryClient({ initialState }: Props) {
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="font-medium break-words">{entry.title}</p>
-                  <p className="break-words whitespace-pre-wrap text-muted-foreground">{entry.body}</p>
+                  <p className="break-words whitespace-pre-wrap text-muted-foreground">
+                    {entry.body}
+                  </p>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2 md:justify-end">
-                  <Badge variant={entry.source === "manual" ? "neutral" : "info"} className="whitespace-nowrap">
+                  <Badge
+                    variant={entry.source === "manual" ? "neutral" : "info"}
+                    className="whitespace-nowrap"
+                  >
                     {rotuloDaOrigem[entry.source]}
                   </Badge>
                   <span className="text-xs text-muted-foreground tabular-nums">
@@ -339,7 +359,10 @@ export function OrgMemoryClient({ initialState }: Props) {
                     size="sm"
                     disabled={setStatus.isPending}
                     onClick={() =>
-                      handleToggleArchive(entry.id, entry.status === "active" ? "archived" : "active")
+                      handleToggleArchive(
+                        entry.id,
+                        entry.status === "active" ? "archived" : "active",
+                      )
                     }
                   >
                     {entry.status === "active" ? (
@@ -359,7 +382,11 @@ export function OrgMemoryClient({ initialState }: Props) {
         )}
 
         {!formOpen && visibleEntries.length > 0 && !showArchived ? (
-          <Button variant="link" className="min-h-11 self-start lg:min-h-0" onClick={abrirFormulario}>
+          <Button
+            variant="link"
+            className="min-h-11 self-start lg:min-h-0"
+            onClick={abrirFormulario}
+          >
             <Plus aria-hidden /> {t("Novo aprendizado")}
           </Button>
         ) : null}
@@ -372,7 +399,9 @@ export function OrgMemoryClient({ initialState }: Props) {
               {t("Versão")} v{historyTarget?.version_number}
             </DialogTitle>
             <DialogDescription>
-              {historyTarget ? `${t("Publicada em")} ${formatDate(historyTarget.created_at, tagDoIdioma)}` : null}
+              {historyTarget
+                ? `${t("Publicada em")} ${formatDate(historyTarget.created_at, tagDoIdioma)}`
+                : null}
             </DialogDescription>
           </DialogHeader>
           {versionDetail.isLoading ? (

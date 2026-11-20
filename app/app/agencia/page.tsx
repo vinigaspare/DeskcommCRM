@@ -40,6 +40,14 @@ export default async function AgenciaPage() {
       {/* O nome da tela já está na aba da casca; o título fica para leitor de tela e para as specs. */}
       <h2 className="sr-only">{t("Agência")}</h2>
 
+      {/* A explicação vem antes do estado: é o que a tela é. Embaixo do cartão,
+          e com `px-1`, ela ficava 4px fora da borda dele e parecia rodapé. */}
+      <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
+        {t(
+          "As empresas dos seus clientes num lugar só. Cada empresa nova nasce copiando um modelo: funis, agentes, automações, respostas rápidas, etiquetas e tipos de agenda.",
+        )}
+      </p>
+
       {agencia.ok ? (
         <PainelDaAgencia
           agenciaId={agencia.agenciaId}
@@ -49,24 +57,20 @@ export default async function AgenciaPage() {
         />
       ) : (
         <Card className="p-5 text-sm">
-          <p className="text-[15px] font-semibold">
+          <p className="text-[15px] font-semibold lg:text-sm">
             {agencia.motivo === "nao_e_agencia"
               ? t("Esta empresa não é uma agência.")
               : t("Só quem administra a agência vê este painel.")}
           </p>
           <p className="mt-1 text-muted-foreground">
             {agencia.motivo === "nao_e_agencia"
-              ? t("Quem marca uma empresa como agência é o dono da plataforma. Se você trabalha numa agência, peça a ele.")
+              ? t(
+                  "Quem marca uma empresa como agência é o dono da plataforma. Se você trabalha numa agência, peça a ele.",
+                )
               : t("Peça a quem administra a agência para ver as empresas dos clientes.")}
           </p>
         </Card>
       )}
-
-      <p className="max-w-3xl px-1 text-[13px] leading-snug text-muted-foreground">
-        {t(
-          "As empresas dos seus clientes num lugar só. Cada empresa nova nasce copiando um modelo: funis, agentes, automações, respostas rápidas, etiquetas e tipos de agenda.",
-        )}
-      </p>
     </div>
   );
 }

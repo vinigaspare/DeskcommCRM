@@ -4,7 +4,7 @@
  * Na segunda rodada, com 3 execuções e 4 inscrições no banco, o seed imprimia
  * "0 execuções no histórico" e "0 inscrições" — contava o que a rodada gravou e
  * dizia que era o estado. E mandava olhar "as abas Regras e Atividade" numa tela
- * cuja aba se chama "Automações".
+ * cuja aba se chama "Fluxos" (era "Automações" até o lote 5).
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -75,7 +75,7 @@ describe("resumo do seed de demonstração", () => {
   it("o instrumento lê as abas das telas (controle)", () => {
     // Sem isto, uma regex que deixasse de casar devolveria lista vazia e o caso
     // abaixo reprovaria por outro motivo — ou, afrouxado, passaria medindo nada.
-    expect(abasDaRota("/app/webhooks")).toEqual(expect.arrayContaining(["Receber dados", "Automações"]));
+    expect(abasDaRota("/app/webhooks")).toEqual(expect.arrayContaining(["Receber dados", "Fluxos"]));
     expect(abasDaRota("/app/webhooks")).not.toContain("Regras");
   });
 

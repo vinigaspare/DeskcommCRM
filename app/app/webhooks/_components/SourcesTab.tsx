@@ -18,7 +18,11 @@ import { CreateSourceDialog } from "./CreateSourceDialog";
 import { SourceDetail } from "./SourceDetail";
 import { useT } from "@/hooks/i18n/useT";
 
-function lastReceivedLabel(iso: string | null, t: (texto: string) => string, locale: Locale): string {
+function lastReceivedLabel(
+  iso: string | null,
+  t: (texto: string) => string,
+  locale: Locale,
+): string {
   if (!iso) return t("nunca recebeu");
   return `${t("último recebimento")} ${formatDistanceToNowStrict(new Date(iso), { addSuffix: true, locale: locale })}`;
 }
@@ -59,7 +63,9 @@ export function SourcesTab() {
             <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-lg bg-accent-soft text-accent">
               <PlugsConnected size={24} aria-hidden />
             </span>
-            <CardTitle className="ds-titulo-de-cartao">{t("Conecte sua landing page em 2 minutos")}</CardTitle>
+            <CardTitle className="ds-titulo-de-cartao">
+              {t("Conecte sua landing page em 2 minutos")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-center">
             <ol className="space-y-2 text-left text-sm text-muted-foreground">
@@ -78,7 +84,11 @@ export function SourcesTab() {
           onCreated={setSelected}
         />
         {selected ? (
-          <SourceDetail source={selected} open={!!selected} onOpenChange={() => setSelected(null)} />
+          <SourceDetail
+            source={selected}
+            open={!!selected}
+            onOpenChange={() => setSelected(null)}
+          />
         ) : null}
       </div>
     );
@@ -98,11 +108,11 @@ export function SourcesTab() {
               onClick={() => setSelected(s)}
             >
               <div className="flex items-start justify-between gap-2">
-                <h3 className="min-w-0 text-[17px] font-semibold leading-snug text-text">
+                <h3 className="min-w-0 text-[15px] leading-snug font-semibold text-text lg:text-sm">
                   {/* O nome é o botão de teclado; o cartão inteiro segue clicável. */}
                   <button
                     type="button"
-                    className="break-words rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="rounded-sm text-left break-words focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelected(s);
@@ -111,7 +121,10 @@ export function SourcesTab() {
                     {s.name}
                   </button>
                 </h3>
-                <Badge variant={s.is_active ? "success" : "neutral"} className="gap-1 whitespace-nowrap">
+                <Badge
+                  variant={s.is_active ? "success" : "neutral"}
+                  className="gap-1 whitespace-nowrap"
+                >
                   {s.is_active ? <Check size={12} aria-hidden /> : <Pause size={12} aria-hidden />}
                   {s.is_active ? t("Ativa") : t("Pausada")}
                 </Badge>

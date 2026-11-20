@@ -96,7 +96,8 @@ export function Comandas({
 
   const lista = useQuery({
     queryKey: ["comandas"],
-    queryFn: async () => (await apiClient.get<{ data: Comanda[] }>("/api/v1/financeiro/comandas")).data,
+    queryFn: async () =>
+      (await apiClient.get<{ data: Comanda[] }>("/api/v1/financeiro/comandas")).data,
   });
 
   const detalhe = useQuery({
@@ -224,7 +225,8 @@ export function Comandas({
             aria-label={t("Nova comanda")}
             className="max-md:w-11 max-md:px-0"
           >
-            <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Nova comanda")}</span>
+            <Plus weight="bold" aria-hidden />{" "}
+            <span className="max-md:sr-only">{t("Nova comanda")}</span>
           </Button>
         </NoCabecalho>
       ) : null}
@@ -234,7 +236,7 @@ export function Comandas({
       {quantosPendentes > 0 ? (
         <div className="flex items-center gap-3 rounded-xl bg-warning-bg px-4 py-3 text-warning-fg">
           <Warning aria-hidden className="size-5 shrink-0" />
-          <p className="min-w-0 flex-1 text-[15px] leading-snug">
+          <p className="min-w-0 flex-1 text-[15px] leading-snug lg:text-sm">
             <span className="font-semibold">
               {t("Atendimentos sem comanda")}: {quantosPendentes}.
             </span>{" "}
@@ -285,7 +287,7 @@ export function Comandas({
             </ul>
           ) : lista.isError ? (
             <div role="alert" className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-              <p className="text-[15px] leading-snug text-foreground">
+              <p className="text-[15px] leading-snug text-foreground lg:text-sm">
                 {t("Não foi possível carregar as comandas.")}
               </p>
               <Button variant="secondary" onClick={() => void lista.refetch()}>
@@ -293,7 +295,10 @@ export function Comandas({
               </Button>
             </div>
           ) : (
-            <ul className="flex min-h-0 flex-1 flex-col gap-1 lg:overflow-y-auto" data-testid="lista-de-comandas">
+            <ul
+              className="flex min-h-0 flex-1 flex-col gap-1 lg:overflow-y-auto"
+              data-testid="lista-de-comandas"
+            >
               {daSituacao.map((c) => (
                 <li key={c.id}>
                   <button
@@ -303,7 +308,7 @@ export function Comandas({
                     data-testid={`comanda-${c.number}`}
                     className={cn(
                       "flex min-h-14 w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors duration-fast",
-                      "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                      "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset",
                       abertaId === c.id ? "bg-accent-50" : "hover:bg-surface-elevated/60",
                     )}
                   >
@@ -314,14 +319,16 @@ export function Comandas({
                       <Receipt className="size-5" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-semibold leading-snug text-foreground">#{c.number}</span>
+                      <span className="block text-[15px] leading-snug font-semibold text-foreground lg:text-sm">
+                        #{c.number}
+                      </span>
                       {c.created_at ? (
                         <span className="block text-[13px] leading-snug text-muted-foreground">
                           {new Date(c.created_at).toLocaleDateString()}
                         </span>
                       ) : null}
                     </span>
-                    <span className="shrink-0 text-[15px] tabular-nums text-foreground">
+                    <span className="shrink-0 text-[15px] text-foreground tabular-nums lg:text-sm">
                       {formatCents(c.total_cents, c.currency)}
                     </span>
                     <Badge variant={SELO_DO_STATUS[c.status]} className="shrink-0">
@@ -335,11 +342,15 @@ export function Comandas({
                   <EmptyState
                     icon={Receipt}
                     headline={t("Nenhuma comanda ainda.")}
-                    primary={podeLancar ? { label: t("Nova comanda"), onClick: () => abrir.mutate() } : undefined}
+                    primary={
+                      podeLancar
+                        ? { label: t("Nova comanda"), onClick: () => abrir.mutate() }
+                        : undefined
+                    }
                   />
                 </li>
               ) : daSituacao.length === 0 ? (
-                <li className="px-3 py-10 text-center text-[15px] text-muted-foreground">
+                <li className="px-3 py-10 text-center text-[15px] text-muted-foreground lg:text-sm">
                   {t("Nenhuma comanda nesta situação.")}
                 </li>
               ) : null}
@@ -354,7 +365,12 @@ export function Comandas({
           )}
         >
           {abertaId ? (
-            <Button variant="ghost" size="sm" className="-ml-2 mb-2 lg:hidden" onClick={() => setAbertaId(null)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mb-2 -ml-2 lg:hidden"
+              onClick={() => setAbertaId(null)}
+            >
               <ArrowLeft aria-hidden /> {t("Voltar")}
             </Button>
           ) : null}
@@ -363,7 +379,7 @@ export function Comandas({
           ) : !comanda ? (
             detalhe.isError ? (
               <div role="alert" className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-                <p className="text-[15px] leading-snug text-foreground">
+                <p className="text-[15px] leading-snug text-foreground lg:text-sm">
                   {t("Não foi possível carregar as comandas.")}
                 </p>
                 <Button variant="secondary" onClick={() => void detalhe.refetch()}>
@@ -390,14 +406,19 @@ export function Comandas({
                       {fidelidade.data.saldo} {t("ponto(s)")}
                     </span>
                   ) : null}
-                  <Badge variant={SELO_DO_STATUS[comanda.status]}>{t(ROTULO_DO_STATUS[comanda.status])}</Badge>
+                  <Badge variant={SELO_DO_STATUS[comanda.status]}>
+                    {t(ROTULO_DO_STATUS[comanda.status])}
+                  </Badge>
                   {comanda.reversed_at ? <Badge variant="warning">{t("estornada")}</Badge> : null}
                 </span>
               </header>
 
               <ul className="flex flex-col">
                 {(comanda.sale_items ?? []).map((i) => (
-                  <li key={i.id} className="flex min-h-11 items-center gap-3 border-b border-border py-2 text-[15px]">
+                  <li
+                    key={i.id}
+                    className="flex min-h-11 items-center gap-3 border-b border-border py-2 text-[15px] lg:text-sm"
+                  >
                     <span className="min-w-0 flex-1 text-foreground">
                       {i.description}
                       {i.quantity > 1 ? ` ×${i.quantity}` : ""}
@@ -407,7 +428,9 @@ export function Comandas({
                         </span>
                       ) : null}
                     </span>
-                    <span className="shrink-0 tabular-nums text-foreground">{formatCents(i.total_cents, moeda)}</span>
+                    <span className="shrink-0 text-foreground tabular-nums">
+                      {formatCents(i.total_cents, moeda)}
+                    </span>
                     {comanda.status === "open" && podeLancar ? (
                       <Button
                         variant="ghost"
@@ -437,8 +460,13 @@ export function Comandas({
               ) : null}
 
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-[15px] font-medium text-muted-foreground">{t("Total")}</span>
-                <span className="ds-numero-medio tabular-nums text-foreground" data-testid="total-da-comanda">
+                <span className="text-[15px] font-medium text-muted-foreground lg:text-sm">
+                  {t("Total")}
+                </span>
+                <span
+                  className="ds-numero-medio text-foreground tabular-nums"
+                  data-testid="total-da-comanda"
+                >
                   {formatCents(comanda.total_cents, moeda)}
                 </span>
               </div>
@@ -454,7 +482,10 @@ export function Comandas({
               ) : null}
 
               {comanda.status === "finalized" && !comanda.reversed_at && podeEstornar ? (
-                <Estorno onEstornar={(reason) => estornar.mutate({ reason })} pendente={estornar.isPending} />
+                <Estorno
+                  onEstornar={(reason) => estornar.mutate({ reason })}
+                  pendente={estornar.isPending}
+                />
               ) : null}
             </div>
           )}
@@ -560,7 +591,11 @@ function FormularioDeItem({
 
       <label className={cn(ROTULO_DO_CAMPO, "min-w-40 flex-1")}>
         {t("Descrição")}
-        <Input value={descricao} data-testid="item-descricao" onChange={(e) => setDescricao(e.target.value)} />
+        <Input
+          value={descricao}
+          data-testid="item-descricao"
+          onChange={(e) => setDescricao(e.target.value)}
+        />
       </label>
 
       <label className={cn(ROTULO_DO_CAMPO, "w-28")}>
@@ -697,7 +732,11 @@ function Estorno({
           motivo é um buraco no caixa que ninguém explica três meses depois.
         */}
         {t("Motivo do estorno")}
-        <Input value={motivo} data-testid="motivo-do-estorno" onChange={(e) => setMotivo(e.target.value)} />
+        <Input
+          value={motivo}
+          data-testid="motivo-do-estorno"
+          onChange={(e) => setMotivo(e.target.value)}
+        />
       </label>
       <Button
         type="submit"

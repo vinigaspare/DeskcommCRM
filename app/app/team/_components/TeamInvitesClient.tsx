@@ -114,7 +114,7 @@ export function TeamInvitesClient({ canManage }: Props) {
     <section className={CARTAO}>
       <div>
         <h2 className="ds-titulo-de-cartao">{t("Convites")}</h2>
-        <p className="text-[13px] leading-snug text-muted-foreground">
+        <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
           {t("Convites enviados e seu status. Um convite aceito vira membro na lista acima.")}
         </p>
       </div>
@@ -126,8 +126,9 @@ export function TeamInvitesClient({ canManage }: Props) {
           <EmptyState
             icon={EnvelopeSimple}
             headline={t("Nenhum convite enviado.")}
-            // Secundário: o principal da tela é o "Convidar" do cabeçalho (um por tela).
-            secondary={canManage ? { label: t("Convidar membros"), href: "/app/team/invite" } : undefined}
+            // Sem botão aqui (revisão de 19/11/2026): a tela já tem o "Convidar"
+            // do cabeçalho e o cartão tracejado "Convidar pessoa" na equipe;
+            // um terceiro convite na mesma tela só competia com eles.
           />
         }
       >
@@ -141,7 +142,7 @@ export function TeamInvitesClient({ canManage }: Props) {
             >
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 text-[15px] font-semibold leading-snug wrap-anywhere">
+                  <span className="min-w-0 text-[15px] leading-snug font-semibold wrap-anywhere lg:text-sm">
                     {inv.email}
                   </span>
                   <Badge variant="secondary" className="whitespace-nowrap">
@@ -208,7 +209,12 @@ export function TeamInvitesClient({ canManage }: Props) {
               {canManage && emAberto ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="shrink-0" aria-label={t("Ações")}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="shrink-0"
+                      aria-label={t("Ações")}
+                    >
                       <DotsThree size={20} />
                     </Button>
                   </DropdownMenuTrigger>
@@ -253,9 +259,7 @@ export function TeamInvitesClient({ canManage }: Props) {
             <DialogTitle>{t("Revogar convite")}</DialogTitle>
             <DialogDescription>
               {revokeDialog?.email}{" "}
-              {t(
-                "não poderá mais usar este convite para entrar. Você pode enviar um novo depois.",
-              )}
+              {t("não poderá mais usar este convite para entrar. Você pode enviar um novo depois.")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

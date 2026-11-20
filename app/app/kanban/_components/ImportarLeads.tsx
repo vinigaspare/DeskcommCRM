@@ -3,12 +3,7 @@
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -49,7 +44,16 @@ export interface ResumoDaImportacao {
  *     pergunta a mais para uma resposta que já é a certa — e quem quiser outra
  *     etapa arrasta os cards, que é o gesto do quadro.
  */
-export function ImportarLeads({ funis }: { funis: FunilDaLista[] }) {
+export function ImportarLeads({
+  funis,
+  className,
+  testId = "abrir-importar-leads",
+}: {
+  funis: FunilDaLista[];
+  /** Onde o gatilho aparece: no cabeçalho (computador) ou sob a lista (celular). */
+  className?: string;
+  testId?: string;
+}) {
   const t = useT();
   const [aberto, setAberto] = useState(false);
   const [funilId, setFunilId] = useState(funis[0]?.id ?? "");
@@ -68,8 +72,7 @@ export function ImportarLeads({ funis }: { funis: FunilDaLista[] }) {
       form.append("pipeline_id", funilId);
       const res = await fetch("/api/v1/leads/import", { method: "POST", body: form });
       const json = (await res.json()) as
-        | { data: ResumoDaImportacao }
-        | { error?: { message?: string } };
+        { data: ResumoDaImportacao } | { error?: { message?: string } };
       if (!res.ok || !("data" in json)) {
         setErro(
           ("error" in json ? json.error?.message : undefined) ??
@@ -90,7 +93,12 @@ export function ImportarLeads({ funis }: { funis: FunilDaLista[] }) {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setAberto(true)} data-testid="abrir-importar-leads">
+      <Button
+        variant="outline"
+        onClick={() => setAberto(true)}
+        data-testid={testId}
+        className={className}
+      >
         {t("Importar planilha")}
       </Button>
 
@@ -156,13 +164,19 @@ export function ImportarLeads({ funis }: { funis: FunilDaLista[] }) {
             </a>
 
             {erro ? (
-              <p role="alert" className="rounded-md bg-destructive/10 p-2 text-xs font-medium text-destructive">
+              <p
+                role="alert"
+                className="rounded-md bg-destructive/10 p-2 text-xs font-medium text-destructive"
+              >
                 {erro}
               </p>
             ) : null}
 
             {resumo ? (
-              <div className="rounded-lg bg-surface-elevated p-3 text-sm" data-testid="resumo-da-importacao">
+              <div
+                className="rounded-lg bg-surface-elevated p-3 text-sm"
+                data-testid="resumo-da-importacao"
+              >
                 <p className="font-medium">
                   {resumo.criados} {t("negócios criados")} · {resumo.contatos_criados}{" "}
                   {t("contatos novos")} · {resumo.total_linhas} {t("linhas na planilha")}

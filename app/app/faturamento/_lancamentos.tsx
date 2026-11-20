@@ -137,7 +137,9 @@ export function ListaDeLancamentos({
   const visiveis =
     filtro === "todos"
       ? lancamentos
-      : lancamentos.filter((l) => (filtro === "entradas" ? l.direction === "in" : l.direction === "out"));
+      : lancamentos.filter((l) =>
+          filtro === "entradas" ? l.direction === "in" : l.direction === "out",
+        );
   const dias = agruparPorDia(visiveis);
 
   return (
@@ -174,7 +176,7 @@ export function ListaDeLancamentos({
         <ListaAgrupada carregando semCartao linhasNoEsqueleto={5} />
       ) : falhou ? (
         <div role="alert" className="px-4 py-10 text-center">
-          <p className="text-[15px] font-semibold text-foreground">
+          <p className="text-[15px] font-semibold text-foreground lg:text-sm">
             {t("Não foi possível carregar os lançamentos.")}
           </p>
           {onTentarDeNovo ? (
@@ -188,20 +190,27 @@ export function ListaDeLancamentos({
           icon={Receipt}
           headline="Nenhum lançamento no período."
           subcopy="Aluguel, material e outras entradas e saídas que não vieram de comanda aparecem aqui."
-          primary={podeLancar ? { label: t("Novo lançamento"), onClick: () => setLancando(true) } : undefined}
+          primary={
+            podeLancar
+              ? { label: t("Novo lançamento"), onClick: () => setLancando(true) }
+              : undefined
+          }
         />
       ) : dias.length === 0 ? (
-        <p className="px-4 py-10 text-center text-[15px] text-muted-foreground">
+        <p className="px-4 py-10 text-center text-[15px] text-muted-foreground lg:text-sm">
           {t("Nenhum lançamento neste filtro.")}
         </p>
       ) : (
-        <div className="flex flex-col gap-1 px-2 pb-2 sm:px-3 sm:pb-3">
+        // Uma borda esquerda só: o título do cartão, o dia e o texto das linhas
+        // começam todos a 20px da borda (8px aqui + 12px de cada um). Antes o dia
+        // era uma pílula cinza a 12px, o texto dela a 24px e o título a 20px.
+        <div className="flex flex-col gap-1 px-2 pb-2 sm:px-3 sm:pb-3 md:px-2">
           {dias.map(([dia, linhas]) => (
             <section key={dia} aria-label={nomeDoDia(dia, tag)}>
-              <h3 className="rounded-lg bg-surface-elevated px-3 py-1.5 text-[13px] font-semibold text-muted-foreground first-letter:uppercase">
+              <h3 className="px-3 pt-3 pb-1 text-xs font-semibold text-muted-foreground first-letter:uppercase">
                 {nomeDoDia(dia, tag)}
               </h3>
-              <table className="w-full text-[15px] max-md:block">
+              <table className="w-full text-[15px] max-md:block lg:text-sm">
                 <tbody className="max-md:block">
                   {linhas.map((l) => (
                     <tr
@@ -211,23 +220,25 @@ export function ListaDeLancamentos({
                       {/* A descrição ocupa o que sobra e o valor encosta à direita
                           (DESIGN.md 6, regra 7), depois do selo. Antes o valor
                           ficava no meio da linha. */}
-                      <td className="py-3 md:w-full md:px-3 max-md:order-first max-md:basis-full max-md:py-1">
-                        <span className="font-semibold text-foreground">{l.description ?? "—"}</span>
+                      <td className="py-3 max-md:order-first max-md:basis-full max-md:py-1 md:w-full md:px-3">
+                        <span className="font-medium text-foreground">{l.description ?? "—"}</span>
                         {l.origin !== "manual" ? (
-                          <span className="ml-2 text-[13px] text-muted-foreground">{t("de comanda")}</span>
+                          <span className="ml-2 text-[13px] text-muted-foreground">
+                            {t("de comanda")}
+                          </span>
                         ) : null}
                       </td>
-                      <td className="py-3 text-right md:px-3 max-md:py-1">
+                      <td className="py-3 text-right max-md:py-1 md:px-3">
                         <Badge
                           variant={l.status === "paid" ? "success" : "warning"}
                           className="whitespace-nowrap"
                         >
-                          {l.status === "paid" ? t("pago") : t("pendente")}
+                          {l.status === "paid" ? t("Pago") : t("Pendente")}
                         </Badge>
                       </td>
                       <td
                         className={cn(
-                          "py-3 text-right font-semibold whitespace-nowrap tabular-nums md:px-3 max-md:ml-auto max-md:py-1",
+                          "py-3 text-right font-semibold whitespace-nowrap tabular-nums max-md:ml-auto max-md:py-1 md:px-3",
                           l.direction === "in" ? "text-success-fg" : "text-muted-foreground",
                         )}
                       >
@@ -240,7 +251,7 @@ export function ListaDeLancamentos({
                             <button
                               type="button"
                               onClick={() => onPagar(l.id)}
-                              className="rounded-full text-[13px] font-semibold text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
+                              className="rounded-full text-[13px] font-semibold text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
                               data-testid={`pagar-${l.id}`}
                             >
                               {t("Pagar")}
@@ -250,7 +261,7 @@ export function ListaDeLancamentos({
                                 type="button"
                                 aria-label={t("Remover lançamento")}
                                 onClick={() => onRemover(l.id)}
-                                className="ml-2 rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
+                                className="ml-2 rounded-full text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
                               >
                                 ×
                               </button>
@@ -395,16 +406,26 @@ function GavetaDeLancamento({
             />
           </label>
 
-          <label className="flex min-h-11 items-center justify-between gap-3 text-[15px] font-medium text-foreground">
+          <label className="flex min-h-11 items-center justify-between gap-3 text-[15px] font-medium text-foreground lg:text-sm">
             {t("Já pago")}
             <Switch checked={jaPago} onCheckedChange={setJaPago} data-testid="lancamento-ja-pago" />
           </label>
 
           <div className="flex gap-2 pt-1">
-            <Button type="button" variant="outline" className="flex-1" onClick={() => onAbrir(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1"
+              onClick={() => onAbrir(false)}
+            >
               {t("Cancelar")}
             </Button>
-            <Button type="submit" disabled={!pode} className="flex-1" data-testid="incluir-lancamento">
+            <Button
+              type="submit"
+              disabled={!pode}
+              className="flex-1"
+              data-testid="incluir-lancamento"
+            >
               {t("Lançar")}
             </Button>
           </div>

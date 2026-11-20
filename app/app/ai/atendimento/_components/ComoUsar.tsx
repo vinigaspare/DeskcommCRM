@@ -14,10 +14,16 @@ type Traduzir = (texto: string) => string;
 export function ComoUsar({ t }: { t: Traduzir }) {
   return (
     <details className="group rounded-xl bg-surface shadow-sm" data-testid="como-usar">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3 text-[15px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden sm:px-5 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3 text-[15px] font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden sm:px-5 lg:text-sm [&::-webkit-details-marker]:hidden">
         <Info size={18} aria-hidden className="shrink-0 text-accent-500" />
-        <span className="min-w-0 flex-1">{t("Como usar os fluxos de atendimento (guia rápido)")}</span>
-        <CaretRight size={16} aria-hidden className="shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-90" />
+        <span className="min-w-0 flex-1">
+          {t("Como usar os fluxos de atendimento (guia rápido)")}
+        </span>
+        <CaretRight
+          size={16}
+          aria-hidden
+          className="shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-90"
+        />
       </summary>
       <div className="space-y-4 px-4 pb-4 text-sm text-muted-foreground sm:px-5 sm:pb-5">
         <p>
@@ -40,7 +46,11 @@ export function ComoUsar({ t }: { t: Traduzir }) {
                 "Adicione uma Pergunta para cada dado, com uma chave curta (ex.: cidade), o tipo e se é obrigatória. O tipo CPF confere o dígito verificador.",
               )}
             </li>
-            <li>{t("Se quiser, adicione uma Skill — um procedimento da loja que a IA usa naquele passo.")}</li>
+            <li>
+              {t(
+                "Se quiser, adicione uma Skill — um procedimento da loja que a IA usa naquele passo.",
+              )}
+            </li>
             <li>
               {t(
                 "Ligue as caixas em linha, do Início ao Fim. No Fim, escolha o que acontece ao concluir: nada, orientar a IA, chamar uma skill ou começar outro roteiro.",
@@ -54,8 +64,16 @@ export function ComoUsar({ t }: { t: Traduzir }) {
           <p className="font-semibold text-foreground">{t("Como a IA se comporta")}</p>
           <ul className="mt-1 list-disc space-y-1 pl-5">
             <li>{t("Só grava uma resposta que esteja escrita na mensagem do cliente.")}</li>
-            <li>{t("Se o cliente já disser um dado antes de ser perguntado, ela registra sem perguntar.")}</li>
-            <li>{t("Se o cliente corrigir um dado, a resposta é atualizada (quando a pergunta permite correção).")}</li>
+            <li>
+              {t(
+                "Se o cliente já disser um dado antes de ser perguntado, ela registra sem perguntar.",
+              )}
+            </li>
+            <li>
+              {t(
+                "Se o cliente corrigir um dado, a resposta é atualizada (quando a pergunta permite correção).",
+              )}
+            </li>
             <li>
               {t(
                 "Pergunta sem resposta é repetida até o máximo de tentativas; depois é encerrada e não trava o roteiro.",

@@ -9,7 +9,9 @@
  * segunda rodada, com 3 execuções e 4 inscrições no banco, dizia "0 execuções no
  * histórico" e "0 inscrições" — quem roda de novo para conferir lê que a
  * demonstração sumiu. E mandava olhar "as abas Regras e Atividade", mas a aba se
- * chama "Automações": quem procura "Regras" na tela não acha.
+ * chama "Automações": quem procura "Regras" na tela não acha. Desde o lote 5
+ * (19/11/2026) a aba se chama "Fluxos", porque a aba de cima da casca já é
+ * "Automações" e as duas acesas uma sobre a outra repetiam o nome.
  */
 
 export interface ContagemDaRodada {
@@ -28,7 +30,7 @@ export interface EstadoDaDemonstracao {
 
 /** Onde a pessoa vê o que o seed criou: o nome no menu, a rota e as abas, como a tela os escreve. */
 export const TELAS_DA_DEMONSTRACAO = [
-  { tela: "Webhooks", rota: "/app/webhooks", abas: ["Automações", "Atividade"] },
+  { tela: "Webhooks", rota: "/app/webhooks", abas: ["Fluxos", "Atividade"] },
   { tela: "Follow-ups", rota: "/app/ai/followups", abas: ["Modelos e fluxos", "Fila"] },
 ] as const;
 

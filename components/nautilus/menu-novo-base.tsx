@@ -11,7 +11,13 @@ import { useMemo, type ComponentType } from "react";
 
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
-import { abaDaPagina, grupoDaPagina, montarMenuNovo, type GrupoNovo, type IdDoGrupoNovo } from "@/lib/nautilus/menu-novo";
+import {
+  abaDaPagina,
+  grupoDaPagina,
+  montarMenuNovo,
+  type GrupoNovo,
+  type IdDoGrupoNovo,
+} from "@/lib/nautilus/menu-novo";
 import { destinosDaInterface } from "@/lib/navigation/interface";
 import { NAV_DESTINATIONS } from "@/lib/navigation/registry";
 import {
@@ -26,7 +32,12 @@ import {
 } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
-type Icone = ComponentType<{ size?: number; weight?: "regular" | "fill"; "aria-hidden"?: boolean; className?: string }>;
+type Icone = ComponentType<{
+  size?: number;
+  weight?: "regular" | "fill";
+  "aria-hidden"?: boolean;
+  className?: string;
+}>;
 
 export const ICONE_DO_GRUPO: Record<IdDoGrupoNovo, Icone> = {
   inicio: House,
@@ -48,7 +59,13 @@ export function useMenuNovo(): GrupoNovo[] {
   const capacidades = activeOrg?.capacidades_ligadas;
   return useMemo(() => {
     const permitidos = new Set(
-      destinosDaInterface(interfaceSettings, plataforma, papel, modulos ?? [], capacidades ?? []).map((d) => d.href),
+      destinosDaInterface(
+        interfaceSettings,
+        plataforma,
+        papel,
+        modulos ?? [],
+        capacidades ?? [],
+      ).map((d) => d.href),
     );
     return montarMenuNovo(NAV_DESTINATIONS.filter((d) => permitidos.has(d.href)));
   }, [plataforma, papel, interfaceSettings, modulos, capacidades]);
@@ -62,7 +79,7 @@ export function MenuNovoNaGaveta({ onNavigate }: { onNavigate: () => void }) {
   const aqui = grupoDaPagina(pathname, menu);
   const aba = abaDaPagina(pathname, aqui);
   return (
-    <nav aria-label={t("Menu principal")} className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-2">
+    <nav aria-label={t("Menu principal")} className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4">
       {menu.map((g) => {
         const Icone = ICONE_DO_GRUPO[g.id];
         return (
@@ -80,9 +97,11 @@ export function MenuNovoNaGaveta({ onNavigate }: { onNavigate: () => void }) {
                     onClick={onNavigate}
                     aria-current={aba === d.href ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center rounded-md px-3 text-[15px]",
-                      "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                      aba === d.href ? "bg-accent-soft font-semibold text-accent-700" : "text-foreground hover:bg-surface-elevated",
+                      "flex min-h-11 items-center rounded-md px-3 text-[15px] lg:text-sm",
+                      "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
+                      aba === d.href
+                        ? "bg-accent-soft font-semibold text-accent-700"
+                        : "text-foreground hover:bg-surface-elevated",
                     )}
                   >
                     {t(d.label)}

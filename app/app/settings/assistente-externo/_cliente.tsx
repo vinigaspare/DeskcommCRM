@@ -67,7 +67,7 @@ export function AssistenteExterno({
         <CardContent className="flex flex-col gap-2">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <code
-              className="min-w-0 flex-1 rounded-lg bg-surface-elevated px-3 py-2.5 text-sm break-all"
+              className="min-w-0 flex-1 rounded-lg bg-surface-elevated px-3 py-2.5 text-sm break-all lg:py-2"
               data-endereco-do-mcp=""
             >
               {endereco}
@@ -84,37 +84,41 @@ export function AssistenteExterno({
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            {t("O mesmo endereço para os dois tokens. É o token que decide o que o assistente pode fazer.")}
+            {t(
+              "O mesmo endereço para os dois tokens. É o token que decide o que o assistente pode fazer.",
+            )}
           </p>
           {/* Dito uma vez, aqui, em vez de repetido no pé de cada cartão (revisão visual de 18/11/2026). */}
-          <p className="text-xs text-muted-foreground">{t("O token vale por 90 dias. Revogado, para de funcionar na hora.")}</p>
+          <p className="text-xs text-muted-foreground">
+            {t("O token vale por 90 dias. Revogado, para de funcionar na hora.")}
+          </p>
         </CardContent>
       </Card>
 
       <div className={cn("grid items-start gap-4", ehAdmin && "lg:grid-cols-2")}>
-      <Cartao
-        tipo="uso"
-        titulo={t("Para você usar")}
-        explicacao={t(
-          "O assistente age como você: vê o que você vê na tela e faz o que você pode fazer. Pede relatório da equipe, cria tarefa, move negócio de etapa, liga e desliga automação. Se você sair da empresa ou mudar de papel, o token acompanha na hora.",
-        )}
-        tokens={tokens.filter((x) => x.tipo === "uso")}
-        carregando={lista.isLoading}
-        endereco={endereco}
-      />
-
-      {ehAdmin ? (
         <Cartao
-          tipo="implantacao"
-          titulo={t("Para quem implanta")}
+          tipo="uso"
+          titulo={t("Para você usar")}
           explicacao={t(
-            "Para quem monta a empresa: lê a configuração guiada, cria funil, agente e automação, convida a equipe e importa contatos. O agente nasce desligado e a automação nasce pausada; ligar fica com a empresa. Não mexe em conversa, negócio nem agenda.",
+            "O assistente age como você: vê o que você vê na tela e faz o que você pode fazer. Pede relatório da equipe, cria tarefa, move negócio de etapa, liga e desliga automação. Se você sair da empresa ou mudar de papel, o token acompanha na hora.",
           )}
-          tokens={tokens.filter((x) => x.tipo === "implantacao")}
+          tokens={tokens.filter((x) => x.tipo === "uso")}
           carregando={lista.isLoading}
           endereco={endereco}
         />
-      ) : null}
+
+        {ehAdmin ? (
+          <Cartao
+            tipo="implantacao"
+            titulo={t("Para quem implanta")}
+            explicacao={t(
+              "Para quem monta a empresa: lê a configuração guiada, cria funil, agente e automação, convida a equipe e importa contatos. O agente nasce desligado e a automação nasce pausada; ligar fica com a empresa. Não mexe em conversa, negócio nem agenda.",
+            )}
+            tokens={tokens.filter((x) => x.tipo === "implantacao")}
+            carregando={lista.isLoading}
+            endereco={endereco}
+          />
+        ) : null}
       </div>
     </div>
   );
@@ -144,7 +148,10 @@ function Cartao({
 
   const criar = useMutation({
     mutationFn: async () =>
-      apiClient.post<{ data: TokenDeMcp & { plaintext: string } }>("/api/v1/mcp-tokens", { tipo, nome: nome.trim() }),
+      apiClient.post<{ data: TokenDeMcp & { plaintext: string } }>("/api/v1/mcp-tokens", {
+        tipo,
+        nome: nome.trim(),
+      }),
     onError: showApiError,
     onSuccess: (r) => {
       setNovo(r.data.plaintext);
@@ -166,23 +173,38 @@ function Cartao({
     : null;
 
   return (
-    <Card className="flex flex-col gap-3 p-4 sm:p-5" data-cartao-mcp={tipo} aria-label={titulo} role="region">
+    <Card
+      className="flex flex-col gap-3 p-4 sm:p-5"
+      data-cartao-mcp={tipo}
+      aria-label={titulo}
+      role="region"
+    >
       <h3 className="ds-titulo-de-cartao">{titulo}</h3>
-      <p className="text-[13px] leading-snug text-muted-foreground">{explicacao}</p>
+      <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">{explicacao}</p>
 
       {novo ? (
         <div className="flex flex-col gap-2 rounded-lg bg-warning-bg p-3" data-segredo-novo="">
           <p className="text-sm font-medium text-warning-fg">
             {t("Copie agora: este token não aparece de novo.")}
           </p>
-          <code className="break-all rounded-md bg-surface px-2 py-1 text-xs">{novo}</code>
+          <code className="rounded-md bg-surface px-2 py-1 text-xs break-all">{novo}</code>
           <p className="text-xs text-text-muted">{t("No Claude Code, cole no terminal:")}</p>
-          <code className="break-all rounded-md bg-surface px-2 py-1 text-xs">{comando}</code>
+          <code className="rounded-md bg-surface px-2 py-1 text-xs break-all">{comando}</code>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => void copyToClipboard(novo)}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void copyToClipboard(novo)}
+            >
               {t("Copiar token")}
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => void copyToClipboard(comando ?? "")}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void copyToClipboard(comando ?? "")}
+            >
               {t("Copiar comando")}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setNovo(null)}>
@@ -211,7 +233,9 @@ function Cartao({
           </Label>
           <Input
             id={`nome-${tipo}`}
-            placeholder={tipo === "uso" ? t("Ex.: Claude no meu computador") : t("Ex.: Implantação da agência")}
+            placeholder={
+              tipo === "uso" ? t("Ex.: Claude no meu computador") : t("Ex.: Implantação da agência")
+            }
             value={nome}
             maxLength={80}
             aria-invalid={erro ? true : undefined}
@@ -228,7 +252,11 @@ function Cartao({
           ) : null}
         </div>
         {/* Um principal por tela: o "Criar token" de quem implanta é secundário. */}
-        <Button type="submit" variant={tipo === "uso" ? "primary" : "outline"} disabled={criar.isPending}>
+        <Button
+          type="submit"
+          variant={tipo === "uso" ? "primary" : "outline"}
+          disabled={criar.isPending}
+        >
           {criar.isPending ? t("Criando…") : t("Criar token")}
         </Button>
       </form>
@@ -236,9 +264,14 @@ function Cartao({
       {/* A lista tem altura mínima de uma linha, para o cartão não pular quando os tokens chegam. */}
       <div className="min-h-11">
         {carregando ? (
-          <Skeleton className="h-11 w-full rounded-lg" aria-label={t("Carregando os tokens")} />
+          <Skeleton
+            className="h-11 w-full rounded-lg lg:h-9"
+            aria-label={t("Carregando os tokens")}
+          />
         ) : ativos.length === 0 ? (
-          <p className="flex min-h-11 items-center text-sm text-muted-foreground">{t("Nenhum token ativo.")}</p>
+          <p className="flex min-h-11 items-center text-sm text-muted-foreground">
+            {t("Nenhum token ativo.")}
+          </p>
         ) : (
           <ul className="flex flex-col" data-tokens={tipo}>
             {ativos.map((x) => (

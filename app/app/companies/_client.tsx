@@ -286,27 +286,32 @@ export function CompaniesListClient() {
                       className={cn(
                         "flex min-h-[76px] items-center gap-3 rounded-xl px-4 py-3 shadow-sm lg:shadow-none",
                         "transition-[background-color,scale] duration-fast ease-out active:scale-[0.99]",
-                        "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
                         naVitrine ? "bg-accent-soft" : "bg-surface hover:bg-surface-elevated",
                       )}
                     >
                       <IniciaisDaEmpresa nome={nome} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-semibold tracking-tight">
+                        <span className="block truncate text-[15px] font-semibold tracking-tight lg:text-sm">
                           {nome}
                         </span>
-                        <span className="block truncate text-sm tabular-nums text-muted-foreground">
+                        <span className="block truncate text-sm text-muted-foreground tabular-nums">
                           {c.cnpj || t("Sem CNPJ")}
                         </span>
                         {local ? (
-                          <span className="block truncate text-sm text-muted-foreground">{local}</span>
+                          <span className="block truncate text-sm text-muted-foreground">
+                            {local}
+                          </span>
                         ) : null}
                       </span>
                       <SeloDaSituacao
                         cadastral={c.registration_status}
                         enriquecimento={c.enrichment_status}
                       />
-                      <CaretRight aria-hidden className="size-4 shrink-0 text-muted-foreground lg:hidden" />
+                      <CaretRight
+                        aria-hidden
+                        className="size-4 shrink-0 text-muted-foreground lg:hidden"
+                      />
                     </Link>
                   </li>
                 );
@@ -387,11 +392,7 @@ export function CompaniesListClient() {
             <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
               <div className="grid gap-1.5">
                 <Label>{t("Rua")}</Label>
-                <Input
-                  value={street}
-                  maxLength={300}
-                  onChange={(e) => setStreet(e.target.value)}
-                />
+                <Input value={street} maxLength={300} onChange={(e) => setStreet(e.target.value)} />
               </div>
               <div className="grid gap-1.5">
                 <Label>{t("Número")}</Label>
@@ -423,11 +424,7 @@ export function CompaniesListClient() {
               </div>
               <div className="grid gap-1.5">
                 <Label>UF</Label>
-                <Input
-                  value={state}
-                  maxLength={2}
-                  onChange={(e) => setState(e.target.value)}
-                />
+                <Input value={state} maxLength={2} onChange={(e) => setState(e.target.value)} />
               </div>
               <div className="grid gap-1.5">
                 <Label>CEP</Label>
@@ -439,10 +436,7 @@ export function CompaniesListClient() {
               </div>
             </div>
             {aviso ? (
-              <p
-                role="status"
-                className="rounded-xl bg-warning-bg p-3 text-sm text-warning-fg"
-              >
+              <p role="status" className="rounded-xl bg-warning-bg p-3 text-sm text-warning-fg">
                 {aviso}
               </p>
             ) : null}
@@ -456,7 +450,10 @@ export function CompaniesListClient() {
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
               {t("Cancelar")}
             </Button>
-            <Button onClick={() => void create()} disabled={saving || (!legalName && !tradeName && !cnpj)}>
+            <Button
+              onClick={() => void create()}
+              disabled={saving || (!legalName && !tradeName && !cnpj)}
+            >
               {saving ? t("Salvando…") : t("Criar")}
             </Button>
           </DialogFooter>

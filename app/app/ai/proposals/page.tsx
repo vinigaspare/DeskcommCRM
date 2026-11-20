@@ -29,7 +29,7 @@ export default async function ProposalsPage() {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
       {/* O título "IA" é da casca; o nome da tela fica para leitor de tela. */}
-      <h2 className="sr-only">{traduzir("Propostas", idioma)}</h2>
+      <h2 className="sr-only">{traduzir("Sugestões da IA", idioma)}</h2>
       <ProposalsList canDecide={canDecide} />
     </div>
   );

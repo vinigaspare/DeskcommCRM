@@ -26,7 +26,8 @@ const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"] as const;
 /** A semana na tela começa na segunda. O valor gravado continua o do dia (0 é domingo). */
 const ORDEM_NA_TELA = [1, 2, 3, 4, 5, 6, 0] as const;
 /** Uma linha do cartão: o nome à esquerda e o controle à direita. */
-const LINHA = "flex flex-col gap-2 border-t border-border py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6";
+const LINHA =
+  "flex flex-col gap-2 border-t border-border py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6";
 
 interface FormNaTela {
   dias: number[];
@@ -67,14 +68,18 @@ function paraApi(f: FormNaTela) {
     },
     max_por_dia: Number(f.maxPorDia),
     na_recuperacao: f.naRecuperacao,
-    pausa_por_resultado: { sem_interesse: Number(f.pausaSemInteresse), numero_errado: Number(f.pausaNumeroErrado) },
+    pausa_por_resultado: {
+      sem_interesse: Number(f.pausaSemInteresse),
+      numero_errado: Number(f.pausaNumeroErrado),
+    },
   };
 }
 
 export function HorarioDaLigacaoIa({ podeEditar }: { podeEditar: boolean }) {
   const q = useQuery({
     queryKey: CHAVE,
-    queryFn: () => apiClient.get<{ data: { config: ConfigDaLigacaoIa } }>("/api/v1/settings/ligacao-ia"),
+    queryFn: () =>
+      apiClient.get<{ data: { config: ConfigDaLigacaoIa } }>("/api/v1/settings/ligacao-ia"),
     select: (r) => r.data.config,
   });
   if (!q.data) {
@@ -118,7 +123,7 @@ function Editor({ inicial, podeEditar }: { inicial: ConfigDaLigacaoIa; podeEdita
       <Card className="flex min-w-0 flex-col p-4 sm:p-5">
         <div className="flex flex-col gap-1.5 pb-4">
           <h2 className="ds-titulo-de-cartao">{t("Ligação feita pela IA")}</h2>
-          <p className="text-[13px] leading-snug text-muted-foreground">
+          <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
             {t(
               "Quando a IA pode ligar para os contatos. Fora deste horário a ligação espera na fila. A IA só liga para quem já é negócio da empresa e nunca para quem pediu para sair ou recusou ligação.",
             )}
@@ -140,7 +145,11 @@ function Editor({ inicial, podeEditar }: { inicial: ConfigDaLigacaoIa; podeEdita
                     className="peer sr-only"
                     checked={form.dias.includes(dia)}
                     onChange={(ev) =>
-                      mudar({ dias: ev.target.checked ? [...form.dias, dia] : form.dias.filter((d) => d !== dia) })
+                      mudar({
+                        dias: ev.target.checked
+                          ? [...form.dias, dia]
+                          : form.dias.filter((d) => d !== dia),
+                      })
                     }
                   />
                   <span className="inline-flex h-11 min-w-12 cursor-pointer items-center justify-center rounded-full bg-surface-elevated px-3.5 text-sm font-medium text-muted-foreground transition-colors duration-fast peer-checked:bg-accent-50 peer-checked:font-semibold peer-checked:text-accent-700 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-50 lg:h-9">
@@ -157,11 +166,23 @@ function Editor({ inicial, podeEditar }: { inicial: ConfigDaLigacaoIa; podeEdita
           <div className="grid grid-cols-2 gap-3 sm:w-80">
             <div className="grid gap-1.5">
               <Label htmlFor="ligacao-inicio">{t("Começa às")}</Label>
-              <Input id="ligacao-inicio" type="time" value={form.inicio} disabled={!podeEditar} onChange={(e) => mudar({ inicio: e.target.value })} />
+              <Input
+                id="ligacao-inicio"
+                type="time"
+                value={form.inicio}
+                disabled={!podeEditar}
+                onChange={(e) => mudar({ inicio: e.target.value })}
+              />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="ligacao-fim">{t("Termina às")}</Label>
-              <Input id="ligacao-fim" type="time" value={form.fim} disabled={!podeEditar} onChange={(e) => mudar({ fim: e.target.value })} />
+              <Input
+                id="ligacao-fim"
+                type="time"
+                value={form.fim}
+                disabled={!podeEditar}
+                onChange={(e) => mudar({ fim: e.target.value })}
+              />
             </div>
           </div>
         </div>
@@ -180,11 +201,23 @@ function Editor({ inicial, podeEditar }: { inicial: ConfigDaLigacaoIa; podeEdita
             <div className="grid grid-cols-2 gap-3 sm:w-80 sm:self-end">
               <div className="grid gap-1.5">
                 <Label htmlFor="ligacao-pausa-inicio">{t("Pausa começa às")}</Label>
-                <Input id="ligacao-pausa-inicio" type="time" value={form.pausaInicio} disabled={!podeEditar} onChange={(e) => mudar({ pausaInicio: e.target.value })} />
+                <Input
+                  id="ligacao-pausa-inicio"
+                  type="time"
+                  value={form.pausaInicio}
+                  disabled={!podeEditar}
+                  onChange={(e) => mudar({ pausaInicio: e.target.value })}
+                />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="ligacao-pausa-fim">{t("Pausa termina às")}</Label>
-                <Input id="ligacao-pausa-fim" type="time" value={form.pausaFim} disabled={!podeEditar} onChange={(e) => mudar({ pausaFim: e.target.value })} />
+                <Input
+                  id="ligacao-pausa-fim"
+                  type="time"
+                  value={form.pausaFim}
+                  disabled={!podeEditar}
+                  onChange={(e) => mudar({ pausaFim: e.target.value })}
+                />
               </div>
             </div>
           )}
@@ -200,12 +233,14 @@ function Editor({ inicial, podeEditar }: { inicial: ConfigDaLigacaoIa; podeEdita
             value={form.maxPorDia}
             disabled={!podeEditar}
             onChange={(e) => mudar({ maxPorDia: e.target.value })}
-            className="sm:w-28"
+            className="shrink-0 sm:w-28"
           />
         </div>
 
         <div className={LINHA}>
-          <Label htmlFor="ligacao-pausa-sem-interesse">{t("Dias sem ligar depois de \"não tem interesse\"")}</Label>
+          <Label htmlFor="ligacao-pausa-sem-interesse">
+            {t('Dias sem ligar depois de "não tem interesse"')}
+          </Label>
           <Input
             id="ligacao-pausa-sem-interesse"
             type="number"
@@ -214,12 +249,14 @@ function Editor({ inicial, podeEditar }: { inicial: ConfigDaLigacaoIa; podeEdita
             value={form.pausaSemInteresse}
             disabled={!podeEditar}
             onChange={(e) => mudar({ pausaSemInteresse: e.target.value })}
-            className="sm:w-28"
+            className="shrink-0 sm:w-28"
           />
         </div>
 
         <div className={LINHA}>
-          <Label htmlFor="ligacao-pausa-numero-errado">{t("Dias sem ligar depois de \"número errado\"")}</Label>
+          <Label htmlFor="ligacao-pausa-numero-errado">
+            {t('Dias sem ligar depois de "número errado"')}
+          </Label>
           <Input
             id="ligacao-pausa-numero-errado"
             type="number"
@@ -228,13 +265,15 @@ function Editor({ inicial, podeEditar }: { inicial: ConfigDaLigacaoIa; podeEdita
             value={form.pausaNumeroErrado}
             disabled={!podeEditar}
             onChange={(e) => mudar({ pausaNumeroErrado: e.target.value })}
-            className="sm:w-28"
+            className="shrink-0 sm:w-28"
           />
         </div>
 
         <div className="flex items-center justify-between gap-4 border-t border-border py-3">
           <div className="min-w-0">
-            <Label htmlFor="ligacao-recuperacao">{t("A IA liga nos passos de ligação da recuperação")}</Label>
+            <Label htmlFor="ligacao-recuperacao">
+              {t("A IA liga nos passos de ligação da recuperação")}
+            </Label>
             <p className="text-xs text-muted-foreground">
               {t("Desligado, o passo de ligação cria uma tarefa para alguém da equipe ligar.")}
             </p>
@@ -251,7 +290,7 @@ function Editor({ inicial, podeEditar }: { inicial: ConfigDaLigacaoIa; podeEdita
         {podeEditar && (
           <div className="flex justify-end border-t border-border pt-4">
             <Button type="submit" disabled={!sujo || isPending}>
-              {isPending ? t("Salvando…") : t("Salvar horário")}
+              {isPending ? t("Salvando…") : t("Salvar")}
             </Button>
           </div>
         )}

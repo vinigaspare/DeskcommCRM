@@ -54,7 +54,11 @@ import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
 import { invalidarCoresDasEtiquetas } from "@/components/tags/CoresDasEtiquetas";
 import { Tag } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
-import { PALETA_DE_ETIQUETAS, NOME_DO_TOM, normalizarCorDeEtiqueta } from "@/lib/tags/cor-da-etiqueta";
+import {
+  PALETA_DE_ETIQUETAS,
+  NOME_DO_TOM,
+  normalizarCorDeEtiqueta,
+} from "@/lib/tags/cor-da-etiqueta";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import type { AcaoDeVocabulario, LinhaDeVocabulario } from "@/lib/schemas/tags";
@@ -180,7 +184,11 @@ export function PainelDeTags({
   // Só acusa depois que o servidor respondeu: enquanto a busca corre, não há
   // como saber, e o servidor recusa de novo no POST (`destino_inexistente`).
   const destinoDaJuncaoInexistente =
-    paginado && acao === "juntar" && achadasNoServidor !== undefined && nomeDigitado.length > 0 && !nomeJaExiste;
+    paginado &&
+    acao === "juntar" &&
+    achadasNoServidor !== undefined &&
+    nomeDigitado.length > 0 &&
+    !nomeJaExiste;
 
   function abrir(linha: LinhaDeVocabulario, qual: AcaoDeVocabulario) {
     setAlvo(linha);
@@ -211,12 +219,15 @@ export function PainelDeTags({
           ...(acao === "definir_cor" ? { cor } : {}),
         }),
       });
-      const corpo = (await resposta.json().catch(() => null)) as
-        | { data?: Record<string, number | string | boolean | null>; error?: { code?: string } }
-        | null;
+      const corpo = (await resposta.json().catch(() => null)) as {
+        data?: Record<string, number | string | boolean | null>;
+        error?: { code?: string };
+      } | null;
       if (!resposta.ok) {
         const codigo = corpo?.error?.code ?? "internal_error";
-        toast.error(t(ERRO_EM_PORTUGUES[codigo] ?? "Não foi possível concluir agora. Tente de novo."));
+        toast.error(
+          t(ERRO_EM_PORTUGUES[codigo] ?? "Não foi possível concluir agora. Tente de novo."),
+        );
         return;
       }
       const dados = corpo?.data ?? {};
@@ -277,7 +288,9 @@ export function PainelDeTags({
       // como "nada aconteceu" — enquanto a operação pode ter sido aplicada no
       // servidor. O caminho de erro do SERVIDOR já era tratado acima.
       toast.error(
-        t("Não foi possível falar com o servidor. Recarregue a página e confira antes de tentar de novo."),
+        t(
+          "Não foi possível falar com o servidor. Recarregue a página e confira antes de tentar de novo.",
+        ),
       );
     } finally {
       setOcupado(false);
@@ -299,7 +312,7 @@ export function PainelDeTags({
           <EmptyState
             icon={Tag}
             headline={t(
-              "Nenhuma etiqueta nesta organização ainda. Elas aparecem aqui conforme os agentes, o Inbox e o funil usarem.",
+              "Nenhuma etiqueta nesta organização ainda. Elas aparecem aqui conforme os agentes, as Conversas e o funil usarem.",
             )}
             primary={{ label: t("Abrir as conversas"), href: "/app/inbox" }}
           />
@@ -326,16 +339,19 @@ export function PainelDeTags({
               <tr>
                 <th className="p-3 font-medium md:px-4">{t("Etiqueta")}</th>
                 <th className="p-3 font-medium md:px-4">{t("Contatos")}</th>
-                <th className="p-3 font-medium md:px-4 max-md:hidden">{t("Negócios")}</th>
-                <th className="p-3 font-medium md:px-4 max-md:hidden">{t("Conversas")}</th>
-                <th className="p-3 font-medium md:px-4 max-md:hidden">{t("Regras de agente")}</th>
-                <th className="p-3 font-medium md:px-4">{t("Ações")}</th>
+                <th className="p-3 font-medium max-md:hidden md:px-4">{t("Negócios")}</th>
+                <th className="p-3 font-medium max-md:hidden md:px-4">{t("Conversas")}</th>
+                <th className="p-3 font-medium max-md:hidden md:px-4">{t("Regras de agente")}</th>
+                <th className="p-3 font-medium md:px-4 md:text-right">{t("Ações")}</th>
               </tr>
             </thead>
             <tbody>
               {tags.map((linha) => (
-                <tr key={linha.tag} className="border-t border-border/60 max-md:flex max-md:flex-wrap max-md:items-center">
-                  <td className="p-3 md:px-4 max-md:min-w-0 max-md:flex-1">
+                <tr
+                  key={linha.tag}
+                  className="border-t border-border/60 max-md:flex max-md:flex-wrap max-md:items-center"
+                >
+                  <td className="p-3 max-md:min-w-0 max-md:flex-1 md:px-4">
                     {/* A cor do SERVIDOR, não a do cache do chip: esta lista acabou
                         de ler o vocabulário, e mostrar o que a outra leitura
                         devolveu seria a tela discordando de si mesma por alguns
@@ -346,32 +362,56 @@ export function PainelDeTags({
                       // registro sem passar por nenhuma tela de cadastro. Dar cor
                       // (o botão ao lado) traz a etiqueta para o vocabulário —
                       // escolher como ela aparece É curá-la.
-                      <Badge variant="warning" className="ml-2 whitespace-nowrap">
-                        {t("em uso, fora do vocabulário")}
+                      // Revisão de 19/11/2026: o selo âmbar repetia 11 vezes e era o
+                      // que mais gritava na página. Fica neutro e curto; a
+                      // explicação vai para o `title`.
+                      <Badge
+                        variant="neutral"
+                        className="ml-2 whitespace-nowrap"
+                        title={t("em uso, fora do vocabulário")}
+                      >
+                        {t("fora da lista")}
                       </Badge>
                     )}
                   </td>
-                  <td className="p-3 tabular-nums md:px-4 max-md:shrink-0">
+                  <td className="p-3 tabular-nums max-md:shrink-0 md:px-4">
                     {/* Sem o cabeçalho da coluna à vista, o número leva o nome dele. */}
-                    <span className="text-[13px] text-muted-foreground md:hidden">{t("Contatos")}: </span>
+                    <span className="text-[13px] text-muted-foreground md:hidden">
+                      {t("Contatos")}:{" "}
+                    </span>
                     {linha.uso_em_contatos}
                   </td>
-                  <td className="p-3 tabular-nums md:px-4 max-md:hidden">{linha.uso_em_leads}</td>
-                  <td className="p-3 tabular-nums md:px-4 max-md:hidden">{linha.uso_em_conversas}</td>
-                  <td className="p-3 tabular-nums md:px-4 max-md:hidden">
+                  <td className="p-3 tabular-nums max-md:hidden md:px-4">{linha.uso_em_leads}</td>
+                  <td className="p-3 tabular-nums max-md:hidden md:px-4">
+                    {linha.uso_em_conversas}
+                  </td>
+                  <td className="p-3 tabular-nums max-md:hidden md:px-4">
+                    {/* O zero na mesma cor dos zeros das outras colunas (19/11/2026). */}
                     {linha.em_regras > 0 ? (
                       <span className="font-medium">{linha.em_regras}</span>
                     ) : (
-                      <span className="text-muted-foreground">0</span>
+                      0
                     )}
                   </td>
+                  {/* Celular (revisão de 19/11/2026): as mesmas quatro ações à vista,
+                      com 44px de toque, mas sem a pílula cinza (eram 72 pílulas
+                      iguais) e com o "Excluir" vermelho. Um menu "…" por linha
+                      encolheria mais, e quebraria `tests/e2e/equipe-no-celular.spec.ts`,
+                      que mede os quatro botões dentro da tela. */}
+                  {/* Revisão de 19/11/2026: no computador as ações são neutras e só
+                      o "Excluir" é vermelho; 72 links no mesmo azul não deixavam o
+                      olho descansar, e "Excluir" parecia "Cor". */}
                   {/* Revisão visual de 18/11/2026: no computador as quatro ações
                       cabem numa linha (a linha dobrava de altura); no celular
                       dividem a largura em quatro partes iguais, sem passar da
                       borda. Seguem botões à vista: as specs e a pessoa os
                       acham pelo nome. */}
-                  <td className="grid grid-cols-4 gap-1.5 p-3 md:flex md:flex-nowrap md:justify-end md:gap-1 md:px-4 max-md:basis-full max-md:pt-0 max-md:[&>button]:px-1 md:[&>button]:bg-transparent md:[&>button]:text-accent-700 md:[&>button]:hover:bg-surface-elevated">
-                    <Button size="sm" variant="secondary" onClick={() => abrir(linha, "definir_cor")}>
+                  <td className="grid grid-cols-4 gap-1 p-3 max-md:basis-full max-md:pt-0 md:flex md:flex-nowrap md:justify-end md:gap-1 md:px-4 [&>button]:bg-transparent [&>button]:text-text [&>button]:hover:bg-surface-elevated max-md:[&>button]:px-1 [&>button:last-child]:text-destructive">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => abrir(linha, "definir_cor")}
+                    >
                       {t("Cor")}
                     </Button>
                     <Button size="sm" variant="secondary" onClick={() => abrir(linha, "renomear")}>
@@ -422,8 +462,7 @@ export function PainelDeTags({
             )}
             {acao === "definir_cor" && (
               <>
-                {t("Cor")} <strong>{alvo.tag}</strong>{" "}
-                {t("nas listas e nos filtros:")}
+                {t("Cor")} <strong>{alvo.tag}</strong> {t("nas listas e nos filtros:")}
               </>
             )}
           </p>
@@ -440,30 +479,45 @@ export function PainelDeTags({
           ) : acao === "juntar" ? (
             <div className="flex flex-col gap-2">
               <Label htmlFor="destino-da-juncao">{t("Etiqueta de destino")}</Label>
-              {paginado ? <>
-                <Input id="destino-da-juncao" list="destinos-da-juncao" value={destino}
-                  onChange={e=>setDestino(e.target.value)} maxLength={60}
-                  placeholder={t("Digite o nome exato da etiqueta de destino")}/>
-                <datalist id="destinos-da-juncao">{destinos.map(linha=><option key={linha.tag} value={linha.tag}/>)}</datalist>
-                {destinoDaJuncaoInexistente && (
-                  <p role="alert" className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg">
-                    {t(DESTINO_INEXISTENTE)}
-                  </p>
-                )}
-              </> :
-              <select
-                id="destino-da-juncao"
-                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
-                value={destino}
-                onChange={(evento) => setDestino(evento.target.value)}
-              >
-                <option value="">{t("Escolha a etiqueta que fica")}</option>
-                {destinos.map((linha) => (
-                  <option key={linha.tag} value={linha.tag}>
-                    {linha.tag}
-                  </option>
-                ))}
-              </select>}
+              {paginado ? (
+                <>
+                  <Input
+                    id="destino-da-juncao"
+                    list="destinos-da-juncao"
+                    value={destino}
+                    onChange={(e) => setDestino(e.target.value)}
+                    maxLength={60}
+                    placeholder={t("Digite o nome exato da etiqueta de destino")}
+                  />
+                  <datalist id="destinos-da-juncao">
+                    {destinos.map((linha) => (
+                      <option key={linha.tag} value={linha.tag} />
+                    ))}
+                  </datalist>
+                  {destinoDaJuncaoInexistente && (
+                    <p
+                      role="alert"
+                      className="rounded-lg bg-warning-bg p-3 text-sm text-warning-fg"
+                    >
+                      {t(DESTINO_INEXISTENTE)}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <select
+                  id="destino-da-juncao"
+                  className="h-11 rounded-md border border-input bg-background px-2 text-base lg:h-9 lg:text-sm"
+                  value={destino}
+                  onChange={(evento) => setDestino(evento.target.value)}
+                >
+                  <option value="">{t("Escolha a etiqueta que fica")}</option>
+                  {destinos.map((linha) => (
+                    <option key={linha.tag} value={linha.tag}>
+                      {linha.tag}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           ) : acao === "definir_cor" ? (
             <div className="flex flex-col gap-3">

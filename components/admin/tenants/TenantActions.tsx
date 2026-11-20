@@ -47,18 +47,14 @@ export function TenantActions({ organization, counts }: TenantActionsProps) {
   return (
     <>
       <Card className="space-y-3 p-4 sm:p-5">
-        <h2 className="ds-titulo-de-cartao">
-          {t("Ações")}
-        </h2>
+        <h2 className="ds-titulo-de-cartao">{t("Ações")}</h2>
 
         {/* Impersonate (S-11.07) */}
         <ImpersonateButton
           organizationId={organizationId}
           displayName={displayName}
           disabled={isRedacted}
-          disabledReason={
-            isRedacted ? t("Tenant redigido — ação não disponível") : undefined
-          }
+          disabledReason={isRedacted ? t("Tenant redigido — ação não disponível") : undefined}
         />
 
         {!isRedacted && (
@@ -83,8 +79,10 @@ export function TenantActions({ organization, counts }: TenantActionsProps) {
             card Cobrança (Dar prazo / Tornar isenta); a rota /reactivate a recusa
             com `suspensao_de_cobranca`, então o botão genérico some para ela. */}
         {isSuspended && (
-          <p data-testid="tipo-da-suspensao" className="text-[15px] font-medium">
-            {suspensaPorCobranca ? t("Suspensa por falta de pagamento") : t("Suspensão administrativa")}
+          <p data-testid="tipo-da-suspensao" className="text-[15px] font-medium lg:text-sm">
+            {suspensaPorCobranca
+              ? t("Suspensa por falta de pagamento")
+              : t("Suspensão administrativa")}
           </p>
         )}
         {suspensaPorCobranca && (
@@ -123,7 +121,9 @@ export function TenantActions({ organization, counts }: TenantActionsProps) {
         )}
         {suspensaPorCobranca && (
           <p className="text-[13px] leading-snug text-muted-foreground">
-            {t("Suspensa por falta de pagamento: não pode ser excluída enquanto houver cobrança pendente.")}
+            {t(
+              "Suspensa por falta de pagamento: não pode ser excluída enquanto houver cobrança pendente.",
+            )}
           </p>
         )}
 

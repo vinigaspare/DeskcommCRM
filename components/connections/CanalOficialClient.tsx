@@ -33,20 +33,18 @@ function ParaColar({
   if (!valor) {
     return (
       <div className="flex flex-col gap-1">
-        <span className="text-[13px] font-semibold text-muted-foreground">
-          {rotulo}
-        </span>
+        <span className="text-[13px] font-semibold text-muted-foreground">{rotulo}</span>
         {semValor}
       </div>
     );
   }
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-[13px] font-semibold text-muted-foreground">
-        {rotulo}
-      </span>
+      <span className="text-[13px] font-semibold text-muted-foreground">{rotulo}</span>
       <div className="flex items-center gap-2">
-        <code className="flex-1 overflow-x-auto rounded-md bg-muted px-2 py-1.5 text-xs">{valor}</code>
+        <code className="flex-1 overflow-x-auto rounded-md bg-muted px-2 py-1.5 text-xs">
+          {valor}
+        </code>
         <Button
           size="sm"
           variant="outline"
@@ -116,7 +114,9 @@ export function CanalOficialClient({
           </p>
         </Bloco>
       ) : null}
-      {estado?.channel_session_id && !comNumero && <ChannelAiAccess channelId={estado.channel_session_id} />}
+      {estado?.channel_session_id && !comNumero && (
+        <ChannelAiAccess channelId={estado.channel_session_id} />
+      )}
 
       {estado?.webhook ? (
         <Bloco naMoldura={naMoldura} className="flex flex-col gap-3">
@@ -149,10 +149,7 @@ export function CanalOficialClient({
           */}
           {estado.webhookRegistro && !estado.webhookRegistro.registrado ? (
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-warning-bg p-3">
-              <Badge
-                variant="outline"
-                className="border-warning/60 font-normal text-warning-fg"
-              >
+              <Badge variant="outline" className="border-warning/60 font-normal text-warning-fg">
                 {t("Webhook pendente")}
               </Badge>
               <span className="text-sm">
@@ -183,11 +180,15 @@ export function CanalOficialClient({
               <span className="flex flex-col items-start gap-1">
                 {estado.webhook.verifyTokenOrigem === "instalacao" ? (
                   <span className="text-sm text-muted-foreground" data-testid="token-na-instalacao">
-                    {t("Já cadastrado na administração da instalação. Ele aparece uma vez só, quando é gerado — se não foi guardado, quem administra a instalação gera outro em Admin › API Oficial (Meta).")}
+                    {t(
+                      "Já cadastrado na administração da instalação. Ele aparece uma vez só, quando é gerado — se não foi guardado, quem administra a instalação gera outro em Admin › API Oficial (Meta).",
+                    )}
                   </span>
                 ) : (
                   <span className="text-sm text-destructive" data-testid="token-nao-configurado">
-                    {t("Ainda não configurado. Quem administra a instalação cadastra em Admin › API Oficial (Meta), e o token aparece lá pronto para copiar.")}
+                    {t(
+                      "Ainda não configurado. Quem administra a instalação cadastra em Admin › API Oficial (Meta), e o token aparece lá pronto para copiar.",
+                    )}
                   </span>
                 )}
                 {estado.webhook.configurarEm ? (
@@ -242,14 +243,18 @@ export function CanalOficialClient({
           aviso={
             <>
               {t("Um número tem um único webhook.")}{" "}
-              {t("Para operar em dois CRMs ao mesmo tempo, configure o reencaminhamento de mensagens.")}
+              {t(
+                "Para operar em dois CRMs ao mesmo tempo, configure o reencaminhamento de mensagens.",
+              )}
             </>
           }
         />
       ) : null}
 
       <Bloco naMoldura={naMoldura}>
-        <h3 className="ds-titulo-de-cartao">
+        {/* Subtítulo do detalhe, e não um segundo título do mesmo tamanho do
+            nome do canal logo acima. */}
+        <h3 className="text-lg leading-tight font-bold text-foreground lg:text-[15px] lg:font-semibold">
           {estado?.connected ? t("Trocar credencial") : t("Conectar canal oficial")}
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -296,7 +301,12 @@ export function CanalOficialClient({
               {t("Guardado cifrado. Não é exibido de volta em nenhum momento.")}
             </span>
           </div>
-          <Button type="submit" disabled={conectar.isPending} data-testid="btn-conectar">
+          <Button
+            type="submit"
+            disabled={conectar.isPending}
+            data-testid="btn-conectar"
+            className="sm:self-start"
+          >
             {conectar.isPending ? t("Validando com a Meta…") : t("Validar e conectar")}
           </Button>
         </form>

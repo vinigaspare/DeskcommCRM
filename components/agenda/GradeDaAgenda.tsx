@@ -4,7 +4,6 @@ import * as React from "react";
 
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 
-
 import {
   addDays,
   differenceInMinutes,
@@ -25,10 +24,7 @@ import {
   type HorarioPublicado,
   type MotivoDaGradeTravada,
 } from "@/lib/agenda/grade-interativa";
-import {
-  SEMANAS_NA_VISAO_DE_MES,
-  primeiroDiaDaVisaoDeMes,
-} from "@/lib/agenda/recorte-da-grade";
+import { SEMANAS_NA_VISAO_DE_MES, primeiroDiaDaVisaoDeMes } from "@/lib/agenda/recorte-da-grade";
 import { diaLocalISO, instanteDe, partesNoFuso } from "@/lib/agenda/fuso";
 import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
@@ -54,10 +50,7 @@ const ULTIMA_HORA = 21;
 /** Onde a rolagem da grade começa quando nada do período é mais cedo (base E). */
 const HORA_DE_ABRIR = 8;
 
-const HORAS = Array.from(
-  { length: ULTIMA_HORA - PRIMEIRA_HORA + 1 },
-  (_, i) => PRIMEIRA_HORA + i,
-);
+const HORAS = Array.from({ length: ULTIMA_HORA - PRIMEIRA_HORA + 1 }, (_, i) => PRIMEIRA_HORA + i);
 
 /**
  * O que transforma a grade de DESENHO em AGENDA.
@@ -185,10 +178,7 @@ function instanteDoMinuto(dia: Date, minuto: number, fuso: string): Date {
   // sem eles dá `number | undefined`. Um `Date` nunca chega aqui sem data, mas
   // o tipo não sabe — e `!` seria trocar uma mentura por outra.
   const [ano = 1970, mes = 1, d = 1] = format(dia, "yyyy-MM-dd").split("-").map(Number);
-  return instanteDe(
-    { ano, mes, dia: d, hora: Math.floor(minuto / 60), minuto: minuto % 60 },
-    fuso,
-  );
+  return instanteDe({ ano, mes, dia: d, hora: Math.floor(minuto / 60), minuto: minuto % 60 }, fuso);
 }
 
 /** Os começos de célula que a camada de marcação desenha, em minutos do dia. */
@@ -242,9 +232,7 @@ function repartirSobrepostos(agendamentos: Agendamento[]): Posicionado[] {
     if (grupo.length > 0 && comeca >= fimDoGrupo) fecharGrupo();
 
     const ocupadas = new Set(
-      grupo
-        .filter((g) => new Date(g.agendamento.termina).getTime() > comeca)
-        .map((g) => g.coluna),
+      grupo.filter((g) => new Date(g.agendamento.termina).getTime() > comeca).map((g) => g.coluna),
     );
     let coluna = 0;
     while (ocupadas.has(coluna)) coluna += 1;
@@ -300,9 +288,7 @@ function CamadaDeMarcacao({
         const fim = instanteDoMinuto(dia, minuto + PASSO_DA_CELULA_MIN, fuso);
         const ocupado = agendamentosDoDia.some(
           (a) =>
-            a.situacao !== "cancelled" &&
-            new Date(a.comeca) < fim &&
-            new Date(a.termina) > inicio,
+            a.situacao !== "cancelled" && new Date(a.comeca) < fim && new Date(a.termina) > inicio,
         );
         const passado = fim.getTime() <= agora.getTime();
         const rotulo = rotuloHora(inicio, fuso);
@@ -335,9 +321,9 @@ function CamadaDeMarcacao({
                       .replace("{hora}", rotulo)
                       .replace("{data}", format(dia, t("d 'de' MMMM"), { locale: localeDaData }))
                   : t("{data} às {hora}, {motivo}")
-                    .replace("{data}", format(dia, t("d 'de' MMMM"), { locale: localeDaData }))
-                    .replace("{hora}", rotulo)
-                    .replace("{motivo}", razao)
+                      .replace("{data}", format(dia, t("d 'de' MMMM"), { locale: localeDaData }))
+                      .replace("{hora}", rotulo)
+                      .replace("{motivo}", razao)
             }
             title={livre ? undefined : encaixe ? t("Encaixar neste horário") : razao}
             onClick={
@@ -355,12 +341,15 @@ function CamadaDeMarcacao({
                 : encaixe
                   ? "cursor-pointer rounded-md hover:bg-muted"
                   : // Sem cor de bloqueio: pintar o vazio indisponível encheria a
-                  // grade de faixas cinzas e faria o que ESTÁ livre desaparecer
-                  // no meio. O sinal fica na ausência de resposta ao passar o
-                  // mouse, no cursor e no motivo escrito.
-                  "cursor-default",
+                    // grade de faixas cinzas e faria o que ESTÁ livre desaparecer
+                    // no meio. O sinal fica na ausência de resposta ao passar o
+                    // mouse, no cursor e no motivo escrito.
+                    "cursor-default",
             )}
-            style={{ top: pixelsDe(minuto - PRIMEIRA_HORA * 60), height: pixelsDe(PASSO_DA_CELULA_MIN) }}
+            style={{
+              top: pixelsDe(minuto - PRIMEIRA_HORA * 60),
+              height: pixelsDe(PASSO_DA_CELULA_MIN),
+            }}
           />
         );
       })}
@@ -441,7 +430,13 @@ function BlocoDeAgendamento({
       // arrastar um card para outro horário abriria o painel de remarcação por
       // cima da confirmação que o arraste acabou de pedir — duas perguntas na
       // tela ao mesmo tempo, e a de baixo é a que o usuário pediu.
-      onClick={doGoogle ? undefined : () => { if (!arraste?.moveu()) onAbrir?.(agendamento.id); }}
+      onClick={
+        doGoogle
+          ? undefined
+          : () => {
+              if (!arraste?.moveu()) onAbrir?.(agendamento.id);
+            }
+      }
       onPointerDown={
         arraste && !doGoogle && !cancelado ? (e) => arraste.aoApontar(e, agendamento) : undefined
       }
@@ -467,13 +462,17 @@ function BlocoDeAgendamento({
         // virava pílula.
         "absolute flex flex-col items-start overflow-hidden rounded-sm px-2 py-0.5 text-left",
         "border transition-[border-color,box-shadow] duration-fast ease-out",
-        "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-        aguardando ? "border-dashed border-warning" : doGoogle ? "border-border/60" : "border-transparent",
+        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
+        aguardando
+          ? "border-dashed border-warning"
+          : doGoogle
+            ? "border-border/60"
+            : "border-transparent",
         doGoogle ? "cursor-default" : "cursor-pointer hover:shadow-xs",
         // `grab` só quando remarcar é possível: o cursor é a única pista de que
         // o card se move, e prometê-la num card que não se move (ocupação do
         // Google, compromisso cancelado) é o controle decorativo de novo.
-        arraste && !doGoogle && !cancelado && "cursor-grab active:cursor-grabbing touch-none",
+        arraste && !doGoogle && !cancelado && "cursor-grab touch-none active:cursor-grabbing",
         // ⚠️ CANCELADO NÃO INTERCEPTA O PONTEIRO — e isto é conserto de produto,
         // achado pela spec em tela.
         //
@@ -520,13 +519,24 @@ function BlocoDeAgendamento({
           o destaque é o título. Título e nome são dado do operador e saem como
           foram escritos. A segunda linha é o TIPO; sem tipo, o título, e só
           quando ele não repete o nome da primeira linha. */}
-      <span className="max-w-full truncate text-[12px] font-semibold leading-4 text-text">
-        <span className="tabular-nums">{rotuloHora(comeca, fuso)}</span>{" "}
-        {agendamento.quemSeraAtendido ?? agendamento.titulo}
-      </span>
-      {duracao >= 45 && segundaLinha(agendamento) && (
-        <span className="max-w-full truncate text-[11px] leading-4 text-text-muted">
-          {segundaLinha(agendamento)}
+      {/* Com duas linhas de altura (45min ou mais), o nome fica sozinho em
+          cima e a hora desce para junto do tipo ("09:00 · Avaliação"): hora e
+          nome na mesma linha de 87px cortavam o nome ("09:00 Marco…"). Bloco
+          curto só tem uma linha, e nela a hora continua na frente. */}
+      {duracao >= 45 ? (
+        <>
+          <span className="max-w-full truncate text-xs leading-4 font-semibold text-text">
+            {agendamento.quemSeraAtendido ?? agendamento.titulo}
+          </span>
+          <span className="max-w-full truncate text-xs leading-4 text-text-muted">
+            <span className="tabular-nums">{rotuloHora(comeca, fuso)}</span>
+            {segundaLinha(agendamento) ? ` · ${segundaLinha(agendamento)}` : null}
+          </span>
+        </>
+      ) : (
+        <span className="max-w-full truncate text-xs leading-4 font-semibold text-text">
+          <span className="tabular-nums">{rotuloHora(comeca, fuso)}</span>{" "}
+          {agendamento.quemSeraAtendido ?? agendamento.titulo}
         </span>
       )}
     </button>
@@ -559,12 +569,8 @@ function ColunaDeHoras() {
     <div className="w-12 shrink-0 select-none" aria-hidden>
       <div className="h-10 border-b border-border/60" />
       {HORAS.map((h) => (
-        <div
-          key={h}
-          className="relative text-right"
-          style={{ height: ALTURA_DA_HORA }}
-        >
-          <span className="absolute -top-2 right-2 text-[11px] leading-4 tabular-nums text-text-subtle">
+        <div key={h} className="relative text-right" style={{ height: ALTURA_DA_HORA }}>
+          <span className="absolute -top-2 right-2 text-xs leading-4 text-text-subtle tabular-nums">
             {String(h).padStart(2, "0")}:00
           </span>
         </div>
@@ -612,10 +618,8 @@ function FantasmaDoArraste({
         height: Math.max(pixelsDe(duracaoMin) - 2, 18),
       }}
     >
-      <span className="truncate text-[10px] font-semibold leading-4 text-text">
-        {valido
-          ? rotuloHora(new Date(proposta.instante!), fuso)
-          : t(proposta.razao)}
+      <span className="truncate text-[10px] leading-4 font-semibold text-text">
+        {valido ? rotuloHora(new Date(proposta.instante!), fuso) : t(proposta.razao)}
       </span>
     </div>
   );
@@ -680,15 +684,18 @@ function ColunaDeDia({
           "sticky top-0 z-20 flex h-10 items-center justify-center border-b border-border/60 bg-surface px-1",
         )}
       >
-        {/* "seg 16" numa peça só; o dia de hoje vai em pílula azul (base E). */}
+        {/* "seg 16" numa peça só; o dia de hoje vai em pílula azul clara (base E).
+            Cheia, ela somava mais um azul sólido aos do menu e dos botões. */}
         <span
           data-hoje={ehHoje || undefined}
           className={cn(
             "inline-flex h-7 max-w-full items-center gap-1 truncate rounded-full px-2.5 text-[13px] font-semibold tabular-nums",
-            ehHoje ? "bg-accent text-accent-foreground" : "text-text",
+            ehHoje ? "bg-accent-soft text-accent-700" : "text-text",
           )}
         >
-          <span className="truncate">{format(dia, "EEE", { locale: localeDaData }).replace(".", "").slice(0, 3)}</span>
+          <span className="truncate">
+            {format(dia, "EEE", { locale: localeDaData }).replace(".", "").slice(0, 3)}
+          </span>
           <span>{format(dia, "d")}</span>
         </span>
       </div>
@@ -706,11 +713,7 @@ function ColunaDeDia({
         style={{ height: HORAS.length * ALTURA_DA_HORA }}
       >
         {HORAS.map((h) => (
-          <div
-            key={h}
-            className="border-b border-border/60"
-            style={{ height: ALTURA_DA_HORA }}
-          />
+          <div key={h} className="border-b border-border/60" style={{ height: ALTURA_DA_HORA }} />
         ))}
         {interacao && (
           <CamadaDeMarcacao
@@ -802,7 +805,7 @@ function VisaoDeMes({
               key={d.toISOString()}
               data-testid={`celula-mes-${format(d, "yyyy-MM-dd")}`}
               className={cn(
-                "min-h-20 border-b border-r border-border/60 p-1 [&:nth-child(7n)]:border-r-0",
+                "min-h-20 border-r border-b border-border/60 p-1 [&:nth-child(7n)]:border-r-0",
                 !doMes && "bg-surface-elevated/30",
               )}
             >
@@ -820,7 +823,7 @@ function VisaoDeMes({
                   {format(d, "d")}
                 </span>
                 {doDia.length > 2 && (
-                  <span className="text-[10px] tabular-nums text-text-subtle">
+                  <span className="text-[10px] text-text-subtle tabular-nums">
                     +{doDia.length - 2}
                   </span>
                 )}
@@ -998,7 +1001,8 @@ export function GradeDaAgenda({
           return clientX >= r.left && clientX <= r.right;
         }) ??
         corpos.reduce((melhor, el) => {
-          const d = (r: DOMRect) => Math.min(Math.abs(clientX - r.left), Math.abs(clientX - r.right));
+          const d = (r: DOMRect) =>
+            Math.min(Math.abs(clientX - r.left), Math.abs(clientX - r.right));
           return d(el.getBoundingClientRect()) < d(melhor.getBoundingClientRect()) ? el : melhor;
         });
       const chave = escolhido.dataset.corpoDoDia;
@@ -1044,7 +1048,9 @@ export function GradeDaAgenda({
         window.removeEventListener("pointerup", soltar);
         window.removeEventListener("pointercancel", soltar);
         const houve = g.moveu;
-        const p = houve ? propostaSobPonto(g.id, ev.clientX, ev.clientY - g.deslocamentoNoCard) : null;
+        const p = houve
+          ? propostaSobPonto(g.id, ev.clientX, ev.clientY - g.deslocamentoNoCard)
+          : null;
         setProposta(null);
         // A ref só zera no tique seguinte: o `click` que o `pointerup` dispara
         // ainda não aconteceu, e é ele que precisa consultar `moveu()`.
@@ -1101,7 +1107,11 @@ export function GradeDaAgenda({
         const base = atual ? atual.minutoBruto : minutoDoInstante(comeca, fuso);
         const diaAtual = new Date(`${atual?.dia ?? chaveDoDiaDoInstante(comeca, fuso)}T12:00:00`);
         setProposta(
-          montarProposta(a.id, chaveDoDia(addDays(diaAtual, e.key === "ArrowRight" ? 1 : -1)), base),
+          montarProposta(
+            a.id,
+            chaveDoDia(addDays(diaAtual, e.key === "ArrowRight" ? 1 : -1)),
+            base,
+          ),
         );
         return;
       }
@@ -1159,7 +1169,9 @@ export function GradeDaAgenda({
                 agendamentos={agendamentos}
                 pessoas={pessoas}
                 onAbrir={onAbrirAgendamento}
-                destacado={visao === "semana" && chaveDoDia(d) === chaveDoDiaDoInstante(agora, fuso)}
+                destacado={
+                  visao === "semana" && chaveDoDia(d) === chaveDoDiaDoInstante(agora, fuso)
+                }
                 soNoDesktop={visao === "semana" && !isSameDay(d, ancora)}
                 interacao={interacao}
                 proposta={proposta}

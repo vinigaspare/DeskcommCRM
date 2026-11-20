@@ -53,7 +53,9 @@ describe("resolveCardState — precedência estrita", () => {
 
   it("aguardando e normal: o rodapé mantém o relógio", () => {
     expect(resolveCardState({ ...base, nextAction: { label: "Ligar" } }).showStageAge).toBe(true);
-    expect(resolveCardState({ ...base, probability: 10, band: "frio" as const }).showStageAge).toBe(true);
+    expect(resolveCardState({ ...base, probability: 10, band: "frio" as const }).showStageAge).toBe(
+      true,
+    );
     expect(resolveCardState(base).showStageAge).toBe(true);
   });
 
@@ -66,7 +68,13 @@ describe("resolveCardState — precedência estrita", () => {
   });
 
   it("esfriando vence o score", () => {
-    const r = resolveCardState({ ...base, probability: 72, band: "quente" as const, isCooling: true, hoursInStage: 144 });
+    const r = resolveCardState({
+      ...base,
+      probability: 72,
+      band: "quente" as const,
+      isCooling: true,
+      hoursInStage: 144,
+    });
     expect(r.kind).toBe("cooling");
     expect(r.border).toBe("warning");
     expect(r.slot).toEqual({ type: "cooling", label: "Sem resposta há 6 dias" });
@@ -106,8 +114,20 @@ describe("resolveCardState — precedência estrita", () => {
   it("probabilidade é limitada a 0-100 e arredondada", () => {
     const acima = resolveCardState({ ...base, probability: 120.6, band: "quente" as const }).slot;
     const abaixo = resolveCardState({ ...base, probability: -5, band: "frio" as const }).slot;
-    expect(acima).toEqual({ type: "meter", probability: 100, band: "quente", reason: "", factors: [] });
-    expect(abaixo).toEqual({ type: "meter", probability: 0, band: "frio", reason: "", factors: [] });
+    expect(acima).toEqual({
+      type: "meter",
+      probability: 100,
+      band: "quente",
+      reason: "",
+      factors: [],
+    });
+    expect(abaixo).toEqual({
+      type: "meter",
+      probability: 0,
+      band: "frio",
+      reason: "",
+      factors: [],
+    });
   });
 
   it("probabilidade 0 é um valor, não ausência de valor", () => {
@@ -129,9 +149,11 @@ describe("rótulos de tempo", () => {
     expect(coolingLabel(null)).toBe("Sem resposta");
   });
 
-  it("stageAgeLabel: compacto, cabe no rodapé", () => {
-    expect(stageAgeLabel(72)).toBe("3d");
-    expect(stageAgeLabel(5)).toBe("5h");
+  it("stageAgeLabel: diz a unidade por extenso e cabe no rodapé", () => {
+    expect(stageAgeLabel(72)).toBe("3 dias");
+    expect(stageAgeLabel(24)).toBe("1 dia");
+    expect(stageAgeLabel(47)).toBe("1 dia");
+    expect(stageAgeLabel(5)).toBe("5 h");
     expect(stageAgeLabel(0.2)).toBe("agora");
     expect(stageAgeLabel(null)).toBe("");
   });

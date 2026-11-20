@@ -35,9 +35,11 @@ export function mesesEmVolta(valor: string, quantos = MESES_EM_VOLTA): string[] 
 export function nomeDoMes(valor: string, tag: string): string {
   const [ano, mes] = valor.split("-").map((n) => Number.parseInt(n, 10));
   if (!ano || !mes) return valor;
-  const texto = new Intl.DateTimeFormat(tag, { month: "long", year: "numeric", timeZone: "UTC" }).format(
-    new Date(Date.UTC(ano, mes - 1, 1)),
-  );
+  const texto = new Intl.DateTimeFormat(tag, {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(ano, mes - 1, 1)));
   return texto.charAt(0).toLocaleUpperCase(tag) + texto.slice(1);
 }
 
@@ -60,10 +62,11 @@ export function SeletorDeMes({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          "h-11 w-full appearance-none rounded-full border-0 bg-surface-elevated py-2 pl-4 pr-10 lg:h-10",
-          "text-base font-medium text-text md:text-[15px]",
+          // Desktop: 36px e 14px, a escala da seção 29 do DESIGN.md.
+          "h-11 w-full appearance-none rounded-full border-0 bg-surface-elevated py-2 pr-10 pl-4 lg:h-9 lg:py-1.5",
+          "text-base font-medium text-text md:text-[15px] lg:text-sm",
           "transition-colors duration-fast hover:bg-neutral-200",
-          "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500",
+          "focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:outline-hidden",
           "disabled:cursor-not-allowed disabled:opacity-50",
         )}
       >
@@ -76,7 +79,7 @@ export function SeletorDeMes({
       <CaretDown
         size={16}
         aria-hidden
-        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-muted-foreground"
       />
     </span>
   );

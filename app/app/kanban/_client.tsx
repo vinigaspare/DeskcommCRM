@@ -7,7 +7,7 @@ import { useT } from "@/hooks/i18n/useT";
 
 import { ImportarLeads } from "./_components/ImportarLeads";
 import { EmptyPipeline } from "@/components/empty";
-import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
+import { BotaoDoCabecalho, NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -235,7 +235,10 @@ export function FunisClient({
   }
 
   const formularioDeCriacao = novo !== null && (
-    <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5" data-testid="form-novo-funil">
+    <Card
+      className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-5"
+      data-testid="form-novo-funil"
+    >
       <Input
         autoFocus
         value={novo}
@@ -250,7 +253,11 @@ export function FunisClient({
         disabled={ocupado}
       />
       <div className="flex gap-2">
-        <Button onClick={criarFunil} disabled={ocupado || !novo.trim()} data-testid="confirmar-novo-funil">
+        <Button
+          onClick={criarFunil}
+          disabled={ocupado || !novo.trim()}
+          data-testid="confirmar-novo-funil"
+        >
           {t("Criar funil")}
         </Button>
         <Button variant="ghost" onClick={() => setNovo(null)} disabled={ocupado}>
@@ -475,11 +482,18 @@ export function FunisClient({
           destino. */}
       {podeImportar || (podeGerenciar && novo === null) ? (
         <NoCabecalho>
-          {podeImportar ? <ImportarLeads funis={funis} /> : null}
+          {/* No celular a importação sai do cabeçalho e desce para baixo da
+              lista (ver abaixo): com ela e "Criar funil" escritos por extenso,
+              o título da tela ficava em "Cli…" (revisão de 19/11/2026). */}
+          {podeImportar ? <ImportarLeads funis={funis} className="max-md:hidden" /> : null}
           {podeGerenciar && novo === null ? (
-            <Button onClick={() => setNovo("")} disabled={ocupado} data-testid="novo-funil">
-              <Plus aria-hidden /> {t("Criar funil")}
-            </Button>
+            <BotaoDoCabecalho
+              icone={Plus}
+              rotulo={t("Criar funil")}
+              onClick={() => setNovo("")}
+              disabled={ocupado}
+              data-testid="novo-funil"
+            />
           ) : null}
         </NoCabecalho>
       ) : null}
@@ -518,7 +532,9 @@ export function FunisClient({
                   sempre. Vale em qualquer largura: não há breakpoint novo, só
                   a permissão de quebrar. */}
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                {podeGerenciar && (
+                {/* Só com dois funis ou mais: com um só, as duas setas apareciam
+                    desligadas sem dizer por quê, e não há o que ordenar. */}
+                {podeGerenciar && funis.length > 1 && (
                   <div className="flex shrink-0 flex-wrap gap-1">
                     <Button
                       variant="ghost"
@@ -526,7 +542,9 @@ export function FunisClient({
                       aria-label={`${t("Subir")} «${funil.name}» ${t("na lista")}`}
                       data-testid={`subir-${funil.id}`}
                       disabled={ocupado || i === 0}
-                      onClick={() => aplicar(funil.id, { depois_de: vizinhoAoMover(funis, i, "subir") })}
+                      onClick={() =>
+                        aplicar(funil.id, { depois_de: vizinhoAoMover(funis, i, "subir") })
+                      }
                     >
                       <CaretUp size={16} aria-hidden />
                     </Button>
@@ -536,7 +554,9 @@ export function FunisClient({
                       aria-label={`${t("Descer")} «${funil.name}» ${t("na lista")}`}
                       data-testid={`descer-${funil.id}`}
                       disabled={ocupado || i === funis.length - 1}
-                      onClick={() => aplicar(funil.id, { depois_de: vizinhoAoMover(funis, i, "descer") })}
+                      onClick={() =>
+                        aplicar(funil.id, { depois_de: vizinhoAoMover(funis, i, "descer") })
+                      }
                     >
                       <CaretDown size={16} aria-hidden />
                     </Button>
@@ -574,7 +594,12 @@ export function FunisClient({
                       >
                         {t("Salvar")}
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={() => setRenomeando(null)} disabled={ocupado}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setRenomeando(null)}
+                        disabled={ocupado}
+                      >
                         {t("Cancelar")}
                       </Button>
                     </div>
@@ -583,18 +608,21 @@ export function FunisClient({
                       href={`/app/pipelines/${funil.id}`}
                       className="group flex flex-col"
                       data-testid={`abrir-${funil.id}`}
+                      // O endereço (`/pacientes`) é dado técnico: sai da linha,
+                      // onde aparecia solto ao lado de "Renomear", e fica a um
+                      // hover de quem precisar dele.
+                      title={`/${funil.slug}`}
                     >
                       <span className="flex items-center gap-2">
-                        <span className="text-base font-semibold text-foreground group-hover:underline">{funil.name}</span>
-                        {funil.is_default && (
-                          <Badge variant="default" className="text-[10px]">
-                            {t("Padrão")}
-                          </Badge>
-                        )}
+                        {/* 15px, o mesmo do nome da etapa no quadro (era 16px). */}
+                        <span className="text-[15px] font-semibold text-foreground group-hover:underline">
+                          {funil.name}
+                        </span>
+                        {/* Os selos no tamanho próprio do Badge (12px); o
+                            `text-[10px]` que tinham ficava abaixo do piso. */}
+                        {funil.is_default && <Badge variant="default">{t("Padrão")}</Badge>}
                         {clientesLigado && funil.is_client_pipeline && (
-                          <Badge variant="secondary" className="text-[10px]">
-                            {t("Clientes")}
-                          </Badge>
+                          <Badge variant="secondary">{t("Clientes")}</Badge>
                         )}
                       </span>
                       {funil.description && (
@@ -603,8 +631,6 @@ export function FunisClient({
                     </Link>
                   )}
                 </div>
-
-                <span className="shrink-0 text-xs text-muted-foreground">/{funil.slug}</span>
 
                 {/*
                   SEM `shrink-0`, que era a CAUSA: com ele o grupo exigia a
@@ -675,17 +701,26 @@ export function FunisClient({
               </div>
 
               {erroDaLinha && (
-                <p className="text-sm leading-relaxed text-destructive" data-testid={`erro-${funil.id}`}>
+                <p
+                  className="text-sm leading-relaxed text-destructive"
+                  data-testid={`erro-${funil.id}`}
+                >
                   {erroDaLinha}
                 </p>
               )}
 
               {arquivandoAqui && (
-                <Card className="space-y-3 bg-neutro-bg p-4 shadow-none" data-testid={`arquivar-painel-${funil.id}`}>
+                <Card
+                  className="space-y-3 bg-neutro-bg p-4 shadow-none"
+                  data-testid={`arquivar-painel-${funil.id}`}
+                >
                   {arquivandoAqui.erro ? (
                     // A recusa da rota, INTEIRA: é ela que diz qual formulário ou
                     // automação está no caminho, e o que fazer antes de tentar de novo.
-                    <p className="text-sm leading-relaxed" data-testid={`arquivar-erro-${funil.id}`}>
+                    <p
+                      className="text-sm leading-relaxed"
+                      data-testid={`arquivar-erro-${funil.id}`}
+                    >
                       {arquivandoAqui.erro}
                     </p>
                   ) : (
@@ -719,7 +754,12 @@ export function FunisClient({
                     >
                       {t("Excluir de vez")}
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setArquivando(null)} disabled={ocupado}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setArquivando(null)}
+                      disabled={ocupado}
+                    >
                       {t("Cancelar")}
                     </Button>
                   </div>
@@ -729,6 +769,16 @@ export function FunisClient({
           );
         })}
       </ul>
+
+      {/* A porta da importação no celular: botão de contorno sob a lista, com
+          outro `data-testid` para não duplicar o do cabeçalho. */}
+      {podeImportar ? (
+        <ImportarLeads
+          funis={funis}
+          className="self-start md:hidden"
+          testId="abrir-importar-leads-celular"
+        />
+      ) : null}
 
       {gavetaDeArquivados}
 
@@ -750,9 +800,13 @@ export function FunisClient({
       ) : (
         <p className="mt-4 text-xs text-muted-foreground" data-testid="funis-rodape-clientes">
           {t(
-            "Para separar quem já é cliente, ligue “Clientes pela agenda” em Configurações › Tipos de agendamento. Enquanto estiver desligado, todo contato novo entra pelo funil padrão.",
+            "Para separar quem já é cliente, ligue “Clientes pela agenda” em Ajustes › Tipos de agendamento. Enquanto estiver desligado, todo contato novo entra pelo funil padrão.",
           )}{" "}
-          <Link href="/app/settings/tenant/agenda" className="underline" data-testid="funis-rodape-ligar">
+          <Link
+            href="/app/settings/tenant/agenda"
+            className="underline"
+            data-testid="funis-rodape-ligar"
+          >
             {t("Abrir Tipos de agendamento")}
           </Link>
         </p>

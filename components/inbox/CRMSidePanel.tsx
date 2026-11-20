@@ -4,7 +4,11 @@ import { CartaoDaCarteira } from "@/components/contacts/CartaoDaCarteira";
 import { RoteirosDoContato } from "@/components/contacts/RoteirosDoContato";
 import { AcervoSearch } from "./AcervoSearch";
 import { LeadEnrichment } from "./LeadEnrichment";
-import { AnuncioDoContato, type AnuncioDeOrigem, type AnuncioMaisRecente } from "./AnuncioDoContato";
+import {
+  AnuncioDoContato,
+  type AnuncioDeOrigem,
+  type AnuncioMaisRecente,
+} from "./AnuncioDoContato";
 import { UltimasComprasDoContato } from "@/components/contacts/UltimasCompras";
 import type { ProspectEnrichment } from "@/lib/prospecting/schema";
 import type { PersonalizacaoProspeccao } from "@/lib/prospecting/personalizar";
@@ -23,7 +27,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
-import { Tag, Receipt, Users, ArrowRight, ArrowSquareOut, CalendarBlank, CaretDoubleLeft, CaretDoubleRight } from "@/lib/ui/icons";
+import {
+  Tag,
+  Receipt,
+  Users,
+  ArrowRight,
+  ArrowSquareOut,
+  CalendarBlank,
+  CaretDoubleLeft,
+  CaretDoubleRight,
+} from "@/lib/ui/icons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { apiClient } from "@/lib/api/client";
 import { toast } from "sonner";
@@ -48,7 +61,13 @@ import { MoveToOtherPipelineDialog } from "@/components/kanban/MoveToOtherPipeli
 import { CustomFieldsEditor, type CustomFieldDef } from "@/components/contacts/CustomFieldsEditor";
 import { useEditLead } from "@/hooks/kanban/useUpdateLead";
 import { useBulkAction } from "@/hooks/kanban/useBulkAction";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { PROXIMO_PASSO_DA_MENSAGEM_NOVA } from "@/lib/atendimento/proximo-passo-padrao";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
@@ -167,7 +186,13 @@ interface DesfechoDraft {
   salvando: boolean;
 }
 
-function EncerrarDemanda({ draft, onAbrir, onAlterar, onFechar, onPronto }: {
+function EncerrarDemanda({
+  draft,
+  onAbrir,
+  onAlterar,
+  onFechar,
+  onPronto,
+}: {
   draft: DesfechoDraft | null;
   onAbrir: () => void;
   onAlterar: (patch: Partial<Pick<DesfechoDraft, "desfecho" | "salvando">>) => void;
@@ -175,31 +200,77 @@ function EncerrarDemanda({ draft, onAbrir, onAlterar, onFechar, onPronto }: {
   onPronto: () => void;
 }) {
   const t = useT();
-  if (!draft) return <Button size="sm" variant="ghost" onClick={onAbrir}>{t("Encerrar demanda")}</Button>;
-  return <form className="mt-2 space-y-2" onSubmit={async (event) => {
-    event.preventDefault(); onAlterar({ salvando: true });
-    try {
-      await apiClient.patch(`/api/v1/demandas/${draft.demandaId}`, { action: "encerrar", desfecho: draft.desfecho, expected_revision: draft.revision });
-      toast.success(t("Desfecho registrado.")); onFechar(); onPronto();
-    } catch { toast.error(t("Não foi possível encerrar. Cancele esta edição e abra novamente para revisar o desfecho.")); onPronto(); }
-    finally { onAlterar({ salvando: false }); }
-  }}>
-    <label className="block">{t("Desfecho")}
-      <select aria-label={t("Desfecho da demanda")} className="mt-1 w-full rounded-md border bg-background p-2" value={draft.desfecho} onChange={(e) => onAlterar({ desfecho: e.target.value })}>
-        <option value="resolvida">{t("Resolvida")}</option><option value="convertida">{t("Convertida")}</option>
-        <option value="nao_procede">{t("Não procede")}</option><option value="encerrada_pelo_cliente">{t("Encerrada pelo cliente")}</option>
-        <option value="perdida">{t("Perdida")}</option><option value="expirada_sem_resposta">{t("Expirada sem resposta")}</option>
-      </select>
-    </label>
-    <p>{t("Registra o resultado desta demanda. As conversas dos outros canais permanecem disponíveis.")}</p>
-    <Button size="sm" disabled={draft.salvando} type="submit">{t("Confirmar desfecho")}</Button>
-    <Button size="sm" variant="ghost" type="button" disabled={draft.salvando} onClick={onFechar}>{t("Cancelar")}</Button>
-  </form>;
+  if (!draft)
+    return (
+      <Button size="sm" variant="ghost" onClick={onAbrir}>
+        {t("Encerrar demanda")}
+      </Button>
+    );
+  return (
+    <form
+      className="mt-2 space-y-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        onAlterar({ salvando: true });
+        try {
+          await apiClient.patch(`/api/v1/demandas/${draft.demandaId}`, {
+            action: "encerrar",
+            desfecho: draft.desfecho,
+            expected_revision: draft.revision,
+          });
+          toast.success(t("Desfecho registrado."));
+          onFechar();
+          onPronto();
+        } catch {
+          toast.error(
+            t(
+              "Não foi possível encerrar. Cancele esta edição e abra novamente para revisar o desfecho.",
+            ),
+          );
+          onPronto();
+        } finally {
+          onAlterar({ salvando: false });
+        }
+      }}
+    >
+      <label className="block">
+        {t("Desfecho")}
+        <select
+          aria-label={t("Desfecho da demanda")}
+          className="mt-1 w-full rounded-md border bg-background p-2"
+          value={draft.desfecho}
+          onChange={(e) => onAlterar({ desfecho: e.target.value })}
+        >
+          <option value="resolvida">{t("Resolvida")}</option>
+          <option value="convertida">{t("Convertida")}</option>
+          <option value="nao_procede">{t("Não procede")}</option>
+          <option value="encerrada_pelo_cliente">{t("Encerrada pelo cliente")}</option>
+          <option value="perdida">{t("Perdida")}</option>
+          <option value="expirada_sem_resposta">{t("Expirada sem resposta")}</option>
+        </select>
+      </label>
+      <p>
+        {t(
+          "Registra o resultado desta demanda. As conversas dos outros canais permanecem disponíveis.",
+        )}
+      </p>
+      <Button size="sm" disabled={draft.salvando} type="submit">
+        {t("Confirmar desfecho")}
+      </Button>
+      <Button size="sm" variant="ghost" type="button" disabled={draft.salvando} onClick={onFechar}>
+        {t("Cancelar")}
+      </Button>
+    </form>
+  );
 }
 
 const DESFECHO_LEGIVEL: Record<string, string> = {
-  resolvida: "Resolvida", convertida: "Convertida", nao_procede: "Não procede",
-  encerrada_pelo_cliente: "Encerrada pelo cliente", perdida: "Perdida", expirada_sem_resposta: "Expirada sem resposta",
+  resolvida: "Resolvida",
+  convertida: "Convertida",
+  nao_procede: "Não procede",
+  encerrada_pelo_cliente: "Encerrada pelo cliente",
+  perdida: "Perdida",
+  expirada_sem_resposta: "Expirada sem resposta",
 };
 
 /** Vocabulário de quem atende, não o do banco. */
@@ -277,7 +348,7 @@ function MarcarProximoPasso({ demandaId, onPronto }: { demandaId: string; onPron
         placeholder={t("O que acontece a seguir?")}
         aria-label={t("Próximo passo desta demanda")}
         data-testid="campo-proximo-passo"
-        className="w-full rounded-md border border-input bg-background px-2 py-1 text-base focus:outline-hidden focus:ring-1 focus:ring-ring md:text-xs"
+        className="w-full rounded-md border border-input bg-background px-2 py-1 text-base focus:ring-1 focus:ring-ring focus:outline-hidden md:text-xs"
       />
       <div className="flex gap-1.5">
         <Button
@@ -306,9 +377,7 @@ function formatMoney(cents: number | null, currency: string | null): string {
   if (cents == null) return "—";
   const cur = currency ?? "BRL";
   try {
-    return new Intl.NumberFormat("pt-BR", { style: "currency", currency: cur }).format(
-      cents / 100,
-    );
+    return new Intl.NumberFormat("pt-BR", { style: "currency", currency: cur }).format(cents / 100);
   } catch {
     return `${(cents / 100).toFixed(2)} ${cur}`;
   }
@@ -472,7 +541,9 @@ function InboxLeadEditor({
       )}
       {leads.length === 1 && (
         <div data-testid="inbox-lead-unico" className="text-xs text-muted-foreground">
-          <p>{ativo.title} · {status(ativo)}</p>
+          <p>
+            {ativo.title} · {status(ativo)}
+          </p>
           {/* O valor do negócio — único e recorrente — também no caso de UM só
               negócio, que antes não mostrava valor nenhum no painel (fatia 1
               da #3602: quem atende precisa ver o contrato sem abrir o quadro). */}
@@ -549,7 +620,11 @@ function EtapaDoNegocio({ lead, onMovido }: { lead: LeadRow; onMovido: () => voi
       return;
     }
     try {
-      await mover.mutateAsync({ action: "move", lead_ids: [lead.id], params: { stage_id: stageId } });
+      await mover.mutateAsync({
+        action: "move",
+        lead_ids: [lead.id],
+        params: { stage_id: stageId },
+      });
       toast.success(t("Etapa atualizada."));
       onMovido();
     } catch {
@@ -562,8 +637,16 @@ function EtapaDoNegocio({ lead, onMovido }: { lead: LeadRow; onMovido: () => voi
       <label className="block text-xs font-medium text-text" htmlFor={`etapa-${lead.id}`}>
         {t("Etapa do funil")}
       </label>
-      <Select value={lead.stage_id} onValueChange={(v) => void escolher(v)} disabled={mover.isPending}>
-        <SelectTrigger id={`etapa-${lead.id}`} className="h-8 w-full text-xs" data-testid="inbox-etapa-select">
+      <Select
+        value={lead.stage_id}
+        onValueChange={(v) => void escolher(v)}
+        disabled={mover.isPending}
+      >
+        <SelectTrigger
+          id={`etapa-${lead.id}`}
+          className="h-8 w-full text-xs"
+          data-testid="inbox-etapa-select"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -672,7 +755,9 @@ function CamposDoFunil({
   const [camposCarregados, setCamposCarregados] = useState(valores);
 
   if (fieldDefs.length === 0) {
-    return <p className="text-xs text-muted-foreground">{t("Este funil não tem campos extras.")}</p>;
+    return (
+      <p className="text-xs text-muted-foreground">{t("Este funil não tem campos extras.")}</p>
+    );
   }
 
   async function salvar() {
@@ -779,19 +864,22 @@ export function CRMSidePanel({
   // Criar tarefa é `agent`+ (a rota cobra `requireRole("agent")`): a MESMA régua
   // da tela de Tarefas (`app/app/tasks/page.tsx`). `readonly` sozinho deixava o
   // `viewer` ver "Nova tarefa", preencher e levar 403 ao salvar (#2842).
-  const podeCriarTarefa = (user.is_platform_admin && !user.support) || roleAtLeast(activeOrg?.role, "agent");
+  const podeCriarTarefa =
+    (user.is_platform_admin && !user.support) || roleAtLeast(activeOrg?.role, "agent");
   // A MESMA régua do Kanban para "Levar para outro funil": `pipeline.move_card`
   // (agent+) é a chave que `KanbanCardActions` consulta e o piso que
   // `POST /api/v1/leads/[id]/clone` cobra no servidor. Escrita como `roleAtLeast`
   // pelo mesmo motivo de `podeCriarTarefa` acima — os dublês de `useAuth` dos
   // testes deste painel não expõem `usePermission`, e a semântica é a mesma.
-  const podeLevarParaOutroFunil = (user.is_platform_admin && !user.support) || roleAtLeast(activeOrg?.role, "agent");
+  const podeLevarParaOutroFunil =
+    (user.is_platform_admin && !user.support) || roleAtLeast(activeOrg?.role, "agent");
   // O MESMO piso da ficha do contato para o bloco da carteira (#2591): `agent`+
   // é quem LÊ a carteira (o GET da rota cobra `requireRole("agent")`), e o
   // `viewer` receberia 403. Escrever é outra régua (`manager`+) e mora dentro do
   // `CartaoDaCarteira`, que só desenha o seletor para `manager`+. Aqui só se
   // decide se o bloco existe — nunca se oferece um botão que o servidor recusaria.
-  const podeVerCarteira = (user.is_platform_admin && !user.support) || roleAtLeast(activeOrg?.role, "agent");
+  const podeVerCarteira =
+    (user.is_platform_admin && !user.support) || roleAtLeast(activeOrg?.role, "agent");
   const localeDaData = useLocaleDeData();
   const t = useT();
   const contact = conversation?.contacts ?? null;
@@ -800,21 +888,31 @@ export function CRMSidePanel({
   // A saída do filtro produz null enquanto o detalhe carrega. O rascunho não
   // some nessa lacuna; outra conversa/contato real o descarta, sem expô-lo.
   useEffect(() => {
-    if (conversation && desfechoDraft && (conversation.id !== desfechoDraft.conversationId || contactId !== desfechoDraft.contactId)) setDesfechoDraft(null);
+    if (
+      conversation &&
+      desfechoDraft &&
+      (conversation.id !== desfechoDraft.conversationId || contactId !== desfechoDraft.contactId)
+    )
+      setDesfechoDraft(null);
   }, [conversation, contactId, desfechoDraft]);
 
-
-  const [enrichment, setEnrichment] = useState<(ProspectEnrichment & { collected_at: string }) | null>(null);
+  const [enrichment, setEnrichment] = useState<
+    (ProspectEnrichment & { collected_at: string }) | null
+  >(null);
   const [enrichmentError, setEnrichmentError] = useState(false);
-  const [personalizacao, setPersonalizacao] =
-    useState<PersonalizacaoProspeccao | null>(null);
+  const [personalizacao, setPersonalizacao] = useState<PersonalizacaoProspeccao | null>(null);
   const [leads, setLeads] = useState<LeadRow[] | null>(null);
   const [orders, setOrders] = useState<OrderRow[] | null>(null);
   const [activities, setActivities] = useState<ActivityRow[] | null>(null);
   const [demandas, setDemandas] = useState<DemandaRow[] | null>(null);
   const [fatos, setFatos] = useState<Array<{ id: string; headline: string; body: string }>>([]);
-  const [historico, setHistorico] = useState<Array<{ id: string; desfecho: string; fechada_em: string }>>([]);
-  const [anuncios, setAnuncios] = useState<{ origem: AnuncioDeOrigem | null; recente: AnuncioMaisRecente | null }>({ origem: null, recente: null });
+  const [historico, setHistorico] = useState<
+    Array<{ id: string; desfecho: string; fechada_em: string }>
+  >([]);
+  const [anuncios, setAnuncios] = useState<{
+    origem: AnuncioDeOrigem | null;
+    recente: AnuncioMaisRecente | null;
+  }>({ origem: null, recente: null });
   const [summaryContactId, setSummaryContactId] = useState<string | null>(null);
   /**
    * O TERCEIRO ESTADO. Antes existiam dois — carregando e "tem N itens" — e a
@@ -839,7 +937,9 @@ export function CRMSidePanel({
    * devolve a lista GRAVADA no metadata: redesenhar pelo retorno é o que faz o
    * clique ter efeito imediato sem esperar a próxima carga do Inbox.
    */
-  const [modulos, setModulos] = useState<ModuloDaLateral[]>(() => modulosIniciais ?? modulosPadrao());
+  const [modulos, setModulos] = useState<ModuloDaLateral[]>(
+    () => modulosIniciais ?? modulosPadrao(),
+  );
 
   const [tagEditorOpen, setTagEditorOpen] = useState(false);
   const [leadDialogOpen, setLeadDialogOpen] = useState(false);
@@ -859,7 +959,8 @@ export function CRMSidePanel({
       setOrders(null);
       setActivities(null);
       setDemandas(null);
-      setFatos([]); setHistorico([]);
+      setFatos([]);
+      setHistorico([]);
       setAnuncios({ origem: null, recente: null });
       setLeadAtivoId(null);
       idsDeNegocioVistos.current.clear();
@@ -915,8 +1016,12 @@ export function CRMSidePanel({
         // mostraria esqueleto para sempre num contato sem demanda aberta —
         // que é o caso saudável.
         setDemandas(r.data.demandas ?? []);
-        setFatos(r.data.fatos ?? []); setHistorico(r.data.historico ?? []);
-        setAnuncios({ origem: r.data.anuncio_de_origem ?? null, recente: r.data.anuncio_mais_recente ?? null });
+        setFatos(r.data.fatos ?? []);
+        setHistorico(r.data.historico ?? []);
+        setAnuncios({
+          origem: r.data.anuncio_de_origem ?? null,
+          recente: r.data.anuncio_mais_recente ?? null,
+        });
       } catch {
         if (cancelled) return;
         // Falha NÃO vira lista vazia. Os dados ficam `null` e o painel diz que
@@ -926,7 +1031,8 @@ export function CRMSidePanel({
         setOrders(null);
         setActivities(null);
         setDemandas(null);
-        setFatos([]); setHistorico([]);
+        setFatos([]);
+        setHistorico([]);
         setAnuncios({ origem: null, recente: null });
       }
     }
@@ -947,7 +1053,15 @@ export function CRMSidePanel({
     // Depender do DADO que muda é mais honesto que um contador de invalidação:
     // `assigned_to_user_id` cobre assumir/transferir/liberar e `bot_silenced_until`
     // cobre pausar e devolver — que são exatamente os quatro gestos que geram linha.
-  }, [contactId, contact?.is_anonymized, tentativa, conversation?.assigned_to_user_id, conversation?.bot_silenced_until, conversation?.service_revision, conversation?.current_demanda_id]);
+  }, [
+    contactId,
+    contact?.is_anonymized,
+    tentativa,
+    conversation?.assigned_to_user_id,
+    conversation?.bot_silenced_until,
+    conversation?.service_revision,
+    conversation?.current_demanda_id,
+  ]);
 
   // Recarrega o resumo pelo MESMO caminho do "Tentar de novo": o efeito depende
   // de `tentativa`, então a demanda recém-marcada volta do servidor em vez de
@@ -977,7 +1091,8 @@ export function CRMSidePanel({
   const sectionsLoading = useMemo(
     () =>
       !erro &&
-      (summaryContactId !== contactId || (leads === null && orders === null && activities === null && demandas === null)),
+      (summaryContactId !== contactId ||
+        (leads === null && orders === null && activities === null && demandas === null)),
     [erro, summaryContactId, contactId, leads, orders, activities, demandas],
   );
 
@@ -1014,7 +1129,7 @@ export function CRMSidePanel({
 
   if (!conversation) {
     return (
-      <aside className="relative flex h-full items-center justify-center rounded-xl bg-card p-4 text-center text-xs text-muted-foreground shadow-sm">
+      <aside className="relative flex h-full items-center justify-center rounded-xl bg-card p-6 text-center text-[13px] leading-snug text-muted-foreground shadow-sm">
         {onAlternarRecolhido && (
           <div className="absolute top-2 right-2">
             <BotaoDeRecolherDoPainel recolhido={false} onAlternar={onAlternarRecolhido} />
@@ -1042,26 +1157,30 @@ export function CRMSidePanel({
   const conteudo: Record<IdModuloDaLateral, ReactNode> = {
     contato: (
       <section data-testid="inbox-contato">
-        <h3 className="text-xs font-semibold text-text">
-          {t("Contato")}
-        </h3>
+        <h3 className="text-xs font-semibold text-text">{t("Contato")}</h3>
         {/* Base E, revisão de 18/11/2026: o cartão do desenho. Foto (ou
             iniciais), nome em negrito, telefone embaixo e as três ações em
             colunas, com ícone em cima e rótulo embaixo. Os rótulos e os papéis
             (link, botão, link) são os de antes. */}
         <Card className="mt-2 p-4 text-sm">
           <div className="flex items-center gap-3">
-            <Avatar className="h-14 w-14 shrink-0">
+            <Avatar className="h-14 w-14 shrink-0 lg:h-10 lg:w-10">
               {contact?.avatar_storage_path && !contact?.is_anonymized ? (
-                <AvatarImage src={`/api/v1/contacts/${contact.id}/avatar`} alt="" className="object-cover" />
+                <AvatarImage
+                  src={`/api/v1/contacts/${contact.id}/avatar`}
+                  alt=""
+                  className="object-cover"
+                />
               ) : null}
-              <AvatarFallback className="bg-accent-soft text-lg font-semibold text-accent">
+              <AvatarFallback className="bg-accent-soft text-lg font-semibold text-accent lg:text-sm">
                 {iniciaisDoNome(displayName)}
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="min-w-0 truncate text-lg font-bold leading-tight text-text">{displayName}</div>
+                <div className="min-w-0 truncate text-lg leading-tight font-bold text-text lg:text-[15px]">
+                  {displayName}
+                </div>
                 {/*
                   O TIPO DO CONTATO (issue 3005, fatia 1): lido da COLUNA
                   (`contacts.contact_type`, migration 0763), nunca da etiqueta
@@ -1073,7 +1192,7 @@ export function CRMSidePanel({
                 )}
               </div>
               {contact?.phone_number && (
-                <div className="mt-0.5 text-[15px] tabular-nums text-muted-foreground">
+                <div className="mt-0.5 text-[15px] text-muted-foreground tabular-nums lg:text-[13px]">
                   {telefoneParaLer(contact.phone_number)}
                 </div>
               )}
@@ -1094,7 +1213,7 @@ export function CRMSidePanel({
           <div className="mt-3 grid grid-cols-3 divide-x divide-border border-t border-border pt-3">
             {contactId && conversation ? (
               <Link
-                className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-md px-1 text-center text-[13px] text-text hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                className="flex min-h-11 flex-col items-center justify-start gap-1 px-1 text-center text-[13px] leading-tight text-text hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden lg:text-xs"
                 href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}
               >
                 <CalendarBlank size={22} weight="regular" className="text-text-muted" aria-hidden />
@@ -1105,7 +1224,7 @@ export function CRMSidePanel({
             )}
             <button
               type="button"
-              className="flex min-h-11 flex-col items-center justify-center gap-1 px-1 text-center text-[13px] text-text hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-50"
+              className="flex min-h-11 flex-col items-center justify-start gap-1 px-1 text-center text-[13px] leading-tight text-text hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 lg:text-xs"
               disabled={readonly || !contactId || (leadDialogOpen && defaultPipeline.isLoading)}
               onClick={() => setLeadDialogOpen(true)}
             >
@@ -1115,9 +1234,14 @@ export function CRMSidePanel({
             {contactId ? (
               <Link
                 href={`/app/contacts/${contactId}`}
-                className="flex min-h-11 flex-col items-center justify-center gap-1 px-1 text-center text-[13px] text-text hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                className="flex min-h-11 flex-col items-center justify-start gap-1 px-1 text-center text-[13px] leading-tight text-text hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden lg:text-xs"
               >
-                <ArrowSquareOut size={22} weight="regular" className="text-text-muted" aria-hidden />
+                <ArrowSquareOut
+                  size={22}
+                  weight="regular"
+                  className="text-text-muted"
+                  aria-hidden
+                />
                 {t("Ver contato")}
               </Link>
             ) : (
@@ -1159,7 +1283,11 @@ export function CRMSidePanel({
         </div>
         {tagEditorOpen && contactId && (
           // Contexto de PESSOA: a etiqueta vai para `contacts.tags` (#2979).
-          <ContactTagsEditor entityId={contactId} orgId={conversation.organization_id} tags={tags} />
+          <ContactTagsEditor
+            entityId={contactId}
+            orgId={conversation.organization_id}
+            tags={tags}
+          />
         )}
       </section>
     ),
@@ -1170,21 +1298,28 @@ export function CRMSidePanel({
        (`PATCH /api/v1/contacts/[id]/carteira` -> `fn_definir_carteira_do_cliente`).
        O piso do BLOCO é `agent`+ (`podeVerCarteira`), o mesmo da ficha: `viewer`
        não vê o bloco em vez de levar 403. */
-    carteira: contactId && podeVerCarteira ? (
-      <section data-testid="inbox-bloco-carteira">
-        <CartaoDaCarteira contactId={contactId} papelDoUsuario={activeOrg?.role ?? null} />
-      </section>
-    ) : null,
+    carteira:
+      contactId && podeVerCarteira ? (
+        <section data-testid="inbox-bloco-carteira">
+          <CartaoDaCarteira contactId={contactId} papelDoUsuario={activeOrg?.role ?? null} />
+        </section>
+      ) : null,
 
     anuncio:
       contactId && summaryContactId === contactId && !erro ? (
-        <AnuncioDoContato contactId={contactId} origem={anuncios.origem} recente={anuncios.recente} />
+        <AnuncioDoContato
+          contactId={contactId}
+          origem={anuncios.origem}
+          recente={anuncios.recente}
+        />
       ) : null,
 
     "perfil-enriquecido": (
       <>
         <LeadEnrichment
-          data={summaryContactId === contactId && !erro && !contact?.is_anonymized ? enrichment : null}
+          data={
+            summaryContactId === contactId && !erro && !contact?.is_anonymized ? enrichment : null
+          }
           loading={sectionsLoading}
           error={erro || (summaryContactId === contactId && enrichmentError)}
           onRetry={recarregar}
@@ -1196,11 +1331,13 @@ export function CRMSidePanel({
 
     "tags-da-conversa": (
       <>
-        {!readonly && <ConversationTagsEditor
-          conversationId={conversation.id}
-          orgId={conversation.organization_id}
-          tags={conversation.tags ?? []}
-        />}
+        {!readonly && (
+          <ConversationTagsEditor
+            conversationId={conversation.id}
+            orgId={conversation.organization_id}
+            tags={conversation.tags ?? []}
+          />
+        )}
         <Separator />
       </>
     ),
@@ -1211,9 +1348,7 @@ export function CRMSidePanel({
        pergunta a responder é o que ainda está pendente, não quanto vale. */
     demandas: (
       <section data-testid="inbox-demandas">
-        <h3 className="text-xs font-semibold text-text">
-          {t("Demandas abertas")}
-        </h3>
+        <h3 className="text-xs font-semibold text-text">{t("Demandas abertas")}</h3>
         {sectionsLoading ? (
           <Skeleton className="mt-2 h-14 w-full" />
         ) : demandas && demandas.length > 0 ? (
@@ -1233,7 +1368,7 @@ export function CRMSidePanel({
                     <span className="truncate font-medium">
                       {t(ESTADO_LEGIVEL[d.estado] ?? d.estado)}
                     </span>
-                    <span className="shrink-0 tabular-nums text-muted-foreground">
+                    <span className="shrink-0 text-muted-foreground tabular-nums">
                       {t("há {tempo}").replace("{tempo}", `${horasDesde(d.aberta_em)}h`)}
                     </span>
                   </div>
@@ -1247,15 +1382,53 @@ export function CRMSidePanel({
                   {/* A SAÍDA. Sem ela esta seção só denunciava: o atendente via o
                       vazamento e tinha de sair da tela para resolver — peça que
                       só recebe é ilha pelo invariante 1. */}
-                  {d.id === conversation.current_demanda_id && <Badge variant="outline">{t("Demanda vigente neste canal")}</Badge>}
-                  {!readonly && <EncerrarDemanda
-                    draft={desfechoDraft?.conversationId === conversation.id && desfechoDraft.contactId === contactId && desfechoDraft.demandaId === d.id ? desfechoDraft : null}
-                    onAbrir={() => { if (contactId) setDesfechoDraft({ conversationId: conversation.id, contactId, demandaId: d.id, revision: d.revision, desfecho: "resolvida", salvando: false }); }}
-                    onAlterar={(patch) => setDesfechoDraft((current) => current?.conversationId === conversation.id && current.contactId === contactId && current.demandaId === d.id ? { ...current, ...patch } : current)}
-                    onFechar={() => setDesfechoDraft((current) => current?.conversationId === conversation.id && current.contactId === contactId && current.demandaId === d.id ? null : current)}
-                    onPronto={recarregar}
-                  />}
-                  {semPasso && !readonly ? <MarcarProximoPasso demandaId={d.id} onPronto={recarregar} /> : null}
+                  {d.id === conversation.current_demanda_id && (
+                    <Badge variant="outline">{t("Demanda vigente neste canal")}</Badge>
+                  )}
+                  {!readonly && (
+                    <EncerrarDemanda
+                      draft={
+                        desfechoDraft?.conversationId === conversation.id &&
+                        desfechoDraft.contactId === contactId &&
+                        desfechoDraft.demandaId === d.id
+                          ? desfechoDraft
+                          : null
+                      }
+                      onAbrir={() => {
+                        if (contactId)
+                          setDesfechoDraft({
+                            conversationId: conversation.id,
+                            contactId,
+                            demandaId: d.id,
+                            revision: d.revision,
+                            desfecho: "resolvida",
+                            salvando: false,
+                          });
+                      }}
+                      onAlterar={(patch) =>
+                        setDesfechoDraft((current) =>
+                          current?.conversationId === conversation.id &&
+                          current.contactId === contactId &&
+                          current.demandaId === d.id
+                            ? { ...current, ...patch }
+                            : current,
+                        )
+                      }
+                      onFechar={() =>
+                        setDesfechoDraft((current) =>
+                          current?.conversationId === conversation.id &&
+                          current.contactId === contactId &&
+                          current.demandaId === d.id
+                            ? null
+                            : current,
+                        )
+                      }
+                      onPronto={recarregar}
+                    />
+                  )}
+                  {semPasso && !readonly ? (
+                    <MarcarProximoPasso demandaId={d.id} onPronto={recarregar} />
+                  ) : null}
                 </li>
               );
             })}
@@ -1286,26 +1459,47 @@ export function CRMSidePanel({
     /* O FOLLOW-UP NA CONVERSA (#3178): a seção se AUTO-OCULTA quando não há
        enrollment vivo nem fluxo ativo. Iniciar e parar são `manager`+ no
        servidor (`requireRole("manager")` no POST e no cancel). */
-    followup: contactId && !contact?.is_anonymized ? (
-      <>
-        <FollowupDoContato
-          contactId={contactId}
-          podeEscrever={
-            !readonly && ((user.is_platform_admin && !user.support) || roleAtLeast(activeOrg?.role, "manager"))
-          }
-        />
-        <Separator />
-      </>
-    ) : null,
+    followup:
+      contactId && !contact?.is_anonymized ? (
+        <>
+          <FollowupDoContato
+            contactId={contactId}
+            podeEscrever={
+              !readonly &&
+              ((user.is_platform_admin && !user.support) || roleAtLeast(activeOrg?.role, "manager"))
+            }
+          />
+          <Separator />
+        </>
+      ) : null,
 
     memoria: (
       <>
         <section data-testid="inbox-memoria">
           <h3 className="text-xs font-semibold">{t("Memória do contato")}</h3>
-          <p className="mt-1 text-xs text-muted-foreground">{t("Fatos duráveis registrados nas notas. Pendências pertencem à demanda vigente.")}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t("Fatos duráveis registrados nas notas. Pendências pertencem à demanda vigente.")}
+          </p>
+          {/* Uma linha só, de propósito: `inbox-texto-longo-nao-empurra-a-coluna`
+              confere o summary e o parágrafo do fato na mesma linha. */}
+          {/* prettier-ignore */}
           {!sectionsLoading && fatos.map((f) => <details key={f.id} className="mt-2 text-xs"><summary className="wrap-anywhere">{f.headline}</summary><p className="mt-1 whitespace-pre-wrap wrap-anywhere">{f.body}</p></details>)}
-          {!sectionsLoading && fatos.length === 0 && <p className="mt-2 text-xs text-muted-foreground">{t("Nenhum fato durável registrado.")}</p>}
-          {!sectionsLoading && historico.length > 0 && <div className="mt-3 text-xs"><h4>{t("Histórico encerrado — sem tarefas pendentes")}</h4>{historico.map((h) => <p key={h.id}>{t(DESFECHO_LEGIVEL[h.desfecho] ?? h.desfecho)}{h.fechada_em ? ` · ${shortDate(h.fechada_em, localeDaData)}` : ""}</p>)}</div>}
+          {!sectionsLoading && fatos.length === 0 && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              {t("Nenhum fato durável registrado.")}
+            </p>
+          )}
+          {!sectionsLoading && historico.length > 0 && (
+            <div className="mt-3 text-xs">
+              <h4>{t("Histórico encerrado — sem tarefas pendentes")}</h4>
+              {historico.map((h) => (
+                <p key={h.id}>
+                  {t(DESFECHO_LEGIVEL[h.desfecho] ?? h.desfecho)}
+                  {h.fechada_em ? ` · ${shortDate(h.fechada_em, localeDaData)}` : ""}
+                </p>
+              ))}
+            </div>
+          )}
         </section>
         <Separator />
       </>
@@ -1313,28 +1507,33 @@ export function CRMSidePanel({
 
     /* O que os roteiros de atendimento coletaram (módulo opcional; desligado
        ou sem roteiro, não desenha nada). */
-    roteiros: contactId && !contact?.is_anonymized ? (
-      <RoteirosDoContato contactId={contactId} variante="painel" />
-    ) : null,
+    roteiros:
+      contactId && !contact?.is_anonymized ? (
+        <RoteirosDoContato contactId={contactId} variante="painel" />
+      ) : null,
 
     leads: (
       <section data-testid="inbox-campos-lead">
-        <h3 className="text-xs font-semibold text-text">
-          {t("Leads recentes")}
-        </h3>
+        <h3 className="text-xs font-semibold text-text">{t("Leads recentes")}</h3>
         {sectionsLoading ? (
           <Skeleton className="mt-2 h-14 w-full" />
         ) : leads && leads.length > 0 ? (
-          <fieldset disabled={readonly}><InboxLeadEditor
-            leads={leads}
-            selecionadoId={leadAtivoId}
-            onSelecionar={setLeadAtivoId}
-            onSalvo={recarregar}
-            podeLevarParaOutroFunil={podeLevarParaOutroFunil}
-            onTrocouDeNegocio={aoTrocarDeNegocio}
-          /></fieldset>
+          <fieldset disabled={readonly}>
+            <InboxLeadEditor
+              leads={leads}
+              selecionadoId={leadAtivoId}
+              onSelecionar={setLeadAtivoId}
+              onSalvo={recarregar}
+              podeLevarParaOutroFunil={podeLevarParaOutroFunil}
+              onTrocouDeNegocio={aoTrocarDeNegocio}
+            />
+          </fieldset>
         ) : (
-          <SemLista vazio="Sem leads." erro={erro} onTentarDeNovo={() => setTentativa((n) => n + 1)} />
+          <SemLista
+            vazio="Sem leads."
+            erro={erro}
+            onTentarDeNovo={() => setTentativa((n) => n + 1)}
+          />
         )}
       </section>
     ),
@@ -1342,19 +1541,18 @@ export function CRMSidePanel({
     /* AS ÚLTIMAS COMPRAS (issue #3179): o que este cliente JÁ comprou —
        negócios ganhos em TODOS os funis. Em agência de viagens é a pergunta
        mais comum do atendimento ("para onde esse cliente já foi?"). */
-    compras: contactId && !contact?.is_anonymized ? (
-      <>
-        <UltimasComprasDoContato contactId={contactId} />
-        <Separator />
-      </>
-    ) : null,
+    compras:
+      contactId && !contact?.is_anonymized ? (
+        <>
+          <UltimasComprasDoContato contactId={contactId} />
+          <Separator />
+        </>
+      ) : null,
 
     pedidos: (
       <>
         <section data-testid="inbox-pedidos">
-          <h3 className="text-xs font-semibold text-text">
-            {t("Pedidos recentes")}
-          </h3>
+          <h3 className="text-xs font-semibold text-text">{t("Pedidos recentes")}</h3>
           {sectionsLoading ? (
             <Skeleton className="mt-2 h-14 w-full" />
           ) : orders && orders.length > 0 ? (
@@ -1377,7 +1575,11 @@ export function CRMSidePanel({
               ))}
             </ul>
           ) : (
-            <SemLista vazio="Sem pedidos." erro={erro} onTentarDeNovo={() => setTentativa((n) => n + 1)} />
+            <SemLista
+              vazio="Sem pedidos."
+              erro={erro}
+              onTentarDeNovo={() => setTentativa((n) => n + 1)}
+            />
           )}
         </section>
         <Separator />
@@ -1387,9 +1589,7 @@ export function CRMSidePanel({
     atividade: (
       <>
         <section data-testid="inbox-atividade">
-          <h3 className="text-xs font-semibold text-text">
-            {t("Atividade")}
-          </h3>
+          <h3 className="text-xs font-semibold text-text">{t("Atividade")}</h3>
           {sectionsLoading ? (
             <Skeleton className="mt-2 h-14 w-full" />
           ) : activities && activities.length > 0 ? (
@@ -1413,15 +1613,22 @@ export function CRMSidePanel({
                     />
                     {t(activityLabel(a.type))}
                   </div>
-                  {a.reason && <div className="mt-0.5 truncate text-muted-foreground">{t(a.reason)}</div>}
+                  {a.reason && (
+                    <div className="mt-0.5 truncate text-muted-foreground">{t(a.reason)}</div>
+                  )}
                   <div className="text-muted-foreground">
-                    {a.performed_by_name ?? t(actorLabel(a.actor_kind))} · {shortDate(a.performed_at, localeDaData)}
+                    {a.performed_by_name ?? t(actorLabel(a.actor_kind))} ·{" "}
+                    {shortDate(a.performed_at, localeDaData)}
                   </div>
                 </li>
               ))}
             </ul>
           ) : (
-            <SemLista vazio="Sem atividade." erro={erro} onTentarDeNovo={() => setTentativa((n) => n + 1)} />
+            <SemLista
+              vazio="Sem atividade."
+              erro={erro}
+              onTentarDeNovo={() => setTentativa((n) => n + 1)}
+            />
           )}
         </section>
         <Separator />

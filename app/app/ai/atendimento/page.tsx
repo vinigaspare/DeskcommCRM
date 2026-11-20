@@ -39,7 +39,7 @@ export default async function AtendimentoFlowsPage() {
       {/* O título "IA" é da casca. O nome da tela fica para leitor de tela, e a
           frase diz para que ela serve. */}
       <h2 className="sr-only">{t("Fluxos de atendimento")}</h2>
-      <p className="max-w-2xl text-[15px] leading-snug text-muted-foreground">
+      <p className="max-w-2xl text-[15px] leading-snug text-muted-foreground lg:text-sm">
         {t(
           "Perguntas que a IA faz durante a conversa, em ordem, e o que fazer ao concluir — os dados ficam guardados por cliente.",
         )}

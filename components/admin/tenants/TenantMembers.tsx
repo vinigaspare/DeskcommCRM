@@ -46,23 +46,25 @@ export function TenantMembers({ organizationId, readOnly = false }: TenantMember
 
   return (
     <Card className="space-y-3 p-4 sm:p-5">
-      <h2 className="ds-titulo-de-cartao">
-        {t("Membros e e-mails de acesso")}
-      </h2>
+      <h2 className="ds-titulo-de-cartao">{t("Membros e e-mails de acesso")}</h2>
 
       {isLoading && <Skeleton className="h-24 w-full" />}
       {isError && (
-        <p role="alert" className="text-[15px] text-error-fg">{t("Não foi possível carregar os membros.")}</p>
+        <p role="alert" className="text-[15px] text-error-fg lg:text-sm">
+          {t("Não foi possível carregar os membros.")}
+        </p>
       )}
       {!isLoading && !isError && membros.length === 0 && (
-        <p className="text-[15px] text-muted-foreground">{t("Nenhum membro neste tenant.")}</p>
+        <p className="text-[15px] text-muted-foreground lg:text-sm">
+          {t("Nenhum membro neste tenant.")}
+        </p>
       )}
 
       <ul className="divide-y divide-border">
         {membros.map((m) => (
           <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="min-w-0 space-y-1">
-              <p className="truncate text-[15px] font-medium" data-testid="membro-email">
+              <p className="truncate text-[15px] font-medium lg:text-sm" data-testid="membro-email">
                 {m.email ?? t("(sem e-mail)")}
               </p>
               <div className="flex flex-wrap gap-1.5">

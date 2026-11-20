@@ -44,7 +44,8 @@ const ALL = "__all__";
  * cabeçalho some abaixo de `md` e o rótulo vem do `data-rotulo` da própria
  * célula. Só classes `max-md:` — no computador é a tabela de sempre.
  */
-const CELULA_DE_NUMERO = "text-right tabular-nums max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]";
+const CELULA_DE_NUMERO =
+  "text-right tabular-nums max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]";
 
 function attendantLabel(a: AttendantMetric, t: (texto: string) => string): string {
   return a.name ?? a.email ?? `${t("Atendente")} ${a.user_id.slice(0, 8)}`;
@@ -84,7 +85,16 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
   const filtroDeAtendente = (classeDoGatilho: string) => (
     <Select value={owner} onValueChange={setOwner}>
       <SelectTrigger className={classeDoGatilho} aria-label={t("Atendente")}>
-        <SelectValue placeholder={t("Todos os atendentes")} />
+        {/* No celular, "Equipe" no lugar de "Todos os atendentes", que cortava
+            em "Todos os atende…" na pílula estreita do cabeçalho. */}
+        <SelectValue placeholder={t("Todos os atendentes")}>
+          {owner === ALL ? (
+            <>
+              <span className="md:hidden">{t("Equipe")}</span>
+              <span className="max-md:hidden">{t("Todos os atendentes")}</span>
+            </>
+          ) : undefined}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={ALL}>{t("Todos os atendentes")}</SelectItem>
@@ -102,7 +112,7 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
   const barraDoFiltro = canCompare ? (
     <NoCabecalho>
       {filtroDeAtendente(
-        "ds-botao-secundario h-11 w-40 gap-2 rounded-full border-0 px-4 text-[15px] md:w-56 lg:h-9",
+        "ds-botao-secundario h-11 w-40 gap-2 rounded-full border-0 px-4 text-[15px] md:w-56 lg:h-9 lg:text-sm",
       )}
     </NoCabecalho>
   ) : null;
@@ -207,14 +217,23 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
             </p>
           </div>
           {metrics.funnel.length === 0 ? (
-            <p className="text-[15px] leading-snug text-muted-foreground">{t("Nenhuma etapa configurada.")}</p>
+            <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
+              {t("Nenhuma etapa configurada.")}
+            </p>
           ) : (
             <ul className="flex flex-col gap-3">
               {metrics.funnel.map((s) => (
                 <li key={s.stage_id} className="flex items-center gap-3">
-                  <span className="w-28 shrink-0 truncate text-[15px] text-foreground md:w-44">{s.stage_name}</span>
-                  <BarraDeProgresso valor={s.count} maximo={maxCount} rotulo={s.stage_name} className="min-w-0 flex-1" />
-                  <span className="w-10 shrink-0 text-right text-[15px] font-semibold tabular-nums text-foreground">
+                  <span className="w-28 shrink-0 truncate text-[15px] text-foreground md:w-44 lg:text-sm">
+                    {s.stage_name}
+                  </span>
+                  <BarraDeProgresso
+                    valor={s.count}
+                    maximo={maxCount}
+                    rotulo={s.stage_name}
+                    className="min-w-0 flex-1"
+                  />
+                  <span className="w-10 shrink-0 text-right text-[15px] font-semibold text-foreground tabular-nums lg:text-sm">
                     {s.count}
                   </span>
                 </li>
@@ -230,7 +249,7 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
             {canCompare ? t("Performance por atendente") : t("Sua performance")}
           </h3>
           {metrics.attendants.length === 0 ? (
-            <p className="text-[15px] leading-snug text-muted-foreground">
+            <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
               {t("Sem atividade no período (ganhos/perdidos, conversas ou respostas).")}
             </p>
           ) : (
@@ -289,7 +308,9 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
           className="min-w-0"
           nomes={
             new Map(
-              (team.data?.data ?? []).map((m) => [m.user_id, m.full_name ?? m.email ?? ""] as [string, string]),
+              (team.data?.data ?? []).map(
+                (m) => [m.user_id, m.full_name ?? m.email ?? ""] as [string, string],
+              ),
             )
           }
         />

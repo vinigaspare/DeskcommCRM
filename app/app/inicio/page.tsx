@@ -72,6 +72,13 @@ const AGENDADOS_NO_PERIODO: Record<PeriodoDoInicio, string> = {
   semana: "Agendados na semana",
   mes: "Agendados no mês",
 };
+// O resumo conta os contatos novos do período escolhido, então o título segue o
+// período. A agenda e o "a confirmar hoje" ficam no dia: os dados deles são de hoje.
+const RESUMO_DO_PERIODO: Record<PeriodoDoInicio, string> = {
+  hoje: "Resumo do dia",
+  semana: "Resumo da semana",
+  mes: "Resumo do mês",
+};
 const COMPARADO_COM: Record<PeriodoDoInicio, string> = {
   hoje: "contra ontem a esta hora",
   semana: "contra a semana passada",
@@ -197,7 +204,7 @@ export default async function InicioPage({
       {primeiroAcesso && <PrimeirosPassos feitos={primeiroAcesso} t={t} />}
 
       <ResumoDoDia
-        titulo={t("Resumo do dia")}
+        titulo={t(RESUMO_DO_PERIODO[periodo])}
         acoes={resumo.acoes.map((a) => ({
           rotulo: a.rotulo,
           href: a.href,
@@ -282,16 +289,16 @@ export default async function InicioPage({
             aoLado={
               pctDaMeta !== null ? (
                 <span className="max-sm:hidden">
-                <AnelDeProgresso
-                  valor={d.vendido.ganhas}
-                  tamanho={64}
-                  espessura={7}
-                  maximo={d.vendido.alvo ?? 1}
-                  tom={pctDaMeta >= 100 ? "sucesso" : "destaque"}
-                  rotulo={t("Meta de vendas do mês")}
-                >
-                  {pctDaMeta}%
-                </AnelDeProgresso>
+                  <AnelDeProgresso
+                    valor={d.vendido.ganhas}
+                    tamanho={64}
+                    espessura={7}
+                    maximo={d.vendido.alvo ?? 1}
+                    tom={pctDaMeta >= 100 ? "sucesso" : "destaque"}
+                    rotulo={t("Meta de vendas do mês")}
+                  >
+                    {pctDaMeta}%
+                  </AnelDeProgresso>
                 </span>
               ) : undefined
             }
@@ -428,7 +435,7 @@ export default async function InicioPage({
                   {d.funil.etapas.map((e) => (
                     <li
                       key={e.id}
-                      className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.5rem] items-center gap-3 text-[15px]"
+                      className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.5rem] items-center gap-3 text-[15px] lg:text-sm"
                     >
                       <span className="truncate">{e.nome}</span>
                       {/* Base E: barras mais grossas e todas no azul de destaque. */}
@@ -492,7 +499,10 @@ function Cartao({
   children: ReactNode;
 }) {
   return (
-    <section className={`min-w-0 rounded-xl bg-surface shadow-sm ${ordem ?? ""}`} aria-labelledby={id}>
+    <section
+      className={`min-w-0 rounded-xl bg-surface shadow-sm ${ordem ?? ""}`}
+      aria-labelledby={id}
+    >
       <div className="flex items-baseline justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
         <h2 id={id} className="ds-titulo-de-cartao min-w-0 truncate text-foreground">
           {titulo}
@@ -501,7 +511,7 @@ function Cartao({
           <Link
             href={acao.href}
             // Base E: o atalho da cabeça do cartão é texto azul, sem seta.
-            className="-my-2 inline-flex min-h-11 shrink-0 items-center text-[15px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+            className="-my-2 inline-flex min-h-11 shrink-0 items-center text-[15px] font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:text-sm"
           >
             {acao.rotulo}
           </Link>
@@ -517,8 +527,8 @@ function Aviso({ children, solto = false }: { children: ReactNode; solto?: boole
     <p
       className={
         solto
-          ? "text-[15px] text-muted-foreground"
-          : "px-4 pt-2 pb-3 text-[15px] text-muted-foreground sm:px-5"
+          ? "text-[15px] text-muted-foreground lg:text-sm"
+          : "px-4 pt-2 pb-3 text-[15px] text-muted-foreground sm:px-5 lg:text-sm"
       }
     >
       {children}
@@ -566,7 +576,7 @@ function PrimeirosPassos({
       aria-labelledby="primeiros-passos"
       data-primeiros-passos=""
     >
-      <h2 id="primeiros-passos" className="shrink-0 text-[15px] font-semibold">
+      <h2 id="primeiros-passos" className="shrink-0 text-[15px] font-semibold lg:text-sm">
         {t("Primeiros passos")}
       </h2>
       <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
@@ -588,7 +598,7 @@ function PrimeirosPassos({
         {t("Ver a configuração completa")}
         <ArrowRight size={14} aria-hidden />
       </Link>
-      <ol className="-mx-4 flex min-w-0 basis-full [scrollbar-width:none] gap-2 overflow-x-auto px-4 sm:-mx-5 sm:px-5 lg:mx-0 lg:basis-auto lg:flex-1 lg:px-0">
+      <ol className="-mx-4 flex min-w-0 basis-full [scrollbar-width:none] gap-2 overflow-x-auto px-4 sm:-mx-5 sm:px-5 lg:mx-0 lg:flex-1 lg:basis-auto lg:px-0">
         {faltam.map((p) => {
           const texto = TEXTO_DO_PASSO[p];
           return (
@@ -596,7 +606,7 @@ function PrimeirosPassos({
               <Link
                 href={ONDE_FAZER[p]}
                 title={t(texto.detalhe)}
-                className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-accent-soft px-3.5 text-sm font-medium text-accent-700 transition-colors duration-fast hover:bg-accent-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-9"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent-soft px-3.5 text-sm font-medium whitespace-nowrap text-accent-700 transition-colors duration-fast hover:bg-accent-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-9 lg:bg-neutro-bg lg:text-foreground lg:hover:bg-neutral-200"
               >
                 {t(texto.titulo)}
                 <span className="sr-only">{t("A fazer")}</span>

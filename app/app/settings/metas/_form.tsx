@@ -27,7 +27,10 @@ import { useT } from "@/hooks/i18n/useT";
  * O número da meta em tamanho de dado (base E): é o que a pessoa veio digitar.
  * Exportado para a meta de agendas usar o mesmo desenho.
  */
-export const CLASSE_DO_NUMERO_DA_META = "ds-numero-grande h-20 lg:h-20";
+// Revisão de 19/11/2026: 80px com um número de 36px lia como caixa de texto,
+// sobretudo vazia. Número médio (24px) num campo de 56px, ainda maior que os
+// campos comuns e acima dos 44px de toque.
+export const CLASSE_DO_NUMERO_DA_META = "ds-numero-medio h-14 lg:h-14";
 
 const ERRO_EM_PORTUGUES: Record<string, string> = {
   validation_failed: "Confira os campos: o mês e a quantidade precisam estar preenchidos.",
@@ -37,13 +40,7 @@ const ERRO_EM_PORTUGUES: Record<string, string> = {
   erro_ao_gravar: "Não consegui gravar a meta agora. Tente de novo em instantes.",
 };
 
-export function FormularioDaMeta({
-  mes,
-  alvoAtual,
-}: {
-  mes: string;
-  alvoAtual: number | null;
-}) {
+export function FormularioDaMeta({ mes, alvoAtual }: { mes: string; alvoAtual: number | null }) {
   const t = useT();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -75,7 +72,7 @@ export function FormularioDaMeta({
     <Card className="flex flex-col gap-4 p-4 sm:p-5">
       <div className="space-y-1">
         <h2 className="ds-titulo-de-cartao">{t("Meta de vendas")}</h2>
-        <p className="text-[13px] leading-snug text-muted-foreground">
+        <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
           {t(
             "Quanto a empresa quer vender no mês. O Desempenho mostra o realizado, o percentual e o quanto falta.",
           )}
@@ -86,7 +83,12 @@ export function FormularioDaMeta({
           <Label htmlFor="periodo">{t("Mês")}</Label>
           {/* Pílula no idioma da tela, no lugar do campo de mês do navegador
               (que aparecia em inglês). O valor continua "AAAA-MM". */}
-          <SeletorDeMes id="periodo" value={periodo} onChange={setPeriodo} className="self-start sm:w-64" />
+          <SeletorDeMes
+            id="periodo"
+            value={periodo}
+            onChange={setPeriodo}
+            className="self-start sm:w-64"
+          />
           <p className="text-xs text-muted-foreground">
             {t("A meta vale para o mês escolhido, do dia 1º ao último.")}
           </p>

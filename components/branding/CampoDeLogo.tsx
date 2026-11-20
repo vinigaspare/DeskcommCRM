@@ -355,7 +355,12 @@ export function CampoDeLogo({
             // tela e para as specs que escolhem o arquivo por ele.
             className="sr-only"
           />
-          <Button type="button" variant="outline" onClick={() => entrada.current?.click()} disabled={enviando}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => entrada.current?.click()}
+            disabled={enviando}
+          >
             {logoGravado ? t("Trocar") : t("Escolher imagem")}
           </Button>
           {logoGravado ? (
@@ -393,7 +398,12 @@ export function CampoDeLogo({
             }}
             className="sr-only"
           />
-          <Button type="button" variant="outline" onClick={() => entradaEscura.current?.click()} disabled={enviando}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => entradaEscura.current?.click()}
+            disabled={enviando}
+          >
             {logoEscuroGravado ? t("Trocar") : t("Escolher imagem")}
           </Button>
           {logoEscuroGravado ? (
@@ -435,7 +445,7 @@ export function CampoDeLogo({
             <div key={rotulo} className="space-y-1">
               <div
                 data-previa-do-logo={rotulo === t("Aparência clara") ? "claro" : "escuro"}
-                className="flex h-24 items-center justify-center rounded-sm border border-border px-4"
+                className="flex h-16 items-center justify-center rounded-sm border border-border px-4"
                 style={{ backgroundColor: fundo }}
               >
                 {(rotulo === t("Aparência escura") ? escuroEmVigor || emVigor : emVigor) ? (

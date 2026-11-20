@@ -10,7 +10,12 @@ import { useT } from "@/hooks/i18n/useT";
 import { ClockCounterClockwise, DownloadSimple, TreeStructure, Users } from "@/lib/ui/icons";
 
 /** As abas que um link pode abrir direto (`/app/webhooks?aba=automacoes`, a volta do designer). */
-const ABAS = { receber: "sources", leads: "capturas", automacoes: "rules", atividade: "activity" } as const;
+const ABAS = {
+  receber: "sources",
+  leads: "capturas",
+  automacoes: "rules",
+  atividade: "activity",
+} as const;
 export type AbaDosWebhooks = keyof typeof ABAS;
 
 export function WebhooksClient({ abaInicial }: { abaInicial?: AbaDosWebhooks }) {
@@ -44,7 +49,9 @@ export function WebhooksClient({ abaInicial }: { abaInicial?: AbaDosWebhooks }) 
     return (
       <div className="flex-1 space-y-6">
         <Skeleton className="h-[52px] w-[580px] max-w-full rounded-full lg:h-9" />
-        {abaInicial === undefined || abaInicial === "automacoes" ? <EsqueletoDasAutomacoes /> : null}
+        {abaInicial === undefined || abaInicial === "automacoes" ? (
+          <EsqueletoDasAutomacoes />
+        ) : null}
       </div>
     );
   }
@@ -55,15 +62,17 @@ export function WebhooksClient({ abaInicial }: { abaInicial?: AbaDosWebhooks }) 
   // azulada), igual às abas da área logo acima. O `TabsTrigger` da fundação
   // ainda pinta a ativa em preto sobre branco.
   const aba =
-    "gap-2 text-[15px] font-normal text-foreground data-[state=active]:bg-accent-50 data-[state=active]:text-accent-700";
+    "gap-2 text-[15px] font-normal text-foreground data-[state=active]:bg-accent-50 data-[state=active]:text-accent-700 lg:text-sm";
   return (
     <Tabs defaultValue={abaInicial ? ABAS[abaInicial] : "rules"} className="flex-1">
       {/* Uma fila só, que rola para o lado no celular quando não cabe
           (DESIGN.md 8). Antes ela quebrava em duas linhas num bloco cinza alto. */}
-      <TabsList ref={fila} className="h-auto flex-nowrap justify-start [scrollbar-width:none]">
+      <TabsList ref={fila} className="h-auto [scrollbar-width:none] flex-nowrap justify-start">
+        {/* "Fluxos", não "Automações": a aba de cima da casca já se chama
+            Automações, e no celular as duas apareciam ativas, uma sobre a outra. */}
         <TabsTrigger value="rules" className={aba}>
           <TreeStructure size={20} aria-hidden className={icone} />
-          {t("Automações")}
+          {t("Fluxos")}
         </TabsTrigger>
         <TabsTrigger value="sources" className={aba}>
           <DownloadSimple size={20} aria-hidden className={icone} />
@@ -78,10 +87,18 @@ export function WebhooksClient({ abaInicial }: { abaInicial?: AbaDosWebhooks }) 
           {t("Atividade")}
         </TabsTrigger>
       </TabsList>
-      <TabsContent value="sources"><SourcesTab /></TabsContent>
-      <TabsContent value="capturas"><CapturasTab /></TabsContent>
-      <TabsContent value="rules"><RulesTab /></TabsContent>
-      <TabsContent value="activity"><ActivityTab /></TabsContent>
+      <TabsContent value="sources">
+        <SourcesTab />
+      </TabsContent>
+      <TabsContent value="capturas">
+        <CapturasTab />
+      </TabsContent>
+      <TabsContent value="rules">
+        <RulesTab />
+      </TabsContent>
+      <TabsContent value="activity">
+        <ActivityTab />
+      </TabsContent>
     </Tabs>
   );
 }

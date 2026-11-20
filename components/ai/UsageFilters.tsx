@@ -86,9 +86,13 @@ export function UsageFilters({ agents, kinds, initial }: Props) {
   }, [agentId, kind, from, to]);
 
   const nomeDoAgente =
-    agentId === ALL_AGENTS ? t("todos") : (agents.find((a) => a.id === agentId)?.name ?? t("todos"));
-  const nomeDoTipo = kind === "all" ? t("todos") : (kindOptions.find((o) => o.value === kind)?.label ?? kind);
-  const dataCurta = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : iso);
+    agentId === ALL_AGENTS
+      ? t("todos")
+      : (agents.find((a) => a.id === agentId)?.name ?? t("todos"));
+  const nomeDoTipo =
+    kind === "all" ? t("todos") : (kindOptions.find((o) => o.value === kind)?.label ?? kind);
+  const dataCurta = (iso: string) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : iso;
   const periodo =
     from && to
       ? t("{de} a {ate}").replace("{de}", dataCurta(from)).replace("{ate}", dataCurta(to))
@@ -103,10 +107,13 @@ export function UsageFilters({ agents, kinds, initial }: Props) {
   // desenho: os quatro campos com rótulo em cima tomavam a largura inteira e,
   // no celular, empurravam os números para baixo da barra. As datas moram numa
   // pílula "Período" que abre os dois campos.
-  const pilula = "h-11 w-auto max-w-full gap-2 rounded-full border-0 bg-surface px-4 text-sm shadow-xs lg:h-9";
+  const pilula =
+    "h-11 w-auto max-w-full gap-2 rounded-full border-0 bg-surface px-4 text-sm shadow-xs lg:h-9";
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    // No celular uma linha só, que rola para o lado: quebrando, o "Período"
+    // ficava sozinho numa segunda linha e empurrava os números para baixo.
+    <div className="flex items-center gap-2 max-md:-mx-4 max-md:[scrollbar-width:none] max-md:overflow-x-auto max-md:px-4 md:flex-wrap max-md:[&>*]:shrink-0">
       <Select value={agentId} onValueChange={setAgentId}>
         <SelectTrigger aria-label={t("Agente")} className={pilula}>
           <SelectValue>
@@ -157,7 +164,12 @@ export function UsageFilters({ agents, kinds, initial }: Props) {
             <Label htmlFor="usage-from" className="text-[13px] text-muted-foreground">
               {t("De")}
             </Label>
-            <Input id="usage-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <Input
+              id="usage-from"
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
           </div>
           <div className="min-w-0 space-y-1">
             <Label htmlFor="usage-to" className="text-[13px] text-muted-foreground">

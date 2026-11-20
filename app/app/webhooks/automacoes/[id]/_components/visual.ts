@@ -40,11 +40,23 @@ export interface VisualDaCaixa {
   paleta: string;
 }
 
-const ACCENT = { chipClassName: "bg-accent-soft text-accent", borderClassName: "border-l-accent-500" };
-const ACCENT_SOLIDO = { chipClassName: "bg-accent text-accent-foreground", borderClassName: "border-l-accent-700" };
+const ACCENT = {
+  chipClassName: "bg-accent-soft text-accent",
+  borderClassName: "border-l-accent-500",
+};
+const ACCENT_SOLIDO = {
+  chipClassName: "bg-accent text-accent-foreground",
+  borderClassName: "border-l-accent-700",
+};
 const INFO = { chipClassName: "bg-info-bg text-info-fg", borderClassName: "border-l-info" };
-const AVISO = { chipClassName: "bg-warning-bg text-warning-fg", borderClassName: "border-l-warning" };
-const SUCESSO = { chipClassName: "bg-success-bg text-success-fg", borderClassName: "border-l-success" };
+const AVISO = {
+  chipClassName: "bg-warning-bg text-warning-fg",
+  borderClassName: "border-l-warning",
+};
+const SUCESSO = {
+  chipClassName: "bg-success-bg text-success-fg",
+  borderClassName: "border-l-success",
+};
 
 export const VISUAL_DO_GATILHO: VisualDaCaixa = { icon: Play, paleta: "Gatilho", ...ACCENT };
 export const VISUAL_DAS_CONDICOES: VisualDaCaixa = { icon: Funnel, paleta: "Condições", ...AVISO };
@@ -94,4 +106,18 @@ export function visualDaAcao(tipo: string): VisualDaCaixa {
   if (tipo === "esperar") return VISUAL_DA_ESPERA;
   if (tipo === "se") return VISUAL_DO_SE;
   return VISUAL_DA_ACAO[tipo as ActionType] ?? { icon: Play, paleta: tipo, ...AVISO };
+}
+
+/**
+ * A frase do gatilho sem o "Quando" da frente: "Quando alguém faltar ao
+ * compromisso" vira "Alguém faltar ao compromisso". A caixa e o painel já
+ * trazem "Quando" como rótulo em cima; com a frase inteira embaixo, o gatilho
+ * dizia "Quando" duas vezes (três, com a palavra "Gatilho" no meio). Vale para
+ * as frases traduzidas também ("Cuando", "When"); frase sem esse começo volta
+ * como veio.
+ */
+export function fraseDoGatilhoSemQuando(frase: string): string {
+  const resto = frase.replace(/^\s*(quando|cuando|when)\s+/i, "");
+  if (resto === frase || resto === "") return frase;
+  return resto.charAt(0).toLocaleUpperCase() + resto.slice(1);
 }

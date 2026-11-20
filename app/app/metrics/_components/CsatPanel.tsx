@@ -59,7 +59,9 @@ export function CsatPanel({ nomes, className }: Props) {
       <Card className={className}>
         <div className="p-4 sm:p-5">
           <h3 className="ds-titulo-de-cartao text-foreground">{t("Pesquisa de satisfação")}</h3>
-          <p className="mt-2 text-sm text-destructive">{t("Erro ao carregar a pesquisa de satisfação.")}</p>
+          <p className="mt-2 text-sm text-destructive">
+            {t("Erro ao carregar a pesquisa de satisfação.")}
+          </p>
         </div>
       </Card>
     );
@@ -72,7 +74,7 @@ export function CsatPanel({ nomes, className }: Props) {
       <div className="flex flex-col gap-4 p-4 sm:p-5">
         <h3 className="ds-titulo-de-cartao text-foreground">{t("Pesquisa de satisfação")}</h3>
         {m.enviadas === 0 ? (
-          <p className="text-[15px] leading-snug text-muted-foreground">
+          <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
             {t("Nenhuma pesquisa enviada no período. Ligue em Configurações › Atendimento.")}
           </p>
         ) : (
@@ -82,13 +84,16 @@ export function CsatPanel({ nomes, className }: Props) {
                 <span className="sr-only">{t("Nota média")} </span>
                 {nota(m.media)}
               </p>
-              <p className="border-l border-border pl-4 text-[15px] leading-snug text-muted-foreground">
+              <p className="border-l border-border pl-4 text-[15px] leading-snug text-muted-foreground lg:text-sm">
                 <span className="tabular-nums">{m.respostas}</span>{" "}
                 {m.respostas === 1 ? t("resposta") : t("respostas")}
               </p>
             </div>
             <dl className="grid grid-cols-3 gap-3 border-y border-border py-3">
-              <Numero rotulo={t("Satisfeitos (4 e 5)")} valor={m.satisfeitos_pct === null ? "–" : `${m.satisfeitos_pct}%`} />
+              <Numero
+                rotulo={t("Satisfeitos (4 e 5)")}
+                valor={m.satisfeitos_pct === null ? "–" : `${m.satisfeitos_pct}%`}
+              />
               <Numero rotulo={t("Enviadas")} valor={String(m.enviadas)} />
               <Numero
                 rotulo={t("Responderam")}
@@ -99,8 +104,8 @@ export function CsatPanel({ nomes, className }: Props) {
               {[5, 4, 3, 2, 1].map((n) => {
                 const qtd = m.distribuicao[n - 1] ?? 0;
                 return (
-                  <li key={n} className="flex items-center gap-3 text-[15px]">
-                    <span className="w-14 shrink-0 whitespace-nowrap tabular-nums text-foreground">
+                  <li key={n} className="flex items-center gap-3 text-[15px] lg:text-sm">
+                    <span className="w-14 shrink-0 whitespace-nowrap text-foreground tabular-nums">
                       {t("Nota")} {n}
                     </span>
                     <BarraDeProgresso
@@ -109,7 +114,9 @@ export function CsatPanel({ nomes, className }: Props) {
                       rotulo={`${t("Nota")} ${n}`}
                       className="h-2 min-w-0 flex-1"
                     />
-                    <span className="w-8 shrink-0 text-right font-semibold tabular-nums text-foreground">{qtd}</span>
+                    <span className="w-8 shrink-0 text-right font-semibold text-foreground tabular-nums">
+                      {qtd}
+                    </span>
                   </li>
                 );
               })}
@@ -127,10 +134,16 @@ export function CsatPanel({ nomes, className }: Props) {
                 <TableBody>
                   {m.por_atendente.map((a) => (
                     <TableRow key={a.user_id ?? "sem-dono"}>
-                      <TableCell>{a.user_id ? (nomes.get(a.user_id) ?? t("Atendente")) : t("Sem responsável")}</TableCell>
+                      <TableCell>
+                        {a.user_id
+                          ? (nomes.get(a.user_id) ?? t("Atendente"))
+                          : t("Sem responsável")}
+                      </TableCell>
                       <TableCell numerico>{a.respostas}</TableCell>
                       <TableCell numerico>{nota(a.media)}</TableCell>
-                      <TableCell numerico>{a.satisfeitos_pct === null ? "–" : `${a.satisfeitos_pct}%`}</TableCell>
+                      <TableCell numerico>
+                        {a.satisfeitos_pct === null ? "–" : `${a.satisfeitos_pct}%`}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -147,7 +160,9 @@ function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-[13px] leading-snug text-muted-foreground">{rotulo}</dt>
-      <dd className="mt-0.5 text-[17px] font-semibold tabular-nums text-foreground">{valor}</dd>
+      <dd className="mt-0.5 text-[15px] font-semibold text-foreground tabular-nums lg:text-sm">
+        {valor}
+      </dd>
     </div>
   );
 }

@@ -62,7 +62,7 @@ export function AgentsListFilters({
           <SelectValue placeholder={t("Status")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">{t("Todos")}</SelectItem>
+          <SelectItem value="all">{t("Todas as situações")}</SelectItem>
           <SelectItem value="published">{t("Publicado")}</SelectItem>
           <SelectItem value="draft">{t("Rascunho")}</SelectItem>
           <SelectItem value="paused">{t("Pausado")}</SelectItem>

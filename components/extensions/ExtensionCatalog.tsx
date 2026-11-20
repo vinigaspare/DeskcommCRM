@@ -97,9 +97,10 @@ export function ExtensionFilterBar({
 }) {
   const t = useT();
   return (
-    // Revisão visual de 18/11/2026: busca e filtro em pílula, lado a lado também
-    // no celular (empilhados em largura total comiam a primeira tela).
-    <div className="grid grid-cols-[minmax(0,1fr)_9.5rem] gap-2 sm:grid-cols-[minmax(0,1fr)_14rem] sm:gap-3">
+    // Revisão visual de 18/11/2026: busca e filtro em pílula. Revisão de
+    // 19/11/2026: no celular, empilhados de novo; lado a lado em 390px a busca
+    // cortava o exemplo e o filtro de 152px mostrava "Todas as catego".
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_14rem] sm:gap-3">
       <div className="relative">
         <MagnifyingGlass
           aria-hidden
@@ -111,13 +112,13 @@ export function ExtensionFilterBar({
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder={t("Buscar por nome ou descrição")}
           aria-label={t("Buscar extensões")}
-          className="h-11 rounded-full border-transparent bg-surface pl-10 shadow-xs"
+          className="h-11 rounded-full border-transparent bg-surface pl-10 shadow-xs lg:h-9"
         />
       </div>
       <Select value={category} onValueChange={(value) => onCategoryChange(value as CategoryFilter)}>
         <SelectTrigger
           aria-label={t("Filtrar por categoria")}
-          className="h-11 rounded-full border-transparent bg-surface px-4 shadow-xs"
+          className="h-11 rounded-full border-transparent bg-surface px-4 shadow-xs lg:h-9"
         >
           <SelectValue />
         </SelectTrigger>
@@ -306,10 +307,7 @@ export function CatalogExtensionCard({
         : null;
 
   return (
-    <Card
-      className="flex h-full flex-col p-5"
-      data-testid={`extension-catalog-${identidade}`}
-    >
+    <Card className="flex h-full flex-col p-5" data-testid={`extension-catalog-${identidade}`}>
       <div className="flex items-start gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-700">
           <Icon size={22} weight="duotone" aria-hidden />
@@ -451,9 +449,7 @@ export function CatalogExtensionCard({
                       <p>{continuamAtivas(t, installed.activeOrganizations)}</p>
                     ) : null}
                     <p>
-                      {t(
-                        "Depois você pode desfazer esta troca, mesmo com o catálogo fora do ar.",
-                      )}
+                      {t("Depois você pode desfazer esta troca, mesmo com o catálogo fora do ar.")}
                     </p>
                   </>
                 ) : identity.kind === "removed" ? (
@@ -509,7 +505,7 @@ export function ExtensionLoadingState() {
   return (
     <div role="status" aria-busy className="flex flex-col gap-4" data-testid="extensions-loading">
       <span className="sr-only">{t("Carregando extensões…")}</span>
-      <span className="ds-esqueleto block h-11 w-56 rounded-full" />
+      <span className="ds-esqueleto block h-11 w-56 rounded-full lg:h-9" />
       <span className="ds-esqueleto block h-11 w-full rounded-full lg:h-9" />
       <div className="grid gap-4 lg:grid-cols-2">
         {[0, 1].map((i) => (
@@ -536,8 +532,10 @@ export function ExtensionEmptyList({ title, description }: { title: string; desc
       <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface-elevated text-muted-foreground">
         <PuzzlePiece size={24} aria-hidden />
       </div>
-      <h2 className="mt-3 text-[17px] font-semibold tracking-tight">{title}</h2>
-      <p className="mt-1 max-w-md text-[15px] leading-snug text-muted-foreground">{description}</p>
+      <h2 className="mt-3 text-[15px] font-semibold tracking-tight lg:text-sm">{title}</h2>
+      <p className="mt-1 max-w-md text-[15px] leading-snug text-muted-foreground lg:text-sm">
+        {description}
+      </p>
     </Card>
   );
 }

@@ -26,6 +26,7 @@ export function OwnerBadge({
   ownerName,
   agentVersion,
   compacto = false,
+  soDisco = false,
 }: {
   ownerKind: OwnerKind;
   ownerName: string | null;
@@ -35,11 +36,23 @@ export function OwnerBadge({
    * Variante de 16px, para a linha do inbox — onde os selos vizinhos têm 16px e
    * um disco de 24px empurraria a altura da linha inteira.
    *
+   * Revisão no celular de 19/11/2026: iniciais em 9px (eram 8px) e nome em
+   * 11px (era 10px), com `leading-4` para a linha do inbox seguir em 16px.
+   *
    * É uma PROP e não um componente novo de propósito: a geometria (disco cheio =
    * pessoa, anel vazado = automático) é a mesma afirmação, e duplicá-la num
    * segundo arquivo é como duas telas passam a dizer a mesma coisa de dois jeitos.
    */
   compacto?: boolean;
+  /**
+   * Só o disco, com o nome no `title` e no rótulo acessível. É o modo do
+   * cartão do funil (lote 5, 19/11/2026): com nome comprido, o rótulo ao lado
+   * do disco empurrava "há quanto tempo na etapa" para uma linha só dele, e o
+   * cartão crescia 22px para mostrar duas letras. Opcional, para o inbox e o
+   * dossiê continuarem escrevendo o nome. "Sem responsável" segue por extenso:
+   * é estado, não nome, e o disco tracejado sozinho não se lê.
+   */
+  soDisco?: boolean;
 }) {
   const t = useT();
   if (!ownerKind) {
@@ -51,7 +64,9 @@ export function OwnerBadge({
           className={`${compacto ? "h-4 w-4" : "h-6 w-6"} shrink-0 rounded-full border border-dashed border-border-strong`}
           aria-hidden
         />
-        <span className={`truncate text-text-muted ${compacto ? "text-[10px]" : "text-xs"}`}>
+        <span
+          className={`truncate text-text-muted ${compacto ? "text-[11px] leading-4" : "text-xs"}`}
+        >
           {t("Sem responsável")}
         </span>
       </div>
@@ -66,6 +81,9 @@ export function OwnerBadge({
   return (
     <div
       className="flex items-center gap-1.5"
+      // Só com o disco não sobra texto legível dentro (o disco é aria-hidden):
+      // `role="img"` é o que dá ao rótulo um dono que o leitor de tela anuncia.
+      role={soDisco ? "img" : undefined}
       aria-label={`${t("Responsável")}: ${fullLabel}`}
       title={fullLabel}
     >
@@ -73,21 +91,28 @@ export function OwnerBadge({
         className={
           isAgent
             ? // Vazado com anel: o fundo do card atravessa o disco.
-              `flex ${compacto ? "h-4 w-4 text-[8px]" : "h-6 w-6 text-[10px]"} shrink-0 items-center justify-center rounded-full border border-accent bg-surface font-mono font-semibold text-accent ring-1 ring-inset ring-accent/40`
+              `flex ${compacto ? "h-4 w-4 text-[9px]" : "h-6 w-6 text-[10px]"} shrink-0 items-center justify-center rounded-full border border-accent bg-surface font-mono font-semibold text-accent ring-1 ring-accent/40 ring-inset`
             : // Preenchido SÓLIDO: a um metro, o humano é uma mancha escura e o
               // agente é um anel claro. Contraste que não depende da borda —
               // fundo suave fazia os dois lerem como "círculo claro".
-              `flex ${compacto ? "h-4 w-4 text-[8px]" : "h-6 w-6 text-[10px]"} shrink-0 items-center justify-center rounded-full bg-accent font-semibold text-accent-foreground`
+              // Lote 5 (19/11/2026): o disco é NEUTRO, não azul. Com vinte
+              // cartões na tela, o disco azul somava dezenas de manchas da cor
+              // de ação e o olho ia nelas antes do nome e do valor. A geometria
+              // (cheio = pessoa, vazado = agente) é que distingue; a cor sobra.
+              // No escuro a escala neutra inverte, por isso o par `dark:`.
+              `flex ${compacto ? "h-4 w-4 text-[9px]" : "h-6 w-6 text-[10px]"} shrink-0 items-center justify-center rounded-full bg-neutral-700 font-semibold text-white dark:bg-neutral-200 dark:text-neutral-900`
         }
         aria-hidden
       >
         {ownerName ? ownerInitials(ownerName) : "?"}
       </span>
-      <span
-        className={`truncate text-text-muted ${compacto ? "max-w-[7rem] text-[10px]" : "max-w-[9rem] text-xs"}`}
-      >
-        {label}
-      </span>
+      {soDisco ? null : (
+        <span
+          className={`truncate text-text-muted ${compacto ? "max-w-[7rem] text-[11px] leading-4" : "max-w-[9rem] text-xs"}`}
+        >
+          {label}
+        </span>
+      )}
     </div>
   );
 }

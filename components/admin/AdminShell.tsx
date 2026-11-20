@@ -101,7 +101,11 @@ export function AdminShell({
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <SheetContent side="left" className="w-72 max-w-[85vw] gap-0 p-0 lg:hidden">
               <SheetTitle className="sr-only">{t("Menu de navegação")}</SheetTitle>
-              <AdminSidebar userEmail={userEmail} variant="mobile" modulosLigados={modulosLigados} />
+              <AdminSidebar
+                userEmail={userEmail}
+                variant="mobile"
+                modulosLigados={modulosLigados}
+              />
             </SheetContent>
           </Sheet>
           <div className="flex min-w-0 flex-1 flex-col">
@@ -119,13 +123,17 @@ export function AdminShell({
               >
                 <List size={20} aria-hidden />
               </Button>
-              <span className="text-[15px] font-semibold tracking-tight">{t("Admin Plataforma")}</span>
+              <span className="text-[15px] font-semibold tracking-tight lg:text-sm">
+                {t("Admin Plataforma")}
+              </span>
             </header>
             {/* `overflow-x-hidden` como rede de segurança — mesmo motivo do
                 `AppShell` (ver comentário lá): se algo estourar a largura, a
                 PÁGINA não rola de lado; quem precisa de scroll horizontal é
                 o componente específico, contido nele mesmo. */}
-            <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 pt-2 sm:p-6 lg:pt-6">{children}</main>
+            <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 pt-2 sm:p-6 lg:pt-6">
+              {children}
+            </main>
           </div>
         </div>
       </div>

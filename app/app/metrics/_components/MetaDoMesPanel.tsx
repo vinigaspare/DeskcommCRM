@@ -106,7 +106,7 @@ export function MetaDoMesPanel({ estado, periodo, metas, podeConfigurar, classNa
 
         {estado === "vazio" ? (
           <div className="flex flex-col items-start gap-2">
-            <p className="text-[15px] font-medium text-foreground">
+            <p className="text-[15px] font-medium text-foreground lg:text-sm">
               {t("Nenhuma meta cadastrada para este mês.")}
             </p>
             <p className="text-sm text-muted-foreground">
@@ -136,16 +136,18 @@ export function MetaDoMesPanel({ estado, periodo, metas, podeConfigurar, classNa
               tom={principal.atingida ? "sucesso" : "destaque"}
             >
               {/* Número em peso leve, como os números grandes da base E. */}
-              <span className="whitespace-nowrap text-2xl font-light tabular-nums text-foreground">
+              <span className="text-xl font-light whitespace-nowrap text-foreground tabular-nums">
                 <span data-meta="realizado">{principal.realizado}</span> {t("de")}{" "}
                 <span data-meta="alvo">{principal.alvo}</span>
               </span>
             </AnelDeProgresso>
             <div className="flex min-w-36 flex-1 flex-col items-start gap-2">
-              <p className="max-w-full truncate text-[15px] font-medium text-foreground">
-                {principal.escopo === "funil" ? (principal.pipeline_nome ?? t("Funil")) : t("Empresa")}
+              <p className="max-w-full truncate text-[15px] font-medium text-foreground lg:text-sm">
+                {principal.escopo === "funil"
+                  ? (principal.pipeline_nome ?? t("Funil"))
+                  : t("Empresa")}
               </p>
-              <p className="text-sm tabular-nums text-muted-foreground">
+              <p className="text-sm text-muted-foreground tabular-nums">
                 <span data-meta="percentual">{principal.percentual}%</span> {t("da meta")}
               </p>
               <SeloDoQueFalta meta={principal} />
@@ -160,8 +162,10 @@ export function MetaDoMesPanel({ estado, periodo, metas, podeConfigurar, classNa
               return (
                 <li key={m.id} className="flex flex-col gap-2" data-meta-id={m.id}>
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate text-[15px] font-medium text-foreground">{nome}</span>
-                    <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
+                    <span className="min-w-0 truncate text-[15px] font-medium text-foreground lg:text-sm">
+                      {nome}
+                    </span>
+                    <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
                       <span data-meta="realizado">{m.realizado}</span> {t("de")}{" "}
                       <span data-meta="alvo">{m.alvo}</span> ·{" "}
                       <span data-meta="percentual">{m.percentual}%</span> {t("da meta")}

@@ -20,12 +20,14 @@ export function DraftReplyButton({ conversationId, onDraft, disabled, rotulado =
   if (rotulado) {
     return (
       // Base E: a pílula azul clara do desenho, com ícone e texto azuis em
-      // negrito. Não é o botão principal da tela; é o gesto da IA.
+      // negrito. Não é o botão principal da tela; é o gesto da IA. No computador
+      // o fundo azul sai e volta no hover: ao lado do modo escolhido, que é
+      // pílula azul clara, ele lia como uma segunda opção selecionada.
       <Button
         type="button"
         size="sm"
         variant="ghost"
-        className="shrink-0 bg-accent-soft font-semibold text-accent hover:bg-accent-soft hover:brightness-95"
+        className="shrink-0 bg-accent-soft font-semibold text-accent hover:bg-accent-soft hover:brightness-95 lg:bg-transparent lg:hover:bg-accent-soft lg:hover:brightness-100"
         aria-busy={mutation.isPending}
         disabled={disabled || mutation.isPending}
         onClick={() => {

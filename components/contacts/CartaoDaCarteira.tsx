@@ -41,7 +41,9 @@ interface Props {
  */
 export function CartaoDaCarteira({ contactId, papelDoUsuario }: Props) {
   const t = useT();
-  const podeMudar = Boolean(papelDoUsuario && ROLE_RANK[papelDoUsuario as keyof typeof ROLE_RANK] >= ROLE_RANK.manager);
+  const podeMudar = Boolean(
+    papelDoUsuario && ROLE_RANK[papelDoUsuario as keyof typeof ROLE_RANK] >= ROLE_RANK.manager,
+  );
   const carteira = useCarteiraDoContato(contactId, true);
   // A lista de membros serve DUAS coisas: o nome do dono (regra 2 — quem atende
   // precisa ver o NOME de quem é o cliente) e as opções do seletor. Por isso é
@@ -71,7 +73,12 @@ export function CartaoDaCarteira({ contactId, papelDoUsuario }: Props) {
   return (
     <Card className="p-4" data-testid="carteira-do-contato">
       <div className="flex items-start gap-3">
-        <UsersThree size={20} weight="duotone" aria-hidden className="mt-0.5 text-muted-foreground" />
+        <UsersThree
+          size={20}
+          weight="duotone"
+          aria-hidden
+          className="mt-0.5 text-muted-foreground"
+        />
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold">{t("Carteira")}</h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -83,8 +90,7 @@ export function CartaoDaCarteira({ contactId, papelDoUsuario }: Props) {
           ) : donoAtual ? (
             <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="carteira-dono">
               <span className="text-sm">
-                {t("Dono da carteira:")}{" "}
-                <strong>{nomeDoDono ?? t("Membro da equipe")}</strong>
+                {t("Dono da carteira:")} <strong>{nomeDoDono ?? t("Membro da equipe")}</strong>
               </span>
               {!conta && (
                 <Badge variant="warning" data-testid="carteira-dono-inativo">
@@ -108,7 +114,9 @@ export function CartaoDaCarteira({ contactId, papelDoUsuario }: Props) {
                     e leitor de tela sem mais uma camada de JS. */}
                 <select
                   id="carteira-dono"
-                  className="h-9 w-full max-w-xs rounded-md border bg-background px-2 text-sm"
+                  // 44px e 16px no celular: abaixo de 16px o iPhone amplia a tela
+                  // ao focar o campo. No computador segue em 36px e 14px.
+                  className="h-11 w-full max-w-xs rounded-md border bg-background px-2 text-base md:h-9 md:text-sm"
                   value={selecionado}
                   data-testid="carteira-seletor"
                   onChange={(e) => setSelecionado(e.target.value)}

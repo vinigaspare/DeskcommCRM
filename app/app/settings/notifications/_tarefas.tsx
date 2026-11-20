@@ -16,6 +16,7 @@
  */
 import { useEffect, useState } from "react";
 
+import { SeletorNativo } from "@/components/settings/SeletorNativo";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +24,10 @@ import { Switch } from "@/components/ui/switch";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
 import { useTelefoneExemplo } from "@/hooks/contacts/useTelefoneExemplo";
-import { carregarTaskReminderPrefs, updateTaskReminderPrefs } from "@/app/actions/settings/updateTaskReminderPrefs";
+import {
+  carregarTaskReminderPrefs,
+  updateTaskReminderPrefs,
+} from "@/app/actions/settings/updateTaskReminderPrefs";
 import {
   ehAntecedenciaValida,
   preferenciaPadraoDeLembrete,
@@ -32,7 +36,7 @@ import {
 
 /** Uma linha de liga e desliga: o texto à esquerda, o interruptor à direita, fio fino em cima. */
 const LINHA = "flex min-h-14 items-center justify-between gap-4 border-t border-border py-2";
-const ROTULO_DA_LINHA = "text-[15px] font-medium leading-snug";
+const ROTULO_DA_LINHA = "text-[15px] font-medium leading-snug lg:text-sm";
 /** O detalhe que só aparece com a linha de cima ligada. */
 const SUBLINHA = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-3";
 
@@ -79,9 +83,9 @@ export function TaskReminderPrefs() {
   return (
     <Card className="p-4 sm:p-5">
       <h2 className="ds-titulo-de-cartao">{t("Lembretes de tarefa")}</h2>
-      <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+      <p className="mt-1 max-w-3xl text-[13px] leading-snug text-muted-foreground">
         {t(
-          "O aviso fica na Central do responsável quando o prazo chega perto ou vence, mesmo que ninguém esteja com o site aberto. Se ele ligou o Push e esta instalação tem as chaves do Push (veja o aviso no topo da página), o aviso chega também no aparelho dele.",
+          "O aviso fica na Central do responsável quando o prazo chega perto ou vence, mesmo que ninguém esteja com o site aberto. Se ele ligou o Push e esta instalação tem as chaves do Push (veja o aviso logo abaixo), o aviso chega também no aparelho dele.",
         )}
       </p>
 
@@ -100,12 +104,15 @@ export function TaskReminderPrefs() {
 
       {pref.task_due ? (
         <div className={SUBLINHA}>
-          <Label htmlFor="lembrete-antecedencia" className="text-sm font-normal text-muted-foreground">
+          <Label
+            htmlFor="lembrete-antecedencia"
+            className="text-sm font-normal text-muted-foreground"
+          >
             {t("Antecedência do aviso")}
           </Label>
-          <select
+          <SeletorNativo
             id="lembrete-antecedencia"
-            className="h-9 rounded-lg border border-input bg-background px-3 text-sm max-md:min-h-11"
+            className="w-full sm:w-44"
             value={pref.antecedencia_min}
             disabled={salvando}
             onChange={(e) => {
@@ -122,7 +129,7 @@ export function TaskReminderPrefs() {
                 {t(a.rotulo)}
               </option>
             ))}
-          </select>
+          </SeletorNativo>
         </div>
       ) : null}
 
@@ -152,13 +159,22 @@ export function TaskReminderPrefs() {
           id="lembrete-whatsapp"
           checked={pref.whatsapp}
           disabled={salvando}
-          onCheckedChange={(on) => void salvar({ ...pref, whatsapp: on, whatsapp_numero: on ? pref.whatsapp_numero : null })}
+          onCheckedChange={(on) =>
+            void salvar({
+              ...pref,
+              whatsapp: on,
+              whatsapp_numero: on ? pref.whatsapp_numero : null,
+            })
+          }
           data-testid="lembrete-whatsapp"
         />
       </div>
       {pref.whatsapp ? (
         <div className={SUBLINHA}>
-          <Label htmlFor="lembrete-whatsapp-numero" className="text-sm font-normal text-muted-foreground">
+          <Label
+            htmlFor="lembrete-whatsapp-numero"
+            className="text-sm font-normal text-muted-foreground"
+          >
             {t("Número com DDD, só dígitos")}
           </Label>
           <Input

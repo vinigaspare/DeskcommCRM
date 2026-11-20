@@ -6,9 +6,20 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { DialogoDeApagarModelo, type AlvoDoApagamento } from "./DialogoDeApagarModelo";
-import { FormularioDaDefinicao, type CorpoDoModelo, type ModeloEmEdicao } from "./FormularioDaDefinicao";
+import {
+  FormularioDaDefinicao,
+  type CorpoDoModelo,
+  type ModeloEmEdicao,
+} from "./FormularioDaDefinicao";
 import {
   useSaveTemplateValues,
   useSyncTemplates,
@@ -56,10 +67,8 @@ function Preview({ preview }: { preview: TemplatePreview }) {
   const partes = preview.text.split(/(\{\{\w+\}\})/g);
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[13px] font-semibold text-muted-foreground">
-        {t(preview.onde)}
-      </span>
-      <p className="whitespace-pre-wrap text-sm leading-relaxed">
+      <span className="text-[13px] font-semibold text-muted-foreground">{t(preview.onde)}</span>
+      <p className="text-sm leading-relaxed whitespace-pre-wrap">
         {partes.map((parte, i) =>
           /^\{\{\w+\}\}$/.test(parte) ? (
             <span
@@ -149,14 +158,25 @@ function LinkDaMidia({ tpl, slot }: { tpl: TemplateView; slot: TemplateSlotView 
         <span className="text-xs text-muted-foreground">
           {salvo
             ? t("Link salvo: o painel do modelo na conversa já vem preenchido com ele.")
-            : t("Link público (https) do arquivo. Salvo aqui, o painel do modelo na conversa já vem preenchido.")}
+            : t(
+                "Link público (https) do arquivo. Salvo aqui, o painel do modelo na conversa já vem preenchido.",
+              )}
         </span>
       )}
     </div>
   );
 }
 
-export function TemplatesClient() {
+export function TemplatesClient({
+  aoConectar,
+}: {
+  /**
+   * Leva à aba Conexão deste mesmo canal. Com ele, o vazio "não conectado"
+   * oferece o botão em vez de mandar a pessoa procurar a linha em que ela já
+   * está. Sem ele (montado fora da moldura), fica só a frase.
+   */
+  aoConectar?: () => void;
+} = {}) {
   const t = useT();
   const { data, isPending } = useTemplates();
   const sync = useSyncTemplates();
@@ -242,7 +262,9 @@ export function TemplatesClient() {
       components: tpl.components ?? [],
     });
     setCriando(true);
-    requestAnimationFrame(() => formulario.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    requestAnimationFrame(() =>
+      formulario.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
   };
 
   async function sincronizar() {
@@ -263,9 +285,20 @@ export function TemplatesClient() {
     return (
       <div className="py-2">
         <h3 className="ds-titulo-de-cartao">{t("Canal oficial não conectado")}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("Os modelos vivem na sua conta do WhatsApp Business (Meta), e esta tela é um espelho deles. Conecte o canal oficial em Conexões, na linha API Oficial (Meta), para começar a sincronizar.")}
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+          {aoConectar
+            ? t(
+                "Os modelos vivem na sua conta do WhatsApp Business (Meta), e esta tela é um espelho deles. Conecte o canal na aba Conexão para começar a sincronizar.",
+              )
+            : t(
+                "Os modelos vivem na sua conta do WhatsApp Business (Meta), e esta tela é um espelho deles. Conecte o canal oficial em Conexões, na linha API Oficial (Meta), para começar a sincronizar.",
+              )}
         </p>
+        {aoConectar ? (
+          <Button variant="secondary" className="mt-4" onClick={aoConectar}>
+            {t("Conectar o canal oficial")}
+          </Button>
+        ) : null}
       </div>
     );
   }
@@ -273,12 +306,17 @@ export function TemplatesClient() {
   return (
     <div className="flex flex-col gap-4" data-testid="templates-root">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="min-w-0 break-words text-sm text-muted-foreground">
+        <p className="min-w-0 text-sm break-words text-muted-foreground">
           {t("Espelho da conta")} <span className="font-mono text-xs">{waba}</span> ·{" "}
           {templates.length} {t("template(s)")}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={sincronizar} disabled={sync.isPending} data-testid="btn-sync">
+          <Button
+            variant="outline"
+            onClick={sincronizar}
+            disabled={sync.isPending}
+            data-testid="btn-sync"
+          >
             <ArrowsClockwise aria-hidden className={sync.isPending ? "animate-spin" : undefined} />
             {sync.isPending ? t("Sincronizando…") : t("Sincronizar com a Meta")}
           </Button>
@@ -363,8 +401,12 @@ export function TemplatesClient() {
                     </TableCell>
                     {/* No celular a tabela fica com o nome, a situação e as
                         ações; categoria e idioma voltam a partir de `md`. */}
-                    <TableCell className="text-muted-foreground max-md:hidden">{tpl.category ?? "—"}</TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground max-md:hidden">{tpl.language}</TableCell>
+                    <TableCell className="text-muted-foreground max-md:hidden">
+                      {tpl.category ?? "—"}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground max-md:hidden">
+                      {tpl.language}
+                    </TableCell>
                     <TableCell>
                       <Badge variant={statusTone(tpl.status)}>
                         {SITUACAO[tpl.status] ? t(SITUACAO[tpl.status] as string) : tpl.status}
@@ -390,7 +432,9 @@ export function TemplatesClient() {
                             variant="outline"
                             size="sm"
                             className="text-destructive hover:text-destructive"
-                            onClick={() => setApagando({ name: tpl.name, language: tpl.language, usos: null })}
+                            onClick={() =>
+                              setApagando({ name: tpl.name, language: tpl.language, usos: null })
+                            }
                           >
                             <Trash size={14} aria-hidden />
                             {t("Apagar")}

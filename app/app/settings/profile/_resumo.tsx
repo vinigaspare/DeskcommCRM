@@ -43,7 +43,8 @@ export function ResumoDoPerfil({
   // A mesma chave do cartão do telefone: uma consulta só.
   const estado = useQuery({
     queryKey: ["minha-linha"],
-    queryFn: async () => (await apiClient.get<{ data: EstadoDaLinha }>("/api/v1/voice/minha-linha")).data,
+    queryFn: async () =>
+      (await apiClient.get<{ data: EstadoDaLinha }>("/api/v1/voice/minha-linha")).data,
   });
   const linha = estado.data?.linha ?? null;
   const nomeDoIdioma =
@@ -55,16 +56,27 @@ export function ResumoDoPerfil({
     <ResumoNoCelular
       topo={
         <div className="flex flex-col items-center gap-1 pt-2 text-center">
-          <FotoDaPessoa nome={nome ?? email} url={foto} className="mb-2 h-32 w-32 [&>span]:text-[40px]" />
-          {nome ? <p className="text-[24px] font-bold leading-tight text-foreground">{nome}</p> : null}
-          <p className="max-w-full truncate text-[15px] text-muted-foreground">{email}</p>
+          <FotoDaPessoa
+            nome={nome ?? email}
+            url={foto}
+            className="mb-2 h-20 w-20 [&>span]:text-[28px]"
+          />
+          {nome ? (
+            <p className="text-[17px] leading-tight font-bold text-foreground">{nome}</p>
+          ) : null}
+          <p className="max-w-full truncate text-[15px] text-muted-foreground lg:text-sm">
+            {email}
+          </p>
         </div>
       }
       linhas={[
         { rotulo: t("Nome"), valor: nome ?? "" },
         { rotulo: t("Idioma"), valor: nomeDoIdioma },
         // "São Paulo", e não "America/Sao_Paulo": o rótulo da lista sem o país.
-        { rotulo: t("Fuso"), valor: oferecido ? t(oferecido.rotulo).replace(/\s*\(.*\)$/, "") : cidadeDoFuso(fuso) },
+        {
+          rotulo: t("Fuso"),
+          valor: oferecido ? t(oferecido.rotulo).replace(/\s*\(.*\)$/, "") : cidadeDoFuso(fuso),
+        },
         {
           rotulo: t("Telefone do CRM"),
           valor:

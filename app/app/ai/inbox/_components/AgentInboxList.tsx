@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { formatDistanceToNowStrict } from "date-fns";
 
@@ -49,11 +49,35 @@ const ROTULO_DO_FILTRO = {
   info: "Informativos",
 } as const;
 
-export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
+/** "Crítico", e não "crítico": todo selo da casa começa em maiúscula. */
+function comMaiuscula(texto: string): string {
+  return texto.charAt(0).toLocaleUpperCase() + texto.slice(1);
+}
+
+export function AgentInboxList({
+  canResolve,
+  depois,
+}: {
+  canResolve: boolean;
+  /**
+   * O que vem embaixo da lista (o cartão do lembrete de caso parado). Só entra
+   * quando a lista chegou: embaixo de um esqueleto de altura fixa ele era
+   * empurrado pela lista de verdade, o salto de tela medido no celular.
+   */
+  depois?: ReactNode;
+}) {
   const t = useT();
   const [tab, setTab] = useState<"open" | "resolved">("open");
   const [filtro, setFiltro] = useState<Filtro>("todos");
-  const { data: cachedData, error, isLoading, isError, refetch, isFetching, podeConsultar } = useAgentInbox(tab);
+  const {
+    data: cachedData,
+    error,
+    isLoading,
+    isError,
+    refetch,
+    isFetching,
+    podeConsultar,
+  } = useAgentInbox(tab);
   const acessoNegado = error instanceof ApiError && (error.status === 401 || error.status === 403);
   const data = acessoNegado ? undefined : cachedData;
   const update = useUpdateInboxItem();
@@ -79,15 +103,18 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
    */
   if (!podeConsultar) {
     return (
-      <Card>
-        <EmptyState
-          icon={Bell}
-          headline={t("Os avisos são para quem atende")}
-          subcopy={t(
-            "Os avisos são pedidos da IA para as pessoas que atendem. Se precisar deles, peça a quem administra para revisar seu acesso.",
-          )}
-        />
-      </Card>
+      <>
+        <Card>
+          <EmptyState
+            icon={Bell}
+            headline={t("Os avisos são para quem atende")}
+            subcopy={t(
+              "Os avisos são pedidos da IA para as pessoas que atendem. Se precisar deles, peça a quem administra para revisar seu acesso.",
+            )}
+          />
+        </Card>
+        {depois}
+      </>
     );
   }
 
@@ -101,19 +128,35 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
   // Um filtro que ficou sem aviso (o último foi resolvido) volta para "Todos":
   // a tela nunca fica vazia com aviso aberto em outra gravidade.
   const filtroEmUso: Filtro = quantos[filtro] > 0 ? filtro : "todos";
-  const visiveis = filtroEmUso === "todos" ? itens : itens.filter((i) => i.severity === filtroEmUso);
+  const visiveis =
+    filtroEmUso === "todos" ? itens : itens.filter((i) => i.severity === filtroEmUso);
   // A lista vem com teto. O número ao lado do filtro só aparece quando a tela
   // tem TODOS os abertos: contagem de uma parte passaria por contagem do todo.
   const contagemCompleta = tab === "open" && !!data && itens.length >= data.open_count;
   const podeResolverTodos = canResolve && tab === "open" && itens.length > 0;
+  /*
+   * O botão do lote nasce junto com a tela, desligado enquanto a lista carrega:
+   * montado só quando a lista chegava, ele aparecia tarde no cabeçalho e
+   * empurrava o "Aviso no WhatsApp" 52px para o lado (o salto medido no
+   * celular). Lista vazia não tem lote a resolver: o lugar fica guardado, mas o
+   * botão sai da vista e do leitor de tela.
+   */
+  const loteNoCabecalho = canResolve && tab === "open";
+  const loteSemAviso = !isLoading && itens.length === 0;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      {podeResolverTodos ? (
+      {loteNoCabecalho ? (
         <NoCabecalho>
+          {/* Contorno, e não cheio: resolver em lote não é a ação principal da
+              tela, e o azul cheio já mora no destino de cada aviso. */}
           <Button
+            variant="outline"
             className="max-md:size-11 max-md:px-0"
-            disabled={resolveAll.isPending}
+            disabled={!podeResolverTodos || resolveAll.isPending}
+            aria-hidden={loteSemAviso || undefined}
+            tabIndex={loteSemAviso ? -1 : undefined}
+            style={loteSemAviso ? { visibility: "hidden" } : undefined}
             onClick={() => resolveAll.mutate()}
           >
             <Checks size={18} aria-hidden />
@@ -122,9 +165,12 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
         </NoCabecalho>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Uma linha só, que rola para o lado no celular: quebrando em duas, a
+          gravidade aparecia depois da lista chegar e empurrava a tela para baixo. */}
+      <div className="flex [scrollbar-width:none] items-center gap-2 overflow-x-auto max-md:-mx-4 max-md:px-4 [&>*]:shrink-0">
         <Tabs value={tab} onValueChange={(v) => setTab(v as "open" | "resolved")}>
-          <TabsList>
+          {/* A altura do trilho da gravidade ao lado (mesmo respiro no computador). */}
+          <TabsList className="lg:h-auto lg:p-0.5">
             <TabsTrigger value="open">
               {t("Abertos")}
               {/* A contagem guarda o lugar enquanto carrega: sem isto a aba ao lado
@@ -132,7 +178,7 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
               {/* Contador em pílula, não entre parênteses (desenho). */}
               <span
                 className={cn(
-                  "ml-1.5 rounded-full bg-accent-50 px-1.5 text-xs font-semibold tabular-nums text-accent-700",
+                  "ml-1.5 rounded-full bg-accent-50 px-1.5 text-xs font-semibold text-accent-700 tabular-nums",
                   !data && "invisible",
                 )}
                 aria-hidden={data ? undefined : true}
@@ -151,11 +197,20 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
             rotulo={t("Gravidade")}
             valor={filtroEmUso}
             onMudar={setFiltro}
-            opcoes={FILTROS.map((f) => ({
+            // A gravidade sem aviso some em vez de ficar cinza sem motivo. O
+            // contador é a mesma pílula clara do "Abertos" ao lado: um desenho só.
+            opcoes={FILTROS.filter((f) => f === "todos" || quantos[f] > 0).map((f) => ({
               id: f,
-              rotulo: t(ROTULO_DO_FILTRO[f]),
-              contador: contagemCompleta && f !== "todos" && quantos[f] > 0 ? quantos[f] : undefined,
-              desligada: quantos[f] === 0,
+              rotulo: (
+                <>
+                  {t(ROTULO_DO_FILTRO[f])}
+                  {contagemCompleta && f !== "todos" ? (
+                    <span className="rounded-full bg-accent-50 px-1.5 text-xs font-semibold text-accent-700 tabular-nums">
+                      {quantos[f]}
+                    </span>
+                  ) : null}
+                </>
+              ),
             }))}
           />
         ) : null}
@@ -163,15 +218,33 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
 
       {isError ? (
         <Card role="alert" className="flex flex-wrap items-center gap-3 p-4 text-sm">
-          <p className="min-w-0 flex-1">{t(acessoNegado ? "Seu acesso aos avisos não está disponível. Confira sua sessão e tente novamente." : data ? "Não foi possível atualizar os avisos. A lista abaixo pode estar desatualizada." : "Não foi possível carregar os avisos. Tente novamente.")}</p>
-          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>{t("Tentar novamente")}</Button>
+          <p className="min-w-0 flex-1">
+            {t(
+              acessoNegado
+                ? "Seu acesso aos avisos não está disponível. Confira sua sessão e tente novamente."
+                : data
+                  ? "Não foi possível atualizar os avisos. A lista abaixo pode estar desatualizada."
+                  : "Não foi possível carregar os avisos. Tente novamente.",
+            )}
+          </p>
+          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
+            {t("Tentar novamente")}
+          </Button>
         </Card>
       ) : null}
-      {update.isError ? <p role="alert" className="text-sm text-destructive">{t("Não foi possível atualizar este aviso. Tente novamente.")}</p> : null}
+      {update.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {t("Não foi possível atualizar este aviso. Tente novamente.")}
+        </p>
+      ) : null}
       {/* O lote pode falhar depois de resolver PARTE dos avisos: a mensagem manda
           conferir a lista em vez de afirmar que nada mudou. Sem isto o clique em
           "Marcar todos resolvidos" não deixaria rastro nenhum quando errasse. */}
-      {resolveAll.isError ? <p role="alert" className="text-sm text-destructive">{t("Não foi possível resolver todos os avisos. Confira a lista e tente novamente.")}</p> : null}
+      {resolveAll.isError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {t("Não foi possível resolver todos os avisos. Confira a lista e tente novamente.")}
+        </p>
+      ) : null}
 
       {isLoading ? (
         // Três linhas na altura de um aviso: a lista não pula quando chega.
@@ -197,24 +270,25 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
         </Card>
       ) : (
         <>
-        {tab === "open" ? (
-          <p className="-mb-2 text-xs text-muted-foreground">
-            {t("Os mais graves primeiro; entre iguais, os mais recentes.")}
-          </p>
-        ) : null}
-        <ul className="flex flex-col gap-2">
-          {visiveis.map((item) => (
-            <InboxRow
-              key={item.id}
-              item={item}
-              canResolve={canResolve}
-              pending={update.isPending}
-              onToggle={(status) => update.mutate({ id: item.id, status })}
-            />
-          ))}
-        </ul>
+          {tab === "open" ? (
+            <p className="-mb-2 text-xs text-muted-foreground">
+              {t("Os mais graves primeiro; entre iguais, os mais recentes.")}
+            </p>
+          ) : null}
+          <ul className="flex flex-col gap-2">
+            {visiveis.map((item) => (
+              <InboxRow
+                key={item.id}
+                item={item}
+                canResolve={canResolve}
+                pending={update.isPending}
+                onToggle={(status) => update.mutate({ id: item.id, status })}
+              />
+            ))}
+          </ul>
         </>
       )}
+      {isLoading ? null : depois}
     </div>
   );
 }
@@ -237,12 +311,16 @@ function InboxRow({
     locale: localeDaData,
   });
   const pagamento = linkDePagamentoSeguro(item.link_de_pagamento);
+  const tipo = kindLabel(item.kind, t);
   return (
     <li
       className="flex flex-wrap items-start gap-x-3 gap-y-2 rounded-xl bg-surface p-4 shadow-sm"
       data-testid="inbox-item"
     >
-      <span aria-hidden className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", PONTO_DA_GRAVIDADE[item.severity])} />
+      <span
+        aria-hidden
+        className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", PONTO_DA_GRAVIDADE[item.severity])}
+      />
       <div className="min-w-0 flex-1 basis-56 break-words">
         {/* TÍTULO E CORPO SAEM COMO VIERAM — nunca por t().
             São LINHAS de `agent_inbox_items`, escritas pelo runtime no momento do
@@ -254,23 +332,33 @@ function InboxRow({
             cadastrou por outra que ela não sabe procurar.
             O que continua traduzido é o que é NOSSO: severidade, rótulo do kind,
             orientação e rótulo do destino. */}
-        <p className="text-[15px] leading-snug font-semibold">{item.title}</p>
+        <p className="text-[15px] leading-snug font-semibold lg:text-sm">{item.title}</p>
+        {/* O tipo só quando diz algo a mais: igual ao título, repetia a linha de cima. */}
         <p className="text-xs text-muted-foreground">
-          {kindLabel(item.kind, t)} · {when}
+          {tipo === item.title ? when : `${tipo} · ${when}`}
         </p>
         {item.body ? <p className="mt-1 text-sm text-muted-foreground">{item.body}</p> : null}
-        {item.destination.orientacao ? <p className="mt-2 text-xs text-muted-foreground">{t(item.destination.orientacao)}</p> : null}
+        {item.destination.orientacao ? (
+          <p className="mt-2 text-xs text-muted-foreground">{t(item.destination.orientacao)}</p>
+        ) : null}
       </div>
-      <Badge variant={SEVERITY_VARIANT[item.severity]} className="mt-0.5 shrink-0 whitespace-nowrap">
-        {t(SEVERITY_LABEL[item.severity])}
+      <Badge
+        variant={SEVERITY_VARIANT[item.severity]}
+        className="mt-0.5 shrink-0 whitespace-nowrap"
+      >
+        {comMaiuscula(t(SEVERITY_LABEL[item.severity]))}
       </Badge>
-      <div className="flex basis-full flex-wrap items-center gap-2 pl-[22px] md:basis-auto md:pl-0">
+      {/* Largura fixa no computador: os selos de gravidade ficam numa coluna só,
+          em vez de andar com a largura dos botões de cada aviso. */}
+      <div className="flex basis-full flex-wrap items-center gap-2 pl-[22px] md:w-[19rem] md:shrink-0 md:basis-auto md:justify-end md:pl-0">
         {item.destination.estado === "disponivel" ? (
           <Button
             asChild
             size="sm"
-            variant={pagamento ? "outline" : "default"}
-            className="h-auto min-h-11 whitespace-normal py-1.5 text-left max-md:min-h-11 lg:min-h-8"
+            // Secundário: com um azul cheio por aviso a tela tinha seis disputando.
+            // O "Pagar agora" segue cheio, que é o dinheiro entrando.
+            variant={pagamento ? "outline" : "secondary"}
+            className="h-auto min-h-11 py-1.5 text-left whitespace-normal max-md:min-h-11 lg:min-h-8"
           >
             <Link href={item.destination.href}>{t(item.destination.rotulo)}</Link>
           </Button>
@@ -288,7 +376,12 @@ function InboxRow({
               {t("Reabrir")}
             </Button>
           ) : (
-            <Button size="sm" variant="secondary" disabled={pending} onClick={() => onToggle("resolved")}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={pending}
+              onClick={() => onToggle("resolved")}
+            >
               <Check size={14} aria-hidden />
               {t("Marcar resolvido")}
             </Button>

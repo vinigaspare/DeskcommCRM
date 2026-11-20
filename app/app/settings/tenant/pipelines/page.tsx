@@ -62,20 +62,20 @@ export default async function PipelinesSettingsPage() {
   }
   const idioma = user.idioma;
   // #1907: sem o módulo `financeiro` não há comanda, e o interruptor do ganho some.
-  const comandaDisponivel = podeEditarConfig && (await moduloLigado(createAdminClient(), "financeiro"));
+  const comandaDisponivel =
+    podeEditarConfig && (await moduloLigado(createAdminClient(), "financeiro"));
 
   return (
     // Base E: o `<h1>` e as abas são da casca, e o respiro é do `<main>`. O
     // nome da tela continua aqui como título da região.
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
       <header className="flex flex-col gap-1">
-        <h2 className="ds-titulo-de-cartao">{traduzir("Etapas do funil", idioma)}</h2>
+        {/* A trilha da casca já diz "Etapas do funil"; o título visível repetia
+            o nome logo abaixo. Fica para leitor de tela (revisão de 19/11/2026). */}
+        <h2 className="sr-only">{traduzir("Etapas do funil", idioma)}</h2>
         <p className="max-w-prose text-sm text-muted-foreground">
           {traduzir("Para onde o agente leva o negócio em cada passo do atendimento", idioma)}
-          {podeEditarConfig
-            ? traduzir(", nomes, campos próprios e motivos de perda", idioma)
-            : ""}
-          .
+          {podeEditarConfig ? traduzir(", nomes, campos próprios e motivos de perda", idioma) : ""}.
         </p>
       </header>
       <PipelinesClient

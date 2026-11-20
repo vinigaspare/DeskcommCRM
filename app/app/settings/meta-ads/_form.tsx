@@ -94,11 +94,17 @@ export function FormularioDeMetaAds({
     <div className="border-t border-border pt-4">
       {/* Um salvar só: o botão mora no cabeçalho da casca e envia este formulário pelo `form`. */}
       <NoCabecalho>
-        <Button type="submit" form={ID_DO_FORMULARIO} disabled={isPending || !podeSalvar} carregando={isPending}>
+        <Button
+          type="submit"
+          form={ID_DO_FORMULARIO}
+          disabled={isPending || !podeSalvar}
+          carregando={isPending}
+        >
           {isPending ? t("Salvando…") : t("Salvar")}
         </Button>
       </NoCabecalho>
-      <form id={ID_DO_FORMULARIO} onSubmit={salvar} className="flex flex-col gap-5">
+      {/* `max-w-xl`: os campos tinham 1.116px na largura do cartão (revisão de 19/11/2026). */}
+      <form id={ID_DO_FORMULARIO} onSubmit={salvar} className="flex max-w-xl flex-col gap-5">
         <div className="flex flex-col gap-2">
           <Label htmlFor="access_token">{t("Token de acesso")}</Label>
           <Input

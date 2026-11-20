@@ -28,6 +28,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { CartaoDeNumero } from "@/components/nautilus/CartaoDeNumero";
 import { Button } from "@/components/ui/button";
+import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { Card } from "@/components/ui/card";
 import { BarraDeProgresso } from "@/components/ui/progresso";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -128,11 +129,8 @@ export function Faturamento({
   const relatorio = useQuery({
     queryKey: ["relatorio", "financeiro", de, ate],
     queryFn: async () =>
-      (
-        await apiClient.get<{ data: Relatorio }>(
-          `/api/v1/reports/financeiro?de=${de}&ate=${ate}`,
-        )
-      ).data,
+      (await apiClient.get<{ data: Relatorio }>(`/api/v1/reports/financeiro?de=${de}&ate=${ate}`))
+        .data,
   });
 
   // Os nomes de quem atendeu não vêm do relatório: ele devolve o id, e juntar
@@ -154,9 +152,9 @@ export function Faturamento({
     queryKey: ["contacts", "para-relatorio"],
     queryFn: async () =>
       (
-        await apiClient.get<{ data: Array<{ id: string; display_name: string | null; name: string | null }> }>(
-          "/api/v1/contacts?limit=100",
-        )
+        await apiClient.get<{
+          data: Array<{ id: string; display_name: string | null; name: string | null }>;
+        }>("/api/v1/contacts?limit=100")
       ).data,
   });
 
@@ -242,51 +240,68 @@ export function Faturamento({
   // bloco. Com várias (ou sem relatório) ele não é de bloco nenhum: vai embaixo.
   const extratoNoBloco = blocos.length === 1;
 
+  const periodo = (
+    <form
+      aria-label={t("Período")}
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={(e) => e.preventDefault()}
+    >
+      <label className={PILULA_DE_DATA}>
+        {t("De")}
+        <input
+          type="date"
+          value={de}
+          data-testid="periodo-de"
+          onChange={(e) => setDe(e.target.value)}
+          className={DATA_NA_PILULA}
+        />
+      </label>
+      <label className={PILULA_DE_DATA}>
+        {t("Até")}
+        <input
+          type="date"
+          value={ate}
+          data-testid="periodo-ate"
+          onChange={(e) => setAte(e.target.value)}
+          className={DATA_NA_PILULA}
+        />
+      </label>
+    </form>
+  );
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      {/* O período: no computador ele sobe para o cabeçalho da casca, ao lado
+          de "Lançamento". Numa fileira só dele, as duas pílulas ficavam à
+          direita de 780px vazios e empurravam o conteúdo 52px para baixo. No
+          celular continua aqui, embaixo da fileira. */}
+      <NoCabecalho>
+        <div className="max-lg:hidden">{periodo}</div>
+      </NoCabecalho>
+      {/* Sem a fileira (sem o módulo de honorários), a linha some no computador. */}
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between lg:[&:not(:has(nav))]:hidden">
         {fileira}
-        <form
-          aria-label={t("Período")}
-          className="flex flex-wrap items-center gap-2 md:ml-auto"
-          onSubmit={(e) => e.preventDefault()}
-        >
-          <label className={PILULA_DE_DATA}>
-            {t("De")}
-            <input
-              type="date"
-              value={de}
-              data-testid="periodo-de"
-              onChange={(e) => setDe(e.target.value)}
-              className={DATA_NA_PILULA}
-            />
-          </label>
-          <label className={PILULA_DE_DATA}>
-            {t("Até")}
-            <input
-              type="date"
-              value={ate}
-              data-testid="periodo-ate"
-              onChange={(e) => setAte(e.target.value)}
-              className={DATA_NA_PILULA}
-            />
-          </label>
-        </form>
+        <div className="md:ml-auto lg:hidden">{periodo}</div>
       </div>
 
       {relatorio.isError ? (
         <Card role="alert" className="px-4 py-8 text-center">
-          <p className="text-[15px] font-semibold text-foreground">
+          <p className="text-[15px] font-semibold text-foreground lg:text-sm">
             {t("Não foi possível carregar o período.")}
           </p>
-          <Button variant="outline" size="sm" className="mt-3" onClick={() => void relatorio.refetch()}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-3"
+            onClick={() => void relatorio.refetch()}
+          >
             {t("Tentar de novo")}
           </Button>
         </Card>
       ) : null}
 
       {variasMoedas ? (
-        <p className="text-[15px] text-muted-foreground">
+        <p className="text-[15px] text-muted-foreground lg:text-sm">
           {t("Moedas diferentes não se somam: cada uma tem o seu bloco.")}
         </p>
       ) : null}
@@ -325,7 +340,7 @@ export function Faturamento({
 const PILULA_DE_DATA =
   "flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface pr-2 pl-4 text-[13px] font-medium text-muted-foreground shadow-xs focus-within:ring-2 focus-within:ring-ring md:flex-none";
 const DATA_NA_PILULA =
-  "h-11 min-w-0 flex-1 bg-transparent text-base text-foreground focus-visible:outline-hidden md:text-[15px] lg:h-9";
+  "h-11 min-w-0 flex-1 bg-transparent text-base text-foreground focus-visible:outline-hidden md:text-sm lg:h-9";
 
 /**
  * Os números de UMA moeda: cartões, formas de pagamento e as três tabelas.
@@ -356,7 +371,8 @@ function BlocoDaMoeda({
 }) {
   const t = useT();
   const carregando = totais === null;
-  const dinheiro = (cents: number | undefined) => (cents === undefined ? "" : formatCents(cents, moeda));
+  const dinheiro = (cents: number | undefined) =>
+    cents === undefined ? "" : formatCents(cents, moeda);
 
   const formas = (
     <Card className="flex min-w-0 flex-col p-4 sm:p-5">
@@ -374,26 +390,30 @@ function BlocoDaMoeda({
       ) : (
         <>
           {totais.por_forma.length === 0 ? (
-            <p className="mt-3 text-[15px] text-muted-foreground">{t("Nenhuma comanda no período.")}</p>
+            <p className="mt-3 text-[15px] text-muted-foreground lg:text-sm">
+              {t("Nenhuma comanda no período.")}
+            </p>
           ) : (
             <ul className="mt-2 divide-y divide-border">
               {totais.por_forma.map((f) => (
                 <li key={f.nome} className="flex flex-col gap-2 py-3">
-                  <div className="flex items-baseline gap-3 text-[15px]">
-                    <span className="min-w-0 flex-1 truncate font-semibold text-foreground">{f.nome}</span>
+                  <div className="flex items-baseline gap-3 text-[15px] lg:text-sm">
+                    <span className="min-w-0 flex-1 truncate font-semibold text-foreground">
+                      {f.nome}
+                    </span>
                     <span
-                      className="text-[13px] tabular-nums text-muted-foreground"
+                      className="text-[13px] text-muted-foreground tabular-nums"
                       aria-label={t("Quantidade")}
                       title={t("Quantidade")}
                     >
                       {f.quantidade}
                     </span>
-                    <span className="w-10 text-right tabular-nums text-muted-foreground">
+                    <span className="w-10 text-right text-muted-foreground tabular-nums">
                       {totais.faturado_cents > 0
                         ? `${Math.round((f.total_cents / totais.faturado_cents) * 100)}%`
                         : "—"}
                     </span>
-                    <span className="whitespace-nowrap tabular-nums text-foreground">
+                    <span className="whitespace-nowrap text-foreground tabular-nums">
                       {formatCents(f.total_cents, moeda)}
                     </span>
                   </div>
@@ -412,7 +432,9 @@ function BlocoDaMoeda({
             data-testid="resumo-de-comandas"
           >
             {totais.comandas_finalizadas}{" "}
-            {totais.comandas_finalizadas === 1 ? t("comanda finalizada") : t("comandas finalizadas")}
+            {totais.comandas_finalizadas === 1
+              ? t("comanda finalizada")
+              : t("comandas finalizadas")}
             {totais.comandas_estornadas > 0
               ? `, ${totais.comandas_estornadas} ${totais.comandas_estornadas === 1 ? t("estornada") : t("estornadas")}`
               : ""}
@@ -470,7 +492,9 @@ function BlocoDaMoeda({
     >
       {(totais?.por_cliente ?? []).map((c) => (
         <TableRow key={c.contact_id}>
-          <TableCell className="font-medium text-foreground">{nomeDoContato(c.contact_id)}</TableCell>
+          <TableCell className="font-medium text-foreground">
+            {nomeDoContato(c.contact_id)}
+          </TableCell>
           <TableCell numerico className="text-muted-foreground">
             {c.comandas}
           </TableCell>
@@ -491,7 +515,9 @@ function BlocoDaMoeda({
     >
       {(totais?.por_profissional ?? []).map((p) => (
         <TableRow key={p.attendant_user_id ?? "sem"}>
-          <TableCell className="font-medium text-foreground">{nomeDe(p.attendant_user_id)}</TableCell>
+          <TableCell className="font-medium text-foreground">
+            {nomeDe(p.attendant_user_id)}
+          </TableCell>
           <TableCell numerico className="text-muted-foreground">
             {p.itens}
           </TableCell>
@@ -505,12 +531,22 @@ function BlocoDaMoeda({
 
   return (
     <>
-      {/* Duas colunas até a tela larga: o valor em dinheiro com centavos não
-          cabe em quatro cartões estreitos sem cortar o número. O saldo leva a
-          cor do sinal, como no desenho (verde positivo, vermelho negativo). */}
-      <div className="grid grid-cols-2 gap-3 max-md:hidden 2xl:grid-cols-4">
-        <CartaoDeNumero rotulo={t("Entrou")} valor={dinheiro(totais?.entradas_cents)} carregando={carregando} />
-        <CartaoDeNumero rotulo={t("Saiu")} valor={dinheiro(totais?.saidas_cents)} carregando={carregando} />
+      {/* Duas colunas até `xl`; dali para cima os quatro numa linha (em 1440
+          cada cartão tem ~240px úteis, e o número com centavos cabe: o cartão
+          desce um degrau de tamanho para dinheiro longo). Em 2x2 eram cartões de
+          572px para um valor de 166px. O saldo leva a cor do sinal, como no
+          desenho (verde positivo, vermelho negativo). */}
+      <div className="grid grid-cols-2 gap-4 max-md:hidden xl:grid-cols-4">
+        <CartaoDeNumero
+          rotulo={t("Entrou")}
+          valor={dinheiro(totais?.entradas_cents)}
+          carregando={carregando}
+        />
+        <CartaoDeNumero
+          rotulo={t("Saiu")}
+          valor={dinheiro(totais?.saidas_cents)}
+          carregando={carregando}
+        />
         <CartaoDeNumero
           rotulo={t("Saldo")}
           valor={dinheiro(totais?.saldo_cents)}
@@ -539,7 +575,7 @@ function BlocoDaMoeda({
             <dt className="truncate text-[13px] leading-snug text-muted-foreground">{rotulo}</dt>
             <dd
               className={cn(
-                "text-xl leading-tight font-light tabular-nums [overflow-wrap:anywhere] text-foreground",
+                "text-xl leading-tight font-light [overflow-wrap:anywhere] text-foreground tabular-nums",
                 id === "saldo" && corDoSaldo(cents, false),
               )}
             >
@@ -551,9 +587,9 @@ function BlocoDaMoeda({
 
       {extrato ? (
         <>
-          {/* As duas colunas com a mesma altura: o cartão das formas desce até o
-              fim do extrato, como no desenho. */}
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-stretch">
+          {/* Cada coluna com a própria altura: esticado até o fim do extrato, o
+              cartão das formas ficava com ~770px de branco embaixo do conteúdo. */}
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
             {extrato}
             {formas}
           </div>
@@ -582,7 +618,10 @@ function BlocoDaMoeda({
  */
 function corDoSaldo(cents: number | undefined, noCartao: boolean): string | undefined {
   if (cents === undefined || cents === 0) return undefined;
-  if (noCartao) return cents > 0 ? "[&_.ds-numero-grande]:text-success-fg" : "[&_.ds-numero-grande]:text-error-fg";
+  if (noCartao)
+    return cents > 0
+      ? "[&_.ds-numero-grande]:text-success-fg"
+      : "[&_.ds-numero-grande]:text-error-fg";
   return cents > 0 ? "text-success-fg" : "text-error-fg";
 }
 
@@ -611,7 +650,7 @@ function CartaoDeTabela({
           ))}
         </div>
       ) : children.length === 0 ? (
-        <p className="mt-3 text-[15px] text-muted-foreground">{vazio}</p>
+        <p className="mt-3 text-[15px] text-muted-foreground lg:text-sm">{vazio}</p>
       ) : (
         <div className="-mx-3 mt-2">
           <Table>

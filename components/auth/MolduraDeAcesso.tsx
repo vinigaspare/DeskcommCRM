@@ -43,7 +43,7 @@ export const CABECA_DE_ACESSO = "space-y-1.5 text-center";
 export const TITULO_DE_ACESSO = "ds-titulo-de-cartao text-balance text-foreground";
 
 /** A frase de apoio embaixo do título. */
-export const APOIO_DE_ACESSO = "text-[15px] leading-snug text-muted-foreground";
+export const APOIO_DE_ACESSO = "text-[15px] leading-snug text-muted-foreground lg:text-sm";
 
 /**
  * Avisos. Fundo tingido e texto escuro da mesma família, sem borda (DESIGN.md

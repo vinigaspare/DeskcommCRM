@@ -4,7 +4,6 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 
 import { Relatorios } from "./_components/Relatorios";
-import { FileiraDeAtividades } from "./_fileira";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Atividades" };
@@ -18,8 +17,8 @@ export const metadata: Metadata = { title: "Atividades" };
  * o produto — a mesma convenção do time e das telas de settings.
  *
  * Base E: o título "Resultados" e as abas são da casca. Aqui fica o nome da
- * tela para leitor de tela e a fileira que leva ao Histórico, que mora dentro
- * de Atividades.
+ * tela para leitor de tela; o link que leva ao Histórico, que mora dentro de
+ * Atividades, fica no trilho das abas (`Relatorios`).
  */
 const ABAS: Record<string, string> = { atividades: "atividades", etiquetas: "etiquetas" };
 
@@ -40,14 +39,13 @@ export default async function ActivitiesReportPage({
   const activeOrg = await resolveActiveOrg(user);
   const podeVerHistorico =
     !!activeOrg &&
-    ((user.is_platform_admin && !user.support) ||
-      ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager);
+    ((user.is_platform_admin && !user.support) || ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager);
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
       <h2 className="sr-only">{t("Atividades")}</h2>
-      <FileiraDeAtividades atual="atividades" t={t} podeVerHistorico={podeVerHistorico} />
-      <Relatorios abaInicial={abaInicial} />
+      {/* As abas e o link do Histórico num trilho só, dentro de `Relatorios`. */}
+      <Relatorios abaInicial={abaInicial} podeVerHistorico={podeVerHistorico} />
     </div>
   );
 }

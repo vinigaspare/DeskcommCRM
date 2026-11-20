@@ -54,7 +54,13 @@ describe("anexarDadosDoContato — o que o card do funil recebe do contato", () 
   it("⭐ contato anonimizado (LGPD) não devolve nada, mesmo com a linha ainda preenchida", () => {
     const leads = anexarDadosDoContato(
       [lead("l1", "c1")],
-      [contato("c1", { phone_number: "+5511999998888", email: "ana@exemplo.com", is_anonymized: true })],
+      [
+        contato("c1", {
+          phone_number: "+5511999998888",
+          email: "ana@exemplo.com",
+          is_anonymized: true,
+        }),
+      ],
     );
 
     expect(leads[0]).not.toHaveProperty("contact_phone");
@@ -63,7 +69,10 @@ describe("anexarDadosDoContato — o que o card do funil recebe do contato", () 
   });
 
   it("vazio não vira campo — o payload do quadro não engorda", () => {
-    const leads = anexarDadosDoContato([lead("l1", "c1")], [contato("c1", { email: "ana@exemplo.com" })]);
+    const leads = anexarDadosDoContato(
+      [lead("l1", "c1")],
+      [contato("c1", { email: "ana@exemplo.com" })],
+    );
 
     expect(Object.keys(leads[0]!).sort()).toEqual(["contact_email", "contact_id", "id"]);
   });
@@ -90,10 +99,7 @@ describe("anexarDadosDoContato — o que o card do funil recebe do contato", () 
   it("cada negócio recebe o dado do SEU contato, e dois negócios do mesmo contato recebem o mesmo", () => {
     const leads = anexarDadosDoContato(
       [lead("l1", "c1"), lead("l2", "c2"), lead("l3", "c1")],
-      [
-        contato("c1", { email: "um@exemplo.com" }),
-        contato("c2", { email: "dois@exemplo.com" }),
-      ],
+      [contato("c1", { email: "um@exemplo.com" }), contato("c2", { email: "dois@exemplo.com" })],
     );
 
     expect(leads.map((l) => l.contact_email)).toEqual([
@@ -101,5 +107,51 @@ describe("anexarDadosDoContato — o que o card do funil recebe do contato", () 
       "dois@exemplo.com",
       "um@exemplo.com",
     ]);
+  });
+});
+
+describe("anexarDadosDoContato — o cartão da base E abre pela pessoa (lote 5)", () => {
+  it("⭐ anexa o nome de gente, se há foto e a origem", () => {
+    const [l] = anexarDadosDoContato(
+      [lead("l1", "c1")],
+      [
+        contato("c1", {
+          name: "  Juliana Prado ",
+          avatar_storage_path: "org/c1.jpg",
+          source: "instagram",
+        }),
+      ],
+    );
+    expect(l).toMatchObject({
+      contact_name: "Juliana Prado",
+      contact_has_avatar: true,
+      contact_source: "instagram",
+    });
+  });
+
+  it("cai no nome do aparelho quando o cadastro não tem nome, e não inventa foto", () => {
+    const [l] = anexarDadosDoContato(
+      [lead("l1", "c1")],
+      [contato("c1", { name: null, display_name: "Ju" })],
+    );
+    expect(l?.contact_name).toBe("Ju");
+    expect(l).not.toHaveProperty("contact_has_avatar");
+  });
+
+  it("contato anonimizado não devolve nome, foto nem origem ao quadro", () => {
+    const [l] = anexarDadosDoContato(
+      [lead("l1", "c1")],
+      [
+        contato("c1", {
+          is_anonymized: true,
+          name: "Cliente Anonimizado #3",
+          avatar_storage_path: "x",
+          source: "site",
+        }),
+      ],
+    );
+    expect(l).not.toHaveProperty("contact_name");
+    expect(l).not.toHaveProperty("contact_has_avatar");
+    expect(l).not.toHaveProperty("contact_source");
   });
 });

@@ -27,11 +27,7 @@ export interface ItemDoComando {
   aoEscolher: () => void;
 }
 
-const semAcento = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
+const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export function filtrarComandos(itens: ItemDoComando[], busca: string): ItemDoComando[] {
   const termos = semAcento(busca).split(/\s+/).filter(Boolean);
@@ -104,7 +100,7 @@ export function Command({
             setAtivo(0);
           }}
           onKeyDown={aoTeclar}
-          className="h-11 w-full bg-transparent text-base text-text placeholder:text-text-muted focus-visible:outline-hidden md:text-sm"
+          className="h-11 w-full bg-transparent text-base text-text placeholder:text-text-muted focus-visible:outline-hidden md:text-sm lg:h-9"
         />
       </div>
       <ul id={idLista} role="listbox" aria-label={rotulo} className="max-h-72 overflow-y-auto p-1">
@@ -119,7 +115,10 @@ export function Command({
             return (
               <React.Fragment key={item.id}>
                 {titulo ? (
-                  <li role="presentation" className="px-2 pt-2 pb-1 text-xs font-medium text-text-muted">
+                  <li
+                    role="presentation"
+                    className="px-2 pt-2 pb-1 text-xs font-medium text-text-muted"
+                  >
                     {titulo}
                   </li>
                 ) : null}
@@ -134,7 +133,11 @@ export function Command({
                     i === indice && "bg-accent-soft",
                   )}
                 >
-                  {item.icone ? <span aria-hidden className="shrink-0 text-text-muted">{item.icone}</span> : null}
+                  {item.icone ? (
+                    <span aria-hidden className="shrink-0 text-text-muted">
+                      {item.icone}
+                    </span>
+                  ) : null}
                   <span className="truncate">{item.rotulo}</span>
                 </li>
               </React.Fragment>

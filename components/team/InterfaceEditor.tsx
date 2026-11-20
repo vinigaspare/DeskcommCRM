@@ -1,4 +1,5 @@
 "use client";
+import { SeletorNativo } from "@/components/settings/SeletorNativo";
 import { useT } from "@/hooks/i18n/useT";
 import { useId } from "react";
 import type { Role } from "@/lib/auth/types";
@@ -30,26 +31,44 @@ export function InterfaceEditor({
   );
   const options = permitidos(false, role).filter((d) => !essencial(d, role));
   return (
-    <fieldset disabled={disabled} className="space-y-3 rounded-lg bg-surface-elevated p-4">
-      <legend className="px-1 text-sm font-medium">{t("Interface")}</legend>
-      <p className="text-xs text-muted-foreground">{t("Define quais áreas aparecem na navegação. As permissões continuam sendo determinadas pelo papel. Links de conversas e avisos podem abrir áreas autorizadas que estejam ocultas.")}</p>
-      <label htmlFor={id} className="block text-sm">{t("Perfil de interface")}</label>
-      <select
+    // Sem a caixa cinza dentro do cartão branco: com fundo e padding, a legenda
+    // nativa ficava montada na borda de cima da caixa, metade para fora
+    // (revisão de 19/11/2026). A legenda vira o título da seção.
+    <fieldset disabled={disabled} className="min-w-0 space-y-3">
+      <legend className="mb-1 text-sm font-semibold">{t("Interface")}</legend>
+      <p className="text-xs text-muted-foreground">
+        {t(
+          "Define quais áreas aparecem na navegação. As permissões continuam sendo determinadas pelo papel. Links de conversas e avisos podem abrir áreas autorizadas que estejam ocultas.",
+        )}
+      </p>
+      <label htmlFor={id} className="block text-sm">
+        {t("Perfil de interface")}
+      </label>
+      {/* O seletor dos ajustes (36px no computador, 44px no celular), igual
+          aos campos do lado; era um `<select>` cru de 40px com a seta do sistema. */}
+      <SeletorNativo
         id={id}
         value={value.preset}
         onChange={(e) => onChange({ preset: e.target.value as InterfaceSettings["preset"] })}
-        className="h-10 w-full rounded-md border bg-background px-3 text-sm max-md:min-h-11"
+        className="sm:max-w-xs"
       >
         <option value="completa">{t("Completa")}</option>
         <option value="simplificada">{t("Simplificada")}</option>
-      </select>
-      <p className="text-xs text-muted-foreground">{t("Trocar o perfil restaura sua seleção padrão. Perfil, segurança e acesso à equipe de quem administra continuam disponíveis.")}</p>
+      </SeletorNativo>
+      <p className="text-xs text-muted-foreground">
+        {t(
+          "Trocar o perfil restaura sua seleção padrão. Perfil, segurança e acesso à equipe de quem administra continuam disponíveis.",
+        )}
+      </p>
       {lerInterface(value).needsAdjustment && (
-        <p role="status" className="text-sm">{t("A seleção contém áreas antigas. Confira e salve novamente.")}</p>
+        <p role="status" className="text-sm">
+          {t("A seleção contém áreas antigas. Confira e salve novamente.")}
+        </p>
       )}
       <details>
         <summary className="cursor-pointer text-sm font-medium max-md:py-3">
-          {t("Personalizar áreas visíveis")}{value.destinos ? t(" (personalizada)") : ""}
+          {t("Personalizar áreas visíveis")}
+          {value.destinos ? t(" (personalizada)") : ""}
         </summary>
         <div className="mt-3 max-h-64 space-y-4 overflow-y-auto">
           {NAV_GROUPS.map((group) => {
@@ -61,7 +80,10 @@ export function InterfaceEditor({
                   {t(group.label)}
                 </legend>
                 {items.map((d) => (
-                  <label key={d.href} className="flex items-start gap-2 text-sm max-md:min-h-11 max-md:items-center">
+                  <label
+                    key={d.href}
+                    className="flex items-start gap-2 text-sm max-md:min-h-11 max-md:items-center"
+                  >
                     <input
                       type="checkbox"
                       checked={selected.has(d.href)}
@@ -89,7 +111,9 @@ export function InterfaceEditor({
         </div>
       </details>
       {!interfaceTemDestino(value, role) || value.destinos?.length === 0 ? (
-        <p role="alert" className="text-sm text-destructive">{t("Selecione ao menos uma área de trabalho permitida ao papel.")}</p>
+        <p role="alert" className="text-sm text-destructive">
+          {t("Selecione ao menos uma área de trabalho permitida ao papel.")}
+        </p>
       ) : null}
     </fieldset>
   );

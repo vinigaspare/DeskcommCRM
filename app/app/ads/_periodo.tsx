@@ -137,7 +137,7 @@ export function EsqueletoDaTabela() {
       <span className="sr-only">{t("Carregando campanhas…")}</span>
       <Skeleton className="h-10 w-full" />
       {Array.from({ length: 6 }, (_, i) => (
-        <Skeleton key={i} className="h-11 w-full" />
+        <Skeleton key={i} className="h-11 w-full lg:h-9" />
       ))}
     </Card>
   );

@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { GrupoDeRespostas } from "@/hooks/inbox/useMessageTemplates";
-import { Plus, X } from "@/lib/ui/icons";
+import { Microphone, Plus, X } from "@/lib/ui/icons";
 import {
   MAXIMO_DA_MENSAGEM,
   SEM_GRUPO,
@@ -98,7 +98,9 @@ export function CamposDaResposta({
             </SelectContent>
           </Select>
           <p className="text-[13px] leading-snug text-muted-foreground">
-            {t("Organize as respostas por etapa da venda. Sem grupo, ela continua na lista de sempre.")}
+            {t(
+              "Organize as respostas por etapa da venda. Sem grupo, ela continua na lista de sempre.",
+            )}
           </p>
         </div>
       )}
@@ -124,7 +126,7 @@ export function CamposDaResposta({
               key={variavel.marcacao}
               type="button"
               onClick={() => f.inserirVariavel(variavel.marcacao, refDaMensagem.current)}
-              className="inline-flex min-h-11 items-center rounded-full bg-accent-soft px-3.5 text-[13px] font-medium text-accent-700 transition-[background-color,scale] duration-fast ease-out hover:bg-accent-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] lg:min-h-8"
+              className="inline-flex min-h-11 items-center rounded-full bg-accent-soft px-3.5 text-[13px] font-medium text-accent-700 transition-[background-color,scale] duration-fast ease-out hover:bg-accent-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden active:scale-[0.98] lg:min-h-8"
             >
               {variavel.rotulo}
             </button>
@@ -132,9 +134,6 @@ export function CamposDaResposta({
         </div>
         <p className="text-[13px] leading-snug text-muted-foreground">
           {t("Texto, imagem e áudio são opcionais: preencha o que a resposta leva.")}
-        </p>
-        <p className="text-[13px] leading-snug text-muted-foreground">
-          {t("Use")} {"{{primeiro_nome}}"} {t("e")} {"{{nome}}"} {t("para personalizar.")}
         </p>
         <p className="text-[13px] leading-snug text-muted-foreground">
           {t('Para não depender do dado, ponha um texto de reserva: {{primeiro_nome|"aluno"}}.')}
@@ -185,7 +184,7 @@ export function CamposDaResposta({
             />
             <Label
               htmlFor="tpl-midias"
-              className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border-strong px-1 text-center text-xs leading-tight text-muted-foreground transition-colors duration-fast hover:bg-surface-elevated hover:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
+              className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border-strong px-1 text-center text-xs leading-tight text-muted-foreground transition-colors duration-fast peer-focus-visible:ring-2 peer-focus-visible:ring-ring hover:bg-surface-elevated hover:text-foreground"
             >
               <Plus aria-hidden className="size-4" />
               {t("Adicionar imagem")}
@@ -205,13 +204,34 @@ export function CamposDaResposta({
         `midias`, gravada pela MESMA rota das imagens.
       */}
       <div className="space-y-2">
-        <Label htmlFor="tpl-audio">{t("Arquivo de áudio")}</Label>
-        <Input
-          id="tpl-audio"
-          type="file"
-          accept=".ogg,.opus,.mp3,.aac,.amr,.wav"
-          onChange={(e) => f.escolherAudio(e.target.files)}
-        />
+        <Label htmlFor="tpl-audio">{t("Áudio (opcional)")}</Label>
+        {/* O mesmo arranjo das imagens: o campo nativo fica para o leitor de
+            tela e o teclado, e quem se vê é o botão. O nativo escrevia "Choose
+            File / No file chosen", na língua do navegador e não na da tela. */}
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <div className="relative">
+            <Input
+              id="tpl-audio"
+              type="file"
+              accept=".ogg,.opus,.mp3,.aac,.amr,.wav"
+              className="peer sr-only"
+              onChange={(e) => f.escolherAudio(e.target.files)}
+            />
+            <Label
+              htmlFor="tpl-audio"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border-strong px-4 text-sm font-medium text-foreground transition-colors duration-fast peer-focus-visible:ring-2 peer-focus-visible:ring-ring hover:bg-surface-elevated lg:min-h-9"
+            >
+              <Microphone aria-hidden className="size-4" />
+              {t("Escolher áudio")}
+            </Label>
+          </div>
+          {/* Na edição com áudio gravado, quem fala é o tocador logo abaixo. */}
+          {f.arquivo || !f.audioAtual || f.removerAudio ? (
+            <span className="min-w-0 truncate text-[13px] text-muted-foreground">
+              {f.arquivo ? f.arquivo.name : t("Nenhum arquivo escolhido")}
+            </span>
+          ) : null}
+        </div>
         {/* A prévia do áudio ATUAL sai da mesma rota das imagens (por
             posição): é o arquivo que o recurso já tem em `midias`. */}
         {f.audioAtual && !f.arquivo && !f.removerAudio && (
@@ -224,8 +244,13 @@ export function CamposDaResposta({
           />
         )}
         {f.audioAtual && !f.arquivo && (
-          <Button type="button" variant="ghost" size="sm" disabled={f.pending}
-            onClick={f.alternarRemocaoDoAudio}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={f.pending}
+            onClick={f.alternarRemocaoDoAudio}
+          >
             {f.removerAudio ? t("Desfazer remoção do áudio") : t("Remover áudio")}
           </Button>
         )}
@@ -234,7 +259,9 @@ export function CamposDaResposta({
             ? t("O áudio será removido ao salvar.")
             : f.audioAtual && !f.arquivo
               ? t("Áudio carregado nesta edição. Escolha outro arquivo para substituir.")
-              : t("O áudio fica na biblioteca e entra na conversa pela fila de anexos, como o `/`.")}
+              : t(
+                  "O áudio fica na biblioteca e entra na conversa pela fila de anexos, como o `/`.",
+                )}
         </p>
       </div>
     </>
@@ -301,12 +328,12 @@ function Miniatura({
       <img src={src} alt={alt} className="size-20 rounded-lg border border-border object-cover" />
       {/* O X mede 24px; `ds-alvo-44` estende o toque a 44px no celular. O
           invólucro existe porque a classe põe `position: relative` no botão. */}
-      <span className="absolute -right-2 -top-2">
+      <span className="absolute -top-2 -right-2">
         <button
           type="button"
           onClick={aoRemover}
           aria-label={rotuloDeRemover}
-          className="ds-alvo-44 grid size-6 place-items-center rounded-full bg-surface text-muted-foreground shadow-md transition-colors duration-fast hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="ds-alvo-44 grid size-6 place-items-center rounded-full bg-surface text-muted-foreground shadow-md transition-colors duration-fast hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
         >
           <X className="size-3" aria-hidden />
         </button>

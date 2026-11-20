@@ -131,9 +131,16 @@ export function NotificationPrefsClient() {
             {/* Os canais com nome de gente, como no desenho (eram Email, In-app e
                 Push). O e-mail ainda não sai, então no celular a coluna dele
                 some: sobra um interruptor por aviso, como na lista do desenho. */}
-            <th className={cn(CELULA_DO_CANAL, "font-semibold max-sm:hidden")}>{t("E-mail")}</th>
-            <th className={cn(CELULA_DO_CANAL, "font-semibold")}>{t("No app")}</th>
-            <th className={cn(CELULA_DO_CANAL, "font-semibold")}>{t("Celular")}</th>
+            {/* `whitespace-nowrap`: "No app" quebrava em duas linhas no celular. */}
+            <th className={cn(CELULA_DO_CANAL, "font-semibold whitespace-nowrap max-sm:hidden")}>
+              {t("E-mail")}
+            </th>
+            <th className={cn(CELULA_DO_CANAL, "font-semibold whitespace-nowrap")}>
+              {t("No app")}
+            </th>
+            <th className={cn(CELULA_DO_CANAL, "font-semibold whitespace-nowrap")}>
+              {t("Celular")}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -146,11 +153,6 @@ export function NotificationPrefsClient() {
                     {t(
                       "O navegador bloqueou as notificações. Libere-as nas configurações do site e recarregue.",
                     )}
-                  </p>
-                ) : null}
-                {cat === "message" ? (
-                  <p className="mt-1 text-xs font-normal text-muted-foreground">
-                    {t("Desligar o push de mensagem desliga todos os avisos deste aparelho fora do app.")}
                   </p>
                 ) : null}
                 {cat === "message" && recusaDoPush !== null ? (
@@ -187,13 +189,31 @@ export function NotificationPrefsClient() {
                   disabled={denied || unsupported || (cat !== "message" && !prefs.message.push)}
                   onCheckedChange={(on) => void onToggle(cat, "push", on)}
                   aria-label={`${t(LABELS[cat])} via push`}
-                  data-testid={cat === "message" ? (prefs.message.push ? "alerts-toggle" : "alerts-enable") : undefined}
+                  data-testid={
+                    cat === "message"
+                      ? prefs.message.push
+                        ? "alerts-toggle"
+                        : "alerts-enable"
+                      : undefined
+                  }
                 />
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      {/* A coluna E-mail aparece desligada e travada em toda linha; sem esta
+          nota ela parecia defeito (revisão de 19/11/2026). No celular a coluna
+          some, e a nota junto. */}
+      {/* A nota fixa do push saiu da célula "Nova mensagem": na coluna de 180px
+          do celular ela fazia a linha medir 165px contra 69px das outras
+          (revisão de 19/11/2026). */}
+      <div className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted-foreground sm:px-5">
+        <p>
+          {t("Desligar o push de mensagem desliga todos os avisos deste aparelho fora do app.")}
+        </p>
+        <p className="max-sm:hidden">{t("E-mail: ainda não disponível.")}</p>
+      </div>
     </Card>
   );
 }

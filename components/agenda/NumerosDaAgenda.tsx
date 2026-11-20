@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/i18n/useT";
@@ -56,7 +55,7 @@ export function NumerosDaAgenda({
       aria-busy={carregando || undefined}
       className={cn("grid grid-cols-3 gap-2 sm:gap-3", className)}
     >
-      <Card className="px-3 py-2.5 sm:px-4 sm:py-3" data-testid="numero-horarios">
+      <Card className="px-3 py-2.5 sm:p-4" data-testid="numero-horarios">
         <p className="text-sm font-semibold text-foreground">
           {hojeNaVisao ? t("Hoje") : t(ROTULO_DO_PERIODO[visao])}
         </p>
@@ -67,14 +66,18 @@ export function NumerosDaAgenda({
         </Numero>
       </Card>
 
-      <Card className="px-3 py-2.5 sm:px-4 sm:py-3" data-testid="numero-a-confirmar">
-        <Badge variant="warning" className="whitespace-nowrap">
+      <Card className="px-3 py-2.5 sm:p-4" data-testid="numero-a-confirmar">
+        {/* Mesmo rótulo dos vizinhos, com um ponto âmbar para o aviso. Em
+            selo, a linha ficava mais alta e o número descia 6px em relação ao
+            "Hoje" e às "Faltas" ao lado. */}
+        <p className="flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap text-foreground">
+          <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
           {t("A confirmar")}
-        </Badge>
+        </p>
         <Numero carregando={carregando} valor={numeros.aConfirmar} />
       </Card>
 
-      <Card className="px-3 py-2.5 sm:px-4 sm:py-3" data-testid="numero-faltas">
+      <Card className="px-3 py-2.5 sm:p-4" data-testid="numero-faltas">
         <p className="text-sm font-semibold text-foreground">{t(ROTULO_DAS_FALTAS[visao])}</p>
         <Numero carregando={carregando} valor={numeros.faltas} />
       </Card>

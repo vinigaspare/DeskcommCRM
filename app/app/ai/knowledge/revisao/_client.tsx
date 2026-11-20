@@ -69,7 +69,9 @@ export function RevisaoClient({ trechosIniciais, totalInicial, limite }: Props) 
           subcopy={t(
             "Quando alguém marcar uma conversa resolvida como exemplo para a IA, os trechos dela aparecem aqui antes de o agente usar.",
           )}
-          primary={{ label: t("Ver os materiais"), href: "/app/ai/knowledge/sources" }}
+          // Secundário, como o vazio da aba irmã (Conhecimento): ir aos materiais
+          // não é a ação principal desta tela.
+          secondary={{ label: t("Ver os materiais"), href: "/app/ai/knowledge/sources" }}
         />
       </Card>
     );
@@ -96,7 +98,10 @@ export function RevisaoClient({ trechosIniciais, totalInicial, limite }: Props) 
       <ul className="space-y-3">
         {trechos.map((tr) => (
           <li key={tr.id}>
-            <Card className="flex flex-col gap-3 p-4 sm:p-5" data-testid={`revisao-trecho-${tr.id}`}>
+            <Card
+              className="flex flex-col gap-3 p-4 sm:p-5"
+              data-testid={`revisao-trecho-${tr.id}`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span className="flex items-center gap-2">
                   <Badge variant="warning" className="whitespace-nowrap">

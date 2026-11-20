@@ -13,7 +13,9 @@ const api = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn(), del
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("../_actions", () => ({ refreshCredentialsView: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({ apiClient: api }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn(), dismiss: vi.fn() } }));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn(), dismiss: vi.fn() },
+}));
 
 const conferida = (over: Partial<CredentialRow>): CredentialRow => ({
   id: "c1",
@@ -35,7 +37,12 @@ describe("CredentialsList — a chave do Jev segue a origem", () => {
   it("com o Jev pela OpenRouter, 'Usada em' fica na credencial OpenRouter, não na TypeSafe", () => {
     const linhas = [
       conferida({}),
-      conferida({ id: "c2", provider: "openrouter", label: "Conversa (OpenRouter)", api_key_last4: "9876" }),
+      conferida({
+        id: "c2",
+        provider: "openrouter",
+        label: "Conversa (OpenRouter)",
+        api_key_last4: "9876",
+      }),
     ];
     api.get.mockResolvedValue({ data: linhas });
 
@@ -85,8 +92,8 @@ describe("CredentialsList — botão do cabeçalho e atalhos de provedor", () =>
 
   it("o botão principal entra no cabeçalho da casca e abre a gaveta", () => {
     const slot = montar(true);
-    fireEvent.click(within(slot).getByRole("button", { name: "Adicionar credencial" }));
-    expect(screen.getByRole("dialog")).toHaveTextContent("Adicionar credencial");
+    fireEvent.click(within(slot).getByRole("button", { name: "Adicionar chave" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Adicionar chave");
     // Sem atalho escolhido, o formulário abre no provedor recomendado.
     expect(screen.getByLabelText("Chave")).toHaveAttribute("placeholder", "sk-ant-…");
   });

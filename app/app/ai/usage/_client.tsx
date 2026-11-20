@@ -72,7 +72,8 @@ export function UsageDashboardClient({ agents, initial }: Props) {
 
   const carregando = q.isLoading || !q.data;
   const totais = q.data?.totals;
-  const numero = (n: number, casas = 0) => n.toLocaleString("pt-BR", { maximumFractionDigits: casas });
+  const numero = (n: number, casas = 0) =>
+    n.toLocaleString("pt-BR", { maximumFractionDigits: casas });
   const tipos = Object.entries(q.data?.by_kind ?? {}).sort((a, b) => b[1] - a[1]);
   const maiorTipo = tipos[0]?.[1] ?? 0;
 
@@ -170,14 +171,18 @@ export function UsageDashboardClient({ agents, initial }: Props) {
                   key={tipo}
                   className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)_5rem]"
                 >
-                  <span className="truncate text-[15px] font-medium text-foreground">{rotulo}</span>
+                  <span className="truncate text-[15px] font-medium text-foreground lg:text-sm">
+                    {rotulo}
+                  </span>
                   <BarraDeProgresso
                     className="max-sm:order-last max-sm:col-span-2"
                     valor={chamadas}
                     maximo={maiorTipo}
                     rotulo={rotulo}
                   />
-                  <span className="text-right text-[15px] tabular-nums text-foreground">{numero(chamadas)}</span>
+                  <span className="text-right text-[15px] text-foreground tabular-nums lg:text-sm">
+                    {numero(chamadas)}
+                  </span>
                 </li>
               );
             })}

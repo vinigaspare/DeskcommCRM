@@ -64,11 +64,13 @@ function LinhaDoNegocio({ negocio }: { negocio: NegocioDaFicha }) {
       href={`/app/leads/${negocio.id}`}
       className="-mx-2 flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-2 py-1.5 transition-colors duration-fast hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
     >
-      <span className="min-w-0 text-[15px] font-semibold break-words">{negocio.title}</span>
+      <span className="min-w-0 text-[15px] font-semibold break-words lg:text-sm">
+        {negocio.title}
+      </span>
       {negocio.etapa ? <Badge variant="secondary">{negocio.etapa}</Badge> : null}
       {negocio.status === "won" ? <Badge variant="success">{t("Ganho")}</Badge> : null}
       {negocio.status === "lost" ? <Badge variant="secondary">{t("Perdido")}</Badge> : null}
-      <span className="ml-auto shrink-0 text-[15px] font-semibold tabular-nums">
+      <span className="ml-auto shrink-0 text-[15px] font-semibold tabular-nums lg:text-sm">
         {negocio.value_cents
           ? formatCents(negocio.value_cents, negocio.currency ?? "BRL")
           : t("Sem valor")}
@@ -152,7 +154,7 @@ function Corpo({ contato }: { contato: Contact }) {
         <TabsContent value="resumo" className="space-y-3">
           <Bloco titulo={t("Negócio")}>
             {negocios.isLoading ? (
-              <Esqueleto altura="h-11" />
+              <Esqueleto altura="h-11 lg:h-9" />
             ) : negocios.isError ? (
               <p className="text-sm text-error-fg">
                 {t("Não foi possível carregar. Atualize a página.")}
@@ -185,7 +187,9 @@ function Corpo({ contato }: { contato: Contact }) {
               </p>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="min-w-0 flex-1 text-[15px] break-words">{tarefa.title}</span>
+                <span className="min-w-0 flex-1 text-[15px] break-words lg:text-sm">
+                  {tarefa.title}
+                </span>
                 <Badge variant="secondary" className="shrink-0">
                   <Clock size={12} aria-hidden />
                   {tarefa.due_date ? quando(tarefa.due_date) : t("Sem prazo")}
@@ -196,7 +200,9 @@ function Corpo({ contato }: { contato: Contact }) {
 
           {contato.conversa?.preview ? (
             <Bloco titulo={t("Última conversa")}>
-              <p className="line-clamp-3 text-[15px] text-foreground">{contato.conversa.preview}</p>
+              <p className="line-clamp-3 text-[15px] text-foreground lg:text-sm">
+                {contato.conversa.preview}
+              </p>
               {contato.conversa.last_message_at ? (
                 <p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
                   {quando(contato.conversa.last_message_at)}
@@ -213,8 +219,8 @@ function Corpo({ contato }: { contato: Contact }) {
         <TabsContent value="negocios">
           {negocios.isLoading ? (
             <div className="space-y-2">
-              <Esqueleto altura="h-11" />
-              <Esqueleto altura="h-11" />
+              <Esqueleto altura="h-11 lg:h-9" />
+              <Esqueleto altura="h-11 lg:h-9" />
             </div>
           ) : negocios.isError ? (
             <p className="text-sm text-error-fg">
@@ -234,7 +240,7 @@ function Corpo({ contato }: { contato: Contact }) {
         </TabsContent>
 
         <TabsContent value="dados">
-          <dl className="divide-y divide-border text-[15px]">
+          <dl className="divide-y divide-border text-[15px] lg:text-sm">
             <LinhaDeDado rotulo={t("Nome")} valor={contato.name ?? "—"} />
             <LinhaDeDado
               rotulo={t("Telefone")}

@@ -16,7 +16,13 @@ import { EstadoDaCampanha } from "@/components/campanhas/EstadoDaCampanha";
 import { EmptyState } from "@/components/empty";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCampanhas, type CampanhaDaLista } from "@/hooks/campanhas/useCampanhas";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
@@ -106,7 +112,7 @@ export function ListaLateralDeCampanhas({
           <SelectTrigger
             id="filtro-status"
             aria-label={t("Situação")}
-            className="h-11 w-auto max-w-full gap-2 rounded-full border-0 bg-surface-elevated px-4 text-[15px] lg:h-9"
+            className="h-11 w-auto max-w-full gap-2 rounded-full border-0 bg-surface-elevated px-4 text-[15px] lg:h-9 lg:text-sm"
           >
             <SelectValue />
           </SelectTrigger>
@@ -157,7 +163,7 @@ export function ListaLateralDeCampanhas({
                       aberta ? "bg-accent-soft" : "hover:bg-surface-elevated",
                     )}
                   >
-                    <span className="block truncate text-[15px] leading-snug font-semibold text-foreground">
+                    <span className="block truncate text-[15px] leading-snug font-semibold text-foreground lg:text-sm">
                       {c.name}
                     </span>
                     <span className="mt-1.5 flex items-center justify-between gap-2">
@@ -186,7 +192,9 @@ export function ListaLateralDeCampanhas({
                         ? `${c.snapshot_eligible} ${t("contatos na lista")}`
                         : t("lista ainda não preparada")}
                       {c.snapshot_excluded > 0 ? ` · ${c.snapshot_excluded} ${t("fora")}` : ""}
-                      {` · ${quando(c, t, idioma)}`}
+                      {" · "}
+                      {/* A data e a hora não se separam: "14:34" sozinho na linha de baixo não diz de quê. */}
+                      <span className="whitespace-nowrap">{quando(c, t, idioma)}</span>
                     </span>
                   </Link>
                 </li>

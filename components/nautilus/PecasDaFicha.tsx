@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
  * tamanho, e o celular precisa de outro.
  */
 export const TITULO_DE_SECAO_DA_FICHA = cn(
-  "inline-flex w-fit items-center rounded-full bg-neutro-bg px-3 py-1 text-[15px] font-medium leading-snug text-neutro-fg",
+  "inline-flex w-fit items-center rounded-full bg-neutro-bg px-3 py-1 text-[15px] font-medium leading-snug text-neutro-fg lg:text-sm",
   "md:block md:w-auto md:rounded-none md:bg-transparent md:p-0 md:text-[length:var(--tipo-titulo-de-cartao)] md:font-bold md:leading-[1.2] md:tracking-[-0.015em] md:text-foreground",
 );
 
@@ -41,8 +41,10 @@ const CIRCULO = cn(
  * celular é mais um botão redondo da fileira. Um elemento só nos dois tamanhos:
  * duas cópias dariam dois botões "Editar" para quem procura pelo nome.
  */
-const RAIZ_PILULA = "md:h-10 md:min-w-0 md:flex-row md:gap-2 md:rounded-full md:bg-surface md:px-4 md:shadow-sm md:hover:bg-surface-elevated";
-const CIRCULO_PILULA = "md:size-auto md:bg-transparent md:shadow-none md:group-hover:bg-transparent md:[&_svg]:size-4";
+const RAIZ_PILULA =
+  "md:h-10 md:min-w-0 md:flex-row md:gap-2 md:rounded-full md:bg-surface md:px-4 md:shadow-sm md:hover:bg-surface-elevated";
+const CIRCULO_PILULA =
+  "md:size-auto md:bg-transparent md:shadow-none md:group-hover:bg-transparent md:[&_svg]:size-4";
 
 type Comum = {
   /** O ícone, já com a cor dele. */
@@ -53,8 +55,10 @@ type Comum = {
   pilulaNoComputador?: boolean;
 };
 
-type ComoBotao = Comum & Omit<ComponentPropsWithoutRef<"button">, "children"> & { href?: undefined };
-type ComoLink = Comum & Omit<ComponentPropsWithoutRef<typeof Link>, "children" | "href"> & { href: string };
+type ComoBotao = Comum &
+  Omit<ComponentPropsWithoutRef<"button">, "children"> & { href?: undefined };
+type ComoLink = Comum &
+  Omit<ComponentPropsWithoutRef<typeof Link>, "children" | "href"> & { href: string };
 
 /** Ação do topo da ficha: círculo branco com o ícone e o rótulo embaixo. */
 export function AcaoRedonda(props: ComoBotao | ComoLink) {
@@ -64,7 +68,7 @@ export function AcaoRedonda(props: ComoBotao | ComoLink) {
       <span aria-hidden className={cn(CIRCULO, pilulaNoComputador && CIRCULO_PILULA)}>
         {icone}
       </span>
-      <span className="whitespace-nowrap leading-tight">{rotulo}</span>
+      <span className="leading-tight whitespace-nowrap">{rotulo}</span>
     </>
   );
   const classe = cn(RAIZ, pilulaNoComputador && RAIZ_PILULA, className);

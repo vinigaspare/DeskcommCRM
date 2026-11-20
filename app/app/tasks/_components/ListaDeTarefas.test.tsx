@@ -77,7 +77,8 @@ describe("ListaDeTarefas", () => {
 
     const grupo = screen.getByRole("heading", { name: /Atrasadas/ });
     expect(grupo.textContent).toContain("1");
-    expect(screen.getAllByText("atrasada 2 dias").length).toBeGreaterThan(0);
+    // Na faixa "Atrasadas" o grupo já diz o estado; a linha diz há quanto tempo.
+    expect(screen.getAllByText("há 2 dias").length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: /Sem prazo/ })).toBeTruthy();
   });
 

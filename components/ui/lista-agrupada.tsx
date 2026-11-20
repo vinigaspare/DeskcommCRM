@@ -92,12 +92,20 @@ export function LinhaDaLista({
       {/* O separador mora nesta caixa, então começa depois do `inicio`. */}
       <span className="flex min-w-0 flex-1 items-center gap-3 border-b border-border py-2.5 pr-4 group-last/linha:border-b-0">
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold leading-snug text-foreground">{titulo}</span>
+          <span className="block truncate text-[15px] leading-snug font-semibold text-foreground lg:text-sm">
+            {titulo}
+          </span>
           {descricao ? (
-            <span className="block truncate text-[13px] leading-snug text-muted-foreground">{descricao}</span>
+            <span className="block truncate text-[13px] leading-snug text-muted-foreground">
+              {descricao}
+            </span>
           ) : null}
         </span>
-        {fim ? <span className="flex shrink-0 items-center gap-2 text-[13px] tabular-nums text-muted-foreground">{fim}</span> : null}
+        {fim ? (
+          <span className="flex shrink-0 items-center gap-2 text-[13px] text-muted-foreground tabular-nums">
+            {fim}
+          </span>
+        ) : null}
         {navega ? <CaretRight size={16} aria-hidden className="shrink-0 text-neutral-400" /> : null}
       </span>
     </>
@@ -112,11 +120,22 @@ export function LinhaDaLista({
   return (
     <li className={cn("group/linha", className)}>
       {href ? (
-        <Link href={href} aria-current={selecionada ? "true" : undefined} aria-disabled={desligada || undefined} className={classe}>
+        <Link
+          href={href}
+          aria-current={selecionada ? "true" : undefined}
+          aria-disabled={desligada || undefined}
+          className={classe}
+        >
           {conteudo}
         </Link>
       ) : onClick ? (
-        <button type="button" onClick={onClick} disabled={desligada} aria-pressed={selecionada || undefined} className={classe}>
+        <button
+          type="button"
+          onClick={onClick}
+          disabled={desligada}
+          aria-pressed={selecionada || undefined}
+          className={classe}
+        >
           {conteudo}
         </button>
       ) : (

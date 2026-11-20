@@ -36,7 +36,8 @@ export function LigacaoPelaElevenLabs({ podeEditar }: { podeEditar: boolean }) {
   const [ligando, startLigar] = useTransition();
   const { data: situacao } = useQuery({
     queryKey: ["voip", "trunk"],
-    queryFn: async () => (await apiClient.get<{ data: Situacao | null }>("/api/v1/voip/trunk")).data,
+    queryFn: async () =>
+      (await apiClient.get<{ data: Situacao | null }>("/api/v1/voip/trunk")).data,
   });
 
   const temTronco = Boolean(situacao);
@@ -72,14 +73,19 @@ export function LigacaoPelaElevenLabs({ podeEditar }: { podeEditar: boolean }) {
     <Card className="min-w-0">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="ds-titulo-de-cartao">{t("Ligação da IA pela ElevenLabs")}</CardTitle>
+          <CardTitle className="ds-titulo-de-cartao">
+            {t("Ligação da IA pela ElevenLabs")}
+          </CardTitle>
           {temTronco ? (
-            <Badge variant={ligada ? "success" : temChave ? "warning" : "neutral"} className="whitespace-nowrap">
+            <Badge
+              variant={ligada ? "success" : temChave ? "warning" : "neutral"}
+              className="whitespace-nowrap"
+            >
               {ligada ? t("Ligada") : temChave ? t("Falta ligar") : t("Sem chave")}
             </Badge>
           ) : null}
         </div>
-        <p className="text-[13px] leading-snug text-muted-foreground">
+        <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
           {t(
             "A ElevenLabs conversa na ligação e disca pelo ramal do provedor de telefonia. O prompt, a missão e o resultado continuam no CRM.",
           )}
@@ -87,7 +93,9 @@ export function LigacaoPelaElevenLabs({ podeEditar }: { podeEditar: boolean }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {!temTronco ? (
-          <p className="text-sm text-muted-foreground">{t("Salve o provedor de telefonia antes.")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("Salve o provedor de telefonia antes.")}
+          </p>
         ) : (
           <>
             <div className="flex flex-col gap-2">
@@ -113,7 +121,9 @@ export function LigacaoPelaElevenLabs({ podeEditar }: { podeEditar: boolean }) {
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                {t("A chave precisa da permissão de Agents. Ela fica cifrada; aqui aparecem só os últimos dígitos.")}
+                {t(
+                  "A chave precisa da permissão de Agents. Ela fica cifrada; aqui aparecem só os últimos dígitos.",
+                )}
               </p>
             </div>
             <div className="flex flex-col gap-3 border-t border-border pt-4">
@@ -130,7 +140,11 @@ export function LigacaoPelaElevenLabs({ podeEditar }: { podeEditar: boolean }) {
                 disabled={!podeEditar || !temChave || ligando}
                 className="self-start"
               >
-                {ligando ? t("Ligando…") : ligada ? t("Atualizar na ElevenLabs") : t("Ligar a ElevenLabs")}
+                {ligando
+                  ? t("Ligando…")
+                  : ligada
+                    ? t("Atualizar na ElevenLabs")
+                    : t("Ligar a ElevenLabs")}
               </Button>
             </div>
           </>

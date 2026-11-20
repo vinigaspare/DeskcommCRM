@@ -63,14 +63,17 @@ export function HealthCard({
   const isCritical = status === "critical";
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl bg-surface p-4 shadow-sm sm:p-5" data-estado-de-saude={status}>
+    <div
+      className="flex flex-col gap-4 rounded-xl bg-surface p-4 shadow-sm sm:p-5"
+      data-estado-de-saude={status}
+    >
       {/* Header row */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
-          <span className="w-5 h-5 shrink-0" aria-hidden>
+          <span className="h-5 w-5 shrink-0" aria-hidden>
             {icon}
           </span>
-          <span className="truncate text-[15px] font-medium leading-snug text-foreground">
+          <span className="truncate text-[15px] leading-snug font-medium text-foreground lg:text-sm">
             {title}
           </span>
         </div>
@@ -81,15 +84,14 @@ export function HealthCard({
             <span className="relative flex h-2 w-2" aria-hidden>
               <span
                 className={[
-                  "animate-ping absolute inline-flex h-full w-full rounded-full opacity-75",
+                  "absolute inline-flex h-full w-full animate-ping rounded-full opacity-75",
                   STATUS_DOT[status],
                 ].join(" ")}
               />
               <span
-                className={[
-                  "relative inline-flex rounded-full h-2 w-2",
-                  STATUS_DOT[status],
-                ].join(" ")}
+                className={["relative inline-flex h-2 w-2 rounded-full", STATUS_DOT[status]].join(
+                  " ",
+                )}
               />
             </span>
           )}
@@ -100,33 +102,24 @@ export function HealthCard({
       </div>
 
       {/* Primary value */}
-      <div className="ds-numero-medio text-foreground">
-        {primaryValue}
-      </div>
+      <div className="ds-numero-medio text-foreground">{primaryValue}</div>
 
       {/* Details */}
       {details && details.length > 0 && (
         <div className="space-y-1.5 border-t border-border pt-3">
           {details.map((d) => (
-            <div
-              key={d.label}
-              className="flex items-baseline justify-between gap-3 text-sm"
-            >
-              <span className="whitespace-nowrap text-[13px] text-muted-foreground">
-                {d.label}
+            <div key={d.label} className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="text-[13px] whitespace-nowrap text-muted-foreground">{d.label}</span>
+              <span className="min-w-0 text-right text-[13px] font-medium break-words">
+                {d.value}
               </span>
-              <span className="min-w-0 break-words text-right text-[13px] font-medium">{d.value}</span>
             </div>
           ))}
         </div>
       )}
 
       {/* Last updated */}
-      {lastUpdated && (
-        <p className="mt-auto text-[13px] text-muted-foreground">
-          {lastUpdated}
-        </p>
-      )}
+      {lastUpdated && <p className="mt-auto text-[13px] text-muted-foreground">{lastUpdated}</p>}
     </div>
   );
 }

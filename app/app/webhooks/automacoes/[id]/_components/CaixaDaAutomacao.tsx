@@ -6,27 +6,56 @@ import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { apiClient } from "@/lib/api/client";
 import { GATILHO_DE_DATA_DO_FUNIL } from "@/lib/automation/gatilho-de-data-do-funil";
 import { GATILHO_ETAPA_PARADA, GATILHO_SILENCIO } from "@/lib/automation/gatilhos-de-tempo";
-import { GATILHO_DE_BOTAO, GATILHO_DE_COMENTARIO, GATILHO_DE_DM } from "@/lib/automation/gatilhos-do-instagram";
+import {
+  GATILHO_DE_BOTAO,
+  GATILHO_DE_COMENTARIO,
+  GATILHO_DE_DM,
+} from "@/lib/automation/gatilhos-do-instagram";
 import { botoesDeFluxo, palavrasDoTexto } from "@/lib/automation/tela-do-gatilho-do-instagram";
 import { useAutomationRules } from "@/hooks/webhooks/useAutomationRules";
 import { OPERADORES_SEM_VALOR } from "@/lib/automation/conditions";
 import { PASSO_ESPERAR, PASSO_SE, textoDaEspera } from "@/lib/automation/passos";
 import { ROTULO_DO_MOTIVO, type MotivoDaLigacao } from "@/lib/voice/ligacao-ia/missao";
-import { SAIDA_DEPOIS, type DadosDaCaixa, type ExtrasDaTela, type TipoDeCaixa } from "@/lib/automation/desenho-da-regra";
+import {
+  SAIDA_DEPOIS,
+  type DadosDaCaixa,
+  type ExtrasDaTela,
+  type TipoDeCaixa,
+} from "@/lib/automation/desenho-da-regra";
 import { camposDoFunil } from "@/lib/leads/campos-do-funil";
 import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
 import { useAgentsList } from "@/hooks/ai/useAgents";
 import type { FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
-import { usePipelineStages, usePipelines, useWebhookSources } from "@/hooks/webhooks/useWebhookSources";
+import {
+  usePipelineStages,
+  usePipelines,
+  useWebhookSources,
+} from "@/hooks/webhooks/useWebhookSources";
 import type { PlanoDeTarefas } from "@/lib/tarefas/plano";
-import { CAMPOS_DO_FLUXO, CURATED_FIELDS, OP_LABELS, type Op } from "@/app/app/webhooks/_components/RuleEditor";
-import { ACTION_LABELS, TRIGGER_LABELS, type ActionType, type TriggerEvent } from "@/app/app/webhooks/_components/labels";
+import {
+  CAMPOS_DO_FLUXO,
+  CURATED_FIELDS,
+  OP_LABELS,
+  type Op,
+} from "@/app/app/webhooks/_components/RuleEditor";
+import {
+  ACTION_LABELS,
+  TRIGGER_LABELS,
+  type ActionType,
+  type TriggerEvent,
+} from "@/app/app/webhooks/_components/labels";
 import { ROTULO_DA_ORIGEM } from "@/app/app/webhooks/_components/ConfigDoGatilhoDoInstagram";
 
+import { TextoComVariaveis } from "@/app/app/campaigns/_components/TextoComVariaveis";
 
-import { VISUAL_DAS_CONDICOES, VISUAL_DO_GATILHO, visualDaAcao } from "./visual";
+import {
+  VISUAL_DAS_CONDICOES,
+  VISUAL_DO_GATILHO,
+  fraseDoGatilhoSemQuando,
+  visualDaAcao,
+} from "./visual";
 
 /**
  * O que o canvas põe em cada caixa: os dados da regra mais o que é só de tela —
@@ -36,7 +65,8 @@ import { VISUAL_DAS_CONDICOES, VISUAL_DO_GATILHO, visualDaAcao } from "./visual"
 export type DadosNaTela = DadosDaCaixa & ExtrasDaTela;
 export type NoDaAutomacao = Node<DadosNaTela, TipoDeCaixa>;
 
-const cfg = (c: Record<string, unknown>, k: string) => (typeof c[k] === "string" ? (c[k] as string) : "");
+const cfg = (c: Record<string, unknown>, k: string) =>
+  typeof c[k] === "string" ? (c[k] as string) : "";
 
 /* ───────────── descrições que dependem de nomes cadastrados ───────────── */
 
@@ -61,7 +91,11 @@ function DescricaoDoAtendente({ config }: { config: Record<string, unknown> }) {
   if (config.modo === "rodizio") {
     const fila = Array.isArray(config.fila) ? (config.fila as Array<{ user_id?: unknown }>) : [];
     const nomes = fila.map((p) => nomeDe(p.user_id)).filter((n): n is string => n !== null);
-    return <>{nomes.length ? `${t("Rodízio")}: ${nomes.join(", ")}` : t("Escolha quem entra no rodízio")}</>;
+    return (
+      <>
+        {nomes.length ? `${t("Rodízio")}: ${nomes.join(", ")}` : t("Escolha quem entra no rodízio")}
+      </>
+    );
   }
   return <>{nomeDe(config.user_id) ?? t("Escolha o atendente")}</>;
 }
@@ -71,7 +105,9 @@ function DescricaoDaMensagemPelaIa({ config }: { config: Record<string, unknown>
   const { data: agentes } = useAgentsList();
   const agente = agentes?.find((a) => a.id === config.agent_id);
   const instrucao = cfg(config, "instruction").trim();
-  return <>{`${agente ? agente.name : t("Escolha o agente")}${instrucao ? ` · ${instrucao}` : ""}`}</>;
+  return (
+    <>{`${agente ? agente.name : t("Escolha o agente")}${instrucao ? ` · ${instrucao}` : ""}`}</>
+  );
 }
 
 /** Mesma chave e mesma busca do seletor de fluxo do editor: o cache é um só. */
@@ -80,7 +116,9 @@ function DescricaoDoFluxo({ config }: { config: Record<string, unknown> }) {
   const { data } = useQuery({
     queryKey: ["followup", "flows", "list"],
     queryFn: async () => {
-      const res = await apiClient.get<{ data: FollowupFlowPointerRow[] }>("/api/v1/ai/followup-flows");
+      const res = await apiClient.get<{ data: FollowupFlowPointerRow[] }>(
+        "/api/v1/ai/followup-flows",
+      );
       return res.data;
     },
   });
@@ -94,7 +132,8 @@ function DescricaoDoPlano({ config }: { config: Record<string, unknown> }) {
   const { data } = useQuery({
     queryKey: ["settings", "task-plans"],
     queryFn: async () =>
-      (await apiClient.get<{ data: { planos: PlanoDeTarefas[] } }>("/api/v1/settings/task-plans")).data,
+      (await apiClient.get<{ data: { planos: PlanoDeTarefas[] } }>("/api/v1/settings/task-plans"))
+        .data,
   });
   const plano = data?.planos.find((p) => p.id === config.plano_id);
   return <>{plano ? plano.nome : t("Escolha o plano de tarefas")}</>;
@@ -115,7 +154,14 @@ function DescricaoDaAcao({ tipo, config }: { tipo: string; config: Record<string
       return <DescricaoDoPlano config={config} />;
     case "send_whatsapp_message": {
       const texto = cfg(config, "template").trim();
-      return <>{texto ? `“${texto}”` : t("Escreva a mensagem")}</>;
+      // As variáveis saem legíveis ("Primeiro nome"), não como o código digitado.
+      return texto ? (
+        <>
+          “<TextoComVariaveis texto={texto} className="bg-surface-elevated" />”
+        </>
+      ) : (
+        <>{t("Escreva a mensagem")}</>
+      );
     }
     // O e-mail de saída não tinha caso: o cartão caía no `tipo` cru e dizia « send_email » em todo idioma.
     case "send_email": {
@@ -151,7 +197,13 @@ function DescricaoDaAcao({ tipo, config }: { tipo: string; config: Record<string
         ? (config.respostas as unknown[]).map(String).filter((r) => r.trim())
         : [];
       if (respostas.length === 0) return <>{t("Escreva pelo menos uma resposta")}</>;
-      return <>{respostas.length > 1 ? `“${respostas[0]}” +${respostas.length - 1}` : `“${respostas[0]}”`}</>;
+      return (
+        <>
+          {respostas.length > 1
+            ? `“${respostas[0]}” +${respostas.length - 1}`
+            : `“${respostas[0]}”`}
+        </>
+      );
     }
     case "instagram_send_dm": {
       const texto = cfg(config, "mensagem").trim();
@@ -164,7 +216,14 @@ function DescricaoDaAcao({ tipo, config }: { tipo: string; config: Record<string
     case "create_task": {
       const titulo = cfg(config, "titulo").trim() || t("Sem título");
       const dias = typeof config.vence_em_dias === "number" ? config.vence_em_dias : 0;
-      return <>{`${titulo} · ${dias ? `${t("vence em")} ${dias} ${dias === 1 ? t("dia") : t("dias")}` : t("vence hoje")}`}</>;
+      // O título da tarefa pode trazer variável ("Remarcar com {{contact.name}}"):
+      // sai em pastilha legível, como na mensagem.
+      return (
+        <>
+          <TextoComVariaveis texto={titulo} className="bg-surface-elevated" />
+          {` · ${dias ? `${t("vence em")} ${dias} ${dias === 1 ? t("dia") : t("dias")}` : t("vence hoje")}`}
+        </>
+      );
     }
   }
   return <>{tipo}</>;
@@ -178,9 +237,18 @@ function DescricaoDoSe({ config, evento }: { config: Record<string, unknown>; ev
     : [];
   const primeira = condicoes[0];
   if (!primeira?.field) return <>{t("Escolha as condições")}</>;
-  const campo = [...(CURATED_FIELDS[evento as TriggerEvent] ?? []), ...CAMPOS_DO_FLUXO].find((c) => c.value === primeira.field);
-  const op = primeira.op ? t(campo?.lista && primeira.op === "contains" ? "tem a tag" : OP_LABELS[primeira.op as Op]) : "";
-  const valor = campo?.kind === "sim_nao" ? (primeira.value === "sim" ? t("sim") : t("não")) : (primeira.value ?? "");
+  const campo = [...(CURATED_FIELDS[evento as TriggerEvent] ?? []), ...CAMPOS_DO_FLUXO].find(
+    (c) => c.value === primeira.field,
+  );
+  const op = primeira.op
+    ? t(campo?.lista && primeira.op === "contains" ? "tem a tag" : OP_LABELS[primeira.op as Op])
+    : "";
+  const valor =
+    campo?.kind === "sim_nao"
+      ? primeira.value === "sim"
+        ? t("sim")
+        : t("não")
+      : (primeira.value ?? "");
   const alvo = `${campo ? t(campo.label) : primeira.field} ${op}`;
   const frase = OPERADORES_SEM_VALOR.has(primeira.op as Op) ? alvo : `${alvo} “${valor}”`;
   const juncao = config.combinar === "qualquer" ? t("ou") : t("e");
@@ -194,23 +262,35 @@ function DescricaoDoGatilho({ dados }: { dados: Extract<DadosDaCaixa, { kind: "g
   const { data: funis } = usePipelines();
   const evento = dados.evento as TriggerEvent | "";
   if (!evento) return <>{t("Escolha o que dispara a automação")}</>;
-  const rotulo = t(TRIGGER_LABELS[evento] ?? evento);
+  // A frase do evento é o TÍTULO da caixa (`tituloDoGatilho`); aqui sobra o
+  // detalhe. Repeti-la embaixo fazia a caixa dizer "Quando" três vezes.
   let detalhe = "";
   if (evento === "lead.created") {
     const fonte = fontes?.data?.find((f) => f.id === dados.tela.fonte);
     detalhe = dados.tela.fonte ? (fonte ? fonte.name : t("Fonte removida")) : t("Qualquer fonte");
   } else if (evento === GATILHO_DE_DATA_DO_FUNIL) {
     const funil = funis?.data?.find((p) => p.id === dados.tela.data.pipeline_id);
-    const campo = funil ? camposDoFunil(funil.settings ?? null).find((c) => c.key === dados.tela.data.campo) : undefined;
-    detalhe = campo ? `${campo.label} · N = ${dados.tela.data.dias}` : t("Escolha o funil e o campo de data");
+    const campo = funil
+      ? camposDoFunil(funil.settings ?? null).find((c) => c.key === dados.tela.data.campo)
+      : undefined;
+    detalhe = campo
+      ? `${campo.label} · N = ${dados.tela.data.dias}`
+      : t("Escolha o funil e o campo de data");
   } else if (evento === GATILHO_SILENCIO || evento === GATILHO_ETAPA_PARADA) {
     detalhe = `N = ${dados.tela.tempo.dias}`;
   } else if (evento === GATILHO_DE_BOTAO) {
     // Nautilus (9916): o título do botão escolhido, lido da automação que o tem.
     const { regra_id, botao_id } = dados.tela.instagram;
     const regraDoBotao = regras?.data?.find((r) => r.id === regra_id);
-    const botao = regraDoBotao ? botoesDeFluxo(regraDoBotao.actions).find((b) => b.id === botao_id) : undefined;
-    detalhe = !regra_id || !botao_id ? t("Escolha a automação e o botão") : botao ? `“${botao.titulo}”` : t("Botão escolhido");
+    const botao = regraDoBotao
+      ? botoesDeFluxo(regraDoBotao.actions).find((b) => b.id === botao_id)
+      : undefined;
+    detalhe =
+      !regra_id || !botao_id
+        ? t("Escolha a automação e o botão")
+        : botao
+          ? `“${botao.titulo}”`
+          : t("Botão escolhido");
   } else if (evento === GATILHO_DE_COMENTARIO || evento === GATILHO_DE_DM) {
     // Nautilus (9915): de onde vem (posts ou origem) e as palavras, se houver.
     const { posts, palavras, origem } = dados.tela.instagram;
@@ -223,10 +303,37 @@ function DescricaoDoGatilho({ dados }: { dados: Extract<DadosDaCaixa, { kind: "g
     const lista = palavrasDoTexto(palavras);
     detalhe = lista.length ? `${onde} · “${lista.join(", ")}”` : onde;
   }
-  return <>{detalhe ? `${rotulo} · ${detalhe}` : rotulo}</>;
+  return detalhe ? <>{detalhe}</> : null;
 }
 
-function DescricaoDasCondicoes({ dados, evento }: { dados: Extract<DadosDaCaixa, { kind: "condicoes" }>; evento: string }) {
+/** O título da caixa do gatilho: a frase do evento, sem o "Quando" que o rótulo de cima já diz. */
+function tituloDoGatilho(evento: string, t: (texto: string) => string): string {
+  if (!evento) return t("Gatilho");
+  return fraseDoGatilhoSemQuando(t(TRIGGER_LABELS[evento as TriggerEvent] ?? evento));
+}
+
+/** O gatilho tem descrição só quando há detalhe (fonte, campo, botão...) ou falta escolher o evento. */
+function gatilhoTemDetalhe(dados: Extract<DadosDaCaixa, { kind: "gatilho" }>): boolean {
+  const evento = dados.evento;
+  if (!evento) return true;
+  return (
+    evento === "lead.created" ||
+    evento === GATILHO_DE_DATA_DO_FUNIL ||
+    evento === GATILHO_SILENCIO ||
+    evento === GATILHO_ETAPA_PARADA ||
+    evento === GATILHO_DE_BOTAO ||
+    evento === GATILHO_DE_COMENTARIO ||
+    evento === GATILHO_DE_DM
+  );
+}
+
+function DescricaoDasCondicoes({
+  dados,
+  evento,
+}: {
+  dados: Extract<DadosDaCaixa, { kind: "condicoes" }>;
+  evento: string;
+}) {
   const t = useT();
   const { data: funis } = usePipelines();
   const padrao = funis?.data?.find((p) => p.is_default) ?? funis?.data?.[0] ?? null;
@@ -235,16 +342,22 @@ function DescricaoDasCondicoes({ dados, evento }: { dados: Extract<DadosDaCaixa,
   // dizia "nenhuma condição completa" para uma caixa que TEM condição — e a
   // caixa passava a prometer "roda em todo evento" para a regra que só dispara
   // quando o campo está vazio (#2727).
-  const completas = dados.linhas.filter((l) => l.field.trim() && (OPERADORES_SEM_VALOR.has(l.op) || l.value.trim()));
+  const completas = dados.linhas.filter(
+    (l) => l.field.trim() && (OPERADORES_SEM_VALOR.has(l.op) || l.value.trim()),
+  );
   // O grupo do topo não é desenhável: a caixa diz o que é, em vez de mentir.
   if (dados.grupoPreservado) return <>{t("Grupo de condições que este desenho não edita")}</>;
   if (completas.length === 0) return <>{t("Nenhuma condição completa: roda em todo evento")}</>;
   const campos = CURATED_FIELDS[evento as TriggerEvent] ?? [];
   const primeira = completas[0]!;
   const campo = campos.find((c) => c.value === primeira.field);
-  const op = t(campo?.lista && primeira.op === "contains" ? "tem a tag" : OP_LABELS[primeira.op as Op]);
+  const op = t(
+    campo?.lista && primeira.op === "contains" ? "tem a tag" : OP_LABELS[primeira.op as Op],
+  );
   const valor =
-    campo?.kind === "stage" ? (quadro?.data?.stages.find((s) => s.id === primeira.value)?.name ?? primeira.value) : primeira.value;
+    campo?.kind === "stage"
+      ? (quadro?.data?.stages.find((s) => s.id === primeira.value)?.name ?? primeira.value)
+      : primeira.value;
   // `esta vazio`/`esta preenchido` não pedem valor: a frase termina no operador,
   // sem o trecho do valor — montá-lo dizia « Nome do lead está vazio “” » (#2727).
   const alvo = `${campo ? t(campo.label) : primeira.field} ${op}`;
@@ -267,11 +380,15 @@ export function CaixaDaAutomacao({ id, data, selected }: NodeProps<NoDaAutomacao
   const problemas = data.problemas ?? [];
   const temProblema = problemas.length > 0;
   const visual =
-    data.kind === "gatilho" ? VISUAL_DO_GATILHO : data.kind === "condicoes" ? VISUAL_DAS_CONDICOES : visualDaAcao(data.acao.type);
+    data.kind === "gatilho"
+      ? VISUAL_DO_GATILHO
+      : data.kind === "condicoes"
+        ? VISUAL_DAS_CONDICOES
+        : visualDaAcao(data.acao.type);
   const Icone = visual.icon;
   const titulo =
     data.kind === "gatilho"
-      ? t("Gatilho")
+      ? tituloDoGatilho(data.evento, t)
       : data.kind === "condicoes"
         ? t("Condições")
         : data.acao.type === "ai_decide"
@@ -302,53 +419,63 @@ export function CaixaDaAutomacao({ id, data, selected }: NodeProps<NoDaAutomacao
     >
       {data.kind !== "gatilho" && <Handle type="target" position={Position.Top} />}
       <div className="flex items-start gap-2.5 p-3">
-        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", visual.chipClassName)}>
+        <span
+          className={cn(
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+            visual.chipClassName,
+          )}
+        >
           <Icone size={18} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           {data.etapa ? (
-            <p className="text-[11px] font-medium text-text-muted">
-              {data.etapa}
-            </p>
+            <p className="text-[11px] font-medium text-text-muted">{data.etapa}</p>
           ) : null}
-          <p className="line-clamp-2 break-words text-[15px] font-semibold leading-snug text-text">
+          <p className="line-clamp-2 text-[15px] leading-snug font-semibold break-words text-text lg:text-sm">
             {titulo}
           </p>
-          <p className="mt-0.5 line-clamp-3 break-words text-[13px] leading-snug text-text-muted">
-            {data.kind === "gatilho" ? (
-              <DescricaoDoGatilho dados={data} />
-            ) : data.kind === "condicoes" ? (
-              <DescricaoDasCondicoes dados={data} evento={data.eventoDaRegra ?? ""} />
-            ) : data.acao.type === "ai_decide" ? (
-              t("Hoje este passo só se edita pela API")
-            ) : data.acao.type === PASSO_ESPERAR ? (
-              `${t("Por")} ${t(textoDaEspera(data.acao.config))}`
-            ) : data.acao.type === PASSO_SE ? (
-              <DescricaoDoSe config={data.acao.config} evento={data.eventoDaRegra ?? ""} />
-            ) : (
-              <DescricaoDaAcao tipo={data.acao.type} config={data.acao.config} />
-            )}
-          </p>
+          {data.kind === "gatilho" && !gatilhoTemDetalhe(data) ? null : (
+            <p className="mt-0.5 line-clamp-3 text-[13px] leading-snug break-words text-text-muted">
+              {data.kind === "gatilho" ? (
+                <DescricaoDoGatilho dados={data} />
+              ) : data.kind === "condicoes" ? (
+                <DescricaoDasCondicoes dados={data} evento={data.eventoDaRegra ?? ""} />
+              ) : data.acao.type === "ai_decide" ? (
+                t("Hoje este passo só se edita pela API")
+              ) : data.acao.type === PASSO_ESPERAR ? (
+                `${t("Por")} ${t(textoDaEspera(data.acao.config))}`
+              ) : data.acao.type === PASSO_SE ? (
+                <DescricaoDoSe config={data.acao.config} evento={data.eventoDaRegra ?? ""} />
+              ) : (
+                <DescricaoDaAcao tipo={data.acao.type} config={data.acao.config} />
+              )}
+            </p>
+          )}
         </div>
       </div>
       {data.kind === "condicoes" && (
-        <p className="border-t border-border/60 px-3 py-1.5 text-xs italic text-text-muted">
+        <p className="border-t border-border/60 px-3 py-1.5 text-xs text-text-muted italic">
           {t("Se não atender, nada acontece.")}
         </p>
       )}
       {opcoes && (
         <ul className="border-t border-border/60 px-3 py-1.5" data-testid={`caixa-${id}-opcoes`}>
           {opcoes.map((o, i) => (
-            <li key={i} className="line-clamp-2 break-words text-xs text-text-muted">
+            <li key={i} className="line-clamp-2 text-xs break-words text-text-muted">
               {`${typeof o.rotulo === "string" ? o.rotulo : "—"} → ${
-                typeof o.acao?.type === "string" ? t(ACTION_LABELS[o.acao.type as ActionType] ?? o.acao.type) : "—"
+                typeof o.acao?.type === "string"
+                  ? t(ACTION_LABELS[o.acao.type as ActionType] ?? o.acao.type)
+                  : "—"
               }`}
             </li>
           ))}
         </ul>
       )}
       {temProblema && (
-        <p className="border-t border-error/30 px-3 py-1.5 text-xs leading-snug text-error-fg" data-testid={`caixa-${id}-problema`}>
+        <p
+          className="border-t border-error/30 px-3 py-1.5 text-xs leading-snug text-error-fg"
+          data-testid={`caixa-${id}-problema`}
+        >
           {t(problemas[0]!.mensagem)}
           {problemas.length > 1 ? ` (+${problemas.length - 1})` : ""}
         </p>
@@ -360,7 +487,9 @@ export function CaixaDaAutomacao({ id, data, selected }: NodeProps<NoDaAutomacao
         // "depois" é a ligação comum, sem saída.
         <div className="relative flex border-t border-border/60 text-xs font-medium">
           <span className="flex-1 py-1 text-center text-success-fg">{t("Sim")}</span>
-          <span className="flex-1 border-l border-border/60 py-1 text-center text-error-fg">{t("Não")}</span>
+          <span className="flex-1 border-l border-border/60 py-1 text-center text-error-fg">
+            {t("Não")}
+          </span>
           <Handle id="sim" type="source" position={Position.Bottom} style={{ left: "25%" }} />
           <Handle id="nao" type="source" position={Position.Bottom} style={{ left: "75%" }} />
           <Handle

@@ -16,12 +16,12 @@ import { cn } from "@/lib/utils";
  * em `app/interface-nova.css`).
  */
 export const trilhoSegmentado =
-  "ds-trilho inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none]";
+  "ds-trilho inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none] lg:p-0.5";
 
 /** Uma opção. `ativo` é a opção escolhida (ou a página aberta). */
 export function opcaoSegmentada(ativo: boolean): string {
   return cn(
-    "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[15px] lg:min-h-9",
+    "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[15px] lg:min-h-[30px] lg:px-3 lg:text-[14px]",
     "transition-[background-color,color,box-shadow,scale] duration-fast ease-out active:scale-[0.98]",
     "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
     "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",

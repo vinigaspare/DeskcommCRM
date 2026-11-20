@@ -32,7 +32,8 @@ export default async function ConfiguracaoGuiadaPage() {
   const user = await requireAuth();
   const org = await resolveActiveOrg(user);
   if (!org) redirect("/app");
-  if (!(user.is_platform_admin && !user.support) && ROLE_RANK[org.role] < ROLE_RANK.manager) redirect("/403");
+  if (!(user.is_platform_admin && !user.support) && ROLE_RANK[org.role] < ROLE_RANK.manager)
+    redirect("/403");
   const t = (texto: string) => traduzir(texto, user.idioma);
 
   const c = await carregarConfiguracaoGuiada(createAdminClient(), org.orgId);
@@ -40,10 +41,14 @@ export default async function ConfiguracaoGuiadaPage() {
   const proximo = c?.itens.find((i) => !i.feito) ?? null;
   const posicaoDoProximo = c && proximo ? c.itens.indexOf(proximo) + 1 : 0;
   const prontos = c
-    ? t("{feitos} de {total} prontos").replace("{feitos}", String(c.feitos)).replace("{total}", String(c.total))
+    ? t("{feitos} de {total} prontos")
+        .replace("{feitos}", String(c.feitos))
+        .replace("{total}", String(c.total))
     : "";
   const deTotal = c
-    ? t("{feitos} de {total}").replace("{feitos}", String(c.feitos)).replace("{total}", String(c.total))
+    ? t("{feitos} de {total}")
+        .replace("{feitos}", String(c.feitos))
+        .replace("{total}", String(c.total))
     : "";
 
   return (
@@ -55,7 +60,7 @@ export default async function ConfiguracaoGuiadaPage() {
         <Link
           href="/app/settings"
           prefetch={false}
-          className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-[15px] font-medium text-accent-700 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:min-h-0"
+          className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-[15px] font-medium text-accent-700 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:min-h-0 lg:text-sm"
         >
           <CaretLeft size={14} weight="bold" aria-hidden />
           {t("Todos os ajustes")}
@@ -92,8 +97,10 @@ export default async function ConfiguracaoGuiadaPage() {
               <h3 id="progresso-da-configuracao" className="sr-only">
                 {prontos}
               </h3>
-              <p className="text-[13px] leading-snug text-muted-foreground">
-                {t("O que a empresa precisa ter para começar. Cada item fica marcado sozinho quando está pronto.")}
+              <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
+                {t(
+                  "O que a empresa precisa ter para começar. Cada item fica marcado sozinho quando está pronto.",
+                )}
               </p>
             </section>
 
@@ -114,7 +121,7 @@ export default async function ConfiguracaoGuiadaPage() {
                       href={i.onde}
                       prefetch={false}
                       aria-current={agora ? "step" : undefined}
-                      className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-fast hover:bg-surface-elevated/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset"
+                      className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-fast hover:bg-surface-elevated/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset lg:min-h-9 lg:py-1.5"
                     >
                       <span
                         className={
@@ -129,15 +136,15 @@ export default async function ConfiguracaoGuiadaPage() {
                       <span
                         className={
                           i.feito
-                            ? "min-w-0 flex-1 text-[15px] text-muted-foreground"
+                            ? "min-w-0 flex-1 text-[15px] text-muted-foreground lg:text-sm"
                             : agora
-                              ? "flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold text-foreground"
-                              : "flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-foreground"
+                              ? "flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold text-foreground lg:text-sm"
+                              : "flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-foreground lg:text-sm"
                         }
                       >
                         {t(i.titulo)}
                         {i.essencial && !i.feito ? (
-                          <Badge variant="warning" className="whitespace-nowrap font-normal">
+                          <Badge variant="warning" className="font-normal whitespace-nowrap">
                             {t("Essencial")}
                           </Badge>
                         ) : null}
@@ -155,7 +162,11 @@ export default async function ConfiguracaoGuiadaPage() {
             {/* A régua dos passos, como no desenho: feitos em azul com o visto,
                 os que faltam vazios. Só desenha: a lista da esquerda já diz o
                 mesmo ao leitor de tela, com o link de cada passo. */}
-            <div aria-hidden className="flex items-center justify-center max-lg:hidden" data-regua-da-guiada="">
+            <div
+              aria-hidden
+              className="flex items-center justify-center max-lg:hidden"
+              data-regua-da-guiada=""
+            >
               {c.itens.map((i, n) => (
                 <span key={i.id} className="flex min-w-0 items-center">
                   {n > 0 ? <span className="mx-1 h-px w-2 shrink bg-border-strong xl:w-4" /> : null}
@@ -171,14 +182,18 @@ export default async function ConfiguracaoGuiadaPage() {
                 </span>
               ))}
             </div>
-            <Card className="flex flex-col gap-3 p-5" data-proximo-passo="">
+            <Card className="flex flex-col gap-3 p-4 sm:p-5" data-proximo-passo="">
               {proximo ? (
                 <>
-                  <p className="text-[13px] font-medium text-muted-foreground">{t("Próximo passo")}</p>
+                  <p className="text-[13px] font-medium text-muted-foreground">
+                    {t("Próximo passo")}
+                  </p>
                   <h2 className="ds-titulo-de-cartao">
                     {posicaoDoProximo} · {t(proximo.titulo)}
                   </h2>
-                  <p className="text-[15px] leading-snug text-muted-foreground">{t(proximo.detalhe)}</p>
+                  <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
+                    {t(proximo.detalhe)}
+                  </p>
                   <Button asChild className="mt-1 self-start">
                     <Link href={proximo.onde}>
                       {t("Abrir a tela deste passo")}
@@ -189,15 +204,19 @@ export default async function ConfiguracaoGuiadaPage() {
               ) : (
                 <>
                   <h2 className="ds-titulo-de-cartao">{t("Tudo pronto")}</h2>
-                  <p className="text-[15px] leading-snug text-muted-foreground">
-                    {t("A empresa já tem o que precisa para começar. Você pode rever qualquer passo na lista.")}
+                  <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
+                    {t(
+                      "A empresa já tem o que precisa para começar. Você pode rever qualquer passo na lista.",
+                    )}
                   </p>
                 </>
               )}
             </Card>
 
             <p className="px-1 text-xs text-muted-foreground">
-              {t("Quem implanta pelo assistente externo lê esta mesma lista, em Configurações › Assistente externo (MCP).")}
+              {t(
+                "Quem implanta pelo assistente externo lê esta mesma lista, em Configurações › Assistente externo (MCP).",
+              )}
             </p>
           </div>
         </div>

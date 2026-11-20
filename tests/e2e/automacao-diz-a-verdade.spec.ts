@@ -142,7 +142,7 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
       await page.keyboard.press("Escape");
 
       // ── A automação, montada pela TELA, igual à do relato ────────────────
-      await page.getByRole("tab", { name: "Automações" }).click();
+      await page.getByRole("tab", { name: "Fluxos" }).click();
       // 2.2 do pós-virada: "Criar automação" abre os modelos; o editor em lista
       // vem por "Prefiro montar em lista".
       await page.getByRole("button", { name: /Nova automação|Criar automação/ }).first().click();
@@ -310,7 +310,7 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
     // a feature inteira vira "manda um JSON e reza".
     await login(page, creds.users.manager!.email);
     await page.goto(`${APP_URL}/app/webhooks`);
-    await page.getByRole("tab", { name: "Automações" }).click();
+    await page.getByRole("tab", { name: "Fluxos" }).click();
     await page.getByRole("button", { name: /Nova automação|Criar automação/ }).first().click();
     await page.getByRole("button", { name: "Prefiro montar em lista" }).click();
 

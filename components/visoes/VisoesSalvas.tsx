@@ -65,10 +65,17 @@ export function VisoesSalvas({ tela, filtrosAtuais, aoAplicar, compacto = false 
         </PopoverTrigger>
       ) : (
         <PopoverTrigger asChild>
-          <Button type="button" size="sm" variant="outline" className="flex shrink-0 items-center gap-1">
-            <Funnel size={12} aria-hidden />
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="flex h-11 shrink-0 items-center gap-1.5 border-transparent px-3.5 text-sm shadow-xs lg:h-9"
+          >
+            <Funnel aria-hidden />
             {t("Visões")}
-            {visoes.length > 0 ? <span className="text-muted-foreground">({visoes.length})</span> : null}
+            {visoes.length > 0 ? (
+              <span className="text-muted-foreground">({visoes.length})</span>
+            ) : null}
           </Button>
         </PopoverTrigger>
       )}
@@ -77,7 +84,9 @@ export function VisoesSalvas({ tela, filtrosAtuais, aoAplicar, compacto = false 
           <p className="text-sm font-medium">{t("Visões salvas")}</p>
           {visoes.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              {t("Nenhuma ainda. Monte os filtros e salve com um nome para voltar a eles num clique.")}
+              {t(
+                "Nenhuma ainda. Monte os filtros e salve com um nome para voltar a eles num clique.",
+              )}
             </p>
           ) : (
             <ul className="max-h-60 space-y-0.5 overflow-y-auto" aria-label={t("Visões salvas")}>

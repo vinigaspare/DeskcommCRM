@@ -1,5 +1,13 @@
 "use client";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -32,7 +40,13 @@ import {
 } from "@/lib/kanban/filters";
 import { categoriaDoMotivo } from "@/lib/leads/motivos-de-perda-do-funil";
 import { rotuloDoMotivoDePerda } from "@/lib/schemas/leads";
-import { CaretDown, ChartLineUp, MagnifyingGlass, SlidersHorizontal, Warning } from "@/lib/ui/icons";
+import {
+  CaretDown,
+  ChartLineUp,
+  MagnifyingGlass,
+  SlidersHorizontal,
+  Warning,
+} from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { VisoesSalvas } from "@/components/visoes/VisoesSalvas";
 
@@ -346,9 +360,18 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
   // ─── Cada filtro, na linha ou no painel ────────────────────────────────
   // O gatilho de cada menu de filtro: o rótulo com a seta junto (na linha) ou
   // na ponta (no painel).
-  const gatilho = (painel: boolean, rotulo: ReactNode, opcoes?: { antes?: ReactNode; disabled?: boolean }) => (
+  const gatilho = (
+    painel: boolean,
+    rotulo: ReactNode,
+    opcoes?: { antes?: ReactNode; disabled?: boolean },
+  ) => (
     <DropdownMenuTrigger asChild>
-      <Button variant="outline" size="sm" className={painel ? LINHA : CHIP} disabled={opcoes?.disabled}>
+      <Button
+        variant="outline"
+        size="sm"
+        className={painel ? LINHA : CHIP}
+        disabled={opcoes?.disabled}
+      >
         <span className="flex min-w-0 items-center gap-1.5">
           {opcoes?.antes}
           <span className="max-w-48 truncate">{rotulo}</span>
@@ -366,7 +389,7 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
             <MagnifyingGlass
               size={16}
               aria-hidden
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground"
             />
             <Input
               type="search"
@@ -376,7 +399,7 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               className={cn(
-                "h-11 w-full rounded-full pl-10",
+                "h-11 w-full rounded-full pl-10 lg:h-9",
                 painel ? "lg:h-10" : "border-transparent bg-surface shadow-xs lg:h-9",
               )}
             />
@@ -412,7 +435,10 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
                 <>
                   <DropdownMenuSeparator />
                   {assignees.map((a) => (
-                    <DropdownMenuItem key={a.key} onClick={() => onChange({ ...filters, owner: a.owner })}>
+                    <DropdownMenuItem
+                      key={a.key}
+                      onClick={() => onChange({ ...filters, owner: a.owner })}
+                    >
                       <OwnerBadge ownerKind={a.kind} ownerName={a.name} agentVersion={a.version} />
                     </DropdownMenuItem>
                   ))}
@@ -426,10 +452,14 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
           <DropdownMenu>
             {gatilho(painel, tagLabel, {
               disabled: tagOptions.length === 0,
-              antes: marcadoresEscolhidos[0] ? <PontoDaEtiqueta tag={marcadoresEscolhidos[0]} /> : null,
+              antes: marcadoresEscolhidos[0] ? (
+                <PontoDaEtiqueta tag={marcadoresEscolhidos[0]} />
+              ) : null,
             })}
             <DropdownMenuContent align="start">
-              <DropdownMenuItem onClick={() => onChange({ ...filters, tag: undefined, tagMode: undefined })}>
+              <DropdownMenuItem
+                onClick={() => onChange({ ...filters, tag: undefined, tagMode: undefined })}
+              >
                 {t("Todas")}
               </DropdownMenuItem>
               {/* O E/OU só aparece com DUAS etiquetas. Com uma só o parâmetro não
@@ -440,10 +470,14 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
                   <DropdownMenuSeparator />
                   <DropdownMenuRadioGroup
                     value={filters.tagMode === "ou" ? "ou" : "e"}
-                    onValueChange={(modo) => onChange({ ...filters, tagMode: modo === "ou" ? "ou" : undefined })}
+                    onValueChange={(modo) =>
+                      onChange({ ...filters, tagMode: modo === "ou" ? "ou" : undefined })
+                    }
                   >
                     <DropdownMenuRadioItem value="e">{t("Todas (E)")}</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="ou">{t("Qualquer uma (OU)")}</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="ou">
+                      {t("Qualquer uma (OU)")}
+                    </DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
                 </>
               )}
@@ -509,7 +543,10 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
             {gatilho(painel, `${t("Status")}: ${statusLabel}`)}
             <DropdownMenuContent align="start">
               {STATUS_OPTIONS.map((o) => (
-                <DropdownMenuItem key={o.value} onClick={() => onChange({ ...filters, status: o.value })}>
+                <DropdownMenuItem
+                  key={o.value}
+                  onClick={() => onChange({ ...filters, status: o.value })}
+                >
                   {t(o.label)}
                 </DropdownMenuItem>
               ))}
@@ -526,7 +563,10 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               {motivosPerdidos.map((motivo) => (
-                <DropdownMenuItem key={motivo} onClick={() => onChange({ ...filters, lostReason: motivo })}>
+                <DropdownMenuItem
+                  key={motivo}
+                  onClick={() => onChange({ ...filters, lostReason: motivo })}
+                >
                   {rotuloDoMotivo(motivo)}
                 </DropdownMenuItem>
               ))}
@@ -543,7 +583,10 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               {categoriasPerdidas.map((categoria) => (
-                <DropdownMenuItem key={categoria} onClick={() => onChange({ ...filters, lostCategory: categoria })}>
+                <DropdownMenuItem
+                  key={categoria}
+                  onClick={() => onChange({ ...filters, lostCategory: categoria })}
+                >
                   {categoria}
                 </DropdownMenuItem>
               ))}
@@ -554,7 +597,10 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
         if (!resumo) return null;
         const Icone = resumo.atencao ? Warning : ChartLineUp;
         const icone = (
-          <Icone aria-hidden className={resumo.atencao ? "text-warning-fg" : "text-muted-foreground"} />
+          <Icone
+            aria-hidden
+            className={resumo.atencao ? "text-warning-fg" : "text-muted-foreground"}
+          />
         );
         // No painel o resumo já vem aberto: rótulo e as frases do funil.
         if (painel) {
@@ -573,7 +619,13 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
         return (
           <Popover>
             <PopoverTrigger asChild>
-              <Button type="button" variant="outline" size="sm" className={cn(CHIP, "tabular-nums")} data-testid="resumo-da-faixa">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className={cn(CHIP, "tabular-nums")}
+                data-testid="resumo-da-faixa"
+              >
                 {icone}
                 {resumo.rotulo}
               </Button>
@@ -586,6 +638,21 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
       }
     }
   };
+
+  const visoesSalvas = (
+    <VisoesSalvas
+      tela="funil"
+      filtrosAtuais={() => ({ qs: filtersToParams(filters) })}
+      aoAplicar={(f) => {
+        const aplicados = filtersFromParams(
+          new URLSearchParams(typeof f.qs === "string" ? f.qs : ""),
+        );
+        buscaDaVisao.current = aplicados.search ?? "";
+        setSearchInput(aplicados.search ?? "");
+        onChange(aplicados);
+      }}
+    />
+  );
 
   return (
     <div className="contents">
@@ -610,7 +677,10 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
                 else medidas.current.delete(id);
               }}
               aria-hidden={fora || undefined}
-              className={cn("shrink-0", fora && "pointer-events-none invisible absolute left-0 top-0")}
+              className={cn(
+                "shrink-0",
+                fora && "pointer-events-none invisible absolute top-0 left-0",
+              )}
             >
               {desenhar(id, false)}
             </div>
@@ -632,7 +702,7 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
             <SlidersHorizontal aria-hidden />
             <span className="max-sm:sr-only">{t("Filtros")}</span>
             {quantosLigados > 0 ? (
-              <span className="tabular-nums text-accent-700 max-sm:absolute max-sm:right-1.5 max-sm:top-1 max-sm:text-xs">
+              <span className="text-accent-700 tabular-nums max-sm:absolute max-sm:top-1 max-sm:right-1.5 max-sm:text-xs">
                 {quantosLigados}
               </span>
             ) : null}
@@ -647,6 +717,7 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
           {noPainel.map((id) => (
             <div key={id}>{desenhar(id, true)}</div>
           ))}
+          <div className="sm:hidden">{visoesSalvas}</div>
           {quantosLigados > 0 ? (
             <Button
               variant="ghost"
@@ -664,25 +735,13 @@ export function FilterBar({ filters, onChange, leads, settings, resumo }: Filter
       </Popover>
 
       {/* Nautilus: as visões salvas de quem está logado. Guardam a mesma string
-          dos links do funil e voltam pelo mesmo `filtersFromParams`. No celular
-          o botão vira ícone e desce para a linha das visões do quadro
-          (`order-last`, como elas); são duas instâncias porque a troca é por
-          largura, e só a visível conta para o leitor de tela. */}
-      {(["computador", "celular"] as const).map((onde) => (
-        <div key={onde} className={cn("shrink-0", onde === "computador" ? "max-sm:hidden" : "order-last sm:hidden")}>
-          <VisoesSalvas
-            tela="funil"
-            compacto={onde === "celular"}
-            filtrosAtuais={() => ({ qs: filtersToParams(filters) })}
-            aoAplicar={(f) => {
-              const aplicados = filtersFromParams(new URLSearchParams(typeof f.qs === "string" ? f.qs : ""));
-              buscaDaVisao.current = aplicados.search ?? "";
-              setSearchInput(aplicados.search ?? "");
-              onChange(aplicados);
-            }}
-          />
-        </div>
-      ))}
+          dos links do funil e voltam pelo mesmo `filtersFromParams`. No
+          computador ficam na faixa; no celular moram no painel "Filtros"
+          (acima). Revisão de 19/11/2026: no celular o botão descia para uma
+          linha de 44px só dele, entre o seletor de funil e as etapas. São duas
+          instâncias porque a troca é por largura, e só a visível conta para o
+          leitor de tela. */}
+      <div className="shrink-0 max-sm:hidden">{visoesSalvas}</div>
     </div>
   );
 }

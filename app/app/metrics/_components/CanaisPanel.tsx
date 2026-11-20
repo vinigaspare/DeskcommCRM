@@ -29,7 +29,8 @@ import { useChannelMetrics } from "@/hooks/metrics/useChannelMetrics";
 import { formatarDuracao, rotuloCanal, totalDeConversas } from "@/lib/metrics/canais";
 
 /** A mesma célula do ranking de `MetricsClient`: "Rótulo valor" no cartão do celular. */
-const CELULA_DE_NUMERO = "text-right tabular-nums max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]";
+const CELULA_DE_NUMERO =
+  "text-right tabular-nums max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]";
 
 interface Props {
   /** O filtro de atendente da página (`null` = todos); a RLS escopa quem olha. */
@@ -72,12 +73,15 @@ export function CanaisPanel({ owner }: Props) {
         <div>
           <h3 className="ds-titulo-de-cartao text-foreground">{t("Por canal")}</h3>
           <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
-            <span className="tabular-nums">{total}</span> {total === 1 ? t("conversa") : t("conversas")}
+            <span className="tabular-nums">{total}</span>{" "}
+            {total === 1 ? t("conversa") : t("conversas")}
             {owner ? ` ${t("do atendente")}` : ""}
           </p>
         </div>
         {canais.length === 0 ? (
-          <p className="text-[15px] leading-snug text-muted-foreground">{t("Sem atividade no período.")}</p>
+          <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
+            {t("Sem atividade no período.")}
+          </p>
         ) : (
           <Table className="max-md:block">
             <TableHeader className="max-md:hidden">

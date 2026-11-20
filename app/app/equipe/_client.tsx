@@ -58,7 +58,8 @@ const CABECA =
 /** No celular a rolagem vai até a borda da tela, senão ela corta a sombra dos cartões. */
 const ROLAGEM =
   "min-h-0 flex-1 overflow-y-auto max-md:-mx-4 max-md:space-y-3 max-md:px-4 max-md:pb-1";
-const CENTRO = "flex flex-1 items-center justify-center p-6 text-[15px] text-muted-foreground";
+const CENTRO =
+  "flex flex-1 items-center justify-center p-6 text-[15px] text-muted-foreground lg:text-sm";
 
 /** O vidro da pílula do cabeçalho, só no celular. Fica atrás do conteúdo. */
 function VidroDoCabecalho() {
@@ -404,7 +405,7 @@ export function ChatDaEquipeClient() {
               )}
               <div className="min-w-0 flex-1">
                 <h2
-                  className="truncate text-[17px] leading-tight font-bold text-foreground md:text-2xl md:tracking-[-0.01em]"
+                  className="truncate text-[15px] leading-tight font-bold text-foreground md:text-lg md:tracking-[-0.01em]"
                   data-testid="titulo-da-conversa"
                 >
                   {titulo}
@@ -481,9 +482,7 @@ export function ChatDaEquipeClient() {
                   }
                 >
                   <Archive aria-hidden />
-                  <span className="sr-only">
-                    {arquivado ? t("Desarquivar") : t("Arquivar")}
-                  </span>
+                  <span className="sr-only">{arquivado ? t("Desarquivar") : t("Arquivar")}</span>
                 </Button>
               )}
             </header>
@@ -508,7 +507,7 @@ export function ChatDaEquipeClient() {
               {pagina.isLoading && <EsqueletoDeMensagens />}
               {erroNaConversa && (
                 <div className="px-5 py-10 text-center">
-                  <p className="text-[15px] text-muted-foreground">
+                  <p className="text-[15px] text-muted-foreground lg:text-sm">
                     {t("Não foi possível carregar agora.")}
                   </p>
                   <Button
@@ -521,15 +520,19 @@ export function ChatDaEquipeClient() {
                   </Button>
                 </div>
               )}
+              {/* No meio da área da conversa, e não preso no alto com a tela
+                  vazia embaixo. */}
               {!pagina.isLoading && !erroNaConversa && mensagens.length === 0 && (
-                <EmptyState
-                  icon={ChatCircle}
-                  headline={
-                    direta
-                      ? t("Nada por aqui ainda. Comece a conversa.")
-                      : t("Nada por aqui ainda. Escreva a primeira mensagem do canal.")
-                  }
-                />
+                <div className="flex min-h-full items-center justify-center">
+                  <EmptyState
+                    icon={ChatCircle}
+                    headline={
+                      direta
+                        ? t("Nada por aqui ainda. Comece a conversa.")
+                        : t("Nada por aqui ainda. Escreva a primeira mensagem do canal.")
+                    }
+                  />
+                </div>
               )}
               {mensagens.map((m) => (
                 <MensagemDoChat
@@ -580,7 +583,7 @@ export function ChatDaEquipeClient() {
         >
           <header className={CABECA}>
             <VidroDoCabecalho />
-            <h2 className="min-w-0 flex-1 truncate text-[17px] leading-tight font-semibold text-foreground max-md:pl-3 md:text-xl md:tracking-[-0.01em]">
+            <h2 className="min-w-0 flex-1 truncate text-[15px] leading-tight font-semibold text-foreground max-md:pl-3 md:text-lg md:tracking-[-0.01em]">
               {t("Conversa em fio")}
             </h2>
             <Button
@@ -596,7 +599,7 @@ export function ChatDaEquipeClient() {
           <div className={ROLAGEM}>
             {fio.isLoading && <EsqueletoDeMensagens />}
             {fio.isError && (
-              <p className="px-5 py-6 text-[15px] text-muted-foreground max-md:px-1">
+              <p className="px-5 py-6 text-[15px] text-muted-foreground max-md:px-1 lg:text-sm">
                 {t("Mensagem não encontrada.")}
               </p>
             )}

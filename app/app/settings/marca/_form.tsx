@@ -174,7 +174,9 @@ function PreviaDaMarca({
     { id: "escuro", cor: escuro, caixa: "bg-neutral-900 text-neutral-50" },
   ] as const;
   return (
-    <div className="grid grid-cols-2 gap-3" data-previa-da-marca="">
+    // No computador a prévia mora numa coluna de 20rem: lado a lado, "Botão
+    // principal" virava "Botão princ…" nos dois temas (revisão de 19/11/2026).
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-1" data-previa-da-marca="">
       {temas.map((tema) => (
         <div key={tema.id} className="flex min-w-0 flex-col gap-2">
           <span className="text-center text-[13px] font-medium text-muted-foreground">
@@ -187,10 +189,14 @@ function PreviaDaMarca({
             <span className="truncate text-sm font-semibold">{nome}</span>
             <span
               className={cn(
-                "inline-flex min-h-9 min-w-0 items-center justify-center whitespace-nowrap rounded-full px-3 text-[13px] font-semibold",
+                "inline-flex min-h-9 min-w-0 items-center justify-center rounded-full px-3 text-[13px] font-semibold whitespace-nowrap",
                 tema.cor ? null : "bg-accent text-accent-foreground",
               )}
-              style={tema.cor ? { backgroundColor: tema.cor.accent, color: tema.cor.accentFg } : undefined}
+              style={
+                tema.cor
+                  ? { backgroundColor: tema.cor.accent, color: tema.cor.accentFg }
+                  : undefined
+              }
             >
               <span className="truncate">{t("Botão principal")}</span>
             </span>
@@ -201,7 +207,12 @@ function PreviaDaMarca({
   );
 }
 
-export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente, vocabulario }: Props) {
+export function FormularioDaMarcaDaOrganizacao({
+  gravada,
+  instalacao,
+  ambiente,
+  vocabulario,
+}: Props) {
   const t = useT();
   const router = useRouter();
   const [nome, setNome] = useState(gravada.app_name ?? "");
@@ -383,182 +394,184 @@ export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente, 
       </NoCabecalho>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
-      <Card className="space-y-4 p-4 sm:p-5">
-        <h2 className="ds-titulo-de-cartao">{t("Como sua empresa aparece")}</h2>
+        <Card className="space-y-4 p-4 sm:p-5">
+          <h2 className="ds-titulo-de-cartao">{t("Como sua empresa aparece")}</h2>
 
-        <div className="space-y-2">
-          <Label htmlFor="org_app_name">{t("Nome da sua empresa")}</Label>
-          <Input
-            id="org_app_name"
-            value={nome}
-            onChange={(e) => setNome(e.target.value)}
-            // O placeholder é o nome EM VIGOR sem esta camada, e não um texto
-            // fixo: é assim que o campo vazio responde "e se eu não preencher?".
-            placeholder={semAOrganizacao.name}
-            maxLength={120}
-            autoComplete="off"
-          />
-          <p className="text-xs text-text-muted">
-            {t("Aparece no menu lateral, para quem trabalha aqui. Deixe em branco para usar")}{" "}
-            {semAOrganizacao.name}.
-          </p>
-        </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="org_app_name">{t("Nome da sua empresa")}</Label>
+            <Input
+              id="org_app_name"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              // O placeholder é o nome EM VIGOR sem esta camada, e não um texto
+              // fixo: é assim que o campo vazio responde "e se eu não preencher?".
+              placeholder={semAOrganizacao.name}
+              maxLength={120}
+              autoComplete="off"
+            />
+            <p className="text-xs text-text-muted">
+              {t("Aparece no menu lateral, para quem trabalha aqui. Deixe em branco para usar")}{" "}
+              {semAOrganizacao.name}.
+            </p>
+          </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="org_accent_hex">{t("Cor da sua marca")}</Label>
-          <div className="flex items-center gap-3">
-            {/* Atalho, nunca o controle principal: o seletor do navegador escolhe
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="org_accent_hex">{t("Cor da sua marca")}</Label>
+            <div className="flex items-center gap-3">
+              {/* Atalho, nunca o controle principal: o seletor do navegador escolhe
                 UM pixel e não mostra o que o sistema faz com ele. Quem ensina é a
                 escala abaixo. */}
-            <label
-              className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-sm border border-border"
-              style={{
-                backgroundColor: ehHexValido(hexLimpo)
-                  ? normalizarHex(hexLimpo)
-                  : COR_NEUTRA_DO_SELETOR,
-              }}
-            >
-              <span className="sr-only">{t("Escolher a cor visualmente")}</span>
-              <input
-                type="color"
-                value={ehHexValido(hexLimpo) ? normalizarHex(hexLimpo) : COR_NEUTRA_DO_SELETOR}
+              <label
+                className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-sm border border-border lg:h-9 lg:w-9"
+                style={{
+                  backgroundColor: ehHexValido(hexLimpo)
+                    ? normalizarHex(hexLimpo)
+                    : COR_NEUTRA_DO_SELETOR,
+                }}
+              >
+                <span className="sr-only">{t("Escolher a cor visualmente")}</span>
+                <input
+                  type="color"
+                  value={ehHexValido(hexLimpo) ? normalizarHex(hexLimpo) : COR_NEUTRA_DO_SELETOR}
+                  onChange={(e) => setHex(e.target.value)}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+              </label>
+              <Input
+                id="org_accent_hex"
+                value={hex}
                 onChange={(e) => setHex(e.target.value)}
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                // O exemplo é a mesma cor neutra da amostra ao lado, e não um roxo
+                // que a base E exclui (revisão visual de 18/11/2026).
+                placeholder={COR_NEUTRA_DO_SELETOR}
+                spellCheck={false}
+                autoComplete="off"
+                aria-invalid={!hexValido}
+                aria-describedby="ajuda-da-cor-da-organizacao"
+                className="w-36 font-mono"
               />
-            </label>
-            <Input
-              id="org_accent_hex"
-              value={hex}
-              onChange={(e) => setHex(e.target.value)}
-              // O exemplo é a mesma cor neutra da amostra ao lado, e não um roxo
-              // que a base E exclui (revisão visual de 18/11/2026).
-              placeholder={COR_NEUTRA_DO_SELETOR}
-              spellCheck={false}
-              autoComplete="off"
-              aria-invalid={!hexValido}
-              aria-describedby="ajuda-da-cor-da-organizacao"
-              className="w-36 font-mono"
-            />
-            {hexLimpo.length > 0 && !hexValido ? (
-              <span className="text-sm text-error-fg">
-                {t("Use um código de cor como #0a84ff.")}
-              </span>
-            ) : null}
+              {hexLimpo.length > 0 && !hexValido ? (
+                <span className="text-sm text-error-fg">
+                  {t("Use um código de cor como #0a84ff.")}
+                </span>
+              ) : null}
+            </div>
+            <p id="ajuda-da-cor-da-organizacao" className="text-xs text-text-muted">
+              {t("Deixe em branco para voltar à cor que o sistema já usa.")}
+            </p>
           </div>
-          <p id="ajuda-da-cor-da-organizacao" className="text-xs text-text-muted">
-            {t("Deixe em branco para voltar à cor que o sistema já usa.")}
-          </p>
-        </div>
 
-        {/*
+          {/*
           O PAR da cor (#2482), mesmo desenho do campo de cima e do par de
           logo: só muda para qual tema a semente vale.
         */}
-        <div className="space-y-2">
-          <Label htmlFor="org_accent_dark_hex">
-            {t("Cor da sua marca no tema escuro (opcional)")}
-          </Label>
-          <div className="flex items-center gap-3">
-            <label
-              className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-sm border border-border"
-              style={{
-                backgroundColor: ehHexValido(hexEscuroLimpo)
-                  ? normalizarHex(hexEscuroLimpo)
-                  : COR_NEUTRA_DO_SELETOR,
-              }}
-            >
-              <span className="sr-only">{t("Escolher a cor visualmente")}</span>
-              <input
-                type="color"
-                value={
-                  ehHexValido(hexEscuroLimpo)
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="org_accent_dark_hex">
+              {t("Cor da sua marca no tema escuro (opcional)")}
+            </Label>
+            <div className="flex items-center gap-3">
+              <label
+                className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-sm border border-border lg:h-9 lg:w-9"
+                style={{
+                  backgroundColor: ehHexValido(hexEscuroLimpo)
                     ? normalizarHex(hexEscuroLimpo)
-                    : COR_NEUTRA_DO_SELETOR
-                }
+                    : COR_NEUTRA_DO_SELETOR,
+                }}
+              >
+                <span className="sr-only">{t("Escolher a cor visualmente")}</span>
+                <input
+                  type="color"
+                  value={
+                    ehHexValido(hexEscuroLimpo)
+                      ? normalizarHex(hexEscuroLimpo)
+                      : COR_NEUTRA_DO_SELETOR
+                  }
+                  onChange={(e) => setHexEscuro(e.target.value)}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+              </label>
+              <Input
+                id="org_accent_dark_hex"
+                value={hexEscuro}
                 onChange={(e) => setHexEscuro(e.target.value)}
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                // O exemplo é a mesma cor neutra da amostra ao lado, e não um roxo
+                // que a base E exclui (revisão visual de 18/11/2026).
+                placeholder={COR_NEUTRA_DO_SELETOR}
+                spellCheck={false}
+                autoComplete="off"
+                aria-invalid={!hexEscuroValido}
+                aria-describedby="ajuda-da-cor-escura-da-organizacao"
+                className="w-36 font-mono"
               />
-            </label>
-            <Input
-              id="org_accent_dark_hex"
-              value={hexEscuro}
-              onChange={(e) => setHexEscuro(e.target.value)}
-              // O exemplo é a mesma cor neutra da amostra ao lado, e não um roxo
-              // que a base E exclui (revisão visual de 18/11/2026).
-              placeholder={COR_NEUTRA_DO_SELETOR}
-              spellCheck={false}
-              autoComplete="off"
-              aria-invalid={!hexEscuroValido}
-              aria-describedby="ajuda-da-cor-escura-da-organizacao"
-              className="w-36 font-mono"
-            />
-            {hexEscuroLimpo.length > 0 && !hexEscuroValido ? (
-              <span className="text-sm text-error-fg">
-                {t("Use um código de cor como #0a84ff.")}
-              </span>
-            ) : null}
-          </div>
-          <p id="ajuda-da-cor-escura-da-organizacao" className="text-xs text-text-muted">
-            {t("Deixe em branco para os dois modos usarem a cor acima.")}
-          </p>
-        </div>
-
-        {derivada ? (
-          <div className="space-y-2">
-            <p className="text-sm text-text-muted">
-              {t(
-                "A partir da sua cor o sistema monta esta escala e escolhe, dentro dela, o tom que vai nos botões:",
-              )}
+              {hexEscuroLimpo.length > 0 && !hexEscuroValido ? (
+                <span className="text-sm text-error-fg">
+                  {t("Use um código de cor como #0a84ff.")}
+                </span>
+              ) : null}
+            </div>
+            <p id="ajuda-da-cor-escura-da-organizacao" className="text-xs text-text-muted">
+              {t("Deixe em branco para os dois modos usarem a cor acima.")}
             </p>
-            <TiraDeTons tons={derivada.rampa} legenda={legenda} />
-            {/* Fato de desenho do produto, não diagnóstico desta cor: o modo
+          </div>
+
+          {derivada ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-text-muted">
+                {t(
+                  "A partir da sua cor o sistema monta esta escala e escolhe, dentro dela, o tom que vai nos botões:",
+                )}
+              </p>
+              <TiraDeTons tons={derivada.rampa} legenda={legenda} />
+              {/* Fato de desenho do produto, não diagnóstico desta cor: o modo
                 escuro parte de um tom mais claro da escala por construção. Sem
                 esta linha, ver dois tons marcados na escala parece incoerência. */}
-            <p className="text-xs text-text-muted">
-              {t(
-                "No modo escuro o sistema usa naturalmente um tom mais claro da escala, para a cor não se perder no fundo escuro.",
-              )}
-            </p>
-          </div>
-        ) : null}
+              <p className="text-xs text-text-muted">
+                {t(
+                  "No modo escuro o sistema usa naturalmente um tom mais claro da escala, para a cor não se perder no fundo escuro.",
+                )}
+              </p>
+            </div>
+          ) : null}
 
-        {/*
+          {/*
           O logo fica na MESMA prancheta que o nome e a cor porque, para quem
           administra a empresa, é a mesma pergunta ("como minha empresa
           aparece"). O que o separa é o mecanismo — ele sobe na hora, sem passar
           pelo Salvar —, e isso a própria caixa explica.
         */}
-        <CampoDeLogo
-          escopo="organizacao"
-          // Literal, nunca memoizado: a identidade deste objeto é o que diz ao
-          // campo que houve render NOVO do servidor. Ver os Props de CampoDeLogo.
-          logoDaCamada={{
-            url: resolvida.origens.logoUrl === "organizacao" ? resolvida.logoUrl : null,
-            escuraUrl:
-              resolvida.origens.logoDarkUrl === "organizacao" ? resolvida.logoDarkUrl : null,
-          }}
-          logoHerdado={semAOrganizacao.logoUrl}
-          logoEscuroHerdado={semAOrganizacao.logoDarkUrl}
-          // Texto-fonte cru, não traduzido aqui: CampoDeLogo já chama t()
-          // internamente sobre esta prop (ver componente compartilhado).
-          origemDoHerdado="de quem instalou o sistema"
-          nomeEmVigor={resolvida.name}
-        />
-      </Card>
+          <CampoDeLogo
+            escopo="organizacao"
+            // Literal, nunca memoizado: a identidade deste objeto é o que diz ao
+            // campo que houve render NOVO do servidor. Ver os Props de CampoDeLogo.
+            logoDaCamada={{
+              url: resolvida.origens.logoUrl === "organizacao" ? resolvida.logoUrl : null,
+              escuraUrl:
+                resolvida.origens.logoDarkUrl === "organizacao" ? resolvida.logoDarkUrl : null,
+            }}
+            logoHerdado={semAOrganizacao.logoUrl}
+            logoEscuroHerdado={semAOrganizacao.logoDarkUrl}
+            // Texto-fonte cru, não traduzido aqui: CampoDeLogo já chama t()
+            // internamente sobre esta prop (ver componente compartilhado).
+            origemDoHerdado="de quem instalou o sistema"
+            nomeEmVigor={resolvida.name}
+          />
+        </Card>
 
-      <Card className="space-y-3 p-4 sm:p-5 lg:sticky lg:top-4">
-        <div className="space-y-1">
-          <h2 className="ds-titulo-de-cartao">{t("Prévia")}</h2>
-          <p className="text-[13px] leading-snug text-muted-foreground">
-            {t("Como o nome e o botão principal ficam nos dois temas, com o que está nos campos.")}
-          </p>
-        </div>
-        <PreviaDaMarca
-          nome={resolvida.name}
-          claro={derivada ? derivada.claro : null}
-          escuro={derivadaEscura ? derivadaEscura.escuro : null}
-        />
-      </Card>
+        <Card className="space-y-3 p-4 sm:p-5 lg:sticky lg:top-0">
+          <div className="space-y-1">
+            <h2 className="ds-titulo-de-cartao">{t("Prévia")}</h2>
+            <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
+              {t(
+                "Como o nome e o botão principal ficam nos dois temas, com o que está nos campos.",
+              )}
+            </p>
+          </div>
+          <PreviaDaMarca
+            nome={resolvida.name}
+            claro={derivada ? derivada.claro : null}
+            escuro={derivadaEscura ? derivadaEscura.escuro : null}
+          />
+        </Card>
       </div>
 
       {/*
@@ -578,43 +591,45 @@ export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente, 
         </p>
 
         <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="org_email_from_name">{t("Nome de exibição")}</Label>
-          <Input
-            id="org_email_from_name"
-            value={remetenteNome}
-            onChange={(e) => setRemetenteNome(e.target.value)}
-            // O placeholder é o nome EM VIGOR sem esta camada, igual ao campo de
-            // cima: é assim que o campo vazio responde "e se eu não preencher?".
-            placeholder={semAOrganizacao.name}
-            maxLength={120}
-            autoComplete="off"
-          />
-          <p className="text-xs text-text-muted">
-            {t("É o que o cliente lê como remetente. Deixe em branco para usar o do sistema.")}
-          </p>
-        </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="org_email_from_name">{t("Nome de exibição")}</Label>
+            <Input
+              id="org_email_from_name"
+              value={remetenteNome}
+              onChange={(e) => setRemetenteNome(e.target.value)}
+              // O placeholder é o nome EM VIGOR sem esta camada, igual ao campo de
+              // cima: é assim que o campo vazio responde "e se eu não preencher?".
+              placeholder={semAOrganizacao.name}
+              maxLength={120}
+              autoComplete="off"
+            />
+            <p className="text-xs text-text-muted">
+              {t("É o que o cliente lê como remetente. Deixe em branco para usar o do sistema.")}
+            </p>
+          </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="org_email_reply_to">{t("Responder para")}</Label>
-          <Input
-            id="org_email_reply_to"
-            value={responderPara}
-            onChange={(e) => setResponderPara(e.target.value)}
-            placeholder="contato@suaempresa.com"
-            spellCheck={false}
-            autoComplete="off"
-            aria-invalid={!responderParaValido}
-          />
-          {!responderParaValido ? (
-            <span className="text-sm text-error-fg">
-              {t("Use um endereço de e-mail como contato@suaempresa.com")}
-            </span>
-          ) : null}
-          <p className="text-xs text-text-muted">
-            {t("Para onde vai a resposta do cliente. Deixe em branco para usar o endereço do sistema.")}
-          </p>
-        </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="org_email_reply_to">{t("Responder para")}</Label>
+            <Input
+              id="org_email_reply_to"
+              value={responderPara}
+              onChange={(e) => setResponderPara(e.target.value)}
+              placeholder="contato@suaempresa.com"
+              spellCheck={false}
+              autoComplete="off"
+              aria-invalid={!responderParaValido}
+            />
+            {!responderParaValido ? (
+              <span className="text-sm text-error-fg">
+                {t("Use um endereço de e-mail como contato@suaempresa.com")}
+              </span>
+            ) : null}
+            <p className="text-xs text-text-muted">
+              {t(
+                "Para onde vai a resposta do cliente. Deixe em branco para usar o endereço do sistema.",
+              )}
+            </p>
+          </div>
         </div>
       </Card>
 

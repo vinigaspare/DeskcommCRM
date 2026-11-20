@@ -118,7 +118,7 @@ export function FormularioDeConversoesGoogle({
    */
   if (!configurado) {
     return (
-      <Card className="p-6" data-testid="google-ads-nao-configurado">
+      <Card className="p-4 sm:p-5" data-testid="google-ads-nao-configurado">
         <div className="flex flex-col gap-2">
           <h3 className="ds-titulo-de-cartao text-foreground">{t("Google Ads")}</h3>
           {api === "google_ads" && dataManagerConfigurado && (
@@ -261,7 +261,7 @@ export function FormularioDeConversoesGoogle({
             <Label htmlFor="google_purchase_category">{t("Categoria da conversão")}</Label>
             <select
               id="google_purchase_category"
-              className="rounded-md border bg-background p-2 text-sm"
+              className="min-h-11 rounded-md border bg-background p-2 text-base lg:min-h-0 lg:text-sm"
               value={categoriaDaVenda}
               onChange={(e) => setCategoriaDaVenda(e.target.value as CategoriaDeConversao)}
             >
@@ -276,7 +276,7 @@ export function FormularioDeConversoesGoogle({
             <Label htmlFor="google_purchase_value_mode">{t("Valor do negócio")}</Label>
             <select
               id="google_purchase_value_mode"
-              className="rounded-md border bg-background p-2 text-sm"
+              className="min-h-11 rounded-md border bg-background p-2 text-base lg:min-h-0 lg:text-sm"
               value={modoDeValor}
               onChange={(e) => setModoDeValor(e.target.value as ModoDeValorDaVenda)}
             >

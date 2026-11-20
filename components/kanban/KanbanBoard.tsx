@@ -9,7 +9,12 @@ import { EmptyState } from "@/components/empty/EmptyState";
 import { Kanban } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { chaveDoQuadro, useBoard } from "@/hooks/kanban/useBoard";
-import { useMoveCard, type MoveArgs, type RecusaDeCampos, type RetomadaPendente } from "@/hooks/kanban/useMoveCard";
+import {
+  useMoveCard,
+  type MoveArgs,
+  type RecusaDeCampos,
+  type RetomadaPendente,
+} from "@/hooks/kanban/useMoveCard";
 import { useRenameStage } from "@/hooks/kanban/useRenameStage";
 import { CamposObrigatoriosDialog } from "./CamposObrigatoriosDialog";
 import { LoseLeadDialog } from "./LoseLeadDialog";
@@ -115,7 +120,9 @@ export function KanbanBoard({
     const borda = quadro.getBoundingClientRect().left;
     let maisPerto: string | null = null;
     let distancia = Infinity;
-    for (const coluna of Array.from(quadro.querySelectorAll<HTMLElement>("[data-etapa-do-quadro]"))) {
+    for (const coluna of Array.from(
+      quadro.querySelectorAll<HTMLElement>("[data-etapa-do-quadro]"),
+    )) {
       const d = Math.abs(coluna.getBoundingClientRect().left - borda);
       if (d < distancia) {
         distancia = d;
@@ -130,7 +137,10 @@ export function KanbanBoard({
     if (!quadro || !coluna) return;
     setEtapaAVista(stageId);
     quadro.scrollTo({
-      left: quadro.scrollLeft + coluna.getBoundingClientRect().left - quadro.getBoundingClientRect().left,
+      left:
+        quadro.scrollLeft +
+        coluna.getBoundingClientRect().left -
+        quadro.getBoundingClientRect().left,
       behavior: "smooth",
     });
   }, []);
@@ -211,9 +221,7 @@ export function KanbanBoard({
   const isError = useExternal ? false : queryResult.isError;
   const error = useExternal ? null : queryResult.error;
 
-  const leadDoDossie = dossieId
-    ? (data?.leads.find((l) => l.id === dossieId) ?? null)
-    : null;
+  const leadDoDossie = dossieId ? (data?.leads.find((l) => l.id === dossieId) ?? null) : null;
 
   const grouped = useMemo(() => {
     if (!data) return null;
@@ -255,7 +263,9 @@ export function KanbanBoard({
       // anterior — `fn_crm_lead_close_on_stage` não o limpa —, e reaproveitá-lo
       // gravaria a perda nova com a causa da antiga.
       const motivoAtual =
-        lead && (lead.status === "lost" || lead.stage_id === args.stageId) ? lead.lost_reason : null;
+        lead && (lead.status === "lost" || lead.stage_id === args.stageId)
+          ? lead.lost_reason
+          : null;
       if (!decideMotivoDaPerda({ etapaDeDestino: etapa, motivoAtual }).ok) {
         setPerdaPendente(args);
         return;
@@ -269,7 +279,8 @@ export function KanbanBoard({
   // (cache do quadro, sem o filtro da página — #2545).
   const aoMoverPelaLista = useCallback(
     (lead: Lead, stageId: string) => {
-      const funil = qc.getQueryData<BoardData>(chaveDoQuadro(pipelineId))?.leads ?? data?.leads ?? [];
+      const funil =
+        qc.getQueryData<BoardData>(chaveDoQuadro(pipelineId))?.leads ?? data?.leads ?? [];
       moverPara({
         leadId: lead.id,
         stageId,
@@ -288,10 +299,7 @@ export function KanbanBoard({
       if (!data || !grouped) return;
       const { source, destination, draggableId } = result;
       if (!destination) return;
-      if (
-        source.droppableId === destination.droppableId &&
-        source.index === destination.index
-      ) {
+      if (source.droppableId === destination.droppableId && source.index === destination.index) {
         return;
       }
 
@@ -299,9 +307,7 @@ export function KanbanBoard({
       if (!lead) return;
 
       const destStageId = destination.droppableId;
-      const destList = (grouped.get(destStageId) ?? []).filter(
-        (l) => l.id !== draggableId,
-      );
+      const destList = (grouped.get(destStageId) ?? []).filter((l) => l.id !== draggableId);
 
       const before = destination.index > 0 ? destList[destination.index - 1] : null;
       // `destList` sai do `grouped`, que a página já FILTROU. O de cima fica
@@ -397,9 +403,9 @@ export function KanbanBoard({
           aria-label={t("Etapas do funil")}
           // Pílulas soltas que rolam para o lado, como o desenho aprovado do
           // celular (revisão de 18/11/2026): no trilho único a etapa ativa se
-          // perdia no vidro cinza. A opção é a mesma do controle segmentado; a
-          // inativa ganha fundo branco para ser pílula sozinha.
-          className="-mx-4 flex shrink-0 gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none]"
+          // perdia no vidro cinza. A opção é a mesma do controle segmentado,
+          // com a ativa em branco (ver o botão abaixo).
+          className="-mx-4 flex shrink-0 [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-0.5"
           data-testid="faixa-de-etapas"
         >
           {data.stages.map((stage, i) => {
@@ -410,11 +416,25 @@ export function KanbanBoard({
                 type="button"
                 aria-pressed={ativa}
                 onClick={() => irParaAEtapa(stage.id)}
-                className={cn(opcaoSegmentada(ativa), !ativa && "bg-surface shadow-xs")}
+                // Revisão de 19/11/2026: a ativa é a pílula BRANCA com sombra e
+                // seminegrito, e as outras são texto sobre o fundo. Em azul,
+                // ela era a terceira pílula azul em 240px (aba "Funil",
+                // "Quadro" e a etapa), e as três disputavam o olho.
+                className={cn(
+                  opcaoSegmentada(ativa),
+                  ativa
+                    ? "bg-surface font-semibold text-foreground shadow-xs"
+                    : "text-muted-foreground",
+                )}
                 data-testid={`ir-para-etapa-${i}`}
               >
                 {stage.name}
-                <span className={cn("tabular-nums", ativa ? "text-accent-700" : "text-muted-foreground")}>
+                <span
+                  className={cn(
+                    "tabular-nums",
+                    ativa ? "text-foreground" : "text-muted-foreground",
+                  )}
+                >
                   {grouped.get(stage.id)?.length ?? 0}
                 </span>
               </button>
@@ -441,10 +461,7 @@ export function KanbanBoard({
             Não é um contêiner rolável novo — o de fora continua sendo o único —
             então o `@hello-pangea/dnd` segue com a rolagem automática do
             arraste (Droppable dentro de outro rolável ele não suporta). */}
-        <div
-          className="flex min-h-full w-max items-stretch gap-3"
-          data-faixa-das-etapas
-        >
+        <div className="flex min-h-full w-max items-stretch gap-3" data-faixa-das-etapas>
           {data.stages.map((stage) => (
             <StageColumn
               key={stage.id}
@@ -475,9 +492,7 @@ export function KanbanBoard({
           lead={leadDoDossie}
           pipelineId={pipelineId}
           fieldDefs={camposPorEscopo(camposDoFunil(data.pipeline.settings ?? null), "negocio")}
-          stageName={
-            data.stages.find((s) => s.id === leadDoDossie.stage_id)?.name ?? "—"
-          }
+          stageName={data.stages.find((s) => s.id === leadDoDossie.stage_id)?.name ?? "—"}
           ownerNames={ownerNames}
           etapas={data.stages}
           onMudarEtapa={(stageId) => aoMoverPelaLista(leadDoDossie, stageId)}

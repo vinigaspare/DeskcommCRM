@@ -14,7 +14,11 @@ import {
   PROVEDORES_COM_CHAVE,
   type ProvedorComChave,
 } from "@/lib/ai/pontos/provedores";
-import { credentialStatus, useCredentialsList, type CredentialRow } from "@/hooks/ai/useCredentials";
+import {
+  credentialStatus,
+  useCredentialsList,
+  type CredentialRow,
+} from "@/hooks/ai/useCredentials";
 import { credencialEmUsoPeloJev } from "@/lib/ai/decisao/credencial";
 import type { OrigemDoJev } from "@/lib/ai/decisao/origem";
 import { avisoAoExcluirAChaveDoJev } from "@/lib/ai/decisao/textos";
@@ -81,7 +85,11 @@ export function CredentialsList({
     !doJev || !jev
       ? undefined
       : avisoAoExcluirAChaveDoJev({
-          temOutraChave: credencialEmUsoPeloJev(credentials.filter((c) => c.id !== doJev.id), jev.origem) !== null,
+          temOutraChave:
+            credencialEmUsoPeloJev(
+              credentials.filter((c) => c.id !== doJev.id),
+              jev.origem,
+            ) !== null,
           tarefas: jev.tarefas,
           temIaPrincipal: jev.temIaPrincipal,
         });
@@ -108,9 +116,13 @@ export function CredentialsList({
   // ao lado do título; o nome acessível é o mesmo nos dois tamanhos.
   const botaoDoCabecalho = canWrite ? (
     <NoCabecalho>
-      <Button onClick={() => abrir()} aria-label={t("Adicionar credencial")} className="max-md:w-11 max-md:px-0">
+      <Button
+        onClick={() => abrir()}
+        aria-label={t("Adicionar chave")}
+        className="max-md:w-11 max-md:px-0"
+      >
         <Plus weight="bold" aria-hidden />
-        <span className="max-md:hidden">{t("Adicionar credencial")}</span>
+        <span className="max-md:hidden">{t("Adicionar chave")}</span>
       </Button>
     </NoCabecalho>
   ) : null;
@@ -139,7 +151,9 @@ export function CredentialsList({
             )}
             // Secundário: o principal da tela é o do cabeçalho, com a mesma
             // ação. Dois azuis iguais na mesma tela (DESIGN.md, seção 6, regra 12).
-            secondary={canWrite ? { label: t("Adicionar credencial"), onClick: () => abrir() } : undefined}
+            secondary={
+              canWrite ? { label: t("Adicionar chave"), onClick: () => abrir() } : undefined
+            }
           />
         </Card>
         {gaveta}
@@ -151,7 +165,10 @@ export function CredentialsList({
     <div className="flex flex-col gap-4">
       {botaoDoCabecalho}
       {soDecisao && (
-        <Card className="bg-warning-bg p-4 text-warning-fg shadow-none" data-testid="aviso-so-decisao">
+        <Card
+          className="bg-warning-bg p-4 text-warning-fg shadow-none"
+          data-testid="aviso-so-decisao"
+        >
           <p className="text-sm">
             {t("O Jev não conversa com o cliente — falta a chave da sua IA principal.")}
           </p>
@@ -186,7 +203,7 @@ export function CredentialsList({
         >
           <h3 id={idDosAtalhos} className="ds-titulo-de-cartao flex items-center gap-2">
             <Plus aria-hidden className="size-4" />
-            {t("Adicionar credencial")}
+            {t("Adicionar chave")}
           </h3>
           <div className="mt-3 flex flex-wrap gap-2">
             {PROVEDORES_DOS_ATALHOS.map((p) => (

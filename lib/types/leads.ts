@@ -97,6 +97,8 @@ export interface Lead {
     preview: string | null;
     last_message_at: string | null;
     unread: number;
+    /** `conversations.channel` da conversa mais recente: o selo no avatar do card. */
+    channel?: string | null;
   } | null;
   score?: {
     probability: number;
@@ -144,6 +146,15 @@ export interface Lead {
    */
   contact_phone?: string;
   contact_email?: string;
+  /**
+   * Derivado (não é coluna): o NOME do contato (`nomeDoContato`) e se ele tem
+   * foto — o card da base E abre pela pessoa, com o título do negócio embaixo.
+   * Ausentes pelo mesmo motivo dos campos acima (sem contato ou anonimizado).
+   */
+  contact_name?: string;
+  contact_has_avatar?: boolean;
+  /** `contacts.source`: de onde a pessoa chegou ("Origem" no card). */
+  contact_source?: string;
   contact_links?: Array<{ tipo: string; href: string }>;
   /**
    * Derivado (não é coluna): os marcadores das CONVERSAS do contato deste

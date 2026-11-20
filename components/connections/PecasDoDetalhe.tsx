@@ -43,13 +43,25 @@ const ICONE = {
 } as const;
 
 /** O ícone do tipo de canal. O verde é só do WhatsApp; o resto vai no azul vivo. */
-export function IconeDoCanal({ icone, size = 20, className }: { icone: IconeDaLinha; size?: number; className?: string }) {
+export function IconeDoCanal({
+  icone,
+  size = 20,
+  className,
+}: {
+  icone: IconeDaLinha;
+  size?: number;
+  className?: string;
+}) {
   const Icone = ICONE[icone];
   return (
     <Icone
       size={size}
       aria-hidden
-      className={cn("shrink-0", icone === "whatsapp" ? "text-success" : "text-accent-500", className)}
+      className={cn(
+        "shrink-0",
+        icone === "whatsapp" ? "text-success" : "text-accent-500",
+        className,
+      )}
     />
   );
 }
@@ -95,21 +107,32 @@ export function CabecalhoDoDetalhe({
     // Base E, revisão de 18/11/2026: o ícone do canal solto e grande, sem o
     // quadrado cinza, e o nome maior que um título de cartão comum (é o
     // título do detalhe inteiro), como no desenho.
-    <header className="flex flex-wrap items-start gap-x-4 gap-y-3">
-      <IconeDoCanal icone={icone} size={44} className="mt-0.5" />
+    // No computador o ícone desce para 36px e, sem linha de baixo, fica
+    // centrado no título: alinhado pelo topo, o título sentava na metade de cima
+    // dele. O `lg:text-[24px]` do título saiu: a regra de `ds-titulo-de-cartao`
+    // vence qualquer utilitário, e a classe não fazia nada.
+    <header
+      className={cn(
+        "flex flex-wrap items-start gap-x-4 gap-y-3",
+        !subtitulo && !meta && "lg:items-center",
+      )}
+    >
+      <IconeDoCanal icone={icone} size={44} className="mt-0.5 lg:mt-0 lg:size-9" />
       <div className="min-w-0 flex-1 basis-56">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="ds-titulo-de-cartao min-w-0 break-words text-foreground lg:text-[28px]">{titulo}</h2>
+          <h2 className="ds-titulo-de-cartao min-w-0 break-words text-foreground">{titulo}</h2>
           {selos}
         </div>
         {subtitulo || meta ? (
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[15px] leading-snug text-muted-foreground">
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[15px] leading-snug text-muted-foreground lg:text-sm">
             {subtitulo ? <span className="tabular-nums">{subtitulo}</span> : null}
             {meta}
           </p>
         ) : null}
       </div>
-      {children ? <div className="flex max-w-full flex-wrap items-center gap-2">{children}</div> : null}
+      {children ? (
+        <div className="flex max-w-full flex-wrap items-center gap-2">{children}</div>
+      ) : null}
     </header>
   );
 }
@@ -144,14 +167,22 @@ export function LinhaDoDetalhe({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3", className)}>
+    <div
+      className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3", className)}
+    >
       {titulo || descricao ? (
         <div className="min-w-0 flex-1 basis-56">
-          {titulo ? <p className="text-[15px] leading-snug text-foreground">{titulo}</p> : null}
-          {descricao ? <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{descricao}</p> : null}
+          {titulo ? (
+            <p className="text-[15px] leading-snug text-foreground lg:text-sm">{titulo}</p>
+          ) : null}
+          {descricao ? (
+            <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{descricao}</p>
+          ) : null}
         </div>
       ) : null}
-      {children ? <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{children}</div> : null}
+      {children ? (
+        <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{children}</div>
+      ) : null}
     </div>
   );
 }
@@ -169,7 +200,13 @@ export interface PassoDaTrilha {
  *
  * No computador fica deitada, com o fio entre os pontos; no celular fica em pé.
  */
-export function TrilhaDoCanal({ passos, rotulo }: { passos: readonly PassoDaTrilha[]; rotulo: string }) {
+export function TrilhaDoCanal({
+  passos,
+  rotulo,
+}: {
+  passos: readonly PassoDaTrilha[];
+  rotulo: string;
+}) {
   return (
     <ol aria-label={rotulo} data-trilha-do-canal="" className="flex flex-col gap-0 md:flex-row">
       {passos.map((passo, i) => {
@@ -200,11 +237,13 @@ export function TrilhaDoCanal({ passos, rotulo }: { passos: readonly PassoDaTril
               )}
             >
               {passo.estado === "feito" ? <Check size={12} weight="bold" /> : null}
-              {passo.estado === "atual" ? <span className="size-2.5 rounded-full bg-accent-500" /> : null}
+              {passo.estado === "atual" ? (
+                <span className="size-2.5 rounded-full bg-accent-500" />
+              ) : null}
             </span>
             <span
               className={cn(
-                "min-w-0 break-words text-[15px] leading-6 md:leading-snug",
+                "min-w-0 text-[15px] leading-6 break-words md:leading-snug lg:text-sm",
                 passo.estado === "atual" && "font-semibold text-accent",
                 passo.estado === "feito" && "text-foreground",
                 passo.estado === "falta" && "text-muted-foreground",
@@ -230,5 +269,10 @@ export function Bloco({
   ...props
 }: HTMLAttributes<HTMLDivElement> & { naMoldura: boolean }) {
   if (!naMoldura) return <Card className={cn("p-4", className)} {...props} />;
-  return <div className={cn("border-t border-border pt-4 first:border-t-0 first:pt-0", className)} {...props} />;
+  return (
+    <div
+      className={cn("border-t border-border pt-4 first:border-t-0 first:pt-0", className)}
+      {...props}
+    />
+  );
 }

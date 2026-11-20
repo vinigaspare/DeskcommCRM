@@ -42,7 +42,14 @@ import {
   tempoNaEtapa,
   textoDoTempoNaEtapa,
 } from "@/lib/nautilus/ficha";
-import { CaretRight, ChatCircle, Clock, ClockCounterClockwise, Kanban, ListChecks } from "@/lib/ui/icons";
+import {
+  CaretRight,
+  ChatCircle,
+  Clock,
+  ClockCounterClockwise,
+  Kanban,
+  ListChecks,
+} from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
 // O contador ao lado do título saiu (revisão de 18/11/2026): o desenho não o tem,
@@ -75,13 +82,21 @@ function SecaoDaFicha({
 }
 
 /** Estado vazio da base E (DESIGN.md 9): ícone de linha, uma frase e, quando há, a ação que resolve. */
-function Vazio({ icone, children, acao }: { icone: ReactNode; children: ReactNode; acao?: ReactNode }) {
+function Vazio({
+  icone,
+  children,
+  acao,
+}: {
+  icone: ReactNode;
+  children: ReactNode;
+  acao?: ReactNode;
+}) {
   return (
     <div className="flex flex-col items-center gap-2 py-3 text-center">
       <span className="text-muted-foreground [&_svg]:size-7" aria-hidden>
         {icone}
       </span>
-      <p className="text-[15px] leading-snug text-muted-foreground">{children}</p>
+      <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">{children}</p>
       {acao}
     </div>
   );
@@ -89,7 +104,9 @@ function Vazio({ icone, children, acao }: { icone: ReactNode; children: ReactNod
 
 function Falhou() {
   const t = useT();
-  return <p className="text-sm text-error-fg">{t("Não foi possível carregar. Atualize a página.")}</p>;
+  return (
+    <p className="text-sm text-error-fg">{t("Não foi possível carregar. Atualize a página.")}</p>
+  );
 }
 
 /** Duas linhas de 56px: a altura de dois itens, para o cartão não pular ao chegar. */
@@ -211,32 +228,42 @@ export function CorpoDaFicha({
                   const tempo = tempoNaEtapa(n);
                   return (
                     <li key={n.id}>
-                      <Link href={`/app/leads/${n.id}`} className={cn(ALVO, "flex-col items-stretch gap-1.5")}>
+                      <Link
+                        href={`/app/leads/${n.id}`}
+                        className={cn(ALVO, "flex-col items-stretch gap-1.5")}
+                      >
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base">
                           <span className="break-words">{n.title}</span>
                           {n.etapa && <Badge variant="secondary">{n.etapa}</Badge>}
                           {n.status === "won" && <Badge variant="success">{t("Ganho")}</Badge>}
                           {n.status === "lost" && <Badge variant="secondary">{t("Perdido")}</Badge>}
                           {n.relacionado && <Badge variant="outline">{t("Outro número")}</Badge>}
-                          {variosFunis && n.funil && <span className="text-xs text-muted-foreground">{n.funil}</span>}
+                          {variosFunis && n.funil && (
+                            <span className="text-xs text-muted-foreground">{n.funil}</span>
+                          )}
                         </span>
                         <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                           {/* O valor em negrito grande, sem ",00" quando é redondo
                               (a mesma régua do quadro do funil). */}
                           {n.value_cents ? (
-                            <span className="text-2xl font-bold tabular-nums tracking-[-0.01em] text-foreground">
+                            <span className="text-xl font-bold tracking-[-0.01em] text-foreground tabular-nums">
                               {formatValorDoNegocio(n.value_cents, n.currency ?? "BRL", {
                                 semCentavos: n.value_cents % 100 === 0,
                               })}
                             </span>
                           ) : (
-                            <span className="text-[15px] text-muted-foreground">{t("Sem valor")}</span>
+                            <span className="text-[15px] text-muted-foreground lg:text-sm">
+                              {t("Sem valor")}
+                            </span>
                           )}
                           {/* Há quanto tempo o negócio aberto está na etapa. Em
                               âmbar só quando está PARADO pela régua do Início
                               (`tempoNaEtapa`); antes disso, selo neutro. */}
                           {tempo && (
-                            <Badge variant={tempo.parado ? "warning" : "secondary"} className="shrink-0">
+                            <Badge
+                              variant={tempo.parado ? "warning" : "secondary"}
+                              className="shrink-0"
+                            >
                               <Clock size={12} aria-hidden />
                               {textoDoTempoNaEtapa(tempo, t)}
                             </Badge>
@@ -266,26 +293,33 @@ export function CorpoDaFicha({
                   const espera = esperandoResposta(c);
                   return (
                     <li key={c.id}>
-                      <Link href={`/app/inbox?id=${c.id}`} className={cn(ALVO, "group items-start")}>
+                      <Link
+                        href={`/app/inbox?id=${c.id}`}
+                        className={cn(ALVO, "group items-start")}
+                      >
                         <span className="mt-0.5 shrink-0">
                           <ChannelLogo channel={c.channel_sessions ?? null} size={20} />
                         </span>
                         <span className="min-w-0 flex-1">
                           {c.last_message_preview && (
-                            <span className="line-clamp-2 text-[15px] leading-snug text-foreground">
+                            <span className="line-clamp-2 text-[15px] leading-snug text-foreground lg:text-sm">
                               {c.last_message_preview}
                             </span>
                           )}
                           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                            <span className="font-medium text-foreground">{atendimentoDaConversa(c, t)}</span>
+                            <span className="font-medium text-foreground">
+                              {atendimentoDaConversa(c, t)}
+                            </span>
                             {canal && <span>{canal}</span>}
-                            {c.last_message_at && <span className="tabular-nums">{quando(c.last_message_at)}</span>}
+                            {c.last_message_at && (
+                              <span className="tabular-nums">{quando(c.last_message_at)}</span>
+                            )}
                             {espera && <Badge variant="warning">{t("Esperando resposta")}</Badge>}
                           </span>
                         </span>
                         {c.unread_count_for_assignee > 0 && (
                           <span
-                            className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-accent-foreground"
+                            className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-medium text-accent-foreground tabular-nums"
                             aria-label={`${c.unread_count_for_assignee} ${t("sem ler")}`}
                           >
                             {c.unread_count_for_assignee}
@@ -323,8 +357,13 @@ export function CorpoDaFicha({
             ) : (
               <ul className="divide-y divide-border">
                 {tarefas.tarefas.map((tarefa) => (
-                  <li key={tarefa.id} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                    <span className="min-w-0 flex-1 break-words text-[15px]">{tarefa.title}</span>
+                  <li
+                    key={tarefa.id}
+                    className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-2"
+                  >
+                    <span className="min-w-0 flex-1 text-[15px] break-words lg:text-sm">
+                      {tarefa.title}
+                    </span>
                     <Badge variant="secondary" className="shrink-0">
                       <Clock size={12} aria-hidden />
                       {tarefa.due_date ? quando(tarefa.due_date) : t("Sem prazo")}
@@ -351,7 +390,11 @@ export function CorpoDaFicha({
           <SecaoDaFicha id="linha-do-tempo" titulo={t("Linha do tempo")}>
             <TimelineView
               contactId={contactId}
-              vazio={<Vazio icone={<ClockCounterClockwise />}>{t("Nenhuma atividade registrada ainda.")}</Vazio>}
+              vazio={
+                <Vazio icone={<ClockCounterClockwise />}>
+                  {t("Nenhuma atividade registrada ainda.")}
+                </Vazio>
+              }
             />
           </SecaoDaFicha>
         </div>

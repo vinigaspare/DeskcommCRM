@@ -78,7 +78,8 @@ export function AgentsList({ initialData, canWrite }: Props) {
     <NoCabecalho>
       <Button asChild aria-label={t("Novo agente")} className="max-md:w-11 max-md:px-0">
         <Link href={NOVO_AGENTE} data-testid="novo-agente">
-          <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Novo agente")}</span>
+          <Plus weight="bold" aria-hidden />{" "}
+          <span className="max-md:sr-only">{t("Novo agente")}</span>
         </Link>
       </Button>
     </NoCabecalho>
@@ -142,7 +143,7 @@ export function AgentsList({ initialData, canWrite }: Props) {
             <Table>
               {/* Cabeçalho numa faixa cinza arredondada dentro do cartão, texto
                   em cor de corpo, como no desenho. */}
-              <TableHeader className="[&_tr]:border-0 [&_th]:text-[15px] [&_th]:text-foreground [&_th:first-child]:rounded-l-lg [&_th:last-child]:rounded-r-lg">
+              <TableHeader className="[&_th]:text-[13px] [&_th]:font-medium [&_th]:text-foreground [&_th:first-child]:rounded-l-lg [&_th:last-child]:rounded-r-lg [&_tr]:border-0">
                 <TableRow className="bg-surface-elevated hover:bg-surface-elevated">
                   <TableHead>{t("Agente")}</TableHead>
                   <TableHead>{t("Situação")}</TableHead>

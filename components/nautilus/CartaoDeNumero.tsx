@@ -50,7 +50,9 @@ export function CartaoDeNumero({
   const corpo = (
     <>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[15px] font-semibold leading-snug text-foreground">{rotulo}</p>
+        <p className="text-sm leading-snug font-medium text-foreground md:text-[15px] md:font-semibold lg:text-sm">
+          {rotulo}
+        </p>
         {Icone ? <Icone size={20} aria-hidden className="shrink-0 text-muted-foreground" /> : null}
       </div>
       {falhou ? (
@@ -58,14 +60,19 @@ export function CartaoDeNumero({
       ) : carregando ? (
         <div className="ds-esqueleto mt-3 h-10 w-24 rounded-md" aria-hidden />
       ) : (
-        <div className="mt-2 flex items-end justify-between gap-3">
+        <div className="mt-2 flex items-start justify-between gap-3">
           <div className="min-w-0">
             {/* Mais de seis caracteres é dinheiro ("R$ 48.720"): desce um degrau
                 de tamanho em vez de cortar o número com reticências. */}
-            <p className="ds-numero-grande whitespace-nowrap text-foreground" data-comprido={valor.length > 6 ? "" : undefined}>
+            <p
+              className="ds-numero-grande whitespace-nowrap text-foreground"
+              data-comprido={valor.length > 6 ? "" : undefined}
+            >
               {valor}
             </p>
-            {apoio ? <p className="mt-1.5 text-[13px] leading-snug text-muted-foreground">{apoio}</p> : null}
+            {apoio ? (
+              <p className="mt-1.5 text-[13px] leading-snug text-muted-foreground">{apoio}</p>
+            ) : null}
             {selo ? <div className="mt-2 flex flex-wrap gap-1.5">{selo}</div> : null}
           </div>
           {aoLado ? <div className="shrink-0">{aoLado}</div> : null}

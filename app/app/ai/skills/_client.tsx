@@ -10,7 +10,15 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/empty/EmptyState";
 import { NoCabecalho } from "@/components/nautilus/CabecalhoDaTela";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
-import { PuzzlePiece, UploadSimple, DownloadSimple, Trash, Info, PencilSimple, ArrowsClockwise } from "@/lib/ui/icons";
+import {
+  PuzzlePiece,
+  UploadSimple,
+  DownloadSimple,
+  Trash,
+  Info,
+  PencilSimple,
+  ArrowsClockwise,
+} from "@/lib/ui/icons";
 import { EditorDeSkill } from "./_components/EditorDeSkill";
 import { usePermission } from "@/hooks/auth/AuthProvider";
 import {
@@ -24,6 +32,17 @@ import { useT } from "@/hooks/i18n/useT";
 
 interface Props {
   initialState: SkillsState;
+}
+
+/**
+ * O nome de mostrar de uma skill: "objecao-preco" vira "Objecao preco". O
+ * catálogo só guarda o identificador (sem título no frontmatter), e o
+ * identificador cru parecia código no cartão. O identificador segue sendo o
+ * que se procura e o que o agente usa.
+ */
+function nomeDeMostrar(nome: string): string {
+  const legivel = nome.replace(/[-_]+/g, " ").trim();
+  return legivel.charAt(0).toLocaleUpperCase() + legivel.slice(1);
 }
 
 function formatDate(iso: string, idioma: string): string {
@@ -55,7 +74,9 @@ export function SkillsClient({ initialState }: Props) {
     setPendingName(name);
     install.mutate(name, {
       onSuccess: () => {
-        toast.success(`Skill "${name}" ${t("instalada — já vale para os agentes desta organização.")}`);
+        toast.success(
+          `Skill "${name}" ${t("instalada — já vale para os agentes desta organização.")}`,
+        );
         setPendingName(null);
       },
       onError: (err) => {
@@ -87,7 +108,9 @@ export function SkillsClient({ initialState }: Props) {
     setPendingName(name);
     install.mutate(name, {
       onSuccess: () => {
-        toast.success(t("Versão nova adotada — a sua cópia agora usa a versão mais recente do catálogo."));
+        toast.success(
+          t("Versão nova adotada — a sua cópia agora usa a versão mais recente do catálogo."),
+        );
         setPendingName(null);
       },
       onError: (err) => {
@@ -162,14 +185,24 @@ export function SkillsClient({ initialState }: Props) {
         ) : (
           <ul className="flex flex-col divide-y divide-border">
             {installed.map((skill) => (
-              <li key={skill.name} className="flex flex-col gap-3 py-4 text-sm first:pt-0 last:pb-0">
+              <li
+                key={skill.name}
+                className="flex flex-col gap-3 py-4 text-sm first:pt-0 last:pb-0"
+              >
                 <div className="flex flex-col gap-3 md:flex-row md:items-center">
                   <div className="flex min-w-0 flex-1 items-start gap-3">
                     <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-700">
                       <PuzzlePiece className="size-6" aria-hidden />
                     </span>
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="text-[17px] font-bold break-words">{skill.name}</p>
+                      <p className="text-[15px] font-bold break-words lg:text-sm">
+                        {nomeDeMostrar(skill.name)}
+                      </p>
+                      {/* O identificador fica à vista, menor: é por ele que se
+                          acha a skill no editor e no arquivo .zip. */}
+                      <p className="font-mono text-xs break-all text-muted-foreground">
+                        {skill.name}
+                      </p>
                       {skill.description && (
                         <p className="break-words text-muted-foreground">{skill.description}</p>
                       )}
@@ -205,77 +238,92 @@ export function SkillsClient({ initialState }: Props) {
                     )}
                   </div>
                 </div>
-                  {skill.versao_nova_catalogo && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft p-3 text-xs">
-                      <span className="flex flex-col gap-1.5 text-text">
-                        <span className="flex items-center gap-1.5">
-                          <Info className="shrink-0" aria-hidden />
-                          {t(
-                            "Há uma versão nova desta skill no catálogo. Se você editou esta cópia, suas alterações ficam só no Histórico de versões: ao adotar, a versão nova do catálogo passa a ser a ativa. Confira antes de adotar.",
-                          )}
-                        </span>
-                        {skill.comparativo && skill.comparativo.mudou_em.length > 0 && (
-                          <span className="flex flex-col gap-1 pl-6">
-                            <span className="font-medium text-text">
-                              {t("Se você adotar a versão do catálogo, muda:")}
-                            </span>
-                            <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-text-muted">
-                              {skill.comparativo.mudou_em.includes("descricao") && (
-                                <span>• {t("Descrição")}</span>
-                              )}
-                              {skill.comparativo.mudou_em.includes("matcher") &&
-                                (skill.comparativo.any_adicionadas.length > 0 ||
-                                  skill.comparativo.any_removidas.length > 0) && (
-                                  <span>
-                                    • {t("Palavras-chave de ativação")}:{" "}
-                                    {skill.comparativo.any_adicionadas.length > 0 && (
-                                      <span className="text-accent">+{skill.comparativo.any_adicionadas.join(", ")}</span>
-                                    )}
-                                    {skill.comparativo.any_adicionadas.length > 0 &&
-                                      skill.comparativo.any_removidas.length > 0 && <span aria-hidden> </span>}
-                                    {skill.comparativo.any_removidas.length > 0 && (
-                                      <span className="text-destructive">−{skill.comparativo.any_removidas.join(", ")}</span>
-                                    )}
-                                  </span>
-                                )}
-                              {skill.comparativo.mudou_em.includes("matcher") &&
-                                (skill.comparativo.tags_adicionadas.length > 0 ||
-                                  skill.comparativo.tags_removidas.length > 0) && (
-                                  <span>
-                                    • {t("Etiquetas de ativação")}:{" "}
-                                    {skill.comparativo.tags_adicionadas.length > 0 && (
-                                      <span className="text-accent">+{skill.comparativo.tags_adicionadas.join(", ")}</span>
-                                    )}
-                                    {skill.comparativo.tags_adicionadas.length > 0 &&
-                                      skill.comparativo.tags_removidas.length > 0 && <span aria-hidden> </span>}
-                                    {skill.comparativo.tags_removidas.length > 0 && (
-                                      <span className="text-destructive">−{skill.comparativo.tags_removidas.join(", ")}</span>
-                                    )}
-                                  </span>
-                                )}
-                              {skill.comparativo.mudou_em.includes("corpo") && (
-                                <span>
-                                  • {t("Procedimento (corpo)")}: +{skill.comparativo.linhas_adicionadas} −
-                                  {skill.comparativo.linhas_removidas}
-                                </span>
-                              )}
-                            </span>
-                          </span>
+                {skill.versao_nova_catalogo && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft p-3 text-xs">
+                    <span className="flex flex-col gap-1.5 text-text">
+                      <span className="flex items-center gap-1.5">
+                        <Info className="shrink-0" aria-hidden />
+                        {t(
+                          "Há uma versão nova desta skill no catálogo. Se você editou esta cópia, suas alterações ficam só no Histórico de versões: ao adotar, a versão nova do catálogo passa a ser a ativa. Confira antes de adotar.",
                         )}
                       </span>
-                      {canManage && (
-                        <Button
-                          size="sm"
-                          disabled={install.isPending && pendingName === skill.name}
-                          onClick={() => handleAdotarVersao(skill.name)}
-                          className="w-full sm:w-auto"
-                        >
-                          <ArrowsClockwise />
-                          {install.isPending && pendingName === skill.name ? t("Adotando…") : t("Adotar versão nova")}
-                        </Button>
+                      {skill.comparativo && skill.comparativo.mudou_em.length > 0 && (
+                        <span className="flex flex-col gap-1 pl-6">
+                          <span className="font-medium text-text">
+                            {t("Se você adotar a versão do catálogo, muda:")}
+                          </span>
+                          <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-text-muted">
+                            {skill.comparativo.mudou_em.includes("descricao") && (
+                              <span>• {t("Descrição")}</span>
+                            )}
+                            {skill.comparativo.mudou_em.includes("matcher") &&
+                              (skill.comparativo.any_adicionadas.length > 0 ||
+                                skill.comparativo.any_removidas.length > 0) && (
+                                <span>
+                                  • {t("Palavras-chave de ativação")}:{" "}
+                                  {skill.comparativo.any_adicionadas.length > 0 && (
+                                    <span className="text-accent">
+                                      +{skill.comparativo.any_adicionadas.join(", ")}
+                                    </span>
+                                  )}
+                                  {skill.comparativo.any_adicionadas.length > 0 &&
+                                    skill.comparativo.any_removidas.length > 0 && (
+                                      <span aria-hidden> </span>
+                                    )}
+                                  {skill.comparativo.any_removidas.length > 0 && (
+                                    <span className="text-destructive">
+                                      −{skill.comparativo.any_removidas.join(", ")}
+                                    </span>
+                                  )}
+                                </span>
+                              )}
+                            {skill.comparativo.mudou_em.includes("matcher") &&
+                              (skill.comparativo.tags_adicionadas.length > 0 ||
+                                skill.comparativo.tags_removidas.length > 0) && (
+                                <span>
+                                  • {t("Etiquetas de ativação")}:{" "}
+                                  {skill.comparativo.tags_adicionadas.length > 0 && (
+                                    <span className="text-accent">
+                                      +{skill.comparativo.tags_adicionadas.join(", ")}
+                                    </span>
+                                  )}
+                                  {skill.comparativo.tags_adicionadas.length > 0 &&
+                                    skill.comparativo.tags_removidas.length > 0 && (
+                                      <span aria-hidden> </span>
+                                    )}
+                                  {skill.comparativo.tags_removidas.length > 0 && (
+                                    <span className="text-destructive">
+                                      −{skill.comparativo.tags_removidas.join(", ")}
+                                    </span>
+                                  )}
+                                </span>
+                              )}
+                            {skill.comparativo.mudou_em.includes("corpo") && (
+                              <span>
+                                • {t("Procedimento (corpo)")}: +
+                                {skill.comparativo.linhas_adicionadas} −
+                                {skill.comparativo.linhas_removidas}
+                              </span>
+                            )}
+                          </span>
+                        </span>
                       )}
-                    </div>
-                  )}
+                    </span>
+                    {canManage && (
+                      <Button
+                        size="sm"
+                        disabled={install.isPending && pendingName === skill.name}
+                        onClick={() => handleAdotarVersao(skill.name)}
+                        className="w-full sm:w-auto"
+                      >
+                        <ArrowsClockwise />
+                        {install.isPending && pendingName === skill.name
+                          ? t("Adotando…")
+                          : t("Adotar versão nova")}
+                      </Button>
+                    )}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -299,10 +347,14 @@ export function SkillsClient({ initialState }: Props) {
           <EmptyState
             icon={PuzzlePiece}
             headline={t("Você já instalou tudo")}
-            subcopy={t("Não há skill nova no catálogo hoje. Quando a plataforma publicar uma, ela aparece aqui.")}
+            subcopy={t(
+              "Não há skill nova no catálogo hoje. Quando a plataforma publicar uma, ela aparece aqui.",
+            )}
           />
         ) : (
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          // Três colunas no máximo: em quatro, dois itens ficavam espremidos em
+          // 270px com a descrição quebrando em oito linhas e metade vazia.
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {catalog.map((skill) => (
               <li
                 key={skill.name}
@@ -314,19 +366,26 @@ export function SkillsClient({ initialState }: Props) {
                   <PuzzlePiece className="size-6" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1 space-y-1">
-                  <p className="font-semibold break-words">{skill.name}</p>
+                  <p className="font-semibold break-words" title={skill.name}>
+                    {nomeDeMostrar(skill.name)}
+                  </p>
                   {skill.description && (
                     <p className="break-words text-muted-foreground">{skill.description}</p>
                   )}
                 </div>
                 {canManage && (
+                  // Secundário: um azul cheio por cartão gritava mais que a ação da
+                  // tela ("Enviar skill", no cabeçalho).
                   <Button
+                    variant="secondary"
                     disabled={install.isPending && pendingName === skill.name}
                     onClick={() => handleInstall(skill.name)}
                     className="w-full"
                   >
                     <DownloadSimple aria-hidden />
-                    {install.isPending && pendingName === skill.name ? t("Instalando…") : t("Instalar")}
+                    {install.isPending && pendingName === skill.name
+                      ? t("Instalando…")
+                      : t("Instalar")}
                   </Button>
                 )}
               </li>

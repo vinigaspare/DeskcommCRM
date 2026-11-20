@@ -161,7 +161,7 @@ describe("TeamMembersClient: cartões de pessoa e modo Permissões", () => {
     expect(screen.getByRole("button", { name: "Pessoas" })).toHaveAttribute("aria-pressed", "true");
     // Quem administra não tem menu de ações no próprio cartão.
     expect(screen.getAllByRole("button", { name: "Ações" })).toHaveLength(1);
-    expect(screen.getByText("você")).toBeInTheDocument();
+    expect(screen.getByText("Você")).toBeInTheDocument();
     // O convite em cartão é só um link para o formulário: não manda nada.
     expect(screen.getByTestId("cartao-convidar")).toHaveAttribute("href", "/app/team/invite");
   });

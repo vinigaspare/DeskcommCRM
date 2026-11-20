@@ -19,11 +19,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 
-import {
-  BuscaDoCadastro,
-  EsqueletoDeLinhas,
-  MolduraDoCadastro,
-} from "../companies/_moldura";
+import { BuscaDoCadastro, EsqueletoDeLinhas, MolduraDoCadastro } from "../companies/_moldura";
 
 interface PersonRow {
   id: string;
@@ -148,11 +144,11 @@ export function PeopleListClient() {
             <li key={p.id}>
               <Link
                 href={`/app/people/${p.id}`}
-                className="flex min-h-[76px] items-center gap-3 rounded-xl bg-surface px-4 py-3 shadow-sm transition-[background-color,scale] duration-fast ease-out hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99] lg:shadow-none"
+                className="flex min-h-[76px] items-center gap-3 rounded-xl bg-surface px-4 py-3 shadow-sm transition-[background-color,scale] duration-fast ease-out hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden active:scale-[0.99] lg:shadow-none"
               >
                 <AvatarDoContato nome={p.full_name} className="size-11" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-semibold tracking-tight">
+                  <span className="block truncate text-[15px] font-semibold tracking-tight lg:text-sm">
                     {p.full_name}
                   </span>
                   <span className="block truncate text-sm text-muted-foreground">

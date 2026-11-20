@@ -65,7 +65,9 @@ describe("ExecucoesDeIa — o filtro do Jev", () => {
     render(<ExecucoesDeIa />);
     await screen.findByTestId("execucao-r1");
     expect(pedidas).toEqual(["/api/v1/ai/runs?provider=typesafe"]);
-    expect(screen.getByTestId("execucao-r1")).toHaveTextContent("Jev (TypeSafe AI) · typesafe/jev-1.13.0");
+    expect(screen.getByTestId("execucao-r1")).toHaveTextContent(
+      "Jev (TypeSafe AI) · typesafe/jev-1.13.0",
+    );
     expect(screen.getByTestId("filtro-jev")).toHaveAttribute("aria-pressed", "true");
     // Fração de centavo não vira "US$ 0,00": 0,000168 centavo = US$ 0,000002.
     expect(screen.getByTestId("execucao-r1")).not.toHaveTextContent(/US\$\s?0,00(?!0)/);
@@ -97,16 +99,19 @@ describe("ExecucoesDeIa — o filtro do Jev", () => {
     busca = "";
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            data: {
-              execucoes: [{ ...LINHA_DO_JEV, provider: "anthropic", provedorRotulo: "Anthropic (Claude)" }],
-              resumo: { total: 1, erros: 0, porCodigo: [] },
-            },
-          }),
-          { status: 200 },
-        ),
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              data: {
+                execucoes: [
+                  { ...LINHA_DO_JEV, provider: "anthropic", provedorRotulo: "Anthropic (Claude)" },
+                ],
+                resumo: { total: 1, erros: 0, porCodigo: [] },
+              },
+            }),
+            { status: 200 },
+          ),
       ),
     );
     render(<ExecucoesDeIa />);
@@ -121,8 +126,14 @@ describe("ExecucoesDeIa: a fileira e o agrupamento", () => {
     render(<ExecucoesDeIa />);
     await screen.findByTestId("execucao-r1");
     expect(screen.getByRole("link", { name: "Execuções" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Acompanhar" })).toHaveAttribute("href", "/app/ai/acompanhar");
-    expect(screen.getByRole("link", { name: "Roteamento" })).toHaveAttribute("href", "/app/ai/runs?tab=roteamento");
+    expect(screen.getByRole("link", { name: "Resumo" })).toHaveAttribute(
+      "href",
+      "/app/ai/acompanhar",
+    );
+    expect(screen.getByRole("link", { name: "Roteamento" })).toHaveAttribute(
+      "href",
+      "/app/ai/runs?tab=roteamento",
+    );
   });
 
   it("'Por tipo' junta as linhas sob o tipo, com contagem, falhas e custo, sem pedir nada à rota", async () => {
@@ -134,7 +145,9 @@ describe("ExecucoesDeIa: a fileira e o agrupamento", () => {
     expect(grupo).toHaveTextContent("Medir o clima da conversa");
     expect(grupo).toHaveTextContent("1 execução");
     expect(grupo).toHaveTextContent("0 falhas");
-    expect(screen.getByTestId("execucao-r1")).toHaveTextContent("Jev (TypeSafe AI) · typesafe/jev-1.13.0");
+    expect(screen.getByTestId("execucao-r1")).toHaveTextContent(
+      "Jev (TypeSafe AI) · typesafe/jev-1.13.0",
+    );
     // Fechar o grupo esconde as linhas dele.
     fireEvent.click(grupo.querySelector("button")!);
     expect(screen.queryByTestId("execucao-r1")).toBeNull();

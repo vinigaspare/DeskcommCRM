@@ -134,7 +134,7 @@ test.describe("webhooks & automações — fluxo completo", () => {
       await login(page, creds.users.manager!.email);
       await page.goto(`${APP_URL}/app/webhooks`);
       // Base E: o `<h1>` é da casca ("Divulgar"); a tela se reconhece pela aba interna.
-      await expect(page.getByRole("tab", { name: "Automações" })).toBeVisible();
+      await expect(page.getByRole("tab", { name: "Fluxos" })).toBeVisible();
 
       // --- Step 2: aba "Receber dados" — criar fonte ---
       await page.getByRole("tab", { name: "Receber dados" }).click();
@@ -175,7 +175,7 @@ test.describe("webhooks & automações — fluxo completo", () => {
       await page.keyboard.press("Escape");
 
       // --- Step 4: aba Automações — criar regra + ligar ---
-      await page.getByRole("tab", { name: "Automações" }).click();
+      await page.getByRole("tab", { name: "Fluxos" }).click();
       // Passo 2.2 do pós-virada: "Criar automação" abre os modelos; o editor em
       // lista vem por "Prefiro montar em lista".
       await page.getByRole("button", { name: /Nova automação|Criar automação/ }).first().click();
@@ -374,7 +374,7 @@ test.describe("webhooks & automações — fluxo completo", () => {
       try {
         if (ruleCreated) {
           await page.goto(`${APP_URL}/app/webhooks`);
-          await page.getByRole("tab", { name: "Automações" }).click();
+          await page.getByRole("tab", { name: "Fluxos" }).click();
           const ruleTitle = page.getByText(RULE_NAME, { exact: true });
           // waitFor (não .count() imediato): a lista busca via rede após a
           // troca de aba — um count() síncrono aqui pegava 0 e pulava o
@@ -465,7 +465,7 @@ testSemGravacao.describe("#3267 — uma vez por contato e o mesmo recibo nos doi
       } });
       expect(criada.ok()).toBe(true); regra = (await criada.json()).data.id;
       await page.goto(`${APP_URL}/app/webhooks`);
-      await page.getByRole("tab", { name: "Automações", exact: true }).click();
+      await page.getByRole("tab", { name: "Fluxos", exact: true }).click();
       const card = cardOf(page.getByText(nome, { exact: true }));
       await card.getByRole("button", { name: "Editar automação" }).click();
       const editor = page.getByRole("dialog");

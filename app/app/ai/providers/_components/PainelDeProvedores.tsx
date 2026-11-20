@@ -198,7 +198,8 @@ export function PainelDeProvedores() {
         {t("Você ainda não cadastrou a chave da sua IA principal, a que conversa com os clientes.")}{" "}
         {/* Só é verdade quando a instalação tem chave; sem ela, a frase
             contradizia o cartão do Jev logo abaixo. */}
-        {dados.instalacaoTemChave && t("Enquanto isso, o atendimento usa a chave que veio na instalação.")}{" "}
+        {dados.instalacaoTemChave &&
+          t("Enquanto isso, o atendimento usa a chave que veio na instalação.")}{" "}
         <Link className="underline underline-offset-4" href="/app/ai/credentials">
           {t("Cadastrar uma chave")}
         </Link>
@@ -222,11 +223,11 @@ export function PainelDeProvedores() {
           <NoCabecalho>
             <Button
               onClick={() => setAdicionando(true)}
-              aria-label={t("Adicionar credencial")}
+              aria-label={t("Adicionar chave")}
               className="max-md:w-11 max-md:px-0"
             >
               <Plus weight="bold" aria-hidden />
-              <span className="max-md:hidden">{t("Adicionar credencial")}</span>
+              <span className="max-md:hidden">{t("Adicionar chave")}</span>
             </Button>
           </NoCabecalho>
           <AddCredentialDialog
@@ -488,7 +489,10 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
       </div>
 
       {especialistas.length > 0 && (
-        <p className="mt-3 text-xs text-muted-foreground" data-testid="padrao-especialistas">
+        <p
+          className="mt-3 max-w-2xl text-xs text-muted-foreground"
+          data-testid="padrao-especialistas"
+        >
           {especialistas.length}{" "}
           {t(
             "pontos precisam de um modelo especialista (embedding ou áudio) e não seguem este padrão — configure cada um abaixo:",
@@ -597,7 +601,7 @@ function CartaoDoPonto({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[15px] font-semibold">{t(ponto.rotulo)}</h3>
+            <h3 className="text-[15px] font-semibold lg:text-sm">{t(ponto.rotulo)}</h3>
             {ponto.exige.tools && (
               <Badge variant="info" className="whitespace-nowrap">
                 {t("precisa de ferramentas")}

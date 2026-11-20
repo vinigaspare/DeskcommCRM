@@ -33,6 +33,20 @@ export const AVANCADO_DA_IA: readonly string[] = [
   "/app/ai/evolution",
 ];
 
+/**
+ * O nome que a tela tem na própria trilha ("Mais › tela"). O catálogo guarda o
+ * nome antigo ("Propostas"), e o hub mostrava um nome e a trilha outro para o
+ * mesmo destino. A fonte é o `rotulos` do grupo IA em `menu-novo.ts`.
+ */
+export const ROTULOS_NO_HUB_DA_IA: Readonly<Record<string, string>> = {
+  "/app/ai/proposals": "Sugestões da IA",
+};
+
+function comRotulo(d: NavDestination): NavDestination {
+  const rotulo = ROTULOS_NO_HUB_DA_IA[d.href];
+  return rotulo ? { ...d, label: rotulo } : d;
+}
+
 function naOrdem(itens: NavDestination[], ordem: readonly string[]): NavDestination[] {
   return [...itens].sort((a, b) => ordem.indexOf(a.href) - ordem.indexOf(b.href));
 }
@@ -41,14 +55,23 @@ export function reagruparHubDaIa(
   secoes: readonly { section: string; items: NavDestination[] }[],
   acompanhar: NavDestination | null,
 ): SecaoDoHub[] {
-  const todos = secoes.flatMap((s) => s.items);
-  const montar = naOrdem(todos.filter((d) => MONTAR_O_AGENTE.includes(d.href)), MONTAR_O_AGENTE);
-  const avancado = naOrdem(todos.filter((d) => AVANCADO_DA_IA.includes(d.href)), AVANCADO_DA_IA);
-  const resto = todos.filter((d) => !MONTAR_O_AGENTE.includes(d.href) && !AVANCADO_DA_IA.includes(d.href));
+  const todos = secoes.flatMap((s) => s.items).map(comRotulo);
+  const montar = naOrdem(
+    todos.filter((d) => MONTAR_O_AGENTE.includes(d.href)),
+    MONTAR_O_AGENTE,
+  );
+  const avancado = naOrdem(
+    todos.filter((d) => AVANCADO_DA_IA.includes(d.href)),
+    AVANCADO_DA_IA,
+  );
+  const resto = todos.filter(
+    (d) => !MONTAR_O_AGENTE.includes(d.href) && !AVANCADO_DA_IA.includes(d.href),
+  );
   const acompanharItens = acompanhar ? [acompanhar, ...resto] : resto;
   return [
     { section: "Montar o agente", items: montar },
-    { section: "Acompanhar", items: acompanharItens },
+    // "Acompanhar e decidir": a seção não repete o nome da primeira tela dela.
+    { section: "Acompanhar e decidir", items: acompanharItens },
     { section: "Avançado", items: avancado, recolhida: true },
   ].filter((s) => s.items.length > 0);
 }

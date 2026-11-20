@@ -121,7 +121,8 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
   const quantas = (status: ProposalStatus) => propostas.filter((p) => p.status === status).length;
   const situacoes = ORDEM_DO_FILTRO.filter((status) => quantas(status) > 0);
   const filtroValido: Filtro = filtro !== "todas" && situacoes.includes(filtro) ? filtro : "todas";
-  const visiveis = filtroValido === "todas" ? propostas : propostas.filter((p) => p.status === filtroValido);
+  const visiveis =
+    filtroValido === "todas" ? propostas : propostas.filter((p) => p.status === filtroValido);
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
@@ -133,7 +134,8 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
         <NoCabecalho>
           <Button asChild className="max-md:w-11 max-md:px-0">
             <Link href="/app/proposals/novo">
-              <Plus weight="bold" aria-hidden /> <span className="max-md:sr-only">{t("Nova proposta")}</span>
+              <Plus weight="bold" aria-hidden />{" "}
+              <span className="max-md:sr-only">{t("Nova proposta")}</span>
             </Link>
           </Button>
         </NoCabecalho>
@@ -144,7 +146,10 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
         <div role="status" aria-busy className="flex flex-col gap-4">
           <span className="sr-only">{t("Carregando…")}</span>
           <div aria-hidden className="ds-esqueleto h-[52px] w-72 max-w-full rounded-full lg:h-11" />
-          <ul aria-hidden className="flex flex-col gap-2 md:gap-0 md:overflow-hidden md:rounded-xl md:bg-surface md:shadow-sm">
+          <ul
+            aria-hidden
+            className="flex flex-col gap-2 md:gap-0 md:overflow-hidden md:rounded-xl md:bg-surface md:shadow-sm"
+          >
             {Array.from({ length: 5 }, (_, i) => (
               <li
                 key={i}
@@ -165,7 +170,9 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
           role="alert"
           className="flex flex-col items-center gap-3 rounded-xl bg-surface px-4 py-12 text-center shadow-sm"
         >
-          <p className="text-[15px] leading-snug text-foreground">{t("Falha ao listar propostas.")}</p>
+          <p className="text-[15px] leading-snug text-foreground lg:text-sm">
+            {t("Falha ao listar propostas.")}
+          </p>
           <Button
             variant="secondary"
             onClick={() => {
@@ -182,7 +189,9 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
           <EmptyState
             icon={FileText}
             headline={t("Nenhuma proposta cadastrada ainda.")}
-            primary={podeCriar ? { label: t("Nova proposta"), href: "/app/proposals/novo" } : undefined}
+            primary={
+              podeCriar ? { label: t("Nova proposta"), href: "/app/proposals/novo" } : undefined
+            }
           />
         </div>
       ) : (
@@ -221,17 +230,19 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
                   <span
                     className={
                       temNumero
-                        ? "basis-full whitespace-nowrap text-[13px] tabular-nums text-muted-foreground md:w-36 md:shrink-0 md:basis-auto"
+                        ? "basis-full text-[13px] whitespace-nowrap text-muted-foreground tabular-nums md:w-36 md:shrink-0 md:basis-auto"
                         : "hidden md:block md:w-36 md:shrink-0"
                     }
                   >
-                    {temNumero ? `${String(p.numero).padStart(4, "0")}/${p.ano} v${p.versao}` : null}
+                    {temNumero
+                      ? `${String(p.numero).padStart(4, "0")}/${p.ano} v${p.versao}`
+                      : null}
                   </span>
                   <div className="min-w-0 flex-1">
                     {/* O `::after` estica o link pela linha inteira. */}
                     <Link
                       href={`/app/proposals/${p.id}`}
-                      className="text-[15px] font-semibold leading-snug text-foreground after:absolute after:inset-0 after:rounded-xl focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring max-md:flex max-md:min-h-11 max-md:items-center md:after:rounded-none"
+                      className="text-[15px] leading-snug font-semibold text-foreground after:absolute after:inset-0 after:rounded-xl focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset max-md:flex max-md:min-h-11 max-md:items-center md:after:rounded-none lg:text-sm"
                     >
                       {p.titulo}
                     </Link>
@@ -241,7 +252,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
                       </p>
                     ) : null}
                   </div>
-                  <span className="shrink-0 whitespace-nowrap text-[15px] tabular-nums text-foreground md:w-32 md:text-[17px]">
+                  <span className="shrink-0 text-[15px] whitespace-nowrap text-foreground tabular-nums md:w-32 md:text-[15px]">
                     {formatCents(p.total_cents, p.moeda)}
                   </span>
                   <span className="flex shrink-0 max-md:order-last max-md:basis-full max-md:justify-end md:w-40">

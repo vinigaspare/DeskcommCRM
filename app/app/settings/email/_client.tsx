@@ -47,7 +47,10 @@ export function CanalDeEmailClient() {
   const qc = useQueryClient();
   const estado = useQuery({
     queryKey: CHAVE,
-    queryFn: () => apiClient.get<{ data: { caixa: Caixa | null; modelos: Record<string, Modelo> } }>("/api/v1/canal-email"),
+    queryFn: () =>
+      apiClient.get<{ data: { caixa: Caixa | null; modelos: Record<string, Modelo> } }>(
+        "/api/v1/canal-email",
+      ),
     select: (r) => r.data,
   });
   const [form, setForm] = useState({
@@ -82,7 +85,9 @@ export function CanalDeEmailClient() {
       setForm((f) => ({ ...f, senhaApp: "" }));
       setTrocando(false);
       void qc.invalidateQueries({ queryKey: CHAVE });
-      toast.success(t("Caixa conectada. Os e-mails que chegarem a partir de agora aparecem em Conversas."));
+      toast.success(
+        t("Caixa conectada. Os e-mails que chegarem a partir de agora aparecem em Conversas."),
+      );
     },
   });
   const desconectar = useMutation({
@@ -102,7 +107,18 @@ export function CanalDeEmailClient() {
 
   const escolherModelo = (id: string) => {
     const m = modelos[id];
-    setForm((f) => (m ? { ...f, modelo: id, imapHost: m.imapHost, imapPort: m.imapPort, smtpHost: m.smtpHost, smtpPort: m.smtpPort } : { ...f, modelo: id }));
+    setForm((f) =>
+      m
+        ? {
+            ...f,
+            modelo: id,
+            imapHost: m.imapHost,
+            imapPort: m.imapPort,
+            smtpHost: m.smtpHost,
+            smtpPort: m.smtpPort,
+          }
+        : { ...f, modelo: id },
+    );
   };
   const campo = (rotulo: string, chave: keyof typeof form, extra: Record<string, unknown> = {}) => (
     <div className="space-y-1">
@@ -121,24 +137,31 @@ export function CanalDeEmailClient() {
   return (
     <div className="flex w-full flex-col gap-4">
       {caixa ? (
-        <Card className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5" data-testid="caixa-conectada">
+        <Card
+          className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5"
+          data-testid="caixa-conectada"
+        >
           <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-500">
             <EnvelopeSimple size={24} aria-hidden />
           </span>
           <div className="min-w-0 flex-1 space-y-1">
             <h3 className="ds-titulo-de-cartao text-foreground">{t("Caixa conectada")}</h3>
             <p className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="min-w-0 break-all font-medium">
+              <span className="min-w-0 font-medium break-all">
                 {caixa.nome ? `${caixa.nome} · ` : ""}
                 {caixa.endereco}
               </span>
               {caixa.erro ? (
-                <Badge variant="error" className="whitespace-nowrap">{t("com erro")}</Badge>
+                <Badge variant="error" className="whitespace-nowrap">
+                  {t("com erro")}
+                </Badge>
               ) : caixa.ultimaLeitura ? (
-                <Badge variant="success" className="whitespace-nowrap">{t("recebendo")}</Badge>
+                <Badge variant="success" className="whitespace-nowrap">
+                  {t("recebendo")}
+                </Badge>
               ) : null}
             </p>
-            <p className="text-[13px] leading-snug text-muted-foreground">
+            <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
               {caixa.ultimaLeitura
                 ? `${t("Última leitura")}: ${new Date(caixa.ultimaLeitura).toLocaleString(tag)}`
                 : t("A primeira leitura acontece em até um minuto.")}
@@ -170,83 +193,117 @@ export function CanalDeEmailClient() {
       ) : null}
 
       {mostrarFormulario ? (
-      <Card className="space-y-4 p-4 sm:p-5">
-        <div className="space-y-1">
-          <h3 className="ds-titulo-de-cartao text-foreground">{caixa ? t("Trocar a caixa ou a senha") : t("Conectar a caixa")}</h3>
-          {caixa ? null : (
-            <p className="text-[13px] leading-snug text-muted-foreground">
-              {t(
-                "Conecte a caixa de e-mail da empresa. Os e-mails que chegarem a partir de agora viram conversa em Conversas, e a resposta sai pela mesma caixa, no mesmo fio, do endereço da empresa.",
-              )}
-            </p>
-          )}
-        </div>
-        <p className="rounded-lg bg-surface-elevated p-3 text-[13px] leading-snug text-muted-foreground">
-          {t(
-            "Use uma senha de app, não a senha normal da conta. No Gmail ela exige a verificação em duas etapas ligada. A senha fica cifrada e não aparece mais na tela.",
-          )}{" "}
-          <a
-            href="https://myaccount.google.com/apppasswords"
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium text-accent-700 underline underline-offset-2"
-          >
-            {t("Criar a senha de app no Google")}
-          </a>
-        </p>
-        <div className="space-y-1">
-          <Label htmlFor="email-modelo">{t("Provedor")}</Label>
-          <SeletorNativo id="email-modelo" value={form.modelo} onChange={(e) => escolherModelo(e.target.value)}>
-            {Object.entries(modelos).map(([id, m]) => (
-              <option key={id} value={id}>
-                {m.rotulo}
-              </option>
-            ))}
-            <option value="outro">{t("Outro (preencher os servidores)")}</option>
-          </SeletorNativo>
-        </div>
-        {campo(t("Endereço da caixa"), "endereco", { type: "email", placeholder: "contato@suaempresa.com.br" })}
-        {campo(t("Nome que aparece para o cliente"), "nome", { placeholder: t("Ex.: Clínica Bem Estar") })}
-        <div className="space-y-1">
-          <Label htmlFor="email-senha-de-app">{t("Senha de app")}</Label>
-          <Input
-            id="email-senha-de-app"
-            type="password"
-            autoComplete="new-password"
-            value={form.senhaApp}
-            onChange={(e) => setForm((f) => ({ ...f, senhaApp: e.target.value }))}
-          />
-        </div>
-        <details className="group text-sm">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-muted-foreground [&::-webkit-details-marker]:hidden lg:min-h-0">
-            <CaretRight size={14} aria-hidden className="transition-transform duration-fast group-open:rotate-90" />
-            {t("Servidores e usuário (avançado)")}
-          </summary>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {campo(t("Usuário (em branco = o endereço)"), "usuario")}
-            <span />
-            {campo(t("Servidor IMAP"), "imapHost")}
-            {campo(t("Porta IMAP"), "imapPort", { type: "number" })}
-            {campo(t("Servidor SMTP"), "smtpHost")}
-            {campo(t("Porta SMTP"), "smtpPort", { type: "number" })}
+        <Card className="space-y-4 p-4 sm:p-5">
+          <div className="space-y-1">
+            <h3 className="ds-titulo-de-cartao text-foreground">
+              {caixa ? t("Trocar a caixa ou a senha") : t("Conectar a caixa")}
+            </h3>
+            {caixa ? null : (
+              <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
+                {t(
+                  "Conecte a caixa de e-mail da empresa. Os e-mails que chegarem a partir de agora viram conversa em Conversas, e a resposta sai pela mesma caixa, no mesmo fio, do endereço da empresa.",
+                )}
+              </p>
+            )}
           </div>
-        </details>
-        <Button
-          type="button"
-          onClick={() => conectar.mutate()}
-          disabled={conectar.isPending || !form.endereco.trim() || !form.nome.trim() || form.senhaApp.length < 4}
-          carregando={conectar.isPending}
-        >
-          {conectar.isPending ? t("Testando…") : t("Testar e conectar")}
-        </Button>
-      </Card>
+          <p className="max-w-3xl rounded-lg bg-surface-elevated p-3 text-[13px] leading-snug text-muted-foreground">
+            {t(
+              "Use uma senha de app, não a senha normal da conta. No Gmail ela exige a verificação em duas etapas ligada. A senha fica cifrada e não aparece mais na tela.",
+            )}{" "}
+            <a
+              href="https://myaccount.google.com/apppasswords"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-accent-700 underline underline-offset-2"
+            >
+              {t("Criar a senha de app no Google")}
+            </a>
+          </p>
+          {/* Os campos param em 576px (revisão de 19/11/2026): na largura do
+            cartão o endereço tinha 1.116px e a porta, 552px para 3 dígitos. */}
+          <div className="max-w-xl space-y-4">
+            <div className="space-y-1">
+              <Label htmlFor="email-modelo">{t("Provedor")}</Label>
+              <SeletorNativo
+                id="email-modelo"
+                value={form.modelo}
+                onChange={(e) => escolherModelo(e.target.value)}
+              >
+                {Object.entries(modelos).map(([id, m]) => (
+                  <option key={id} value={id}>
+                    {m.rotulo}
+                  </option>
+                ))}
+                <option value="outro">{t("Outro (preencher os servidores)")}</option>
+              </SeletorNativo>
+            </div>
+            {campo(t("Endereço da caixa"), "endereco", {
+              type: "email",
+              placeholder: "contato@suaempresa.com.br",
+            })}
+            {campo(t("Nome que aparece para o cliente"), "nome", {
+              placeholder: t("Ex.: Clínica Bem Estar"),
+            })}
+            <div className="space-y-1">
+              <Label htmlFor="email-senha-de-app">{t("Senha de app")}</Label>
+              <Input
+                id="email-senha-de-app"
+                type="password"
+                autoComplete="new-password"
+                value={form.senhaApp}
+                onChange={(e) => setForm((f) => ({ ...f, senhaApp: e.target.value }))}
+              />
+            </div>
+            <details className="group text-sm">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-muted-foreground lg:min-h-0 [&::-webkit-details-marker]:hidden">
+                <CaretRight
+                  size={14}
+                  aria-hidden
+                  className="transition-transform duration-fast group-open:rotate-90"
+                />
+                {t("Servidores e usuário (avançado)")}
+              </summary>
+              <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem]">
+                {campo(t("Usuário (em branco = o endereço)"), "usuario")}
+                <span />
+                {campo(t("Servidor IMAP"), "imapHost")}
+                {campo(t("Porta IMAP"), "imapPort", { type: "number" })}
+                {campo(t("Servidor SMTP"), "smtpHost")}
+                {campo(t("Porta SMTP"), "smtpPort", { type: "number" })}
+              </div>
+            </details>
+          </div>
+          {/* Botão do cartão à direita, atrás de um fio, e com o porquê quando
+            está travado (revisão de 19/11/2026). */}
+          <div className="flex flex-row-reverse flex-wrap items-center gap-3 border-t border-border pt-4">
+            <Button
+              type="button"
+              onClick={() => conectar.mutate()}
+              disabled={
+                conectar.isPending ||
+                !form.endereco.trim() ||
+                !form.nome.trim() ||
+                form.senhaApp.length < 4
+              }
+              carregando={conectar.isPending}
+            >
+              {conectar.isPending ? t("Testando…") : t("Testar e conectar")}
+            </Button>
+            {!conectar.isPending &&
+            (!form.endereco.trim() || !form.nome.trim() || form.senhaApp.length < 4) ? (
+              <span className="text-xs text-muted-foreground">
+                {t("Preencha o endereço, o nome e a senha de app.")}
+              </span>
+            ) : null}
+          </div>
+        </Card>
       ) : null}
 
       {caixa ? (
         <Card className="space-y-3 p-4 sm:p-5">
           <div className="space-y-1">
             <h3 className="ds-titulo-de-cartao text-foreground">{t("IA no e-mail")}</h3>
-            <p className="text-[13px] leading-snug text-muted-foreground">
+            <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
               {t(
                 "Como todo canal novo, o e-mail nasce com a IA fechada. Para o agente responder e-mails, abra a IA abaixo e escolha este canal na configuração do agente.",
               )}

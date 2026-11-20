@@ -47,10 +47,10 @@ const buttonVariants = cva(
         link: "bg-transparent text-accent underline underline-offset-4 decoration-1 hover:decoration-2 h-auto p-0",
       },
       size: {
-        sm: "h-11 px-3.5 text-[13px] lg:h-8",
-        default: "h-11 px-4 text-[15px] lg:h-10",
-        md: "h-11 px-4 text-[15px] lg:h-10",
-        lg: "h-11 px-6 text-[15px]",
+        sm: "h-11 px-3 text-[13px] lg:h-8",
+        default: "h-11 px-4 text-[15px] lg:h-9 lg:px-3.5 lg:text-[14px]",
+        md: "h-11 px-4 text-[15px] lg:h-9 lg:px-3.5 lg:text-[14px]",
+        lg: "h-11 px-6 text-[15px] lg:h-10 lg:text-sm",
         icon: "h-11 w-11 lg:h-9 lg:w-9",
       },
     },
@@ -73,7 +73,10 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, carregando = false, disabled, children, ...props }, ref) => {
+  (
+    { className, variant, size, asChild = false, carregando = false, disabled, children, ...props },
+    ref,
+  ) => {
     const classe = cn(buttonVariants({ variant, size, className }));
     if (asChild) {
       return (

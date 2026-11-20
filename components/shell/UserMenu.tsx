@@ -19,7 +19,13 @@ import { SignOut, ShieldCheck } from "@/lib/ui/icons";
 
 function initials(name: string | null, email: string): string {
   if (name && name.trim()) {
-    return name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+    return name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0])
+      .join("")
+      .toUpperCase();
   }
   return email.slice(0, 2).toUpperCase();
 }
@@ -46,10 +52,17 @@ export function UserMenu() {
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full p-0 hover:bg-transparent lg:h-11 lg:w-11" aria-label={`${t("Menu do usuário")}: ${initials(user.full_name, user.email)}`}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-11 w-11 rounded-full p-0 hover:bg-transparent lg:h-9 lg:w-9"
+            aria-label={`${t("Menu do usuário")}: ${initials(user.full_name, user.email)}`}
+          >
             <Avatar className="h-10 w-10 shadow-sm ring-2 ring-surface">
               {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
-              <AvatarFallback className="bg-accent-soft text-sm font-semibold text-accent-700">{initials(user.full_name, user.email)}</AvatarFallback>
+              <AvatarFallback className="bg-accent-soft text-sm font-semibold text-accent-700">
+                {initials(user.full_name, user.email)}
+              </AvatarFallback>
             </Avatar>
           </Button>
         </DropdownMenuTrigger>
@@ -106,7 +119,14 @@ export function UserMenu() {
               <DropdownMenuSeparator className="md:hidden" />
             </>
           )}
-          <DropdownMenuItem disabled={isPending} onClick={() => startTransition(async () => { await signOut(); })}>
+          <DropdownMenuItem
+            disabled={isPending}
+            onClick={() =>
+              startTransition(async () => {
+                await signOut();
+              })
+            }
+          >
             <SignOut size={16} className="mr-2" aria-hidden />
             {t("Sair")}
           </DropdownMenuItem>

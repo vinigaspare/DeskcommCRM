@@ -10,7 +10,11 @@ import { InterfaceEditor } from "@/components/team/InterfaceEditor";
 import { useT } from "@/hooks/i18n/useT";
 import { irAoDesafioDeMfa } from "@/lib/auth/ir-ao-desafio-de-mfa";
 import type { Role } from "@/lib/auth/types";
-import { lerInterface, MAX_CAMPOS_DE_COMPRA, type InterfaceSettings } from "@/lib/navigation/interface";
+import {
+  lerInterface,
+  MAX_CAMPOS_DE_COMPRA,
+  type InterfaceSettings,
+} from "@/lib/navigation/interface";
 import type { CustomFieldDef } from "@/lib/schemas/settings";
 
 interface Props {
@@ -43,7 +47,10 @@ export function InterfaceDaEmpresaForm({ initial, role, camposDeCompra = [] }: P
       // Vazio sai como ausência, não como `[]`: a chave não fica gravada quando a
       // empresa não escolheu nada — e a leitura cai no padrão (data, título, valor).
       if (proximos.length === 0) {
-        return { preset: current.preset, ...(current.destinos ? { destinos: current.destinos } : {}) };
+        return {
+          preset: current.preset,
+          ...(current.destinos ? { destinos: current.destinos } : {}),
+        };
       }
       return { ...current, compras_campos: proximos };
     });
@@ -65,7 +72,7 @@ export function InterfaceDaEmpresaForm({ initial, role, camposDeCompra = [] }: P
     <Card className="space-y-4 p-4 sm:p-5">
       <div className="space-y-1">
         <h2 className="ds-titulo-de-cartao">{t("Menu lateral")}</h2>
-        <p className="text-[13px] leading-snug text-muted-foreground">
+        <p className="max-w-3xl text-[13px] leading-snug text-muted-foreground">
           {t(
             "Escolha as áreas que esta empresa mostra. Cada pessoa escolhe menos do que isto em Equipe — nunca mais — e as áreas essenciais continuam sempre visíveis. As permissões não mudam: o que o papel autoriza segue acessível por link, aviso e busca.",
           )}
@@ -92,8 +99,9 @@ export function InterfaceDaEmpresaForm({ initial, role, camposDeCompra = [] }: P
         lugar onde ela já escolhe as áreas — nada de tela nova.
       */}
       {camposDeCompra.length > 0 && (
-        <fieldset disabled={isPending} className="space-y-2 rounded-lg bg-surface-elevated p-4">
-          <legend className="px-1 text-sm font-medium">{t("Últimas compras")}</legend>
+        // Sem caixa cinza dentro do cartão: a legenda ficava na borda dela (revisão de 19/11/2026).
+        <fieldset disabled={isPending} className="min-w-0 space-y-2">
+          <legend className="mb-1 text-sm font-semibold">{t("Últimas compras")}</legend>
           <p className="text-xs text-muted-foreground">
             {t(
               "Escolha até {max} campos do negócio para aparecerem em cada compra do contato. Sem escolha, a seção mostra a data do ganho, o título e o valor.",
@@ -105,7 +113,11 @@ export function InterfaceDaEmpresaForm({ initial, role, camposDeCompra = [] }: P
                 type="checkbox"
                 data-testid={`compra-campo-${campo.key}`}
                 checked={escolhidosDeCompra.includes(campo.key)}
-                disabled={isPending || (!escolhidosDeCompra.includes(campo.key) && escolhidosDeCompra.length >= MAX_CAMPOS_DE_COMPRA)}
+                disabled={
+                  isPending ||
+                  (!escolhidosDeCompra.includes(campo.key) &&
+                    escolhidosDeCompra.length >= MAX_CAMPOS_DE_COMPRA)
+                }
                 onChange={(e) => alternarCampoDeCompra(campo.key, e.target.checked)}
               />
               {campo.label}
