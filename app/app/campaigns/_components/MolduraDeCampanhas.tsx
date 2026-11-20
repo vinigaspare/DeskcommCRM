@@ -56,7 +56,7 @@ export function MolduraDeCampanhas({
   const escolhida = abertaId ?? (largo ? primeiraId : null);
 
   return (
-    <div className="mx-auto w-full max-w-[1400px]" data-testid="campanhas">
+    <div className="mx-auto w-full max-w-[1600px]" data-testid="campanhas">
       <h2 className="sr-only">{t("Campanhas")}</h2>
       <AcoesDoCabecalho />
       <div

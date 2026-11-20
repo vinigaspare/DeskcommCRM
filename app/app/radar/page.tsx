@@ -21,7 +21,7 @@ export default async function RadarPage() {
   // Base E: o título, as abas Hoje e Radar, a saudação e a data vêm do
   // cabeçalho da casca. Aqui fica a frase que explica a tela e a lista.
   return (
-    <div className="mx-auto flex h-full w-full max-w-[1400px] flex-col gap-4">
+    <div className="mx-auto flex h-full w-full max-w-[1600px] flex-col gap-4">
       {/* Colada ao título no computador, como no desenho (o respiro da casca
           a afastava); no celular o desenho não tem a frase, e ela empurrava o
           primeiro cartão para a segunda tela. */}

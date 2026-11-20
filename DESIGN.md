@@ -1000,6 +1000,8 @@ Depois da escala, as 104 telas foram revistas no computador e no celular (audito
 - **Selo do canal no avatar:** 16px, deslocado para fora, para não cobrir a segunda inicial.
 - **Rótulos da barra de baixo:** 12px (eram 11px).
 
+**Conferência no ar, na conta da Alfa (20/11/2026, tela de 1710px):** o invólucro da página não centraliza mais (`main > .mx-auto` sem margem à esquerda), então o conteúdo começa onde o título começa; a largura máxima das telas de operação subiu de 1400px para 1600px. Negócio cujo título é o nome do contato mostra o nome uma vez só. A proposta da IA no cartão quebra em vez de cortar.
+
 ### 29.4 Movimento
 
 Os painéis (popover e menu suspenso) passam a nascer de 97% do tamanho além do deslocamento de 8px, com a origem no gatilho (`ds-painel-entra`). Fonte: `emilkowalski/skills` (emil-design-eng). O resto do movimento já seguia a régua.

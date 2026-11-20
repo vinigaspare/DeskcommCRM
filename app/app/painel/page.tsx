@@ -346,7 +346,7 @@ export default async function PainelDoGestorPage({
     ].join(" · ");
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-col gap-4">
       <h2 className="sr-only">{t("Painel do gestor")}</h2>
       <NoCabecalho>
         <nav aria-label={t("Período")} className="max-lg:hidden" data-periodo={periodo}>

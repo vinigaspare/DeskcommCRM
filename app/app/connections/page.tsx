@@ -35,7 +35,7 @@ export default async function ConnectionsPage() {
   // Base E: o título "Conversas", as abas da área e o botão "Conectar canal"
   // vêm do cabeçalho da casca. Aqui fica só o nome da região, para leitor de tela.
   return (
-    <div className="mx-auto flex h-full w-full max-w-[1400px] flex-col gap-4">
+    <div className="mx-auto flex h-full w-full max-w-[1600px] flex-col gap-4">
       <h2 className="sr-only">{traduzir("Conexões", idioma)}</h2>
       <ConexoesShell
         wahaConfigured={wahaConfigured}

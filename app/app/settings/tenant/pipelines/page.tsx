@@ -68,7 +68,7 @@ export default async function PipelinesSettingsPage() {
   return (
     // Base E: o `<h1>` e as abas são da casca, e o respiro é do `<main>`. O
     // nome da tela continua aqui como título da região.
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4">
       <header className="flex flex-col gap-1">
         {/* A trilha da casca já diz "Etapas do funil"; o título visível repetia
             o nome logo abaixo. Fica para leitor de tela (revisão de 19/11/2026). */}

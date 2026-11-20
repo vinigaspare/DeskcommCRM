@@ -20,7 +20,7 @@ export default async function TemplatesPage() {
   // consumidos pelo composer do inbox. O nome "Templates" pertence aos da Meta
   // (HSM), em Canais, onde é o termo técnico correto. A URL não muda.
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4">
       <TemplatesClient canShare={canShare} currentUserId={user.id} />
     </div>
   );

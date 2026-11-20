@@ -125,7 +125,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
     filtroValido === "todas" ? propostas : propostas.filter((p) => p.status === filtroValido);
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4">
       {/* O título da tela ("Clientes") e as abas são do cabeçalho da casca; este
           nomeia a região. */}
       <h2 className="sr-only">{t("Propostas")}</h2>

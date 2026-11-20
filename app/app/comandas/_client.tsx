@@ -212,7 +212,7 @@ export function Comandas({
   const quantosPendentes = pendentes.data?.length ?? 0;
 
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col gap-4">
+    <div className="mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-4">
       {/* O título da tela ("Clientes") e as abas são do cabeçalho da casca; este
           nomeia a região. */}
       <h2 className="sr-only">{t("Comandas")}</h2>

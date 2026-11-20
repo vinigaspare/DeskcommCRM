@@ -195,7 +195,7 @@ export function PlanosDeTarefa({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4">
       {/* Sem o "‹ Tarefas" que ficava aqui (revisão de 19/11/2026): o caminho
           "Mais › Planos de tarefa" do cabeçalho já é a volta, e dois links de
           volta empilhados apontavam para pais diferentes. */}

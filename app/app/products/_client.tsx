@@ -413,7 +413,7 @@ export function ProdutosClient({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4" data-testid="tela-produtos">
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4" data-testid="tela-produtos">
       {/* O título da tela ("Clientes") e as abas são do cabeçalho da casca; este
           nomeia a região. */}
       <h2 className="sr-only">{textos.titulo}</h2>

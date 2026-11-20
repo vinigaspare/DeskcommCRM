@@ -121,6 +121,14 @@ export function KanbanCard({
   // Negócio sem contato (criado à mão, webhook) ou anonimizado continua com o
   // título na frente, como sempre foi.
   const nomeDoContato = lead.contact_name ?? null;
+  // Muito negócio nasce com o nome da pessoa como título ("Guilherme Cerioli"
+  // sobre "Guilherme Cerioli", visto na conta da Alfa em 20/11/2026). Aí o nome
+  // aparece uma vez só, no lugar do título, que segue sendo o botão do dossiê.
+  const tituloRepeteONome =
+    !!nomeDoContato &&
+    card.title.trim().toLocaleLowerCase("pt-BR") ===
+      nomeDoContato.trim().toLocaleLowerCase("pt-BR");
+  const nomeAcimaDoTitulo = !!nomeDoContato && !tituloRepeteONome;
   const ganho = lead.status === "won";
   const iaAtende = card.owner.kind === "ai" && lead.status === "open";
 
@@ -281,7 +289,7 @@ export function KanbanCard({
                   e NÃO É DESCOBERTA por leitor de tela. O título como button
                   atende mouse, teclado e leitor sem desfazer a decisão antiga. */}
                   <div className="min-w-0">
-                    {nomeDoContato ? (
+                    {nomeAcimaDoTitulo ? (
                       <p
                         className="truncate text-[15px] leading-tight font-semibold tracking-tight text-text"
                         title={nomeDoContato}
@@ -293,7 +301,7 @@ export function KanbanCard({
                     <h3
                       className={cn(
                         "line-clamp-2 min-w-0",
-                        nomeDoContato
+                        nomeAcimaDoTitulo
                           ? "mt-0.5 text-[13px] leading-snug text-text-muted"
                           : "text-[15px] leading-snug font-semibold tracking-tight text-text",
                       )}

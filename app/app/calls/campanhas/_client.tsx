@@ -304,7 +304,7 @@ export function CampanhasDeLigacao({ funis }: { funis: FunilParaEscolher[] }) {
     : 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-col gap-4">
       {/* O botão principal da tela, no cabeçalho da casca. */}
       <NoCabecalho>
         <Button type="button" onClick={() => setNova(true)} className="max-md:w-11 max-md:px-0">

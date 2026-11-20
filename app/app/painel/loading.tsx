@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  */
 export default function PainelDoGestorLoading() {
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-col gap-4" aria-busy>
+    <div className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-col gap-4" aria-busy>
       {/* Abaixo de `lg` o período fica no conteúdo; acima, vai ao cabeçalho da casca. */}
       <Skeleton className="h-[52px] w-full rounded-full bg-neutral-400 lg:hidden" />
       <Card className="flex min-h-[132px] flex-col justify-center gap-3 px-4 py-4 sm:px-5 md:min-h-[92px]">
