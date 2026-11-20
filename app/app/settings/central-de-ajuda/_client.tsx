@@ -254,7 +254,13 @@ export function CentralDeAjudaClient({ enderecoPublico }: { enderecoPublico: str
         <Card className="max-md:hidden">
           <EmptyState
             icon={FileText}
-            headline={t("Escolha um artigo na lista ou crie um novo.")}
+            // Com a lista vazia não há o que escolher: as duas metades da tela
+            // diziam coisas diferentes (revisão de 19/11/2026).
+            headline={
+              !lista.isLoading && artigos.length === 0
+                ? t("Crie o primeiro artigo pelo botão Novo artigo.")
+                : t("Escolha um artigo na lista ou crie um novo.")
+            }
             subcopy={t(
               "Aparece na página pública e entra na base de conhecimento da IA. Rascunho não sai em lugar nenhum.",
             )}

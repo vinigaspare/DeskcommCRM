@@ -46,7 +46,7 @@ export function PrazosDePresenca({ podeEditar }: { podeEditar: boolean }) {
             {t("Pedir confirmação após o fim (minutos)")}
             <input
               aria-label={t("Pedir confirmação após o fim (minutos)")}
-              className="ml-2 w-24 rounded-md border p-2"
+              className="ml-2 w-24 rounded-md border p-2 text-base md:text-sm"
               type="number"
               min={1}
               max={10080}
@@ -61,7 +61,7 @@ export function PrazosDePresenca({ podeEditar }: { podeEditar: boolean }) {
             {t("Proteger de cobranças por silêncio após o fim (minutos)")}
             <input
               aria-label={t("Proteger de cobranças por silêncio após o fim (minutos)")}
-              className="ml-2 w-24 rounded-md border p-2"
+              className="ml-2 w-24 rounded-md border p-2 text-base md:text-sm"
               type="number"
               min={1}
               max={10080}
@@ -86,7 +86,7 @@ export function PrazosDePresenca({ podeEditar }: { podeEditar: boolean }) {
             {t("Soltar o horário de um pedido não confirmado após (minutos)")}
             <input
               aria-label={t("Soltar o horário de um pedido não confirmado após (minutos)")}
-              className="ml-2 w-24 rounded-md border p-2"
+              className="ml-2 w-24 rounded-md border p-2 text-base md:text-sm"
               type="number"
               min={15}
               max={10080}

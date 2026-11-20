@@ -4,7 +4,7 @@
  * O lembrete de prazo e o push de tarefa criada levam a
  * `/app/tasks?assigned_to=me`. O que só a tela responde:
  *  · por essa URL aparecem as tarefas da pessoa, e as dos colegas não;
- *  · "Todos", no seletor Responsável, traz as dos colegas de volta;
+ *  · "Todas", no seletor Responsável, traz as dos colegas de volta;
  *  · a 390px os controles têm alvo de dedo (44px), a caixa de concluir alcança
  *    44px sem crescer o desenho, e o lápis aparece sem hover;
  *  · tocar na caixa conclui a tarefa no banco.
@@ -194,7 +194,7 @@ test.describe("Minhas tarefas no celular — o que o lembrete abre", () => {
     expect(sobraNoMain, `o conteúdo rola ${sobraNoMain}px para o lado dentro do <main>`).toBeLessThanOrEqual(1);
 
     await seletor.tap();
-    await page.getByRole("option", { name: "Todos", exact: true }).tap();
+    await page.getByRole("option", { name: "Todas", exact: true }).tap();
     await expect(tela.getByText(ALHEIA, { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(tela.getByText(MINHA, { exact: true })).toBeVisible();
     await captura(page, "02-todos");

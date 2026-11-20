@@ -233,7 +233,11 @@ export function ListaDeLancamentos({
                           variant={l.status === "paid" ? "success" : "warning"}
                           className="whitespace-nowrap"
                         >
-                          {l.status === "paid" ? t("Pago") : t("Pendente")}
+                          {/* "Recebido", não "Pago": "Pago" também é nome de etapa de funil (o
+                              vocabulário do e-commerce), e como chave do
+                              dicionário fazia o nome da etapa parecer texto sem
+                              tradução na tela em espanhol. */}
+                          {l.status === "paid" ? t("Recebido") : t("Pendente")}
                         </Badge>
                       </td>
                       <td

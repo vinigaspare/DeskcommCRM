@@ -755,7 +755,10 @@ export function CallsClient() {
             semCartao
             className="-mx-4 mt-2"
             carregando={isLoading}
-            linhasNoEsqueleto={6}
+            // 3 e não 6: no celular a lista mora entre os números e o gráfico,
+            // e o esqueleto alto que encolhia para o vazio empurrava o gráfico
+            // (CLS 0,102 medido em 20/11/2026).
+            linhasNoEsqueleto={3}
             vazio={
               lista.length === 0 ? (
                 <EmptyState

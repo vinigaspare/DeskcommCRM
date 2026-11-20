@@ -1,5 +1,5 @@
 {
-  "Enviar LeadSubmitted por clique CTWA à Meta": "Send LeadSubmitted to Meta for each CTWA click",
+  "Avisar a Meta quando o clique no anúncio virar conversa (LeadSubmitted)": "Send LeadSubmitted to Meta for each CTWA click",
   "Quando alguém clicar em um anúncio Click-to-WhatsApp e efetivamente enviar uma mensagem, o sistema poderá registrar um LeadSubmitted na Meta. Apenas abrir a conversa não gera conversão.": "When someone clicks a Click-to-WhatsApp ad and actually sends a message, the system may record a LeadSubmitted with Meta. Simply opening the conversation does not generate a conversion.",
   "Não foi possível ler a ativação de LeadSubmitted. Atualize a página para tentar novamente.": "Could not read the LeadSubmitted setting. Refresh the page and try again.",
   "LeadSubmitted por clique CTWA": "LeadSubmitted per CTWA click",

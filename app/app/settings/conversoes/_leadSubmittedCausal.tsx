@@ -43,7 +43,7 @@ export function LeadSubmittedCausal({ ligado, idioma }: { ligado: boolean; idiom
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <Label htmlFor="meta_lead_birth">
-            {t("Enviar LeadSubmitted por clique CTWA à Meta")}
+            {t("Avisar a Meta quando o clique no anúncio virar conversa (LeadSubmitted)")}
           </Label>
           <p className="max-w-3xl text-xs text-muted-foreground">
             {t(

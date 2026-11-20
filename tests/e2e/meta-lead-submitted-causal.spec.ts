@@ -729,7 +729,7 @@ test.describe("LeadSubmitted causal pelo webhook WAHA", () => {
 
     await loginComoAdmin(page, lerCreds());
     await page.goto("/app/settings/conversoes");
-    const chave = page.getByRole("switch", { name: "Enviar LeadSubmitted por clique CTWA à Meta" });
+    const chave = page.getByRole("switch", { name: "Avisar a Meta quando o clique no anúncio virar conversa (LeadSubmitted)" });
     await expect(chave).toBeChecked();
     await page.getByRole("link", { name: "Histórico de envios", exact: true }).click();
     // O link recarrega o documento (medido: `performance.now()` volta a zero), e

@@ -18,7 +18,7 @@ test.describe("Chaves de acesso à IA", () => {
     await page.goto("/app/ai/credentials");
 
     const rotulo = `E2E ${Date.now()}`;
-    await page.getByRole("button", { name: /adicionar credencial/i }).first().click();
+    await page.getByRole("button", { name: /adicionar chave/i }).first().click();
 
     const dialog = page.getByRole("dialog");
 

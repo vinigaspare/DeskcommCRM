@@ -290,7 +290,7 @@ function Editor({ inicial, podeEditar }: { inicial: ConfigDaLigacaoIa; podeEdita
         {podeEditar && (
           <div className="flex justify-end border-t border-border pt-4">
             <Button type="submit" disabled={!sujo || isPending}>
-              {isPending ? t("Salvando…") : t("Salvar")}
+              {isPending ? t("Salvando…") : t("Salvar horário da IA")}
             </Button>
           </div>
         )}
