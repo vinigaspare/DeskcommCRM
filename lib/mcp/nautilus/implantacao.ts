@@ -50,7 +50,7 @@ export const crmConfiguracaoGuiada: McpToolDefinition<Record<string, never>> = {
   name: "crm_configuracao_guiada",
   description:
     "A lista do que a empresa precisa ter para começar, com o que já está pronto marcado e a tela que resolve cada item. " +
-    "É a mesma lista de Configurações › Configuração guiada. Comece por aqui e volte a ela depois de cada passo.",
+    "É a mesma lista de Ajustes › Configuração guiada. Comece por aqui e volte a ela depois de cada passo.",
   inputSchema: {},
   category: "read",
   requiresRole: "admin",
@@ -228,7 +228,7 @@ export const crmCriarAgente: McpToolDefinition<typeof criarAgenteShape> = {
         : desfecho.reason === "no_channel"
           ? "Conecte um número em Conexões e publique pela tela."
           : desfecho.reason === "sem_chave"
-            ? `Falta uma chave de IA validada do provedor ${desfecho.provider}, em Configurações › IA.`
+            ? `Falta uma chave de IA validada do provedor ${desfecho.provider}, em IA › Credenciais.`
             : desfecho.reason === "no_model"
               ? `O provedor ${desfecho.provider} não tem modelo utilizável no catálogo.`
               : desfecho.message;

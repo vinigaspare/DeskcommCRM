@@ -75,7 +75,7 @@ export function CsatPanel({ nomes, className }: Props) {
         <h3 className="ds-titulo-de-cartao text-foreground">{t("Pesquisa de satisfação")}</h3>
         {m.enviadas === 0 ? (
           <p className="text-[15px] leading-snug text-muted-foreground lg:text-sm">
-            {t("Nenhuma pesquisa enviada no período. Ligue em Configurações › Atendimento.")}
+            {t("Nenhuma pesquisa enviada no período. Ligue em Ajustes › Distribuição de atendimento.")}
           </p>
         ) : (
           <>

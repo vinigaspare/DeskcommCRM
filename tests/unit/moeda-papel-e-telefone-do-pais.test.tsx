@@ -147,7 +147,7 @@ describe("1. o campo de moeda segue a moeda da organização", () => {
     expect(confirmados).toEqual([{ customFields: { orcamento: 1300.25 } }]);
   });
 
-  it("nas Configurações › Funis, o tipo diz a moeda da organização — e em real, o « Moeda (BRL) » de antes", () => {
+  it("nas Ajustes › Etapas do funil, o tipo diz a moeda da organização — e em real, o « Moeda (BRL) » de antes", () => {
     const funil = {
       id: "11111111-1111-4111-8111-111111111111",
       name: "Vendas",

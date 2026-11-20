@@ -3,7 +3,7 @@
  *
  * Duas pessoas da mesma organização, como numa loja que vende pelo WhatsApp:
  *
- *   - a GESTORA abre Configurações › Notificações, sobe um som para «Precisa
+ *   - a GESTORA abre Ajustes › Notificações, sobe um som para «Precisa
  *     de uma pessoa», vê que um arquivo que não é áudio é recusado, e volta ao
  *     som do sistema;
  *   - a VISUALIZADORA vê a seção e pode ouvir, mas não vê o botão de trocar

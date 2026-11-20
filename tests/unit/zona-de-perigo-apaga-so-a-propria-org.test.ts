@@ -1,5 +1,5 @@
 /**
- * ZONA DE PERIGO (Configurações › Organização) — o reset de dados de teste.
+ * ZONA DE PERIGO (Ajustes › Organização) — o reset de dados de teste.
  *
  * Esta action é a única do produto que apaga dado de cliente em massa, e ela
  * usa o client de SERVICE ROLE, que bypassa RLS. Isso inverte quem protege o

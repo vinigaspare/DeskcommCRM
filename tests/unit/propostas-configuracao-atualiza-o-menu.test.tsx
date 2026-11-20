@@ -36,7 +36,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("Configurações › Propostas", () => {
+describe("Ajustes › Propostas", () => {
   it("salvar com sucesso recarrega o layout (o menu passa a refletir a chave)", async () => {
     mocks.get.mockResolvedValue({ data: { enabled: false, default_valid_days: 15, default_conditions: null } });
     mocks.patch.mockResolvedValue({ data: { ok: true } });

@@ -40,7 +40,7 @@ const ERRO: Record<string, string> = {
   pagina_em_outra_empresa:
     "Esta página do Facebook já está ligada a outra empresa nesta instalação. Quem administra a instalação resolve.",
   sem_conexao_da_meta:
-    "Conecte a conta da Meta desta empresa em Configurações › Conversões antes de ligar uma página do Facebook.",
+    "Conecte a conta da Meta desta empresa em Ajustes › Conversões antes de ligar uma página do Facebook.",
   sem_acesso_a_pagina:
     "A conta da Meta conectada nesta empresa não administra esta página do Facebook. Confira o ID da página ou conecte a conta que a administra.",
   meta_nao_respondeu:

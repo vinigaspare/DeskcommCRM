@@ -138,7 +138,7 @@ export function FunisDoAgente({ funis, value, onChange, cobertura, disabled = fa
             : `${t("Você marcou")} ${mudosMarcados.length} ${t("funis em que ninguém disse ao assistente o que cada etapa significa — ele vai atender e deixar os negócios parados onde estão.")}`}{" "}
           {/* O caminho é o do menu (`lib/navigation/catalogo.ts`): a tela das
               etapas mora no CRM desde a reorganização da navegação, e o texto
-              antigo ("Configurações › Funis") mandava para um lugar que não existe. */}
+              antigo ("Ajustes › Etapas do funil") mandava para um lugar que não existe. */}
           {t("Isso se configura em")}{" "}
           <Link
             href="/app/settings/tenant/pipelines"

@@ -158,7 +158,7 @@ test("liga um módulo, a tela diz onde ele aparece, e a porta está lá no CRM",
     // aparece no menu em:" e o Playwright recusou em strict mode: resolveu para
     // QUATRO elementos, um por módulo com interruptor. O vermelho foi bom — ele
     // imprimiu o texto dos quatro e provou que a tela renderiza o que devia,
-    // inclusive "Configurações › Dados externos", que é a exceção do grupo do
+    // inclusive "Ajustes › Dados externos", que é a exceção do grupo do
     // rodapé. Mas asserção que casa com quatro linhas não diz qual delas mediu.
     await expect(
       page.getByText(/^Ao ligar, aparece no menu em: CRM › Ver tudo em CRM › Empresas/),

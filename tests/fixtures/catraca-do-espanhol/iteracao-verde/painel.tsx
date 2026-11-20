@@ -1,7 +1,7 @@
 /**
  * Fixture VERDE da catraca — `t(r)` dentro de `Object.entries()/values().map`.
  *
- * O caso real é o seletor "Tipo da conta" de Configurações › Financeiro: a tabela
+ * O caso real é o seletor "Tipo da conta" de Ajustes › Financeiro: a tabela
  * de rótulos é do módulo e o `t()` só vê o parâmetro do `.map`. A catraca antiga
  * não ligava um ao outro, e três valores (`Caixa`, `Banco`, `Outra`) ficaram sem
  * espanhol com o teste verde.

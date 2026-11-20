@@ -142,7 +142,7 @@ describe("a lacuna de tradução (passo 4)", () => {
   });
 
   it("o aviso aponta o caminho que EXISTE no menu, e leva até ele", () => {
-    // O texto dizia "Configurações › Funis" — um lugar que o menu não tem: a
+    // O texto dizia "Ajustes › Etapas do funil" — um lugar que o menu não tem: a
     // tela das etapas mora no CRM, atrás de "Ver tudo em CRM". O caminho é
     // conferido contra o catálogo da navegação, para não divergir de novo
     // quando alguém renomear o menu.

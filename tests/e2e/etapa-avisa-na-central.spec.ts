@@ -2,7 +2,7 @@
  * A ETAPA QUE AVISA A EQUIPE NA CENTRAL, provada pela tela (migration 0440).
  *
  * Na ordem em que o dono de uma loja que vende pelo WhatsApp faria: em
- * Configurações › Funis › Etapas ele liga «Avisar a equipe na Central quando um
+ * Ajustes › Etapas do funil › Etapas ele liga «Avisar a equipe na Central quando um
  * negócio entrar aqui» na etapa do pedido confirmado; um negócio entra nela; e
  * a Central mostra o aviso com o botão «Abrir negócio», que leva ao negócio.
  * Sem o nome nem o telefone do cliente no texto. E a etapa vizinha, sem a

@@ -12,7 +12,7 @@ describe("o fuso utilizável", () => {
 
   it("sem escolha da pessoa, vale a da organização — e não o padrão", () => {
     // O caso que motivou a escada: `user_metadata.timezone` é nulo em quem
-    // nunca abriu Configurações › Perfil, que é quase todo mundo.
+    // nunca abriu Ajustes › Perfil, que é quase todo mundo.
     expect(fusoUtilizavel(null, "America/Manaus")).toBe("America/Manaus");
     expect(fusoUtilizavel(undefined, "Europe/Lisbon")).toBe("Europe/Lisbon");
   });

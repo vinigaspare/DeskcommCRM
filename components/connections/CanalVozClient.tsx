@@ -157,7 +157,7 @@ export function CanalVozClient({ wacallsConfigured }: { wacallsConfigured: boole
         <p className="font-medium">{t("A chamada de voz está desligada nesta empresa.")}</p>
         <p className="mt-1 text-muted-foreground">
           {t(
-            "Conectar o aparelho exige ligá-la antes, em Configurações › Segurança — é lá que está o aviso sobre o risco de o WhatsApp bloquear a conta, e quem liga precisa ter lido.",
+            "Conectar o aparelho exige ligá-la antes, em Ajustes › Segurança — é lá que está o aviso sobre o risco de o WhatsApp bloquear a conta, e quem liga precisa ter lido.",
           )}
         </p>
       </div>

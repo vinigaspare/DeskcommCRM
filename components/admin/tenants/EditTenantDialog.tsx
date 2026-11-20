@@ -58,7 +58,7 @@ export function EditTenantDialog({ open, onClose, organization }: EditTenantDial
         <DialogHeader>
           <DialogTitle>{t("Editar dados do tenant")}</DialogTitle>
           <DialogDescription>
-            {t("Os mesmos dados que o administrador da empresa vê em Configurações › Empresa.")}
+            {t("Os mesmos dados que o administrador da empresa vê em Ajustes › Organização.")}
           </DialogDescription>
         </DialogHeader>
         {open && (

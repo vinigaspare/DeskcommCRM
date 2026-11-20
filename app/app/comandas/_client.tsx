@@ -644,7 +644,7 @@ function Fechamento({
     <div className="flex flex-col gap-3 border-t border-border pt-4">
       <div className="flex flex-wrap items-end gap-3">
         {/* A forma de pagamento é escolhida num toque: uma opção por forma
-            cadastrada em Configurações › Financeiro. */}
+            cadastrada em Ajustes › Financeiro. */}
         <div className="flex min-w-0 flex-col gap-1.5" data-testid="forma-de-pagamento">
           <span className="text-[13px] font-medium text-foreground">{t("Forma de pagamento")}</span>
           <ControleSegmentado
@@ -680,7 +680,7 @@ function Fechamento({
           data-testid="aviso-forma-sem-conta"
         >
           {t(
-            "Esta forma de pagamento ainda não tem conta de destino. Defina em Configurações › Financeiro.",
+            "Esta forma de pagamento ainda não tem conta de destino. Defina em Ajustes › Financeiro.",
           )}
         </p>
       ) : null}

@@ -1,7 +1,7 @@
 /**
  * O QUE O AVISO MOSTRA COM O CELULAR BLOQUEADO — a escolha da empresa, pela tela.
  *
- * O admin abre Configurações › Notificações, vê o padrão ("só quem mandou"),
+ * O admin abre Ajustes › Notificações, vê o padrão ("só quem mandou"),
  * troca, recarrega e encontra o que escolheu. Quem não é admin vê a escolha em
  * vigor e não consegue mudá-la.
  *

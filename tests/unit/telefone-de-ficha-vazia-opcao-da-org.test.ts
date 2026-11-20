@@ -8,7 +8,7 @@
  *      de continuar sendo o comportamento de sempre. Se qualquer outro valor
  *      ligasse, toda instalação que ATUALIZASSE passaria a gravar sem decisão
  *      humana, que é exatamente o que a issue pede para não acontecer.
- *   2. A opção tem SUPERFÍCIE: tela (Configurações › Distribuição de
+ *   2. A opção tem SUPERFÍCIE: tela (Ajustes › Distribuição de
  *      atendimento) e action. Chave sem tela é a feature que não existe
  *      (`docs/doctrine/restricao-de-canal.md`), e a action é o único caminho
  *      de escrita — ela MESCLA o jsonb, porque `settings` é compartilhado com

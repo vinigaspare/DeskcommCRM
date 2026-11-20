@@ -1,8 +1,8 @@
 /**
  * Toda tela que pergunta o fuso oferece a MESMA lista.
  *
- * Eram quatro listas: o onboarding (12 fusos), Configurações › Empresa e
- * Configurações › Perfil (8 cada, escritas à mão) e `FUSOS_OFERECIDOS` (jornada
+ * Eram quatro listas: o onboarding (12 fusos), Ajustes › Organização e
+ * Ajustes › Perfil (8 cada, escritas à mão) e `FUSOS_OFERECIDOS` (jornada
  * do atendente e janela anti-ban). Quem escolhia Madri, Cuiabá, Rio Branco,
  * Nova York ou Los Angeles no primeiro acesso abria Configurações e encontrava
  * o fuso fora das opções — e `fusoOferecidoOuPadrao` mostrava São Paulo. Roma

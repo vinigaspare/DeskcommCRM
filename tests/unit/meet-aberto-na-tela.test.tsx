@@ -91,7 +91,7 @@ describe("a opção 'Google Meet com acesso aberto' na tela de configurações",
     expect(definir).not.toHaveBeenCalled();
   });
 
-  it("a opção está LIGADA na tela de Configurações › Tipos de agendamento", () => {
+  it("a opção está LIGADA na tela de Ajustes › Tipos de agendamento", () => {
     // Renderizar o componente sozinho provaria uma tela que ninguém monta.
     // Aqui se mede a costura: o cartão entra no `_client` da tela e a página
     // lê a chave do banco e manda para ele — é esta linha que sumiu do PR.

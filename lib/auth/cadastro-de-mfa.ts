@@ -31,7 +31,7 @@ export const CODIGO_CADASTRO_DE_MFA = "mfa_enrollment_required";
 export const CAMINHO_DO_CADASTRO_DE_MFA = "/app/settings/security";
 
 export const MENSAGEM_CADASTRO_DE_MFA =
-  "A verificação em duas etapas é obrigatória para você nesta empresa. Cadastre o aplicativo de verificação em Configurações › Segurança para continuar.";
+  "A verificação em duas etapas é obrigatória para você nesta empresa. Cadastre o aplicativo de verificação em Ajustes › Segurança para continuar.";
 
 /** O 403 da recusa, o MESMO em toda rota que faz a pergunta. */
 export function recusaDeCadastroDeMfa(idioma: Idioma | undefined, requestId?: string) {

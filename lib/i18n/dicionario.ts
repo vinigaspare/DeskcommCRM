@@ -1914,7 +1914,6 @@ export const DICIONARIO: Traducoes = {
   "Pago": { es: "Pagado" },
   "Resumo da semana": { es: "Resumen de la semana" },
   "Resumo do mês": { es: "Resumen del mes" },
-  "Para separar quem já é cliente, ligue “Clientes pela agenda” em Ajustes › Tipos de agendamento. Enquanto estiver desligado, todo contato novo entra pelo funil padrão.": { es: "Para separar a quien ya es cliente, activa “Clientes por la agenda” en Ajustes › Tipos de cita. Mientras esté desactivado, todo contacto nuevo entra por el embudo predeterminado." },
   "Esconder tabela": { es: "Ocultar tabla" },
   "Buscar produto": { es: "Buscar producto" },
   "Google Maps": { es: "Google Maps" },
@@ -2019,10 +2018,10 @@ export const DICIONARIO: Traducoes = {
   vazio: { es: "vacío" },
 
   // ─── Aviso à equipe (mensagem para a equipe na virada para ganho) ───
-  "O aviso à equipe não tem número cadastrado. Cadastre-o em Configurações › Avisos.": { es: "El aviso al equipo no tiene número registrado. Regístrelo en Configuración › Avisos." },
+  "O aviso à equipe não tem número cadastrado. Cadastre-o em IA › Aviso no WhatsApp.": { es: "El aviso al equipo no tiene número registrado. Regístrelo en IA › Aviso en WhatsApp." },
   "O número cadastrado para avisar a equipe não está mais entre as conexões desta organização.": { es: "El número registrado para avisar al equipo ya no está entre las conexiones de esta organización." },
   "A conexão do número da equipe está sem credencial. Reconecte o número em Conexões.": { es: "La conexión del número del equipo está sin credencial. Reconecte el número en Conexiones." },
-  "O telefone cadastrado para avisar a equipe não é válido para este canal. Corrija-o em Configurações › Avisos.": { es: "El teléfono registrado para avisar al equipo no es válido para este canal. Corríjalo en Configuración › Avisos." },
+  "O telefone cadastrado para avisar a equipe não é válido para este canal. Corrija-o em IA › Aviso no WhatsApp.": { es: "El teléfono registrado para avisar al equipo no es válido para este canal. Corríjalo en IA › Aviso en WhatsApp." },
   "O canal do número da equipe recusou a mensagem agora. A automação tenta de novo no próximo disparo.": { es: "El canal del número del equipo rechazó el mensaje ahora. La automatización lo reintenta en el próximo disparo." },
   "A equipe foi avisada pelo WhatsApp.": { es: "El equipo fue avisado por WhatsApp." },
   "A regra guarda um canal que esta ação não envia. Abra a automação e salve de novo com o WhatsApp da equipe.": { es: "La regla guarda un canal que esta acción no envía. Abra la automatización y guárdela de nuevo con el WhatsApp del equipo." },
@@ -3627,10 +3626,10 @@ export const DICIONARIO: Traducoes = {
     es: "No encontré texto en este archivo. Si es un PDF escaneado, exporta la propuesta original como PDF con texto.",
   },
   "Modelos de proposta": { es: "Modelos de propuesta" },
-  "As propostas estão desligadas para esta organização. Para editar os modelos, ligue as propostas em Configurações › Propostas e salve.": {
-    es: "Las propuestas están desactivadas para esta organización. Para editar los modelos, activa las propuestas en Configuración › Propuestas y guarda.",
+  "As propostas estão desligadas para esta organização. Para editar os modelos, ligue as propostas em Ajustes › Propostas e salve.": {
+    es: "Las propuestas están desactivadas para esta organización. Para editar los modelos, activa las propuestas en Ajustes › Propuestas y guarda.",
   },
-  "Ir para Configurações › Propostas": { es: "Ir a Configuración › Propuestas" },
+  "Ir para Ajustes › Propostas": { es: "Ir a Ajustes › Propuestas" },
   "Personalize os modelos da plataforma ou crie os da sua empresa, inclusive a partir de uma proposta que você já usa.": {
     es: "Personaliza los modelos de la plataforma o crea los de tu empresa, incluso a partir de una propuesta que ya usas.",
   },
@@ -4685,8 +4684,8 @@ export const DICIONARIO: Traducoes = {
   "Quando um negócio vindo de anúncio da Meta é ganho sem valor preenchido, lê a conversa e acha o valor e o produto vendidos, para a compra ser reportada à Meta. Só aceita valor que aparece escrito na conversa.": {
     es: "Cuando un negocio que vino de un anuncio de Meta se gana sin valor completado, lee la conversación y encuentra el valor y el producto vendidos, para reportar la compra a Meta. Solo acepta un valor que aparece escrito en la conversación.",
   },
-  "A venda vinda de anúncio fica como pendência 'sem valor' em Configurações › Conversões, e a Meta não recebe a compra até alguém preencher o valor do negócio.": {
-    es: "La venta que vino de un anuncio queda como pendiente 'sin valor' en Configuración › Conversiones, y Meta no recibe la compra hasta que alguien complete el valor del negocio.",
+  "A venda vinda de anúncio fica como pendência 'sem valor' em Ajustes › Conversões, e a Meta não recebe a compra até alguém preencher o valor do negócio.": {
+    es: "La venta que vino de un anuncio queda como pendiente 'sin valor' en Ajustes › Conversiones, y Meta no recibe la compra hasta que alguien complete el valor del negocio.",
   },
   "Transformar proposta da empresa em modelo": {
     es: "Transformar propuesta de la empresa en modelo",
@@ -5753,7 +5752,7 @@ export const DICIONARIO: Traducoes = {
   "Para confirmar, digite o identificador do tenant": { es: "Para confirmar, escribe el identificador del tenant" },
   "Excluir definitivamente": { es: "Eliminar definitivamente" },
   "Editar dados do tenant": { es: "Editar datos del tenant" },
-  "Os mesmos dados que o administrador da empresa vê em Configurações › Empresa.": { es: "Los mismos datos que el administrador de la empresa ve en Configuración › Empresa." },
+  "Os mesmos dados que o administrador da empresa vê em Ajustes › Organização.": { es: "Los mismos datos que el administrador de la empresa ve en Ajustes › Organización." },
   "Editar dados": { es: "Editar datos" },
   "Para excluir um tenant, suspenda-o primeiro.": { es: "Para eliminar un tenant, suspéndelo primero." },
   "Membros e e-mails de acesso": { es: "Miembros y correos de acceso" },
@@ -6212,8 +6211,8 @@ export const DICIONARIO: Traducoes = {
   "Confirme o código do aplicativo de verificação para continuar.": {
     es: "Confirma el código de la app de verificación para continuar.",
   },
-  "A verificação em duas etapas é obrigatória para você nesta empresa. Cadastre o aplicativo de verificação em Configurações › Segurança para continuar.": {
-    es: "La verificación en dos pasos es obligatoria para ti en esta empresa. Registra la app de verificación en Configuración › Seguridad para continuar.",
+  "A verificação em duas etapas é obrigatória para você nesta empresa. Cadastre o aplicativo de verificação em Ajustes › Segurança para continuar.": {
+    es: "La verificación en dos pasos es obligatoria para ti en esta empresa. Registra la app de verificación en Ajustes › Seguridad para continuar.",
   },
   "Muitas trocas seguidas. Tente de novo em alguns minutos.": {
     es: "Demasiados cambios seguidos. Intenta de nuevo en unos minutos.",
@@ -7992,9 +7991,9 @@ export const DICIONARIO: Traducoes = {
   "A chamada de voz está desligada nesta empresa.": {
     es: "Las llamadas de voz están desactivadas en esta empresa.",
   },
-  "Conectar o aparelho exige ligá-la antes, em Configurações › Segurança — é lá que está o aviso sobre o risco de o WhatsApp bloquear a conta, e quem liga precisa ter lido.":
+  "Conectar o aparelho exige ligá-la antes, em Ajustes › Segurança — é lá que está o aviso sobre o risco de o WhatsApp bloquear a conta, e quem liga precisa ter lido.":
     {
-      es: "Para conectar el dispositivo, primero hay que activar las llamadas de voz en Configuración › Seguridad. Ahí está el aviso sobre el riesgo de que WhatsApp bloquee la cuenta, y quien las activa debe haberlo leído.",
+      es: "Para conectar el dispositivo, primero hay que activar las llamadas de voz en Ajustes › Seguridad. Ahí está el aviso sobre el riesgo de que WhatsApp bloquee la cuenta, y quien las activa debe haberlo leído.",
     },
   "Leia antes de ligar": { es: "Lee antes de activar" },
   "Para fazer chamadas, o sistema precisa conectar um segundo aparelho ao mesmo número de WhatsApp que você já usa para atender. Essa conexão não é feita pelo caminho oficial do WhatsApp.":
@@ -8031,9 +8030,9 @@ export const DICIONARIO: Traducoes = {
   // Mensagens que as rotas de voz devolvem traduzidas (`traduzir(..., idioma)`).
   "Chamada de voz ligada.": { es: "Llamadas de voz activadas." },
   "Chamada de voz desligada.": { es: "Llamadas de voz desactivadas." },
-  "O número de voz está sem conexão com o WhatsApp neste momento. Aguarde alguns segundos e tente de novo; se continuar, desconecte o número e pareie de novo em Configurações › Canais.":
+  "O número de voz está sem conexão com o WhatsApp neste momento. Aguarde alguns segundos e tente de novo; se continuar, desconecte o número e pareie de novo em Conversas › Conexões.":
     {
-      es: "El número de voz no tiene conexión con WhatsApp en este momento. Espera unos segundos y vuelve a intentarlo. Si el problema continúa, desconecta el número y vincúlalo de nuevo en Configuración › Canales.",
+      es: "El número de voz no tiene conexión con WhatsApp en este momento. Espera unos segundos y vuelve a intentarlo. Si el problema continúa, desconecta el número y vincúlalo de nuevo en Conversaciones › Conexiones.",
     },
   "Chamada de voz desligada e aparelho desconectado.": {
     es: "Llamadas de voz desactivadas y dispositivo desconectado.",
@@ -10169,7 +10168,7 @@ export const DICIONARIO: Traducoes = {
   "Nenhum contato virou cliente: os horários que existem estão cancelados ou marcados como falta.": { es: "Ningún contacto pasó a ser cliente: las citas que existen están canceladas o marcadas como ausencia." },
   "{m} contatos perderam a etiqueta “cliente”: enquanto a regra estava desligada, os horários deles foram cancelados, marcados como falta ou apagados.": { es: "{m} contactos perdieron la etiqueta “cliente”: mientras la regla estaba desactivada, sus citas se cancelaron, se marcaron como ausencia o se eliminaron." },
   "1 contato perdeu a etiqueta “cliente”: enquanto a regra estava desligada, os horários dele foram cancelados, marcados como falta ou apagados.": { es: "1 contacto perdió la etiqueta “cliente”: mientras la regla estaba desactivada, sus citas se cancelaron, se marcaron como ausencia o se eliminaron." },
-  "Para separar quem já é cliente, ligue “Clientes pela agenda” em Configurações › Tipos de agendamento. Enquanto estiver desligado, todo contato novo entra pelo funil padrão.": { es: "Para separar a los clientes actuales, activa “Clientes por la agenda” en Configuración › Tipos de cita. Mientras esté desactivado, todo contacto nuevo entra por el embudo predeterminado." },
+  "Para separar quem já é cliente, ligue “Clientes pela agenda” em Ajustes › Tipos de agendamento. Enquanto estiver desligado, todo contato novo entra pelo funil padrão.": { es: "Para separar a los clientes actuales, activa “Clientes por la agenda” en Ajustes › Tipos de cita. Mientras esté desactivado, todo contacto nuevo entra por el embudo predeterminado." },
   "Abrir Tipos de agendamento": { es: "Abrir Tipos de cita" },
   "Ele sai desta lista e para de receber negócio novo. O histórico continua guardado, e nada é apagado.": {
     es: "Sale de esta lista y deja de recibir negocios nuevos. El historial se conserva y no se borra nada.",
@@ -10832,8 +10831,8 @@ export const DICIONARIO: Traducoes = {
   "Escolha": { es: "Elige" },
   "Finalizar": { es: "Finalizar" },
   "Cancelar comanda": { es: "Cancelar orden de servicio" },
-  "Esta forma de pagamento ainda não tem conta de destino. Defina em Configurações › Financeiro.": {
-    es: "Esta forma de pago todavía no tiene cuenta de destino. Defínela en Configuración › Finanzas.",
+  "Esta forma de pagamento ainda não tem conta de destino. Defina em Ajustes › Financeiro.": {
+    es: "Esta forma de pago todavía no tiene cuenta de destino. Defínela en Ajustes › Finanzas.",
   },
   "Motivo do estorno": { es: "Motivo de la anulación" },
   "Estornar": { es: "Anular" },
@@ -11031,7 +11030,7 @@ export const DICIONARIO: Traducoes = {
   "Seu token de verificação": { es: "Tu token de verificación" },
   "Copie agora.": { es: "Cópialo ahora." },
   "Por segurança, ele não aparece de novo depois que você sair desta página. Se perder, é só gerar outro aqui.": { es: "Por seguridad, no vuelve a aparecer después de que salgas de esta página. Si lo pierdes, basta con generar otro aquí." },
-  "No painel da Meta, em WhatsApp › Configuração › Webhook, este token vai no campo “Verificar token”. O outro campo, “URL de callback”, é de cada número: ele aparece em Conexões › API Oficial (Meta), depois que o número é conectado. Abra Conexões em outra aba, para não perder o token desta página.": { es: "En el panel de Meta, en WhatsApp › Configuración › Webhook, este token va en el campo “Verificar token”. El otro campo, “URL de devolución de llamada”, es de cada número: aparece en Conexiones › API Oficial (Meta), después de conectar el número. Abre Conexiones en otra pestaña, para no perder el token de esta página." },
+  "No painel da Meta, em WhatsApp › Configuração › Webhook, este token vai no campo “Verificar token”. O outro campo, “URL de callback”, é de cada número: ele aparece em Conexões › API Oficial (Meta), depois que o número é conectado. Abra Conexões em outra aba, para não perder o token desta página.": { es: "En el panel de Meta, en WhatsApp › Ajustes › Webhook, este token va en el campo “Verificar token”. El otro campo, “URL de devolución de llamada”, es de cada número: aparece en Conexiones › API Oficial (Meta), después de conectar el número. Abre Conexiones en otra pestaña, para no perder el token de esta página." },
   "Abrir Conexões em outra aba": { es: "Abrir Conexiones en otra pestaña" },
   "Abrir API Oficial (Meta) na administração": { es: "Abrir API Oficial (Meta) en la administración" },
   "Gerar token": { es: "Generar token" },
@@ -12592,8 +12591,8 @@ export const DICIONARIO: Traducoes = {
   "Instalações do app": { es: "Instalaciones de la app" },
 
   // Falhas da plataforma — chegam por variável (MENSAGEM_POR_CODIGO)
-  "A plataforma recusou o token de acesso — ele expirou ou foi revogado. Gere um novo em Configurações › Meta Ads.":
-    { es: "La plataforma rechazó el token de acceso porque expiró o fue revocado. Genera uno nuevo en Configuración › Meta Ads." },
+  "A plataforma recusou o token de acesso — ele expirou ou foi revogado. Gere um novo em Ajustes › Meta Ads.":
+    { es: "La plataforma rechazó el token de acceso porque expiró o fue revocado. Genera uno nuevo en Ajustes › Meta Ads." },
   "O token não tem permissão de leitura de anúncios (ads_read), ou não alcança esta conta. Refaça o token no Meta for Developers marcando essa permissão.":
     { es: "El token no tiene permiso de lectura de anuncios (ads_read) o no tiene acceso a esta cuenta. Vuelve a generarlo en Meta for Developers y marca ese permiso." },
   "A plataforma limitou as chamadas por excesso de consultas. Espere alguns minutos antes de atualizar de novo.":
@@ -13508,8 +13507,8 @@ export const DICIONARIO: Traducoes = {
   "Procura um produto no catálogo da loja e devolve o preço exato e o que está disponível, para o assistente responder com o valor cadastrado em vez de estimar.": {
     es: "Busca un producto en el catálogo de la tienda y devuelve su precio exacto y la disponibilidad, para que el asistente responda con el valor registrado en vez de estimarlo.",
   },
-  "Quando o cliente diz o e-mail, o nome ou o telefone dele na conversa, guarda essa informação para uma pessoa conferir antes de entrar na ficha — exceto o telefone de um cadastro sem número, quando a empresa liga a opção em Configurações › Distribuição de atendimento: aí ele entra na hora, em formato E.164, sem sobrescrever quem já tem número.": {
-    es: "Cuando el cliente da su correo electrónico, nombre o teléfono en la conversación, guarda esa información para que una persona la revise antes de pasarla a la ficha — salvo el teléfono de una ficha sin número, cuando la empresa activa la opción en Configuración › Distribución de atención: ahí entra al instante, en formato E.164, sin sobrescribir a quien ya tiene número.",
+  "Quando o cliente diz o e-mail, o nome ou o telefone dele na conversa, guarda essa informação para uma pessoa conferir antes de entrar na ficha — exceto o telefone de um cadastro sem número, quando a empresa liga a opção em Ajustes › Distribuição de atendimento: aí ele entra na hora, em formato E.164, sem sobrescrever quem já tem número.": {
+    es: "Cuando el cliente da su correo electrónico, nombre o teléfono en la conversación, guarda esa información para que una persona la revise antes de pasarla a la ficha — salvo el teléfono de una ficha sin número, cuando la empresa activa la opción en Ajustes › Distribución de atención: ahí entra al instante, en formato E.164, sin sobrescribir a quien ya tiene número.",
   },
   // #2593, item 1 do CR — a opção por organização em Configurações ›
   // Distribuição de atendimento, e o interruptor que a liga.
@@ -13924,7 +13923,7 @@ export const DICIONARIO: Traducoes = {
   "Artigos que o cliente lê sozinho na página pública da empresa. O que está publicado também entra na base de conhecimento da IA, pela fonte Central de ajuda: marque essa fonte nos materiais do agente para ele consultar.": { es: "Artículos que el cliente lee solo en la página pública de la empresa. Lo publicado también entra en la base de conocimiento de la IA, por la fuente Centro de ayuda: marca esa fuente en los materiales del agente para que la consulte." },
   "Central de ajuda": { es: "Centro de ayuda" },
   "Confirmar: apagar o artigo": { es: "Confirmar: eliminar el artículo" },
-  "Entra sozinha: cada artigo publicado em Configurações › Central de ajuda vira material, e a fonte se atualiza a cada artigo salvo.": { es: "Entra sola: cada artículo publicado en Configuración › Centro de ayuda se vuelve material, y la fuente se actualiza con cada artículo guardado." },
+  "Entra sozinha: cada artigo publicado em Ajustes › Central de ajuda vira material, e a fonte se atualiza a cada artigo salvo.": { es: "Entra sola: cada artículo publicado en Ajustes › Centro de ayuda se vuelve material, y la fuente se actualiza con cada artículo guardado." },
   "Escolha um artigo na lista ou crie um novo.": { es: "Elige un artículo de la lista o crea uno nuevo." },
   "Nenhum artigo ainda.": { es: "Ningún artículo todavía." },
   "Novo artigo": { es: "Nuevo artículo" },
@@ -13968,7 +13967,7 @@ export const DICIONARIO: Traducoes = {
   "Agradecimento depois da nota": { es: "Agradecimiento después de la nota" },
   "Enviar a pesquisa ao encerrar a conversa": { es: "Enviar la encuesta al cerrar la conversación" },
   "Erro ao carregar a pesquisa de satisfação.": { es: "Error al cargar la encuesta de satisfacción." },
-  "Nenhuma pesquisa enviada no período. Ligue em Configurações › Atendimento.": { es: "Ninguna encuesta enviada en el período. Actívala en Configuración › Atención." },
+  "Nenhuma pesquisa enviada no período. Ligue em Ajustes › Distribuição de atendimento.": { es: "Ninguna encuesta enviada en el período. Actívala en Ajustes › Distribución de atención." },
   "Nota média": { es: "Nota promedio" },
   "Nota": { es: "Nota" },
   "Pesquisa de satisfação salva.": { es: "Encuesta de satisfacción guardada." },
@@ -14094,7 +14093,7 @@ export const DICIONARIO: Traducoes = {
   "Enviar por": { es: "Enviar por" },
   "Escolha um domínio": { es: "Elige un dominio" },
   "aguardando o DNS": { es: "esperando el DNS" },
-  "Nenhum domínio cadastrado. Adicione em Campanhas › Configuração › E-mail de campanhas.": { es: "Ningún dominio registrado. Agrégalo en Campañas › Configuración › Correo de campañas." },
+  "Nenhum domínio cadastrado. Adicione em Campanhas › Configuração › E-mail de campanhas.": { es: "Ningún dominio registrado. Agrégalo en Campañas › Ajustes › Correo de campañas." },
   "Use só letras, números, ponto, hífen ou sublinhado.": { es: "Usa solo letras, números, punto, guion o guion bajo." },
   "O e-mail sai em lotes de até 100 por minuto. Em branco, sem teto e a qualquer hora.": { es: "El correo sale en lotes de hasta 100 por minuto. En blanco, sin tope y a cualquier hora." },
   "Parar de receber estes e-mails": { es: "Dejar de recibir estos correos" },
@@ -14126,10 +14125,10 @@ export const DICIONARIO: Traducoes = {
   "A conta de e-mail da plataforma chegou ao limite de domínios. Fale com o suporte.": { es: "La cuenta de correo de la plataforma llegó al límite de dominios. Habla con soporte." },
   "Esse domínio já está cadastrado na conta de e-mail da plataforma. Fale com o suporte.": { es: "Ese dominio ya está registrado en la cuenta de correo de la plataforma. Habla con soporte." },
   "Escreva um e-mail válido para o teste.": { es: "Escribe un correo válido para la prueba." },
-  "O domínio de envio ainda não está verificado. Confira em Campanhas › Configuração › E-mail de campanhas.": { es: "El dominio de envío todavía no está verificado. Revisa en Campañas › Configuración › Correo de campañas." },
+  "O domínio de envio ainda não está verificado. Confira em Campanhas › Configuração › E-mail de campanhas.": { es: "El dominio de envío todavía no está verificado. Revisa en Campañas › Ajustes › Correo de campañas." },
   "Este e-mail pediu para não receber mais e-mails desta empresa.": { es: "Este correo pidió no recibir más correos de esta empresa." },
   "Escreva o assunto e o e-mail antes de preparar a campanha.": { es: "Escribe el asunto y el correo antes de preparar la campaña." },
-  "O domínio de envio ainda não está verificado. Confira os registros DNS em Campanhas › Configuração › E-mail de campanhas.": { es: "El dominio de envío todavía no está verificado. Revisa los registros DNS en Campañas › Configuración › Correo de campañas." },
+  "O domínio de envio ainda não está verificado. Confira os registros DNS em Campanhas › Configuração › E-mail de campanhas.": { es: "El dominio de envío todavía no está verificado. Revisa los registros DNS en Campañas › Ajustes › Correo de campañas." },
   "Sem e-mail no cadastro": { es: "Sin correo en el registro" },
   "E-mail fora do formato de envio": { es: "Correo fuera del formato de envío" },
   "Pediu para não receber e-mails desta empresa": { es: "Pidió no recibir correos de esta empresa" },
@@ -16594,7 +16593,7 @@ export const DICIONARIO: Traducoes = {
   "Versão não encontrada para esta skill.": { es: "No se encontró esa versión para esta skill." },
   "Versão da skill não encontrada.": { es: "No se encontró la versión de la skill." },
   // Proposta comercial (lib/propostas, app/app/proposals, Configurações › Propostas)
-  "Propostas está desligada nesta organização: o rascunho automático de proposta fica guardado e volta a valer quando alguém ligar em Configurações › Propostas.": { es: "Propuestas está desactivada en esta organización: el borrador automático de propuesta queda guardado y vuelve a valer cuando alguien la active en Configuración › Propuestas." },
+  "Propostas está desligada nesta organização: o rascunho automático de proposta fica guardado e volta a valer quando alguém ligar em Ajustes › Propostas.": { es: "Propuestas está desactivada en esta organización: el borrador automático de propuesta queda guardado y vuelve a valer cuando alguien la active en Ajustes › Propuestas." },
   "Nova proposta": {"es": "Nueva propuesta"},
   "Falha ao listar propostas.": {"es": "No se pudieron listar las propuestas."},
   "Nenhuma proposta cadastrada ainda.": {"es": "Todavía no hay propuestas registradas."},
@@ -16786,7 +16785,7 @@ export const DICIONARIO: Traducoes = {
   "Respostas dos roteiros de atendimento": { es: "Respuestas de los guiones de atención" },
   "não respondido": { es: "no respondido" },
   "Ligado, cada empresa pode montar roteiros de perguntas que a IA conduz durante a conversa (nome, CPF, interesse…), e as respostas aparecem na ficha do cliente. Desligado, a tela, o menu e o roteiro no atendimento da IA somem.": { es: "Activado, cada empresa puede armar guiones de preguntas que la IA conduce durante la conversación (nombre, CPF, interés…), y las respuestas aparecen en la ficha del cliente. Desactivado, la pantalla, el menú y el guion en la atención de la IA desaparecen." },
-  "Ligado, cada empresa pode ligar em Configurações › Propostas o módulo de proposta comercial: a IA levanta o que o cliente precisa, monta a proposta pelos modelos da empresa e o PDF sai pelo WhatsApp. Desligado, nenhuma empresa vê a tela, o menu nem as ferramentas do agente.": { es: "Activado, cada empresa puede activar en Configuración › Propuestas el módulo de propuesta comercial: la IA releva lo que el cliente necesita, arma la propuesta con las plantillas de la empresa y el PDF sale por WhatsApp. Desactivado, ninguna empresa ve la pantalla, el menú ni las herramientas del agente." },
+  "Ligado, cada empresa pode ligar em Ajustes › Propostas o módulo de proposta comercial: a IA levanta o que o cliente precisa, monta a proposta pelos modelos da empresa e o PDF sai pelo WhatsApp. Desligado, nenhuma empresa vê a tela, o menu nem as ferramentas do agente.": { es: "Activado, cada empresa puede activar en Ajustes › Propuestas el módulo de propuesta comercial: la IA releva lo que el cliente necesita, arma la propuesta con las plantillas de la empresa y el PDF sale por WhatsApp. Desactivado, ninguna empresa ve la pantalla, el menú ni las herramientas del agente." },
   "Recurso não encontrado.": { es: "Recurso no encontrado." },
   // ─── C-076: Comandos pelo celular (#on/#off) ───
   "Comandos pelo celular": { es: "Comandos desde el celular" },
@@ -16833,8 +16832,8 @@ export const DICIONARIO: Traducoes = {
   "Só o dono da instalação vê as ferramentas do servidor externo.": {
     es: "Solo el dueño de la instalación ve las herramientas del servidor externo.",
   },
-  "Nenhum servidor externo respondeu. Confira o endereço e a chave em Configurações › Servidor MCP externo.": {
-    es: "Ningún servidor externo respondió. Revisa la dirección y la clave en Configuración › Servidor MCP externo.",
+  "Nenhum servidor externo respondeu. Confira o endereço e a chave em Ajustes › Servidor MCP externo.": {
+    es: "Ningún servidor externo respondió. Revisa la dirección y la clave en Ajustes › Servidor MCP externo.",
   },
   "Ligado, QUALQUER mensagem enviada pelo WhatsApp do celular pausa a IA nesta conversa até alguém mandar #on — a pausa não vence sozinha. #off pausa sem precisar responder o cliente. Desligado, #on e #off são texto comum, e responder pelo celular pausa a IA só por um tempo.":
     {
@@ -17356,11 +17355,11 @@ export const DICIONARIO: Traducoes = {
   // ─── Cobrança do revendedor — menu e limites (PR 3a) ───
   "Plano e cobrança": { es: "Plan y facturación" },
   "Pagamento, troca de plano e faturas da sua empresa.": { es: "Pago, cambio de plan y facturas de tu empresa." },
-  "Seu plano permite 1 pessoa e a vaga está ocupada. Revogue o acesso de alguém em Equipe ou troque de plano em Configurações › Plano e cobrança.": { es: "Tu plan permite 1 persona y la plaza está ocupada. Revoca el acceso de alguien en Equipo o cambia de plan en Configuración › Plan y facturación." },
-  "Seu plano permite {n} pessoas e todas as vagas estão ocupadas. Revogue o acesso de alguém em Equipe ou troque de plano em Configurações › Plano e cobrança.": { es: "Tu plan permite {n} personas y todas las plazas están ocupadas. Revoca el acceso de alguien en Equipo o cambia de plan en Configuración › Plan y facturación." },
-  "Seu plano permite 1 número conectado. Exclua um número em Conexões ou troque de plano em Configurações › Plano e cobrança.": { es: "Tu plan permite 1 número conectado. Elimina un número en Conexiones o cambia de plan en Configuración › Plan y facturación." },
-  "Seu plano permite {n} números conectados. Exclua um número em Conexões ou troque de plano em Configurações › Plano e cobrança.": { es: "Tu plan permite {n} números conectados. Elimina un número en Conexiones o cambia de plan en Configuración › Plan y facturación." },
-  "O uso de IA incluído no plano acabou neste mês. As conversas foram para a equipe. Troque de plano em Configurações › Plano e cobrança, cadastre uma chave de IA própria ou aguarde o próximo mês.": { es: "El uso de IA incluido en el plan se agotó este mes. Las conversaciones pasaron al equipo. Cambia de plan en Configuración › Plan y facturación, registra una clave de IA propia o espera al próximo mes." },
+  "Seu plano permite 1 pessoa e a vaga está ocupada. Revogue o acesso de alguém em Equipe ou troque de plano em Ajustes › Plano e cobrança.": { es: "Tu plan permite 1 persona y la plaza está ocupada. Revoca el acceso de alguien en Equipo o cambia de plan en Ajustes › Plan y facturación." },
+  "Seu plano permite {n} pessoas e todas as vagas estão ocupadas. Revogue o acesso de alguém em Equipe ou troque de plano em Ajustes › Plano e cobrança.": { es: "Tu plan permite {n} personas y todas las plazas están ocupadas. Revoca el acceso de alguien en Equipo o cambia de plan en Ajustes › Plan y facturación." },
+  "Seu plano permite 1 número conectado. Exclua um número em Conexões ou troque de plano em Ajustes › Plano e cobrança.": { es: "Tu plan permite 1 número conectado. Elimina un número en Conexiones o cambia de plan en Ajustes › Plan y facturación." },
+  "Seu plano permite {n} números conectados. Exclua um número em Conexões ou troque de plano em Ajustes › Plano e cobrança.": { es: "Tu plan permite {n} números conectados. Elimina un número en Conexiones o cambia de plan en Ajustes › Plan y facturación." },
+  "O uso de IA incluído no plano acabou neste mês. As conversas foram para a equipe. Troque de plano em Ajustes › Plano e cobrança, cadastre uma chave de IA própria ou aguarde o próximo mês.": { es: "El uso de IA incluido en el plan se agotó este mes. Las conversaciones pasaron al equipo. Cambia de plan en Ajustes › Plan y facturación, registra una clave de IA propia o espera al próximo mes." },
   // ─── Cobrança do revendedor — visão geral (PR 3a) ───
   "Conecte sua conta do provedor de pagamento": { es: "Conecta tu cuenta del proveedor de pago" },
   "Na aba Conexão, cole a chave secreta de teste e clique em Testar e conectar.": { es: "En la pestaña Conexión, pega la clave secreta de prueba y haz clic en Probar y conectar." },
@@ -18401,8 +18400,8 @@ export const DICIONARIO: Traducoes = {
   "para a meta": { es: "para la meta" },
   "Meta atingida.": { es: "Meta alcanzada." },
   "Nenhuma meta cadastrada para este mês.": { es: "Ninguna meta registrada para este mes." },
-  "Defina a meta em Configurações › Metas para ver aqui o quanto já foi feito e o quanto falta.": {
-    es: "Define la meta en Configuración › Metas para ver aquí cuánto se ha hecho ya y cuánto falta.",
+  "Defina a meta em Ajustes › Metas para ver aqui o quanto já foi feito e o quanto falta.": {
+    es: "Define la meta en Ajustes › Metas para ver aquí cuánto se ha hecho ya y cuánto falta.",
   },
   "Definir a meta": { es: "Definir la meta" },
   "Só quem administra a empresa define a meta.": {
@@ -18412,8 +18411,8 @@ export const DICIONARIO: Traducoes = {
     es: "No pude cargar la meta del mes: esto es un fallo de lectura, no la ausencia de meta.",
   },
   "Carregando a meta do mês": { es: "Cargando la meta del mes" },
-  "A empresa ainda não definiu a meta deste mês. Quem administra pode cadastrá-la em Configurações › Metas — a partir daí esta tela mostra o quanto já foi feito e o quanto falta.": {
-    es: "La empresa todavía no definió la meta de este mes. Quien administra puede registrarla en Configuración › Metas; a partir de ahí, esta pantalla muestra cuánto se ha hecho ya y cuánto falta.",
+  "A empresa ainda não definiu a meta deste mês. Quem administra pode cadastrá-la em Ajustes › Metas — a partir daí esta tela mostra o quanto já foi feito e o quanto falta.": {
+    es: "La empresa todavía no definió la meta de este mes. Quien administra puede registrarla en Ajustes › Metas; a partir de ahí, esta pantalla muestra cuánto se ha hecho ya y cuánto falta.",
   },
   "Quanto a empresa quer vender neste mês. O Desempenho passa a mostrar o quanto já foi feito contra esse número — o realizado, o percentual e o quanto falta.": {
     es: "Cuánto quiere vender la empresa este mes. Rendimiento pasa a mostrar cuánto se ha hecho ya frente a ese número: lo realizado, el porcentaje y cuánto falta.",
@@ -18836,13 +18835,13 @@ export const DICIONARIO: Traducoes = {
   "post": { es: "publicación" },
   "posts": { es: "publicaciones" },
   "O comentário tem mais de 7 dias, e a Meta não aceita resposta privada depois disso. Nada foi enviado.": { es: "El comentario tiene más de 7 días, y Meta no acepta respuesta privada después de eso. No se envió nada." },
-  "A conta do Instagram desta automação não está mais conectada. Conecte de novo em Configurações › Instagram.": { es: "La cuenta de Instagram de esta automatización ya no está conectada. Conéctala de nuevo en Configuración › Instagram." },
+  "A conta do Instagram desta automação não está mais conectada. Conecte de novo em Ajustes › Instagram.": { es: "La cuenta de Instagram de esta automatización ya no está conectada. Conéctala de nuevo en Ajustes › Instagram." },
   "O Instagram recusou o envio. Tente de novo em instantes.": { es: "Instagram rechazó el envío. Inténtalo de nuevo en unos instantes." },
   "A pessoa não falou com a conta nas últimas 24 h, e a Meta só aceita DM dentro dessa janela. Nada foi enviado.": { es: "La persona no habló con la cuenta en las últimas 24 h, y Meta solo acepta DM dentro de esa ventana. No se envió nada." },
   "Este comentário já recebeu resposta, então nada foi enviado de novo.": { es: "Este comentario ya recibió respuesta, así que no se envió nada de nuevo." },
   "O evento não trouxe um comentário para responder. Esta ação só funciona com o gatilho de comentário no Instagram.": { es: "El evento no trajo un comentario para responder. Esta acción solo funciona con el disparador de comentario en Instagram." },
   "Não havia para quem mandar a DM: o evento não trouxe a conta do Instagram de quem comentou ou escreveu.": { es: "No había a quién enviar el DM: el evento no trajo la cuenta de Instagram de quien comentó o escribió." },
-  "A Meta derrubou o acesso desta conta. Conecte de novo em Configurações › Instagram.": { es: "Meta cortó el acceso de esta cuenta. Conéctala de nuevo en Configuración › Instagram." },
+  "A Meta derrubou o acesso desta conta. Conecte de novo em Ajustes › Instagram.": { es: "Meta cortó el acceso de esta cuenta. Conéctala de nuevo en Ajustes › Instagram." },
   // Nautilus: barra Peça ou procure e botão Criar (interface nova).
   "Não encontrei esse negócio ou essa etapa.": { es: "No encontré ese negocio o esa etapa." },
   "Não encontrei esse negócio.": { es: "No encontré ese negocio." },
@@ -19287,7 +19286,7 @@ export const DICIONARIO: Traducoes = {
   "Revisar e aprovar": { es: "Revisar y aprobar" },
   "Quem aprova a anonimização da empresa inteira é o administrador da instalação.": { es: "Quien aprueba la anonimización de toda la empresa es el administrador de la instalación." },
   "Esta página do Facebook já está ligada a outra empresa nesta instalação. Quem administra a instalação resolve.": { es: "Esta página de Facebook ya está vinculada a otra empresa en esta instalación. Quien administra la instalación lo resuelve." },
-  "Conecte a conta da Meta desta empresa em Configurações › Conversões antes de ligar uma página do Facebook.": { es: "Conecta la cuenta de Meta de esta empresa en Configuración › Conversiones antes de vincular una página de Facebook." },
+  "Conecte a conta da Meta desta empresa em Ajustes › Conversões antes de ligar uma página do Facebook.": { es: "Conecta la cuenta de Meta de esta empresa en Ajustes › Conversiones antes de vincular una página de Facebook." },
   "A conta da Meta conectada nesta empresa não administra esta página do Facebook. Confira o ID da página ou conecte a conta que a administra.": { es: "La cuenta de Meta conectada en esta empresa no administra esta página de Facebook. Revisa el ID de la página o conecta la cuenta que la administra." },
   "Não consegui confirmar a página com a Meta agora. Tente de novo em instantes.": { es: "No pude confirmar la página con Meta ahora. Inténtalo de nuevo en unos instantes." },
   "A autorização precisa terminar no mesmo navegador em que começou. Clique em Conectar de novo.": { es: "La autorización debe terminar en el mismo navegador en que comenzó. Haz clic en Conectar de nuevo." },

@@ -145,12 +145,12 @@ export function ModelosDeProposta() {
         <Card className="flex flex-col items-start gap-3 p-4 sm:p-5">
           <p className="text-[15px] leading-snug lg:text-sm">
             {t(
-              "As propostas estão desligadas para esta organização. Para editar os modelos, ligue as propostas em Configurações › Propostas e salve.",
+              "As propostas estão desligadas para esta organização. Para editar os modelos, ligue as propostas em Ajustes › Propostas e salve.",
             )}
           </p>
           <Button asChild variant="outline">
             <Link href="/app/settings/tenant/proposals">
-              {t("Ir para Configurações › Propostas")}
+              {t("Ir para Ajustes › Propostas")}
             </Link>
           </Button>
         </Card>

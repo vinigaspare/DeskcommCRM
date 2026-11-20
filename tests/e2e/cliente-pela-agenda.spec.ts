@@ -13,7 +13,7 @@ import { escolherDiaDesenhado, irParaASemanaSeguinte } from "./helpers/agenda-se
  *
  *   1. desligada (o padrão), um contato COM horário marcado não aparece como
  *      cliente em lugar nenhum;
- *   2. a regra se alcança pela porta (Configurações › Tipos de agendamento), e
+ *   2. a regra se alcança pela porta (Ajustes › Tipos de agendamento), e
  *      ligar pede confirmação e diz quantos contatos ganharam a etiqueta;
  *   3. ligada, o mesmo contato tem o selo na lista, é achado pelo filtro
  *      "cliente", mostra "Cliente desde" na ficha — com a data em que se
@@ -189,7 +189,7 @@ test("ligar 'Clientes pela agenda' transforma quem tem horário marcado em clien
   await expect(page.getByText("cliente", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Cliente desde")).toHaveCount(0);
 
-  // ── 3 · a porta: Configurações › Tipos de agendamento ───────────────────
+  // ── 3 · a porta: Ajustes › Tipos de agendamento ───────────────────
   await page.goto("/app/settings");
   await page.getByRole("link", { name: /Tipos de agendamento/ }).first().click();
   await expect(page).toHaveURL(/\/app\/settings\/tenant\/agenda/, { timeout: 30_000 });

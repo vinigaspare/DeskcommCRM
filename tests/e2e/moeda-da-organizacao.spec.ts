@@ -8,7 +8,7 @@
  * Postgres real.
  *
  * Dois atos, e o segundo é o que fecha o círculo:
- *   1. Configurações › Organização: mudar para MXN, salvar, RECARREGAR a
+ *   1. Ajustes › Organização: mudar para MXN, salvar, RECARREGAR a
  *      página e confirmar que persistiu — não só que o formulário aceitou.
  *   2. Produtos: cadastrar um preço e ler `$249.90` na lista — ponto decimal,
  *      cifrão na frente. Não `MXN 249,90`, que era o que a tela mostrava antes

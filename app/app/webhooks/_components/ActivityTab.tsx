@@ -103,7 +103,7 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
   sem_horario: "O horário de ligação da empresa não tem nenhum dia marcado.",
   empresa_suspensa: "A empresa está suspensa e não faz ligação.",
   sem_agente_de_voz: "Nenhum agente de voz está ativo. Ative um em IA › Agentes, no canal Voz.",
-  sem_tronco: "Falta o tronco de telefonia. Cadastre em Configurações › Trunk SIP.",
+  sem_tronco: "Falta o tronco de telefonia. Cadastre em Ajustes › Trunk SIP.",
   sem_negocio: "A IA só liga para quem já é negócio da empresa.",
   sem_contato: "O negócio não tem um contato que possa receber ligação.",
   contato_marcado_pessoal: "O contato está marcado como pessoal.",
@@ -285,13 +285,13 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
    * bloco abaixo.
    */
   sem_numero_de_aviso_cadastrado:
-    "O aviso à equipe não tem número cadastrado. Cadastre-o em Configurações › Avisos.",
+    "O aviso à equipe não tem número cadastrado. Cadastre-o em IA › Aviso no WhatsApp.",
   canal_da_equipe_nao_encontrado:
     "O número cadastrado para avisar a equipe não está mais entre as conexões desta organização.",
   canal_sem_chave:
     "A conexão do número da equipe está sem credencial. Reconecte o número em Conexões.",
   telefone_da_equipe_invalido:
-    "O telefone cadastrado para avisar a equipe não é válido para este canal. Corrija-o em Configurações › Avisos.",
+    "O telefone cadastrado para avisar a equipe não é válido para este canal. Corrija-o em IA › Aviso no WhatsApp.",
   whatsapp_falhou:
     "O canal do número da equipe recusou a mensagem agora. A automação tenta de novo no próximo disparo.",
   whatsapp_enviado: "A equipe foi avisada pelo WhatsApp.",
@@ -334,7 +334,7 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
   instagram_comentario_antigo:
     "O comentário tem mais de 7 dias, e a Meta não aceita resposta privada depois disso. Nada foi enviado.",
   instagram_conta_indisponivel:
-    "A conta do Instagram desta automação não está mais conectada. Conecte de novo em Configurações › Instagram.",
+    "A conta do Instagram desta automação não está mais conectada. Conecte de novo em Ajustes › Instagram.",
   instagram_erro_da_meta: "O Instagram recusou o envio. Tente de novo em instantes.",
   instagram_fora_da_janela:
     "A pessoa não falou com a conta nas últimas 24 h, e a Meta só aceita DM dentro dessa janela. Nada foi enviado.",
@@ -344,7 +344,7 @@ const MOTIVO_DA_PARADA: Record<string, string> = {
   instagram_sem_destinatario:
     "Não havia para quem mandar a DM: o evento não trouxe a conta do Instagram de quem comentou ou escreveu.",
   instagram_token_invalido:
-    "A Meta derrubou o acesso desta conta. Conecte de novo em Configurações › Instagram.",
+    "A Meta derrubou o acesso desta conta. Conecte de novo em Ajustes › Instagram.",
 };
 
 function explicacaoDe(

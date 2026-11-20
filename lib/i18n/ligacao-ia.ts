@@ -32,7 +32,7 @@ export const TEXTOS_LIGACAO_IA = {
   "Falhou ao ligar": { es: "Falló al llamar" },
   "A empresa está suspensa e não faz ligação.": { es: "La empresa está suspendida y no hace llamadas." },
   "Nenhum agente de voz está ativo. Ative um em IA › Agentes, no canal Voz.": { es: "Ningún agente de voz está activo. Activa uno en IA › Agentes, en el canal Voz." },
-  "Falta o tronco de telefonia. Cadastre em Configurações › Trunk SIP.": { es: "Falta el troncal de telefonía. Regístralo en Configuración › Trunk SIP." },
+  "Falta o tronco de telefonia. Cadastre em Ajustes › Trunk SIP.": { es: "Falta el troncal de telefonía. Regístralo en Ajustes › Trunk SIP." },
   "A IA só liga para quem já é negócio da empresa.": { es: "La IA solo llama a quien ya es negocio de la empresa." },
   "O negócio não tem um contato que possa receber ligação.": { es: "El negocio no tiene un contacto que pueda recibir llamadas." },
   "O contato está marcado como pessoal.": { es: "El contacto está marcado como personal." },

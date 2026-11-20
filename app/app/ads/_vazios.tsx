@@ -48,14 +48,14 @@ export function SemContaDeAnuncios({
         <EmptyState
           icon={Plugs}
           headline="Nenhuma conta do Google Ads conectada."
-          subcopy="Conecte o Google e informe o Customer ID em Configurações › Conversões. A mesma autorização serve para ler as campanhas e para mandar as conversões."
+          subcopy="Conecte o Google e informe o Customer ID em Ajustes › Conversões. A mesma autorização serve para ler as campanhas e para mandar as conversões."
           primary={{ label: t("Conectar o Google"), href: "/app/settings/conversoes" }}
         />
       ) : (
         <EmptyState
           icon={Plugs}
           headline="Nenhuma conta do Google Ads conectada."
-          subcopy="Peça a quem administra a organização para conectar o Google em Configurações › Conversões."
+          subcopy="Peça a quem administra a organização para conectar o Google em Ajustes › Conversões."
         />
       )}
     </Card>

@@ -54,7 +54,7 @@ function traduzirErro(mensagem: string): { code: string; status: number; texto: 
       code: "validation_failed",
       status: 422,
       texto:
-        "Esta forma de pagamento ainda não tem conta de destino. Defina em Configurações › Financeiro.",
+        "Esta forma de pagamento ainda não tem conta de destino. Defina em Ajustes › Financeiro.",
     };
   }
   if (mensagem.includes("forma_de_pagamento_invalida")) {

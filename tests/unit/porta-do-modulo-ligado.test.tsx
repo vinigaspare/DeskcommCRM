@@ -189,7 +189,7 @@ describe("o grupo é o que está NA TELA, não o rótulo do modelo de dados", ()
 
   it("⭐ grupo do RODAPÉ não ganha passo extra: o rodapé já É o hub", () => {
     // O `Sidebar` desenha o grupo do rodapé mostrando SÓ o hub dele, então "Configurações" é o
-    // primeiro passo e não há um segundo. Dizer "Configurações › Configurações › Dados externos"
+    // primeiro passo e não há um segundo. Dizer "Ajustes › Ajustes › Dados externos"
     // seria inventar um clique que não existe.
     const onde = ondeOModuloAparece("banco_externo");
     expect(onde[0]!.grupo).toBe("Configurações");
@@ -391,7 +391,7 @@ describe("nenhum caminho de menu é escrito à mão", () => {
 describe("as frestas das guardas de caminho e da regra do menu", () => {
   it("⭐ nenhum texto da tela de módulos tem caminho de menu escrito à mão", () => {
     // A guarda anterior lia só `foraDoMenu`, e a `descricao` de `propostas` traz
-    // "Configurações › Propostas" escrito. Mesmo defeito, outro campo — é a classe que importa.
+    // "Ajustes › Propostas" escrito. Mesmo defeito, outro campo — é a classe que importa.
     const comCaminho = MODULOS_NA_TELA.filter(
       (m) => m.descricao.includes("›") || m.foraDoMenu?.includes("›"),
     ).map((m) => m.modulo);

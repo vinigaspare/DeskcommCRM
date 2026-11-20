@@ -801,7 +801,7 @@ describe("o botão de acrescentar campo e a cota do negócio (#3111)", () => {
  *  4. o resto do editor continua igual: importar CSV, apelidos e `value`
  *     canônico preservados, e o exportar CSV no MESMO dialeto da importação.
  */
-describe("Configurações › Funis com listas longas (#3176)", () => {
+describe("Ajustes › Etapas do funil com listas longas (#3176)", () => {
   const VIAGENS_1 = funilDeViagens(1, "Viagens 1");
   const VIAGENS_2 = funilDeViagens(2, "Viagens 2");
   const telaDeViagens = () =>

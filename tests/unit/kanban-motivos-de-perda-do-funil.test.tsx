@@ -32,7 +32,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NAV_GROUPS } from "@/lib/navigation/catalogo";
 import { NAV_DESTINATIONS } from "@/lib/navigation/registry";
 
-// O caminho é o do menu, não um nome solto: "Configurações › Funis" mandava
+// O caminho é o do menu, não um nome solto: "Ajustes › Etapas do funil" mandava
 // para um lugar que o menu não tem. Lido do catálogo para não envelhecer.
 const crm = NAV_GROUPS.find((g) => g.id === "crm")!;
 const etapas = NAV_DESTINATIONS.find((d) => d.href === "/app/settings/tenant/pipelines")!;

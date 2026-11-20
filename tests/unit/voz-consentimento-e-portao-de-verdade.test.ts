@@ -9,7 +9,7 @@
  * repositório inteiro em 11/09/2026 devolveu **uma** ocorrência, a própria
  * declaração.
  *
- * A consequência não é estética. A tela de Configurações › Segurança pede, com
+ * A consequência não é estética. A tela de Ajustes › Segurança pede, com
  * uma caixa de seleção obrigatória, que quem administra declare *"eu li o aviso
  * e aceito o risco de o WhatsApp bloquear esta conta"*. Quem fosse direto a
  * Conexões e escaneasse o QR **pareava sem passar por ela** — e é o pareamento

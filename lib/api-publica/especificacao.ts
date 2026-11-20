@@ -89,7 +89,7 @@ export function especificacaoDaApi(urlBase: string): JsonSchema {
       title: "Nautilus CRM: API pública",
       version: "1.0.0",
       description:
-        "Crie o token em Configurações › API Tokens e mande no cabeçalho " +
+        "Crie o token em Ajustes › API Tokens e mande no cabeçalho " +
         "`Authorization: Bearer dsk_…`. A empresa sai do token, nunca do corpo. " +
         "Toda resposta de sucesso vem em `{ data }`.",
     },
