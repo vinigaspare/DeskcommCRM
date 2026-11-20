@@ -25,7 +25,10 @@ import { MarcaNoTrilho } from "@/components/nautilus/MenuNovo";
  */
 export function TopBar() {
   return (
-    <header className="sticky top-[var(--faixas-de-cima,0px)] pointer-events-none z-20 flex h-14 items-center gap-2 px-4 sm:px-6 md:gap-3">
+    // Lote 5 (revisão no celular): o topo não tem faixa, e no celular a página
+    // rola por baixo dele: o texto aparecia entre as pílulas. Um véu do fundo
+    // da página, que some para baixo, separa as duas camadas sem desenhar faixa.
+    <header className="sticky top-[var(--faixas-de-cima,0px)] pointer-events-none z-20 flex h-14 items-center gap-2 px-4 sm:px-6 md:gap-3 max-md:before:absolute max-md:before:inset-x-0 max-md:before:top-0 max-md:before:-z-10 max-md:before:h-[calc(100%+12px)] max-md:before:bg-linear-to-b max-md:before:from-bg max-md:before:from-70% max-md:before:to-transparent max-md:before:content-['']">
       <div className="pointer-events-auto flex shrink-0 items-center gap-1">
         <div className="md:hidden">
           <MarcaNoTrilho />

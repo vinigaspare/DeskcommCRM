@@ -358,8 +358,8 @@ export const DICIONARIO: Traducoes = {
 
   // Contexto opcional do roteador do Jev.
 
-  "Enviar LeadSubmitted por clique CTWA à Meta": {
-    es: "Enviar LeadSubmitted a Meta por clic CTWA",
+  "Avisar a Meta quando o clique no anúncio virar conversa (LeadSubmitted)": {
+    es: "Avisar a Meta cuando el clic en el anuncio se convierta en conversación (LeadSubmitted)",
   },
   "Quando alguém clicar em um anúncio Click-to-WhatsApp e efetivamente enviar uma mensagem, o sistema poderá registrar um LeadSubmitted na Meta. Apenas abrir a conversa não gera conversão.":
     {
@@ -1896,6 +1896,7 @@ export const DICIONARIO: Traducoes = {
   "Conversas que a IA está atendendo": { es: "Conversaciones que la IA está atendiendo" },
   "Só parados": { es: "Solo estancados" },
   // Lote 5 (19/11/2026): textos novos da revisão tela a tela.
+  "Crie o primeiro artigo pelo botão Novo artigo.": { es: "Crea el primer artículo con el botón Nuevo artículo." },
   "Voltar para Conversas": { es: "Volver a Conversaciones" },
   "Ver mais": { es: "Ver más" },
   "Para quem mantém o servidor": { es: "Para quien mantiene el servidor" },

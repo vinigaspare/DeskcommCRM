@@ -173,11 +173,11 @@ export default async function ConfiguracaoGuiadaPage() {
                   <span
                     className={
                       i.feito
-                        ? "grid size-8 shrink-0 place-items-center rounded-full bg-accent-500 text-white"
-                        : "size-8 shrink-0 rounded-full border-2 border-accent-500 bg-surface"
+                        ? "grid size-6 shrink-0 place-items-center rounded-full bg-accent-500 text-white"
+                        : "size-6 shrink-0 rounded-full border-2 border-accent-500 bg-surface"
                     }
                   >
-                    {i.feito ? <Check size={14} weight="bold" /> : null}
+                    {i.feito ? <Check size={12} weight="bold" /> : null}
                   </span>
                 </span>
               ))}
