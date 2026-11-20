@@ -110,8 +110,20 @@ test.describe("contatos em cartão no celular", () => {
     // 3. Alvos de toque: o nome leva à ficha; o menu das ações é um quadrado
     //    de 44 px. Base E (revisão de 18/11/2026): conversa, editar e excluir
     //    moram no menu "…" da linha, e não mais em três ícones.
+    // Lote 5 (20/11/2026): o cartão INTEIRO é o link para a ficha, por um
+    //    `::after` do link do nome que cobre o cartão. O alvo de toque é a
+    //    caixa do pseudo-elemento, não a do texto do nome: mede-se o que o dedo
+    //    acerta no meio do cartão, e não a altura da linha de texto.
     const nomeDaAna = linhaDaAna.getByRole("link", { name: ANA });
-    expect((await medir(nomeDaAna)).height).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+    const alvoDoNome = await nomeDaAna.evaluate((el) => {
+      const depois = getComputedStyle(el, "::after");
+      const cartao = el.closest("tr")!.getBoundingClientRect();
+      const meio = document.elementFromPoint(cartao.left + cartao.width / 2, cartao.top + cartao.height / 2);
+      return { posicao: depois.position, alturaDoCartao: cartao.height, meioEhONome: meio === el };
+    });
+    expect(alvoDoNome.posicao, "o link do nome cobre o cartão").toBe("absolute");
+    expect(alvoDoNome.alturaDoCartao).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+    expect(alvoDoNome.meioEhONome, "tocar no meio do cartão abre a ficha").toBe(true);
     for (const rotulo of [`Ações do contato ${ANA}`]) {
       const r = await medir(linhaDaAna.getByRole("button", { name: rotulo }));
       expect(r.height, rotulo).toBeGreaterThanOrEqual(PISO_DE_TOQUE);

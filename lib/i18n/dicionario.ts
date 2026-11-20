@@ -1896,6 +1896,7 @@ export const DICIONARIO: Traducoes = {
   "Conversas que a IA está atendendo": { es: "Conversaciones que la IA está atendiendo" },
   "Só parados": { es: "Solo estancados" },
   // Lote 5 (19/11/2026): textos novos da revisão tela a tela.
+  "Salvar horário da IA": { es: "Guardar horario de la IA" },
   "Crie o primeiro artigo pelo botão Novo artigo.": { es: "Crea el primer artículo con el botón Nuevo artículo." },
   "Voltar para Conversas": { es: "Volver a Conversaciones" },
   "Ver mais": { es: "Ver más" },
@@ -1912,7 +1913,6 @@ export const DICIONARIO: Traducoes = {
   "ex.: negócio criado": { es: "ej.: negocio creado" },
   "ex.: contato": { es: "ej.: contacto" },
   "Só pessoais": { es: "Solo personales" },
-  "Pago": { es: "Pagado" },
   "Resumo da semana": { es: "Resumen de la semana" },
   "Resumo do mês": { es: "Resumen del mes" },
   "Esconder tabela": { es: "Ocultar tabla" },

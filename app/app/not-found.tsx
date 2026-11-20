@@ -23,9 +23,9 @@ export default function NaoEncontradaNoApp() {
         <div className="mx-auto mb-3 grid size-10 place-items-center rounded-lg bg-surface-elevated text-muted-foreground">
           <MagnifyingGlass size={20} aria-hidden />
         </div>
-        <h1 className="text-base font-semibold text-foreground">
+        <h2 className="text-base font-semibold text-foreground">
           {t("404 — Página não encontrada")}
-        </h1>
+        </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("Verifique o link ou volte para Conversas.")}
         </p>
