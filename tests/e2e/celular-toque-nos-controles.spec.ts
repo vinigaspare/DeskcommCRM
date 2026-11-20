@@ -28,7 +28,7 @@
  * `elementFromPoint` aceita o próprio elemento ou um descendente; o PAI não
  * conta, senão a célula da tabela em volta do interruptor passaria.
  *
- * Nada é semeado: as telas usadas (Configurações › Notificações, Equipe, a casca)
+ * Nada é semeado: as telas usadas (Ajustes › Notificações, Equipe, a casca)
  * existem para o admin de toda parte comum, e nenhum caso grava nada — o
  * interruptor é medido, não alternado, e o "Sair" do menu nunca é tocado.
  *

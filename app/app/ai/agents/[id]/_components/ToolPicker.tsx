@@ -467,7 +467,7 @@ export function ToolPicker({ value: valorSalvo, onChange, disabled, ocultar }: P
           className="rounded-lg bg-surface-elevated p-3 text-xs text-muted-foreground"
         >
           {t(
-            "Propostas está desligada nesta organização: o rascunho automático de proposta fica guardado e volta a valer quando alguém ligar em Configurações › Propostas.",
+            "Propostas está desligada nesta organização: o rascunho automático de proposta fica guardado e volta a valer quando alguém ligar em Ajustes › Propostas.",
           )}
         </p>
       ) : null}

@@ -39,10 +39,10 @@ export const RECUSAS_DA_API4COM = [
 export type RecusaDaApi4com = (typeof RECUSAS_DA_API4COM)[number];
 
 export const MENSAGEM_DA_RECUSA: Record<RecusaDaApi4com | "sem_linha" | "em_ligacao", string> = {
-  sem_linha: "Você ainda não conectou o seu telefone. Cole o seu token da API4COM em Configurações › Perfil, em Telefone.",
-  token_invalido: "A API4COM recusou o seu token. Cole um token novo em Configurações › Perfil, em Telefone.",
+  sem_linha: "Você ainda não conectou o seu telefone. Cole o seu token da API4COM em Ajustes › Perfil, em Telefone.",
+  token_invalido: "A API4COM recusou o seu token. Cole um token novo em Ajustes › Perfil, em Telefone.",
   plano: "O seu plano na API4COM não permite ligar agora. Fale com quem administra a conta da API4COM.",
-  ramal: "A API4COM não achou o seu ramal. Tente de novo; se continuar, conecte o telefone de novo em Configurações › Perfil, em Telefone.",
+  ramal: "A API4COM não achou o seu ramal. Tente de novo; se continuar, conecte o telefone de novo em Ajustes › Perfil, em Telefone.",
   numero_invalido: "A API4COM recusou o número do contato. Confira o telefone na ficha.",
   webphone_offline: "O seu Webphone da API4COM está fechado ou offline. Abra a extensão no Chrome, confira se aparece \"Você está online\" e tente de novo.",
   limite: "Foram muitas ligações neste minuto. Espere um pouco e tente de novo.",

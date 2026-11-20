@@ -45,7 +45,7 @@ const MENSAGEM_POR_CODIGO: Record<string, string> = {
   ads_google_sem_developer_token:
     "Esta instalação ainda não pode ler o Google Ads: falta o developer token aprovado. Isso é configuração do servidor.",
   ads_google_reconectar:
-    "A autorização do Google não inclui a leitura do Google Ads. Reconecte o Google em Configurações › Conversões.",
+    "A autorização do Google não inclui a leitura do Google Ads. Reconecte o Google em Ajustes › Conversões.",
   ads_permissao_insuficiente:
     "O Google recusou o acesso a esta conta. Confira o Customer ID, a conta de gerente e se o login autorizado tem acesso a ela.",
   ads_google_recusado: "O Google recusou a consulta.",
@@ -145,7 +145,7 @@ export function GoogleAdsClient() {
           {detalhe && <p className="mt-1 break-words">{detalhe}</p>}
           {podeReconectar && (
             <a className="mt-2 inline-flex min-h-11 items-center font-medium underline underline-offset-2 lg:min-h-0" href="/app/settings/conversoes">
-              {t("Abrir Configurações › Conversões")}
+              {t("Abrir Ajustes › Conversões")}
             </a>
           )}
           {erro instanceof ApiError && (

@@ -215,7 +215,7 @@ export default async function ConfiguracaoGuiadaPage() {
 
             <p className="px-1 text-xs text-muted-foreground">
               {t(
-                "Quem implanta pelo assistente externo lê esta mesma lista, em Configurações › Assistente externo (MCP).",
+                "Quem implanta pelo assistente externo lê esta mesma lista, em Ajustes › Assistente externo (MCP).",
               )}
             </p>
           </div>

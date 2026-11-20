@@ -203,7 +203,7 @@ describe("/api/v1/settings/art15 — a entrada que faltava", () => {
   });
 });
 
-describe("o cartão de Configurações › Empresa", () => {
+describe("o cartão de Ajustes › Organização", () => {
   it("existe fora do Brasil e não existe no Brasil (LGPD não tem esta seção)", () => {
     expect(alineasDoArt15Visiveis("PT")).toBe(true);
     expect(alineasDoArt15Visiveis("ES")).toBe(true);

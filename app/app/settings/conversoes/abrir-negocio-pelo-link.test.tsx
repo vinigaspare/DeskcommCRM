@@ -1,6 +1,6 @@
 // app/app/settings/conversoes/abrir-negocio-pelo-link.test.tsx
 /**
- * #3062 — os links de Configurações › Conversões que prometem abrir o NEGÓCIO
+ * #3062 — os links de Ajustes › Conversões que prometem abrir o NEGÓCIO
  * abrem o negócio.
  *
  * Os dois apontavam para a lista de funis com o `?lead=` na URL, e a lista de

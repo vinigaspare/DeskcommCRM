@@ -40,14 +40,14 @@ export function lerLimiteEstourado(
 // que o convite recusado com o plano cheio precisa mostrar.
 const FRASE_DO_LIMITE: Record<RecursoComLimite, { um: string; varios: string }> = {
   assentos: {
-    um: "Seu plano permite 1 pessoa e a vaga está ocupada. Revogue o acesso de alguém em Equipe ou troque de plano em Configurações › Plano e cobrança.",
+    um: "Seu plano permite 1 pessoa e a vaga está ocupada. Revogue o acesso de alguém em Equipe ou troque de plano em Ajustes › Plano e cobrança.",
     varios:
-      "Seu plano permite {n} pessoas e todas as vagas estão ocupadas. Revogue o acesso de alguém em Equipe ou troque de plano em Configurações › Plano e cobrança.",
+      "Seu plano permite {n} pessoas e todas as vagas estão ocupadas. Revogue o acesso de alguém em Equipe ou troque de plano em Ajustes › Plano e cobrança.",
   },
   canais: {
-    um: "Seu plano permite 1 número conectado. Exclua um número em Conexões ou troque de plano em Configurações › Plano e cobrança.",
+    um: "Seu plano permite 1 número conectado. Exclua um número em Conexões ou troque de plano em Ajustes › Plano e cobrança.",
     varios:
-      "Seu plano permite {n} números conectados. Exclua um número em Conexões ou troque de plano em Configurações › Plano e cobrança.",
+      "Seu plano permite {n} números conectados. Exclua um número em Conexões ou troque de plano em Ajustes › Plano e cobrança.",
   },
 };
 

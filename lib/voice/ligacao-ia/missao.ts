@@ -45,7 +45,7 @@ export type MotivoDeNaoLigar = (typeof MOTIVOS_DE_NAO_LIGAR)[number];
 export const MENSAGEM_DE_NAO_LIGAR: Record<MotivoDeNaoLigar, string> = {
   empresa_suspensa: "A empresa está suspensa e não faz ligação.",
   sem_agente_de_voz: "Nenhum agente de voz está ativo. Ative um em IA › Agentes, no canal Voz.",
-  sem_tronco: "Falta o tronco de telefonia. Cadastre em Configurações › Trunk SIP.",
+  sem_tronco: "Falta o tronco de telefonia. Cadastre em Ajustes › Trunk SIP.",
   sem_negocio: "A IA só liga para quem já é negócio da empresa.",
   sem_contato: "O negócio não tem um contato que possa receber ligação.",
   contato_marcado_pessoal: "O contato está marcado como pessoal.",

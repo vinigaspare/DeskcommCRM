@@ -75,7 +75,7 @@ export const TOOLS_ATENDIMENTO = declararTools([
     explicacao:
       "Quando o cliente diz o e-mail, o nome ou o telefone dele na conversa, guarda essa informação para uma pessoa " +
       "conferir antes de entrar na ficha — exceto o telefone de um cadastro sem número, quando a empresa liga a " +
-      "opção em Configurações › Distribuição de atendimento: aí ele entra na hora, em formato E.164, sem " +
+      "opção em Ajustes › Distribuição de atendimento: aí ele entra na hora, em formato E.164, sem " +
       "sobrescrever quem já tem número.",
     oQueToca: "Cadastro de clientes",
     // `atencao`, não `critico`: nada sai para o cliente, e o ÚNICO dado que

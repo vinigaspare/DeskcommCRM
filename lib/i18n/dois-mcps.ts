@@ -10,8 +10,8 @@ export const TEXTOS_DOIS_MCPS = {
   },
   "{feitos} de {total} prontos": { es: "{feitos} de {total} listos" },
   Essencial: { es: "Esencial" },
-  "Quem implanta pelo assistente externo lê esta mesma lista, em Configurações › Assistente externo (MCP).": {
-    es: "Quien implementa con el asistente externo lee esta misma lista, en Configuración › Asistente externo (MCP).",
+  "Quem implanta pelo assistente externo lê esta mesma lista, em Ajustes › Assistente externo (MCP).": {
+    es: "Quien implementa con el asistente externo lee esta misma lista, en Ajustes › Asistente externo (MCP).",
   },
   "Ver a configuração completa": { es: "Ver la configuración completa" },
   "O que a empresa precisa ter para começar, com o que já está pronto.": {

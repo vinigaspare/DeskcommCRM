@@ -105,7 +105,7 @@ describe("aplicaAvisoDeProposta", () => {
     expect((await aplicaAvisoDeProposta(d, evento())).detail).toBe("sem_configuracao");
   });
 
-  it("chave desligada em Configurações › Propostas: pula", async () => {
+  it("chave desligada em Ajustes › Propostas: pula", async () => {
     const { d, envia } = deps({ preferencia: false });
     expect((await aplicaAvisoDeProposta(d, evento())).detail).toBe("desligado_em_propostas");
     expect(envia).not.toHaveBeenCalled();

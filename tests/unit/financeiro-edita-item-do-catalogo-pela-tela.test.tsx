@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /**
  * EDITAR UM ITEM DO CATÁLOGO SEM DESATIVAR E CRIAR OUTRO (#2641).
  *
- * Em Configurações › Financeiro cada item só tinha "Desativar": para corrigir
+ * Em Ajustes › Financeiro cada item só tinha "Desativar": para corrigir
  * um nome digitado errado ou uma conta de destino errada era preciso
  * desativar e cadastrar de novo, e o catálogo acumulava duplicata inativa.
  * A rota PATCH `/api/v1/financeiro/catalogo/[tipo]` já existia — quem não a

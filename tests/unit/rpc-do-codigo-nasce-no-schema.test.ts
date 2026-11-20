@@ -7,7 +7,7 @@
  * `build` e `e2e` passam todos com um nome que o banco não conhece — e o defeito
  * só aparece no clique, quando o PostgREST devolve `PGRST202` e o tratamento de
  * erro do chamador quase nunca previu esse código. Foi assim que a "zona de
- * perigo" de Configurações › Organização ficou com um botão que só sabia
+ * perigo" de Ajustes › Organização ficou com um botão que só sabia
  * responder `db_error` (issue #564, filha do #556).
  *
  * ## Por que aqui, em `tests/unit`, e não em `pnpm test:db`

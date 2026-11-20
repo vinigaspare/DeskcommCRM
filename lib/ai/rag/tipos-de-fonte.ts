@@ -92,7 +92,7 @@ export const TIPOS_DE_FONTE = [
     oQueE: "Os artigos publicados na central de ajuda da empresa, os mesmos que o cliente lê na página pública.",
     comoSePreenche: "automatico",
     comoChega:
-      "Entra sozinha: cada artigo publicado em Configurações › Central de ajuda vira material, e a fonte se atualiza a cada artigo salvo.",
+      "Entra sozinha: cada artigo publicado em Ajustes › Central de ajuda vira material, e a fonte se atualiza a cada artigo salvo.",
   },
 ] as const satisfies readonly TipoDeFonte[];
 // `as const satisfies` e não anotação de tipo: a anotação apagaria os literais e

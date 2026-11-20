@@ -281,7 +281,7 @@ const AUTHENTICATED_PERMITIDO: readonly Excecao[] = [
       "recusados (42501), admin aprovado, admin de OUTRA organização recusado, " +
       "canal do vizinho recusado e anon sem EXECUTE. " +
       "⚠️ A TELA QUE A CHAMA COM A SESSÃO DO USUÁRIO É DA ONDA SEGUINTE " +
-      "(Configurações › Avisos de atendimento). Até ela existir, o grant é " +
+      "(IA › Aviso no WhatsApp de atendimento). Até ela existir, o grant é " +
       "superfície sem consumidor — declarado aqui em vez de presumido —, e a " +
       "função recusa tudo que não seja admin da própria organização.",
   },

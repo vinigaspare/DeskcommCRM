@@ -15,7 +15,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  *
  * ─── O defeito, medido ──────────────────────────────────────────────────────
  *
- * O botão "Reativar" de Configurações › Agenda existe desde que a tela existe e
+ * O botão "Reativar" de Ajustes › Agenda existe desde que a tela existe e
  * **nunca funcionou uma vez**. Ele mandava `PATCH /api/v1/agenda/tipos` com
  * `{ id, is_active: true }`; o `alterarSchema` daquela rota é
  * `criarSchema.partial().extend({ id })`, e `is_active` não está entre os doze

@@ -1,7 +1,7 @@
 // app/app/leads/[id]/rota-estavel-do-negocio.test.tsx
 /**
  * #3062 — a URL estável do negócio (`/app/leads/<id>`) é quem resolve funil +
- * card, e é para cá que Configurações › Conversões passou a apontar.
+ * card, e é para cá que Ajustes › Conversões passou a apontar.
  *
  * O controle que importa aqui é o de OUTRA organização: a consulta é filtrada
  * pela organização ativa, então um link para negócio de outra org continua

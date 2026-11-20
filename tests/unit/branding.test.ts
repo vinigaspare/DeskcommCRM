@@ -874,42 +874,42 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
   "imap.gmail.com": {
     categoria: "FORNECEDOR",
     motivo:
-      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Configurações › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
+      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Ajustes › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
   },
   "smtp.gmail.com": {
     categoria: "FORNECEDOR",
     motivo:
-      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Configurações › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
+      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Ajustes › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
   },
   "outlook.office365.com": {
     categoria: "FORNECEDOR",
     motivo:
-      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Configurações › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
+      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Ajustes › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
   },
   "smtp.office365.com": {
     categoria: "FORNECEDOR",
     motivo:
-      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Configurações › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
+      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Ajustes › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
   },
   "imap.zoho.com": {
     categoria: "FORNECEDOR",
     motivo:
-      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Configurações › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
+      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Ajustes › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
   },
   "smtp.zoho.com": {
     categoria: "FORNECEDOR",
     motivo:
-      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Configurações › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
+      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Ajustes › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
   },
   "imap.hostinger.com": {
     categoria: "FORNECEDOR",
     motivo:
-      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Configurações › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
+      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Ajustes › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
   },
   "smtp.hostinger.com": {
     categoria: "FORNECEDOR",
     motivo:
-      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Configurações › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
+      "servidor IMAP ou SMTP do provedor de e-mail, oferecido como modelo na tela Ajustes › E-mail (`lib/channels/email/caixa.ts`). O CRM fala com ele só quando a empresa conecta a própria caixa, com a senha de app dela.",
   },
   "chatgpt.com": {
     categoria: "CONSOLE",

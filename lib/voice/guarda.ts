@@ -123,7 +123,7 @@ export async function exigirVozLigada(
 
   return fail(
     "voice_desligada_na_organizacao",
-    "A chamada de voz está desligada nesta organização. Um administrador pode ligá-la em Configurações › Segurança.",
+    "A chamada de voz está desligada nesta organização. Um administrador pode ligá-la em Ajustes › Segurança.",
     422,
     { requestId: opts.requestId },
   );

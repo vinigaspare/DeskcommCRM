@@ -75,17 +75,17 @@ export const TEXTOS_LIGACAO_HUMANA = {
   },
   "O servidor não conseguiu guardar o token. Tente de novo.": { es: "El servidor no pudo guardar el token. Intente de nuevo." },
   // Por que a ligação não saiu.
-  "Você ainda não conectou o seu telefone. Cole o seu token da API4COM em Configurações › Perfil, em Telefone.": {
-    es: "Usted todavía no conectó su teléfono. Pegue su token de API4COM en Configuración › Perfil, en Teléfono.",
+  "Você ainda não conectou o seu telefone. Cole o seu token da API4COM em Ajustes › Perfil, em Telefone.": {
+    es: "Usted todavía no conectó su teléfono. Pegue su token de API4COM en Ajustes › Perfil, en Teléfono.",
   },
-  "A API4COM recusou o seu token. Cole um token novo em Configurações › Perfil, em Telefone.": {
-    es: "API4COM rechazó su token. Pegue un token nuevo en Configuración › Perfil, en Teléfono.",
+  "A API4COM recusou o seu token. Cole um token novo em Ajustes › Perfil, em Telefone.": {
+    es: "API4COM rechazó su token. Pegue un token nuevo en Ajustes › Perfil, en Teléfono.",
   },
   "O seu plano na API4COM não permite ligar agora. Fale com quem administra a conta da API4COM.": {
     es: "Su plan en API4COM no permite llamar ahora. Hable con quien administra la cuenta de API4COM.",
   },
-  "A API4COM não achou o seu ramal. Tente de novo; se continuar, conecte o telefone de novo em Configurações › Perfil, em Telefone.": {
-    es: "API4COM no encontró su extensión. Intente de nuevo; si continúa, conecte el teléfono de nuevo en Configuración › Perfil, en Teléfono.",
+  "A API4COM não achou o seu ramal. Tente de novo; se continuar, conecte o telefone de novo em Ajustes › Perfil, em Telefone.": {
+    es: "API4COM no encontró su extensión. Intente de nuevo; si continúa, conecte el teléfono de nuevo en Ajustes › Perfil, en Teléfono.",
   },
   "A API4COM recusou o número do contato. Confira o telefone na ficha.": {
     es: "API4COM rechazó el número del contacto. Revise el teléfono en la ficha.",

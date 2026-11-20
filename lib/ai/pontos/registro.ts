@@ -439,7 +439,7 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     exige: { tools: true },
     emissor: "lib/conversoes/valor-da-conversa.ts",
     sintomaDeFalha:
-      "A venda vinda de anúncio fica como pendência 'sem valor' em Configurações › Conversões, e a Meta não recebe a compra até alguém preencher o valor do negócio.",
+      "A venda vinda de anúncio fica como pendência 'sem valor' em Ajustes › Conversões, e a Meta não recebe a compra até alguém preencher o valor do negócio.",
     registraEm: "llm_calls",
   },
 

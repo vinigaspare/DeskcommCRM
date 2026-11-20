@@ -1,7 +1,7 @@
 /**
  * A TELA DA ORGANIZAÇÃO LÊ OS RÓTULOS DO PERFIL DO PAÍS (issue #1946, item 4).
  *
- * Medido na tela de Configurações › Organização: `legal_name` e `cnpj` eram
+ * Medido na tela de Ajustes › Organização: `legal_name` e `cnpj` eram
  * rotulados em duro com "Razão social" e "CNPJ". O PR #1945 tirou o Brasil das
  * telas de negócio e de contato, mas a tela da organização ficou para trás — e
  * ela é justamente onde o PAÍS se escolhe, ao lado dos campos que rotula.

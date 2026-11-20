@@ -76,7 +76,7 @@ async function hidratar(permissao: NotificationPermissionState) {
   return { container, errosDeHidratacao, divergencias, pushes };
 }
 
-describe("Configurações › Notificações hidrata sem divergir da permissão do navegador", () => {
+describe("Ajustes › Notificações hidrata sem divergir da permissão do navegador", () => {
   it("permissão concedida: depois de recarregar, os interruptores de Push ficam habilitados", async () => {
     const { errosDeHidratacao, divergencias, pushes } = await hidratar("granted");
     expect(pushes).toHaveLength(6);

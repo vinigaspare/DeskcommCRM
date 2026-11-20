@@ -1,7 +1,7 @@
 /**
  * QA VISUAL DO LOTE 12 — ETIQUETAS (#955) e RADAR (#941, #907).
  *
- * A tela de Configurações › Tags foi para o lote SEM NINGUÉM TER CLICADO nos
+ * A tela de Ajustes › Tags foi para o lote SEM NINGUÉM TER CLICADO nos
  * botões uma vez (J24 do mapa de jornadas). Aqui ela é clicada.
  */
 import { test } from "./helpers/test";

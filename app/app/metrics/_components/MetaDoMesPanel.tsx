@@ -111,7 +111,7 @@ export function MetaDoMesPanel({ estado, periodo, metas, podeConfigurar, classNa
             </p>
             <p className="text-sm text-muted-foreground">
               {t(
-                "Defina a meta em Configurações › Metas para ver aqui o quanto já foi feito e o quanto falta.",
+                "Defina a meta em Ajustes › Metas para ver aqui o quanto já foi feito e o quanto falta.",
               )}
             </p>
             {podeConfigurar ? (

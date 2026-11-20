@@ -159,7 +159,7 @@ export function AtendimentosSemComanda({
           {escolhida && !escolhida.account_id ? (
             <p className="rounded-lg bg-error-bg px-3 py-2 text-[13px] leading-snug text-error-fg">
               {t(
-                "Esta forma de pagamento ainda não tem conta de destino. Defina em Configurações › Financeiro.",
+                "Esta forma de pagamento ainda não tem conta de destino. Defina em Ajustes › Financeiro.",
               )}
             </p>
           ) : null}

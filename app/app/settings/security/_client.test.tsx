@@ -67,7 +67,7 @@ function renderTela(props: Partial<React.ComponentProps<typeof SecurityClient>> 
   );
 }
 
-describe("Configurações › Segurança — confirmação por AlertDialog", () => {
+describe("Ajustes › Segurança — confirmação por AlertDialog", () => {
   it("desligar o MFA pede confirmação nomeada e só desliga no clique de dentro", async () => {
     const user = userEvent.setup();
     renderTela();
@@ -116,7 +116,7 @@ describe("Configurações › Segurança — confirmação por AlertDialog", () 
   });
 });
 
-describe("Configurações › Segurança — regenerar sem o código desta sessão leva ao desafio", () => {
+describe("Ajustes › Segurança — regenerar sem o código desta sessão leva ao desafio", () => {
   it("mfa_required ao regenerar leva ao código (o dispositivo confiável não emite códigos novos)", async () => {
     vi.mocked(irAoDesafioDeMfa).mockReset();
     regenerar.mockResolvedValue({ ok: false, error: "mfa_required" });
@@ -131,7 +131,7 @@ describe("Configurações › Segurança — regenerar sem o código desta sess�
   });
 });
 
-describe("Configurações › Segurança — Exigir da equipe no celular (ADR-0006, F4)", () => {
+describe("Ajustes › Segurança — Exigir da equipe no celular (ADR-0006, F4)", () => {
   it("Nível mínimo e Dias de carência têm 44px de altura abaixo de md", () => {
     // Contrato de classe: o jsdom não aplica media query, e nenhuma spec mede esta tela.
     renderTela({ podeExigirDaEquipe: true });
@@ -142,7 +142,7 @@ describe("Configurações › Segurança — Exigir da equipe no celular (ADR-00
   });
 });
 
-describe("Configurações › Segurança — sem códigos de recuperação válidos (doc 195)", () => {
+describe("Ajustes › Segurança — sem códigos de recuperação válidos (doc 195)", () => {
   const AVISO = /Você está sem códigos de recuperação válidos/;
 
   it("com a verificação ligada e zero códigos, a tela pede para gerar novos, e o aviso sai depois de gerar", async () => {

@@ -458,7 +458,7 @@ test.describe("J1 — onboarding do dono numa instalação fresca", () => {
     // BLOQUEADOR não-dismissível que aparecia sozinho para todo admin — e era
     // exatamente o que fazia a instalação fresca receber um sétimo passo logo
     // depois do wizard, sem aviso. A verificação virou opcional; o cadastro
-    // agora começa em Configurações › Segurança, por escolha de quem entra.
+    // agora começa em Ajustes › Segurança, por escolha de quem entra.
     //
     // O que este caso continua guardando é o que importava nele: o fluxo de
     // enroll leva até os CÓDIGOS DE RECUPERAÇÃO (a regressão que o nome antigo
@@ -537,7 +537,7 @@ test.describe("J1 — onboarding do dono numa instalação fresca", () => {
     // ⚠️ SEGUNDA HERANÇA DA MESMA MUDANÇA DE PORTA. Cobrar que o título
     // "Verificação em duas etapas" SUMA valia quando o cadastro vinha do
     // bloqueador de tela cheia e terminar caía no inbox — daí o nome
-    // `j1.10-inbox-livre`. Hoje o fluxo começa e termina em Configurações ›
+    // `j1.10-inbox-livre`. Hoje o fluxo começa e termina em Ajustes ›
     // Segurança, e essa página imprime a seção "Verificação em duas etapas"
     // o tempo todo (`app/app/settings/security/_client.tsx:78`, fora de
     // qualquer condicional). Medido no job 105829755207: `44 × locator
